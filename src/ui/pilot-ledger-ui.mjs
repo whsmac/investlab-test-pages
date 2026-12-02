@@ -81,8 +81,8 @@ export function createLedgerUi({getDb,save,msg,accountMsg=msg,watchMsg=msg,onEdi
    const tr=document.createElement('tr'),name=db.accounts.find(a=>a.id===e.accountId)?.name||'미확인';
    const rate=e.type==='FX'?effectiveRate(e.currency,e.amount,e.toCurrency,e.toAmount):null;
    const trade=['BUY','SELL'].includes(e.type),fee=trade?tradeFeeUsd(e):null;
-   const amount=e.type==='FX'?fmt(e.amount)+' → '+fmt(e.toAmount):trade?fmt(tradeSettlement(e)):e.type==='OPEN'?'—':fmt(e.amount);
-   for(const [i,val] of [name+' / '+e.date,ledgerTypeNames[e.type]||e.type,e.symbol||'—',e.qty?fmt(e.qty,6):'—',['OPEN','BUY','SELL'].includes(e.type)?fmt(tradeExecutionPrice(e),4):'—',trade&&fee!==null?fmt(fee,4):'—',amount,e.type==='FX'?e.currency+' → '+e.toCurrency:e.currency,rate?fmt(rate,4)+' KRW/USD':'—'].entries()){
+   const amount=e.type==='FX'?fmt(e.amount,0)+' → '+fmt(e.toAmount,0):trade?fmt(tradeSettlement(e),0):e.type==='OPEN'?'—':fmt(e.amount,0);
+   for(const [i,val] of [name+' / '+e.date,ledgerTypeNames[e.type]||e.type,e.symbol||'—',e.qty?fmt(e.qty,6):'—',['OPEN','BUY','SELL'].includes(e.type)?Number(tradeExecutionPrice(e)).toLocaleString('en-US',{minimumFractionDigits:e.currency==='KRW'?0:1,maximumFractionDigits:e.currency==='KRW'?0:1}):'—',trade&&fee!==null?fmt(fee,4):'—',amount,e.type==='FX'?e.currency+' → '+e.toCurrency:e.currency,rate?fmt(rate,1)+' KRW/USD':'—'].entries()){
     const td=document.createElement('td');if(i===2&&isChartTicker(e.symbol))td.append(createTickerChartButton(e.symbol));else td.textContent=val;tr.append(td);
    }
    const td=document.createElement('td');
