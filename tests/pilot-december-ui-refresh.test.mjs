@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compactQuoteLabel,compactQuoteTitle} from '../src/market/pilot-personal-current-quotes.mjs';
+import {trackerDateTicks} from '../src/ui/pilot-tracker-chart.mjs';
+import {mergeRecentFx} from '../src/ui/pilot-portfolio-history-ui.mjs';
+import {indexRows,priorObservation} from '../src/ledger/pilot-portfolio-history.mjs';
+const now=Date.parse('2026-12-02T01:56:00Z'),q={kind:'current_quote',source:'YAHOO_SESSION',session:'OVERNIGHT',quoteTime:now-60000};
+test('compact quote labels retain session, time, lag and full provider detail',()=>{assert.equal(compactQuoteLabel(q,now),'10:55 · 주간');assert.equal(compactQuoteLabel({...q,quoteTime:now-240000},now),'10:52 · 주간 · 3분+');assert.equal(compactQuoteLabel({kind:'market_close',date:'2026-12-01'}),'종가 2026-12-01');assert.match(compactQuoteTitle(q,now),/Yahoo Finance/)});
+test('date ticks cover both endpoints, short ranges daily, longer ranges sampled',()=>{assert.deepEqual(trackerDateTicks(7,9),[0,1,2,3,4,5,6]);const t=trackerDateTicks(366,6);assert.equal(t.length,6);assert.equal(t[0],0);assert.equal(t.at(-1),365)});
+const row=(date,close)=>({ticker:'USDKRW',date,close}),fx=rows=>({format:'PILOT_RECENT_FX_V1',source:'Yahoo Finance KRW=X',database_writes:0,rows});
+test('supplement recent FX after FRED only, retain original FRED rows',()=>{const old=[row('2026-11-23',1330)],recent=fx([row('2026-11-23',1335),row('2026-11-24',1329),row('2026-12-01',1328)]);const m=indexRows(mergeRecentFx(old,recent,'2026-12-02'));assert.equal(m.get('USDKRW')[0].close,1330);assert.equal(priorObservation(m.get('USDKRW'),'2026-12-02').close,1328);assert.equal(priorObservation(m.get('USDKRW'),'2026-12-09'),null)});
+test('reject incomplete current day, foreign ticker, duplicate or nonfinite fallback',()=>{for(const rows of [[row('2026-12-02',1330)],[{...row('2026-12-01',1330),ticker:'TSLA'}],[row('2026-12-01',1330),row('2026-12-01',1331)],[row('2026-12-01',NaN)]])assert.throws(()=>mergeRecentFx([],fx(rows),'2026-12-02'))});
