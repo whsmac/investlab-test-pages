@@ -1,5 +1,8 @@
 // Responsive SVG with explicit missing-point breaks, keyboard focus and native tooltips.
 const ns='http://www.w3.org/2000/svg',svg=(tag,attrs={},txt)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(txt!==undefined)n.textContent=txt;return n};
+export function trackerDateTicks(length,capacity=9){
+ if(length<=0)return [];if(length<=capacity)return Array.from({length},(_,i)=>i);return [...new Set(Array.from({length:capacity},(_,i)=>Math.round(i*(length-1)/(capacity-1))))];
+}
 export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null}={}){
  root.replaceChildren();const numbers=rows.flatMap(r=>series.map(s=>r[s.key])).filter(Number.isFinite);
  if(!rows.length||!numbers.length){root.textContent='확인 가능한 자료 없음';return;}
@@ -7,7 +10,8 @@ export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=
  const x=i=>l+(rows.length===1?(width-l-r)/2:i*(width-l-r)/(rows.length-1)),y=v=>height-b-(v-min)/(max-min)*(height-t-b);
  const f=v=>v.toLocaleString('en-US',{maximumFractionDigits:digits}),g=svg('svg',{viewBox:'0 0 720 250',role:'img','aria-label':title});g.style.cssText='width:100%;height:auto;min-height:150px;display:block';
  for(let k=0;k<=4;k++){const v=min+(max-min)*k/4,yy=y(v);g.append(svg('line',{x1:l,x2:width-r,y1:yy,y2:yy,stroke:'#34415e'}),svg('text',{x:l-8,y:yy+4,'text-anchor':'end',fill:'#bac8df','font-size':12},f(v)))}
- for(const i of [...new Set([0,Math.floor((rows.length-1)/2),rows.length-1])])g.append(svg('text',{x:x(i),y:height-10,'text-anchor':rows.length===1?'middle':i===0?'start':i===rows.length-1?'end':'middle',fill:'#bac8df','font-size':12},rows[i].date));
+ const capacity=(root.clientWidth||720)<450?6:9;
+ for(const i of trackerDateTicks(rows.length,capacity)){const label=/^\d{4}-\d{2}-\d{2}$/.test(rows[i].date)?rows[i].date.slice(5).replace('-','/'):rows[i].date==='실제 체결'?'체결':rows[i].date;g.append(svg('text',{x:x(i),y:height-10,'text-anchor':rows.length===1?'middle':i===0?'start':i===rows.length-1?'end':'middle',fill:'#bac8df','font-size':12},label));}
  const colors=['#80b6ff','#61d7a8','#e9b66e','#c5a2f5','#f38b9e','#a5b5d0'];
  series.forEach((s,j)=>{let d='',prev=false;const color=s.color||colors[j%colors.length];for(let i=0;i<rows.length;i++){const v=rows[i][s.key];if(!Number.isFinite(v)){prev=false;continue}d+=(prev?'L':'M')+x(i)+' '+y(v)+' ';prev=true;if(rows.length===1||!Number.isFinite(rows[i-1]?.[s.key])&&!Number.isFinite(rows[i+1]?.[s.key]))g.append(svg('circle',{cx:x(i),cy:y(v),r:3,fill:color}));}g.append(svg('path',{d,fill:'none',stroke:color,'stroke-width':2.4,'stroke-dasharray':s.dashed?'5 4':'none'}))});
  const cursor=svg('line',{x1:l,x2:l,y1:t,y2:height-b,stroke:'#c3cfe2','stroke-dasharray':'4 4',visibility:'hidden'});g.append(cursor);const detail=document.createElement('p');detail.className='muted';detail.setAttribute('aria-live','polite');
