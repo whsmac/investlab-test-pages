@@ -52,3 +52,20 @@ export function quoteSessionLabel(quoteTime){if(!Number.isFinite(quoteTime))retu
 
 export function currentQuoteLabel(q,now=Date.now()){return q?.source==='YAHOO_SESSION'?yahooSessionLabel(q,now):quoteSessionLabel(q?.quoteTime)}
 export function currentQuoteSource(q){return q?.source==='YAHOO_SESSION'?'Yahoo Finance':'Finnhub'}
+
+/** Short, shared presentation; the full provider and timestamp remain in title. */
+export function compactQuoteLabel(q,now=Date.now()){
+ if(!q)return '미확인';
+ if(q.kind!=='current_quote')return '종가 '+(q.date||'미확인');
+ if(!Number.isFinite(q.quoteTime))return '시각 미확인';
+ const time=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(q.quoteTime);
+ const session=q.source==='YAHOO_SESSION'?({REGULAR:'정규',PRE:'장전',POST:'장후',OVERNIGHT:'주간'}[q.session]||'세션?'):'세션?';
+ return time+' · '+session+(now-q.quoteTime>MAX_QUOTE_AGE_MS?' · 3분+':'');
+}
+export function compactQuoteTitle(q,now=Date.now()){
+ if(!q)return '시세 미확인';
+ return q.kind==='current_quote'?currentQuoteSource(q)+' · '+new Date(q.quoteTime).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST · '+currentQuoteLabel(q,now):'종가 '+(q.date||'미확인')+(q.source==='YAHOO_SESSION'?' · Yahoo Finance':'');
+}
+export function appendCompactQuote(cell,q){
+ const tag=document.createElement('small');tag.className='compact-quote-meta';tag.textContent=compactQuoteLabel(q);cell.title=compactQuoteTitle(q);cell.append(tag);
+}
