@@ -62,7 +62,7 @@
 .strategy-action-rail{bottom:0;padding:8px 9px}.strategy-action-buttons{gap:6px}
 .strategy-action-buttons button{font-size:13px;min-height:48px;padding:8px 6px}
 }
-</style><link rel="stylesheet" href="./src/ui/pilot-navigation.css"></head>
+@media(max-width:720px){#compactPortfolioOverview .compact-quote-table{width:100%;font-size:11px;white-space:normal}#compactPortfolioOverview .compact-quote-table td,#compactPortfolioOverview .compact-quote-table th{padding:4px 3px;white-space:normal;overflow-wrap:anywhere}}</style><link rel="stylesheet" href="./src/ui/pilot-navigation.css"></head>
 <body><nav class="pilot-nav" aria-label="INVESTLAB 전체 메뉴"><a href="./index.html">홈</a><a href="./my-portfolio.html">내 투자현황</a><a href="./investment-performance.html">투자성과 분석</a><a href="./virtual-trade-simulator.html" aria-current="page">가상거래 시뮬레이터</a><a href="./investment-strategy-tracker.html">실시간 투자전략 추적</a><a href="./company-investment-analysis.html">기업 투자분석</a><a href="./market-trends.html">시장 동향</a><a href="./pilot-ledger.html">계좌·매매 기록 관리</a><a href="./data-management.html" class="pilot-nav-settings">설정 · 백업</a></nav><details style="margin:0 0 14px;padding:10px 14px;border:1px solid #34425c;border-radius:10px"><summary style="cursor:pointer;color:#b4c1d6">개발용 점검 도구</summary><button id="legacyScenarioPreviewButton" type="button">기존 전략 중복 저장 항목 점검 (읽기 전용)</button><p id="legacyScenarioPreviewStatus" class="hint" role="status">가상 거래 단계만 변환 가능성 확인 · 기존 전략·원장 변경 없음</p></details><h1>가상거래 시뮬레이터</h1><p>하락장 재매수·종목 전환과 상승장 단계별 매도를 시험합니다. 기존 포트폴리오 보유정보를 읽기 전용으로 불러와 가상 거래에 사용합니다. 실제 포트폴리오와 매매원장은 변경하지 않습니다.</p>
 <details class="panel secondary-settings" style="margin-bottom:16px"><summary>통합원장 종목 선택 · 연결 상태</summary><p class="hint" id="managedSymbolStatus">종목 목록 확인 중…</p><p id="savedQuoteStatus" class="hint" role="status"></p><button type="button" id="refreshManagedSymbols" style="max-width:240px">종목 목록 새로고침</button><datalist id="managedSymbolOptions"></datalist><p class="hint">관심종목은 <a href="./pilot-ledger.html#watchManagement">계좌·매매 기록 관리</a>에서만 등록·삭제합니다. 거래이력은 실제 원장 기록에서 자동 생성됩니다.</p></details>
 <div class="layout">
@@ -110,7 +110,7 @@ import {summarizeTradeOutcome} from './src/simulator/trade-outcome-summary.mjs';
 import {rankStrategyOutcomes,compareRankedOutcomes} from './src/simulator/strategy-outcome-ranking.mjs';
 import {estimateOverseasStockTax} from './src/simulator/overseas-stock-tax.mjs';
 import {fetchSharedPersonalQuotes,sharedQuoteUniverse,quoteStatusText} from './src/market/pilot-shared-personal-quotes.mjs';
-import {effectivePortfolioPrices,QUOTE_REFRESH_MS,formatPortfolioNumber,currentQuoteLabel,currentQuoteSource} from './src/market/pilot-personal-current-quotes.mjs';
+import {effectivePortfolioPrices,QUOTE_REFRESH_MS,formatPortfolioNumber,currentQuoteLabel,currentQuoteSource,appendCompactQuote} from './src/market/pilot-personal-current-quotes.mjs';
 import {verifiedLedgerSymbols,compactQuoteTickers,formatCompactQuote} from './src/ledger/pilot-managed-symbols.mjs';
 import {differentVerifiedUser,mayAutoApplyTestLedger,compareLedgerOpening} from './src/simulator/test-ledger-session-safety.mjs';
 import {loadPublishedYahooReview} from './src/market/load-published-yahoo-review.mjs';
@@ -622,12 +622,13 @@ function renderCompactPortfolioOverview(){
  const effective=effectiveSimulatorQuotes(),prices=new Map([...effective].map(([ticker,q])=>[ticker,q.close]));
  const hasCurrent=[...effective.values()].some(q=>q.kind==='current_quote');
  const quoteHeader=hasCurrent?'현재가 / 종가 USD':'최근 종가 USD';
- const quoteLabel=t=>{const q=effective.get(t),v=formatCompactQuote(q?.close);return hasCurrent&&q?v+(q.kind==='current_quote'?' (현재 '+new Date(q.quoteTime).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false})+' KST · '+currentQuoteLabel(q)+')':' (종가)'):v;};
+ const quoteLabel=t=>formatCompactQuote(effective.get(t)?.close);
+ const annotate=(table,rows)=>{table.classList.add('compact-quote-table');[...table.querySelectorAll('tbody tr')].forEach((tr,i)=>{const q=effective.get(rows[i]?.[0]);if(q&&tr.cells[2])appendCompactQuote(tr.cells[2],q)})};
  const rows=positions.map(p=>{
   const t=String(p.ticker).trim().toUpperCase(),qty=Number(p.quantity),cost=Number(p.averageCost),price=prices.get(t);
   return [t,formatPortfolioNumber(qty),quoteLabel(t),formatPortfolioNumber(cost,1),Number.isFinite(price)?fmt(Math.round(qty*price)):'—'];
  });
- const holdingsTable=table(['종목','보유량',quoteHeader,'평단 USD','평가금액 USD'],rows);enableTickerChartClicks(holdingsTable);root.append(holdingsTable);
+ const holdingsTable=table(['종목','보유량',quoteHeader,'평단 USD','평가금액 USD'],rows);annotate(holdingsTable,rows);enableTickerChartClicks(holdingsTable);root.append(holdingsTable);
  const held=new Set(positions.map(p=>String(p.ticker).trim().toUpperCase()));
  const quoteMap=prices;
  const unheld=new Set();
@@ -648,7 +649,7 @@ function renderCompactPortfolioOverview(){
    const t=String(item.ticker).trim().toUpperCase(),p=quoteMap.get(t);
    return [t,'—',quoteLabel(t),'—','—'];
   });
-  const categoryTable=table(['종목','보유량',quoteHeader,'평단 USD','평가금액 USD'],groupRows);enableTickerChartClicks(categoryTable);groupDetails.append(categoryTable);root.append(groupDetails);
+  const categoryTable=table(['종목','보유량',quoteHeader,'평단 USD','평가금액 USD'],groupRows);annotate(categoryTable,groupRows);enableTickerChartClicks(categoryTable);groupDetails.append(categoryTable);root.append(groupDetails);
  }
 
  const allPriced=positions.every(p=>Number.isFinite(prices.get(String(p.ticker).trim().toUpperCase())));
@@ -663,7 +664,7 @@ function renderCompactPortfolioOverview(){
   const number=document.createElement('span');number.textContent=value===null?'—':fmt(Math.round(value));
   amount.append(currency,number);row.append(title,amount);summary.append(row);
  }
- root.append(summary);
+ root.append(summary);const note=document.createElement('p');note.className='hint';note.textContent='시세: Yahoo Finance / Finnhub · KST · 3분+는 최근 체결 후 3분 초과';root.append(note);
 }
 async function refreshCurrentQuotes(){
  const status=byId('currentQuotesStatus'),
