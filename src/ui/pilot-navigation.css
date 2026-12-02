@@ -5,3 +5,7 @@
 .pilot-nav a[aria-current=page]{background:#315882;border-color:#789fd4;color:white}
 .pilot-nav .pilot-nav-settings{margin-left:auto;color:#c3d0e2;border:1px solid #3e506a;font-weight:500}
 @media(max-width:720px){.pilot-nav{gap:5px;padding:7px}.pilot-nav a{font-size:12px;min-height:42px;padding:8px 9px;flex:1 1 28%;white-space:normal;text-align:center}.pilot-nav .pilot-nav-settings{margin-left:0}}
+
+/* Shared current-quote presentation, independent of valuation precision. */
+.compact-quote-meta{display:block;font-size:11px;line-height:1.25;color:#a9bdd5;font-weight:400;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){.compact-quote-meta{font-size:10px}}
