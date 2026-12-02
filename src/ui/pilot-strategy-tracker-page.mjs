@@ -9,7 +9,7 @@ import {loadPortfolioHistoryMarket} from './pilot-portfolio-history-ui.mjs';
 import {priorObservation} from '../ledger/pilot-portfolio-history.mjs';
 import {estimateOverseasStockTax} from '../simulator/overseas-stock-tax.mjs';
 import {fetchSharedPersonalQuotes,sharedQuoteUniverse,quoteStatusText} from '../market/pilot-shared-personal-quotes.mjs';
-import {effectivePortfolioPrices,QUOTE_REFRESH_MS,currentQuoteLabel,currentQuoteSource} from '../market/pilot-personal-current-quotes.mjs';
+import {effectivePortfolioPrices,QUOTE_REFRESH_MS,compactQuoteLabel,appendCompactQuote} from '../market/pilot-personal-current-quotes.mjs';
 import {eligibleTrades,withTradeAllocation,replayDocument} from '../strategy/strategy-tracker-document.mjs';
 import {loadTrackerDocument,saveTrackerDocument} from '../strategy/strategy-tracker-storage.mjs';
 import {tradeSettlement} from '../ledger/pilot-brokerage-settlement.mjs';
@@ -28,7 +28,7 @@ const qty=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:8});
 function option(value,label){const e=document.createElement('option');e.value=value;e.textContent=label;return e}
 function resetTax(){$('taxEnabled').checked=false;$('taxPrior').value='0';$('taxGain').value='';$('taxDeduction').value='2500000';$('taxRate').value='22';$('taxStatus').textContent=''}
 function clear(){resetComparison();resetPartial();$('cashCompare').hidden=true;$('cashHistoryPanel').hidden=true;++calculationSeq;historyMarket=null;quoteController?.abort();quoteController=null;sharedQuoteStatus='';personal.clear();publicCloses.clear();lastPublic=0;refreshing=false;pending.clear();stored=null;ledgerStamp=null;activeId='';busy=false;ledger=null;owner=null;client=null;accounts=new Map();quotes=new Map();fx=null;resetTax();for(const id of ['decisionMetrics','cashComparisonMetrics','cashChart','chartComparisonDetail','returnChart','closedMetrics','closedAssets','savedStrategy','trade','rows','metrics','planPreview'])$(id).replaceChildren();for(const id of ['closeStatus','closedStatus','historyStatus','backupStatus','saveStatus','tradeSummary','error','globalError','strategySummary','assetTotal','quoteStatus','fx'])$(id).textContent='';$('restoreTrackerFile').value='';$('fundingFx').value='';$('cost').value='0';$('private').hidden=true;$('activeDashboard').hidden=true;$('results').hidden=true;$('advancedPanel').hidden=true;$('savedStrategy').disabled=false;}
-function quoteLabel(q){return q?.kind==='current_quote'?currentQuoteSource(q)+' '+new Date(q.quoteTime).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' KST · '+currentQuoteLabel(q):(q?.source==='YAHOO_SESSION'?'Yahoo Finance · ':'')+'정규장 종가 '+(q?.date||'미확인')}
+function quoteLabel(q){return compactQuoteLabel(q)}
 function renderAssets(s){showSymbolComparison(s);$('rows').replaceChildren();$('assetTotal').textContent='';let total=0,complete=true;for(const a of s.assets){const q=a.kind==='stock'?quotes.get(a.symbol):null;const preStart=!!(s.actualOrigin&&a.kind==='stock'&&(!q?.date||q.date<s.actualOrigin.date));const price=a.kind==='stock'?(preStart?null:q?.price):a.symbol==='USD'?1:fx>0?1/fx:null;const value=Number.isFinite(price)?a.quantity*price:null;if(value===null)complete=false;else total+=value;const tr=document.createElement('tr');for(const v of [a.symbol+(a.kind==='cash'?' 현금':''),qty(a.quantity),q?fmt(q.price,1):'—',value===null?'—':fmt(value),a.kind==='stock'?(preStart?'전략 시작 전 시세 · 평가 제외':quoteLabel(q)):'현금']){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('rows').append(tr)}$('assetTotal').textContent=complete?'운용자산 합계 USD '+fmt(total):'일부 시세 미확인 · 전체 평가액 계산 불가'}
 async function load(){const previous=activeId||new URLSearchParams(location.hash.slice(1)).get('strategy'),n=++seq;clear();$('status').textContent='서버 원장 확인 중…';$('reload').disabled=true;try{let cfg;try{cfg=JSON.parse(localStorage.getItem(CONFIG)||'{}')}catch{throw Error('홈에서 다시 로그인하세요.')}if(cfg.url!==TEST_URL||typeof cfg.key!=='string'||!cfg.key.startsWith('sb_publishable_'))throw Error('홈에서 TEST 공개용 키로 로그인하세요.');const c=window.supabase.createClient(TEST_URL,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:AUTH}});const {data:auth,error:ae}=await c.auth.getUser();if(ae||!auth?.user?.id)throw Error('홈에서 로그인하세요.');const id=auth.user.id;const {data:remote,error}=await c.from('investlab_pilot_ledger_documents').select('payload,updated_at').eq('user_id',id).maybeSingle();if(error||!remote?.payload)throw Error('서버 거래 기록을 읽을 수 없습니다.');validateLedger(remote.payload);const tracker=await loadTrackerDocument(c,id);const [market,etf,rate,history]=await Promise.allSettled([loadPublishedYahooReview({origin:location.href}),loadPublishedEtfCloses({origin:location.href}),fetchUsdKrwRate(),loadPortfolioHistoryMarket()]);const verify=await c.auth.getUser();if(n!==seq)return;if(verify.error||verify.data?.user?.id!==id)throw Error('로그인 계정이 변경되었습니다.');client=c;owner=id;ledger=remote.payload;stored=tracker;ledgerStamp=remote.updated_at;accounts=new Map(ledger.accounts.map(a=>[a.id,projectLedger(ledger,a.id)]));setPublic(market,etf,rate,history);activeId=stored.payload.strategies.some(x=>x.id===previous)?previous:(stored.payload.strategies.find(x=>x.status==='active')||stored.payload.strategies[0])?.id||'';renderStrategyList();$('private').hidden=false;selectStrategy(activeId);$('status').textContent='서버 거래 기록 확인 완료 · 공통 시세 자동 갱신';void refreshPrices();}catch(e){if(n===seq){clear();$('status').textContent='조회 중단: '+e.message}}finally{if(n===seq)$('reload').disabled=false}}
 $('reload').onclick=()=>{if(pending.size&&!confirm('미저장 거래 배정이 사라집니다. 다시 조회할까요?'))return;void load()};
@@ -60,8 +60,8 @@ $('calculate').onclick=async()=>{const n=seq,request=++calculationSeq,selected=a
 const sign=n=>(n>=0?'+':'')+fmt(n,1)+'%';
 const signedMoney=n=>(n<0?'−':'+')+'USD '+fmt(Math.abs(n));
 if(s.actualOrigin){
-metric(root,symbol+' '+qty(s.actualOrigin.quantity)+'주 Hold',comparison?'USD '+fmt(comparison.holdUsd):'비교 불가',{sub:'최초 매도 종목 계속 보유'});
 metric(root,'전환전략 평가금액','USD '+fmt(r.valueUsd),{sub:'전략 운용자산만 합산'});
+metric(root,symbol+' '+qty(s.actualOrigin.quantity)+'주 Hold',comparison?'USD '+fmt(comparison.holdUsd):'비교 불가',{sub:'최초 매도 종목 계속 보유'});
 metric(root,'평가금액 차이 (전환 − Hold)',comparison?signedMoney(comparison.rawDifferenceUsd):'비교 불가',{tone:comparison?(comparison.rawDifferenceUsd>=0?'positive':'negative'):'',sub:comparison?'동일 투입금 차이 '+signedMoney(comparison.relativeUsd)+' ('+fmt(comparison.relativePct,2)+'%)':'후속 순입출금 반영 제한'});
 metric(root,'현재 '+symbol+' 재매수 가능량',qty(r.quantity)+' '+unit,{tone:r.quantity>=r.baseline?'positive':'negative',sub:'최초 '+qty(r.baseline)+' '+unit+' 대비 '+(r.quantity>=r.baseline?'+':'')+qty(r.quantity-r.baseline)+' '+unit});
 }else{metric(root,'지금 '+symbol+(kind==='stock'?'로 전환하면':' 확보하면'),qty(r.quantity)+' '+unit,{sub:'최초 '+qty(r.baseline)+' '+unit+' 대비 '+(r.quantity>=r.baseline?'+':'')+qty(r.quantity-r.baseline)+' '+unit,tone:r.quantity>=r.baseline?'positive':'negative'});
@@ -125,20 +125,21 @@ function appendCells(root,values){const tr=document.createElement('tr');for(cons
 function showExecution(s){
  $('executionPanel').hidden=!s.actualOrigin;if(!s.actualOrigin)return;
  $('executionRows').replaceChildren();
- try{const trades=strategyExecutionRows(s,ledger);for(const t of trades)appendCells($('executionRows'),[t.executedAt?new Date(t.executedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):t.date+' · 시각 미확인',t.type==='SELL'?'매도':'매수',t.symbol,qty(t.quantity),fmt(t.price,2),fmt(t.settlement,2)]);
- const o=s.actualOrigin;$('executionTotals').textContent='매도 순수령 USD '+fmt(o.saleNet,2)+' · 매수 정산 USD '+fmt(o.buyCost,2)+' · 추가 투입 USD '+fmt(o.extraCash,2)+' · 최초 운용액 USD '+fmt(s.baseline.valueUsd,2);
- $('executionNote').textContent='최초 선택 거래 '+trades.length+'건 · 이후 배정 '+s.allocations.length+'건 · 체결 시각이 없는 기록에는 입력 시각을 대신 표시하지 않습니다.';
+ try{const trades=strategyExecutionRows(s,ledger);for(const t of trades)appendCells($('executionRows'),[t.executedAt?new Date(t.executedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):t.date,t.type==='SELL'?'매도':'매수',t.symbol,qty(t.quantity),fmt(t.price,1),fmt(t.settlement)]);
+ const o=s.actualOrigin;$('executionTotals').textContent='매도 순수령 USD '+fmt(o.saleNet)+' · 매수 정산 USD '+fmt(o.buyCost)+' · 추가 투입 USD '+fmt(o.extraCash)+' · 최초 운용액 USD '+fmt(s.baseline.valueUsd);
+ $('executionNote').textContent='최초 선택 거래 '+trades.length+'건 · 이후 배정 '+s.allocations.length+'건';
  }catch(e){$('executionNote').textContent=e.message;}
 }
 function showSymbolComparison(s){
  $('symbolComparison').hidden=!s.actualOrigin;$('legacyAssetTable').hidden=!!s.actualOrigin;$('symbolRows').replaceChildren();if(!s.actualOrigin)return;
- try{const bases=executionBases(strategyExecutionRows(s,ledger));const rows=comparisonSymbolRows(s,bases,quotes);for(const a of rows){
+ try{const bases=executionBases(strategyExecutionRows(s,ledger));const rows=comparisonSymbolRows(s,bases,quotes).sort((a,b)=>Number(a.reference)-Number(b.reference));for(const a of rows){
  const sign=a.changePct===null?'—':(a.changePct>=0?'+':'')+fmt(a.changePct,2)+'%';
  appendCells($('symbolRows'),[(a.reference?'Hold · ':'전환 · ')+a.symbol,qty(a.reference?a.initialQuantity:a.quantity),a.initialPrice===null?'—':fmt(a.initialPrice,1),a.price===null?'—':fmt(a.price,1),{text:sign,tone:a.changePct===null?'':a.changePct>=0?'positive':'negative'},a.reference?(a.holdValue===null?'—':fmt(a.holdValue)):(a.value===null?'—':fmt(a.value))]);
+ if(a.price!==null)appendCompactQuote($('symbolRows').lastElementChild.cells[3],a.quote);
  if(a.reference&&a.quantity>0)appendCells($('symbolRows'),['전환 · '+a.symbol,qty(a.quantity),'—',a.price===null?'—':fmt(a.price,1),'—',a.value===null?'—':fmt(a.value)]);
  }
  for(const a of s.assets.filter(a=>a.kind==='cash'))appendCells($('symbolRows'),['전환 · '+a.symbol+' 현금',qty(a.quantity),'—','—','—',a.symbol==='USD'?fmt(a.quantity):fx>0?fmt(a.quantity/fx):'—']);
- $('symbolNote').textContent='Hold 수량은 최초 매도 수량, 전환 수량은 전략 내 현재 배정량입니다. 최초 체결가는 계좌 평균단가가 아닙니다. '+rows.map(a=>a.symbol+' '+(a.price===null?'시세 미확인':quoteLabel(a.quote))).join(' · ');
+ $('symbolNote').textContent='Hold 수량은 최초 매도 수량, 전환 수량은 전략 내 현재 배정량입니다. 최초 체결가는 계좌 평균단가가 아닙니다. 시세: Yahoo Finance / Finnhub · KST · 3분+는 최근 체결 후 3분 초과.';
  }catch(e){$('symbolNote').textContent=e.message}
 }
 function showSelectedDifference(row){
@@ -153,8 +154,8 @@ function drawComparison(){
  const x=comparisonSnapshot;if(!x)return;
  const fair=$('comparisonBasis').value==='fair',holdKey=fair?'benchmarkUsd':'holdUsd';
  $('chartComparisonDetail').replaceChildren();
- drawTrackerChart($('cashChart'),x.points.map(p=>({...p,valueUsd:Number.isFinite(p[holdKey])?p.valueUsd:null})),[{key:holdKey,label:x.symbol+' Hold'+(fair?' + 추가 현금':'')},{key:'valueUsd',label:'전환전략'}],{title:'평가금액 비교 USD',digits:0,onSelect:showSelectedDifference});
- drawTrackerChart($('symbolChart'),x.symbolPoints,x.bases.map(b=>({key:b.symbol,label:b.symbol+(b.type==='SELL'?' Hold':'')})),{title:'체결가 대비 종목별 등락률',digits:2});
+ drawTrackerChart($('cashChart'),x.points.map(p=>({...p,valueUsd:Number.isFinite(p[holdKey])?p.valueUsd:null})),[{key:'valueUsd',label:'전환전략',color:'#61d7a8'},{key:holdKey,label:x.symbol+' Hold'+(fair?' + 추가 현금':''),color:'#80b6ff'}],{title:'평가금액 비교 USD',digits:0,onSelect:showSelectedDifference});
+ drawTrackerChart($('symbolChart'),x.symbolPoints,[...x.bases].sort((a,b)=>Number(a.type==='SELL')-Number(b.type==='SELL')).map((b,i)=>({key:b.symbol,label:b.symbol+(b.type==='SELL'?' Hold':''),color:b.type==='SELL'?'#80b6ff':['#61d7a8','#e9b66e','#c5a2f5','#f38b9e'][i%4]})),{title:'체결가 대비 종목별 등락률',digits:2});
 }
 $('comparisonBasis').onchange=drawComparison;
 
