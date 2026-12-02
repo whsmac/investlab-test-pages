@@ -3,12 +3,21 @@ import {renderVisualPerformance,renderReview,selectedVisualDate,setVisualDate} f
 import {indexRows,portfolioHistory,priorObservation,firstLedgerDay} from '../ledger/pilot-portfolio-history.mjs';
 import {loadPublishedYahooReview} from '../market/load-published-yahoo-review.mjs';
 import {loadPublishedMarketIndices} from '../market/load-published-market-indices.mjs';
+// Preserve the original FRED observations. Only supplement later missing dates.
+export function mergeRecentFx(rows,p,today=new Date().toISOString().slice(0,10)){
+ if(p?.format!=='PILOT_RECENT_FX_V1'||p.source!=='Yahoo Finance KRW=X'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>40)throw Error('보조 환율 형식 오류');
+ const last=rows.filter(r=>r.ticker==='USDKRW').map(r=>r.date).sort().at(-1)||'',seen=new Set();
+ const extra=[];
+ for(const r of p.rows){if(r.ticker!=='USDKRW'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date+'T00:00:00Z'))||new Date(r.date+'T00:00:00Z').toISOString().slice(0,10)!==r.date||r.date>=today||!Number.isFinite(r.close)||r.close<=100||r.close>=10000||seen.has(r.date))throw Error('보조 환율 관측값 오류');seen.add(r.date);if(r.date>last)extra.push({...r,source:'Yahoo Finance KRW=X'});}
+ return [...rows,...extra];
+}
 export async function loadPortfolioHistoryMarket(){
  const results=await Promise.allSettled([
   loadPublishedYahooReview({origin:location.href}),
   loadPublishedMarketIndices({origin:location.href}),
   (async()=>{const r=await fetch('./data/portfolio-public-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('ETF·환율 이력 미게시');const p=await r.json();
-   if(p.format!=='PILOT_PUBLIC_HISTORY_V1'||p.source!=='Yahoo Finance / Federal Reserve H.10 DEXKOUS'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>12000||p.rows.some(x=>!['BITU','TQQQ','USD','QLD','SOXL','TSLL','PLTR','TSLA','USDKRW'].includes(x.ticker)))throw Error('과거 시세 형식 오류');return p.rows;})()
+   if(p.format!=='PILOT_PUBLIC_HISTORY_V1'||p.source!=='Yahoo Finance / Federal Reserve H.10 DEXKOUS'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>12000||p.rows.some(x=>!['BITU','TQQQ','USD','QLD','SOXL','TSLL','PLTR','TSLA','USDKRW'].includes(x.ticker)))throw Error('과거 시세 형식 오류');return p.rows;})(),
+  (async()=>{const r=await fetch('./data/recent-usdkrw-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('보조 환율 미게시');return r.json()})()
  ]);
  const rows=[];
  if(results[0].status==='fulfilled')for(const r of results[0].value.observations)if(r.currency==='USD'&&r.price_basis==='unadjusted_close')rows.push({ticker:r.ticker,date:r.trading_date,close:Number(r.close_price)});
@@ -21,7 +30,8 @@ export async function loadPortfolioHistoryMarket(){
    rows.push(r);
   }
  }
- return indexRows(rows);
+ let merged=rows;if(results[3].status==='fulfilled'){try{merged=mergeRecentFx(rows,results[3].value)}catch{/* Reject malformed fallback, retain FRED. */}}
+ return indexRows(merged);
 }
 const $=id=>document.getElementById(id),num=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:d}):'—';
 const colors=['#80b6ff','#61d7a8','#e9b66e','#b5a0f6','#f38b9e','#7bd4e9','#c1cbd9'];
@@ -44,7 +54,7 @@ function lineChart(id,rows,series,markers=[],selected=null){
 export function renderPortfolioHistory(data,market,start,end,selected,currency,priceCurrency=currency){
  const rows=portfolioHistory(data,start,end,market,selected,currency);
  const valid=rows.filter(r=>r.total!==null);
- $('historyStatus').textContent=(firstLedgerDay(data,selected)?'원장 기록 시작 '+firstLedgerDay(data,selected):'원장 기록 없음')+' · 평가 가능 '+valid.length+'/'+rows.length+'일 · 기준일 이전 최신 관측값(최대 7일). '+(valid.length<rows.length?'결측일은 그래프에서 연결하지 않습니다. ':'')+'기록된 원장만 재현합니다.';
+ $('historyStatus').textContent=(firstLedgerDay(data,selected)?'원장 기록 시작 '+firstLedgerDay(data,selected):'원장 기록 없음')+' · 평가 가능 '+valid.length+'/'+rows.length+'일 · 기준일 이전 최신 관측값(최대 7일). 환율: FRED, 발표 지연 구간 Yahoo USD/KRW 보완. '+(valid.length<rows.length?'결측일은 그래프에서 연결하지 않습니다. ':'')+'기록된 원장만 재현합니다.';
  const select=$('historyTradeTicker');
  const drawTicker=()=>{const ticker=select.value;
   lineChart('historyQuantities',rows.map(r=>({date:r.date,qty:r.quantities[ticker]||0})),[{key:'qty',label:ticker+' 보유수량'}],[],selectedVisualDate());
