@@ -85,7 +85,14 @@ function renderMemberAdmin(data){
  $('homeAdminCount').textContent='등록 '+data.total+' / '+data.limit+'명 · 가입 예약 '+data.reserved+'명';
  $('homeAdminInvite').disabled=adminBusy||data.total+data.reserved>=data.limit;$('homeAdminReset').disabled=adminBusy;
  const users=$('homeAdminUsers'),pending=$('homeAdminPending');users.replaceChildren();pending.replaceChildren();
- for(const u of data.users||[]){const p=document.createElement('p');p.textContent=u.email+' · '+({admin:'관리자',demo:'Demo',member:'일반 사용자'}[u.role]||'사용자');users.append(p);}
+ for(const u of data.users||[]){
+  const p=document.createElement('p');p.textContent=u.email+' · '+({admin:'관리자',demo:'Demo',member:'일반 사용자'}[u.role]||'사용자')+' · '+(u.suspended?'이용 정지':'정상')+' ';
+  if(u.role==='member'&&typeof u.id==='string'){
+   const toggle=document.createElement('button');toggle.type='button';toggle.textContent=u.suspended?'정지 해제':'이용 정지';toggle.disabled=adminBusy;toggle.onclick=()=>void manageMember(u.suspended?'resume':'suspend',u);p.append(toggle);
+   const del=document.createElement('button');del.type='button';del.textContent='계정 삭제';del.disabled=adminBusy;del.onclick=()=>void manageMember('delete',u);p.append(del);
+  }else p.textContent+=' · 보호 계정';
+  users.append(p);
+ }
  for(const item of data.pending||[]){const row=document.createElement('p');row.textContent=item.email+' · '+(item.purpose==='invite'?'가입':'재설정')+' · '+new Date(item.expires_at).toLocaleString('ko-KR')+' ';const b=document.createElement('button');b.type='button';b.textContent='취소';b.onclick=()=>void adminAction('revoke',item.id);row.append(b);pending.append(row);}
 }
 async function refreshMemberAdmin(userId,c=client){hideMemberAdmin();const n=adminGeneration;if(!userId||!c)return;try{const token=await adminToken(c,userId),data=await memberRequest({action:'status'},token);const checked=await c.auth.getUser();if(n!==adminGeneration||checked.error||checked.data?.user?.id!==userId||data.limit!==6)return;memberOwner=userId;$('homeAdminMembers').hidden=false;renderMemberAdmin(data);}catch{/* Fail closed for non-admin or offline accounts. */}}
@@ -102,6 +109,23 @@ async function adminAction(action,codeId){
  $('homeAdminStatus').textContent=action==='revoke'?'코드 취소 완료':'코드 발급 완료 · 대상자에게만 전달하세요.';
  }catch(error){if(n===adminGeneration)$('homeAdminStatus').textContent=error.message||'요청 실패';}
  finally{if(n===adminGeneration){adminBusy=false;try{const token=await adminToken(c,id),data=await memberRequest({action:'status'},token);if(n===adminGeneration)renderMemberAdmin(data);}catch{if(n===adminGeneration){$('homeAdminInvite').disabled=true;$('homeAdminReset').disabled=true;}}}}
+}
+async function manageMember(action,u){
+ const id=memberOwner,c=client,n=adminGeneration;if(!id||adminBusy||u?.role!=='member'||typeof u.id!=='string')return;
+ let confirmEmail;
+ if(action==='delete'){
+  if(!confirm(u.email+' 계정과 서버에 저장된 계좌·거래·전략을 영구 삭제합니다. 대상자에게 백업 기회를 제공했습니까?'))return;
+  confirmEmail=prompt('삭제하려는 계정의 이메일을 정확히 입력하세요: '+u.email);
+  if(confirmEmail!==u.email){$('homeAdminStatus').textContent='삭제 취소 · 이메일 불일치';return;}
+ }else if(!confirm(u.email+' 계정을 '+(action==='suspend'?'이용 정지할까요? 투자자료는 보존됩니다.':'정지 해제할까요?')))return;
+ adminBusy=true;$('homeAdminInvite').disabled=true;$('homeAdminReset').disabled=true;hideIssued();$('homeAdminStatus').textContent='사용자 관리 처리 중…';
+ try{
+  const token=await adminToken(c,id);if(n!==adminGeneration)return;
+  const data=await memberRequest({action,target_id:u.id,email:u.email,...(action==='delete'?{confirm_email:confirmEmail}:{})},token);
+  if(n!==adminGeneration)return;if(data.ok!==true)throw Error('처리 실패');
+  $('homeAdminStatus').textContent=action==='delete'?'계정 삭제 완료':action==='suspend'?'이용 정지 완료 · 투자자료 보존':'정지 해제 완료';
+ }catch(error){if(n===adminGeneration)$('homeAdminStatus').textContent=error.message||'사용자 관리 실패';}
+ finally{if(n===adminGeneration){adminBusy=false;try{const token=await adminToken(c,id),data=await memberRequest({action:'status'},token);if(n===adminGeneration)renderMemberAdmin(data);}catch{if(n===adminGeneration){$('homeAdminInvite').disabled=true;$('homeAdminReset').disabled=true;$('homeAdminUsers').replaceChildren();}}}}
 }
 $('homeAdminInvite').onclick=()=>void adminAction('invite');$('homeAdminReset').onclick=()=>void adminAction('issue_reset');
 $('homeAdminRefresh').onclick=()=>void refreshMemberAdmin(memberOwner);$('homeAdminClear').onclick=hideIssued;
@@ -120,6 +144,9 @@ async function refreshLogin(){
   if(cfg.url!==TEST_URL||cfg.key!==key)localStorage.setItem(CONFIG,JSON.stringify({url:TEST_URL,key}));
   const {data,error}=await client.auth.getUser();
   if(error||!data?.user){renderAuth(null);$('homeAuthStatus').textContent='계정 로그인이 필요합니다.';return;}
+  const access=await client.rpc('investlab_member_session_status_v1');
+  if(access.error)throw Error('서버 이용 권한 확인 실패');
+  if(access.data!==true){renderAuth(null);$('homeAuthStatus').textContent='계정 이용이 정지되었거나 로그인 세션이 만료되었습니다. 관리자에게 문의하세요.';return;}
   renderAuth(data.user);$('homeAuthStatus').textContent='로그인 상태 확인 완료 · 개인 투자자료를 사용할 수 있습니다.';
  }catch(error){renderAuth(null);$('homeAuthStatus').textContent='로그인 확인 오류: '+error.message;}
 }
@@ -133,6 +160,7 @@ $('homeLoginForm').addEventListener('submit',async event=>{
   if(error||!data?.user?.id)throw error||Error('로그인 응답 오류');
   const {data:verified,error:verifyError}=await client.auth.getUser();
   if(verifyError||verified?.user?.id!==data.user.id)throw Error('서버에서 로그인 계정을 확인하지 못했습니다.');
+  const access=await client.rpc('investlab_member_session_status_v1');if(access.error||access.data!==true)throw Error('계정 이용 권한 확인 실패 · 관리자에게 문의하세요.');
   localStorage.setItem(CONFIG,JSON.stringify({url:TEST_URL,key}));
   $('homePassword').value='';$('homePublicKey').value='';renderAuth(data.user);
   $('homeAuthStatus').textContent='로그인 성공 · 계좌·매매 기록 관리에서 거래를 입력하세요.';
