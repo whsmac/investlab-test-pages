@@ -15,6 +15,13 @@ def public_asset(relative: Path) -> bool:
         return False
     if relative.as_posix() in {"data/sec-financial-review-20261124.txt", "data/sec-quarterly-financials.json", "data/market-index-benchmarks.json", "data/market-trends-public-review.json"}:
         return True
+    if relative.parts[:2] == ("vendor", "pdfjs"):
+        if len(relative.parts) == 3:
+            return relative.name in {"pdf.mjs", "pdf.worker.mjs", "LICENSE"}
+        if len(relative.parts) == 4:
+            extensions = {"cmaps": {".bcmap"}, "standard_fonts": {".pfb", ".ttf", ".otf"}, "wasm": {".wasm", ".mjs", ".js"}}
+            return relative.parts[2] in extensions and (relative.suffix in extensions[relative.parts[2]] or relative.name.startswith("LICENSE"))
+        return False
     if len(relative.parts) == 1:
         return relative.suffix.lower() in ROOT_EXTENSIONS
     return relative.parts[0] in PUBLIC_DIRS and relative.suffix.lower() in ASSET_EXTENSIONS

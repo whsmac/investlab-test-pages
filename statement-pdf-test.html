@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<title>INVESTLAB TEST | 삼성증권 PDF 읽기 검증</title>
+<style>:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#0b1020;color:#edf3ff}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:20px 16px 48px}a{color:#a4c6ff}section{border:1px solid #34405a;border-radius:12px;background:#161f32;padding:16px;margin:16px 0}label{display:block;margin:16px 0 5px}input,button,select{display:block;width:100%;min-width:0;font:inherit;padding:12px;background:#0b1424;color:#eef3ff;border:1px solid #43516a;border-radius:8px}button{cursor:pointer;background:#24395d;margin-top:10px}button:disabled{opacity:.5}p{line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;font-size:13px;line-height:1.6}small{color:#adbed7}[hidden]{display:none!important}</style>
+</head><body><main><a href="./pilot-ledger.html">← 계좌·매매 기록 관리</a><h1>삼성증권 PDF 읽기 검증</h1><p>암호가 설정된 원본 PDF를 그대로 선택하세요. 이 페이지는 읽기 전용이며 투자 원장을 변경하지 않습니다.</p>
+<section><label for="pdfFile">거래내역확인서 PDF</label><input id="pdfFile" type="file" accept=".pdf,application/pdf">
+<label for="pdfPassword">PDF 열기 암호 (필요할 때만)</label><input id="pdfPassword" type="password" autocomplete="off" spellcheck="false" placeholder="문서 암호">
+<button id="pdfRead" type="button">PDF 읽기 테스트</button><button id="pdfClear" type="button">자료 지우기</button>
+<p id="pdfStatus" role="status" aria-live="polite">파일을 선택하세요.</p><small>파일과 암호는 브라우저 메모리에서만 사용합니다. 원본 및 추출 내용은 서버로 전송하거나 저장하지 않습니다.</small></section>
+<section id="pdfResult" hidden><h2>읽기 결과</h2><p id="pdfSummary"></p><label for="pdfPage">페이지 선택</label><select id="pdfPage"></select><button id="pdfShow" type="button">추출 텍스트 보기 / 숨기기</button><pre id="pdfText" hidden></pre><p><small>개인정보가 포함될 수 있습니다. 화면을 공유할 때에는 텍스트를 숨겨 주세요. 표의 거래 행 자동 변환은 별도 검증 후 연결합니다.</small></p></section>
+</main><script type="module" src="./src/ui/pilot-pdf-diagnostic.mjs"></script></body></html>
