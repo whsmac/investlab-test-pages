@@ -50,7 +50,7 @@
 </section>
 <div id="portfolioPrivate" hidden><p class="muted portfolio-head">보유현황·계좌별 평가손익·수익률을 확인합니다. 매매 기록은 <a href="./pilot-ledger.html">계좌·매매 기록 관리</a>에서 수정하세요.</p>
 <p id="portfolioSyncBanner" role="status" style="color:#c5d7f5;font-size:13px;padding:10px 12px;background:#172842;border:1px solid #415d86;border-radius:8px;">계좌별 원장 연결 상태 확인 중…</p>
-<p class="muted"><a href="./investment-performance.html">기간별 투자성과 분석 →</a></p><div id="currentPortfolioView"><section class="panel"><div class="history-controls"><label for="asOfDate">조회 기준일 <input type="date" id="asOfDate"></label><button id="asOfQuery" type="button">기준일 조회</button><button id="asOfToday" type="button">현재로 돌아가기</button></div><p id="asOfStatus" class="muted" role="status">현재 투자현황 · 장중 현재가는 개인 시세 연결 시 반영</p></section><section class="hero" aria-label="전체 투자자산">
+<p class="muted"><a href="./investment-performance.html">기간별 투자성과 분석 →</a></p><div id="currentPortfolioView"><section class="panel"><div class="history-controls"><label for="asOfDate">조회 기준일 <input type="date" id="asOfDate"></label><button id="asOfQuery" type="button">기준일 조회</button><button id="asOfToday" type="button">현재로 돌아가기</button></div><p id="asOfStatus" class="muted" role="status">현재 투자현황 · Yahoo 공개 시세 기본 조회 · Finnhub 선택</p></section><section class="hero" aria-label="전체 투자자산">
 <div class="portfolio-section-head" style="margin-bottom:12px"><strong>전체 투자자산</strong><label for="displayCurrency">표시 통화 <select id="displayCurrency" aria-label="내 투자현황 표시 통화"><option value="KRW" selected>KRW (원화)</option><option value="USD">USD (미국 달러)</option></select></label></div>
 <span class="total-label">전체 투자자산 (KRW)</span><div id="dashboardTotal" class="total-amount">—</div>
 <div class="portfolio-grid">
@@ -79,7 +79,7 @@
 <section class="panel portfolio-tables"><div class="portfolio-section-head"><h2>보유종목별 투자현황</h2><span class="muted">위 자산 배분의 계좌 선택과 연동</span></div>
 <div class="scroll compact-holdings"><table><thead><tr><th>종목</th><th>보유수량</th><th id="holdingAverageHeader">평균단가 KRW</th><th id="holdingCloseHeader">최근 종가 KRW</th><th id="holdingValueHeader">평가금액 KRW</th><th id="holdingGainHeader">평가손익 KRW</th><th>수익률</th></tr></thead><tbody id="dashboardHoldings"></tbody></table></div>
 <p id="dashboardNotice" role="status">시세를 확인 중입니다.</p>
-<p id="personalQuoteStatus" class="muted" role="status">개인 시세 미연결 · 최근 종가 표시</p>
+<p id="personalQuoteStatus" class="muted" role="status">Yahoo 공개 시세 확인 전 · 최근 종가 표시</p>
 <details class="muted"><summary>장중 현재가 연결 (개인용)</summary>
 <p>Yahoo Finance 공개 시세를 우선 조회하고 Finnhub로 보완합니다. Yahoo 공개 프록시와 시세 공급자에는 종목코드만 전달하며 계좌·수량·로그인 토큰은 보내지 않습니다. Finnhub 키는 Finnhub에만 전송합니다. 공통 연결은 홈에서 등록합니다. PC·모바일에서 같은 계정으로 자동 사용합니다.<a href="https://finnhub.io/terms-of-service" target="_blank" rel="noopener noreferrer">이용조건</a> · <a href="https://finnhub.io/" target="_blank" rel="noopener noreferrer">공급자 사이트</a></p>
 <a href="./index.html#homeQuoteSettings">홈에서 공통 현재가 연결 설정</a> <button id="refreshPersonalQuotes" type="button" disabled>현재가 갱신</button></details></section></div>
@@ -111,7 +111,7 @@ async function getHistoryMarket(){
  if(!historyLoad)historyLoad=loadPortfolioHistoryMarket().then(m=>{historyMarket=m;return m;}).finally(()=>{historyLoad=null;});
  return historyLoad;
 }
-function clearHistory(){++historyGeneration;asOf=null;$('asOfDate').value='';$('asOfStatus').textContent='현재 투자현황 · 장중 현재가는 개인 시세 연결 시 반영';}
+function clearHistory(){++historyGeneration;asOf=null;$('asOfDate').value='';$('asOfStatus').textContent='현재 투자현황 · Yahoo 공개 시세 기본 조회 · Finnhub 선택';}
 function historyReady(){return !!displayedCloudLedgerOwnerId&&!$('portfolioPrivate').hidden;}
 function setHistoryDates(){const today=todayIso(),first=firstLedgerDay(data);$('asOfDate').max=today;$('asOfDate').min=first||'';if(!$('asOfDate').value)$('asOfDate').value=today;}
 async function queryAsOf(){
@@ -146,7 +146,7 @@ function refreshAccountOptions(){
 refreshAccountOptions();
 let prices=new Map(),pricesLoaded=false,priceLoading=false,priceRequestVersion=0,pricePending=false;
 let personalQuotes=new Map(),personalQuoteOwner=null,personalQuoteRequest=0,personalQuoteAbort=null,personalQuoteBusy=false;
-function disconnectPersonalQuotes(notice='개인 시세 미연결 · 최근 종가 표시',redraw=true){
+function disconnectPersonalQuotes(notice='Yahoo 공개 시세 확인 전 · 최근 종가 표시',redraw=true){
  ++personalQuoteRequest;personalQuoteAbort?.abort();personalQuoteAbort=null;personalQuoteBusy=false;
  personalQuoteOwner=null;personalQuotes.clear();
 
@@ -482,7 +482,7 @@ async function refreshOnlineLedgerDisplay(){
 }
 $('portfolioRetry').addEventListener('click',()=>{void refreshOnlineLedgerDisplay();});
 $('asOfQuery').onclick=()=>void queryAsOf();
-$('asOfToday').onclick=()=>{++historyGeneration;asOf=null;$('asOfDate').value=todayIso();$('asOfStatus').textContent='현재 투자현황 · 장중 현재가는 개인 시세 연결 시 반영';render();void refreshPersonalQuotes();};
+$('asOfToday').onclick=()=>{++historyGeneration;asOf=null;$('asOfDate').value=todayIso();$('asOfStatus').textContent='현재 투자현황 · Yahoo 공개 시세 기본 조회 · Finnhub 선택';render();void refreshPersonalQuotes();};
 $('refreshPersonalQuotes').onclick=()=>void refreshPersonalQuotes();
 setInterval(()=>{if(displayedCloudLedgerOwnerId&&!document.hidden){render();void refreshPersonalQuotes();}},QUOTE_REFRESH_MS);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&displayedCloudLedgerOwnerId){render();void refreshPersonalQuotes();}});
