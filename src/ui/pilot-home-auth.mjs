@@ -51,7 +51,62 @@ $('homeDemoResetButton').onclick=async()=>{
  }catch{if(n===demoGeneration)$('homeDemoResetStatus').textContent=restored?'서버 복원 완료 · 브라우저 임시자료 정리 실패. 다른 탭을 닫고 서버 원장을 다시 불러오세요.':'Demo 복원 실패 · 계정 또는 서버 연결을 확인하세요.';}
  finally{if(n===demoGeneration){demoBusy=false;$('homeDemoResetButton').disabled=false;}}
 };
-function renderAuth(user){void refreshDemoReset(user?.id||null);void refreshQuoteSettings(user?.id||null);
+// Invite and recovery use the TEST Edge Function; no secret/admin key is sent to the browser.
+let memberMode=null,memberBusy=false,memberGeneration=0,memberOwner=null,adminGeneration=0,adminBusy=false,issuedMessage='';
+const memberEndpoint=TEST_URL+'/functions/v1/investlab-member-access';
+const memberEmail=v=>String(v||'').trim().toLowerCase();
+const validMemberEmail=v=>v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const validMemberPassword=v=>typeof v==='string'&&v.length>=12&&new TextEncoder().encode(v).length<=72;
+async function memberRequest(body,access){
+ const res=await fetch(memberEndpoint,{method:'POST',headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json',...(access?{Authorization:'Bearer '+access}:{})},body:JSON.stringify(body),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(45000)});
+ const data=await res.json();
+ if(!res.ok)throw Error(typeof data?.error==='string'?data.error:'서버 요청 실패');
+ return data;
+}
+function clearMemberForm(){++memberGeneration;memberMode=null;memberBusy=false;$('homeMemberForm').hidden=true;$('homeMemberEmail').value='';$('homeMemberCode').value='';$('homeMemberPassword').value='';$('homeMemberConfirm').value='';$('homeMemberStatus').textContent='';$('homeMemberSubmit').disabled=false;}
+function showMemberForm(mode){clearMemberForm();memberMode=mode;$('homeMemberForm').hidden=false;$('homeMemberTitle').textContent=mode==='signup'?'초대 회원가입':'비밀번호 재설정';$('homeMemberHint').textContent=mode==='signup'?'관리자가 확인한 이메일과 일회용 초대코드를 입력하세요. 이메일은 자동 인증되지 않으며 관리자가 본인을 확인합니다.':'관리자에게 본인 확인 후 발급받은 30분 유효 코드를 입력하세요.';$('homeMemberSubmit').textContent=mode==='signup'?'회원가입':'새 비밀번호 설정';$('homeMemberEmail').focus();}
+$('homeShowSignup').onclick=()=>showMemberForm('signup');
+$('homeShowReset').onclick=()=>showMemberForm('reset_password');
+$('homeMemberCancel').onclick=clearMemberForm;
+$('homeMemberForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!memberMode||memberBusy)return;
+ const n=memberGeneration,action=memberMode,email=memberEmail($('homeMemberEmail').value),code=$('homeMemberCode').value.trim(),password=$('homeMemberPassword').value;
+ if(!validMemberEmail(email)||!(/^[0-9a-f]{48}$/i.test(code))||!validMemberPassword(password)||password!==$('homeMemberConfirm').value){$('homeMemberStatus').textContent='이메일, 48자리 코드, 비밀번호(12자 이상·72바이트 이하) 및 확인을 점검하세요.';return;}
+ memberBusy=true;$('homeMemberSubmit').disabled=true;$('homeMemberPassword').value='';$('homeMemberConfirm').value='';$('homeMemberStatus').textContent='서버 처리 중…';
+ try{const r=await memberRequest({action,email,code,password});if(n!==memberGeneration)return;if(r.ok!==true)throw Error('처리 실패');
+ clearMemberForm();$('homeEmail').value=email;$('homeAuthStatus').textContent=action==='signup'?'가입 완료 · 본인이 설정한 비밀번호로 로그인하세요.':r.session_revoked===false?'비밀번호 변경 완료 · 기존 세션 정리는 관리자에게 확인하세요.':'비밀번호 재설정 완료 · 새 비밀번호로 로그인하세요.';
+ }catch(error){if(n===memberGeneration){$('homeMemberCode').value='';$('homeMemberStatus').textContent=error.message||'요청 실패';}}
+ finally{if(n===memberGeneration){memberBusy=false;$('homeMemberSubmit').disabled=false;}}
+});
+function hideIssued(){issuedMessage='';$('homeAdminIssued').hidden=true;$('homeAdminCode').value='';$('homeAdminExpiry').textContent='';}
+function hideMemberAdmin(){++adminGeneration;memberOwner=null;adminBusy=false;$('homeAdminMembers').hidden=true;$('homeAdminInvite').disabled=true;$('homeAdminReset').disabled=true;$('homeAdminEmail').value='';$('homeAdminUsers').replaceChildren();$('homeAdminPending').replaceChildren();$('homeAdminStatus').textContent='';hideIssued();}
+async function adminToken(c,id){const a=await c.auth.getUser();if(a.error||a.data?.user?.id!==id)throw Error('관리자 로그인 확인 필요');const q=await c.auth.getSession();if(q.error||q.data?.session?.user?.id!==id||!q.data?.session?.access_token)throw Error('로그인 세션 확인 필요');return q.data.session.access_token;}
+function renderMemberAdmin(data){
+ $('homeAdminCount').textContent='등록 '+data.total+' / '+data.limit+'명 · 가입 예약 '+data.reserved+'명';
+ $('homeAdminInvite').disabled=adminBusy||data.total+data.reserved>=data.limit;$('homeAdminReset').disabled=adminBusy;
+ const users=$('homeAdminUsers'),pending=$('homeAdminPending');users.replaceChildren();pending.replaceChildren();
+ for(const u of data.users||[]){const p=document.createElement('p');p.textContent=u.email+' · '+({admin:'관리자',demo:'Demo',member:'일반 사용자'}[u.role]||'사용자');users.append(p);}
+ for(const item of data.pending||[]){const row=document.createElement('p');row.textContent=item.email+' · '+(item.purpose==='invite'?'가입':'재설정')+' · '+new Date(item.expires_at).toLocaleString('ko-KR')+' ';const b=document.createElement('button');b.type='button';b.textContent='취소';b.onclick=()=>void adminAction('revoke',item.id);row.append(b);pending.append(row);}
+}
+async function refreshMemberAdmin(userId,c=client){hideMemberAdmin();const n=adminGeneration;if(!userId||!c)return;try{const token=await adminToken(c,userId),data=await memberRequest({action:'status'},token);const checked=await c.auth.getUser();if(n!==adminGeneration||checked.error||checked.data?.user?.id!==userId||data.limit!==6)return;memberOwner=userId;$('homeAdminMembers').hidden=false;renderMemberAdmin(data);}catch{/* Fail closed for non-admin or offline accounts. */}}
+async function adminAction(action,codeId){
+ const id=memberOwner,c=client,n=adminGeneration;if(!id||adminBusy)return;const email=memberEmail($('homeAdminEmail').value);
+ if(action!=='revoke'&&!validMemberEmail(email)){$('homeAdminStatus').textContent='대상 이메일을 확인하세요.';return;}
+ if(action==='issue_reset'&&!confirm('본인 확인을 완료하셨습니까? 이 코드를 가진 사람은 해당 계정 비밀번호를 재설정할 수 있습니다.'))return;
+ if(action==='revoke'&&!confirm('미사용 코드를 취소할까요?'))return;
+ adminBusy=true;$('homeAdminInvite').disabled=true;$('homeAdminReset').disabled=true;hideIssued();$('homeAdminStatus').textContent='서버 처리 중…';
+ try{const token=await adminToken(c,id);if(n!==adminGeneration)return;const data=await memberRequest(action==='revoke'?{action,id:codeId}:{action,email},token);if(n!==adminGeneration)return;
+ const check=await c.auth.getUser();if(n!==adminGeneration||check.error||check.data?.user?.id!==id)return;
+ if(data.ok!==true)throw Error('처리 실패');
+ if(action!=='revoke'){const kind=action==='invite'?'초대 회원가입':'비밀번호 재설정';$('homeAdminCode').value=data.code;$('homeAdminExpiry').textContent='유효기간: '+new Date(data.expires_at).toLocaleString('ko-KR');$('homeAdminIssued').hidden=false;issuedMessage='INVESTLAB '+kind+' 안내\nhttps://whsmac.github.io/investlab-test-pages/\n이메일: '+email+'\n일회용 코드: '+data.code+'\n'+$('homeAdminExpiry').textContent+'\nHOME에서 '+kind+'을 선택하고 본인 비밀번호를 설정하세요. 코드는 다른 사람에게 전달하지 마세요.';}
+ $('homeAdminStatus').textContent=action==='revoke'?'코드 취소 완료':'코드 발급 완료 · 대상자에게만 전달하세요.';
+ }catch(error){if(n===adminGeneration)$('homeAdminStatus').textContent=error.message||'요청 실패';}
+ finally{if(n===adminGeneration){adminBusy=false;try{const token=await adminToken(c,id),data=await memberRequest({action:'status'},token);if(n===adminGeneration)renderMemberAdmin(data);}catch{if(n===adminGeneration){$('homeAdminInvite').disabled=true;$('homeAdminReset').disabled=true;}}}}
+}
+$('homeAdminInvite').onclick=()=>void adminAction('invite');$('homeAdminReset').onclick=()=>void adminAction('issue_reset');
+$('homeAdminRefresh').onclick=()=>void refreshMemberAdmin(memberOwner);$('homeAdminClear').onclick=hideIssued;
+$('homeAdminCopy').onclick=async()=>{if(!issuedMessage)return;try{await navigator.clipboard.writeText(issuedMessage);$('homeAdminStatus').textContent='안내 메시지 복사 완료';}catch{$('homeAdminCode').select();$('homeAdminStatus').textContent='자동 복사 불가 · 표시된 코드를 직접 복사하세요.';}};
+function renderAuth(user){clearMemberForm();$('homeMemberActions').hidden=!!user;void refreshMemberAdmin(user?.id||null);void refreshDemoReset(user?.id||null);void refreshQuoteSettings(user?.id||null);
  $('homeLoginForm').hidden=!!user;
  $('homeKeyDetails').hidden=!!user;
  $('homeLoggedIn').hidden=!user;
@@ -118,6 +173,6 @@ $('homeLogout').addEventListener('click',async()=>{
  finally{button.disabled=false;}
 });
 window.addEventListener('pageshow',()=>{void refreshLogin();});
-window.addEventListener('storage',e=>{if([AUTH_STORAGE,CONFIG].includes(e.key)){hideDemoReset();void refreshQuoteSettings(null);void refreshLogin();}});
-window.addEventListener('pagehide',()=>{hideDemoReset();++quoteGeneration;clearQuoteForm();$('homeQuoteSettings').hidden=true;});
+window.addEventListener('storage',e=>{if([AUTH_STORAGE,CONFIG].includes(e.key)){hideMemberAdmin();clearMemberForm();hideDemoReset();void refreshQuoteSettings(null);void refreshLogin();}});
+window.addEventListener('pagehide',()=>{hideMemberAdmin();clearMemberForm();hideDemoReset();++quoteGeneration;clearQuoteForm();$('homeQuoteSettings').hidden=true;});
 void refreshLogin();
