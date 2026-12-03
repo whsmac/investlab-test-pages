@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {headers,parseCsv,normalizeStatementCsv} from '../src/ledger/pilot-statement-import-preview.mjs';
+const sample=['2026-01-02','BUY','XYZ','2','12.50','USD','','','','0.10','25.10','2','74.90','','1','1','가상 예시'];
+const csv=a=>headers.join(',')+'\n'+a.join(',');
+const changed=(i,v)=>sample.map((x,j)=>i===j?v:x);
+const normalize=a=>normalizeStatementCsv(csv(a),'demo')[0];
+test('BUY settlement and proof preserved',()=>{const x=normalize(sample);assert.equal(x.record.settlementAmount,25.1);assert.deepEqual(x.warnings,[]);assert.equal(x.record.accountId,'demo');});
+test('BOM and quoted CSV',()=>{assert.equal(normalizeStatementCsv('\uFEFF'+csv(sample),'demo')[0].ok,true);assert.equal(parseCsv('a,b\r\n"x,y","say ""hi"""')[1][1],'say "hi"');});
+test('invalid date and negative qty rejected',()=>{assert.equal(normalize(changed(0,'2026-02-30')).ok,false);assert.equal(normalize(changed(3,'-2')).ok,false);});
+test('missing settlement rejected, discrepancy flagged',()=>{assert.equal(normalize(changed(10,'')).ok,false);assert.equal(normalize(changed(10,'25.50')).warnings.length,1);});
+test('missing proof flagged',()=>{assert.equal(normalize(changed(11,'')).warnings.length,1);});
+test('FX two cash balances and different currencies',()=>{const a=['2026-01-03','FX','','','','KRW','130000','USD','100','','','','100','0','1','2',''];assert.deepEqual(normalize(a).warnings,[]);a[7]='KRW';assert.equal(normalize(a).ok,false);});
+test('invalid file header and malformed quoting',()=>{assert.throws(()=>normalizeStatementCsv('wrong','demo'),/양식/);assert.throws(()=>parseCsv('a,"b'),/따옴표/);});
+test('account selection required and row errors isolated',()=>{assert.throws(()=>normalizeStatementCsv(csv(sample),''),/계좌/);const rows=normalizeStatementCsv(csv(sample)+'\n'+changed(3,'oops').join(','),'demo');assert.equal(rows[0].ok,true);assert.equal(rows[1].ok,false);});
