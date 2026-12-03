@@ -1,3 +1,4 @@
+import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs';
 import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs';
 import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs';
 import {previewStatementAppend} from '../ledger/pilot-statement-append.mjs';
@@ -33,7 +34,7 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
  const clearResult=()=>{$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
  function invalidate({clearFile=false}={}){
   generation++;clearResult();setStatus('');$('statementAnalyze').disabled=false;
-  if(clearFile){$('statementFile').value='';$('statementVerified').checked=false;}
+  if(clearFile){$('statementFile').value='';$('statementVerified').checked=false;if($('statementPassword'))$('statementPassword').value='';}
  }
  function refresh(){
   invalidate({clearFile:true});
@@ -60,7 +61,8 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
   $('statementLimit').textContent=entries.length>100?'거래 미리보기는 처음 100건만 표시합니다. 검산은 전체 '+entries.length+'건에 적용했습니다.':'전체 거래 미리보기';
   $('statementResult').hidden=false;
  }
- for(const id of ['statementAccount','statementBroker','statementFile'])$(id).addEventListener('change',()=>{invalidate();$('statementVerified').checked=false;});
+ for(const id of ['statementAccount','statementBroker','statementFile'])$(id).addEventListener('change',()=>{invalidate();$('statementVerified').checked=false;if($('statementPassword'))$('statementPassword').value='';});
+ $('statementPassword')?.addEventListener('input',()=>invalidate());
  $('statementVerified').addEventListener('change',()=>invalidate());
  $('statementClear').addEventListener('click',()=>invalidate({clearFile:true}));
  $('statementTemplate').addEventListener('click',()=>{
@@ -74,6 +76,16 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
   try{
    if(!owner||!accountId||!accountVerified)throw Error('로그인·계좌 선택 및 원본 계좌 확인이 필요합니다.');
    if(await authorize()!==owner||!active())throw Error('로그인 계정이 변경되었습니다.');
+   if(/\.pdf$/i.test(file?.name||'')){
+    if(broker!=='samsung')throw Error('PDF 직접 읽기는 삼성증권 우선 개발 중입니다.');
+    const password=$('statementPassword')?.value||'';
+    if($('statementPassword'))$('statementPassword').value='';
+    const pages=await extractPdfPages(file,{password,active});
+    if(!active())return;
+    if(await authorize()!==owner||!active())return;
+    setStatus('PDF '+pages.length+'페이지 텍스트 읽기 완료 · 거래표 자동 추출 검증 전이므로 원장 등록은 하지 않습니다.');
+    return;
+   }
    const rows=await readStatementFile(file);
    if(!active())return;
    if(await authorize()!==owner||!active())throw Error('로그인 계정이 변경되었습니다.');

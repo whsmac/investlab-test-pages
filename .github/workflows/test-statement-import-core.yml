@@ -13,9 +13,16 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - run: node --check src/ledger/pilot-statement-append.mjs
       - run: node --check src/ledger/pilot-statement-normalize.mjs
       - run: node --check src/ui/pilot-statement-preview-ui.mjs
       - run: node --check src/ledger/pilot-samsung-statement.mjs
-      - run: node --test tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
+      - run: node --check src/ledger/pilot-pdf-reader.mjs
+      - run: node --test tests/pilot-pdf-reader.test.mjs tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
+      - name: Test real encrypted synthetic PDF (no user data)
+        run: |
+          npm install --no-save --no-package-lock pdfjs-dist@6.5.438
+          python -m pip install reportlab==4.4.0
+          python scripts/make_synthetic_encrypted_pdf.py /tmp/investlab-synthetic.pdf
+          PDF_FIXTURE=/tmp/investlab-synthetic.pdf node --test tests/pilot-pdf-reader.test.mjs
