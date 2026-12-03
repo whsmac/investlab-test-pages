@@ -1,8 +1,9 @@
+import {extractSamsungPdfRows} from '../ledger/pilot-samsung-pdf-table.mjs';
 import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs';
 const $=id=>document.getElementById(id);
 let generation=0,pages=[];
 function reset({file=false,password=true}={}){
- generation++;pages=[];$('pdfResult').hidden=true;$('pdfText').hidden=true;$('pdfText').textContent='';$('pdfPage').replaceChildren();$('pdfSummary').textContent='';$('pdfRead').disabled=false;
+ generation++;pages=[];$('pdfTableStatus').textContent='';$('pdfResult').hidden=true;$('pdfText').hidden=true;$('pdfText').textContent='';$('pdfPage').replaceChildren();$('pdfSummary').textContent='';$('pdfRead').disabled=false;
  if(file)$('pdfFile').value='';if(password)$('pdfPassword').value='';
 }
 function displayPage(){
@@ -28,6 +29,7 @@ $('pdfRead').addEventListener('click',async()=>{
   $('pdfSummary').textContent='총 '+pages.length+'페이지 · 텍스트 항목 '+count.toLocaleString('ko-KR')+'개 · 원장 변경 없음';
   for(const [i,p] of pages.entries()){const o=document.createElement('option');o.value=String(i);o.textContent=p.page+'페이지 ('+p.items.length+'개)';$('pdfPage').append(o);}
   $('pdfResult').hidden=false;$('pdfStatus').textContent='PDF 읽기 성공';
+  try{const t=extractSamsungPdfRows(pages);$('pdfTableStatus').textContent='거래표 추출 '+t.rows.length+'건 · 페이지별 '+t.counts.join(' / ')+'건';}catch(error){$('pdfTableStatus').textContent='거래표 추출 보류: '+error.message;}
  }catch(error){if(active())$('pdfStatus').textContent='읽기 실패: '+error.message;}
  finally{if(active())$('pdfRead').disabled=false;}
 });

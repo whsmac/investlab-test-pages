@@ -1,3 +1,4 @@
+import {extractSamsungPdfRows} from '../ledger/pilot-samsung-pdf-table.mjs';
 import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs';
 import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs';
 import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs';
@@ -31,7 +32,7 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
  const $=id=>doc.getElementById(id);
  let generation=0;
  const setStatus=s=>$('statementStatus').textContent=s;
- const clearResult=()=>{$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
+ const clearResult=()=>{if($('statementRawResult')){$('statementRawResult').hidden=true;$('statementRawRows').replaceChildren();$('statementRawCounts').textContent='';}$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
  function invalidate({clearFile=false}={}){
   generation++;clearResult();setStatus('');$('statementAnalyze').disabled=false;
   if(clearFile){$('statementFile').value='';$('statementVerified').checked=false;if($('statementPassword'))$('statementPassword').value='';}
@@ -45,6 +46,16 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
  }
  function cell(row,v){const td=doc.createElement('td');td.textContent=String(v??'—');row.append(td);}
  const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:6});
+ function displayRaw({rows,counts}){
+  if(!$('statementRawResult'))return;
+  $('statementRawCounts').textContent='PDF '+counts.length+'페이지 · 추출 '+rows.length+'건 · 페이지별 '+counts.join(' / ')+'건 · 원본과 직접 비교 필요';
+  for(const r of rows.slice(0,100)){
+   const tr=doc.createElement('tr');
+   for(const v of [r['원본페이지'],r['거래일자'],r['거래번호'],r['거래명'],r['종목명'],r['거래수량'],r['거래단가'],r['외화거래금액'],r['외화정산금액'],r['잔고수량'],r['외화예수금액']])cell(tr,v);
+   $('statementRawRows').append(tr);
+  }
+  $('statementRawResult').hidden=false;
+ }
  function display(p){
   const {result,before,after,entries}=p;
   $('statementCounts').textContent='전체 '+entries.length+'건 · 신규 '+result.addedCount+'건 · 동일 중복 '+result.duplicateCount+'건 · 잔고 검산 일치';
@@ -83,7 +94,14 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
     const pages=await extractPdfPages(file,{password,active});
     if(!active())return;
     if(await authorize()!==owner||!active())return;
-    setStatus('PDF '+pages.length+'페이지 텍스트 읽기 완료 · 거래표 자동 추출 검증 전이므로 원장 등록은 하지 않습니다.');
+    let extracted;
+    try{extracted=extractSamsungPdfRows(pages);}catch(error){setStatus('PDF '+pages.length+'페이지 읽기 성공 · 거래표 추출 중단: '+error.message+' · 원장 변경 없음');return;}
+    displayRaw(extracted);
+    try{
+     const p=buildStatementPreview(getLedger(),extracted.rows,{broker,accountId,accountVerified});
+     if(!active())return;
+     display(p);setStatus('거래표 추출 및 원장 검산 완료 · 검토 전용 · 원장 변경 없음');
+    }catch(error){setStatus('거래표 '+extracted.rows.length+'건 추출 · 원장 검산/대조 보류: '+error.message+' · 원장 변경 없음');}
     return;
    }
    const rows=await readStatementFile(file);
