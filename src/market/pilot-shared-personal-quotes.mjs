@@ -21,7 +21,15 @@ export async function fetchSharedPersonalQuotes({client,userId,tickers,signal,fe
  const claim=await client.rpc('claim_investlab_personal_quotes_v1');if(claim.error||!claim.data)throw Error('공통 시세 설정 조회 실패');
  await verified(client,userId);
  const d=claim.data;let cache=cachedQuotes(d.cache,now()),errors=[];
- if(!d.connected)return {connected:false,quotes:new Map(),errors};
+ if(!d.connected){
+  // Public Yahoo does not require a personal Finnhub credential.
+  // Never create a personal settings row or transmit a credential in this path.
+  if(signal?.aborted)throw Error('조회 취소');
+  const yahoo=yahooFetcher?await fetchYahooSessionQuotes({tickers:list,fetcher:yahooFetcher,signal,now}):{quotes:new Map(),errors:[]};
+  if(signal?.aborted)throw Error('조회 취소');
+  await verified(client,userId);
+  return {connected:false,quotes:cachedQuotes(Object.fromEntries(yahoo.quotes),now()),errors:yahoo.errors};
+ }
  if(d.claimed){
   if(signal?.aborted)throw Error('조회 취소');
   const [yahoo,result]=await Promise.all([
@@ -45,7 +53,7 @@ export async function fetchSharedPersonalQuotes({client,userId,tickers,signal,fe
 
 export function sharedQuoteUniverse(holdings=[],extra=[]){return [...new Set([...holdings,...extra,'TSLA','TQQQ','QLD','USD','BITU','SOXL','TSLL','PLTR','MSFT','GOOGL','AMZN','META','NVDA','SPCX'])].filter(t=>typeof t==='string'&&/^[A-Z][A-Z0-9.-]{0,15}$/.test(t)).slice(0,QUOTE_MAX_TICKERS)}
 export function quoteStatusText(result,tickers,prices){
- if(!result.connected)return '개인 시세 미연결 · 최근 종가 표시 · 홈에서 최초 설정';
+ if(!result.connected){const n=tickers.filter(t=>prices.get(t)?.kind==='current_quote'&&prices.get(t)?.source==='YAHOO_SESSION').length;return 'Yahoo 공개 시세 '+n+'/'+tickers.length+'종목 · 미확인 종목은 최근 종가 · Finnhub 추가 연결은 선택';}
  const count=tickers.filter(t=>prices.get(t)?.kind==='current_quote').length;
  return '공통 Yahoo / Finnhub 시세 '+count+'/'+tickers.length+'종목 · Yahoo '+tickers.filter(t=>prices.get(t)?.source==='YAHOO_SESSION'&&prices.get(t)?.kind==='current_quote').length+' · Finnhub '+tickers.filter(t=>prices.get(t)?.source==='FINNHUB_PERSONAL').length+' · 미확인 종목은 종가 · 1분 갱신 · 지연/최근 체결 시각 확인'+(result.errors.some(e=>['HTTP 401','HTTP 429'].includes(e.error))?' · Finnhub 인증/호출 제한 확인':'');
 }
