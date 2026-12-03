@@ -1,3 +1,4 @@
+import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs';
 import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs';
 import {previewStatementAppend} from '../ledger/pilot-statement-append.mjs';
 import {projectLedger} from '../ledger/pilot-portfolio-projection.mjs';
@@ -17,7 +18,9 @@ export async function readStatementFile(file){
  return parseStatementCsv(text);
 }
 export function buildStatementPreview(ledger,rows,{broker,accountId,accountVerified}){
- const entries=normalizeStatementRows(rows,{broker,accountId,accountVerified,columns:TEMPLATE_COLUMNS,typeMap:TYPE_MAP});
+ const samsung=isSamsungExtractedRows(rows);
+ if(samsung&&broker!=='samsung')throw Error('삼성증권 추출 표는 삼성증권을 선택해야 합니다.');
+ const entries=normalizeStatementRows(samsung?convertSamsungExtractedRows(rows):rows,{broker,accountId,accountVerified,columns:TEMPLATE_COLUMNS,typeMap:TYPE_MAP});
  const result=previewStatementAppend(ledger,{accountId,entries});
  const before=projectLedger(ledger,accountId),after=projectLedger(result.candidate,accountId);
  const ids=new Set(result.duplicateIds);
@@ -61,7 +64,8 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
  $('statementVerified').addEventListener('change',()=>invalidate());
  $('statementClear').addEventListener('click',()=>invalidate({clearFile:true}));
  $('statementTemplate').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob([TEMPLATE_CSV],{type:'text/csv;charset=utf-8'}));const a=doc.createElement('a');a.href=url;a.download='investlab-statement-template.csv';a.click();URL.revokeObjectURL(url);
+  const samsung=$('statementBroker').value==='samsung';
+  const url=URL.createObjectURL(new Blob([samsung?SAMSUNG_EXTRACTED_CSV:TEMPLATE_CSV],{type:'text/csv;charset=utf-8'}));const a=doc.createElement('a');a.href=url;a.download=samsung?'investlab-samsung-extracted-template.csv':'investlab-statement-template.csv';a.click();URL.revokeObjectURL(url);
  });
  $('statementAnalyze').addEventListener('click',async()=>{
   invalidate();const token=generation,owner=getOwner(),accountId=$('statementAccount').value,broker=$('statementBroker').value,file=$('statementFile').files?.[0],accountVerified=$('statementVerified').checked;
