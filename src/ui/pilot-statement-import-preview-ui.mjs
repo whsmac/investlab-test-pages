@@ -1,0 +1,45 @@
+import {headers,normalizeStatementCsv} from '../ledger/pilot-statement-import-preview.mjs';
+export function mountStatementImportPreview(){
+ const $=id=>document.getElementById(id),root=$('statementImportPanel'),account=$('entryAccount'),privateRoot=$('ledgerPrivate'),file=$('statementFile'),status=$('statementStatus'),body=$('statementRows'),target=$('statementAccount');
+ if(!root||!account||!privateRoot)return;
+ let generation=0;
+ const updateAccount=()=>{target.textContent=account.selectedOptions[0]?.textContent||'선택된 계좌 없음';};
+ function clear(message='자료를 선택하세요.'){
+  generation++;file.value='';body.replaceChildren();status.textContent=message;updateAccount();
+ }
+ const visible=()=>!privateRoot.hidden;
+ const f=n=>n===null||n===undefined?'—':String(n);
+ function draw(rows){
+  body.replaceChildren();const valid=rows.filter(r=>r.ok),warnings=valid.filter(r=>r.warnings.length);
+  status.textContent='총 '+rows.length+'건 · 변환 성공 '+valid.length+'건 (확인 필요 '+warnings.length+'건) · 형식 오류 '+(rows.length-valid.length)+'건. 원장에 저장되지 않았습니다.'+(rows.length>200?' 화면에는 처음 200건만 표시합니다.':'');
+  const fragment=document.createDocumentFragment();
+  for(const row of rows.slice(0,200)){
+   const r=row.record;const cells=row.ok?[row.row,r.date,r.type,r.symbol||'—',r.qty||'—',r.price||'—',r.currency,r.settlementAmount??r.amount,r.toCurrency?r.toCurrency+' '+r.toAmount:'—',f(r.postQty),Object.entries(r.postCash).map(([k,v])=>k+' '+v).join(' / ')||'—',row.warnings.join(' / ')||'형식 정상']: [row.row,'—','—','—','—','—','—','—','—','—','—',row.error];
+   const tr=document.createElement('tr');
+   for(const item of cells){const td=document.createElement('td');td.textContent=String(item);tr.append(td);}fragment.append(tr);
+  }body.append(fragment);
+ }
+ file.addEventListener('change',async()=>{
+  const selected=file.files[0];clear();if(!selected)return;
+  const ticket=generation,id=account.value;
+  if(!visible()||!id){status.textContent='원장에 로그인하고 거래 입력의 대상 계좌를 선택하세요.';return;}
+  if(/\.pdf$/i.test(selected.name)){status.textContent='PDF 자동 변환은 B-2에서 지원합니다. 현재는 공통 CSV 미리보기만 가능합니다.';return;}
+  if(!/\.csv$/i.test(selected.name)||selected.size>2000000){status.textContent='2MB 이하 UTF-8 CSV 파일을 선택하세요.';return;}
+  try{
+   const raw=new TextDecoder('utf-8',{fatal:true}).decode(await selected.arrayBuffer());
+   if(ticket!==generation||id!==account.value||!visible())return;
+   draw(normalizeStatementCsv(raw,id));
+  }catch(e){if(ticket===generation&&visible())status.textContent='미리보기 실패: '+e.message;}
+ });
+ account.addEventListener('change',()=>clear('대상 계좌가 바뀌었습니다. 파일을 다시 선택하세요.'));
+ new MutationObserver(()=>{if(!visible())clear();}).observe(privateRoot,{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(()=>clear('계좌 목록이 갱신되었습니다. 파일을 다시 선택하세요.')).observe(account,{childList:true});
+ window.addEventListener('storage',e=>{if(e.key===null||e.key==='investlab_shared_data_auth_v1')clear();});
+ $('statementClear').addEventListener('click',()=>clear());
+ $('statementTemplate').addEventListener('click',()=>{
+  const example=['2026-01-02','BUY','XYZ','2','12.50','USD','','','','0.10','25.10','2','74.90','','1','1','가상 예시'];
+  const blob=new Blob(['\uFEFF'+headers.join(',')+'\r\n'+example.join(',')+'\r\n'],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='investlab-statement-template.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ updateAccount();
+}
