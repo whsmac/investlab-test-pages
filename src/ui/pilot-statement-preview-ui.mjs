@@ -1,0 +1,83 @@
+import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs';
+import {previewStatementAppend} from '../ledger/pilot-statement-append.mjs';
+import {projectLedger} from '../ledger/pilot-portfolio-projection.mjs';
+import {CREDIT_TYPES,DEBIT_TYPES,tradeSettlement} from '../ledger/pilot-brokerage-settlement.mjs';
+
+export const TEMPLATE_COLUMNS=Object.freeze(Object.fromEntries(['reference','sequence','date','type','currency','postCash','page','amount','symbol','qty','price','settlementAmount','postQty','commissionUsd','toCurrency','toAmount','toPostCash'].map(k=>[k,k])));
+const TYPE_MAP=Object.freeze(Object.fromEntries(['BUY','SELL','FX',...CREDIT_TYPES,...DEBIT_TYPES].map(k=>[k,k])));
+export const TEMPLATE_CSV='\uFEFF'+Object.keys(TEMPLATE_COLUMNS).join(',')+'\r\n';
+export const FILE_LIMIT=8_000_000;
+
+export async function readStatementFile(file){
+ if(!file||typeof file.name!=='string'||!Number.isFinite(file.size)||file.size<=0||file.size>FILE_LIMIT)throw Error('파일은 8MB 이하로 선택하세요.');
+ if(/\.(pdf|xlsx|xls)$/i.test(file.name))throw Error('PDF/Excel 원본 서식 검증 전입니다. 현재는 표준 UTF-8 CSV만 미리보기할 수 있습니다.');
+ if(!/\.csv$/i.test(file.name))throw Error('지원하지 않는 파일 형식입니다.');
+ // Reject wrong encoding or binary files; never send source to another service.
+ const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+ return parseStatementCsv(text);
+}
+export function buildStatementPreview(ledger,rows,{broker,accountId,accountVerified}){
+ const entries=normalizeStatementRows(rows,{broker,accountId,accountVerified,columns:TEMPLATE_COLUMNS,typeMap:TYPE_MAP});
+ const result=previewStatementAppend(ledger,{accountId,entries});
+ const before=projectLedger(ledger,accountId),after=projectLedger(result.candidate,accountId);
+ const ids=new Set(result.duplicateIds);
+ return {result,before,after,entries:entries.map(e=>({date:e.date,type:e.type,symbol:e.symbol||'',qty:e.qty??null,currency:e.currency,amount:['BUY','SELL'].includes(e.type)?tradeSettlement(e):e.amount,toCurrency:e.toCurrency??null,toAmount:e.toAmount??null,duplicate:ids.has(e.id)}))};
+}
+export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=document}){
+ const $=id=>doc.getElementById(id);
+ let generation=0;
+ const setStatus=s=>$('statementStatus').textContent=s;
+ const clearResult=()=>{$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
+ function invalidate({clearFile=false}={}){
+  generation++;clearResult();setStatus('');$('statementAnalyze').disabled=false;
+  if(clearFile){$('statementFile').value='';$('statementVerified').checked=false;}
+ }
+ function refresh(){
+  invalidate({clearFile:true});
+  const s=$('statementAccount'),old=s.value;
+  s.replaceChildren();
+  for(const a of getLedger().accounts){const o=doc.createElement('option');o.value=a.id;o.textContent=a.name;s.append(o);}
+  s.value=getLedger().accounts.some(a=>a.id===old)?old:(getLedger().accounts[0]?.id||'');
+ }
+ function cell(row,v){const td=doc.createElement('td');td.textContent=String(v??'—');row.append(td);}
+ const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:6});
+ function display(p){
+  const {result,before,after,entries}=p;
+  $('statementCounts').textContent='전체 '+entries.length+'건 · 신규 '+result.addedCount+'건 · 동일 중복 '+result.duplicateCount+'건 · 잔고 검산 일치';
+  $('statementCash').textContent=['USD','KRW'].map(c=>c+' '+fmt(before.cash[c])+' → '+fmt(after.cash[c])).join(' / ');
+  for(const e of entries.slice(0,100)){
+   const tr=doc.createElement('tr');
+   for(const v of [e.date,e.type,e.symbol||'—',e.qty===null?'—':fmt(e.qty),e.currency+' '+fmt(e.amount)+(e.toCurrency?' → '+e.toCurrency+' '+fmt(e.toAmount):''),e.duplicate?'중복':'신규'])cell(tr,v);
+   $('statementRows').append(tr);
+  }
+  const b=new Map(before.holdings.map(h=>[h.symbol,h.qty])),a=new Map(after.holdings.map(h=>[h.symbol,h.qty]));
+  for(const symbol of [...new Set([...b.keys(),...a.keys()])].sort()){
+   const tr=doc.createElement('tr');for(const v of [symbol,fmt(b.get(symbol)||0),fmt(a.get(symbol)||0)])cell(tr,v);$('statementHoldings').append(tr);
+  }
+  $('statementLimit').textContent=entries.length>100?'거래 미리보기는 처음 100건만 표시합니다. 검산은 전체 '+entries.length+'건에 적용했습니다.':'전체 거래 미리보기';
+  $('statementResult').hidden=false;
+ }
+ for(const id of ['statementAccount','statementBroker','statementFile'])$(id).addEventListener('change',()=>{invalidate();$('statementVerified').checked=false;});
+ $('statementVerified').addEventListener('change',()=>invalidate());
+ $('statementClear').addEventListener('click',()=>invalidate({clearFile:true}));
+ $('statementTemplate').addEventListener('click',()=>{
+  const url=URL.createObjectURL(new Blob([TEMPLATE_CSV],{type:'text/csv;charset=utf-8'}));const a=doc.createElement('a');a.href=url;a.download='investlab-statement-template.csv';a.click();URL.revokeObjectURL(url);
+ });
+ $('statementAnalyze').addEventListener('click',async()=>{
+  invalidate();const token=generation,owner=getOwner(),accountId=$('statementAccount').value,broker=$('statementBroker').value,file=$('statementFile').files?.[0],accountVerified=$('statementVerified').checked;
+  $('statementAnalyze').disabled=true;
+  const active=()=>token===generation&&owner&&owner===getOwner();
+  try{
+   if(!owner||!accountId||!accountVerified)throw Error('로그인·계좌 선택 및 원본 계좌 확인이 필요합니다.');
+   if(await authorize()!==owner||!active())throw Error('로그인 계정이 변경되었습니다.');
+   const rows=await readStatementFile(file);
+   if(!active())return;
+   if(await authorize()!==owner||!active())throw Error('로그인 계정이 변경되었습니다.');
+   const p=buildStatementPreview(getLedger(),rows,{broker,accountId,accountVerified});
+   if(!active())return;
+   display(p);setStatus('검토 전용입니다. 기존 원장과 서버에 저장하지 않았습니다.');
+  }catch(error){if(token===generation){clearResult();setStatus('검토 중단: '+error.message);}}
+  finally{if(token===generation)$('statementAnalyze').disabled=false;}
+ });
+ return {refresh,invalidate};
+}

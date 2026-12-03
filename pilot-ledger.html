@@ -37,7 +37,20 @@
 <label class="wide">메모 (선택)<input id="entryNote" maxlength="200" placeholder="예: 양도소득세 납부 (현금 출금)"></label>
 <button id="submitEntry" type="submit">저장</button><button id="cancelEdit" type="button" class="hidden">수정 취소</button>
 </form><p id="editStatus" class="small-note" role="status"></p>
-<p class="small-note">초기 보유를 등록했다면 해당 과거 매수는 중복 입력하지 마세요. 양도세 납부는 현금 출금으로 기록하고 메모에 남깁니다.</p><p id="message" role="status"></p></section>
+<p class="small-note">초기 보유를 등록했다면 해당 과거 매수는 중복 입력하지 마세요. 양도세 납부는 현금 출금으로 기록하고 메모에 남깁니다.</p><p id="message" role="status"></p><details id="statementPanel" style="margin-top:16px;border-top:1px solid #34405a;padding-top:12px">
+<summary style="cursor:pointer;font-weight:700">증권사 거래증명서 일괄등록 · 개발 검토</summary>
+<p class="small-note">현재 표준 UTF-8 CSV 검토만 지원합니다. PDF·Excel은 실제 서식 검증 후 연결합니다. 원본 파일은 브라우저에서만 읽으며 원장에 저장하지 않습니다.</p>
+<div class="grid"><label>증권사<select id="statementBroker"><option value="samsung">삼성증권</option><option value="hana">외환하나</option><option value="custom">기타 증권사</option></select></label>
+<label>등록 대상 계좌<select id="statementAccount"></select></label>
+<label class="wide">거래자료 파일<input type="file" id="statementFile" accept=".csv,.pdf,.xlsx,.xls" style="max-width:100%;min-width:0"></label></div>
+<label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input id="statementVerified" type="checkbox" style="width:auto;margin:0">원본 증권사 및 계좌가 선택한 대상과 일치함을 확인했습니다.</label>
+<div class="actions"><button type="button" id="statementTemplate">표준 CSV 빈 양식</button><button type="button" id="statementAnalyze">분석 및 검산</button><button type="button" id="statementClear">초기화</button></div>
+<p class="small-note">거래번호·일별 순서·거래 후 잔고 필수. 기존 원장과 겹치는 미확인 거래는 검토 중단합니다. 최초 보유분은 기존 초기 보유·현금 등록이 필요합니다.</p>
+<p id="statementStatus" role="status" class="small-note"></p>
+<div id="statementResult" hidden><p id="statementCounts" role="status"></p><h3>현금잔고 변화 (등록 전 → 후)</h3><p id="statementCash"></p>
+<h3>보유수량 변화</h3><div class="scroll"><table><thead><tr><th>종목</th><th>등록 전</th><th>등록 후</th></tr></thead><tbody id="statementHoldings"></tbody></table></div>
+<h3>거래내역 미리보기</h3><p id="statementLimit" class="small-note"></p><div class="scroll"><table><thead><tr><th>거래일</th><th>유형</th><th>종목</th><th>수량</th><th>정산액 / 현금</th><th>구분</th></tr></thead><tbody id="statementRows"></tbody></table></div>
+<button type="button" disabled>원장 일괄등록 (원본 검증 후 활성화)</button></div></details></section>
 <section class="panel" id="historyPanel"><h2>거래 내역</h2>
 <div class="history-tools"><label>계좌<select id="historyAccount"><option value="ALL">전체 계좌</option></select></label><label>시작일<input id="historyStart" type="date"></label><label>종료일<input id="historyEnd" type="date"></label><button id="historyReset" type="button">최근 내역</button></div>
 <p id="historyStatus" class="small-note" role="status">최근 5건</p>
@@ -58,6 +71,7 @@
 import {projectLedger} from "./src/ledger/pilot-portfolio-projection.mjs";
 import {validateLedger} from './src/ledger/pilot-ledger-validation.mjs';
 import {tradeSettlement,tradeExecutionPrice,tradeFeeUsd} from './src/ledger/pilot-brokerage-settlement.mjs';
+import {createStatementPreviewUi} from './src/ui/pilot-statement-preview-ui.mjs';
 import {createLedgerUi,effectiveRate} from './src/ui/pilot-ledger-ui.mjs';
 (()=>{
 'use strict';
@@ -80,6 +94,7 @@ let editingId=null;
 function stopEditing(){editingId=null;$('submitEntry').textContent='저장';$('cancelEdit').classList.add('hidden');$('editStatus').textContent='';}
 $('cancelEdit').onclick=stopEditing;
 const accountMsg=s=>$('accountMessage').textContent=s,watchMsg=s=>$('watchMessage').textContent=s;
+const statementUi=createStatementPreviewUi({getLedger:()=>db,getOwner:()=>cloudUser,authorize:async()=>{const owner=await requireCloud();requireLocalLedgerOwner(owner);return owner;}});
 const ui=createLedgerUi({getDb:()=>db,save:()=>save(),msg,accountMsg,watchMsg,onEdit:editTransaction,onDelete:deleteTransaction});
 $('openAccountManagement').onclick=()=>{const panel=$('accountManagement');panel.open=true;panel.scrollIntoView({behavior:'smooth',block:'start'});$('accountName').focus({preventScroll:true});};
 function editTransaction(e){
@@ -100,6 +115,7 @@ function deleteTransaction(e){
  catch(error){msg('삭제 불가: '+error.message+' · 이후 거래에 영향을 주므로 거래를 먼저 수정하세요.');}
 }
 function render(){
+ statementUi.refresh();
  const previous=val('entryAccount'),view=val('viewAccount');
  $('entryAccount').replaceChildren();$('viewAccount').replaceChildren();
  const all=document.createElement('option');all.value='ALL';all.textContent='전체 계좌';$('viewAccount').append(all);
@@ -270,6 +286,7 @@ async function automaticCloudSave(){
 }
 let ledgerAuthSequence=0;
 async function connectAndLoadOnlineLedger(){
+ statementUi.invalidate({clearFile:true});
  const request=++ledgerAuthSequence;
  try{
   const cfg=JSON.parse(localStorage.getItem('investlab_shared_data_connection_v1')||'{}');
@@ -411,7 +428,7 @@ $('cloudSave').onclick=async()=>{
  }catch(e){cloudStatus('서버 저장 실패: '+e.message+' · 브라우저 원장은 유지됩니다.');}
 };
 $('entryDate').value=new Date().toLocaleDateString('en-CA');render();
-window.addEventListener('storage',event=>{if(event.key==='investlab_shared_data_auth_v1'){ ++ledgerAuthSequence;$('ledgerPrivate').hidden=true;cloud=null;cloudUser=null;cloudStatus('로그인 상태 변경 · 계정 확인 중…');void connectAndLoadOnlineLedger();}});
+window.addEventListener('storage',event=>{if(event.key==='investlab_shared_data_auth_v1'){ ++ledgerAuthSequence;statementUi.invalidate({clearFile:true});$('ledgerPrivate').hidden=true;cloud=null;cloudUser=null;cloudStatus('로그인 상태 변경 · 계정 확인 중…');void connectAndLoadOnlineLedger();}});
 window.addEventListener('pageshow',()=>{void connectAndLoadOnlineLedger();});
 setInterval(()=>{if(!document.hidden&&!syncInFlight&&!syncTimer)void connectAndLoadOnlineLedger();},15*60*1000);
 })();

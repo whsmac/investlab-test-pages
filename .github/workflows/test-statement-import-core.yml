@@ -16,4 +16,5 @@ jobs:
           node-version: '22'
       - run: node --check src/ledger/pilot-statement-append.mjs
       - run: node --check src/ledger/pilot-statement-normalize.mjs
-      - run: node --test tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
+      - run: node --check src/ui/pilot-statement-preview-ui.mjs
+      - run: node --test tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
