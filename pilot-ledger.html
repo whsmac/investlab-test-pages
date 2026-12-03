@@ -38,6 +38,15 @@
 <button id="submitEntry" type="submit">저장</button><button id="cancelEdit" type="button" class="hidden">수정 취소</button>
 </form><p id="editStatus" class="small-note" role="status"></p>
 <p class="small-note">초기 보유를 등록했다면 해당 과거 매수는 중복 입력하지 마세요. 양도세 납부는 현금 출금으로 기록하고 메모에 남깁니다.</p><p id="message" role="status"></p></section>
+<details class="panel" id="statementImportPanel">
+<summary><strong>거래증명서 일괄등록 · 미리보기</strong></summary>
+<p class="small-note">개발 B-1: 공통 CSV 변환 전용입니다. 삼성증권·하나은행 PDF 자동 분석, 중복 검증 및 실제 등록은 아직 지원하지 않습니다.</p>
+<p>대상 계좌: <strong id="statementAccount"></strong> <span class="small-note">(위 거래 입력에서 계좌 선택)</span></p>
+<div class="grid"><label>거래증명서 파일<input id="statementFile" type="file" accept=".csv,.pdf"></label><button type="button" id="statementTemplate">공통 CSV 예시 다운로드</button><button type="button" id="statementClear">미리보기 지우기</button></div>
+<p class="small-note">UTF-8 CSV, 최대 2MB·5,000건. 파일은 브라우저에서만 처리하며 서버에 전송하거나 원장에 저장하지 않습니다.</p>
+<p id="statementStatus" role="status" aria-live="polite">자료를 선택하세요.</p>
+<div class="scroll"><table><thead><tr><th>행</th><th>거래일</th><th>유형</th><th>종목</th><th>수량</th><th>체결단가</th><th>통화</th><th>정산/현금액</th><th>환전 수령</th><th>거래 후 수량</th><th>거래 후 현금</th><th>확인 결과</th></tr></thead><tbody id="statementRows"></tbody></table></div>
+</details>
 <section class="panel" id="historyPanel"><h2>거래 내역</h2>
 <div class="history-tools"><label>계좌<select id="historyAccount"><option value="ALL">전체 계좌</option></select></label><label>시작일<input id="historyStart" type="date"></label><label>종료일<input id="historyEnd" type="date"></label><button id="historyReset" type="button">최근 내역</button></div>
 <p id="historyStatus" class="small-note" role="status">최근 5건</p>
@@ -55,6 +64,7 @@
 <button id="export" type="button"></button><input id="import" type="file"><button id="clear" type="button"></button>
 </div>
 </main><script type="module">
+import {mountStatementImportPreview} from './src/ui/pilot-statement-import-preview-ui.mjs';
 import {projectLedger} from "./src/ledger/pilot-portfolio-projection.mjs";
 import {validateLedger} from './src/ledger/pilot-ledger-validation.mjs';
 import {tradeSettlement,tradeExecutionPrice,tradeFeeUsd} from './src/ledger/pilot-brokerage-settlement.mjs';
@@ -411,6 +421,7 @@ $('cloudSave').onclick=async()=>{
  }catch(e){cloudStatus('서버 저장 실패: '+e.message+' · 브라우저 원장은 유지됩니다.');}
 };
 $('entryDate').value=new Date().toLocaleDateString('en-CA');render();
+mountStatementImportPreview();
 window.addEventListener('storage',event=>{if(event.key==='investlab_shared_data_auth_v1'){ ++ledgerAuthSequence;$('ledgerPrivate').hidden=true;cloud=null;cloudUser=null;cloudStatus('로그인 상태 변경 · 계정 확인 중…');void connectAndLoadOnlineLedger();}});
 window.addEventListener('pageshow',()=>{void connectAndLoadOnlineLedger();});
 setInterval(()=>{if(!document.hidden&&!syncInFlight&&!syncTimer)void connectAndLoadOnlineLedger();},15*60*1000);
