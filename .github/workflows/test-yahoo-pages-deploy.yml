@@ -1,3 +1,4 @@
+# 2026-12-04: TEST-only Samsung PDF coordinate table extraction; review-only, no write action.
 # 2026-12-04: TEST-only encrypted PDF read diagnostic; browser gates before deployment; no ledger writes.
 # 2026-12-02: restore company-page initialization and execute startup regression before publishing.
 # 2026-12-02: nine Pilot usability fixes; recent FX fallback and two post-close collection windows; TEST only.
@@ -66,7 +67,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: 2e30c7e2b78b461634e3cf96f10957cd8137b761
+          ref: 768177f635ec18ef2577ee35278d845d7e0dc3ee
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -102,7 +103,7 @@ jobs:
           python -m pip install reportlab==4.4.0
           python scripts/make_synthetic_encrypted_pdf.py "${RUNNER_TEMP}/investlab-synthetic.pdf"
           python scripts/stage_pdf_runtime.py node_modules/pdfjs-dist vendor/pdfjs
-          node --test tests/pilot-pdf-reader.test.mjs tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
+          node --test tests/pilot-samsung-pdf-table.test.mjs tests/pilot-pdf-reader.test.mjs tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
           npx playwright install --with-deps chromium
           PDF_FIXTURE="${RUNNER_TEMP}/investlab-synthetic.pdf" node --test tests/pilot-pdf-reader.test.mjs tests/pilot-pdf-diagnostic.browser.test.mjs
       - name: Fetch five Yahoo closing-price series (no database writes)
@@ -115,7 +116,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "2e30c7e2b78b461634e3cf96f10957cd8137b761"
+          test "$(git rev-parse HEAD)" = "768177f635ec18ef2577ee35278d845d7e0dc3ee"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
@@ -282,6 +283,7 @@ jobs:
           fi
       - name: Verify PDF diagnostic public assets before publishing
         run: |
+          test -s "${RUNNER_TEMP}/investlab-test-pages-site/src/ledger/pilot-samsung-pdf-table.mjs"
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/statement-pdf-test.html"
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/vendor/pdfjs/pdf.mjs"
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/vendor/pdfjs/pdf.worker.mjs"
