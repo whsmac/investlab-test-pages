@@ -8,7 +8,7 @@ function setup({id='demo',allowed=true,resetOk=true,confirmOk=true}={}){
  let resets=0;
  const data=new Map(),storage={getItem:k=>data.get(k)??null,removeItem:k=>data.delete(k)};
  const client={auth:{getUser:async()=>({data:{user:{id}}})},rpc:async name=>name==='investlab_can_reset_demo_v1'?{data:allowed}: (++resets,{data:{ok:resetOk,entries:450}})};
- const start=source.indexOf('let demoOwner='),end=source.indexOf('function renderAuth(user)',start);
+ const start=source.indexOf('let demoOwner='),end=source.indexOf('// Invite and recovery use the TEST Edge Function',start);
  const f=new Function('$','client','localStorage','confirm',source.slice(start,end)+'\nreturn {refreshDemoReset,hideDemoReset,clearDemoBrowserCopies};');
  return {...f(k=>nodes.get(k),client,storage,()=>confirmOk),nodes,data,client,resetCount:()=>resets};
 }
