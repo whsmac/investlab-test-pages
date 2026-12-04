@@ -2,13 +2,15 @@ import {headers,normalizeStatementCsv} from '../ledger/pilot-statement-import-pr
 import {reviewStatementBatch} from '../ledger/pilot-statement-import-review.mjs';
 import {validateLedger} from '../ledger/pilot-ledger-validation.mjs';
 import {tradeSettlement,tradeExecutionPrice} from '../ledger/pilot-brokerage-settlement.mjs';
+import {readSamsungStatementPdf} from '../ledger/pilot-samsung-statement-pdf.mjs';
 export function mountStatementImportPreview({getDb}){
  const $=id=>document.getElementById(id),root=$('statementImportPanel'),account=$('entryAccount'),privateRoot=$('ledgerPrivate'),file=$('statementFile'),status=$('statementStatus'),body=$('statementRows'),target=$('statementAccount');
  if(!root||!account||!privateRoot)return;
- let generation=0;
+ let generation=0,controller=null;
+ const password=$('statementPassword');
  const updateAccount=()=>{target.textContent=account.selectedOptions[0]?.textContent||'선택된 계좌 없음';};
  function clear(message='자료를 선택하세요.'){
-  generation++;file.value='';body.replaceChildren();status.textContent=message;updateAccount();
+  generation++;controller?.abort();controller=null;password.value='';file.value='';body.replaceChildren();status.textContent=message;updateAccount();
  }
  const visible=()=>!privateRoot.hidden;
  const f=n=>n===null||n===undefined?'—':String(n);
@@ -26,16 +28,23 @@ export function mountStatementImportPreview({getDb}){
   }body.append(fragment);
  }
  file.addEventListener('change',async()=>{
-  const selected=file.files[0];clear();if(!selected)return;
+  const selected=file.files[0];let secret=password.value;clear();if(!selected)return;
   const ticket=generation,id=account.value;
   if(!visible()||!id){status.textContent='원장에 로그인하고 거래 입력의 대상 계좌를 선택하세요.';return;}
-  if(/\.pdf$/i.test(selected.name)){status.textContent='PDF 자동 변환은 B-2에서 지원합니다. 현재는 공통 CSV 미리보기만 가능합니다.';return;}
-  if(!/\.csv$/i.test(selected.name)||selected.size>2000000){status.textContent='2MB 이하 UTF-8 CSV 파일을 선택하세요.';return;}
+  const isPdf=/\.pdf$/i.test(selected.name),isCsv=/\.csv$/i.test(selected.name);
+  if((!isPdf&&!isCsv)||selected.size>(isPdf?15000000:2000000)){status.textContent='15MB 이하 PDF 또는 2MB 이하 UTF-8 CSV 파일을 선택하세요.';return;}
+  const active=new AbortController();controller=active;
+  status.textContent='파일 분석 중… 원장에는 저장하지 않습니다.';
   try{
-   const raw=new TextDecoder('utf-8',{fatal:true}).decode(await selected.arrayBuffer());
+   let raw,metadata=null;
+   if(isPdf){const pending=readSamsungStatementPdf(selected,{password:secret,signal:active.signal});secret='';metadata=await pending;raw=metadata.csv;}
+   else {secret='';raw=new TextDecoder('utf-8',{fatal:true}).decode(await selected.arrayBuffer());}
    if(ticket!==generation||id!==account.value||!visible())return;
-   draw(normalizeStatementCsv(raw,id));
+   const rows=normalizeStatementCsv(raw,id);
+   draw(rows);
+   if(metadata)status.textContent='삼성증권 원본 '+metadata.sourceCount+'건 · '+metadata.period.start+'~'+metadata.period.end+' · '+status.textContent;
   }catch(e){if(ticket===generation&&visible())status.textContent='미리보기 실패: '+e.message;}
+  finally{secret='';if(controller===active)controller=null;}
  });
  account.addEventListener('change',()=>clear('대상 계좌가 바뀌었습니다. 파일을 다시 선택하세요.'));
  new MutationObserver(()=>{if(!visible())clear();}).observe(privateRoot,{attributes:true,attributeFilter:['hidden']});
