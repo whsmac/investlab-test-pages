@@ -1,8 +1,8 @@
-import {confirmStatementAppend} from './pilot-statement-append.mjs';
+import {confirmStatementAppend} from '../ledger/pilot-statement-append.mjs';
 const stable=v=>JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 const TABLE='investlab_pilot_ledger_documents';
 export async function saveConfirmedStatement({client,owner,baselineRevision,ledger,request,preview,confirmed=false,stillCurrent=()=>false}={}){
- if(confirmed!==true||!owner||typeof baselineRevision!=='string'||!baselineRevision||!stillCurrent())throw Error('원장 등록 확인 및 최신 서버 원장이 필요합니다.');
+ if(confirmed!==true||!owner||typeof baselineRevision!=='string'||!baselineRevision||!Number.isFinite(Date.parse(baselineRevision))||!stillCurrent())throw Error('원장 등록 확인 및 최신 서버 원장이 필요합니다.');
  if(!preview||!Number.isInteger(preview.addedCount)||preview.addedCount<=0)throw Error('신규 등록 거래가 없습니다.');
  const next=confirmStatementAppend(ledger,request,preview);
  const serialized=stable(next),baseline=stable(ledger);
@@ -24,7 +24,7 @@ export async function saveConfirmedStatement({client,owner,baselineRevision,ledg
   response=await client.from(TABLE).update({payload:next,updated_at:revision}).eq('user_id',owner).eq('updated_at',baselineRevision).select('updated_at');
  }catch{throw Error('저장 응답 확인 불가 · 다시 등록하지 말고 서버 원장을 재조회하세요.');}
  if(response.error)throw Error('저장 실패 또는 응답 확인 불가 · 서버 원장을 재조회하세요.');
- if(response.data?.length!==1||response.data[0].updated_at!==revision)throw Error('저장 결과 불일치 · 서버 원장을 재조회하세요.');
+ if(response.data?.length!==1||Date.parse(response.data[0].updated_at)!==Date.parse(revision))throw Error('저장 결과 불일치 · 서버 원장을 재조회하세요.');
  if(!stillCurrent())throw Error('저장 후 화면 상태 변경 · 서버 원장을 재조회하세요.');
- return {payload:next,revision,addedCount:preview.addedCount};
+ return {payload:next,revision:response.data[0].updated_at,addedCount:preview.addedCount};
 }
