@@ -1,5 +1,8 @@
 import {headers,normalizeStatementCsv} from '../ledger/pilot-statement-import-preview.mjs';
-export function mountStatementImportPreview(){
+import {reviewStatementBatch} from '../ledger/pilot-statement-import-review.mjs';
+import {validateLedger} from '../ledger/pilot-ledger-validation.mjs';
+import {tradeSettlement,tradeExecutionPrice} from '../ledger/pilot-brokerage-settlement.mjs';
+export function mountStatementImportPreview({getDb}){
  const $=id=>document.getElementById(id),root=$('statementImportPanel'),account=$('entryAccount'),privateRoot=$('ledgerPrivate'),file=$('statementFile'),status=$('statementStatus'),body=$('statementRows'),target=$('statementAccount');
  if(!root||!account||!privateRoot)return;
  let generation=0;
@@ -10,11 +13,14 @@ export function mountStatementImportPreview(){
  const visible=()=>!privateRoot.hidden;
  const f=n=>n===null||n===undefined?'—':String(n);
  function draw(rows){
+  const review=reviewStatementBatch(getDb(),rows,account.value,{validateLedger,tradeSettlement,tradeExecutionPrice});
+  const reviewed=new Map(review.report.map(r=>[r.row,r]));
   body.replaceChildren();const valid=rows.filter(r=>r.ok),warnings=valid.filter(r=>r.warnings.length);
   status.textContent='총 '+rows.length+'건 · 변환 성공 '+valid.length+'건 (확인 필요 '+warnings.length+'건) · 형식 오류 '+(rows.length-valid.length)+'건. 원장에 저장되지 않았습니다.'+(rows.length>200?' 화면에는 처음 200건만 표시합니다.':'');
+  status.textContent+=' 신규 후보 '+review.counts.new+'건 · 중복 '+review.counts.duplicate+'건 · 확인 필요 '+review.counts.blocked+'건. '+(review.validationError?'잔고 검증 실패: '+review.validationError:review.ready?'전체 신규 후보의 수량·현금 검증 통과 (실제 저장 기능 미구현)':'일괄등록 불가 또는 신규 거래 없음');
   const fragment=document.createDocumentFragment();
   for(const row of rows.slice(0,200)){
-   const r=row.record;const cells=row.ok?[row.row,r.date,r.type,r.symbol||'—',r.qty||'—',r.price||'—',r.currency,r.settlementAmount??r.amount,r.toCurrency?r.toCurrency+' '+r.toAmount:'—',f(r.postQty),Object.entries(r.postCash).map(([k,v])=>k+' '+v).join(' / ')||'—',row.warnings.join(' / ')||'형식 정상']: [row.row,'—','—','—','—','—','—','—','—','—','—',row.error];
+   const r=row.record;const cells=row.ok?[row.row,r.date,r.type,r.symbol||'—',r.qty||'—',r.price||'—',r.currency,r.settlementAmount??r.amount,r.toCurrency?r.toCurrency+' '+r.toAmount:'—',f(r.postQty),Object.entries(r.postCash).map(([k,v])=>k+' '+v).join(' / ')||'—',[...row.warnings,reviewed.get(row.row)?.message].filter(Boolean).join(' / ')]: [row.row,'—','—','—','—','—','—','—','—','—','—',row.error];
    const tr=document.createElement('tr');
    for(const item of cells){const td=document.createElement('td');td.textContent=String(item);tr.append(td);}fragment.append(tr);
   }body.append(fragment);
