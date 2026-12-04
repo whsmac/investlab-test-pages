@@ -72,7 +72,7 @@ export function samsungRowsToCsv(rows,customAliases={}){
  if(amount<=0)throw Error('현금거래 금액 오류');
  add({type,currency:r.currency,amount,...(usd?{postCashUsd:r.usdCash}:{postCashKrw:r.krwCash})});
  if(usd&&r.krwTax>0){
- if(r.type!=='이용료입금')throw Error('혼합통화 세금거래 확인 필요');
+ if(!['이용료입금','배당금입금'].includes(r.type))throw Error('혼합통화 세금거래 확인 필요');
  add({seq:r.row*2,type:'TAX',currency:'KRW',amount:r.krwTax,postCashKrw:r.krwCash,note:base.note+' / 원화 제세금'});
  }
  }
