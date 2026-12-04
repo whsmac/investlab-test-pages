@@ -1,11 +1,13 @@
 from reportlab.pdfgen import canvas
-from reportlab.lib.pdfencrypt import StandardEncryption
+from io import BytesIO
+from pypdf import PdfReader, PdfWriter
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 import sys
 # Entirely synthetic Korean text table; no user document or real account.
 pdfmetrics.registerFont(UnicodeCIDFont("HYSMyeongJo-Medium"))
-c=canvas.Canvas(sys.argv[1],pagesize=(1000,700),encrypt=StandardEncryption("fixture-only-123",ownerPassword="synthetic-owner",strength=128))
+buffer=BytesIO()
+c=canvas.Canvas(buffer,pagesize=(1000,700))
 X=[30,85,200,265,345,410,500,600,680,755,840,925]
 def put(col,y,s):
     c.drawString(X[col],700-y,s)
@@ -32,3 +34,8 @@ row(175,"2025/01/06","2","배당금입금",["USD"],"5","0","0","5","5","463")
 row(215,"2025/01/06","3","세금출금(해외)",["USD"],"1","0","0","1","1","462")
 finish(2)
 c.save()
+buffer.seek(0)
+writer=PdfWriter(clone_from=PdfReader(buffer))
+writer.encrypt("fixture-only-123",owner_password="synthetic-owner",algorithm="RC4-128")
+with open(sys.argv[1],"wb") as output:
+    writer.write(output)
