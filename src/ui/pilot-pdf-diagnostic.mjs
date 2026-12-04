@@ -1,7 +1,8 @@
-import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs';
-import {extractSamsungPdfRows} from '../ledger/pilot-samsung-pdf-table.mjs';
-import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs';
+import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs?v=20261204-r2';
+import {extractSamsungPdfRows,SAMSUNG_PDF_PARSER_VERSION} from '../ledger/pilot-samsung-pdf-table.mjs?v=20261204-r2';
+import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs?v=20261204-r2';
 const $=id=>document.getElementById(id);
+$('pdfVersion').textContent='PDF 분석기 '+SAMSUNG_PDF_PARSER_VERSION;
 let generation=0,pages=[];
 function reset({file=false,password=true}={}){
  generation++;pages=[];$('pdfTableStatus').textContent='';$('pdfLayout').textContent='';$('pdfAudit').textContent='';$('pdfResult').hidden=true;$('pdfText').hidden=true;$('pdfText').textContent='';$('pdfPage').replaceChildren();$('pdfSummary').textContent='';$('pdfRead').disabled=false;

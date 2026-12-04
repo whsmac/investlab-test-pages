@@ -1,9 +1,9 @@
-import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs';
-import {extractSamsungPdfRows} from '../ledger/pilot-samsung-pdf-table.mjs';
-import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs';
-import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs';
-import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs';
-import {previewStatementAppend} from '../ledger/pilot-statement-append.mjs';
+import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs?v=20261204-r2';
+import {extractSamsungPdfRows,SAMSUNG_PDF_PARSER_VERSION} from '../ledger/pilot-samsung-pdf-table.mjs?v=20261204-r2';
+import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs?v=20261204-r2';
+import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs?v=20261204-r2';
+import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs?v=20261204-r2';
+import {previewStatementAppend} from '../ledger/pilot-statement-append.mjs?v=20261204-r2';
 import {projectLedger} from '../ledger/pilot-portfolio-projection.mjs';
 import {CREDIT_TYPES,DEBIT_TYPES,tradeSettlement} from '../ledger/pilot-brokerage-settlement.mjs';
 
@@ -31,6 +31,7 @@ export function buildStatementPreview(ledger,rows,{broker,accountId,accountVerif
 }
 export function createStatementPreviewUi({getLedger,authorize,getOwner,registrationEnabled=false,commitPreview,doc=document}){
  const $=id=>doc.getElementById(id);
+ if($('statementVersion'))$('statementVersion').textContent='PDF 분석기 '+SAMSUNG_PDF_PARSER_VERSION;
  let generation=0,rawRows=[],rawPage=0,prepared=null,committing=false;
  const setCommitButton=()=>{if($('statementCommit'))$('statementCommit').disabled=!(registrationEnabled&&typeof commitPreview==='function'&&prepared?.preview.addedCount>0&&$('statementFinalCheck')?.checked&&!committing);};
  const setStatus=s=>$('statementStatus').textContent=s;

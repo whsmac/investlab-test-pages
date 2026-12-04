@@ -21,3 +21,14 @@ test('preview shown after authorization, change clears, no mutation',async()=>{c
 test('stale asynchronous work after account change cannot show data',async()=>{const a=setup();let resolve;a.setAuthorize(()=>new Promise(r=>resolve=r));const pending=a.click();a.setOwner('other');a.ui.invalidate({clearFile:true});resolve('u');await pending;assert.equal(a.nodes.statementResult.hidden,true);assert.equal(a.nodes.statementRows.children.length,0);});
 test('account confirmation mandatory, authorization failure cannot reveal preview',async()=>{const a=setup();a.nodes.statementVerified.checked=false;await a.click();assert.equal(a.nodes.statementResult.hidden,true);a.nodes.statementVerified.checked=true;a.setAuthorize(async()=>{throw Error('denied');});await a.click();assert.match(a.nodes.statementStatus.textContent,/denied/);assert.equal(a.nodes.statementResult.hidden,true);});
 test('ledger integrates inside existing entry panel and no write action exists',()=>{const s=readFileSync(new URL('../pilot-ledger.html',import.meta.url),'utf8');assert.match(s,/id="statementPanel"/);assert.match(s,/원장 일괄등록 \(원본 검증 후 활성화\)/);assert.match(s,/statementUi\.refresh\(\)/);assert.match(s,/requireLocalLedgerOwner\(owner\)/);});
+
+test('statement module release URLs and actual parser version are visible',()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const version='20261204-r2';
+ const ledger=read('pilot-ledger.html'),diag=read('statement-pdf-test.html'),ui=read('src/ui/pilot-statement-preview-ui.mjs'),diagnostic=read('src/ui/pilot-pdf-diagnostic.mjs'),parser=read('src/ledger/pilot-samsung-pdf-table.mjs');
+ assert.ok(ledger.includes('pilot-statement-preview-ui.mjs?v='+version));
+ assert.ok(diag.includes('pilot-pdf-diagnostic.mjs?v='+version));
+ for(const s of [ui,diagnostic]){assert.ok(s.includes('pilot-samsung-pdf-table.mjs?v='+version));assert.ok(s.includes('SAMSUNG_PDF_PARSER_VERSION'));}
+ assert.ok(parser.includes("SAMSUNG_PDF_PARSER_VERSION='"+version+"'"));
+ assert.ok(ledger.includes('const STATEMENT_REGISTRATION_ENABLED=false;'));
+});

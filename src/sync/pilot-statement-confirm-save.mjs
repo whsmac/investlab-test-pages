@@ -1,4 +1,4 @@
-import {confirmStatementAppend} from '../ledger/pilot-statement-append.mjs';
+import {confirmStatementAppend} from '../ledger/pilot-statement-append.mjs?v=20261204-r2';
 const stable=v=>JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 const TABLE='investlab_pilot_ledger_documents';
 export async function saveConfirmedStatement({client,owner,baselineRevision,ledger,request,preview,confirmed=false,stillCurrent=()=>false}={}){

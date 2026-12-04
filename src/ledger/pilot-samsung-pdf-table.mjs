@@ -1,3 +1,4 @@
+export const SAMSUNG_PDF_PARSER_VERSION='20261204-r2';
 // Provisional layout profile from observed Samsung printed statement screenshots.
 // This parser is review-only until real PDF coordinates are checked by the user.
 // Never infer missing cells, omit malformed dated rows or save source data.
