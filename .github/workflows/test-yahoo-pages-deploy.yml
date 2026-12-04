@@ -1,3 +1,4 @@
+# 2026-12-04: fix known Samsung third header line; require synthetic and browser gates; writes locked.
 # 2026-12-04: require encrypted Korean PDF integration and ledger continuity audit before TEST publishing.
 # 2026-12-04: wire batch registration UI; mock browser tests mandatory; deployed registration remains disabled.
 # 2026-12-04: TEST review-only overlap reconciliation; guarded save core tested but not activated.
@@ -70,7 +71,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: 983e4566390e6e1c681e15fef50f96e02da54088
+          ref: 1db3f9a24ef49e175a0206feb5f62208986393a4
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -121,7 +122,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "983e4566390e6e1c681e15fef50f96e02da54088"
+          test "$(git rev-parse HEAD)" = "1db3f9a24ef49e175a0206feb5f62208986393a4"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
