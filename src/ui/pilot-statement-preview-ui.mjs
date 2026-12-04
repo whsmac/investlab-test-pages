@@ -30,9 +30,9 @@ export function buildStatementPreview(ledger,rows,{broker,accountId,accountVerif
 }
 export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=document}){
  const $=id=>doc.getElementById(id);
- let generation=0;
+ let generation=0,rawRows=[],rawPage=0;
  const setStatus=s=>$('statementStatus').textContent=s;
- const clearResult=()=>{if($('statementRawResult')){$('statementRawResult').hidden=true;$('statementRawRows').replaceChildren();$('statementRawCounts').textContent='';}$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
+ const clearResult=()=>{rawRows=[];rawPage=0;if($('statementRawResult')){$('statementRawResult').hidden=true;$('statementRawRows').replaceChildren();$('statementRawCounts').textContent='';}$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
  function invalidate({clearFile=false}={}){
   generation++;clearResult();setStatus('');$('statementAnalyze').disabled=false;
   if(clearFile){$('statementFile').value='';$('statementVerified').checked=false;if($('statementPassword'))$('statementPassword').value='';}
@@ -49,16 +49,24 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
  function displayRaw({rows,counts}){
   if(!$('statementRawResult'))return;
   $('statementRawCounts').textContent='PDF '+counts.length+'페이지 · 추출 '+rows.length+'건 · 페이지별 '+counts.join(' / ')+'건 · 원본과 직접 비교 필요';
-  for(const r of rows.slice(0,100)){
+  rawRows=rows;rawPage=0;renderRawPage();
+  $('statementRawResult').hidden=false;
+ }
+ function renderRawPage(){
+  $('statementRawRows').replaceChildren();
+  const n=Math.max(1,Math.ceil(rawRows.length/50));
+  if($('statementRawPage')){$('statementRawPage').textContent=(rawPage+1)+' / '+n+' · 총 '+rawRows.length+'건';$('statementRawPrev').disabled=rawPage===0;$('statementRawNext').disabled=rawPage+1>=n;}
+  for(const r of rawRows.slice(rawPage*50,(rawPage+1)*50)){
    const tr=doc.createElement('tr');
    for(const v of [r['원본페이지'],r['거래일자'],r['거래번호'],r['거래명'],r['종목명'],r['거래수량'],r['거래단가'],r['외화거래금액'],r['외화정산금액'],r['잔고수량'],r['외화예수금액']])cell(tr,v);
    $('statementRawRows').append(tr);
   }
-  $('statementRawResult').hidden=false;
  }
+ $('statementRawPrev')?.addEventListener('click',()=>{if(rawPage>0){rawPage--;renderRawPage();}});
+ $('statementRawNext')?.addEventListener('click',()=>{if((rawPage+1)*50<rawRows.length){rawPage++;renderRawPage();}});
  function display(p){
   const {result,before,after,entries}=p;
-  $('statementCounts').textContent='전체 '+entries.length+'건 · 신규 '+result.addedCount+'건 · 동일 중복 '+result.duplicateCount+'건 · 잔고 검산 일치';
+  $('statementCounts').textContent='전체 '+entries.length+'건 · 신규 '+result.addedCount+'건 · 동일 중복 '+result.duplicateCount+'건'+(result.legacyMatches?.length?' (기존 원본 대조 '+result.legacyMatches.length+'건 포함)':'')+' · 잔고 검산 일치';
   $('statementCash').textContent=['USD','KRW'].map(c=>c+' '+fmt(before.cash[c])+' → '+fmt(after.cash[c])).join(' / ');
   for(const e of entries.slice(0,100)){
    const tr=doc.createElement('tr');
