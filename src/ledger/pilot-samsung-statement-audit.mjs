@@ -29,7 +29,7 @@ export function auditSamsungStatement(rows){
 }
 // Strict allowlist: only known header labels and coarse coordinates,
 // never account names, dates, quantities, amounts, filenames or passwords.
-const labels=['거래일자','거래번호','거래명','종목명','거래수량','거래단가','잔고수량','통화코드','외화거래금액','외화정산금액','외화예수금액'];
+const labels=['거래일자','거래번호','거래명','종목명','거래수량','거래단가','잔고수량','펀드평가금액','통화코드','외화거래금액','외화정산금액','외화예수금액'];
 export function samsungLayoutSummary(pages){
  return pages.map(p=>({page:p.page,width:Math.round(p.width),height:Math.round(p.height),items:p.items.length,headers:labels.flatMap(label=>{
   const item=p.items.find(i=>String(i.text).replace(/\s+/g,'')===label);

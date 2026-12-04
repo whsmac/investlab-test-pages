@@ -27,3 +27,16 @@ test('bad headers, missing numeric line, duplicated date/number, missing page an
  a=page();a.items.find(i=>i.x===755&&i.y===135).width=200;assert.throws(()=>extractSamsungPdfRows([a]));
 });
 test('multiple dates on a page and row boundaries',()=>{const a=page();const b=page(2,'buy');a.items.push(...b.items.filter(i=>i.y>=135&&i.y<300).map(i=>({...i,y:i.y+40})));const r=extractSamsungPdfRows([a]);assert.equal(r.rows.length,2);assert.equal(r.rows[1]['잔고수량'],'2');});
+
+test('known third header line before first transaction is not a transaction',()=>{
+ const a=page();a.items.push({x:410,y:118,width:40,height:8,text:'/ 펀드평가금액'});
+ const r=extractSamsungPdfRows([a]);assert.equal(r.rows.length,1);assert.equal(r.rows[0]['잔고수량'],'0');assert.equal(r.rows[0]['외화예수금액'],'500');
+});
+test('unknown or numeric pre-row text is never discarded and error contains no source value',()=>{
+ for(const [value,kind] of [['12345.67','숫자/날짜'],['PRIVATE','문자']]){
+  const a=page();a.items.push({x:410,y:118,width:30,height:8,text:value});
+  assert.throws(()=>extractSamsungPdfRows([a]),e=>e.message.includes('첫 거래 앞 미분류 표 데이터 (열 6 · '+kind)&&!e.message.includes(value));
+ }
+ const a=page();a.items.push({x:755,y:118,width:30,height:8,text:'펀드평가금액'});
+ assert.throws(()=>extractSamsungPdfRows([a]),/열 10/);
+});

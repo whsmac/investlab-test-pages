@@ -49,6 +49,23 @@ function pageRows(page){
  const footer=items.filter(i=>i.y>dates.at(-1).y+tol&&(footerRe.test(compact(i.text))||/^\d{1,3}\/\d{1,3}$/.test(compact(i.text))&&i.x/width>.40&&i.x/width<.60)).map(i=>i.y);
  const end=footer.length?Math.min(...footer)-tol:height;
  const starts=dates.map(d=>Math.max(headerEnd+tol,d.y-h*.95));
+ // The printed cash/position column has a third heading line:
+ // 현금잔액 / 잔고수량 / 펀드평가금액. Only discard the exact known
+ // continuation adjacent to its verified heading, never arbitrary pre-row text.
+ const positionHeading=headerLines[5].filter(l=>compact(l.text).includes('잔고수량')).at(-1);
+ if(positionHeading){
+  const continuations=groups[5].filter(l=>l.y>positionHeading.y+tol&&l.y-positionHeading.y<=2.2*h&&l.y<dates[0].y-tol&&/^\/?펀드평가금액\/?$/.test(compact(l.text)));
+  if(continuations.length>1)fail('잔고수량 열 머리글 중복');
+  if(continuations.length===1)groups[5]=groups[5].filter(l=>l!==continuations[0]);
+ }
+ // Surface only column and shape, never the unclassified text itself.
+ for(const c of COLUMNS){
+  const stray=groups[c].filter(l=>l.y>headerEnd+tol&&l.y<starts[0]);
+  if(stray.length){
+   const kind=stray.some(l=>numRe.test(compact(l.text))||dateRe.test(compact(l.text)))?'숫자/날짜':'문자';
+   fail('첫 거래 앞 미분류 표 데이터 (열 '+(c+1)+' · '+kind+' · '+stray.length+'줄)');
+  }
+ }
  const out=[];
  for(let k=0;k<dates.length;k++){
   const a=starts[k],b=k+1<starts.length?starts[k+1]:end;
@@ -74,10 +91,6 @@ function pageRows(page){
   const [net,postCash]=exact(9,2,'외화정산/예수금액');
   if(![qty,price,_cash,postQty,gross,net,postCash].every(v=>numRe.test(v))||!['USD','KRW'].includes(currency))fail((k+1)+'행 숫자 또는 통화 오류');
   out.push({'거래일자':day,'거래번호':ref,'거래명':compact(names[0].text),'종목명':names.slice(1).map(l=>l.text).join(' '),'거래수량':qty,'거래단가':price,'잔고수량':postQty,'통화코드':currency,'외화거래금액':gross,'외화정산금액':net,'외화예수금액':postCash,'원본페이지':String(page.page)});
- }
- for(const c of COLUMNS){
-  const stray=groups[c].filter(l=>l.y>headerEnd+tol&&l.y<starts[0]);
-  if(stray.length)fail('첫 거래 앞 미분류 표 데이터');
  }
  return out;
 }

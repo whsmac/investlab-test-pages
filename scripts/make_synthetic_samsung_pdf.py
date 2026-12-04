@@ -17,6 +17,7 @@ def header():
     c.setFont("HYSMyeongJo-Medium",7)
     for col,a,b in [(0,"거래일자","거래번호"),(1,"거래명","종목명"),(2,"거래수량","거래단가"),(5,"현금잔액","잔고수량"),(8,"통화코드","외화거래금액"),(9,"외화정산금액","외화예수금액")]:
         two(col,100,a,b)
+    put(5,119,"펀드평가금액")
 def row(y,day,seq,kind,name,qty,price,holding,gross,net,cash):
     two(0,y+2,day,seq)
     put(1,y,kind)
