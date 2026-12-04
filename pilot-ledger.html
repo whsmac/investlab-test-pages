@@ -40,10 +40,10 @@
 <p class="small-note">초기 보유를 등록했다면 해당 과거 매수는 중복 입력하지 마세요. 양도세 납부는 현금 출금으로 기록하고 메모에 남깁니다.</p><p id="message" role="status"></p></section>
 <details class="panel" id="statementImportPanel">
 <summary><strong>거래증명서 일괄등록 · 미리보기</strong></summary>
-<p class="small-note">개발 B-1/B-3: 공통 CSV 변환 및 중복·잔고 사전 검증입니다. 금융기관 PDF 자동 분석과 실제 원장 등록은 아직 지원하지 않습니다.</p>
+<p class="small-note">개발 B-2/B-3: 삼성증권 PDF (비대면·외화하나은행 계좌) 또는 공통 CSV 미리보기 및 중복·잔고 사전 검증입니다. 실제 원장 등록은 아직 지원하지 않습니다.</p>
 <p>대상 계좌: <strong id="statementAccount"></strong> <span class="small-note">(위 거래 입력에서 계좌 선택)</span></p>
-<div class="grid"><label>거래증명서 파일<input id="statementFile" type="file" accept=".csv,.pdf"></label><button type="button" id="statementTemplate">공통 CSV 예시 다운로드</button><button type="button" id="statementClear">미리보기 지우기</button></div>
-<p class="small-note">UTF-8 CSV, 최대 2MB·5,000건. 파일은 브라우저에서만 처리하며 서버에 전송하거나 원장에 저장하지 않습니다.</p>
+<div class="grid"><label>PDF 암호 (암호화 파일만, 선택 전 입력)<input id="statementPassword" type="password" autocomplete="off" maxlength="128"></label><label>거래증명서 파일<input id="statementFile" type="file" accept=".csv,.pdf"></label><button type="button" id="statementTemplate">공통 CSV 예시 다운로드</button><button type="button" id="statementClear">미리보기 지우기</button></div>
+<p class="small-note">PDF 최대 15MB·200페이지, UTF-8 CSV 최대 2MB·5,000건. PDF 및 암호는 브라우저에서만 처리하며 서버에 전송하거나 원장에 저장하지 않습니다. 다른 계좌의 자료를 선택하지 않도록 확인하세요.</p>
 <p id="statementStatus" role="status" aria-live="polite">자료를 선택하세요.</p>
 <div class="scroll"><table><thead><tr><th>행</th><th>거래일</th><th>유형</th><th>종목</th><th>수량</th><th>체결단가</th><th>통화</th><th>정산/현금액</th><th>환전 수령</th><th>거래 후 수량</th><th>거래 후 현금</th><th>확인 결과</th></tr></thead><tbody id="statementRows"></tbody></table></div>
 </details>
