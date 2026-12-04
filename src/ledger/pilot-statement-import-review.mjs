@@ -46,5 +46,5 @@ export function reviewStatementBatch(db,rows,accountId,{validateLedger,tradeSett
  catch(e){validationError=e.message;}
  }
  const blocked=report.filter(r=>r.status==='blocked').length;
- return {report,counts:{new:additions.length,duplicate:report.filter(r=>r.status==='duplicate').length,blocked},validationError,ready:blocked===0&&!validationError&&additions.length>0};
+ return {report,additions,counts:{new:additions.length,duplicate:report.filter(r=>r.status==='duplicate').length,blocked},validationError,ready:blocked===0&&!validationError&&additions.length>0};
 }
