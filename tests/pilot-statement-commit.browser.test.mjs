@@ -53,7 +53,7 @@ async function setup(browser,viewport,payload,{enable=false}={}){
 
 const csv='reference,sequence,date,type,currency,postCash,page,amount,symbol,qty,price,settlementAmount,postQty,commissionUsd,toCurrency,toAmount,toPostCash\r\n1,1,2026-11-25,BUY,USD,899,1,,TSLA,2,50,101,2,,,,\r\n';
 async function preview(page){
- await page.locator('#statementPanel summary').click();
+ await page.locator('#statementPanel > summary').click();
  await page.locator('#statementAccount').selectOption('a');
  await page.locator('#statementFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
  await page.locator('#statementVerified').check();
