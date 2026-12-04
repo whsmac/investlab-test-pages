@@ -51,7 +51,7 @@
 <div id="statementRawResult" hidden><h3>PDF 거래표 추출 결과 (검토용)</h3><p id="statementRawCounts" class="small-note" role="status"></p><p class="small-note">50건씩 모든 거래를 조회할 수 있습니다. 원본 표와 직접 비교하세요. 검산과 등록은 별도입니다.</p><div class="scroll"><table><thead><tr><th>페이지</th><th>거래일</th><th>번호</th><th>유형</th><th>종목명</th><th>수량</th><th>단가</th><th>외화거래</th><th>외화정산</th><th>잔고수량</th><th>외화예수금</th></tr></thead><tbody id="statementRawRows"></tbody></table></div><div class="history-pager"><button type="button" id="statementRawPrev">이전</button><span id="statementRawPage" class="small-note"></span><button type="button" id="statementRawNext">다음</button></div></div><div id="statementResult" hidden><p id="statementCounts" role="status"></p><h3>현금잔고 변화 (등록 전 → 후)</h3><p id="statementCash"></p>
 <h3>보유수량 변화</h3><div class="scroll"><table><thead><tr><th>종목</th><th>등록 전</th><th>등록 후</th></tr></thead><tbody id="statementHoldings"></tbody></table></div>
 <h3>거래내역 미리보기</h3><p id="statementLimit" class="small-note"></p><div class="scroll"><table><thead><tr><th>거래일</th><th>유형</th><th>종목</th><th>수량</th><th>정산액 / 현금</th><th>구분</th></tr></thead><tbody id="statementRows"></tbody></table></div>
-<button type="button" disabled>원장 일괄등록 (원본 검증 후 활성화)</button></div></details></section>
+<label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input id="statementFinalCheck" type="checkbox" style="width:auto;margin:0">원본 전체와 신규 등록 내역 및 잔고를 대조했습니다.</label><button id="statementCommit" type="button" disabled>원장 일괄등록 (원본 검증 후 활성화)</button><p class="small-note">현재 실제 등록은 잠겨 있습니다. 검증 완료 후 활성화합니다.</p></div></details></section>
 <section class="panel" id="historyPanel"><h2>거래 내역</h2>
 <div class="history-tools"><label>계좌<select id="historyAccount"><option value="ALL">전체 계좌</option></select></label><label>시작일<input id="historyStart" type="date"></label><label>종료일<input id="historyEnd" type="date"></label><button id="historyReset" type="button">최근 내역</button></div>
 <p id="historyStatus" class="small-note" role="status">최근 5건</p>
@@ -72,6 +72,7 @@
 import {projectLedger} from "./src/ledger/pilot-portfolio-projection.mjs";
 import {validateLedger} from './src/ledger/pilot-ledger-validation.mjs';
 import {tradeSettlement,tradeExecutionPrice,tradeFeeUsd} from './src/ledger/pilot-brokerage-settlement.mjs';
+import {saveConfirmedStatement} from './src/sync/pilot-statement-confirm-save.mjs';
 import {createStatementPreviewUi} from './src/ui/pilot-statement-preview-ui.mjs';
 import {createLedgerUi,effectiveRate} from './src/ui/pilot-ledger-ui.mjs';
 (()=>{
@@ -95,7 +96,9 @@ let editingId=null;
 function stopEditing(){editingId=null;$('submitEntry').textContent='저장';$('cancelEdit').classList.add('hidden');$('editStatus').textContent='';}
 $('cancelEdit').onclick=stopEditing;
 const accountMsg=s=>$('accountMessage').textContent=s,watchMsg=s=>$('watchMessage').textContent=s;
-const statementUi=createStatementPreviewUi({getLedger:()=>db,getOwner:()=>cloudUser,authorize:async()=>{const owner=await requireCloud();requireLocalLedgerOwner(owner);return owner;}});
+// Release gate: enabled only in isolated mock-browser test until native PDF verification.
+const STATEMENT_REGISTRATION_ENABLED=false;
+const statementUi=createStatementPreviewUi({registrationEnabled:STATEMENT_REGISTRATION_ENABLED,commitPreview:commitStatementPreview,getLedger:()=>db,getOwner:()=>cloudUser,authorize:async()=>{const owner=await requireCloud();requireLocalLedgerOwner(owner);return owner;}});
 const ui=createLedgerUi({getDb:()=>db,save:()=>save(),msg,accountMsg,watchMsg,onEdit:editTransaction,onDelete:deleteTransaction});
 $('openAccountManagement').onclick=()=>{const panel=$('accountManagement');panel.open=true;panel.scrollIntoView({behavior:'smooth',block:'start'});$('accountName').focus({preventScroll:true});};
 function editTransaction(e){
@@ -285,6 +288,27 @@ async function automaticCloudSave(){
  }catch(error){cloudStatus('브라우저 저장 완료 · TEST 서버 자동 저장 보류: '+error.message);}
  finally{syncInFlight=false;if(syncAgain){syncAgain=false;queueAutomaticCloudSave();}}
 }
+async function commitStatementPreview({owner,request,preview,active,confirmed}){
+ if(!STATEMENT_REGISTRATION_ENABLED||!confirmed||!active()||owner!==cloudUser)throw Error('일괄등록이 활성화되지 않았거나 검토 상태가 변경되었습니다.');
+ requireLocalLedgerOwner(owner);
+ if(syncInFlight||syncTimer||syncAgain||!cloudBaselineRevision||cloudBaseline!==stableLedger(db))throw Error('기존 원장이 서버와 동기화된 후 다시 검토하세요.');
+ const client=cloud,baseline=stableLedger(db),revision=cloudBaselineRevision,authSequence=ledgerAuthSequence;
+ const stillCurrent=()=>active()&&cloud===client&&cloudUser===owner&&ledgerAuthSequence===authSequence&&localStorage.getItem(LOCAL_OWNER_KEY)===owner&&stableLedger(db)===baseline&&cloudBaselineRevision===revision&&!syncTimer&&!syncAgain;
+ syncInFlight=true;
+ $('ledgerPrivate').inert=true;
+ try{
+  const result=await saveConfirmedStatement({client,owner,baselineRevision:revision,ledger:db,request,preview,confirmed,stillCurrent});
+  if(!stillCurrent())throw Error('저장 후 계정 또는 원장 상태가 변경되었습니다. 서버 원장을 재조회하세요.');
+  // Only a verified server commit can update the local snapshot.
+  db=result.payload;
+  try{localStorage.setItem(KEY,JSON.stringify(db));recordCloudBaseline(owner,db,result.revision);stopEditing();render();}
+  catch{ $('ledgerPrivate').hidden=true;throw Error('서버 등록 후 로컬 반영 실패 · 화면 새로고침 후 서버 원장을 확인하세요.');}
+  cloudStatus('TEST 서버 일괄등록 완료 · '+result.addedCount+'건 추가');
+  return result;
+ }catch(error){cloudStatus('일괄등록 중단 또는 확인 필요 · '+error.message);throw error;}
+ finally{$('ledgerPrivate').inert=false;syncInFlight=false;if(syncAgain){syncAgain=false;cloudStatus('원장 변경 감지 · 서버 원장 재조회 필요');}}
+}
+
 let ledgerAuthSequence=0;
 async function connectAndLoadOnlineLedger(){
  statementUi.invalidate({clearFile:true});

@@ -26,13 +26,14 @@ export function buildStatementPreview(ledger,rows,{broker,accountId,accountVerif
  const result=previewStatementAppend(ledger,{accountId,entries});
  const before=projectLedger(ledger,accountId),after=projectLedger(result.candidate,accountId);
  const ids=new Set(result.duplicateIds);
- return {result,before,after,entries:entries.map(e=>({date:e.date,type:e.type,symbol:e.symbol||'',qty:e.qty??null,currency:e.currency,amount:['BUY','SELL'].includes(e.type)?tradeSettlement(e):e.amount,toCurrency:e.toCurrency??null,toAmount:e.toAmount??null,duplicate:ids.has(e.id)}))};
+ return {result,before,after,request:{accountId,entries},entries:entries.map(e=>({date:e.date,type:e.type,symbol:e.symbol||'',qty:e.qty??null,currency:e.currency,amount:['BUY','SELL'].includes(e.type)?tradeSettlement(e):e.amount,toCurrency:e.toCurrency??null,toAmount:e.toAmount??null,duplicate:ids.has(e.id)}))};
 }
-export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=document}){
+export function createStatementPreviewUi({getLedger,authorize,getOwner,registrationEnabled=false,commitPreview,doc=document}){
  const $=id=>doc.getElementById(id);
- let generation=0,rawRows=[],rawPage=0;
+ let generation=0,rawRows=[],rawPage=0,prepared=null,committing=false;
+ const setCommitButton=()=>{if($('statementCommit'))$('statementCommit').disabled=!(registrationEnabled&&typeof commitPreview==='function'&&prepared?.preview.addedCount>0&&$('statementFinalCheck')?.checked&&!committing);};
  const setStatus=s=>$('statementStatus').textContent=s;
- const clearResult=()=>{rawRows=[];rawPage=0;if($('statementRawResult')){$('statementRawResult').hidden=true;$('statementRawRows').replaceChildren();$('statementRawCounts').textContent='';}$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
+ const clearResult=()=>{prepared=null;if($('statementFinalCheck'))$('statementFinalCheck').checked=false;setCommitButton();rawRows=[];rawPage=0;if($('statementRawResult')){$('statementRawResult').hidden=true;$('statementRawRows').replaceChildren();$('statementRawCounts').textContent='';}$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
  function invalidate({clearFile=false}={}){
   generation++;clearResult();setStatus('');$('statementAnalyze').disabled=false;
   if(clearFile){$('statementFile').value='';$('statementVerified').checked=false;if($('statementPassword'))$('statementPassword').value='';}
@@ -65,6 +66,7 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
  $('statementRawPrev')?.addEventListener('click',()=>{if(rawPage>0){rawPage--;renderRawPage();}});
  $('statementRawNext')?.addEventListener('click',()=>{if((rawPage+1)*50<rawRows.length){rawPage++;renderRawPage();}});
  function display(p){
+  prepared={preview:p.result,request:p.request,owner:getOwner(),token:generation};setCommitButton();
   const {result,before,after,entries}=p;
   $('statementCounts').textContent='전체 '+entries.length+'건 · 신규 '+result.addedCount+'건 · 동일 중복 '+result.duplicateCount+'건'+(result.legacyMatches?.length?' (기존 원본 대조 '+result.legacyMatches.length+'건 포함)':'')+' · 잔고 검산 일치';
   $('statementCash').textContent=['USD','KRW'].map(c=>c+' '+fmt(before.cash[c])+' → '+fmt(after.cash[c])).join(' / ');
@@ -87,6 +89,19 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,doc=docum
  $('statementTemplate').addEventListener('click',()=>{
   const samsung=$('statementBroker').value==='samsung';
   const url=URL.createObjectURL(new Blob([samsung?SAMSUNG_EXTRACTED_CSV:TEMPLATE_CSV],{type:'text/csv;charset=utf-8'}));const a=doc.createElement('a');a.href=url;a.download=samsung?'investlab-samsung-extracted-template.csv':'investlab-statement-template.csv';a.click();URL.revokeObjectURL(url);
+ });
+ $('statementFinalCheck')?.addEventListener('change',setCommitButton);
+ $('statementCommit')?.addEventListener('click',async()=>{
+  if(!registrationEnabled||committing||!prepared||!$('statementFinalCheck')?.checked||!prepared.preview.addedCount)return;
+  const p=prepared,active=()=>p.token===generation&&p.owner===getOwner();
+  if(!active())return;
+  committing=true;setCommitButton();
+  try{
+   if(await authorize()!==p.owner||!active())throw Error('계정이 변경되었습니다.');
+   const result=await commitPreview({owner:p.owner,request:p.request,preview:p.preview,active,confirmed:true});
+   setStatus('신규 '+result.addedCount+'건 서버 등록 완료 · 기존 거래 유지');
+  }catch(error){if(active()){invalidate({clearFile:true});setStatus('등록 중단: '+error.message);}}
+  finally{committing=false;setCommitButton();}
  });
  $('statementAnalyze').addEventListener('click',async()=>{
   invalidate();const token=generation,owner=getOwner(),accountId=$('statementAccount').value,broker=$('statementBroker').value,file=$('statementFile').files?.[0],accountVerified=$('statementVerified').checked;
