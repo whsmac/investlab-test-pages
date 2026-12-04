@@ -10,7 +10,6 @@ import {historicalSnapshot,indexRows,portfolioHistory} from '../src/ledger/pilot
 import {compareLedgerOpening} from '../src/simulator/test-ledger-session-safety.mjs';
 import {resolveVerifiedPilotLedger,stablePilotLedger} from '../src/ledger/pilot-ledger-readonly-consistency.mjs';
 import {readFile} from 'node:fs/promises';
-import {pathToFileURL} from 'node:url';
 const raw=(patch={})=>({'거래일자':'2025/01/03','거래번호':'1','거래명':'외화입금연계','종목명':'USD','거래수량':'100','거래단가':'1300','잔고수량':'0','통화코드':'USD','외화거래금액':'100','외화정산금액':'100','외화예수금액':'100','원본페이지':'1',...patch});
 test('statement audit independent of existing ledger, detects incorrect intermediate cash and out-of-order rows',()=>{
  const a=raw(),b=raw({'거래번호':'2','외화예수금액':'200'});
@@ -27,7 +26,7 @@ test('real encrypted Korean table → extraction → audit → shared ledger con
  const lib=await import('pdfjs-dist/legacy/build/pdf.mjs');
  const data=await readFile(process.env.SAMSUNG_PDF_FIXTURE);
  const file={name:'synthetic-korean.pdf',size:data.length,arrayBuffer:async()=>Uint8Array.from(data).buffer};
- const engine={lib,assetRoot:pathToFileURL(process.cwd()+'/node_modules/pdfjs-dist/').href};
+ const engine={lib,assetRoot:process.cwd()+'/node_modules/pdfjs-dist/'};
  const pages=await extractPdfPages(file,{engine,password:'fixture-only-123'});
  const {rows,counts}=extractSamsungPdfRows(pages);
  assert.deepEqual(counts,[2,3]);
