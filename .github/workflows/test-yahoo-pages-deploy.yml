@@ -1,3 +1,4 @@
+# 2026-12-04: require encrypted Korean PDF integration and ledger continuity audit before TEST publishing.
 # 2026-12-04: wire batch registration UI; mock browser tests mandatory; deployed registration remains disabled.
 # 2026-12-04: TEST review-only overlap reconciliation; guarded save core tested but not activated.
 # 2026-12-04: TEST-only Samsung PDF coordinate table extraction; review-only, no write action.
@@ -69,7 +70,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: 38ce697782445f4f0ca22188719a13a5477f1d87
+          ref: cadc9076e6f2fab7d34970480f3faab778e83b81
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -102,10 +103,12 @@ jobs:
       - name: Verify encrypted PDF diagnostic and stage pinned public runtime
         run: |
           npm install --no-save --no-package-lock pdfjs-dist@6.5.438 playwright@1.56.1
-          python -m pip install reportlab==4.4.0
+          python -m pip install reportlab==4.4.0 pypdf==5.6.0
           python scripts/make_synthetic_encrypted_pdf.py "${RUNNER_TEMP}/investlab-synthetic.pdf"
+          python scripts/make_synthetic_samsung_pdf.py "${RUNNER_TEMP}/investlab-samsung-synthetic.pdf"
+          SAMSUNG_PDF_FIXTURE="${RUNNER_TEMP}/investlab-samsung-synthetic.pdf" node --test tests/pilot-samsung-pdf-integration.test.mjs
           python scripts/stage_pdf_runtime.py node_modules/pdfjs-dist vendor/pdfjs
-          node --test tests/pilot-statement-reconcile-save.test.mjs tests/pilot-samsung-pdf-table.test.mjs tests/pilot-pdf-reader.test.mjs tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
+          node --test tests/pilot-samsung-pdf-integration.test.mjs tests/pilot-statement-reconcile-save.test.mjs tests/pilot-samsung-pdf-table.test.mjs tests/pilot-pdf-reader.test.mjs tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
           npx playwright install --with-deps chromium
           PDF_FIXTURE="${RUNNER_TEMP}/investlab-synthetic.pdf" node --test tests/pilot-pdf-reader.test.mjs tests/pilot-pdf-diagnostic.browser.test.mjs tests/pilot-statement-commit.browser.test.mjs tests/pilot-ledger-usage-order.browser.test.mjs
       - name: Fetch five Yahoo closing-price series (no database writes)
@@ -118,7 +121,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "38ce697782445f4f0ca22188719a13a5477f1d87"
+          test "$(git rev-parse HEAD)" = "cadc9076e6f2fab7d34970480f3faab778e83b81"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
@@ -286,6 +289,7 @@ jobs:
       - name: Verify PDF diagnostic public assets before publishing
         run: |
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/src/ledger/pilot-samsung-pdf-table.mjs"
+          test -s "${RUNNER_TEMP}/investlab-test-pages-site/src/ledger/pilot-samsung-statement-audit.mjs"
           grep -Fq "const STATEMENT_REGISTRATION_ENABLED=false;" "${RUNNER_TEMP}/investlab-test-pages-site/pilot-ledger.html"
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/statement-pdf-test.html"
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/vendor/pdfjs/pdf.mjs"
