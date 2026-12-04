@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {headers,normalizeStatementCsv} from '../src/ledger/pilot-statement-import-preview.mjs';
+import {reviewStatementBatch} from '../src/ledger/pilot-statement-import-review.mjs';
+import {validateLedger} from '../src/ledger/pilot-ledger-validation.mjs';
+import {tradeSettlement,tradeExecutionPrice} from '../src/ledger/pilot-brokerage-settlement.mjs';
+const db={version:1,accounts:[{id:'demo',name:'Demo'}],entries:[{id:'cash',accountId:'demo',date:'2026-01-01',type:'DEPOSIT',currency:'USD',amount:100,created:1}]};
+const sample=['2026-01-02','BUY','XYZ','2','12.50','USD','','','','0.10','25.10','2','74.90','','1','1','synthetic'];
+const run=(a,d=db)=>reviewStatementBatch(d,normalizeStatementCsv(headers.join(',')+'\n'+a.map(x=>x.join(',')).join('\n'),'demo'),'demo',{validateLedger,tradeSettlement,tradeExecutionPrice});
+const mutate=(i,v)=>sample.map((x,j)=>i===j?v:x);
+const prior={...db,entries:[...db.entries,{id:'stock',accountId:'demo',date:'2026-01-02',type:'BUY',symbol:'XYZ',qty:2,price:12.5,currency:'USD',amount:0,created:2,settlementAmount:25.1,executionPrice:12.5,commissionUsd:.1,brokerage:{format:'STATEMENT_V1',page:1,seq:1,postCash:{USD:74.9},postQty:2}}]};
+test('valid new transaction',()=>assert.equal(run([sample]).ready,true));
+test('cash and quantity mismatches fail',()=>{assert.ok(run([mutate(12,'75.90')]).validationError);assert.ok(run([mutate(11,'3')]).validationError);});
+test('missing proof, duplicate rows and historic insertion blocked',()=>{assert.equal(run([mutate(11,'')]).counts.blocked,1);assert.equal(run([sample,sample]).counts.blocked,2);assert.equal(run([mutate(0,'2026-01-01')]).counts.blocked,1);});
+test('existing confirmed duplicate skipped but conflicting proof blocked',()=>{assert.equal(run([sample],prior).counts.duplicate,1);assert.equal(run([mutate(12,'75.90')],prior).counts.blocked,1);});
+test('original ledger unchanged',()=>{const before=JSON.stringify(prior);run([sample],prior);assert.equal(JSON.stringify(prior),before);});
+test('overselling fails existing ledger validation',()=>{const sell=['2026-01-03','SELL','XYZ','3','12.50','USD','','','','0.10','37.40','0','112.30','','1','2','synthetic'];assert.ok(run([sample,sell]).validationError);});
