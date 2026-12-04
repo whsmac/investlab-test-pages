@@ -1,3 +1,4 @@
+import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs';
 import {extractSamsungPdfRows} from '../ledger/pilot-samsung-pdf-table.mjs';
 import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs';
 import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs';
@@ -33,7 +34,7 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,registrat
  let generation=0,rawRows=[],rawPage=0,prepared=null,committing=false;
  const setCommitButton=()=>{if($('statementCommit'))$('statementCommit').disabled=!(registrationEnabled&&typeof commitPreview==='function'&&prepared?.preview.addedCount>0&&$('statementFinalCheck')?.checked&&!committing);};
  const setStatus=s=>$('statementStatus').textContent=s;
- const clearResult=()=>{prepared=null;if($('statementFinalCheck'))$('statementFinalCheck').checked=false;setCommitButton();rawRows=[];rawPage=0;if($('statementRawResult')){$('statementRawResult').hidden=true;$('statementRawRows').replaceChildren();$('statementRawCounts').textContent='';}$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
+ const clearResult=()=>{if($('statementAudit'))$('statementAudit').textContent='';if($('statementLayout'))$('statementLayout').textContent='';prepared=null;if($('statementFinalCheck'))$('statementFinalCheck').checked=false;setCommitButton();rawRows=[];rawPage=0;if($('statementRawResult')){$('statementRawResult').hidden=true;$('statementRawRows').replaceChildren();$('statementRawCounts').textContent='';}$('statementRows').replaceChildren();$('statementHoldings').replaceChildren();$('statementResult').hidden=true;$('statementCounts').textContent='';$('statementCash').textContent='';$('statementLimit').textContent='';};
  function invalidate({clearFile=false}={}){
   generation++;clearResult();setStatus('');$('statementAnalyze').disabled=false;
   if(clearFile){$('statementFile').value='';$('statementVerified').checked=false;if($('statementPassword'))$('statementPassword').value='';}
@@ -117,9 +118,11 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,registrat
     const pages=await extractPdfPages(file,{password,active});
     if(!active())return;
     if(await authorize()!==owner||!active())return;
+    if($('statementLayout'))$('statementLayout').textContent=JSON.stringify(samsungLayoutSummary(pages),null,1);
     let extracted;
     try{extracted=extractSamsungPdfRows(pages);}catch(error){setStatus('PDF '+pages.length+'페이지 읽기 성공 · 거래표 추출 중단: '+error.message+' · 원장 변경 없음');return;}
     displayRaw(extracted);
+    try{const audit=auditSamsungStatement(extracted.rows);if($('statementAudit'))$('statementAudit').textContent=formatSamsungAudit(audit);}catch(error){if($('statementAudit'))$('statementAudit').textContent='원본 내부 검산 보류: '+error.message;setStatus('거래표 '+extracted.rows.length+'건 추출 · 원본 내부 검산 보류 · 원장 변경 없음');return;}
     try{
      const p=buildStatementPreview(getLedger(),extracted.rows,{broker,accountId,accountVerified});
      if(!active())return;

@@ -21,13 +21,15 @@ jobs:
       - run: node --check src/ledger/pilot-pdf-reader.mjs
       - run: node --check src/ledger/pilot-samsung-pdf-table.mjs
       - run: node --check src/sync/pilot-statement-confirm-save.mjs
-      - run: node --test tests/pilot-statement-reconcile-save.test.mjs tests/pilot-samsung-pdf-table.test.mjs tests/pilot-pdf-reader.test.mjs tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
+      - run: node --test tests/pilot-samsung-pdf-integration.test.mjs tests/pilot-statement-reconcile-save.test.mjs tests/pilot-samsung-pdf-table.test.mjs tests/pilot-pdf-reader.test.mjs tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
       - name: Test real encrypted synthetic PDF (no user data)
         run: |
           npm install --no-save --no-package-lock pdfjs-dist@6.5.438
           python -m pip install reportlab==4.4.0
           python scripts/make_synthetic_encrypted_pdf.py /tmp/investlab-synthetic.pdf
           PDF_FIXTURE=/tmp/investlab-synthetic.pdf node --test tests/pilot-pdf-reader.test.mjs
+          python scripts/make_synthetic_samsung_pdf.py /tmp/investlab-samsung-synthetic.pdf
+          SAMSUNG_PDF_FIXTURE=/tmp/investlab-samsung-synthetic.pdf node --test tests/pilot-samsung-pdf-integration.test.mjs
       - name: Stage same-origin PDF assets and verify desktop/mobile browser
         run: |
           npm install --no-save --no-package-lock pdfjs-dist@6.5.438 playwright@1.56.1

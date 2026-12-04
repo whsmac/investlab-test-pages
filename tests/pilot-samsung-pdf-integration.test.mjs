@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {auditSamsungStatement,samsungLayoutSummary} from '../src/ledger/pilot-samsung-statement-audit.mjs';
+import {extractPdfPages} from '../src/ledger/pilot-pdf-reader.mjs';
+import {extractSamsungPdfRows} from '../src/ledger/pilot-samsung-pdf-table.mjs';
+import {buildStatementPreview} from '../src/ui/pilot-statement-preview-ui.mjs';
+import {confirmStatementAppend} from '../src/ledger/pilot-statement-append.mjs';
+import {projectLedger} from '../src/ledger/pilot-portfolio-projection.mjs';
+import {historicalSnapshot,indexRows,portfolioHistory} from '../src/ledger/pilot-portfolio-history.mjs';
+import {compareLedgerOpening} from '../src/simulator/test-ledger-session-safety.mjs';
+import {resolveVerifiedPilotLedger,stablePilotLedger} from '../src/ledger/pilot-ledger-readonly-consistency.mjs';
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+const raw=(patch={})=>({'거래일자':'2025/01/03','거래번호':'1','거래명':'외화입금연계','종목명':'USD','거래수량':'100','거래단가':'1300','잔고수량':'0','통화코드':'USD','외화거래금액':'100','외화정산금액':'100','외화예수금액':'100','원본페이지':'1',...patch});
+test('statement audit independent of existing ledger, detects incorrect intermediate cash and out-of-order rows',()=>{
+ const a=raw(),b=raw({'거래번호':'2','외화예수금액':'200'});
+ assert.deepEqual(auditSamsungStatement([a,b]),{rowCount:2,cashChecks:1,positionChecks:0,gaps:0,openingVerified:false});
+ assert.throws(()=>auditSamsungStatement([a,{...b,'외화예수금액':'201'}]),/예수금/);
+ assert.throws(()=>auditSamsungStatement([b,a]),/순서/);
+ assert.equal(auditSamsungStatement([a,{...b,'거래번호':'4'}]).gaps,1);
+});
+test('layout report does not include arbitrary text, dates, amounts or document identifiers',()=>{
+ const p={page:1,width:1000,height:700,items:[{text:'거래일자',x:30,y:100,width:20},{text:'SECRET-ACCOUNT-12345',x:20,y:30,width:30},{text:'2025/01/03',x:30,y:150,width:20}]};
+ const summary=samsungLayoutSummary([p]);assert.deepEqual(summary[0].headers,[{label:'거래일자',x:40,y:143}]);assert.doesNotMatch(JSON.stringify(summary),/SECRET|2025|12345/);
+});
+test('real encrypted Korean table → extraction → audit → shared ledger consumers', {skip:!process.env.SAMSUNG_PDF_FIXTURE},async()=>{
+ const lib=await import('pdfjs-dist/legacy/build/pdf.mjs');
+ const data=await readFile(process.env.SAMSUNG_PDF_FIXTURE);
+ const file={name:'synthetic-korean.pdf',size:data.length,arrayBuffer:async()=>Uint8Array.from(data).buffer};
+ const engine={lib,assetRoot:pathToFileURL(process.cwd()+'/node_modules/pdfjs-dist/').href};
+ const pages=await extractPdfPages(file,{engine,password:'fixture-only-123'});
+ const {rows,counts}=extractSamsungPdfRows(pages);
+ assert.deepEqual(counts,[2,3]);
+ const audit=auditSamsungStatement(rows);assert.equal(audit.cashChecks,4);assert.equal(audit.positionChecks,1);
+ const db={version:1,accounts:[{id:'a',name:'Synthetic A'},{id:'b',name:'Synthetic B'}],entries:[{id:'other',accountId:'b',date:'2025-01-02',type:'DEPOSIT',currency:'USD',amount:20}]};
+ const p=buildStatementPreview(db,rows,{broker:'samsung',accountId:'a',accountVerified:true});
+ assert.equal(p.result.addedCount,5);assert.equal(p.after.cash.USD,462);assert.equal(p.after.holdings[0].qty,1);assert.equal(p.after.holdings[0].averageCost,50.5);assert.equal(p.after.realizedUsd,8.5);
+ const next=confirmStatementAppend(db,p.request,p.result);assert.equal(db.entries.length,1);assert.equal(projectLedger(next).cash.USD,482);assert.equal(projectLedger(next,'b').cash.USD,20);
+ const owner='11111111-1111-4111-8111-111111111111',revision='2025-01-07T00:00:00Z';
+ const resolved=resolveVerifiedPilotLedger({userId:owner,remote:{payload:next,updated_at:revision},localOwnerId:owner,localRaw:JSON.stringify(next),baselineRaw:JSON.stringify({payload:stablePilotLedger(next),revision})});
+ assert.equal(resolved.source,'SERVER');assert.equal(projectLedger(resolved.payload,'a').cash.USD,462);
+ const market=indexRows([{ticker:'TQQQ',date:'2025-01-03',close:50,as_traded_close:50,split_factor:1},{ticker:'TQQQ',date:'2025-01-06',close:60,as_traded_close:60,split_factor:1}]);
+ assert.equal(historicalSnapshot(next,'2025-01-06',market,'a','USD').total,522);
+ const hist=portfolioHistory(next,'2025-01-03','2025-01-06',market,'a','USD');assert.equal(hist.at(-1).total,522);assert.equal(hist.at(-1).quantities.TQQQ,1);
+ const before=projectLedger(db,'a'),after=projectLedger(next,'a');
+ assert.deepEqual(compareLedgerOpening({currentPositions:before.holdings.map(h=>({ticker:h.symbol,quantity:h.qty,averageCost:h.averageCost})),currentCash:before.cash.USD,freshPositions:after.holdings.map(h=>({ticker:h.symbol,quantity:h.qty,averageCost:h.averageCost})),freshCash:after.cash.USD}),{matches:false,changedTickers:['TQQQ'],cashChanged:true});
+ assert.equal(buildStatementPreview(next,rows,{broker:'samsung',accountId:'a',accountVerified:true}).result.duplicateCount,5);
+});

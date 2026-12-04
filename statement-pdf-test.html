@@ -8,5 +8,5 @@
 <label for="pdfPassword">PDF 열기 암호 (필요할 때만)</label><input id="pdfPassword" type="password" autocomplete="off" spellcheck="false" placeholder="문서 암호">
 <button id="pdfRead" type="button">PDF 읽기 테스트</button><button id="pdfClear" type="button">자료 지우기</button>
 <p id="pdfStatus" role="status" aria-live="polite">파일을 선택하세요.</p><small>파일과 암호는 브라우저 메모리에서만 사용합니다. 원본 및 추출 내용은 서버로 전송하거나 저장하지 않습니다.</small></section>
-<section id="pdfResult" hidden><h2>읽기 결과</h2><p id="pdfSummary"></p><p id="pdfTableStatus" role="status"></p><label for="pdfPage">페이지 선택</label><select id="pdfPage"></select><button id="pdfShow" type="button">추출 텍스트 보기 / 숨기기</button><pre id="pdfText" hidden></pre><p><small>개인정보가 포함될 수 있습니다. 화면을 공유할 때에는 텍스트를 숨겨 주세요. 거래표 추출은 시험 단계이며 원장에는 기록하지 않습니다.</small></p></section>
+<section id="pdfResult" hidden><h2>읽기 결과</h2><p id="pdfSummary"></p><p id="pdfTableStatus" role="status"></p><p id="pdfAudit" role="status"></p><details><summary>표 구조 진단 (개인정보·거래금액 제외)</summary><pre id="pdfLayout"></pre></details><label for="pdfPage">페이지 선택</label><select id="pdfPage"></select><button id="pdfShow" type="button">추출 텍스트 보기 / 숨기기</button><pre id="pdfText" hidden></pre><p><small>개인정보가 포함될 수 있습니다. 화면을 공유할 때에는 텍스트를 숨겨 주세요. 거래표 추출은 시험 단계이며 원장에는 기록하지 않습니다.</small></p></section>
 </main><script type="module" src="./src/ui/pilot-pdf-diagnostic.mjs"></script></body></html>
