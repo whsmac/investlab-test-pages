@@ -26,7 +26,7 @@ test('statement module release URLs and actual parser version are visible',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  const version='20261204-r2';
  const ledger=read('pilot-ledger.html'),diag=read('statement-pdf-test.html'),ui=read('src/ui/pilot-statement-preview-ui.mjs'),diagnostic=read('src/ui/pilot-pdf-diagnostic.mjs'),parser=read('src/ledger/pilot-samsung-pdf-table.mjs');
- assert.ok(ledger.includes('pilot-statement-preview-ui.mjs?v='+version));
+ assert.ok(ledger.includes('pilot-statement-preview-ui.mjs?v=20261205-r3'));assert.ok(ui.includes('pilot-samsung-clipped-layout.mjs?v=20261205-r3'));
  assert.ok(diag.includes('pilot-pdf-diagnostic.mjs?v='+version));
  for(const s of [ui,diagnostic]){assert.ok(s.includes('pilot-samsung-pdf-table.mjs?v='+version));assert.ok(s.includes('SAMSUNG_PDF_PARSER_VERSION'));}
  assert.ok(parser.includes("SAMSUNG_PDF_PARSER_VERSION='"+version+"'"));
