@@ -1,3 +1,4 @@
+# 2026-12-05: compact portfolio allocation and explicit batch review; strict cache query validation.
 # 2026-12-05: show allocated follow-up execution records; preserve original comparison basis; TEST only.
 # 2026-12-05: real-layout statement review r3; regression and encrypted browser gates passed; registration remains locked.
 # 2026-12-04: version statement imports to prevent mixed browser cache; registration locked.
@@ -74,7 +75,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: 2dc6887e49f6c1d6386b50c6e836bfa649e9ac79
+          ref: ec4c911e49e845ea78c2476b7e58f3b41ed783ae
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -95,7 +96,9 @@ jobs:
           node --check src/market/pilot-shared-personal-quotes.mjs
           node --check src/market/pilot-personal-current-quotes.mjs
           node --check src/market/pilot-yahoo-session-quotes.mjs
-          node --test tests/investment-strategy-tracker.test.mjs tests/strategy-tracker-document.test.mjs tests/strategy-tracker-plan-import.test.mjs tests/strategy-tracker-history.test.mjs tests/strategy-tracker-cash.test.mjs tests/strategy-tracker-save.test.mjs tests/strategy-tracker-start.test.mjs tests/pilot-portfolio-quote-coverage.test.mjs tests/pilot-shared-personal-quotes.test.mjs tests/pilot-yahoo-session-quotes.test.mjs tests/strategy-tracker-actual-start.test.mjs tests/strategy-tracker-partial-conversion.test.mjs tests/strategy-tracker-cash-comparison.test.mjs tests/strategy-tracker-comparison-view.test.mjs tests/strategy-tracker-shared-panel.test.mjs tests/pilot-december-ui-refresh.test.mjs tests/pilot-company-page-startup.test.mjs tests/pilot-demo-reset.test.mjs tests/pilot-member-access.test.mjs
+          python -m unittest discover -s tests -p test_pilot_site_integration.py
+          node --check src/ui/pilot-strategy-tracker-page.mjs
+          node --test tests/pilot-portfolio-allocation-donut.test.mjs tests/investment-strategy-tracker.test.mjs tests/strategy-tracker-document.test.mjs tests/strategy-tracker-plan-import.test.mjs tests/strategy-tracker-history.test.mjs tests/strategy-tracker-cash.test.mjs tests/strategy-tracker-save.test.mjs tests/strategy-tracker-start.test.mjs tests/pilot-portfolio-quote-coverage.test.mjs tests/pilot-shared-personal-quotes.test.mjs tests/pilot-yahoo-session-quotes.test.mjs tests/strategy-tracker-actual-start.test.mjs tests/strategy-tracker-partial-conversion.test.mjs tests/strategy-tracker-cash-comparison.test.mjs tests/strategy-tracker-comparison-view.test.mjs tests/strategy-tracker-shared-panel.test.mjs tests/pilot-december-ui-refresh.test.mjs tests/pilot-company-page-startup.test.mjs tests/pilot-demo-reset.test.mjs tests/pilot-member-access.test.mjs
       - name: Python for read-only Yahoo collection and offline checks
         uses: actions/setup-python@v5
         with:
@@ -125,7 +128,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "2dc6887e49f6c1d6386b50c6e836bfa649e9ac79"
+          test "$(git rev-parse HEAD)" = "ec4c911e49e845ea78c2476b7e58f3b41ed783ae"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
