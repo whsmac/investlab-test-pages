@@ -7,7 +7,7 @@ import {deriveActualOpening} from '../src/strategy/strategy-tracker-actual-start
 import {createStrategy} from '../src/strategy/strategy-tracker-document.mjs';
 const ROOT='https://whsmac.github.io/investlab-test-pages/',SITE=path.resolve('.'),owner='11111111-1111-4111-8111-111111111111';
 const date='2025-01-02',later='2025-01-03';
-const stock=(id,date,type,symbol,qty,price,created)=>({id,accountId:'a',date,type,symbol,qty,price,feeUsd:0,currency:'USD',created});
+const stock=(id,date,type,symbol,qty,price,created)=>({id,accountId:'a',date,type,symbol,qty,price,...(type==='OPEN'?{}:{feeUsd:0}),currency:'USD',created});
 const cash=(id,date,amount,created)=>({id,accountId:'a',date,type:'DEPOSIT',amount,currency:'USD',created});
 const initial={version:1,accounts:[{id:'a',name:'Synthetic A',type:'일반'}],watchlist:[],entries:[stock('open',date,'OPEN','AAA',10,100,1),stock('other',date,'OPEN','BBB',3,50,2),stock('sell',date,'SELL','AAA',10,100,3),stock('buy',date,'BUY','CCC',20,50,4)]};
 const origin=deriveActualOpening(initial,'a',date,['sell','buy']);
