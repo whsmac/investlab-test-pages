@@ -21,3 +21,30 @@ test('no pre-start prices and no bogus percentage',()=>{const old=new Map(q);old
 test('chart starts at actual gross execution values, raw and fair comparison both available',()=>{const pts=comparisonChartRows([],r,c,s.actualOrigin,{bases});assert.equal(pts.length,2);near(pts[0].holdUsd,36752.65);near(pts[0].valueUsd,37151.62);near(pts[1].rawDifferenceUsd,-89.41);near(pts[1].relativeUsd,-673.89)});
 test('actual daily close returns and current return use original execution price',()=>{const market=new Map([...q].map(([t,v])=>[t,[{date,close:v.price,as_traded_close:v.price}]]));const h=strategyHistory(s,ledger,market,{end:date});assert.equal(h.length,1);near(h[0].symbolReturns.TSLA,(400/386.87-1)*100);near(h[0].symbolReturns.TQQQ,(48.85/47.48-1)*100);near(originalPricePoint(bases,new Map([['TSLA',400]]),'current').TSLA,(400/386.87-1)*100);assert.equal(originalPricePoint(bases,new Map(),'current').USD,null)});
 test('missing comparison does not fabricate current point',()=>{assert.equal(comparisonChartRows([],r,null,s.actualOrigin,{bases}).length,1)});
+
+test('followup display includes allocated cash and proportional stock trades, not unrelated trades or initial benchmark',async()=>{
+ const {strategyFollowupRows}=await import('../src/strategy/strategy-tracker-comparison-view.mjs');
+ const {withTradeAllocation}=await import('../src/strategy/strategy-tracker-document.mjs');
+ const d='2026-12-02';
+ const deposit={id:'cash-fixture',accountId,date:d,type:'DEPOSIT',currency:'USD',amount:1200,created:1};
+ const sell={id:'sell-fixture',accountId,date:d,type:'SELL',symbol:'QLD',qty:20,price:51,feeUsd:2,currency:'USD',created:2};
+ const buy={id:'buy-fixture',accountId,date:d,type:'BUY',symbol:'TQQQ',qty:10,price:40,feeUsd:2,currency:'USD',created:3};
+ const fx={id:'fx-fixture',accountId,date:d,type:'FX',currency:'USD',amount:100,toCurrency:'KRW',toAmount:130000,created:4};
+ const other={...deposit,id:'unassigned-fixture'};
+ const db={...ledger,entries:[...ledger.entries,deposit,sell,buy,fx,other]};
+ let a=withTradeAllocation(s,db,deposit.id,1200,tradeSettlement);
+ const saved=a.allocations;
+ a=withTradeAllocation(a,db,sell.id,20,tradeSettlement);
+ a=withTradeAllocation(a,db,buy.id,5,tradeSettlement);
+ a=withTradeAllocation(a,db,fx.id,50,tradeSettlement);
+ const view=strategyFollowupRows(a,db,saved);
+ assert.deepEqual(view.rows.map(r=>r.id),[deposit.id,sell.id,buy.id,fx.id]);
+ assert.deepEqual(view.rows.map(r=>r.pending),[false,true,true,true]);
+ assert.equal(view.rows[0].price,null);near(view.rows[1].settlement,1018);near(view.rows[2].settlement,201);
+ assert.equal(view.rows[3].toAmount,65000);assert.equal(view.rows[3].currency,'USD');
+ assert.deepEqual(strategyExecutionRows(a,db),trades);assert.deepEqual(executionBases(strategyExecutionRows(a,db)),bases);
+ assert.equal(strategyFollowupRows({...a,status:'closed'},db).rows.length,4);
+ const changed={...db,entries:db.entries.map(e=>e.id===buy.id?{...e,feeUsd:9}:e)};
+ assert.deepEqual(strategyFollowupRows(a,changed).issues.map(x=>x.id),[buy.id]);
+ assert.equal(strategyFollowupRows({...a,allocations:[]},db,saved).pendingRemoval,1);
+});

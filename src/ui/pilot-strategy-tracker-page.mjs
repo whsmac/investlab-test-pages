@@ -1,4 +1,4 @@
-import {strategyExecutionRows,executionBases,comparisonSymbolRows,comparisonChartRows,originalPricePoint} from '../strategy/strategy-tracker-comparison-view.mjs';
+import {strategyExecutionRows,strategyFollowupRows,executionBases,comparisonSymbolRows,comparisonChartRows,originalPricePoint} from '../strategy/strategy-tracker-comparison-view.mjs?v=20261205-execution1';
 import {partialConversion,reviseStockGoal} from '../strategy/strategy-tracker-partial-conversion.mjs';
 import {actualDecision,assertActualStrategyQuoteDates} from '../strategy/strategy-tracker-actual-start.mjs';
 import {allocationLimit,needsFundingFx,validateDocument} from '../strategy/strategy-tracker-document.mjs';
@@ -123,12 +123,25 @@ let comparisonSnapshot=null;
 function resetComparison(){comparisonSnapshot=null;for(const id of ['executionRows','symbolRows','chartComparisonDetail','symbolChart','cashChart'])$(id).replaceChildren();for(const id of ['executionPanel','symbolComparison'])$(id).hidden=true;$('legacyAssetTable').hidden=false;$('comparisonBasis').value='raw';$('executionTotals').textContent='';$('executionNote').textContent='';$('symbolNote').textContent=''}
 function appendCells(root,values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=typeof v==='object'?v.text:String(v);if(typeof v==='object'&&v.tone)td.classList.add(v.tone);tr.append(td)}root.append(tr)}
 function showExecution(s){
- $('executionPanel').hidden=!s.actualOrigin;if(!s.actualOrigin)return;
+ $('executionPanel').hidden=!s.actualOrigin&&!s.allocations.length;if($('executionPanel').hidden)return;
  $('executionRows').replaceChildren();
- try{const trades=strategyExecutionRows(s,ledger);for(const t of trades)appendCells($('executionRows'),[t.executedAt?new Date(t.executedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):t.date,t.type==='SELL'?'매도':'매수',t.symbol,qty(t.quantity),fmt(t.price,1),fmt(t.settlement)]);
- const o=s.actualOrigin;$('executionTotals').textContent='매도 순수령 USD '+fmt(o.saleNet)+' · 매수 정산 USD '+fmt(o.buyCost)+' · 추가 투입 USD '+fmt(o.extraCash)+' · 최초 운용액 USD '+fmt(s.baseline.valueUsd);
- $('executionNote').textContent='최초 선택 거래 '+trades.length+'건 · 이후 배정 '+s.allocations.length+'건';
- }catch(e){$('executionNote').textContent=e.message;}
+ const date=t=>t.executedAt?new Date(t.executedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):t.date;
+ const amount=(n,currency)=>currency+' '+fmt(n,currency==='KRW'?0:2);
+ let initialCount=0,initialError='';
+ try{
+  const trades=strategyExecutionRows(s,ledger);initialCount=trades.length;
+  for(const t of trades)appendCells($('executionRows'),[date(t),'최초 · '+tradeTypes[t.type],t.symbol,qty(t.quantity),fmt(t.price,1),amount(t.settlement,'USD')]);
+ }catch(e){initialError=e.message;}
+ const o=s.actualOrigin;
+ $('executionTotals').textContent=o?'최초 기준 · 매도 순수령 USD '+fmt(o.saleNet)+' · 매수 정산 USD '+fmt(o.buyCost)+' · 최초 추가 투입 USD '+fmt(o.extraCash)+' · 최초 운용액 USD '+fmt(s.baseline.valueUsd):'최초 운용액 USD '+fmt(s.baseline.valueUsd);
+ const saved=stored?.payload.strategies.find(x=>x.id===s.id)?.allocations??[];
+ const follow=strategyFollowupRows(s,ledger,saved);
+ for(const t of follow.rows){
+  const label=(t.pending?'미저장 · ':'후속 · ')+(tradeTypes[t.type]||t.type);
+  const settlement=t.type==='FX'?amount(t.settlement,t.currency)+' → '+amount(t.toAmount,t.toCurrency):amount(t.settlement,t.currency);
+  appendCells($('executionRows'),[date(t),label,t.stock?t.symbol:t.currency+' 현금',qty(t.quantity)+(t.stock?'':' '+t.currency),t.price===null?'—':fmt(t.price,1),settlement]);
+ }
+ $('executionNote').textContent='최초 '+initialCount+'건 · 후속 '+follow.rows.length+'건 (미저장 '+follow.rows.filter(t=>t.pending).length+'건)'+(follow.pendingRemoval?' · 미저장 배정 해제 '+follow.pendingRemoval+'건':'')+(follow.issues.length?' · 원장 변경/누락으로 확인 불가 '+follow.issues.length+'건':'')+(initialError?' · 최초 기록 확인 오류: '+initialError:'')+' · 전략 배정분만 표시';
 }
 function showSymbolComparison(s){
  $('symbolComparison').hidden=!s.actualOrigin;$('legacyAssetTable').hidden=!!s.actualOrigin;$('symbolRows').replaceChildren();if(!s.actualOrigin)return;

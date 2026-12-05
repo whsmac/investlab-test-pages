@@ -1,3 +1,4 @@
+import {withTradeAllocation,allocationLimit} from './strategy-tracker-document.mjs';
 import {tradeSettlement,tradeExecutionPrice} from '../ledger/pilot-brokerage-settlement.mjs';
 import {verifyActualOpening} from './strategy-tracker-actual-start.mjs';
 const valid=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
@@ -32,3 +33,29 @@ export function comparisonChartRows(history,current,comparison,origin,{currentLa
  return points;
 }
 export function originalPricePoint(bases,prices,date){const row={date};for(const b of bases){const p=prices.get(b.symbol);row[b.symbol]=valid(p)&&valid(b.price)?(p/b.price-1)*100:null}return row;}
+
+// Display only. Keep strategyExecutionRows and executionBases restricted to
+// the original conversion, so the initial benchmark cannot be changed.
+export function strategyFollowupRows(s,ledger,savedAllocations=s.allocations){
+ const entries=new Map(ledger.entries.map(e=>[e.id,e]));
+ const saved=new Map(savedAllocations.map(a=>[a.entryId,a]));
+ const rows=[],issues=[];
+ for(const a of s.allocations){
+  const e=entries.get(a.entryId);
+  try{
+   if(!e||e.accountId!==s.accountId)throw Error('거래 미확인');
+   const checked=withTradeAllocation({...s,status:'active'},ledger,a.entryId,a.quantity,tradeSettlement,a.fundingFx).allocations.at(-1);
+   if(checked.signature!==a.signature)throw Error('거래 변경');
+   const stock=['BUY','SELL'].includes(e.type);
+   const at=typeof e.executedAt==='string'&&Number.isFinite(Date.parse(e.executedAt))&&/T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$/.test(e.executedAt)?e.executedAt:null;
+   const previous=saved.get(a.entryId);
+   const pending=!previous||previous.quantity!==a.quantity||previous.signature!==a.signature||previous.fundingFx!==a.fundingFx;
+   const settlement=stock?tradeSettlement(e)*a.quantity/allocationLimit(e):a.quantity;
+   const toAmount=e.type==='FX'?Number(e.toAmount)*a.quantity/allocationLimit(e):null;
+   if(!Number.isFinite(settlement)||settlement<0||(e.type==='FX'&&(!Number.isFinite(toAmount)||toAmount<=0)))throw Error('정산 미확인');
+   rows.push({id:e.id,date:e.date,executedAt:at,type:e.type,symbol:stock?e.symbol:e.currency,quantity:a.quantity,price:stock?tradeExecutionPrice(e):null,settlement,currency:e.currency,toCurrency:e.toCurrency??null,toAmount,pending,stock,created:Number(e.created||0)});
+  }catch{issues.push({id:a.entryId,date:e?.date??null});}
+ }
+ rows.sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created||a.id.localeCompare(b.id));
+ return {rows,issues,pendingRemoval:savedAllocations.filter(a=>!s.allocations.some(x=>x.entryId===a.entryId)).length};
+}
