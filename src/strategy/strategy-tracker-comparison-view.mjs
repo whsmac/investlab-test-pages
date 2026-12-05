@@ -26,10 +26,10 @@ export function comparisonSymbolRows(s,bases,quotes){
 }
 export function comparisonChartRows(history,current,comparison,origin,{currentLabel='현재',bases=[]}={}){
  const points=history.map(r=>({...r,rawDifferenceUsd:Number.isFinite(r.holdUsd)&&Number.isFinite(r.valueUsd)?r.valueUsd-r.holdUsd:null}));
- if(current&&comparison)points.push({date:currentLabel,valueUsd:comparison.convertedUsd,holdUsd:comparison.holdUsd,benchmarkUsd:comparison.benchmarkUsd,relativeUsd:comparison.relativeUsd,rawDifferenceUsd:comparison.rawDifferenceUsd,quantity:current.quantity});
+ if(current&&comparison)points.push({date:currentLabel,valueUsd:comparison.convertedUsd,holdUsd:comparison.holdUsd,benchmarkUsd:comparison.benchmarkUsd,relativeUsd:comparison.relativeUsd,rawDifferenceUsd:comparison.rawDifferenceUsd,netFundingUsd:comparison.netFundingUsd,totalFundingUsd:comparison.totalFundingUsd,quantity:current.quantity});
  // At execution, actual acquired gross market value excludes purchase fees.
  // Do not make the strategy and HOLD artificially start at the same value.
- if(origin&&bases.some(b=>b.type==='BUY')){const valueUsd=bases.filter(b=>b.type==='BUY').reduce((n,b)=>n+b.gross,0)+origin.remainingCash;points.unshift({date:'실제 체결',valueUsd,holdUsd:origin.saleGross,benchmarkUsd:origin.saleGross+origin.extraCash,relativeUsd:valueUsd-origin.saleGross-origin.extraCash,rawDifferenceUsd:valueUsd-origin.saleGross})}
+ if(origin&&bases.some(b=>b.type==='BUY')){const valueUsd=bases.filter(b=>b.type==='BUY').reduce((n,b)=>n+b.gross,0)+origin.remainingCash;points.unshift({date:'실제 체결',valueUsd,holdUsd:origin.saleGross,benchmarkUsd:origin.saleGross+origin.extraCash,relativeUsd:valueUsd-origin.saleGross-origin.extraCash,rawDifferenceUsd:valueUsd-origin.saleGross,netFundingUsd:0,totalFundingUsd:origin.extraCash})}
  return points;
 }
 export function originalPricePoint(bases,prices,date){const row={date};for(const b of bases){const p=prices.get(b.symbol);row[b.symbol]=valid(p)&&valid(b.price)?(p/b.price-1)*100:null}return row;}

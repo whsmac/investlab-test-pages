@@ -36,14 +36,16 @@ export function actualDecision(s,r,quotes,fx){
  return {comparison,cashUsd:r.netValueUsd,cashKrw:finite(fx)&&fx>0?r.netValueUsd*fx:null,actualTarget:r.retained,estimatedTarget:r.quantity,goalGapUsd:Math.max(0,r.goal*price-r.netValueUsd),maxTargetPrice:s.target.kind==='stock'?r.retained>=r.goal?null:(r.netValueUsd-r.retained*price)/(r.goal-r.retained):null,benchmarkUsd:benchmark,relativeUsd:benchmark===null?null:r.valueUsd-benchmark,relativePct:benchmark>0?(r.valueUsd/benchmark-1)*100:null};
 }
 
- // Gross, like-for-like liquidation comparison. Additional starting funds are
- // included on the passive side; future costs are not assumed equal.
+// Equal-capital accounting benchmark: fixed original shares + initial extra
+// cash + allocated net external funding at its recorded transaction FX.
+// No interest, dividends on the hypothetical Hold, or reinvestment assumed.
+// A negative cash adjustment is an accounting offset, not a simulated loan.
 export function liquidationComparison(s,r,targetPrice){
  const o=s?.actualOrigin;
- if(!o||!finite(targetPrice)||targetPrice<=0||!finite(r?.valueUsd)||r.valueUsd<0)return null;
- if(!finite(r.netFundingUsd)||Math.abs(r.netFundingUsd)>1e-8)return null;
- const holdUsd=o.quantity*targetPrice,convertedUsd=r.valueUsd,extraCash=o.extraCash,benchmarkUsd=holdUsd+extraCash;
- return {holdUsd,convertedUsd,extraCash,rawDifferenceUsd:convertedUsd-holdUsd,benchmarkUsd,relativeUsd:convertedUsd-benchmarkUsd,relativePct:benchmarkUsd>0?(convertedUsd/benchmarkUsd-1)*100:null};
+ if(!o||!finite(targetPrice)||targetPrice<=0||!finite(r?.valueUsd)||r.valueUsd<0||!finite(r.netFundingUsd)||!finite(o.extraCash))return null;
+ const holdUsd=o.quantity*targetPrice,convertedUsd=r.valueUsd,extraCash=o.extraCash,netFundingUsd=r.netFundingUsd,totalFundingUsd=extraCash+netFundingUsd,benchmarkUsd=holdUsd+totalFundingUsd;
+ if(![holdUsd,totalFundingUsd,benchmarkUsd].every(finite)||benchmarkUsd<=0)return null;
+ return {holdUsd,convertedUsd,extraCash,netFundingUsd,totalFundingUsd,rawDifferenceUsd:convertedUsd-holdUsd,benchmarkUsd,relativeUsd:convertedUsd-benchmarkUsd,relativePct:(convertedUsd/benchmarkUsd-1)*100};
 }
 
 // An actual conversion must never be valued using a quote from before its

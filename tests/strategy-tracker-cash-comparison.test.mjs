@@ -17,7 +17,7 @@ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
 test('hold only, raw difference, and equal capital effect are distinct',()=>{const c=liquidationComparison(s,{valueUsd:38002,netFundingUsd:0},388);near(c.holdUsd,36860);near(c.extraCash,584.48);near(c.benchmarkUsd,37444.48);near(c.rawDifferenceUsd,1142);near(c.relativeUsd,557.52);near(c.relativePct,557.52/37444.48*100)});
 test('negative performance and zero extra cash remain meaningful',()=>{const c=liquidationComparison({...s,actualOrigin:{...s.actualOrigin,extraCash:0}},{valueUsd:35000,netFundingUsd:0},388);near(c.rawDifferenceUsd,-1860);near(c.relativeUsd,-1860);assert.ok(c.relativePct<0)});
 test('forward fees do not distort gross comparison',()=>{const r=evaluateStrategy(p,q,1343.84,{deductionUsd:200}),c=actualDecision(p,r,q,1343.84);near(c.comparison.convertedUsd,r.valueUsd);near(c.cashUsd,r.valueUsd-200);near(c.comparison.relativeUsd,c.relativeUsd)});
-test('missing quote, legacy strategy or later net funding blocks comparison',()=>{for(const t of [null,0,NaN])assert.equal(liquidationComparison(s,{valueUsd:38002,netFundingUsd:0},t),null);assert.equal(liquidationComparison({...s,actualOrigin:undefined},{valueUsd:38002,netFundingUsd:0},388),null);assert.equal(liquidationComparison(s,{valueUsd:38002,netFundingUsd:100},388),null)});
+test('missing quote, legacy strategy or invalid funding blocks comparison',()=>{for(const t of [null,0,NaN])assert.equal(liquidationComparison(s,{valueUsd:38002,netFundingUsd:0},t),null);assert.equal(liquidationComparison({...s,actualOrigin:undefined},{valueUsd:38002,netFundingUsd:0},388),null);assert.equal(liquidationComparison(s,{valueUsd:38002,netFundingUsd:NaN},388),null);assert.equal(liquidationComparison(s,{valueUsd:38002,netFundingUsd:-1000000},388),null)});
 const market=new Map([...q].map(([ticker,v])=>[ticker,[{date:'2026-11-25',close:v.price,as_traded_close:v.price},{date,close:v.price,as_traded_close:v.price}]]));
 test('daily comparison reconstructed from actual trades and closes, not fabricated',()=>{const rows=strategyHistory(s,ledger,market,{end:date});assert.equal(rows.length,1);const expected=evaluateStrategy(p,q);near(rows[0].valueUsd,expected.valueUsd);near(rows[0].holdUsd,95*388);near(rows[0].benchmarkUsd,95*388+584.48);near(rows[0].relativeUsd,expected.valueUsd-rows[0].benchmarkUsd)});
 test('previous close before start and missing prices are not presented as a comparison',()=>{const before=new Map([...market].map(([t,r])=>[t,r.slice(0,1)]));const rows=strategyHistory(s,ledger,before,{end:date});assert.equal(rows[0].valueUsd,null);assert.equal(rows[0].benchmarkUsd,undefined);const missing=new Map(market);missing.delete('USD');assert.equal(strategyHistory(s,ledger,missing,{end:date})[0].valueUsd,null)});
@@ -25,3 +25,38 @@ test('closed history preserves new cash comparison values',()=>{const history=st
 
 test('actual strategy rejects all prices preceding execution day, even one stale ticker',()=>{const old=new Map([...q].map(([t,v])=>[t,{...v,date:'2026-11-25'}]));assert.throws(()=>assertActualStrategyQuoteDates(p,old));const current=new Map([...q].map(([t,v])=>[t,{...v,date}]));assert.equal(assertActualStrategyQuoteDates(p,current),true);current.set('USD',{price:41.88,date:'2026-11-25'});assert.throws(()=>assertActualStrategyQuoteDates(p,current))});
 test('latest actual close prices produce isolated 94 shares and equal-capital loss',()=>{const close=new Map([['TSLA',400],['TQQQ',48.85],['QLD',71.75],['USD',41.88]].map(([t,price])=>[t,{price,date}]));assertActualStrategyQuoteDates(p,close);const r=evaluateStrategy(p,close),c=actualDecision(p,r,close);assert.equal(r.quantity,94);near(r.valueUsd,37910.59);near(c.comparison.holdUsd,38000);near(c.comparison.rawDifferenceUsd,-89.41);near(c.comparison.relativeUsd,-673.89)});
+
+test('external cash is matched on Hold side; deposit alone cannot improve relative USD performance',()=>{
+ const origin={actualOrigin:{quantity:10,extraCash:50}};
+ const base=liquidationComparison(origin,{valueUsd:1100,netFundingUsd:0},100);
+ const deposit=liquidationComparison(origin,{valueUsd:1500,netFundingUsd:400},100);
+ const withdraw=liquidationComparison(origin,{valueUsd:1000,netFundingUsd:-100},100);
+ near(base.relativeUsd,50);near(deposit.relativeUsd,50);near(withdraw.relativeUsd,50);
+ near(deposit.benchmarkUsd,1450);near(deposit.totalFundingUsd,450);near(withdraw.totalFundingUsd,-50);
+ near(deposit.relativePct,50/1450*100);
+});
+test('history includes only allocated flows on or before observation, including partial KRW and excluding internal FX/dividends',()=>{
+ const a='fixture',d='2025-01-02',d2='2025-01-03',d3='2025-01-04',d4='2025-01-05';
+ const stock=(id,type,symbol,qty,price)=>({id,accountId:a,date:d,type,symbol,qty,price,feeUsd:0,currency:'USD',created:0});
+ const start=[stock('start-sell','SELL','AAA',10,100),stock('start-buy','BUY','BBB',20,50)];
+ const db={accounts:[{id:a}],entries:start};
+ const account=new Map([[a,{holdings:[{symbol:'BBB',qty:20}],cash:{USD:0,KRW:0}}]]);
+ const strategy=startActualStrategy({doc:{version:1,strategies:[]},ledger:db,accounts:account,accountId:a,date:d,entryIds:start.map(e=>e.id),name:'synthetic',mode:'growth',value:20,id:'fixture'}).strategies[0];
+ const flow=(id,date,type,currency,amount,created,more={})=>({id,accountId:a,date,type,currency,amount,created,...more});
+ const later=[flow('in',d2,'DEPOSIT','USD',100,1),flow('krw',d2,'DEPOSIT','KRW',260000,2),flow('fx',d2,'FX','KRW',130000,3,{toCurrency:'USD',toAmount:100}),flow('div',d3,'DIVIDEND','USD',5,4),flow('out',d3,'WITHDRAW','USD',20,5),flow('not-selected',d4,'DEPOSIT','USD',900,6)];
+ const current={...db,entries:[...start,...later]};
+ let selected=strategy;
+ for(const [id,amount,rate] of [['in',100],['krw',130000,1300],['fx',130000],['div',5],['out',20]])selected=withTradeAllocation(selected,current,id,amount,tradeSettlement,rate);
+ const p=replayDocument({version:1,strategies:[selected]},current,tradeSettlement,()=>true,new Map())[0];
+ near(p.netFundingUsd,180);
+ const q=new Map([['AAA',{price:100}],['BBB',{price:50}]]);
+ const c=liquidationComparison(p,evaluateStrategy(p,q),100);near(c.benchmarkUsd,1180);near(c.relativeUsd,5);
+ const market=new Map([['AAA',[{date:d,close:100,as_traded_close:100}]],['BBB',[{date:d,close:50,as_traded_close:50}]]]);
+ const h=strategyHistory(selected,current,market,{end:d4});
+ assert.deepEqual(h.map(x=>x.netFundingUsd),[0,200,180,180]);
+ assert.deepEqual(h.map(x=>x.benchmarkUsd),[1000,1200,1180,1180]);
+ assert.deepEqual(h.map(x=>x.relativeUsd),[0,0,5,5]);
+ assert.equal(selected.allocations.length,5);assert.equal(strategy.allocations.length,0);
+ const closed=closeStrategy(p,evaluateStrategy(p,q),{endedAt:'2025-01-06T00:00:00Z',history:h});
+ assert.deepEqual(strategyHistory(closed,{entries:[]},new Map()),h);
+});
