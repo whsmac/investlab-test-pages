@@ -1,0 +1,38 @@
+name: Pilot statement import validation (no deployment)
+on:
+  push:
+    branches: [pilot-b1-statement-import]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/pilot-b1-statement-import'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Ledger and statement regression suite
+        run: |
+          node --test tests/pilot-statement-import-preview.test.mjs tests/pilot-statement-import-review.test.mjs tests/pilot-samsung-statement-adapter.test.mjs tests/pilot-samsung-statement-pdf.test.mjs tests/pilot-statement-import-commit.test.mjs
+          node --check src/ui/pilot-statement-import-preview-ui.mjs
+      - name: Install exact PDF.js release in temporary directory
+        run: |
+          mkdir -p "${RUNNER_TEMP}/statement-deps"
+          npm install --prefix "${RUNNER_TEMP}/statement-deps" --ignore-scripts --no-audit --no-fund --omit=optional --save-exact pdfjs-dist@6.5.438
+      - name: Stage static PDF assets (no Pages publish)
+        run: |
+          mkdir -p "${RUNNER_TEMP}/statement-site"
+          cp pilot-ledger.html "${RUNNER_TEMP}/statement-site/"
+          python scripts/stage_pilot_pdfjs_assets.py --package "${RUNNER_TEMP}/statement-deps/node_modules/pdfjs-dist" --site "${RUNNER_TEMP}/statement-site"
+          test -s "${RUNNER_TEMP}/statement-site/assets/pdfjs/pdf.mjs"
+          test -s "${RUNNER_TEMP}/statement-site/assets/pdfjs/pdf.worker.mjs"
+      - name: Real PDF.js extraction of synthetic fixture
+        run: node tests/pilot-pdfjs-runtime-smoke.mjs "${RUNNER_TEMP}/statement-deps/node_modules/pdfjs-dist"
+      - name: No private records or server write
+        run: echo "Synthetic fixtures only; no deployment and no database credentials"
