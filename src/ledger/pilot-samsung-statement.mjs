@@ -80,7 +80,7 @@ function convertExtendedSamsungRows(rows){
    const ref=text(r['거래번호']),seq=Number(ref),trade=compact(r['거래명']),cur=text(r['통화코드']);
    if(!/^[1-9]\d*$/.test(ref)||!Number.isSafeInteger(seq*2)||!['USD','KRW'].includes(cur))throw Error('거래번호 또는 통화 오류');
    const gross=n(r['외화거래금액'],'외화거래금액'),net=n(r['외화정산금액'],'외화정산금액'),usd=n(r['외화예수금액'],'외화예수금'),krw=n(r['원화현금잔액'],'원화잔액'),tax=n(r['원화제세금'],'원화제세금'),won=n(r['원화정산금액'],'원화정산금액');
-   if([gross,net,tax,won].some(v=>v<0))throw Error('거래금액 음수');
+   if([gross,net,tax].some(v=>v<0))throw Error('거래금액 음수');
    const base={reference:ref,sequence:String(seq*2-1),date:text(r['거래일자']),currency:cur,postCash:cur==='USD'?usd:krw,page:text(r['원본페이지']),commissionUsd:''};
    const match=/^미국\((?:NASDAQ|NYSE)\)주식(매수|매도)$/.exec(trade);
    if(match){
@@ -96,7 +96,7 @@ function convertExtendedSamsungRows(rows){
     if(cur==='USD'){
      if(net<=0||gross!==net)throw Error('외화 현금 정산 불일치');
      if(tax||won){
-      if(!['이용료입금','배당금입금'].includes(trade)||tax<=0||(won!==0&&won!==tax))throw Error('혼합 통화 정산 확인 필요');
+      if(!['이용료입금','배당금입금'].includes(trade)||tax<=0||(won!==0&&Math.abs(won)!==tax))throw Error('혼합 통화 정산 확인 필요');
      }
      result.push({...base,type:cash[trade],amount:net});
      if(tax)result.push({...base,reference:ref+':KRW-TAX',sequence:String(seq*2),currency:'KRW',postCash:krw,type:'TAX',amount:tax});
