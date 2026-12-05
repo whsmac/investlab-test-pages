@@ -1,9 +1,10 @@
-import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs?v=20261204-r2';
-import {extractSamsungPdfRows,SAMSUNG_PDF_PARSER_VERSION} from '../ledger/pilot-samsung-pdf-table.mjs?v=20261204-r2';
-import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs?v=20261204-r2';
-import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs?v=20261204-r2';
-import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs?v=20261204-r2';
-import {previewStatementAppend} from '../ledger/pilot-statement-append.mjs?v=20261204-r2';
+import {extractSamsungClippedLayout} from '../ledger/pilot-samsung-clipped-layout.mjs?v=20261205-r3';
+import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs?v=20261205-r3';
+import {extractSamsungPdfRows,SAMSUNG_PDF_PARSER_VERSION} from '../ledger/pilot-samsung-pdf-table.mjs?v=20261205-r3';
+import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs?v=20261205-r3';
+import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs?v=20261205-r3';
+import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs?v=20261205-r3';
+import {previewStatementAppend} from '../ledger/pilot-statement-append.mjs?v=20261205-r3';
 import {projectLedger} from '../ledger/pilot-portfolio-projection.mjs';
 import {CREDIT_TYPES,DEBIT_TYPES,tradeSettlement} from '../ledger/pilot-brokerage-settlement.mjs';
 
@@ -22,7 +23,8 @@ export async function readStatementFile(file){
 }
 export function buildStatementPreview(ledger,rows,{broker,accountId,accountVerified}){
  const samsung=isSamsungExtractedRows(rows);
- if(samsung&&broker!=='samsung')throw Error('삼성증권 추출 표는 삼성증권을 선택해야 합니다.');
+ if(samsung&&!['samsung','hana'].includes(broker))throw Error('삼성증권 추출 표는 삼성증권 또는 외환하나를 선택해야 합니다.');
+ if(samsung)broker='samsung';
  const entries=normalizeStatementRows(samsung?convertSamsungExtractedRows(rows):rows,{broker,accountId,accountVerified,columns:TEMPLATE_COLUMNS,typeMap:TYPE_MAP});
  const result=previewStatementAppend(ledger,{accountId,entries});
  const before=projectLedger(ledger,accountId),after=projectLedger(result.candidate,accountId);
@@ -31,7 +33,7 @@ export function buildStatementPreview(ledger,rows,{broker,accountId,accountVerif
 }
 export function createStatementPreviewUi({getLedger,authorize,getOwner,registrationEnabled=false,commitPreview,doc=document}){
  const $=id=>doc.getElementById(id);
- if($('statementVersion'))$('statementVersion').textContent='PDF 분석기 '+SAMSUNG_PDF_PARSER_VERSION;
+ if($('statementVersion'))$('statementVersion').textContent='PDF 분석기 20261205-r3 (기본 '+SAMSUNG_PDF_PARSER_VERSION+')';
  let generation=0,rawRows=[],rawPage=0,prepared=null,committing=false;
  const setCommitButton=()=>{if($('statementCommit'))$('statementCommit').disabled=!(registrationEnabled&&typeof commitPreview==='function'&&prepared?.preview.addedCount>0&&$('statementFinalCheck')?.checked&&!committing);};
  const setStatus=s=>$('statementStatus').textContent=s;
@@ -61,7 +63,7 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,registrat
   if($('statementRawPage')){$('statementRawPage').textContent=(rawPage+1)+' / '+n+' · 총 '+rawRows.length+'건';$('statementRawPrev').disabled=rawPage===0;$('statementRawNext').disabled=rawPage+1>=n;}
   for(const r of rawRows.slice(rawPage*50,(rawPage+1)*50)){
    const tr=doc.createElement('tr');
-   for(const v of [r['원본페이지'],r['거래일자'],r['거래번호'],r['거래명'],r['종목명'],r['거래수량'],r['거래단가'],r['외화거래금액'],r['외화정산금액'],r['잔고수량'],r['외화예수금액']])cell(tr,v);
+   for(const v of [r['원본페이지'],r['거래일자'],r['거래번호'],r['거래명'],r['종목명'],r['거래수량'],r['거래단가'],r['외화거래금액'],r['외화정산금액'],r['잔고수량'],r['외화예수금액'],r['원화정산금액'],r['원화제세금'],r['원화현금잔액']])cell(tr,v);
    $('statementRawRows').append(tr);
   }
  }
@@ -89,7 +91,7 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,registrat
  $('statementVerified').addEventListener('change',()=>invalidate());
  $('statementClear').addEventListener('click',()=>invalidate({clearFile:true}));
  $('statementTemplate').addEventListener('click',()=>{
-  const samsung=$('statementBroker').value==='samsung';
+  const samsung=['samsung','hana'].includes($('statementBroker').value);
   const url=URL.createObjectURL(new Blob([samsung?SAMSUNG_EXTRACTED_CSV:TEMPLATE_CSV],{type:'text/csv;charset=utf-8'}));const a=doc.createElement('a');a.href=url;a.download=samsung?'investlab-samsung-extracted-template.csv':'investlab-statement-template.csv';a.click();URL.revokeObjectURL(url);
  });
  $('statementFinalCheck')?.addEventListener('change',setCommitButton);
@@ -113,7 +115,7 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,registrat
    if(!owner||!accountId||!accountVerified)throw Error('로그인·계좌 선택 및 원본 계좌 확인이 필요합니다.');
    if(await authorize()!==owner||!active())throw Error('로그인 계정이 변경되었습니다.');
    if(/\.pdf$/i.test(file?.name||'')){
-    if(broker!=='samsung')throw Error('PDF 직접 읽기는 삼성증권 우선 개발 중입니다.');
+    if(!['samsung','hana'].includes(broker))throw Error('PDF 직접 읽기는 삼성증권 발급 양식만 지원합니다.');
     const password=$('statementPassword')?.value||'';
     if($('statementPassword'))$('statementPassword').value='';
     const pages=await extractPdfPages(file,{password,active});
@@ -121,7 +123,7 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,registrat
     if(await authorize()!==owner||!active())return;
     if($('statementLayout'))$('statementLayout').textContent=JSON.stringify(samsungLayoutSummary(pages),null,1);
     let extracted;
-    try{extracted=extractSamsungPdfRows(pages);}catch(error){setStatus('PDF '+pages.length+'페이지 읽기 성공 · 거래표 추출 중단: '+error.message+' · 원장 변경 없음');return;}
+    try{const clipped=pages[0].items.some(w=>String(w.text).replace(/\s/g,'')==='래일자'&&w.x<66);extracted=clipped?extractSamsungClippedLayout(pages):extractSamsungPdfRows(pages);}catch(error){setStatus('PDF '+pages.length+'페이지 읽기 성공 · 거래표 추출 중단: '+error.message+' · 원장 변경 없음');return;}
     displayRaw(extracted);
     try{const audit=auditSamsungStatement(extracted.rows);if($('statementAudit'))$('statementAudit').textContent=formatSamsungAudit(audit);}catch(error){if($('statementAudit'))$('statementAudit').textContent='원본 내부 검산 보류: '+error.message;setStatus('거래표 '+extracted.rows.length+'건 추출 · 원본 내부 검산 보류 · 원장 변경 없음');return;}
     try{
