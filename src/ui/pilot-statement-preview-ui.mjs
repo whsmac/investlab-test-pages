@@ -1,6 +1,6 @@
 import {extractSamsungClippedLayout} from '../ledger/pilot-samsung-clipped-layout.mjs?v=20261205-r3';
 import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs?v=20261205-r3';
-import {extractSamsungPdfRows,SAMSUNG_PDF_PARSER_VERSION} from '../ledger/pilot-samsung-pdf-table.mjs?v=20261205-r3';
+import {extractSamsungPdfRows,SAMSUNG_PDF_PARSER_VERSION} from '../ledger/pilot-samsung-pdf-table.mjs?v=20261204-r2';
 import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs?v=20261205-r3';
 import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs?v=20261205-r3';
 import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs?v=20261205-r3';
