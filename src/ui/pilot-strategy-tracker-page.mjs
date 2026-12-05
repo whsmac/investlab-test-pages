@@ -73,7 +73,9 @@ function renderBatchChanges(s){
  const panel=$('batchChanges'),root=$('batchChangeRows');root.replaceChildren();panel.hidden=!pending.has(s.id);
  if(panel.hidden)return;
  try{
-  const before=projected(stored.payload).find(x=>x.id===s.id),after=projected().find(x=>x.id===s.id);
+  // Previous strategy snapshot may intentionally lag a newly executed sale.
+  // Only the proposed state is validated against today's account holdings.
+  const before=replayDocument(stored.payload,ledger,tradeSettlement,()=>true,accounts).find(x=>x.id===s.id),after=projected().find(x=>x.id===s.id);
   if(!before||!after)throw Error('전략 조회 불가');
   const map=a=>new Map(a.assets.map(x=>[x.kind+':'+x.symbol,x]));const a=map(before),b=map(after);
   for(const key of new Set([...a.keys(),...b.keys()])){
