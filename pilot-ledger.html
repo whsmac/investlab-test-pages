@@ -43,7 +43,7 @@
 <div class="grid"><label>증권사<select id="statementBroker"><option value="samsung">삼성증권</option><option value="hana">외환하나</option><option value="custom">기타 증권사</option></select></label>
 <label>등록 대상 계좌<select id="statementAccount"></select></label>
 <label class="wide">거래자료 파일<input type="file" id="statementFile" accept=".csv,.pdf,.xlsx,.xls" style="max-width:100%;min-width:0"></label></div>
-<p><a href="./statement-pdf-test.html?v=20261204-r2">암호화 PDF 읽기 전용 테스트 열기</a></p><label>PDF 열기 암호 (필요한 경우만)<input id="statementPassword" type="password" autocomplete="off" spellcheck="false" placeholder="암호는 저장하지 않습니다."></label>
+<p><a href="./statement-pdf-test.html?v=20261206-r4">암호화 PDF 읽기 전용 테스트 열기</a></p><label>PDF 열기 암호 (필요한 경우만)<input id="statementPassword" type="password" autocomplete="off" spellcheck="false" placeholder="암호는 저장하지 않습니다."></label>
 <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input id="statementVerified" type="checkbox" style="width:auto;margin:0">원본 증권사 및 계좌가 선택한 대상과 일치함을 확인했습니다.</label>
 <div class="actions"><button type="button" id="statementTemplate">선택 증권사 CSV 빈 양식</button><button type="button" id="statementAnalyze">분석 및 검산</button><button type="button" id="statementClear">초기화</button></div>
 <p class="small-note">삼성증권은 원본 열 제목 기반 추출 표(원본페이지 포함)를 사용합니다. 거래번호·일별 순서·거래 후 잔고 필수. 기존 원장과 겹치는 미확인 거래는 검토 중단합니다. 최초 보유분은 기존 초기 보유·현금 등록이 필요합니다.</p>
@@ -73,7 +73,7 @@ import {projectLedger} from "./src/ledger/pilot-portfolio-projection.mjs";
 import {validateLedger} from './src/ledger/pilot-ledger-validation.mjs';
 import {tradeSettlement,tradeExecutionPrice,tradeFeeUsd} from './src/ledger/pilot-brokerage-settlement.mjs';
 import {saveConfirmedStatement} from './src/sync/pilot-statement-confirm-save.mjs?v=20261205-r3';
-import {createStatementPreviewUi} from './src/ui/pilot-statement-preview-ui.mjs?v=20261205-r3';
+import {createStatementPreviewUi} from './src/ui/pilot-statement-preview-ui.mjs?v=20261206-r4';
 import {createLedgerUi,effectiveRate} from './src/ui/pilot-ledger-ui.mjs';
 (()=>{
 'use strict';

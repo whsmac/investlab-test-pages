@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright';
+import {deriveActualOpening} from '../src/strategy/strategy-tracker-actual-start.mjs';
+import {createStrategy} from '../src/strategy/strategy-tracker-document.mjs';
+const ROOT='https://whsmac.github.io/investlab-test-pages/',SITE=path.resolve('.'),owner='11111111-1111-4111-8111-111111111111';
+const date='2025-01-02',later='2025-01-03';
+const stock=(id,date,type,symbol,qty,price,created)=>({id,accountId:'a',date,type,symbol,qty,price,feeUsd:0,currency:'USD',created});
+const cash=(id,date,amount,created)=>({id,accountId:'a',date,type:'DEPOSIT',amount,currency:'USD',created});
+const initial={version:1,accounts:[{id:'a',name:'Synthetic A',type:'일반'}],watchlist:[],entries:[stock('open',date,'OPEN','AAA',10,100,1),stock('other',date,'OPEN','BBB',3,50,2),stock('sell',date,'SELL','AAA',10,100,3),stock('buy',date,'BUY','CCC',20,50,4)]};
+const origin=deriveActualOpening(initial,'a',date,['sell','buy']);
+const strategy={...createStrategy({id:'s',name:'Synthetic strategy',accountId:'a',target:{...origin.target,mode:'direct',value:12},baseline:origin.baseline,assets:origin.assets,ledger:initial,startedAt:date+'T00:00:00Z'}),actualOrigin:origin.origin};
+const ledger={...initial,entries:[...initial.entries,cash('fund',later,100,5),stock('exit',later,'SELL','CCC',20,55,6),stock('next',later,'BUY','BBB',10,50,7)]};
+function mock(f){
+ window.__fixture=f;f.writes=0;
+ window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:f.owner}}})},from:table=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:table==='investlab_pilot_ledger_documents'?{payload:f.ledger,updated_at:'2025-01-04T00:00:00Z'}:table==='investlab_strategy_tracker_documents'?{revision:f.revision,payload:f.doc,updated_at:'2025-01-04T00:00:00Z'}:null})})})}),rpc:async(name,args)=>{
+ if(name==='claim_investlab_personal_quotes_v1')return {error:{message:'offline fixture'}};
+ if(name!=='save_investlab_tracker_v1'||args.expected_revision!==f.revision||args.expected_ledger_stamp!=='2025-01-04T00:00:00Z')return {error:{message:'conflict'}};
+ f.writes++;f.revision++;f.doc=structuredClone(args.new_payload);return {data:{revision:f.revision,payload:f.doc,updated_at:'2025-01-05T00:00:00Z'}};
+ }})};
+}
+async function route(context,fixture){
+ await context.route('**/*',async r=>{
+ const u=new URL(r.request().url());
+ if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('supabase-js'))return r.fulfill({contentType:'text/javascript',body:'('+mock.toString()+')('+JSON.stringify(fixture)+')'});
+ if(!u.href.startsWith(ROOT))return r.abort();
+ const dest=path.resolve(SITE,decodeURIComponent(u.pathname.slice(new URL(ROOT).pathname.length)));
+ if(!dest.startsWith(SITE+path.sep))return r.abort();
+ try{return await r.fulfill({body:await readFile(dest),contentType:({'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'})[path.extname(dest)]||'text/plain'});}catch{return r.fulfill({status:404,body:'not found'});}
+ });
+}
+test('actual tracker page: bulk selection, stale pre-sale position, review, mock save, no duplicates on desktop/mobile',async()=>{
+ const browser=await chromium.launch();
+ try{for(const width of [1280,390]){
+ const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+ try{
+ await context.addInitScript(()=>localStorage.setItem('investlab_shared_data_connection_v1',JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_synthetic'})));
+ await route(context,{owner,ledger,doc:{version:1,strategies:[strategy]},revision:1});
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(ROOT+'investment-strategy-tracker.html');await page.locator('#status').getByText(/서버 거래 기록 확인 완료/).waitFor({timeout:20000});
+ assert.match(await page.locator('#unallocatedCount').innerText(),/3건/);
+ await page.locator('#tradeDetails > summary').click();await page.locator('#batchAll').check();
+ await page.locator('#batchPreview').click();
+ await page.locator('#batchChanges').waitFor({state:'visible'});
+ assert.match(await page.locator('#batchChangeRows').innerText(),/CCC 주식\s+20\s+0/);
+ assert.match(await page.locator('#batchChangeRows').innerText(),/BBB 주식\s+0\s+10/);
+ assert.match(await page.locator('#batchChangeRows').innerText(),/USD 현금\s+0\s+700/);
+ assert.equal(await page.locator('#executionRows tr').count(),5);
+ assert.equal(await page.evaluate(()=>window.__fixture.writes),0);
+ await page.locator('#saveAllocations').click();await page.locator('#saveStatus').getByText(/서버 저장 완료/).waitFor();
+ assert.equal(await page.evaluate(()=>window.__fixture.writes),1);
+ assert.deepEqual(await page.evaluate(()=>window.__fixture.ledger),ledger);
+ assert.equal(await page.evaluate(()=>window.__fixture.doc.strategies[0].allocations.length),3);
+ assert.match(await page.locator('#unallocatedCount').innerText(),/0건/);
+ assert.match(await page.locator('#executionNote').innerText(),/후속 3건 \(미저장 0건\)/);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+ }}finally{await browser.close();}
+});
+test('actual allocation markup with synthetic quantities at mobile widths',async()=>{
+ const html=await readFile('my-portfolio.html','utf8'),start=html.lastIndexOf('<section',html.indexOf('id="allocationChart"')),end=html.indexOf('</section>',html.indexOf('id="allocationChart"'))+10;
+ assert.ok(start>=0&&end>start);
+ const browser=await chromium.launch();
+ try{for(const width of [390,320]){
+ const ctx=await browser.newContext({viewport:{width,height:844}});try{
+ await route(ctx,{});
+ const p=await ctx.newPage();
+ const script='import {buildPortfolioAllocation,renderPortfolioAllocation} from "./src/ui/pilot-portfolio-allocation.mjs";const data='+JSON.stringify(ledger)+';const prices=new Map([["BBB",{close:50,currency:"USD"}]]);const go=()=>renderPortfolioAllocation(buildPortfolioAllocation({data,prices,fx:1300,selected:"ALL"}),{chart:document.querySelector("#allocationChart"),legend:document.querySelector("#allocationLegend"),status:document.querySelector("#allocationStatus"),title:document.querySelector("#allocationAccount")});go();';
+ await ctx.route(ROOT+'allocation-fixture.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+html.slice(html.indexOf('<style>'),html.indexOf('</head>'))+'<main class="wrap">'+html.slice(start,end)+'</main><script type="module">'+script+'</script>'}));
+ await p.goto(ROOT+'allocation-fixture.html');await p.locator('#allocationLegend').getByText('13주').waitFor();
+ assert.match(await p.locator('#allocationLegend').innerText(),/USD 700/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ }finally{await ctx.close();}
+ }}finally{await browser.close();}
+});

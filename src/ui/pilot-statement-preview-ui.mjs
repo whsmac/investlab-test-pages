@@ -1,6 +1,5 @@
-import {extractSamsungClippedLayout} from '../ledger/pilot-samsung-clipped-layout.mjs?v=20261205-r3';
 import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs?v=20261205-r3';
-import {extractSamsungPdfRows,SAMSUNG_PDF_PARSER_VERSION} from '../ledger/pilot-samsung-pdf-table.mjs?v=20261204-r2';
+import {extractSamsungStatementPdf,SAMSUNG_DISPATCH_VERSION} from '../ledger/pilot-samsung-pdf-dispatch.mjs?v=20261206-r4';
 import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs?v=20261205-r3';
 import {isSamsungExtractedRows,convertSamsungExtractedRows,SAMSUNG_EXTRACTED_CSV} from '../ledger/pilot-samsung-statement.mjs?v=20261205-r3';
 import {parseStatementCsv,normalizeStatementRows} from '../ledger/pilot-statement-normalize.mjs?v=20261205-r3';
@@ -33,7 +32,7 @@ export function buildStatementPreview(ledger,rows,{broker,accountId,accountVerif
 }
 export function createStatementPreviewUi({getLedger,authorize,getOwner,registrationEnabled=false,commitPreview,doc=document}){
  const $=id=>doc.getElementById(id);
- if($('statementVersion'))$('statementVersion').textContent='PDF 분석기 20261205-r3 (기본 '+SAMSUNG_PDF_PARSER_VERSION+')';
+ if($('statementVersion'))$('statementVersion').textContent='PDF 분석기 '+SAMSUNG_DISPATCH_VERSION;
  let generation=0,rawRows=[],rawPage=0,prepared=null,committing=false;
  const setCommitButton=()=>{if($('statementCommit'))$('statementCommit').disabled=!(registrationEnabled&&typeof commitPreview==='function'&&prepared?.preview.addedCount>0&&$('statementFinalCheck')?.checked&&!committing);};
  const setStatus=s=>$('statementStatus').textContent=s;
@@ -51,9 +50,9 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,registrat
  }
  function cell(row,v){const td=doc.createElement('td');td.textContent=String(v??'—');row.append(td);}
  const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:6});
- function displayRaw({rows,counts}){
+ function displayRaw({rows,counts,layout}){
   if(!$('statementRawResult'))return;
-  $('statementRawCounts').textContent='PDF '+counts.length+'페이지 · 추출 '+rows.length+'건 · 페이지별 '+counts.join(' / ')+'건 · 원본과 직접 비교 필요';
+  $('statementRawCounts').textContent='PDF '+counts.length+'페이지 · 추출 '+rows.length+'건 · 페이지별 '+counts.join(' / ')+'건 · '+(layout==='CLIPPED_A4'?'잘림형 A4':'기본형')+' · 원본과 직접 비교 필요';
   rawRows=rows;rawPage=0;renderRawPage();
   $('statementRawResult').hidden=false;
  }
@@ -123,7 +122,7 @@ export function createStatementPreviewUi({getLedger,authorize,getOwner,registrat
     if(await authorize()!==owner||!active())return;
     if($('statementLayout'))$('statementLayout').textContent=JSON.stringify(samsungLayoutSummary(pages),null,1);
     let extracted;
-    try{const clipped=pages[0].items.some(w=>String(w.text).replace(/\s/g,'')==='래일자'&&w.x<66);extracted=clipped?extractSamsungClippedLayout(pages):extractSamsungPdfRows(pages);}catch(error){setStatus('PDF '+pages.length+'페이지 읽기 성공 · 거래표 추출 중단: '+error.message+' · 원장 변경 없음');return;}
+    try{extracted=extractSamsungStatementPdf(pages);}catch(error){setStatus('PDF '+pages.length+'페이지 읽기 성공 · 거래표 추출 중단: '+error.message+' · 원장 변경 없음');return;}
     displayRaw(extracted);
     try{const audit=auditSamsungStatement(extracted.rows);if($('statementAudit'))$('statementAudit').textContent=formatSamsungAudit(audit);}catch(error){if($('statementAudit'))$('statementAudit').textContent='원본 내부 검산 보류: '+error.message;setStatus('거래표 '+extracted.rows.length+'건 추출 · 원본 내부 검산 보류 · 원장 변경 없음');return;}
     try{

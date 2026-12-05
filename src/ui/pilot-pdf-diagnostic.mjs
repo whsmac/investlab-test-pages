@@ -1,8 +1,8 @@
-import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs?v=20261204-r2';
-import {extractSamsungPdfRows,SAMSUNG_PDF_PARSER_VERSION} from '../ledger/pilot-samsung-pdf-table.mjs?v=20261204-r2';
-import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs?v=20261204-r2';
+import {auditSamsungStatement,samsungLayoutSummary,formatSamsungAudit} from '../ledger/pilot-samsung-statement-audit.mjs?v=20261205-r3';
+import {extractSamsungStatementPdf,SAMSUNG_DISPATCH_VERSION} from '../ledger/pilot-samsung-pdf-dispatch.mjs?v=20261206-r4';
+import {extractPdfPages} from '../ledger/pilot-pdf-reader.mjs?v=20261205-r3';
 const $=id=>document.getElementById(id);
-$('pdfVersion').textContent='PDF 분석기 '+SAMSUNG_PDF_PARSER_VERSION;
+$('pdfVersion').textContent='PDF 분석기 '+SAMSUNG_DISPATCH_VERSION;
 let generation=0,pages=[];
 function reset({file=false,password=true}={}){
  generation++;pages=[];$('pdfTableStatus').textContent='';$('pdfLayout').textContent='';$('pdfAudit').textContent='';$('pdfResult').hidden=true;$('pdfText').hidden=true;$('pdfText').textContent='';$('pdfPage').replaceChildren();$('pdfSummary').textContent='';$('pdfRead').disabled=false;
@@ -32,7 +32,7 @@ $('pdfRead').addEventListener('click',async()=>{
   for(const [i,p] of pages.entries()){const o=document.createElement('option');o.value=String(i);o.textContent=p.page+'페이지 ('+p.items.length+'개)';$('pdfPage').append(o);}
   $('pdfResult').hidden=false;$('pdfStatus').textContent='PDF 읽기 성공';
   $('pdfLayout').textContent=JSON.stringify(samsungLayoutSummary(pages),null,1);
-  try{const t=extractSamsungPdfRows(pages);$('pdfTableStatus').textContent='거래표 추출 '+t.rows.length+'건 · 페이지별 '+t.counts.join(' / ')+'건';try{$('pdfAudit').textContent=formatSamsungAudit(auditSamsungStatement(t.rows));}catch(error){$('pdfAudit').textContent='원본 내부 검산 보류: '+error.message;}}catch(error){$('pdfTableStatus').textContent='거래표 추출 보류: '+error.message;}
+  try{const t=extractSamsungStatementPdf(pages);$('pdfTableStatus').textContent='거래표 추출 '+t.rows.length+'건 · 페이지별 '+t.counts.join(' / ')+'건 · '+(t.layout==='CLIPPED_A4'?'잘림형 A4':'기본형');try{$('pdfAudit').textContent=formatSamsungAudit(auditSamsungStatement(t.rows));}catch(error){$('pdfAudit').textContent='원본 내부 검산 보류: '+error.message;}}catch(error){$('pdfTableStatus').textContent='거래표 추출 보류: '+error.message;}
  }catch(error){if(active())$('pdfStatus').textContent='읽기 실패: '+error.message;}
  finally{if(active())$('pdfRead').disabled=false;}
 });

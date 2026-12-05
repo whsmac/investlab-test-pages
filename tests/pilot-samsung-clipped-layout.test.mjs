@@ -25,3 +25,9 @@ test('clipped year is recovered only from explicit statement period; KRW fields 
 test('multi-year period cannot be inferred',()=>assert.throws(()=>extractSamsungClippedLayout(make({end:'2026-12-31'})),/단일 연도/));
 test('missing pages cannot silently pass',()=>assert.throws(()=>extractSamsungClippedLayout(make({footer:'1/2'})),/페이지 번호/));
 test('out-of-period date cannot pass',()=>assert.throws(()=>extractSamsungClippedLayout(make({start:'2025-02-01'})),/조회기간/));
+
+test('same shared dispatch selects clipped variant; no unsafe fallback',async()=>{
+ const {extractSamsungStatementPdf}=await import('../src/ledger/pilot-samsung-pdf-dispatch.mjs');
+ const a=extractSamsungStatementPdf(make());assert.equal(a.layout,'CLIPPED_A4');assert.deepEqual(a.counts,[2]);
+ assert.throws(()=>extractSamsungStatementPdf(make({footer:'1/2'})),/페이지 번호/);
+});
