@@ -12,7 +12,7 @@ function economicSame(a,b){
  if(stock(a))return a.symbol===b.symbol&&close(Number(a.qty),Number(b.qty))&&close(tradeExecutionPrice(a),tradeExecutionPrice(b))&&close(tradeSettlement(a),tradeSettlement(b),1e-6);
  return close(Number(a.amount),Number(b.amount),1e-6)&&(a.type!=='FX'||a.toCurrency===b.toCurrency&&close(Number(a.toAmount),Number(b.toAmount),1e-6));
 }
-const source=e=>e.brokerage?.broker==='samsung'&&typeof e.brokerage.reference==='string'&&/^[1-9]\d*$/.test(e.brokerage.reference);
+const source=e=>e.brokerage?.broker==='samsung'&&typeof e.brokerage.reference==='string'&&/^[1-9]\d*(?::KRW-TAX)?$/.test(e.brokerage.reference);
 function compatible(a,b){
  if(!isBrokerageEntry(a)||!isBrokerageEntry(b)||!source(b))return false;
  if(a.brokerage.broker&&a.brokerage.broker!=='samsung')return false;
