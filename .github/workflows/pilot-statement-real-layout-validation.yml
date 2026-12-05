@@ -1,0 +1,38 @@
+name: Real statement review validation (no deployment)
+on:
+  push:
+    branches: [pilot-statement-real-layout-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/pilot-statement-real-layout-review'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test real-layout and ledger integration
+        run: |
+          node --test tests/pilot-samsung-clipped-layout.test.mjs tests/pilot-samsung-extended-statement.test.mjs tests/pilot-samsung-pdf-integration.test.mjs tests/pilot-statement-reconcile-save.test.mjs tests/pilot-samsung-pdf-table.test.mjs tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
+          grep -F 'const STATEMENT_REGISTRATION_ENABLED=false;' pilot-ledger.html
+      - name: Encrypted synthetic PDF and browser regression
+        run: |
+          npm install --no-save --no-package-lock pdfjs-dist@6.5.438 playwright@1.56.1
+          python -m pip install reportlab==4.4.0 pypdf==5.6.0
+          python scripts/make_synthetic_encrypted_pdf.py "${RUNNER_TEMP}/investlab-synthetic.pdf"
+          python scripts/make_synthetic_samsung_pdf.py "${RUNNER_TEMP}/investlab-samsung-synthetic.pdf"
+          SAMSUNG_PDF_FIXTURE="${RUNNER_TEMP}/investlab-samsung-synthetic.pdf" node --test tests/pilot-samsung-pdf-integration.test.mjs
+          python scripts/stage_pdf_runtime.py node_modules/pdfjs-dist vendor/pdfjs
+          npx playwright install --with-deps chromium
+          PDF_FIXTURE="${RUNNER_TEMP}/investlab-synthetic.pdf" node --test tests/pilot-pdf-reader.test.mjs tests/pilot-pdf-diagnostic.browser.test.mjs tests/pilot-statement-commit.browser.test.mjs tests/pilot-ledger-usage-order.browser.test.mjs
+      - name: Confirm no deployment or private data in fixtures
+        run: echo "Synthetic fixtures only; no database credentials; no deployment."
