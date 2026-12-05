@@ -60,6 +60,20 @@ class PilotSiteIntegrationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "target is missing"):
                 validate_menu_pages(root)
 
+    def test_versioned_local_modules_still_require_existing_safe_paths(self):
+        from scripts.validate_yahoo_test_site_preview import check_transitive_modules
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "a.mjs").write_text("import {b} from './b.mjs?v=release-2';", encoding="utf-8")
+            (root / "b.mjs").write_text("export const b=1;", encoding="utf-8")
+            self.assertEqual(check_transitive_modules(root, "a.mjs"), 2)
+            (root / "b.mjs").unlink()
+            with self.assertRaisesRegex(ValueError, "Broken transitive"):
+                check_transitive_modules(root, "a.mjs")
+            (root / "a.mjs").write_text("import {b} from './b.mjs?other=1';", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Unsupported"):
+                check_transitive_modules(root, "a.mjs")
+
 
 if __name__ == "__main__":
     unittest.main()

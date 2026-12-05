@@ -48,3 +48,15 @@ test('followup display includes allocated cash and proportional stock trades, no
  assert.deepEqual(strategyFollowupRows(a,changed).issues.map(x=>x.id),[buy.id]);
  assert.equal(strategyFollowupRows({...a,allocations:[]},db,saved).pendingRemoval,1);
 });
+
+test('batch selects explicit new trades only, no duplicate or overwrite, ledger remains unchanged',async()=>{
+ const {withNewTradeBatch}=await import('../src/strategy/strategy-tracker-document.mjs');
+ const extra={id:'new-funding',accountId,date:'2026-12-03',type:'DEPOSIT',currency:'USD',amount:300,created:2};
+ const db={...ledger,entries:[...ledger.entries,extra]},snapshot=structuredClone(db);
+ const next=withNewTradeBatch(s,db,[{entryId:extra.id}],tradeSettlement);
+ assert.equal(next.allocations.length,1);assert.equal(next.allocations[0].quantity,300);assert.equal(s.allocations.length,0);
+ assert.throws(()=>withNewTradeBatch(next,db,[{entryId:extra.id}],tradeSettlement),/이미 배정/);
+ assert.throws(()=>withNewTradeBatch(s,db,[{entryId:extra.id},{entryId:extra.id}],tradeSettlement),/이미 배정/);
+ assert.throws(()=>withNewTradeBatch(s,db,[{entryId:chosen[0].id}],tradeSettlement));
+ assert.deepEqual(db,snapshot);
+});

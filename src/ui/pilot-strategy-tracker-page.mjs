@@ -1,4 +1,4 @@
-import {strategyExecutionRows,strategyFollowupRows,executionBases,comparisonSymbolRows,comparisonChartRows,originalPricePoint} from '../strategy/strategy-tracker-comparison-view.mjs?v=20261205-execution1';
+import {strategyExecutionRows,strategyFollowupRows,executionBases,comparisonSymbolRows,comparisonChartRows,originalPricePoint} from '../strategy/strategy-tracker-comparison-view.mjs?v=20261205-pilot2';
 import {partialConversion,reviseStockGoal} from '../strategy/strategy-tracker-partial-conversion.mjs';
 import {actualDecision,assertActualStrategyQuoteDates} from '../strategy/strategy-tracker-actual-start.mjs';
 import {allocationLimit,needsFundingFx,validateDocument} from '../strategy/strategy-tracker-document.mjs';
@@ -10,7 +10,7 @@ import {priorObservation} from '../ledger/pilot-portfolio-history.mjs';
 import {estimateOverseasStockTax} from '../simulator/overseas-stock-tax.mjs';
 import {fetchSharedPersonalQuotes,sharedQuoteUniverse,quoteStatusText} from '../market/pilot-shared-personal-quotes.mjs';
 import {effectivePortfolioPrices,QUOTE_REFRESH_MS,compactQuoteLabel,appendCompactQuote} from '../market/pilot-personal-current-quotes.mjs';
-import {eligibleTrades,withTradeAllocation,replayDocument} from '../strategy/strategy-tracker-document.mjs';
+import {eligibleTrades,withTradeAllocation,withNewTradeBatch,replayDocument} from '../strategy/strategy-tracker-document.mjs';
 import {loadTrackerDocument,saveTrackerDocument} from '../strategy/strategy-tracker-storage.mjs';
 import {tradeSettlement} from '../ledger/pilot-brokerage-settlement.mjs';
 import {evaluateStrategy,validateAllocation} from '../strategy/investment-strategy-tracker.mjs';
@@ -48,10 +48,53 @@ function selectStrategy(id){resetComparison();resetPartial();$('goalEdit').open=
 }
 const tradeTypes={BUY:'매수',SELL:'매도',DIVIDEND:'배당',DEPOSIT:'입금',WITHDRAW:'출금',FX:'환전',LINK_IN:'이체 입금',LINK_OUT:'이체 출금',TAX:'세금',TAX_REFUND:'세금 환급',FEE_CREDIT:'수수료 환급',FX_ADJUST:'환전 조정'};
 function tradeUnit(e){return ['BUY','SELL'].includes(e.type)?'주':e.currency}
-function renderTrades(s){const sel=$('trade');sel.replaceChildren();const trades=eligibleTrades(s,ledger),byId=new Map(s.allocations.map(a=>[a.entryId,a]));for(const e of trades){const a=byId.get(e.id),unit=tradeUnit(e);sel.append(option(e.id,e.date+' '+(tradeTypes[e.type]||e.type)+' '+(e.symbol||'')+' '+qty(allocationLimit(e))+' '+unit+(a?' · 배정 '+qty(a.quantity)+' '+unit:'')))}for(const a of s.allocations)if(!trades.some(e=>e.id===a.entryId))sel.append(option(a.entryId,'삭제·변경된 거래 · 기존 배정 '+qty(a.quantity)));$('tradeSummary').textContent=s.allocations.length+'건 배정 · 시작 후 실제 거래 '+trades.length+'건 선택 가능';syncTradeQty()}
-function syncTradeQty(){const s=active(),a=s?.allocations.find(a=>a.entryId===$('trade').value);$('tradeQty').value=a?.quantity??'';const e=s&&eligibleTrades(s,ledger).find(e=>e.id===$('trade').value);$('tradeQty').max=e?String(allocationLimit(e)):'0';$('fundingFxLabel').hidden=!e||!needsFundingFx(e);$('fundingFx').value=a?.fundingFx??'';$('assignTrade').disabled=busy||!e;$('unassignTrade').disabled=busy||!a;$('saveAllocations').disabled=busy||!pending.size;$('discardAllocations').disabled=busy||!pending.size}
+function renderTrades(s){renderBatch(s);const sel=$('trade');sel.replaceChildren();const trades=eligibleTrades(s,ledger),byId=new Map(s.allocations.map(a=>[a.entryId,a]));for(const e of trades){const a=byId.get(e.id),unit=tradeUnit(e);sel.append(option(e.id,e.date+' '+(tradeTypes[e.type]||e.type)+' '+(e.symbol||'')+' '+qty(allocationLimit(e))+' '+unit+(a?' · 배정 '+qty(a.quantity)+' '+unit:'')))}for(const a of s.allocations)if(!trades.some(e=>e.id===a.entryId))sel.append(option(a.entryId,'삭제·변경된 거래 · 기존 배정 '+qty(a.quantity)));$('tradeSummary').textContent=s.allocations.length+'건 배정 · 시작 후 실제 거래 '+trades.length+'건 선택 가능';syncTradeQty()}
+
+function renderBatch(s){
+ const root=$('batchRows');root.replaceChildren();$('batchStatus').textContent='';$('batchAll').checked=false;
+ const used=new Set(s.allocations.map(a=>a.entryId));
+ const available=eligibleTrades(s,ledger).filter(e=>!used.has(e.id));
+ $('unallocatedCount').textContent='미배정 '+available.length+'건';
+ $('batchAll').disabled=busy||!available.length;
+ const change=()=>{const boxes=[...root.querySelectorAll('input[type=checkbox]')];$('batchAll').checked=boxes.length>0&&boxes.every(b=>b.checked);$('batchPreview').disabled=busy||!boxes.some(b=>b.checked);};
+ for(const [i,e] of available.entries()){
+  const row=document.createElement('div');row.className='batch-row';
+  const check=document.createElement('input');check.type='checkbox';check.id='batchTrade'+i;check.dataset.entryId=e.id;check.disabled=busy;check.onchange=change;
+  const label=document.createElement('label');label.htmlFor=check.id;label.textContent=e.date+' · '+tradeTypes[e.type]+' '+(e.symbol||e.currency+' 현금')+' '+qty(allocationLimit(e))+' '+tradeUnit(e);
+  const sub=document.createElement('small');sub.textContent=['BUY','SELL'].includes(e.type)?'정산 USD '+fmt(tradeSettlement(e),2):e.type==='FX'?'수령 '+e.toCurrency+' '+qty(e.toAmount):'금액 '+e.currency+' '+qty(e.amount);label.append(sub);
+  if(needsFundingFx(e)){const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.placeholder='거래 당시 KRW/USD 환율';input.setAttribute('aria-label','원화 입출금 당시 환율');input.dataset.funding='1';input.onclick=event=>event.stopPropagation();label.append(input);}
+  row.append(check,label);root.append(row);
+ }
+ if(!available.length)root.textContent='새로 배정할 거래가 없습니다.';
+ $('batchAll').onchange=()=>{for(const b of root.querySelectorAll('input[type=checkbox]'))b.checked=$('batchAll').checked;change();};
+ change();renderBatchChanges(s);
+}
+function renderBatchChanges(s){
+ const panel=$('batchChanges'),root=$('batchChangeRows');root.replaceChildren();panel.hidden=!pending.has(s.id);
+ if(panel.hidden)return;
+ try{
+  const before=projected(stored.payload).find(x=>x.id===s.id),after=projected().find(x=>x.id===s.id);
+  if(!before||!after)throw Error('전략 조회 불가');
+  const map=a=>new Map(a.assets.map(x=>[x.kind+':'+x.symbol,x]));const a=map(before),b=map(after);
+  for(const key of new Set([...a.keys(),...b.keys()])){
+   const x=a.get(key),y=b.get(key),v=y||x;appendCells(root,[v.symbol+(v.kind==='cash'?' 현금':' 주식'),qty(x?.quantity??0),qty(y?.quantity??0)]);
+  }
+ }catch(error){appendCells(root,['검산 보류', '—',error.message]);}
+}
+$('batchPreview').onclick=()=>{
+ if(busy)return;const s=active();if(!s||s.status!=='active')return;
+ try{
+  const selected=[...$('batchRows').querySelectorAll('input[type=checkbox]:checked')].map(b=>({entryId:b.dataset.entryId,fundingFx:Number(b.parentElement.querySelector('[data-funding]')?.value)}));
+  const next=withNewTradeBatch(s,ledger,selected,tradeSettlement);
+  const doc=working();doc.strategies=doc.strategies.map(x=>x.id===s.id?next:x);
+  projected(doc);pending.set(s.id,next);selectStrategy(s.id);$('tradeDetails').open=true;
+  $('batchStatus').textContent='신규 '+selected.length+'건 검산 완료 · 반영 전후 확인 후 전체 저장하세요.';
+ }catch(error){$('batchStatus').textContent='배정 보류: '+error.message;}
+};
+
+function syncTradeQty(){if($('batchPreview'))$('batchPreview').disabled=busy||!$('batchRows').querySelector('input[type=checkbox]:checked');const s=active(),a=s?.allocations.find(a=>a.entryId===$('trade').value);$('tradeQty').value=a?.quantity??'';const e=s&&eligibleTrades(s,ledger).find(e=>e.id===$('trade').value);$('tradeQty').max=e?String(allocationLimit(e)):'0';$('fundingFxLabel').hidden=!e||!needsFundingFx(e);$('fundingFx').value=a?.fundingFx??'';$('assignTrade').disabled=busy||!e;$('unassignTrade').disabled=busy||!a;$('saveAllocations').disabled=busy||!pending.size;$('discardAllocations').disabled=busy||!pending.size}
 $('trade').onchange=syncTradeQty;$('savedStrategy').onchange=()=>selectStrategy($('savedStrategy').value);
-async function persist(next,selectId){if(busy||!client||!stored)return false;const n=seq,c=client,id=owner,revision=stored.revision,stamp=ledgerStamp;busy=true;$('assignTrade').disabled=true;$('unassignTrade').disabled=true;$('savedStrategy').disabled=true;$('reload').disabled=true;$('results').hidden=true;$('advancedPanel').hidden=true;try{projected(next);const saved=await saveTrackerDocument(c,id,revision,stamp,next);if(n!==seq)return false;stored=saved;pending.clear();activeId=selectId||(stored.payload.strategies.find(x=>x.status==='active')||stored.payload.strategies[0])?.id||'';renderStrategyList();selectStrategy(activeId);setStatus((active()?.status==='closed'?'전략 종료 저장 완료 · ':'서버 저장 완료 · ')+'문서 버전 '+saved.revision);return true}catch(e){if(n===seq){$('error').textContent=e.message;$('globalError').textContent=e.message;}return false}finally{if(n===seq){busy=false;$('savedStrategy').disabled=false;$('reload').disabled=false;if(active()?.status==='active')syncTradeQty()}}}
+async function persist(next,selectId){if(busy||!client||!stored)return false;const n=seq,c=client,id=owner,revision=stored.revision,stamp=ledgerStamp;busy=true;$('assignTrade').disabled=true;$('unassignTrade').disabled=true;$('savedStrategy').disabled=true;$('reload').disabled=true;$('results').hidden=true;$('advancedPanel').hidden=true;try{projected(next);const saved=await saveTrackerDocument(c,id,revision,stamp,next);if(n!==seq)return false;stored=saved;pending.clear();activeId=selectId||(stored.payload.strategies.find(x=>x.status==='active')||stored.payload.strategies[0])?.id||'';renderStrategyList();selectStrategy(activeId);setStatus((active()?.status==='closed'?'전략 종료 저장 완료 · ':'서버 저장 완료 · ')+'문서 버전 '+saved.revision);return true}catch(e){if(n===seq){$('error').textContent=e.message;$('globalError').textContent=e.message;}return false}finally{if(n===seq){busy=false;$('savedStrategy').disabled=false;$('reload').disabled=false;if(active()?.status==='active'){renderBatch(active());syncTradeQty()}}}}
 function changeTrade(remove){if(busy)return;const s=active();if(!s||s.status!=='active')return;try{const entryId=$('trade').value;const next=remove?{...s,allocations:s.allocations.filter(a=>a.entryId!==entryId)}:withTradeAllocation(s,ledger,entryId,Number($('tradeQty').value),tradeSettlement,Number($('fundingFx').value));pending.set(s.id,next);selectStrategy(s.id);const select=$('trade');if(Array.from(select.options).some(o=>o.value===entryId)){select.value=entryId;syncTradeQty()}}catch(e){$('error').textContent=e.message}}
 $('assignTrade').onclick=()=>changeTrade(false);$('unassignTrade').onclick=()=>changeTrade(true);$('saveAllocations').onclick=()=>{if(pending.size)void persist(working(),activeId)};$('discardAllocations').onclick=()=>{pending.clear();selectStrategy(activeId)};
 

@@ -99,6 +99,7 @@ test('rendered SVG uses a ring for every positive asset, readable labels and acc
   assert.equal(nodes.legend.children.length,4);
   assert.equal(nodes.title.textContent,'전체 계좌');
   assert.ok(flatten(nodes.legend).some(n=>n.textContent==='USD 200'));
+  assert.ok(flatten(nodes.legend).some(n=>n.textContent==='3주'));
   const single=buildPortfolioAllocation(args({selected:'a'}));
   renderPortfolioAllocation(single,nodes);
   assert.equal(nodes.title.textContent,'선택 계좌');
@@ -123,4 +124,15 @@ test('actual Pilot page positions the allocation beside account selector and pro
  assert.match(html,/account\.onchange=\(\)=>/);
  assert.match(html,/\$\('displayCurrency'\)\.addEventListener\('change'/);
  assert.doesNotMatch(html,/supabase\.from\('allocation/);
+});
+
+test('allocation quantity follows selected account and historical input ledger; USD ETF separate',()=>{
+ const all=buildPortfolioAllocation(args()),a=buildPortfolioAllocation(args({selected:'a'}));
+ assert.equal(all.rows.find(x=>x.ticker==='TSLA').quantity,3);
+ assert.equal(a.rows.find(x=>x.ticker==='TSLA').quantity,2);
+ assert.equal(all.rows.find(x=>x.ticker==='USD').quantity,3);
+ assert.equal(all.rows.find(x=>x.kind==='cash').quantity,undefined);
+ const data=source();data.entries.push({id:'later',accountId:'a',type:'OPEN',date:'2026-12-01',symbol:'TSLA',qty:2,price:220,currency:'USD'});
+ assert.equal(buildPortfolioAllocation(args({data})).rows.find(x=>x.ticker==='TSLA').quantity,5);
+ assert.equal(buildPortfolioAllocation(args({data:{...data,entries:data.entries.filter(e=>e.date<='2026-11-30')}})).rows.find(x=>x.ticker==='TSLA').quantity,3);
 });

@@ -33,7 +33,7 @@
 .allocation-amount{text-align:right;font-size:13px}
 .allocation-percent{text-align:right;font-size:15px;white-space:nowrap}
 #allocationStatus{margin-top:12px;line-height:1.55}
-@media(max-width:750px){.allocation-layout{grid-template-columns:1fr;gap:6px}.allocation-chart{min-height:210px}.allocation-chart svg{max-width:235px}.allocation-item{grid-template-columns:11px minmax(70px,1fr) minmax(85px,auto) 58px;gap:7px;padding:10px 3px}.allocation-amount{font-size:12px}.allocation-percent{font-size:13px}}
+@media(max-width:750px){.allocation-layout{grid-template-columns:1fr;gap:6px}.allocation-chart{min-height:0}.allocation-chart svg{max-width:195px}.allocation-item{grid-template-columns:11px minmax(70px,1fr) minmax(85px,auto) 58px;gap:6px;padding:6px 3px}.allocation-amount{font-size:12px}.allocation-percent{font-size:13px}}
 @media(max-width:390px){.allocation-item{grid-template-columns:10px minmax(60px,1fr) minmax(75px,auto) 48px;gap:5px}.allocation-amount{font-size:11px}.allocation-percent{font-size:12px}}
 @media(max-width:750px){.hero{padding:15px}.portfolio-grid{gap:8px}.hero .metric{padding:12px}.hero .metric strong{font-size:17px}.portfolio-section-head label{width:100%}.portfolio-section-head select{flex:1;min-width:0}}
 .history-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}.history-controls label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.history-controls input,.history-controls button{min-height:38px;border:1px solid #4a5b78;border-radius:8px;padding:8px;background:#101b2e;color:inherit;font:inherit}.history-controls button{background:#315581;cursor:pointer}#historyPanel h3{margin-top:25px;font-size:17px}
@@ -61,14 +61,14 @@
 </div><p id="dashboardFx">환율 조회 중…</p></section>
 <section class="panel allocation-panel" aria-label="보유종목과 현금 자산 배분">
  <div class="portfolio-section-head">
-  <div><h2 class="allocation-title">자산 배분</h2><p class="muted allocation-intro">종목별 현재 평가금액과 현금의 비중 · 기존 대시보드의 도넛 형식</p></div>
+  <div><h2 class="allocation-title">자산 배분</h2><p class="muted allocation-intro">종목별 보유수량 · 평가금액 · 비중</p></div>
   <label for="account">계좌 선택 <select id="account" aria-label="자산 배분과 보유종목 조회 계좌"><option value="ALL">전체 계좌</option></select></label>
  </div>
  <div class="allocation-layout">
   <div id="allocationChart" class="allocation-chart" role="group" aria-label="종목과 현금 배분 원형 그래프"></div>
   <div>
    <p class="muted" style="margin:0 0 8px">조회 범위: <strong id="allocationAccount">전체 계좌</strong> · 평가금액 비중</p>
-   <ul id="allocationLegend" class="allocation-legend" aria-label="종목별 평가금액과 자산 비중"></ul>
+   <ul id="allocationLegend" class="allocation-legend" aria-label="종목별 보유수량, 평가금액과 자산 비중"></ul>
   </div>
  </div>
  <p id="allocationStatus" class="muted" role="status">보유종목 시세와 현금잔고를 확인 중입니다.</p>
@@ -100,7 +100,7 @@ import {buildYahooLatestPrices} from './src/market/yahoo-latest-prices.mjs';
 import {loadPublishedEtfCloses} from './src/market/load-published-etf-closes.mjs';
 import {fetchSharedPersonalQuotes,sharedQuoteUniverse,quoteStatusText} from './src/market/pilot-shared-personal-quotes.mjs';
 import {effectivePortfolioPrices,QUOTE_REFRESH_MS} from './src/market/pilot-personal-current-quotes.mjs';
-import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs';
+import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs?v=20261205-pilot2';
 const KEY='investlab_pilot_ledger_local_v1',LOCAL_OWNER_KEY='investlab_pilot_ledger_local_owner_v1',$=id=>document.getElementById(id),fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
 let data={version:1,accounts:[],entries:[]}; // Never show unverified browser data to a signed-out visitor.
 const account=$('account');

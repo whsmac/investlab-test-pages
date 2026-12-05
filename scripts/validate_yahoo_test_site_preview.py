@@ -42,7 +42,13 @@ def check_transitive_modules(site: Path, entry: str):
         if source.suffix not in {".html", ".js", ".mjs"}:
             continue
         for specifier in re.findall(r"""from\s+["'](\.{1,2}/[^"']+)["']""", source.read_text(encoding="utf-8")):
-            target = (source.parent / specifier).resolve()
+            # Only an explicit safe cache-version query is supported.
+            import_path, separator, query = specifier.partition("?")
+            if separator and not re.fullmatch(r"v=[A-Za-z0-9._-]{1,80}", query):
+                raise ValueError("Unsupported local module query: " + specifier)
+            if "#" in import_path:
+                raise ValueError("Unsupported local module fragment: " + specifier)
+            target = (source.parent / import_path).resolve()
             try:
                 target_relative = target.relative_to(site.resolve())
             except ValueError as error:

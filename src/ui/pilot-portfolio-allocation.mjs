@@ -32,7 +32,7 @@ export function buildPortfolioAllocation({data,prices,fx,selected='ALL',displayC
   const usd=qty*Number(quote.close);
   if(!Number.isFinite(usd)||usd<0)return {complete:false,mode,selected,rows:[],total:null,
    notice:'시세 계산 오류 · 자산 비중을 표시하지 않습니다'};
-  positions.push({ticker:holding.symbol,usd});
+  positions.push({ticker:holding.symbol,usd,quantity:qty});
   hasDollarExposure=true;
  }
  if(missing.length)return {complete:false,mode,selected,rows:[],total:null,
@@ -45,7 +45,7 @@ export function buildPortfolioAllocation({data,prices,fx,selected='ALL',displayC
    notice:'원화/달러 자산 비중 계산에 적용환율이 필요합니다 · 환율을 확인 중입니다'};
  const rate=mode==='KRW'?fx:1;
  const rows=positions.map(p=>({
-  ticker:p.ticker,label:p.ticker,kind:'security',amount:p.usd*(mode==='KRW'?rate:1)
+  ticker:p.ticker,label:p.ticker,kind:'security',quantity:p.quantity,amount:p.usd*(mode==='KRW'?rate:1)
  }));
  const cashAmount=mode==='KRW'?usdCash*(haveFx?fx:1)+krwCash
   :usdCash+(haveFx?krwCash/fx:0);
@@ -119,8 +119,9 @@ export function renderPortfolioAllocation(model,{chart,legend,status,title}){
   swatch.setAttribute('aria-hidden','true');
   const name=element('span','allocation-name',row.label);
   if(row.kind==='cash'){
-   const breakdown=element('small','allocation-breakdown',row.description);
-   name.append(breakdown);
+   name.append(element('small','allocation-breakdown',row.description));
+  }else{
+   name.append(element('small','allocation-breakdown',row.quantity.toLocaleString('en-US',{maximumFractionDigits:8})+'주'));
   }
   const amount=element('span','allocation-amount',amountFormat(row.amount,model.mode));
   const share=element('strong','allocation-percent',row.percentage.toFixed(1)+'%');
