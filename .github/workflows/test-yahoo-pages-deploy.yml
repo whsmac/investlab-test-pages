@@ -1,3 +1,4 @@
+# 2026-12-06: phase 2 read-only research menu; aggregate snapshot only, no notifications or account writes.
 # 2026-12-06: common PDF dispatch and browser regression for strategy allocation; no live writes.
 # 2026-12-05: cash-flow-adjusted Hold comparison; keep all regression and publication gates.
 # 2026-12-05: compact portfolio allocation and explicit batch review; strict cache query validation.
@@ -77,7 +78,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: e883071c90e58face7d2ba601c0cce21d9eef03a
+          ref: 1397ad977a83b9e040bbc2b5ec3ba71f2982483a
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -120,6 +121,10 @@ jobs:
           node --test tests/pilot-samsung-clipped-layout.test.mjs tests/pilot-samsung-extended-statement.test.mjs tests/pilot-samsung-pdf-integration.test.mjs tests/pilot-statement-reconcile-save.test.mjs tests/pilot-samsung-pdf-table.test.mjs tests/pilot-pdf-reader.test.mjs tests/pilot-samsung-statement.test.mjs tests/pilot-statement-preview-ui.test.mjs tests/pilot-statement-normalize.test.mjs tests/pilot-statement-append.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-brokerage-settlement.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs
           npx playwright install --with-deps chromium
           PDF_FIXTURE="${RUNNER_TEMP}/investlab-synthetic.pdf" node --test tests/pilot-pdf-reader.test.mjs tests/pilot-pdf-diagnostic.browser.test.mjs tests/pilot-statement-commit.browser.test.mjs tests/pilot-ledger-usage-order.browser.test.mjs tests/pilot-tracker-allocation.browser.test.mjs
+      - name: Verify phase 2 read-only research dashboard
+        run: |
+          node --test tests/research-dashboard.test.mjs tests/research-dashboard.browser.test.mjs
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {validateResearchSummary} from "./src/analysis/research-dashboard.mjs"; const s=validateResearchSummary(JSON.parse(readFileSync("research/research-summary.json","utf8"))); if(s.notificationsEnabled!==false)throw Error("research lock");'
       - name: Fetch five Yahoo closing-price series (no database writes)
         run: python scripts/yahoo_price_probe_test.py
       - name: Reject incomplete or stale observations
@@ -130,7 +135,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "e883071c90e58face7d2ba601c0cce21d9eef03a"
+          test "$(git rev-parse HEAD)" = "1397ad977a83b9e040bbc2b5ec3ba71f2982483a"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
