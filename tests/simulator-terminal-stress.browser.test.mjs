@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+test('simulator stress UI applies shocks, clears on invalidation, and stays within viewport',async()=>{
+ const html=await readFile('virtual-trade-simulator.html','utf8'),i=html.indexOf('<details id="simulatorStress"'),j=html.indexOf('</details>',i)+10;
+ assert.ok(i>=0&&j>i);assert.match(html,/function invalidateCalculatedResults\(\)\{\s*clearSimulatorStress\(\)/);assert.match(html,/function calculate\(\)\{\s*clearSimulatorStress\(\)/);
+ const fixture='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+html.slice(html.indexOf('<style>'),html.indexOf('</head>'))+html.slice(i,j)+'<script type="module">import {renderSimulatorStress,clearSimulatorStress} from "./src/ui/simulator-terminal-stress.mjs";window.clearStress=clearSimulatorStress;renderSimulatorStress({baseline:{final:{cash:0}},scenarios:[{name:"Synthetic",terminalValue:1000,baselineTerminalValue:1000,final:{cash:600}}]});</script>';
+ const b=await chromium.launch();try{for(const width of [1280,390,320]){const c=await b.newContext({viewport:{width,height:850}});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!=='https://research.invalid'||r.request().method()!=='GET')return r.abort();if(u.pathname==='/fixture.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:fixture});const root=path.resolve('.'),f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return r.abort();try{return await r.fulfill({body:await readFile(f),contentType:f.endsWith('.css')?'text/css':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();await p.goto('https://research.invalid/fixture.html');await p.locator('#simulatorStress').waitFor();await p.locator('#simulatorStress summary').click();await p.locator('#simulatorStressRows tr').last().waitFor();assert.match(await p.locator('#simulatorStressRows tr').last().innerText(),/960/);
+ await p.locator('#simulatorStressShock').fill('-30');await p.locator('#simulatorStressShock').press('Tab');assert.match(await p.locator('#simulatorStressRows tr').last().innerText(),/880/);
+ await p.locator('#simulatorStressLimit').fill('15');await p.locator('#simulatorStressLimit').press('Tab');assert.match(await p.locator('#simulatorStressRows tr').first().innerText(),/초과 150/);assert.match(await p.locator('#simulatorStressRows tr').last().innerText(),/잔여 30/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);await p.evaluate(()=>window.clearStress());assert.equal(await p.locator('#simulatorStress').isHidden(),true);assert.equal(await p.locator('#simulatorStressRows tr').count(),0);
+ }finally{await c.close();}}}finally{await b.close();}
+});
