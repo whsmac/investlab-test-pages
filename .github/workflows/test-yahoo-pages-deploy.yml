@@ -1,3 +1,4 @@
+# 2026-12-06: dated pattern correspondence, technical and price research modes; no live alerts.
 # 2026-12-06: separate portfolio and chart-first pattern module; gated public chart dataset; alerts remain locked.
 # 2026-12-06: integrated risk QA and assembled release validation; no alert or DB changes.
 # 2026-12-06: compact risk workspace and simulator stress comparison; research models unchanged.
@@ -88,7 +89,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: b7de3b310b5b463ff1ab3c7284c722824df8899a
+          ref: 28b9711e3b2c2c003021a6366a8f7855c0da0204
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -137,7 +138,7 @@ jobs:
           node --input-type=module -e 'import {readFileSync} from "node:fs"; import {validateResearchSummary} from "./src/analysis/research-dashboard.mjs"; const s=validateResearchSummary(JSON.parse(readFileSync("research/research-summary.json","utf8"))); if(s.notificationsEnabled!==false)throw Error("research lock");'
       - name: Verify chart-first pattern search and public asset safety
         run: |
-          node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/phase2-chart-focus.test.mjs tests/pattern-research.browser.test.mjs
+          node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/phase2-chart-focus.test.mjs tests/technical-patterns.test.mjs tests/pattern-research.browser.test.mjs
           python -m pip install exchange-calendars==4.11.1
           python -m unittest discover -s tests -p test_pattern_history.py
       - name: Fetch five Yahoo closing-price series (no database writes)
@@ -150,7 +151,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "b7de3b310b5b463ff1ab3c7284c722824df8899a"
+          test "$(git rev-parse HEAD)" = "28b9711e3b2c2c003021a6366a8f7855c0da0204"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
