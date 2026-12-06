@@ -5,7 +5,7 @@ from datetime import date,datetime
 from pathlib import Path
 from scripts.collect_pattern_history import fetch,NY
 SYMBOLS=("TSLA","TQQQ","QLD","USD","BITU")
-def review_volume(payload,key,fixed,start,end):
+def review_volume(payload,key,fixed,start,end,*,include_research_inputs=False):
     chart=payload.get("chart",{});results=chart.get("result")
     if chart.get("error") or not isinstance(results,list) or len(results)!=1:raise ValueError("chart result")
     r=results[0];meta=r.get("meta",{})
@@ -51,8 +51,12 @@ def review_volume(payload,key,fixed,start,end):
     for i in range(20,len(days)):
         if all(d in usable for d in days[i-20:i]):windows+=1
     status="RESEARCH_INPUT_ONLY" if mismatch==0 and outside==0 and invalid==0 and windows>=100 else "BLOCKED"
-    return {"status":status,"expected":len(expected),"valid":len(valid),"usableAfterSplitExclusion":len(usable),"missingOrZero":missing,"missingDate":absent,"otherUnusable":len(expected)-len(valid)-missing-absent-invalid-mismatch,"invalid":invalid,"closeMismatch":mismatch,"unexpectedDates":outside,"splitEvents":len(splitdays),"excludedValidSessions":len(valid)-len(usable),"completePrior20Windows":windows,"volumeBasis":"vendor_reported_unverified_adjustment","modelAuthorized":False}
-def collect(history,output):
+    report={"status":status,"expected":len(expected),"valid":len(valid),"usableAfterSplitExclusion":len(usable),"missingOrZero":missing,"missingDate":absent,"otherUnusable":len(expected)-len(valid)-missing-absent-invalid-mismatch,"invalid":invalid,"closeMismatch":mismatch,"unexpectedDates":outside,"splitEvents":len(splitdays),"excludedValidSessions":len(valid)-len(usable),"completePrior20Windows":windows,"volumeBasis":"vendor_reported_unverified_adjustment","modelAuthorized":False}
+    if include_research_inputs and status=="RESEARCH_INPUT_ONLY":
+        report["researchRows"]=[{"date":d.isoformat(),"volume":valid[d]} for d in sorted(valid)]
+        report["splitDates"]=[d.isoformat() for d in sorted(splitdays)]
+    return report
+def collect(history,output,*,include_research_inputs=False):
     d=json.loads(history.read_text(encoding="utf-8"))
     if d.get("format")!="INVESTLAB_PATTERN_RESEARCH_V1" or d.get("database_writes")!=0:raise ValueError("snapshot provenance")
     start=date.fromisoformat(d["requestedFrom"]);end=date.fromisoformat(d["asOf"])
@@ -63,12 +67,12 @@ def collect(history,output):
             if limited:raise ValueError("skipped after rate limit")
             s=d["series"][k]
             if s["status"]!="ok":raise ValueError("fixed price history unavailable")
-            x=review_volume(fetch(k,start,end),k,s,start,end)
+            x=review_volume(fetch(k,start,end),k,s,start,end,include_research_inputs=include_research_inputs)
         except (ValueError,KeyError,TypeError,OverflowError,OSError,AttributeError) as exc:
             if isinstance(exc,urllib.error.HTTPError) and exc.code==429:limited=True
             x={"status":"UNAVAILABLE","reason":str(exc)[:180],"modelAuthorized":False}
         report["series"][k]=x
-        print(k,json.dumps(x,separators=(",",":")),flush=True)
+        print(k,json.dumps({key:value for key,value in x.items() if key not in ("researchRows","splitDates")},separators=(",",":")),flush=True)
     output.write_text(json.dumps(report,separators=(",",":"))+"\n",encoding="utf-8")
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("history",type=Path);p.add_argument("output",type=Path);a=p.parse_args();collect(a.history,a.output)
+    p=argparse.ArgumentParser();p.add_argument("history",type=Path);p.add_argument("output",type=Path);p.add_argument("--research-inputs",action="store_true");a=p.parse_args();collect(a.history,a.output,include_research_inputs=a.research_inputs)

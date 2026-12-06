@@ -1,0 +1,38 @@
+name: Phase 2 V5 volume research
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/volume-risk-research.mjs','scripts/evaluate_volume_risk.mjs','tests/volume-risk-research.test.mjs','.github/workflows/test-phase2-volume-model.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/volume-risk-research.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install exchange-calendars==4.11.1
+      - run: python -m unittest discover -s tests -p test_volume_history.py
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607409680
+          name: phase2-public-pattern-research
+          path: snapshot
+      - run: python -m scripts.review_volume_history snapshot/research/history.json "${RUNNER_TEMP}/volume-input.json" --research-inputs
+      - run: node scripts/evaluate_volume_risk.mjs snapshot/research/history.json "${RUNNER_TEMP}/volume-input.json" volume-evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase2-volume-model-research
+          path: volume-evaluation.json
+          retention-days: 90
+      - if: always()
+        run: rm -f "${RUNNER_TEMP}/volume-input.json"
