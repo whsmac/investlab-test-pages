@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5271b7f6e9e0390d473a8bda4df166fccd32e0be
+          ref: 369541adce03f296eb1da67b7852c72c22f78c2c
           path: code
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
           python-version: '3.12'
       - name: Validate frozen research code
         working-directory: code
-        run: node --test tests/daily-research-archive.test.mjs tests/pattern-shadow-protocol.test.mjs tests/research-dashboard.test.mjs tests/composite-patterns.test.mjs
+        run: node --test tests/daily-research-archive.test.mjs tests/pattern-shadow-protocol.test.mjs tests/research-dashboard.test.mjs tests/composite-patterns.test.mjs tests/return-distribution.test.mjs tests/stage-return-research.test.mjs
       - name: Collect public closing prices and calendar checks
         working-directory: code
         run: |
@@ -42,7 +42,7 @@ jobs:
           python -m scripts.collect_pattern_history --output "${RUNNER_TEMP}/daily-history.json"
       - name: Record observations only before next regular session
         working-directory: code
-        run: node scripts/run_daily_research.mjs "${{ runner.temp }}/daily-history.json" research/research-summary.json ../archive 5271b7f6e9e0390d473a8bda4df166fccd32e0be "${{ github.run_id }}"
+        run: node scripts/run_daily_research.mjs "${{ runner.temp }}/daily-history.json" research/research-summary.json ../archive 369541adce03f296eb1da67b7852c72c22f78c2c "${{ github.run_id }}"
       - name: Append verified research outputs to archive only
         working-directory: archive
         run: |
