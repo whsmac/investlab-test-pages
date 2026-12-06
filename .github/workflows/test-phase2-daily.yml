@@ -1,0 +1,17 @@
+name: Phase 2 daily archive validation
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['scripts/daily-research-archive.mjs','scripts/run_daily_research.mjs','tests/daily-research-archive.test.mjs','.github/workflows/test-phase2-daily.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/daily-research-archive.test.mjs tests/pattern-shadow-protocol.test.mjs tests/research-dashboard.test.mjs

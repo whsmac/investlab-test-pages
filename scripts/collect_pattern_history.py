@@ -50,7 +50,8 @@ def collect(output,fetcher=fetch,today=None):
     today=today or datetime.now(NY).date()
     end=today-timedelta(days=1);start=end-timedelta(days=20*365+5)
     sessions=calendar_sessions(start,end)
-    result={"format":"INVESTLAB_PATTERN_RESEARCH_V1","source":"Yahoo Finance unofficial chart endpoint","calendar":"XNYS exchange_calendars 4.11.1 (US session proxy)","asOf":end.isoformat(),"requestedFrom":start.isoformat(),"database_writes":0,"series":{}}
+    next_session=min(calendar_sessions(today,today+timedelta(days=14)))
+    result={"format":"INVESTLAB_PATTERN_RESEARCH_V1","source":"Yahoo Finance unofficial chart endpoint","calendar":"XNYS exchange_calendars 4.11.1 (US session proxy)","asOf":end.isoformat(),"requestedFrom":start.isoformat(),"nextSession":next_session.isoformat(),"database_writes":0,"series":{}}
     limited=False
     for key in SYMBOLS:
         try:

@@ -3,9 +3,9 @@ import {COMPOSITE_V2,LOGISTIC_V3} from '../src/analysis/composite-patterns.mjs';
 import {validateResearchDataset} from '../src/analysis/pattern-research-view.mjs';
 const digest=rows=>createHash('sha256').update(JSON.stringify(rows.map(r=>[r.date,r.close]))).digest('hex');
 const keys=['NDX','SPX','TSLA','TQQQ','QLD','USD','BITU'];
-export function freezeResearchObservation(input,evaluation,{modelCommit}={}){
+export function freezeResearchObservation(input,evaluation,{modelCommit,expectedSourceRun=47607409680}={}){
  const data=validateResearchDataset(input);
- if(!/^[a-f0-9]{40}$/.test(modelCommit??'')||evaluation?.asOf!==data.asOf||evaluation.notificationsEnabled!==false||evaluation.sourceRun!==47607409680)throw Error('invalid frozen research provenance');
+ if(!/^[a-f0-9]{40}$/.test(modelCommit??'')||evaluation?.asOf!==data.asOf||evaluation.notificationsEnabled!==false||evaluation.sourceRun!==expectedSourceRun)throw Error('invalid frozen research provenance');
  const out={format:'INVESTLAB_SHADOW_OBSERVATION_V1',modelCommit,sourceRun:evaluation.sourceRun,asOf:data.asOf,parameters:COMPOSITE_V2,logisticParameters:LOGISTIC_V3,notificationsEnabled:false,series:{}};
  for(const key of keys){
   const s=data.series[key],r=evaluation.series[key];
