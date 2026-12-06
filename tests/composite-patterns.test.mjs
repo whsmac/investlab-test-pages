@@ -28,3 +28,18 @@ test('paired historical evaluation uses identical outcomes, includes two baselin
  assert.equal(scoreResearch([],'frequency').brier,null);
  assert.throws(()=>pairedComparison({outcomes:[{...v2.outcomes[0],actual:1-v2.outcomes[0].actual}]},v2),/mismatch/);
 });
+
+test('expanding logistic model never trains on outcomes in the current observation window',async()=>{
+ const {analyzeLogistic,logisticWalkForward,compareLogistic}=await import('../src/analysis/composite-patterns.mjs');
+ // Synthetic risk regimes with sufficient examples of both outcomes.
+ const r=rows.map((x,i)=>({...x,close:100*Math.exp(.002*i+.13*Math.sin(i/13)+.09*Math.sin(i/41))}));
+ const asOf=r[2800].date,a=analyzeLogistic(r,market,{asOf});
+ assert.equal(a.status,'RESEARCH_ONLY');assert.ok(a.trainingEvents>=5);assert.ok(a.latestTrainingOutcome<r[2800-59].date);
+ assert.deepEqual(a,analyzeLogistic(r.slice(0,2801),market.slice(0,2801),{asOf}));
+ assert.deepEqual(a,analyzeLogistic(r.map((x,i)=>i>2800?{...x,close:NaN}:x),market.map((x,i)=>i>2800?{...x,close:NaN}:x),{asOf}));
+ const v3=logisticWalkForward(r,market,{asOf:r.at(-1).date}),v2=compositeWalkForward(r,market,{asOf:r.at(-1).date});
+ const pair=compareLogistic(v2,v3);assert.ok(pair.eligible>0);assert.ok(pair.v3.brier>=0&&pair.v3.brier<=1);
+ for(const x of v3.outcomes)assert.ok(x.latestTrainingOutcome<x.date);
+ const prior=logisticWalkForward(r,market,{asOf});assert.deepEqual(prior.outcomes,v3.outcomes.filter(x=>x.through<=asOf));
+ assert.equal(analyzeLogistic(r.slice(0,400),market.slice(0,400),{asOf:r[399].date}).statistics,null);
+});

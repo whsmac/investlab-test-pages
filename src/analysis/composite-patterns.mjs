@@ -114,3 +114,62 @@ export function pairedComparison(v1,v2){
  for(const x of v2.outcomes){const y=old.get(x.date);if(!y)continue;if(x.through!==y.through||x.actual!==y.actual||x.lead!==y.lead)throw Error('paired outcome mismatch');rows.push({...x,v1Frequency:y.frequency});}
  return {eligible:rows.length,coverage:v2.total?rows.length/v2.total:null,v1:scoreResearch(rows,'v1Frequency'),v2:scoreResearch(rows,'frequency'),unconditional:scoreResearch(rows,'baselineFrequency'),volatility:scoreResearch(rows,'volatilityFrequency')};
 }
+
+// V3: expanding-window regularized logistic regression. No parameter tuning
+// on the already inspected evaluation period. Standardization is train-only.
+export const LOGISTIC_V3=Object.freeze({minTraining:60,minClass:5,lambda:.02,iterations:200,learningRate:.15,clip:5});
+const logistic=z=>1/(1+Math.exp(-Math.max(-35,Math.min(35,z))));
+const clip=x=>Math.max(-LOGISTIC_V3.clip,Math.min(LOGISTIC_V3.clip,x));
+function trainLogistic(samples,query){
+ const c=LOGISTIC_V3,n=samples.length,pos=samples.reduce((s,x)=>s+x.y,0);
+ if(n<c.minTraining||pos<c.minClass||n-pos<c.minClass)return null;
+ const k=query.length,mu=Array.from({length:k},(_,j)=>mean(samples.map(s=>s.x[j]))),sigma=Array.from({length:k},(_,j)=>Math.max(sd(samples.map(s=>s.x[j])),1e-6));
+ const norm=a=>a.map((v,j)=>clip((v-mu[j])/sigma[j]));
+ const a=samples.map(s=>({x:norm(s.x),y:s.y}));
+ let bias=Math.log((pos+.5)/(n-pos+.5)),w=Array(k).fill(0);
+ for(let iter=0;iter<c.iterations;iter++){
+  let db=0;const dw=Array(k).fill(0);
+  for(const s of a){const error=logistic(bias+s.x.reduce((sum,v,j)=>sum+v*w[j],0))-s.y;db+=error;for(let j=0;j<k;j++)dw[j]+=error*s.x[j];}
+  bias-=c.learningRate*db/n;for(let j=0;j<k;j++)w[j]-=c.learningRate*(dw[j]/n+c.lambda*w[j]);
+ }
+ const q=norm(query),frequency=100*logistic(bias+q.reduce((s,x,j)=>s+x*w[j],0));
+ return {frequency,trainingCount:n,trainingEvents:pos};
+}
+function logisticAt(p,i){
+ const c=COMPOSITE_V2,q=p.features[i],base={status:'INSUFFICIENT_TRAINING',observedThrough:p.target[i]?.date??null,statistics:null,trainingCount:0};
+ if(!q)return base;
+ const training=[];let latestTrainingOutcome=null;
+ // Disjoint training outcome windows, all completed before current feature window.
+ for(let e=i-c.lookback-c.horizon;e>=c.lookback-1;e-=c.horizon){
+  if(!p.features[e]||p.breaks[e-c.lookback+1]!==p.breaks[e+c.horizon])continue;
+  if(latestTrainingOutcome===null)latestTrainingOutcome=p.target[e+c.horizon].date;
+  training.push({x:p.features[e].values,y:Number(outcome(p,e,c.horizon,c.crashThresholdPct).crashObserved)});
+ }
+ const result=trainLogistic(training,q.values);
+ return result?{...base,...result,status:'RESEARCH_ONLY',statistics:{experimentalScorePct:result.frequency},latestTrainingOutcome}: {...base,trainingCount:training.length,latestTrainingOutcome};
+}
+export function analyzeLogistic(target,market,{asOf}={}){
+ const a=checkedPrefix(target,asOf),b=checkedPrefix(market,asOf);
+ if(!a.length||!b.length||Date.parse(asOf)-Date.parse(a.at(-1).date)>7*86400000||a.at(-1).date!==b.at(-1).date)return {status:'STALE_OR_UNALIGNED',statistics:null};
+ return logisticAt(makeFeatures(a,b),a.length-1);
+}
+export function logisticWalkForward(target,market,{asOf,startDate='2020-01-01'}={}){
+ if(!valid(startDate))throw Error('invalid evaluation date');
+ const c=COMPOSITE_V2,p=makeFeatures(checkedPrefix(target,asOf),checkedPrefix(market,asOf)),outcomes=[];let total=0;
+ for(let i=c.window-1;i+c.horizon<p.target.length;i++){
+  if(p.target[i].date<startDate)continue;
+  total++;
+  const r=logisticAt(p,i);
+  if(r.statistics&&p.breaks[i]===p.breaks[i+c.horizon]){
+   const actual=outcome(p,i,c.horizon,c.crashThresholdPct);
+   outcomes.push({date:p.target[i].date,through:p.target[i+c.horizon].date,frequency:r.frequency,actual:Number(actual.crashObserved),lead:actual.lead,trainingCount:r.trainingCount,trainingEvents:r.trainingEvents,latestTrainingOutcome:r.latestTrainingOutcome});
+  }
+  i+=c.horizon-1;
+ }
+ return {total,eligible:outcomes.length,coverage:total?outcomes.length/total:null,outcomes,researchOnly:true};
+}
+export function compareLogistic(v2,v3){
+ const prior=new Map(v2.outcomes.map(x=>[x.date,x])),rows=[];
+ for(const x of v3.outcomes){const y=prior.get(x.date);if(!y)continue;if(x.actual!==y.actual||x.through!==y.through||x.lead!==y.lead)throw Error('paired outcome mismatch');rows.push({...y,v3Frequency:x.frequency});}
+ return {eligible:rows.length,coverage:v3.total?rows.length/v3.total:null,v2:scoreResearch(rows,'frequency'),v3:scoreResearch(rows,'v3Frequency'),unconditional:scoreResearch(rows,'baselineFrequency'),volatility:scoreResearch(rows,'volatilityFrequency')};
+}
