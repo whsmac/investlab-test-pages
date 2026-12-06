@@ -1,37 +1,37 @@
-import {loadPublicHistory,drawTechnicalChart,drawLongHistory} from './phase2-price-chart.mjs';
+import {loadPublicHistory,drawTechnicalChart} from './phase2-price-chart.mjs';
 import {validateResearchDataset,prepareResearchView} from '../analysis/pattern-research-view.mjs';
+import {buildTechnicalFeatures,partialPatternMatches} from '../analysis/technical-patterns.mjs';
+import {drawMappedHistory,showCase,CASE_COLORS} from './pattern-correspondence.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const $=id=>document.getElementById(id),fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
-let data=null,generation=0;let selectedMatches=[];
-const supported=['NDX','SPX','TSLA','TQQQ','QLD','USD','BITU'];const preset=new URLSearchParams(location.search).get('ticker');if(supported.includes(preset))$('symbol').value=preset;else if(preset)$('source').textContent='요청 종목은 아직 연구 대상이 아닙니다. 지원 종목을 선택하세요.';
-function chosenData(){if(!data)return null;const years=Number($('lookback').value);const cutoff=new Date(data.asOf+'T00:00:00Z');cutoff.setUTCFullYear(cutoff.getUTCFullYear()-years);const series=data.series[$('symbol').value];if(series?.status!=='ok')return null;return {...series,rows:series.rows.filter(r=>r.date>=cutoff.toISOString().slice(0,10))};}
-function charts(){const s=chosenData();$('longStatus').textContent=s?.rows.length?s.rows[0].date+' ~ '+s.rows.at(-1).date+' · '+s.rows.length+'거래일 · '+s.priceBasis+' · USD / 지수 포인트':'공개 시세 없음';drawLongHistory($('longChart'),s?.rows??[],selectedMatches);drawTechnicalChart($('technicalChart'),$('technicalControls'),data?.series[$('symbol').value]?.rows??[],$('symbol').value);}
-async function autoLoad(){const token=++generation;try{const next=await loadPublicHistory();if(token!==generation)return;const ny=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const age=(Date.parse(ny)-Date.parse(next.asOf))/86400000;if(!Number.isFinite(age)||age<0||age>7)throw Error('공개 시세 기준일 지연');data=next;$('source').textContent='자동 수집 공개 시세 · 기준일 '+next.asOf+' · Yahoo Finance · 독립 공급자 검증 전';$('analyze').disabled=false;charts();$('analyze').click();}catch(e){if(token===generation)$('source').textContent='자동 공개 시세 미게시 또는 조회 실패 · 수동 파일 선택 가능';}}
-
-const clear=()=>{$('result').hidden=true;$('matches').replaceChildren();$('metrics').replaceChildren();$('historyChart').replaceChildren();$('futureChart').replaceChildren();$('futurePanel').hidden=true;};
+let data=null,generation=0,cases=[],features=[],full=null;
+const supported=['NDX','SPX','TSLA','TQQQ','QLD','USD','BITU'];const preset=new URLSearchParams(location.search).get('ticker');if(supported.includes(preset))$('symbol').value=preset;
+function cutoff(){const d=new Date(data.asOf+'T00:00:00Z');d.setUTCFullYear(d.getUTCFullYear()-Number($('lookback').value));return d.toISOString().slice(0,10);}
+function series(){const s=data?.series[$('symbol').value];return s?.status==='ok'?s:null;}
+function describe(){const label=$('symbol').selectedOptions[0].textContent;$('question').textContent=label+'의 최근 '+$('window').selectedOptions[0].textContent+'과 유사한 과거 '+$('lookback').value+'년 구간을 찾아 이후 '+$('horizon').selectedOptions[0].textContent+'의 변화와 -'+$('threshold').value+'% 하락 사례를 분석합니다. '+($('method').value==='technical'?'이동평균선·가능한 거래량도 비교합니다.':'종가 경로만 비교합니다.');}
+function selectCase(id){const c=cases.find(c=>c.id===id);if(!c)return;for(const b of document.querySelectorAll('[data-detail-case]'))b.setAttribute('aria-pressed',String(b.dataset.detailCase===id));showCase(c,features);}
+function charts(){const s=series(),rows=s?s.rows.filter(r=>r.date>=cutoff()):[];$('longStatus').textContent=rows.length?rows[0].date+' ~ '+rows.at(-1).date+' · '+rows.length+'거래일 · '+s.priceBasis+' · USD / 지수 포인트':'공개 시세 없음';drawMappedHistory($('longChart'),rows,cases.filter(c=>!c.id.startsWith('P')),{onSelect:selectCase});const parts=cases.filter(c=>c.id.startsWith('P')&&c.primary);if(parts.length){drawMappedHistory($('recentMap'),rows.filter(r=>r.date>=full.queryStart),parts,{recent:true,onSelect:selectCase});const p=document.createElement('div');p.id='partialLongMap';$('recentMap').append(p);drawMappedHistory(p,rows,parts,{onSelect:selectCase});$('mapLegend').textContent='상단: 전체 사례 1~5 및 현재 흰색 구간. 아래: 현재 부분 구간과 과거 대표 사례 P1… 대응. 번호를 누르면 상세 비교.';}else{$('recentMap').replaceChildren();$('mapLegend').textContent=cases.length?'전체 사례 1~5 · 현재 흰색 구간 · 번호를 누르면 상세 비교':'';}drawTechnicalChart($('technicalChart'),$('technicalControls'),s?.rows??[],$('symbol').value);}
+function sourceText(prefix){$('source').textContent=prefix+' · 마지막 실제 거래일 '+(series()?.last??'미확보')+' · Yahoo Finance · 독립 공급자 검증 전';}
+async function autoLoad(){const token=++generation;try{const next=await loadPublicHistory();if(token!==generation)return;const ny=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const age=(Date.parse(ny)-Date.parse(next.asOf))/86400000;if(!Number.isFinite(age)||age<0||age>7)throw Error('공개 시세 기준일 지연');data=next;sourceText('자동 수집 공개 시세');$('analyze').disabled=false;charts();$('analyze').click();}catch(e){if(token===generation)$('source').textContent='자동 공개 시세 미게시 또는 조회 실패 · 수동 파일 선택 가능';}}
+const clear=()=>{full=null;cases=[];features=[];$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;};
 const add=(label,value)=>{const div=document.createElement('div');div.className='metric';const s=document.createElement('span'),b=document.createElement('strong');s.textContent=label;b.textContent=value;div.append(s,b);$('metrics').append(div);};
-$('file').addEventListener('change',async()=>{
- const token=++generation;data=null;selectedMatches=[];clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';
- try{
-  const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');
-  const next=validateResearchDataset(JSON.parse(await file.text()));if(token!==generation)return;
-  data=next;$('source').textContent='기준일 '+next.asOf+' · Yahoo Finance · 제출된 파일의 출처와 가격은 독립 검증되지 않음';$('analyze').disabled=false;charts();
- }catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}
-});
-for(const id of ['symbol','window','horizon','threshold','lookback'])$(id).addEventListener('change',()=>{clear();selectedMatches=[];charts();$('status').textContent='조건 변경 · 다시 분석하세요.';});
-$('analyze').onclick=()=>{
- if(!data)return;clear();
- try{
-  const sym=$('symbol').value;const series=chosenData();const r=prepareResearchView({...data,series:{[sym]:series}},sym,{window:Number($('window').value),horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value)});
-  const labels={RESEARCH_ONLY:'과거 사례 분석 완료 · 연구용',INSUFFICIENT_MATCHES:'유사 사례 부족 · 집계 통계 보류',INSUFFICIENT_HISTORY:'시세 이력 부족',MISSING_QUERY_SESSIONS:'현재 관측 구간 시세 누락',STALE_HISTORY:'시세 지연 · 분석 보류',UNAVAILABLE:'해당 종목 시세 확보 실패'};
-  $('status').textContent=labels[r.status]||'분석 보류';
-  if(r.status==='UNAVAILABLE')return;
-  selectedMatches=r.matches.slice(0,5);charts();$('result').hidden=false;add('유사 사례 수',fmt(r.matchCount,0)+'건');add('과거 하락 관측 빈도',r.statistics?fmt(r.statistics.observedCrashFrequencyPct)+'%':'보류');add('이후 중앙 수익률',r.statistics?fmt(r.statistics.medianReturnPct)+'%':'보류');add('이후 10~90백분위',r.statistics?fmt(r.statistics.p10ReturnPct)+'% ~ '+fmt(r.statistics.p90ReturnPct)+'%':'보류');
-  $('limits').textContent='최신 관측 '+(r.observedThrough||'—')+' · 후보 '+fmt(r.candidateCount,0)+'건 · 최소 '+r.minMatches+'개 비중복 사례 필요 · 이후 '+r.horizon+'거래일 중 기준 종가 대비 -'+r.crashThresholdPct+'% 이하 하락 관측 기준';
-  if(r.history?.length)drawTrackerChart($('historyChart'),r.history,r.historySeries,{title:'정규화한 관측 구간',digits:1});
-  if(r.future?.length){$('futurePanel').hidden=false;drawTrackerChart($('futureChart'),r.future,r.futureSeries,{title:'과거 사례 이후 실제 경로',digits:1});}
-  for(const m of r.matches){const tr=document.createElement('tr');for(const v of [m.start,m.end,m.outcomeEnd,fmt(m.distancePct,2),fmt(m.forwardReturnPct)+'%',fmt(m.worstFromStartPct)+'%',m.crashObserved?'관측':'없음']){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('matches').append(tr);}
- }catch(e){clear();$('status').textContent='분석 중단: '+e.message;}
-};
-
-autoLoad();
+function caseButton(root,c){const b=document.createElement('button');b.type='button';b.dataset.detailCase=c.id;b.setAttribute('aria-pressed','false');b.style.borderLeft='4px solid '+c.color;const a=document.createElement('strong'),s=document.createElement('small');a.textContent=c.id+' · '+c.queryStart+' ~ '+c.queryEnd;s.textContent='↔ '+c.start+' ~ '+c.end+' · 거리 '+fmt(c.distancePct,2);b.append(a,s);b.onclick=()=>selectCase(c.id);root.append(b);}
+$('file').addEventListener('change',async()=>{const token=++generation;data=null;clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';try{const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');const next=validateResearchDataset(JSON.parse(await file.text()));if(token!==generation)return;data=next;sourceText('수동 공개 시세');$('analyze').disabled=false;charts();}catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}});
+for(const id of ['symbol','window','horizon','threshold','lookback','method','partLength'])$(id).addEventListener('change',()=>{clear();describe();if(data)sourceText('공개 시세');charts();$('status').textContent='조건 변경 · 다시 분석하세요.';});
+$('analyze').onclick=()=>{if(!data)return;clear();try{
+ const sym=$('symbol').value,s=series();if(!s){$('status').textContent='해당 종목 시세 확보 실패';charts();return;}
+ features=buildTechnicalFeatures(s.rows,{includeVolume:s.priceBasis!=='index_close'});const opts={asOf:data.asOf,priceBasis:s.priceBasis,window:Number($('window').value),horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),method:$('method').value,searchFrom:cutoff(),features};
+ const r=prepareResearchView(data,sym,opts);full=r;
+ const labels={RESEARCH_ONLY:'과거 사례 분석 완료 · 연구용',INSUFFICIENT_MATCHES:'유사 사례 부족 · 집계 통계 보류',INSUFFICIENT_HISTORY:'시세 이력 부족',MISSING_QUERY_SESSIONS:'현재 관측 구간 시세 누락',STALE_HISTORY:'시세 지연 · 분석 보류',UNAVAILABLE:'해당 종목 시세 확보 실패'};
+ $('status').textContent=labels[r.status]||'분석 보류';if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(r.status)){charts();return;}
+ cases=r.matches.slice(0,5).map((m,i)=>({...m,id:String(i+1),color:CASE_COLORS[i]}));for(const c of cases)caseButton($('topCases'),c);
+ const parts=partialPatternMatches(features,opts,r,Number($('partLength').value));for(const p of parts){if(!p.matches.length){const d=document.createElement('p');d.textContent=p.id+' '+p.queryStart+' ~ '+p.queryEnd+' · 사례 부족';$('partialCases').append(d);continue;}p.matches.forEach((m,i)=>{const c={...m,id:p.id+(i?'-'+(i+1):''),primary:i===0,color:CASE_COLORS[(Number(p.id.slice(1))-1)%CASE_COLORS.length]};cases.push(c);caseButton($('partialCases'),c);});}
+ $('partialNote').textContent=parts.length?'최근 끝에서 '+$('partLength').value+'거래일씩 비중복 분할 · 각 구간 최대 3건 · 앞쪽 잔여 '+(r.window%Number($('partLength').value))+'거래일은 미비교 · 부분 결과는 현재 이후 예측과 분리':'현재 선택 기간에는 더 짧은 부분 구간을 선택하세요.';
+ charts();$('result').hidden=false;add('유사 사례 수',fmt(r.matchCount,0)+'건');add('과거 하락 관측 빈도',r.statistics?fmt(r.statistics.observedCrashFrequencyPct)+'%':'보류');add('이후 중앙 수익률',r.statistics?fmt(r.statistics.medianReturnPct)+'%':'보류');add('이후 10~90백분위',r.statistics?fmt(r.statistics.p10ReturnPct)+'% ~ '+fmt(r.statistics.p90ReturnPct)+'%':'보류');
+ $('limits').textContent='현재 '+r.queryStart+' ~ '+r.queryEnd+' · 후보 '+fmt(r.candidateCount,0)+'건 · 최소 '+r.minMatches+'개 비중복 사례 · 이후 '+r.horizon+'거래일 중 -'+r.crashThresholdPct+'% 기준 · '+(r.periods?.length?'이평선 '+r.periods.join('/')+'일':'가격만 또는 이평선 미확보')+' · '+(r.volumeUsed?'거래량 반영':'거래량 미반영')+' · 복합 거리의 실험 가중치 '+Object.entries(r.weights).filter(([,v])=>v>0).map(([k,v])=>({price:'가격',gap:'이격',slope:'기울기',order:'배열',volume:'거래량'}[k])+' '+fmt(v*100,0)+'%').join(', ');
+ if(r.history?.length)drawTrackerChart($('historyChart'),r.history,r.historySeries,{title:'정규화한 관측 구간',digits:1});
+ if(r.future?.length){$('futurePanel').hidden=false;drawTrackerChart($('futureChart'),r.future,r.futureSeries,{title:'과거 사례 이후 실제 경로',digits:1});}
+ for(const m of r.matches){const tr=document.createElement('tr');for(const v of [m.rank,m.start,m.end,m.outcomeEnd,fmt(m.distancePct,2),fmt(m.forwardReturnPct)+'%',fmt(m.worstFromStartPct)+'%',m.crashObserved?'관측':'없음']){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('matches').append(tr);}
+ if(cases.length)selectCase(cases[0].id);
+ }catch(e){clear();charts();$('status').textContent='분석 중단: '+e.message;}};
+describe();autoLoad();

@@ -1,0 +1,66 @@
+// Experimental, fixed-weight matching. Scores are distances, not probabilities.
+// All price/volume features are causal. Outcome windows must end before the
+// beginning of the entire current observation, including for partial queries.
+export const MA_PERIODS=[5,20,50,120,200];
+const finite=Number.isFinite,positive=v=>finite(v)&&v>0;
+const pct=x=>100*Math.expm1(x);
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const rms=a=>Math.sqrt(mean(a.map(v=>v*v)));
+const q=(a,p)=>{const s=a.slice().sort((a,b)=>a-b),i=(s.length-1)*p,j=Math.floor(i);return s[j]+(s[Math.min(j+1,s.length-1)]-s[j])*(i-j);};
+const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&finite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+export function buildTechnicalFeatures(rows,{includeVolume=true}={}){
+ let prev='';const sum=[0],vol=[0],missing=[0],breaks=[0],result=[];
+ for(let i=0;i<rows.length;i++){
+  const r=rows[i];if(!day(r.date)||r.date<=prev||!positive(r.close))throw Error('기술적 분석 시세 오류');
+  breaks.push(breaks.at(-1)+Number(i>0&&Date.parse(r.date)-Date.parse(prev)>7*86400000));prev=r.date;
+  sum.push(sum.at(-1)+r.close);vol.push(vol.at(-1)+(positive(r.volume)?r.volume:0));missing.push(missing.at(-1)+Number(!positive(r.volume)));
+  const ma=Object.fromEntries(MA_PERIODS.map(n=>[n,i+1>=n&&breaks[i+1]===breaks[i+2-n]?(sum[i+1]-sum[i+1-n])/n:null]));
+  const gap={},slope={};for(const n of MA_PERIODS){gap[n]=positive(ma[n])?100*Math.log(r.close/ma[n]):null;const earlier=result[i-5]?.ma[n];slope[n]=positive(ma[n])&&positive(earlier)&&breaks[i+1]===breaks[i-4]?100*Math.log(ma[n]/earlier):null;}
+  const v=includeVolume&&i>=20&&positive(r.volume)&&missing[i]===missing[i-20]&&breaks[i+1]===breaks[i-19]?r.volume/((vol[i]-vol[i-20])/20):null;
+  result.push({...r,log:Math.log(r.close),ma,gap,slope,relativeVolume:positive(v)?v:null,segment:breaks[i+1]});
+ }
+ return result;
+}
+export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,horizon=20,queryEnd,excludeFrom,searchFrom,method='technical',maxMatches=30,minMatches=20,maxDistancePct=8,crashThresholdPct=10}={}){
+ if(!['index_close','split_adjusted_close'].includes(priceBasis)||!['technical','price'].includes(method)||!day(asOf)||!Number.isInteger(window)||window<3||window>120||!Number.isInteger(horizon)||horizon<1||horizon>60||!Number.isInteger(maxMatches)||!Number.isInteger(minMatches)||minMatches<1||maxMatches<minMatches||maxMatches>100||!positive(maxDistancePct)||!positive(crashThresholdPct)||crashThresholdPct>=100)throw Error('복합 연구 조건 오류');
+ const end=features.findLastIndex(r=>r.date<=(queryEnd??asOf)&&r.date<=asOf),start=end-window+1,exclude=excludeFrom?features.findIndex(r=>r.date>=excludeFrom):start;
+ const base={asOf,observedThrough:features[end]?.date??null,queryStart:features[start]?.date??null,queryEnd:features[end]?.date??null,window,horizon,priceBasis,crashThresholdPct,minMatches,maxDistancePct,method,notificationsEnabled:false};
+ const empty=status=>({...base,status,candidateCount:0,matchCount:0,matches:[],statistics:null,weights:{},periods:[],volumeUsed:false});
+ if(start<0||exclude<0||exclude>start||exclude<window+horizon)return empty('INSUFFICIENT_HISTORY');
+ if(!queryEnd&&Date.parse(asOf)-Date.parse(features[end].date)>7*86400000)return empty('STALE_HISTORY');
+ if(features[start].segment!==features[end].segment)return empty('MISSING_QUERY_SESSIONS');
+ const query=features.slice(start,end+1),periods=method==='technical'?MA_PERIODS.filter(n=>query.every(r=>finite(r.gap[n])&&finite(r.slope[n]))):[];
+ const volumeUsed=method==='technical'&&priceBasis!=='index_close'&&query.every(r=>positive(r.relativeVolume));
+ const raw={price:40,gap:periods.length?20:0,slope:periods.length?15:0,order:periods.length>=2?10:0,volume:volumeUsed?15:0};
+ const total=Object.values(raw).reduce((a,b)=>a+b,0),weights=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,v/total]));
+ const candidates=[];let candidateCount=0;
+ for(let a=0;a+window-1+horizon<exclude;a++){
+  if(searchFrom&&features[a].date<searchFrom)continue;
+  const b=a+window-1,out=b+horizon;if(features[a].segment!==features[out].segment)continue;
+  const history=features.slice(a,b+1);
+  if(periods.some(n=>history.some(r=>!finite(r.gap[n])||!finite(r.slope[n])))||volumeUsed&&history.some(r=>!positive(r.relativeVolume)))continue;
+  candidateCount++;
+  let p=0,d=0;for(let k=1;k<window;k++){p+=((history[k].log-history[0].log)-(query[k].log-query[0].log))**2;d+=((history[k].log-history[k-1].log)-(query[k].log-query[k-1].log))**2;}
+  const components={price:100*(.7*Math.sqrt(p/(window-1))+.3*Math.sqrt(d/(window-1))),gap:null,slope:null,order:null,volume:null};
+  if(periods.length){components.gap=rms(history.flatMap((r,k)=>periods.map(n=>r.gap[n]-query[k].gap[n])));components.slope=rms(history.flatMap((r,k)=>periods.map(n=>r.slope[n]-query[k].slope[n])));}
+  if(periods.length>=2){const order=[];history.forEach((r,k)=>{for(let i=0;i<periods.length;i++)for(let j=i+1;j<periods.length;j++){const x=periods[i],y=periods[j];order.push(Number(Math.sign(r.ma[x]-r.ma[y])!==Math.sign(query[k].ma[x]-query[k].ma[y])));}});components.order=4*mean(order);}
+  if(volumeUsed)components.volume=5*rms(history.map((r,k)=>Math.log(r.relativeVolume/query[k].relativeVolume)));
+  const distancePct=Math.round(1e9*Object.entries(weights).reduce((s,[k,w])=>s+w*(components[k]??0),0))/1e9;
+  if(distancePct<=maxDistancePct)candidates.push({a,b,out,distancePct,components});
+ }
+ candidates.sort((a,b)=>a.distancePct-b.distancePct||b.b-a.b);const chosen=[];
+ for(const c of candidates){if(chosen.some(x=>c.a<=x.out&&c.out>=x.a))continue;chosen.push(c);if(chosen.length>=maxMatches)break;}
+ const matches=chosen.map(({a,b,out,distancePct,components},i)=>{let peak=0,trough=0,dd=0;const futurePathPct=[];for(let k=b+1;k<=out;k++){const v=features[k].log-features[b].log;peak=Math.max(peak,v);trough=Math.min(trough,v);dd=Math.min(dd,v-peak);futurePathPct.push(pct(v));}
+  return {rank:i+1,queryStart:query[0].date,queryEnd:query.at(-1).date,start:features[a].date,end:features[b].date,outcomeEnd:features[out].date,distancePct,components,historyPathPct:features.slice(a,b+1).map(r=>pct(r.log-features[b].log)),futurePathPct,forwardReturnPct:futurePathPct.at(-1),worstFromStartPct:pct(trough),maxDrawdownPct:pct(dd),crashObserved:pct(trough)<=-crashThresholdPct};});
+ const result={...base,weights,periods,volumeUsed,candidateCount,matchCount:matches.length,matches,queryPathPct:query.map(r=>pct(r.log-query.at(-1).log)),status:matches.length>=minMatches?'RESEARCH_ONLY':'INSUFFICIENT_MATCHES',statistics:null};
+ if(matches.length>=minMatches){const returns=matches.map(m=>m.forwardReturnPct),crashCount=matches.filter(m=>m.crashObserved).length;result.statistics={crashCount,observedCrashFrequencyPct:100*crashCount/matches.length,positiveCount:returns.filter(v=>v>0).length,medianReturnPct:q(returns,.5),p10ReturnPct:q(returns,.1),p90ReturnPct:q(returns,.9),medianWorstFromStartPct:q(matches.map(m=>m.worstFromStartPct),.5),medianPathPct:Array.from({length:horizon},(_,i)=>q(matches.map(m=>m.futurePathPct[i]),.5))};}
+ return result;
+}
+export function partialPatternMatches(features,options,full,partLength=5){
+ if(![3,5,10].includes(partLength)||!full.queryStart||!full.queryEnd)return [];
+ const a=features.findIndex(r=>r.date===full.queryStart),b=features.findIndex(r=>r.date===full.queryEnd);if(a<0||b-a+1<partLength||b-a+1===partLength)return [];
+ // Nonoverlapping groups aligned to the latest session; any shorter leading
+ // remainder is explicitly reported by the UI, not silently matched.
+ const ranges=[];for(let end=b;end-partLength+1>=a;end-=partLength)ranges.unshift(end);
+ return ranges.map((end,i)=>{const r=compareTechnicalPatterns(features,{...options,window:partLength,queryEnd:features[end].date,excludeFrom:full.queryStart,minMatches:1,maxMatches:3});return {id:'P'+(i+1),queryStart:features[end-partLength+1].date,queryEnd:features[end].date,window:partLength,volumeUsed:r.volumeUsed,periods:r.periods,matches:r.matches};});
+}
