@@ -1,0 +1,20 @@
+name: Phase 2 macro dashboard validation
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['macro-research.html','src/ui/macro-research-page.mjs','src/analysis/macro-research-summary.mjs','research/macro-research-summary.json','tests/macro-research.browser.test.mjs','.github/workflows/test-phase2-macro-dashboard.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --test tests/macro-research.browser.test.mjs tests/research-dashboard.browser.test.mjs

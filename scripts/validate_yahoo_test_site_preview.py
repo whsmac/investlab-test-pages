@@ -225,6 +225,13 @@ def validate_preview(site: Path):
             raise ValueError("Research dashboard safety gate failed")
         checked_modules += check_transitive_modules(site, "src/ui/research-dashboard-page.mjs")
         checked_modules += check_transitive_modules(site, "src/ui/pattern-research-page.mjs")
+        if (site / "macro-research.html").is_file():
+            if 'href="./macro-research.html"' not in (site / "research-dashboard.html").read_text(encoding="utf-8"):
+                raise ValueError("Macro research navigation missing")
+            macro = json.loads((site / "research/macro-research-summary.json").read_text(encoding="utf-8"))
+            if macro.get("format") != "INVESTLAB_MACRO_SUMMARY_V1" or macro.get("notificationsEnabled") is not False or macro.get("retrospective") is not True:
+                raise ValueError("Macro research safety gate failed")
+            checked_modules += check_transitive_modules(site, "src/ui/macro-research-page.mjs")
     # The live Pilot company chart imports an additional alignment module.
     # Validate its full import chain before publishing the TEST site.
     if (site / "company-investment-analysis.html").is_file():

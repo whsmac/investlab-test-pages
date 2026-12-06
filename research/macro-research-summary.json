@@ -1,0 +1,1385 @@
+{
+  "format": "INVESTLAB_MACRO_SUMMARY_V1",
+  "asOf": "2026-12-04",
+  "sourceRun": 47607409680,
+  "evaluationRun": 47611108488,
+  "modelCommit": "abe20b573c8c1472417ba3b378b36f0fb0581ec0",
+  "retrospective": true,
+  "notificationsEnabled": false,
+  "sourceCoverage": {
+    "VIX": {
+      "count": 5032,
+      "first": "2006-12-04",
+      "last": "2026-12-04",
+      "missingEquitySessions": 0,
+      "unit": "index_points"
+    },
+    "TNX": {
+      "count": 5030,
+      "first": "2006-12-04",
+      "last": "2026-12-04",
+      "missingEquitySessions": 2,
+      "unit": "yield_percent"
+    }
+  },
+  "series": {
+    "NDX": {
+      "total": 87,
+      "eligible": 87,
+      "paired": {
+        "n": 87,
+        "v3": {
+          "tp": 0,
+          "fp": 3,
+          "tn": 76,
+          "fn": 8,
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0.037975,
+          "brier": 0.089074,
+          "meanLeadSessions": null
+        },
+        "restricted": {
+          "tp": 0,
+          "fp": 3,
+          "tn": 76,
+          "fn": 8,
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0.037975,
+          "brier": 0.089074,
+          "meanLeadSessions": null
+        },
+        "v4": {
+          "tp": 0,
+          "fp": 1,
+          "tn": 78,
+          "fn": 8,
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0.012658,
+          "brier": 0.086498,
+          "meanLeadSessions": null
+        },
+        "baseline": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 79,
+          "fn": 8,
+          "precision": null,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "brier": 0.084674,
+          "meanLeadSessions": null
+        }
+      },
+      "regimes": {
+        "LOW": {
+          "n": 51,
+          "v3": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 47,
+            "fn": 4,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.074992,
+            "meanLeadSessions": null
+          },
+          "restricted": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 47,
+            "fn": 4,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.074992,
+            "meanLeadSessions": null
+          },
+          "v4": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 47,
+            "fn": 4,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.076133,
+            "meanLeadSessions": null
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 47,
+            "fn": 4,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.072785,
+            "meanLeadSessions": null
+          }
+        },
+        "MID": {
+          "n": 29,
+          "v3": {
+            "tp": 0,
+            "fp": 1,
+            "tn": 25,
+            "fn": 3,
+            "precision": 0,
+            "recall": 0,
+            "falsePositiveRate": 0.038462,
+            "brier": 0.094858,
+            "meanLeadSessions": null
+          },
+          "restricted": {
+            "tp": 0,
+            "fp": 1,
+            "tn": 25,
+            "fn": 3,
+            "precision": 0,
+            "recall": 0,
+            "falsePositiveRate": 0.038462,
+            "brier": 0.094858,
+            "meanLeadSessions": null
+          },
+          "v4": {
+            "tp": 0,
+            "fp": 1,
+            "tn": 25,
+            "fn": 3,
+            "precision": 0,
+            "recall": 0,
+            "falsePositiveRate": 0.038462,
+            "brier": 0.097105,
+            "meanLeadSessions": null
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 26,
+            "fn": 3,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.094528,
+            "meanLeadSessions": null
+          }
+        },
+        "HIGH": {
+          "n": 7,
+          "v3": {
+            "tp": 0,
+            "fp": 2,
+            "tn": 4,
+            "fn": 1,
+            "precision": 0,
+            "recall": 0,
+            "falsePositiveRate": 0.333333,
+            "brier": 0.167714,
+            "meanLeadSessions": null
+          },
+          "restricted": {
+            "tp": 0,
+            "fp": 2,
+            "tn": 4,
+            "fn": 1,
+            "precision": 0,
+            "recall": 0,
+            "falsePositiveRate": 0.333333,
+            "brier": 0.167714,
+            "meanLeadSessions": null
+          },
+          "v4": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 6,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.118073,
+            "meanLeadSessions": null
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 6,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.130462,
+            "meanLeadSessions": null
+          }
+        }
+      }
+    },
+    "SPX": {
+      "total": 87,
+      "eligible": 87,
+      "paired": {
+        "n": 87,
+        "v3": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 85,
+          "fn": 2,
+          "precision": null,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "brier": 0.023536,
+          "meanLeadSessions": null
+        },
+        "restricted": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 85,
+          "fn": 2,
+          "precision": null,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "brier": 0.023536,
+          "meanLeadSessions": null
+        },
+        "v4": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 85,
+          "fn": 2,
+          "precision": null,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "brier": 0.021237,
+          "meanLeadSessions": null
+        },
+        "baseline": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 85,
+          "fn": 2,
+          "precision": null,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "brier": 0.022703,
+          "meanLeadSessions": null
+        }
+      },
+      "regimes": {
+        "LOW": {
+          "n": 51,
+          "v3": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 51,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0,
+            "brier": 0.000941,
+            "meanLeadSessions": null
+          },
+          "restricted": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 51,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0,
+            "brier": 0.000941,
+            "meanLeadSessions": null
+          },
+          "v4": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 51,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0,
+            "brier": 0.000945,
+            "meanLeadSessions": null
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 51,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0,
+            "brier": 0.001393,
+            "meanLeadSessions": null
+          }
+        },
+        "MID": {
+          "n": 29,
+          "v3": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 28,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.034307,
+            "meanLeadSessions": null
+          },
+          "restricted": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 28,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.034307,
+            "meanLeadSessions": null
+          },
+          "v4": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 28,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.036513,
+            "meanLeadSessions": null
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 28,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.033403,
+            "meanLeadSessions": null
+          }
+        },
+        "HIGH": {
+          "n": 7,
+          "v3": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 6,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.143529,
+            "meanLeadSessions": null
+          },
+          "restricted": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 6,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.143529,
+            "meanLeadSessions": null
+          },
+          "v4": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 6,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.10579,
+            "meanLeadSessions": null
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 6,
+            "fn": 1,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.133638,
+            "meanLeadSessions": null
+          }
+        }
+      }
+    },
+    "TSLA": {
+      "total": 87,
+      "eligible": 87,
+      "paired": {
+        "n": 87,
+        "v3": {
+          "tp": 24,
+          "fp": 32,
+          "tn": 22,
+          "fn": 9,
+          "precision": 0.428571,
+          "recall": 0.727273,
+          "falsePositiveRate": 0.592593,
+          "brier": 0.246327,
+          "meanLeadSessions": 9
+        },
+        "restricted": {
+          "tp": 24,
+          "fp": 32,
+          "tn": 22,
+          "fn": 9,
+          "precision": 0.428571,
+          "recall": 0.727273,
+          "falsePositiveRate": 0.592593,
+          "brier": 0.246327,
+          "meanLeadSessions": 9
+        },
+        "v4": {
+          "tp": 23,
+          "fp": 31,
+          "tn": 23,
+          "fn": 10,
+          "precision": 0.425926,
+          "recall": 0.69697,
+          "falsePositiveRate": 0.574074,
+          "brier": 0.241175,
+          "meanLeadSessions": 9.521739
+        },
+        "baseline": {
+          "tp": 22,
+          "fp": 40,
+          "tn": 14,
+          "fn": 11,
+          "precision": 0.354839,
+          "recall": 0.666667,
+          "falsePositiveRate": 0.740741,
+          "brier": 0.241998,
+          "meanLeadSessions": 8.863636
+        }
+      },
+      "regimes": {
+        "LOW": {
+          "n": 51,
+          "v3": {
+            "tp": 11,
+            "fp": 18,
+            "tn": 15,
+            "fn": 7,
+            "precision": 0.37931,
+            "recall": 0.611111,
+            "falsePositiveRate": 0.545455,
+            "brier": 0.236149,
+            "meanLeadSessions": 9.727273
+          },
+          "restricted": {
+            "tp": 11,
+            "fp": 18,
+            "tn": 15,
+            "fn": 7,
+            "precision": 0.37931,
+            "recall": 0.611111,
+            "falsePositiveRate": 0.545455,
+            "brier": 0.236149,
+            "meanLeadSessions": 9.727273
+          },
+          "v4": {
+            "tp": 14,
+            "fp": 19,
+            "tn": 14,
+            "fn": 4,
+            "precision": 0.424242,
+            "recall": 0.777778,
+            "falsePositiveRate": 0.575758,
+            "brier": 0.236953,
+            "meanLeadSessions": 10.071429
+          },
+          "baseline": {
+            "tp": 14,
+            "fp": 29,
+            "tn": 4,
+            "fn": 4,
+            "precision": 0.325581,
+            "recall": 0.777778,
+            "falsePositiveRate": 0.878788,
+            "brier": 0.231354,
+            "meanLeadSessions": 10
+          }
+        },
+        "MID": {
+          "n": 29,
+          "v3": {
+            "tp": 10,
+            "fp": 12,
+            "tn": 5,
+            "fn": 2,
+            "precision": 0.454545,
+            "recall": 0.833333,
+            "falsePositiveRate": 0.705882,
+            "brier": 0.273229,
+            "meanLeadSessions": 8.2
+          },
+          "restricted": {
+            "tp": 10,
+            "fp": 12,
+            "tn": 5,
+            "fn": 2,
+            "precision": 0.454545,
+            "recall": 0.833333,
+            "falsePositiveRate": 0.705882,
+            "brier": 0.273229,
+            "meanLeadSessions": 8.2
+          },
+          "v4": {
+            "tp": 6,
+            "fp": 10,
+            "tn": 7,
+            "fn": 6,
+            "precision": 0.375,
+            "recall": 0.5,
+            "falsePositiveRate": 0.588235,
+            "brier": 0.276271,
+            "meanLeadSessions": 8.5
+          },
+          "baseline": {
+            "tp": 6,
+            "fp": 10,
+            "tn": 7,
+            "fn": 6,
+            "precision": 0.375,
+            "recall": 0.5,
+            "falsePositiveRate": 0.588235,
+            "brier": 0.257123,
+            "meanLeadSessions": 5.5
+          }
+        },
+        "HIGH": {
+          "n": 7,
+          "v3": {
+            "tp": 3,
+            "fp": 2,
+            "tn": 2,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1,
+            "falsePositiveRate": 0.5,
+            "brier": 0.209026,
+            "meanLeadSessions": 9
+          },
+          "restricted": {
+            "tp": 3,
+            "fp": 2,
+            "tn": 2,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1,
+            "falsePositiveRate": 0.5,
+            "brier": 0.209026,
+            "meanLeadSessions": 9
+          },
+          "v4": {
+            "tp": 3,
+            "fp": 2,
+            "tn": 2,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1,
+            "falsePositiveRate": 0.5,
+            "brier": 0.126529,
+            "meanLeadSessions": 9
+          },
+          "baseline": {
+            "tp": 2,
+            "fp": 1,
+            "tn": 3,
+            "fn": 1,
+            "precision": 0.666667,
+            "recall": 0.666667,
+            "falsePositiveRate": 0.25,
+            "brier": 0.256883,
+            "meanLeadSessions": 11
+          }
+        }
+      }
+    },
+    "TQQQ": {
+      "total": 87,
+      "eligible": 87,
+      "paired": {
+        "n": 87,
+        "v3": {
+          "tp": 26,
+          "fp": 32,
+          "tn": 22,
+          "fn": 7,
+          "precision": 0.448276,
+          "recall": 0.787879,
+          "falsePositiveRate": 0.592593,
+          "brier": 0.223367,
+          "meanLeadSessions": 9.730769
+        },
+        "restricted": {
+          "tp": 26,
+          "fp": 32,
+          "tn": 22,
+          "fn": 7,
+          "precision": 0.448276,
+          "recall": 0.787879,
+          "falsePositiveRate": 0.592593,
+          "brier": 0.223367,
+          "meanLeadSessions": 9.730769
+        },
+        "v4": {
+          "tp": 24,
+          "fp": 33,
+          "tn": 21,
+          "fn": 9,
+          "precision": 0.421053,
+          "recall": 0.727273,
+          "falsePositiveRate": 0.611111,
+          "brier": 0.227169,
+          "meanLeadSessions": 9.208333
+        },
+        "baseline": {
+          "tp": 32,
+          "fp": 53,
+          "tn": 1,
+          "fn": 1,
+          "precision": 0.376471,
+          "recall": 0.969697,
+          "falsePositiveRate": 0.981481,
+          "brier": 0.240563,
+          "meanLeadSessions": 9.78125
+        }
+      },
+      "regimes": {
+        "LOW": {
+          "n": 51,
+          "v3": {
+            "tp": 13,
+            "fp": 16,
+            "tn": 18,
+            "fn": 4,
+            "precision": 0.448276,
+            "recall": 0.764706,
+            "falsePositiveRate": 0.470588,
+            "brier": 0.206718,
+            "meanLeadSessions": 11.076923
+          },
+          "restricted": {
+            "tp": 13,
+            "fp": 16,
+            "tn": 18,
+            "fn": 4,
+            "precision": 0.448276,
+            "recall": 0.764706,
+            "falsePositiveRate": 0.470588,
+            "brier": 0.206718,
+            "meanLeadSessions": 11.076923
+          },
+          "v4": {
+            "tp": 12,
+            "fp": 17,
+            "tn": 17,
+            "fn": 5,
+            "precision": 0.413793,
+            "recall": 0.705882,
+            "falsePositiveRate": 0.5,
+            "brier": 0.210764,
+            "meanLeadSessions": 10
+          },
+          "baseline": {
+            "tp": 17,
+            "fp": 34,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.333333,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.223202,
+            "meanLeadSessions": 10.588235
+          }
+        },
+        "MID": {
+          "n": 29,
+          "v3": {
+            "tp": 10,
+            "fp": 12,
+            "tn": 4,
+            "fn": 3,
+            "precision": 0.454545,
+            "recall": 0.769231,
+            "falsePositiveRate": 0.75,
+            "brier": 0.243962,
+            "meanLeadSessions": 8.7
+          },
+          "restricted": {
+            "tp": 10,
+            "fp": 12,
+            "tn": 4,
+            "fn": 3,
+            "precision": 0.454545,
+            "recall": 0.769231,
+            "falsePositiveRate": 0.75,
+            "brier": 0.243962,
+            "meanLeadSessions": 8.7
+          },
+          "v4": {
+            "tp": 9,
+            "fp": 12,
+            "tn": 4,
+            "fn": 4,
+            "precision": 0.428571,
+            "recall": 0.692308,
+            "falsePositiveRate": 0.75,
+            "brier": 0.257929,
+            "meanLeadSessions": 8.777778
+          },
+          "baseline": {
+            "tp": 13,
+            "fp": 16,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.448276,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.265515,
+            "meanLeadSessions": 8.692308
+          }
+        },
+        "HIGH": {
+          "n": 7,
+          "v3": {
+            "tp": 3,
+            "fp": 4,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.428571,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.259353,
+            "meanLeadSessions": 7.333333
+          },
+          "restricted": {
+            "tp": 3,
+            "fp": 4,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.428571,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.259353,
+            "meanLeadSessions": 7.333333
+          },
+          "v4": {
+            "tp": 3,
+            "fp": 4,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.428571,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.219253,
+            "meanLeadSessions": 7.333333
+          },
+          "baseline": {
+            "tp": 2,
+            "fp": 3,
+            "tn": 1,
+            "fn": 1,
+            "precision": 0.4,
+            "recall": 0.666667,
+            "falsePositiveRate": 0.75,
+            "brier": 0.263677,
+            "meanLeadSessions": 10
+          }
+        }
+      }
+    },
+    "QLD": {
+      "total": 87,
+      "eligible": 87,
+      "paired": {
+        "n": 87,
+        "v3": {
+          "tp": 10,
+          "fp": 13,
+          "tn": 48,
+          "fn": 16,
+          "precision": 0.434783,
+          "recall": 0.384615,
+          "falsePositiveRate": 0.213115,
+          "brier": 0.196644,
+          "meanLeadSessions": 8.1
+        },
+        "restricted": {
+          "tp": 10,
+          "fp": 13,
+          "tn": 48,
+          "fn": 16,
+          "precision": 0.434783,
+          "recall": 0.384615,
+          "falsePositiveRate": 0.213115,
+          "brier": 0.196644,
+          "meanLeadSessions": 8.1
+        },
+        "v4": {
+          "tp": 11,
+          "fp": 13,
+          "tn": 48,
+          "fn": 15,
+          "precision": 0.458333,
+          "recall": 0.423077,
+          "falsePositiveRate": 0.213115,
+          "brier": 0.203157,
+          "meanLeadSessions": 8.909091
+        },
+        "baseline": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 61,
+          "fn": 26,
+          "precision": null,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "brier": 0.214125,
+          "meanLeadSessions": null
+        }
+      },
+      "regimes": {
+        "LOW": {
+          "n": 51,
+          "v3": {
+            "tp": 3,
+            "fp": 1,
+            "tn": 37,
+            "fn": 10,
+            "precision": 0.75,
+            "recall": 0.230769,
+            "falsePositiveRate": 0.026316,
+            "brier": 0.171884,
+            "meanLeadSessions": 9.333333
+          },
+          "restricted": {
+            "tp": 3,
+            "fp": 1,
+            "tn": 37,
+            "fn": 10,
+            "precision": 0.75,
+            "recall": 0.230769,
+            "falsePositiveRate": 0.026316,
+            "brier": 0.171884,
+            "meanLeadSessions": 9.333333
+          },
+          "v4": {
+            "tp": 5,
+            "fp": 4,
+            "tn": 34,
+            "fn": 8,
+            "precision": 0.555556,
+            "recall": 0.384615,
+            "falsePositiveRate": 0.105263,
+            "brier": 0.181107,
+            "meanLeadSessions": 12.4
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 38,
+            "fn": 13,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.191135,
+            "meanLeadSessions": null
+          }
+        },
+        "MID": {
+          "n": 29,
+          "v3": {
+            "tp": 4,
+            "fp": 10,
+            "tn": 9,
+            "fn": 6,
+            "precision": 0.285714,
+            "recall": 0.4,
+            "falsePositiveRate": 0.526316,
+            "brier": 0.249925,
+            "meanLeadSessions": 7.5
+          },
+          "restricted": {
+            "tp": 4,
+            "fp": 10,
+            "tn": 9,
+            "fn": 6,
+            "precision": 0.285714,
+            "recall": 0.4,
+            "falsePositiveRate": 0.526316,
+            "brier": 0.249925,
+            "meanLeadSessions": 7.5
+          },
+          "v4": {
+            "tp": 3,
+            "fp": 7,
+            "tn": 12,
+            "fn": 7,
+            "precision": 0.3,
+            "recall": 0.3,
+            "falsePositiveRate": 0.368421,
+            "brier": 0.266864,
+            "meanLeadSessions": 4.333333
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 19,
+            "fn": 10,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.237044,
+            "meanLeadSessions": null
+          }
+        },
+        "HIGH": {
+          "n": 7,
+          "v3": {
+            "tp": 3,
+            "fp": 2,
+            "tn": 2,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1,
+            "falsePositiveRate": 0.5,
+            "brier": 0.156301,
+            "meanLeadSessions": 7.666667
+          },
+          "restricted": {
+            "tp": 3,
+            "fp": 2,
+            "tn": 2,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1,
+            "falsePositiveRate": 0.5,
+            "brier": 0.156301,
+            "meanLeadSessions": 7.666667
+          },
+          "v4": {
+            "tp": 3,
+            "fp": 2,
+            "tn": 2,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1,
+            "falsePositiveRate": 0.5,
+            "brier": 0.099885,
+            "meanLeadSessions": 7.666667
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 4,
+            "fn": 3,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0,
+            "brier": 0.286669,
+            "meanLeadSessions": null
+          }
+        }
+      }
+    },
+    "USD": {
+      "total": 87,
+      "eligible": 87,
+      "paired": {
+        "n": 87,
+        "v3": {
+          "tp": 29,
+          "fp": 37,
+          "tn": 14,
+          "fn": 7,
+          "precision": 0.439394,
+          "recall": 0.805556,
+          "falsePositiveRate": 0.72549,
+          "brier": 0.232581,
+          "meanLeadSessions": 8.793103
+        },
+        "restricted": {
+          "tp": 29,
+          "fp": 37,
+          "tn": 14,
+          "fn": 7,
+          "precision": 0.439394,
+          "recall": 0.805556,
+          "falsePositiveRate": 0.72549,
+          "brier": 0.232581,
+          "meanLeadSessions": 8.793103
+        },
+        "v4": {
+          "tp": 26,
+          "fp": 34,
+          "tn": 17,
+          "fn": 10,
+          "precision": 0.433333,
+          "recall": 0.722222,
+          "falsePositiveRate": 0.666667,
+          "brier": 0.232839,
+          "meanLeadSessions": 7.653846
+        },
+        "baseline": {
+          "tp": 36,
+          "fp": 51,
+          "tn": 0,
+          "fn": 0,
+          "precision": 0.413793,
+          "recall": 1,
+          "falsePositiveRate": 1,
+          "brier": 0.246928,
+          "meanLeadSessions": 8.388889
+        }
+      },
+      "regimes": {
+        "LOW": {
+          "n": 51,
+          "v3": {
+            "tp": 15,
+            "fp": 20,
+            "tn": 11,
+            "fn": 5,
+            "precision": 0.428571,
+            "recall": 0.75,
+            "falsePositiveRate": 0.645161,
+            "brier": 0.22544,
+            "meanLeadSessions": 9
+          },
+          "restricted": {
+            "tp": 15,
+            "fp": 20,
+            "tn": 11,
+            "fn": 5,
+            "precision": 0.428571,
+            "recall": 0.75,
+            "falsePositiveRate": 0.645161,
+            "brier": 0.22544,
+            "meanLeadSessions": 9
+          },
+          "v4": {
+            "tp": 14,
+            "fp": 24,
+            "tn": 7,
+            "fn": 6,
+            "precision": 0.368421,
+            "recall": 0.7,
+            "falsePositiveRate": 0.774194,
+            "brier": 0.23832,
+            "meanLeadSessions": 6.5
+          },
+          "baseline": {
+            "tp": 20,
+            "fp": 31,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.392157,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.240371,
+            "meanLeadSessions": 8.15
+          }
+        },
+        "MID": {
+          "n": 29,
+          "v3": {
+            "tp": 11,
+            "fp": 13,
+            "tn": 3,
+            "fn": 2,
+            "precision": 0.458333,
+            "recall": 0.846154,
+            "falsePositiveRate": 0.8125,
+            "brier": 0.245529,
+            "meanLeadSessions": 8.818182
+          },
+          "restricted": {
+            "tp": 11,
+            "fp": 13,
+            "tn": 3,
+            "fn": 2,
+            "precision": 0.458333,
+            "recall": 0.846154,
+            "falsePositiveRate": 0.8125,
+            "brier": 0.245529,
+            "meanLeadSessions": 8.818182
+          },
+          "v4": {
+            "tp": 9,
+            "fp": 8,
+            "tn": 8,
+            "fn": 4,
+            "precision": 0.529412,
+            "recall": 0.692308,
+            "falsePositiveRate": 0.5,
+            "brier": 0.250729,
+            "meanLeadSessions": 9.444444
+          },
+          "baseline": {
+            "tp": 13,
+            "fp": 16,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.448276,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.25695,
+            "meanLeadSessions": 8.923077
+          }
+        },
+        "HIGH": {
+          "n": 7,
+          "v3": {
+            "tp": 3,
+            "fp": 4,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.428571,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.230972,
+            "meanLeadSessions": 7.666667
+          },
+          "restricted": {
+            "tp": 3,
+            "fp": 4,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.428571,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.230972,
+            "meanLeadSessions": 7.666667
+          },
+          "v4": {
+            "tp": 3,
+            "fp": 2,
+            "tn": 2,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1,
+            "falsePositiveRate": 0.5,
+            "brier": 0.118791,
+            "meanLeadSessions": 7.666667
+          },
+          "baseline": {
+            "tp": 3,
+            "fp": 4,
+            "tn": 0,
+            "fn": 0,
+            "precision": 0.428571,
+            "recall": 1,
+            "falsePositiveRate": 1,
+            "brier": 0.253179,
+            "meanLeadSessions": 7.666667
+          }
+        }
+      }
+    },
+    "BITU": {
+      "total": 31,
+      "eligible": 0,
+      "paired": {
+        "n": 0,
+        "v3": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "falsePositiveRate": null,
+          "brier": null,
+          "meanLeadSessions": null
+        },
+        "restricted": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "falsePositiveRate": null,
+          "brier": null,
+          "meanLeadSessions": null
+        },
+        "v4": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "falsePositiveRate": null,
+          "brier": null,
+          "meanLeadSessions": null
+        },
+        "baseline": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "falsePositiveRate": null,
+          "brier": null,
+          "meanLeadSessions": null
+        }
+      },
+      "regimes": {
+        "LOW": {
+          "n": 0,
+          "v3": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          },
+          "restricted": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          },
+          "v4": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          }
+        },
+        "MID": {
+          "n": 0,
+          "v3": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          },
+          "restricted": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          },
+          "v4": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          }
+        },
+        "HIGH": {
+          "n": 0,
+          "v3": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          },
+          "restricted": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          },
+          "v4": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          },
+          "baseline": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": null,
+            "brier": null,
+            "meanLeadSessions": null
+          }
+        }
+      }
+    }
+  }
+}
