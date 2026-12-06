@@ -1,0 +1,26 @@
+name: Phase 2 unified model review
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/model-review.mjs','scripts/forward-model-review.mjs','scripts/stage_forward_model_review.mjs','tests/model-review.test.mjs','model-review.html','src/ui/model-review-page.mjs','research/model-review.json']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/model-review.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: research-shadow-records
+          path: review-archive
+          persist-credentials: false
+      - run: node scripts/stage_forward_model_review.mjs review-archive research/forward-review.json
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --test tests/model-review.browser.test.mjs

@@ -1,0 +1,1353 @@
+{
+  "format": "INVESTLAB_MODEL_REVIEW_V1",
+  "asOf": "2026-12-04",
+  "sourceRun": 47607409680,
+  "retrospective": true,
+  "notificationsEnabled": false,
+  "comparisons": {
+    "V1_V2": {
+      "run": 47608176142,
+      "models": [
+        "v1",
+        "v2",
+        "unconditional",
+        "volatility"
+      ],
+      "series": {
+        "NDX": {
+          "n": 85,
+          "total": 87,
+          "metrics": {
+            "v1": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 77,
+              "fn": 8,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.087621,
+              "meanLeadSessions": null
+            },
+            "v2": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 77,
+              "fn": 8,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.083163,
+              "meanLeadSessions": null
+            },
+            "unconditional": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 77,
+              "fn": 8,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.086593,
+              "meanLeadSessions": null
+            },
+            "volatility": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 77,
+              "fn": 8,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.085668,
+              "meanLeadSessions": null
+            }
+          }
+        },
+        "SPX": {
+          "n": 85,
+          "total": 87,
+          "metrics": {
+            "v1": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 83,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.024418,
+              "meanLeadSessions": null
+            },
+            "v2": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 83,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.025544,
+              "meanLeadSessions": null
+            },
+            "unconditional": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 83,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.023205,
+              "meanLeadSessions": null
+            },
+            "volatility": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 83,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.02293,
+              "meanLeadSessions": null
+            }
+          }
+        },
+        "TSLA": {
+          "n": 53,
+          "total": 87,
+          "metrics": {
+            "v1": {
+              "tp": 12,
+              "fp": 23,
+              "tn": 13,
+              "fn": 5,
+              "precision": 0.342857,
+              "recall": 0.705882,
+              "falsePositiveRate": 0.638889,
+              "brier": 0.218979,
+              "meanLeadSessions": 11.25
+            },
+            "v2": {
+              "tp": 14,
+              "fp": 28,
+              "tn": 8,
+              "fn": 3,
+              "precision": 0.333333,
+              "recall": 0.823529,
+              "falsePositiveRate": 0.777778,
+              "brier": 0.220534,
+              "meanLeadSessions": 11.071429
+            },
+            "unconditional": {
+              "tp": 14,
+              "fp": 31,
+              "tn": 5,
+              "fn": 3,
+              "precision": 0.311111,
+              "recall": 0.823529,
+              "falsePositiveRate": 0.861111,
+              "brier": 0.219456,
+              "meanLeadSessions": 10.214286
+            },
+            "volatility": {
+              "tp": 12,
+              "fp": 32,
+              "tn": 4,
+              "fn": 5,
+              "precision": 0.272727,
+              "recall": 0.705882,
+              "falsePositiveRate": 0.888889,
+              "brier": 0.222239,
+              "meanLeadSessions": 10.833333
+            }
+          }
+        },
+        "TQQQ": {
+          "n": 57,
+          "total": 87,
+          "metrics": {
+            "v1": {
+              "tp": 13,
+              "fp": 28,
+              "tn": 10,
+              "fn": 6,
+              "precision": 0.317073,
+              "recall": 0.684211,
+              "falsePositiveRate": 0.736842,
+              "brier": 0.234197,
+              "meanLeadSessions": 8.692308
+            },
+            "v2": {
+              "tp": 16,
+              "fp": 34,
+              "tn": 4,
+              "fn": 3,
+              "precision": 0.32,
+              "recall": 0.842105,
+              "falsePositiveRate": 0.894737,
+              "brier": 0.249328,
+              "meanLeadSessions": 9.9375
+            },
+            "unconditional": {
+              "tp": 19,
+              "fp": 38,
+              "tn": 0,
+              "fn": 0,
+              "precision": 0.333333,
+              "recall": 1,
+              "falsePositiveRate": 1,
+              "brier": 0.222248,
+              "meanLeadSessions": 9.473684
+            },
+            "volatility": {
+              "tp": 15,
+              "fp": 28,
+              "tn": 10,
+              "fn": 4,
+              "precision": 0.348837,
+              "recall": 0.789474,
+              "falsePositiveRate": 0.736842,
+              "brier": 0.214114,
+              "meanLeadSessions": 9.466667
+            }
+          }
+        },
+        "QLD": {
+          "n": 78,
+          "total": 87,
+          "metrics": {
+            "v1": {
+              "tp": 2,
+              "fp": 16,
+              "tn": 39,
+              "fn": 21,
+              "precision": 0.111111,
+              "recall": 0.086957,
+              "falsePositiveRate": 0.290909,
+              "brier": 0.22501,
+              "meanLeadSessions": 11.5
+            },
+            "v2": {
+              "tp": 7,
+              "fp": 23,
+              "tn": 32,
+              "fn": 16,
+              "precision": 0.233333,
+              "recall": 0.304348,
+              "falsePositiveRate": 0.418182,
+              "brier": 0.213291,
+              "meanLeadSessions": 10.285714
+            },
+            "unconditional": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 55,
+              "fn": 23,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.211996,
+              "meanLeadSessions": null
+            },
+            "volatility": {
+              "tp": 7,
+              "fp": 7,
+              "tn": 48,
+              "fn": 16,
+              "precision": 0.5,
+              "recall": 0.304348,
+              "falsePositiveRate": 0.127273,
+              "brier": 0.203347,
+              "meanLeadSessions": 8
+            }
+          }
+        },
+        "USD": {
+          "n": 58,
+          "total": 87,
+          "metrics": {
+            "v1": {
+              "tp": 14,
+              "fp": 26,
+              "tn": 10,
+              "fn": 8,
+              "precision": 0.35,
+              "recall": 0.636364,
+              "falsePositiveRate": 0.722222,
+              "brier": 0.254642,
+              "meanLeadSessions": 7.857143
+            },
+            "v2": {
+              "tp": 14,
+              "fp": 28,
+              "tn": 8,
+              "fn": 8,
+              "precision": 0.333333,
+              "recall": 0.636364,
+              "falsePositiveRate": 0.777778,
+              "brier": 0.254069,
+              "meanLeadSessions": 8.142857
+            },
+            "unconditional": {
+              "tp": 22,
+              "fp": 36,
+              "tn": 0,
+              "fn": 0,
+              "precision": 0.37931,
+              "recall": 1,
+              "falsePositiveRate": 1,
+              "brier": 0.236461,
+              "meanLeadSessions": 8.227273
+            },
+            "volatility": {
+              "tp": 22,
+              "fp": 36,
+              "tn": 0,
+              "fn": 0,
+              "precision": 0.37931,
+              "recall": 1,
+              "falsePositiveRate": 1,
+              "brier": 0.232545,
+              "meanLeadSessions": 8.227273
+            }
+          }
+        },
+        "BITU": {
+          "n": 0,
+          "total": 31,
+          "metrics": {
+            "v1": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "v2": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "unconditional": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "volatility": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            }
+          }
+        }
+      }
+    },
+    "V2_V3": {
+      "run": 47608176142,
+      "models": [
+        "v2",
+        "v3",
+        "unconditional",
+        "volatility"
+      ],
+      "series": {
+        "NDX": {
+          "n": 85,
+          "total": 87,
+          "metrics": {
+            "v2": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 77,
+              "fn": 8,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.083163,
+              "meanLeadSessions": null
+            },
+            "v3": {
+              "tp": 0,
+              "fp": 2,
+              "tn": 75,
+              "fn": 8,
+              "precision": 0,
+              "recall": 0,
+              "falsePositiveRate": 0.025974,
+              "brier": 0.089551,
+              "meanLeadSessions": null
+            },
+            "unconditional": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 77,
+              "fn": 8,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.086593,
+              "meanLeadSessions": null
+            },
+            "volatility": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 77,
+              "fn": 8,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.085668,
+              "meanLeadSessions": null
+            }
+          }
+        },
+        "SPX": {
+          "n": 85,
+          "total": 87,
+          "metrics": {
+            "v2": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 83,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.025544,
+              "meanLeadSessions": null
+            },
+            "v3": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 83,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.023041,
+              "meanLeadSessions": null
+            },
+            "unconditional": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 83,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.023205,
+              "meanLeadSessions": null
+            },
+            "volatility": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 83,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.02293,
+              "meanLeadSessions": null
+            }
+          }
+        },
+        "TSLA": {
+          "n": 82,
+          "total": 87,
+          "metrics": {
+            "v2": {
+              "tp": 22,
+              "fp": 39,
+              "tn": 13,
+              "fn": 8,
+              "precision": 0.360656,
+              "recall": 0.733333,
+              "falsePositiveRate": 0.75,
+              "brier": 0.263146,
+              "meanLeadSessions": 9.636364
+            },
+            "v3": {
+              "tp": 22,
+              "fp": 31,
+              "tn": 21,
+              "fn": 8,
+              "precision": 0.415094,
+              "recall": 0.733333,
+              "falsePositiveRate": 0.596154,
+              "brier": 0.245093,
+              "meanLeadSessions": 9.454545
+            },
+            "unconditional": {
+              "tp": 22,
+              "fp": 40,
+              "tn": 12,
+              "fn": 8,
+              "precision": 0.354839,
+              "recall": 0.733333,
+              "falsePositiveRate": 0.769231,
+              "brier": 0.235866,
+              "meanLeadSessions": 8.863636
+            },
+            "volatility": {
+              "tp": 18,
+              "fp": 42,
+              "tn": 10,
+              "fn": 12,
+              "precision": 0.3,
+              "recall": 0.6,
+              "falsePositiveRate": 0.807692,
+              "brier": 0.24017,
+              "meanLeadSessions": 8.888889
+            }
+          }
+        },
+        "TQQQ": {
+          "n": 83,
+          "total": 87,
+          "metrics": {
+            "v2": {
+              "tp": 19,
+              "fp": 41,
+              "tn": 10,
+              "fn": 13,
+              "precision": 0.316667,
+              "recall": 0.59375,
+              "falsePositiveRate": 0.803922,
+              "brier": 0.287561,
+              "meanLeadSessions": 9.947368
+            },
+            "v3": {
+              "tp": 25,
+              "fp": 29,
+              "tn": 22,
+              "fn": 7,
+              "precision": 0.462963,
+              "recall": 0.78125,
+              "falsePositiveRate": 0.568627,
+              "brier": 0.221157,
+              "meanLeadSessions": 10.04
+            },
+            "unconditional": {
+              "tp": 32,
+              "fp": 51,
+              "tn": 0,
+              "fn": 0,
+              "precision": 0.385542,
+              "recall": 1,
+              "falsePositiveRate": 1,
+              "brier": 0.242695,
+              "meanLeadSessions": 9.78125
+            },
+            "volatility": {
+              "tp": 28,
+              "fp": 40,
+              "tn": 11,
+              "fn": 4,
+              "precision": 0.411765,
+              "recall": 0.875,
+              "falsePositiveRate": 0.784314,
+              "brier": 0.229985,
+              "meanLeadSessions": 9.821429
+            }
+          }
+        },
+        "QLD": {
+          "n": 85,
+          "total": 87,
+          "metrics": {
+            "v2": {
+              "tp": 7,
+              "fp": 24,
+              "tn": 36,
+              "fn": 18,
+              "precision": 0.225806,
+              "recall": 0.28,
+              "falsePositiveRate": 0.4,
+              "brier": 0.218235,
+              "meanLeadSessions": 10.285714
+            },
+            "v3": {
+              "tp": 9,
+              "fp": 13,
+              "tn": 47,
+              "fn": 16,
+              "precision": 0.409091,
+              "recall": 0.36,
+              "falsePositiveRate": 0.216667,
+              "brier": 0.198895,
+              "meanLeadSessions": 8.777778
+            },
+            "unconditional": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 60,
+              "fn": 25,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.21149,
+              "meanLeadSessions": null
+            },
+            "volatility": {
+              "tp": 9,
+              "fp": 12,
+              "tn": 48,
+              "fn": 16,
+              "precision": 0.428571,
+              "recall": 0.36,
+              "falsePositiveRate": 0.2,
+              "brier": 0.204111,
+              "meanLeadSessions": 8.111111
+            }
+          }
+        },
+        "USD": {
+          "n": 83,
+          "total": 87,
+          "metrics": {
+            "v2": {
+              "tp": 19,
+              "fp": 37,
+              "tn": 11,
+              "fn": 16,
+              "precision": 0.339286,
+              "recall": 0.542857,
+              "falsePositiveRate": 0.770833,
+              "brier": 0.289162,
+              "meanLeadSessions": 7.842105
+            },
+            "v3": {
+              "tp": 28,
+              "fp": 34,
+              "tn": 14,
+              "fn": 7,
+              "precision": 0.451613,
+              "recall": 0.8,
+              "falsePositiveRate": 0.708333,
+              "brier": 0.231155,
+              "meanLeadSessions": 9.035714
+            },
+            "unconditional": {
+              "tp": 35,
+              "fp": 48,
+              "tn": 0,
+              "fn": 0,
+              "precision": 0.421687,
+              "recall": 1,
+              "falsePositiveRate": 1,
+              "brier": 0.249233,
+              "meanLeadSessions": 8.571429
+            },
+            "volatility": {
+              "tp": 35,
+              "fp": 48,
+              "tn": 0,
+              "fn": 0,
+              "precision": 0.421687,
+              "recall": 1,
+              "falsePositiveRate": 1,
+              "brier": 0.236977,
+              "meanLeadSessions": 8.571429
+            }
+          }
+        },
+        "BITU": {
+          "n": 0,
+          "total": 31,
+          "metrics": {
+            "v2": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "v3": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "unconditional": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "volatility": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            }
+          }
+        }
+      }
+    },
+    "V3_V4": {
+      "run": 47611108488,
+      "models": [
+        "v3",
+        "restricted",
+        "v4",
+        "baseline"
+      ],
+      "series": {
+        "NDX": {
+          "n": 87,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 0,
+              "fp": 3,
+              "tn": 76,
+              "fn": 8,
+              "precision": 0,
+              "recall": 0,
+              "falsePositiveRate": 0.037975,
+              "brier": 0.089074,
+              "meanLeadSessions": null
+            },
+            "restricted": {
+              "tp": 0,
+              "fp": 3,
+              "tn": 76,
+              "fn": 8,
+              "precision": 0,
+              "recall": 0,
+              "falsePositiveRate": 0.037975,
+              "brier": 0.089074,
+              "meanLeadSessions": null
+            },
+            "v4": {
+              "tp": 0,
+              "fp": 1,
+              "tn": 78,
+              "fn": 8,
+              "precision": 0,
+              "recall": 0,
+              "falsePositiveRate": 0.012658,
+              "brier": 0.086498,
+              "meanLeadSessions": null
+            },
+            "baseline": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 79,
+              "fn": 8,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.084674,
+              "meanLeadSessions": null
+            }
+          }
+        },
+        "SPX": {
+          "n": 87,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 85,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.023536,
+              "meanLeadSessions": null
+            },
+            "restricted": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 85,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.023536,
+              "meanLeadSessions": null
+            },
+            "v4": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 85,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.021237,
+              "meanLeadSessions": null
+            },
+            "baseline": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 85,
+              "fn": 2,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.022703,
+              "meanLeadSessions": null
+            }
+          }
+        },
+        "TSLA": {
+          "n": 87,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 24,
+              "fp": 32,
+              "tn": 22,
+              "fn": 9,
+              "precision": 0.428571,
+              "recall": 0.727273,
+              "falsePositiveRate": 0.592593,
+              "brier": 0.246327,
+              "meanLeadSessions": 9
+            },
+            "restricted": {
+              "tp": 24,
+              "fp": 32,
+              "tn": 22,
+              "fn": 9,
+              "precision": 0.428571,
+              "recall": 0.727273,
+              "falsePositiveRate": 0.592593,
+              "brier": 0.246327,
+              "meanLeadSessions": 9
+            },
+            "v4": {
+              "tp": 23,
+              "fp": 31,
+              "tn": 23,
+              "fn": 10,
+              "precision": 0.425926,
+              "recall": 0.69697,
+              "falsePositiveRate": 0.574074,
+              "brier": 0.241175,
+              "meanLeadSessions": 9.521739
+            },
+            "baseline": {
+              "tp": 22,
+              "fp": 40,
+              "tn": 14,
+              "fn": 11,
+              "precision": 0.354839,
+              "recall": 0.666667,
+              "falsePositiveRate": 0.740741,
+              "brier": 0.241998,
+              "meanLeadSessions": 8.863636
+            }
+          }
+        },
+        "TQQQ": {
+          "n": 87,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 26,
+              "fp": 32,
+              "tn": 22,
+              "fn": 7,
+              "precision": 0.448276,
+              "recall": 0.787879,
+              "falsePositiveRate": 0.592593,
+              "brier": 0.223367,
+              "meanLeadSessions": 9.730769
+            },
+            "restricted": {
+              "tp": 26,
+              "fp": 32,
+              "tn": 22,
+              "fn": 7,
+              "precision": 0.448276,
+              "recall": 0.787879,
+              "falsePositiveRate": 0.592593,
+              "brier": 0.223367,
+              "meanLeadSessions": 9.730769
+            },
+            "v4": {
+              "tp": 24,
+              "fp": 33,
+              "tn": 21,
+              "fn": 9,
+              "precision": 0.421053,
+              "recall": 0.727273,
+              "falsePositiveRate": 0.611111,
+              "brier": 0.227169,
+              "meanLeadSessions": 9.208333
+            },
+            "baseline": {
+              "tp": 32,
+              "fp": 53,
+              "tn": 1,
+              "fn": 1,
+              "precision": 0.376471,
+              "recall": 0.969697,
+              "falsePositiveRate": 0.981481,
+              "brier": 0.240563,
+              "meanLeadSessions": 9.78125
+            }
+          }
+        },
+        "QLD": {
+          "n": 87,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 10,
+              "fp": 13,
+              "tn": 48,
+              "fn": 16,
+              "precision": 0.434783,
+              "recall": 0.384615,
+              "falsePositiveRate": 0.213115,
+              "brier": 0.196644,
+              "meanLeadSessions": 8.1
+            },
+            "restricted": {
+              "tp": 10,
+              "fp": 13,
+              "tn": 48,
+              "fn": 16,
+              "precision": 0.434783,
+              "recall": 0.384615,
+              "falsePositiveRate": 0.213115,
+              "brier": 0.196644,
+              "meanLeadSessions": 8.1
+            },
+            "v4": {
+              "tp": 11,
+              "fp": 13,
+              "tn": 48,
+              "fn": 15,
+              "precision": 0.458333,
+              "recall": 0.423077,
+              "falsePositiveRate": 0.213115,
+              "brier": 0.203157,
+              "meanLeadSessions": 8.909091
+            },
+            "baseline": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 61,
+              "fn": 26,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.214125,
+              "meanLeadSessions": null
+            }
+          }
+        },
+        "USD": {
+          "n": 87,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 29,
+              "fp": 37,
+              "tn": 14,
+              "fn": 7,
+              "precision": 0.439394,
+              "recall": 0.805556,
+              "falsePositiveRate": 0.72549,
+              "brier": 0.232581,
+              "meanLeadSessions": 8.793103
+            },
+            "restricted": {
+              "tp": 29,
+              "fp": 37,
+              "tn": 14,
+              "fn": 7,
+              "precision": 0.439394,
+              "recall": 0.805556,
+              "falsePositiveRate": 0.72549,
+              "brier": 0.232581,
+              "meanLeadSessions": 8.793103
+            },
+            "v4": {
+              "tp": 26,
+              "fp": 34,
+              "tn": 17,
+              "fn": 10,
+              "precision": 0.433333,
+              "recall": 0.722222,
+              "falsePositiveRate": 0.666667,
+              "brier": 0.232839,
+              "meanLeadSessions": 7.653846
+            },
+            "baseline": {
+              "tp": 36,
+              "fp": 51,
+              "tn": 0,
+              "fn": 0,
+              "precision": 0.413793,
+              "recall": 1,
+              "falsePositiveRate": 1,
+              "brier": 0.246928,
+              "meanLeadSessions": 8.388889
+            }
+          }
+        },
+        "BITU": {
+          "n": 0,
+          "total": 31,
+          "metrics": {
+            "v3": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "restricted": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "v4": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "baseline": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            }
+          }
+        }
+      }
+    },
+    "V3_V5": {
+      "run": 47613274813,
+      "models": [
+        "v3",
+        "restricted",
+        "v5",
+        "baseline"
+      ],
+      "series": {
+        "TSLA": {
+          "n": 85,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 22,
+              "fp": 32,
+              "tn": 22,
+              "fn": 9,
+              "precision": 0.407407,
+              "recall": 0.709677,
+              "falsePositiveRate": 0.592593,
+              "brier": 0.243366,
+              "meanLeadSessions": 9.181818
+            },
+            "restricted": {
+              "tp": 21,
+              "fp": 29,
+              "tn": 25,
+              "fn": 10,
+              "precision": 0.42,
+              "recall": 0.677419,
+              "falsePositiveRate": 0.537037,
+              "brier": 0.243957,
+              "meanLeadSessions": 8.761905
+            },
+            "v5": {
+              "tp": 17,
+              "fp": 28,
+              "tn": 26,
+              "fn": 14,
+              "precision": 0.377778,
+              "recall": 0.548387,
+              "falsePositiveRate": 0.518519,
+              "brier": 0.25271,
+              "meanLeadSessions": 8.647059
+            },
+            "baseline": {
+              "tp": 20,
+              "fp": 36,
+              "tn": 18,
+              "fn": 11,
+              "precision": 0.357143,
+              "recall": 0.645161,
+              "falsePositiveRate": 0.666667,
+              "brier": 0.236668,
+              "meanLeadSessions": 9.05
+            }
+          }
+        },
+        "TQQQ": {
+          "n": 83,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 25,
+              "fp": 30,
+              "tn": 22,
+              "fn": 6,
+              "precision": 0.454545,
+              "recall": 0.806452,
+              "falsePositiveRate": 0.576923,
+              "brier": 0.221785,
+              "meanLeadSessions": 9.32
+            },
+            "restricted": {
+              "tp": 25,
+              "fp": 31,
+              "tn": 21,
+              "fn": 6,
+              "precision": 0.446429,
+              "recall": 0.806452,
+              "falsePositiveRate": 0.596154,
+              "brier": 0.224496,
+              "meanLeadSessions": 9.4
+            },
+            "v5": {
+              "tp": 26,
+              "fp": 33,
+              "tn": 19,
+              "fn": 5,
+              "precision": 0.440678,
+              "recall": 0.83871,
+              "falsePositiveRate": 0.634615,
+              "brier": 0.226753,
+              "meanLeadSessions": 9.269231
+            },
+            "baseline": {
+              "tp": 23,
+              "fp": 45,
+              "tn": 7,
+              "fn": 8,
+              "precision": 0.338235,
+              "recall": 0.741935,
+              "falsePositiveRate": 0.865385,
+              "brier": 0.238889,
+              "meanLeadSessions": 9.26087
+            }
+          }
+        },
+        "QLD": {
+          "n": 83,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 10,
+              "fp": 12,
+              "tn": 46,
+              "fn": 15,
+              "precision": 0.454545,
+              "recall": 0.4,
+              "falsePositiveRate": 0.206897,
+              "brier": 0.195437,
+              "meanLeadSessions": 8.1
+            },
+            "restricted": {
+              "tp": 10,
+              "fp": 13,
+              "tn": 45,
+              "fn": 15,
+              "precision": 0.434783,
+              "recall": 0.4,
+              "falsePositiveRate": 0.224138,
+              "brier": 0.197066,
+              "meanLeadSessions": 8.1
+            },
+            "v5": {
+              "tp": 9,
+              "fp": 14,
+              "tn": 44,
+              "fn": 16,
+              "precision": 0.391304,
+              "recall": 0.36,
+              "falsePositiveRate": 0.241379,
+              "brier": 0.199808,
+              "meanLeadSessions": 8.666667
+            },
+            "baseline": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 58,
+              "fn": 25,
+              "precision": null,
+              "recall": 0,
+              "falsePositiveRate": 0,
+              "brier": 0.214764,
+              "meanLeadSessions": null
+            }
+          }
+        },
+        "USD": {
+          "n": 83,
+          "total": 87,
+          "metrics": {
+            "v3": {
+              "tp": 29,
+              "fp": 33,
+              "tn": 14,
+              "fn": 7,
+              "precision": 0.467742,
+              "recall": 0.805556,
+              "falsePositiveRate": 0.702128,
+              "brier": 0.23563,
+              "meanLeadSessions": 8.793103
+            },
+            "restricted": {
+              "tp": 28,
+              "fp": 32,
+              "tn": 15,
+              "fn": 8,
+              "precision": 0.466667,
+              "recall": 0.777778,
+              "falsePositiveRate": 0.680851,
+              "brier": 0.233342,
+              "meanLeadSessions": 8.857143
+            },
+            "v5": {
+              "tp": 29,
+              "fp": 35,
+              "tn": 12,
+              "fn": 7,
+              "precision": 0.453125,
+              "recall": 0.805556,
+              "falsePositiveRate": 0.744681,
+              "brier": 0.230584,
+              "meanLeadSessions": 8.137931
+            },
+            "baseline": {
+              "tp": 36,
+              "fp": 47,
+              "tn": 0,
+              "fn": 0,
+              "precision": 0.433735,
+              "recall": 1,
+              "falsePositiveRate": 1,
+              "brier": 0.252625,
+              "meanLeadSessions": 8.388889
+            }
+          }
+        },
+        "BITU": {
+          "n": 0,
+          "total": 31,
+          "metrics": {
+            "v3": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "restricted": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "v5": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            },
+            "baseline": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "falsePositiveRate": null,
+              "brier": null,
+              "meanLeadSessions": null
+            }
+          }
+        }
+      }
+    }
+  }
+}
