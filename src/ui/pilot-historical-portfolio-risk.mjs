@@ -2,10 +2,10 @@ import {historicalPortfolioScenario} from '../analysis/historical-portfolio-scen
 import {loadPortfolioHistoryMarket} from './pilot-portfolio-history-ui.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const $=id=>document.getElementById(id),pct=x=>Number.isFinite(x)?x.toFixed(1)+'%':'—',money=(x,m)=>Number.isFinite(x)?m+' '+Math.round(x).toLocaleString('en-US'):'—';
-let state=null,scope=null,generation=0,market=null,pending=null,loadedAt=0;
+let state=null,scope=null,valuationKey=null,requested=false,generation=0,market=null,pending=null,loadedAt=0;
 const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
 const cell=(tr,v,tag='td')=>{const td=document.createElement(tag);td.textContent=v;tr.append(td);return td;};
-function clear(){++generation;$('historicalRiskResult').hidden=true;for(const id of ['historicalRiskChart','historicalRiskCorrHead','historicalRiskCorrRows'])$(id).replaceChildren();for(const id of ['historicalRiskInitial','historicalRiskAfter','historicalRiskReturn','historicalRiskMdd'])$(id).textContent='—';$('historicalRiskInfo').textContent='';$('historicalRiskConcentration').textContent='';}
+function clear(){++generation;requested=false;$('historicalRiskResult').hidden=true;for(const id of ['historicalRiskChart','historicalRiskCorrHead','historicalRiskCorrRows'])$(id).replaceChildren();for(const id of ['historicalRiskInitial','historicalRiskAfter','historicalRiskReturn','historicalRiskMdd'])$(id).textContent='—';$('historicalRiskInfo').textContent='';$('historicalRiskConcentration').textContent='';}
 function show(r){
  const labels={UNAVAILABLE:'현재 평가자료가 부족합니다.',CALENDAR_UNAVAILABLE:'시장 거래일 자료를 확보하지 못했습니다.',PERIOD_UNAVAILABLE:'선택 기간의 시세 자료가 부족하거나 지연되었습니다.',MISSING_OR_UNCHECKED_PRICE:'선택 기간의 종목별 시세 또는 분할 기준 확인 불가: '+r.missing.join(', ')};
  if(r.status!=='READY'){$('historicalRiskStatus').textContent=labels[r.status]||'분석 보류';return;}
@@ -22,11 +22,14 @@ export function renderHistoricalPortfolioRisk({allocation,holdings,selected,asOf
  const panel=$('historicalRisk');if(!panel)return;
  const active=!asOf&&Array.isArray(holdings)&&holdings.length>0;
  const next=active?JSON.stringify([selected,allocation?.mode,...holdings.map(h=>[h.symbol,h.qty]).sort()]):null;
+ const nextValuation=active&&allocation?.complete?JSON.stringify([allocation.mode,allocation.total,allocation.rows.map(r=>[r.kind,r.ticker,r.amount]).sort((a,b)=>String(a[1]).localeCompare(String(b[1])))]):null;
  if(next!==scope){scope=next;clear();$('historicalRiskStatus').textContent=active?'기간을 선택하고 분석하세요.':'';}
+ if(nextValuation!==valuationKey&&requested){clear();$('historicalRiskStatus').textContent='기준 평가액 변경 · 다시 분석하세요.';}
+ valuationKey=nextValuation;
  panel.hidden=!active;state=active?allocation:null;$('historicalRiskRun').disabled=!active||!allocation?.complete;
  $('historicalRiskPeriod').onchange=()=>{clear();$('historicalRiskStatus').textContent='조건 변경 · 다시 분석하세요.';};
  $('historicalRiskRun').onclick=async()=>{
-  if(!state?.complete)return;clear();const token=generation,snapshot=structuredClone(state),period=$('historicalRiskPeriod').value;
+  if(!state?.complete)return;clear();requested=true;const token=generation,snapshot=structuredClone(state),period=$('historicalRiskPeriod').value;
   $('historicalRiskStatus').textContent='공개 과거 시세 확인 중…';
   try{
    if(!market||Date.now()-loadedAt>15*60*1000){

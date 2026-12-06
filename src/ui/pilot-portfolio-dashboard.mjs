@@ -1,4 +1,4 @@
-import {renderHistoricalPortfolioRisk} from './pilot-historical-portfolio-risk.mjs';
+import {renderHistoricalPortfolioRisk} from './pilot-historical-portfolio-risk.mjs?v=20261206-qa1';
 import {renderPortfolioStress} from './pilot-portfolio-stress.mjs?v=20261206-riskworkspace1';
 import {renderPortfolioResearch} from './pilot-portfolio-research.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';

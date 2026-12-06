@@ -101,7 +101,7 @@ import {buildYahooLatestPrices} from './src/market/yahoo-latest-prices.mjs';
 import {loadPublishedEtfCloses} from './src/market/load-published-etf-closes.mjs';
 import {fetchSharedPersonalQuotes,sharedQuoteUniverse,quoteStatusText} from './src/market/pilot-shared-personal-quotes.mjs';
 import {effectivePortfolioPrices,QUOTE_REFRESH_MS} from './src/market/pilot-personal-current-quotes.mjs';
-import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs?v=20261206-riskworkspace1';
+import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs?v=20261206-qa1';
 const KEY='investlab_pilot_ledger_local_v1',LOCAL_OWNER_KEY='investlab_pilot_ledger_local_owner_v1',$=id=>document.getElementById(id),fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
 let data={version:1,accounts:[],entries:[]}; // Never show unverified browser data to a signed-out visitor.
 const account=$('account');
@@ -415,6 +415,7 @@ function resetVisiblePortfolio(){
  refreshAccountOptions();render();
 }
 function usePortfolioDisplay(payload,revision,ownerId){
+ if(displayedCloudLedgerOwnerId&&displayedCloudLedgerOwnerId!==ownerId)resetVisiblePortfolio();
  $('portfolioPrivate').hidden=false;
  if(displayedCloudLedgerOwnerId!==ownerId)clearHistory();
  data=payload;displayedCloudLedgerRevision=revision;displayedCloudLedgerOwnerId=ownerId;setHistoryDates();
