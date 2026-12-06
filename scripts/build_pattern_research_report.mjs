@@ -1,0 +1,16 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {freezeResearchObservation,matureResearchObservation} from './pattern-shadow-protocol.mjs';
+const [historyFile,evaluationFile,output,modelCommit]=process.argv.slice(2);
+const data=JSON.parse(await readFile(historyFile,'utf8')),evaluation=JSON.parse(await readFile(evaluationFile,'utf8'));
+const record=freezeResearchObservation(data,evaluation,{modelCommit});
+await mkdir(output,{recursive:true});
+await writeFile(output+'/shadow-observation.json',JSON.stringify(record)+'\n');
+await writeFile(output+'/shadow-outcome.json',JSON.stringify(matureResearchObservation(record,data))+'\n');
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=v=>Number.isFinite(v)?(v*100).toFixed(1)+'%':'—',num=v=>Number.isFinite(v)?v.toFixed(4):'—';
+const metrics=(s,n)=>'<tr><td>'+escape(n)+'</td><td>'+escape(s?.tp??'—')+' / '+escape(s?.fn??'—')+'</td><td>'+pct(s?.recall)+'</td><td>'+pct(s?.precision)+'</td><td>'+pct(s?.falsePositiveRate)+'</td><td>'+num(s?.brier)+'</td></tr>';
+const table=(p,models)=>'<p>공통 평가 '+escape(p?.eligible??0)+'회 · 커버리지 '+pct(p?.coverage)+'</p><div class="scroll"><table><thead><tr><th>모델</th><th>포착 / 미포착</th><th>발견율</th><th>정밀도</th><th>오경보율</th><th>Brier ↓</th></tr></thead><tbody>'+models.map(([k,n])=>metrics(p?.[k],n)).join('')+'</tbody></table></div>';
+const sections=Object.entries(evaluation.series).map(([k,r])=>'<section><h2>'+escape(k)+'</h2><p class="blocked">실제 알림 비활성 · 연구 전용</p><h3>V1 ↔ V2</h3>'+table(r.paired,[['v1','V1 차트'],['v2','V2 복합'],['unconditional','단순 빈도'],['volatility','변동성 기준']])+'<h3>V2 ↔ V3</h3>'+table(r.logisticPaired,[['v2','V2 복합'],['v3','V3 학습'],['unconditional','단순 빈도'],['volatility','변동성 기준']])+'</section>').join('');
+const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INVESTLAB 연구 성능검증</title><style>:root{font-family:system-ui;color-scheme:dark;background:#101625;color:#edf2ff}main{max-width:1050px;margin:auto;padding:12px}section{background:#182235;border:1px solid #34425c;border-radius:12px;padding:14px;margin:12px 0}.scroll{overflow:auto}table{width:100%;white-space:nowrap;border-collapse:collapse}td,th{text-align:right;padding:8px;border-bottom:1px solid #34425c}td:first-child,th:first-child{text-align:left}p{color:#b9c6dc;line-height:1.6}.blocked{color:#f0ca8c}</style></head><body><main><h1>과거 유사패턴 성능검증</h1><p>고정 공개 시세 기준일 '+escape(data.asOf)+' · 2020년 이후 20거래일 간격의 사후 연구. 두 표는 서로 다른 공통 표본이므로 직접 합쳐 비교하지 않습니다. Brier는 낮을수록 좋습니다.</p><p>현재 조건: 이후 20거래일 중 기준 종가 대비 10% 하락 · 실험 점수 30% 이상을 가상 경보로 처리. 미래 성능 보장, 실시간 경보, 매매 신호가 아닙니다.</p><p>미래 관측 연구 기록은 별도 JSON으로 보존했으며, 이후 20거래일이 모두 경과해야 결과를 산출할 수 있습니다.</p>'+sections+'</main></body></html>';
+await writeFile(output+'/model-performance.html',html);
+console.log('FROZEN_SHADOW_RECORD',record.asOf,'MODEL',modelCommit,'NOTIFICATIONS',false);

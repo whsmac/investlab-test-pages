@@ -7,6 +7,9 @@ on:
       - 'src/analysis/composite-patterns.mjs'
       - 'tests/composite-patterns.test.mjs'
       - 'scripts/evaluate_composite_patterns.mjs'
+      - 'scripts/pattern-shadow-protocol.mjs'
+      - 'scripts/build_pattern_research_report.mjs'
+      - 'tests/pattern-shadow-protocol.test.mjs'
       - '.github/workflows/test-phase2-composite.yml'
   workflow_dispatch:
 permissions:
@@ -20,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/composite-patterns.test.mjs
+      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/composite-patterns.test.mjs tests/pattern-shadow-protocol.test.mjs
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -29,8 +32,13 @@ jobs:
           path: snapshot
       - name: Evaluate same fixed historical snapshot
         run: node scripts/evaluate_composite_patterns.mjs snapshot/research/history.json composite-evaluation.json
+      - name: Freeze research observation and assemble model report
+        run: |
+          mkdir -p report
+          node scripts/build_pattern_research_report.mjs snapshot/research/history.json composite-evaluation.json report "${{ github.sha }}"
+          cp composite-evaluation.json report/
       - uses: actions/upload-artifact@v4
         with:
           name: phase2-composite-research
-          path: composite-evaluation.json
-          retention-days: 14
+          path: report/
+          retention-days: 90
