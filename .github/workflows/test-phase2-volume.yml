@@ -1,0 +1,31 @@
+name: Phase 2 volume history quality review
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['scripts/review_volume_history.py','tests/test_volume_history.py','.github/workflows/test-phase2-volume.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install exchange-calendars==4.11.1
+      - run: python -m unittest discover -s tests -p test_volume_history.py
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607409680
+          name: phase2-public-pattern-research
+          path: snapshot
+      - run: python -m scripts.review_volume_history snapshot/research/history.json volume-quality.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase2-volume-quality
+          path: volume-quality.json
+          retention-days: 90
