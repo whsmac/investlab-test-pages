@@ -32,7 +32,7 @@ def review_volume(payload,key,fixed,start,end):
         if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<0 or int(v)!=v or v>1e12:
             invalid+=1;continue
         valid[day]=int(v)
-    absent=len(expected-seen)
+    absent=len(expected.keys()-seen)
     splits=r.get("events",{}).get("splits",{})
     if not isinstance(splits,dict):raise ValueError("split structure")
     splitdays=set()
