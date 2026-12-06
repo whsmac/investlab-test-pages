@@ -1,0 +1,59 @@
+name: Phase 2 daily market research (no alerts)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phase2-daily-research.yml']
+  schedule:
+    - cron: '12 11 * * 2-6'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: investlab-phase2-shadow-archive
+  cancel-in-progress: false
+jobs:
+  daily-research:
+    if: github.repository == 'whsmac/investlab-test-pages' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5271b7f6e9e0390d473a8bda4df166fccd32e0be
+          path: code
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: research-shadow-records
+          path: archive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate frozen research code
+        working-directory: code
+        run: node --test tests/daily-research-archive.test.mjs tests/pattern-shadow-protocol.test.mjs tests/research-dashboard.test.mjs tests/composite-patterns.test.mjs
+      - name: Collect public closing prices and calendar checks
+        working-directory: code
+        run: |
+          python -m pip install exchange-calendars==4.11.1
+          python -m scripts.collect_pattern_history --output "${RUNNER_TEMP}/daily-history.json"
+      - name: Record observations only before next regular session
+        working-directory: code
+        run: node scripts/run_daily_research.mjs "${{ runner.temp }}/daily-history.json" research/research-summary.json ../archive 5271b7f6e9e0390d473a8bda4df166fccd32e0be "${{ github.run_id }}"
+      - name: Append verified research outputs to archive only
+        working-directory: archive
+        run: |
+          test "$(git branch --show-current)" = "research-shadow-records"
+          git add -- records research-summary.json monitoring.json
+          if [ -n "$(find outcomes -maxdepth 1 -name '*.json' -print -quit)" ]; then git add -- outcomes; fi
+          if git diff --cached --quiet; then echo "No new observations or outcomes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "research: append verified daily market observations"
+          git push origin HEAD:refs/heads/research-shadow-records
+      - name: Remove temporary raw market history
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/daily-history.json"
