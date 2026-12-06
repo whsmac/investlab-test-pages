@@ -128,7 +128,7 @@ test('authenticated full portfolio: chart selection follows account scope; retir
  await p.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
  await p.goto(ROOT+'my-portfolio.html');
  await p.locator('#portfolioPrivate').waitFor({state:'visible'});
- await p.locator('#holdingChartTicker option').last().waitFor({timeout:20000});
+ await p.locator('#holdingChartTicker option').last().waitFor({state:'attached',timeout:20000});
  assert.equal(await p.locator('#holdingChartTicker option').count(),2);
  assert.equal(await p.locator('#riskWorkspace').count(),0);
  await p.locator('#account').selectOption('b');assert.equal(await p.locator('#holdingChartTicker').inputValue(),'ZZZ');
