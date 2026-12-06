@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/analysis/composite-patterns.mjs'
       - 'src/analysis/research-dashboard.mjs'
+      - 'src/analysis/return-research-schema.mjs'
+      - 'tests/stage-return-research.test.mjs'
       - 'src/ui/research-dashboard-page.mjs'
       - 'research-dashboard.html'
       - 'scripts/build_research_summary.mjs'
@@ -29,7 +31,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/composite-patterns.test.mjs tests/pattern-shadow-protocol.test.mjs tests/research-dashboard.test.mjs
+      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/composite-patterns.test.mjs tests/pattern-shadow-protocol.test.mjs tests/research-dashboard.test.mjs tests/stage-return-research.test.mjs
       - name: Verify research dashboard on desktop and mobile
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
@@ -53,7 +55,7 @@ jobs:
           echo RESEARCH_SUMMARY_BEGIN
           cat report/research/research-summary.json
           echo RESEARCH_SUMMARY_END
-          cp --parents research-dashboard.html pattern-research.html src/ui/research-dashboard-page.mjs src/ui/pattern-research-page.mjs src/ui/pilot-tracker-chart.mjs src/analysis/research-dashboard.mjs src/analysis/pattern-research-view.mjs src/analysis/historical-patterns.mjs report/
+          cp --parents research-dashboard.html pattern-research.html src/ui/research-dashboard-page.mjs src/ui/pattern-research-page.mjs src/ui/pilot-tracker-chart.mjs src/analysis/research-dashboard.mjs src/analysis/return-research-schema.mjs src/analysis/pattern-research-view.mjs src/analysis/historical-patterns.mjs report/
       - uses: actions/upload-artifact@v4
         with:
           name: phase2-composite-research

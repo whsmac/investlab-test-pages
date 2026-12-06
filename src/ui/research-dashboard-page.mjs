@@ -6,7 +6,7 @@ try{const s=sessionStorage.getItem(key);if(s)conditions=validateConditions(JSON.
 const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
 const cells=(root,values)=>{const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v);tr.append(td);}root.append(tr);};
 for(const k of TICKERS){const opt=document.createElement('option');opt.value=k;opt.textContent=k;$('metricTicker').append(opt);}
-const issueNames={CURRENT_SAMPLE_INSUFFICIENT:'현재 표본 부족',TOO_FEW_TEST_OBSERVATIONS:'평가 횟수 부족',TOO_FEW_CRASH_EVENTS:'급락 사례 부족',LOW_TEST_COVERAGE:'평가 범위 부족',LOW_PRECISION:'정밀도 부족',LOW_RECALL:'발견율 부족',HIGH_FALSE_POSITIVE_RATE:'오경보율 높음',INSUFFICIENT_BASELINE_IMPROVEMENT:'기준모델 대비 개선 부족'};
+const issueNames={INDEPENDENT_VALIDATION_REQUIRED:'독립 미래 검증 필요',CURRENT_SAMPLE_INSUFFICIENT:'현재 표본 부족',TOO_FEW_TEST_OBSERVATIONS:'평가 횟수 부족',TOO_FEW_CRASH_EVENTS:'급락 사례 부족',LOW_TEST_COVERAGE:'평가 범위 부족',LOW_PRECISION:'정밀도 부족',LOW_RECALL:'발견율 부족',HIGH_FALSE_POSITIVE_RATE:'오경보율 높음',INSUFFICIENT_BASELINE_IMPROVEMENT:'기준모델 대비 개선 부족'};
 function metrics(){
  $('metrics').replaceChildren();$('issues').textContent='';if(!data)return;
  const s=data.series[$('metricTicker').value];for(const [label,m] of [['V2',s.v2Metrics],['V3',s.v3Metrics]])cells($('metrics'),[label,m.n,pct(m.recall),pct(m.precision),pct(m.falsePositiveRate),num(m.brier)]);
