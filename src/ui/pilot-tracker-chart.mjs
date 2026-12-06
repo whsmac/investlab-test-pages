@@ -32,7 +32,7 @@ export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=
  root.replaceChildren();const numbers=rows.flatMap(r=>series.map(s=>r[s.key])).filter(Number.isFinite);
  if(!rows.length||!numbers.length){root.textContent='확인 가능한 자료 없음';return;}
  const width=Math.max(220,Math.round(root.clientWidth||720)),height=250,r=12,t=20,b=36;let min=Math.min(...numbers),max=Math.max(...numbers);if(min===max){const delta=Math.max(Math.abs(min)*.05,1);min-=delta;max+=delta}
- const l=Math.min(Math.floor(width*.35),Math.max(40,Math.max(...[min,max].map(v=>v.toLocaleString('en-US',{maximumFractionDigits:digits}).length))*8+12));
+ const l=Math.min(Math.floor(width*.35),Math.max(72,Math.max(...[min,max].map(v=>v.toLocaleString('en-US',{maximumFractionDigits:digits}).length))*8+12));
  const x=i=>l+(rows.length===1?(width-l-r)/2:i*(width-l-r)/(rows.length-1)),y=v=>height-b-(v-min)/(max-min)*(height-t-b);
  const f=v=>v.toLocaleString('en-US',{maximumFractionDigits:digits}),g=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':title});g.style.cssText='width:100%;height:auto;display:block';
  for(let k=0;k<=4;k++){const v=min+(max-min)*k/4,yy=y(v);g.append(svg('line',{x1:l,x2:width-r,y1:yy,y2:yy,stroke:'#34415e'}),svg('text',{x:l-8,y:yy+4,'text-anchor':'end',fill:'#bac8df','font-size':12},f(v)))}
