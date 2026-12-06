@@ -43,11 +43,13 @@ def fetch(key,start,end):
         raw=response.read(5_000_001)
         if len(raw)>5_000_000:raise ValueError("response size")
     return json.loads(raw)
+def calendar_sessions(start,end):
+    calendar=xc.get_calendar("XNYS",start=(start-timedelta(days=7)).isoformat(),end=(end+timedelta(days=7)).isoformat())
+    return {x.date() for x in calendar.sessions if start<=x.date()<=end}
 def collect(output,fetcher=fetch,today=None):
     today=today or datetime.now(NY).date()
     end=today-timedelta(days=1);start=end-timedelta(days=20*365+5)
-    calendar=xc.get_calendar("XNYS",start=start.isoformat(),end=today.isoformat())
-    sessions={x.date() for x in calendar.sessions_in_range(start.isoformat(),end.isoformat())}
+    sessions=calendar_sessions(start,end)
     result={"format":"INVESTLAB_PATTERN_RESEARCH_V1","source":"Yahoo Finance unofficial chart endpoint","calendar":"XNYS exchange_calendars 4.11.1 (US session proxy)","asOf":end.isoformat(),"requestedFrom":start.isoformat(),"database_writes":0,"series":{}}
     limited=False
     for key in SYMBOLS:

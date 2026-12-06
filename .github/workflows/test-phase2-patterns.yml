@@ -10,6 +10,8 @@ on:
       - 'scripts/collect_pattern_history.py'
       - 'scripts/evaluate_pattern_history.mjs'
       - 'pattern-research.html'
+      - 'src/ui/pattern-research-page.mjs'
+      - 'tests/pattern-research.browser.test.mjs'
       - '.github/workflows/test-phase2-patterns.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +25,11 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/historical-patterns.test.mjs
+      - name: Research screen browser tests
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --test tests/pattern-research.browser.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -32,8 +39,13 @@ jobs:
         run: python -m scripts.collect_pattern_history --output research/history.json
       - name: Run fixed historical evaluation
         run: node scripts/evaluate_pattern_history.mjs research/history.json research/evaluation.json
+      - name: Assemble isolated research preview
+        run: |
+          mkdir -p preview/research
+          cp --parents pattern-research.html src/ui/pattern-research-page.mjs src/ui/pilot-tracker-chart.mjs src/analysis/pattern-research-view.mjs src/analysis/historical-patterns.mjs preview/
+          cp research/*.json preview/research/
       - uses: actions/upload-artifact@v4
         with:
           name: phase2-public-pattern-research
-          path: research/
+          path: preview/
           retention-days: 14
