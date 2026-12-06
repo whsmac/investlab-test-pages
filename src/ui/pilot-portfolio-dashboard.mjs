@@ -1,3 +1,4 @@
+import {renderPortfolioResearch} from './pilot-portfolio-research.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 import {formatPortfolioNumber,appendCompactQuote} from '../market/pilot-personal-current-quotes.mjs';
 import {projectLedger} from '../ledger/pilot-portfolio-projection.mjs';
@@ -20,7 +21,7 @@ function pricedSummary(ledger,prices,fx){
  return {value,cost:pricedCost,profit,rate,missing,complete,usdCash:ledger.cash.USD||0,krwCash:ledger.cash.KRW||0,
   totalKrw:complete&&Number.isFinite(fx)?(value+ledger.cash.USD)*fx+ledger.cash.KRW:null};
 }
-export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,displayCurrency='KRW',asOf=null}){
+export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,displayCurrency='KRW',asOf=null,redrawResearch=null}){
  const mode=displayCurrency==='USD'?'USD':'KRW';
  const haveFx=Number.isFinite(fx)&&fx>0;
  const all=projectLedger(data,'ALL'),allSummary=pricedSummary(all,prices,fx);
@@ -81,6 +82,7 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
   status:$('allocationStatus'),title:$('allocationAccount')
  });
  const chosen=projectLedger(data,selected),holdingsBody=$('dashboardHoldings');holdingsBody.replaceChildren();
+ renderPortfolioResearch({allocation,holdings:chosen.holdings,asOf,redraw:redrawResearch});
  for(const h of chosen.holdings){
   const tr=document.createElement('tr'),q=prices.get(h.symbol),valid=fresh(q),
    value=valid?h.qty*Number(q.close):null,gainUsd=valid?value-h.cost:null,

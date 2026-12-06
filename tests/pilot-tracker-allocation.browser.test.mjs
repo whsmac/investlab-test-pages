@@ -98,3 +98,19 @@ test('both charts use available width and nonoverlapping date labels at desktop/
  }finally{await ctx.close();}
  }finally{await browser.close();}
 });
+
+test('actual portfolio research panel joins only local holdings and clears historical or empty scope',async()=>{
+ const html=await readFile('my-portfolio.html','utf8'),start=html.lastIndexOf('<section',html.indexOf('id="portfolioResearch"')),end=html.indexOf('</section>',start)+10;
+ const b=await chromium.launch();try{for(const width of [1280,390,320]){
+ const c=await b.newContext({viewport:{width,height:850}});try{
+ await route(c,{});
+ const script='import {renderPortfolioResearch} from "./src/ui/pilot-portfolio-research.mjs";const input={allocation:{complete:true,total:300,rows:[{kind:"security",ticker:"USD",percentage:66.6667},{kind:"cash",percentage:33.3333}]},holdings:[{symbol:"USD"}]};window.draw=(opts={})=>renderPortfolioResearch({...input,...opts,redraw:()=>window.draw(opts)});window.draw();';
+ await c.route(ROOT+'portfolio-research-fixture.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+html.slice(html.indexOf('<style>'),html.indexOf('</head>'))+'<main class="wrap">'+html.slice(start,end)+'</main><script type="module">'+script+'</script>'}));
+ const p=await c.newPage();await p.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));await p.goto(ROOT+'portfolio-research-fixture.html');await p.locator('#portfolioResearchRows tr').waitFor();
+ assert.equal(await p.locator('#portfolioResearchRows tr').count(),1);assert.match(await p.locator('#portfolioResearchRows').innerText(),/USD/);assert.match(await p.locator('#portfolioResearchCoverage').innerText(),/66.7%/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.evaluate(()=>window.draw({asOf:'2025-01-01'}));assert.equal(await p.locator('#portfolioResearch').isHidden(),true);assert.equal(await p.locator('#portfolioResearchRows tr').count(),0);
+ await p.evaluate(()=>window.draw({holdings:[]}));assert.equal(await p.locator('#portfolioResearchRows tr').count(),0);
+ }finally{await c.close();}
+ }}finally{await b.close();}
+});

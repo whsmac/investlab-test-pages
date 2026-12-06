@@ -1,0 +1,21 @@
+name: Phase 2 portfolio research integration
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/portfolio-research.mjs','src/ui/pilot-portfolio-research.mjs','my-portfolio.html','src/ui/pilot-portfolio-dashboard.mjs','tests/portfolio-research.test.mjs','tests/pilot-tracker-allocation.browser.test.mjs','.github/workflows/test-phase2-portfolio.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/portfolio-research.test.mjs tests/pilot-portfolio-allocation-donut.test.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --test tests/pilot-tracker-allocation.browser.test.mjs

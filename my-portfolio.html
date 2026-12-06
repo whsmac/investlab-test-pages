@@ -74,7 +74,7 @@
  </div>
  <p id="allocationStatus" class="muted" role="status">보유종목 시세와 현금잔고를 확인 중입니다.</p>
 </section>
-<section class="panel portfolio-tables"><h2>계좌별 투자현황</h2>
+<section class="panel portfolio-tables" id="portfolioResearch" hidden><div class="portfolio-section-head"><h2>보유종목 위험 연구</h2><a href="./research-dashboard.html">전체 연구 보기</a></div><p id="portfolioResearchStatus" class="muted" role="status"></p><p id="portfolioResearchCoverage" class="muted"></p><div class="scroll"><table style="font-size:13px"><thead><tr><th>종목</th><th>총자산 비중</th><th>V2 하락 빈도</th><th>V3 실험 점수</th><th>20일 중앙 수익률</th><th>10~90백분위</th><th>상태</th></tr></thead><tbody id="portfolioResearchRows"></tbody></table></div><p class="muted">선택 계좌의 보유종목만 표시합니다. 평가금액은 투자현황 기준, 연구 점수와 수익률 분포는 별도 관측 종가 기준입니다. 종목별 점수는 미래 확률이 아니며 합산하지 않습니다. 과거 기준일 조회에서는 현재 연구 결과를 표시하지 않습니다.</p></section><section class="panel portfolio-tables"><h2>계좌별 투자현황</h2>
 <div class="scroll"><table><thead><tr><th>계좌</th><th id="accountTotalHeader">총자산 (KRW)</th><th id="accountGainHeader">평가손익 (KRW)</th><th>수익률</th></tr></thead><tbody id="dashboardAccounts"></tbody></table></div>
 <p class="muted">계좌를 클릭하면 아래에서 해당 계좌의 보유종목을 확인할 수 있습니다.</p></section>
 <section class="panel portfolio-tables"><div class="portfolio-section-head"><h2>보유종목별 투자현황</h2><span class="muted">위 자산 배분의 계좌 선택과 연동</span></div>
@@ -101,7 +101,7 @@ import {buildYahooLatestPrices} from './src/market/yahoo-latest-prices.mjs';
 import {loadPublishedEtfCloses} from './src/market/load-published-etf-closes.mjs';
 import {fetchSharedPersonalQuotes,sharedQuoteUniverse,quoteStatusText} from './src/market/pilot-shared-personal-quotes.mjs';
 import {effectivePortfolioPrices,QUOTE_REFRESH_MS} from './src/market/pilot-personal-current-quotes.mjs';
-import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs?v=20261206-ui2';
+import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs?v=20261206-research1';
 const KEY='investlab_pilot_ledger_local_v1',LOCAL_OWNER_KEY='investlab_pilot_ledger_local_owner_v1',$=id=>document.getElementById(id),fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
 let data={version:1,accounts:[],entries:[]}; // Never show unverified browser data to a signed-out visitor.
 const account=$('account');
@@ -196,10 +196,10 @@ $('accounts').replaceChildren();for(const a of data.accounts){const s=projectLed
 $('status').textContent=data.accounts.length?'저장된 계좌 '+data.accounts.length+'개 · 거래 '+data.entries.length+'건 기준입니다.':'등록된 계좌가 없습니다. 계좌·매매 기록 관리에서 등록하세요.';
  if(asOf&&historyMarket){
   const snapshot=historicalSnapshot(data,asOf,historyMarket,'ALL',$('displayCurrency').value);
-  if(snapshot.available){renderPortfolioDashboard({data:snapshot.ledger,prices:snapshot.prices,fx:snapshot.fx,fxDate:snapshot.fxDate,selected,displayCurrency:$('displayCurrency').value,asOf});
+  if(snapshot.available){renderPortfolioDashboard({data:snapshot.ledger,prices:snapshot.prices,fx:snapshot.fx,fxDate:snapshot.fxDate,selected,displayCurrency:$('displayCurrency').value,asOf,redrawResearch:render});
    $('asOfStatus').textContent=asOf+' 기준 · 원장 재현 · 종가·환율 실제 관측일 적용'+(snapshot.missing.length?' · 미확보: '+snapshot.missing.join(', '):'')+' · 현재 시세는 사용하지 않습니다.';}
-  else{$('asOfStatus').textContent=snapshot.reason;asOf=null;renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value});}
- }else renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value});
+  else{$('asOfStatus').textContent=snapshot.reason;asOf=null;renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value,redrawResearch:render});}
+ }else renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value,redrawResearch:render});
 }
 async function diagnoseConnection(){
  const output=$('diagnostics'),lines=['TEST 연결 진단 (읽기 전용)'];
