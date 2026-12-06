@@ -1,0 +1,51 @@
+// Verify the actual assembled release, not just individual source fixtures.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,readdir,stat} from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright';
+import {validateResearchSummary} from '../src/analysis/research-dashboard.mjs';
+import {validateReturnResearch} from '../src/analysis/return-research-schema.mjs';
+import {validateMacroSummary} from '../src/analysis/macro-research-summary.mjs';
+import {validateModelReview,validateForwardReview} from '../src/analysis/model-review.mjs';
+const site=path.resolve(process.env.INVESTLAB_TEST_SITE??'.');
+if(!process.env.INVESTLAB_TEST_SITE)throw Error('assembled site required');
+const ROOT='https://release.invalid/investlab-test-pages/';
+const base=new URL(ROOT);
+const read=async name=>JSON.parse(await readFile(path.join(site,name),'utf8'));
+const menus=['my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','research-dashboard.html'];
+const summary=validateResearchSummary(await read('research/research-summary.json'));
+validateReturnResearch(summary.returnResearch,summary.observedThrough);
+validateMacroSummary(await read('research/macro-research-summary.json'));
+validateModelReview(await read('research/model-review.json'));
+let forward=null;try{forward=validateForwardReview(await read('research/forward-review.json'));}catch(e){if(e.code!=='ENOENT')throw e;}
+const MIME={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.svg':'image/svg+xml'};
+test('assembled research assets, navigation, no source archive or enabled alert',async()=>{
+ for(const file of [...menus,'model-review.html','macro-research.html','pattern-research.html','data-management.html'])assert.ok((await stat(path.join(site,file))).isFile(),file);
+ const list=await readdir(path.join(site,'research'));
+ assert.deepEqual(list.sort(),['macro-research-summary.json','model-review.json','research-summary.json',...(forward?['forward-review.json']:[])].sort());
+ assert.match(await readFile(path.join(site,'pilot-ledger.html'),'utf8'),/const STATEMENT_REGISTRATION_ENABLED=false;/);
+ assert.equal(summary.notificationsEnabled,false);
+ if(forward&&summary.shadowProgress){assert.equal(forward.recordCount,summary.shadowProgress.recordCount);assert.equal(forward.latestSession,summary.shadowProgress.latestSession);}
+});
+test('assembled release research navigation on PC and mobile, public research only GETs',async()=>{
+ const b=await chromium.launch();try{for(const width of [1280,390]){
+ const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});let research=false;const bad=[],errors=[];
+ try{
+ await c.route('**/*',async r=>{
+  const u=new URL(r.request().url());
+  if(u.origin!==base.origin||!u.pathname.startsWith(base.pathname)||r.request().method()!=='GET'){if(research)bad.push(u.href);return r.abort();}
+  const f=path.resolve(site,u.pathname.slice(base.pathname.length)||'index.html');if(!f.startsWith(site+path.sep))return r.abort();
+  try{return await r.fulfill({body:await readFile(f),contentType:MIME[path.extname(f)]??'application/octet-stream'});}catch{return r.fulfill({status:404,body:'not found'});}
+ });
+ const p=await c.newPage();p.on('pageerror',e=>{if(research)errors.push(e.message);});
+ await p.clock.setFixedTime(new Date(Date.parse(summary.observedThrough)+36*3600000));
+ await p.goto(ROOT+'index.html');const hrefs=await p.locator('a.card').evaluateAll(a=>a.map(x=>x.getAttribute('href')));assert.deepEqual(hrefs,menus.map(x=>'./'+x));
+ research=true;await p.goto(ROOT+'research-dashboard.html');await p.locator('#scores tr').last().waitFor();assert.equal(await p.locator('#scores tr').count(),7);assert.equal(await p.locator('#returnRows tr').count(),7);
+ await p.locator('[data-ticker="NDX"][data-field="selected"]').check();await p.locator('#preview').click();assert.match(await p.locator('#previewRows').innerText(),/실제 알림 없음/);
+ await p.locator('a[href="./model-review.html"]').click();await p.locator('#metrics tr').last().waitFor();assert.equal(await p.locator('#metrics tr').count(),4);if(forward){await p.locator('#forwardRows tr').last().waitFor();assert.equal(await p.locator('#forwardRows tr').count(),7);}else{await p.locator('#forwardStatus').getByText(/미게시/).waitFor();}
+ await p.locator('a[href="./macro-research.html"]').click();await p.locator('#comparison tr').last().waitFor();assert.equal(await p.locator('#comparison tr').count(),7);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
+ }finally{await c.close();}
+ }}finally{await b.close();}
+});
