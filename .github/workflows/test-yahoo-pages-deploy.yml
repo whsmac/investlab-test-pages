@@ -1,3 +1,4 @@
+# 2026-12-06: integrated risk QA and assembled release validation; no alert or DB changes.
 # 2026-12-06: compact risk workspace and simulator stress comparison; research models unchanged.
 # 2026-12-06: unified model review and nonoverlapping shadow evaluation; no alert authorization.
 # 2026-12-06: historical portfolio research, daily model pin unchanged.
@@ -86,7 +87,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: 2d5fe05958987ebd96d2b94b18ab57dab5499f91
+          ref: 9bb1000dd02ec2b783871c44b7d3f23f02bab22a
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -131,7 +132,7 @@ jobs:
           PDF_FIXTURE="${RUNNER_TEMP}/investlab-synthetic.pdf" node --test tests/pilot-pdf-reader.test.mjs tests/pilot-pdf-diagnostic.browser.test.mjs tests/pilot-statement-commit.browser.test.mjs tests/pilot-ledger-usage-order.browser.test.mjs tests/pilot-tracker-allocation.browser.test.mjs
       - name: Verify phase 2 read-only research dashboard
         run: |
-          node --test tests/research-dashboard.test.mjs tests/research-dashboard.browser.test.mjs tests/stage-return-research.test.mjs tests/return-distribution.test.mjs tests/macro-research.browser.test.mjs tests/portfolio-research.test.mjs tests/portfolio-stress.test.mjs tests/historical-portfolio-scenario.test.mjs tests/model-review.test.mjs tests/simulator-terminal-stress.test.mjs tests/simulator-terminal-stress.browser.test.mjs
+          node --test tests/research-dashboard.test.mjs tests/research-dashboard.browser.test.mjs tests/stage-return-research.test.mjs tests/return-distribution.test.mjs tests/macro-research.browser.test.mjs tests/portfolio-research.test.mjs tests/portfolio-stress.test.mjs tests/historical-portfolio-scenario.test.mjs tests/model-review.test.mjs tests/simulator-terminal-stress.test.mjs tests/simulator-terminal-stress.browser.test.mjs tests/phase2-risk-integration.test.mjs
           node --input-type=module -e 'import {readFileSync} from "node:fs"; import {validateResearchSummary} from "./src/analysis/research-dashboard.mjs"; const s=validateResearchSummary(JSON.parse(readFileSync("research/research-summary.json","utf8"))); if(s.notificationsEnabled!==false)throw Error("research lock");'
       - name: Fetch five Yahoo closing-price series (no database writes)
         run: python scripts/yahoo_price_probe_test.py
@@ -143,7 +144,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "2d5fe05958987ebd96d2b94b18ab57dab5499f91"
+          test "$(git rev-parse HEAD)" = "9bb1000dd02ec2b783871c44b7d3f23f02bab22a"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
@@ -345,6 +346,10 @@ jobs:
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/vendor/pdfjs/pdf.worker.mjs"
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/src/ui/pilot-pdf-diagnostic.mjs"
           if find "${RUNNER_TEMP}/investlab-test-pages-site" -type f -iname '*.pdf' | grep -q .; then exit 1; fi
+      - name: Verify assembled phase 2 release before publication
+        env:
+          INVESTLAB_TEST_SITE: ${{ runner.temp }}/investlab-test-pages-site
+        run: node --test tests/phase2-release-browser.test.mjs
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload complete validated site to GitHub Pages
