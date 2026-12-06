@@ -1,0 +1,123 @@
+{
+  "format": "INVESTLAB_SHADOW_OBSERVATION_V1",
+  "modelCommit": "5271b7f6e9e0390d473a8bda4df166fccd32e0be",
+  "sourceRun": 47609708770,
+  "asOf": "2026-12-04",
+  "parameters": {
+    "lookback": 60,
+    "window": 40,
+    "horizon": 20,
+    "minMatches": 20,
+    "maxMatches": 30,
+    "maxDistance": 2.5,
+    "crashThresholdPct": 10,
+    "alertThresholdPct": 30,
+    "market": "NDX"
+  },
+  "logisticParameters": {
+    "minTraining": 60,
+    "minClass": 5,
+    "lambda": 0.02,
+    "iterations": 200,
+    "learningRate": 0.15,
+    "clip": 5
+  },
+  "notificationsEnabled": false,
+  "series": {
+    "NDX": {
+      "status": "FROZEN",
+      "priceBasis": "index_close",
+      "observedThrough": "2026-12-04",
+      "referenceClose": 26895.390625,
+      "tailStart": "2026-09-11",
+      "tailCount": 60,
+      "tailDigest": "6f2e10f3630fae1251562ade6af1f44a2fb264e3550ffe26ab0f7853abefeb89",
+      "inputDigest": "15872ff8a3401183b7dde3b2d4e6582d76fa091ccf94038457ea148dcbe8276b",
+      "v2Frequency": 3.3333333333333335,
+      "v3Score": 16.45282133503776,
+      "readiness": "RESEARCH_ONLY"
+    },
+    "SPX": {
+      "status": "FROZEN",
+      "priceBasis": "index_close",
+      "observedThrough": "2026-12-04",
+      "referenceClose": 7297.06982421875,
+      "tailStart": "2026-09-11",
+      "tailCount": 60,
+      "tailDigest": "90acf1e5e47a2231d97070f402bdd881b4fd3159af3ef71293964b2555968854",
+      "inputDigest": "d002dcb3f12c06b347fbec415d1bbc59d4059cc9e9b4c7c5d3fd9bf139203a4a",
+      "v2Frequency": 0,
+      "v3Score": 5.886437194156633,
+      "readiness": "RESEARCH_ONLY"
+    },
+    "TSLA": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-04",
+      "referenceClose": 410.6499938964844,
+      "tailStart": "2026-09-11",
+      "tailCount": 60,
+      "tailDigest": "8944884c2a3f4cb85f1b8b20bca54492e0dffd91e9efc9d75c8954c79a499a56",
+      "inputDigest": "480bc0ffac8f295fa9fc891f85f9c3d6bf2cabad1a62b66af471cb2b9d7a63df",
+      "v2Frequency": 40,
+      "v3Score": 36.880968876615974,
+      "readiness": "RESEARCH_ONLY"
+    },
+    "TQQQ": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-04",
+      "referenceClose": 49.38999938964844,
+      "tailStart": "2026-09-11",
+      "tailCount": 60,
+      "tailDigest": "3808af41d7c5441a86365351e1db1824c360efbd1d55989bf8d37f7777ad3226",
+      "inputDigest": "73a55e0cf04708df41dfa6af809952e3792404925f0e67dfe6a19ed1d1cb01f3",
+      "v2Frequency": 23.333333333333332,
+      "v3Score": 54.63460037031026,
+      "readiness": "RESEARCH_ONLY"
+    },
+    "QLD": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-04",
+      "referenceClose": 72.41999816894531,
+      "tailStart": "2026-09-11",
+      "tailCount": 60,
+      "tailDigest": "5ce7722873bb5b7359fbce50453c69c7917bdac1a91e85bcedd6b9859be4ae20",
+      "inputDigest": "f1a63ecc14ec0d7bd7908ef1e905e837e72033161e4417c003533235d1c78dc3",
+      "v2Frequency": 20,
+      "v3Score": 44.1650074041229,
+      "readiness": "RESEARCH_ONLY"
+    },
+    "USD": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-04",
+      "referenceClose": 40.5099983215332,
+      "tailStart": "2026-09-11",
+      "tailCount": 60,
+      "tailDigest": "cf98424cd68f17e977a3809f6dada902ee14b637571b830315047699cfaa7b3a",
+      "inputDigest": "20cf6349513ed895611e797b0d2108dd7baea064fe5732a03a148e3eda9f3c88",
+      "v2Frequency": 0,
+      "v3Score": 79.48490783931416,
+      "readiness": "RESEARCH_ONLY"
+    },
+    "BITU": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-04",
+      "referenceClose": 4.760000228881836,
+      "tailStart": "2026-09-11",
+      "tailCount": 60,
+      "tailDigest": "88cb79177fa05785737c9005471812194586196f31f4fa29ecd31aa79a825db6",
+      "inputDigest": "5df225275b31de1593ec0d02133ab5b00b2453a5614da99ce8925787fd519849",
+      "v2Frequency": null,
+      "v3Score": null,
+      "readiness": "RESEARCH_ONLY"
+    }
+  },
+  "recordedAt": "2026-12-06T04:45:13.169Z",
+  "session": "2026-12-04",
+  "nextSession": "2026-12-07",
+  "observationMode": "DAILY_RESEARCH_ONLY"
+}
