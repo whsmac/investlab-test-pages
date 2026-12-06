@@ -8,13 +8,13 @@ const sd=a=>{const m=mean(a);return rms(a.map(x=>x-m));};
 const pct=x=>100*Math.expm1(x);
 const gap=(a,b)=>Date.parse(b)-Date.parse(a)>7*86400000;
 export const COMPOSITE_V2=Object.freeze({lookback:60,window:40,horizon:20,minMatches:20,maxMatches:30,maxDistance:2.5,crashThresholdPct:10,alertThresholdPct:30,market:'NDX'});
-function checkedPrefix(rows,asOf){
+export function checkedPrefix(rows,asOf){
  if(!Array.isArray(rows)||rows.length>30000||!valid(asOf))throw Error('invalid history');
  const a=[];let prev='';
  for(const r of rows){if(!valid(r?.date)||r.date<=prev)throw Error('invalid date order');if(r.date>asOf)break;if(typeof r.close!=='number'||!Number.isFinite(r.close)||r.close<=0)throw Error('invalid close');a.push(r);prev=r.date;}
  return a;
 }
-function makeFeatures(target,market){
+export function makeFeatures(target,market){
  const n=target.length,log=target.map(x=>Math.log(x.close)),marketMap=new Map(market.map(r=>[r.date,Math.log(r.close)]));
  const m=target.map(r=>marketMap.get(r.date)??null),features=Array(n).fill(null),breaks=[0];
  for(let i=1;i<n;i++)breaks.push(breaks[i-1]+Number(gap(target[i-1].date,target[i].date)));
@@ -42,7 +42,7 @@ function dist(a,b){
  const regime=rms(a.values.map((v,i)=>v-b.values[i]));
  return Math.round((.45*shape+.55*regime)*1e9)/1e9;
 }
-function outcome(p,end,horizon,threshold){
+export function outcome(p,end,horizon,threshold){
  let low=0,lead=null;
  for(let i=1;i<=horizon;i++){const r=pct(p.log[end+i]-p.log[end]);low=Math.min(low,r);if(lead===null&&r<=-threshold)lead=i;}
  return {crashObserved:lead!==null,lead,worstFromStartPct:low,forwardReturnPct:pct(p.log[end+horizon]-p.log[end])};
@@ -120,7 +120,7 @@ export function pairedComparison(v1,v2){
 export const LOGISTIC_V3=Object.freeze({minTraining:60,minClass:5,lambda:.02,iterations:200,learningRate:.15,clip:5});
 const logistic=z=>1/(1+Math.exp(-Math.max(-35,Math.min(35,z))));
 const clip=x=>Math.max(-LOGISTIC_V3.clip,Math.min(LOGISTIC_V3.clip,x));
-function trainLogistic(samples,query){
+export function trainLogistic(samples,query){
  const c=LOGISTIC_V3,n=samples.length,pos=samples.reduce((s,x)=>s+x.y,0);
  if(n<c.minTraining||pos<c.minClass||n-pos<c.minClass)return null;
  const k=query.length,mu=Array.from({length:k},(_,j)=>mean(samples.map(s=>s.x[j]))),sigma=Array.from({length:k},(_,j)=>Math.max(sd(samples.map(s=>s.x[j])),1e-6));

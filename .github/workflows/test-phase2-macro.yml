@@ -1,0 +1,35 @@
+name: Phase 2 macro risk research
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/macro-risk-research.mjs','scripts/collect_macro_history.py','scripts/evaluate_macro_risk.mjs','tests/macro-risk-research.test.mjs','.github/workflows/test-phase2-macro.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/macro-risk-research.test.mjs tests/composite-patterns.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install exchange-calendars==4.11.1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607409680
+          name: phase2-public-pattern-research
+          path: snapshot
+      - run: python -m scripts.collect_macro_history snapshot/research/history.json macro-history.json
+      - run: node scripts/evaluate_macro_risk.mjs snapshot/research/history.json macro-history.json macro-evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase2-macro-research
+          path: macro-evaluation.json
+          retention-days: 90
