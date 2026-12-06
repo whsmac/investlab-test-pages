@@ -161,16 +161,28 @@ test('portfolio stress panel: scenarios, per-ticker override, cash, account rese
  }}finally{await b.close();}
 });
 
-test('historical risk page: missing data blocked, account change clears results, mobile layout',async()=>{
+test('historical risk page: complete source, correlations, missing data and account reset on desktop/mobile',async()=>{
  const html=await readFile('my-portfolio.html','utf8'),start=html.lastIndexOf('<section',html.indexOf('id="historicalRisk"')),end=html.indexOf('</section>',start)+10;
+ const dates=[];let d=new Date('2026-08-24T00:00:00Z');
+ while(d.toISOString().slice(0,10)<='2026-12-04'){if(![0,6].includes(d.getUTCDay()))dates.push(d.toISOString().slice(0,10));d.setUTCDate(d.getUTCDate()+1);}
+ const levels=dates.map((date,i)=>({date,close:100*Math.exp(.003*i+.04*Math.sin(i/3))}));
+ const observations=['NDX','SPX'].flatMap(k=>levels.map(r=>({ticker:k,source_symbol:k==='NDX'?'^NDX':'^GSPC',date:r.date,close:String(r.close),unit:'index_points',currency:'USD',price_basis:'index_close'})));
+ const index={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writes:0,writes_performed:0,row_count:observations.length,observations};
+ const feed={format:'PILOT_PUBLIC_HISTORY_V1',source:'Yahoo Finance / Federal Reserve H.10 DEXKOUS',database_writes:0,rows:['TSLA','TQQQ'].flatMap(k=>levels.map(r=>({ticker:k,...r,as_traded_close:r.close,split_factor:1})))};
  const b=await chromium.launch();try{for(const width of [1280,390,320]){
  const c=await b.newContext({viewport:{width,height:850}});try{
  await route(c,{});
- const script='import {renderHistoricalPortfolioRisk} from "./src/ui/pilot-historical-portfolio-risk.mjs";const input={allocation:{complete:true,mode:"USD",total:1000,rows:[{kind:"security",ticker:"AAA",amount:700},{kind:"cash",amount:300}]},holdings:[{symbol:"AAA",qty:7}],selected:"ALL"};window.draw=(opts={})=>renderHistoricalPortfolioRisk({...input,...opts});window.draw();';
+ await c.route(ROOT+'data/market-index-benchmarks.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify(index)}));
+ await c.route(ROOT+'data/portfolio-public-history.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify(feed)}));
+ const script='import {renderHistoricalPortfolioRisk} from "./src/ui/pilot-historical-portfolio-risk.mjs";const input={allocation:{complete:true,mode:"USD",total:1000,rows:[{kind:"security",ticker:"TSLA",amount:400},{kind:"security",ticker:"TQQQ",amount:300},{kind:"cash",amount:300}]},holdings:[{symbol:"TSLA",qty:4},{symbol:"TQQQ",qty:3}],selected:"ALL"};window.draw=(opts={})=>renderHistoricalPortfolioRisk({...input,...opts});window.draw();';
  await c.route(ROOT+'historical-risk-fixture.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+html.slice(html.indexOf('<style>'),html.indexOf('</head>'))+'<main class="wrap">'+html.slice(start,end)+'</main><script type="module">'+script+'</script>'}));
- const p=await c.newPage();await p.goto(ROOT+'historical-risk-fixture.html');await p.locator('#historicalRiskRun').click();await p.locator('#historicalRiskStatus').getByText(/확보하지 못했습니다|부족|실패/).waitFor();
- assert.equal(await p.locator('#historicalRiskResult').isHidden(),true);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
- await p.evaluate(()=>window.draw({asOf:'2025-01-01'}));assert.equal(await p.locator('#historicalRisk').isHidden(),true);assert.equal(await p.locator('#historicalRiskChart svg').count(),0);
+ const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));await p.goto(ROOT+'historical-risk-fixture.html');await p.locator('#historicalRiskPeriod').selectOption('60');await p.locator('#historicalRiskRun').click();
+ await p.locator('#historicalRiskResult').waitFor({state:'visible'});assert.equal(await p.locator('#historicalRiskInitial').innerText(),'USD 1,000');assert.match(await p.locator('#historicalRiskInfo').innerText(),/60거래일/);assert.equal(await p.locator('#historicalRiskCorrRows tr').count(),2);assert.match(await p.locator('#historicalRiskCorrRows').innerText(),/1.00/);assert.equal(await p.locator('#historicalRiskChart svg').count(),1);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.evaluate(()=>window.draw({selected:'a',allocation:{complete:true,mode:'USD',total:1000,rows:[{kind:'security',ticker:'ZZZ',amount:1000}]},holdings:[{symbol:'ZZZ',qty:10}]}));assert.equal(await p.locator('#historicalRiskResult').isHidden(),true);
+ await p.locator('#historicalRiskRun').click();await p.locator('#historicalRiskStatus').getByText(/확인 불가: ZZZ/).waitFor();
+ assert.equal(await p.locator('#historicalRiskResult').isHidden(),true);
+ await p.evaluate(()=>window.draw({asOf:'2025-01-01'}));assert.equal(await p.locator('#historicalRisk').isHidden(),true);assert.equal(await p.locator('#historicalRiskChart svg').count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}
  }}finally{await b.close();}
 });
