@@ -6,6 +6,10 @@ on:
     paths:
       - 'src/analysis/**'
       - 'tests/historical-patterns.test.mjs'
+      - 'tests/test_pattern_history.py'
+      - 'scripts/collect_pattern_history.py'
+      - 'scripts/evaluate_pattern_history.mjs'
+      - 'pattern-research.html'
       - '.github/workflows/test-phase2-patterns.yml'
   workflow_dispatch:
 permissions:
@@ -19,3 +23,17 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/historical-patterns.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install exchange-calendars==4.11.1
+      - run: python -m unittest discover -s tests -p test_pattern_history.py
+      - name: Collect public research prices (no DB writes)
+        run: python -m scripts.collect_pattern_history --output research/history.json
+      - name: Run fixed historical evaluation
+        run: node scripts/evaluate_pattern_history.mjs research/history.json research/evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase2-public-pattern-research
+          path: research/
+          retention-days: 14

@@ -34,3 +34,17 @@ test('invalid basis, missing prices, duplicate and unsorted dates are rejected',
 test('a fall from the query-end equivalent is separate from peak-to-trough drawdown',()=>{
  const r=analyze(rows,{...opts,crashThresholdPct:1});for(const m of r.matches){assert.ok(m.maxDrawdownPct<=m.worstFromStartPct+1e-9);assert.equal(m.crashObserved,m.worstFromStartPct<=-1);}
 });
+
+test('index basis supported and normalized paths end at zero',()=>{
+ const r=analyze(rows,{...opts,priceBasis:'index_close'});assert.equal(r.queryPathPct.at(-1),0);assert.ok(r.matches.every(m=>m.historyPathPct.at(-1)===0));
+});
+test('walk-forward reports only mature disjoint outcomes and scores both baselines',async()=>{
+ const {walkForward}=await import('../src/analysis/pattern-walkforward.mjs');
+ const r=walkForward(rows,{...opts,startDate:rows[350].date,alertThresholdPct:30});
+ assert.ok(r.eligible>0);assert.equal(r.pattern.tp+r.pattern.fp+r.pattern.tn+r.pattern.fn,r.eligible);
+ assert.equal(r.baseline.tp+r.baseline.fp+r.baseline.tn+r.baseline.fn,r.eligible);
+ assert.ok(r.pattern.brier>=0&&r.pattern.brier<=1);
+ for(let i=1;i<r.outcomes.length;i++)assert.ok(r.outcomes[i].date>=r.outcomes[i-1].through);
+ const truncated=walkForward(rows.slice(0,600),{...opts,startDate:rows[350].date});
+ assert.deepEqual(truncated.outcomes,r.outcomes.filter(o=>o.through<=rows[599].date));
+});

@@ -6,7 +6,7 @@ const positive=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
 const pct=x=>100*(Math.exp(x)-1);
 function quantile(values,q){const a=[...values].sort((x,y)=>x-y),i=(a.length-1)*q,k=Math.floor(i);return a[k]+(a[Math.min(k+1,a.length-1)]-a[k])*(i-k);}
 export function analyzeHistoricalPatterns(rows,{asOf,priceBasis,window=40,horizon=20,maxMatches=30,minMatches=20,crashThresholdPct=10,maxDistancePct=8}={}){
- if(priceBasis!=='split_adjusted_close')throw Error('분할 조정 종가 기준 확인 필요');
+ if(!['split_adjusted_close','index_close'].includes(priceBasis))throw Error('분할 조정 종가 기준 확인 필요');
  if(!validDay(asOf)||!Array.isArray(rows)||rows.length>30000||!integer(window,5,120)||!integer(horizon,1,60)||!integer(maxMatches,1,100)||!integer(minMatches,1,maxMatches)||!positive(crashThresholdPct)||crashThresholdPct>=100||!positive(maxDistancePct)||maxDistancePct>100)throw Error('분석 설정 오류');
  // Reject ambiguous history; observations are trading sessions, not calendar days.
  // Do not inspect price values after asOf; even malformed future values cannot influence results.
@@ -55,9 +55,9 @@ export function analyzeHistoricalPatterns(rows,{asOf,priceBasis,window=40,horizo
   for(let i=end+1;i<=out;i++){
    const r=log[i]-log[end];trough=Math.min(trough,r);peak=Math.max(peak,r);drawdown=Math.min(drawdown,r-peak);future.push(pct(r));
   }
-  return {start:history[a].date,end:history[end].date,outcomeEnd:history[out].date,distancePct,forwardReturnPct:pct(log[out]-log[end]),worstFromStartPct:pct(trough),maxDrawdownPct:pct(drawdown),crashObserved:pct(trough)<=-crashThresholdPct,futurePathPct:future};
+  return {start:history[a].date,end:history[end].date,outcomeEnd:history[out].date,distancePct,forwardReturnPct:pct(log[out]-log[end]),worstFromStartPct:pct(trough),maxDrawdownPct:pct(drawdown),crashObserved:pct(trough)<=-crashThresholdPct,historyPathPct:log.slice(a,end+1).map(v=>pct(v-log[end])),futurePathPct:future};
  });
- const result={...base,candidateCount,withinDistanceCount:candidates.length,matchCount:matches.length,matches};
+ const result={...base,queryPathPct:log.slice(start).map(v=>pct(v-log[n-1])),candidateCount,withinDistanceCount:candidates.length,matchCount:matches.length,matches};
  if(matches.length<minMatches)return {...result,status:'INSUFFICIENT_MATCHES',statistics:null};
  const returns=matches.map(m=>m.forwardReturnPct),count=matches.filter(m=>m.crashObserved).length;
  return {...result,status:'RESEARCH_ONLY',statistics:{crashCount:count,observedCrashFrequencyPct:100*count/matches.length,positiveCount:returns.filter(x=>x>0).length,medianReturnPct:quantile(returns,.5),p10ReturnPct:quantile(returns,.1),p90ReturnPct:quantile(returns,.9),medianWorstFromStartPct:quantile(matches.map(m=>m.worstFromStartPct),.5),medianPathPct:Array.from({length:horizon},(_,i)=>quantile(matches.map(m=>m.futurePathPct[i]),.5))}};
