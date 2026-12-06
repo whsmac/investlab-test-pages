@@ -5,6 +5,11 @@ on:
       - 'feature/phase2-pattern-research-20261206'
     paths:
       - 'src/analysis/composite-patterns.mjs'
+      - 'src/analysis/research-dashboard.mjs'
+      - 'src/ui/research-dashboard-page.mjs'
+      - 'research-dashboard.html'
+      - 'scripts/build_research_summary.mjs'
+      - 'tests/research-dashboard.test.mjs'
       - 'tests/composite-patterns.test.mjs'
       - 'scripts/evaluate_composite_patterns.mjs'
       - 'scripts/pattern-shadow-protocol.mjs'
@@ -23,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/composite-patterns.test.mjs tests/pattern-shadow-protocol.test.mjs
+      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/composite-patterns.test.mjs tests/pattern-shadow-protocol.test.mjs tests/research-dashboard.test.mjs
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -37,6 +42,9 @@ jobs:
           mkdir -p report
           node scripts/build_pattern_research_report.mjs snapshot/research/history.json composite-evaluation.json report "${{ github.sha }}"
           cp composite-evaluation.json report/
+          mkdir -p report/research
+          node scripts/build_research_summary.mjs composite-evaluation.json report/shadow-observation.json report/research/research-summary.json
+          cp --parents research-dashboard.html pattern-research.html src/ui/research-dashboard-page.mjs src/ui/pattern-research-page.mjs src/ui/pilot-tracker-chart.mjs src/analysis/research-dashboard.mjs src/analysis/pattern-research-view.mjs src/analysis/historical-patterns.mjs report/
       - uses: actions/upload-artifact@v4
         with:
           name: phase2-composite-research

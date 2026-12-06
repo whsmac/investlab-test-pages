@@ -1,0 +1,48 @@
+import {TICKERS,MODELS,validateResearchSummary,defaultResearchConditions,validateConditions,previewResearchConditions} from '../analysis/research-dashboard.mjs';
+const $=id=>document.getElementById(id),pct=v=>Number.isFinite(v)?(v*100).toFixed(1)+'%':'—',score=v=>Number.isFinite(v)?v.toFixed(1)+'%':'—',num=v=>Number.isFinite(v)?v.toFixed(4):'—';
+let data=null;const key='investlab_research_conditions_tab_v1';let conditions=defaultResearchConditions();
+try{const s=sessionStorage.getItem(key);if(s)conditions=validateConditions(JSON.parse(s));}catch{}
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const cells=(root,values)=>{const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v);tr.append(td);}root.append(tr);};
+for(const k of TICKERS){const opt=document.createElement('option');opt.value=k;opt.textContent=k;$('metricTicker').append(opt);}
+const issueNames={CURRENT_SAMPLE_INSUFFICIENT:'현재 표본 부족',TOO_FEW_TEST_OBSERVATIONS:'평가 횟수 부족',TOO_FEW_CRASH_EVENTS:'급락 사례 부족',LOW_TEST_COVERAGE:'평가 범위 부족',LOW_PRECISION:'정밀도 부족',LOW_RECALL:'발견율 부족',HIGH_FALSE_POSITIVE_RATE:'오경보율 높음',INSUFFICIENT_BASELINE_IMPROVEMENT:'기준모델 대비 개선 부족'};
+function metrics(){
+ $('metrics').replaceChildren();$('issues').textContent='';if(!data)return;
+ const s=data.series[$('metricTicker').value];for(const [label,m] of [['V2',s.v2Metrics],['V3',s.v3Metrics]])cells($('metrics'),[label,m.n,pct(m.recall),pct(m.precision),pct(m.falsePositiveRate),num(m.brier)]);
+ cells($('metrics'),['변동성 기준',s.v3Metrics.n,'—','—','—',num(s.v3Metrics.baselineBrier)]);
+ $('issues').textContent='검토 조건: '+(s.issues.map(x=>issueNames[x]||x).join(' · ')||'추가 독립 검증 필요');
+}
+function controls(){
+ $('conditions').replaceChildren();
+ for(const k of TICKERS){
+  const item=document.createElement('div');item.className='condition';
+  const l=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=conditions[k].selected;check.dataset.ticker=k;check.dataset.field='selected';l.append(check,document.createTextNode(k));
+  const select=document.createElement('select');select.dataset.ticker=k;select.dataset.field='model';select.setAttribute('aria-label',k+' 모델');for(const m of MODELS){const o=document.createElement('option');o.value=m;o.textContent=m;select.append(o);}select.value=conditions[k].model;
+  const threshold=document.createElement('input');threshold.type='number';threshold.min='5';threshold.max='95';threshold.step='1';threshold.value=conditions[k].threshold;threshold.dataset.ticker=k;threshold.dataset.field='threshold';threshold.setAttribute('aria-label',k+' 시험 임계값 %');
+  item.append(l,select,threshold);$('conditions').append(item);
+ }
+}
+function readConditions(){
+ const next=defaultResearchConditions();
+ for(const x of $('conditions').querySelectorAll('[data-ticker]')){const k=x.dataset.ticker,f=x.dataset.field;next[k][f]=f==='selected'?x.checked:f==='threshold'?Number(x.value):x.value;}
+ return validateConditions(next);
+}
+function clearPreview(){$('previewRows').replaceChildren();$('conditionStatus').textContent='조건 변경 · 다시 시험하세요.';}
+$('conditions').addEventListener('input',clearPreview);
+$('metricTicker').onchange=metrics;
+$('preview').onclick=()=>{if(!data)return;clearPreview();try{
+ conditions=readConditions();try{sessionStorage.setItem(key,JSON.stringify(conditions));}catch{}
+ const rows=previewResearchConditions(data,conditions,{today:today()}).filter(x=>x.selected);
+ for(const r of rows){const p=document.createElement('p');p.textContent=r.ticker+' · '+r.model+' · '+(r.status==='STALE'?'자료 지연 · 시험 보류':r.status==='INSUFFICIENT'?'표본 부족':score(r.value)+' / 기준 '+r.threshold+'% · '+(r.conditionMet?'시험 조건 충족':'시험 조건 미충족'))+' · 실제 알림 없음';$('previewRows').append(p);}
+ $('conditionStatus').textContent=rows.length+'개 종목 시험 · 실제 알림 비활성';
+}catch(e){$('conditionStatus').textContent=e.message;}};
+$('reset').onclick=()=>{conditions=defaultResearchConditions();try{sessionStorage.removeItem(key);}catch{}controls();clearPreview();};
+controls();
+(async()=>{try{
+ const r=await fetch('./research/research-summary.json',{cache:'no-store',credentials:'omit',redirect:'error'});if(!r.ok)throw Error('연구 결과 미게시');
+ const raw=await r.text();if(raw.length>100000)throw Error('자료 크기 제한');data=validateResearchSummary(JSON.parse(raw));
+ const stale=(Date.parse(today())-Date.parse(data.observedThrough))/86400000>7;
+ $('source').textContent='고정 시세 '+data.observedThrough+' · 연구 기준일 '+data.asOf+' · '+(stale?'자료 지연 · ':'')+'Yahoo Finance 공개 종가 · 모델 '+data.modelCommit.slice(0,8)+' · 독립 검증 미완료';
+ for(const k of TICKERS){const s=data.series[k];cells($('scores'),[k,score(s.v2),score(s.v3),s.matches,s.training,'연구 전용 · 알림 잠금']);}
+ metrics();$('preview').disabled=false;
+}catch(e){data=null;$('source').textContent='연구 결과 확인 불가: '+e.message;$('preview').disabled=true;}})();
