@@ -1,3 +1,4 @@
+# 2026-12-06: private portfolio read-only research join; daily model pin unchanged.
 # 2026-12-06: fixed macro research dashboard, daily archive model pin unchanged.
 # 2026-12-06: return distribution research and verified daily aggregate, no alert activation.
 # 2026-12-06: daily research aggregate staging and observation progress; no notifications.
@@ -81,7 +82,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: 034d7c1e1a726297727732deb4db6fb4ccdce675
+          ref: 00d584e07c339b109e55d4ed403a2bbd7ac7d187
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -126,7 +127,7 @@ jobs:
           PDF_FIXTURE="${RUNNER_TEMP}/investlab-synthetic.pdf" node --test tests/pilot-pdf-reader.test.mjs tests/pilot-pdf-diagnostic.browser.test.mjs tests/pilot-statement-commit.browser.test.mjs tests/pilot-ledger-usage-order.browser.test.mjs tests/pilot-tracker-allocation.browser.test.mjs
       - name: Verify phase 2 read-only research dashboard
         run: |
-          node --test tests/research-dashboard.test.mjs tests/research-dashboard.browser.test.mjs tests/stage-return-research.test.mjs tests/return-distribution.test.mjs tests/macro-research.browser.test.mjs
+          node --test tests/research-dashboard.test.mjs tests/research-dashboard.browser.test.mjs tests/stage-return-research.test.mjs tests/return-distribution.test.mjs tests/macro-research.browser.test.mjs tests/portfolio-research.test.mjs
           node --input-type=module -e 'import {readFileSync} from "node:fs"; import {validateResearchSummary} from "./src/analysis/research-dashboard.mjs"; const s=validateResearchSummary(JSON.parse(readFileSync("research/research-summary.json","utf8"))); if(s.notificationsEnabled!==false)throw Error("research lock");'
       - name: Fetch five Yahoo closing-price series (no database writes)
         run: python scripts/yahoo_price_probe_test.py
@@ -138,7 +139,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "034d7c1e1a726297727732deb4db6fb4ccdce675"
+          test "$(git rev-parse HEAD)" = "00d584e07c339b109e55d4ed403a2bbd7ac7d187"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
