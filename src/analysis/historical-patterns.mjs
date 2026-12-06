@@ -38,7 +38,9 @@ export function analyzeHistoricalPatterns(rows,{asOf,priceBasis,window=40,horizo
    const v=(log[a+k]-log[a+k-1])-(log[start+k]-log[start+k-1]);
    p+=u*u;d+=v*v;
   }
-  const distancePct=100*(.7*Math.sqrt(p/(window-1))+.3*Math.sqrt(d/(window-1)));
+  // Quantize below meaningful price precision so floating-point noise cannot
+  // reorder mathematically equivalent windows under rescaling.
+  const distancePct=Math.round(1e9*100*(.7*Math.sqrt(p/(window-1))+.3*Math.sqrt(d/(window-1))))/1e9;
   if(distancePct<=maxDistancePct)candidates.push({a,end,out,distancePct});
  }
  candidates.sort((x,y)=>x.distancePct-y.distancePct||y.end-x.end);
