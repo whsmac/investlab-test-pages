@@ -20,7 +20,7 @@ export function validateModelReview(d){
  return d;
 }
 export function validateForwardReview(d){
- if(d?.format!=='INVESTLAB_FORWARD_REVIEW_V1'||d.notificationsEnabled!==false||d.nonoverlapping!==true||!count(d.recordCount)||!d.series)throw Error('invalid forward review');
+ if(d?.format!=='INVESTLAB_FORWARD_REVIEW_V1'||d.notificationsEnabled!==false||d.nonoverlapping!==true||!count(d.recordCount)||(d.recordCount>0?!/^\d{4}-\d{2}-\d{2}$/.test(d.latestSession??''):d.latestSession!==null)||!d.series)throw Error('invalid forward review');
  for(const k of TICKERS){const s=d.series[k];if(!s||!count(s.n)||!count(s.eligibleRecords)||s.n>s.eligibleRecords||s.eligibleRecords>d.recordCount||typeof s.pending!=='boolean')throw Error('invalid forward counts');
   for(const m of ['v2','v3'])validateMetrics(s[m],s.n);
   if(s.v2.tp+s.v2.fn!==s.v3.tp+s.v3.fn)throw Error('different forward outcomes');

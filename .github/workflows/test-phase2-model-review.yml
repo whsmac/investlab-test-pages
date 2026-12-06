@@ -2,7 +2,7 @@ name: Phase 2 unified model review
 on:
   push:
     branches: ['feature/phase2-pattern-research-20261206']
-    paths: ['src/analysis/model-review.mjs','scripts/forward-model-review.mjs','scripts/stage_forward_model_review.mjs','tests/model-review.test.mjs','model-review.html','src/ui/model-review-page.mjs','research/model-review.json']
+    paths: ['src/analysis/model-review.mjs','scripts/forward-model-review.mjs','scripts/stage_forward_model_review.mjs','tests/model-review.test.mjs','tests/model-review.browser.test.mjs','.github/workflows/test-phase2-model-review.yml','model-review.html','src/ui/model-review-page.mjs','research/model-review.json']
 permissions:
   contents: read
 jobs:

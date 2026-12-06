@@ -232,6 +232,17 @@ def validate_preview(site: Path):
             if macro.get("format") != "INVESTLAB_MACRO_SUMMARY_V1" or macro.get("notificationsEnabled") is not False or macro.get("retrospective") is not True:
                 raise ValueError("Macro research safety gate failed")
             checked_modules += check_transitive_modules(site, "src/ui/macro-research-page.mjs")
+        if (site / "model-review.html").is_file():
+            if 'href="./model-review.html"' not in (site / "research-dashboard.html").read_text(encoding="utf-8"):
+                raise ValueError("Model review navigation missing")
+            model_review = json.loads((site / "research/model-review.json").read_text(encoding="utf-8"))
+            if model_review.get("format") != "INVESTLAB_MODEL_REVIEW_V1" or model_review.get("notificationsEnabled") is not False or model_review.get("retrospective") is not True:
+                raise ValueError("Model review safety gate failed")
+            if (site / "research/forward-review.json").is_file():
+                forward = json.loads((site / "research/forward-review.json").read_text(encoding="utf-8"))
+                if forward.get("format") != "INVESTLAB_FORWARD_REVIEW_V1" or forward.get("notificationsEnabled") is not False or forward.get("nonoverlapping") is not True:
+                    raise ValueError("Forward review safety gate failed")
+            checked_modules += check_transitive_modules(site, "src/ui/model-review-page.mjs")
     # The live Pilot company chart imports an additional alignment module.
     # Validate its full import chain before publishing the TEST site.
     if (site / "company-investment-analysis.html").is_file():
