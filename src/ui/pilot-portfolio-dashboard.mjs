@@ -1,7 +1,7 @@
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 import {formatPortfolioNumber,appendCompactQuote} from '../market/pilot-personal-current-quotes.mjs';
 import {projectLedger} from '../ledger/pilot-portfolio-projection.mjs';
-import {buildPortfolioAllocation,renderPortfolioAllocation} from './pilot-portfolio-allocation.mjs?v=20261205-pilot2';
+import {buildPortfolioAllocation,renderPortfolioAllocation} from './pilot-portfolio-allocation.mjs?v=20261206-ui2';
 const $=id=>document.getElementById(id);
 const fmt=(n,dec=0)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:dec});
 const krw=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:0});

@@ -98,8 +98,8 @@ test('rendered SVG uses a ring for every positive asset, readable labels and acc
   assert.equal(flatten(svg).filter(el=>el.tag==='circle').length,5,'background + 4 allocation arcs');
   assert.equal(nodes.legend.children.length,4);
   assert.equal(nodes.title.textContent,'전체 계좌');
-  assert.ok(flatten(nodes.legend).some(n=>n.textContent==='USD 200'));
-  assert.ok(flatten(nodes.legend).some(n=>n.textContent==='3주'));
+  assert.ok(flatten(nodes.legend).some(n=>n.textContent==='200'));
+  assert.ok(nodes.legend.children.some(n=>n.children.some(c=>c.className==='allocation-quantity'&&c.textContent==='3주')));
   const single=buildPortfolioAllocation(args({selected:'a'}));
   renderPortfolioAllocation(single,nodes);
   assert.equal(nodes.title.textContent,'선택 계좌');

@@ -70,9 +70,31 @@ test('actual allocation markup with synthetic quantities at mobile widths',async
  const p=await ctx.newPage();
  const script='import {buildPortfolioAllocation,renderPortfolioAllocation} from "./src/ui/pilot-portfolio-allocation.mjs";const data='+JSON.stringify(ledger)+';const prices=new Map([["BBB",{close:50,currency:"USD"}]]);const go=()=>renderPortfolioAllocation(buildPortfolioAllocation({data,prices,fx:1300,selected:"ALL"}),{chart:document.querySelector("#allocationChart"),legend:document.querySelector("#allocationLegend"),status:document.querySelector("#allocationStatus"),title:document.querySelector("#allocationAccount")});go();';
  await ctx.route(ROOT+'allocation-fixture.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+html.slice(html.indexOf('<style>'),html.indexOf('</head>'))+'<main class="wrap">'+html.slice(start,end)+'</main><script type="module">'+script+'</script>'}));
- await p.goto(ROOT+'allocation-fixture.html');await p.locator('#allocationLegend').getByText('13주').waitFor();
+ await p.goto(ROOT+'allocation-fixture.html');await p.locator('#allocationLegend .allocation-quantity').getByText('13주').waitFor();
+ assert.equal(await p.locator('#allocationLegend .allocation-item').first().evaluate(e=>{const a=e.querySelector('.allocation-name').getBoundingClientRect(),b=e.querySelector('.allocation-quantity').getBoundingClientRect();return Math.abs(a.top-b.top)<6&&b.left>=a.right-1;}),true);
  assert.match(await p.locator('#allocationLegend').innerText(),/USD 700/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }finally{await ctx.close();}
  }}finally{await browser.close();}
+});
+
+test('both charts use available width and nonoverlapping date labels at desktop/mobile and after resize',async()=>{
+ const browser=await chromium.launch();try{
+ const ctx=await browser.newContext({viewport:{width:1280,height:850}});
+ try{await route(ctx,{});
+ const p=await ctx.newPage();
+ const script='import {drawTrackerChart} from "./src/ui/pilot-tracker-chart.mjs";const rows=[{date:"실제 체결",v:37152},{date:"2026-11-27",v:38000},...Array.from({length:9},(_,i)=>({date:"2026-12-"+String(i+1).padStart(2,"0"),v:39000+i*100})),{date:"현재(종가)",v:40000}];for(const id of ["cashChart","symbolChart"])drawTrackerChart(document.getElementById(id),rows,[{key:"v",label:"fixture"}]);';
+ await ctx.route(ROOT+'chart-fixture.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:10px}main{max-width:1150px;margin:auto}section{padding:12px}</style><main><section id="cashChart"></section><section id="symbolChart"></section></main><script type="module">'+script+'</script>'}));
+ await p.goto(ROOT+'chart-fixture.html');
+ for(const width of [1280,390,320,1024]){
+  await p.setViewportSize({width,height:850});
+  await p.waitForFunction(()=>['cashChart','symbolChart'].every(id=>{const e=document.getElementById(id),s=e.querySelector('svg');return s&&Math.abs(s.viewBox.baseVal.width-e.clientWidth)<3;}));
+  for(const id of ['cashChart','symbolChart']){
+   const result=await p.locator('#'+id).evaluate(root=>{const svg=root.querySelector('svg'),labels=[...svg.querySelectorAll('[data-axis-label="x"]')],rects=labels.map(n=>n.getBoundingClientRect());return {width:svg.getBoundingClientRect().width,root:root.clientWidth,labels:labels.map(n=>n.textContent),noOverlap:rects.every((r,i)=>i===0||rects[i-1].right+2<=r.left)};});
+   assert.ok(result.width>=result.root-25);assert.equal(result.labels.at(-1),'현재');assert.equal(result.noOverlap,true);
+  }
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ }
+ }finally{await ctx.close();}
+ }finally{await browser.close();}
 });

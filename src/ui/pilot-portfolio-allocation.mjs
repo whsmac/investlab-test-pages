@@ -85,6 +85,8 @@ export function renderPortfolioAllocation(model,{chart,legend,status,title}){
  legend.replaceChildren();
  status.textContent=model.notice;
  title.textContent=model.selected==='ALL'?'전체 계좌':'선택 계좌';
+ const heading=legend.previousElementSibling;
+ if(heading?.classList.contains('allocation-column-head')){heading.hidden=!model.complete||!model.rows.length;heading.querySelector('[data-amount-heading]').textContent='평가액 ('+model.mode+')';}
  if(!model.complete||!model.rows.length){
   const placeholder=element('p','allocation-placeholder',!model.complete?'평가자료 확인 필요':'배분할 자산이 없습니다');
   chart.append(placeholder);
@@ -118,14 +120,11 @@ export function renderPortfolioAllocation(model,{chart,legend,status,title}){
   swatch.style.background=row.color;
   swatch.setAttribute('aria-hidden','true');
   const name=element('span','allocation-name',row.label);
-  if(row.kind==='cash'){
-   name.append(element('small','allocation-breakdown',row.description));
-  }else{
-   name.append(element('small','allocation-breakdown',row.quantity.toLocaleString('en-US',{maximumFractionDigits:8})+'주'));
-  }
-  const amount=element('span','allocation-amount',amountFormat(row.amount,model.mode));
+  const quantity=element('span','allocation-quantity',row.kind==='cash'?'—':row.quantity.toLocaleString('en-US',{maximumFractionDigits:8})+'주');
+  const amount=element('span','allocation-amount',amountFormat(row.amount,model.mode).slice(4));
   const share=element('strong','allocation-percent',row.percentage.toFixed(1)+'%');
-  item.append(swatch,name,amount,share);
+  item.append(swatch,name,quantity,amount,share);
+  if(row.kind==='cash')item.append(element('small','allocation-breakdown',row.description));
   legend.append(item);
  }
 }

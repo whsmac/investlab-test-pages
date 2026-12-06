@@ -4,7 +4,7 @@ import {actualDecision,assertActualStrategyQuoteDates} from '../strategy/strateg
 import {allocationLimit,needsFundingFx,validateDocument} from '../strategy/strategy-tracker-document.mjs';
 import {strategyHistory} from '../strategy/strategy-tracker-history.mjs?v=20261205-fair1';
 import {closeStrategy,plannedTargetQuantity} from '../strategy/strategy-tracker-closure.mjs';
-import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {drawTrackerChart} from './pilot-tracker-chart.mjs?v=20261206-ui2';
 import {loadPortfolioHistoryMarket} from './pilot-portfolio-history-ui.mjs';
 import {priorObservation} from '../ledger/pilot-portfolio-history.mjs';
 import {estimateOverseasStockTax} from '../simulator/overseas-stock-tax.mjs';

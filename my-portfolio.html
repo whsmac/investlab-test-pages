@@ -25,16 +25,17 @@
 .allocation-chart svg{width:100%;max-width:270px;height:auto;display:block}
 .allocation-placeholder{color:#aebdd5;font-size:14px;text-align:center}
 .allocation-legend{list-style:none;margin:0;padding:0}
-.allocation-item{display:grid;grid-template-columns:13px minmax(95px,1fr) minmax(105px,auto) 66px;gap:10px;align-items:center;padding:11px 8px;border-bottom:1px solid #34415b;font-variant-numeric:tabular-nums}
+.allocation-item,.allocation-column-head{display:grid;grid-template-columns:11px minmax(0,1fr) minmax(52px,auto) minmax(84px,auto) 54px;gap:8px;align-items:center;padding:9px 4px;border-bottom:1px solid #34415b;font-variant-numeric:tabular-nums}
+.allocation-column-head{font-size:11px;color:#aebed8;padding-top:0;padding-bottom:5px}.allocation-column-head span:nth-child(n+3){text-align:right}.allocation-quantity{text-align:right;font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .allocation-item:last-child{border-bottom:0}
 .allocation-swatch{width:11px;height:11px;border-radius:50%;display:block}
 .allocation-name{font-weight:700;min-width:0;overflow-wrap:anywhere}
-.allocation-breakdown{display:block;color:#aebed8;font-size:11px;font-weight:400;margin-top:3px}
+.allocation-breakdown{grid-column:2/-1;color:#aebed8;font-size:11px;font-weight:400;overflow-wrap:anywhere}
 .allocation-amount{text-align:right;font-size:13px}
 .allocation-percent{text-align:right;font-size:15px;white-space:nowrap}
 #allocationStatus{margin-top:12px;line-height:1.55}
-@media(max-width:750px){.allocation-layout{grid-template-columns:1fr;gap:6px}.allocation-chart{min-height:0}.allocation-chart svg{max-width:195px}.allocation-item{grid-template-columns:11px minmax(70px,1fr) minmax(85px,auto) 58px;gap:6px;padding:6px 3px}.allocation-amount{font-size:12px}.allocation-percent{font-size:13px}}
-@media(max-width:390px){.allocation-item{grid-template-columns:10px minmax(60px,1fr) minmax(75px,auto) 48px;gap:5px}.allocation-amount{font-size:11px}.allocation-percent{font-size:12px}}
+@media(max-width:750px){.allocation-layout{grid-template-columns:1fr;gap:6px}.allocation-chart{min-height:0}.allocation-chart svg{max-width:195px}.allocation-item,.allocation-column-head{grid-template-columns:9px minmax(0,1fr) minmax(42px,auto) minmax(72px,auto) 44px;gap:5px;padding:6px 2px}.allocation-amount,.allocation-quantity{font-size:12px}.allocation-percent{font-size:13px}}
+@media(max-width:390px){.allocation-item,.allocation-column-head{grid-template-columns:8px minmax(0,1fr) minmax(38px,auto) minmax(64px,auto) 38px;gap:4px}.allocation-amount,.allocation-quantity,.allocation-percent{font-size:11px}.allocation-column-head{font-size:10px}.allocation-name{font-size:13px}.allocation-panel{padding:12px}.allocation-swatch{width:8px;height:8px}}
 @media(max-width:750px){.hero{padding:15px}.portfolio-grid{gap:8px}.hero .metric{padding:12px}.hero .metric strong{font-size:17px}.portfolio-section-head label{width:100%}.portfolio-section-head select{flex:1;min-width:0}}
 .history-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}.history-controls label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.history-controls input,.history-controls button{min-height:38px;border:1px solid #4a5b78;border-radius:8px;padding:8px;background:#101b2e;color:inherit;font:inherit}.history-controls button{background:#315581;cursor:pointer}#historyPanel h3{margin-top:25px;font-size:17px}
 @media(max-width:720px){.compact-holdings table{font-size:11px;white-space:normal}.compact-holdings td,.compact-holdings th{padding:5px 3px;overflow-wrap:anywhere}.compact-holdings th{font-weight:600}.compact-holdings .stock-label a,.compact-holdings .stock-label button{font-size:inherit}.compact-holdings .compact-quote-meta{font-size:9px}} </style><link rel="stylesheet" href="./src/ui/pilot-navigation.css"><link rel="stylesheet" href="./src/ui/pilot-visual-performance.css"></head>
@@ -68,7 +69,7 @@
   <div id="allocationChart" class="allocation-chart" role="group" aria-label="종목과 현금 배분 원형 그래프"></div>
   <div>
    <p class="muted" style="margin:0 0 8px">조회 범위: <strong id="allocationAccount">전체 계좌</strong> · 평가금액 비중</p>
-   <ul id="allocationLegend" class="allocation-legend" aria-label="종목별 보유수량, 평가금액과 자산 비중"></ul>
+   <div class="allocation-column-head" aria-hidden="true" hidden><span></span><span>종목</span><span>보유수량</span><span data-amount-heading>평가액 (KRW)</span><span>비중</span></div><ul id="allocationLegend" class="allocation-legend" aria-label="종목별 보유수량, 평가금액과 자산 비중"></ul>
   </div>
  </div>
  <p id="allocationStatus" class="muted" role="status">보유종목 시세와 현금잔고를 확인 중입니다.</p>
@@ -100,7 +101,7 @@ import {buildYahooLatestPrices} from './src/market/yahoo-latest-prices.mjs';
 import {loadPublishedEtfCloses} from './src/market/load-published-etf-closes.mjs';
 import {fetchSharedPersonalQuotes,sharedQuoteUniverse,quoteStatusText} from './src/market/pilot-shared-personal-quotes.mjs';
 import {effectivePortfolioPrices,QUOTE_REFRESH_MS} from './src/market/pilot-personal-current-quotes.mjs';
-import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs?v=20261205-pilot2';
+import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs?v=20261206-ui2';
 const KEY='investlab_pilot_ledger_local_v1',LOCAL_OWNER_KEY='investlab_pilot_ledger_local_owner_v1',$=id=>document.getElementById(id),fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
 let data={version:1,accounts:[],entries:[]}; // Never show unverified browser data to a signed-out visitor.
 const account=$('account');
