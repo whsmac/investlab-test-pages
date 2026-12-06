@@ -217,6 +217,14 @@ def validate_preview(site: Path):
         raise ValueError("Market Trends home navigation missing")
     checked_modules = check_transitive_modules(site, "test-my-portfolio-ledger.html") + check_transitive_modules(site, "test-yahoo-price-review.html")
     checked_modules += check_transitive_modules(site, "market-trends.html")
+    if (site / "research-dashboard.html").is_file():
+        if 'href="./research-dashboard.html"' not in (site / "index.html").read_text(encoding="utf-8"):
+            raise ValueError("Research dashboard home link missing")
+        summary = json.loads((site / "research/research-summary.json").read_text(encoding="utf-8"))
+        if summary.get("format") != "INVESTLAB_RESEARCH_DASHBOARD_V1" or summary.get("notificationsEnabled") is not False or summary.get("retrospective") is not True:
+            raise ValueError("Research dashboard safety gate failed")
+        checked_modules += check_transitive_modules(site, "src/ui/research-dashboard-page.mjs")
+        checked_modules += check_transitive_modules(site, "src/ui/pattern-research-page.mjs")
     # The live Pilot company chart imports an additional alignment module.
     # Validate its full import chain before publishing the TEST site.
     if (site / "company-investment-analysis.html").is_file():
