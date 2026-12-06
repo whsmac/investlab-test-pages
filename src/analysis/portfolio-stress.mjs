@@ -20,3 +20,18 @@ export function portfolioStress(allocation,{common=-10,overrides={}}={}){
  if(!Number.isFinite(initial)||!Number.isFinite(after)||Math.abs(initial-allocation.total)>Math.max(1e-7,initial*1e-10))throw Error('총자산 합계 오류');
  return {status:'READY',mode:allocation.mode,initial,after,change:after-initial,changePct:(after/initial-1)*100,rows};
 }
+
+// The user's own loss tolerance, not a recommendation or estimated probability.
+export function compareStressBudget(result,limit){
+ if(limit===null||limit===undefined)return {status:'NOT_SET'};
+ if(typeof limit!=='number'||!Number.isFinite(limit)||limit<0||limit>100)throw Error('허용 손실률은 0~100% 범위입니다');
+ if(result?.status!=='READY'||!Number.isFinite(result.initial)||result.initial<=0||!Number.isFinite(result.change)||!Number.isFinite(result.changePct))return {status:'UNAVAILABLE'};
+ const allowed=result.initial*limit/100,loss=Math.max(0,-result.change),remaining=allowed-loss;
+ return {status:remaining< -Math.max(1e-7,result.initial*1e-12)?'EXCEEDED':'WITHIN',limit,allowed,loss,remaining,lossPct:100*loss/result.initial};
+}
+export function stressLossContributions(result){
+ if(result?.status!=='READY')return [];
+ const rows=result.rows.filter(r=>r.kind==='security'&&r.change<0).map(r=>({ticker:r.ticker,loss:-r.change,portfolioPct:-100*r.change/result.initial}));
+ const gross=rows.reduce((n,r)=>n+r.loss,0);
+ return rows.map(r=>({...r,share:gross?100*r.loss/gross:0})).sort((a,b)=>b.loss-a.loss||a.ticker.localeCompare(b.ticker));
+}

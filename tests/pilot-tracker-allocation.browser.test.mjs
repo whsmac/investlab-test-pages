@@ -130,6 +130,10 @@ test('authenticated full portfolio: research rows follow account scope and clear
  await p.locator('#portfolioPrivate').waitFor({state:'visible'});
  await p.locator('#portfolioResearchRows tr').last().waitFor({timeout:20000});
  assert.equal(await p.locator('#portfolioResearchRows tr').count(),2);
+ assert.equal(await p.locator('#riskWorkspace').isVisible(),true);
+ assert.equal(await p.locator('#riskStressDetails').evaluate(e=>e.open),false);
+ assert.equal(await p.locator('#riskHistoryDetails').evaluate(e=>e.open),false);
+ assert.equal(await p.evaluate(()=>Boolean(document.getElementById('dashboardHoldings').compareDocumentPosition(document.getElementById('riskWorkspace'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
  await p.locator('#account').selectOption('b');assert.equal(await p.locator('#portfolioResearchRows tr').count(),1);assert.match(await p.locator('#portfolioResearchRows').innerText(),/ZZZ.*미지원 종목/s);
  await p.locator('#account').selectOption('a');assert.equal(await p.locator('#portfolioResearchRows tr').count(),1);assert.match(await p.locator('#portfolioResearchRows').innerText(),/USD/);
  assert.equal(await p.evaluate(()=>window.__fixture.writes),0);
@@ -153,8 +157,10 @@ test('portfolio stress panel: scenarios, per-ticker override, cash, account rese
  assert.equal(await p.locator('#stressPresets tr').count(),4);
  await p.locator('#stressCommon').fill('-20');await p.locator('#stressCommon').press('Tab');assert.equal(await p.locator('#stressAfter').innerText(),'USD 860');
  await p.locator('[data-ticker="USD"]').fill('-50');await p.locator('[data-ticker="USD"]').press('Tab');assert.equal(await p.locator('#stressAfter').innerText(),'USD 740');
+ await p.locator('#stressLossLimit').fill('20');await p.locator('#stressLossLimit').press('Tab');assert.match(await p.locator('#stressBudgetStatus').innerText(),/한도 초과 USD 60/);assert.equal(await p.locator('#stressContributors tr').count(),2);
+ await p.locator('#stressLossLimit').fill('26');await p.locator('#stressLossLimit').press('Tab');assert.match(await p.locator('#stressBudgetStatus').innerText(),/한도 잔여 USD 0/);
  assert.match(await p.locator('#stressRows tr').last().innerText(),/현금.*USD 300.*0.0%.*USD 300/s);
- await p.evaluate(()=>window.draw({selected:'a'}));assert.equal(await p.locator('#stressAfter').innerText(),'USD 930');
+ await p.evaluate(()=>window.draw({selected:'a'}));assert.equal(await p.locator('#stressAfter').innerText(),'USD 930');assert.equal(await p.locator('#stressLossLimit').inputValue(),'');
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  await p.evaluate(()=>window.draw({asOf:'2025-01-01'}));assert.equal(await p.locator('#portfolioStress').isHidden(),true);assert.equal(await p.locator('#stressRows tr').count(),0);
  }finally{await c.close();}
