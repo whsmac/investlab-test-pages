@@ -1,0 +1,32 @@
+name: Phase 2 short-window path and warning validation
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/short-pattern-validation.mjs','scripts/evaluate_short_pattern_paths.mjs','tests/short-pattern-validation.test.mjs','.github/workflows/test-phase2-short-pattern-paths.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/short-pattern-validation.test.mjs tests/historical-patterns.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47626422245
+          name: phase2-public-pattern-research
+          path: snapshot
+      - name: Evaluate frozen public history, 5 and 20 observation sessions
+        run: node scripts/evaluate_short_pattern_paths.mjs snapshot/research/public-price-history.json short-pattern-validation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-pattern-validation
+          path: short-pattern-validation.json
+          retention-days: 90

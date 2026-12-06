@@ -218,8 +218,32 @@ def validate_preview(site: Path):
     checked_modules = check_transitive_modules(site, "test-my-portfolio-ledger.html") + check_transitive_modules(site, "test-yahoo-price-review.html")
     checked_modules += check_transitive_modules(site, "market-trends.html")
     if (site / "research-dashboard.html").is_file():
-        if 'href="./research-dashboard.html"' not in (site / "index.html").read_text(encoding="utf-8"):
-            raise ValueError("Research dashboard home link missing")
+        if 'href="./pattern-research.html"' not in (site / "index.html").read_text(encoding="utf-8"):
+            raise ValueError("Independent pattern research home link missing")
+        pattern_page = site / "pattern-research.html"
+        if not pattern_page.is_file() or 'href="./research-dashboard.html"' not in pattern_page.read_text(encoding="utf-8"):
+            raise ValueError("Pattern research to model dashboard navigation missing")
+        checked_modules += check_transitive_modules(site, "pattern-research.html")
+        asset = site / "research/public-price-history.json"
+        if asset.exists():
+            if asset.is_symlink() or asset.stat().st_size > 5_000_000:
+                raise ValueError("Unsafe public chart asset")
+            chart = json.loads(asset.read_text(encoding="utf-8"))
+            if set(chart) != {"format", "source", "calendar", "asOf", "requestedFrom", "database_writes", "series"} or chart.get("database_writes") != 0 or chart.get("format") != "INVESTLAB_PATTERN_RESEARCH_V1":
+                raise ValueError("Invalid public chart metadata")
+            if set(chart["series"]) != {"NDX", "SPX", "TSLA", "TQQQ", "QLD", "USD", "BITU"}:
+                raise ValueError("Invalid public chart tickers")
+            for ticker, entry in chart["series"].items():
+                if entry.get("status") == "unavailable":
+                    if set(entry) != {"status"}:
+                        raise ValueError("Invalid unavailable series")
+                    continue
+                if entry.get("status") != "ok" or set(entry) != {"status", "ticker", "source_symbol", "priceBasis", "count", "first", "last", "rows"} or entry["ticker"] != ticker or entry["count"] != len(entry["rows"]):
+                    raise ValueError("Unexpected public chart series field")
+                for row in entry["rows"]:
+                    fields = set(row)
+                    if not {"date", "close"} <= fields or fields - {"date", "close", "open", "high", "low", "volume"} or (ticker in {"NDX", "SPX"} and "volume" in fields):
+                        raise ValueError("Unexpected public chart row field")
         summary = json.loads((site / "research/research-summary.json").read_text(encoding="utf-8"))
         if summary.get("format") != "INVESTLAB_RESEARCH_DASHBOARD_V1" or summary.get("notificationsEnabled") is not False or summary.get("retrospective") is not True:
             raise ValueError("Research dashboard safety gate failed")
