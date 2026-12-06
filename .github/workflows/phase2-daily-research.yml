@@ -54,6 +54,28 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "research: append verified daily market observations"
           git push origin HEAD:refs/heads/research-shadow-records
+      - name: Checkout separately pinned prospective pattern research
+        uses: actions/checkout@v4
+        with:
+          ref: ddebecf5764f1bb7d7b0335fc7a4409ebdaabbf3
+          path: pattern-forward-code
+          persist-credentials: false
+      - name: Validate independent prospective protocol
+        working-directory: pattern-forward-code
+        run: node --test tests/pattern-forward-protocol.test.mjs tests/regime-pattern-research.test.mjs
+      - name: Freeze short-window research and mature 5/10/20-session outcomes
+        working-directory: pattern-forward-code
+        run: node scripts/run_pattern_forward.mjs "${{ runner.temp }}/daily-history.json" ../archive ddebecf5764f1bb7d7b0335fc7a4409ebdaabbf3 "${{ github.run_id }}"
+      - name: Append independent pattern research only
+        working-directory: archive
+        run: |
+          test "$(git branch --show-current)" = "research-shadow-records"
+          git add -- pattern-forward-v1
+          if git diff --cached --quiet; then echo "No new pattern observations or outcomes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "research: append independent prospective pattern outcomes"
+          git push origin HEAD:refs/heads/research-shadow-records
       - name: Remove temporary raw market history
         if: always()
         run: rm -f "${RUNNER_TEMP}/daily-history.json"
