@@ -1,3 +1,5 @@
+import {analyzeReturnDistribution} from '../src/analysis/return-distribution.mjs';
+import {validateReturnResearch} from '../src/analysis/return-research-schema.mjs';
 import {analyzeComposite,analyzeLogistic,COMPOSITE_V2,LOGISTIC_V3} from '../src/analysis/composite-patterns.mjs';
 import {validateResearchDataset} from '../src/analysis/pattern-research-view.mjs';
 import {validateResearchSummary,TICKERS} from '../src/analysis/research-dashboard.mjs';
@@ -14,13 +16,17 @@ export function buildDailyObservation(input,base,{modelCommit,runId,recordedAt}=
  if(last<base.observedThrough)throw Error('daily history older than baseline');
  const market=d.series.NDX.rows,e={asOf:d.asOf,sourceRun:runId,notificationsEnabled:false,series:{}};
  const summary={...structuredClone(base),asOf:d.asOf,observedThrough:last,sourceRun:runId,modelCommit,recordedAt,historicalMetricSourceRun:base.historicalMetricSourceRun??base.sourceRun,historicalMetricAsOf:base.historicalMetricAsOf??base.observedThrough,notificationsEnabled:false};
+ const returnBase=base.returnResearch?validateReturnResearch(base.returnResearch,base.observedThrough):null;
+ if(returnBase)summary.returnResearch={...structuredClone(returnBase),asOf:d.asOf,observedThrough:last,sourceRun:runId};
  for(const k of TICKERS){
   const rows=d.series[k].rows,analysis=analyzeComposite(rows,market,{asOf:d.asOf}),logistic=analyzeLogistic(rows,market,{asOf:d.asOf});
   e.series[k]={analysis,logistic};
+  if(returnBase){const returns=analyzeReturnDistribution(rows,market,{asOf:d.asOf});summary.returnResearch.series[k]={...returns,performance:structuredClone(returnBase.series[k].performance)};e.series[k].returnHorizons=returns.horizons;}
   const s=summary.series[k];s.observedThrough=last;s.v2=analysis.statistics?.observedCrashFrequencyPct??null;s.v3=logistic.statistics?.experimentalScorePct??null;s.matches=analysis.matchCount??0;s.training=logistic.trainingCount??0;s.v2Status='RESEARCH_BLOCKED';s.v3Status='RESEARCH_BLOCKED';
   s.issues=[...new Set([...s.issues,'INDEPENDENT_VALIDATION_REQUIRED'])];
  }
  const record={...freezeResearchObservation(d,e,{modelCommit,expectedSourceRun:runId}),recordedAt,session:last,nextSession:d.nextSession,observationMode:'DAILY_RESEARCH_ONLY'};
+ if(returnBase)validateReturnResearch(summary.returnResearch,last);
  validateResearchSummary(summary);return {record,summary};
 }
 // Existing records and matured outcomes are append-only, never revised by a later run.

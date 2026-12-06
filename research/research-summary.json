@@ -225,5 +225,604 @@
         "baselineBrier": null
       }
     }
+  },
+  "returnResearch": {
+    "format": "INVESTLAB_RETURN_RESEARCH_V1",
+    "asOf": "2026-12-04",
+    "observedThrough": "2026-12-04",
+    "sourceRun": 47607409680,
+    "retrospective": true,
+    "notificationsEnabled": false,
+    "series": {
+      "NDX": {
+        "status": "RESEARCH_ONLY",
+        "observedThrough": "2026-12-04",
+        "matches": 30,
+        "horizons": {
+          "5": {
+            "n": 30,
+            "median": 2.757110393896667,
+            "p10": -0.8623686160205786,
+            "p90": 5.595005564571987,
+            "positiveFrequency": 86.66666666666667,
+            "upsideTouchFrequency": 0,
+            "downsideTouchFrequency": 0
+          },
+          "10": {
+            "n": 30,
+            "median": 4.200418572263476,
+            "p10": 0.566864564184957,
+            "p90": 7.101008002809326,
+            "positiveFrequency": 90,
+            "upsideTouchFrequency": 3.3333333333333335,
+            "downsideTouchFrequency": 0
+          },
+          "20": {
+            "n": 30,
+            "median": 5.567517404105981,
+            "p10": -3.385624077573367,
+            "p90": 12.888641791782122,
+            "positiveFrequency": 83.33333333333333,
+            "upsideTouchFrequency": 16.666666666666668,
+            "downsideTouchFrequency": 3.3333333333333335
+          }
+        },
+        "notificationsEnabled": false,
+        "performance": {
+          "5": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 2.203308239572963,
+              "intervalCoverage": 0.7471264367816092,
+              "positiveBrier": 0.26449553001277126,
+              "upsideBrier": 0
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 2.1141534839947114,
+              "intervalCoverage": 0.735632183908046,
+              "positiveBrier": 0.23905215337288868,
+              "upsideBrier": 0
+            }
+          },
+          "10": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 3.5366226503082028,
+              "intervalCoverage": 0.7126436781609196,
+              "positiveBrier": 0.24697318007662825,
+              "upsideBrier": 0.012094508301404842
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 3.3988730966332246,
+              "intervalCoverage": 0.6781609195402298,
+              "positiveBrier": 0.22620137700014195,
+              "upsideBrier": 0.011446022474511012
+            }
+          },
+          "20": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 5.19931002506932,
+              "intervalCoverage": 0.6666666666666666,
+              "positiveBrier": 0.2520434227330779,
+              "upsideBrier": 0.0859131545338442
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 5.027402667670191,
+              "intervalCoverage": 0.6666666666666666,
+              "positiveBrier": 0.22358222453890944,
+              "upsideBrier": 0.08681845952215035
+            }
+          }
+        }
+      },
+      "SPX": {
+        "status": "RESEARCH_ONLY",
+        "observedThrough": "2026-12-04",
+        "matches": 30,
+        "horizons": {
+          "5": {
+            "n": 30,
+            "median": 2.467241454785818,
+            "p10": -1.1265384379292172,
+            "p90": 3.7557515259649703,
+            "positiveFrequency": 83.33333333333333,
+            "upsideTouchFrequency": 0,
+            "downsideTouchFrequency": 0
+          },
+          "10": {
+            "n": 30,
+            "median": 3.2554042821350992,
+            "p10": -0.38290661050059926,
+            "p90": 5.26437770925809,
+            "positiveFrequency": 86.66666666666667,
+            "upsideTouchFrequency": 0,
+            "downsideTouchFrequency": 0
+          },
+          "20": {
+            "n": 30,
+            "median": 4.285207024172754,
+            "p10": -0.8554356349699265,
+            "p90": 7.898917105495121,
+            "positiveFrequency": 86.66666666666667,
+            "upsideTouchFrequency": 10,
+            "downsideTouchFrequency": 0
+          }
+        },
+        "notificationsEnabled": false,
+        "performance": {
+          "5": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 1.616808095324185,
+              "intervalCoverage": 0.7931034482758621,
+              "positiveBrier": 0.27025621751153744,
+              "upsideBrier": 0.00001277139208173691
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 1.599827760800606,
+              "intervalCoverage": 0.7931034482758621,
+              "positiveBrier": 0.24054517253807042,
+              "upsideBrier": 0
+            }
+          },
+          "10": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 2.4491530443512715,
+              "intervalCoverage": 0.7126436781609196,
+              "positiveBrier": 0.2367528773597082,
+              "upsideBrier": 0.00010217113665389528
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 2.5155398230697608,
+              "intervalCoverage": 0.7586206896551724,
+              "positiveBrier": 0.22783186311734388,
+              "upsideBrier": 0.000025967944499503375
+            }
+          },
+          "20": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 3.6622523502041484,
+              "intervalCoverage": 0.7241379310344828,
+              "positiveBrier": 0.24306533151709256,
+              "upsideBrier": 0.001979565772669221
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 3.6482581927751174,
+              "intervalCoverage": 0.6781609195402298,
+              "positiveBrier": 0.22784725318796173,
+              "upsideBrier": 0.0001038717779980135
+            }
+          }
+        }
+      },
+      "TSLA": {
+        "status": "RESEARCH_ONLY",
+        "observedThrough": "2026-12-04",
+        "matches": 30,
+        "horizons": {
+          "5": {
+            "n": 30,
+            "median": 0.23557358546811846,
+            "p10": -7.49216261802597,
+            "p90": 7.737381579551665,
+            "positiveFrequency": 50,
+            "upsideTouchFrequency": 10,
+            "downsideTouchFrequency": 6.666666666666667
+          },
+          "10": {
+            "n": 30,
+            "median": 0.5160060529353749,
+            "p10": -14.844448888197803,
+            "p90": 20.52916156196305,
+            "positiveFrequency": 50,
+            "upsideTouchFrequency": 16.666666666666668,
+            "downsideTouchFrequency": 30
+          },
+          "20": {
+            "n": 30,
+            "median": 0.14646281129407912,
+            "p10": -19.58501625814425,
+            "p90": 21.633568299510657,
+            "positiveFrequency": 50,
+            "upsideTouchFrequency": 40,
+            "downsideTouchFrequency": 40
+          }
+        },
+        "notificationsEnabled": false,
+        "performance": {
+          "5": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 6.044031302107908,
+              "intervalCoverage": 0.735632183908046,
+              "positiveBrier": 0.26625545016991653,
+              "upsideBrier": 0.1603646262328951
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 5.940241588445589,
+              "intervalCoverage": 0.7241379310344828,
+              "positiveBrier": 0.25382206976544563,
+              "upsideBrier": 0.1566404661955266
+            }
+          },
+          "10": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 10.287431089135582,
+              "intervalCoverage": 0.7241379310344828,
+              "positiveBrier": 0.2766495806220432,
+              "upsideBrier": 0.21546686116017036
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 9.738070934225316,
+              "intervalCoverage": 0.7471264367816092,
+              "positiveBrier": 0.24750556670240453,
+              "upsideBrier": 0.20351126277698786
+            }
+          },
+          "20": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 15.836908403203855,
+              "intervalCoverage": 0.6781609195402298,
+              "positiveBrier": 0.27696254181472696,
+              "upsideBrier": 0.2693877196074457
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 15.46171810058086,
+              "intervalCoverage": 0.7126436781609196,
+              "positiveBrier": 0.24787133444358248,
+              "upsideBrier": 0.24867225165096818
+            }
+          }
+        }
+      },
+      "TQQQ": {
+        "status": "RESEARCH_ONLY",
+        "observedThrough": "2026-12-04",
+        "matches": 30,
+        "horizons": {
+          "5": {
+            "n": 30,
+            "median": 9.572814293926568,
+            "p10": -1.2523406515462163,
+            "p90": 15.156356867960668,
+            "positiveFrequency": 86.66666666666667,
+            "upsideTouchFrequency": 56.666666666666664,
+            "downsideTouchFrequency": 6.666666666666667
+          },
+          "10": {
+            "n": 30,
+            "median": 14.036862876143985,
+            "p10": -1.472365884940264,
+            "p90": 20.605942572376957,
+            "positiveFrequency": 86.66666666666667,
+            "upsideTouchFrequency": 83.33333333333333,
+            "downsideTouchFrequency": 10
+          },
+          "20": {
+            "n": 30,
+            "median": 17.301617038410498,
+            "p10": 3.937338559537389,
+            "p90": 36.38447368585847,
+            "positiveFrequency": 93.33333333333333,
+            "upsideTouchFrequency": 96.66666666666667,
+            "downsideTouchFrequency": 23.333333333333332
+          }
+        },
+        "notificationsEnabled": false,
+        "performance": {
+          "5": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 6.535352220881413,
+              "intervalCoverage": 0.6896551724137931,
+              "positiveBrier": 0.27225065192308845,
+              "upsideBrier": 0.13684705250383775
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 6.401851718848101,
+              "intervalCoverage": 0.735632183908046,
+              "positiveBrier": 0.2392856733608581,
+              "upsideBrier": 0.14072248116399938
+            }
+          },
+          "10": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 10.32762901200636,
+              "intervalCoverage": 0.6091954022988506,
+              "positiveBrier": 0.26081775011551656,
+              "upsideBrier": 0.25195174596457415
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 10.257569417819813,
+              "intervalCoverage": 0.6896551724137931,
+              "positiveBrier": 0.23316211893828884,
+              "upsideBrier": 0.2628965474601621
+            }
+          },
+          "20": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 15.817520173008027,
+              "intervalCoverage": 0.632183908045977,
+              "positiveBrier": 0.2793123998713446,
+              "upsideBrier": 0.26201376517072383
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 15.340823811008223,
+              "intervalCoverage": 0.632183908045977,
+              "positiveBrier": 0.24262833987577725,
+              "upsideBrier": 0.2511270603433267
+            }
+          }
+        }
+      },
+      "QLD": {
+        "status": "RESEARCH_ONLY",
+        "observedThrough": "2026-12-04",
+        "matches": 30,
+        "horizons": {
+          "5": {
+            "n": 30,
+            "median": 5.373134019074321,
+            "p10": -4.6516406798242445,
+            "p90": 11.19018477581291,
+            "positiveFrequency": 80,
+            "upsideTouchFrequency": 23.333333333333332,
+            "downsideTouchFrequency": 6.666666666666667
+          },
+          "10": {
+            "n": 30,
+            "median": 8.430843003086109,
+            "p10": 1.2081373607225259,
+            "p90": 14.227355914235835,
+            "positiveFrequency": 93.33333333333333,
+            "upsideTouchFrequency": 53.333333333333336,
+            "downsideTouchFrequency": 10
+          },
+          "20": {
+            "n": 30,
+            "median": 10.877821265586462,
+            "p10": -2.630716543784728,
+            "p90": 22.35922617514207,
+            "positiveFrequency": 83.33333333333333,
+            "upsideTouchFrequency": 76.66666666666667,
+            "downsideTouchFrequency": 20
+          }
+        },
+        "notificationsEnabled": false,
+        "performance": {
+          "5": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 4.275118656036463,
+              "intervalCoverage": 0.7701149425287356,
+              "positiveBrier": 0.25629629629629624,
+              "upsideBrier": 0.06865900383141763
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 4.240857100624123,
+              "intervalCoverage": 0.7471264367816092,
+              "positiveBrier": 0.23927476397291586,
+              "upsideBrier": 0.08779158407686304
+            }
+          },
+          "10": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 7.077113814224035,
+              "intervalCoverage": 0.7011494252873564,
+              "positiveBrier": 0.24632183908045965,
+              "upsideBrier": 0.1656577266922095
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 6.862152786078355,
+              "intervalCoverage": 0.6896551724137931,
+              "positiveBrier": 0.23385504893208492,
+              "upsideBrier": 0.2216371580706249
+            }
+          },
+          "20": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 10.476570835339839,
+              "intervalCoverage": 0.7241379310344828,
+              "positiveBrier": 0.25805874840357595,
+              "upsideBrier": 0.22790549169859511
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 10.160424160613688,
+              "intervalCoverage": 0.6666666666666666,
+              "positiveBrier": 0.23035007107975347,
+              "upsideBrier": 0.2639285576145118
+            }
+          }
+        }
+      },
+      "USD": {
+        "status": "RESEARCH_ONLY",
+        "observedThrough": "2026-12-04",
+        "matches": 30,
+        "horizons": {
+          "5": {
+            "n": 30,
+            "median": 13.522055186708116,
+            "p10": 4.437905102934088,
+            "p90": 21.02234205299722,
+            "positiveFrequency": 96.66666666666667,
+            "upsideTouchFrequency": 80,
+            "downsideTouchFrequency": 0
+          },
+          "10": {
+            "n": 30,
+            "median": 17.797278536333174,
+            "p10": 0.8776197306548692,
+            "p90": 29.55076760437445,
+            "positiveFrequency": 90,
+            "upsideTouchFrequency": 90,
+            "downsideTouchFrequency": 0
+          },
+          "20": {
+            "n": 30,
+            "median": 21.317422565833,
+            "p10": 4.30089758172814,
+            "p90": 41.26503010656521,
+            "positiveFrequency": 93.33333333333333,
+            "upsideTouchFrequency": 93.33333333333333,
+            "downsideTouchFrequency": 0
+          }
+        },
+        "notificationsEnabled": false,
+        "performance": {
+          "5": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 6.218268700836298,
+              "intervalCoverage": 0.7241379310344828,
+              "positiveBrier": 0.2293214002062253,
+              "upsideBrier": 0.1531205021085705
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 6.281614387353197,
+              "intervalCoverage": 0.7241379310344828,
+              "positiveBrier": 0.25117910844921787,
+              "upsideBrier": 0.16175221816177904
+            }
+          },
+          "10": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 11.4907724633138,
+              "intervalCoverage": 0.5977011494252874,
+              "positiveBrier": 0.2759129874882878,
+              "upsideBrier": 0.2501770379178227
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 11.392558026487936,
+              "intervalCoverage": 0.5862068965517241,
+              "positiveBrier": 0.2453598532196143,
+              "upsideBrier": 0.31349349204244326
+            }
+          },
+          "20": {
+            "eligible": 87,
+            "similar": {
+              "n": 87,
+              "mae": 16.402402716945662,
+              "intervalCoverage": 0.5287356321839081,
+              "positiveBrier": 0.2712599183299088,
+              "upsideBrier": 0.2575178548920808
+            },
+            "baseline": {
+              "n": 87,
+              "mae": 16.26756767673428,
+              "intervalCoverage": 0.5977011494252874,
+              "positiveBrier": 0.23979555791802537,
+              "upsideBrier": 0.26815668567590245
+            }
+          }
+        }
+      },
+      "BITU": {
+        "status": "INSUFFICIENT_MATCHES",
+        "observedThrough": "2026-12-04",
+        "matches": 3,
+        "horizons": null,
+        "notificationsEnabled": false,
+        "performance": {
+          "5": {
+            "eligible": 0,
+            "similar": {
+              "n": 0,
+              "mae": null,
+              "intervalCoverage": null,
+              "positiveBrier": null,
+              "upsideBrier": null
+            },
+            "baseline": {
+              "n": 0,
+              "mae": null,
+              "intervalCoverage": null,
+              "positiveBrier": null,
+              "upsideBrier": null
+            }
+          },
+          "10": {
+            "eligible": 0,
+            "similar": {
+              "n": 0,
+              "mae": null,
+              "intervalCoverage": null,
+              "positiveBrier": null,
+              "upsideBrier": null
+            },
+            "baseline": {
+              "n": 0,
+              "mae": null,
+              "intervalCoverage": null,
+              "positiveBrier": null,
+              "upsideBrier": null
+            }
+          },
+          "20": {
+            "eligible": 0,
+            "similar": {
+              "n": 0,
+              "mae": null,
+              "intervalCoverage": null,
+              "positiveBrier": null,
+              "upsideBrier": null
+            },
+            "baseline": {
+              "n": 0,
+              "mae": null,
+              "intervalCoverage": null,
+              "positiveBrier": null,
+              "upsideBrier": null
+            }
+          }
+        }
+      }
+    },
+    "performanceAsOf": "2026-12-04"
   }
 }

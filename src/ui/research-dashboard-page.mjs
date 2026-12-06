@@ -1,3 +1,4 @@
+import {validateReturnResearch} from '../analysis/return-research-schema.mjs';
 import {TICKERS,MODELS,validateResearchSummary,defaultResearchConditions,validateConditions,previewResearchConditions} from '../analysis/research-dashboard.mjs';
 const $=id=>document.getElementById(id),pct=v=>Number.isFinite(v)?(v*100).toFixed(1)+'%':'—',score=v=>Number.isFinite(v)?v.toFixed(1)+'%':'—',num=v=>Number.isFinite(v)?v.toFixed(4):'—';
 let data=null;const key='investlab_research_conditions_tab_v1';let conditions=defaultResearchConditions();
@@ -12,6 +13,23 @@ function metrics(){
  cells($('metrics'),['변동성 기준',s.v3Metrics.n,'—','—','—',num(s.v3Metrics.baselineBrier)]);
  $('issues').textContent='검토 조건: '+(s.issues.map(x=>issueNames[x]||x).join(' · ')||'추가 독립 검증 필요');
 }
+function returns(){
+ $('returnRows').replaceChildren();$('returnMetrics').replaceChildren();$('returnMetricSource').textContent='';
+ if(!data?.returnResearch){$('returnStatus').textContent='수익률 연구 자료 미게시';return;}
+ try{
+  const r=validateReturnResearch(data.returnResearch,data.observedThrough),h=$('returnHorizon').value;
+  const age=(Date.parse(today())-Date.parse(r.observedThrough))/86400000;
+  $('returnStatus').textContent='관측 '+r.observedThrough+' · 과거 사례 '+h+'거래일 수익률 · 연구 전용'+(age<0||age>7?' · 자료 지연 또는 기준일 오류':'');
+  $('returnMetricSource').textContent='검증 기준일 '+r.performanceAsOf+' · 같은 과거 평가 표본 · 2020년 이후';
+  const signed=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1)+'%':'—';
+  for(const k of TICKERS){
+   const s=r.series[k],x=s.horizons?.[h],p=s.performance[h],a=p.similar,b=p.baseline;
+   cells($('returnRows'),[k,s.matches,x?signed(x.median):'표본 부족',x?signed(x.p10)+' ~ '+signed(x.p90):'—',score(x?.positiveFrequency),score(x?.upsideTouchFrequency),score(x?.downsideTouchFrequency)]);
+   cells($('returnMetrics'),[k,p.eligible,Number.isFinite(a.mae)?a.mae.toFixed(2)+' / '+b.mae.toFixed(2):'—',pct(a.intervalCoverage),num(a.positiveBrier)+' / '+num(b.positiveBrier),num(a.upsideBrier)+' / '+num(b.upsideBrier)]);
+  }
+ }catch(e){$('returnStatus').textContent='수익률 연구 자료 검증 실패';$('returnRows').replaceChildren();$('returnMetrics').replaceChildren();}
+}
+$('returnHorizon').onchange=returns;
 function controls(){
  $('conditions').replaceChildren();
  for(const k of TICKERS){
@@ -49,5 +67,5 @@ controls();
   $('shadowStatus').textContent='관측 거래일 '+progress.recordCount+'회 · 최신 '+progress.latestSession+' · 실제 경보 비활성';
   for(const k of TICKERS){const p=progress.byTicker[k];cells($('shadowRows'),[k,p.recorded,p.matured]);}
  }else $('shadowStatus').textContent='신규 일별 관측 기록 미게시';
- metrics();$('preview').disabled=false;
-}catch(e){data=null;$('source').textContent='연구 결과 확인 불가: '+e.message;$('preview').disabled=true;$('shadowStatus').textContent='자료 확인 불가';}})();
+ metrics();returns();$('preview').disabled=false;
+}catch(e){data=null;$('source').textContent='연구 결과 확인 불가: '+e.message;$('preview').disabled=true;$('shadowStatus').textContent='자료 확인 불가';$('returnStatus').textContent='자료 확인 불가';}})();

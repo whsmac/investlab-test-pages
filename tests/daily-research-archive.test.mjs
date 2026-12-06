@@ -25,3 +25,15 @@ test('blocks late capture, missing ticker, and revised source before maturity',(
  const a=advanceResearchArchive(empty,input(120),base,opts(120)),revised=structuredClone(input(140));revised.series.NDX.rows[119].close*=.9;
  const b=advanceResearchArchive(a,revised,base,opts(140));assert.equal(b.monitoring.byTicker.NDX.matured,0);
 });
+
+test('new return records are prospective and old observations remain unchanged',()=>{
+ const metric={n:80,mae:6,intervalCoverage:.7,positiveBrier:.25,upsideBrier:.2};
+ const dist={n:30,median:5,p10:-10,p90:20,positiveFrequency:60,upsideTouchFrequency:40,downsideTouchFrequency:20};
+ const b={...base,returnResearch:{format:'INVESTLAB_RETURN_RESEARCH_V1',asOf:base.asOf,observedThrough:base.observedThrough,performanceAsOf:base.observedThrough,sourceRun:47607409680,notificationsEnabled:false,retrospective:true,series:Object.fromEntries(TICKERS.map(k=>[k,{status:'RESEARCH_ONLY',observedThrough:base.observedThrough,matches:30,notificationsEnabled:false,horizons:{5:dist,10:dist,20:dist},performance:Object.fromEntries([5,10,20].map(h=>[h,{eligible:80,similar:metric,baseline:metric}]))}]))}};
+ const a=advanceResearchArchive({records:{},outcomes:{},summary:null},input(120),base,opts(120)),old=structuredClone(a.records);
+ const duplicate=advanceResearchArchive(a,input(120),b,opts(120));assert.deepEqual(duplicate.records,old);assert.equal(duplicate.summary.returnResearch,undefined);
+ const next=advanceResearchArchive(a,input(121),b,opts(121));assert.ok(next.summary.returnResearch);assert.equal(next.summary.returnResearch.observedThrough,rows[120].date);
+ const record=next.records[rows[120].date];assert.ok(Object.hasOwn(record.series.NDX,'returnHorizons'));
+ const mature=advanceResearchArchive(next,input(141),b,opts(141));assert.equal(mature.outcomes[rows[120].date].NDX.returnOutcomes[5].outcomeEnd,rows[125].date);assert.equal(mature.outcomes[rows[120].date].NDX.returnOutcomes[20].outcomeEnd,rows[140].date);
+ assert.equal(mature.outcomes[rows[119].date].NDX.returnOutcomes,undefined);assert.deepEqual(mature.records[rows[119].date],old[rows[119].date]);
+});
