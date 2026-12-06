@@ -1,0 +1,32 @@
+name: Phase 2 regime and candle model research
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/regime-pattern-research.mjs','tests/regime-pattern-research.test.mjs','scripts/evaluate_regime_pattern_research.mjs','.github/workflows/test-phase2-regime-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/regime-pattern-research.test.mjs tests/technical-patterns.test.mjs tests/historical-patterns.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47631036021
+          name: phase2-public-pattern-research
+          path: snapshot
+      - name: Chronological selection and retrospective validation
+        run: node scripts/evaluate_regime_pattern_research.mjs snapshot/research/public-price-history.json regime-pattern-evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regime-pattern-evaluation
+          path: regime-pattern-evaluation.json
+          retention-days: 90
