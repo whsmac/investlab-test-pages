@@ -13,7 +13,7 @@ if(!process.env.INVESTLAB_TEST_SITE)throw Error('assembled site required');
 const ROOT='https://release.invalid/investlab-test-pages/';
 const base=new URL(ROOT);
 const read=async name=>JSON.parse(await readFile(path.join(site,name),'utf8'));
-const menus=['my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','research-dashboard.html'];
+const menus=['my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','pattern-research.html'];
 const summary=validateResearchSummary(await read('research/research-summary.json'));
 validateReturnResearch(summary.returnResearch,summary.observedThrough);
 validateMacroSummary(await read('research/macro-research-summary.json'));
@@ -23,7 +23,7 @@ const MIME={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=
 test('assembled research assets, navigation, no source archive or enabled alert',async()=>{
  for(const file of [...menus,'model-review.html','macro-research.html','pattern-research.html','data-management.html'])assert.ok((await stat(path.join(site,file))).isFile(),file);
  const list=await readdir(path.join(site,'research'));
- assert.deepEqual(list.sort(),['macro-research-summary.json','model-review.json','research-summary.json',...(forward?['forward-review.json']:[])].sort());
+ assert.deepEqual(list.sort(),['macro-research-summary.json','model-review.json','research-summary.json',...(forward?['forward-review.json']:[]),...(list.includes('public-price-history.json')?['public-price-history.json']:[])].sort());
  assert.match(await readFile(path.join(site,'pilot-ledger.html'),'utf8'),/const STATEMENT_REGISTRATION_ENABLED=false;/);
  assert.equal(summary.notificationsEnabled,false);
  if(forward&&summary.shadowProgress){assert.equal(forward.recordCount,summary.shadowProgress.recordCount);assert.equal(forward.latestSession,summary.shadowProgress.latestSession);}
@@ -41,7 +41,7 @@ test('assembled release research navigation on PC and mobile, public research on
  const p=await c.newPage();p.on('pageerror',e=>{if(research)errors.push(e.message);});
  await p.clock.setFixedTime(new Date(Date.parse(summary.observedThrough)+36*3600000));
  await p.goto(ROOT+'index.html');const hrefs=await p.locator('a.card').evaluateAll(a=>a.map(x=>x.getAttribute('href')));assert.deepEqual(hrefs,menus.map(x=>'./'+x));
- research=true;await p.goto(ROOT+'research-dashboard.html');await p.locator('#scores tr').last().waitFor();assert.equal(await p.locator('#scores tr').count(),7);assert.equal(await p.locator('#returnRows tr').count(),7);
+ research=true;await p.goto(ROOT+'pattern-research.html');await p.locator('a[href="./research-dashboard.html"]').click();await p.locator('#scores tr').last().waitFor();assert.equal(await p.locator('#scores tr').count(),7);assert.equal(await p.locator('#returnRows tr').count(),7);
  await p.locator('[data-ticker="NDX"][data-field="selected"]').check();await p.locator('#preview').click();assert.match(await p.locator('#previewRows').innerText(),/실제 알림 없음/);
  await p.locator('a[href="./model-review.html"]').click();await p.locator('#metrics tr').last().waitFor();assert.equal(await p.locator('#metrics tr').count(),4);if(forward){await p.locator('#forwardRows tr').last().waitFor();assert.equal(await p.locator('#forwardRows tr').count(),7);}else{await p.locator('#forwardStatus').getByText(/미게시/).waitFor();}
  await p.locator('a[href="./macro-research.html"]').click();await p.locator('#comparison tr').last().waitFor();assert.equal(await p.locator('#comparison tr').count(),7);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);

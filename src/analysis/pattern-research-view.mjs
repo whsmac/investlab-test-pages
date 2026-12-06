@@ -20,7 +20,8 @@ export function prepareResearchView(data,ticker,{window=40,horizon=20,crashThres
  if(!s||s.status!=='ok')return {status:'UNAVAILABLE',matches:[],statistics:null};
  const r=analyzeHistoricalPatterns(s.rows,{asOf:data.asOf,priceBasis:s.priceBasis,window,horizon,crashThresholdPct});
  const top=r.matches.slice(0,5);
+ const quantile=(a,q)=>{const x=a.slice().sort((a,b)=>a-b),i=(x.length-1)*q,k=Math.floor(i);return x[k]+(x[Math.min(k+1,x.length-1)]-x[k])*(i-k)};
  const history=(r.queryPathPct||[]).map((v,i)=>({date:i===window-1?'현재':'D-'+(window-1-i),current:v,...Object.fromEntries(top.map((m,j)=>['case'+j,m.historyPathPct[i]]))}));
- const future=r.statistics?[{date:'기준',median:0,...Object.fromEntries(top.map((m,j)=>['case'+j,0]))},...r.statistics.medianPathPct.map((v,i)=>({date:'D+'+(i+1),median:v,...Object.fromEntries(top.map((m,j)=>['case'+j,m.futurePathPct[i]]))}))]:[];
- return {...r,history,future,historySeries:[{key:'current',label:'현재 관측 구간',color:'#80b6ff'},...top.map((m,j)=>({key:'case'+j,label:m.end,dashed:true}))],futureSeries:[{key:'median',label:'선별 사례 전체 중앙값',color:'#61d7a8'},...top.map((m,j)=>({key:'case'+j,label:m.end,dashed:true}))]};
+ const future=r.statistics?[{date:'기준',median:0,p10:0,p90:0,...Object.fromEntries(top.map((m,j)=>['case'+j,0]))},...r.statistics.medianPathPct.map((v,i)=>({date:'D+'+(i+1),median:v,p10:quantile(r.matches.map(m=>m.futurePathPct[i]),.1),p90:quantile(r.matches.map(m=>m.futurePathPct[i]),.9),...Object.fromEntries(top.map((m,j)=>['case'+j,m.futurePathPct[i]]))}))]:[];
+ return {...r,history,future,historySeries:[{key:'current',label:'현재 관측 구간',color:'#80b6ff'},...top.map((m,j)=>({key:'case'+j,label:m.end,dashed:true}))],futureSeries:[{key:'median',label:'선별 사례 전체 중앙값',color:'#61d7a8'},{key:'p10',label:'하위 10%',color:'#f38b9e',dashed:true},{key:'p90',label:'상위 90%',color:'#e9b66e',dashed:true},...top.map((m,j)=>({key:'case'+j,label:m.end,dashed:true}))]};
 }

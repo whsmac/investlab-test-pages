@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/portfolio-research.test.mjs tests/pilot-portfolio-allocation-donut.test.mjs tests/portfolio-stress.test.mjs tests/historical-portfolio-scenario.test.mjs tests/simulator-terminal-stress.test.mjs tests/phase2-risk-integration.test.mjs
+      - run: node --test tests/portfolio-research.test.mjs tests/pilot-portfolio-allocation-donut.test.mjs tests/portfolio-stress.test.mjs tests/historical-portfolio-scenario.test.mjs tests/simulator-terminal-stress.test.mjs tests/phase2-risk-integration.test.mjs tests/phase2-chart-focus.test.mjs
       - run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium

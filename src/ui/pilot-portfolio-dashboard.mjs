@@ -1,6 +1,4 @@
-import {renderHistoricalPortfolioRisk} from './pilot-historical-portfolio-risk.mjs?v=20261206-qa1';
-import {renderPortfolioStress} from './pilot-portfolio-stress.mjs?v=20261206-riskworkspace1';
-import {renderPortfolioResearch} from './pilot-portfolio-research.mjs';
+import {renderHoldingChart} from './phase2-price-chart.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 import {formatPortfolioNumber,appendCompactQuote} from '../market/pilot-personal-current-quotes.mjs';
 import {projectLedger} from '../ledger/pilot-portfolio-projection.mjs';
@@ -84,15 +82,7 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
   status:$('allocationStatus'),title:$('allocationAccount')
  });
  const chosen=projectLedger(data,selected),holdingsBody=$('dashboardHoldings');holdingsBody.replaceChildren();
- const workspace=$('riskWorkspace');
- if(workspace){
-  const active=!asOf&&chosen.holdings.length>0;
-  if(!active||workspace.hidden){$('riskResearchDetails').open=true;$('riskStressDetails').open=false;$('riskHistoryDetails').open=false;}
-  workspace.hidden=!active;
- }
- renderPortfolioResearch({allocation,holdings:chosen.holdings,asOf,redraw:redrawResearch});
- renderPortfolioStress({allocation,holdings:chosen.holdings,selected,asOf});
- renderHistoricalPortfolioRisk({allocation,holdings:chosen.holdings,selected,asOf});
+ renderHoldingChart(chosen.holdings.map(h=>h.symbol),asOf);
  for(const h of chosen.holdings){
   const tr=document.createElement('tr'),q=prices.get(h.symbol),valid=fresh(q),
    value=valid?h.qty*Number(q.close):null,gainUsd=valid?value-h.cost:null,

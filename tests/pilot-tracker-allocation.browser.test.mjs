@@ -115,7 +115,7 @@ test('actual portfolio research panel joins only local holdings and clears histo
  }}finally{await b.close();}
 });
 
-test('authenticated full portfolio: research rows follow account scope and clear immediately on logout',async()=>{
+test('authenticated full portfolio: chart selection follows account scope; retired risk UI absent; logout clears view',async()=>{
  const b=await chromium.launch();try{
  const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});
  try{
@@ -128,18 +128,15 @@ test('authenticated full portfolio: research rows follow account scope and clear
  await p.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
  await p.goto(ROOT+'my-portfolio.html');
  await p.locator('#portfolioPrivate').waitFor({state:'visible'});
- await p.locator('#portfolioResearchRows tr').last().waitFor({timeout:20000});
- assert.equal(await p.locator('#portfolioResearchRows tr').count(),2);
- assert.equal(await p.locator('#riskWorkspace').isVisible(),true);
- assert.equal(await p.locator('#riskStressDetails').evaluate(e=>e.open),false);
- assert.equal(await p.locator('#riskHistoryDetails').evaluate(e=>e.open),false);
- assert.equal(await p.evaluate(()=>Boolean(document.getElementById('dashboardHoldings').compareDocumentPosition(document.getElementById('riskWorkspace'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
- await p.locator('#account').selectOption('b');assert.equal(await p.locator('#portfolioResearchRows tr').count(),1);assert.match(await p.locator('#portfolioResearchRows').innerText(),/ZZZ.*미지원 종목/s);
- await p.locator('#account').selectOption('a');assert.equal(await p.locator('#portfolioResearchRows tr').count(),1);assert.match(await p.locator('#portfolioResearchRows').innerText(),/USD/);
+ await p.locator('#holdingChartTicker option').last().waitFor({timeout:20000});
+ assert.equal(await p.locator('#holdingChartTicker option').count(),2);
+ assert.equal(await p.locator('#riskWorkspace').count(),0);
+ await p.locator('#account').selectOption('b');assert.equal(await p.locator('#holdingChartTicker').inputValue(),'ZZZ');
+ await p.locator('#account').selectOption('a');assert.equal(await p.locator('#holdingChartTicker').inputValue(),'USD');
  assert.equal(await p.evaluate(()=>window.__fixture.writes),0);
- assert.ok(researchRequests.length>=1);assert.ok(researchRequests.every(r=>r.url===ROOT+'research/research-summary.json'&&r.method==='GET'&&!r.authorization));
+ assert.equal(researchRequests.length,0);
  await p.evaluate(()=>{window.__fixture.owner=null;window.dispatchEvent(new StorageEvent('storage',{key:'investlab_shared_data_auth_v1'}));});
- await p.locator('#portfolioPrivate').waitFor({state:'hidden'});assert.equal(await p.locator('#portfolioResearchRows tr').count(),0);assert.equal(await p.locator('#portfolioResearch').isHidden(),true);
+ await p.locator('#portfolioPrivate').waitFor({state:'hidden'});
  assert.deepEqual(errors,[]);
  }finally{await c.close();}
  }finally{await b.close();}

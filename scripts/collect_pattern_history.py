@@ -13,7 +13,8 @@ def validate_chart(payload,key,start,end,sessions):
     r=result[0];m=r.get("meta",{})
     if m.get("symbol")!=SYMBOLS[key] or m.get("currency")!="USD" or m.get("exchangeTimezoneName")!="America/New_York":raise ValueError("source identity")
     ts=r.get("timestamp",[]);quotes=r.get("indicators",{}).get("quote",[])
-    closes=quotes[0].get("close",[]) if len(quotes)==1 else []
+    quote=quotes[0] if len(quotes)==1 else {}
+    closes=quote.get("close",[])
     if len(ts)!=len(closes) or len(ts)>6000:raise ValueError("observation count")
     first_stamp=m.get("firstTradeDate")
     if not isinstance(first_stamp,(int,float)) or isinstance(first_stamp,bool):raise ValueError("first trade date unavailable")
@@ -22,18 +23,28 @@ def validate_chart(payload,key,start,end,sessions):
     expected={d for d in sessions if earliest<=d<=end}
     if len(expected)<100:raise ValueError("insufficient listed sessions")
     rows={}
-    for t,v in zip(ts,closes):
+    for i,(t,v) in enumerate(zip(ts,closes)):
         d=datetime.fromtimestamp(t,NY).date()
         if d<earliest or d>end:raise ValueError("out-of-range session")
         if v is None:continue
         if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<=0 or d in rows:raise ValueError("invalid or duplicate close")
-        rows[d]=v
+        row={"date":d.isoformat(),"close":v}
+        def field(name):
+            a=quote.get(name,[])
+            return a[i] if isinstance(a,list) and len(a)==len(ts) else None
+        o,h,l=field("open"),field("high"),field("low")
+        if all(not isinstance(x,bool) and isinstance(x,(int,float)) and math.isfinite(x) and x>0 for x in (o,h,l)) and l<=min(o,v)<=max(o,v)<=h:
+            row.update(open=o,high=h,low=l)
+        vol=field("volume")
+        if key not in ("NDX","SPX") and not isinstance(vol,bool) and isinstance(vol,(int,float)) and math.isfinite(vol) and vol>=0:
+            row["volume"]=vol
+        rows[d]=row
     missing=expected-rows.keys();extra=rows.keys()-expected
     if missing or extra:raise ValueError(f"calendar mismatch missing={len(missing)} extra={len(extra)}")
     # Split-adjusted quote.close per provider convention, not total-return adjusted.
     # Calendar is XNYS regular-session proxy, not independent vendor price verification.
     basis="index_close" if key in ("NDX","SPX") else "split_adjusted_close"
-    return {"status":"ok","ticker":key,"source_symbol":SYMBOLS[key],"priceBasis":basis,"listed_from":listed.isoformat(),"first":min(rows).isoformat(),"last":max(rows).isoformat(),"count":len(rows),"rows":[{"date":d.isoformat(),"close":rows[d]} for d in sorted(rows)]}
+    return {"status":"ok","ticker":key,"source_symbol":SYMBOLS[key],"priceBasis":basis,"listed_from":listed.isoformat(),"first":min(rows).isoformat(),"last":max(rows).isoformat(),"count":len(rows),"rows":[rows[d] for d in sorted(rows)]}
 def fetch(key,start,end):
     p1=int(datetime.combine(start,datetime.min.time(),NY).timestamp())
     p2=int(datetime.combine(end+timedelta(days=1),datetime.min.time(),NY).timestamp())

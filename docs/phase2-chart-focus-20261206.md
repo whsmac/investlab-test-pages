@@ -1,0 +1,3 @@
+# Phase 2 chart-first correction
+
+Portfolio shows current holdings and public chart; risk controls are inert archived markup with calculation code/tests retained. Independent HOME entry opens pattern search directly. 5/20 sessions, 5/10/20 years, long close series with match highlights, daily moving averages, actual volume where supplied, historical future paths and pointwise quantiles. No calibrated forecast or actual alert authorization. No private data writes. Public asset collection and deployment require separate publisher gate. Candle OHLC data collected when valid; candle rendering and out-of-sample calibration remain pending. Unsupported holdings show no chart, not synthetic data.
