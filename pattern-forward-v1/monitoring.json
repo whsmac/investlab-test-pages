@@ -1,0 +1,1118 @@
+{
+  "format": "INVESTLAB_PATTERN_FORWARD_PROGRESS_V1",
+  "notificationsEnabled": false,
+  "recordCount": 1,
+  "latestSession": "2026-12-04",
+  "horizons": {
+    "5": {
+      "matured": 0,
+      "nonoverlapping": 0,
+      "byTicker": {
+        "NDX": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "SPX": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "TSLA": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "TQQQ": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "QLD": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "USD": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "BITU": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "10": {
+      "matured": 0,
+      "nonoverlapping": 0,
+      "byTicker": {
+        "NDX": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "SPX": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "TSLA": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "TQQQ": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "QLD": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "USD": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "BITU": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "20": {
+      "matured": 0,
+      "nonoverlapping": 0,
+      "byTicker": {
+        "NDX": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "SPX": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "TSLA": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "TQQQ": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "QLD": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "USD": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        },
+        "BITU": {
+          "5": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "score": {
+              "historical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "price": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "technical": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              },
+              "balanced": {
+                "mae": null,
+                "brier5": null,
+                "brier10": null
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
