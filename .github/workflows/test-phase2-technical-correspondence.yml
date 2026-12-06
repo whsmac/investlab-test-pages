@@ -1,0 +1,32 @@
+name: Phase 2 paired technical correspondence research
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/technical-patterns.mjs','scripts/evaluate_technical_correspondence.mjs','.github/workflows/test-phase2-technical-correspondence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/technical-patterns.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47626422245
+          name: phase2-public-pattern-research
+          path: snapshot
+      - name: Compare fixed technical and price distances on identical dates
+        run: node scripts/evaluate_technical_correspondence.mjs snapshot/research/public-price-history.json technical-correspondence-evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: technical-correspondence-evaluation
+          path: technical-correspondence-evaluation.json
+          retention-days: 90
