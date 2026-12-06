@@ -114,3 +114,29 @@ test('actual portfolio research panel joins only local holdings and clears histo
  }finally{await c.close();}
  }}finally{await b.close();}
 });
+
+test('authenticated full portfolio: research rows follow account scope and clear immediately on logout',async()=>{
+ const b=await chromium.launch();try{
+ const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});
+ try{
+ const scoped={version:1,accounts:[{id:'a',name:'Synthetic A',type:'일반'},{id:'b',name:'Synthetic B',type:'일반'}],watchlist:[],entries:[stock('a-open',date,'OPEN','USD',2,100,1),{...stock('b-open',date,'OPEN','ZZZ',3,50,2),accountId:'b'},cash('cash',date,100,3)]};
+ await c.addInitScript(()=>localStorage.setItem('investlab_shared_data_connection_v1',JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_synthetic'})));
+ await route(c,{owner,ledger:scoped,doc:{version:1,strategies:[]},revision:1});
+ const p=await c.newPage(),researchRequests=[],errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('request',r=>{if(r.url().includes('/research/research-summary.json'))researchRequests.push({url:r.url(),method:r.method(),authorization:r.headers().authorization});});
+ await p.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+ await p.goto(ROOT+'my-portfolio.html');
+ await p.locator('#portfolioPrivate').waitFor({state:'visible'});
+ await p.locator('#portfolioResearchRows tr').last().waitFor({timeout:20000});
+ assert.equal(await p.locator('#portfolioResearchRows tr').count(),2);
+ await p.locator('#account').selectOption('b');assert.equal(await p.locator('#portfolioResearchRows tr').count(),1);assert.match(await p.locator('#portfolioResearchRows').innerText(),/ZZZ.*미지원 종목/s);
+ await p.locator('#account').selectOption('a');assert.equal(await p.locator('#portfolioResearchRows tr').count(),1);assert.match(await p.locator('#portfolioResearchRows').innerText(),/USD/);
+ assert.equal(await p.evaluate(()=>window.__fixture.writes),0);
+ assert.ok(researchRequests.length>=1);assert.ok(researchRequests.every(r=>r.url===ROOT+'research/research-summary.json'&&r.method==='GET'&&!r.authorization));
+ await p.evaluate(()=>{window.__fixture.owner=null;window.dispatchEvent(new StorageEvent('storage',{key:'investlab_shared_data_auth_v1'}));});
+ await p.locator('#portfolioPrivate').waitFor({state:'hidden'});assert.equal(await p.locator('#portfolioResearchRows tr').count(),0);assert.equal(await p.locator('#portfolioResearch').isHidden(),true);
+ assert.deepEqual(errors,[]);
+ }finally{await c.close();}
+ }finally{await b.close();}
+});
