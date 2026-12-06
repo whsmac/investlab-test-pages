@@ -42,7 +42,12 @@ controls();
  const r=await fetch('./research/research-summary.json',{cache:'no-store',credentials:'omit',redirect:'error'});if(!r.ok)throw Error('연구 결과 미게시');
  const raw=await r.text();if(raw.length>100000)throw Error('자료 크기 제한');data=validateResearchSummary(JSON.parse(raw));
  const stale=(Date.parse(today())-Date.parse(data.observedThrough))/86400000>7;
- $('source').textContent='고정 시세 '+data.observedThrough+' · 연구 기준일 '+data.asOf+' · '+(stale?'자료 지연 · ':'')+'Yahoo Finance 공개 종가 · 모델 '+data.modelCommit.slice(0,8)+' · 독립 검증 미완료';
+ $('source').textContent='관측 종가 '+data.observedThrough+' · 연구 기준일 '+data.asOf+' · '+(stale?'자료 지연 · ':'')+'Yahoo Finance 공개 종가 · 모델 '+data.modelCommit.slice(0,8)+' · 독립 검증 미완료'+(data.historicalMetricAsOf?' · 과거 성능 기준 '+data.historicalMetricAsOf:'');
  for(const k of TICKERS){const s=data.series[k];cells($('scores'),[k,score(s.v2),score(s.v3),s.matches,s.training,'연구 전용 · 알림 잠금']);}
+ const progress=data.shadowProgress;
+ if(progress&&progress.format==='INVESTLAB_SHADOW_PROGRESS_V1'&&progress.notificationsEnabled===false&&progress.latestSession===data.observedThrough&&Number.isSafeInteger(progress.recordCount)&&progress.recordCount>0&&TICKERS.every(k=>{const p=progress.byTicker?.[k];return p&&Number.isSafeInteger(p.recorded)&&Number.isSafeInteger(p.matured)&&p.matured>=0&&p.recorded>=p.matured&&p.recorded<=progress.recordCount;})){
+  $('shadowStatus').textContent='관측 거래일 '+progress.recordCount+'회 · 최신 '+progress.latestSession+' · 실제 경보 비활성';
+  for(const k of TICKERS){const p=progress.byTicker[k];cells($('shadowRows'),[k,p.recorded,p.matured]);}
+ }else $('shadowStatus').textContent='신규 일별 관측 기록 미게시';
  metrics();$('preview').disabled=false;
-}catch(e){data=null;$('source').textContent='연구 결과 확인 불가: '+e.message;$('preview').disabled=true;}})();
+}catch(e){data=null;$('source').textContent='연구 결과 확인 불가: '+e.message;$('preview').disabled=true;$('shadowStatus').textContent='자료 확인 불가';}})();
