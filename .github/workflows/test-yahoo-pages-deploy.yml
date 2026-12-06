@@ -1,3 +1,4 @@
+# 2026-12-06: separate portfolio and chart-first pattern module; gated public chart dataset; alerts remain locked.
 # 2026-12-06: integrated risk QA and assembled release validation; no alert or DB changes.
 # 2026-12-06: compact risk workspace and simulator stress comparison; research models unchanged.
 # 2026-12-06: unified model review and nonoverlapping shadow evaluation; no alert authorization.
@@ -87,7 +88,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: 9bb1000dd02ec2b783871c44b7d3f23f02bab22a
+          ref: a5a14fdfec35ac2bf5d2952a5bc95645672cfea2
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -134,6 +135,11 @@ jobs:
         run: |
           node --test tests/research-dashboard.test.mjs tests/research-dashboard.browser.test.mjs tests/stage-return-research.test.mjs tests/return-distribution.test.mjs tests/macro-research.browser.test.mjs tests/portfolio-research.test.mjs tests/portfolio-stress.test.mjs tests/historical-portfolio-scenario.test.mjs tests/model-review.test.mjs tests/simulator-terminal-stress.test.mjs tests/simulator-terminal-stress.browser.test.mjs tests/phase2-risk-integration.test.mjs
           node --input-type=module -e 'import {readFileSync} from "node:fs"; import {validateResearchSummary} from "./src/analysis/research-dashboard.mjs"; const s=validateResearchSummary(JSON.parse(readFileSync("research/research-summary.json","utf8"))); if(s.notificationsEnabled!==false)throw Error("research lock");'
+      - name: Verify chart-first pattern search and public asset safety
+        run: |
+          node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/phase2-chart-focus.test.mjs tests/pattern-research.browser.test.mjs
+          python -m pip install exchange-calendars==4.11.1
+          python -m unittest discover -s tests -p test_pattern_history.py
       - name: Fetch five Yahoo closing-price series (no database writes)
         run: python scripts/yahoo_price_probe_test.py
       - name: Reject incomplete or stale observations
@@ -144,7 +150,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "9bb1000dd02ec2b783871c44b7d3f23f02bab22a"
+          test "$(git rev-parse HEAD)" = "a5a14fdfec35ac2bf5d2952a5bc95645672cfea2"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
@@ -196,6 +202,11 @@ jobs:
             fi
           fi
           rm -rf research-archive-stage
+      - name: Collect and stage chart-only public history (no private data)
+        run: |
+          python -m scripts.collect_pattern_history --output "${RUNNER_TEMP}/chart-history-raw.json"
+          node scripts/stage_public_pattern_history.mjs "${RUNNER_TEMP}/chart-history-raw.json" research/public-price-history.json
+          rm -f "${RUNNER_TEMP}/chart-history-raw.json"
       - name: Stage reviewed public-only data
         run: python -m scripts.stage_yahoo_test_pages_asset --source yahoo-public-review.json --directory yahoo-staged
       - name: Assemble and validate complete TEST website (no partial publishing)
