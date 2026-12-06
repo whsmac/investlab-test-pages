@@ -140,3 +140,23 @@ test('authenticated full portfolio: research rows follow account scope and clear
  }finally{await c.close();}
  }finally{await b.close();}
 });
+
+test('portfolio stress panel: scenarios, per-ticker override, cash, account reset and mobile layout',async()=>{
+ const html=await readFile('my-portfolio.html','utf8'),start=html.lastIndexOf('<section',html.indexOf('id="portfolioStress"')),end=html.indexOf('</section>',start)+10;
+ const b=await chromium.launch();try{for(const width of [1280,390,320]){
+ const c=await b.newContext({viewport:{width,height:850}});try{
+ await route(c,{});
+ const script='import {renderPortfolioStress} from "./src/ui/pilot-portfolio-stress.mjs";const input={allocation:{complete:true,mode:"USD",total:1000,rows:[{kind:"security",ticker:"USD",amount:400},{kind:"security",ticker:"TSLA",amount:300},{kind:"cash",amount:300}]},holdings:[{symbol:"USD"},{symbol:"TSLA"}],selected:"ALL"};window.draw=(opts={})=>renderPortfolioStress({...input,...opts});window.draw();';
+ await c.route(ROOT+'stress-fixture.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+html.slice(html.indexOf('<style>'),html.indexOf('</head>'))+'<main class="wrap">'+html.slice(start,end)+'</main><script type="module">'+script+'</script>'}));
+ const p=await c.newPage();await p.goto(ROOT+'stress-fixture.html');await p.locator('#stressRows tr').last().waitFor();
+ assert.equal(await p.locator('#stressAfter').innerText(),'USD 930');
+ assert.equal(await p.locator('#stressPresets tr').count(),4);
+ await p.locator('#stressCommon').fill('-20');await p.locator('#stressCommon').press('Tab');assert.equal(await p.locator('#stressAfter').innerText(),'USD 860');
+ await p.locator('[data-ticker="USD"]').fill('-50');await p.locator('[data-ticker="USD"]').press('Tab');assert.equal(await p.locator('#stressAfter').innerText(),'USD 740');
+ assert.match(await p.locator('#stressRows tr').last().innerText(),/현금.*USD 300.*0.0%.*USD 300/s);
+ await p.evaluate(()=>window.draw({selected:'a'}));assert.equal(await p.locator('#stressAfter').innerText(),'USD 930');
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.evaluate(()=>window.draw({asOf:'2025-01-01'}));assert.equal(await p.locator('#portfolioStress').isHidden(),true);assert.equal(await p.locator('#stressRows tr').count(),0);
+ }finally{await c.close();}
+ }}finally{await b.close();}
+});

@@ -1,3 +1,4 @@
+import {renderPortfolioStress} from './pilot-portfolio-stress.mjs';
 import {renderPortfolioResearch} from './pilot-portfolio-research.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 import {formatPortfolioNumber,appendCompactQuote} from '../market/pilot-personal-current-quotes.mjs';
@@ -83,6 +84,7 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
  });
  const chosen=projectLedger(data,selected),holdingsBody=$('dashboardHoldings');holdingsBody.replaceChildren();
  renderPortfolioResearch({allocation,holdings:chosen.holdings,asOf,redraw:redrawResearch});
+ renderPortfolioStress({allocation,holdings:chosen.holdings,selected,asOf});
  for(const h of chosen.holdings){
   const tr=document.createElement('tr'),q=prices.get(h.symbol),valid=fresh(q),
    value=valid?h.qty*Number(q.close):null,gainUsd=valid?value-h.cost:null,
