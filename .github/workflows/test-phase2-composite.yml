@@ -1,0 +1,36 @@
+name: Phase 2 frozen composite research
+on:
+  push:
+    branches:
+      - 'feature/phase2-pattern-research-20261206'
+    paths:
+      - 'src/analysis/composite-patterns.mjs'
+      - 'tests/composite-patterns.test.mjs'
+      - 'scripts/evaluate_composite_patterns.mjs'
+      - '.github/workflows/test-phase2-composite.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/composite-patterns.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47607409680
+          name: phase2-public-pattern-research
+          path: snapshot
+      - name: Evaluate same fixed historical snapshot
+        run: node scripts/evaluate_composite_patterns.mjs snapshot/research/history.json composite-evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase2-composite-research
+          path: composite-evaluation.json
+          retention-days: 14
