@@ -2,7 +2,7 @@ name: Phase 2 portfolio research integration
 on:
   push:
     branches: ['feature/phase2-pattern-research-20261206']
-    paths: ['src/analysis/portfolio-research.mjs','src/analysis/portfolio-stress.mjs','src/ui/pilot-portfolio-stress.mjs','tests/portfolio-stress.test.mjs','src/ui/pilot-portfolio-research.mjs','my-portfolio.html','src/ui/pilot-portfolio-dashboard.mjs','tests/portfolio-research.test.mjs','tests/pilot-tracker-allocation.browser.test.mjs','.github/workflows/test-phase2-portfolio.yml']
+    paths: ['src/analysis/portfolio-research.mjs','src/analysis/portfolio-stress.mjs','src/ui/pilot-portfolio-stress.mjs','tests/portfolio-stress.test.mjs','src/analysis/historical-portfolio-scenario.mjs','src/ui/pilot-historical-portfolio-risk.mjs','tests/historical-portfolio-scenario.test.mjs','src/ui/pilot-portfolio-research.mjs','my-portfolio.html','src/ui/pilot-portfolio-dashboard.mjs','tests/portfolio-research.test.mjs','tests/pilot-tracker-allocation.browser.test.mjs','.github/workflows/test-phase2-portfolio.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/portfolio-research.test.mjs tests/pilot-portfolio-allocation-donut.test.mjs tests/portfolio-stress.test.mjs
+      - run: node --test tests/portfolio-research.test.mjs tests/pilot-portfolio-allocation-donut.test.mjs tests/portfolio-stress.test.mjs tests/historical-portfolio-scenario.test.mjs
       - run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium

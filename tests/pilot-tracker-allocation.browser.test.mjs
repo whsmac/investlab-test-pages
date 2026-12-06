@@ -160,3 +160,17 @@ test('portfolio stress panel: scenarios, per-ticker override, cash, account rese
  }finally{await c.close();}
  }}finally{await b.close();}
 });
+
+test('historical risk page: missing data blocked, account change clears results, mobile layout',async()=>{
+ const html=await readFile('my-portfolio.html','utf8'),start=html.lastIndexOf('<section',html.indexOf('id="historicalRisk"')),end=html.indexOf('</section>',start)+10;
+ const b=await chromium.launch();try{for(const width of [1280,390,320]){
+ const c=await b.newContext({viewport:{width,height:850}});try{
+ await route(c,{});
+ const script='import {renderHistoricalPortfolioRisk} from "./src/ui/pilot-historical-portfolio-risk.mjs";const input={allocation:{complete:true,mode:"USD",total:1000,rows:[{kind:"security",ticker:"AAA",amount:700},{kind:"cash",amount:300}]},holdings:[{symbol:"AAA",qty:7}],selected:"ALL"};window.draw=(opts={})=>renderHistoricalPortfolioRisk({...input,...opts});window.draw();';
+ await c.route(ROOT+'historical-risk-fixture.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+html.slice(html.indexOf('<style>'),html.indexOf('</head>'))+'<main class="wrap">'+html.slice(start,end)+'</main><script type="module">'+script+'</script>'}));
+ const p=await c.newPage();await p.goto(ROOT+'historical-risk-fixture.html');await p.locator('#historicalRiskRun').click();await p.locator('#historicalRiskStatus').getByText(/확보하지 못했습니다|부족|실패/).waitFor();
+ assert.equal(await p.locator('#historicalRiskResult').isHidden(),true);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.evaluate(()=>window.draw({asOf:'2025-01-01'}));assert.equal(await p.locator('#historicalRisk').isHidden(),true);assert.equal(await p.locator('#historicalRiskChart svg').count(),0);
+ }finally{await c.close();}
+ }}finally{await b.close();}
+});
