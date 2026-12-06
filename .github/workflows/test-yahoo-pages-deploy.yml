@@ -77,7 +77,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: 1444ff85abf2ca8e9199dfe7655f698173da111c
+          ref: 308fdf07889ec1e4e43c8e19c65ee7565813858a
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -130,7 +130,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "1444ff85abf2ca8e9199dfe7655f698173da111c"
+          test "$(git rev-parse HEAD)" = "308fdf07889ec1e4e43c8e19c65ee7565813858a"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
@@ -298,7 +298,8 @@ jobs:
       - name: Verify PDF diagnostic public assets before publishing
         run: |
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/src/ledger/pilot-samsung-clipped-layout.mjs"
-          grep -Fq "pilot-statement-preview-ui.mjs?v=20261205-r3" "${RUNNER_TEMP}/investlab-test-pages-site/pilot-ledger.html"
+          test -s "${RUNNER_TEMP}/investlab-test-pages-site/src/ledger/pilot-samsung-pdf-dispatch.mjs"
+          grep -Fq "pilot-statement-preview-ui.mjs?v=20261206-r4" "${RUNNER_TEMP}/investlab-test-pages-site/pilot-ledger.html"
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/src/ledger/pilot-samsung-pdf-table.mjs"
           test -s "${RUNNER_TEMP}/investlab-test-pages-site/src/ledger/pilot-samsung-statement-audit.mjs"
           grep -Fq "const STATEMENT_REGISTRATION_ENABLED=false;" "${RUNNER_TEMP}/investlab-test-pages-site/pilot-ledger.html"
