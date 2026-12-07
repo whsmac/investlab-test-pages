@@ -19,6 +19,6 @@ export function caseComparison(record,k,w,h,t){
 // Same disjoint selection rule as the aggregate; restricted to the published history window.
 export function cumulativeHistory(records,k,w,h,t,macro=false){
  const methods=macro?METHODS:METHODS.slice(0,4),sums=Object.fromEntries(methods.map(m=>[m,{mae:0,brier:0}]));let end='',n=0;const out=[];
- for(const r of records){const o=r.series[k].outcomes[h];if(!o||r.session<end)continue;end=o.end;const c=caseComparison(r,k,w,h,t);if(!methods.every(m=>c.models.find(x=>x.method===m)?.mae!==null))continue;n++;const row={date:r.session,n};const event=Number(c.actual.some(x=>x<=-t));for(const m of methods){const v=c.models.find(x=>x.method===m);sums[m].mae+=v.mae;sums[m].brier+=(v.frequency-event)**2;row[m]=sums[m].mae/n;row[m+'Risk']=sums[m].brier/n;}out.push(row);}
+ for(const r of records){const o=r.series[k].outcomes[h];if(!o||r.session<end)continue;end=o.end;const c=caseComparison(r,k,w,h,t);if(!methods.every(m=>Number.isFinite(c.models.find(x=>x.method===m)?.mae)))continue;n++;const row={date:r.session,n};const event=Number(c.actual.some(x=>x<=-t));for(const m of methods){const v=c.models.find(x=>x.method===m);sums[m].mae+=v.mae;sums[m].brier+=(v.frequency-event)**2;row[m]=sums[m].mae/n;row[m+'Risk']=sums[m].brier/n;}out.push(row);}
  return out;
 }
