@@ -1,10 +1,11 @@
+import {PREDICTION_TICKERS,isPrimaryPredictionTicker} from '../src/analysis/prediction-scope.mjs';
 // New prospective archive, independent of existing V2/V3 daily research.
 // No live notification, orders, accounts, holdings, or database access.
 import {createHash} from 'node:crypto';
 import {validateResearchDataset} from '../src/analysis/pattern-research-view.mjs';
 import {buildTechnicalFeatures,compareTechnicalPatterns} from '../src/analysis/technical-patterns.mjs';
 import {buildRegimeFeatures,researchRegimePatterns} from '../src/analysis/regime-pattern-research.mjs';
-export const TICKERS=['NDX','SPX','TSLA','TQQQ','QLD','USD','BITU'],HORIZONS=[5,10,20],WINDOWS=[5,20],METHODS=['historical','price','technical','balanced'];
+export const TICKERS=PREDICTION_TICKERS,HORIZONS=[5,10,20],WINDOWS=[5,20],METHODS=['historical','price','technical','balanced'];
 const finite=Number.isFinite,day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&finite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
 const digest=rows=>createHash('sha256').update(JSON.stringify(rows.map(r=>[r.date,r.close]))).digest('hex');
 const inputDigest=rows=>createHash('sha256').update(JSON.stringify(rows.map(r=>[r.date,r.close,r.open??null,r.high??null,r.low??null,r.volume??null]))).digest('hex');
@@ -16,7 +17,7 @@ export function validateObservationInput(input,{modelCommit,runId,recordedAt}){
  if(!/^[a-f0-9]{40}$/.test(modelCommit??'')||!Number.isSafeInteger(runId)||runId<=0||!finite(Date.parse(recordedAt))||!day(d.nextSession))throw Error('prospective provenance invalid');
  const stamp=ny(recordedAt),session=d.series.NDX?.last;
  if(!day(session)||d.asOf<session||d.asOf>=d.nextSession||stamp.day<=session||stamp.day>d.nextSession||(stamp.day===d.nextSession&&stamp.time>='09:30'))throw Error('prospective observation outside pre-open window');
- for(const k of TICKERS)if(d.series[k]?.status!=='ok'||d.series[k].last!==session)throw Error('aligned public session required: '+k);
+ for(const k of TICKERS)if(isPrimaryPredictionTicker(k)&&(d.series[k]?.status!=='ok'||d.series[k].last!==session))throw Error('aligned public session required: '+k);
  return {d,session};
 }
 export function summarizePaths(paths){
@@ -31,7 +32,7 @@ export function freezePatternRecord(input,options){
  const {d,session}=validateObservationInput(input,options);
  const out={format:'INVESTLAB_PATTERN_FORWARD_V1',session,nextSession:d.nextSession,recordedAt:options.recordedAt,sourceRun:options.runId,modelCommit:options.modelCommit,notificationsEnabled:false,series:{}};
  for(const ticker of TICKERS){
-  const s=d.series[ticker],rows=s.rows,tail=rows.slice(-240),includeVolume=s.priceBasis!=='index_close',features=buildTechnicalFeatures(rows,{includeVolume}),regime=buildRegimeFeatures(rows,{includeVolume}),forecasts={};
+  const s=d.series[ticker];if(s?.status!=='ok'||s.last!==session)continue;const rows=s.rows,tail=rows.slice(-240),includeVolume=s.priceBasis!=='index_close',features=buildTechnicalFeatures(rows,{includeVolume}),regime=buildRegimeFeatures(rows,{includeVolume}),forecasts={};
   const path=b=>rows.slice(b+1,b+21).map(r=>pct(rows[b].close,r.close)),dates=new Map(rows.map((r,i)=>[r.date,i]));
   for(const window of WINDOWS){
    const opts={asOf:session,priceBasis:s.priceBasis,window,horizon:20},p=compareTechnicalPatterns(features,{...opts,method:'price'}),t=compareTechnicalPatterns(features,{...opts,method:'technical'}),b=researchRegimePatterns(regime,{window});
@@ -48,10 +49,10 @@ export function maturePatternRecord(record,input,horizon){
  if(record?.format!=='INVESTLAB_PATTERN_FORWARD_V1'||record.notificationsEnabled!==false||!day(record.session)||!HORIZONS.includes(horizon)||d.asOf<record.session)throw Error('invalid frozen prospective record');
  const result={format:'INVESTLAB_PATTERN_FORWARD_OUTCOME_V1',session:record.session,horizon,modelCommit:record.modelCommit,notificationsEnabled:false,series:{}};
  for(const k of TICKERS){
-  const r=record.series[k],s=d.series[k];if(!r||s?.status!=='ok')return null;
+  const r=record.series[k],s=d.series[k];if(!r||s?.status!=='ok'){if(isPrimaryPredictionTicker(k))return null;continue;}
   const tail=s.rows.filter(x=>x.date>=r.tailStart&&x.date<=record.session);
-  if(s.priceBasis!==r.priceBasis||tail.length!==r.tailCount||digest(tail)!==r.tailDigest||tail.at(-1)?.close!==r.referenceClose)return null;
-  const future=s.rows.filter(x=>x.date>record.session);if(future.length<horizon)return null;
+  if(s.priceBasis!==r.priceBasis||tail.length!==r.tailCount||digest(tail)!==r.tailDigest||tail.at(-1)?.close!==r.referenceClose){if(isPrimaryPredictionTicker(k))return null;continue;}
+  const future=s.rows.filter(x=>x.date>record.session);if(future.length<horizon){if(isPrimaryPredictionTicker(k))return null;continue;}
   const actual=future.slice(0,horizon).map(x=>pct(r.referenceClose,x.close)),scores={};
   for(const window of WINDOWS){scores[window]={};for(const method of METHODS){const m=r.forecasts[window][method]?.[horizon];if(!m)continue;if(m.medianPath.length!==horizon||m.medianPath.some(v=>!finite(v)))throw Error('invalid frozen path');
    const risk={};for(const t of [5,10]){const hit=actual.findIndex(v=>v<=-t)+1,prob=m.risk[t].frequency;if(!finite(prob)||prob<0||prob>1)throw Error('invalid frozen frequency');risk[t]={prob,event:Number(hit>0),brier:(prob-Number(hit>0))**2,hitDay:hit||null,estimatedHitDay:m.risk[t].medianHitDay,experimentalAlert:prob>=.3};}

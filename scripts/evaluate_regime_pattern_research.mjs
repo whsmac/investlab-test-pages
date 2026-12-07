@@ -1,9 +1,11 @@
+import {isPredictionTicker} from '../src/analysis/prediction-scope.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {validateResearchDataset} from '../src/analysis/pattern-research-view.mjs';
 import {PROFILES,buildRegimeFeatures,researchRegimePatterns,evaluateForecast,scorePoints,selectProfiles} from '../src/analysis/regime-pattern-research.mjs';
 const d=validateResearchDataset(JSON.parse(await readFile(process.argv[2],'utf8')));
 const report={format:'INVESTLAB_REGIME_PATTERN_RESEARCH_V1',asOf:d.asOf,retrospective:true,notificationsEnabled:false,development:'2020-01-01 to 2023-12-31 (outcomes also inside)',validation:'2024-01-01 onward; previously examined historical period, not independent prospective evidence',selectionRule:'path >=2% and risk >=5% improvement against price and unconditional baseline on development; frozen before validation',series:{}};
 for(const [ticker,s] of Object.entries(d.series)){
+ if(!isPredictionTicker(ticker))continue;
  if(s.status!=='ok')continue;
  const f=buildRegimeFeatures(s.rows,{includeVolume:s.priceBasis!=='index_close'}),results=[];
  for(const window of [5,20]){

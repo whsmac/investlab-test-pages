@@ -1,3 +1,4 @@
+import {isPredictionTicker,isPrimaryPredictionTicker} from '../src/analysis/prediction-scope.mjs';
 import {analyzeReturnDistribution} from '../src/analysis/return-distribution.mjs';
 import {validateReturnResearch} from '../src/analysis/return-research-schema.mjs';
 import {analyzeComposite,analyzeLogistic,COMPOSITE_V2,LOGISTIC_V3} from '../src/analysis/composite-patterns.mjs';
@@ -12,13 +13,14 @@ export function buildDailyObservation(input,base,{modelCommit,runId,recordedAt}=
  if(!sha(modelCommit)||!Number.isSafeInteger(runId)||runId<=0||!Number.isFinite(Date.parse(recordedAt))||!isoDay(d.nextSession))throw Error('daily provenance invalid');
  const stamp=ny(recordedAt),last=d.series.NDX?.last;
  if(!isoDay(last)||d.asOf>=d.nextSession||stamp.day<=last||stamp.day>d.nextSession||(stamp.day===d.nextSession&&stamp.time>='09:30'))throw Error('observation not recorded before next trading session');
- for(const k of TICKERS){const s=d.series[k];if(s?.status!=='ok'||s.last!==last||s.last>d.asOf)throw Error('complete aligned session required: '+k);}
+ for(const k of TICKERS){const s=d.series[k];if(isPrimaryPredictionTicker(k)&&(s?.status!=='ok'||s.last!==last||s.last>d.asOf))throw Error('complete aligned session required: '+k);}
  if(last<base.observedThrough)throw Error('daily history older than baseline');
  const market=d.series.NDX.rows,e={asOf:d.asOf,sourceRun:runId,notificationsEnabled:false,series:{}};
  const summary={...structuredClone(base),asOf:d.asOf,observedThrough:last,sourceRun:runId,modelCommit,recordedAt,historicalMetricSourceRun:base.historicalMetricSourceRun??base.sourceRun,historicalMetricAsOf:base.historicalMetricAsOf??base.observedThrough,notificationsEnabled:false};
  const returnBase=base.returnResearch?validateReturnResearch(base.returnResearch,base.observedThrough):null;
  if(returnBase)summary.returnResearch={...structuredClone(returnBase),asOf:d.asOf,observedThrough:last,sourceRun:runId};
  for(const k of TICKERS){
+  const s0=d.series[k];if(!isPredictionTicker(k)||s0?.status!=='ok'||s0.last!==last){const s=summary.series[k];Object.assign(s,{observedThrough:null,v2:null,v3:null,matches:0,training:0,v2Status:'RESEARCH_BLOCKED',v3Status:'RESEARCH_BLOCKED'});s.issues=[...new Set([...s.issues,isPredictionTicker(k)?'CURRENT_SAMPLE_INSUFFICIENT':'PREDICTION_SCOPE_EXCLUDED'])];if(returnBase)summary.returnResearch.series[k]={...structuredClone(returnBase.series[k]),observedThrough:last,notificationsEnabled:false,matches:0,horizons:null,status:isPredictionTicker(k)?'UNAVAILABLE':'EXCLUDED'};continue;}
   const rows=d.series[k].rows,analysis=analyzeComposite(rows,market,{asOf:d.asOf}),logistic=analyzeLogistic(rows,market,{asOf:d.asOf});
   e.series[k]={analysis,logistic};
   if(returnBase){const returns=analyzeReturnDistribution(rows,market,{asOf:d.asOf});summary.returnResearch.series[k]={...returns,performance:structuredClone(returnBase.series[k].performance)};e.series[k].returnHorizons=returns.horizons;}

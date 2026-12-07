@@ -21,7 +21,7 @@ test('append-only daily snapshots, duplicate run preserves scores, maturity and 
 test('blocks late capture, missing ticker, and revised source before maturity',()=>{
  const empty={records:{},outcomes:{},summary:null};
  assert.throws(()=>advanceResearchArchive(empty,input(120),base,{...opts(120),recordedAt:rows[120].date+'T18:00:00Z'}),/before next/);
- const missing=input(120);missing.series.BITU={status:'unavailable'};assert.throws(()=>advanceResearchArchive(empty,missing,base,opts(120)),/aligned/);
+ const missing=input(120);missing.series.SPX={status:'unavailable'};assert.throws(()=>advanceResearchArchive(empty,missing,base,opts(120)),/aligned/);
  const a=advanceResearchArchive(empty,input(120),base,opts(120)),revised=structuredClone(input(140));revised.series.NDX.rows[119].close*=.9;
  const b=advanceResearchArchive(a,revised,base,opts(140));assert.equal(b.monitoring.byTicker.NDX.matured,0);
 });
@@ -37,3 +37,5 @@ test('new return records are prospective and old observations remain unchanged',
  const mature=advanceResearchArchive(next,input(141),b,opts(141));assert.equal(mature.outcomes[rows[120].date].NDX.returnOutcomes[5].outcomeEnd,rows[125].date);assert.equal(mature.outcomes[rows[120].date].NDX.returnOutcomes[20].outcomeEnd,rows[140].date);
  assert.equal(mature.outcomes[rows[119].date].NDX.returnOutcomes,undefined);assert.deepEqual(mature.records[rows[119].date],old[rows[119].date]);
 });
+
+test('excluded instruments remain in compatibility schema but never receive new model scores',()=>{const d=input(120);d.series.TQQQ={status:'unavailable'};d.series.BITU={status:'unavailable'};d.series.USD={status:'unavailable'};const a=advanceResearchArchive({records:{},outcomes:{}},d,base,opts(120)),r=Object.values(a.records)[0];for(const k of ['TQQQ','BITU','USD']){assert.equal(r.series[k].status,'UNAVAILABLE');assert.equal(a.summary.series[k].v2,null);assert.equal(a.summary.series[k].v3,null);}assert.equal(r.series.NDX.status,'FROZEN');assert.equal(r.series.SPX.status,'FROZEN');});

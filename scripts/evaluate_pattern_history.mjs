@@ -1,3 +1,4 @@
+import {isPredictionTicker} from '../src/analysis/prediction-scope.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {analyzeHistoricalPatterns} from '../src/analysis/historical-patterns.mjs';
 import {reviewPatternReadiness} from '../src/analysis/pattern-readiness.mjs';
@@ -6,6 +7,7 @@ const input=JSON.parse(await readFile(process.argv[2],'utf8'));
 if(input.format!=='INVESTLAB_PATTERN_RESEARCH_V1'||input.database_writes!==0)throw Error('research input invalid');
 const results={format:'INVESTLAB_PATTERN_EVALUATION_V1',asOf:input.asOf,researchOnly:true,series:{}};
 for(const [key,s] of Object.entries(input.series)){
+ if(!isPredictionTicker(key))continue;
  if(s.status!=='ok'){results.series[key]={status:'unavailable',reason:s.reason};continue;}
  const analysis=analyzeHistoricalPatterns(s.rows,{asOf:input.asOf,priceBasis:s.priceBasis});
  const evaluation=walkForward(s.rows,{priceBasis:s.priceBasis});

@@ -11,9 +11,10 @@ function beforeOpen(r,d){
  const date=p.year+'-'+p.month+'-'+p.day,time=p.hour+':'+p.minute;
  return date>d&&(date<r.nextSession||date===r.nextSession&&time<'09:30');
 }
-export function buildForwardReview(records,outcomes){
+export function buildForwardReview(records,outcomes,{additionalAllowed=[]}={}){
+ const accepted=new Set([...allowed,...additionalAllowed.filter(s=>/^[a-f0-9]{40}$/.test(s))]);
  const dates=Object.keys(records).sort();if(dates.length>30000)throw Error('archive too large');
- for(const d of dates){const r=records[d];if(!day(d)||r?.session!==d||r.format!=='INVESTLAB_SHADOW_OBSERVATION_V1'||r.notificationsEnabled!==false||!allowed.has(r.modelCommit)||JSON.stringify(r.parameters)!==JSON.stringify(COMPOSITE_V2)||JSON.stringify(r.logisticParameters)!==JSON.stringify(LOGISTIC_V3)||r.observationMode!=='DAILY_RESEARCH_ONLY'||!Number.isFinite(Date.parse(r.recordedAt))||!day(r.nextSession)||r.nextSession<=d||!beforeOpen(r,d))throw Error('unknown frozen record');}
+ for(const d of dates){const r=records[d];if(!day(d)||r?.session!==d||r.format!=='INVESTLAB_SHADOW_OBSERVATION_V1'||r.notificationsEnabled!==false||!accepted.has(r.modelCommit)||JSON.stringify(r.parameters)!==JSON.stringify(COMPOSITE_V2)||JSON.stringify(r.logisticParameters)!==JSON.stringify(LOGISTIC_V3)||r.observationMode!=='DAILY_RESEARCH_ONLY'||!Number.isFinite(Date.parse(r.recordedAt))||!day(r.nextSession)||r.nextSession<=d||!beforeOpen(r,d))throw Error('unknown frozen record');}
  if(Object.keys(outcomes).some(d=>!Object.hasOwn(records,d)))throw Error('orphan outcome');
  const series={};
  for(const k of TICKERS){

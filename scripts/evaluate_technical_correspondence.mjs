@@ -1,3 +1,4 @@
+import {isPredictionTicker} from '../src/analysis/prediction-scope.mjs';
 // Paired retrospective research: same dated evaluation cases for both methods.
 import {readFile,writeFile} from 'node:fs/promises';
 import {validateResearchDataset} from '../src/analysis/pattern-research-view.mjs';
@@ -6,6 +7,7 @@ const d=validateResearchDataset(JSON.parse(await readFile(process.argv[2],'utf8'
 const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
 const report={format:'INVESTLAB_TECHNICAL_CORRESPONDENCE_EVALUATION_V1',asOf:d.asOf,retrospective:true,notificationsEnabled:false,series:{}};
 for(const [ticker,s] of Object.entries(d.series)){
+ if(!isPredictionTicker(ticker))continue;
  if(s.status!=='ok')continue;
  const f=buildTechnicalFeatures(s.rows,{includeVolume:s.priceBasis!=='index_close'}),results=[];
  for(const window of [5,20]){
