@@ -1,3 +1,4 @@
+import {initIndexOperations,renderReadiness} from './index-operations-panel.mjs';
 import {initIndexForwardHistory} from './index-forward-history-panel.mjs';
 import {validateIndexForwardSummary} from '../analysis/index-forward-summary.mjs';
 const $=id=>document.getElementById(id);
@@ -21,6 +22,7 @@ export async function initIndexForwardPanel(){
     for(const v of [names[key],fmt(m.mae),fmt(r.brier,4),ratio(r.tp,r.tp+r.fn),ratio(r.fp,r.fp+r.tn)]){const td=document.createElement('td');td.textContent=v;tr.append(td);}body.append(tr);
     if(n&&max>0){const row=document.createElement('div'),title=document.createElement('p'),track=document.createElement('div'),bar=document.createElement('div');title.className='muted';title.style.margin='8px 0 3px';title.textContent=names[key]+' · '+fmt(m.mae)+' %p';track.style.cssText='height:9px;background:#25354d;border-radius:4px;overflow:hidden';bar.style.cssText='height:100%;background:#80b6ff;width:'+100*m.mae/max+'%';track.append(bar);row.append(title,track);bars.append(row);}
    }
+   renderReadiness(d,k,w,h,t,macro);
    if(!n)bars.textContent='아직 평가가 완료된 공통 표본이 없어 오차 그래프를 표시하지 않습니다.';
   };
   controls.forEach(x=>{x.disabled=false;x.onchange=draw;});draw();
@@ -28,3 +30,5 @@ export async function initIndexForwardPanel(){
 }
 
 initIndexForwardHistory();
+
+initIndexOperations();
