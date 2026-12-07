@@ -1,0 +1,3 @@
+# 2026-12-07 · Pattern research workspace
+
+Presentation-only changes: recent chart first (selected observation period), market confluence and long-term map, top matches and historical future paths, collapsible partial cases/individual distances/full table/advanced controls/operations/forward validation/history. Existing element IDs retained. Selected case markers emphasized. Historical 10–90 percentile band and median highlighted; not a predictive confidence interval. No changes to model logic, archives, scheduled runs, alerts, or Supabase. Regression expands closed panels and checks mobile widths and chart band. Deployment subject to existing publisher gates.

@@ -27,7 +27,7 @@ export function trackerVisibleLabels(rows,width,left,right){
  }
  return chosen.sort((a,b)=>a.i-b.i);
 }
-export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null,selectedIndex=null}={}){
+export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null,selectedIndex=null,band=null,emphasisKey=null}={}){
  observers.get(root)?.disconnect();observers.delete(root);
  root.replaceChildren();const numbers=rows.flatMap(r=>series.map(s=>r[s.key])).filter(Number.isFinite);
  if(!rows.length||!numbers.length){root.textContent='확인 가능한 자료 없음';return;}
@@ -37,8 +37,9 @@ export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=
  const f=v=>v.toLocaleString('en-US',{maximumFractionDigits:digits}),g=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':title});g.style.cssText='width:100%;height:auto;display:block';
  for(let k=0;k<=4;k++){const v=min+(max-min)*k/4,yy=y(v);g.append(svg('line',{x1:l,x2:width-r,y1:yy,y2:yy,stroke:'#34415e'}),svg('text',{x:l-8,y:yy+4,'text-anchor':'end',fill:'#bac8df','font-size':12},f(v)))}
  for(const tick of trackerVisibleLabels(rows,width,l,r)){g.append(svg('text',{x:x(tick.i),y:height-10,'text-anchor':tick.anchor,fill:'#bac8df','font-size':12,'data-axis-label':'x'},tick.label));}
+ if(band){const points=rows.map((row,i)=>({i,lo:row[band.lower],hi:row[band.upper]}));let group=[];const flush=()=>{if(group.length>1){const coords=[...group.map(p=>x(p.i)+' '+y(p.hi)),...group.slice().reverse().map(p=>x(p.i)+' '+y(p.lo))];g.append(svg('polygon',{points:coords.join(' '),fill:band.color||'#61d7a8','fill-opacity':.14,'data-percentile-band':'true','pointer-events':'none'}));}group=[];};for(const p of points){if(Number.isFinite(p.lo)&&Number.isFinite(p.hi)&&p.lo<=p.hi)group.push(p);else flush();}flush();}
  const colors=['#80b6ff','#61d7a8','#e9b66e','#c5a2f5','#f38b9e','#a5b5d0'];
- series.forEach((s,j)=>{let d='',prev=false;const color=s.color||colors[j%colors.length];for(let i=0;i<rows.length;i++){const v=rows[i][s.key];if(!Number.isFinite(v)){prev=false;continue}d+=(prev?'L':'M')+x(i)+' '+y(v)+' ';prev=true;if(rows.length===1||!Number.isFinite(rows[i-1]?.[s.key])&&!Number.isFinite(rows[i+1]?.[s.key]))g.append(svg('circle',{cx:x(i),cy:y(v),r:3,fill:color}));}g.append(svg('path',{d,fill:'none',stroke:color,'stroke-width':2.4,'stroke-dasharray':s.dashed?'5 4':'none'}))});
+ series.forEach((s,j)=>{let d='',prev=false;const color=s.color||colors[j%colors.length];for(let i=0;i<rows.length;i++){const v=rows[i][s.key];if(!Number.isFinite(v)){prev=false;continue}d+=(prev?'L':'M')+x(i)+' '+y(v)+' ';prev=true;if(rows.length===1||!Number.isFinite(rows[i-1]?.[s.key])&&!Number.isFinite(rows[i+1]?.[s.key]))g.append(svg('circle',{cx:x(i),cy:y(v),r:3,fill:color}));}g.append(svg('path',{d,fill:'none',stroke:color,'stroke-width':s.key===emphasisKey?3.6:2.4,'data-series':s.key,'stroke-dasharray':s.dashed?'5 4':'none'}))});
  const cursor=svg('line',{x1:l,x2:l,y1:t,y2:height-b,stroke:'#c3cfe2','stroke-dasharray':'4 4',visibility:'hidden'});g.append(cursor);const detail=document.createElement('p');detail.className='muted';detail.setAttribute('aria-live','polite');
  function pick(i){i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i];cursor.setAttribute('x1',x(i));cursor.setAttribute('x2',x(i));cursor.setAttribute('visibility','visible');detail.textContent=row.date+' · '+series.map(s=>s.label+' '+(Number.isFinite(row[s.key])?f(row[s.key]):'미확인')).join(' / ');if(typeof onSelect==='function')onSelect(row);return i}
  let selected=selectedIndex===null?rows.length-1:Math.max(0,Math.min(rows.length-1,selectedIndex));g.setAttribute('tabindex','0');const selectPointer=event=>{const rect=g.getBoundingClientRect();if(rect.width>0)selected=pick(Math.round(((event.clientX-rect.left)*width/rect.width-l)/(width-l-r)*(rows.length-1)))};g.addEventListener('pointermove',selectPointer);g.addEventListener('pointerdown',selectPointer);g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();selected=pick(selected+(e.key==='ArrowRight'?1:-1))}});
@@ -47,7 +48,7 @@ export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=
   const observer=new ResizeObserver(()=>{
    if(g.parentNode!==root){observer.disconnect();return;}
    const actual=root.clientWidth;
-   if(actual>=220&&Math.abs(actual-width)>2)drawTrackerChart(root,rows,series,{title,digits,onSelect,selectedIndex:selected});
+   if(actual>=220&&Math.abs(actual-width)>2)drawTrackerChart(root,rows,series,{title,digits,onSelect,selectedIndex:selected,band,emphasisKey});
   });
   observers.set(root,observer);observer.observe(root);
  }
