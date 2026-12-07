@@ -1,3 +1,4 @@
+import {initIndexForwardPanel} from './index-forward-panel.mjs';
 import {renderIndexConfluence} from './index-confluence-panel.mjs';
 import {isPredictionTicker} from '../analysis/prediction-scope.mjs';
 import {loadPublicHistory,drawTechnicalChart} from './phase2-price-chart.mjs';
@@ -37,3 +38,5 @@ $('analyze').onclick=()=>{if(!data)return;clear();try{
  if(cases.length)selectCase(cases[0].id);
  }catch(e){clear();charts();$('status').textContent='분석 중단: '+e.message;}};
 describe();if(excludedPreset){const p=document.createElement('p');p.className='muted';p.textContent='요청하신 종목은 예측 대상에서 제외되어 나스닥100을 기본 표시합니다.';$('question').before(p);}autoLoad();
+
+initIndexForwardPanel();
