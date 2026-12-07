@@ -1,0 +1,36 @@
+name: Phase 2 index market environment research
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/index-market-environment.mjs','scripts/evaluate_index_market_environment.mjs','tests/index-market-environment.test.mjs','.github/workflows/test-phase2-index-market-environment.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/index-market-environment.test.mjs tests/index-confluence-research.test.mjs tests/macro-risk-research.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install exchange-calendars==4.11.1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47722333018
+          name: phase2-public-pattern-research
+          path: snapshot
+      - run: python -m scripts.collect_macro_history snapshot/research/history.json macro-history.json
+      - name: Evaluate fixed environment models on same dated cases
+        run: node scripts/evaluate_index_market_environment.mjs snapshot/research/public-price-history.json macro-history.json index-market-environment.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: index-market-environment
+          path: index-market-environment.json
+          retention-days: 90
