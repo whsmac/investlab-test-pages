@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/phase2-chart-focus.test.mjs tests/technical-patterns.test.mjs tests/prediction-scope.test.mjs
+      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/phase2-chart-focus.test.mjs tests/technical-patterns.test.mjs tests/prediction-scope.test.mjs tests/index-confluence-research.test.mjs
       - name: Research screen browser tests
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
@@ -45,7 +45,7 @@ jobs:
       - name: Assemble isolated research preview
         run: |
           mkdir -p preview/research
-          cp --parents pattern-research.html src/ui/pattern-research-page.mjs src/ui/phase2-price-chart.mjs src/ui/pilot-tracker-chart.mjs src/analysis/pattern-research-view.mjs src/analysis/historical-patterns.mjs src/analysis/technical-patterns.mjs src/analysis/prediction-scope.mjs src/ui/pattern-correspondence.mjs preview/
+          cp --parents pattern-research.html src/ui/pattern-research-page.mjs src/ui/phase2-price-chart.mjs src/ui/pilot-tracker-chart.mjs src/analysis/pattern-research-view.mjs src/analysis/historical-patterns.mjs src/analysis/technical-patterns.mjs src/analysis/prediction-scope.mjs src/ui/pattern-correspondence.mjs src/ui/index-confluence-panel.mjs src/analysis/index-confluence-research.mjs preview/
           cp research/*.json preview/research/
       - uses: actions/upload-artifact@v4
         with:

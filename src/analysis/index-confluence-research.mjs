@@ -67,3 +67,12 @@ export function researchIndexConfluence(f,{end=f.length-1,window=20}={}){
 }
 export function evaluateIndexForecast(model,actual,t){const hit=actual.findIndex(v=>v<=-t)+1,event=Number(hit>0),prob=model.risk[t].frequency;return {mae:avg(actual.map((v,i)=>Math.abs(v-model.medianPath[i]))),brier:(prob-event)**2,event,alert:prob>=.3,hitDay:hit||null};}
 export function scoreIndexEvaluations(a){let tp=0,fp=0,tn=0,fn=0;const lead=[];for(const x of a){if(x.alert&&x.event){tp++;lead.push(x.hitDay);}else if(x.alert)fp++;else if(x.event)fn++;else tn++;}return {n:a.length,mae:avg(a.map(x=>x.mae)),brier:avg(a.map(x=>x.brier)),events:tp+fn,tp,fp,tn,fn,precision:tp+fp?tp/(tp+fp):null,recall:tp+fn?tp/(tp+fn):null,falsePositiveRate:fp+tn?fp/(fp+tn):null,meanLead:avg(lead)};}
+
+// Display only actual same-session returns; this is not an estimate or warning.
+export function currentIndexSnapshot(ndx,spx,period=20){
+ if(!WINDOWS.includes(period))throw Error('invalid display period');const a=alignIndexRows(ndx,spx),tail=a.rows.slice(-21);
+ if(!a.latestAligned||tail.length<21||tail[0].segment!==tail.at(-1).segment)return null;
+ const last=tail.at(-1),returns={};for(const n of WINDOWS){const prev=tail[tail.length-1-n];const NDX=pct(prev.NDX,last.NDX),SPX=pct(prev.SPX,last.SPX);returns[n]={NDX,SPX,spread:NDX-SPX};}
+ const r=returns[20],state=r.NDX<0&&r.SPX<0?'BOTH_WEAK':r.NDX>=0&&r.SPX>=0?'BOTH_FIRM':r.NDX<0?'NDX_ONLY_WEAK':'SPX_ONLY_WEAK';
+ const rows=tail.slice(-period-1),first=rows[0];return {from:first.date,through:last.date,period,returns,state,rows:rows.map(x=>({date:x.date,NDX:pct(first.NDX,x.NDX),SPX:pct(first.SPX,x.SPX),spread:pct(first.NDX,x.NDX)-pct(first.SPX,x.SPX)}))};
+}
