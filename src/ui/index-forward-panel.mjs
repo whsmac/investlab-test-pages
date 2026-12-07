@@ -1,3 +1,4 @@
+import {initIndexForwardHistory} from './index-forward-history-panel.mjs';
 import {validateIndexForwardSummary} from '../analysis/index-forward-summary.mjs';
 const $=id=>document.getElementById(id);
 const names={historical:'단순 과거 통계',price:'가격형',technical:'기술형',joint:'두 지수 연계형',jointRestricted:'연계형 (시장환경 공통 후보)',jointMacro:'시장환경형'};
@@ -25,3 +26,5 @@ export async function initIndexForwardPanel(){
   controls.forEach(x=>{x.disabled=false;x.onchange=draw;});draw();
  }catch{status.textContent='미게시 또는 검증 자료 조회 실패 · 기존 연구 화면은 정상 사용 가능';$('forwardSample').textContent='평가 결과 없음';}
 }
+
+initIndexForwardHistory();

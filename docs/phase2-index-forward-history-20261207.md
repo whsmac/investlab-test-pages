@@ -1,0 +1,3 @@
+# Index prospective history UI
+
+Publish a strict projected index-only history, newest 120 records, not raw archive. Per observation, model median paths and uncalibrated frequencies, reference close, UTC timestamp, matured outcomes only. Missing forecast/outcome null. Case MAE and hypothetical TP/FP/FN/TN computed from frozen values, not reforecast. Cumulative MAE/Brier over displayed history's disjoint common sample, not entire archive (aggregate panel retains all records). No model approval, user data, orders or alerts. No partial actual trajectory before maturity. History file mandatory in TEST release. 

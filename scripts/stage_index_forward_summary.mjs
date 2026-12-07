@@ -1,3 +1,4 @@
+import {projectIndexForwardHistory} from './project_index_forward_history.mjs';
 import {readFile,writeFile,readdir,lstat} from 'node:fs/promises';
 import path from 'node:path';
 import {summarizeIndexForward} from './index-forward-protocol.mjs';
@@ -10,3 +11,5 @@ await load('records',/^\d{4}-\d{2}-\d{2}\.json$/,records,'INVESTLAB_INDEX_FORWAR
 await load('outcomes',/^\d{4}-\d{2}-\d{2}-(5|10|20)\.json$/,outcomes,'INVESTLAB_INDEX_FORWARD_OUTCOME_V1');
 for(const [key,o] of Object.entries(outcomes))if(key!==o.session+'-'+o.horizon||records[o.session]?.modelCommit!==o.modelCommit)throw Error('outcome without original');
 const summary=validateIndexForwardSummary(summarizeIndexForward(records,outcomes));await writeFile(output,JSON.stringify(summary)+'\n');console.log('PUBLIC_INDEX_FORWARD',summary.recordCount,summary.latestSession);
+
+const history=projectIndexForwardHistory(records,outcomes);await writeFile(path.join(path.dirname(output),'index-forward-history.json'),JSON.stringify(history)+'\n');
