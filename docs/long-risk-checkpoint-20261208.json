@@ -1,0 +1,11 @@
+{
+  "format": "INVESTLAB_RISK_CHECKPOINT_V1",
+  "entries": 2,
+  "kst_days": 1,
+  "head_run_id": "47832855504",
+  "source_commit": "64e88ee09d9c5f97ec5b38c203ee55ff1046027d",
+  "artifact_id": 16066070824,
+  "artifact_name": "long-risk-monitor-archive",
+  "archive_root": "8b3856abfe84a3633ecbfd8396bb74ee9c4b54e758f458e8e88011ed43fc32f7",
+  "expires_at": "2027-03-07T13:38:59Z"
+}
