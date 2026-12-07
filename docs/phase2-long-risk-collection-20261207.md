@@ -1,0 +1,8 @@
+# P2-01-L first isolated collection prototype (2026-12-07)
+
+- Uses 14 FRED candidate series, plus NDX/SPX only. Public observation dates are NOT release dates; FRED latest-vintage snapshots are explicitly ineligible for backtesting or alerts. Missing/source failures explicit; no imputation. FRED/ALFRED point-in-time source verification is a subsequent phase.
+- Yahoo daily chunks from 1985 with existing XNYS calendar validator; disjoint validated segments never stitched over gaps. Actual coverage depends on provider data. The collector reports gaps and episodes, not full raw data.
+- Drawdown episodes: trailing peak, -10% trigger, dates crossing 10/15/20/30/40% thresholds, trough, confirmation after +20% from trough or full recovery; rearm at confirmation. End-of-data episodes right censored. This definition is exploratory; can split prolonged bear markets and will be compared with peak-to-full-recovery definition later.
+- Current descriptive percentile (5-year prior baseline) with raw levels or exact year-on-year transforms. 10/90 tails are exploratory labels, not risk scores. No forecast, no historical as-of join, no database writes or publication. A signal snapshot is not yet the durable risk-event ledger.
+- CI unit tests and live public-source coverage report (not a production release). Source availability does not imply redistribution rights. No full raw source series published. Review permissions before public distribution of derived data.
+- Next: verify source coverage and licensing, add point-in-time evidence/release dates, compare pre-crash and control windows, evaluate base rates and independent risk signal combinations. Keep short-term model and alerts unchanged.
