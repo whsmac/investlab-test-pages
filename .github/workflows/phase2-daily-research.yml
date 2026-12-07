@@ -15,7 +15,7 @@ jobs:
   daily-research:
     if: github.repository == 'whsmac/investlab-test-pages' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,6 +76,31 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "research: append independent prospective pattern outcomes"
           git push origin HEAD:refs/heads/research-shadow-records
+      - name: Checkout fixed index-only prospective model
+        uses: actions/checkout@v4
+        with:
+          ref: e6c748c80732df31b24f256c56e149ad514f92a1
+          path: index-forward-code
+          persist-credentials: false
+      - name: Verify index-only prospective protocol
+        working-directory: index-forward-code
+        run: node --test tests/index-forward-protocol.test.mjs tests/index-confluence-research.test.mjs tests/index-market-environment.test.mjs
+      - name: Collect optional public macro environment
+        working-directory: index-forward-code
+        run: python -m scripts.collect_macro_history "${{ runner.temp }}/daily-history.json" "${{ runner.temp }}/index-macro-history.json"
+      - name: Freeze independent index forecasts before open and score mature outcomes
+        working-directory: index-forward-code
+        run: node scripts/run_index_forward.mjs "${{ runner.temp }}/daily-history.json" "${{ runner.temp }}/index-macro-history.json" ../archive e6c748c80732df31b24f256c56e149ad514f92a1 "${{ github.run_id }}"
+      - name: Append index-only prospective records
+        working-directory: archive
+        run: |
+          test "$(git branch --show-current)" = "research-shadow-records"
+          git add -- index-forward-v1
+          if git diff --cached --quiet; then echo "No new index observations or outcomes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "research: append index-only prospective outcomes"
+          git push origin HEAD:refs/heads/research-shadow-records
       - name: Remove temporary raw market history
         if: always()
-        run: rm -f "${RUNNER_TEMP}/daily-history.json"
+        run: rm -f "${RUNNER_TEMP}/daily-history.json" "${RUNNER_TEMP}/index-macro-history.json"
