@@ -137,7 +137,8 @@ def drawdown_episodes(rows):
         out.append(active)
     return out
 
-def collect_indices(cutoff):
+def collect_indices(cutoff, macro=None):
+    from scripts.long_risk_comparison import analyze_segment
     from scripts.collect_pattern_history import fetch, validate_chart, calendar_sessions
     results = {}
     sessions = calendar_sessions(date(1985, 1, 1), cutoff)
@@ -174,7 +175,8 @@ def collect_indices(cutoff):
                         "requested_from": "1985-01-01", "requested_to": end.isoformat(),
                         "failures": failures,
                         "segments": [{"first": s[0][0].isoformat(), "last": s[-1][0].isoformat(),
-                                      "count": len(s), "episodes": drawdown_episodes(s)}
+                                      "count": len(s), "episodes": drawdown_episodes(s),
+                                      "comparison": analyze_segment(s, drawdown_episodes(s), macro or {}, CATALOG, transform)}
                                      for s in segments]}
         print(key, results[key]["status"], [(x["first"], x["last"], x["count"]) for x in results[key]["segments"]], flush=True)
     return results
@@ -184,6 +186,7 @@ def collect(output, download=fred_download, now=None, include_indices=True):
     cutoff = now.date() - timedelta(days=1)
     stamp = now.isoformat()
     coverage = {}
+    macro = {}
     snapshots = []
     limited = False
     for series, (domain, frequency, unit, kind) in CATALOG.items():
@@ -196,6 +199,7 @@ def collect(output, download=fred_download, now=None, include_indices=True):
             coverage[series] = dict(meta, status="ok", first=rows[0][0].isoformat(),
                                     last=rows[-1][0].isoformat(), count=len(rows), missing_rows=missing)
             snapshots.append(snapshot(series, rows, stamp))
+            macro[series] = rows
         except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
             limited |= getattr(exc, "code", None) == 429
             coverage[series] = dict(meta, status="unavailable", reason=str(exc)[:180])
@@ -204,12 +208,12 @@ def collect(output, download=fred_download, now=None, include_indices=True):
               "cutoff_observation_date": cutoff.isoformat(), "database_writes": 0,
               "actual_alerts_enabled": False, "backtest_eligible": False,
               "coverage": coverage, "snapshots": snapshots,
-              "indices": collect_indices(cutoff) if include_indices else {},
+              "indices": collect_indices(cutoff, macro) if include_indices else {},
               "notes": ["Latest-vintage observations are not point-in-time history.",
                         "Observation date is not publication date. No imputation.",
                         "Descriptive percentile tails are not risk classifications.",
                         "Episodes are retrospective labels, not predictions.",
-                        "Price and macro data are not joined until point-in-time availability is verified."]}
+                        "Separate descriptive comparison uses observation dates only, not an as-of join. No predictive validation."]}
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2)+"\n", encoding="utf-8")
     return report
