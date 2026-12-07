@@ -22,7 +22,7 @@ validateReturnResearch(summary.returnResearch,summary.observedThrough);
 validateMacroSummary(await read('research/macro-research-summary.json'));
 validateModelReview(await read('research/model-review.json'));
 let forward=null;try{forward=validateForwardReview(await read('research/forward-review.json'));}catch(e){if(e.code!=='ENOENT')throw e;}
-let indexForward=null;try{indexForward=validateIndexForwardSummary(await read('research/index-forward-summary.json'));}catch(e){if(e.code!=='ENOENT')throw e;}
+let indexForward=null;try{indexForward=validateIndexForwardSummary(await read('research/index-forward-summary.json'));}catch(e){if(e.code!=='ENOENT'||process.env.INVESTLAB_REQUIRE_INDEX_FORWARD==='1')throw e;}
 const MIME={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.svg':'image/svg+xml'};
 test('assembled research assets, navigation, no source archive or enabled alert',async()=>{
  for(const file of [...menus,'model-review.html','macro-research.html','pattern-research.html','data-management.html'])assert.ok((await stat(path.join(site,file))).isFile(),file);
