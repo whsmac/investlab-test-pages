@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 369541adce03f296eb1da67b7852c72c22f78c2c
+          ref: 081c11c9eae6dfb17b66a304787e727d1e465084
           path: code
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
           python -m scripts.collect_pattern_history --output "${RUNNER_TEMP}/daily-history.json"
       - name: Record observations only before next regular session
         working-directory: code
-        run: node scripts/run_daily_research.mjs "${{ runner.temp }}/daily-history.json" research/research-summary.json ../archive 369541adce03f296eb1da67b7852c72c22f78c2c "${{ github.run_id }}"
+        run: node scripts/run_daily_research.mjs "${{ runner.temp }}/daily-history.json" research/research-summary.json ../archive 081c11c9eae6dfb17b66a304787e727d1e465084 "${{ github.run_id }}"
       - name: Append verified research outputs to archive only
         working-directory: archive
         run: |
@@ -57,7 +57,7 @@ jobs:
       - name: Checkout separately pinned prospective pattern research
         uses: actions/checkout@v4
         with:
-          ref: ddebecf5764f1bb7d7b0335fc7a4409ebdaabbf3
+          ref: 081c11c9eae6dfb17b66a304787e727d1e465084
           path: pattern-forward-code
           persist-credentials: false
       - name: Validate independent prospective protocol
@@ -65,7 +65,7 @@ jobs:
         run: node --test tests/pattern-forward-protocol.test.mjs tests/regime-pattern-research.test.mjs
       - name: Freeze short-window research and mature 5/10/20-session outcomes
         working-directory: pattern-forward-code
-        run: node scripts/run_pattern_forward.mjs "${{ runner.temp }}/daily-history.json" ../archive ddebecf5764f1bb7d7b0335fc7a4409ebdaabbf3 "${{ github.run_id }}"
+        run: node scripts/run_pattern_forward.mjs "${{ runner.temp }}/daily-history.json" ../archive 081c11c9eae6dfb17b66a304787e727d1e465084 "${{ github.run_id }}"
       - name: Append independent pattern research only
         working-directory: archive
         run: |
