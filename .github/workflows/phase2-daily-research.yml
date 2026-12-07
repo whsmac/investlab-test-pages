@@ -15,7 +15,7 @@ jobs:
   daily-research:
     if: github.repository == 'whsmac/investlab-test-pages' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +36,7 @@ jobs:
         working-directory: code
         run: node --test tests/daily-research-archive.test.mjs tests/pattern-shadow-protocol.test.mjs tests/research-dashboard.test.mjs tests/composite-patterns.test.mjs tests/return-distribution.test.mjs tests/stage-return-research.test.mjs
       - name: Collect public closing prices and calendar checks
+        id: ops_prices
         working-directory: code
         run: |
           python -m pip install exchange-calendars==4.11.1
@@ -44,6 +45,7 @@ jobs:
         working-directory: code
         run: node scripts/run_daily_research.mjs "${{ runner.temp }}/daily-history.json" research/research-summary.json ../archive 081c11c9eae6dfb17b66a304787e727d1e465084 "${{ github.run_id }}"
       - name: Append verified research outputs to archive only
+        id: ops_legacy
         working-directory: archive
         run: |
           test "$(git branch --show-current)" = "research-shadow-records"
@@ -67,6 +69,7 @@ jobs:
         working-directory: pattern-forward-code
         run: node scripts/run_pattern_forward.mjs "${{ runner.temp }}/daily-history.json" ../archive 081c11c9eae6dfb17b66a304787e727d1e465084 "${{ github.run_id }}"
       - name: Append independent pattern research only
+        id: ops_pattern
         working-directory: archive
         run: |
           test "$(git branch --show-current)" = "research-shadow-records"
@@ -86,12 +89,15 @@ jobs:
         working-directory: index-forward-code
         run: node --test tests/index-forward-protocol.test.mjs tests/index-confluence-research.test.mjs tests/index-market-environment.test.mjs
       - name: Collect optional public macro environment
+        id: ops_macro
         working-directory: index-forward-code
         run: python -m scripts.collect_macro_history "${{ runner.temp }}/daily-history.json" "${{ runner.temp }}/index-macro-history.json"
       - name: Freeze independent index forecasts before open and score mature outcomes
+        id: ops_freeze
         working-directory: index-forward-code
         run: node scripts/run_index_forward.mjs "${{ runner.temp }}/daily-history.json" "${{ runner.temp }}/index-macro-history.json" ../archive e6c748c80732df31b24f256c56e149ad514f92a1 "${{ github.run_id }}"
       - name: Append index-only prospective records
+        id: ops_append
         working-directory: archive
         run: |
           test "$(git branch --show-current)" = "research-shadow-records"
@@ -100,6 +106,43 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "research: append index-only prospective outcomes"
+          git push origin HEAD:refs/heads/research-shadow-records
+      - name: Checkout fixed operations recorder
+        if: always() && !cancelled()
+        uses: actions/checkout@v4
+        with:
+          ref: fec39bcd30d744798d23bd9472a68155d729958f
+          path: index-ops-code
+          persist-credentials: false
+      - name: Checkout committed research archive for operations only
+        id: ops_archive
+        if: always() && !cancelled()
+        uses: actions/checkout@v4
+        with:
+          ref: research-shadow-records
+          path: index-ops-archive
+      - name: Record bounded execution and source outcomes
+        id: ops_record
+        if: always() && !cancelled() && steps.ops_archive.outcome == 'success'
+        working-directory: index-ops-code
+        env:
+          OPS_JOB: ${{ job.status }}
+          OPS_PRICES: ${{ steps.ops_prices.outcome }}
+          OPS_LEGACY: ${{ steps.ops_legacy.outcome }}
+          OPS_PATTERN: ${{ steps.ops_pattern.outcome }}
+          OPS_MACRO: ${{ steps.ops_macro.outcome }}
+          OPS_FREEZE: ${{ steps.ops_freeze.outcome }}
+          OPS_APPEND: ${{ steps.ops_append.outcome }}
+        run: node scripts/record_index_operations.mjs "${{ runner.temp }}/daily-history.json" "${{ runner.temp }}/index-macro-history.json" ../index-ops-archive "$OPS_JOB" "$OPS_PRICES" "$OPS_LEGACY" "$OPS_PATTERN" "$OPS_MACRO" "$OPS_FREEZE" "$OPS_APPEND"
+      - name: Append operations attempt only
+        if: always() && !cancelled() && steps.ops_record.outcome == 'success'
+        working-directory: index-ops-archive
+        run: |
+          test "$(git branch --show-current)" = "research-shadow-records"
+          git add -- "index-operations-v1/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "research: append bounded operations status"
           git push origin HEAD:refs/heads/research-shadow-records
       - name: Remove temporary raw market history
         if: always()
