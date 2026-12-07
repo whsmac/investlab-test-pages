@@ -1,0 +1,17 @@
+name: Phase 2 index research operations
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/index-operations.mjs','scripts/record_index_operations.mjs','scripts/stage_index_operations.mjs','tests/index-operations.test.mjs','.github/workflows/test-phase2-index-operations.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/index-operations.test.mjs tests/index-forward-protocol.test.mjs
