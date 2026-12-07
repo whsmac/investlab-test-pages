@@ -164,58 +164,6 @@
             }
           }
         },
-        "TQQQ": {
-          "5": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          },
-          "20": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          }
-        },
         "QLD": {
           "5": {
             "paired": 0,
@@ -269,58 +217,6 @@
           }
         },
         "USD": {
-          "5": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          },
-          "20": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          }
-        },
-        "BITU": {
           "5": {
             "paired": 0,
             "score": {
@@ -534,58 +430,6 @@
             }
           }
         },
-        "TQQQ": {
-          "5": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          },
-          "20": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          }
-        },
         "QLD": {
           "5": {
             "paired": 0,
@@ -639,58 +483,6 @@
           }
         },
         "USD": {
-          "5": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          },
-          "20": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          }
-        },
-        "BITU": {
           "5": {
             "paired": 0,
             "score": {
@@ -904,58 +696,6 @@
             }
           }
         },
-        "TQQQ": {
-          "5": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          },
-          "20": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          }
-        },
         "QLD": {
           "5": {
             "paired": 0,
@@ -1009,58 +749,6 @@
           }
         },
         "USD": {
-          "5": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          },
-          "20": {
-            "paired": 0,
-            "score": {
-              "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              },
-              "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
-              }
-            }
-          }
-        },
-        "BITU": {
           "5": {
             "paired": 0,
             "score": {
