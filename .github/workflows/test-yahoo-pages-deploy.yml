@@ -89,7 +89,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: b1eb23440c9a80610d8e6d90741c38858377ce84
+          ref: 6603e6befb94bee5733e427ca7fb0ab1fdfc135e
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
@@ -151,7 +151,7 @@ jobs:
           python -m scripts.report_yahoo_feed_coverage --source yahoo-public-review.json --output yahoo-feed-coverage.json
       - name: Preserve reviewed SEC snapshot without repeating blocked SEC requests
         run: |
-          test "$(git rev-parse HEAD)" = "b1eb23440c9a80610d8e6d90741c38858377ce84"
+          test "$(git rev-parse HEAD)" = "6603e6befb94bee5733e427ca7fb0ab1fdfc135e"
           test -s data/sec-financial-review-20261124.txt
           echo "62af62179792df99f45a4b1b5e81a900778f9ee16c8d9dbdb8a90827866ac1b8  data/sec-financial-review-20261124.txt" | sha256sum -c -
           echo "::notice::SEC review snapshot as of 2026-11-24 retained; automated acquisition is paused pending verified access"
@@ -208,6 +208,7 @@ jobs:
               echo "::warning::Index forward aggregate unavailable; do not publish unverified results"
             fi
           fi
+          test -s research/index-forward-summary.json
           rm -rf research-archive-stage
       - name: Collect and stage chart-only public history (no private data)
         run: |
@@ -367,7 +368,7 @@ jobs:
       - name: Verify assembled phase 2 release before publication
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/investlab-test-pages-site
-        run: node --test tests/phase2-release-browser.test.mjs
+        run: INVESTLAB_REQUIRE_INDEX_FORWARD=1 node --test tests/phase2-release-browser.test.mjs
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload complete validated site to GitHub Pages
