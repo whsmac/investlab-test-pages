@@ -19,7 +19,7 @@ jobs:
           ref: research-shadow-records
           path: review-archive
           persist-credentials: false
-      - run: node scripts/stage_forward_model_review.mjs review-archive research/forward-review.json
+      - run: node scripts/stage_forward_model_review.mjs review-archive research/forward-review.json 081c11c9eae6dfb17b66a304787e727d1e465084
       - run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
