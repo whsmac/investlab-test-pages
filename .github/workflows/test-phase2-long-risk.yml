@@ -8,6 +8,8 @@ on:
       - 'tests/test_long_risk.py'
       - 'tests/test_long_risk_comparison.py'
       - 'scripts/long_risk_comparison.py'
+      - 'scripts/long_risk_monitor.py'
+      - 'tests/test_long_risk_monitor.py'
       - '.github/workflows/test-phase2-long-risk.yml'
   workflow_dispatch:
 permissions:
@@ -24,7 +26,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
       - run: python -m pip install exchange-calendars==4.11.1
       - name: Collect research-only coverage and historical episodes
-        run: python -m scripts.collect_long_risk --output research/long-risk-report.json
+        run: python -m scripts.collect_long_risk --output research/long-risk-report.json --monitor-output research/risk-monitor.json
       - name: Verify isolation and display coverage
         run: |
           python - <<'PY'
@@ -43,9 +45,17 @@ jobs:
                   for lead in ('0','3','6','12'):
                       summary=c['signal_counts'].get(lead,{})
                       print(k,'lead',lead,'selected descriptive signal counts',json.dumps({k:v for k,v in summary.items() if k in ('PRICE_M2_36M','M2SL','CPIAUCSL','T10Y2Y','BAA10Y','NFCI')},separators=(',',':')))
+          m=json.load(open('research/risk-monitor.json'))
+          assert not m['actual_alerts_enabled'] and not m['backtest_eligible'] and m['database_writes']==0
+          assert sum(m['unique_summary'][k] for k in ('unknown','candidate_count','outside_tail'))==m['unique_summary']['tracked']
+          print('Monitor coverage',m['unique_summary'])
+          for k,v in m['profiles'].items(): print('Monitor profile',k,v)
+          for k,v in m['signals'].items(): print('Monitor signal',k,v['status'],v.get('observed_at'),v.get('percentile'),v.get('reason'))
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: long-risk-research-coverage
-          path: research/long-risk-report.json
+          path: |
+            research/long-risk-report.json
+            research/risk-monitor.json
           retention-days: 7

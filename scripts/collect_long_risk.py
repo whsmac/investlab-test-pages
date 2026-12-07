@@ -137,7 +137,7 @@ def drawdown_episodes(rows):
         out.append(active)
     return out
 
-def collect_indices(cutoff, macro=None):
+def collect_indices(cutoff, macro=None, current_prices=None):
     from scripts.long_risk_comparison import analyze_segment
     from scripts.collect_pattern_history import fetch, validate_chart, calendar_sessions
     results = {}
@@ -170,6 +170,8 @@ def collect_indices(cutoff, macro=None):
             start = stop + timedelta(days=1)
         if combined:
             segments.append(combined)
+        if current_prices is not None and segments and segments[-1][-1][0] == end:
+            current_prices[key] = segments[-1]
         results[key] = {"status": "partial" if segments and failures else "ok" if segments else "unavailable",
                         "source": "Yahoo Finance unofficial chart endpoint; XNYS session proxy",
                         "requested_from": "1985-01-01", "requested_to": end.isoformat(),
@@ -181,7 +183,7 @@ def collect_indices(cutoff, macro=None):
         print(key, results[key]["status"], [(x["first"], x["last"], x["count"]) for x in results[key]["segments"]], flush=True)
     return results
 
-def collect(output, download=fred_download, now=None, include_indices=True):
+def collect(output, download=fred_download, now=None, include_indices=True, monitor_output=None, prior_monitor=None):
     now = now or datetime.now(timezone.utc)
     cutoff = now.date() - timedelta(days=1)
     stamp = now.isoformat()
@@ -204,11 +206,12 @@ def collect(output, download=fred_download, now=None, include_indices=True):
             limited |= getattr(exc, "code", None) == 429
             coverage[series] = dict(meta, status="unavailable", reason=str(exc)[:180])
         print(series, coverage[series]["status"], coverage[series].get("count"), flush=True)
+    current_prices = {}
     report = {"format": "INVESTLAB_LONG_RISK_RESEARCH_V1", "retrieved_at": stamp,
               "cutoff_observation_date": cutoff.isoformat(), "database_writes": 0,
               "actual_alerts_enabled": False, "backtest_eligible": False,
               "coverage": coverage, "snapshots": snapshots,
-              "indices": collect_indices(cutoff, macro) if include_indices else {},
+              "indices": collect_indices(cutoff, macro, current_prices) if include_indices else {},
               "notes": ["Latest-vintage observations are not point-in-time history.",
                         "Observation date is not publication date. No imputation.",
                         "Descriptive percentile tails are not risk classifications.",
@@ -216,11 +219,19 @@ def collect(output, download=fred_download, now=None, include_indices=True):
                         "Separate descriptive comparison uses observation dates only, not an as-of join. No predictive validation."]}
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2)+"\n", encoding="utf-8")
+    if monitor_output is not None:
+        from scripts.long_risk_monitor import run_from_data
+        monitor = run_from_data(macro,current_prices,CATALOG,transform,cutoff,stamp,prior_monitor)
+        monitor_output.parent.mkdir(parents=True,exist_ok=True)
+        monitor_output.write_text(json.dumps(monitor,ensure_ascii=False,allow_nan=False,indent=2)+"\n",encoding="utf-8")
     return report
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--macro-only", action="store_true")
+    p.add_argument("--monitor-output",type=Path)
+    p.add_argument("--prior-monitor",type=Path)
     args = p.parse_args()
-    collect(args.output, include_indices=not args.macro_only)
+    prior = json.loads(args.prior_monitor.read_text(encoding="utf-8")) if args.prior_monitor else None
+    collect(args.output, include_indices=not args.macro_only, monitor_output=args.monitor_output,prior_monitor=prior)
