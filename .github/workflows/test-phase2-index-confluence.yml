@@ -1,0 +1,32 @@
+name: Phase 2 NDX SPX joint pattern research
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['src/analysis/index-confluence-research.mjs','scripts/evaluate_index_confluence.mjs','tests/index-confluence-research.test.mjs','.github/workflows/test-phase2-index-confluence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/index-confluence-research.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47722333018
+          name: phase2-public-pattern-research
+          path: snapshot
+      - name: Evaluate fixed joint models on paired dates
+        run: node scripts/evaluate_index_confluence.mjs snapshot/research/public-price-history.json index-confluence-evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: index-confluence-evaluation
+          path: index-confluence-evaluation.json
+          retention-days: 90
