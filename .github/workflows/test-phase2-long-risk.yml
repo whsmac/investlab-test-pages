@@ -9,11 +9,17 @@ on:
       - 'tests/test_long_risk_comparison.py'
       - 'scripts/long_risk_comparison.py'
       - 'scripts/long_risk_monitor.py'
+      - 'scripts/long_risk_archive.py'
+      - 'tests/test_long_risk_archive.py'
       - 'tests/test_long_risk_monitor.py'
       - '.github/workflows/test-phase2-long-risk.yml'
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: phase2-long-risk-archive-preview
+  cancel-in-progress: false
 jobs:
   research:
     runs-on: ubuntu-24.04
@@ -25,8 +31,42 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
       - run: python -m pip install exchange-calendars==4.11.1
+      - name: Select previous successful research run
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          prior=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/test-phase2-long-risk.yml/runs" -f branch=feature/phase2-long-risk-20261207 -f status=success -f per_page=1 --jq '.workflow_runs[0].id // empty')
+          test -n "$prior"
+          test "$prior" != "$GITHUB_RUN_ID"
+          echo "id=$prior" >> "$GITHUB_OUTPUT"
+          if [ "$prior" = "47798080214" ]; then
+            echo "artifact=long-risk-research-coverage" >> "$GITHUB_OUTPUT"
+          else
+            echo "artifact=long-risk-monitor-archive" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.previous.outputs.artifact }}
+          run-id: ${{ steps.previous.outputs.id }}
+          github-token: ${{ github.token }}
+          path: prior-risk
+      - name: Restore and validate prior archive
+        env:
+          PREVIOUS_RUN: ${{ steps.previous.outputs.id }}
+        run: |
+          mkdir -p research
+          if [ "$PREVIOUS_RUN" = "47798080214" ]; then
+            python -m scripts.long_risk_archive seed --monitor prior-risk/risk-monitor.json --archive research/risk-archive.json --run-id 47798080214 --source-commit e9615175591fb643c3980691a4adf0a36601dc27
+          else
+            cp prior-risk/risk-archive.json research/risk-archive.json
+          fi
+          python -m scripts.long_risk_archive prior --archive research/risk-archive.json --output research/prior-monitor.json
       - name: Collect research-only coverage and historical episodes
-        run: python -m scripts.collect_long_risk --output research/long-risk-report.json --monitor-output research/risk-monitor.json
+        run: python -m scripts.collect_long_risk --output research/long-risk-report.json --monitor-output research/risk-monitor.json --prior-monitor research/prior-monitor.json
+      - name: Append immutable research observation
+        run: python -m scripts.long_risk_archive append --archive research/risk-archive.json --monitor research/risk-monitor.json --run-id "$GITHUB_RUN_ID" --source-commit "$GITHUB_SHA" --daily research/risk-daily.json
       - name: Verify isolation and display coverage
         run: |
           python - <<'PY'
@@ -59,3 +99,10 @@ jobs:
             research/long-risk-report.json
             research/risk-monitor.json
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: long-risk-monitor-archive
+          path: |
+            research/risk-archive.json
+            research/risk-daily.json
+          retention-days: 90
