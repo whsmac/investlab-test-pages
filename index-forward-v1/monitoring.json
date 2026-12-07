@@ -1,0 +1,3254 @@
+{
+  "format": "INVESTLAB_INDEX_FORWARD_SUMMARY_V1",
+  "notificationsEnabled": false,
+  "recordCount": 1,
+  "latestSession": "2026-12-04",
+  "horizons": {
+    "5": {
+      "matured": 0,
+      "nonoverlap": 0,
+      "series": {
+        "NDX": {
+          "5": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "SPX": {
+          "5": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "10": {
+      "matured": 0,
+      "nonoverlap": 0,
+      "series": {
+        "NDX": {
+          "5": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "SPX": {
+          "5": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "20": {
+      "matured": 0,
+      "nonoverlap": 0,
+      "series": {
+        "NDX": {
+          "5": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "SPX": {
+          "5": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          },
+          "20": {
+            "paired": 0,
+            "macroPaired": 0,
+            "models": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            },
+            "macroModels": {
+              "historical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "price": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "technical": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "joint": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointRestricted": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              },
+              "jointMacro": {
+                "mae": null,
+                "risk": {
+                  "3": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "5": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  },
+                  "10": {
+                    "brier": null,
+                    "tp": 0,
+                    "fp": 0,
+                    "tn": 0,
+                    "fn": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
