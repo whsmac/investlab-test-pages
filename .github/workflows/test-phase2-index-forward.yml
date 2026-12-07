@@ -1,0 +1,18 @@
+name: Phase 2 index forward protocol
+on:
+  push:
+    branches: ['feature/phase2-pattern-research-20261206']
+    paths: ['scripts/index-forward-protocol.mjs','scripts/run_index_forward.mjs','scripts/stage_index_forward_summary.mjs','src/analysis/index-forward-summary.mjs','tests/index-forward-protocol.test.mjs','.github/workflows/test-phase2-index-forward.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/index-forward-protocol.test.mjs tests/index-confluence-research.test.mjs tests/index-market-environment.test.mjs
