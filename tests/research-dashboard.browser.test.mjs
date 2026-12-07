@@ -24,7 +24,7 @@ test('dashboard: local settings, no network writes, fail-closed stale/missing da
    });
    const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
-   await p.goto(root+'research-dashboard.html');await p.locator('#scores tr').last().waitFor();assert.equal(await p.locator('#scores tr').count(),7);assert.match(await p.locator('#shadowStatus').innerText(),/관측 거래일 1회/);assert.equal(await p.locator('#shadowRows tr').count(),7);assert.equal(await p.locator('#returnRows tr').count(),7);await p.locator('#returnHorizon').selectOption('5');assert.match(await p.locator('#returnStatus').innerText(),/5거래일/);assert.match(await p.locator('#returnRows tr').first().innerText(),/\+5\.0%/);
+   await p.goto(root+'research-dashboard.html');await p.locator('#scores tr').last().waitFor();assert.equal(await p.locator('#scores tr').count(),5);assert.match(await p.locator('#shadowStatus').innerText(),/관측 거래일 1회/);assert.equal(await p.locator('#shadowRows tr').count(),5);assert.equal(await p.locator('#returnRows tr').count(),5);await p.locator('#returnHorizon').selectOption('5');assert.match(await p.locator('#returnStatus').innerText(),/5거래일/);assert.match(await p.locator('#returnRows tr').first().innerText(),/\+5\.0%/);
    await p.locator('#metricTicker').selectOption('TSLA');assert.match(await p.locator('#issues').innerText(),/정밀도 부족/);
    await p.locator('[data-ticker="TSLA"][data-field="selected"]').check();
    await p.locator('[data-ticker="TSLA"][data-field="threshold"]').fill('35');await p.locator('#preview').click();

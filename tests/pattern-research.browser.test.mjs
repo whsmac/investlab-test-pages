@@ -18,7 +18,7 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  await page.locator('#horizon').selectOption('5');assert.equal(await page.locator('#result').isHidden(),true);
  await page.locator('#analyze').click();assert.match(await page.locator('#limits').innerText(),/이후 5거래일/);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
- await page.locator('#symbol').selectOption('BITU');await page.locator('#analyze').click();assert.match(await page.locator('#status').innerText(),/확보 실패/);assert.equal(await page.locator('#result').isHidden(),true);
+ assert.deepEqual(await page.locator('#symbol option').evaluateAll(a=>a.map(x=>x.value)),['NDX','SPX','TSLA','QLD','USD']);await page.locator('#symbol').selectOption('SPX');await page.locator('#analyze').click();assert.match(await page.locator('#status').innerText(),/확보 실패/);assert.equal(await page.locator('#result').isHidden(),true);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}
  }}finally{await b.close();}

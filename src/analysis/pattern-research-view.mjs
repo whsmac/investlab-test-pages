@@ -1,3 +1,4 @@
+import {isPredictionTicker} from './prediction-scope.mjs';
 import {buildTechnicalFeatures,compareTechnicalPatterns} from './technical-patterns.mjs';
 import {analyzeHistoricalPatterns} from './historical-patterns.mjs';
 const caseColors=['#e9b66e','#61d7a8','#c5a2f5','#f38b9e','#79d8ec'];
@@ -18,6 +19,7 @@ export function validateResearchDataset(d){
  return d;
 }
 export function prepareResearchView(data,ticker,{window=40,horizon=20,crashThresholdPct=10,method='legacy',searchFrom,features}={}){
+ if(!isPredictionTicker(ticker))return {status:'EXCLUDED',matches:[],statistics:null};
  const s=data.series[ticker];
  if(!s||s.status!=='ok')return {status:'UNAVAILABLE',matches:[],statistics:null};
  const r=method==='legacy'?analyzeHistoricalPatterns(s.rows,{asOf:data.asOf,priceBasis:s.priceBasis,window,horizon,crashThresholdPct}):compareTechnicalPatterns(features??buildTechnicalFeatures(s.rows,{includeVolume:s.priceBasis!=='index_close'}),{asOf:data.asOf,priceBasis:s.priceBasis,window,horizon,crashThresholdPct,method,searchFrom});

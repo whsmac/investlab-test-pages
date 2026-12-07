@@ -20,7 +20,7 @@ test('macro report responsive and suppresses small regime sample metrics; no ext
     try{return await r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'missing'});}
    });
    const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('https://research.invalid/macro-research.html');await p.locator('#comparison tr').last().waitFor();
-   assert.equal(await p.locator('#comparison tr').count(),7);await p.locator('#ticker').selectOption('TSLA');assert.match(await p.locator('#regimes tr').last().innerText(),/표본 부족/);
+   assert.equal(await p.locator('#comparison tr').count(),5);await p.locator('#ticker').selectOption('TSLA');assert.match(await p.locator('#regimes tr').last().innerText(),/표본 부족/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
    broken=true;await p.reload();await p.locator('#source').getByText(/확인 불가/).waitFor();assert.equal(await p.locator('#ticker').isDisabled(),true);assert.equal(await p.locator('#comparison tr').count(),0);
    assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);

@@ -1,3 +1,4 @@
+import {isPredictionTicker} from '../analysis/prediction-scope.mjs';
 import {loadPublicHistory,drawTechnicalChart} from './phase2-price-chart.mjs';
 import {validateResearchDataset,prepareResearchView} from '../analysis/pattern-research-view.mjs';
 import {buildTechnicalFeatures,partialPatternMatches} from '../analysis/technical-patterns.mjs';
@@ -5,9 +6,9 @@ import {drawMappedHistory,showCase,CASE_COLORS} from './pattern-correspondence.m
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const $=id=>document.getElementById(id),fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 let data=null,generation=0,cases=[],features=[],full=null;
-const supported=['NDX','SPX','TSLA','TQQQ','QLD','USD','BITU'];const preset=new URLSearchParams(location.search).get('ticker');if(supported.includes(preset))$('symbol').value=preset;
+const preset=new URLSearchParams(location.search).get('ticker');const excludedPreset=!!preset&&!isPredictionTicker(preset);if(isPredictionTicker(preset))$('symbol').value=preset;
 function cutoff(){const d=new Date(data.asOf+'T00:00:00Z');d.setUTCFullYear(d.getUTCFullYear()-Number($('lookback').value));return d.toISOString().slice(0,10);}
-function series(){const s=data?.series[$('symbol').value];return s?.status==='ok'?s:null;}
+function series(){if(!isPredictionTicker($('symbol').value))return null;const s=data?.series[$('symbol').value];return s?.status==='ok'?s:null;}
 function describe(){const label=$('symbol').selectedOptions[0].textContent;$('question').textContent=label+'의 최근 '+$('window').selectedOptions[0].textContent+'과 유사한 과거 '+$('lookback').value+'년 구간을 찾아 이후 '+$('horizon').selectedOptions[0].textContent+'의 변화와 -'+$('threshold').value+'% 하락 사례를 분석합니다. '+($('method').value==='technical'?'이동평균선·가능한 거래량도 비교합니다.':'종가 경로만 비교합니다.');}
 function selectCase(id,scroll=false){const c=cases.find(c=>c.id===id);if(!c)return;for(const b of document.querySelectorAll('[data-detail-case]'))b.setAttribute('aria-pressed',String(b.dataset.detailCase===id));showCase(c,features);if(scroll)$('caseDetail').scrollIntoView({block:'start'});}
 function charts(){const s=series(),rows=s?s.rows.filter(r=>r.date>=cutoff()):[];$('longStatus').textContent=rows.length?rows[0].date+' ~ '+rows.at(-1).date+' · '+rows.length+'거래일 · '+s.priceBasis+' · USD / 지수 포인트':'공개 시세 없음';drawMappedHistory($('longChart'),rows,cases.filter(c=>!c.id.startsWith('P')),{onSelect:id=>selectCase(id,true)});const parts=cases.filter(c=>c.id.startsWith('P')&&c.primary);if(parts.length){drawMappedHistory($('recentMap'),rows.filter(r=>r.date>=full.queryStart),parts,{recent:true,onSelect:id=>selectCase(id,true)});const p=document.createElement('div');p.id='partialLongMap';$('recentMap').append(p);drawMappedHistory(p,rows,parts,{onSelect:id=>selectCase(id,true)});$('mapLegend').textContent='상단: 전체 사례 1~5 및 현재 흰색 구간. 아래: 현재 부분 구간과 과거 대표 사례 P1… 대응. 번호를 누르면 상세 비교.';}else{$('recentMap').replaceChildren();$('mapLegend').textContent=cases.length?'전체 사례 1~5 · 현재 흰색 구간 · 번호를 누르면 상세 비교':'';}drawTechnicalChart($('technicalChart'),$('technicalControls'),s?.rows??[],$('symbol').value);}
@@ -34,4 +35,4 @@ $('analyze').onclick=()=>{if(!data)return;clear();try{
  for(const m of r.matches){const tr=document.createElement('tr');for(const v of [m.rank,m.start,m.end,m.outcomeEnd,fmt(m.distancePct,2),fmt(m.forwardReturnPct)+'%',fmt(m.worstFromStartPct)+'%',m.crashObserved?'관측':'없음']){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('matches').append(tr);}
  if(cases.length)selectCase(cases[0].id);
  }catch(e){clear();charts();$('status').textContent='분석 중단: '+e.message;}};
-describe();autoLoad();
+describe();if(excludedPreset){const p=document.createElement('p');p.className='muted';p.textContent='요청하신 종목은 예측 대상에서 제외되어 나스닥100을 기본 표시합니다.';$('question').before(p);}autoLoad();
