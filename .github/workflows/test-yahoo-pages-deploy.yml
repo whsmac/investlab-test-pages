@@ -1,3 +1,4 @@
+# 2026-12-07: chart-first research workspace, collapsible validation, historical percentile band; all publication gates retained.
 # 2026-12-06: dated pattern correspondence, technical and price research modes; no live alerts.
 # 2026-12-06: separate portfolio and chart-first pattern module; gated public chart dataset; alerts remain locked.
 # 2026-12-06: integrated risk QA and assembled release validation; no alert or DB changes.
@@ -89,7 +90,7 @@ jobs:
       - name: Checkout TEST-only reviewed implementation
         uses: actions/checkout@v4
         with:
-          ref: fec39bcd30d744798d23bd9472a68155d729958f
+          ref: 07fa455aa004b7b9490c6028077c9e3ff61af184
           persist-credentials: false
       - name: Node for tracker regression checks
         uses: actions/setup-node@v4
