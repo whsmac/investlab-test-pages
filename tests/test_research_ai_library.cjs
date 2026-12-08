@@ -1,0 +1,15 @@
+const test=require("node:test"),assert=require("node:assert/strict");
+const core=require("../assets/research-ai-core.js"),lib=require("../assets/research-ai-library.js");require("../assets/research-ai-data.js");const db=globalThis.INVESTLAB_RESEARCH_DATA;
+function note(raw=false,change=0){const p=structuredClone(db.sample);p.format=core.V2;p.claims[0].numeric.period_start="2026-01-01";p.claims[0].numeric.value+=change;return core.notes(core.preview(JSON.stringify(p),db.facts),["example-1"],raw)}
+const merge=(l,...n)=>lib.merge(l,n,db.facts);
+test("redacted historical only",()=>{const l=merge(lib.empty(),note()).library;assert.equal(lib.describe(l,db.facts).batches[0].summaries[0].current_status,"historical_only")});
+test("raw current recheck",()=>{const l=merge(lib.empty(),note(true)).library;const s=lib.describe(l,db.facts).batches[0].summaries[0];assert.equal(s.current_status,"numeric_match");assert.equal(s.reviewed_in_this_session,false);assert.equal(s.eligible_for_risk_signal,false)});
+test("exact duplicate including property order",()=>{const n=note();const l=merge(lib.empty(),n).library;const r=merge(l,Object.fromEntries(Object.entries(n).reverse()));assert.equal(r.duplicates,1);assert.equal(r.library.notes.length,1)});
+test("possible revision keeps both",()=>{const l=merge(lib.empty(),note(true),note(true,1)).library;const d=lib.describe(l,db.facts);assert.equal(d.possible_revision_groups,1);assert.equal(d.claims,2);assert.equal(d.batches[1].summaries[0].current_status,"numeric_mismatch")});
+test("redacted summaries not a semantic revision",()=>{const l=merge(lib.empty(),note(),note(false,1)).library;assert.equal(lib.describe(l,db.facts).possible_revision_groups,0);assert.equal(l.notes.length,2)});
+test("forged historical match cannot override actual mismatch",()=>{const n=note(true,1);n.claims[0].status="numeric_match";const s=lib.describe(merge(lib.empty(),n).library,db.facts).batches[0].summaries[0];assert.equal(s.previous_status,"numeric_match");assert.equal(s.current_status,"numeric_mismatch")});
+test("reject altered reference and flags",()=>{const n=note();n.claims[0].reference.reviewed_value++;assert.throws(()=>merge(lib.empty(),n));const x=note();x.claims[0].eligible_for_risk_signal=true;assert.throws(()=>merge(lib.empty(),x))});
+test("raw backup opt in and roundtrip",()=>{const l=merge(lib.empty(),note(true)).library;assert.throws(()=>lib.backup(l,db.facts));const p=lib.parse(lib.backup(l,db.facts,true),db.facts);assert.equal(p.length,1);assert.deepEqual(JSON.parse(JSON.stringify(p[0])),l.notes[0])});
+test("remove local only and invalid index",()=>{const l=merge(lib.empty(),note()).library;assert.equal(lib.remove(l,0,db.facts).notes.length,0);assert.equal(l.notes.length,1);assert.throws(()=>lib.remove(l,1,db.facts))});
+test("invalid packet atomic",()=>{const l=merge(lib.empty(),note()).library;assert.throws(()=>merge(l,note(true),{format:"bad"}));assert.equal(l.notes.length,1)});
+test("bound packet size",()=>{const l=lib.empty(),p=Array.from({length:31},(_,i)=>note(true,i));assert.throws(()=>merge(l,...p));assert.equal(l.notes.length,0)});

@@ -34,8 +34,18 @@ const file=path.join(tmp,"sample.json");await fs.writeFile(file,raw);
 const {root}=await call("DOM.getDocument");const {nodeId}=await call("DOM.querySelector",{nodeId:root.nodeId,selector:"#file"});await call("DOM.setFileInputFiles",{nodeId,files:[file]});
 await until(()=>ev("document.getElementById('raw').value.length>100"));await click("#preview");assert.equal(await ev("document.querySelectorAll('.claim').length"),2);
 for(const width of [360,390,768,1280]){await call("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:width<600});await sleep(100);assert.equal(await ev("document.documentElement.scrollWidth<=innerWidth+1"),true,"horizontal overflow "+width)}
+await click("[data-claim-id='example-1']");await click("#addLibrary");assert.match(await ev("document.getElementById('libraryStatus').textContent"),/추가 1개/);
+await click("#addLibrary");assert.match(await ev("document.getElementById('libraryStatus').textContent"),/동일 파일 내용 1개/);
+await click("#libraryBackup");const libraryPath=path.join(downloads,"investlab-research-library.json");const libraryFile=await until(async()=>JSON.parse(await fs.readFile(libraryPath,"utf8")));assert.equal(libraryFile.notes.length,1);
+const tree=await call("DOM.getDocument");const lid=(await call("DOM.querySelector",{nodeId:tree.root.nodeId,selector:"#libraryFile"})).nodeId;
+await click("[data-library-remove='0']");await call("DOM.setFileInputFiles",{nodeId:lid,files:[libraryPath]});
+await until(()=>ev("document.getElementById('libraryStatus').textContent.includes('추가 1개')"));
+assert.match(await ev("document.getElementById('libraryResults').textContent"),/재검증 불가/);
+await click("#includeRaw");await click("#addLibrary");assert.match(await ev("document.getElementById('libraryResults').textContent"),/현재: 수치 일치/);
+await fs.unlink(libraryPath);await click("#libraryBackup");assert.match(await ev("document.getElementById('libraryStatus').textContent"),/동의해야/);
+await click("#libraryRawConsent");await click("#libraryBackup");assert.equal((await until(async()=>JSON.parse(await fs.readFile(libraryPath,"utf8")))).notes.length,2);
 await click("#clear");assert.equal(await ev("document.getElementById('raw').value"),"");assert.equal(await ev("document.getElementById('export').disabled"),true);
 assert.deepEqual(requests.filter(u=>/^https?:/i.test(u)),[]);assert.deepEqual(exceptions,[]);
-console.log("Chromium E2E OK: sample, validation, selected file download, raw opt-in, edit invalidation, mismatch, inert text, duplicate rejection, file import, 4 viewport widths, reset, no external page requests");
+console.log("Chromium E2E OK: sample, validation, selected file download, raw opt-in, edit invalidation, mismatch, inert text, duplicate rejection, file import, 4 viewport widths, reset, library duplicate/backup/restore/raw opt-in, no external page requests");
 }finally{if(ws)ws.close();chrome.kill();await sleep(300);await fs.rm(tmp,{recursive:true,force:true}).catch(()=>{})}
 })().catch(e=>{console.error(e);process.exitCode=1});
