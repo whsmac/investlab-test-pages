@@ -1,0 +1,23 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "reviewed_on": "2026-12-08",
+  "scope": "Limited isolated direct-source smoke collection; no durable store, publication or AI transfer yet. Does not authorize legacy FRED/Yahoo.",
+  "sources": {
+    "FED_DELINQUENCY_SA": {
+      "url": "https://www.federalreserve.gov/releases/chargeoff/delallsa.htm",
+      "approval_ref": "Board public domain policy https://www.federalreserve.gov/disclaimer.htm ; official all-bank SA table https://www.federalreserve.gov/releases/chargeoff/delallsa.htm ; limited single request",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false
+    },
+    "BLS_CUSR0000SA0": {
+      "url": "https://api.bls.gov/publicAPI/v1/timeseries/data/CUSR0000SA0",
+      "approval_ref": "https://www.bls.gov/opub/copyright-information.htm ; https://www.bls.gov/developers/api_FAQs.htm ; unregistered single-series API",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false
+    }
+  }
+}
