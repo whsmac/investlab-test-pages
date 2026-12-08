@@ -1,0 +1,30 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "scope": "Bounded direct official release smoke, no real storage or external AI",
+  "sources": {
+    "FED_H8_20261204": {
+      "url": "https://www.federalreserve.gov/releases/h8/20261204/",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Board public domain default https://www.federalreserve.gov/disclaimer.htm ; dated statistical release, one request"
+    },
+    "FED_H6_20261027": {
+      "url": "https://www.federalreserve.gov/releases/h6/20261027/",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Board public domain default https://www.federalreserve.gov/disclaimer.htm ; dated statistical release, one request"
+    },
+    "FED_H6_20261124": {
+      "url": "https://www.federalreserve.gov/releases/h6/20261124/",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Board public domain default https://www.federalreserve.gov/disclaimer.htm ; dated statistical release, one request"
+    }
+  }
+}
