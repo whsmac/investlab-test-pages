@@ -5,6 +5,8 @@ on:
     paths:
       - 'docs/sql/PROPOSAL-research-snapshots-v1-REVIEW-ONLY.sql'
       - 'tests/sql/research_snapshot*.sql'
+      - 'tests/research_ai_storage_parity.cjs'
+      - 'assets/research-ai-library.js'
       - '.github/workflows/test-phase2-research-storage.yml'
   workflow_dispatch:
 permissions:
@@ -15,7 +17,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: local_fixture_only
           POSTGRES_DB: research_fixture
@@ -32,9 +34,16 @@ jobs:
       PGDATABASE: research_fixture
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Disposable database role fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/research_snapshot_fixture.sql
       - name: Apply review-only schema to fixture only
         run: psql -v ON_ERROR_STOP=1 -f docs/sql/PROPOSAL-research-snapshots-v1-REVIEW-ONLY.sql
       - name: Actual PostgreSQL isolation and validation
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/research_snapshot_rls.sql
+      - name: Browser summary SQL contract roundtrip
+        run: |
+          set -o pipefail
+          node tests/research_ai_storage_parity.cjs | psql -v ON_ERROR_STOP=1

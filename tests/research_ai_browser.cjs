@@ -44,8 +44,9 @@ assert.match(await ev("document.getElementById('libraryResults').textContent"),/
 await click("#includeRaw");await click("#addLibrary");assert.match(await ev("document.getElementById('libraryResults').textContent"),/현재: 수치 일치/);
 await fs.unlink(libraryPath);await click("#libraryBackup");assert.match(await ev("document.getElementById('libraryStatus').textContent"),/동의해야/);
 await click("#libraryRawConsent");await click("#libraryBackup");assert.equal((await until(async()=>JSON.parse(await fs.readFile(libraryPath,"utf8")))).notes.length,2);
+await click("#librarySummary");const summaryPath=path.join(downloads,"investlab-research-storage-summary.json");const summary=await until(async()=>JSON.parse(await fs.readFile(summaryPath,"utf8")));assert.equal(summary.notes.length,1);assert.equal(summary.notes[0].claims[0].claim,undefined);assert.equal(summary.notes[0].claims[0].original_id,undefined);assert.match(await ev("document.getElementById('libraryStatus').textContent"),/서버 전송 없음/);
 await click("#clear");assert.equal(await ev("document.getElementById('raw').value"),"");assert.equal(await ev("document.getElementById('export').disabled"),true);
 assert.deepEqual(requests.filter(u=>/^https?:/i.test(u)),[]);assert.deepEqual(exceptions,[]);
-console.log("Chromium E2E OK: sample, validation, selected file download, raw opt-in, edit invalidation, mismatch, inert text, duplicate rejection, file import, 4 viewport widths, reset, library duplicate/backup/restore/raw opt-in, no external page requests");
+console.log("Chromium E2E OK: sample, validation, selected file download, raw opt-in, edit invalidation, mismatch, inert text, duplicate rejection, file import, 4 viewport widths, reset, library duplicate/backup/restore/raw opt-in, storage summary download, no external page requests");
 }finally{if(ws)ws.close();chrome.kill();await sleep(300);await fs.rm(tmp,{recursive:true,force:true}).catch(()=>{})}
 })().catch(e=>{console.error(e);process.exitCode=1});

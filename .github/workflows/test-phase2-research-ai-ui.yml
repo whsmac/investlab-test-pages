@@ -7,6 +7,7 @@ on:
       - 'assets/research-ai*'
       - 'tests/test_research_ai.cjs'
       - 'tests/test_research_ai_library.cjs'
+      - 'tests/test_research_ai_storage.cjs'
       - 'tests/research_ai_browser.cjs'
       - 'scripts/long_risk_ai_exchange.py'
       - 'tests/test_long_risk_ai_exchange.py'
@@ -27,7 +28,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
-      - run: node --test tests/test_research_ai.cjs tests/test_research_ai_library.cjs
+      - run: node --test tests/test_research_ai.cjs tests/test_research_ai_library.cjs tests/test_research_ai_storage.cjs
       - name: Chromium local page smoke
         run: |
           google-chrome --headless --no-sandbox --disable-gpu --dump-dom "file://$PWD/research-ai.html" > /tmp/investlab-ai-dom.html

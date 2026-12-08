@@ -59,6 +59,28 @@ function describe(lib,db){
 }
 function remove(lib,index,db){parse(JSON.stringify(lib),db);if(!Number.isInteger(index)||index<0||index>=lib.notes.length)fail("연구 기록 번호 오류");return {...empty(),notes:lib.notes.filter((_,i)=>i!==index)}}
 function backup(lib,db,rawConsent=false){const d=describe(lib,db);if(!d.batches.length)fail("저장할 연구 기록이 없습니다");if(d.raw_present&&!rawConsent)fail("원문 포함 백업에 동의해야 합니다");return JSON.stringify(lib)}
-const api={empty,parse,merge,describe,remove,backup,NOTE,LIB};
+// Storage proposal accepts only redacted summaries. Keep local source library unchanged.
+function storageSummary(lib,db){
+ const old=parse(JSON.stringify(lib),db);if(!old.length)fail("저장할 연구 기록이 없습니다");
+ const safe=empty();let redacted=0,duplicates=0;const seen=new Set();
+ for(const n of old){
+  const {summaries}=validateNote(n,db);
+  const claims=n.claims.map((r,i)=>{
+   const s=summaries[i];if(s.raw_present)redacted++;
+   const status=s.raw_present?s.current_status:r.status;
+   const ref=s.raw_present?s.current_reference:r.reference;
+   if(status!=="needs_review"&&(!ref||r.asserted_kind!=="reported_actual"))fail("공식 참조가 없는 수치 검토 기록");
+   return {id:"note-"+(i+1),issuer:r.issuer,asserted_kind:r.asserted_kind,status,reference:ref,reviewed_by_user:true,narrative_verified:false,eligible_for_risk_signal:false}
+  });
+  const copy={format:NOTE,reviewed_by_user:true,narrative_verified:false,eligible_for_risk_signal:false,claims,actual_alerts_enabled:false,database_writes:0,portfolio_writes:0};
+  const k=canonical(copy);if(seen.has(k)){duplicates++;continue}seen.add(k);safe.notes.push(copy);
+ }
+ const raw=JSON.stringify(safe);
+ // Conservative margin for JSONB serialization spacing; DB checks actual 64 KiB.
+ if(safe.notes.reduce((s,n)=>s+n.claims.length,0)>300||new TextEncoder().encode(raw).length>49152)fail("저장용 요약 한도 48KiB 초과");
+ parse(raw,db);
+ return {payload:safe,redacted,duplicates,notes:safe.notes.length};
+}
+const api={empty,parse,merge,describe,remove,backup,storageSummary,NOTE,LIB};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.INVESTLAB_RESEARCH_LIBRARY=api;
 })(globalThis);
