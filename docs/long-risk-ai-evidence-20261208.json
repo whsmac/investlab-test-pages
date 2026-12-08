@@ -1,0 +1,56 @@
+{
+  "format": "INVESTLAB_AI_EVIDENCE_V1",
+  "reviewed_on": "2026-12-08",
+  "method": "Manually checked public SEC filing and index; no automated SEC download, no prediction, no copied filing body. Direction unassessed.",
+  "records": [
+    {
+      "id": "CRWV-20260812-debt-service",
+      "issuer": "CRWV",
+      "cik": "1769628",
+      "accession": "0001769628-26-000366",
+      "form": "10-Q",
+      "filed": "2026-08-12",
+      "period_end": "2026-06-30",
+      "kind": "reported_actual",
+      "topic": "funding",
+      "event_id": "CRWV-2026H1-debt-service",
+      "direction": "unassessed",
+      "claim": "Company reports approximately USD 6.2bn of debt service cash flows for the six months ended June 30, including principal and interest.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000366/crwv-20260630.htm",
+      "index_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000366/0001769628-26-000366-index.htm"
+    },
+    {
+      "id": "CRWV-20261112-risk",
+      "issuer": "CRWV",
+      "cik": "1769628",
+      "accession": "0001769628-26-000465",
+      "form": "10-Q",
+      "filed": "2026-11-12",
+      "period_end": "2026-09-30",
+      "kind": "risk_disclosure",
+      "topic": "funding",
+      "event_id": "CRWV-2026Q3-debt-risk",
+      "direction": "unassessed",
+      "claim": "Company discloses material risks from substantial indebtedness and states that available liquidity is expected to cover anticipated obligations for the next year.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
+      "index_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/0001769628-26-000465-index.htm"
+    },
+    {
+      "id": "NBIS-20261022-bridge",
+      "issuer": "NBIS",
+      "cik": "1513845",
+      "accession": "0001104659-26-117978",
+      "form": "6-K",
+      "filed": "2026-10-22",
+      "period_end": "2026-10-22",
+      "kind": "confirmed_event",
+      "topic": "funding",
+      "event_id": "NBIS-20261017-bridge",
+      "direction": "unassessed",
+      "claim": "Company reports entering a bridge facility agreement on October 17. Proceeds are intended for data center development, GPU procurement and general corporate purposes.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926117978/tm2628078d1_6k.htm",
+      "index_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926117978/0001104659-26-117978-index.htm",
+      "related_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926117978/tm2628078d1_ex99-1.htm"
+    }
+  ]
+}
