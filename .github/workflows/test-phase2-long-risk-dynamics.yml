@@ -1,0 +1,34 @@
+name: Phase 2 long risk dynamics offline verification
+on:
+  push:
+    branches: ['feature/phase2-long-risk-20261207']
+    paths:
+      - 'scripts/long_risk_dynamics.py'
+      - 'scripts/long_risk_ai_financials.py'
+      - 'tests/test_long_risk_dynamics.py'
+      - 'tests/test_long_risk_ai_financials.py'
+      - '.github/workflows/test-phase2-long-risk-dynamics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-risk-monitor-archive
+          run-id: 47832855504
+          github-token: ${{ github.token }}
+          path: restored-risk
+      - run: python -m scripts.verify_long_risk_checkpoint --archive restored-risk/risk-archive.json --daily restored-risk/risk-daily.json --checkpoint docs/long-risk-checkpoint-20261208.json
+      - run: python -m scripts.long_risk_dynamics --archive restored-risk/risk-archive.json
+      - if: always()
+        run: rm -rf restored-risk
