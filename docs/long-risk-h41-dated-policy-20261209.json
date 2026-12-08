@@ -1,0 +1,30 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "scope": "Three exact historical releases, one request each, no data retention",
+  "sources": {
+    "H41_20080828": {
+      "url": "https://www.federalreserve.gov/releases/h41/20080828/",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Official dated statistical release, bounded probe; https://www.federalreserve.gov/disclaimer.htm"
+    },
+    "H41_20080925": {
+      "url": "https://www.federalreserve.gov/releases/h41/20080925/",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Official dated statistical release, bounded probe; https://www.federalreserve.gov/disclaimer.htm"
+    },
+    "H41_20081030": {
+      "url": "https://www.federalreserve.gov/releases/h41/20081030/",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Official dated statistical release, bounded probe; https://www.federalreserve.gov/disclaimer.htm"
+    }
+  }
+}
