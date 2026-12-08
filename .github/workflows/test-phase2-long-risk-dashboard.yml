@@ -40,9 +40,10 @@ jobs:
       - run: node --test tests/test_long_risk_dashboard.cjs
         env:
           RISK_SUMMARY: prior-risk/dashboard-summary.json
+      - run: python -m scripts.long_risk_m2_reconcile --policy docs/long-risk-m2-reconcile-policy-20261209.json
+      - run: google-chrome --version
       - run: timeout 90s node tests/long_risk_dashboard_browser.cjs
         env:
           RISK_SUMMARY: prior-risk/dashboard-summary.json
-      - run: python -m scripts.long_risk_m2_reconcile --policy docs/long-risk-m2-reconcile-policy-20261209.json
       - if: always()
         run: rm -rf prior-risk

@@ -1,13 +1,14 @@
 /* Real Chromium, isolated temp profile, CDP over loopback, no dependencies. */
 const fs=require("node:fs/promises"),os=require("node:os"),path=require("node:path"),{spawn}=require("node:child_process"),{pathToFileURL}=require("node:url"),assert=require("node:assert/strict");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function until(fn){for(let i=0;i<100;i++){try{const r=await fn();if(r)return r}catch{}await sleep(100)}throw Error("timed out")}
+async function until(fn){for(let i=0;i<250;i++){try{const r=await fn();if(r)return r}catch{}await sleep(100)}throw Error("timed out")}
 (async()=>{
 const tmp=await fs.mkdtemp(path.join(os.tmpdir(),"investlab-ai-"));const downloads=path.join(tmp,"downloads");await fs.mkdir(downloads);
-const chrome=spawn("google-chrome",["--headless","--no-sandbox","--disable-gpu","--disable-background-networking","--no-first-run","--remote-debugging-port=0","--user-data-dir="+path.join(tmp,"profile"),"about:blank"],{stdio:"ignore"});
+const chrome=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--remote-debugging-port=0","--user-data-dir="+path.join(tmp,"profile"),"about:blank"],{stdio:["ignore","ignore","pipe"]});
+let stderr="";chrome.stderr.on("data",b=>{stderr=(stderr+b.toString()).slice(-4000)});
 let ws;
 try{
-const port=await until(async()=> (await fs.readFile(path.join(tmp,"profile","DevToolsActivePort"),"utf8")).split("\n")[0]);
+const port=await until(async()=> (await fs.readFile(path.join(tmp,"profile","DevToolsActivePort"),"utf8")).split("\n")[0]).catch(e=>{throw Error("Chromium startup: "+e.message+"; exit="+chrome.exitCode+"; stderr="+stderr)});
 const target=await until(async()=> (await (await fetch("http://127.0.0.1:"+port+"/json/list")).json()).find(x=>x.type==="page"));
 ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener("open",r,{once:true});ws.addEventListener("error",j,{once:true})});
 let id=0;const pending=new Map(),requests=[],exceptions=[];
