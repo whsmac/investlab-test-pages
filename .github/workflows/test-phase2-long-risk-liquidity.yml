@@ -1,0 +1,28 @@
+name: Phase 2 long risk liquidity and archive tests
+on:
+  push:
+    branches: ['feature/phase2-long-risk-20261207']
+    paths:
+      - 'scripts/long_risk_liquidity_sources.py'
+      - 'scripts/long_risk_source_archive.py'
+      - 'tests/test_long_risk_liquidity_sources.py'
+      - 'tests/test_long_risk_source_archive.py'
+      - 'docs/long-risk-liquidity-policy-20261208.json'
+      - '.github/workflows/test-phase2-long-risk-liquidity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase2-long-risk-liquidity-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
+      - run: python -m scripts.long_risk_liquidity_sources --policy docs/long-risk-liquidity-policy-20261208.json
