@@ -1,17 +1,11 @@
-name: Phase 2 long risk research preview
+name: Phase 2 legacy long risk collector frozen — restore only
 on:
   push:
-    branches:
-      - 'feature/phase2-long-risk-20261207'
+    branches: ['feature/phase2-long-risk-20261207']
     paths:
       - 'scripts/collect_long_risk.py'
-      - 'tests/test_long_risk.py'
-      - 'tests/test_long_risk_comparison.py'
-      - 'scripts/long_risk_comparison.py'
       - 'scripts/long_risk_monitor.py'
       - 'scripts/long_risk_archive.py'
-      - 'tests/test_long_risk_archive.py'
-      - 'tests/test_long_risk_monitor.py'
       - '.github/workflows/test-phase2-long-risk.yml'
   workflow_dispatch:
 permissions:
@@ -21,88 +15,23 @@ concurrency:
   group: phase2-long-risk-archive-preview
   cancel-in-progress: false
 jobs:
-  research:
+  restore_only:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
-      - run: python -m pip install exchange-calendars==4.11.1
-      - name: Select previous successful research run
-        id: previous
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          prior=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/test-phase2-long-risk.yml/runs" -f branch=feature/phase2-long-risk-20261207 -f status=success -f per_page=1 --jq '.workflow_runs[0].id // empty')
-          test -n "$prior"
-          test "$prior" != "$GITHUB_RUN_ID"
-          echo "id=$prior" >> "$GITHUB_OUTPUT"
-          if [ "$prior" = "47798080214" ]; then
-            echo "artifact=long-risk-research-coverage" >> "$GITHUB_OUTPUT"
-          else
-            echo "artifact=long-risk-monitor-archive" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Legacy source collection intentionally disabled
+        run: python -m scripts.long_risk_schedule_gate
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ steps.previous.outputs.artifact }}
-          run-id: ${{ steps.previous.outputs.id }}
+          name: long-risk-monitor-archive
+          run-id: 47832855504
           github-token: ${{ github.token }}
           path: prior-risk
-      - name: Restore and validate prior archive
-        env:
-          PREVIOUS_RUN: ${{ steps.previous.outputs.id }}
-        run: |
-          mkdir -p research
-          if [ "$PREVIOUS_RUN" = "47798080214" ]; then
-            python -m scripts.long_risk_archive seed --monitor prior-risk/risk-monitor.json --archive research/risk-archive.json --run-id 47798080214 --source-commit e9615175591fb643c3980691a4adf0a36601dc27
-          else
-            cp prior-risk/risk-archive.json research/risk-archive.json
-          fi
-          python -m scripts.long_risk_archive prior --archive research/risk-archive.json --output research/prior-monitor.json
-      - name: Collect research-only coverage and historical episodes
-        run: python -m scripts.collect_long_risk --output research/long-risk-report.json --monitor-output research/risk-monitor.json --prior-monitor research/prior-monitor.json
-      - name: Append immutable research observation
-        run: python -m scripts.long_risk_archive append --archive research/risk-archive.json --monitor research/risk-monitor.json --run-id "$GITHUB_RUN_ID" --source-commit "$GITHUB_SHA" --daily research/risk-daily.json
-      - name: Verify isolation and display coverage
-        run: |
-          python - <<'PY'
-          import json
-          r=json.load(open('research/long-risk-report.json'))
-          assert not r['actual_alerts_enabled'] and not r['backtest_eligible'] and r['database_writes']==0
-          print('Macro source coverage:', sum(x['status']=='ok' for x in r['coverage'].values()), '/', len(r['coverage']))
-          for k,x in r['indices'].items():
-              print(k,x['status'],[(s['first'],s['last'],s['count'],len(s['episodes'])) for s in x['segments']])
-              for f in x['failures']: print('source issue:',f)
-              for s in x['segments']:
-                  c=s['comparison']
-                  assert not c['backtest_eligible'] and not c['actual_alerts_enabled']
-                  print(k,'cycles',json.dumps(c['cycle'],separators=(',',':')))
-                  print(k,'major cases',len(c['major_cases']),'quiet controls',len(c['quiet_controls']))
-                  for lead in ('0','3','6','12'):
-                      summary=c['signal_counts'].get(lead,{})
-                      print(k,'lead',lead,'selected descriptive signal counts',json.dumps({k:v for k,v in summary.items() if k in ('PRICE_M2_36M','M2SL','CPIAUCSL','T10Y2Y','BAA10Y','NFCI')},separators=(',',':')))
-          m=json.load(open('research/risk-monitor.json'))
-          assert not m['actual_alerts_enabled'] and not m['backtest_eligible'] and m['database_writes']==0
-          assert sum(m['unique_summary'][k] for k in ('unknown','candidate_count','outside_tail'))==m['unique_summary']['tracked']
-          print('Monitor coverage',m['unique_summary'])
-          for k,v in m['profiles'].items(): print('Monitor profile',k,v)
-          for k,v in m['signals'].items(): print('Monitor signal',k,v['status'],v.get('observed_at'),v.get('percentile'),v.get('reason'))
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: long-risk-research-coverage
-          path: |
-            research/long-risk-report.json
-            research/risk-monitor.json
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
-          name: long-risk-monitor-archive
-          path: |
-            research/risk-archive.json
-            research/risk-daily.json
-          retention-days: 90
+      - run: python -m scripts.verify_long_risk_checkpoint --archive prior-risk/risk-archive.json --daily prior-risk/risk-daily.json --checkpoint docs/long-risk-checkpoint-20261208.json
+      - if: always()
+        run: rm -rf prior-risk

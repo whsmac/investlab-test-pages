@@ -1,0 +1,69 @@
+{
+  "format": "INVESTLAB_RISK_SCHEDULE_POLICY_V1",
+  "mode": "disabled",
+  "reviewed_on": "2026-12-08",
+  "approval_ref": null,
+  "storage": {
+    "primary_ref": null,
+    "backup_ref": null,
+    "independent_recovery_verified": false,
+    "checkpoint_ref": null
+  },
+  "proposed": {
+    "timezone": "Asia/Seoul",
+    "time": "20:30",
+    "utc_cron": "30 11 * * 2-6",
+    "note": "Proposed Tue-Sat collection slot; actual source release calendar and US DST not verified. No cron installed."
+  },
+  "sources": [
+    {
+      "id": "FED_H6_20261124",
+      "policy": "credit",
+      "cadence": "monthly",
+      "schedule_approved": false,
+      "approval_ref": null
+    },
+    {
+      "id": "FED_SLOOS_202610",
+      "policy": "credit",
+      "cadence": "quarterly",
+      "schedule_approved": false,
+      "approval_ref": null
+    },
+    {
+      "id": "UST_2026",
+      "policy": "liquidity",
+      "cadence": "business_day",
+      "schedule_approved": false,
+      "approval_ref": null
+    },
+    {
+      "id": "FED_H41_20261203",
+      "policy": "liquidity",
+      "cadence": "weekly",
+      "schedule_approved": false,
+      "approval_ref": null
+    },
+    {
+      "id": "M2SL",
+      "policy": "legacy",
+      "cadence": "monthly",
+      "schedule_approved": false,
+      "approval_ref": null
+    },
+    {
+      "id": "NDX",
+      "policy": "legacy",
+      "cadence": "business_day",
+      "schedule_approved": false,
+      "approval_ref": null
+    },
+    {
+      "id": "SPX",
+      "policy": "legacy",
+      "cadence": "business_day",
+      "schedule_approved": false,
+      "approval_ref": null
+    }
+  ]
+}
