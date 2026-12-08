@@ -1,0 +1,20 @@
+"use strict";
+(()=>{const core=globalThis.INVESTLAB_RESEARCH,db=globalThis.INVESTLAB_RESEARCH_DATA;
+const $=id=>document.getElementById(id);let rows=[],selected=new Set(),version=0;
+const labels={numeric_match:"수치 일치",numeric_mismatch:"수치 불일치",needs_review:"추가 검토",legacy_period_unconfirmed:"기간 시작일 미확인 (V1 참고)"};
+const promptText="다음 자료를 검토하고 JSON만 반환해 주세요. 개인정보·계좌·거래내역은 넣지 마세요. format: INVESTLAB_RESEARCH_EXCHANGE_V2, claims 배열 최대 30개. 각 주장: id(영문/숫자/_/-), issuer(종목코드), kind(reported_actual/official_guidance/confirmed_event/risk_disclosure/external_estimate/unverified_claim), claim(짧은 설명), source_urls(HTTPS 출처 배열). 수치가 있는 경우 numeric 객체: metric(cash_investment 또는 operating_cashflow), period_start, period_end(YYYY-MM-DD), unit(USD_millions), value(정수), scope(cash_ppe 또는 cash_ppe_including_internal_software). 모르는 정보는 추측하지 말고 numeric 생략, 확인되지 않은 주장은 unverified_claim으로 표시하세요. 다른 경제지표/기사 주장은 numeric 없이 설명과 출처를 제공하세요.";
+$("prompt").textContent=promptText;
+function el(tag,t,cls){const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e}
+function invalidate(){version++;rows=[];selected.clear();$("includeRaw").checked=false;$("results").replaceChildren(el("p","자료 검증을 실행하세요."));$("export").disabled=true;$("exportStatus").textContent=""}
+function changed(){invalidate();$("status").textContent="입력 변경됨 — 다시 검증하세요."}
+$("raw").addEventListener("input",changed);
+$("sample").addEventListener("click",()=>{const s=JSON.parse(JSON.stringify(db.sample));s.format=core.V2;s.claims[0].numeric.period_start="2026-01-01";$("raw").value=JSON.stringify(s,null,2);$("file").value="";changed()});
+$("clear").addEventListener("click",()=>{$("raw").value="";$("file").value="";invalidate();$("status").textContent="초기화했습니다."});
+$("file").addEventListener("change",async()=>{invalidate();const v=version,f=$("file").files[0];$("raw").value="";if(!f)return;if(f.size>65536){$("status").textContent="64KiB 초과 파일입니다.";return}try{const t=await f.text();if(v!==version)return;$("raw").value=t;changed()}catch{if(v===version)$("status").textContent="파일을 읽을 수 없습니다."}});
+$("preview").addEventListener("click",()=>{invalidate();try{rows=core.preview($("raw").value,db.facts);$("status").textContent=rows.length+"개 주장 검증 완료. 직접 검토한 항목을 선택하세요.";
+ for(const r of rows){const card=el("article",undefined,"claim");card.append(el("h3",r.issuer+" · "+r.kind),el("p",labels[r.status],r.status==="numeric_match"?"match":r.status==="numeric_mismatch"?"mismatch":"review"),el("p",r.claim));if(r.numeric)card.append(el("p","제공 수치: "+r.numeric.value.toLocaleString("en-US")+" 백만 USD","muted"));if(r.reference)card.append(el("p","공식 비교값: "+r.reference.reviewed_value.toLocaleString("en-US")+" 백만 USD · "+r.reference.period_start+" ~ "+r.reference.period_end,"muted"),el("p",r.reference.source_url,"muted"));for(const u of r.source_urls)card.append(el("p","제공 출처: "+u,"muted"));
+ const label=el("label",undefined,"check"),check=document.createElement("input");check.type="checkbox";check.dataset.claimId=r.id;check.addEventListener("change",()=>{if(check.checked)selected.add(r.id);else selected.delete(r.id);$("export").disabled=!selected.size;$("exportStatus").textContent=""});label.append(check,el("span","직접 검토함 · 연구노트에 포함 (사실 승인 아님)"));card.append(label);$("results").append(card)}
+ }catch(e){$("status").textContent="검증 실패: "+e.message}});
+$("copyPrompt").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(promptText);$("copyStatus").textContent="복사했습니다."}catch{$("copyStatus").textContent="복사 권한이 없습니다. 위 문구를 직접 선택해 복사하세요."}});
+$("export").addEventListener("click",()=>{try{const n=core.notes(rows,[...selected],$("includeRaw").checked);const blob=new Blob([JSON.stringify(n,null,2)+"\n"],{type:"application/json"});const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download="investlab-research-note.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);$("exportStatus").textContent=n.claims.length+"개 항목의 저장을 요청했습니다."}catch(e){$("exportStatus").textContent=e.message}});
+})();

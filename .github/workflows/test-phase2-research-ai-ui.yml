@@ -1,0 +1,31 @@
+name: Phase 2 personal AI local research UI
+on:
+  push:
+    branches: ['feature/phase2-long-risk-20261207']
+    paths:
+      - 'research-ai.html'
+      - 'assets/research-ai*'
+      - 'tests/test_research_ai.cjs'
+      - '.github/workflows/test-phase2-research-ai-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
+      - run: node --test tests/test_research_ai.cjs
+      - name: Chromium local page smoke
+        run: |
+          google-chrome --headless --no-sandbox --disable-gpu --dump-dom "file://$PWD/research-ai.html" > /tmp/investlab-ai-dom.html
+          grep -q 'INVESTLAB_RESEARCH_EXCHANGE_V2' /tmp/investlab-ai-dom.html
+          grep -q 'id="export" disabled' /tmp/investlab-ai-dom.html
