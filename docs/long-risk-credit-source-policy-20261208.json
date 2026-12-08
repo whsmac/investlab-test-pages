@@ -1,0 +1,30 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "scope": "Bounded one-request-per-source research smoke only; no persistence, redistribution, AI transfer.",
+  "sources": {
+    "FED_SLOOS_202610": {
+      "url": "https://www.federalreserve.gov/data/sloos/sloos-202610-chart-data.htm",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "https://www.federalreserve.gov/disclaimer.htm ; official dated statistical release; bounded smoke"
+    },
+    "FED_H6_20261124": {
+      "url": "https://www.federalreserve.gov/releases/h6/20261124/",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "https://www.federalreserve.gov/disclaimer.htm ; official dated statistical release; bounded smoke"
+    },
+    "TREASURY_YIELD_ARCHIVE": {
+      "url": "https://home.treasury.gov/system/files/276/yield-curve-rates-1990-2024.csv",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "https://home.treasury.gov/interest-rates-data-csv-archive/ ; official importable CSV archive; bounded smoke"
+    }
+  }
+}

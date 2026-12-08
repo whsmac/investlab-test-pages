@@ -1,0 +1,26 @@
+name: Phase 2 long risk credit source smoke
+on:
+  push:
+    branches: ['feature/phase2-long-risk-20261207']
+    paths:
+      - 'scripts/long_risk_credit_sources.py'
+      - 'tests/test_long_risk_credit_sources.py'
+      - 'docs/long-risk-credit-source-policy-20261208.json'
+      - '.github/workflows/test-phase2-long-risk-credit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase2-long-risk-credit-preview
+  cancel-in-progress: false
+jobs:
+  credit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
+      - run: python -m scripts.long_risk_credit_sources --policy docs/long-risk-credit-source-policy-20261208.json
