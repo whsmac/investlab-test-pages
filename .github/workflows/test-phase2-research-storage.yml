@@ -1,0 +1,40 @@
+name: Phase 2 research snapshot storage isolation
+on:
+  push:
+    branches: ['feature/phase2-long-risk-20261207']
+    paths:
+      - 'docs/sql/PROPOSAL-research-snapshots-v1-REVIEW-ONLY.sql'
+      - 'tests/sql/research_snapshot*.sql'
+      - '.github/workflows/test-phase2-research-storage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: research_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d research_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_fixture_only
+      PGDATABASE: research_fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Disposable database role fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/research_snapshot_fixture.sql
+      - name: Apply review-only schema to fixture only
+        run: psql -v ON_ERROR_STOP=1 -f docs/sql/PROPOSAL-research-snapshots-v1-REVIEW-ONLY.sql
+      - name: Actual PostgreSQL isolation and validation
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/research_snapshot_rls.sql
