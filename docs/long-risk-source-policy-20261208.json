@@ -1,0 +1,188 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "reviewed_on": "2026-12-08",
+  "review_scope": "New long-risk collection only. No permission inferred from public access; current FRED CSV route needs its own terms review; direct source is a candidate, not approved.",
+  "terms": {
+    "fred": "https://fred.stlouisfed.org/legal/",
+    "fred_api": "https://fred.stlouisfed.org/docs/api/terms_of_use.html",
+    "yahoo": "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html"
+  },
+  "sources": {
+    "M2SL": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.federalreserve.gov/disclaimer.htm",
+      "candidate": "Federal Reserve Board releases; confirm exact definitions and third-party exceptions",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "CPIAUCSL": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.bls.gov/opub/copyright-information.htm",
+      "candidate": "BLS CPI direct; confirm endpoint and seasonality",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "GDP": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.bea.gov/help/faq/147",
+      "candidate": "BEA NIPA direct; confirm exact table and vintage",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "CP": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.bea.gov/help/faq/147",
+      "candidate": "BEA NIPA direct; confirm exact table and vintage",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "WALCL": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.federalreserve.gov/disclaimer.htm",
+      "candidate": "Federal Reserve Board releases; confirm exact definitions and third-party exceptions",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "FEDFUNDS": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.federalreserve.gov/disclaimer.htm",
+      "candidate": "Federal Reserve Board releases; confirm exact definitions and third-party exceptions",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "DGS10": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.federalreserve.gov/disclaimer.htm",
+      "candidate": "Federal Reserve Board releases; confirm exact definitions and third-party exceptions",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "T10Y2Y": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.federalreserve.gov/disclaimer.htm",
+      "candidate": "Federal Reserve Board releases; confirm exact definitions and third-party exceptions",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "DFII10": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.federalreserve.gov/disclaimer.htm",
+      "candidate": "Federal Reserve Board releases; confirm exact definitions and third-party exceptions",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "BAA10Y": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://fred.stlouisfed.org/series/BAA10Y",
+      "candidate": "Moody's corporate yields plus Treasury; obtain rights",
+      "status": "restricted_pending",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "NFCI": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.chicagofed.org/research/data/nfci/current-data",
+      "candidate": "Chicago Fed NFCI; copyright and revisions review",
+      "status": "restricted_pending",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "VIXCLS": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://fred.stlouisfed.org/series/VIXCLS",
+      "candidate": "Cboe; rights review",
+      "status": "restricted_pending",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "DRTSCILM": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://www.federalreserve.gov/disclaimer.htm",
+      "candidate": "Federal Reserve Board releases; confirm exact definitions and third-party exceptions",
+      "status": "direct_candidate",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "BAMLH0A0HYM2": {
+      "existing_route": "fred_graph_csv",
+      "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+      "candidate": "ICE Data Indices; rights review",
+      "status": "restricted_pending",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "NDX": {
+      "existing_route": "yahoo_unofficial_chart",
+      "url": "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
+      "candidate": "Authorized index provider or licensed alternative; no automated access without permission",
+      "status": "restricted_pending",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    },
+    "SPX": {
+      "existing_route": "yahoo_unofficial_chart",
+      "url": "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
+      "candidate": "Authorized index provider or licensed alternative; no automated access without permission",
+      "status": "restricted_pending",
+      "auto_collect": false,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": null
+    }
+  }
+}

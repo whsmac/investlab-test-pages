@@ -1,0 +1,43 @@
+name: Phase 2 long risk offline quality review
+on:
+  push:
+    branches:
+      - 'feature/phase2-long-risk-20261207'
+    paths:
+      - 'scripts/long_risk_quality.py'
+      - 'tests/test_long_risk_quality.py'
+      - 'docs/long-risk-source-policy-20261208.json'
+      - '.github/workflows/test-phase2-long-risk-quality.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-risk-monitor-archive
+          run-id: 47832855504
+          github-token: ${{ github.token }}
+          path: prior-archive
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-risk-research-coverage
+          run-id: 47832855504
+          github-token: ${{ github.token }}
+          path: prior-coverage
+      - name: Verify pinned archive
+        run: python -m scripts.verify_long_risk_checkpoint --archive prior-archive/risk-archive.json --daily prior-archive/risk-daily.json --checkpoint docs/long-risk-checkpoint-20261208.json
+      - name: Run read-only quality review on matched historical report
+        run: python -m scripts.long_risk_quality --archive prior-archive/risk-archive.json --report prior-coverage/long-risk-report.json --policy docs/long-risk-source-policy-20261208.json
+      - name: Remove temporary inputs
+        if: always()
+        run: rm -rf prior-archive prior-coverage
