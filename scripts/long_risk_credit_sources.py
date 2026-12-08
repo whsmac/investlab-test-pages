@@ -97,15 +97,25 @@ def parse_treasury(raw, cutoff):
     for r in reader:
         if None in r or None in r.values():
             raise ValueError("malformed treasury row")
-        ds=r["Date"]
-        try:
-            d=datetime.strptime(ds,"%m/%d/%Y").date()
-        except ValueError:
-            d=date.fromisoformat(ds)
+        ds=r["Date"].strip()
+        d=None
+        for fmt in ("%m/%d/%Y","%m/%d/%y","%Y-%m-%d"):
+            try:
+                d=datetime.strptime(ds,fmt).date()
+                break
+            except ValueError:
+                continue
+        if d is None:
+            raise ValueError("unsupported treasury date format")
+        if not 1990 <= d.year <= 2024:
+            raise ValueError("treasury archive date outside stated range")
         if d>cutoff or d in seen:
             raise ValueError("future/duplicate rate date")
         seen.add(d)
-        a,b=number(r["2 Yr"],-20,100),number(r["10 Yr"],-20,100)
+        try:
+            a,b=number(r["2 Yr"],-20,100),number(r["10 Yr"],-20,100)
+        except ValueError:
+            raise ValueError("invalid treasury rate field") from None
         if a is not None: out["UST_2Y"].append((d.isoformat(),a))
         if b is not None: out["UST_10Y"].append((d.isoformat(),b))
         if a is not None and b is not None:
@@ -153,7 +163,7 @@ def collect(policy,download=fetch,now=None):
         except urllib.error.HTTPError as e: out[k]={"status":"http_error","code":e.code}
         except (OSError,TimeoutError): out[k]={"status":"transport_failure"}
         except (ValueError,KeyError,IndexError,TypeError,AttributeError,OverflowError) as e:
-            out[k]={"status":"invalid_source","error_type":type(e).__name__,"reason":str(e)[:100] if type(e) is ValueError and str(e) in ("missing or ambiguous official table","unexpected row width","treasury header mismatch","unexpected release date","missing series") else "validation failed"}
+            out[k]={"status":"invalid_source","error_type":type(e).__name__,"reason":str(e)[:100] if type(e) is ValueError and str(e) in ("missing or ambiguous official table","unexpected row width","treasury header mismatch","unexpected release date","missing series","unsupported treasury date format","treasury archive date outside stated range","invalid treasury rate field","malformed treasury row","future/duplicate rate date","source too large") else "validation failed"}
     return {"sources":out,"actual_alerts_enabled":False,"backtest_eligible":False,"database_writes":0}
 
 if __name__=="__main__":

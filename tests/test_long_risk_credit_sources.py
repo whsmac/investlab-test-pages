@@ -35,3 +35,8 @@ class CreditTests(unittest.TestCase):
         p={"format":"INVESTLAB_RISK_SOURCE_POLICY_V1","sources":{}}
         r=collect(p,lambda _:self.fail("network forbidden"),datetime(2026,12,8,tzinfo=timezone.utc))
         self.assertTrue(all(v["status"]=="policy_blocked" for v in r["sources"].values()))
+
+    def test_treasury_two_digit_year(self):
+        self.assertEqual(parse_treasury("Date,2 Yr,10 Yr\n01/02/90,8,9\n",CUT)["UST_10Y_MINUS_2Y"],[("1990-01-02",1)])
+    def test_treasury_out_of_range(self):
+        with self.assertRaises(ValueError): parse_treasury("Date,2 Yr,10 Yr\n01/02/2025,4,5\n",CUT)
