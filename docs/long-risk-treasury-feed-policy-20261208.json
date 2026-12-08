@@ -1,0 +1,22 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "scope": "One bounded request per exact endpoint, completed November 2026 comparison only; no recurring or storage approval.",
+  "sources": {
+    "UST_XML_202611": {
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202611",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Official US Treasury data feed and CSV rate statistics; bounded cross-check https://home.treasury.gov/treasury-daily-interest-rate-xml-feed"
+    },
+    "UST_CSV_2026": {
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Official US Treasury data feed and CSV rate statistics; bounded cross-check https://home.treasury.gov/treasury-daily-interest-rate-xml-feed"
+    }
+  }
+}
