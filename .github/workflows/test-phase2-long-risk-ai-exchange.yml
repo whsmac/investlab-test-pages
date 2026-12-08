@@ -1,0 +1,40 @@
+name: Phase 2 AI research exchange and curated financials
+on:
+  push:
+    branches: ['feature/phase2-long-risk-20261207']
+    paths:
+      - 'scripts/long_risk_curated_cash.py'
+      - 'scripts/long_risk_ai_exchange.py'
+      - 'tests/test_long_risk_ai_exchange.py'
+      - 'docs/long-risk-ai-cash-comparison-20261208.json'
+      - 'docs/long-risk-ai-exchange-example.json'
+      - '.github/workflows/test-phase2-long-risk-ai-exchange.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
+      - run: python -m scripts.long_risk_curated_cash --facts docs/long-risk-ai-cash-comparison-20261208.json --as-of 2026-12-08
+      - name: Offline untrusted claim import smoke
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import date
+          from pathlib import Path
+          from scripts.long_risk_curated_cash import load
+          from scripts.long_risk_ai_exchange import preview
+          d=date(2026,12,8)
+          f=load(json.loads(Path("docs/long-risk-ai-cash-comparison-20261208.json").read_text()),d)
+          r=preview(Path("docs/long-risk-ai-exchange-example.json").read_text(),f,d)
+          print(json.dumps(r,sort_keys=True))
+          assert [x["status"] for x in r["claims"]]==["numeric_match","needs_review"]
+          assert not any(x["approved"] or x["eligible_for_risk_signal"] for x in r["claims"])
+          PY

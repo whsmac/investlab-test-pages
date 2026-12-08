@@ -1,0 +1,28 @@
+{
+  "format": "INVESTLAB_RESEARCH_EXCHANGE_V1",
+  "claims": [
+    {
+      "id": "example-1",
+      "issuer": "GOOGL",
+      "kind": "reported_actual",
+      "claim": "2026 first nine months cash purchases of property and equipment were USD 131,953 million.",
+      "source_urls": [
+        "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm"
+      ],
+      "numeric": {
+        "metric": "cash_investment",
+        "period_end": "2026-09-30",
+        "unit": "USD_millions",
+        "value": 131953,
+        "scope": "cash_ppe"
+      }
+    },
+    {
+      "id": "example-2",
+      "issuer": "CRWV",
+      "kind": "external_estimate",
+      "claim": "Illustrative unverified claim: investment plans may decline next year.",
+      "source_urls": []
+    }
+  ]
+}
