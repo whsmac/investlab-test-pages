@@ -35,6 +35,6 @@ jobs:
           f=load(json.loads(Path("docs/long-risk-ai-cash-comparison-20261208.json").read_text()),d)
           r=preview(Path("docs/long-risk-ai-exchange-example.json").read_text(),f,d)
           print(json.dumps(r,sort_keys=True))
-          assert [x["status"] for x in r["claims"]]==["numeric_match","needs_review"]
+          assert [x["status"] for x in r["claims"]]==["legacy_period_unconfirmed","needs_review"]
           assert not any(x["approved"] or x["eligible_for_risk_signal"] for x in r["claims"])
           PY

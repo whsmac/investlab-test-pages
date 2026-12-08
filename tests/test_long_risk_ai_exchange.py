@@ -11,6 +11,8 @@ class ExchangeTests(unittest.TestCase):
         self.doc=json.loads((ROOT/"docs/long-risk-ai-cash-comparison-20261208.json").read_text())
         self.facts=load(self.doc,D)
         self.packet=json.loads((ROOT/"docs/long-risk-ai-exchange-example.json").read_text())
+        self.packet["format"]="INVESTLAB_RESEARCH_EXCHANGE_V2"
+        self.packet["claims"][0]["numeric"]["period_start"]="2026-01-01"
     def p(self):return preview(json.dumps(self.packet),self.facts,D)
     def test_real_facts(self):
         self.assertEqual(len(self.facts),4)
@@ -59,3 +61,14 @@ class ExchangeTests(unittest.TestCase):
     def test_curated_wrong_period(self):
         self.doc["records"][0]["periods"][1]["start"]="2026-07-01"
         with self.assertRaises(ValueError):load(self.doc,D)
+
+    def test_legacy_period(self):
+        self.packet["format"]="INVESTLAB_RESEARCH_EXCHANGE_V1"
+        del self.packet["claims"][0]["numeric"]["period_start"]
+        self.assertEqual(self.p()["claims"][0]["status"],"legacy_period_unconfirmed")
+    def test_quarter(self):
+        self.packet["claims"][0]["numeric"]["period_start"]="2026-07-01"
+        self.assertEqual(self.p()["claims"][0]["status"],"needs_review")
+    def test_period_order(self):
+        self.packet["claims"][0]["numeric"]["period_start"]="2026-10-01"
+        with self.assertRaises(ValueError):self.p()

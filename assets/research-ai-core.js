@@ -3,6 +3,7 @@
 "use strict";
 const V1="INVESTLAB_RESEARCH_EXCHANGE_V1",V2="INVESTLAB_RESEARCH_EXCHANGE_V2";
 const kinds=new Set(["reported_actual","official_guidance","confirmed_event","risk_disclosure","external_estimate","unverified_claim"]);
+const publicIssuers=new Set(["GOOGL","AMZN","META","CRWV"]);
 const scopes=new Set(["cash_ppe","cash_ppe_including_internal_software"]);
 function fail(msg){throw new Error(msg)}
 function strictParse(raw){
@@ -22,8 +23,8 @@ function strictParse(raw){
 function obj(x){return x!==null&&typeof x==="object"&&!Array.isArray(x)}
 function fields(x,req,optional=[]){if(!obj(x)||!req.every(k=>Object.hasOwn(x,k))||Object.keys(x).some(k=>!req.includes(k)&&!optional.includes(k)))fail("허용되지 않은 입력 필드")}
 function text(x,n){if(typeof x!=="string"||!x.trim()||[...x].length>n||/[\x00-\x1f]/.test(x))fail("텍스트 형식 오류");return x}
-function iso(s){if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(Date.parse(s+"T00:00:00Z"))||new Date(s+"T00:00:00Z").toISOString().slice(0,10)!==s)fail("날짜 오류");return s}
-function url(s){text(s,2048);let u;try{u=new URL(s)}catch{fail("출처 URL 오류")}if(u.protocol!=="https:"||!u.hostname||u.username||u.password||u.port)fail("HTTPS 출처만 허용");return s}
+function iso(s){if(typeof s!=="string"||s.startsWith("0000-")||!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(Date.parse(s+"T00:00:00Z"))||new Date(s+"T00:00:00Z").toISOString().slice(0,10)!==s)fail("날짜 오류");return s}
+function url(s){text(s,2048);if(/[\s\\]/u.test(s)||!/^https:\/\//.test(s))fail("출처 URL 오류");let u;try{u=new URL(s)}catch{fail("출처 URL 오류")}if(u.protocol!=="https:"||!u.hostname||u.username||u.password||u.port)fail("HTTPS 출처만 허용");return s}
 function preview(raw,db,asOf=db.reviewed_on){
  iso(asOf);if(db.format!=="INVESTLAB_CURATED_CASH_FACTS_V1"||db.reviewed_on>asOf)fail("공식 비교 자료 없음");
  const p=strictParse(raw);fields(p,["format","claims"]);if(![V1,V2].includes(p.format)||!Array.isArray(p.claims)||p.claims.length<1||p.claims.length>30)fail("자료 형식 또는 건수 오류");
@@ -50,9 +51,9 @@ function preview(raw,db,asOf=db.reviewed_on){
 }
 function notes(rows,ids,includeRaw=false){
  const selected=new Set(ids);if(!selected.size||[...selected].some(id=>!rows.some(r=>r.id===id)))fail("검토 항목을 선택하세요");
- return {format:"INVESTLAB_RESEARCH_NOTE_V1",reviewed_by_user:true,narrative_verified:false,eligible_for_risk_signal:false,claims:rows.filter(r=>selected.has(r.id)).map(r=>{
- const out={id:r.id,issuer:r.issuer,asserted_kind:r.kind,status:r.status,reference:r.reference,reviewed_by_user:true,narrative_verified:false,eligible_for_risk_signal:false};
- if(includeRaw){out.claim=r.claim;out.source_urls=r.source_urls;out.numeric=r.numeric}
+ return {format:"INVESTLAB_RESEARCH_NOTE_V1",reviewed_by_user:true,narrative_verified:false,eligible_for_risk_signal:false,claims:rows.filter(r=>selected.has(r.id)).map((r,i)=>{
+ const out={id:"note-"+(i+1),issuer:publicIssuers.has(r.issuer)?r.issuer:null,asserted_kind:r.kind,status:r.status,reference:r.reference,reviewed_by_user:true,narrative_verified:false,eligible_for_risk_signal:false};
+ if(includeRaw){out.original_id=r.id;out.original_issuer=r.issuer;out.claim=r.claim;out.source_urls=r.source_urls;out.numeric=r.numeric}
  return out
  }),actual_alerts_enabled:false,database_writes:0,portfolio_writes:0}
 }

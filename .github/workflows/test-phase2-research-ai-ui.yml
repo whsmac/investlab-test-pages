@@ -6,6 +6,9 @@ on:
       - 'research-ai.html'
       - 'assets/research-ai*'
       - 'tests/test_research_ai.cjs'
+      - 'tests/research_ai_browser.cjs'
+      - 'scripts/long_risk_ai_exchange.py'
+      - 'tests/test_long_risk_ai_exchange.py'
       - '.github/workflows/test-phase2-research-ai-ui.yml'
   workflow_dispatch:
 permissions:
@@ -29,3 +32,5 @@ jobs:
           google-chrome --headless --no-sandbox --disable-gpu --dump-dom "file://$PWD/research-ai.html" > /tmp/investlab-ai-dom.html
           grep -q 'INVESTLAB_RESEARCH_EXCHANGE_V2' /tmp/investlab-ai-dom.html
           grep -q 'id="export" disabled' /tmp/investlab-ai-dom.html
+      - name: Chromium actual file and interaction test
+        run: timeout 90s node tests/research_ai_browser.cjs
