@@ -1,0 +1,30 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "scope": "One bounded request each to three exact official H6 routes, method comparison only; no recurring collection or retention.",
+  "sources": {
+    "FED_H6_DDP_MONTHLY": {
+      "url": "https://www.federalreserve.gov/datadownload/Output.aspx?filetype=csv&label=include&layout=seriescolumn&rel=H6&series=798e2796917702a5f8423426ba7e6b42&type=package",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Bounded official H6 methodology comparison; https://www.federalreserve.gov/releases/h6/h6_technical_qa.htm"
+    },
+    "FED_H6_20260623": {
+      "url": "https://www.federalreserve.gov/releases/h6/20260623/",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Bounded official H6 methodology comparison; https://www.federalreserve.gov/releases/h6/h6_technical_qa.htm"
+    },
+    "FED_H6_20260728": {
+      "url": "https://www.federalreserve.gov/releases/h6/20260728/",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Bounded official H6 methodology comparison; https://www.federalreserve.gov/releases/h6/h6_technical_qa.htm"
+    }
+  }
+}
