@@ -1,0 +1,14 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "scope": "One request to the exact Board release XML ZIP, bounded temporary processing, no recurring collection or storage.",
+  "sources": {
+    "FED_H41_OFFICIAL_XML": {
+      "url": "https://www.federalreserve.gov/releases/h41/data/FRB_h41_xml.zip",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Official replacement URL: https://www.federalreserve.gov/data/ddp-retirement-frequently-asked-questions.htm; Board public domain notice: https://www.federalreserve.gov/disclaimer.htm"
+    }
+  }
+}
