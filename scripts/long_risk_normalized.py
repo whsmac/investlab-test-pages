@@ -1,7 +1,7 @@
 """Independent official observations V2; no change to legacy monitor, no live persistence."""
 import argparse,json,math,re,hashlib,urllib.error
 from collections import Counter
-from datetime import date,datetime,timezone
+from datetime import date,datetime,timezone,timedelta
 from pathlib import Path
 from scripts.long_risk_archive import digest,stamp
 from scripts.long_risk_quality import policy_gate
@@ -24,6 +24,12 @@ RELEASE={DEL:None,SLOOS:"2026-11-02",M2:None}
 def day(s):
     if not isinstance(s,str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",s):raise ValueError("period format")
     return date.fromisoformat(s)
+def period_reference(d,label):
+    # Closed aggregate periods and survey labels have different semantics.
+    if label=="quarter_label":return shift_month(d,3)-timedelta(days=1),"quarter_end"
+    if label=="month_label":return shift_month(d,1)-timedelta(days=1),"month_end"
+    if label=="survey_quarter_label":return d,"survey_label_start"
+    raise ValueError("unknown period type")
 def normalize(source,observations,retrieved_at,response_sha256):
     dt=stamp(retrieved_at)
     if source not in ROUTES or set(observations)!=SOURCE_KEYS[source] or not isinstance(response_sha256,str) or not re.fullmatch(r"[0-9a-f]{64}",response_sha256):raise ValueError("source identity")
@@ -37,6 +43,8 @@ def normalize(source,observations,retrieved_at,response_sha256):
             if not isinstance(row,(tuple,list)) or len(row)!=2:raise ValueError("row format")
             d=day(row[0]);v=row[1]
             if d.day!=1 or (freq=="quarterly" and d.month not in (1,4,7,10)) or d>dt.date() or (prev is not None and d<=prev):raise ValueError("period order")
+            if period_reference(d,label)[0]>dt.date():raise ValueError("incomplete aggregate period")
+            if label=="survey_quarter_label" and d>day(RELEASE[source]):raise ValueError("survey label after release")
             if type(v) not in (int,float) or not math.isfinite(v) or not lo<=v<=hi or (key==M2_KEY and v<=0):raise ValueError("value range")
             prev=d;out.append([d.isoformat(),v])
         series[key]={"frequency":freq,"period_type":label,"unit":unit,"definition":definition,"rows":out}
@@ -59,16 +67,16 @@ def describe(obj):
     validate(obj);anchor=stamp(obj["retrieved_at"]).date();out={}
     for k,s in obj["series"].items():
         rows=s["rows"];freq,label,unit,lo,hi,orient,definition=DEFS[k]
-        d=day(rows[-1][0]);age=(anchor-d).days
+        d=day(rows[-1][0]);ref,ref_type=period_reference(d,label);age=(anchor-ref).days
         past=[v for ds,v in rows[:-1] if day(ds)>=shift_month(d,-60)]
         reason=None
         if orient is None:reason="definition_comparability_pending"
-        elif age>STALE[freq]:reason="period_label_age_exceeded"
+        elif age>STALE[freq]:reason="period_reference_age_exceeded"
         elif len(past)<MINIMUM[freq]:reason="insufficient_baseline"
         p=None if reason else pct_rank(rows[-1][1],past)
         status="unknown" if reason else "candidate" if (p>=90 if orient=="high" else p<=10) else "outside_tail"
         out[k]={"domain":REGISTRY[k][0],"family":REGISTRY[k][1],"status":status,"reason":reason,
-                "last_period":d.isoformat(),"period_type":label,"baseline_count":len(past),"observation_count":len(rows),
+                "last_period":d.isoformat(),"period_type":label,"age_reference":ref.isoformat(),"age_reference_type":ref_type,"age_days":age,"baseline_count":len(past),"observation_count":len(rows),
                 "first_available_verified":False,"alert_eligible":False}
     return out
 def fetch(source):
@@ -103,6 +111,7 @@ def collect(policy,download=fetch,now=None):
     return {"format":"INVESTLAB_OFFICIAL_RESEARCH_COVERAGE_V1","sources":results,"tracked":len(readings),
             "status_counts":dict(Counter(r["status"] for r in readings.values())),
             "reason_counts":dict(Counter(r["reason"] for r in readings.values() if r["reason"])),
+            "age_reference_counts":dict(Counter(r["age_reference_type"] for r in readings.values() if "age_reference_type" in r)),
             "domain_count":len(groups),"family_count":sum(d["families"] for d in groups.values()),
             "observations_parsed":sum(r.get("observation_count",0) for r in readings.values()),
             "first_available_verified":False,"actual_alerts_enabled":False,"backtest_eligible":False,"database_writes":0}

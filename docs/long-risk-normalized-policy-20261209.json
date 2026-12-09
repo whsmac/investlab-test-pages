@@ -1,6 +1,6 @@
 {
   "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
-  "scope": "Bounded integration probe, one request per exact official endpoint; no durable storage, publication, external AI or recurring collection.",
+  "scope": "Two-stage bounded integration: one request per exact endpoint for initial normalization and one for period-age correction verification only; no durable storage, publication, external AI or recurring collection.",
   "sources": {
     "FED_DELINQUENCY_SA": {
       "url": "https://www.federalreserve.gov/releases/chargeoff/delallsa.htm",
