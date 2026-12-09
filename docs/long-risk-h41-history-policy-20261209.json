@@ -1,0 +1,14 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "scope": "One bounded official DDP candidate request. No recurring collection, durable retention, public publication, external AI, or legacy replacement.",
+  "sources": {
+    "FED_H41_DDP_CANDIDATE": {
+      "url": "https://www.federalreserve.gov/datadownload/Output.aspx?filetype=csv&label=include&layout=seriescolumn&rel=H41&series=3ab1b33ad80c27bc5cc4f8122b7a6440",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "Official review package identifies RESPPMA_N.WW; candidate Output route not yet verified. https://www.federalreserve.gov/disclaimer.htm"
+    }
+  }
+}
