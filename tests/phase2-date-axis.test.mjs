@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {researchDateTicks,previousObservedChange,observedChangeText} from '../src/ui/phase2-date-axis.mjs';
+const rows=[{date:'2025-12-31',close:100},{date:'2026-01-02',close:110},{date:'2026-01-05',close:99}];
+test('actual dates preserve years, endpoints, and trading gaps',()=>{const t=researchDateTicks(rows,800,60,12);assert.deepEqual(t.map(x=>x.label),rows.map(x=>x.date));});
+test('narrow axes keep full endpoints',()=>{const t=researchDateTicks(rows,180,60,12);assert.equal(t[0].label,'2025-12-31');assert.equal(t.at(-1).label,'2026-01-05');assert.equal(t.at(-1).line,1);});
+test('single and relative labels never invent dates',()=>{assert.equal(researchDateTicks([{date:'D+5'}],320,60,12)[0].label,'D+5');assert.deepEqual(researchDateTicks([],320,60,12),[]);});
+test('change compares previous observed row, not calendar interpolation',()=>{const c=previousObservedChange(rows,1);assert.equal(c.previousDate,'2025-12-31');assert.equal(c.delta,10);assert.ok(Math.abs(c.pct-10)<1e-8);assert.match(observedChangeText(rows,2),/2026-01-02/);});
+test('missing or zero base stays explicit',()=>{assert.equal(previousObservedChange(rows,0),null);assert.equal(previousObservedChange([{date:'a',close:null},rows[1]],1),null);assert.equal(previousObservedChange([{date:'a',close:0},rows[1]],1).pct,null);});
