@@ -1,0 +1,23 @@
+name: Phase 2 official source normalized research integration
+on:
+  push:
+    branches: ['feature/phase2-long-risk-20261207']
+    paths:
+      - 'scripts/long_risk_normalized.py'
+      - 'tests/test_long_risk_normalized.py'
+      - 'docs/long-risk-normalized-policy-20261209.json'
+      - '.github/workflows/test-phase2-long-risk-normalized.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
+      - run: python -m scripts.long_risk_normalized --policy docs/long-risk-normalized-policy-20261209.json

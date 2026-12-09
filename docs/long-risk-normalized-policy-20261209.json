@@ -1,0 +1,30 @@
+{
+  "format": "INVESTLAB_RISK_SOURCE_POLICY_V1",
+  "scope": "Bounded integration probe, one request per exact official endpoint; no durable storage, publication, external AI or recurring collection.",
+  "sources": {
+    "FED_DELINQUENCY_SA": {
+      "url": "https://www.federalreserve.gov/releases/chargeoff/delallsa.htm",
+      "approval_ref": "Board public domain policy https://www.federalreserve.gov/disclaimer.htm ; official all-bank SA table https://www.federalreserve.gov/releases/chargeoff/delallsa.htm ; limited single request",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false
+    },
+    "FED_SLOOS_202610": {
+      "url": "https://www.federalreserve.gov/data/sloos/sloos-202610-chart-data.htm",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "https://www.federalreserve.gov/disclaimer.htm ; official dated statistical release; bounded smoke"
+    },
+    "FED_H6_DDP_MONTHLY": {
+      "url": "https://www.federalreserve.gov/datadownload/Output.aspx?filetype=csv&label=include&layout=seriescolumn&rel=H6&series=798e2796917702a5f8423426ba7e6b42&type=package",
+      "auto_collect": true,
+      "durable_store": false,
+      "public_publish": false,
+      "external_ai": false,
+      "approval_ref": "https://www.federalreserve.gov/disclaimer.htm ; https://www.federalreserve.gov/datadownload/Choose.aspx?rel=H6 ; official statistical release, one-time probe"
+    }
+  }
+}
