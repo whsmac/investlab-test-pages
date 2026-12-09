@@ -1,0 +1,22 @@
+name: Phase 2 official and legacy registry crosswalk
+on:
+  push:
+    branches: ['feature/phase2-long-risk-20261207']
+    paths:
+      - 'scripts/long_risk_integration_plan.py'
+      - 'tests/test_long_risk_integration_plan.py'
+      - '.github/workflows/test-phase2-long-risk-integration-plan.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
+      - run: python -m scripts.long_risk_integration_plan
