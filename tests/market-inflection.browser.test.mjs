@@ -23,6 +23,8 @@ test('decline timeline loads local fixture and distinguishes recovery and incomp
  assert.equal(await page.locator('#chart svg').count(),1);assert.equal(await page.locator('#chart [data-event-marker]').count(),4);assert.equal(await page.locator('#chart [data-event-marker="T=0"]').count(),1);assert.match(await page.locator('#chart p').last().innerText(),/%p/);
  assert.ok((await page.locator('#chart [data-axis-label=x]').allTextContents()).every(t=>/^\d{4}-\d{2}-\d{2}$/.test(t)));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await page.locator('#mode').selectOption('surge');assert.match(await page.locator('#summary').innerText(),/상승 후보/);assert.match(await page.locator('#method').innerText(),/20 관측일/);
+ await page.locator('#mode').selectOption('weekly');assert.match(await page.locator('#summary').innerText(),/연속 200주 자료 부족/);assert.equal(await page.locator('#detail').isHidden(),true);
  await page.locator('#ticker').selectOption('SPX');assert.equal(await page.locator('#results').isHidden(),true);
  assert.match(await page.locator('#status').innerText(),/미확보/);
  assert.deepEqual(errors,[]);
