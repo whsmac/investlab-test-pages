@@ -1,0 +1,19 @@
+name: Phase 2A isolated UI checks
+on:
+  push:
+    branches: ['feature/phase2-ui-revision-20261209']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-comparison-axis.test.mjs
+      - run: node --check src/ui/pattern-correspondence.mjs && node --check src/ui/pattern-research-page.mjs
