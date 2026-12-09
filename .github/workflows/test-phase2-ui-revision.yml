@@ -7,7 +7,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,3 +17,9 @@ jobs:
           node-version: '22'
       - run: node --test tests/phase2-comparison-axis.test.mjs
       - run: node --check src/ui/pattern-correspondence.mjs && node --check src/ui/pattern-research-page.mjs
+      - run: node --test tests/historical-patterns.test.mjs tests/pattern-readiness.test.mjs tests/technical-patterns.test.mjs tests/prediction-scope.test.mjs tests/index-confluence-research.test.mjs
+      - name: Offline synthetic fixture browser regression
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --test tests/pattern-research.browser.test.mjs
