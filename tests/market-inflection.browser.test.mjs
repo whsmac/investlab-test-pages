@@ -14,7 +14,7 @@ test('decline timeline loads local fixture and distinguishes recovery and incomp
  assert.equal(await page.locator('#results').isHidden(),true);
  await page.locator('#file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
  await page.locator('#results').waitFor({state:'visible'});
- assert.equal(await page.locator('#events button').count(),2);
+ assert.equal(await page.locator('#events button').count(),2);assert.equal(await page.locator('#exportAnchors').isEnabled(),true);const downloadPromise=page.waitForEvent('download');await page.locator('#exportAnchors').click();const dl=await downloadPromise;assert.equal(dl.suggestedFilename(),'INVESTLAB-event-anchors-NDX-decline.json');const packet=JSON.parse(await readFile(await dl.path(),'utf8'));assert.equal(packet.events.length,2);assert.equal(packet.backtest_eligible,false);assert.ok(packet.events.every(e=>e.context_cutoff_date===e.observation_date));
  assert.match(await page.locator('#summary').innerText(),/후보 사례 2개 · 미회복 1개/);
  assert.match(await page.locator('#dates').innerText(),/관측 종료까지 미회복/);
  await page.locator('#events button').nth(1).click();
@@ -26,7 +26,7 @@ test('decline timeline loads local fixture and distinguishes recovery and incomp
  await page.locator('#mode').selectOption('surge');assert.match(await page.locator('#summary').innerText(),/상승 후보/);assert.match(await page.locator('#method').innerText(),/20 관측일/);
  await page.locator('#mode').selectOption('weekly');assert.match(await page.locator('#summary').innerText(),/연속 200주 자료 부족/);assert.equal(await page.locator('#detail').isHidden(),true);
  await page.locator('#ticker').selectOption('SPX');assert.equal(await page.locator('#results').isHidden(),true);
- assert.match(await page.locator('#status').innerText(),/미확보/);
+ assert.match(await page.locator('#status').innerText(),/미확보/);assert.equal(await page.locator('#exportAnchors').isDisabled(),true);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}
  }}finally{await b.close();}

@@ -1,14 +1,16 @@
 import {drawdownEpisodes,eventWindow} from '../analysis/market-inflection-events.mjs';
 import {surgeEpisodes,surgeWindow,weeklyMAResearch} from '../analysis/market-inflection-extensions.mjs';
 import {loadInflectionHistory,validateInflectionHistory,MAX_INFLECTION_BYTES} from './market-inflection-history.mjs';
+import {eventAnchorPacket} from '../analysis/market-event-anchors.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const $=id=>document.getElementById(id);let data=null,generation=0;
-function reset(message){$('status').textContent=message;$('results').hidden=true;$('detail').hidden=true;$('events').replaceChildren();$('chart').replaceChildren();}
+function reset(message){$('exportAnchors').disabled=true;$('status').textContent=message;$('results').hidden=true;$('detail').hidden=true;$('events').replaceChildren();$('chart').replaceChildren();}
 const methods={decline:'후보 기준: 관측 고점 대비 -10% 최초 도달일을 T=0. -15/-20/-30%는 같은 사건. 고점 회복 또는 미회복으로 구분.',surge:'후보 기준: 직전 20 관측일 대비 +10% 이상인 연속 구간. +15/+20/+30%는 같은 사건. +10% 미만으로 종료. 거래일 달력 미검증.',weekly:'후보 기준: 주별 최종 관측 종가와 연속 200주 평균. 다음 관측 주가 시작되면 이전 주를 닫음. 마지막 주 제외, 누락 주는 초기화. 실제 거래일·주 마감 확인 미검증.'};
 function render(){
  const mode=$('mode').value;$('method').textContent=methods[mode];$('resultHeading').textContent=mode==='decline'?'관측된 하락 사례':mode==='surge'?'관측된 상승 사례':'200주 이동평균 교차 후보';
  reset('자료 확인 중');const ticker=$('ticker').value,s=data?.series[ticker];
  if(s?.status!=='ok'){reset(ticker+' 연구용 시세 미확보');return;}
+ $('exportAnchors').disabled=false;
  if(mode!=='decline'){renderExtension(s,mode,ticker);return;}
  const events=drawdownEpisodes(s.rows);$('status').textContent=ticker+' · '+s.first+' ~ '+s.last+' · 공개 연구용 시세 / 달력 프록시 · 실제 경보 아님';
  $('results').hidden=false;$('summary').textContent='관측 범위 내 후보 사례 '+events.length+'개 · 미회복 '+events.filter(e=>!e.recovery).length+'개 · 고점이 관측 시작 경계 '+events.filter(e=>e.peakAtDataBoundary).length+'개';
@@ -39,3 +41,5 @@ $('mode').onchange=()=>{if(data)render();else $('method').textContent=methods[$(
 $('ticker').onchange=()=>{if(data)render();};
 $('load').onclick=async()=>{const token=++generation;data=null;reset('공개 연구 시세 읽는 중');try{const d=await loadInflectionHistory();if(token===generation){data=d;render();}}catch{if(token===generation)reset('공개 연구 시세 미게시 또는 검증 실패');}};
 $('file').onchange=async()=>{const token=++generation;data=null;reset('파일 검사 중');try{const f=$('file').files[0];if(!f||f.size>MAX_INFLECTION_BYTES)throw Error('size');const d=validateInflectionHistory(JSON.parse(await f.text()));if(token===generation){data=d;render();}}catch{if(token===generation)reset('연구용 JSON 형식 또는 자료 검증 실패');}};
+
+$('exportAnchors').onclick=()=>{try{const packet=eventAnchorPacket(data,$('ticker').value,$('mode').value);const blob=new Blob([JSON.stringify(packet,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='INVESTLAB-event-anchors-'+packet.ticker+'-'+packet.mode+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{$('status').textContent='기준일 내보내기 실패';}};
