@@ -12,6 +12,7 @@ from scripts.long_risk_evidence import REGISTRY,group_signals
 def analyze_signal(checks):
     last=None; count=0; run_first=None; delta=None; direction="insufficient"
     transition="unknown"; previous_known_candidate=False
+    period=None; period_first_check=None
     for s in checks:
         status=s["status"]
         if status=="unknown":
@@ -29,6 +30,13 @@ def analyze_signal(checks):
         stress=p if orient=="high" else 100-p
         previous_known_candidate=status=="candidate"
         current=(d,s["value"],p,orient,freq,status,stress,stamp(s["checked_at"]))
+        # Same observed period cannot refresh the persistence evidence, even after a revision or an unknown check.
+        if period!=d:
+            period=d; period_first_check=current[7]
+        if (current[7]-period_first_check).total_seconds()>STALE[freq]*86400:
+            last=None;count=0;run_first=None;delta=None;direction="insufficient"
+            transition="repeat_confirmation_expired"
+            continue
         if last is None:
             count=int(status=="candidate");run_first=d if count else None
             transition="first_or_after_gap";delta=None;direction="insufficient"
@@ -57,7 +65,7 @@ def analyze_signal(checks):
             "candidate_distinct_observations":count,
             "repeat_confirmed":count>=2,
             "candidate_observation_span_days":(last[0]-run_first).days if last and run_first else None,
-            "note":"Distinct observed periods only; not proof of continuous stress. Percentile drift can reflect a moving baseline."}
+            "note":"Distinct observed periods only; repeated-period confirmation expires after the exploratory frequency-specific check interval. Historical status is unchanged. Percentile drift can reflect a moving baseline."}
 
 def analyze(archive):
     validate(archive)

@@ -30,3 +30,20 @@ class DynamicsTests(unittest.TestCase):
     def test_outside(self):
         r=analyze_signal([s("2026-12-01"),s("2026-12-02",50,"outside_tail")])
         self.assertEqual(r["candidate_distinct_observations"],0);self.assertEqual(r["direction"],"easing")
+
+    def test_expired_repeat(self):
+        r=analyze_signal([s("2026-12-01"),s("2026-12-02",97),s("2026-12-02",97,checked="2026-12-13T20:00:00+00:00")])
+        self.assertEqual(r["latest_transition"],"repeat_confirmation_expired")
+        self.assertEqual(r["candidate_distinct_observations"],0);self.assertFalse(r["repeat_confirmed"]);self.assertEqual(r["direction"],"insufficient")
+    def test_revision_does_not_refresh_expiry(self):
+        r=analyze_signal([s("2026-12-01"),s("2026-12-01",96,checked="2026-12-08T20:00:00+00:00"),s("2026-12-01",96,checked="2026-12-12T20:00:00+00:00")])
+        self.assertEqual(r["latest_transition"],"repeat_confirmation_expired")
+    def test_unknown_does_not_refresh_expiry(self):
+        r=analyze_signal([s("2026-12-01"),{"status":"unknown"},s("2026-12-01",checked="2026-12-12T20:00:00+00:00")])
+        self.assertEqual(r["latest_transition"],"repeat_confirmation_expired")
+    def test_exact_limit_and_new_period(self):
+        a=[s("2026-12-01"),s("2026-12-02",97),s("2026-12-02",97,checked="2026-12-12T20:00:00+00:00")]
+        self.assertTrue(analyze_signal(a)["repeat_confirmed"])
+        a.append(s("2026-12-02",97,checked="2026-12-13T20:00:00+00:00"))
+        a.append(s("2026-12-14"))
+        r=analyze_signal(a);self.assertEqual(r["candidate_distinct_observations"],1);self.assertEqual(r["direction"],"insufficient")
