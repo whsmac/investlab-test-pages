@@ -1,0 +1,49 @@
+name: Phase 2 domain and recorded-day dashboard
+on:
+  push:
+    branches: ['feature/phase2-long-risk-20261207']
+    paths:
+      - 'scripts/long_risk_domain_summary.py'
+      - 'tests/test_long_risk_domain_summary.py'
+      - 'tests/test_long_risk_domain.cjs'
+      - 'tests/long_risk_domain_browser.cjs'
+      - 'assets/long-risk-domain.js'
+      - 'assets/long-risk-dashboard.js'
+      - 'long-risk-research.html'
+      - '.github/workflows/test-phase2-long-risk-domain.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s tests -p 'test_long_risk*.py'
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-risk-monitor-archive
+          run-id: 47832855504
+          github-token: ${{ github.token }}
+          path: prior-risk
+      - run: python -m scripts.long_risk_dashboard_summary --archive prior-risk/risk-archive.json --daily prior-risk/risk-daily.json --checkpoint docs/long-risk-checkpoint-20261208.json --output prior-risk/dashboard-summary.json
+      - run: python -m scripts.long_risk_domain_summary --archive prior-risk/risk-archive.json --daily prior-risk/risk-daily.json --checkpoint docs/long-risk-checkpoint-20261208.json --output prior-risk/domain-summary.json
+      - run: node --test tests/test_long_risk_dashboard.cjs tests/test_long_risk_domain.cjs
+        env:
+          RISK_SUMMARY: prior-risk/dashboard-summary.json
+          RISK_DOMAIN_SUMMARY: prior-risk/domain-summary.json
+      - run: google-chrome --version
+      - run: timeout 90s node tests/long_risk_domain_browser.cjs
+        env:
+          RISK_SUMMARY: prior-risk/dashboard-summary.json
+          RISK_DOMAIN_SUMMARY: prior-risk/domain-summary.json
+      - if: always()
+        run: rm -rf prior-risk

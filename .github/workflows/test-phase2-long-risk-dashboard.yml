@@ -9,8 +9,6 @@ on:
       - 'tests/test_long_risk_dashboard_summary.py'
       - 'tests/test_long_risk_dashboard.cjs'
       - 'tests/long_risk_dashboard_browser.cjs'
-      - 'long-risk-research.html'
-      - 'assets/long-risk-dashboard.js'
       - 'docs/long-risk-m2-reconcile-policy-20261209.json'
       - '.github/workflows/test-phase2-long-risk-dashboard.yml'
   workflow_dispatch:
