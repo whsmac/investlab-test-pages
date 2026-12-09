@@ -25,7 +25,7 @@ export function previousObservedChange(rows,index,key='close'){
 export function signedNumber(v,digits=1){
  return Number.isFinite(v)?(v>0?'+':'')+v.toLocaleString('en-US',{maximumFractionDigits:digits,minimumFractionDigits:digits}):'미확인';
 }
-export function observedChangeText(rows,i,key='close',unit='',digits=1){
+export function observedChangeText(rows,i,key='close',unit='',digits=1,{relativePercent=true}={}){
  const c=previousObservedChange(rows,i,key);
- return c?'직전 표시 관측일 '+c.previousDate+' 대비 '+signedNumber(c.delta,digits)+(unit?' '+unit:'')+(c.pct===null?'':' ('+signedNumber(c.pct,2)+'%)'):'직전 표시 관측값 없음';
+ return c?'직전 표시 관측일 '+c.previousDate+' 대비 '+signedNumber(c.delta,digits)+(unit?' '+unit:'')+(!relativePercent||c.pct===null?'':' ('+signedNumber(c.pct,2)+'%)'):'직전 표시 관측값 없음';
 }

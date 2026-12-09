@@ -7,3 +7,5 @@ test('narrow axes keep full endpoints',()=>{const t=researchDateTicks(rows,180,6
 test('single and relative labels never invent dates',()=>{assert.equal(researchDateTicks([{date:'D+5'}],320,60,12)[0].label,'D+5');assert.deepEqual(researchDateTicks([],320,60,12),[]);});
 test('change compares previous observed row, not calendar interpolation',()=>{const c=previousObservedChange(rows,1);assert.equal(c.previousDate,'2025-12-31');assert.equal(c.delta,10);assert.ok(Math.abs(c.pct-10)<1e-8);assert.match(observedChangeText(rows,2),/2026-01-02/);});
 test('missing or zero base stays explicit',()=>{assert.equal(previousObservedChange(rows,0),null);assert.equal(previousObservedChange([{date:'a',close:null},rows[1]],1),null);assert.equal(previousObservedChange([{date:'a',close:0},rows[1]],1).pct,null);});
+
+test('percentage point delta does not present return-on-return ratio',()=>{const t=observedChangeText([{date:'2026-01-01',value:5},{date:'2026-01-02',value:6}],1,'value','%p',1,{relativePercent:false});assert.match(t,/\+1.0 %p/);assert.doesNotMatch(t,/20.00%/);});

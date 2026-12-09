@@ -14,7 +14,7 @@ function render(){
   $('dates').textContent='고점 '+e.peak.date+' / T=0 '+e.trigger.date+' / 관측 저점 '+e.trough.date+' / '+(e.recovery?'회복 '+e.recovery.date:'관측 종료까지 미회복');
   $('stages').textContent=Object.entries(e.thresholds).map(([k,p])=>'-'+k+'% 최초 관측 '+p.date).join(' · ');
   const w=eventWindow(s.rows,e);$('limits').textContent=(e.peakAtDataBoundary?'고점이 자료 시작 경계 · ':'')+(w.beforeTruncated?'사전 관측 일부 부족 · ':'')+(w.afterTruncated?'사후 관측 미완료 또는 부족 · ':'')+'저점·회복은 사후 관측이며 당시 예측 가능성을 의미하지 않습니다.';
-  drawTrackerChart($('chart'),w.rows,[{key:'value',label:'사례 고점 대비 변화율 (%)'}],{title:'실제 관측 경로 · T=0 '+e.trigger.date,digits:1,researchDates:true,selectedIndex:w.rows.findIndex(r=>r.sessionOffset===0)});
+  drawTrackerChart($('chart'),w.rows,[{key:'value',label:'사례 고점 대비 변화율 (%)',changeUnit:'%p',relativePercent:false}],{title:'실제 관측 경로 · T=0 '+e.trigger.date,digits:1,researchDates:true,selectedIndex:w.rows.findIndex(r=>r.sessionOffset===0),markers:[{date:e.peak.date,label:'고점',color:'#61d7a8'},{date:e.trigger.date,label:'T=0',color:'#e9b66e'},{date:e.trough.date,label:'저점',color:'#f38b9e'},...(e.recovery?[{date:e.recovery.date,label:'회복',color:'#61d7a8'}]:[])]});
  }
  for(const e of [...events].reverse()){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=e.trigger.date+' · -'+e.maxDrawdownPct.toFixed(1)+'%';b.onclick=()=>show(e);$('events').append(b);}
  if(events.length)show(events.at(-1));

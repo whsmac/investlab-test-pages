@@ -20,7 +20,7 @@ test('decline timeline loads local fixture and distinguishes recovery and incomp
  await page.locator('#events button').nth(1).click();
  assert.match(await page.locator('#dates').innerText(),/회복 2020-01-24/);
  assert.match(await page.locator('#stages').innerText(),/-30% 최초 관측/);
- assert.equal(await page.locator('#chart svg').count(),1);
+ assert.equal(await page.locator('#chart svg').count(),1);assert.equal(await page.locator('#chart [data-event-marker]').count(),4);assert.equal(await page.locator('#chart [data-event-marker="T=0"]').count(),1);assert.match(await page.locator('#chart p').last().innerText(),/%p/);
  assert.ok((await page.locator('#chart [data-axis-label=x]').allTextContents()).every(t=>/^\d{4}-\d{2}-\d{2}$/.test(t)));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  await page.locator('#ticker').selectOption('SPX');assert.equal(await page.locator('#results').isHidden(),true);
