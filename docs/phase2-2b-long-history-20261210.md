@@ -1,0 +1,2 @@
+# Long history input support
+2B only permits up to 12000 observed rows per index and 10 MB input, strict date/price/order validation; existing 6000-row default model path untouched. Public fetch uses bounded streaming, no credentials, no redirects; local file size check. Only NDX/SPX exposed. 1990-start 9000-row synthetic fixture proves capacity, not actual coverage, verified trading sessions, source rights, or backtest readiness. No external acquisition, no production changes.

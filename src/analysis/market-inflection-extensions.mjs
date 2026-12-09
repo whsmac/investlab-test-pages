@@ -1,7 +1,7 @@
 // Candidate descriptions on observed prices only; no forecast or alert rules.
 const DAY=86400000,WEEK=7*DAY;
 function validate(rows){
- if(!Array.isArray(rows)||rows.length>6000)throw Error('invalid history');
+ if(!Array.isArray(rows)||rows.length>12000)throw Error('invalid history');
  let prev='';for(const r of rows){if(typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date||r.date<=prev||!Number.isFinite(r.close)||r.close<=0)throw Error('invalid observation');prev=r.date;}
 }
 const point=(rows,i)=>({index:i,date:rows[i].date,close:rows[i].close});

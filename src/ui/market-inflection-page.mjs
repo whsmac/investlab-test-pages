@@ -1,7 +1,6 @@
-import {validateResearchDataset} from '../analysis/pattern-research-view.mjs';
 import {drawdownEpisodes,eventWindow} from '../analysis/market-inflection-events.mjs';
 import {surgeEpisodes,surgeWindow,weeklyMAResearch} from '../analysis/market-inflection-extensions.mjs';
-import {loadPublicHistory} from './phase2-price-chart.mjs';
+import {loadInflectionHistory,validateInflectionHistory,MAX_INFLECTION_BYTES} from './market-inflection-history.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const $=id=>document.getElementById(id);let data=null,generation=0;
 function reset(message){$('status').textContent=message;$('results').hidden=true;$('detail').hidden=true;$('events').replaceChildren();$('chart').replaceChildren();}
@@ -38,5 +37,5 @@ function renderExtension(s,mode,ticker){
 }
 $('mode').onchange=()=>{if(data)render();else $('method').textContent=methods[$('mode').value];};
 $('ticker').onchange=()=>{if(data)render();};
-$('load').onclick=async()=>{const token=++generation;data=null;reset('공개 연구 시세 읽는 중');try{const d=await loadPublicHistory();if(token===generation){data=d;render();}}catch{if(token===generation)reset('공개 연구 시세 미게시 또는 검증 실패');}};
-$('file').onchange=async()=>{const token=++generation;data=null;reset('파일 검사 중');try{const f=$('file').files[0];if(!f||f.size>5_000_000)throw Error('size');const d=validateResearchDataset(JSON.parse(await f.text()));if(token===generation){data=d;render();}}catch{if(token===generation)reset('연구용 JSON 형식 또는 자료 검증 실패');}};
+$('load').onclick=async()=>{const token=++generation;data=null;reset('공개 연구 시세 읽는 중');try{const d=await loadInflectionHistory();if(token===generation){data=d;render();}}catch{if(token===generation)reset('공개 연구 시세 미게시 또는 검증 실패');}};
+$('file').onchange=async()=>{const token=++generation;data=null;reset('파일 검사 중');try{const f=$('file').files[0];if(!f||f.size>MAX_INFLECTION_BYTES)throw Error('size');const d=validateInflectionHistory(JSON.parse(await f.text()));if(token===generation){data=d;render();}}catch{if(token===generation)reset('연구용 JSON 형식 또는 자료 검증 실패');}};

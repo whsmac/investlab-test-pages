@@ -2,7 +2,7 @@
 export const CANDIDATE_DRAWDOWNS=[10,15,20,30];
 function validDate(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;}
 export function drawdownEpisodes(rows){
- if(!Array.isArray(rows)||rows.length>6000)throw Error('invalid history');
+ if(!Array.isArray(rows)||rows.length>12000)throw Error('invalid history');
  let last='';for(const r of rows){if(!validDate(r.date)||r.date<=last||!Number.isFinite(r.close)||r.close<=0)throw Error('invalid observation');last=r.date;}
  if(!rows.length)return [];
  let peak=0,active=null;const out=[];
