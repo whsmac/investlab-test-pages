@@ -1,5 +1,6 @@
 // Local review history. Hashes bind content, not identity, authenticity or historical availability.
 import {buildBriefing} from './knowledge-briefing.mjs';
+import {relationship} from './briefing-source-lineage.mjs';
 import {activeEntries,annotate} from './briefing-evidence.mjs';
 export const MAX_ARCHIVE_BYTES=2_000_000,MAX_BATCHES=100;
 const exact=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===k.slice().sort().join('|');
@@ -19,7 +20,7 @@ export function emptyArchive(){return {format:'INVESTLAB_LOCAL_REVIEW_ARCHIVE_V1
 export async function makeBatch(report,annotations,reviewedAt){
  require(stamp(reviewedAt),'검토 시각 오류');
  const items=[];for(const r of activeEntries(report)){const a=annotations[key(r)];if(!a)continue;
- const v=annotate(report,{},a)[key(r)];items.push({key:key(r),entryHash:await fingerprint(r),signal:v.signal,claim:v.claim,direction:v.direction});}
+ const v=annotate(report,{},a)[key(r)];items.push({key:key(r),entryHash:await fingerprint(r),signal:v.signal,claim:v.claim,direction:v.direction,...(v.originUrl?{originUrl:v.originUrl}:{})});}
  require(items.length>0&&items.length<=100&&items.length===Object.keys(annotations).length,'저장할 검토 분류 확인 필요');
  items.sort((a,b)=>a.key.localeCompare(b.key));
  const body={scope:scope(report),reviewedAt,items};return {...body,batchHash:await fingerprint(body)};
@@ -33,9 +34,9 @@ export async function validateArchive(packet,records){
   require(await fingerprint(body)===b.batchHash&&!seen.has(b.batchHash),'검토 묶음 해시 또는 중복 오류');seen.add(b.batchHash);
   const report=buildBriefing(records,b.scope),entries=new Map(activeEntries(report).map(r=>[key(r),r])),keys=new Set(),rows=[];
   for(const item of b.items){
-   require(exact(item,itemFields)&&hex(item.entryHash)&&!keys.has(item.key),'검토 항목 오류');keys.add(item.key);
+   require((exact(item,itemFields)||exact(item,[...itemFields,'originUrl'])&&typeof item.originUrl==='string'&&!!item.originUrl)&&hex(item.entryHash)&&!keys.has(item.key),'검토 항목 오류');keys.add(item.key);
    const r=entries.get(item.key);require(r&&await fingerprint(r)===item.entryHash,'원본 자료 또는 버전 불일치');
-   const a=annotate(report,{},item)[item.key];rows.push({entry:r,annotation:a});
+   const a=annotate(report,{},item)[item.key];require((a.originUrl??'')===(item.originUrl??''),'원출처 정규화 불일치');rows.push({entry:r,annotation:a});
   }
   verified.push({batch:b,report,rows});
  }
@@ -64,11 +65,11 @@ export async function comparePrior(packet,records,report,annotations){
    for(const {entry:e,annotation:v} of b.rows){
     if(currentIds.has(e.id)||e.topic!==r.topic||v.signal!==valid.signal)continue;
     if(r.tickers.length&&e.tickers.length&&!r.tickers.some(t=>e.tickers.includes(t)))continue;
-    const k=key(e);if(!prior.has(k))prior.set(k,{id:e.id,version:e.version,title:e.title,sourceUrl:e.sourceUrl,publishedDate:e.publishedDate,registeredDate:e.registeredDate,tickers:e.tickers,labels:new Map()});
-    const p=prior.get(k);p.labels.set(v.claim+'|'+v.direction,{claim:v.claim,direction:v.direction});
+    const k=key(e);if(!prior.has(k))prior.set(k,{id:e.id,version:e.version,title:e.title,sourceUrl:e.sourceUrl,publishedDate:e.publishedDate,registeredDate:e.registeredDate,tickers:e.tickers,labels:new Map(),relationshipCandidates:new Set()});
+    const p=prior.get(k);p.labels.set(v.claim+'|'+v.direction,{claim:v.claim,direction:v.direction,...(v.originUrl?{originUrl:v.originUrl}:{})});for(const reason of relationship({entry:r,annotation:valid},{entry:e,annotation:v}))p.relationshipCandidates.add(reason);
    }
   }
-  result.push({key:key(r),title:r.title,signal:valid.signal,direction:valid.direction,prior:[...prior.values()].map(p=>({...p,labels:[...p.labels.values()]})),sourceVerified:false,independentSourcesVerified:false,firstAvailableVerified:false,modelEligible:false});
+  result.push({key:key(r),title:r.title,signal:valid.signal,direction:valid.direction,prior:[...prior.values()].map(p=>({...p,labels:[...p.labels.values()],relationshipCandidates:[...p.relationshipCandidates]})),sourceVerified:false,independentSourcesVerified:false,firstAvailableVerified:false,modelEligible:false});
  }
  return result;
 }

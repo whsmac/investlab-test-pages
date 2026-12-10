@@ -1,3 +1,4 @@
+import {sourceKey} from './briefing-source-lineage.mjs';
 // Manual source review, not fact verification, automated detection or risk scoring.
 export const SOURCES=Object.freeze([
  {name:'연준 H.6 통화량',url:'https://www.federalreserve.gov/releases/h6/',topic:'liquidity'},
@@ -28,9 +29,10 @@ export function annotate(report,annotations,input){
  if(!row||!SIGNALS[row.topic]?.includes(input.signal)||!CLAIMS.includes(input.claim)||!DIRECTIONS.includes(input.direction))throw Error('검토 분류 오류');
  if(row.kind==='ai_response'&&input.claim!=='ai_interpretation')throw Error('AI 답변은 AI 해석으로만 분류');
  const src=sourceCandidate(row.sourceUrl);
+ const originUrl=sourceKey(input.originUrl??'');
  if(input.claim==='official_release'&&(!src.institution||!['news','post','video'].includes(row.kind)))throw Error('공식 기관 URL 후보가 필요합니다');
  // Exact version, topic and direction only. Never infer independent origin from a hostname.
- return {...annotations,[input.key]:{key:input.key,signal:input.signal,claim:input.claim,direction:input.direction,sourceVerified:false,modelEligible:false}};
+ return {...annotations,[input.key]:{key:input.key,signal:input.signal,claim:input.claim,direction:input.direction,...(originUrl?{originUrl}:{}),sourceVerified:false,modelEligible:false}};
 }
 export function recurringSignals(report,annotations){
  const buckets=new Map(),rows=activeEntries(report);
