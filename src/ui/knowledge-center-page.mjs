@@ -1,11 +1,15 @@
 import {KINDS,TOPICS,TICKERS,saveDraft,searchDrafts,makeAIRequest,parseAIResponse} from '../analysis/knowledge-drafts.mjs';
 import {exportBackup,restoreBackup,MAX_BACKUP_BYTES} from '../analysis/knowledge-backup.mjs';
+import {parseContext,CONTEXTS} from '../analysis/knowledge-context.mjs';
 const $=id=>document.getElementById(id),labels={news:'뉴스',video:'영상',post:'게시물',idea:'아이디어',question:'질문',ai_response:'AI 답변',research_note:'연구노트',liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타'};
 let records=[],selected=null,editId=null,request=null,response=null;
 const keys=['kind','topic','title','body','sourceUrl','author','publishedDate','observedDate','expiresDate','evidence','counterargument'];
 function option(root,v,label){const o=document.createElement('option');o.value=v;o.textContent=label;root.append(o);}
 for(const k of KINDS)option($('kind'),k,labels[k]);for(const t of TOPICS){option($('topic'),t,labels[t]);option($('filterTopic'),t,labels[t]);}
 for(const t of TICKERS){option($('tickers'),t,t);option($('filterTicker'),t,t);}
+const initialContext=parseContext(location.hash);
+if(initialContext){$('filterTopic').value=initialContext.topic;$('filterTicker').value=initialContext.ticker;$('contextPanel').hidden=false;$('contextStatus').textContent='연구 화면: '+CONTEXTS[initialContext.module].label+' · '+labels[initialContext.topic]+(initialContext.ticker?' · '+initialContext.ticker:'');}
+$('clearContext').onclick=()=>{$('filterTopic').value='';$('filterTicker').value='';$('query').value='';$('contextPanel').hidden=true;display();};
 function current(){return records.find(r=>r.id===selected?.id&&r.version===selected?.version);}
 function resetExchange(){request=null;response=null;$('aiPreview').value='';$('aiRaw').value='';$('aiConsent').checked=false;$('includeText').checked=false;$('importResponse').disabled=true;$('appendResponse').disabled=true;$('aiResult').textContent='';}
 function clearEditor(){editId=null;$('draftForm').reset();$('editorState').textContent='새 비공개 초안';}
