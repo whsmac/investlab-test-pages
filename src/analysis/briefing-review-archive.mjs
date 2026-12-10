@@ -66,7 +66,7 @@ export async function comparePrior(packet,records,report,annotations){
     if(currentIds.has(e.id)||e.topic!==r.topic||v.signal!==valid.signal)continue;
     if(r.tickers.length&&e.tickers.length&&!r.tickers.some(t=>e.tickers.includes(t)))continue;
     const k=key(e);if(!prior.has(k))prior.set(k,{id:e.id,version:e.version,title:e.title,sourceUrl:e.sourceUrl,publishedDate:e.publishedDate,registeredDate:e.registeredDate,tickers:e.tickers,labels:new Map(),relationshipCandidates:new Set()});
-    const p=prior.get(k);p.labels.set(v.claim+'|'+v.direction,{claim:v.claim,direction:v.direction,...(v.originUrl?{originUrl:v.originUrl}:{})});for(const reason of relationship({entry:r,annotation:valid},{entry:e,annotation:v}))p.relationshipCandidates.add(reason);
+    const p=prior.get(k);p.labels.set(JSON.stringify([v.claim,v.direction,v.originUrl??'']),{claim:v.claim,direction:v.direction,...(v.originUrl?{originUrl:v.originUrl}:{})});for(const reason of relationship({entry:r,annotation:valid},{entry:e,annotation:v}))p.relationshipCandidates.add(reason);
    }
   }
   result.push({key:key(r),title:r.title,signal:valid.signal,direction:valid.direction,prior:[...prior.values()].map(p=>({...p,labels:[...p.labels.values()],relationshipCandidates:[...p.relationshipCandidates]})),sourceVerified:false,independentSourcesVerified:false,firstAvailableVerified:false,modelEligible:false});
