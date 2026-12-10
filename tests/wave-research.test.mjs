@@ -32,7 +32,7 @@ test('future rows, absent sessions, invalid dates and invalid close rejected',()
 });
 test('fixed scales and descriptive leg comparison, no inferred probability',()=>{
  const r=analyzeWaveScales(input());assert.deepEqual(r.map(x=>x.thresholdPct),[3,5,10]);
- const mid=r[1].active;assert.ok(mid.comparisons.up.amplitudeRatio<1);assert.ok(mid.comparisons.down.amplitudeRatio>0);
+ const mid=r[1].active;assert.ok(Math.abs(mid.comparisons.up.amplitudeRatio-((108/98-1)/(110/100-1)))<1e-12);assert.ok(mid.comparisons.down.amplitudeRatio>0);
  assert.equal(mid.comparisons.up.availableDate,mid.comparisons.up.latest.confirmedDate);
  assert.ok(r.every(x=>x.modelEligible===false&&x.firstAvailableVerified===false));
 });
