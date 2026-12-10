@@ -11,7 +11,7 @@ function segmentConditions(segment,rows){
   }else{
    lows=[...lows,p].slice(-2);
    const [a,b]=lows;line=null;priorBelow=null;belowRun=0;belowSince=null;
-   if(a&&b.close>a.close)line={a,b,slope:Math.log(b.close/a.close)/(b.sessionIndex-a.sessionIndex)};
+   if(a&&b&&b.close>a.close)line={a,b,slope:Math.log(b.close/a.close)/(b.sessionIndex-a.sessionIndex)};
   }
  };
  for(const r of rows){
