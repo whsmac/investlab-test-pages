@@ -22,7 +22,7 @@ export function parseIndexCsv(csv){
   out.set(a[0],missing?null:Number(s));prev=a[0];
  }return out;
 }
-function validateCalendar(c){
+export function validateCalendar(c){
  req(exact(c,['format','start','end','timezone','calendar','sourceRef','sessions','calendarVerified'])&&c.format==='INVESTLAB_INDEX_CALENDAR_CANDIDATE_V1'&&c.timezone==='America/New_York'&&c.calendar==='XNYS_PROXY'&&typeof c.sourceRef==='string'&&c.sourceRef.trim().length>0&&c.sourceRef.length<=200&&c.calendarVerified===false,'calendar candidate format');
  req(day(c.start)&&day(c.end)&&c.start>='1990-01-01'&&c.end>=c.start&&dateList(c.sessions,c.start,c.end),'calendar scope');
  req(c.sessions.every(d=>![0,6].includes(new Date(d).getUTCDay())),'weekend session candidate');return c;
