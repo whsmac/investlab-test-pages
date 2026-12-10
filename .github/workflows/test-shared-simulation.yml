@@ -1,0 +1,22 @@
+name: Shared simulation contract (NO DEPLOY)
+on:
+  push:
+    branches: [feature/phase2-ui-revision-20261209]
+    paths:
+      - src/analysis/shared-simulation.mjs
+      - tests/shared-simulation.test.mjs
+      - .github/workflows/test-shared-simulation.yml
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shared-simulation.test.mjs
