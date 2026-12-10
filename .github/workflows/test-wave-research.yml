@@ -13,6 +13,9 @@ on:
       - src/ui/wave-view.mjs
       - src/ui/wave-research-panel.mjs
       - src/analysis/knowledge-context.mjs
+      - src/ui/knowledge-center-page.mjs
+      - knowledge-center.html
+      - tests/knowledge-context.test.mjs
       - long-risk-research.html
       - assets/wave-research.css
       - tests/wave-view.test.mjs
@@ -46,7 +49,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check src/ui/wave-research-panel.mjs
-      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs tests/wave-view.test.mjs
+      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs tests/wave-view.test.mjs tests/knowledge-context.test.mjs
 
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium

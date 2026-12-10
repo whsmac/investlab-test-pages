@@ -46,6 +46,14 @@ try{
   assert.equal(await page.locator('#waveResults').isVisible(),false);
   assert.equal(await page.locator('#waveResearch').textContent().then(s=>s.includes('must not display')),false);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  await page.goto(url+'/'+href);await page.locator('#waveKeywordOnly').waitFor();
+  assert.equal(await page.locator('#filterTicker').inputValue(),'SPX');assert.equal(await page.locator('#topic').inputValue(),'market');assert.deepEqual(await page.locator('#tickers').evaluate(e=>Array.from(e.selectedOptions,o=>o.value)),['SPX']);
+  await page.locator('#title').fill('엘리엇 파동 후보');await page.locator('#body').fill('가상 검증 과제');await page.locator('#draftForm button[type=submit]').click();
+  await page.locator('#title').fill('일반 시장 뉴스');await page.locator('#body').fill('가상 금리 연구');await page.locator('#draftForm button[type=submit]').click();
+  assert.equal(await page.locator('#results article').count(),1);assert.match(await page.locator('#results').textContent(),/키워드 일치/);
+  await page.locator('#waveKeywordOnly').uncheck();assert.equal(await page.locator('#results article').count(),2);
+  await page.locator('#clearContext').click();assert.equal(await page.locator('#waveKeywordFilter').isVisible(),false);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   await page.close();console.log('Wave panel PC/mobile passed:',viewport.width);
  }
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}

@@ -25,3 +25,10 @@ export function parseContext(hash){
  if(!Object.hasOwn(CONTEXTS,module)||!CONTEXTS[module].topics.includes(topic)||(ticker&&!TICKERS.includes(ticker)))return null;
  return {module,topic,ticker};
 }
+
+// Deterministic local keyword relevance; a match is not evidence or a validated signal.
+const WAVE_TERMS=Object.freeze(['파동','엘리엇','elliott','zigzag','지그재그','다이버전스','divergence','피보나치','fibonacci','되돌림','추세선','trendline','상승 쐐기','rising wedge','고점 돌파','failed breakout','지지선 이탈','support break']);
+export function waveKeywordReasons(record){
+ const hay=[record.title,record.body,record.evidence,record.counterargument].filter(v=>typeof v==='string').join(' ').normalize('NFKC').toLocaleLowerCase('ko-KR');
+ return WAVE_TERMS.filter(term=>hay.includes(term));
+}
