@@ -3,6 +3,7 @@ import {TICKERS} from './knowledge-drafts.mjs';
 export const CONTEXTS=Object.freeze({
  overview:{label:'시장 종합현황',topics:['market','liquidity','rates','credit','earnings']},
  pattern:{label:'단기 유사패턴 연구',topics:['market','technology'],selector:'symbol'},
+ wave:{label:'파동·추세 연구',topics:['market'],selector:'waveTicker'},
  long:{label:'중장기 시장 전망',topics:['liquidity','rates','credit','earnings','market']},
  inflection:{label:'시장 주요 변곡점 연구',topics:['market','liquidity','rates','credit','earnings'],selector:'ticker'},
  evaluation:{label:'예측성과 관리',topics:['market','technology'],selector:'ticker'},

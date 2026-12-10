@@ -10,6 +10,12 @@ on:
       - src/analysis/wave-structure.mjs
       - src/analysis/event-wave-context.mjs
       - src/analysis/wave-factorial.mjs
+      - src/ui/wave-view.mjs
+      - src/ui/wave-research-panel.mjs
+      - src/analysis/knowledge-context.mjs
+      - long-risk-research.html
+      - assets/wave-research.css
+      - tests/wave-view.test.mjs
       - src/analysis/short-environment-matching.mjs
       - scripts/review-wave-factorial.mjs
       - scripts/plan-long-wave-anchors.mjs
@@ -38,4 +44,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs
+      - run: node --check src/ui/wave-research-panel.mjs
+      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs tests/wave-view.test.mjs
