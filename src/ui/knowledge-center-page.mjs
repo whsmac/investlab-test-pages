@@ -1,4 +1,5 @@
 import {KINDS,TOPICS,TICKERS,saveDraft,searchDrafts,makeAIRequest,parseAIResponse} from '../analysis/knowledge-drafts.mjs';
+import {exportBackup,restoreBackup,MAX_BACKUP_BYTES} from '../analysis/knowledge-backup.mjs';
 const $=id=>document.getElementById(id),labels={news:'뉴스',video:'영상',post:'게시물',idea:'아이디어',question:'질문',ai_response:'AI 답변',research_note:'연구노트',liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타'};
 let records=[],selected=null,editId=null,request=null,response=null;
 const keys=['kind','topic','title','body','sourceUrl','author','publishedDate','observedDate','expiresDate','evidence','counterargument'];
@@ -9,6 +10,7 @@ function current(){return records.find(r=>r.id===selected?.id&&r.version===selec
 function resetExchange(){request=null;response=null;$('aiPreview').value='';$('aiRaw').value='';$('aiConsent').checked=false;$('includeText').checked=false;$('importResponse').disabled=true;$('appendResponse').disabled=true;$('aiResult').textContent='';}
 function clearEditor(){editId=null;$('draftForm').reset();$('editorState').textContent='새 비공개 초안';}
 function display(){
+ $('backupSave').disabled=!records.length||!$('backupConsent').checked;$('backupFile').disabled=!!records.length||!$('restoreConsent').checked;
  const matches=searchDrafts(records,{query:$('query').value,topic:$('filterTopic').value,ticker:$('filterTicker').value,asOf:new Date().toISOString().slice(0,10)});
  $('count').textContent='현재 탭 '+matches.length+'개 일치 · 전체 버전 '+records.length+'개 · 공동 저장소 미연결';
  const root=$('results');root.replaceChildren();
@@ -27,3 +29,7 @@ $('importResponse').onclick=()=>{response=null;$('appendResponse').disabled=true
 $('aiRaw').oninput=()=>{response=null;$('appendResponse').disabled=true;};
 $('appendResponse').onclick=()=>{try{const r=current();if(!r||!response||!request)throw Error('응답 검토 필요');records=saveDraft(records,{kind:'ai_response',topic:r.topic,tickers:r.tickers,title:('AI 검토: '+r.title).slice(0,160),body:response.summary,sourceUrl:'',author:'사용자 입력 AI 답변',publishedDate:'',observedDate:r.observedDate,expiresDate:'',evidence:response.verificationSteps,counterargument:response.counterargument},{id:crypto.randomUUID(),now:new Date().toISOString(),related:{id:r.id,version:r.version,requestId:request.requestId}});const added=records.at(-1);display();select(added);$('status').textContent='AI 답변을 별도 미검증 초안으로 등록 · 원본 및 모델 변경 없음';}catch(e){$('aiResult').textContent=e.message;}};
 display();
+
+$('backupConsent').onchange=display;$('restoreConsent').onchange=display;
+$('backupSave').onclick=()=>{try{const raw=exportBackup(records,{consent:$('backupConsent').checked}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-knowledge-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('backupStatus').textContent='사용자 기기 저장용 파일 생성 · 원문 포함 · 안전한 위치에 보관하세요.';}catch(e){$('backupStatus').textContent=e.message;}};
+$('backupFile').onchange=async()=>{const f=$('backupFile').files[0];try{if(!f||f.size>MAX_BACKUP_BYTES)throw Error('백업 크기 오류');const raw=await f.text();records=restoreBackup(raw,records,{consent:$('restoreConsent').checked});clearEditor();resetExchange();selected=null;$('selectedDetail').hidden=true;$('makeRequest').disabled=true;$('restoreConsent').checked=false;display();$('backupStatus').textContent='현재 탭에 '+records.length+'개 버전 복원 · 모두 비공개 미검증 · 서버 저장 없음';}catch(e){$('backupStatus').textContent=e.message;}finally{$('backupFile').value='';}};

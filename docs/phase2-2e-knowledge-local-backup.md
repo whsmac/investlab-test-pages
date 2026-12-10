@@ -1,0 +1,2 @@
+# Local backup
+Explicit user-confirmed full-text JSON download only, not encrypted. No network or browser storage. Restore only into empty current tab after confirmation of own file, 4 MB / 100 version cap, rebuild validated private unverified records and version lineage, reject escalation and orphan references. File ownership or authenticity not cryptographically verified. No merge, sharing, cloud sync or DB writes.
