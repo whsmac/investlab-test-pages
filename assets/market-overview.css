@@ -1,1 +1,2 @@
 .overview-scroll{overflow:auto;max-width:100%}.overview-scroll table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}.overview-scroll th,.overview-scroll td{padding:8px;border-bottom:1px solid #35425c;text-align:left}.overview-observation{min-width:0;overflow-wrap:anywhere}.overview-observation svg{max-width:100%}.overview-status{overflow-wrap:anywhere}
+#marketSnapshot{min-width:0}#moOutput{min-width:0;overflow-wrap:anywhere}#moOutput h4{margin-bottom:4px}#moOutput svg{max-width:100%}#marketSnapshot input[type=file]{max-width:100%}

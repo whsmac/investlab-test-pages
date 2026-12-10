@@ -66,6 +66,11 @@ try{
   assert.equal(await page.locator('#frOutput table tr').count(),5);assert.match(await page.locator('#frOutput').textContent(),/공통 평가/);
   await page.locator('#frClear').click();assert.equal(await page.locator('#frOutput').textContent(),'');
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  await page.goto(url+'/market-research-overview.html');await page.locator('#moSample').click();
+  await page.waitForFunction(()=>document.getElementById('moStatus').textContent.includes('가상 예제'),{},{timeout:60000});
+  assert.equal(await page.locator('#moOutput table').count(),5);assert.match(await page.locator('#moOutput').textContent(),/자동 경보: 미확인/);
+  await page.locator('#moClear').click();assert.equal(await page.locator('#moOutput').textContent(),'');
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   await page.goto(url+'/'+href);await page.locator('#waveKeywordOnly').waitFor();
   assert.equal(await page.locator('#filterTicker').inputValue(),'SPX');assert.equal(await page.locator('#topic').inputValue(),'market');assert.deepEqual(await page.locator('#tickers').evaluate(e=>Array.from(e.selectedOptions,o=>o.value)),['SPX']);
   await page.locator('#title').fill('엘리엇 파동 후보');await page.locator('#body').fill('가상 검증 과제');await page.locator('#draftForm button[type=submit]').click();
