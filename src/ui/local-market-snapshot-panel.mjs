@@ -1,3 +1,4 @@
+import {researchReference} from '../analysis/research-scenario-reference.mjs';
 import {sampleComparisonInput} from '../analysis/local-comparison.mjs';
 import {BUNDLE_FORMAT,MAX_BUNDLE_BYTES} from '../analysis/local-research-bundle.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
@@ -25,6 +26,16 @@ function render(r,sample){
   else out.append(node('p','경로 그래프: 충분한 사례 없음'));
  }
  out.append(node('h3','별도 단기 기술적 패턴 연구'),node('p','사례 '+r.technical.count+'개 · 종료 중앙값 '+(Number.isFinite(r.technical.terminal)?number(r.technical.terminal)+'%':'미확인')+' · -10% 하락 관측 빈도 '+percent(r.technical.frequency)+' · 공통 복합모델과 직접 비교 불가'));
+ const box=document.createElement('section');box.append(node('h3','가상거래 연구 참고자료'),node('p','충분한 사례의 중앙값과 기준 정보만 로컬 JSON으로 저장합니다. 실제 종목 목표가나 주문이 아닙니다.'));
+ const select=document.createElement('select');select.setAttribute('aria-label','연구 참고 기간 및 모델');
+ const candidates=r.periods.flatMap(p=>p.models.filter(m=>Number.isFinite(m.terminal)&&m.count>=20).map(m=>({period:p.id,model:m.id,label:label[p.id]+' 모델 '+m.id})));
+ if(Number.isFinite(r.technical.terminal)&&r.technical.count>=20)candidates.push({period:'short',model:'TECHNICAL',label:'1개월 별도 기술적 연구'});
+ for(const [i,c] of candidates.entries()){const opt=node('option',c.label);opt.value=String(i);select.append(opt);}box.append(select);
+ const save=node('button','연구 참고 JSON 저장');save.type='button';save.disabled=!candidates.length;
+ const notice=node('p',candidates.length?'가상거래 화면에서 파일을 선택하고 종목별 가정을 직접 입력하세요.':'충분한 과거 사례 없음');
+ save.onclick=()=>{try{const c=candidates[Number(select.value)];if(!c)return;const confirmed=sample||confirm('이 분석결과를 별도 로컬 파일로 저장·활용할 권한이 확인되었습니까? 원본 가격자료는 포함하지 않습니다.');if(!confirmed)return;
+ const ref=researchReference(r,c.period,c.model,{sample,derivedUseConfirmed:confirmed}),url=URL.createObjectURL(new Blob([JSON.stringify(ref,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-research-reference-'+ref.ticker+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notice.textContent='로컬 참고파일 저장 요청 완료 · 가상거래 화면에서 선택하세요.';}catch{notice.textContent='참고자료 저장 불가';}};
+ const link=node('a','가상거래 시뮬레이터 열기');link.href='virtual-trade-simulator.html#researchScenarioHandoff';link.target='_blank';link.rel='noopener noreferrer';box.append(save,notice,link);out.append(box);
  out.append(node('p','종합 위험등급 및 자동 경보: 미확인 / 비활성. 기간별 그래프는 과거 유사 사례의 중앙 경로이며 미래 확정 경로가 아닙니다. 과거 사례 통계는 검증된 예측 확률이 아니며 관측 지표의 변화 자체는 급락 신호가 아닙니다.'));
 }
 function run(bundle,sample){reset('종합 연구 계산 중 · 취소 가능');const token=generation;try{worker=new Worker(new URL('./local-market-snapshot-worker.mjs',import.meta.url),{type:'module'});$('moRun').disabled=true;$('moSample').disabled=true;worker.onmessage=e=>{if(token!==generation)return;worker.terminate();worker=null;$('moRun').disabled=false;$('moSample').disabled=false;if(e.data.ok)render(e.data.result,sample);else reset('자료 형식 또는 분석 조건 확인 필요');};worker.onerror=()=>{if(token===generation)reset('종합 연구 계산 실패');};worker.postMessage(bundle);}catch{reset('이 환경에서 로컬 계산 기능을 사용할 수 없습니다.');}}
