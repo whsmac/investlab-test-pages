@@ -1,0 +1,41 @@
+name: Phase2 knowledge storage review-only isolation
+on:
+  push:
+    branches: ['feature/phase2-ui-revision-20261209']
+    paths:
+      - 'docs/sql/PROPOSAL-knowledge-v1-REVIEW-ONLY.sql'
+      - 'tests/sql/knowledge_rls.sql'
+      - '.github/workflows/test-phase2-knowledge-storage.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: research_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d research_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_fixture_only
+      PGDATABASE: research_fixture
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Mock auth boundary and default grants
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/research_snapshot_fixture.sql
+      - name: Apply review-only proposal to disposable local PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f docs/sql/PROPOSAL-knowledge-v1-REVIEW-ONLY.sql
+      - name: Verify private versions, recipient shares and revocation
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/knowledge_rls.sql

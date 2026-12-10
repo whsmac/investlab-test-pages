@@ -1,0 +1,74 @@
+\set ON_ERROR_STOP on
+begin;
+insert into auth.users values('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+insert into public.investlab_kc_members_v1 values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","is_anonymous":false}',true);
+insert into public.investlab_kc_notes_v1(note_slot) values(1);
+select set_config('test.note',(select note_id::text from public.investlab_kc_notes_v1),true);
+insert into public.investlab_kc_versions_v1(note_id,version,version_slot,kind,topic,title,body) values(current_setting('test.note')::uuid,1,1,'news','credit','private title','private source body');
+do $$ begin
+ if (select count(*) from public.investlab_kc_versions_v1 where review_status='unverified' and not model_eligible)<>1 then raise exception 'private insert/read failed';end if;
+ begin insert into public.investlab_kc_notes_v1(owner_id,note_slot) values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',2);raise exception 'owner spoof';exception when insufficient_privilege then null;end;
+ begin update public.investlab_kc_versions_v1 set body='rewrite';raise exception 'update allowed';exception when insufficient_privilege then null;end;
+ begin delete from public.investlab_kc_versions_v1;raise exception 'individual revision delete allowed';exception when insufficient_privilege then null;end;
+ begin insert into public.investlab_kc_versions_v1(note_id,version,version_slot,kind,topic,title,body) values(current_setting('test.note')::uuid,3,2,'news','credit','gap','body');raise exception 'missing preceding version accepted';exception when foreign_key_violation then null;end;
+ begin insert into public.investlab_kc_versions_v1(note_id,version,version_slot,kind,topic,title,body,model_eligible) values(current_setting('test.note')::uuid,2,2,'news','credit','claim','body',true);raise exception 'model escalation';exception when insufficient_privilege then null;end;
+ begin insert into public.investlab_kc_shares_v1(recipient_id,note_id,version,share_slot,title,summary,topic) values('cccccccc-cccc-4ccc-8ccc-cccccccccccc',current_setting('test.note')::uuid,1,1,'share','summary','credit');raise exception 'nonmember recipient accepted';exception when foreign_key_violation then null;end;
+end $$;
+insert into public.investlab_kc_shares_v1(recipient_id,note_id,version,share_slot,title,summary,topic) values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',current_setting('test.note')::uuid,1,1,'shared title','explicit summary','credit');
+insert into public.investlab_kc_versions_v1(note_id,version,version_slot,kind,topic,title,body) values(current_setting('test.note')::uuid,2,2,'news','credit','private revised','new private body');
+select set_config('request.jwt.claims','{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","is_anonymous":false}',true);
+do $$ declare n integer; begin
+ if (select count(*) from public.investlab_kc_notes_v1)<>0 or (select count(*) from public.investlab_kc_versions_v1)<>0 then raise exception 'recipient sees private data';end if;
+ if (select count(*) from public.investlab_kc_shares_v1 where version=1 and summary='explicit summary' and not model_eligible)<>1 then raise exception 'shared summary inaccessible';end if;
+ if (select count(*) from public.investlab_kc_shares_v1 where version=2)<>0 then raise exception 'new version implicitly shared';end if;
+ delete from public.investlab_kc_shares_v1;get diagnostics n=row_count;if n<>0 then raise exception 'recipient removed owner share';end if;
+ delete from public.investlab_kc_notes_v1;get diagnostics n=row_count;if n<>0 then raise exception 'recipient deleted note';end if;
+ begin insert into public.investlab_kc_versions_v1(note_id,version,version_slot,kind,topic,title,body) values(current_setting('test.note')::uuid,1,1,'news','credit','forged','body');raise exception 'cross owner version';exception when foreign_key_violation then null;end;
+ begin insert into public.investlab_kc_shares_v1(recipient_id,note_id,version,share_slot,title,summary,topic) values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',current_setting('test.note')::uuid,1,1,'forward','summary','credit');raise exception 'recipient reshared private note';exception when foreign_key_violation then null;end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","is_anonymous":false,"user_metadata":{"member":true}}',true);
+do $$ begin
+ if (select count(*) from public.investlab_kc_shares_v1)<>0 then raise exception 'outsider share read';end if;
+ begin insert into public.investlab_kc_notes_v1(note_slot) values(1);raise exception 'outsider insert';exception when insufficient_privilege then null;end;
+ begin insert into public.investlab_kc_members_v1 values('cccccccc-cccc-4ccc-8ccc-cccccccccccc');raise exception 'self enrollment';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","is_anonymous":true}',true);
+do $$ begin
+ if (select count(*) from public.investlab_kc_versions_v1)<>0 or (select count(*) from public.investlab_kc_shares_v1)<>0 then raise exception 'anonymous authenticated visibility';end if;
+ begin insert into public.investlab_kc_notes_v1(note_slot) values(3);raise exception 'anonymous authenticated insert';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}',true);
+do $$ begin if (select count(*) from public.investlab_kc_notes_v1)<>0 then raise exception 'missing anonymous claim allowed';end if;end $$;
+reset role;
+set local role anon;
+do $$ begin begin perform count(*) from public.investlab_kc_versions_v1;raise exception 'anon read';exception when insufficient_privilege then null;end;end $$;
+reset role;
+set local role service_role;
+do $$ begin begin perform count(*) from public.investlab_kc_versions_v1;raise exception 'service grant';exception when insufficient_privilege then null;end;end $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","is_anonymous":false}',true);
+delete from public.investlab_kc_shares_v1 where recipient_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+select set_config('request.jwt.claims','{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","is_anonymous":false}',true);
+do $$ begin if (select count(*) from public.investlab_kc_shares_v1)<>0 then raise exception 'revocation failed';end if;end $$;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","is_anonymous":false}',true);
+insert into public.investlab_kc_shares_v1(recipient_id,note_id,version,share_slot,title,summary,topic) values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',current_setting('test.note')::uuid,2,2,'second share','new explicit summary','credit');
+reset role;
+delete from public.investlab_kc_members_v1 where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+do $$ begin
+ if (select count(*) from public.investlab_kc_shares_v1)<>0 then raise exception 'removed member shares not revoked';end if;
+ if (select count(*) from public.investlab_kc_versions_v1)<>2 then raise exception 'membership removal deleted private versions';end if;
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","is_anonymous":false}',true);
+do $$ begin if (select count(*) from public.investlab_kc_versions_v1)<>0 then raise exception 'removed member private read';end if;end $$;
+reset role;
+insert into public.investlab_kc_members_v1 values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+set local role authenticated;
+delete from public.investlab_kc_notes_v1 where note_id=current_setting('test.note')::uuid;
+do $$ begin if (select count(*) from public.investlab_kc_versions_v1)<>0 then raise exception 'owner deletion cascade failed';end if;end $$;
+reset role;
+rollback;
+select 'Knowledge membership, private version and explicit share isolation passed; synthetic data rolled back' as result;
