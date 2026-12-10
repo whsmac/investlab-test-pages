@@ -1,7 +1,7 @@
 import {restoreBackup,MAX_BACKUP_BYTES} from '../analysis/knowledge-backup.mjs';
 import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
 import {buildBriefing,exportBriefing} from '../analysis/knowledge-briefing.mjs';
-import {setEvidenceReport} from './briefing-evidence-panel.mjs';
+import {setEvidenceReport,setEvidenceArchiveSource} from './briefing-evidence-panel.mjs';
 const $=id=>document.getElementById(id),names={liquidity:'통화량·유동성',rates:'금리',credit:'신용·부채',earnings:'기업실적·CAPEX',market:'시장',technology:'기술',other:'기타',news:'뉴스',video:'영상',post:'게시물',question:'질문',idea:'아이디어',ai_response:'AI 답변',research_note:'연구노트'};
 let records=null,report=null,token=0;
 function opt(id,k,label){const o=document.createElement('option');o.value=k;o.textContent=label;$(id).append(o);}
@@ -20,8 +20,8 @@ function render(){clear();if(records===null){$('status').textContent='개인 자
  setEvidenceReport(report);$('output').hidden=false;
  }catch(e){$('status').textContent=e.message;}
 }
-$('ownConsent').onchange=()=>{$('backup').disabled=!$('ownConsent').checked;if(!$('ownConsent').checked){token++;records=null;$('backup').value='';render();}};
-$('backup').onchange=async()=>{const current=++token;records=null;render();try{const f=$('backup').files[0];if(!$('ownConsent').checked||!f||f.size>MAX_BACKUP_BYTES)throw Error('본인 백업 및 파일 크기 확인 필요');const raw=await f.text();if(current!==token||!$('ownConsent').checked)return;records=restoreBackup(raw,[],{consent:true});render();}catch(e){if(current===token){records=null;clear();$('status').textContent=e.message;}}finally{if(current===token)$('backup').value='';}};
+$('ownConsent').onchange=()=>{$('backup').disabled=!$('ownConsent').checked;if(!$('ownConsent').checked){token++;records=null;setEvidenceArchiveSource(null);$('backup').value='';render();}};
+$('backup').onchange=async()=>{const current=++token;records=null;setEvidenceArchiveSource(null);render();try{const f=$('backup').files[0];if(!$('ownConsent').checked||!f||f.size>MAX_BACKUP_BYTES)throw Error('본인 백업 및 파일 크기 확인 필요');const raw=await f.text();if(current!==token||!$('ownConsent').checked)return;records=restoreBackup(raw,[],{consent:true});setEvidenceArchiveSource(records);render();}catch(e){if(current===token){records=null;clear();$('status').textContent=e.message;}}finally{if(current===token)$('backup').value='';}};
 for(const id of ['end','period','basis','topic','ticker'])$(id).onchange=render;
 $('exportConsent').onchange=()=>{$('download').disabled=!report||!$('exportConsent').checked;};
 $('download').onclick=()=>{try{const raw=exportBriefing(report,{consent:$('exportConsent').checked}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-briefing-'+report.end+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$('status').textContent=e.message;}};
