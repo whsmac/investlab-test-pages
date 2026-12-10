@@ -13,7 +13,7 @@ test('retracement uses confirmed leg, ratios can exceed one, no target or probab
 test('rising converging pivot lines distinct from ordinary rising channel',()=>{
  const a=daily([100,130,110,140,125,145,135]);
  assert.ok(a.risingWedgeCandidate.risingConvergence);
- const b=daily([100,130,110,150,120,160,145]);
+ const b=daily([100,130,110,150,115,170,150]);
  assert.equal(b.risingWedgeCandidate.risingConvergence,false);
 });
 test('RSI/MACD warmup is null rather than no divergence; available at pivot confirmation',()=>{

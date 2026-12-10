@@ -43,7 +43,7 @@ test('ordinary upward impulse structure and conditional invalidation',()=>{
  assert.equal(x.modelEligible,false);
 });
 test('reject overlapping wave four and shortest wave three as five-leg ordinary impulse',()=>{
- for(const v of [[100,120,110,150,119,165,150],[100,130,115,135,131,170,150]]){
+ for(const v of [[100,120,110,150,119,165,150],[100,130,115,140,133,180,160]]){
   const x=researchImpulseCandidates(inp(v));
   assert.ok(!x.candidates.some(c=>c.frame==='DAY'&&c.thresholdPct===3&&c.completedLegs===5));
  }
