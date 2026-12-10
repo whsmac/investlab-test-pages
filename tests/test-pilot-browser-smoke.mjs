@@ -78,6 +78,25 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
      console.log('PASS',device,'menu',label);
     }
 
+    await page.goto(ROOT+'virtual-trade-simulator.html',{waitUntil:'domcontentloaded'});
+    await page.locator('#addPrice').click();
+    const added=page.locator('#priceEditor .forecast-price-row').last();
+    await added.locator('input[aria-label="예상 주가 종목코드"]').fill('TSLA');
+    await added.locator('input[aria-label="예상 주가 종목코드"]').blur();
+    await added.locator('[data-forecast="bull"]').fill('100');
+    await page.locator('#researchScenarioHandoff summary').click();
+    const reference={format:'INVESTLAB_RESEARCH_SCENARIO_REFERENCE_V1',ticker:'NDX',asOf:'2024-01-05',horizon:20,model:'A',historicalMedianPct:-10,matchCount:25,sample:true};
+    await page.locator('#rsFile').setInputFiles({name:'sample-reference.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(reference))});
+    await page.waitForFunction(()=>document.getElementById('rsReference').textContent.includes('가상 예제'));
+    assert.equal(await page.locator('#rsReturn').inputValue(),'');
+    await page.selectOption('#rsTicker','TSLA');await page.locator('#rsBase').fill('100');await page.locator('#rsReturn').fill('7');
+    await page.locator('#rsPreviewButton').click();assert.match(await page.locator('#rsPreview').textContent(),/107\.00 USD/);
+    page.once('dialog',d=>d.accept());await page.locator('#rsApply').click();
+    await page.waitForFunction(()=>document.getElementById('rsStatus').textContent.includes('반영했습니다'));
+    assert.equal(await page.locator('#strategyEditor input[aria-label="TSLA 전략별 최종 가정 주가"]').first().inputValue(),'107');
+    assert.equal(await added.locator('[data-forecast="bull"]').inputValue(),'100');
+    console.log('PASS',device,'research reference explicit strategy-only manual assumption');
+
     await page.goto(ROOT+'company-investment-analysis.html',{waitUntil:'domcontentloaded'});
     await page.locator('#period').selectOption('5y');
     await waitForQuotes(page);
