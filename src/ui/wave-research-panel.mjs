@@ -41,5 +41,5 @@ $('waveSample').addEventListener('click',()=>{reset();packet=sampleWaveInput($('
 $('waveClear').addEventListener('click',()=>reset());
 for(const id of ['waveFrame','waveThreshold'])$(id).addEventListener('change',render);
 $('waveTicker').addEventListener('change',()=>{if(mode==='sample'){packet=sampleWaveInput($('waveTicker').value);render();}else reset();});
-$('waveConsent').addEventListener('change',()=>{if(!$('waveConsent').checked&&mode==='local')reset();});
+$('waveConsent').addEventListener('change',()=>{if(!$('waveConsent').checked)reset();});
 $('waveFile').addEventListener('change',async()=>{const f=$('waveFile').files[0],consent=$('waveConsent').checked,ticker=$('waveTicker').value;reset();if(!f)return;if(!consent||f.size>MAX_WAVE_FILE){status('로컬 연구 이용권한 확인 및 2MB 이하 파일 필요');return;}const g=generation;$('waveConsent').checked=true;try{const p=JSON.parse(await f.text());if(g!==generation)return;if(p.ticker!==ticker)throw Error();packet=p;mode='local';render();}catch{if(g===generation)reset('분석 불가 — 자료 형식 또는 지수 확인');}});

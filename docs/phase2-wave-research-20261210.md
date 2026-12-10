@@ -26,3 +26,5 @@ Separate long plan (60/120/252 trading-session query, 63/126/252 outcomes, 10/15
 
 ## W-8 local UI / W-9 context entry
 Existing long-risk-research.html adds no-deploy local wave panel; empty initially, explicit synthetic sample or user-declared local research JSON <=2MB, exact input keys and candidate weekday calendar, NDX/SPX, 3 frames/3 scales, visible latest 240 bars preserving gaps, confirmed pivot/confirmation dates, metrics, conventional impulse candidates, structure events. No future path/probability, no network/persistence. Existing CSP maintained. Wave context link passes only market topic and ticker to existing knowledge center; no new taxonomy, no shared DB or automatic relevance yet. Unit tests synthetic, browser validation separate. No actual source, calendar or rights verification.
+
+W-8 browser regression added: desktop 1280 and mobile 390, empty/sample/frame/threshold/ticker/knowledge link, horizontal overflow, local consent gating, reset and malformed input, no external request or page errors. Revoking consent cancels pending local read. No deployment.

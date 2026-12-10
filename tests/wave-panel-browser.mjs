@@ -1,0 +1,51 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {sampleWaveInput} from '../src/ui/wave-view.mjs';
+const root=process.cwd(),types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
+const server=createServer(async(req,res)=>{try{const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!path.startsWith(root+sep)||!types[extname(path)])throw Error();const bytes=await readFile(path);res.writeHead(200,{'Content-Type':types[extname(path)]});res.end(bytes);}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+  const page=await browser.newPage({viewport}),errors=[],external=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(!r.url().startsWith(url+'/'))external.push(r.url());});
+  await page.goto(url+'/long-risk-research.html');
+  await page.locator('#waveSample').waitFor();
+  assert.equal(await page.locator('#waveResults').isVisible(),false);
+  assert.match(await page.locator('#waveStatus').textContent(),/자료 없음/);
+  await page.locator('#waveSample').click();
+  await page.locator('#waveChart svg').waitFor();
+  assert.match(await page.locator('#waveStatus').textContent(),/가상 자료/);
+  await page.selectOption('#waveFrame','DAY');await page.selectOption('#waveThreshold','3');
+  assert.ok(await page.locator('#wavePivots tbody tr').count()>0);
+  await page.selectOption('#waveTicker','SPX');
+  assert.match(await page.locator('#waveStatus').textContent(),/SPX/);
+  const href=await page.locator('a[data-kc-module=wave]').getAttribute('href');
+  assert.match(href,/ticker=SPX/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
+  await page.locator('#waveClear').click();assert.equal(await page.locator('#waveResults').isVisible(),false);
+  await page.locator('#waveResearch details').first().locator('summary').click();
+  const file={name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sampleWaveInput('SPX')))};
+  await page.locator('#waveFile').setInputFiles(file);
+  await page.waitForFunction(()=>document.getElementById('waveStatus').textContent.includes('이용권한'));
+  assert.equal(await page.locator('#waveResults').isVisible(),false);
+  await page.locator('#waveConsent').check();
+  await page.locator('#waveFile').setInputFiles(file);
+  await page.waitForFunction(()=>document.getElementById('waveStatus').textContent.includes('로컬 자료'));
+  assert.equal(await page.locator('#waveResults').isVisible(),true);
+  await page.locator('#waveConsent').uncheck();
+  assert.equal(await page.locator('#waveResults').isVisible(),false);
+  await page.locator('#waveConsent').check();
+  await page.locator('#waveFile').setInputFiles({...file,buffer:Buffer.from('{"account":"must not display"}')});
+  await page.waitForFunction(()=>document.getElementById('waveStatus').textContent.includes('분석 불가'));
+  assert.equal(await page.locator('#waveResults').isVisible(),false);
+  assert.equal(await page.locator('#waveResearch').textContent().then(s=>s.includes('must not display')),false);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  await page.close();console.log('Wave panel PC/mobile passed:',viewport.width);
+ }
+}finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}

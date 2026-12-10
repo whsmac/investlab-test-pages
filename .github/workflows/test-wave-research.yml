@@ -16,6 +16,7 @@ on:
       - long-risk-research.html
       - assets/wave-research.css
       - tests/wave-view.test.mjs
+      - tests/wave-panel-browser.mjs
       - src/analysis/short-environment-matching.mjs
       - scripts/review-wave-factorial.mjs
       - scripts/plan-long-wave-anchors.mjs
@@ -36,7 +37,7 @@ permissions:
 jobs:
   wave:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,3 +47,7 @@ jobs:
           node-version: '22'
       - run: node --check src/ui/wave-research-panel.mjs
       - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs tests/wave-view.test.mjs
+
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/wave-panel-browser.mjs
