@@ -21,6 +21,31 @@ function validateM2(rows){
  }
  req(new Set(out.map(r=>r.definitionHash)).size<=1,'mixed M2 definitions');return out;
 }
+function selectM2(editions,date,prior){
+ const eligible=editions.filter(x=>x.documentDate<date&&x.documentDate<=prior);
+ const lastPeriod=eligible.reduce((p,x)=>x.periodEnd>p?x.periodEnd:p,''),lastDoc=eligible.reduce((p,x)=>x.periodEnd===lastPeriod&&x.documentDate>p?x.documentDate:p,'');
+ const latest=eligible.filter(x=>x.periodEnd===lastPeriod&&x.documentDate===lastDoc),m=latest[0];
+ const reason=!m?'MISSING_PRIOR_M2':latest.some(x=>JSON.stringify(x)!==JSON.stringify(m))?'CONFLICTING_M2':m.yoyPct===null?'MISSING_M2_VALUE':age(date,m.documentDate)>ENV_POLICY.maxM2DocumentAgeDays||age(date,m.periodEnd)>ENV_POLICY.maxM2ObservationAgeDays?'STALE_M2':null;
+ return {m,reason};
+}
+// Audit candidate date coverage without a price series or invented daily observations.
+export function auditShortEnvironmentCoverage(calendarSessions,daily,m2){
+ req(Array.isArray(calendarSessions)&&calendarSessions.length>0&&calendarSessions.length<=12000&&calendarSessions.every((d,i)=>day(d)&&(i===0||d>calendarSessions[i-1])),'calendar sequence');
+ const ci=new Map(calendarSessions.map((d,i)=>[d,i])),market=daily===null?null:validateMarket(daily,ci),editions=validateM2(m2);
+ const fresh=()=>({sessions:0,m2Available:0,dailyAvailable:market===null?null:0,bothAvailable:market===null?null:0,m2Reasons:{}});
+ const total=fresh(),years=new Map();
+ let firstM2=null,lastM2=null;
+ for(const [i,date] of calendarSessions.entries()){
+  const prior=calendarSessions[i-1],{reason}=selectM2(editions,date,prior),key=date.slice(0,4),year=years.get(key)??fresh();years.set(key,year);
+  const dailyOk=market?.has(prior)??false;
+  if(!reason){firstM2??=date;lastM2=date;}
+  for(const g of [total,year]){
+   g.sessions++;if(!reason)g.m2Available++;else g.m2Reasons[reason]=(g.m2Reasons[reason]??0)+1;
+   if(market!==null){if(dailyOk)g.dailyAvailable++;if(dailyOk&&!reason)g.bothAvailable++;}
+  }
+ }
+ return {format:'INVESTLAB_SHORT_ENVIRONMENT_COVERAGE_V1',first:calendarSessions[0],last:calendarSessions.at(-1),firstM2,lastM2,editionCount:editions.length,dailySupplied:market!==null,total,years:[...years].map(([year,v])=>({year:Number(year),...v})),calendarVerified:false,firstAvailableVerified:false,modelEligible:false,actualAlertsEnabled:false};
+}
 export function attachShortEnvironment(rows,calendarSessions,daily,m2){
  req(Array.isArray(calendarSessions)&&calendarSessions.length>0&&calendarSessions.length<=12000&&calendarSessions.every((d,i)=>day(d)&&(i===0||d>calendarSessions[i-1])),'calendar sequence');
  const ci=new Map(calendarSessions.map((d,i)=>[d,i])),market=validateMarket(daily,ci),editions=validateM2(m2);
@@ -28,11 +53,8 @@ export function attachShortEnvironment(rows,calendarSessions,daily,m2){
  // Slow macro values are dated document observations, not verified historical vintages.
  return f.map(r=>{
   const i=ci.get(r.date),prior=calendarSessions[i-1],d=market.get(prior);
-  const eligible=editions.filter(x=>x.documentDate<r.date&&x.documentDate<=prior);
-  const lastPeriod=eligible.reduce((p,x)=>x.periodEnd>p?x.periodEnd:p,''),lastDoc=eligible.reduce((p,x)=>x.periodEnd===lastPeriod&&x.documentDate>p?x.documentDate:p,'');
-  const latest=eligible.filter(x=>x.periodEnd===lastPeriod&&x.documentDate===lastDoc);
-  const m=latest[0];
-  const reason=!d?'MISSING_PRIOR_DAILY':!m?'MISSING_PRIOR_M2':latest.some(x=>JSON.stringify(x)!==JSON.stringify(m))?'CONFLICTING_M2':m.yoyPct===null?'MISSING_M2_VALUE':age(r.date,m.documentDate)>ENV_POLICY.maxM2DocumentAgeDays||age(r.date,m.periodEnd)>ENV_POLICY.maxM2ObservationAgeDays?'STALE_M2':null;
+  const {m,reason:m2Reason}=selectM2(editions,r.date,prior);
+  const reason=!d?'MISSING_PRIOR_DAILY':m2Reason;
   return {...r,environment:reason?null:{dailyDate:prior,m2DocumentDate:m.documentDate,m2PeriodEnd:m.periodEnd,vix:d.vix,yieldPct:d.yieldPct,m2YoyPct:m.yoyPct,evidence:{vix:d.vixEvidenceHash,yield:d.yieldEvidenceHash,m2:m.evidenceHash,m2Definition:m.definitionHash},vector:[ENV_POLICY.vixLogScale*Math.log(d.vix/20),ENV_POLICY.yieldPctScale*d.yieldPct,ENV_POLICY.m2GrowthScale*m.yoyPct],sourceVerified:false},environmentMissing:reason};
  });
 }
