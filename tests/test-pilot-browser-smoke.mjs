@@ -18,10 +18,13 @@ const CONTENT_TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; 
  '.jpg':'image/jpeg','.woff2':'font/woff2'};
 const MENUS=[
  ['내 투자현황','my-portfolio.html'],
+ ['투자성과 분석','investment-performance.html'],
  ['가상매매 시뮬레이터','virtual-trade-simulator.html'],
+ ['실시간 투자전략 추적','investment-strategy-tracker.html'],
  ['기업 투자분석','company-investment-analysis.html'],
  ['시장 동향','market-trends.html'],
  ['계좌·매매 기록 관리','pilot-ledger.html'],
+ ['AI 주가 예측 및 사전경보 (연구 전용)','pattern-research.html'],
 ];
 async function localRoute(route){
  const url=new URL(route.request().url());
@@ -63,7 +66,7 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
    const device=viewport.width<500?'mobile':'desktop';
    try{
     await page.goto(ROOT,{waitUntil:'domcontentloaded'});
-    assert.equal(await page.locator('a.card').count(),5,device+': five daily-use home modules');
+    assert.deepEqual(await page.locator('a.card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),MENUS.map(([,target])=>'./'+target),device+': seven Pilot modules and one research entry, in expected order');
     assert.equal(await page.locator('a.pilot-nav-settings[href="./data-management.html"]').count(),1,device+': backup accessible in settings');
     for(const [label,target] of MENUS){
      await page.goto(ROOT,{waitUntil:'domcontentloaded'});
