@@ -17,7 +17,7 @@ function validateM2(rows){
  req(Array.isArray(rows)&&rows.length<=12000,'M2 edition limit');
  let prev='';const out=[];
  for(const r of rows){
-  req(exact(r,['documentDate','periodEnd','yoyPct','evidenceHash','definitionHash','firstAvailableVerified','modelEligible'])&&day(r.documentDate)&&day(r.periodEnd)&&r.periodEnd<r.documentDate&&r.documentDate>=prev&&finite(r.yoyPct)&&r.yoyPct>-100&&r.yoyPct<=1000&&hex(r.evidenceHash)&&hex(r.definitionHash)&&r.firstAvailableVerified===false&&r.modelEligible===false,'M2 descriptive edition format');prev=r.documentDate;out.push(r);
+  req(exact(r,['documentDate','periodEnd','yoyPct','evidenceHash','definitionHash','firstAvailableVerified','modelEligible'])&&day(r.documentDate)&&day(r.periodEnd)&&r.periodEnd<r.documentDate&&r.documentDate>=prev&&(r.yoyPct===null||finite(r.yoyPct)&&r.yoyPct>-100&&r.yoyPct<=1000)&&hex(r.evidenceHash)&&hex(r.definitionHash)&&r.firstAvailableVerified===false&&r.modelEligible===false,'M2 descriptive edition format');prev=r.documentDate;out.push(r);
  }
  req(new Set(out.map(r=>r.definitionHash)).size<=1,'mixed M2 definitions');return out;
 }
@@ -32,8 +32,8 @@ export function attachShortEnvironment(rows,calendarSessions,daily,m2){
   const lastPeriod=eligible.reduce((p,x)=>x.periodEnd>p?x.periodEnd:p,''),lastDoc=eligible.reduce((p,x)=>x.periodEnd===lastPeriod&&x.documentDate>p?x.documentDate:p,'');
   const latest=eligible.filter(x=>x.periodEnd===lastPeriod&&x.documentDate===lastDoc);
   const m=latest[0];
-  const reason=!d?'MISSING_PRIOR_DAILY':!m?'MISSING_PRIOR_M2':latest.some(x=>JSON.stringify(x)!==JSON.stringify(m))?'CONFLICTING_M2':age(r.date,m.documentDate)>ENV_POLICY.maxM2DocumentAgeDays||age(r.date,m.periodEnd)>ENV_POLICY.maxM2ObservationAgeDays?'STALE_M2':null;
-  return {...r,environment:reason?null:{dailyDate:prior,m2DocumentDate:m.documentDate,m2PeriodEnd:m.periodEnd,vix:d.vix,yieldPct:d.yieldPct,m2YoyPct:m.yoyPct,vector:[ENV_POLICY.vixLogScale*Math.log(d.vix/20),ENV_POLICY.yieldPctScale*d.yieldPct,ENV_POLICY.m2GrowthScale*m.yoyPct],sourceVerified:false},environmentMissing:reason};
+  const reason=!d?'MISSING_PRIOR_DAILY':!m?'MISSING_PRIOR_M2':latest.some(x=>JSON.stringify(x)!==JSON.stringify(m))?'CONFLICTING_M2':m.yoyPct===null?'MISSING_M2_VALUE':age(r.date,m.documentDate)>ENV_POLICY.maxM2DocumentAgeDays||age(r.date,m.periodEnd)>ENV_POLICY.maxM2ObservationAgeDays?'STALE_M2':null;
+  return {...r,environment:reason?null:{dailyDate:prior,m2DocumentDate:m.documentDate,m2PeriodEnd:m.periodEnd,vix:d.vix,yieldPct:d.yieldPct,m2YoyPct:m.yoyPct,evidence:{vix:d.vixEvidenceHash,yield:d.yieldEvidenceHash,m2:m.evidenceHash,m2Definition:m.definitionHash},vector:[ENV_POLICY.vixLogScale*Math.log(d.vix/20),ENV_POLICY.yieldPctScale*d.yieldPct,ENV_POLICY.m2GrowthScale*m.yoyPct],sourceVerified:false},environmentMissing:reason};
  });
 }
 const technical=r=>REQUESTED_MA_PERIODS.every(n=>finite(r.gap[n])&&finite(r.slope[n]));
