@@ -41,6 +41,12 @@ on:
       - src/analysis/local-research-bundle.mjs
       - scripts/prepare-local-research-bundle.mjs
       - tests/local-research-bundle.test.mjs
+      - src/analysis/fixed-factorial-score.mjs
+      - src/analysis/local-factorial-review.mjs
+      - src/ui/local-factorial-review-panel.mjs
+      - src/ui/local-factorial-review-worker.mjs
+      - tests/local-factorial-review.test.mjs
+      - model-review.html
       - pattern-research.html
       - tests/fixed-wave-conditions.test.mjs
       - src/analysis/event-claim-context.mjs
@@ -64,7 +70,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check src/ui/wave-research-panel.mjs
-      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs tests/wave-view.test.mjs tests/knowledge-context.test.mjs tests/prepare-local-wave-input.test.mjs tests/local-inflection-history.test.mjs tests/prepare-local-daily-environment.test.mjs tests/local-comparison.test.mjs tests/local-research-bundle.test.mjs
+      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs tests/wave-view.test.mjs tests/knowledge-context.test.mjs tests/prepare-local-wave-input.test.mjs tests/local-inflection-history.test.mjs tests/prepare-local-daily-environment.test.mjs tests/local-comparison.test.mjs tests/local-research-bundle.test.mjs tests/local-factorial-review.test.mjs
       - run: node --check src/ui/local-comparison-panel.mjs
       - run: node --check src/ui/market-inflection-page.mjs
 
