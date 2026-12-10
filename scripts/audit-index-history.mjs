@@ -34,11 +34,11 @@ function validateInput(x,c,ticker){
  const map=parseIndexCsv(x.csv);req([...map.keys()].every(d=>d>=c.start&&d<=c.end),'CSV date outside requested scope');return map;
 }
 function stats(map,c){
- const expected=new Set(c.sessions),missing=[],explicitMissing=[],extra=[];let maxGap=0,gap=0;
+ const expected=new Set(c.sessions),missing=[],explicitMissing=[],extra=[],nonSessionBlank=[];let maxGap=0,gap=0;
  for(const d of c.sessions){if(!map.has(d)||map.get(d)===null){missing.push(d);if(map.has(d))explicitMissing.push(d);gap++;maxGap=Math.max(gap,maxGap);}else gap=0;}
- for(const d of map.keys())if(!expected.has(d))extra.push(d);
+ for(const [d,v] of map)if(!expected.has(d)){if(v===null)nonSessionBlank.push(d);else extra.push(d);}
  const dates=c.sessions.filter(d=>map.has(d)&&map.get(d)!==null);
- return {expected:c.sessions.length,valid:dates.length,first:dates[0]??null,last:dates.at(-1)??null,coverage:dates.length/c.sessions.length,missing,explicitMissing,extra,maxConsecutiveMissing:maxGap};
+ return {expected:c.sessions.length,valid:dates.length,first:dates[0]??null,last:dates.at(-1)??null,coverage:dates.length/c.sessions.length,missing,explicitMissing,extra,nonSessionBlank,maxConsecutiveMissing:maxGap};
 }
 export function auditIndexHistory(calendar,inputs,{localResearchConfirmed=false}={}){
  req(localResearchConfirmed===true,'explicit local research confirmation required');const c=validateCalendar(calendar);
