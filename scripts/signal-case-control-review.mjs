@@ -31,7 +31,7 @@ function metric(rows){
  const recall=ratio(tp,tp+fn),fpr=ratio(fp,fp+tn),presentEventRate=ratio(tp,tp+fp),absentEventRate=ratio(fn,fn+tn),baseline=ratio(tp+fn,known);
  return {n:rows.length,event,nonEvent,tp,fn,fp,tn,unknownEvent,unknownNonEvent,known,coverage:ratio(known,rows.length),eventCoverage:ratio(tp+fn,event),nonEventCoverage:ratio(fp+tn,nonEvent),recall,falsePositiveRate:fpr,precision:presentEventRate,presentEventRate,absentEventRate,knownBaselineEventRate:baseline,
  riskDifference:presentEventRate===null||absentEventRate===null?null:presentEventRate-absentEventRate,lift:presentEventRate===null||!baseline?null:presentEventRate/baseline,
- candidateSampleGate:tp+fn>=10&&fp+tn>=10&&known>=50&&known===rows.length,
+ candidateSampleGate:tp+fn>=10&&fp+tn>=10&&tp+fp>=10&&fn+tn>=10&&known>=50&&known===rows.length,
  // Unknowns remain visible; worst/best possible recall/FPR across all fixed event/non-event windows.
  recallBounds:event?[tp/event,(tp+unknownEvent)/event]:null,falsePositiveBounds:nonEvent?[fp/nonEvent,(fp+unknownNonEvent)/nonEvent]:null};
 }
