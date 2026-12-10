@@ -6,6 +6,8 @@ on:
       - src/analysis/wave-research.mjs
       - src/analysis/wave-timeframes.mjs
       - src/analysis/wave-impulse.mjs
+      - src/analysis/wave-features.mjs
+      - tests/wave-features.test.mjs
       - tests/wave-timeframes.test.mjs
       - tests/wave-research.test.mjs
       - .github/workflows/test-wave-research.yml
