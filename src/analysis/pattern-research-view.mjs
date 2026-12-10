@@ -19,11 +19,11 @@ export function validateResearchDataset(d,{maxRows=6000}={}){
  }
  return d;
 }
-export function prepareResearchView(data,ticker,{window=40,horizon=20,crashThresholdPct=10,method='legacy',searchFrom,features}={}){
+export function prepareResearchView(data,ticker,{window=40,horizon=20,crashThresholdPct=10,method='legacy',searchFrom,features,maPeriods}={}){
  if(!isPredictionTicker(ticker))return {status:'EXCLUDED',matches:[],statistics:null};
  const s=data.series[ticker];
  if(!s||s.status!=='ok')return {status:'UNAVAILABLE',matches:[],statistics:null};
- const r=method==='legacy'?analyzeHistoricalPatterns(s.rows,{asOf:data.asOf,priceBasis:s.priceBasis,window,horizon,crashThresholdPct}):compareTechnicalPatterns(features??buildTechnicalFeatures(s.rows,{includeVolume:s.priceBasis!=='index_close'}),{asOf:data.asOf,priceBasis:s.priceBasis,window,horizon,crashThresholdPct,method,searchFrom});
+ const r=method==='legacy'?analyzeHistoricalPatterns(s.rows,{asOf:data.asOf,priceBasis:s.priceBasis,window,horizon,crashThresholdPct}):compareTechnicalPatterns(features??buildTechnicalFeatures(s.rows,{includeVolume:s.priceBasis!=='index_close',maPeriods}),{asOf:data.asOf,priceBasis:s.priceBasis,window,horizon,crashThresholdPct,method,searchFrom,maPeriods});
  const top=r.matches.slice(0,5);
  const quantile=(a,q)=>{const x=a.slice().sort((a,b)=>a-b),i=(x.length-1)*q,k=Math.floor(i);return x[k]+(x[Math.min(k+1,x.length-1)]-x[k])*(i-k)};
  const history=(r.queryPathPct||[]).map((v,i)=>({date:i===window-1?'현재':'D-'+(window-1-i),current:v,...Object.fromEntries(top.map((m,j)=>['case'+j,m.historyPathPct[i]]))}));

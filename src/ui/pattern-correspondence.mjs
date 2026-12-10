@@ -1,6 +1,6 @@
 import {drawOhlcv} from './phase2-price-chart.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
-import {MA_PERIODS} from '../analysis/technical-patterns.mjs';
+import {REQUESTED_MA_PERIODS as MA_PERIODS} from '../analysis/technical-patterns.mjs';
 import {comparisonGroup,rawChartRows} from './phase2-comparison-axis.mjs';
 import {researchDateTicks,observedChangeText} from './phase2-date-axis.mjs';
 const currentCache=new WeakMap();

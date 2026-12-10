@@ -2,34 +2,38 @@
 // All price/volume features are causal. Outcome windows must end before the
 // beginning of the entire current observation, including for partial queries.
 export const MA_PERIODS=[5,20,50,120,200];
+export const REQUESTED_MA_PERIODS=Object.freeze([5,20,60,120]);
+export const RESEARCH_MA_PERIODS=Object.freeze([5,20,50,60,120,200]);
 const finite=Number.isFinite,positive=v=>finite(v)&&v>0;
 const pct=x=>100*Math.expm1(x);
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const rms=a=>Math.sqrt(mean(a.map(v=>v*v)));
 const q=(a,p)=>{const s=a.slice().sort((a,b)=>a-b),i=(s.length-1)*p,j=Math.floor(i);return s[j]+(s[Math.min(j+1,s.length-1)]-s[j])*(i-j);};
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&finite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
-export function buildTechnicalFeatures(rows,{includeVolume=true}={}){
+export function buildTechnicalFeatures(rows,{includeVolume=true,maPeriods=MA_PERIODS}={}){
+ if(!Array.isArray(maPeriods)||!maPeriods.length||new Set(maPeriods).size!==maPeriods.length||maPeriods.some(n=>!RESEARCH_MA_PERIODS.includes(n)))throw Error('이평선 연구 기간 오류');
  let prev='';const sum=[0],vol=[0],missing=[0],breaks=[0],result=[];
  for(let i=0;i<rows.length;i++){
   const r=rows[i];if(!day(r.date)||r.date<=prev||!positive(r.close))throw Error('기술적 분석 시세 오류');
   breaks.push(breaks.at(-1)+Number(i>0&&Date.parse(r.date)-Date.parse(prev)>7*86400000));prev=r.date;
   sum.push(sum.at(-1)+r.close);vol.push(vol.at(-1)+(positive(r.volume)?r.volume:0));missing.push(missing.at(-1)+Number(!positive(r.volume)));
-  const ma=Object.fromEntries(MA_PERIODS.map(n=>[n,i+1>=n&&breaks[i+1]===breaks[i+2-n]?(sum[i+1]-sum[i+1-n])/n:null]));
-  const gap={},slope={};for(const n of MA_PERIODS){gap[n]=positive(ma[n])?100*Math.log(r.close/ma[n]):null;const earlier=result[i-5]?.ma[n];slope[n]=positive(ma[n])&&positive(earlier)&&breaks[i+1]===breaks[i-4]?100*Math.log(ma[n]/earlier):null;}
+  const ma=Object.fromEntries(maPeriods.map(n=>[n,i+1>=n&&breaks[i+1]===breaks[i+2-n]?(sum[i+1]-sum[i+1-n])/n:null]));
+  const gap={},slope={};for(const n of maPeriods){gap[n]=positive(ma[n])?100*Math.log(r.close/ma[n]):null;const earlier=result[i-5]?.ma[n];slope[n]=positive(ma[n])&&positive(earlier)&&breaks[i+1]===breaks[i-4]?100*Math.log(ma[n]/earlier):null;}
   const v=includeVolume&&i>=20&&positive(r.volume)&&missing[i]===missing[i-20]&&breaks[i+1]===breaks[i-19]?r.volume/((vol[i]-vol[i-20])/20):null;
   result.push({...r,log:Math.log(r.close),ma,gap,slope,relativeVolume:positive(v)?v:null,segment:breaks[i+1]});
  }
  return result;
 }
-export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,horizon=20,queryEnd,excludeFrom,searchFrom,method='technical',maxMatches=30,minMatches=20,maxDistancePct=8,crashThresholdPct=10}={}){
+export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,horizon=20,queryEnd,excludeFrom,searchFrom,method='technical',maPeriods=MA_PERIODS,maxMatches=30,minMatches=20,maxDistancePct=8,crashThresholdPct=10}={}){
  if(!['index_close','split_adjusted_close'].includes(priceBasis)||!['technical','price'].includes(method)||!day(asOf)||!Number.isInteger(window)||window<3||window>120||!Number.isInteger(horizon)||horizon<1||horizon>60||!Number.isInteger(maxMatches)||!Number.isInteger(minMatches)||minMatches<1||maxMatches<minMatches||maxMatches>100||!positive(maxDistancePct)||!positive(crashThresholdPct)||crashThresholdPct>=100)throw Error('복합 연구 조건 오류');
+ if(!Array.isArray(maPeriods)||!maPeriods.length||new Set(maPeriods).size!==maPeriods.length||maPeriods.some(n=>!RESEARCH_MA_PERIODS.includes(n)))throw Error('이평선 연구 기간 오류');
  const end=features.findLastIndex(r=>r.date<=(queryEnd??asOf)&&r.date<=asOf),start=end-window+1,exclude=excludeFrom?features.findIndex(r=>r.date>=excludeFrom):start;
  const base={asOf,observedThrough:features[end]?.date??null,queryStart:features[start]?.date??null,queryEnd:features[end]?.date??null,window,horizon,priceBasis,crashThresholdPct,minMatches,maxDistancePct,method,notificationsEnabled:false};
  const empty=status=>({...base,status,candidateCount:0,matchCount:0,matches:[],statistics:null,weights:{},periods:[],volumeUsed:false});
  if(start<0||exclude<0||exclude>start||exclude<window+horizon)return empty('INSUFFICIENT_HISTORY');
  if(!queryEnd&&Date.parse(asOf)-Date.parse(features[end].date)>7*86400000)return empty('STALE_HISTORY');
  if(features[start].segment!==features[end].segment)return empty('MISSING_QUERY_SESSIONS');
- const query=features.slice(start,end+1),periods=method==='technical'?MA_PERIODS.filter(n=>query.every(r=>finite(r.gap[n])&&finite(r.slope[n]))):[];
+ const query=features.slice(start,end+1),periods=method==='technical'?maPeriods.filter(n=>query.every(r=>finite(r.gap[n])&&finite(r.slope[n]))):[];
  const volumeUsed=method==='technical'&&priceBasis!=='index_close'&&query.every(r=>positive(r.relativeVolume));
  const raw={price:40,gap:periods.length?20:0,slope:periods.length?15:0,order:periods.length>=2?10:0,volume:volumeUsed?15:0};
  const total=Object.values(raw).reduce((a,b)=>a+b,0),weights=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,v/total]));
