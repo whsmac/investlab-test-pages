@@ -33,9 +33,11 @@ export function prepareFactorialFeatures(input,daily,m2){
 }
 const technical=r=>REQUESTED_MA_PERIODS.every(n=>finite(r.gap[n])&&finite(r.slope[n]));
 export function matchFactorial(features,{ticker,asOf,window=20,horizon=20,thresholdPct=10}={}){
- req(['NDX','SPX'].includes(ticker)&&[5,20].includes(window)&&[5,10,20].includes(horizon)&&[3,5,10,15,20].includes(thresholdPct),'factorial scope');
+ const short=[5,20].includes(window)&&[5,10,20].includes(horizon)&&[3,5,10,15,20].includes(thresholdPct);
+ const long=[60,120,252].includes(window)&&[63,126,252].includes(horizon)&&[10,15,20,30,40].includes(thresholdPct);
+ req(['NDX','SPX'].includes(ticker)&&(short||long),'factorial scope');
  const end=features.findIndex(r=>r.date===asOf),start=end-window+1,base={ticker,asOf,window,horizon,thresholdPct,policy:FACTORIAL_POLICY,calendarVerified:false,firstAvailableVerified:false,modelEligible:false,actualAlertsEnabled:false};
- const empty=status=>({...base,status,candidateCount:0,models:null});
+ const empty=status=>({...base,status,candidateCount:0,maxNonoverlapCandidates:0,models:null});
  if(start<0)return empty('MISSING_QUERY');
  const query=features.slice(start,end+1),last=query.at(-1);
  if(query[0].segment!==last.segment||!query.every(technical))return empty('MISSING_QUERY_TECHNICAL');
@@ -45,8 +47,16 @@ export function matchFactorial(features,{ticker,asOf,window=20,horizon=20,thresh
  for(let a=0;a+window-1+horizon<start;a++){
   const b=a+window-1,out=b+horizon,h=features.slice(a,b+1),r=h.at(-1);
   if(features[a].segment!==features[out].segment||!h.every(technical)||!r.environment||!r.wave)continue;
-  const d=distances(h,query),wave=Math.sqrt(mean(r.wave.vector.map((v,i)=>(v-last.wave.vector[i])**2)));
-  pool.push({a,b,out,components:[d.technical,d.environment,wave]});
+  pool.push({a,b,out});
+ }
+ // Equal-length intervals are sorted by end; earliest-finish greedy gives exact maximum.
+ let capacity=0,lastOut=-1;
+ for(const c of pool){if(c.a>lastOut){capacity++;lastOut=c.out;}}
+ if(capacity<FACTORIAL_POLICY.minMatches)return {...base,status:'INSUFFICIENT_NONOVERLAP_CAPACITY',candidateCount:pool.length,maxNonoverlapCandidates:capacity,models:null};
+ for(const c of pool){
+  const h=features.slice(c.a,c.b+1),r=h.at(-1),d=distances(h,query);
+  const wave=Math.sqrt(mean(r.wave.vector.map((v,i)=>(v-last.wave.vector[i])**2)));
+  c.components=[d.technical,d.environment,wave];
  }
  const models={};
  for(const [id,weights] of Object.entries(FACTORIAL_POLICY.models)){
@@ -57,5 +67,5 @@ export function matchFactorial(features,{ticker,asOf,window=20,horizon=20,thresh
   const path=p=>enough?Array.from({length:horizon},(_,j)=>q(matches.map(m=>m.futurePathPct[j]),p)):null;
   models[id]={matchCount:matches.length,matches,medianPath:path(.5),p10Path:path(.1),p90Path:path(.9),observedEventFrequency:enough?mean(matches.map(m=>Number(m.futurePathPct.some(v=>v<=-thresholdPct)))):null};
  }
- return {...base,status:Object.values(models).every(m=>m.medianPath)?'RESEARCH_ONLY':'UNPAIRED_INSUFFICIENT_MATCHES',candidateCount:pool.length,models};
+ return {...base,status:Object.values(models).every(m=>m.medianPath)?'RESEARCH_ONLY':'UNPAIRED_INSUFFICIENT_MATCHES',candidateCount:pool.length,maxNonoverlapCandidates:capacity,models};
 }

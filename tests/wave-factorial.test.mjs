@@ -35,3 +35,31 @@ test('missing outcome and changed plan rejected or audited',()=>{
  const r=reviewWaveFactorial(calendar,sources,plan,{daily,m2,localResearchConfirmed:true});assert.equal(r.audit[0].status,'MISSING_OUTCOME_SESSIONS');
  const bad=structuredClone(plan);bad.slots[0].anchor=sessions[1401];assert.throws(()=>reviewWaveFactorial(calendar,sources,bad,{daily,m2,localResearchConfirmed:true}));
 });
+
+import {planLongWaveAnchors} from '../scripts/plan-long-wave-anchors.mjs';
+test('long horizon keeps fixed dates and 63-session / 15% protocol separate from short plan',()=>{
+ const config={ticker:'NDX',window:60,horizon:63,startDate:sessions[1300],endDate:sessions[1492],thresholdPct:15};
+ const p=planLongWaveAnchors(calendar,config);
+ assert.deepEqual(p.plan.anchors,[1300,1364,1428,1492].map(i=>sessions[i]));
+ assert.equal(p.slots[0].expectedOutcomeSessions.length,63);
+ assert.equal(p.slots[0].expectedOutcomeSessions.at(-1),sessions[1363]);
+ assert.throws(()=>planAnchors(calendar,config));
+ const r=reviewWaveFactorial(calendar,{NDX:source('NDX'),SPX:source('SPX')},p,{daily,m2,localResearchConfirmed:true});
+ assert.equal(r.planFormat,p.format);assert.equal(r.paired,0);
+ assert.ok(r.audit.every(x=>x.status==='INSUFFICIENT_NONOVERLAP_CAPACITY'&&x.maxNonoverlapCandidates<20&&x.candidateCount>=x.maxNonoverlapCandidates));
+ assert.ok(r.metrics.every(x=>x.n===0&&x.pathMAE===null));
+});
+test('long plans retain incomplete final outcome and reject mixed scopes or altered checkpoint',()=>{
+ const cfg={ticker:'NDX',window:120,horizon:252,startDate:sessions[1500],endDate:sessions.at(-1),thresholdPct:30};
+ const p=planLongWaveAnchors(calendar,cfg);
+ assert.equal(p.slots[0].pendingCalendarTail,true);
+ assert.throws(()=>planLongWaveAnchors(calendar,{...cfg,horizon:20}));
+ const opts={daily,m2,localResearchConfirmed:true},sources={NDX:source('NDX'),SPX:source('SPX')};
+ assert.equal(reviewWaveFactorial(calendar,sources,p,opts).audit[0].status,'PENDING_CALENDAR_TAIL');
+ const bad=structuredClone(p);bad.plan.thresholdPct=40;
+ assert.throws(()=>reviewWaveFactorial(calendar,sources,bad,opts));
+});
+test('long candidate capacity respects complete-case eligibility and cannot become a forecast',()=>{
+ const f=prepareFactorialFeatures(input(),daily,m2),r=matchFactorial(f,{ticker:'NDX',asOf:sessions[1400],window:252,horizon:252,thresholdPct:20});
+ assert.equal(r.status,'INSUFFICIENT_NONOVERLAP_CAPACITY');assert.equal(r.models,null);assert.ok(r.maxNonoverlapCandidates<=Math.floor( (1400-252+1)/(252+252) ));assert.equal(r.modelEligible,false);
+});

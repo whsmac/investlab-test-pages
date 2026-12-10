@@ -2,13 +2,15 @@
 import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
 import {planAnchors} from './plan-short-profile-anchors.mjs';
+import {planLongWaveAnchors} from './plan-long-wave-anchors.mjs';
 import {auditIndexHistory,parseIndexCsv} from './audit-index-history.mjs';
 import {prepareFactorialFeatures,matchFactorial,FACTORIAL_POLICY} from '../src/analysis/wave-factorial.mjs';
 const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null,ratio=(n,d)=>d?n/d:null,hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 export function reviewWaveFactorial(calendar,inputs,envelope,{daily,m2,localResearchConfirmed=false}={}){
  if(!envelope?.plan)throw Error('factorial plan required');
  const {ticker,window,horizon,thresholdPct,alertThresholdPct}=envelope.plan;
- if(!isDeepStrictEqual(envelope,planAnchors(calendar,{ticker,window,horizon,thresholdPct,alertThresholdPct,startDate:envelope.startDate,endDate:envelope.endDate})))throw Error('factorial plan mismatch');
+ const makePlan=envelope.format==='INVESTLAB_LONG_WAVE_PLAN_CANDIDATE_V1'?planLongWaveAnchors:planAnchors;
+ if(!isDeepStrictEqual(envelope,makePlan(calendar,{ticker,window,horizon,thresholdPct,alertThresholdPct,startDate:envelope.startDate,endDate:envelope.endDate})))throw Error('factorial plan mismatch');
  const coverage=auditIndexHistory(calendar,inputs,{localResearchConfirmed});
  if(coverage.series.NDX.extra.length||coverage.series.SPX.extra.length)throw Error('price dates outside calendar');
  if(!Array.isArray(daily)||!Array.isArray(m2))throw Error('factorial macro arrays required');
@@ -20,11 +22,11 @@ export function reviewWaveFactorial(calendar,inputs,envelope,{daily,m2,localRese
   if(status){audit.push({anchor:slot.anchor,status});continue;}
   const match=matchFactorial(features,{ticker,asOf:slot.anchor,window,horizon,thresholdPct});
   const counts=match.models?Object.fromEntries(Object.entries(match.models).map(([id,m])=>[id,m.matchCount])):null;
-  if(match.status!=='RESEARCH_ONLY'){audit.push({anchor:slot.anchor,status:match.status,candidateCount:match.candidateCount,counts});continue;}
+  if(match.status!=='RESEARCH_ONLY'){audit.push({anchor:slot.anchor,status:match.status,candidateCount:match.candidateCount,maxNonoverlapCandidates:match.maxNonoverlapCandidates,counts});continue;}
   const actual=future.map(v=>100*(v/anchor.close-1)),event=Number(actual.some(v=>v<=-thresholdPct));
   const scores=Object.entries(match.models).map(([id,m])=>({id,pathMAE:mean(actual.map((v,j)=>Math.abs(v-m.medianPath[j]))),terminalMAE:Math.abs(actual.at(-1)-m.medianPath.at(-1)),directionHit:Number(Math.sign(actual.at(-1))===Math.sign(m.medianPath.at(-1))),pointCoverage:mean(actual.map((v,j)=>Number(v>=m.p10Path[j]&&v<=m.p90Path[j]))),frequency:m.observedEventFrequency,brier:(m.observedEventFrequency-event)**2,alert:m.observedEventFrequency>=alertThresholdPct/100}));
   points.push({anchor:slot.anchor,outcomeEnd:slot.expectedOutcomeSessions.at(-1),event,flatPathMAE:mean(actual.map(Math.abs)),scores});
-  audit.push({anchor:slot.anchor,status:'PAIRED',candidateCount:match.candidateCount,counts});
+  audit.push({anchor:slot.anchor,status:'PAIRED',candidateCount:match.candidateCount,maxNonoverlapCandidates:match.maxNonoverlapCandidates,counts});
  }
  const events=points.filter(p=>p.event).length;
  const metrics=Object.keys(FACTORIAL_POLICY.models).map(id=>{
@@ -33,5 +35,5 @@ export function reviewWaveFactorial(calendar,inputs,envelope,{daily,m2,localRese
  });
  const delta=(a,b,k)=>a[k]===null||b[k]===null?null:b[k]-a[k];
  const contrasts=[['A','B'],['A','C'],['B','D'],['C','D']].map(([from,to])=>{const a=metrics.find(m=>m.id===from),b=metrics.find(m=>m.id===to);return {from,to,pathMAEDelta:delta(a,b,'pathMAE'),brierDelta:delta(a,b,'brier'),recallDelta:delta(a,b,'recall'),falsePositiveDelta:delta(a,b,'falsePositiveRate')}});
- return {format:'INVESTLAB_WAVE_FACTORIAL_REVIEW_V1',ticker,window,horizon,thresholdPct,alertThresholdPct,calendarHash:envelope.calendarHash,planHash:envelope.planHash,sourceHashes:coverage.sourceHashes,environmentHash:hash({daily,m2}),policy:FACTORIAL_POLICY,planned:audit.length,paired:points.length,events,coverage:ratio(points.length,audit.length),flatPathMAE:mean(points.map(p=>p.flatPathMAE)),audit,points,metrics,contrasts,calendarVerified:false,rightsVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,preregistrationVerified:false,prospectiveVerified:false,backtestEligible:false,modelPromotionAllowed:false,publicReleaseAllowed:false,actualAlertsEnabled:false,requests:0,databaseWrites:0};
+ return {format:'INVESTLAB_WAVE_FACTORIAL_REVIEW_V1',ticker,window,horizon,thresholdPct,alertThresholdPct,planFormat:envelope.format,calendarHash:envelope.calendarHash,planHash:envelope.planHash,sourceHashes:coverage.sourceHashes,environmentHash:hash({daily,m2}),policy:FACTORIAL_POLICY,planned:audit.length,paired:points.length,events,coverage:ratio(points.length,audit.length),flatPathMAE:mean(points.map(p=>p.flatPathMAE)),audit,points,metrics,contrasts,calendarVerified:false,rightsVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,preregistrationVerified:false,prospectiveVerified:false,backtestEligible:false,modelPromotionAllowed:false,publicReleaseAllowed:false,actualAlertsEnabled:false,requests:0,databaseWrites:0};
 }

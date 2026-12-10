@@ -12,6 +12,7 @@ on:
       - src/analysis/wave-factorial.mjs
       - src/analysis/short-environment-matching.mjs
       - scripts/review-wave-factorial.mjs
+      - scripts/plan-long-wave-anchors.mjs
       - tests/wave-factorial.test.mjs
       - scripts/review-fixed-wave-conditions.mjs
       - scripts/plan-short-profile-anchors.mjs
