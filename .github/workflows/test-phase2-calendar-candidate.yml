@@ -1,0 +1,46 @@
+name: Phase2 offline index calendar candidate (NO DEPLOY)
+on:
+  push:
+    branches: ['feature/phase2-ui-revision-20261209']
+    paths:
+      - 'scripts/generate_index_calendar_candidate.py'
+      - 'tests/test_index_calendar_candidate.py'
+      - 'scripts/audit-index-history.mjs'
+      - 'scripts/plan-short-profile-anchors.mjs'
+      - '.github/workflows/test-phase2-calendar-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install exchange-calendars==4.11.1
+      - run: python -m unittest discover -s tests -p test_index_calendar_candidate.py
+      - name: Generate full-range candidate and check JS plan interoperability
+        run: |
+          python scripts/generate_index_calendar_candidate.py --start 1990-01-01 --end 2026-12-10 --output "$RUNNER_TEMP/calendar.json"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import {validateCalendar} from './scripts/audit-index-history.mjs';
+          import {planAnchors} from './scripts/plan-short-profile-anchors.mjs';
+          const c=validateCalendar(JSON.parse(await readFile(process.env.RUNNER_TEMP+'/calendar.json','utf8')));
+          const o={ticker:'NDX',window:20,horizon:20,startDate:'2000-01-01',endDate:'2026-12-10'};
+          const a=planAnchors(c,o),b=planAnchors(c,{...o,ticker:'SPX'});
+          assert.deepEqual(a.plan.anchors,b.plan.anchors);
+          assert.equal(a.calendarHash,b.calendarHash);
+          assert.equal(a.calendarVerified,false);
+          console.log('Candidate fixed anchors per index:',a.slots.length,'verified=false');
+          JS
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/calendar.json"
