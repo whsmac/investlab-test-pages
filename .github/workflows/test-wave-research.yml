@@ -9,6 +9,10 @@ on:
       - src/analysis/wave-features.mjs
       - src/analysis/wave-structure.mjs
       - src/analysis/event-wave-context.mjs
+      - src/analysis/wave-factorial.mjs
+      - src/analysis/short-environment-matching.mjs
+      - scripts/review-wave-factorial.mjs
+      - tests/wave-factorial.test.mjs
       - scripts/review-fixed-wave-conditions.mjs
       - scripts/plan-short-profile-anchors.mjs
       - scripts/audit-index-history.mjs
@@ -33,4 +37,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs
+      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs

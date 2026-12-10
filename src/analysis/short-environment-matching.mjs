@@ -59,7 +59,7 @@ export function attachShortEnvironment(rows,calendarSessions,daily,m2){
  });
 }
 const technical=r=>REQUESTED_MA_PERIODS.every(n=>finite(r.gap[n])&&finite(r.slope[n]));
-function distances(a,b){
+export function distances(a,b){
  let p=0,d=0;for(let i=1;i<a.length;i++){p+=((a[i].log-a[0].log)-(b[i].log-b[0].log))**2;d+=((a[i].log-a[i-1].log)-(b[i].log-b[i-1].log))**2;}
  const price=100*(.7*Math.sqrt(p/(a.length-1))+.3*Math.sqrt(d/(a.length-1)));
  const gap=rms(a.flatMap((r,i)=>REQUESTED_MA_PERIODS.map(n=>r.gap[n]-b[i].gap[n])));
