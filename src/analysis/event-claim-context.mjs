@@ -44,7 +44,7 @@ const zeroFlags=['actual_evaluated_windows','database_writes','requests'];
 const obsFields=['series','period_end','document_date','value','unit','edition_date','source','date_basis','evidence_hash','first_available_verified','publication_time_verified','backtest_eligible'];
 function validateObservation(o,series,cutoff){
  req(exact(o,obsFields)&&o.series===series&&[o.period_end,o.document_date,o.edition_date].every(day)&&o.period_end<o.document_date&&o.document_date<cutoff&&o.edition_date<=o.document_date&&['first_available_verified','publication_time_verified','backtest_eligible'].every(k=>o[k]===false)&&hex(o.evidence_hash),'거시자료 날짜 또는 출처 검증상태 오류');
- req(typeof o.value==='string'&&o.value.length<=80&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(o.value)&&Number.isFinite(Number(o.value))&&['percent','net_percent','USD_billions_SAAR','USD_billions'].includes(o.unit)||false,'거시자료 값/단위 오류');
+ req(typeof o.value==='string'&&o.value.length<=80&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(o.value)&&Number.isFinite(Number(o.value))&&['percent','net_percent','USD_billions_SAAR','USD_billions'].includes(o.unit),'거시자료 값/단위 오류');
  req(typeof o.source==='string'&&o.source.length<=2048&&o.source.startsWith('https://')&&typeof o.date_basis==='string'&&o.date_basis.length<=160,'거시자료 출처 오류');
 }
 export async function validateMacroBatch(m,packet){
