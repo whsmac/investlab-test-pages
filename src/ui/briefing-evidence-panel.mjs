@@ -1,6 +1,7 @@
 import {SOURCES,SIGNALS,CLAIMS,DIRECTIONS,activeEntries,sourceCandidate,annotate,recurringSignals,sharePreview} from '../analysis/briefing-evidence.mjs';
 import {emptyArchive,makeBatch,appendBatch,importArchive,exportArchive,comparePrior,MAX_ARCHIVE_BYTES} from '../analysis/briefing-review-archive.mjs';
 import {lineageGroups} from '../analysis/briefing-source-lineage.mjs';
+import {drawCompoundTimeline} from './briefing-compound-chart.mjs';
 import {compoundSignals} from '../analysis/briefing-compound-signals.mjs';
 const $=id=>document.getElementById(id);
 const labels={official_release:'공식 발표 후보',reported_fact:'언론 보도',expert_opinion:'전문가 의견',personal_claim:'개인 주장',ai_interpretation:'AI 해석',unknown:'미확인',risk_increase:'위험 증가 주장',risk_ease:'위험 완화 주장',mixed:'혼재',money_growth:'통화량 변화',funding_stress:'자금조달 압박',policy_tightening:'긴축',yield_pressure:'금리 압박',lending_standards:'대출 심사기준',delinquency:'연체',refinancing:'차환',profit_pressure:'기업이익 압박',capex_funding:'CAPEX 자금조달',valuation:'밸류에이션',volatility:'변동성',demand:'수요',capacity:'공급능력',other:'기타'};
@@ -40,7 +41,7 @@ $('compoundRun').onclick=()=>archiveAction(async()=>{
  $('compoundStatus').textContent=x.start+' ~ '+x.end+' · '+(x.basis==='registered'?'등록/수정일':'사용자 입력 발표일')+' 기준 · '+(x.topic?domainLabels[x.topic]+'만 선택됨 (다른 분야 제외)':'전체 분야')+' · '+(x.ticker||'전체 종목')+' · 사후 연구 전용';
  compoundText(root,'p','검토 자료 버전 '+x.recordVersions+'개 / 관련 출처 후보 묶음 '+x.sourceGroupCandidates+'개 / 독립 증거 수 미확인');
  compoundText(root,'p','기간 밖 자료 버전 '+x.excludedOutside+'개 · 날짜 미입력 '+x.excludedUndated+'개 · 이후 기준일 묶음 '+x.excludedLaterScope+'개 제외 · 기준일 이후 검토 기록 포함 버전 '+x.reviewAfterCutoffCount+'개 (사후 검토)');
- compoundText(root,'h3','분야별 기록일과 주장 방향');
+ compoundText(root,'h3','분야별 기록일과 주장 방향');drawCompoundTimeline(root,x,domainLabels);
  for(const d of x.domains){compoundText(root,'p',domainLabels[d.topic]+' · '+(d.recordVersions?d.recordVersions+'개 버전 / '+d.distinctDates+'개 기록일 / '+d.firstDate+' ~ '+d.lastDate+' / 기록일 간격 '+d.observedSpanDays+'일 · 위험 증가 '+d.riskIncreaseVersions+' / 완화 '+d.riskEaseVersions+' / 혼재 '+d.mixedVersions+' / 미확인 '+d.unknownVersions:'검토자료 없음'));}
  compoundText(root,'h3','분야 간 동시기 기록');
  for(const p of x.pairs)compoundText(root,'p',p.topics.map(t=>domainLabels[t]).join(' ↔ ')+' · 가장 가까운 기록일 간격 '+p.closestDatesApart+'일 · 공통 출처 후보 묶음 '+p.sharedSourceGroupCandidates+'개 · 최초 기록 '+(p.firstRecordedTopic?domainLabels[p.firstRecordedTopic]:'같은 날짜')+' · 인과관계 미검증');
