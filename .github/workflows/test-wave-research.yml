@@ -29,6 +29,10 @@ on:
       - scripts/audit-index-history.mjs
       - scripts/prepare-local-wave-input.mjs
       - tests/prepare-local-wave-input.test.mjs
+      - src/ui/local-inflection-history.mjs
+      - src/ui/market-inflection-page.mjs
+      - market-inflection-research.html
+      - tests/local-inflection-history.test.mjs
       - tests/fixed-wave-conditions.test.mjs
       - src/analysis/event-claim-context.mjs
       - tests/event-wave-context.test.mjs
@@ -51,7 +55,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --check src/ui/wave-research-panel.mjs
-      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs tests/wave-view.test.mjs tests/knowledge-context.test.mjs tests/prepare-local-wave-input.test.mjs
+      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs tests/wave-view.test.mjs tests/knowledge-context.test.mjs tests/prepare-local-wave-input.test.mjs tests/local-inflection-history.test.mjs
+      - run: node --check src/ui/market-inflection-page.mjs
 
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
