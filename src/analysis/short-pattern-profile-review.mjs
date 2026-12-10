@@ -4,16 +4,31 @@ const profiles=[{id:'price',method:'price',maPeriods:MA_PERIODS},{id:'legacy',me
 const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null,ratio=(n,d)=>d?n/d:null;
 const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const q=(a,p)=>{const x=[...a].sort((a,b)=>a-b),i=(x.length-1)*p,k=Math.floor(i);return x[k]+(x[Math.min(k+1,x.length-1)]-x[k])*(i-k);};
-export function reviewShortProfiles(rows,{ticker,window,horizon,anchors,thresholdPct=10,alertThresholdPct=30}={}){
+export function reviewShortProfiles(rows,{ticker,window,horizon,anchors,thresholdPct=10,alertThresholdPct=30}={}, {calendarSessions=null}={}){
  if(!['NDX','SPX'].includes(ticker)||![5,20].includes(window)||![5,10,20].includes(horizon)||!Array.isArray(anchors)||!anchors.length||anchors.length>500||anchors.some((d,i)=>!day(d)||(i>0&&anchors[i-1]>=d))||![3,5,10,15,20].includes(thresholdPct)||!Number.isFinite(alertThresholdPct)||alertThresholdPct<0||alertThresholdPct>100)throw Error('fixed profile review plan required');
- const f=buildTechnicalFeatures(rows,{includeVolume:false,maPeriods:RESEARCH_MA_PERIODS}),idx=new Map(f.map((r,i)=>[r.date,i])),audit=[],paired=[];
+ if(calendarSessions!==null&&(!Array.isArray(calendarSessions)||!calendarSessions.length||calendarSessions.length>12000||calendarSessions.some((d,i)=>!day(d)||i>0&&calendarSessions[i-1]>=d)))throw Error('calendar session sequence');
+ const ci=calendarSessions===null?null:new Map(calendarSessions.map((d,i)=>[d,i]));
+ if(ci&&anchors.some(d=>!ci.has(d)))throw Error('anchor outside calendar');
+ const f=buildTechnicalFeatures(rows,{includeVolume:false,maPeriods:RESEARCH_MA_PERIODS,sessionIndex:ci}),idx=new Map(f.map((r,i)=>[r.date,i])),audit=[],paired=[];
  let lastEnd=-1;
  for(const date of anchors){
   const i=idx.get(date);
+  if(ci){
+   const a=ci.get(date);
+   if(a<=lastEnd){audit.push({date,status:'OVERLAP'});continue;}
+   lastEnd=a+horizon;
+   const query=calendarSessions.slice(Math.max(0,a-window+1),a+1),future=calendarSessions.slice(a+1,a+1+horizon);
+   if(future.length<horizon){audit.push({date,status:'PENDING_CALENDAR_TAIL',expectedOutcomeSessions:future});continue;}
+   if(i===undefined){audit.push({date,status:'MISSING_ANCHOR'});continue;}
+   const missingQuery=query.filter(d=>!idx.has(d)),missingOutcome=future.filter(d=>!idx.has(d));
+   if(query.length!==window||missingQuery.length){audit.push({date,status:'MISSING_QUERY_SESSIONS',missingQuery});continue;}
+   if(missingOutcome.length){audit.push({date,status:'MISSING_OUTCOME_SESSIONS',missingOutcome});continue;}
+   if(query.some((d,j)=>f[i-window+1+j]?.date!==d)||future.some((d,j)=>f[i+1+j]?.date!==d))throw Error('calendar sequence mismatch');
+  }
   if(i===undefined){audit.push({date,status:'MISSING_ANCHOR'});continue;}
-  if(i<=lastEnd){audit.push({date,status:'OVERLAP'});continue;}
+  if(!ci&&i<=lastEnd){audit.push({date,status:'OVERLAP'});continue;}
   // Reserve the outcome horizon before inspecting any model or outcome; never substitute a nearby date.
-  lastEnd=i+horizon;
+  if(!ci)lastEnd=i+horizon;
   if(i+horizon>=f.length){audit.push({date,status:'PENDING_OUTCOME'});continue;}
   if(i<window-1||f[i-window+1].segment!==f[i+horizon].segment){audit.push({date,status:'GAP_OR_SHORT_QUERY'});continue;}
   const results=profiles.map(p=>({id:p.id,result:compareTechnicalPatterns(f,{asOf:date,priceBasis:'index_close',window,horizon,crashThresholdPct:thresholdPct,method:p.method,maPeriods:p.maPeriods})}));
@@ -32,5 +47,5 @@ export function reviewShortProfiles(rows,{ticker,window,horizon,anchors,threshol
   const ss=paired.map(r=>({...r.scores.find(s=>s.id===p.id),event:r.event})),tp=ss.filter(s=>s.alert&&s.event).length,fp=ss.filter(s=>s.alert&&!s.event).length;
   return {id:p.id,n:ss.length,pathMAE:mean(ss.map(s=>s.pathMAE)),terminalMAE:mean(ss.map(s=>s.terminalMAE)),directionAccuracy:mean(ss.map(s=>s.directionHit)),pointwiseCoverage:mean(ss.map(s=>s.pointCoverage)),brier:mean(ss.map(s=>s.brier)),tp,fp,fn:events-tp,tn:ss.length-events-fp,recall:ratio(tp,events),precision:ratio(tp,tp+fp),falsePositiveRate:ratio(fp,ss.length-events)};
  });
- return {format:'INVESTLAB_SHORT_PROFILE_REVIEW_V1',ticker,window,horizon,thresholdPct,alertThresholdPct,planned:anchors.length,paired:paired.length,events,coverage:ratio(paired.length,anchors.length),flatPathMAE:mean(paired.map(p=>p.flatPathMAE)),audit,metrics,points:paired,calendarVerified:false,preregistrationVerified:false,firstAvailableVerified:false,prospectiveVerified:false,modelPromotionAllowed:false,actualAlertsEnabled:false};
+ return {format:'INVESTLAB_SHORT_PROFILE_REVIEW_V1',ticker,window,horizon,thresholdPct,alertThresholdPct,planned:anchors.length,paired:paired.length,events,coverage:ratio(paired.length,anchors.length),flatPathMAE:mean(paired.map(p=>p.flatPathMAE)),audit,metrics,points:paired,calendarSequenceChecked:ci!==null,calendarVerified:false,preregistrationVerified:false,firstAvailableVerified:false,prospectiveVerified:false,modelPromotionAllowed:false,actualAlertsEnabled:false};
 }

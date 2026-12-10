@@ -10,12 +10,14 @@ const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const rms=a=>Math.sqrt(mean(a.map(v=>v*v)));
 const q=(a,p)=>{const s=a.slice().sort((a,b)=>a-b),i=(s.length-1)*p,j=Math.floor(i);return s[j]+(s[Math.min(j+1,s.length-1)]-s[j])*(i-j);};
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&finite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
-export function buildTechnicalFeatures(rows,{includeVolume=true,maPeriods=MA_PERIODS}={}){
+export function buildTechnicalFeatures(rows,{includeVolume=true,maPeriods=MA_PERIODS,sessionIndex=null}={}){
  if(!Array.isArray(maPeriods)||!maPeriods.length||new Set(maPeriods).size!==maPeriods.length||maPeriods.some(n=>!RESEARCH_MA_PERIODS.includes(n)))throw Error('이평선 연구 기간 오류');
- let prev='';const sum=[0],vol=[0],missing=[0],breaks=[0],result=[];
+ if(sessionIndex!==null&&!(sessionIndex instanceof Map))throw Error('거래일 인덱스 오류');
+ let prev='',prevSession=-1;const sum=[0],vol=[0],missing=[0],breaks=[0],result=[];
  for(let i=0;i<rows.length;i++){
   const r=rows[i];if(!day(r.date)||r.date<=prev||!positive(r.close))throw Error('기술적 분석 시세 오류');
-  breaks.push(breaks.at(-1)+Number(i>0&&Date.parse(r.date)-Date.parse(prev)>7*86400000));prev=r.date;
+  const si=sessionIndex?.get(r.date);if(sessionIndex!==null&&(!Number.isInteger(si)||si<0||si<=prevSession))throw Error('거래일 인덱스 불일치');
+  breaks.push(breaks.at(-1)+Number(i>0&&(Date.parse(r.date)-Date.parse(prev)>7*86400000||sessionIndex!==null&&si!==prevSession+1)));prev=r.date;if(sessionIndex!==null)prevSession=si;
   sum.push(sum.at(-1)+r.close);vol.push(vol.at(-1)+(positive(r.volume)?r.volume:0));missing.push(missing.at(-1)+Number(!positive(r.volume)));
   const ma=Object.fromEntries(maPeriods.map(n=>[n,i+1>=n&&breaks[i+1]===breaks[i+2-n]?(sum[i+1]-sum[i+1-n])/n:null]));
   const gap={},slope={};for(const n of maPeriods){gap[n]=positive(ma[n])?100*Math.log(r.close/ma[n]):null;const earlier=result[i-5]?.ma[n];slope[n]=positive(ma[n])&&positive(earlier)&&breaks[i+1]===breaks[i-4]?100*Math.log(ma[n]/earlier):null;}
