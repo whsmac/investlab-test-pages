@@ -5,7 +5,7 @@ const modelKey=x=>hash([x.modelVersion,x.modelCommit,x.parametersHash]);
 const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const ratio=(a,b)=>b?a/b:null;
 function require(ok,msg){if(!ok)throw Error(msg);}
-function metrics(rows,threshold){
+export function forecastMetrics(rows,threshold){
  let tp=0,fp=0,tn=0,fn=0;const leads=[];
  for(const {issue,outcome} of rows){
   const yes=issue.prediction.probability>=threshold;
@@ -47,6 +47,6 @@ export function reviewCohort(records,expectedHead,plan){
  // A caller-provided plan is not evidence that it was registered before outcomes.
  return {format:'INVESTLAB_FORECAST_COHORT_FIXTURE_V1',mode:plan.mode,planHash:hash(plan),ledgerHead:verification.head,
   ticker:plan.ticker,horizon:plan.horizon,eventThresholdPct:plan.eventThresholdPct,decisionThreshold:plan.decisionThreshold,
-  plannedAnchors:plan.anchors.length,pairedCount:n,eventCount:events,audit,models:plan.models.map((m,j)=>({...m,metrics:metrics(paired[j],plan.decisionThreshold)})),
+  plannedAnchors:plan.anchors.length,pairedCount:n,eventCount:events,audit,models:plan.models.map((m,j)=>({...m,metrics:forecastMetrics(paired[j],plan.decisionThreshold)})),
   minimumSampleMet:n>=50&&events>=10,planPreregistrationVerified:false,independentSamplesVerified:false,actualEvaluatedWindows:0,backtestEligible:false,actualAlertsEnabled:false,modelPromotionAllowed:false};
 }
