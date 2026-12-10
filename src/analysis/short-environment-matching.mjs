@@ -28,6 +28,16 @@ function selectM2(editions,date,prior){
  const reason=!m?'MISSING_PRIOR_M2':latest.some(x=>JSON.stringify(x)!==JSON.stringify(m))?'CONFLICTING_M2':m.yoyPct===null?'MISSING_M2_VALUE':age(date,m.documentDate)>ENV_POLICY.maxM2DocumentAgeDays||age(date,m.periodEnd)>ENV_POLICY.maxM2ObservationAgeDays?'STALE_M2':null;
  return {m,reason};
 }
+// Independent prior-session context for event research (not predictive evidence).
+export function describePriorEnvironment(calendarSessions,daily,m2,dates){
+ req(Array.isArray(calendarSessions)&&calendarSessions.length>0&&calendarSessions.length<=12000&&calendarSessions.every((d,i)=>day(d)&&(i===0||d>calendarSessions[i-1])),'calendar sequence');
+ const ci=new Map(calendarSessions.map((d,i)=>[d,i])),market=validateMarket(daily,ci),editions=validateM2(m2);
+ req(Array.isArray(dates)&&dates.length<=400&&dates.every(d=>ci.has(d)),'context dates');
+ return dates.map(date=>{
+  const prior=calendarSessions[ci.get(date)-1],d=market.get(prior),{m,reason}=selectM2(editions,date,prior);
+  return {date,dailyDate:d?prior:null,vix:d?.vix??null,yieldPct:d?.yieldPct??null,m2DocumentDate:reason?null:m.documentDate,m2PeriodEnd:reason?null:m.periodEnd,m2YoyPct:reason?null:m.yoyPct,m2Missing:reason,sourceVerified:false};
+ });
+}
 // Audit candidate date coverage without a price series or invented daily observations.
 export function auditShortEnvironmentCoverage(calendarSessions,daily,m2){
  req(Array.isArray(calendarSessions)&&calendarSessions.length>0&&calendarSessions.length<=12000&&calendarSessions.every((d,i)=>day(d)&&(i===0||d>calendarSessions[i-1])),'calendar sequence');

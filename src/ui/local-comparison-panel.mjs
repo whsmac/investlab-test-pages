@@ -1,5 +1,6 @@
 import {prepareLocalComparison,runLocalComparison,sampleComparisonInput} from '../analysis/local-comparison.mjs';
-const root=document.getElementById('localComparison'),$=id=>document.getElementById(id);
+import {readResearchBundle,MAX_BUNDLE_BYTES} from '../analysis/local-research-bundle.mjs';
+const $=id=>document.getElementById(id);
 let prepared=null,mode=null,generation=0;
 const status=s=>{$('lcStatus').textContent=s;};
 const node=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e;};
@@ -8,13 +9,13 @@ function show(p,kind){
  prepared=p;mode=kind;$('lcRun').disabled=false;
  status((kind==='sample'?'가상 예제 · 실제 시장 아님':'개인 기기 연구자료 · 출처·권한·최초 공개시점 미검증')+' / '+p.ticker+' / '+p.asOf+' / M2 '+p.regime+' / 결측 종가 '+p.missingPrices+'일 / 공통 거시자료 후보 '+p.coverage.total.bothAvailable+'일');
 }
-const files=['lcPrice','lcDaily','lcM2'];
+const files=['lcPrice','lcDaily','lcM2','lcBundle'];
 for(const id of files)$(id).onchange=()=>clear('자료 선택 변경 · 다시 불러오기');
 $('lcConsent').onchange=()=>{if(!$('lcConsent').checked){clear('개인 자료 사용 해제');for(const id of files)$(id).value='';}};
 $('lcRegime').onchange=()=>clear('M2 구간 변경 · 다시 불러오기');
 $('lcClear').onclick=()=>{clear();for(const id of files)$(id).value='';$('lcConsent').checked=false;};
 $('lcSample').onclick=()=>{clear();for(const id of files)$(id).value='';$('lcConsent').checked=false;$('lcRegime').value='pre_break';try{const {packet,daily,m2}=sampleComparisonInput();show(prepareLocalComparison(packet,daily,m2,{consent:true}),'sample');}catch{clear('가상 예제 처리 실패');}};
-$('lcLoad').onclick=async()=>{clear();const g=generation;try{if(!$('lcConsent').checked)throw Error();const selected=files.map(id=>$(id).files[0]);if(selected.some(f=>!f||f.size>4_000_000))throw Error();const [p,d,m]=await Promise.all(selected.map(async f=>JSON.parse(await f.text())));if(g!==generation)return;show(prepareLocalComparison(p,d,m,{consent:true,regime:$('lcRegime').value}),'local');}catch{if(g===generation)clear('자료 형식·크기·이용권한·M2 구간 확인 필요');}};
+$('lcLoad').onclick=async()=>{clear();const g=generation;try{if(!$('lcConsent').checked)throw Error();const bundled=$('lcBundle').files[0];if(bundled){if(files.slice(0,3).some(id=>$(id).files[0])||bundled.size>MAX_BUNDLE_BYTES)throw Error();const b=readResearchBundle(JSON.parse(await bundled.text()),{consent:true});if(g!==generation)return;$('lcRegime').value=b.regime;show(b.prepared,'local');return;}const selected=files.slice(0,3).map(id=>$(id).files[0]);if(selected.some(f=>!f||f.size>4_000_000))throw Error();const [p,d,m]=await Promise.all(selected.map(async f=>JSON.parse(await f.text())));if(g!==generation)return;show(prepareLocalComparison(p,d,m,{consent:true,regime:$('lcRegime').value}),'local');}catch{if(g===generation)clear('자료 형식·크기·이용권한·M2 구간 확인 필요');}};
 const num=v=>Number.isFinite(v)?v.toFixed(2):'미확인';
 $('lcRun').onclick=()=>{if(!prepared)return;const out=$('lcOutput');out.replaceChildren();try{
  const [window,horizon,thresholdPct]=$('lcProfile').value.split('/').map(Number);

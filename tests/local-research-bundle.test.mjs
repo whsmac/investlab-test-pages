@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readResearchBundle,eventEnvironment,BUNDLE_FORMAT} from '../src/analysis/local-research-bundle.mjs';
+import {sampleComparisonInput,runLocalComparison} from '../src/analysis/local-comparison.mjs';
+test('bundle reuses factorial and prior-only event context',()=>{const sample=sampleComparisonInput(),b=readResearchBundle({format:BUNDLE_FORMAT,regime:'pre_break',...sample},{consent:true});const r=runLocalComparison(b.prepared,{window:5,horizon:5,thresholdPct:5});assert.ok(r.factorial.candidateCount>0);const cutoff=sample.packet.calendarSessions[700],rows=eventEnvironment(b,cutoff);assert.equal(rows.length,61);assert.equal(rows.at(-1).date,cutoff);assert.equal(rows.at(-1).dailyDate,sample.packet.calendarSessions[699]);assert.ok(rows.every(r=>!r.m2DocumentDate||r.m2DocumentDate<r.date));});
+test('reject unconfirmed use and invalid bundle',()=>{const b={format:BUNDLE_FORMAT,regime:'pre_break',...sampleComparisonInput()};assert.throws(()=>readResearchBundle(b));assert.throws(()=>readResearchBundle({...b,account:'private'},{consent:true}));});
