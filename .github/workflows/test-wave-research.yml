@@ -4,6 +4,9 @@ on:
     branches: [feature/phase2-ui-revision-20261209]
     paths:
       - src/analysis/wave-research.mjs
+      - src/analysis/wave-timeframes.mjs
+      - src/analysis/wave-impulse.mjs
+      - tests/wave-timeframes.test.mjs
       - tests/wave-research.test.mjs
       - .github/workflows/test-wave-research.yml
 permissions:
@@ -19,4 +22,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/wave-research.test.mjs
+      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs
