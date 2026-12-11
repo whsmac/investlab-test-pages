@@ -13,8 +13,9 @@ export function attachKnowledgePopup(a){
   const open=el('button','보관함 검색');open.type='button';const status=el('p','암호화된 개인 보관함을 열어 검색합니다. 현재 저장된 지식이며 당시 알려진 사실이나 검증된 신호가 아닙니다.');
   const result=el('div');dialog.append(el('h2','관련 개인 연구기록'),status,input,open,close,result);document.body.append(dialog);
   let generation=0;
-  close.onclick=()=>dialog.close();
-  dialog.addEventListener('close',()=>{generation++;input.value='';result.replaceChildren();dialog.remove();},{once:true});
+  function cleanup(){generation++;input.value='';result.replaceChildren();dialog.remove();}
+  close.onclick=()=>{dialog.close();cleanup();};
+  dialog.addEventListener('close',cleanup,{once:true});
   open.onclick=async()=>{const token=++generation;const pass=input.value;input.value='';open.disabled=true;result.replaceChildren();try{
    const raw=readVault();if(!raw)throw Error('지식센터에서 먼저 암호화 보관함을 저장하세요.');
    const records=await decryptKnowledge(raw,pass);if(token!==generation||!dialog.open)return;

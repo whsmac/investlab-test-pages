@@ -68,6 +68,10 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
     await page.goto(ROOT,{waitUntil:'domcontentloaded'});
     assert.deepEqual(await page.locator('a.card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),MENUS.map(([,target])=>'./'+target),device+': seven Pilot modules and one research entry, in expected order');
     assert.equal(await page.locator('a.pilot-nav-settings[href="./data-management.html"]').count(),1,device+': backup accessible in settings');
+    assert.equal(await page.locator('#phase2PilotEntry a').count(),7,device+': seven phase-two research entry links');
+    await page.locator('#phase2PilotEntry a[href="./market-research-overview.html"]').click();
+    await page.waitForURL(ROOT+'market-research-overview.html');
+    assert.equal(await page.locator('#moSample').count(),1);
     for(const [label,target] of MENUS){
      await page.goto(ROOT,{waitUntil:'domcontentloaded'});
      const link=page.locator('a.card[href="./'+target+'"]');

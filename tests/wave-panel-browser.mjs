@@ -90,7 +90,7 @@ try{
   await page.locator('a[data-kc-topic="market"] + button.kc-popup-trigger').first().click();
   await page.locator('dialog input[type=password]').fill('example-passphrase-2026');await page.locator('dialog button').filter({hasText:'보관함 검색'}).click();
   await page.waitForFunction(()=>document.querySelector('dialog')?.textContent.includes('엘리엇 파동 후보'));
-  await page.locator('dialog button').filter({hasText:'닫기'}).click();assert.equal(await page.locator('dialog').count(),0);
+  await page.locator('dialog button').filter({hasText:'닫기'}).click();await page.locator('dialog.kc-context-popup').waitFor({state:'detached'});
   await page.goto(url+'/news-briefing.html');await page.locator('#ownConsent').check();await page.locator('#briefVaultPass').fill('example-passphrase-2026');await page.locator('#briefVaultOpen').click();await page.locator('#output').waitFor({state:'visible'});
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   await page.close();console.log('Wave panel PC/mobile passed:',viewport.width);
