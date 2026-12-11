@@ -41,9 +41,9 @@ test('actual tracker page: bulk selection, stale pre-sale position, review, mock
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(ROOT+'investment-strategy-tracker.html');await page.locator('#status').getByText(/서버 거래 기록 확인 완료/).waitFor({timeout:20000});
  assert.match(await page.locator('#unallocatedCount').innerText(),/3건/);
- await page.locator('#tradeDetails > summary').click();await page.locator('#batchAll').check();
+ assert.equal(await page.locator('#tradeDetails').evaluate(e=>e.open),true);assert.equal(await page.locator('#tradeActions').isHidden(),true);assert.match(await page.locator('#tradeMismatch').innerText(),/보유량 초과: CCC/);await page.locator('#batchAll').check();assert.match(await page.locator('#batchPreview').innerText(),/선택 3건/);
  await page.locator('#batchPreview').click();
- await page.locator('#batchChanges').waitFor({state:'visible'});
+ await page.locator('#batchChanges').waitFor({state:'visible'});assert.equal(await page.locator('#tradeActions').isVisible(),true);
  assert.match(await page.locator('#batchChangeRows').innerText(),/CCC 주식\s+20\s+0/);
  assert.match(await page.locator('#batchChangeRows').innerText(),/BBB 주식\s+0\s+10/);
  assert.match(await page.locator('#batchChangeRows').innerText(),/USD 현금\s+0\s+700/);

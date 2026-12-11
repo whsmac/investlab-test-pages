@@ -15,3 +15,5 @@ test('duplicate allocation fails',()=>assert.throws(()=>validateAllocation([s,s]
 test('closed allocation excluded',()=>assert.equal(validateAllocation([s,{...s,status:'closed'}],accounts),true));
 test('retain target shares',()=>assert.equal(evaluateStrategy({...s,assets:[{kind:'stock',symbol:'TSLA',quantity:100},{kind:'cash',symbol:'USD',quantity:4200}]},q).quantity,110));
 test('missing FX fails',()=>assert.throws(()=>evaluateStrategy(cash('KRW',51800000,100000000),q)));
+
+test('cash shortfall identifies currency and available balance separately from USD ETF',()=>{const available=new Map([['a',{cash:{USD:1181.35,KRW:0},holdings:[{symbol:'USD',qty:366}]}]]);const stale={assets:[{accountId:'a',kind:'stock',symbol:'USD',quantity:223},{accountId:'a',kind:'cash',symbol:'USD',quantity:4683.65}]};assert.throws(()=>validateAllocation([stale],available),/USD 현금 부족.*4,683\.65 USD.*1,181\.35 USD/);assert.equal(validateAllocation([{assets:[{...stale.assets[0],quantity:290},{...stale.assets[1],quantity:1179.22}]}],available),true);assert.throws(()=>validateAllocation([{assets:[{...stale.assets[0],quantity:367}]}],available),/보유량 초과: USD \(주식·ETF\)/)});

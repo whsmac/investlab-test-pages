@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/pilot-investment-strategy-tracker-20261127
+      - fix/pilot-strategy-trade-flow-20261211
 permissions:
   contents: read
 jobs:
@@ -21,3 +22,8 @@ jobs:
           node --check src/strategy/strategy-tracker-storage.mjs
           node --check src/ui/pilot-strategy-start-panel.mjs
           node --test tests/investment-strategy-tracker.test.mjs tests/strategy-tracker-document.test.mjs tests/strategy-tracker-plan-import.test.mjs tests/strategy-tracker-history.test.mjs tests/strategy-tracker-cash.test.mjs tests/strategy-tracker-save.test.mjs tests/strategy-tracker-start.test.mjs
+      - name: Browser regression (mock ledger, desktop and mobile)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --test --test-name-pattern='actual tracker page' tests/pilot-tracker-allocation.browser.test.mjs
