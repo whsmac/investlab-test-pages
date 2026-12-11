@@ -1,3 +1,4 @@
+import {readVault,decryptKnowledge} from '../analysis/knowledge-vault.mjs';
 import {restoreBackup,MAX_BACKUP_BYTES} from '../analysis/knowledge-backup.mjs';
 import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
 import {buildBriefing,exportBriefing} from '../analysis/knowledge-briefing.mjs';
@@ -22,6 +23,7 @@ function render(){clear();if(records===null){$('status').textContent='개인 자
 }
 $('ownConsent').onchange=()=>{$('backup').disabled=!$('ownConsent').checked;if(!$('ownConsent').checked){token++;records=null;setEvidenceArchiveSource(null);$('backup').value='';render();}};
 $('backup').onchange=async()=>{const current=++token;records=null;setEvidenceArchiveSource(null);render();try{const f=$('backup').files[0];if(!$('ownConsent').checked||!f||f.size>MAX_BACKUP_BYTES)throw Error('본인 백업 및 파일 크기 확인 필요');const raw=await f.text();if(current!==token||!$('ownConsent').checked)return;records=restoreBackup(raw,[],{consent:true});setEvidenceArchiveSource(records);render();}catch(e){if(current===token){records=null;clear();$('status').textContent=e.message;}}finally{if(current===token)$('backup').value='';}};
+$('briefVaultOpen').onclick=async()=>{const current=++token,pass=$('briefVaultPass').value;$('briefVaultPass').value='';records=null;setEvidenceArchiveSource(null);render();try{if(!$('ownConsent').checked)throw Error('본인 자료 확인 필요');const data=await decryptKnowledge(readVault(),pass);if(current!==token||!$('ownConsent').checked)return;records=data;setEvidenceArchiveSource(records);render();}catch{if(current===token)$('status').textContent='본인 자료 확인 및 보관함 암호 확인 필요';}};
 for(const id of ['end','period','basis','topic','ticker'])$(id).onchange=render;
 $('exportConsent').onchange=()=>{$('download').disabled=!report||!$('exportConsent').checked;};
 $('download').onclick=()=>{try{const raw=exportBriefing(report,{consent:$('exportConsent').checked}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-briefing-'+report.end+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$('status').textContent=e.message;}};

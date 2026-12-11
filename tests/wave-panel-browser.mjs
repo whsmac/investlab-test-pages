@@ -79,6 +79,20 @@ try{
   await page.locator('#waveKeywordOnly').uncheck();assert.equal(await page.locator('#results article').count(),2);
   await page.locator('#clearContext').click();assert.equal(await page.locator('#waveKeywordFilter').isVisible(),false);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  await page.locator('#vaultPass').fill('example-passphrase-2026');await page.locator('#vaultRepeat').fill('example-passphrase-2026');await page.locator('#vaultSave').click();
+  await page.waitForFunction(()=>document.getElementById('vaultStatus').textContent.includes('암호화 저장 완료'));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('investlab_knowledge_encrypted_local_v1').includes('가상 검증 과제')),false);
+  await page.reload();assert.equal(await page.locator('#results article').count(),0);
+  await page.locator('#vaultPass').fill('example-passphrase-2026');await page.locator('#vaultOpen').click();
+  await page.waitForFunction(()=>document.getElementById('vaultStatus').textContent.includes('보관함 열림'));
+  await page.locator('#clearContext').click();assert.equal(await page.locator('#results article').count(),2);
+  await page.goto(url+'/market-research-overview.html');await page.locator('.phase2-related summary').click();
+  await page.locator('a[data-kc-topic="market"] + button.kc-popup-trigger').first().click();
+  await page.locator('dialog input[type=password]').fill('example-passphrase-2026');await page.locator('dialog button').filter({hasText:'보관함 검색'}).click();
+  await page.waitForFunction(()=>document.querySelector('dialog')?.textContent.includes('엘리엇 파동 후보'));
+  await page.locator('dialog button').filter({hasText:'닫기'}).click();assert.equal(await page.locator('dialog').count(),0);
+  await page.goto(url+'/news-briefing.html');await page.locator('#ownConsent').check();await page.locator('#briefVaultPass').fill('example-passphrase-2026');await page.locator('#briefVaultOpen').click();await page.locator('#output').waitFor({state:'visible'});
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   await page.close();console.log('Wave panel PC/mobile passed:',viewport.width);
  }
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}

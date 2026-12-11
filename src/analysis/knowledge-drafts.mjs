@@ -1,7 +1,7 @@
 // Current-tab private research drafts. No storage, network, verification or model promotion.
 export const KINDS=['news','video','post','idea','question','ai_response','research_note'];
 export const TOPICS=['liquidity','rates','credit','earnings','market','technology','other'];
-export const TICKERS=['NDX','SPX','MSFT','GOOGL','AMZN','META','TSLA','SPCX'];
+export const TICKERS=['NDX','SPX','MSFT','GOOGL','AMZN','META','TSLA','SPCX','NVDA'];
 export const MAX_RECORDS=100,MAX_BYTES=65536;
 const idOk=v=>typeof v==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(v);
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===keys.slice().sort().join('|');
