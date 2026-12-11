@@ -28,10 +28,14 @@ const prices=new Map([['TSLA',{close:250,currency:'USD'}],['TQQQ',{close:50,curr
 const html=readFileSync(new URL('../virtual-trade-simulator.html',import.meta.url),'utf8');
 const start=html.indexOf('function getOnlineAccountOpening(){'),end=html.indexOf('function updateOnlineLedgerApplyPrompt(',start);
 assert.ok(start>=0&&end>start);
-const factory=new Function('onlineAccountLedger','lastVerifiedOnlineUserId','byId','projectLedger',html.slice(start,end)+';return getOnlineAccountOpening();');
+const fmtSource=html.match(/^const fmt=.+;$/m)?.[0];
+assert.ok(fmtSource,'actual simulator number formatter');
+const factory=new Function('onlineAccountLedger','lastVerifiedOnlineUserId','byId','projectLedger',fmtSource+'\n'+html.slice(start,end)+';return getOnlineAccountOpening();');
 function opening(payload,selection,owner=A,verified=A){
  const nodes={pilotLedgerAccount:{value:selection},onlineLedgerPreviewStatus:{textContent:''}};
- return factory({ledger:payload,userId:owner,updatedAt:revision},verified,id=>nodes[id],projectLedger);
+ const result=factory({ledger:payload,userId:owner,updatedAt:revision},verified,id=>nodes[id],projectLedger);
+ if(result)assert.match(nodes.onlineLedgerPreviewStatus.textContent,/현금 USD .+ · 갱신 .+ · 읽기 전용/);else assert.equal(nodes.onlineLedgerPreviewStatus.textContent,'');
+ return result;
 }
 function choose(options={}){return resolveVerifiedPilotLedger({userId:A,remote,localOwnerId:A,localRaw:JSON.stringify(ledger),baselineRaw:JSON.stringify({payload:stablePilotLedger(ledger),revision}),...options});}
 test('one chronological ledger feeds portfolio allocation and actual simulator opening function consistently',()=>{

@@ -41,7 +41,14 @@ def check_transitive_modules(site: Path, entry: str):
             raise ValueError("Missing local module: " + relative.as_posix())
         if source.suffix not in {".html", ".js", ".mjs"}:
             continue
-        for specifier in re.findall(r"""from\s+["'](\.{1,2}/[^"']+)["']""", source.read_text(encoding="utf-8")):
+        content = source.read_text(encoding="utf-8")
+        specifiers = re.findall(r"""from\s+["'](\.{1,2}/[^"']+)["']""", content)
+        specifiers += re.findall(r"""new\s+URL\(\s*["'](\.{1,2}/[^"']+)["']\s*,\s*import\.meta\.url\s*\)""", content)
+        if source.suffix == ".html":
+            for script_src in re.findall(r"""<script\b[^>]*\bsrc=["']([^"']+)["']""", content, flags=re.IGNORECASE):
+                if not re.match(r"^(?:https?:)?//", script_src):
+                    specifiers.append(script_src if script_src.startswith(("./", "../")) else "./" + script_src)
+        for specifier in specifiers:
             # Only an explicit safe cache-version query is supported.
             import_path, separator, query = specifier.partition("?")
             if separator and not re.fullmatch(r"v=[A-Za-z0-9._-]{1,80}", query):
@@ -267,6 +274,15 @@ def validate_preview(site: Path):
                 if forward.get("format") != "INVESTLAB_FORWARD_REVIEW_V1" or forward.get("notificationsEnabled") is not False or forward.get("nonoverlapping") is not True:
                     raise ValueError("Forward review safety gate failed")
             checked_modules += check_transitive_modules(site, "src/ui/model-review-page.mjs")
+    # For the integrated research Pilot, check all seven entry pages and their
+    # local script/worker dependencies. Keep the older phase-one preview valid.
+    if 'id="phase2PilotEntry"' in (site / "index.html").read_text(encoding="utf-8"):
+        for research_page in ("market-research-overview.html", "pattern-research.html",
+                              "long-risk-research.html", "market-inflection-research.html",
+                              "model-review.html", "knowledge-center.html", "news-briefing.html"):
+            if f'href="./{research_page}"' not in (site / "index.html").read_text(encoding="utf-8"):
+                raise ValueError("Phase 2 research entry missing: " + research_page)
+            checked_modules += check_transitive_modules(site, research_page)
     # The live Pilot company chart imports an additional alignment module.
     # Validate its full import chain before publishing the TEST site.
     if (site / "company-investment-analysis.html").is_file():

@@ -1,0 +1,12 @@
+import {historicalEvidence,indexObservation,INDEXES} from '../analysis/market-overview.mjs';
+import {validateInflectionHistory,loadInflectionHistory,MAX_INFLECTION_BYTES} from './market-inflection-history.mjs';
+import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+const $=id=>document.getElementById(id);let generation=0;
+function cellRow(root,values){const tr=document.createElement('tr');for(const value of values){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}root.append(tr);}
+async function read(path){const r=await fetch(path,{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('unavailable');const s=await r.text();if(s.length>150000)throw Error('size');return JSON.parse(s);}
+(async()=>{try{const h=historicalEvidence(...await Promise.all([read('./research/macro-research-summary.json'),read('./research/model-review.json')]));$('historicalStatus').textContent='고정 사후 연구 기준 '+h.asOf+' · 자료 실행 '+h.sourceRun;for(const s of h.series)cellRow($('historyRows'),[s.ticker,s.n,s.detected+' / '+s.events,s.missed,s.brier.toFixed(4),s.baselineBrier.toFixed(4)]);for(const [k,c] of Object.entries(h.coverage))cellRow($('coverageRows'),[k,c.first+' ~ '+c.last,c.count,c.missingEquitySessions]);}catch{$('historicalStatus').textContent='고정 연구 결과 미게시 또는 검증 실패';}})();
+const fmt=v=>v===null?'미확인':(v>0?'+':'')+v.toFixed(2)+'%';
+function clear(message){$('observationStatus').textContent=message;for(const t of INDEXES){$('obs'+t).textContent='관측자료 미확인';$('chart'+t).replaceChildren();}}
+function render(data){clear('자료 기준 '+data.asOf+' · 실시간 시세 아님 · 거래일 달력 및 원자료 권리 별도 확인 필요');for(const t of INDEXES){const s=indexObservation(data,t);if(!s)continue;$('obs'+t).textContent=s.date+' · '+s.close.toLocaleString('en-US',{maximumFractionDigits:1})+' 지수 포인트 · 1 / 5 / 20 관측일 '+[1,5,20].map(n=>fmt(s.changes[n]?.pct??null)).join(' / ');drawTrackerChart($('chart'+t),s.rows,[{key:'close',label:t+' 종가 (지수 포인트)',changeUnit:'포인트'}],{title:t+' 최근 최대 252 관측일',researchDates:true});}}
+$('loadPrices').onclick=async()=>{const token=++generation;clear('자료 확인 중');try{const d=await loadInflectionHistory();if(token===generation)render(d);}catch{if(token===generation)clear('공개 지수 자료 미게시 또는 검증 실패');}};
+$('priceFile').onchange=async()=>{const token=++generation;clear('로컬 자료 확인 중');try{const f=$('priceFile').files[0];if(!f||f.size>MAX_INFLECTION_BYTES)throw Error('size');const d=validateInflectionHistory(JSON.parse(await f.text()));if(token===generation)render(d);}catch{if(token===generation)clear('연구용 자료 형식 검증 실패');}};
