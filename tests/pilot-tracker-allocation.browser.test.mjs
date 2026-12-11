@@ -47,13 +47,12 @@ test('actual tracker page: bulk selection, stale pre-sale position, review, mock
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(ROOT+'investment-strategy-tracker.html');await page.locator('#status').getByText(/서버 거래 기록 확인 완료/).waitFor({timeout:20000});
  assert.match(await page.locator('#unallocatedCount').innerText(),/3건/);
- assert.equal(await page.locator('#tradeDetails').evaluate(e=>e.open),true);assert.equal(await page.locator('#tradeActions').isHidden(),true);assert.match(await page.locator('#tradeMismatch').innerText(),/보유량 초과: CCC/);await page.locator('#batchAll').check();assert.match(await page.locator('#batchPreview').innerText(),/선택 3건/);
- await page.locator('#batchPreview').click();
+ assert.equal(await page.locator('#tradeDetails').evaluate(e=>e.open),true);assert.equal(await page.locator('#tradeActions').isHidden(),true);assert.match(await page.locator('#tradeMismatch').innerText(),/보유량 초과: CCC/);await page.locator('#batchAll').check();assert.match(await page.locator('#saveAllocations').innerText(),/선택 3건/);assert.match(await page.locator('#unallocatedCount').innerText(),/3건/);
  await page.locator('#batchChanges').waitFor({state:'visible'});assert.equal(await page.locator('#tradeActions').isVisible(),true);
  assert.match(await page.locator('#batchChangeRows').innerText(),/CCC 주식\s+20\s+0/);
  assert.match(await page.locator('#batchChangeRows').innerText(),/BBB 주식\s+0\s+10/);
  assert.match(await page.locator('#batchChangeRows').innerText(),/USD 현금\s+0\s+700/);
- assert.equal(await page.locator('#executionRows tr').count(),5);
+ assert.equal(await page.locator('#executionRows tr').count(),2);
  assert.equal(await page.evaluate(()=>window.__fixture.writes),0);
  await page.locator('#saveAllocations').click();await page.locator('#saveStatus').getByText(/서버 저장 완료/).waitFor();
  assert.equal(await page.evaluate(()=>window.__fixture.writes),1);
@@ -61,6 +60,10 @@ test('actual tracker page: bulk selection, stale pre-sale position, review, mock
  assert.equal(await page.evaluate(()=>window.__fixture.doc.strategies[0].allocations.length),3);
  assert.match(await page.locator('#unallocatedCount').innerText(),/0건/);
  assert.match(await page.locator('#executionNote').innerText(),/후속 3건 \(미저장 0건\)/);
+ assert.equal(await page.locator('#executionRows input[data-exclude-id]').count(),3);
+ await page.locator('[data-exclude-id="exit"]').check();await page.locator('#excludeTrades').click();assert.match(await page.locator('#excludeStatus').innerText(),/제외할 수 없습니다/);assert.equal(await page.evaluate(()=>window.__fixture.writes),1);await page.locator('[data-exclude-id="exit"]').uncheck();
+ await page.locator('[data-exclude-id="fund"]').check();await page.locator('#excludeTrades').click();await page.locator('#excludeStatus').getByText(/1건 제외 완료/).waitFor();assert.equal(await page.evaluate(()=>window.__fixture.writes),2);assert.deepEqual(await page.evaluate(()=>window.__fixture.ledger),manualLedger);assert.equal(await page.evaluate(()=>window.__fixture.doc.strategies[0].allocations.length),2);assert.match(await page.locator('#unallocatedCount').innerText(),/1건/);
+ await page.locator('#batchAll').check();await page.locator('#saveAllocations').click();await page.locator('#batchStatus').getByText(/1건 전략에 반영 완료/).waitFor();assert.equal(await page.evaluate(()=>window.__fixture.writes),3);assert.equal(await page.evaluate(()=>window.__fixture.doc.strategies[0].allocations.length),3);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  assert.deepEqual(errors,[]);
  }finally{await context.close();}
