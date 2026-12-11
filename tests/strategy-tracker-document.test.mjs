@@ -20,3 +20,31 @@ test('partial allocation prorates net proceeds',()=>{const a=new Map([['a',{cash
 test('a single completed leg cannot exceed real balance; full pair succeeds',()=>{assert.throws(()=>replay([assign(st,'sell',10)]));assert.doesNotThrow(()=>replay([pair]))});
 test('duplicate document strategy id rejected',()=>assert.throws(()=>validateDocument(doc([st,st]))));
 test('invalid original holdings blocked',()=>assert.throws(()=>replay([st])));
+
+test('manual input order does not determine strategy cash or share balance within a trade date',()=>{
+ const reversed={...later,entries:later.entries.map(e=>e.id==='buy'?{...e,created:0}:e)};
+ const s=withTradeAllocation(withTradeAllocation(st,reversed,'buy',80,tradeSettlement),reversed,'sell',10,tradeSettlement);
+ const p=replay([s],reversed)[0];assert.equal(p.assets.find(a=>a.kind==='cash').quantity,200);assert.equal(p.assets.find(a=>a.symbol==='TQQQ').quantity,80);
+});
+test('same-date funding, sell and multiple buys reconcile regardless of manual record order',()=>{
+ const base={accounts:[{id:'a'}],entries:[]};
+ const start=createStrategy({id:'s',name:'synthetic',accountId:'a',target:{kind:'stock',symbol:'AAA',mode:'direct',value:20},baseline:{quantity:10,valueUsd:1000},assets:[{accountId:'a',kind:'stock',symbol:'BBB',quantity:10}],ledger:base,startedAt:'2026-01-01T00:00:00Z'});
+ const row=(id,date,type,other)=>({id,accountId:'a',date,type,currency:'USD',...other});
+ const rows=[row('buy1','2026-01-02','BUY',{symbol:'USD',qty:3,price:50}),row('deposit','2026-01-02','DEPOSIT',{amount:100}),row('sell','2026-01-02','SELL',{symbol:'BBB',qty:10,price:100}),row('buy2','2026-01-03','BUY',{symbol:'CCC',qty:10,price:80})];
+ const available=new Map([['a',{cash:{USD:160,KRW:0},holdings:[{symbol:'USD',qty:3},{symbol:'CCC',qty:10}]}]]);
+ for(const order of [rows,[...rows].reverse(),[rows[1],rows[2],rows[0],rows[3]]]){
+  const l={...base,entries:order.map((e,i)=>({...e,created:i+1}))};
+  const s=l.entries.reduce((p,e)=>withTradeAllocation(p,l,e.id,e.qty??e.amount,tradeSettlement),start);
+  const result=replay([s],l,available)[0];assert.equal(result.assets.find(a=>a.kind==='cash').quantity,150);assert.equal(result.netFundingUsd,100);assert.equal(result.assets.find(a=>a.kind==='stock'&&a.symbol==='USD').quantity,3);
+ }
+});
+test('a later trade date cannot fund an earlier day deficit',()=>{
+ const l={...later,entries:later.entries.map(e=>e.id==='sell'?{...e,date:'2026-11-28'}:e)};
+ const s=withTradeAllocation(withTradeAllocation(st,l,'buy',80,tradeSettlement),l,'sell',10,tradeSettlement);
+ assert.throws(()=>replay([s],l),/2026-11-27 USD 현금.*일말 부족/);
+});
+test('same-day share netting still rejects a negative end-of-day position',()=>{
+ const l={...later,entries:[...later.entries,{id:'over',accountId:'a',date:'2026-11-27',type:'SELL',currency:'USD',symbol:'TQQQ',qty:81,price:50}]};
+ const s=['sell','buy','over'].reduce((p,id)=>withTradeAllocation(p,l,id,l.entries.find(e=>e.id===id).qty,tradeSettlement),st);
+ assert.throws(()=>replay([s],l),/2026-11-27 TQQQ.*일말 부족/);
+});

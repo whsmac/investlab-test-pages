@@ -13,6 +13,12 @@ const initial={version:1,accounts:[{id:'a',name:'Synthetic A',type:'일반'}],wa
 const origin=deriveActualOpening(initial,'a',date,['sell','buy']);
 const strategy={...createStrategy({id:'s',name:'Synthetic strategy',accountId:'a',target:{...origin.target,mode:'direct',value:12},baseline:origin.baseline,assets:origin.assets,ledger:initial,startedAt:date+'T00:00:00Z'}),actualOrigin:origin.origin};
 const ledger={...initial,entries:[...initial.entries,cash('fund',later,100,5),stock('exit',later,'SELL','CCC',20,55,6),stock('next',later,'BUY','BBB',10,50,7)]};
+// Account has outside-strategy cash, so its ledger is valid even when the
+// purchase is manually recorded before the sale. Strategy cash starts at zero.
+const manualInitial={...initial,entries:[cash('outside',date,500,0),...initial.entries]};
+const manualStrategy={...createStrategy({id:'s',name:'Synthetic strategy',accountId:'a',target:{...origin.target,mode:'direct',value:12},baseline:origin.baseline,assets:origin.assets,ledger:manualInitial,startedAt:date+'T00:00:00Z'}),actualOrigin:origin.origin};
+const manualLedger={...ledger,entries:[...manualInitial.entries,...ledger.entries.slice(initial.entries.length).map(e=>e.id==='next'?{...e,created:4}:e)]};
+
 function mock(f){
  window.__fixture=f;f.writes=0;
  window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:f.owner}}})},from:table=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:table==='investlab_pilot_ledger_documents'?{payload:f.ledger,updated_at:'2025-01-04T00:00:00Z'}:table==='investlab_strategy_tracker_documents'?{revision:f.revision,payload:f.doc,updated_at:'2025-01-04T00:00:00Z'}:null})})})}),rpc:async(name,args)=>{
@@ -37,7 +43,7 @@ test('actual tracker page: bulk selection, stale pre-sale position, review, mock
  const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});
  try{
  await context.addInitScript(()=>localStorage.setItem('investlab_shared_data_connection_v1',JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_synthetic'})));
- await route(context,{owner,ledger,doc:{version:1,strategies:[strategy]},revision:1});
+ await route(context,{owner,ledger:manualLedger,doc:{version:1,strategies:[manualStrategy]},revision:1});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(ROOT+'investment-strategy-tracker.html');await page.locator('#status').getByText(/서버 거래 기록 확인 완료/).waitFor({timeout:20000});
  assert.match(await page.locator('#unallocatedCount').innerText(),/3건/);
@@ -51,7 +57,7 @@ test('actual tracker page: bulk selection, stale pre-sale position, review, mock
  assert.equal(await page.evaluate(()=>window.__fixture.writes),0);
  await page.locator('#saveAllocations').click();await page.locator('#saveStatus').getByText(/서버 저장 완료/).waitFor();
  assert.equal(await page.evaluate(()=>window.__fixture.writes),1);
- assert.deepEqual(await page.evaluate(()=>window.__fixture.ledger),ledger);
+ assert.deepEqual(await page.evaluate(()=>window.__fixture.ledger),manualLedger);
  assert.equal(await page.evaluate(()=>window.__fixture.doc.strategies[0].allocations.length),3);
  assert.match(await page.locator('#unallocatedCount').innerText(),/0건/);
  assert.match(await page.locator('#executionNote').innerText(),/후속 3건 \(미저장 0건\)/);

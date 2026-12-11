@@ -1,6 +1,6 @@
 import {strategyExecutionRows,executionBases,originalPricePoint} from './strategy-tracker-comparison-view.mjs?v=20261205-fair1';
 import {liquidationComparison} from './strategy-tracker-actual-start.mjs?v=20261205-fair1';
-import {replayDocument} from './strategy-tracker-document.mjs';
+import {replayDocument} from './strategy-tracker-document.mjs?v=20261211-daynet1';
 import {evaluateStrategy} from './investment-strategy-tracker.mjs';
 import {tradeSettlement} from '../ledger/pilot-brokerage-settlement.mjs';
 import {priorObservation,validDay} from '../ledger/pilot-portfolio-history.mjs';
