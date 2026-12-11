@@ -18,10 +18,13 @@ const CONTENT_TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; 
  '.jpg':'image/jpeg','.woff2':'font/woff2'};
 const MENUS=[
  ['내 투자현황','my-portfolio.html'],
+ ['투자성과 분석','investment-performance.html'],
  ['가상매매 시뮬레이터','virtual-trade-simulator.html'],
+ ['실시간 투자전략 추적','investment-strategy-tracker.html'],
  ['기업 투자분석','company-investment-analysis.html'],
  ['시장 동향','market-trends.html'],
  ['계좌·매매 기록 관리','pilot-ledger.html'],
+ ['AI 주가 예측 및 사전경보 (연구 전용)','pattern-research.html'],
 ];
 async function localRoute(route){
  const url=new URL(route.request().url());
@@ -63,8 +66,12 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
    const device=viewport.width<500?'mobile':'desktop';
    try{
     await page.goto(ROOT,{waitUntil:'domcontentloaded'});
-    assert.equal(await page.locator('a.card').count(),5,device+': five daily-use home modules');
+    assert.deepEqual(await page.locator('a.card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),MENUS.map(([,target])=>'./'+target),device+': seven Pilot modules and one research entry, in expected order');
     assert.equal(await page.locator('a.pilot-nav-settings[href="./data-management.html"]').count(),1,device+': backup accessible in settings');
+    assert.equal(await page.locator('#phase2PilotEntry a').count(),7,device+': seven phase-two research entry links');
+    await page.locator('#phase2PilotEntry a[href="./market-research-overview.html"]').click();
+    await page.waitForURL(ROOT+'market-research-overview.html');
+    assert.equal(await page.locator('#moSample').count(),1);
     for(const [label,target] of MENUS){
      await page.goto(ROOT,{waitUntil:'domcontentloaded'});
      const link=page.locator('a.card[href="./'+target+'"]');
@@ -74,6 +81,25 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
      assert.ok((await page.locator('body').innerText()).length>20,device+': '+label+' visible');
      console.log('PASS',device,'menu',label);
     }
+
+    await page.goto(ROOT+'virtual-trade-simulator.html',{waitUntil:'domcontentloaded'});
+    await page.locator('#addPrice').click();
+    const added=page.locator('#priceEditor .forecast-price-row').last();
+    await added.locator('input[aria-label="예상 주가 종목코드"]').fill('TSLA');
+    await added.locator('input[aria-label="예상 주가 종목코드"]').blur();
+    await added.locator('[data-forecast="bull"]').fill('100');
+    await page.locator('#researchScenarioHandoff summary').click();
+    const reference={format:'INVESTLAB_RESEARCH_SCENARIO_REFERENCE_V1',ticker:'NDX',asOf:'2024-01-05',horizon:20,model:'A',historicalMedianPct:-10,matchCount:25,sample:true};
+    await page.locator('#rsFile').setInputFiles({name:'sample-reference.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(reference))});
+    await page.waitForFunction(()=>document.getElementById('rsReference').textContent.includes('가상 예제'));
+    assert.equal(await page.locator('#rsReturn').inputValue(),'');
+    await page.selectOption('#rsTicker','TSLA');await page.locator('#rsBase').fill('100');await page.locator('#rsReturn').fill('7');
+    await page.locator('#rsPreviewButton').click();assert.match(await page.locator('#rsPreview').textContent(),/107\.00 USD/);
+    page.once('dialog',d=>d.accept());await page.locator('#rsApply').click();
+    await page.waitForFunction(()=>document.getElementById('rsStatus').textContent.includes('반영했습니다'));
+    assert.equal(await page.locator('#strategyEditor input[aria-label="TSLA 전략별 최종 가정 주가"]').first().inputValue(),'107');
+    assert.equal(await added.locator('[data-forecast="bull"]').inputValue(),'100');
+    console.log('PASS',device,'research reference explicit strategy-only manual assumption');
 
     await page.goto(ROOT+'company-investment-analysis.html',{waitUntil:'domcontentloaded'});
     await page.locator('#period').selectOption('5y');

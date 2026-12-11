@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeStart,commonPriceBounds,comparisonGroup,rawChartRows} from '../src/ui/phase2-comparison-axis.mjs';
+const dates=['2020-01-02','2020-01-03','2021-01-04','2021-01-05','2022-01-03','2022-01-04'];
+const rows=dates.map((date,i)=>({date,close:[100,110,200,260,500,400][i],ma:{5:i===0?null:90+i}}));
+const cases=[{id:'1',queryStart:dates[0],queryEnd:dates[1],start:dates[2],end:dates[3]},{id:'2',queryStart:dates[0],queryEnd:dates[1],start:dates[4],end:dates[5]}];
+test('start equals 100 and missing MA stays null',()=>{const x=normalizeStart(rows.slice(0,2),[5]);assert.equal(x[0].close,100);assert.equal(x[1].close,110);assert.equal(x[0].ma5,null);assert.equal(x[0].open,null);});
+test('same query uses invariant common axis and current path',()=>{const a=comparisonGroup(cases[0],rows,cases,[5]),b=comparisonGroup(cases[1],rows,cases,[5]);assert.deepEqual(a.bounds,b.bounds);assert.deepEqual(a.normalizedCurrent,b.normalizedCurrent);assert.ok(a.bounds[1]>130);assert.ok(a.bounds[0]<80);});
+test('unequal case rejected; no fake price',()=>{assert.equal(comparisonGroup({...cases[0],end:dates[2]},rows,cases,[5]),null);assert.equal(commonPriceBounds([],[]),null);assert.throws(()=>normalizeStart([{close:0}],[]));});
+test('raw price and unavailable values unchanged',()=>{const r=rawChartRows(rows.slice(0,2),[5]);assert.equal(r[1].close,110);assert.equal(r[0].ma5,null);assert.equal(r[0].high,null);});

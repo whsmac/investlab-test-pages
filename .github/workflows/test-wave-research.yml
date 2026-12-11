@@ -1,0 +1,95 @@
+name: Phase2 wave research isolated checks (NO DEPLOY)
+on:
+  push:
+    branches: [release/phase2a-pilot-20261211]
+    paths:
+      - src/analysis/wave-research.mjs
+      - src/analysis/wave-timeframes.mjs
+      - src/analysis/wave-impulse.mjs
+      - src/analysis/wave-features.mjs
+      - src/analysis/wave-structure.mjs
+      - src/analysis/event-wave-context.mjs
+      - src/analysis/wave-factorial.mjs
+      - src/ui/wave-view.mjs
+      - src/ui/wave-research-panel.mjs
+      - src/analysis/knowledge-context.mjs
+      - src/ui/knowledge-center-page.mjs
+      - knowledge-center.html
+      - tests/knowledge-context.test.mjs
+      - src/analysis/knowledge-vault.mjs
+      - src/ui/knowledge-context-popup.mjs
+      - src/ui/knowledge-context-links.mjs
+      - tests/knowledge-vault.test.mjs
+      - src/ui/knowledge-briefing-page.mjs
+      - news-briefing.html
+      - long-risk-research.html
+      - assets/wave-research.css
+      - tests/wave-view.test.mjs
+      - tests/wave-panel-browser.mjs
+      - src/analysis/short-environment-matching.mjs
+      - scripts/review-wave-factorial.mjs
+      - scripts/plan-long-wave-anchors.mjs
+      - tests/wave-factorial.test.mjs
+      - scripts/review-fixed-wave-conditions.mjs
+      - scripts/plan-short-profile-anchors.mjs
+      - scripts/audit-index-history.mjs
+      - scripts/prepare-local-wave-input.mjs
+      - tests/prepare-local-wave-input.test.mjs
+      - src/ui/local-inflection-history.mjs
+      - src/ui/market-inflection-page.mjs
+      - market-inflection-research.html
+      - tests/local-inflection-history.test.mjs
+      - scripts/prepare-local-daily-environment.mjs
+      - tests/prepare-local-daily-environment.test.mjs
+      - src/analysis/local-comparison.mjs
+      - src/ui/local-comparison-panel.mjs
+      - tests/local-comparison.test.mjs
+      - src/analysis/local-research-bundle.mjs
+      - scripts/prepare-local-research-bundle.mjs
+      - tests/local-research-bundle.test.mjs
+      - src/analysis/fixed-factorial-score.mjs
+      - src/analysis/local-factorial-review.mjs
+      - src/ui/local-factorial-review-panel.mjs
+      - src/ui/local-factorial-review-worker.mjs
+      - tests/local-factorial-review.test.mjs
+      - src/analysis/local-market-snapshot.mjs
+      - src/ui/local-market-snapshot-worker.mjs
+      - src/ui/local-market-snapshot-panel.mjs
+      - market-research-overview.html
+      - tests/local-market-snapshot.test.mjs
+      - src/analysis/research-scenario-reference.mjs
+      - src/ui/research-scenario-reference-panel.mjs
+      - virtual-trade-simulator.html
+      - tests/research-scenario-reference.test.mjs
+      - model-review.html
+      - pattern-research.html
+      - tests/fixed-wave-conditions.test.mjs
+      - src/analysis/event-claim-context.mjs
+      - tests/event-wave-context.test.mjs
+      - tests/wave-structure.test.mjs
+      - tests/wave-features.test.mjs
+      - tests/wave-timeframes.test.mjs
+      - tests/wave-research.test.mjs
+      - .github/workflows/test-wave-research.yml
+permissions:
+  contents: read
+jobs:
+  wave:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/wave-research-panel.mjs
+      - run: node --test tests/wave-research.test.mjs tests/wave-timeframes.test.mjs tests/wave-features.test.mjs tests/wave-structure.test.mjs tests/event-wave-context.test.mjs tests/fixed-wave-conditions.test.mjs tests/wave-factorial.test.mjs tests/wave-view.test.mjs tests/knowledge-context.test.mjs tests/prepare-local-wave-input.test.mjs tests/local-inflection-history.test.mjs tests/prepare-local-daily-environment.test.mjs tests/local-comparison.test.mjs tests/local-research-bundle.test.mjs tests/local-factorial-review.test.mjs tests/local-market-snapshot.test.mjs tests/research-scenario-reference.test.mjs tests/knowledge-vault.test.mjs
+      - run: node --check src/ui/research-scenario-reference-panel.mjs
+      - run: node --check src/ui/local-comparison-panel.mjs
+      - run: node --check src/ui/market-inflection-page.mjs
+
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/wave-panel-browser.mjs
