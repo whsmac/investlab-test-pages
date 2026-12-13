@@ -4,7 +4,7 @@ import {lineageGroups} from '../analysis/briefing-source-lineage.mjs';
 import {drawCompoundTimeline} from './briefing-compound-chart.mjs';
 import {compoundSignals} from '../analysis/briefing-compound-signals.mjs';
 import {setEventResearchSource} from './event-claim-context-panel.mjs';
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById('brief-'+id);
 const labels={official_release:'공식 발표 후보',reported_fact:'언론 보도',expert_opinion:'전문가 의견',personal_claim:'개인 주장',ai_interpretation:'AI 해석',unknown:'미확인',risk_increase:'위험 증가 주장',risk_ease:'위험 완화 주장',mixed:'혼재',money_growth:'통화량 변화',funding_stress:'자금조달 압박',policy_tightening:'긴축',yield_pressure:'금리 압박',lending_standards:'대출 심사기준',delinquency:'연체',refinancing:'차환',profit_pressure:'기업이익 압박',capex_funding:'CAPEX 자금조달',valuation:'밸류에이션',volatility:'변동성',demand:'수요',capacity:'공급능력',other:'기타'};
 let report=null,annotations={},archive=emptyArchive(),archiveRecords=null,epoch=0,busy=false;
 function archiveControls(){const ready=!!report&&!!archiveRecords&&!busy;$('saveReview').disabled=!ready||!Object.keys(annotations).length;$('compareReview').disabled=!ready||!archive.batches.length||!Object.keys(annotations).length;$('reviewFile').disabled=!ready||!$('reviewImportConsent').checked;$('downloadReview').disabled=!ready||!archive.batches.length||!$('reviewExportConsent').checked;$('compoundRun').disabled=!ready||(!archive.batches.length&&!Object.keys(annotations).length);$('archiveCount').textContent='현재 탭 검토 묶음 '+archive.batches.length+'개';}
