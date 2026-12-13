@@ -91,10 +91,10 @@ export function monthlyFiveMA(rows,{ticker,from,to}){
    run.push(b);if(run.length>5)run.shift();const ma=run.length===5?run.reduce((s,r)=>s+r.row.close,0)/5:null;
    const x={date:b.row.date,close:b.row.close,ma,confirmationDate:next.first,calendarVerified:false};
    if(x.date>=from&&x.date<=to)series.push(x);
-   if(previous&&ma!==null&&previous.ma!==null){const a=previous.close-previous.ma,z=x.close-ma,dir=a>=0&&z<0?'down':a<=0&&z>0?'up':null;if(dir&&x.date>=from&&x.date<=to)events.push({id:'M5-'+ticker+'-'+x.date+'-'+dir,ticker,kind:'monthly-ma',direction:dir,date:x.date,confirmationDate:next.first,close:x.close,ma,modelEligible:false});}
+   if(previous&&ma!==null&&previous.ma!==null){const a=previous.close-previous.ma,z=x.close-ma,dir=a>=0&&z<0?'down':a<=0&&z>0?'up':null;if(dir&&x.date>=from&&x.date<=to){const follow=[1,3,6,12].map(n=>{const end=buckets[i+n],confirm=buckets[i+n+1];if(!end||!confirm||end.month!==b.month+n||confirm.month!==end.month+1||buckets.slice(i,i+n+2).some((v,k)=>v.month!==b.month+k))return {months:n,date:null,confirmationDate:null,returnPct:null,maxDrawdownPct:null,status:'not-observed'};let peak=b.row.close,mdd=0;for(let j=b.index+1;j<=end.index;j++){peak=Math.max(peak,g[j].close);mdd=Math.min(mdd,pct(g[j].close,peak));}return {months:n,date:end.row.date,confirmationDate:confirm.first,returnPct:pct(end.row.close,b.row.close),maxDrawdownPct:mdd,status:'observed'};});events.push({id:'M5-'+ticker+'-'+x.date+'-'+dir,ticker,kind:'monthly-ma',direction:dir,date:x.date,confirmationDate:next.first,close:x.close,ma,follow,modelEligible:false});}}
    previous=x;
   }
-  const last=buckets.at(-1);if(last&&last.row.date>=from&&last.row.date<=to)pending.push({date:last.row.date,close:last.row.close,status:'month-end-unconfirmed'});
+  const last=buckets.at(-1);if(last&&last.row.date>=from&&last.row.date<=to){const prior=run.slice(-4),ma=prior.length===4&&prior.at(-1).month===last.month-1?(prior.reduce((s,b)=>s+b.row.close,0)+last.row.close)/5:null;pending.push({date:last.row.date,close:last.row.close,ma,direction:ma===null?null:last.row.close>ma?'above':last.row.close<ma?'below':'equal',status:'month-end-unconfirmed'});}
  }
  return {series,events,pending,calendarVerified:false,modelEligible:false};
 }
