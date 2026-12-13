@@ -45,3 +45,10 @@ export function parseAIResponse(raw,request){
  require(exact(x,['format','requestId','summary','counterargument','verificationSteps'])&&x.format==='INVESTLAB_KNOWLEDGE_AI_RESPONSE_V1'&&x.requestId===request.requestId,'요청 번호 또는 응답 규격 불일치');
  return {summary:text(x.summary,2500,1),counterargument:text(x.counterargument,2000),verificationSteps:text(x.verificationSteps,2000),reviewStatus:'unverified',modelEligible:false};
 }
+
+// Free-form quick entry: reuse the private draft model, never auto-share or promote.
+export function saveQuickDraft(records,body,{id,now,topic='other',tickers=[]}={}){
+ const content=text(body,5000,1);
+ const title=Array.from(content.split(/\r?\n/).find(x=>x.trim()).trim()).slice(0,75).join('');
+ return saveDraft(records,{kind:'research_note',topic,tickers,title,body:content,sourceUrl:'',author:'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'',counterargument:''},{id,now});
+}
