@@ -1,7 +1,7 @@
 name: Phase2 branch isolated Pilot regression (NO DEPLOY)
 on:
   push:
-    branches: ['release/phase2a-pilot-refresh-20261211']
+    branches: ['release/phase2a-pilot-refresh-20261211', 'feature/phase2-integrated-implementation-20261213']
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: '22'
       - name: Verify cross-module projection, account isolation and virtual trades
-        run: node --test tests/pilot-release-integrated-acceptance.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-portfolio-allocation-donut.test.mjs tests/pilot-cross-device-audit.test.mjs tests/test-simulator-ledger-session-safety.test.mjs tests/sec-static-snapshot.test.mjs
+        run: node --test tests/phase2-common-contracts.test.mjs tests/phase2-vintage-selection.test.mjs tests/pilot-release-integrated-acceptance.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-portfolio-allocation-donut.test.mjs tests/pilot-cross-device-audit.test.mjs tests/test-simulator-ledger-session-safety.test.mjs tests/sec-static-snapshot.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
