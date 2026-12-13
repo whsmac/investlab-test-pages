@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {researchPeriodLabel,normalizeResearchIndex,parseResearchInstant,researchAvailability} from '../src/analysis/phase2-common-contracts.mjs';
+test("period fixed",()=>assert.equal((()=>researchPeriodLabel(5)==="1주"&&researchPeriodLabel(10)==="2주"&&researchPeriodLabel(20)==="1개월"&&researchPeriodLabel(60)==="3개월"&&researchPeriodLabel(120)==="6개월"&&researchPeriodLabel(240)==="1년")(),true));
+test("no fabricated period",()=>assert.equal((()=>researchPeriodLabel(200)===null&&researchPeriodLabel("20")===null&&researchPeriodLabel(-1)===null)(),true));
+test("index scope",()=>assert.equal((()=>normalizeResearchIndex("^NDX")==="NDX"&&normalizeResearchIndex("S&P 500")==="SPX"&&normalizeResearchIndex("TQQQ")===null&&normalizeResearchIndex("BITU")===null)(),true));
+test("timezone equivalent",()=>assert.equal((()=>parseResearchInstant("2026-12-13T07:00:00+09:00")===parseResearchInstant("2026-12-12T22:00:00Z"))(),true));
+test("invalid timestamps",()=>assert.equal((()=>["2026-02-30T00:00:00Z","2026-12-13","2026-12-13T24:00:00Z","2026-12-13T07:00:00"].every(x=>parseResearchInstant(x)===null))(),true));
+test("future availability blocked",()=>assert.equal((()=>researchAvailability({availableAt:"2026-12-13T00:00:01Z"},"2026-12-13T00:00:00Z").reason==="future-availability")(),true));
+test("unknown availability blocked",()=>assert.equal((()=>researchAvailability({publishedAt:"2026-12-01T00:00:00Z"},"2026-12-13T00:00:00Z").reason==="unknown-availability")(),true));
+test("publication consistency",()=>assert.equal((()=>researchAvailability({publishedAt:"2026-12-12T02:00:00Z",availableAt:"2026-12-12T01:00:00Z"},"2026-12-13T00:00:00Z").reason==="invalid-publication")(),true));
+test("valid available",()=>assert.equal((()=>researchAvailability({publishedAt:"2026-12-12T21:00:00Z",availableAt:"2026-12-13T07:00:00+09:00"},"2026-12-12T22:00:00Z").eligible===true)(),true));
+test("invalid cutoff blocked",()=>assert.equal((()=>researchAvailability({availableAt:"2026-12-12T00:00:00Z"},"2026-12-13").reason==="invalid-cutoff")(),true));
