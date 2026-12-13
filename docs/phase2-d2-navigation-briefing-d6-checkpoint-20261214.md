@@ -1,0 +1,28 @@
+# D2 final navigation / briefing transfer, D6 early local review — 2026-12-14 KST
+
+Baseline: docs/phase2-confirmed-requirements-20261213 @ 20cbe138fd81f08d303b0f7ab551553a9731ff59. 565 approved management rows unchanged; no final requirement acceptance marked. OP-01~57 after D10 with user notice.
+
+## D2 navigation (26-1/7/8/9/10 partial)
+- Actual seven page routes, names 08~14 in home research links and all seven research page navs, current-page aria marker. Confirmed all seven nav arrays exactly match expected order by re-reading branch. Existing 08~13 file paths preserved. Title changes for pattern, long, event, performance; context labels aligned. Institution-outlook.html created, old news-briefing.html now compatibility notice/link to knowledge-center.html#knowledgeBriefing, not independent menu. Seven phase-one modules untouched; legacy separate home research shortcut to 09 remains as compatibility, not a separate research module.
+- Commits ea3b3ec5bb1673c287e45395b5a71143bc33267f through b3d533fda97eacbae41558f8c2976aa4ac1a6c0a; titles 2c2cedb1cce1afb7ef6c36c3feaa3c472187dcb4 etc. 08 dailyHeadlines section explicitly missing-data status, not a live headline feed.
+
+## Briefing transfer (26-1~4,11~14 partial)
+- Moved former news page's entire functional body into knowledge-center.html#knowledgeBriefing with prefixed DOM IDs; existing knowledge-briefing-page.mjs, briefing-evidence-panel.mjs and event-claim-context-panel.mjs reused, no separate analysis engine or data copy to server. Original backup/decryption, KST date period filters, news/research lists, agenda, source lineage, risk review, archive/export, compound/event links preserved. Current private records can be explicitly connected in memory without intermediate export; disconnect and lock clear derived view and archive, invalidating pending actions. Explicit snapshot requires reconnect after new records. No server records, cross-user access, published reports, source collection or email. Existing private files and archive formats preserved.
+- Main transfer commits ba518fc8ef04e21ca44b7e411821fec84fd5b511, 1175c7cf4ba563f74abc7ef8c3032c834f35c6c5, 52ada505cbdfa2911840ca280539ae5f3b96355b, 9d7585793229ee646534142b4b2b43038032fa97, 43dab8e73a9bb65544d7cfb3e2b54bf292e9a2d6, eeb4bfe2dc21054b72990f6f0c6652fa0168f1d8.
+- Updated existing 1280/390/320px browser tests, old route handoff, existing briefing flow, quick entry -> current briefing and lock lifecycle, labels; mobile layout adjusted. 26-11~14 shared report repository/versioned published artifacts and custom period search remain pending.
+
+## D6 early institution statement inspection (27 partial)
+- Five approved areas implemented as initial navigation/status, no invented institutional count, forecasts or performance. Local consent-gated JSON inspection for NDX/SPX, exact published date/target precision and unit/scenario/base/source identity. Cutoff on supplied published timestamp, actual source verification/first availability not established; data source rights and group identity user attestations only. No source fetch or forecast path, comparison only within same group + named institution + index/target/precision/scenario/unit, return differences only identical known baseline, ambiguous times flagged. Data presented as user input, no aggregation or verified performance. Engine eefced5be6a58a68575661d680dfca45dd58fb24, 06275b20deb10793edabcd828572c08e0c0cb1c4, tests a19c0aa34e53026a31cccf1735aa41734b09d6ba, actual UI 7c78747f6bd5e3abaa2e92d50fdb9afeb770c6ea, c59880ffaae62ac5f1c634015f55607a8761cf87.
+- 5 Node unit tests added; desktop/mobile synthetic institution JSON fixture confirms 7%->10% = +3 percentage points, no independent verification claims, consent withdrawal clears. Test fixtures never real market or institutional data.
+- Pending: approved 26 report/23 classification inventory mapping, source verification, group/department dedup, actual index/target chart and publication revision chart, actual provider records, collection, full tab engines, server storage and comparison performance; no D6 completion.
+
+## Actual verification
+- Previous rights hardening head 877c8ec22ab673eca0816d8921cec18708c77894: both CI success (49116654416,49116654357).
+- Initial navigation CI 49169359432 failed due to legacy site validator requiring retired news menu; corrected validator 9c8c797a34a6701ae25a7153fa68de50ca950196, validates seven routes and legacy handoff separately. Both corrected runs success (49169506727,49169506712).
+- Latest code head 2bb6411bf88e4dbd7c653e14fd84fe1ac145532b: both complete success:
+  - Pilot cross-module and offline desktop/mobile browser https://github.com/whsmac/investlab-test-pages/actions/runs/49169542678
+  - Node/UI browser regression including transferred briefing, local inspection https://github.com/whsmac/investlab-test-pages/actions/runs/49169542673
+- Source route verification record docs/phase2-direct-source-review-20261214.md, commit dd7752e22c23934a7f1080a8eeb7fa9da3423c76: official candidate routes for 11 approved indicators and Fed DDP retirement risk, no actual data downloaded, no license or historical vintage confirmation.
+
+## Next and limits
+- D0 selected regressions green; D1 actual verified direct data and D2 shared/alert backend integration remain; D3 pattern research next workstream after common interfaces. D6 early work does not bypass D1/D2. No DB changes, TEST publishing, main merge, emails, paid service or automatic model alerts. No user input required for continued source mapping and offline code development. Keep final acceptance and DB migration gated, D10 before deployment, OP-01~57 reminder after D10.
