@@ -1,9 +1,11 @@
 // Integrated market research snapshot; not an alert or forecast approval.
 import {readResearchBundle,eventEnvironment} from './local-research-bundle.mjs';
-import {matchFactorial} from './wave-factorial.mjs';
+import {matchFactorial,FACTORIAL_POLICY} from './wave-factorial.mjs';
 import {compareTechnicalPatterns,buildTechnicalFeatures,REQUESTED_MA_PERIODS} from './technical-patterns.mjs';
 import {analyzeWaves} from './wave-research.mjs';
 import {REVIEW_PROFILES} from './local-factorial-review.mjs';
+import {describeLegacyMarketEvidence} from './phase2-core-indicators.mjs';
+import {describeLocalModelCoverage} from './phase2-model-definitions.mjs';
 const pct=(a,b)=>100*(a/b-1);
 const finite=Number.isFinite;
 export function buildLocalMarketSnapshot(raw,{consent=false}={}){
@@ -34,5 +36,5 @@ export function buildLocalMarketSnapshot(raw,{consent=false}={}){
  const ci=new Map(packet.calendarSessions.map((d,i)=>[d,i]));
  const technical=buildTechnicalFeatures(rows.filter(r=>r.close!==null),{includeVolume:false,maPeriods:REQUESTED_MA_PERIODS,sessionIndex:ci});
  const fallback=compareTechnicalPatterns(technical,{asOf:packet.asOf,priceBasis:'index_close',window:20,horizon:20,maPeriods:REQUESTED_MA_PERIODS,crashThresholdPct:10});
- return {ticker:packet.ticker,asOf:packet.asOf,regime:b.regime,close:last.close,changes,recent,evidence,macro,missingPrices:prepared.missingPrices,wave:wave?{direction:wave.direction,lastConfirmed:wave.pivots.at(-1)?.confirmedDate??null}:null,periods,technical:{status:fallback.status,count:fallback.matchCount,terminal:fallback.statistics?.medianReturnPct??null,frequency:fallback.statistics?fallback.statistics.observedCrashFrequencyPct/100:null},modelEligible:false,actualAlertsEnabled:false,riskScore:null};
+ return {ticker:packet.ticker,asOf:packet.asOf,regime:b.regime,close:last.close,changes,recent,evidence,macro,missingPrices:prepared.missingPrices,wave:wave?{direction:wave.direction,lastConfirmed:wave.pivots.at(-1)?.confirmedDate??null}:null,periods,coreIndicatorInventory:describeLegacyMarketEvidence(macro),researchModelInventory:describeLocalModelCoverage(FACTORIAL_POLICY),technical:{status:fallback.status,count:fallback.matchCount,terminal:fallback.statistics?.medianReturnPct??null,frequency:fallback.statistics?fallback.statistics.observedCrashFrequencyPct/100:null},modelEligible:false,actualAlertsEnabled:false,riskScore:null};
 }
