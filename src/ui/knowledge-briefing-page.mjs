@@ -3,7 +3,7 @@ import {restoreBackup,MAX_BACKUP_BYTES} from '../analysis/knowledge-backup.mjs';
 import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
 import {buildBriefing,exportBriefing} from '../analysis/knowledge-briefing.mjs';
 import {setEvidenceReport,setEvidenceArchiveSource} from './briefing-evidence-panel.mjs';
-const $=id=>document.getElementById(id),names={liquidity:'통화량·유동성',rates:'금리',credit:'신용·부채',earnings:'기업실적·CAPEX',market:'시장',technology:'기술',other:'기타',news:'뉴스',video:'영상',post:'게시물',question:'질문',idea:'아이디어',ai_response:'AI 답변',research_note:'연구노트'};
+const $=id=>document.getElementById('brief-'+id),names={liquidity:'통화량·유동성',rates:'금리',credit:'신용·부채',earnings:'기업실적·CAPEX',market:'시장',technology:'기술',other:'기타',news:'뉴스',video:'영상',post:'게시물',question:'질문',idea:'아이디어',ai_response:'AI 답변',research_note:'연구노트'};
 let records=null,report=null,token=0;
 function opt(id,k,label){const o=document.createElement('option');o.value=k;o.textContent=label;$(id).append(o);}
 for(const t of TOPICS)opt('topic',t,names[t]);for(const t of TICKERS)opt('ticker',t,t);
@@ -28,3 +28,15 @@ for(const id of ['end','period','basis','topic','ticker'])$(id).onchange=render;
 $('exportConsent').onchange=()=>{$('download').disabled=!report||!$('exportConsent').checked;};
 $('download').onclick=()=>{try{const raw=exportBriefing(report,{consent:$('exportConsent').checked}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-briefing-'+report.end+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$('status').textContent=e.message;}};
 render();
+
+// Explicitly connect current private draft records; no cross-page copy, network or storage.
+export function connectCurrentBriefing(next){
+ if(!Array.isArray(next))throw Error('연구자료 형식 오류');
+ ++token;$('backup').value='';$('briefVaultPass').value='';$('ownConsent').checked=false;$('backup').disabled=true;
+ records=next;setEvidenceArchiveSource(records);render();
+}
+export function clearCurrentBriefing(){
+ ++token;records=null;$('backup').value='';$('briefVaultPass').value='';$('ownConsent').checked=false;$('backup').disabled=true;
+ setEvidenceArchiveSource(null);render();
+}
+$('clearCurrent').onclick=clearCurrentBriefing;
