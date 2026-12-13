@@ -6,7 +6,7 @@ const caseColors=['#e9b66e','#61d7a8','#c5a2f5','#f38b9e','#79d8ec'];
 const symbols=['NDX','SPX','TSLA','TQQQ','QLD','USD','BITU'];
 const sources={NDX:'^NDX',SPX:'^GSPC',TSLA:'TSLA',TQQQ:'TQQQ',QLD:'QLD',USD:'USD',BITU:'BITU'};
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
-export function validateResearchDataset(d,{maxRows=12000}={}){
+export function validateResearchDataset(d,{maxRows=6000}={}){
  if(!Number.isInteger(maxRows)||maxRows<100||maxRows>12000)throw Error('시세 자료 허용 범위 오류');
  if(d?.format!=='INVESTLAB_PATTERN_RESEARCH_V1'||d.source!=='Yahoo Finance unofficial chart endpoint'||d.database_writes!==0||!day(d.asOf)||!day(d.requestedFrom)||d.requestedFrom>d.asOf||!d.series||typeof d.series!=='object'||Array.isArray(d.series))throw Error('연구용 공개 시세 파일 형식 오류');
  if(d.calendar!=='XNYS exchange_calendars 4.11.1 (US session proxy)')throw Error('거래일 달력 정보 오류');
