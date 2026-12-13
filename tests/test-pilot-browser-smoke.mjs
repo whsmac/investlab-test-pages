@@ -68,7 +68,11 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
     await page.goto(ROOT,{waitUntil:'domcontentloaded'});
     assert.deepEqual(await page.locator('a.card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),MENUS.map(([,target])=>'./'+target),device+': seven Pilot modules and one research entry, in expected order');
     assert.equal(await page.locator('a.pilot-nav-settings[href="./data-management.html"]').count(),1,device+': backup accessible in settings');
-    assert.equal(await page.locator('#phase2PilotEntry a').count(),7,device+': seven phase-two research entry links');
+    assert.deepEqual(await page.locator('#phase2PilotEntry a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),['./market-research-overview.html','./pattern-research.html','./long-risk-research.html','./market-inflection-research.html','./model-review.html','./knowledge-center.html','./institution-outlook.html'],device+': final seven phase-two routes');
+    await page.locator('#phase2PilotEntry a[href="./institution-outlook.html"]').click();await page.waitForURL(ROOT+'institution-outlook.html');
+    assert.equal(await page.locator('#institutionTab option').count(),5);assert.match(await page.locator('#institutionPanel').innerText(),/미확보/);
+    await page.locator('#institutionTab').selectOption('performance');assert.match(await page.locator('#institutionPanel').innerText(),/적중률·오차 미표시/);
+    await page.goto(ROOT,{waitUntil:'domcontentloaded'});
     await page.locator('#phase2PilotEntry a[href="./market-research-overview.html"]').click();
     await page.waitForURL(ROOT+'market-research-overview.html');
     assert.equal(await page.locator('#moSample').count(),1);
