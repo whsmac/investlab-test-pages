@@ -28,11 +28,11 @@ export function trackerVisibleLabels(rows,width,left,right){
  }
  return chosen.sort((a,b)=>a.i-b.i);
 }
-export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null,selectedIndex=null,band=null,emphasisKey=null,researchDates=false,markers=[]}={}){
+export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null,selectedIndex=null,band=null,emphasisKey=null,researchDates=false,markers=[],fixedBounds=null}={}){
  observers.get(root)?.disconnect();observers.delete(root);
  root.replaceChildren();const numbers=rows.flatMap(r=>series.map(s=>r[s.key])).filter(Number.isFinite);
  if(!rows.length||!numbers.length){root.textContent='확인 가능한 자료 없음';return;}
- const width=Math.max(220,Math.round(root.clientWidth||720)),height=researchDates?266:250,r=12,t=20,b=researchDates?52:36;let min=Math.min(...numbers),max=Math.max(...numbers);if(min===max){const delta=Math.max(Math.abs(min)*.05,1);min-=delta;max+=delta}
+ const width=Math.max(220,Math.round(root.clientWidth||720)),height=researchDates?266:250,r=12,t=20,b=researchDates?52:36;let min=Math.min(...numbers),max=Math.max(...numbers);if(Array.isArray(fixedBounds)&&fixedBounds.length===2&&fixedBounds.every(Number.isFinite)&&fixedBounds[0]<=min&&fixedBounds[1]>=max&&fixedBounds[0]<fixedBounds[1]){[min,max]=fixedBounds;}if(min===max){const delta=Math.max(Math.abs(min)*.05,1);min-=delta;max+=delta}
  const l=Math.min(Math.floor(width*.35),Math.max(72,Math.max(...[min,max].map(v=>v.toLocaleString('en-US',{maximumFractionDigits:digits}).length))*8+12));
  const x=i=>l+(rows.length===1?(width-l-r)/2:i*(width-l-r)/(rows.length-1)),y=v=>height-b-(v-min)/(max-min)*(height-t-b);
  const f=v=>v.toLocaleString('en-US',{maximumFractionDigits:digits}),g=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':title});g.style.cssText='width:100%;height:auto;display:block';
@@ -50,7 +50,7 @@ export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=
   const observer=new ResizeObserver(()=>{
    if(g.parentNode!==root){observer.disconnect();return;}
    const actual=root.clientWidth;
-   if(actual>=220&&Math.abs(actual-width)>2)drawTrackerChart(root,rows,series,{title,digits,onSelect,selectedIndex:selected,band,emphasisKey,researchDates,markers});
+   if(actual>=220&&Math.abs(actual-width)>2)drawTrackerChart(root,rows,series,{title,digits,onSelect,selectedIndex:selected,band,emphasisKey,researchDates,markers,fixedBounds});
   });
   observers.set(root,observer);observer.observe(root);
  }
