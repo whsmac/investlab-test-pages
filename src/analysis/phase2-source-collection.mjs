@@ -6,7 +6,7 @@ const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&parseResea
 export const COLLECTION_ROUTES=Object.freeze(CORE_INDICATORS.map(i=>{
  const code=/^FRED · ([A-Z0-9]+)$/.exec(i.source)?.[1]??null;
  return Object.freeze({indicatorId:i.id,providerCode:code,route:code?'fred-exact-code':'source-definition-review',
-  sourcePage:code?'https://fred.stlouisfed.org/series/'+code:null,frequency:i.frequency,rightsVerified:false,modelEligible:false});
+  sourcePage:code?'https://fred.stlouisfed.org/series/'+code:null,frequency:i.frequency,rightsVerified:false,automaticTransportEnabled:false,modelEligible:false});
 }));
 export function parseCoreFredCsv(raw,indicatorId,{collectedAt,evidenceRef}={}){
  const route=COLLECTION_ROUTES.find(r=>r.indicatorId===indicatorId),code=route?.providerCode;
@@ -31,6 +31,8 @@ export function parseCoreFredCsv(raw,indicatorId,{collectedAt,evidenceRef}={}){
 }
 // Transport is injected by caller; no automatic publication or paid fallback.
 // A single batch may use one retry per source. Rights/source review must precede I/O.
+// FRED terms restrict automated extraction and use for software/AI development/training.
+// An explicit purpose-specific API authorization is required; no transport is enabled here.
 export async function collectCoreFred({indicatorIds,rights,download,now,evidenceId,maxAttempts=2}){
  req(Array.isArray(indicatorIds)&&new Set(indicatorIds).size===indicatorIds.length&&indicatorIds.length<=40&&[1,2].includes(maxAttempts)&&typeof download==='function'&&typeof now==='function'&&typeof evidenceId==='function','수집 요청 오류');
  req(indicatorIds.every(id=>COLLECTION_ROUTES.some(r=>r.indicatorId===id)),'미등록 지표');
@@ -39,7 +41,7 @@ export async function collectCoreFred({indicatorIds,rights,download,now,evidence
   const route=COLLECTION_ROUTES.find(r=>r.indicatorId===id);
   req(route,'미등록 지표');
   if(!route.providerCode){results.push({indicatorId:id,status:'source-review',attempts:0});continue;}
-  if(!Object.hasOwn(rights??{},id)||rights[id]!=='local-research-confirmed'){results.push({indicatorId:id,status:'rights-review',attempts:0});continue;}
+  if(!Object.hasOwn(rights??{},id)||rights[id]!=='api-and-purpose-confirmed'){results.push({indicatorId:id,status:'rights-review',attempts:0});continue;}
   let result;
   for(let attempt=1;attempt<=maxAttempts;attempt++){
    try{
