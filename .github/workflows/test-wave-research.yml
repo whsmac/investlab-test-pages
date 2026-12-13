@@ -1,8 +1,12 @@
 name: Phase2 wave research isolated checks (NO DEPLOY)
 on:
   push:
-    branches: [release/phase2a-pilot-refresh-20261211]
+    branches: [release/phase2a-pilot-refresh-20261211, feature/phase2-integrated-implementation-20261213]
     paths:
+      - src/analysis/phase2-common-contracts.mjs
+      - src/analysis/phase2-vintage-selection.mjs
+      - tests/phase2-common-contracts.test.mjs
+      - tests/phase2-vintage-selection.test.mjs
       - src/analysis/wave-research.mjs
       - src/analysis/wave-timeframes.mjs
       - src/analysis/wave-impulse.mjs
