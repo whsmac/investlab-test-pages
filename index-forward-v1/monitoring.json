@@ -1,118 +1,118 @@
 {
   "format": "INVESTLAB_INDEX_FORWARD_SUMMARY_V1",
   "notificationsEnabled": false,
-  "recordCount": 1,
-  "latestSession": "2026-12-04",
+  "recordCount": 2,
+  "latestSession": "2026-12-11",
   "horizons": {
     "5": {
-      "matured": 0,
-      "nonoverlap": 0,
+      "matured": 1,
+      "nonoverlap": 1,
       "series": {
         "NDX": {
           "5": {
-            "paired": 0,
-            "macroPaired": 0,
+            "paired": 1,
+            "macroPaired": 1,
             "models": {
               "historical": {
-                "mae": null,
+                "mae": 2.0291296661992453,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6933382009809369,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.004063427564641831,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "price": {
-                "mae": null,
+                "mae": 2.3775822305928718,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "technical": {
-                "mae": null,
+                "mae": 3.0994595794516244,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.7511111111111112,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "joint": {
-                "mae": null,
+                "mae": 2.826899137591199,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6944444444444445,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
@@ -120,157 +120,157 @@
             },
             "macroModels": {
               "historical": {
-                "mae": null,
+                "mae": 2.0291296661992453,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6933382009809369,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.004063427564641831,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "price": {
-                "mae": null,
+                "mae": 2.3775822305928718,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "technical": {
-                "mae": null,
+                "mae": 3.0994595794516244,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.7511111111111112,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "joint": {
-                "mae": null,
+                "mae": 2.826899137591199,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6944444444444445,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "jointRestricted": {
-                "mae": null,
+                "mae": 2.826899137591199,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6944444444444445,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "jointMacro": {
-                "mae": null,
+                "mae": 2.719237785152065,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6400000000000001,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
@@ -278,109 +278,109 @@
             }
           },
           "20": {
-            "paired": 0,
-            "macroPaired": 0,
+            "paired": 1,
+            "macroPaired": 1,
             "models": {
               "historical": {
-                "mae": null,
+                "mae": 1.9116536025092956,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6658560000000001,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.005183999999999999,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0.000144,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "price": {
-                "mae": null,
+                "mae": 2.5292504748389777,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.8711111111111112,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "technical": {
-                "mae": null,
+                "mae": 2.2898298040042,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "joint": {
-                "mae": null,
+                "mae": 2.2059175992457147,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
@@ -388,157 +388,157 @@
             },
             "macroModels": {
               "historical": {
-                "mae": null,
+                "mae": 1.9116536025092956,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6658560000000001,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.005183999999999999,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0.000144,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "price": {
-                "mae": null,
+                "mae": 2.5292504748389777,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.8711111111111112,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "technical": {
-                "mae": null,
+                "mae": 2.2898298040042,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "joint": {
-                "mae": null,
+                "mae": 2.2059175992457147,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "jointRestricted": {
-                "mae": null,
+                "mae": 2.2059175992457147,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "jointMacro": {
-                "mae": null,
+                "mae": 2.1206252091235522,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
@@ -548,109 +548,109 @@
         },
         "SPX": {
           "5": {
-            "paired": 0,
-            "macroPaired": 0,
+            "paired": 1,
+            "macroPaired": 1,
             "models": {
               "historical": {
-                "mae": null,
+                "mae": 2.0298536055631944,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.7682417739400962,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.00228567800511103,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "price": {
-                "mae": null,
+                "mae": 2.1457597861374706,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.9344444444444444,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "technical": {
-                "mae": null,
+                "mae": 1.9610869974705458,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6400000000000001,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.010000000000000002,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "joint": {
-                "mae": null,
+                "mae": 2.4368481887743085,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0044444444444444444,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
@@ -658,157 +658,157 @@
             },
             "macroModels": {
               "historical": {
-                "mae": null,
+                "mae": 2.0298536055631944,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.7682417739400962,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.00228567800511103,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "price": {
-                "mae": null,
+                "mae": 2.1457597861374706,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.9344444444444444,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "technical": {
-                "mae": null,
+                "mae": 1.9610869974705458,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.6400000000000001,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.010000000000000002,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "joint": {
-                "mae": null,
+                "mae": 2.4368481887743085,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0044444444444444444,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "jointRestricted": {
-                "mae": null,
+                "mae": 2.4368481887743085,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0044444444444444444,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "jointMacro": {
-                "mae": null,
+                "mae": 2.5502494435242107,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.7511111111111112,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0044444444444444444,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
@@ -816,109 +816,109 @@
             }
           },
           "20": {
-            "paired": 0,
-            "macroPaired": 0,
+            "paired": 1,
+            "macroPaired": 1,
             "models": {
               "historical": {
-                "mae": null,
+                "mae": 1.9091570569786456,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.725904,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0019359999999999998,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0.000144,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "price": {
-                "mae": null,
+                "mae": 2.1510624348086216,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "technical": {
-                "mae": null,
+                "mae": 2.633654173632596,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "joint": {
-                "mae": null,
+                "mae": 2.4325157932714303,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
@@ -926,157 +926,157 @@
             },
             "macroModels": {
               "historical": {
-                "mae": null,
+                "mae": 1.9091570569786456,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.725904,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0019359999999999998,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0.000144,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "price": {
-                "mae": null,
+                "mae": 2.1510624348086216,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "technical": {
-                "mae": null,
+                "mae": 2.633654173632596,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "joint": {
-                "mae": null,
+                "mae": 2.4325157932714303,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "jointRestricted": {
-                "mae": null,
+                "mae": 2.392050954338618,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
               },
               "jointMacro": {
-                "mae": null,
+                "mae": 2.2423086763692957,
                 "risk": {
                   "3": {
-                    "brier": null,
+                    "brier": 0.81,
                     "tp": 0,
                     "fp": 0,
                     "tn": 0,
-                    "fn": 0
+                    "fn": 1
                   },
                   "5": {
-                    "brier": null,
+                    "brier": 0.0011111111111111111,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   },
                   "10": {
-                    "brier": null,
+                    "brier": 0,
                     "tp": 0,
                     "fp": 0,
-                    "tn": 0,
+                    "tn": 1,
                     "fn": 0
                   }
                 }
