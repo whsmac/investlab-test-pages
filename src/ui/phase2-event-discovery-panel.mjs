@@ -24,8 +24,8 @@ function show(e){const s=data?.series[e.ticker],g=groups(s).find(x=>x.some(r=>r.
  $('edDetail').hidden=false;$('edDetailTitle').textContent=e.id+' · '+indexLabel(e.ticker)+' · '+e.date;
  $('edDetailNote').textContent=e.kind==='move'?'동일 방향의 겹치는 수익률 구간을 묶은 후보입니다. 최초 충족일 '+e.date+' · 최종 충족일 '+e.lastDate+' · 최대 변동 '+fmt(e.strongestReturnPct)+'% ('+e.strongestDate+') · 원인·독립성 미검증':e.kind==='daily-ma'?'최초 관측 '+e.date+' · '+e.period+'일선 '+fmt(e.ma)+' · 종가 '+fmt(e.close)+' · 3/5일 확인은 사후 정보':'월말 종가 후보 '+e.date+' · 다음 달 관측 확인 '+e.confirmationDate+' · 달력 검증 전';
  const hits=$('edHits');hits.replaceChildren();for(const h of e.hits??[])tr(hits,[h.date,h.window+'일',fmt(h.threshold)+'%',fmt(h.returnPct)+'%']);for(const c of e.confirm??[])tr(hits,[c.date??'미확인',c.sessions+'일 유지','—',{confirmed:'유지',failed:'실패','not-observed':'미확보'}[c.status]]);
- $('edFollow').replaceChildren();for(const f of e.follow??[])tr($('edFollow'),[f.sessions+'일',f.date??'미확인',fmt(f.returnPct),fmt(f.maxDrawdownPct),f.status==='observed'?'사후 관측':'미확보']);
- if(!e.follow)tr($('edFollow'),['월봉','—','—','—','월별 후속 연구 미연결']);
+ $('edFollow').replaceChildren();for(const f of e.follow??[])tr($('edFollow'),[f.months?f.months+'개월':f.sessions+'일',f.date??'미확인',fmt(f.returnPct),fmt(f.maxDrawdownPct),f.status==='observed'?'사후 관측':'미확보']);
+ 
  drawTrackerChart($('edDetailChart'),g.slice(a,z).map(r=>({date:r.date,close:r.close})),[{key:'close',label:'지수 종가'}],{title:'사건 전후 관측 종가 (사후 포함)',researchDates:true,markers:[{date:e.date,label:'최초 관측'}]});
  const candidates=bundle?.packet?.ticker===e.ticker?eventEnvironment(bundle,e.date):[],legacy=describeLegacyMarketEvidence(candidates.at(-1));const state={ 'descriptive-unverified':'원자료 후보 · 최초 가용성 미검증','related-metric-only':'관련 지표만 확보 (정의 다름)','not-connected':'미연결'};
  $('edRiskStatus').textContent='사건 이전 16개 위험분야 / 40개 핵심지표 · 독립 검증 0개 · 미연결을 정상으로 판단하지 않음 · 위험점수 없음';
@@ -54,7 +54,8 @@ function render(){
   const byDate=new Map(source.map(r=>[r.date,r]));const priceRows=rows.filter(r=>r.date>=chartFrom&&r.date<=to).map(r=>({date:r.date,close:r.close,...Object.fromEntries(periods.map(n=>['ma'+n,byDate.get(r.date)?.ma[n]??null]))}));
   const markers=items.filter(e=>e.date>=chartFrom),byDay=new Map();for(const e of markers)byDay.set(e.date,(byDay.get(e.date)??0)+1);
   drawTrackerChart(root,priceRows,[{key:'close',label:'종가'},...periods.map(n=>({key:'ma'+n,label:n+'일선'}))],{researchDates:true,title:indexLabel(ticker)+' 장기 관측 종가',markers:[...byDay].map(([date,n])=>({date,label:'이벤트 후보 '+n+'건'}))});
-  if(monthly?.pending.length)append($('edMonthlyStatus'),'p',indexLabel(ticker)+' 마지막 월 '+monthly.pending.at(-1).date+' · 월말 미확인 (확정 교차 제외)');
+  if(monthly){const mr=document.createElement('div');append(area,'h3',indexLabel(ticker)+' · 월봉 5개월 이동평균선');area.append(mr);drawTrackerChart(mr,monthly.series.filter(r=>r.date>=chartFrom),[{key:'close',label:'월말 관측 종가'},{key:'ma',label:'5개월선'}],{researchDates:true,title:'완료 관측 월봉 · 달력 독립 검증 전',markers:monthly.events.filter(e=>e.date>=chartFrom).map(e=>({date:e.date,label:e.direction==='up'?'상향 교차':'하향 교차'}))});
+   if(monthly.pending.length){const p=monthly.pending.at(-1);append($('edMonthlyStatus'),'p',indexLabel(ticker)+' 마지막 월 '+p.date+' · 월말 미확인 (확정 교차 제외) · 잠정 5개월선 '+fmt(p.ma)+' · '+({above:'상회',below:'하회',equal:'동일'}[p.direction]??'자료 부족'));}}
   for(const r of eventCountMatrix(rows,{ticker,through:to}))tr($('edCountRows'),[indexLabel(ticker),r.months/12+'년',r.window+'일 ±'+r.threshold+'%',r.observedWindows,r.up,r.down,r.clusters]);
  }
  $('edStatus').textContent=statuses.join(' / ');$('edSummary').textContent=summaries.join(' / ')||'분석할 지수 자료 미확보';$('edScope').textContent='집중연구 '+scope+'개월 · 그래프 '+chartMonths+'개월 · 목록 '+listMonths+'개월 · 기준 충족 건수는 시간구간 묶음과 다르며, 동일 원인 사건 수로 단정하지 않습니다.';
