@@ -1,0 +1,248 @@
+{
+  "format": "INVESTLAB_SHADOW_OBSERVATION_V1",
+  "modelCommit": "081c11c9eae6dfb17b66a304787e727d1e465084",
+  "sourceRun": 49058511093,
+  "asOf": "2026-12-11",
+  "parameters": {
+    "lookback": 60,
+    "window": 40,
+    "horizon": 20,
+    "minMatches": 20,
+    "maxMatches": 30,
+    "maxDistance": 2.5,
+    "crashThresholdPct": 10,
+    "alertThresholdPct": 30,
+    "market": "NDX"
+  },
+  "logisticParameters": {
+    "minTraining": 60,
+    "minClass": 5,
+    "lambda": 0.02,
+    "iterations": 200,
+    "learningRate": 0.15,
+    "clip": 5
+  },
+  "notificationsEnabled": false,
+  "series": {
+    "NDX": {
+      "status": "FROZEN",
+      "priceBasis": "index_close",
+      "observedThrough": "2026-12-11",
+      "referenceClose": 26312.849609375,
+      "tailStart": "2026-09-18",
+      "tailCount": 60,
+      "tailDigest": "63259af6a890fc3bfec0355285879c333f3a5206ae726affea7a39bfd611ad8c",
+      "inputDigest": "eb5ff06dd0f796caaab6a4fe9cffdaa6714ad62699c790ef2a3f0255f4904ea0",
+      "v2Frequency": 0,
+      "v3Score": 18.75357692875584,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": 2.4060911094979542,
+          "p10": -2.95574795116245,
+          "p90": 5.781195670587284,
+          "positiveFrequency": 76.66666666666667,
+          "upsideTouchFrequency": 0,
+          "downsideTouchFrequency": 0
+        },
+        "10": {
+          "n": 30,
+          "median": 4.1287591405655295,
+          "p10": 0.6119127854256347,
+          "p90": 9.99518055235111,
+          "positiveFrequency": 93.33333333333333,
+          "upsideTouchFrequency": 10,
+          "downsideTouchFrequency": 0
+        },
+        "20": {
+          "n": 30,
+          "median": 5.252603953010904,
+          "p10": -0.7891288507889482,
+          "p90": 11.811911372019052,
+          "positiveFrequency": 86.66666666666667,
+          "upsideTouchFrequency": 23.333333333333332,
+          "downsideTouchFrequency": 0
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "SPX": {
+      "status": "FROZEN",
+      "priceBasis": "index_close",
+      "observedThrough": "2026-12-11",
+      "referenceClose": 7066.169921875,
+      "tailStart": "2026-09-18",
+      "tailCount": 60,
+      "tailDigest": "bc2d256d73c12bc79dd497cce97ee6e19050ce3962480005c8bfb4e5086eddd3",
+      "inputDigest": "4e5e4f331db4aafa8610affe76c0ae97c786e0f739c083659ab6543d64f1e625",
+      "v2Frequency": 10,
+      "v3Score": 11.018125885674209,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": 2.915988986149176,
+          "p10": -1.281011963692575,
+          "p90": 5.038096704298041,
+          "positiveFrequency": 80,
+          "upsideTouchFrequency": 0,
+          "downsideTouchFrequency": 3.3333333333333335
+        },
+        "10": {
+          "n": 30,
+          "median": 3.9015846440721424,
+          "p10": -3.0713692617296515,
+          "p90": 7.448904663284817,
+          "positiveFrequency": 80,
+          "upsideTouchFrequency": 0,
+          "downsideTouchFrequency": 6.666666666666667
+        },
+        "20": {
+          "n": 30,
+          "median": 4.944906648938574,
+          "p10": -3.4005710700548217,
+          "p90": 9.537599923340267,
+          "positiveFrequency": 83.33333333333333,
+          "upsideTouchFrequency": 10,
+          "downsideTouchFrequency": 10
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "TSLA": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-11",
+      "referenceClose": 349.1700134277344,
+      "tailStart": "2026-09-18",
+      "tailCount": 60,
+      "tailDigest": "f15797a22e9a74ae8bb4802d0fc7f06d7e6dae9c6f077a8a81f8c6b925003101",
+      "inputDigest": "5cd67a4d8e0075788f58b606690cf0df36184a51155bd1e057847f9ea8f3efce",
+      "v2Frequency": 33.333333333333336,
+      "v3Score": 41.29975878093944,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": 0.7755428201634107,
+          "p10": -13.512004423878809,
+          "p90": 9.115594978774173,
+          "positiveFrequency": 56.666666666666664,
+          "upsideTouchFrequency": 13.333333333333334,
+          "downsideTouchFrequency": 20
+        },
+        "10": {
+          "n": 30,
+          "median": 0.06907766160461071,
+          "p10": -12.853849735583458,
+          "p90": 13.949909070559242,
+          "positiveFrequency": 50,
+          "upsideTouchFrequency": 26.666666666666668,
+          "downsideTouchFrequency": 23.333333333333332
+        },
+        "20": {
+          "n": 30,
+          "median": 1.7600924470800083,
+          "p10": -19.519709345211837,
+          "p90": 11.490595601284616,
+          "positiveFrequency": 53.333333333333336,
+          "upsideTouchFrequency": 46.666666666666664,
+          "downsideTouchFrequency": 33.333333333333336
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "TQQQ": {
+      "status": "UNAVAILABLE"
+    },
+    "QLD": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-11",
+      "referenceClose": 69.11000061035156,
+      "tailStart": "2026-09-18",
+      "tailCount": 60,
+      "tailDigest": "8a02fe9920ba3902f459d606ab328b1b1af6cfd3061305ded094fe93b8205c61",
+      "inputDigest": "b7a19602b7a80038fdffdf23bfd6138b379a50a6c2ccdd9072d2acc7b3d0d481",
+      "v2Frequency": 13.333333333333334,
+      "v3Score": 38.42842935946047,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": 6.482289104479144,
+          "p10": -5.686796117757636,
+          "p90": 13.155560818324298,
+          "positiveFrequency": 76.66666666666667,
+          "upsideTouchFrequency": 30,
+          "downsideTouchFrequency": 6.666666666666667
+        },
+        "10": {
+          "n": 30,
+          "median": 9.92437968058657,
+          "p10": 1.4125794927524198,
+          "p90": 18.628363115232723,
+          "positiveFrequency": 93.33333333333333,
+          "upsideTouchFrequency": 53.333333333333336,
+          "downsideTouchFrequency": 10
+        },
+        "20": {
+          "n": 30,
+          "median": 17.65192162157636,
+          "p10": 1.795414102445608,
+          "p90": 26.522280932604794,
+          "positiveFrequency": 90,
+          "upsideTouchFrequency": 80,
+          "downsideTouchFrequency": 13.333333333333334
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "USD": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-11",
+      "referenceClose": 38.15999984741211,
+      "tailStart": "2026-09-18",
+      "tailCount": 60,
+      "tailDigest": "f38f0a17352f8984d815016c9f5bf7d56fa36f4e29eef2ad19410a5632e4fbae",
+      "inputDigest": "58d4510e9cb06c749a97ccf1c2d85dc84812b3955c20991b6a789961bdeea00a",
+      "v2Frequency": 0,
+      "v3Score": 63.51373898660986,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": 13.241783767581271,
+          "p10": 4.5432110753044785,
+          "p90": 22.276877837904024,
+          "positiveFrequency": 100,
+          "upsideTouchFrequency": 76.66666666666667,
+          "downsideTouchFrequency": 0
+        },
+        "10": {
+          "n": 30,
+          "median": 17.43573818547379,
+          "p10": 1.8482852042517366,
+          "p90": 35.3821222240952,
+          "positiveFrequency": 93.33333333333333,
+          "upsideTouchFrequency": 90,
+          "downsideTouchFrequency": 0
+        },
+        "20": {
+          "n": 30,
+          "median": 18.76222622138716,
+          "p10": 4.30089758172814,
+          "p90": 40.27941551220887,
+          "positiveFrequency": 93.33333333333333,
+          "upsideTouchFrequency": 93.33333333333333,
+          "downsideTouchFrequency": 0
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "BITU": {
+      "status": "UNAVAILABLE"
+    }
+  },
+  "recordedAt": "2026-12-13T02:51:59.151Z",
+  "session": "2026-12-11",
+  "nextSession": "2026-12-14",
+  "observationMode": "DAILY_RESEARCH_ONLY"
+}

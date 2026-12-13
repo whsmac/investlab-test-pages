@@ -1,19 +1,19 @@
 {
   "format": "INVESTLAB_SHADOW_PROGRESS_V1",
-  "latestSession": "2026-12-04",
-  "recordCount": 1,
+  "latestSession": "2026-12-11",
+  "recordCount": 2,
   "notificationsEnabled": false,
   "byTicker": {
     "NDX": {
-      "recorded": 1,
+      "recorded": 2,
       "matured": 0
     },
     "SPX": {
-      "recorded": 1,
+      "recorded": 2,
       "matured": 0
     },
     "TSLA": {
-      "recorded": 1,
+      "recorded": 2,
       "matured": 0
     },
     "TQQQ": {
@@ -21,11 +21,11 @@
       "matured": 0
     },
     "QLD": {
-      "recorded": 1,
+      "recorded": 2,
       "matured": 0
     },
     "USD": {
-      "recorded": 1,
+      "recorded": 2,
       "matured": 0
     },
     "BITU": {
