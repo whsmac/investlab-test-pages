@@ -7,7 +7,7 @@ const currentCache=new WeakMap();
 export const CASE_COLORS=['#e9b66e','#61d7a8','#c5a2f5','#f38b9e','#79d8ec','#f2d383','#a5b5d0'];
 const $=id=>document.getElementById(id),num=v=>Number.isFinite(v)?v.toFixed(2):'미사용';
 const svg=(tag,attrs={},txt)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(txt!==undefined)n.textContent=txt;return n;};
-export function drawMappedHistory(root,rows,cases,{recent=false,onSelect}={}){
+export function drawMappedHistory(root,rows,cases,{recent=false,onSelect,queryRange=null}={}){
  root.replaceChildren();if(!rows.length){root.textContent='시세 없음';return;}
  const w=Math.max(260,root.clientWidth||800),h=recent?176:276,l=64,r=12,t=30,b=44,min=Math.min(...rows.map(r=>r.close)),max=Math.max(...rows.map(r=>r.close)),span=max-min||1;
  const x=i=>l+(w-l-r)*i/Math.max(1,rows.length-1),y=v=>h-b-(v-min)/span*(h-t-b);
@@ -21,7 +21,7 @@ export function drawMappedHistory(root,rows,cases,{recent=false,onSelect}={}){
  const group=svg('g',{tabindex:'0',role:'button','aria-label':c.id+' '+(recent?c.queryStart+' ~ '+c.queryEnd:c.start+' ~ '+c.end),'data-case':c.id});group.style.cursor='pointer';
  group.append(svg('rect',{x:x1,y:t,width,height:h-t-b,fill:color,'fill-opacity':.10,stroke:color,'stroke-width':1.5}),svg('text',{x:Math.max(l+12,Math.min(w-r-12,(x1+x2)/2)),y:12+(i%lanes)*9,'font-size':10,'text-anchor':'middle',fill:color,'font-weight':'bold'},c.id),svg('title',{},c.id+' '+(recent?c.queryStart+' ~ '+c.queryEnd:c.start+' ~ '+c.end)));
  group.addEventListener('click',()=>onSelect?.(c.id));group.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect?.(c.id);}});g.append(group);});
- if(!recent){const query=cases.find(c=>!c.id.startsWith('P'));const a=dates.get(query?.queryStart),b=dates.get(query?.queryEnd);if(a!==undefined&&b!==undefined)g.append(svg('rect',{x:x(a),y:t,width:Math.max(3,x(b)-x(a)),height:h-t-b,fill:'none',stroke:'#ffffff','stroke-dasharray':'4 3'}));}
+ if(!recent){const query=queryRange?{queryStart:queryRange.start,queryEnd:queryRange.end}:cases.find(c=>!c.id.startsWith('P'));const a=dates.get(query?.queryStart),b=dates.get(query?.queryEnd);if(a!==undefined&&b!==undefined)g.append(svg('rect',{x:x(a),y:t,width:Math.max(3,x(b)-x(a)),height:h-t-b,fill:'none',stroke:'#ffffff','stroke-dasharray':'4 3'}));}
  for(const tick of researchDateTicks(rows,w,l,r))g.append(svg('text',{x:x(tick.i),y:h-20+(tick.line??0)*12,fill:'#bac8df','font-size':10,'text-anchor':tick.anchor,'data-axis-date':rows[tick.i].date},tick.label));
  const cursor=svg('line',{y1:t,y2:h-b,stroke:'#c3cfe2','stroke-dasharray':'3 4','pointer-events':'none'});g.append(cursor);const detail=document.createElement('p');detail.className='muted';detail.setAttribute('aria-live','polite');let index=rows.length-1;
  function pick(i){index=Math.max(0,Math.min(rows.length-1,i));const row=rows[index];cursor.setAttribute('x1',x(index));cursor.setAttribute('x2',x(index));detail.textContent=row.date+' · 종가 '+row.close.toLocaleString('en-US',{maximumFractionDigits:1})+' · '+observedChangeText(rows,index);}
