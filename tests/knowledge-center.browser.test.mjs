@@ -18,6 +18,10 @@ test('private drafts, versions, scoped search and manual AI exchange across desk
  assert.match(await p.locator('#quickDraftStatus').innerText(),/서버 전송 없음/);
  assert.equal(await p.locator('#quickDraftBody').inputValue(),'');
  assert.equal(await p.locator('#results article').count(),3);
+ await p.locator('#brief-useCurrent').click();assert.equal(await p.locator('#brief-output').isVisible(),true);
+ assert.match(await p.locator('#brief-research').innerText(),/간편 질문/);
+ await p.locator('#brief-clearCurrent').click();assert.equal(await p.locator('#brief-output').isHidden(),true);assert.equal(await p.locator('#brief-research article').count(),0);assert.equal(await p.locator('#results article').count(),3);
+ await p.locator('#brief-useCurrent').click();p.once('dialog',d=>d.accept());await p.locator('#vaultLock').click();assert.equal(await p.locator('#brief-output').isHidden(),true);assert.equal(await p.locator('#brief-research article').count(),0);assert.equal(await p.locator('#results article').count(),0);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await browser.close();}
