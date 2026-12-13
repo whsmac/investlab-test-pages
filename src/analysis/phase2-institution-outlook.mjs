@@ -21,7 +21,7 @@ export function readInstitutionPacket(raw,{consent=false}={}){
  const rows=raw.records.map(validate);req(new Set(rows.map(r=>r.id)).size===rows.length,'발표 ID 중복');
  return rows;
 }
-function signature(r){return JSON.stringify([r.groupId,r.ticker,r.precision,r.target,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);}
+function signature(r){return JSON.stringify([r.groupId,r.institution,r.ticker,r.precision,r.target,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);}
 export function inspectInstitutionStatements(rows,{asOf,ticker,target='',scenario='',unit='index_points'}){
  req(Array.isArray(rows)&&parseResearchInstant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&['index_points','return_pct','qualitative'].includes(unit),'비교 조건 오류');
  const cutoff=parseResearchInstant(asOf);
