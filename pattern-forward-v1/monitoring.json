@@ -1,217 +1,217 @@
 {
   "format": "INVESTLAB_PATTERN_FORWARD_PROGRESS_V1",
   "notificationsEnabled": false,
-  "recordCount": 1,
-  "latestSession": "2026-12-04",
+  "recordCount": 2,
+  "latestSession": "2026-12-11",
   "horizons": {
     "5": {
-      "matured": 0,
-      "nonoverlapping": 0,
+      "matured": 1,
+      "nonoverlapping": 1,
       "byTicker": {
         "NDX": {
           "5": {
-            "paired": 0,
+            "paired": 1,
             "score": {
               "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.0291296661992453,
+                "brier5": 0.004063427564641831,
+                "brier10": 0
               },
               "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.3775822305928767,
+                "brier5": 0,
+                "brier10": 0
               },
               "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.76421463344329,
+                "brier5": 0.0011111111111111111,
+                "brier10": 0
               },
               "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.8397825873972016,
+                "brier5": 0.010000000000000002,
+                "brier10": 0
               }
             }
           },
           "20": {
-            "paired": 0,
+            "paired": 1,
             "score": {
               "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 1.9116536025092956,
+                "brier5": 0.005183999999999999,
+                "brier10": 0.000144
               },
               "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.449440295928468,
+                "brier5": 0.0011111111111111111,
+                "brier10": 0
               },
               "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.451751232880612,
+                "brier5": 0.0011111111111111111,
+                "brier10": 0
               },
               "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.1954622362964393,
+                "brier5": 0.0011111111111111111,
+                "brier10": 0
               }
             }
           }
         },
         "SPX": {
           "5": {
-            "paired": 0,
+            "paired": 1,
             "score": {
               "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.0298536055631944,
+                "brier5": 0.00228567800511103,
+                "brier10": 0
               },
               "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.232449625272485,
+                "brier5": 0,
+                "brier10": 0
               },
               "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 3.0785997581539606,
+                "brier5": 0.010000000000000002,
+                "brier10": 0.0011111111111111111
               },
               "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.228404203473768,
+                "brier5": 0.010000000000000002,
+                "brier10": 0.0011111111111111111
               }
             }
           },
           "20": {
-            "paired": 0,
+            "paired": 1,
             "score": {
               "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 1.9091570569786456,
+                "brier5": 0.0019359999999999998,
+                "brier10": 0.000144
               },
               "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.2609100800562865,
+                "brier5": 0.0011111111111111111,
+                "brier10": 0
               },
               "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.1798067212078474,
+                "brier5": 0,
+                "brier10": 0
               },
               "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 2.5499980229563235,
+                "brier5": 0,
+                "brier10": 0
               }
             }
           }
         },
         "TSLA": {
           "5": {
-            "paired": 0,
+            "paired": 1,
             "score": {
               "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 13.982157292835662,
+                "brier5": 0.5373032331039683,
+                "brier10": 0.8240409086624565
               },
               "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 14.27235611093555,
+                "brier5": 0.5877777777777777,
+                "brier10": 0.8711111111111112
               },
               "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 13.185629539060074,
+                "brier5": 0.48999999999999994,
+                "brier10": 0.7511111111111112
               },
               "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 13.949103018542662,
+                "brier5": 0.5377777777777779,
+                "brier10": 0.7511111111111112
               }
             }
           },
           "20": {
-            "paired": 0,
+            "paired": 1,
             "score": {
               "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 13.62368099098398,
+                "brier5": 0.4730755502676977,
+                "brier10": 0.8410232004759073
               },
               "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 14.279914056150883,
+                "brier5": 0.5377777777777779,
+                "brier10": 0.8711111111111112
               },
               "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 13.711308260167092,
+                "brier5": 0.5377777777777779,
+                "brier10": 0.9344444444444444
               },
               "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 13.757336619435211,
+                "brier5": 0.5377777777777779,
+                "brier10": 0.9344444444444444
               }
             }
           }
         },
         "QLD": {
           "5": {
-            "paired": 0,
+            "paired": 1,
             "score": {
               "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 4.061487952780419,
+                "brier5": 0.5851335693084236,
+                "brier10": 0.004063427564641831
               },
               "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 5.034941625889667,
+                "brier5": 0.81,
+                "brier10": 0
               },
               "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 5.139779426219646,
+                "brier5": 0.48999999999999994,
+                "brier10": 0.017777777777777778
               },
               "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 4.976199196256415,
+                "brier5": 0.4011111111111111,
+                "brier10": 0.017777777777777778
               }
             }
           },
           "20": {
-            "paired": 0,
+            "paired": 1,
             "score": {
               "historical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 3.847162282104022,
+                "brier5": 0.589824,
+                "brier10": 0.0046240000000000005
               },
               "price": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 5.690314636071747,
+                "brier5": 0.81,
+                "brier10": 0.0011111111111111111
               },
               "technical": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 4.953588547810169,
+                "brier5": 0.7511111111111112,
+                "brier10": 0.0011111111111111111
               },
               "balanced": {
-                "mae": null,
-                "brier5": null,
-                "brier10": null
+                "mae": 4.4181620314068955,
+                "brier5": 0.6848989298454221,
+                "brier10": 0.0011890606420927466
               }
             }
           }
