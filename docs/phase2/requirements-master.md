@@ -5,6 +5,9 @@
 
 ## 문서 색인
 
+- [공통 운영관리 후속 개발계획 (시장예측 개발 완료 후 착수)](operations/deferred-operations-management-plan.md)
+- [OP-01~57 별도 추적표](operations/operations-traceability.csv)
+
 - [24번 31개 세부 요구사항](requirements/24-forecast-performance-data-management.md)
 - [24번 사용자 승인 및 번호별 제안 원문](requirements/source-24-1-31-confirmed-review.md)
 
@@ -277,3 +280,7 @@
 ## 2026-12-13 수정의견 24-1~31 최종 확정
 
 [사용자 요청·최종 승인 및 번호별 제안 원문](requirements/source-24-1-31-confirmed-review.md)과 [번호별 상세 개발조건·검증 기준](requirements/24-forecast-performance-data-management.md)을 저장. 24-1~10 10개, 24-11~15 5개, 24-16~25 10개, 24-26~31 6개, 합계 31개. 기존 373행 보존, 상위 24 1행 + 세부 31행 추가하여 총 405행. 기존 01~23 확정사항과 공통 원칙 유지. 이벤트 표시 공통 확대는 전체 승인 범위로 정리; 5개 탭 배치 제안 및 나머지 2개 모델의 구체 명칭은 종합 시안/기존 설계 대조 과제. 실제 구현·검증 및 배포 없음. 화면 검토 8~12 완료(5/8), 다음 13 공동 투자 지식센터, 수정의견 25번부터. 전체 화면 검토 및 종합 수정개발계획 승인 전 실제 개발 보류.
+
+## 2026-12-13 후속 개발과제 보존 — 공통 운영관리 OP-01~57
+
+사용자 결정: 신규 공통 운영관리는 2단계 시장예측 모듈 개발이 끝난 다음 착수. [관리자용 통합 운영관리 개발계획](operations/deferred-operations-management-plan.md) 및 [독립 OP 추적표](operations/operations-traceability.csv)에 직전 57개 제안과 재개 조건 보존. 현재는 문서화만 수행하며 세부조건은 착수 전 재검토. 기존 01~24 확정 및 405개 관리행 변경 없음. 다음 검토는 13 공동 투자 지식센터(25번). OP는 현재 시장예측 개발 일정에서 제외하며 실제 코드·DB·요금제·NAS·배포 변경 없음.
