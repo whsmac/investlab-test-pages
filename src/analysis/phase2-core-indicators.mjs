@@ -380,3 +380,16 @@ export function coreIndicatorCoverage(records,asOf){
  });
  return {asOf,indicators,domains,excluded:selection.excluded,outOfRegistry:records.length-scoped.length,modelEligible:false};
 }
+
+// Existing local bundle carries descriptive prior-session VIX and 10-year yield,
+// and M2 year-over-year growth (not the approved M2 level). No vintage attestation.
+// Keep this inventory separate from coreIndicatorCoverage's verified-time selection.
+export function describeLegacyMarketEvidence(macro){
+ const available=(value,date)=>Number.isFinite(value)&&typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+'T00:00:00Z'))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date;
+ const observed=new Map();
+ if(available(macro?.yieldPct,macro?.dailyDate))observed.set('I08',{status:'descriptive-unverified',observationDate:macro.dailyDate});
+ if(available(macro?.vix,macro?.dailyDate))observed.set('I10',{status:'descriptive-unverified',observationDate:macro.dailyDate});
+ if(available(macro?.m2YoyPct,macro?.m2PeriodEnd)&&available(macro?.m2YoyPct,macro?.m2DocumentDate)&&macro.m2PeriodEnd<macro.m2DocumentDate)observed.set('I01',{status:'related-metric-only',observationDate:macro.m2PeriodEnd,documentDate:macro.m2DocumentDate,relatedMetric:'M2 전년 동월 증가율'});
+ const indicators=CORE_INDICATORS.map(i=>({...i,...(observed.get(i.id)??{status:'not-connected',observationDate:null}),firstAvailableVerified:false,modelEligible:false}));
+ return {indicators,descriptiveCount:indicators.filter(i=>i.status==='descriptive-unverified').length,relatedOnlyCount:indicators.filter(i=>i.status==='related-metric-only').length,verifiedCount:0,modelEligible:false};
+}
