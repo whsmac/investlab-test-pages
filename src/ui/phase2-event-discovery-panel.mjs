@@ -1,9 +1,9 @@
 import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,splitEventRows} from '../analysis/phase2-event-discovery.mjs';
-import {RISK_DOMAINS,CORE_INDICATORS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
+import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
 import {eventEnvironment} from '../analysis/local-research-bundle.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const $=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toFixed(2):'미확인';
-let data=null,bundle=null,selected=null,visible=[],offset=0,chartRows=[],chartSeries=[];
+let data=null,bundle=null,visible=[],offset=0;
 const append=(root,tag,value)=>{const e=document.createElement(tag);e.textContent=String(value);root.append(e);return e;};
 const tr=(root,values)=>{const r=document.createElement('tr');for(const v of values)append(r,'td',v);root.append(r);};
 const indexLabel=t=>t==='NDX'?'나스닥100':'S&P500';
@@ -11,7 +11,7 @@ const from=(through,months)=>[eventPeriodStart(through,months),'2000-01-01'].sor
 const groups=s=>(s?.segments??(s?.rows?[s.rows]:[])).flatMap(splitEventRows);
 // Insert a null separator between known disjoint segments; do not bridge a declared missing session.
 function joined(s){const a=[];for(const g of groups(s)){if(a.length){const prior=a.at(-1).date,next=g[0].date,d=new Date(Date.parse(prior)+86400000).toISOString().slice(0,10);if(d<next)a.push({date:d,close:null});else{throw Error('분리된 거래일 자료의 경계 오류');}}a.push(...g);}return a;}
-function clearDetail(){selected=null;$('edDetail').hidden=true;$('edHits').replaceChildren();$('edFollow').replaceChildren();$('edRiskRows').replaceChildren();$('edRiskIndicators').replaceChildren();$('edDetailChart').replaceChildren();$('edRiskStatus').textContent='';}
+function clearDetail(){$('edDetail').hidden=true;$('edHits').replaceChildren();$('edFollow').replaceChildren();$('edRiskRows').replaceChildren();$('edRiskIndicators').replaceChildren();$('edDetailChart').replaceChildren();$('edRiskStatus').textContent='';}
 function clear(){clearDetail();visible=[];offset=0;$('edRows').replaceChildren();$('edCountRows').replaceChildren();$('edChart').replaceChildren();$('edMonthlyStatus').textContent='';$('edSummary').textContent='';$('edScope').textContent='';$('edListStatus').textContent='';$('edPrev').disabled=$('edNext').disabled=true;}
 export function setEventDiscoveryData(next,localBundle=null){data=next;bundle=localBundle;clear();$('edStatus').textContent=next?'자료 연결 · 탐색 조건 선택':'자료 미연결';$('edRun').disabled=!data;for(const id of ['edIndex','edScopeMonths','edChartMonths','edListMonths','edDirection','edThreshold','edKind','edWindow','edMA'])$(id).disabled=!data;if(data)render();}
 function renderList(){const root=$('edRows');root.replaceChildren();for(const e of visible.slice(offset,offset+50)){
@@ -20,7 +20,7 @@ function renderList(){const root=$('edRows');root.replaceChildren();for(const e 
  $('edListStatus').textContent=visible.length?'조회 '+(offset+1)+'~'+Math.min(offset+50,visible.length)+' / '+visible.length+'건':'선택한 목록 기간의 후보 없음 (자료범위 확인 필요)';
  $('edPrev').disabled=offset===0;$('edNext').disabled=offset+50>=visible.length;
 }
-function show(e){selected=e;const s=data?.series[e.ticker],g=groups(s).find(x=>x.some(r=>r.date===e.date));if(!g)return;const i=g.findIndex(r=>r.date===e.date),a=Math.max(0,i-60),z=Math.min(g.length,i+61);
+function show(e){const s=data?.series[e.ticker],g=groups(s).find(x=>x.some(r=>r.date===e.date));if(!g)return;const i=g.findIndex(r=>r.date===e.date),a=Math.max(0,i-60),z=Math.min(g.length,i+61);
  $('edDetail').hidden=false;$('edDetailTitle').textContent=e.id+' · '+indexLabel(e.ticker)+' · '+e.date;
  $('edDetailNote').textContent=e.kind==='move'?'동일 방향의 겹치는 수익률 구간을 묶은 후보입니다. 최초 충족일 '+e.date+' · 최종 충족일 '+e.lastDate+' · 최대 변동 '+fmt(e.strongestReturnPct)+'% ('+e.strongestDate+') · 원인·독립성 미검증':e.kind==='daily-ma'?'최초 관측 '+e.date+' · '+e.period+'일선 '+fmt(e.ma)+' · 종가 '+fmt(e.close)+' · 3/5일 확인은 사후 정보':'월말 종가 후보 '+e.date+' · 다음 달 관측 확인 '+e.confirmationDate+' · 달력 검증 전';
  const hits=$('edHits');hits.replaceChildren();for(const h of e.hits??[])tr(hits,[h.date,h.window+'일',fmt(h.threshold)+'%',fmt(h.returnPct)+'%']);for(const c of e.confirm??[])tr(hits,[c.date??'미확인',c.sessions+'일 유지','—',{confirmed:'유지',failed:'실패','not-observed':'미확보'}[c.status]]);
@@ -47,11 +47,11 @@ function render(){
   const monthly=kind==='all'||kind==='monthly-ma'?monthlyFiveMA(rows,{ticker,from:start,to}):null;
   const items=[...(move?.events??[]),...(ma?.events??[]).filter(e=>e.date>=start),...(monthly?.events??[])].filter(e=>dir==='both'||e.direction===dir);
   all.push(...items.filter(e=>e.date>=listFrom));
-  statuses.push(indexLabel(ticker)+' 실제 확보 '+s.first+' ~ '+s.last+' · 탐색 '+start+' ~ '+to+' (자료 마지막 관측일 기준)');
+  statuses.push(indexLabel(ticker)+' 실제 확보 '+s.first+' ~ '+s.last+(data.manual?' · '+s.source:'')+' · 탐색 '+start+' ~ '+to+' (자료 마지막 관측일 기준)');
   summaries.push(indexLabel(ticker)+' 변동 기준 충족 '+(move?.hits.length??'미선택')+'건 / 시간구간 묶음 '+(move?.events.length??'미선택')+'건 · 일봉 교차 '+(ma?ma.events.filter(e=>e.date>=start&&(dir==='both'||e.direction===dir)).length:'미선택')+'건 · 월봉 교차 '+(monthly?monthly.events.filter(e=>dir==='both'||e.direction===dir).length:'미선택')+'건');
   const area=document.createElement('section');append(area,'h3',indexLabel(ticker)+' · '+chartMonths+'개월 조회');const root=document.createElement('div');area.append(root);chartRoot.append(area);
   const source=ma?.series??movingAverageEvents(rows,{ticker,from:chartFrom,to,periods}).series;
-  const priceRows=source.filter(r=>r.date>=chartFrom).map(r=>({date:r.date,close:r.close,...Object.fromEntries(periods.map(n=>['ma'+n,r.ma[n]]))}));
+  const byDate=new Map(source.map(r=>[r.date,r]));const priceRows=rows.filter(r=>r.date>=chartFrom&&r.date<=to).map(r=>({date:r.date,close:r.close,...Object.fromEntries(periods.map(n=>['ma'+n,byDate.get(r.date)?.ma[n]??null]))}));
   const markers=items.filter(e=>e.date>=chartFrom),byDay=new Map();for(const e of markers)byDay.set(e.date,(byDay.get(e.date)??0)+1);
   drawTrackerChart(root,priceRows,[{key:'close',label:'종가'},...periods.map(n=>({key:'ma'+n,label:n+'일선'}))],{researchDates:true,title:indexLabel(ticker)+' 장기 관측 종가',markers:[...byDay].map(([date,n])=>({date,label:'이벤트 후보 '+n+'건'}))});
   if(monthly?.pending.length)append($('edMonthlyStatus'),'p',indexLabel(ticker)+' 마지막 월 '+monthly.pending.at(-1).date+' · 월말 미확인 (확정 교차 제외)');
