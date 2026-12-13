@@ -1,7 +1,7 @@
 name: Phase 2A isolated UI checks
 on:
   push:
-    branches: ['release/phase2a-pilot-refresh-20261211']
+    branches: ['release/phase2a-pilot-refresh-20261211', 'feature/phase2-integrated-implementation-20261213']
 permissions:
   contents: read
 jobs:
