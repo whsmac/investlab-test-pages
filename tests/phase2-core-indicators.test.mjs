@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RISK_DOMAINS,CORE_INDICATORS,coreIndicatorCoverage} from '../src/analysis/phase2-core-indicators.mjs';
+import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition} from '../src/analysis/phase2-model-definitions.mjs';
+const cutoff='2026-12-13T00:00:00Z';
+const obs={seriesId:'I01',observationDate:'2026-10-31',sourceId:'fixture',versionId:'v1',value:100,publishedAt:'2026-11-10T00:00:00Z',availableAt:'2026-11-10T00:00:00Z',evidenceRef:'fixture-1',firstAvailableVerified:true};
+test('approved domain allocations and unique IDs',()=>{
+ assert.equal(RISK_DOMAINS.length,16);assert.equal(CORE_INDICATORS.length,40);
+ assert.equal(new Set(CORE_INDICATORS.map(x=>x.id)).size,40);
+ assert.deepEqual(RISK_DOMAINS.map(d=>CORE_INDICATORS.filter(i=>i.domainId===d.id).length),[5,4,3,3,2,3,2,2,2,3,2,2,2,1,3,1]);
+});
+test('original source and publication cadence preserved',()=>{
+ assert.equal(CORE_INDICATORS[0].source,'FRED · M2SL');
+ assert.equal(CORE_INDICATORS[27].frequency,'일간 관측·주간 발표');
+ assert.equal(CORE_INDICATORS[39].label,'지정학적 위험지수');
+});
+test('empty inputs show all 40 missing, never normal risk',()=>{
+ const r=coreIndicatorCoverage([],cutoff);
+ assert.equal(r.indicators.filter(i=>i.status==='unavailable').length,40);
+ assert.ok(r.domains.every(d=>d.riskScore===null&&d.unavailable===d.expected));
+ assert.equal(r.modelEligible,false);
+});
+test('verified vintage coverage, future revision and other series excluded',()=>{
+ const r=coreIndicatorCoverage([obs,{...obs,versionId:'v2',availableAt:'2026-12-14T00:00:00Z'},{...obs,seriesId:'unknown'}],cutoff);
+ assert.equal(r.indicators[0].observationCount,1);assert.equal(r.indicators[0].status,'available-for-review');
+ assert.equal(r.excluded['future-availability'],1);assert.equal(r.outOfRegistry,1);
+ assert.equal(r.domains[0].availableForReview,1);assert.equal(r.domains[0].unavailable,4);
+});
+test('descriptive/unverified vintage cannot count as available',()=>{
+ const r=coreIndicatorCoverage([{...obs,firstAvailableVerified:false}],cutoff);
+ assert.equal(r.indicators[0].status,'unavailable');assert.equal(r.excluded['unverified-availability'],1);
+});
+test('multiple latest sources not counted as independent or selected automatically',()=>{
+ const r=coreIndicatorCoverage([obs,{...obs,sourceId:'other'}],cutoff);
+ assert.equal(r.indicators[0].status,'multiple-source-review');assert.equal(r.domains[0].availableForReview,0);
+ assert.equal(r.domains[0].multipleSourceReview,1);
+});
+test('approved six initial profiles, distinct from retrospective benchmark versions',()=>{
+ assert.equal(RESEARCH_MODEL_DEFINITIONS.length,6);
+ assert.deepEqual(RESEARCH_MODEL_DEFINITIONS.map(x=>Object.values(x.weights)),[[100,0,0,0],[75,25,0,0],[75,0,25,0],[50,25,25,0],[60,0,0,40],[40,20,15,25]]);
+ assert.ok(RESEARCH_MODEL_DEFINITIONS.every(x=>Object.values(x.weights).reduce((a,b)=>a+b,0)===100&&!x.modelEligible&&!x.performanceVerified&&!x.implementationVerified));
+ assert.equal(researchModelDefinition('v3'),null);
+});
+test('registries immutable',()=>{
+ assert.ok(Object.isFrozen(CORE_INDICATORS)&&Object.isFrozen(CORE_INDICATORS[0])&&Object.isFrozen(RESEARCH_MODEL_DEFINITIONS[0].weights));
+});
