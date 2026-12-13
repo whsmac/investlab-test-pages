@@ -242,3 +242,9 @@
 ## 2026-12-13 수정의견 27 최종 확정 및 종합 개발 착수
 
 [27-1~32 상세 개발조건](requirements/27-institution-outlook-review.md) / [사용자 최종 승인](requirements/source-27-1-32-confirmed-review.md) / [01~27 종합 수정개발계획](integrated-development-plan-20261213.md) / [565개 관리행 초기 단계 배정](integrated-execution-mapping.csv). 기존 532행 보존 + 상위27 1행 + 세부32 = 565행. 최종 7개 화면 검토 종료(7/7); 01~27 종합계획 수립 및 단계별 개발 진행 사용자 요청. D0 기준선 보호/통합 착수; 실제 기능 구현·검증 완료 및 TEST 배포 아님. OP-01~57은 선행 7개 모듈 개발·검증 완료 후 개발 및 사용자 안내 필수, 별도 보류 유지.
+
+## D0 기준선 확인 및 D1 최초 구현 기록 — 2026-12-13
+
+main @ 77b81806a0b1033749f49525e899c4c767a16919은 배포 제어용(11 blobs)으로 확인. 실제 TEST 배포 workflow의 구현 checkout pin은 3e9e88f376dbdc5019208bf1e3ef74cefc59e9c7 (1030 blobs). 따라서 실제 통합 개발은 해당 pin을 기준으로 새 브랜치 `feature/phase2-integrated-implementation-20261213`에서 진행. 앞서 main 기준으로 생성한 feature/phase2-integrated-20261213은 제어 기준선으로 남겨두며 실제 기능 개발 대상 아님. UI revision은 실제 pin 대비 126 ahead/6 behind, 기존 전략 fix는 pin의 선행 커밋. 전면 병합 금지, 개별 파일·의존성·테스트 확인.
+
+최초 구현 커밋 [591aa364abefa6d4b9029f35ce14c55788e0e597](https://github.com/whsmac/investlab-test-pages/commit/591aa364abefa6d4b9029f35ce14c55788e0e597): 공통 기간 명칭(18), NDX/SPX 정규화(05), 시간대 명시 및 데이터 이용가능 시점 검사(20/22/23/24/27) 순수 함수와 node:test 10개 추가. 동일 함수 정의의 독립 JS 검사 10/10 통과, 실제 Node 테스트/전체 회귀/화면 연결 미실시. 기존 소스 변경 없이 파일 3개 추가 확인. main/배포/DB/메일 설정 변경 없음. D0·D1 진행 중, 기존 565개 요구사항 최종 검증 상태 미변경. 다음 기존 1단계 회귀 기준선 검증 및 공통 계약 연결. OP-01~57은 D10 완료 이후 착수·사용자 안내 유지.
