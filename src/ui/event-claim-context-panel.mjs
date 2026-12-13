@@ -1,5 +1,5 @@
 import {validateAnchors,validateMacroBatch,eventClaims,MAX_EVENT_FILE,MAX_MACRO_FILE} from '../analysis/event-claim-context.mjs';
-const $=id=>document.getElementById(id),names={liquidity:'통화량·유동성',rates:'금리',credit:'신용·부채',earnings:'기업실적',market:'시장',technology:'기술·산업',other:'기타'},direction={risk_increase:'위험 증가 주장',risk_ease:'위험 완화 주장',mixed:'혼재',unknown:'미확인'};
+const $=id=>document.getElementById('brief-'+id),names={liquidity:'통화량·유동성',rates:'금리',credit:'신용·부채',earnings:'기업실적',market:'시장',technology:'기술·산업',other:'기타'},direction={risk_increase:'위험 증가 주장',risk_ease:'위험 완화 주장',mixed:'혼재',unknown:'미확인'};
 let packet=null,macro=null,archive=null,records=null,epoch=0,busy=false;
 function clearResult(){$('eventResult').replaceChildren();$('eventContextStatus').textContent='변곡점·검토기록·거시자료 파일을 확인하세요.';}
 function controls(){ $('eventAnchorFile').disabled=busy||!records;$('eventMacroFile').disabled=busy||!packet;$('eventSelect').disabled=busy||!packet?.events.length;$('eventContextRun').disabled=busy||!packet?.events.length||!records||!archive;}
