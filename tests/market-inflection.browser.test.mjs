@@ -14,6 +14,11 @@ test('decline timeline loads local fixture and distinguishes recovery and incomp
  assert.equal(await page.locator('#results').isHidden(),true);
  await page.locator('#file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
  await page.locator('#results').waitFor({state:'visible'});
+ assert.equal(await page.locator('#edScopeMonths').inputValue(),'36');assert.equal(await page.locator('#edChartMonths').inputValue(),'3');assert.equal(await page.locator('#edListMonths').inputValue(),'1');
+ assert.equal(await page.locator('#edCountRows tr').count(),36);assert.match(await page.locator('#edStatus').innerText(),/S&P500 자료 미확보/);
+ await page.locator('#edKind').selectOption('move');await page.locator('#edWindow').selectOption('1');assert.ok(await page.locator('#edRows button').count()>0);
+ await page.locator('#edRows button').first().click();assert.equal(await page.locator('#edDetail').isVisible(),true);assert.equal(await page.locator('#edRiskRows tr').count(),16);assert.equal(await page.locator('#edRiskIndicators tr').count(),40);assert.equal(await page.locator('#edFollow tr').count(),6);assert.match(await page.locator('#edRiskStatus').innerText(),/독립 검증 0개/);
+ await page.locator('#edKind').selectOption('daily-ma');assert.equal(await page.locator('#edDetail').isHidden(),true);await page.locator('#edKind').selectOption('monthly-ma');assert.match(await page.locator('#edMonthlyStatus').innerText(),/월말 미확인/);
  assert.equal(await page.locator('#events button').count(),2);assert.equal(await page.locator('#exportAnchors').isEnabled(),true);const downloadPromise=page.waitForEvent('download');await page.locator('#exportAnchors').click();const dl=await downloadPromise;assert.equal(dl.suggestedFilename(),'INVESTLAB-event-anchors-NDX-decline.json');const packet=JSON.parse(await readFile(await dl.path(),'utf8'));assert.equal(packet.events.length,2);assert.equal(packet.backtest_eligible,false);assert.ok(packet.events.every(e=>e.context_cutoff_date===e.observation_date));
  assert.match(await page.locator('#summary').innerText(),/후보 사례 2개 · 미회복 1개/);
  assert.match(await page.locator('#dates').innerText(),/관측 종료까지 미회복/);
@@ -27,7 +32,11 @@ test('decline timeline loads local fixture and distinguishes recovery and incomp
  await page.locator('#mode').selectOption('weekly');assert.match(await page.locator('#summary').innerText(),/연속 200주 자료 부족/);assert.equal(await page.locator('#detail').isHidden(),true);
  await page.locator('#ticker').selectOption('SPX');assert.equal(await page.locator('#results').isHidden(),true);
  assert.match(await page.locator('#status').innerText(),/미확보/);assert.equal(await page.locator('#exportAnchors').isDisabled(),true);
- assert.deepEqual(errors,[]);
+ await page.locator('#edManual summary').click();await page.locator('#edCsvSource').fill('가상 시험 자료');await page.locator('#edCsvConsent').check();
+ const csv='Date,Close\n'+rows.map(r=>r.date+','+r.close).join('\n');await page.locator('#edCsvFile').setInputFiles({name:'index.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await page.waitForFunction(()=>document.querySelector('#edCsvStatus').textContent.includes('서버 전송 없음'));assert.equal(await page.locator('#exportAnchors').isDisabled(),true);assert.match(await page.locator('#edStatus').innerText(),/가상 시험 자료/);
+ await page.locator('#edCsvTicker').selectOption('SPX');await page.locator('#edCsvFile').setInputFiles({name:'spx.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await page.waitForFunction(()=>document.querySelector('#edCsvStatus').textContent.startsWith('SPX'));assert.equal(await page.locator('#edCountRows tr').count(),72);
+ await page.locator('#edCsvConsent').uncheck();assert.equal(await page.locator('#edRun').isDisabled(),true);assert.equal(await page.locator('#edRows tr').count(),0);assert.equal(await page.locator('#results').isHidden(),true);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);
  }finally{await c.close();}
  }}finally{await b.close();}
 });
