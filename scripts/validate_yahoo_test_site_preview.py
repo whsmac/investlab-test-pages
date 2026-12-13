@@ -279,10 +279,15 @@ def validate_preview(site: Path):
     if 'id="phase2PilotEntry"' in (site / "index.html").read_text(encoding="utf-8"):
         for research_page in ("market-research-overview.html", "pattern-research.html",
                               "long-risk-research.html", "market-inflection-research.html",
-                              "model-review.html", "knowledge-center.html", "news-briefing.html", "institution-outlook.html"):
+                              "model-review.html", "knowledge-center.html", "institution-outlook.html"):
             if f'href="./{research_page}"' not in (site / "index.html").read_text(encoding="utf-8"):
                 raise ValueError("Phase 2 research entry missing: " + research_page)
             checked_modules += check_transitive_modules(site, research_page)
+        if 'href="./news-briefing.html"' in (site / "index.html").read_text(encoding="utf-8"):
+            raise ValueError("Retired news briefing is still a home menu")
+        if 'href="knowledge-center.html#knowledgeBriefing"' not in (site / "news-briefing.html").read_text(encoding="utf-8"):
+            raise ValueError("Legacy briefing handoff missing")
+        checked_modules += check_transitive_modules(site, "news-briefing.html")
     # The live Pilot company chart imports an additional alignment module.
     # Validate its full import chain before publishing the TEST site.
     if (site / "company-investment-analysis.html").is_file():
