@@ -279,7 +279,7 @@ def validate_preview(site: Path):
     if 'id="phase2PilotEntry"' in (site / "index.html").read_text(encoding="utf-8"):
         for research_page in ("market-research-overview.html", "pattern-research.html",
                               "long-risk-research.html", "market-inflection-research.html",
-                              "model-review.html", "knowledge-center.html", "news-briefing.html"):
+                              "model-review.html", "knowledge-center.html", "news-briefing.html", "institution-outlook.html"):
             if f'href="./{research_page}"' not in (site / "index.html").read_text(encoding="utf-8"):
                 raise ValueError("Phase 2 research entry missing: " + research_page)
             checked_modules += check_transitive_modules(site, research_page)
