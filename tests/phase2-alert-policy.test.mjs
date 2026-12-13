@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {kstAlertDay,alertView} from '../src/analysis/phase2-alert-policy.mjs';
+const now='2026-12-13T14:59:59Z', userId='A';
+const a={id:'risk-1',version:1,priority:'important',status:'active',publishedAt:'2026-12-13T01:00:00Z'};
+const run=(notices=[a],extra={})=>alertView({userId,now,notices,...extra});
+test('KST midnight boundary',()=>{assert.equal(kstAlertDay(now),'2026-12-13');assert.equal(kstAlertDay('2026-12-13T15:00:00Z'),'2026-12-14');});
+test('important only requests server claim, not popup or email',()=>{const r=run();assert.equal(r.requestServerClaim,true);assert.equal(r.showPopup,false);assert.equal(r.sendEmail,false);assert.equal(r.warnings.length,1);});
+test('same day shown or acknowledged suppresses new or worsened risk only popup',()=>{for(const state of ['shown','acknowledged']){const r=run([a,{...a,version:2},{...a,id:'risk-2'}],{receipt:{userId,day:'2026-12-13',state}});assert.equal(r.requestServerClaim,false);assert.equal(r.unreadCount,2);assert.equal(r.warnings.length,2);}});
+test('next day reopens when unread important exists; no warning no popup',()=>{const r=run([a],{now:'2026-12-13T15:00:00Z',receipt:{userId,day:'2026-12-13',state:'acknowledged'}});assert.equal(r.requestServerClaim,true);assert.equal(run([]).requestServerClaim,false);assert.equal(run([{...a,priority:'warning'}]).requestServerClaim,false);});
+test('read state separate per version and user; resolved latest clears warning',()=>{const readVersions=[{userId:'B',id:a.id,version:1}];assert.equal(run([a],{readVersions}).unreadCount,1);assert.equal(run([a],{readVersions:[{userId,id:a.id,version:1}]}).requestServerClaim,false);assert.equal(run([a,{...a,version:2,status:'resolved'}]).warnings.length,0);});
+test('future notices ignored, invalid or foreign receipt rejected',()=>{assert.equal(run([{...a,publishedAt:'2026-12-14T00:00:00Z'}]).unreadCount,0);assert.throws(()=>run([a,a]));assert.throws(()=>run([a],{receipt:{userId:'B',day:'2026-12-13',state:'shown'}}));});
