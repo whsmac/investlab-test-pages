@@ -1,9 +1,10 @@
 // Descriptive, immutable local research snapshots. Not point-in-time verified forecasts.
-const FORMAT='INVESTLAB_PATTERN_TRACKING_V1',req=(ok,m)=>{if(!ok)throw Error(m);};
+const FORMAT='INVESTLAB_PATTERN_TRACKING_V2',req=(ok,m)=>{if(!ok)throw Error(m);};
 const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const finite=Number.isFinite,integer=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
-const configKeys=['ticker','priceBasis','window','horizon','caseCount','method','maProfile','lookback','threshold','distanceLimit','source'];
-const snapshotKeys=['format','config','queryStart','queryEnd','queryPath','cases','modelEligible','firstAvailableVerified'];
+const configKeys=['ticker','priceBasis','window','horizon','caseCount','method','maProfile','lookback','threshold','distanceLimit','source','effectivePeriods','volumeUsed','weights'];
+const snapshotKeys=['format','config','queryStart','queryEnd','queryPath','cases','summaryPath','modelEligible','firstAvailableVerified'];
+const factorKeys=['price','gap','slope','order','volume'];
 const caseKeys=['rank','start','end','outcomeEnd','distancePct','forwardReturnPct','worstFromStartPct','maxDrawdownPct','historyPathPct','futurePathPct'];
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const vector=(x,n)=>Array.isArray(x)&&x.length===n&&x.every(finite);
@@ -11,6 +12,8 @@ const project=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export function validatePatternSnapshot(s){
  req(exact(s,snapshotKeys)&&s.format===FORMAT&&s.modelEligible===false&&s.firstAvailableVerified===false&&exact(s.config,configKeys),'연구기록 형식 오류');
  const c=s.config;req(['NDX','SPX','TSLA','QLD','USD'].includes(c.ticker)&&['index_close','split_adjusted_close'].includes(c.priceBasis)&&integer(c.window,3,240)&&integer(c.horizon,1,240)&&[3,5,10,20].includes(c.caseCount)&&['price','technical'].includes(c.method)&&['requested','legacy'].includes(c.maProfile)&&[5,10,20,40].includes(c.lookback)&&[3,5,10,15,20].includes(c.threshold)&&c.distanceLimit===8&&c.source==='Yahoo Finance unofficial chart endpoint','기록 분석조건 오류');
+ req(Array.isArray(c.effectivePeriods)&&new Set(c.effectivePeriods).size===c.effectivePeriods.length&&c.effectivePeriods.every(n=>[5,20,50,60,120,200].includes(n))&&typeof c.volumeUsed==='boolean'&&exact(c.weights,factorKeys)&&factorKeys.every(k=>finite(c.weights[k])&&c.weights[k]>=0&&c.weights[k]<=1)&&Math.abs(factorKeys.reduce((n,k)=>n+c.weights[k],0)-1)<1e-9,'실제 적용 항목 오류');
+ req(s.summaryPath===null||(Array.isArray(s.summaryPath)&&s.summaryPath.length===c.horizon+1&&s.cases.length>=3&&s.summaryPath.every((row,i)=>exact(row,['step','median','p10','p90'])&&row.step===i&&[row.median,row.p10,row.p90].every(finite)&&row.p10<=row.median&&row.median<=row.p90&&(i!==0||row.median===0&&row.p10===0&&row.p90===0))),'기존 후속 경로 오류');
  req(day(s.queryStart)&&day(s.queryEnd)&&s.queryStart<=s.queryEnd&&vector(s.queryPath,c.window)&&Array.isArray(s.cases)&&s.cases.length<=c.caseCount,'연구구간 오류');
  for(const [i,m] of s.cases.entries()){
   req(exact(m,caseKeys)&&m.rank===i+1&&day(m.start)&&day(m.end)&&day(m.outcomeEnd)&&m.start<=m.end&&m.end<m.outcomeEnd&&m.outcomeEnd<s.queryStart&&finite(m.distancePct)&&m.distancePct>=0&&m.distancePct<=c.distanceLimit&&[m.forwardReturnPct,m.worstFromStartPct,m.maxDrawdownPct].every(finite)&&vector(m.historyPathPct,c.window)&&vector(m.futurePathPct,c.horizon),'사례 원본 오류');
@@ -20,11 +23,11 @@ export function validatePatternSnapshot(s){
 }
 export function freezePatternSnapshot(result,config){
  req(['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(result?.status)&&result.window===config.window&&result.horizon===config.horizon&&result.displayCount===config.caseCount&&result.method===config.method&&result.priceBasis===config.priceBasis&&result.maxDistancePct===config.distanceLimit&&result.crashThresholdPct===config.threshold,'완료된 동일 분석조건 필요');
- return validatePatternSnapshot({format:FORMAT,config:project(config,configKeys),queryStart:result.queryStart,queryEnd:result.queryEnd,queryPath:result.queryPathPct,cases:result.matches.map(m=>project(m,caseKeys)),modelEligible:false,firstAvailableVerified:false});
+ return validatePatternSnapshot({format:FORMAT,config:project({...config,effectivePeriods:result.periods,volumeUsed:result.volumeUsed,weights:result.weights},configKeys),queryStart:result.queryStart,queryEnd:result.queryEnd,queryPath:result.queryPathPct,cases:result.matches.map(m=>project(m,caseKeys)),summaryPath:result.statistics?result.future.map((r,i)=>({step:i,median:r.median,p10:r.p10,p90:r.p90})):null,modelEligible:false,firstAvailableVerified:false});
 }
 export function comparePatternSnapshots(before,after){
  const a=validatePatternSnapshot(before),b=validatePatternSnapshot(after);
- req(configKeys.every(k=>a.config[k]===b.config[k])&&b.queryEnd>a.queryEnd,'동일 분석조건의 이후 기준일 기록만 비교할 수 있습니다.');
+ req(configKeys.every(k=>k==='weights'?factorKeys.every(x=>a.config.weights[x]===b.config.weights[x]):k==='effectivePeriods'?JSON.stringify(a.config[k])===JSON.stringify(b.config[k]):a.config[k]===b.config[k])&&b.queryEnd>a.queryEnd,'동일 분석조건·실제 적용 항목의 이후 기준일 기록만 비교할 수 있습니다.');
  const key=m=>m.start+'|'+m.end,old=new Map(a.cases.map(m=>[key(m),m])),next=new Map(b.cases.map(m=>[key(m),m]));
  return [...new Set([...old.keys(),...next.keys()])].map(k=>{
  const x=old.get(k),y=next.get(k);
