@@ -1,0 +1,43 @@
+// D6 early local inspection contract: only supplied source statements; no synthetic forecast path.
+// User attestation is not independent source, rights, or historical availability verification.
+import {parseResearchInstant} from './phase2-common-contracts.mjs';
+const req=(ok,m)=>{if(!ok)throw Error(m);};
+const text=(v,max=160)=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=max;
+const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&parseResearchInstant(d+'T00:00:00Z')!==null;
+const exact=(r,keys)=>r&&typeof r==='object'&&!Array.isArray(r)&&Object.keys(r).length===keys.length&&keys.every(k=>Object.hasOwn(r,k));
+const fields=['id','groupId','institution','ticker','publishedAt','target','precision','scenario','unit','value','baseDate','baseValue','sourceUrl','sourceTitle'];
+function validate(r){
+ req(exact(r,fields)&&['id','groupId','institution','scenario','sourceTitle'].every(k=>text(r[k],k==='sourceTitle'?500:160))&&['NDX','SPX'].includes(r.ticker)&&parseResearchInstant(r.publishedAt)!==null,'발표자료 식별 오류');
+ req((r.precision==='day'&&day(r.target))||(r.precision==='month'&&typeof r.target==='string'&&/^\d{4}-\d{2}$/.test(r.target)&&day(r.target+'-01'))||(r.precision==='year'&&typeof r.target==='string'&&/^\d{4}$/.test(r.target)&&day(r.target+'-01-01')),'목표시점 형식 오류');
+ req(['index_points','return_pct','qualitative'].includes(r.unit),'전망 단위 오류');
+ req(r.unit==='qualitative'?text(r.value,2000):Number.isFinite(r.value)&&(r.unit==='index_points'?r.value>0:r.value>=-100),'전망 수치 오류');
+ req((r.baseDate===null&&r.baseValue===null)||(day(r.baseDate)&&r.baseDate<=new Date(parseResearchInstant(r.publishedAt)).toISOString().slice(0,10)&&Number.isFinite(r.baseValue)&&r.baseValue>0),'수익률 기준 오류');
+ let u;try{u=new URL(r.sourceUrl);}catch{throw Error('원본 링크 오류');}
+ req(text(r.sourceUrl,2048)&&u.protocol==='https:'&&!u.username&&!u.password&&!u.hash,'원본 링크 오류');
+ return Object.freeze({...r});
+}
+export function readInstitutionPacket(raw,{consent=false}={}){
+ req(consent===true&&exact(raw,['format','records'])&&raw.format==='INVESTLAB_INSTITUTION_LOCAL_V1'&&Array.isArray(raw.records)&&raw.records.length<=1000,'본인 연구자료 이용 확인 및 파일 형식 필요');
+ const rows=raw.records.map(validate);req(new Set(rows.map(r=>r.id)).size===rows.length,'발표 ID 중복');
+ return rows;
+}
+function signature(r){return JSON.stringify([r.groupId,r.ticker,r.precision,r.target,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);}
+export function inspectInstitutionStatements(rows,{asOf,ticker,target='',scenario='',unit='index_points'}){
+ req(Array.isArray(rows)&&parseResearchInstant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&['index_points','return_pct','qualitative'].includes(unit),'비교 조건 오류');
+ const cutoff=parseResearchInstant(asOf);
+ const eligible=rows.map(validate).filter(r=>r.ticker===ticker&&parseResearchInstant(r.publishedAt)<=cutoff);
+ const selected=eligible.filter(r=>(!target||r.target===target)&&(!scenario||r.scenario===scenario)&&r.unit===unit);
+ const groups=new Map();
+ for(const r of selected){const key=signature(r),a=groups.get(key)??[];a.push(r);groups.set(key,a);}
+ const latest=[];
+ for(const a of groups.values()){
+  a.sort((x,y)=>parseResearchInstant(y.publishedAt)-parseResearchInstant(x.publishedAt));
+  const r=a[0],same=a.filter(x=>parseResearchInstant(x.publishedAt)===parseResearchInstant(r.publishedAt));
+  if(same.length>1){latest.push({record:r,comparisonStatus:'same-time-review',change:null});continue;}
+  const prev=a[1],ambiguousPrev=prev&&a.filter(x=>parseResearchInstant(x.publishedAt)===parseResearchInstant(prev.publishedAt)).length>1;
+  const change=unit!=='qualitative'&&prev&&!ambiguousPrev&&(unit!=='return_pct'||r.baseDate!==null)?r.value-prev.value:null;
+  latest.push({record:r,comparisonStatus:'source-review-required',change,changeUnit:unit==='index_points'?'points':unit==='return_pct'?'percentage-points':null});
+ }
+ latest.sort((a,b)=>parseResearchInstant(b.record.publishedAt)-parseResearchInstant(a.record.publishedAt));
+ return {latest,targets:[...new Set(eligible.map(r=>r.target))].sort(),receivedGroupCount:new Set(eligible.map(r=>r.groupId)).size,verifiedGroupCount:0,modelEligible:false,sourceVerified:false,forecastPath:null};
+}
