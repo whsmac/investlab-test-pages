@@ -16,3 +16,13 @@ export const RESEARCH_MODEL_DEFINITIONS=Object.freeze(rows.map(([id,label,techni
 export function researchModelDefinition(id){
  return RESEARCH_MODEL_DEFINITIONS.find(r=>r.id===id)??null;
 }
+
+// Compare the existing local factorial policy without replacing its algorithms.
+export function describeLocalModelCoverage(policy){
+ return RESEARCH_MODEL_DEFINITIONS.map(d=>{
+  const actual=policy?.models&&Object.hasOwn(policy.models,d.id)?policy.models[d.id]:null;
+  const expected=[d.weights.technical,d.weights.macro,d.weights.wave].map(v=>v/100);
+  const matched=d.weights.derivatives===0&&Array.isArray(actual)&&actual.length===3&&actual.every((v,i)=>v===expected[i]);
+  return {...d,localResearchStatus:matched?'configuration-matches':actual?'configuration-review':'not-connected-to-local-factorial',localPolicyVersion:matched?policy.version:null};
+ });
+}
