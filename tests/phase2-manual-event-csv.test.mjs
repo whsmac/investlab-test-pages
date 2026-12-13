@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {parseManualEventCsv} from '../src/analysis/phase2-manual-event-csv.mjs';
+const o={ticker:'NDX',source:'synthetic fixture only',consent:true};
+test('CSV local permission and source, gaps retained and no model eligibility',()=>{const s='Date,Close\n2020-01-02,100\n2020-01-03,.\n2020-01-06,110';const r=parseManualEventCsv(s,o);assert.equal(r.series.NDX.segments.length,2);assert.equal(r.series.NDX.missing,1);assert.equal(r.modelEligible,false);assert.throws(()=>parseManualEventCsv(s,{...o,consent:false}));assert.throws(()=>parseManualEventCsv(s,{...o,source:''}));});
+test('reject reversed, duplicate, future malformed, extra columns, invalid numbers',()=>{for(const x of ['Date,Close\n2020-01-03,10\n2020-01-02,10','Date,Close\n2020-01-03,10\n2020-01-03,11','Date,Close\n2020-02-30,10\n2020-03-02,10','Date,Close\n2020-01-01,0\n2020-01-02,10','Date,Close,Extra\n2020-01-01,10,a\n2020-01-02,10,b'])assert.throws(()=>parseManualEventCsv(x,o));});
