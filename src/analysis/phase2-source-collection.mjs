@@ -16,13 +16,13 @@ export function parseCoreFredCsv(raw,indicatorId,{collectedAt,evidenceRef}={}){
  const observations=[];let last='',excludedBefore1990=0,missing=0;
  for(const line of lines){
   const a=line.split(',');req(a.length===2,'CSV 행 오류');
-  const [date,value]=a;req(validDay(date)&&date>last&&date<=collectedAt.slice(0,10),'관측일 정렬·중복·미래 날짜 오류');last=date;
+  const [date,value]=a;req(validDay(date)&&date>last&&date<=new Date(parseResearchInstant(collectedAt)).toISOString().slice(0,10),'관측일 정렬·중복·미래 날짜 오류');last=date;
   const absent=value===''||value==='.';const n=Number(value);
   req(absent||/^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value)&&Number.isFinite(n),'수치 형식 오류');
   if(date<'1990-01-01'){excludedBefore1990++;continue;}
   if(absent)missing++;
   observations.push({seriesId:indicatorId,sourceId:'FRED:'+code,observationDate:date,value:absent?null:n,
-    collectedAt,evidenceRef,publishedAt:null,availableAt:null,firstAvailableVerified:false,modelEligible:false});
+    collectedAt,evidenceRef,versionId:evidenceRef,publishedAt:null,availableAt:null,firstAvailableVerified:false,modelEligible:false});
  }
  req(observations.length>0,'1990년 이후 자료 없음');
  return {indicatorId,sourcePage:route.sourcePage,providerCode:code,collectedAt,observations,missing,excludedBefore1990,
@@ -33,6 +33,7 @@ export function parseCoreFredCsv(raw,indicatorId,{collectedAt,evidenceRef}={}){
 // A single batch may use one retry per source. Rights/source review must precede I/O.
 export async function collectCoreFred({indicatorIds,rights,download,now,evidenceId,maxAttempts=2}){
  req(Array.isArray(indicatorIds)&&new Set(indicatorIds).size===indicatorIds.length&&indicatorIds.length<=40&&[1,2].includes(maxAttempts)&&typeof download==='function'&&typeof now==='function'&&typeof evidenceId==='function','수집 요청 오류');
+ req(indicatorIds.every(id=>COLLECTION_ROUTES.some(r=>r.indicatorId===id)),'미등록 지표');
  const results=[];
  for(const id of indicatorIds){
   const route=COLLECTION_ROUTES.find(r=>r.indicatorId===id);
