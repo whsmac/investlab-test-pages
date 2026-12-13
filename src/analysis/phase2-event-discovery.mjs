@@ -1,0 +1,100 @@
+// D4 descriptive event discovery. Sessions are supplied observations, not verified calendars.
+export const EVENT_WINDOWS=Object.freeze([1,3,5,10,20]);
+export const FOLLOW_WINDOWS=Object.freeze([1,3,5,10,20,60]);
+export const EVENT_MAS=Object.freeze([5,10,20,50,60,120,200,240]);
+export const COUNT_PROFILES=Object.freeze([[1,2],[1,3],[1,4],[1,5],[3,3],[3,5],[5,3],[5,5],[20,10]].map(Object.freeze));
+const req=(ok,m)=>{if(!ok)throw Error(m);};
+const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+const pct=(a,b)=>100*(a/b-1);
+export function eventPeriodStart(end,months){
+ req(day(end)&&Number.isInteger(months)&&months>=1&&months<=600,'기간 오류');
+ const d=new Date(end+'T00:00:00Z'),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);
+ const max=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(n,max));return d.toISOString().slice(0,10);
+}
+export function splitEventRows(rows){
+ req(Array.isArray(rows)&&rows.length<=12000,'시세 범위 오류');let prev='',run=[],groups=[];
+ for(const r of rows){req(day(r?.date)&&r.date>prev&&(r.close===null||Number.isFinite(r.close)&&r.close>0),'관측자료 오류');
+ if(r.close===null||prev&&Date.parse(r.date)-Date.parse(prev)>7*86400000){if(run.length)groups.push(run);run=[];}
+ if(r.close!==null)run.push(r);prev=r.date;}
+ if(run.length)groups.push(run);return groups;
+}
+export function discoverMoves(rows,{ticker,from,to,windows=[1,3,5,10,20],thresholds=[3,5],direction='both'}={}){
+ req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&Array.isArray(windows)&&windows.length&&new Set(windows).size===windows.length&&windows.every(n=>EVENT_WINDOWS.includes(n))&&Array.isArray(thresholds)&&thresholds.length&&new Set(thresholds).size===thresholds.length&&thresholds.every(n=>Number.isFinite(n)&&n>=1&&n<=15)&&['both','up','down'].includes(direction),'변동 탐색 조건 오류');
+ const hits=[],events=[],coverage={observations:0,completeWindowCounts:Object.fromEntries(windows.map(n=>[n,0]))};
+ for(const group of splitEventRows(rows)){
+  const byDirection={up:[],down:[]};
+  for(let i=0;i<group.length;i++){
+   if(group[i].date<from||group[i].date>to)continue;coverage.observations++;
+   for(const n of windows){if(i<n)continue;coverage.completeWindowCounts[n]++;
+    const value=pct(group[i].close,group[i-n].close),dir=value>=0?'up':'down';
+    if(direction!=='both'&&dir!==direction)continue;
+    for(const threshold of thresholds){if(Math.abs(value)+1e-9<threshold)continue;
+      const hit={ticker,kind:'move',direction:dir,window:n,threshold,baseDate:group[i-n].date,date:group[i].date,returnPct:value,baseIndex:i-n,endIndex:i};
+      hits.push(hit);byDirection[dir].push(hit);
+    }
+   }
+  }
+  // Merge overlapping RETURN intervals (base close excluded) by direction, within each segment.
+  // A merged cluster is a temporal grouping only; opposite directions remain separate.
+  for(const [dir,list] of Object.entries(byDirection)){
+   list.sort((a,b)=>a.baseIndex-b.baseIndex||a.endIndex-b.endIndex||a.window-b.window||a.threshold-b.threshold);
+   let active=null;
+   function finish(){if(!active)return;const first=active.hits.reduce((a,b)=>a.date<b.date?a:b),last=active.hits.reduce((a,b)=>a.date>b.date?a:b);
+    const strongest=active.hits.reduce((a,b)=>Math.abs(a.returnPct)>=Math.abs(b.returnPct)?a:b);
+    events.push({id:'EVT-'+ticker+'-'+dir+'-'+first.date,ticker,kind:'move',direction:dir,from:group[active.a].date,date:first.date,lastDate:last.date,strongestReturnPct:strongest.returnPct,strongestDate:strongest.date,hits:active.hits.map(({baseIndex,endIndex,...h})=>h),follow:followEvent(group,first.endIndex),modelEligible:false});}
+   for(const h of list){if(!active||h.baseIndex>=active.b){finish();active={a:h.baseIndex,b:h.endIndex,hits:[h]};}else{active.b=Math.max(active.b,h.endIndex);active.hits.push(h);}}
+   finish();
+  }
+ }
+ return {hits:hits.map(({baseIndex,endIndex,...h})=>h),events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),coverage,calendarVerified:false,modelEligible:false};
+}
+export function followEvent(group,index){
+ const base=group[index]?.close;req(Number.isFinite(base)&&base>0,'사건 기준값 오류');
+ return FOLLOW_WINDOWS.map(n=>{if(index+n>=group.length)return {sessions:n,date:null,returnPct:null,maxDrawdownPct:null,status:'not-observed'};
+  let peak=base,mdd=0;for(let i=index+1;i<=index+n;i++){peak=Math.max(peak,group[i].close);mdd=Math.min(mdd,pct(group[i].close,peak));}
+  return {sessions:n,date:group[index+n].date,returnPct:pct(group[index+n].close,base),maxDrawdownPct:mdd,status:'observed'};});
+}
+export function eventCountMatrix(rows,{ticker,through,months=[12,36,60,120]}){
+ return months.flatMap(m=>COUNT_PROFILES.map(([window,threshold])=>{
+  const from=eventPeriodStart(through,m),r=discoverMoves(rows,{ticker,from,to:through,windows:[window],thresholds:[threshold]});
+  return {months:m,window,threshold,up:r.hits.filter(x=>x.direction==='up').length,down:r.hits.filter(x=>x.direction==='down').length,clusters:r.events.length,observedWindows:r.coverage.completeWindowCounts[window],from,through};
+ }));
+}
+export function movingAverageEvents(rows,{ticker,from,to,periods=[20,60,120,240]}){
+ req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&Array.isArray(periods)&&periods.length&&new Set(periods).size===periods.length&&periods.every(n=>EVENT_MAS.includes(n)),'이평 조건 오류');
+ const events=[],series=[];let eligible=0;
+ for(const g of splitEventRows(rows)){
+  const sums=[0];g.forEach(r=>sums.push(sums.at(-1)+r.close));
+  const enriched=g.map((r,i)=>({...r,ma:Object.fromEntries(periods.map(n=>[n,i+1>=n?(sums[i+1]-sums[i+1-n])/n:null]))}));
+  for(let i=0;i<g.length;i++){
+   const x=enriched[i],p=enriched[i-1];if(x.date<from||x.date>to)continue;series.push(x);
+   if(!p)continue;
+   for(const n of periods){if(!Number.isFinite(p.ma[n])||!Number.isFinite(x.ma[n]))continue;eligible++;
+    const a=p.close-p.ma[n],b=x.close-x.ma[n],dir=a>=0&&b<0?'down':a<=0&&b>0?'up':null;if(!dir)continue;
+    const confirm=[1,3,5].map(k=>{const end=i+k-1;if(end>=g.length)return {sessions:k,status:'not-observed',date:null};const stays=enriched.slice(i,end+1).every(y=>dir==='up'?y.close>y.ma[n]:y.close<y.ma[n]);return {sessions:k,status:stays?'confirmed':'failed',date:g[end].date};});
+    events.push({id:'MA-'+ticker+'-'+n+'-'+x.date+'-'+dir,ticker,kind:'daily-ma',period:n,direction:dir,date:x.date,close:x.close,ma:x.ma[n],gapPct:pct(x.close,x.ma[n]),confirm,follow:followEvent(g,i),modelEligible:false});
+   }
+  }
+ }
+ return {events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.period-b.period),series,eligible,calendarVerified:false,modelEligible:false};
+}
+// Completed observed months only; the next observed adjacent month confirms the prior bucket.
+// Missing daily sessions and true exchange month-end remain independently unverified.
+export function monthlyFiveMA(rows,{ticker,from,to}){
+ req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to,'월봉 조건 오류');
+ const series=[],events=[],pending=[];
+ const monthIndex=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1;
+ for(const g of splitEventRows(rows)){
+  const buckets=[];for(let i=0;i<g.length;i++){const row=g[i],m=monthIndex(row.date),b=buckets.at(-1);if(b?.month===m){b.row=row;b.index=i;}else buckets.push({month:m,row,index:i,first:row.date});}
+  let run=[],previous=null;
+  for(let i=0;i<buckets.length-1;i++){const b=buckets[i],next=buckets[i+1];if(next.month!==b.month+1){run=[];previous=null;continue;}if(run.length&&b.month!==run.at(-1).month+1){run=[];previous=null;}
+   run.push(b);if(run.length>5)run.shift();const ma=run.length===5?run.reduce((s,r)=>s+r.row.close,0)/5:null;
+   const x={date:b.row.date,close:b.row.close,ma,confirmationDate:next.first,calendarVerified:false};
+   if(x.date>=from&&x.date<=to)series.push(x);
+   if(previous&&ma!==null&&previous.ma!==null){const a=previous.close-previous.ma,z=x.close-ma,dir=a>=0&&z<0?'down':a<=0&&z>0?'up':null;if(dir&&x.date>=from&&x.date<=to)events.push({id:'M5-'+ticker+'-'+x.date+'-'+dir,ticker,kind:'monthly-ma',direction:dir,date:x.date,confirmationDate:next.first,close:x.close,ma,modelEligible:false});}
+   previous=x;
+  }
+  const last=buckets.at(-1);if(last&&last.row.date>=from&&last.row.date<=to)pending.push({date:last.row.date,close:last.row.close,status:'month-end-unconfirmed'});
+ }
+ return {series,events,pending,calendarVerified:false,modelEligible:false};
+}
