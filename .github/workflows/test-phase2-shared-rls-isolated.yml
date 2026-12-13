@@ -1,0 +1,42 @@
+name: Phase2 shared research RLS fixture (NO DEPLOY)
+on:
+  push:
+    branches: ['feature/phase2-integrated-implementation-20261213']
+    paths:
+      - docs/phase2-sql-review/shared-research-text-rls.sql
+      - tests/sql/phase2-shared-research-rls.test.sql
+      - .github/workflows/test-phase2-shared-rls-isolated.yml
+permissions:
+  contents: read
+jobs:
+  postgres-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: investlab_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d investlab_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Execute disposable PostgreSQL RLS assertions
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: fixture_only
+          PGDATABASE: investlab_fixture
+        run: |
+          psql --version
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/phase2-shared-research-rls.test.sql
