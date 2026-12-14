@@ -2,7 +2,7 @@ import {reviewInstitutionContribution,reviewInstitutionContributionHorizons,segm
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,buildInstitutionPerformanceSummary,reviewInstitutionEventTiming,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,buildInstitutionPerformanceSummary,reviewInstitutionEventTiming,reviewInstitutionEventPaths,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -70,6 +70,7 @@ function renderHistory(opts){
   renderRevisionDirections(root,summary.direction);
   renderDropTiming(root,summary.drops);
   renderInstitutionEventTiming(root,[3,5].map(threshold=>reviewInstitutionEventTiming(r,actualRows,{asOf:opts.asOf,threshold})));
+  renderInstitutionEventPaths(root,reviewInstitutionEventPaths(r,actualRows,{asOf:opts.asOf}));
   renderExternalComparison(opts,since);
   renderEvidenceReadiness(root,opts,since);
  }
@@ -384,4 +385,24 @@ function renderInstitutionEventTiming(root,results){
   if(!r.groups.length)line(p,'p','정확 목표일의 지수 전망 미연결');if(r.groups.length>20)line(p,'p','20개 기관/부문·시나리오까지만 표시');section.append(p);
  }
  root.append(section);
+}
+
+function renderInstitutionEventPaths(root,result){
+ const section=document.createElement('section');section.id='institutionEventPaths';
+ line(section,'h3','전망 발표·연계 이벤트 전후 시장 흐름 (로컬 연구)');
+ line(section,'p','전후 각각 1·3·5·10·20개 입력 관측 간격(거래일 미검증), 같은 연속 구간의 양측 완성 표본만 비교합니다. 발표일 종가 및 이벤트 변동 구간 자체는 양쪽 수익률에서 제외합니다. 목표일·기준일 이후 자료, 결측 연결 금지. 최대낙폭의 직전 고점 회복 여부는 해당 구간 안에서만 판단. 독립 검증 0건 · 인과 및 모델 반영 불가.');
+ const status={'anchor-missing':'기준 관측 부족','anchor-gap':'기준 관측 구간 단절','both-unavailable':'양측 자료 부족','before-unavailable':'이전 자료 부족','after-unavailable':'이후 자료 부족'};
+ const metric=x=>x.from+'~'+x.to+' · 수익률 '+fmt(x.returnPct)+'% · 최대낙폭 '+fmt(x.maxDrawdownPct)+'% · '+(x.recoveryStatus==='no-drawdown'?'낙폭 없음':x.recoveryStatus==='recovered'?'고점 회복 '+x.recoveryDate:'구간 내 고점 미회복');
+ const show=(parent,row)=>{for(const w of row.windows){const p=line(parent,'p',w.n+'개 관측 간격 · '+(w.status==='paired-local'?'이전 '+metric(w.before)+' / 이후 '+metric(w.after):status[w.status]));p.dataset.eventPathWindow=String(w.n);}};
+ for(const g of result.groups.slice(0,20)){
+  const a=document.createElement('article');a.className='claim';line(a,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);
+  const p=line(a,'p','발표 '+g.statements.length+'건 · 연계 이벤트/목표일 '+g.events.length+'쌍 · 제외 발표 '+g.excludedCount+'건');p.dataset.eventPathSummary='true';
+  for(const c of g.counts)line(a,'p',c.n+'개 간격 · 발표 비교 '+c.statementPairs+'/'+g.statements.length+'건 · 이벤트 비교 '+c.eventPairs+'/'+g.events.length+'쌍');
+  const d=document.createElement('details');line(d,'summary','발표별 전후 흐름');
+  for(const x of g.statements.slice(0,100)){const b=document.createElement('div');b.dataset.eventPathStatement=x.recordId;line(b,'h5',x.publishedAt+' · 목표 '+x.target+' · '+(x.role==='first-supplied'?'확보 최초':{up:'상향 수정',down:'하향 수정',unchanged:'유지 수정'}[x.revisionDirection]));show(b,x);d.append(b);}a.append(d);
+  const e=document.createElement('details');line(e,'summary','연계 이벤트별 전후 흐름');
+  for(const x of g.events.slice(0,100)){const b=document.createElement('div');b.dataset.eventPathEvent=x.baseDate+'|'+x.date;line(b,'h5',x.baseDate+'~'+x.date+' · 변동 '+fmt(x.returnPct)+'% · 목표 '+x.target+' · 연결 발표 '+x.recordIds.length+'건 · '+x.thresholds.join('/')+'% 기준');show(b,x);e.append(b);}a.append(e);
+  if(g.statements.length>100||g.events.length>100)line(a,'p','발표/이벤트 각각 최대 100건 표시');section.append(a);
+ }
+ if(!result.groups.length)line(section,'p','정확 목표일의 지수 전망 미연결');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
 }

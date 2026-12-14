@@ -343,3 +343,55 @@ export function reviewInstitutionEventTiming(history,observations,{asOf,threshol
  }
  return {threshold,windowCalendarDays:30,observedEventCount:events.length,groups:[...groups.values()].map(g=>({...g,firstCount:g.rows.filter(x=>x.role==='first-supplied').length,revisionCount:g.rows.filter(x=>x.role==='revision').length,uniqueLinkedEventCount:new Set(g.rows.flatMap(x=>x.links.flatMap(y=>[y.prior,y.overlap,y.next].filter(Boolean).map(z=>z.baseDate+'|'+z.date+'|'+z.direction)))).size})),calendarVerified:false,coverageVerified:false,publicationCoverageVerified:false,independentlyVerified:false,modelEligible:false,actualEvaluatedWarnings:0};
 }
+
+// Descriptive, symmetric supplied-observation windows. No publication-day close
+// or event return interval is included in either side of the comparison.
+export function reviewInstitutionEventPaths(history,observations,{asOf}={}){
+ const cutoff=instant(asOf);req(cutoff!==null,'시장 흐름 비교 기준 오류');
+ const day=t=>new Date(t).toISOString().slice(0,10),cutoffDay=day(cutoff),gap=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
+ splitEventRows(observations);
+ const runs=splitEventRows(observations.filter(r=>r.date<cutoffDay)),flat=[],byDate=new Map();
+ for(const run of runs)run.forEach((row,i)=>{const x={row,run,i};flat.push(x);byDate.set(row.date,x);});
+ const lower=(date,inclusive)=>{let lo=0,hi=flat.length;while(lo<hi){const m=(lo+hi)>>1;if(flat[m].row.date<date||inclusive&&flat[m].row.date===date)lo=m+1;else hi=m;}return lo;};
+ const windows=[1,3,5,10,20];
+ function metric(rows){
+  const first=rows[0],last=rows.at(-1),returnPct=100*(last.close/first.close-1);
+  if(!Number.isFinite(returnPct))return null;
+  let peak=first.close,peakDate=first.date,mdd=0,drawdownPeak=null,drawdownPeakDate=null,troughDate=null,recoveryDate=null;
+  for(const r of rows.slice(1)){
+   if(r.close>peak){peak=r.close;peakDate=r.date;}
+   const dd=100*(r.close/peak-1);
+   if(dd<mdd){mdd=dd;drawdownPeak=peak;drawdownPeakDate=peakDate;troughDate=r.date;recoveryDate=null;}
+   else if(drawdownPeak!==null&&recoveryDate===null&&r.close>=drawdownPeak)recoveryDate=r.date;
+  }
+  return {from:first.date,to:last.date,returnPct,maxDrawdownPct:mdd,drawdownPeakDate,troughDate,recoveryDate,recoveryStatus:drawdownPeak===null?'no-drawdown':recoveryDate?'recovered':'not-recovered'};
+ }
+ function pair(before,after,target,n){
+  if(!before||!after||after.row.date>target)return {n,status:'anchor-missing',before:null,after:null};
+  if(before.run!==after.run)return {n,status:'anchor-gap',before:null,after:null};
+  const pre=before.i>=n?metric(before.run.slice(before.i-n,before.i+1)):null;
+  const post=after.i+n<after.run.length&&after.run[after.i+n].date<=target?metric(after.run.slice(after.i,after.i+n+1)):null;
+  return {n,status:pre&&post?'paired-local':!pre&&!post?'both-unavailable':!pre?'before-unavailable':'after-unavailable',before:pre,after:post};
+ }
+ const timing=[3,5].map(threshold=>reviewInstitutionEventTiming(history,observations,{asOf,threshold}));
+ const groupKey=g=>JSON.stringify([g.groupId,g.institution,g.scenario]);
+ const five=new Map(timing[1].groups.map(g=>[groupKey(g),g]));
+ const groups=timing[0].groups.map(g=>{
+  const eventMap=new Map(),other=new Map((five.get(groupKey(g))?.rows??[]).map(x=>[x.recordId,x]));
+  const statements=g.rows.map(x=>{
+   const publication=day(instant(x.publishedAt));let before=flat[lower(publication,false)-1],after=flat[lower(publication,true)];
+   if(before&&gap(before.row.date,publication)>7)before=undefined;
+   if(after&&gap(publication,after.row.date)>7)after=undefined;
+   for(const [threshold,record] of [[3,x],[5,other.get(x.recordId)]])for(const link of record?.links??[])for(const e of [link.prior,link.overlap,link.next]){
+    if(!e)continue;
+    const k=JSON.stringify([x.target,e.baseDate,e.date,e.direction]);
+    const v=eventMap.get(k)??{...e,target:x.target,recordIds:new Set(),thresholds:new Set()};
+    v.recordIds.add(x.recordId);v.thresholds.add(threshold);eventMap.set(k,v);
+   }
+   return {recordId:x.recordId,target:x.target,publishedAt:x.publishedAt,role:x.role,revisionDirection:x.revisionDirection,windows:windows.map(n=>pair(before,after,x.target,n))};
+  });
+  const events=[...eventMap.values()].map(e=>({...e,recordIds:[...e.recordIds].sort(),thresholds:[...e.thresholds].sort((a,b)=>a-b),windows:windows.map(n=>pair(byDate.get(e.baseDate),byDate.get(e.date),e.target,n))}));
+  return {groupId:g.groupId,institution:g.institution,scenario:g.scenario,statements,events,excludedCount:g.excluded.length,counts:windows.map(n=>({n,statementPairs:statements.filter(x=>x.windows.find(w=>w.n===n).status==='paired-local').length,eventPairs:events.filter(x=>x.windows.find(w=>w.n===n).status==='paired-local').length}))};
+ });
+ return {windows,groups,calendarVerified:false,independentSamplesVerified:false,independentlyVerified:false,actualEvaluatedPairs:0,modelEligible:false};
+}

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,reviewInstitutionEventPaths,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -176,4 +176,20 @@ test('event timing excludes ambiguous revisions, gaps, target-after events and c
  const r=reviewInstitutionEventTiming(view(rows,{observations}),observations,{asOf:opts.asOf}),g=r.groups[0];
  assert.equal(g.firstCount,1);assert.equal(g.revisionCount,0);assert.equal(g.excluded.length,3);assert.equal(r.observedEventCount,1);assert.equal(g.rows[0].links[1].next.date,'2024-06-25');
  const x=reviewInstitutionEventTiming(view([rows[0]],{observations,asOf:'2024-07-02T00:00:00Z'}),observations,{asOf:'2024-07-02T00:00:00Z'});assert.equal(x.observedEventCount,2);assert.equal(x.groups[0].rows[0].links[0].next,null);
+});
+
+test('event paths exclude publication day and event interval, pair equal windows, and measure peak recovery',()=>{
+ const rows=[{...a,publishedAt:'2024-06-10T12:00:00Z'},{...b,publishedAt:'2024-06-14T12:00:00Z'}];
+ const observations=[{date:'2024-06-10',close:100},{date:'2024-06-11',close:110},{date:'2024-06-12',close:99},{date:'2024-06-13',close:110},{date:'2024-06-14',close:80},{date:'2024-06-17',close:100},{date:'2024-06-18',close:90},{date:'2024-06-19',close:95},{date:'2024-06-20',close:100},{date:'2024-06-21',close:110},{date:'2024-06-24',close:112}];
+ const r=reviewInstitutionEventPaths(view(rows,{observations}),observations,{asOf:opts.asOf}),g=r.groups[0],w=g.statements[1].windows[1];
+ assert.equal(w.status,'paired-local');assert.equal(w.before.to,'2024-06-13');assert.equal(w.after.from,'2024-06-17');assert.ok(Math.abs(w.before.maxDrawdownPct+10)<1e-9);assert.equal(w.before.recoveryDate,'2024-06-13');assert.equal(w.after.recoveryDate,'2024-06-20');
+ assert.equal(g.statements[1].windows[4].status,'both-unavailable');
+ const e=g.events.find(x=>x.baseDate==='2024-06-13'&&x.date==='2024-06-14');assert.ok(e);assert.equal(e.windows[0].before.to,e.baseDate);assert.equal(e.windows[0].after.from,e.date);assert.equal(r.actualEvaluatedPairs,0);assert.equal(r.modelEligible,false);
+});
+test('event paths do not bridge explicit gaps or use observations beyond target or cutoff',()=>{
+ const rows=[{...a,publishedAt:'2024-06-12T12:00:00Z',target:'2024-06-17'}];
+ const observations=[{date:'2024-06-10',close:100},{date:'2024-06-11',close:101},{date:'2024-06-12',close:null},{date:'2024-06-13',close:100},{date:'2024-06-14',close:90},{date:'2024-06-17',close:95},{date:'2024-06-18',close:100}];
+ let g=reviewInstitutionEventPaths(view(rows,{observations}),observations,{asOf:opts.asOf}).groups[0];assert.equal(g.statements[0].windows[0].status,'anchor-gap');
+ const continuous=observations.map(x=>x.close===null?{...x,close:100}:x);
+ g=reviewInstitutionEventPaths(view(rows,{observations:continuous}),continuous,{asOf:'2024-06-17T23:00:00Z'}).groups[0];assert.equal(g.statements[0].windows[0].status,'paired-local');assert.equal(g.statements[0].windows[1].status,'both-unavailable');assert.equal(g.statements[0].windows[1].after,null);
 });
