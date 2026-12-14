@@ -26,3 +26,16 @@ test('meeting archive replays evidence and report versions atomically; restore t
  const t=restored.progress(id(3),{status:'in-progress',note:'보완',recordedAt:'2024-02-04T00:00:00Z',consent:true});assert.equal(t.history.length,3);
  const altered=structuredClone(evidence);altered.at(-1).body+=' 수정';assert.throws(()=>j.exportArchive({...o,records:altered}));
 });
+
+
+test('market event task binds exact report version, draft marker, evidence and archive replay',()=>{
+ const packet={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'weekly',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2024-01-31',first_observation:'2020-01-01',last_observation:'2024-01-31',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'MA-2024-01-12',observation_date:'2024-01-12',context_cutoff_date:'2024-01-15',kind:'weekly_above'}]};
+ const r=assembleSharedReport({records,kind:'monthly',end:'2024-01-31',asOf:'2024-02-01T00:00:00Z',id:'event-report',selectedIds:[id(1)],marketContext:{sample:true,events:[packet],cases:[]}},{consent:true});
+ const j=createMeetingFollowup();j.record(r,mt);const key='NDX|MA-2024-01-12';assert.throws(()=>j.eventOptions(id(2)));assert.equal(j.eventOptions(id(2),{consent:true})[0].key,key);
+ assert.throws(()=>j.addTask(id(2),{...tk,eventKey:'SPX|MA-2024-01-12'}));const t=j.addTask(id(2),{...tk,eventKey:key});assert.equal(t.eventRef.reportVersion,1);assert.equal(t.eventRef.confirmationDate,'2024-01-15');assert.equal(t.eventRef.synthetic,true);assert.equal(t.modelEligible,false);
+ assert.throws(()=>j.addTask(id(2),{...tk,id:id(8),eventKey:key}));const d=j.draft(id(3),{requestId:id(11),consent:true});assert.equal(d.ticker,'NDX');assert.match(d.body,/시장 이벤트 참조: NDX\|MA-2024-01-12/);
+ const at='2024-02-03T00:00:00Z',opts={status:'review-requested',note:'검토 요청',evidenceId:id(4),recordedAt:'2024-02-03T02:00:00Z',consent:true};
+ const unrelated=appendDemoShared(records,{...d,body:'연구과제 ID: '+id(3)},{author:'B',id:id(4),now:at,consent:true}).records;assert.throws(()=>j.progress(id(3),{...opts,records:unrelated}));
+ const evidence=appendDemoShared(records,d,{author:'B',id:id(4),now:at,consent:true}).records;assert.equal(j.progress(id(3),{...opts,records:evidence}).history.length,2);
+ const o={reports:[r],records:evidence,asOf:'2024-02-04T00:00:00Z',consent:true},raw=j.exportArchive(o),fresh=createMeetingFollowup();const forged=structuredClone(raw);forged.tasks[0].eventRef.confirmationDate='2024-01-13';assert.throws(()=>fresh.restoreArchive(forged,o));assert.deepEqual(fresh.list(),{meetings:[],tasks:[]});assert.equal(fresh.restoreArchive(raw,o).taskCount,1);assert.deepEqual(fresh.list(),j.list());
+});
