@@ -38,3 +38,31 @@ test('residual 82: shared lineage collapses groups and missing observations with
  assert.equal(missing.unknownChecks,1);assert.equal(missing.descriptiveAgreementPct,null);
  assert.equal(missing.indicators[1].points.at(-1).currentRate,null);
 });
+
+function compoundFixture({shared=false,missing=false}={}){
+ const p=cohortFixture(),sourceId='synthetic-credit';
+ p.risk.bindings.push({seriesId:'I13',sourceId,unit:'points',maxAgeDays:100});
+ p.risk.records.push(...p.risk.records.map(r=>({...r,seriesId:'I13',sourceId,evidenceRef:shared?r.evidenceRef:'credit-'+r.evidenceRef,value:r.observationDate===date(21)?(missing?null:0):r.value})));
+ const d=p.directionCohort;d.directionPlan.rules.push({...d.directionPlan.rules[0],indicatorId:'I13',sourceId});
+ d.compound={baselineId:'I10',indicatorIds:['I10','I13'],mode:'all-active',recordedAt:d.directionPlan.recordedAt};return p;
+}
+test('residual 83: same paired outcomes show reduced false positives without claiming forecast skill',()=>{
+ const x=compareMarketCases(compoundFixture(),data,opt).directionCohort.compound;
+ assert.equal(x.eligibleCount,3);assert.equal(x.pairedCount,3);
+ assert.deepEqual([x.baseline.tp,x.baseline.fn,x.baseline.fp,x.baseline.tn],[2,0,1,0]);
+ assert.deepEqual([x.compound.tp,x.compound.fn,x.compound.fp,x.compound.tn],[2,0,0,1]);
+ assert.equal(x.recallDelta,0);assert.equal(x.falsePositiveRateDelta,-1);
+ assert.equal(x.rows[0].compoundLeadDays,x.rows[0].baselineLeadDays);
+ assert.equal(x.modelEligible,false);assert.equal(x.actualPerformanceVerified,false);assert.equal(x.probability,null);
+});
+test('residual 83: duplicate lineage and missing observations are excluded from both paired denominators',()=>{
+ let x=compareMarketCases(compoundFixture({shared:true}),data,opt).directionCohort.compound;
+ assert.equal(x.pairedCount,0);assert.equal(x.unknownEvent,2);assert.equal(x.unknownControl,1);assert.equal(x.baseline.recall,null);
+ x=compareMarketCases(compoundFixture({missing:true}),data,opt).directionCohort.compound;
+ assert.equal(x.pairedCount,2);assert.equal(x.unknownControl,1);assert.equal(x.falsePositiveRateDelta,null);
+});
+test('residual 83: reject late compound declaration, duplicate source or nonmember baseline',()=>{
+ let p=compoundFixture();p.directionCohort.compound.recordedAt='2024-01-01T00:00:00Z';assert.throws(()=>compareMarketCases(p,data,opt));
+ p=compoundFixture();p.directionCohort.directionPlan.rules[1].sourceId='synthetic';assert.throws(()=>compareMarketCases(p,data,opt));
+ p=compoundFixture();p.directionCohort.compound.baselineId='I08';assert.throws(()=>compareMarketCases(p,data,opt));
+});
