@@ -40,3 +40,20 @@ test('residual 92: separately identified revisions and PDF/web filing requests r
  assert.equal(r.localReviewCompleteCount,1);assert.equal(r.independentVerifiedCount,0);assert.equal(r.automaticTransportEnabled,false);
  assert.throws(()=>view([e(1,'auto-acquired','v1'),e(2,'verified','v1'),e(3,'auto-acquired','v2')],{jobs}));
 });
+
+test('residual 93: retained versions and rolling seven-day acquisition counts by group',()=>{
+ const jobs=[job,{...job,id:'manual',documentKey:'v2'},{...job,id:'rejected',documentKey:'v3'},{...job,id:'future',documentKey:'v4'}];
+ const events=[e(25,'auto-acquired','v1'),e(26,'verified','v1'),{...e(27,'manual-submitted','v2'),jobId:'manual'},{...e(28,'manual-submitted','v3'),jobId:'rejected'},{...e(29,'rejected','v3'),jobId:'rejected'},{...e(30,'auto-acquired','v4'),jobId:'future',at:'2024-02-02T00:00:00Z'}];
+ const r=view(events,{jobs}),s=r.collectionSummary;
+ assert.equal(s.recentFrom,'2024-01-25T00:00:00.000Z');
+ assert.deepEqual([s.automaticCount,s.manualCount,s.recentCount,s.reviewPendingCount,s.reviewCompleteCount,s.manualRequestCount],[1,1,1,1,1,1]);
+ assert.equal(s.latest.id,'manual');assert.equal(s.groups.find(g=>g.groupId==='fixture-group').latest.id,'manual');
+ assert.equal(s.groups.find(g=>g.groupId==='bloomberg').latest,null);assert.equal(s.independentlyVerified,false);
+ assert.equal(r.results.find(x=>x.id==='rejected').acquiredAt,null);
+ assert.equal(r.results.find(x=>x.id==='future').acquiredAt,null);
+});
+test('residual 93: acquisition cannot predate a known publication instant; rejected material never counted',()=>{
+ assert.throws(()=>view([e(1,'auto-acquired','v1')],{jobs:[{...job,publishedAt:'2024-01-02T00:00:00Z'}]}));
+ const r=view([e(1,'manual-submitted','v1'),e(2,'rejected','v1'),e(3,'manual-submitted','v2')]);
+ assert.equal(r.collectionSummary.manualCount,1);assert.equal(r.collectionSummary.latest.acquiredAt,'2024-01-03T00:00:00Z');assert.equal(r.collectionSummary.manualRequestCount,0);
+});
