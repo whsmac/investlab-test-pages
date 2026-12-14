@@ -1,6 +1,6 @@
 import {compareMarketCases} from '../analysis/phase2-market-case-compare.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
-const labels={event:'하락 기준 충족',control:'하락 기준 미충족 (대조)',unknown:'미확인',match:'일치',different:'불일치',common:'선택 사건 공통', 'single-case':'선택 사건 중 1건',some:'일부 사건',none:'일치 없음',insufficient:'분류 보류',increasing:'증가',decreasing:'감소',unchanged:'유지'};
+const labels={event:'하락 기준 충족',control:'하락 기준 미충족 (대조)',unknown:'미확인',same:'동일 방향',match:'일치',different:'불일치',common:'선택 사건 공통', 'single-case':'선택 사건 중 1건',some:'일부 사건',none:'일치 없음',insufficient:'분류 보류',increasing:'증가',decreasing:'감소',unchanged:'유지'};
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 let data=null,epoch=0;
 function clear(){++epoch;$('mcFile').value='';$('mcOutput').replaceChildren();$('mcStatus').textContent=data?'지수 자료 연결 · 비교 JSON 선택':'지수 자료 미연결';}
@@ -14,6 +14,7 @@ function render(r){
  add(root,'p','비교 기준일 종가 '+(r.current.anchorPresent?'입력자료 있음':'미확보')+' · 실시간/실제 현재 시장 미검증');
  const s=table(root,['지표','원수치 조건','하락군 일치/불일치/미확인','대조군 일치/불일치/미확인','선택 사건 분류','비교 기준일 D-1']);
  for(const x of r.summary)row(s,[x.label,labels[x.direction],...['event','control'].map(k=>['match','different','unknown'].map(v=>x[k][v]).join('/')),labels[x.pattern],labels[x.current]]);
+ const relation=table(root,['사례',...r.summary.map(x=>x.label+' D-1 방향 비교')]);for(const c of r.cases)row(relation,[c.id,...c.currentRelations.map(x=>labels[x.relation])]);
  const b=table(root,['사례','기준일','결과','확보 관측점','최저 기준 대비 %','종료일','기간 중첩']);
  for(const c of r.cases)row(b,[c.id,c.date,labels[c.outcome],c.observed,fmt(c.minReturnPct),c.endDate??'미확인',c.overlap?'있음':'없음']);
  for(const c of [...r.cases,r.current]){const d=add(root,'details');add(d,'summary',(c.id??'비교 기준일')+' · '+c.date);const t=table(d,['지표','조건','가장 이른 일치 체크포인트','D-90','D-60','D-30','D-14','D-7','D-1']);
