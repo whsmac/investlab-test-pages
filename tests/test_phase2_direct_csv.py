@@ -84,5 +84,7 @@ from test_phase2_bls_response_review import BLSResponseReviewTests
 
 from test_phase2_sec_archive_review import SECArchiveReviewTests
 
+from test_phase2_institution_evidence_review import InstitutionEvidenceReviewTests
+
 if __name__ == '__main__':
     unittest.main()

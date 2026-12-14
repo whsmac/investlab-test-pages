@@ -1,0 +1,68 @@
+{
+  "format": "INVESTLAB_INSTITUTION_EVIDENCE_SAMPLES_V1",
+  "reviewDate": "2026-12-15",
+  "forecasts": [
+    {
+      "id": "GS-SPX-20260429",
+      "providerId": "goldman-sachs",
+      "department": "Goldman Sachs Research",
+      "ticker": "SPX",
+      "targetYear": 2026,
+      "targetPrecision": "year-end",
+      "unit": "index_points",
+      "scenario": "central",
+      "value": 7600,
+      "publicArticleDate": "2026-04-29",
+      "quotedReferenceDate": "2026-04-24",
+      "sourceUrl": "https://www.goldmansachs.com/insights/articles/us-stocks-forecast-to-rise-in-2026",
+      "documentKind": "publisher-public-summary"
+    },
+    {
+      "id": "GS-SPX-20260528",
+      "providerId": "goldman-sachs",
+      "department": "Goldman Sachs Research",
+      "ticker": "SPX",
+      "targetYear": 2026,
+      "targetPrecision": "year-end",
+      "unit": "index_points",
+      "scenario": "central",
+      "value": 8000,
+      "publicArticleDate": "2026-05-28",
+      "quotedReferenceDate": "2026-05-26",
+      "sourceUrl": "https://www.goldmansachs.com/insights/articles/s-and-p-500-forecast-to-climb-as-earnings-growth-powers-stocks-higher",
+      "documentKind": "publisher-public-summary"
+    }
+  ],
+  "filings": [
+    {
+      "id": "BRK-2026Q2",
+      "filer": "Berkshire Hathaway Inc",
+      "cik": "0001067983",
+      "accession": "0001193125-26-352200",
+      "form": "13F-HR",
+      "periodEnd": "2026-06-30",
+      "filingDate": "2026-08-14",
+      "acceptedTimeDisplayed": "2026-08-14 16:05:04",
+      "sourceIndexUrl": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526352200/0001193125-26-352200-index.htm",
+      "valueUnitRule": "USD",
+      "holdingsRead": false
+    },
+    {
+      "id": "BRK-2026Q3",
+      "filer": "Berkshire Hathaway Inc",
+      "cik": "0001067983",
+      "accession": "0001193125-26-463399",
+      "form": "13F-HR",
+      "periodEnd": "2026-09-30",
+      "filingDate": "2026-11-16",
+      "acceptedTimeDisplayed": "2026-11-16 16:00:04",
+      "sourceIndexUrl": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526463399/0001193125-26-463399-index.html",
+      "valueUnitRule": "USD",
+      "holdingsRead": false
+    }
+  ],
+  "historyComplete": false,
+  "firstAvailableVerified": false,
+  "rightsVerified": false,
+  "modelEligible": false
+}
