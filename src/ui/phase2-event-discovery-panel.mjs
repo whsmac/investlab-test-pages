@@ -1,4 +1,5 @@
 import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,splitEventRows} from '../analysis/phase2-event-discovery.mjs';
+import {discoverMAStructure,MA_STRUCTURE_KINDS} from '../analysis/phase2-ma-structure-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
 import {eventEnvironment} from '../analysis/local-research-bundle.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
@@ -8,6 +9,12 @@ const append=(root,tag,value)=>{const e=document.createElement(tag);e.textConten
 const tr=(root,values)=>{const r=document.createElement('tr');for(const v of values)append(r,'td',v);root.append(r);};
 const indexLabel=t=>t==='NDX'?'나스닥100':'S&P500';
 const from=(through,months)=>[eventPeriodStart(through,months),'2000-01-01'].sort().at(-1);
+const structural=e=>MA_STRUCTURE_KINDS.includes(e.kind);
+const orderLabel=o=>({bullish:'정배열',bearish:'역배열',mixed:'혼조'})[o]??'미확인';
+const directionLabel=d=>({up:'상승·상향',down:'하락·하향',flat:'횡보·혼조'})[d]??'미확인';
+const typeLabel=e=>e.kind==='move'?'변동폭':e.kind==='daily-ma'?e.period+'일선':e.kind==='monthly-ma'?'5개월선':({'ma-pair':e.period+'·'+e.longPeriod+'일선 교차','ma-sequence':'복수 이평선 연속 돌파','ma-failure':e.period+'일선 돌파 실패','ma-slope':e.period+'일선 기울기 전환','ma-order':'이평선 배열 전환','ma-gap':e.period+'일선 이격 확대'})[e.kind]??'미확인';
+const valueLabel=e=>e.kind==='move'?fmt(e.strongestReturnPct)+'%':e.kind==='monthly-ma'?'월말 관측 교차':e.kind==='ma-slope'?fmt(e.slopePct)+'% 기울기':e.kind==='ma-order'?orderLabel(e.order):e.kind==='ma-sequence'?e.periods.join('·')+'일선':fmt(e.gapPct)+'% 이격';
+const structureNote=e=>({ 'ma-pair':e.direction==='up'?'단기선의 장기선 상향 교차 (골든크로스 후보)':'단기선의 장기선 하향 교차 (데드크로스 후보)','ma-sequence':'최초 돌파 '+e.firstCrossDate+' · '+e.sequenceSessions+' 관측일 내 '+(e.periods??[]).join('·')+'일선 돌파 후보','ma-failure':'최초 '+e.firstCrossDate+' · '+e.elapsedSessions+' 관측일 뒤 반대편 진입 확인','ma-slope':directionLabel(e.previousDirection)+' → '+directionLabel(e.direction)+' · '+e.slopeSessions+' 관측일 변화 '+fmt(e.slopePct)+'%','ma-order':orderLabel(e.previousOrder)+' → '+orderLabel(e.order),'ma-gap':'이격률 '+fmt(e.gapPct)+'% · 탐색 후보 기준 '+e.threshold+'%'})[e.kind]+' · 연구 후보, 실제 추세/원인/예측능력 미검증';
 const groups=s=>(s?.segments??(s?.rows?[s.rows]:[])).flatMap(splitEventRows);
 // Insert a null separator between known disjoint segments; do not bridge a declared missing session.
 function joined(s){const a=[];for(const g of groups(s)){if(a.length){const prior=a.at(-1).date,next=g[0].date,d=new Date(Date.parse(prior)+86400000).toISOString().slice(0,10);if(d<next)a.push({date:d,close:null});else{throw Error('분리된 거래일 자료의 경계 오류');}}a.push(...g);}return a;}
@@ -16,14 +23,14 @@ function clear(){clearDetail();visible=[];offset=0;$('edRows').replaceChildren()
 export function setEventDiscoveryData(next,localBundle=null){data=next;bundle=localBundle;clear();$('edStatus').textContent=next?'자료 연결 · 탐색 조건 선택':'자료 미연결';$('edRun').disabled=!data;for(const id of ['edIndex','edScopeMonths','edChartMonths','edListMonths','edDirection','edThreshold','edKind','edWindow','edMA'])$(id).disabled=!data;if(data)render();}
 function renderList(){const root=$('edRows');root.replaceChildren();for(const e of visible.slice(offset,offset+50)){
  const r=document.createElement('tr'),td=document.createElement('td'),b=append(td,'button',e.date);b.type='button';b.onclick=()=>show(e);r.append(td);
- for(const v of [indexLabel(e.ticker),e.kind==='move'?'변동폭':e.kind==='daily-ma'?e.period+'일선':'5개월선',e.direction==='up'?'상승·상향':'하락·하향',e.kind==='move'?fmt(e.strongestReturnPct)+'%':e.kind==='daily-ma'?fmt(e.gapPct)+'% 이격':'월말 관측 교차'])append(r,'td',v);root.append(r);}
+ for(const v of [indexLabel(e.ticker),typeLabel(e),directionLabel(e.direction),valueLabel(e)])append(r,'td',v);root.append(r);}
  $('edListStatus').textContent=visible.length?'조회 '+(offset+1)+'~'+Math.min(offset+50,visible.length)+' / '+visible.length+'건':'선택한 목록 기간의 후보 없음 (자료범위 확인 필요)';
  $('edPrev').disabled=offset===0;$('edNext').disabled=offset+50>=visible.length;
 }
 function show(e){const s=data?.series[e.ticker],g=groups(s).find(x=>x.some(r=>r.date===e.date));if(!g)return;const i=g.findIndex(r=>r.date===e.date),a=Math.max(0,i-60),z=Math.min(g.length,i+61);
  $('edDetail').hidden=false;$('edDetailTitle').textContent=e.id+' · '+indexLabel(e.ticker)+' · '+e.date;
- $('edDetailNote').textContent=e.kind==='move'?'동일 방향의 겹치는 수익률 구간을 묶은 후보입니다. 최초 충족일 '+e.date+' · 최종 충족일 '+e.lastDate+' · 최대 변동 '+fmt(e.strongestReturnPct)+'% ('+e.strongestDate+') · 원인·독립성 미검증':e.kind==='daily-ma'?'최초 관측 '+e.date+' · '+e.period+'일선 '+fmt(e.ma)+' · 종가 '+fmt(e.close)+' · 3/5일 확인은 사후 정보':'월말 종가 후보 '+e.date+' · 다음 달 관측 확인 '+e.confirmationDate+' · 달력 검증 전';
- const hits=$('edHits');hits.replaceChildren();for(const h of e.hits??[])tr(hits,[h.date,h.window+'일',fmt(h.threshold)+'%',fmt(h.returnPct)+'%']);for(const c of e.confirm??[])tr(hits,[c.date??'미확인',c.sessions+'일 유지','—',{confirmed:'유지',failed:'실패','not-observed':'미확보'}[c.status]]);
+ $('edDetailNote').textContent=e.kind==='move'?'동일 방향의 겹치는 수익률 구간을 묶은 후보입니다. 최초 충족일 '+e.date+' · 최종 충족일 '+e.lastDate+' · 최대 변동 '+fmt(e.strongestReturnPct)+'% ('+e.strongestDate+') · 원인·독립성 미검증':e.kind==='daily-ma'?'최초 관측 '+e.date+' · '+e.period+'일선 '+fmt(e.ma)+' · 종가 '+fmt(e.close)+' · 3/5일 확인은 사후 정보':structural(e)?structureNote(e):'월말 종가 후보 '+e.date+' · 다음 달 관측 확인 '+e.confirmationDate+' · 달력 검증 전';
+ const hits=$('edHits');hits.replaceChildren();if(structural(e)){tr(hits,[e.date,typeLabel(e),'관측 기준',valueLabel(e)]);for(const x of e.crosses??[])tr(hits,[x.date,x.period+'일선','선행 돌파','관측']);if(e.kind==='ma-failure')tr(hits,[e.firstCrossDate,e.period+'일선','최초 돌파',directionLabel(e.failedDirection)]);}for(const h of e.hits??[])tr(hits,[h.date,h.window+'일',fmt(h.threshold)+'%',fmt(h.returnPct)+'%']);for(const c of e.confirm??[])tr(hits,[c.date??'미확인',c.sessions+'일 유지','—',{confirmed:'유지',failed:'실패','not-observed':'미확보'}[c.status]]);
  $('edFollow').replaceChildren();for(const f of e.follow??[])tr($('edFollow'),[f.months?f.months+'개월':f.sessions+'일',f.date??'미확인',fmt(f.returnPct),fmt(f.maxDrawdownPct),f.status==='observed'?'사후 관측':'미확보']);
  
  drawTrackerChart($('edDetailChart'),g.slice(a,z).map(r=>({date:r.date,close:r.close})),[{key:'close',label:'지수 종가'}],{title:'사건 전후 관측 종가 (사후 포함)',researchDates:true,markers:[{date:e.date,label:'최초 관측'}]});
@@ -37,18 +44,19 @@ function render(){
  clear();if(!data)return;
  try{
  const list=$('edIndex').value==='both'?['NDX','SPX']:[$('edIndex').value],scope=Number($('edScopeMonths').value),chartMonths=Number($('edChartMonths').value),listMonths=Number($('edListMonths').value),kind=$('edKind').value,dir=$('edDirection').value;
- let all=[],statuses=[],summaries=[];const chartRoot=$('edChart');
+ let all=[],statuses=[],summaries=[];const chartRoot=$('edChart');const structureSelected=kind==='structure'||MA_STRUCTURE_KINDS.includes(kind);$('edMA').disabled=structureSelected;
  for(const ticker of list){
   const s=data.series[ticker];if(s?.status!=='ok'){statuses.push(indexLabel(ticker)+' 자료 미확보');continue;}
   const rows=joined(s),to=s.last,start=from(to,scope),chartFrom=from(to,chartMonths),listFrom=from(to,listMonths);
-  const windows=$('edWindow').value==='all'?[1,3,5,10,20]:[Number($('edWindow').value)],thresholds=$('edThreshold').value==='both'?[3,5]:[Number($('edThreshold').value)],periods=$('edMA').value==='core'?[20,60,120,240]:[Number($('edMA').value)];
+  const windows=$('edWindow').value==='all'?[1,3,5,10,20]:[Number($('edWindow').value)],thresholds=$('edThreshold').value==='both'?[3,5]:[Number($('edThreshold').value)],periods=structureSelected?[20,50,120,200]:$('edMA').value==='core'?[20,60,120,240]:[Number($('edMA').value)];
   const move=kind==='all'||kind==='move'?discoverMoves(rows,{ticker,from:start,to,windows,thresholds,direction:dir}):null;
   const ma=kind==='all'||kind==='daily-ma'?movingAverageEvents(rows,{ticker,from:[start,chartFrom].sort()[0],to,periods}):null;
   const monthly=kind==='all'||kind==='monthly-ma'?monthlyFiveMA(rows,{ticker,from:start,to}):null;
-  const items=[...(move?.events??[]),...(ma?.events??[]).filter(e=>e.date>=start),...(monthly?.events??[])].filter(e=>dir==='both'||e.direction===dir);
+  const structure=structureSelected?discoverMAStructure(rows,{ticker,from:start,to,periods,kinds:kind==='structure'?MA_STRUCTURE_KINDS:[kind]}):null;
+  const items=[...(structure?.events??[]),...(move?.events??[]),...(ma?.events??[]).filter(e=>e.date>=start),...(monthly?.events??[])].filter(e=>dir==='both'||e.direction===dir);
   all.push(...items.filter(e=>e.date>=listFrom));
   statuses.push(indexLabel(ticker)+' 실제 확보 '+s.first+' ~ '+s.last+(data.manual?' · '+s.source:'')+' · 탐색 '+start+' ~ '+to+' (자료 마지막 관측일 기준)');
-  summaries.push(indexLabel(ticker)+' 변동 기준 충족 '+(move?.hits.length??'미선택')+'건 / 시간구간 묶음 '+(move?.events.length??'미선택')+'건 · 일봉 교차 '+(ma?ma.events.filter(e=>e.date>=start&&(dir==='both'||e.direction===dir)).length:'미선택')+'건 · 월봉 교차 '+(monthly?monthly.events.filter(e=>dir==='both'||e.direction===dir).length:'미선택')+'건');
+  summaries.push(indexLabel(ticker)+' 변동 기준 충족 '+(move?.hits.length??'미선택')+'건 / 시간구간 묶음 '+(move?.events.length??'미선택')+'건 · 일봉 교차 '+(ma?ma.events.filter(e=>e.date>=start&&(dir==='both'||e.direction===dir)).length:'미선택')+'건 · 월봉 교차 '+(monthly?monthly.events.filter(e=>dir==='both'||e.direction===dir).length:'미선택')+'건'+(structure?' · 이평 구조 후보 '+items.length+'건 (복수 조건 중복 포함) · 관측 조합 '+Object.values(structure.coverage).reduce((a,b)=>a+b,0)+'건':''));
   const area=document.createElement('section');append(area,'h3',indexLabel(ticker)+' · '+chartMonths+'개월 조회');const root=document.createElement('div');area.append(root);chartRoot.append(area);
   const source=ma?.series??movingAverageEvents(rows,{ticker,from:chartFrom,to,periods}).series;
   const byDate=new Map(source.map(r=>[r.date,r]));const priceRows=rows.filter(r=>r.date>=chartFrom&&r.date<=to).map(r=>({date:r.date,close:r.close,...Object.fromEntries(periods.map(n=>['ma'+n,byDate.get(r.date)?.ma[n]??null]))}));
@@ -58,7 +66,7 @@ function render(){
    if(monthly.pending.length){const p=monthly.pending.at(-1);append($('edMonthlyStatus'),'p',indexLabel(ticker)+' 마지막 월 '+p.date+' · 월말 미확인 (확정 교차 제외) · 잠정 5개월선 '+fmt(p.ma)+' · '+({above:'상회',below:'하회',equal:'동일'}[p.direction]??'자료 부족'));}}
   for(const r of eventCountMatrix(rows,{ticker,through:to}))tr($('edCountRows'),[indexLabel(ticker),r.months/12+'년',r.window+'일 ±'+r.threshold+'%',r.observedWindows,r.up,r.down,r.clusters]);
  }
- $('edStatus').textContent=statuses.join(' / ');$('edSummary').textContent=summaries.join(' / ')||'분석할 지수 자료 미확보';$('edScope').textContent='집중연구 '+scope+'개월 · 그래프 '+chartMonths+'개월 · 목록 '+listMonths+'개월 · 기준 충족 건수는 시간구간 묶음과 다르며, 동일 원인 사건 수로 단정하지 않습니다.';
+ $('edStatus').textContent=statuses.join(' / ');$('edSummary').textContent=summaries.join(' / ')||'분석할 지수 자료 미확보';$('edScope').textContent='집중연구 '+scope+'개월 · 그래프 '+chartMonths+'개월 · 목록 '+listMonths+'개월 · 기준 충족 건수는 시간구간 묶음과 다르며, 동일 원인 사건 수로 단정하지 않습니다.'+(structureSelected?' 구조 연구: 20·50·120·200일선, 단·장기선 20/50·50/200 조합, 5관측일 비교 및 이격률 후보 기준. 검증된 경보 기준 아님.':'');
  visible=all.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));renderList();
  }catch(e){clear();$('edStatus').textContent='탐색 중단: '+e.message;}
 }
