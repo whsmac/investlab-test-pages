@@ -56,3 +56,14 @@ test('evidence quality separates exact duplicate, version variant and edition ca
  const standalone=reviewEventProcess(q,{...opt,asOf:o.asOf});assert.equal(standalone.evidenceQuality.duplicateCount,1);
  assert.equal(standalone.stages[0].evidence.length,p.stages.structure.evidenceIds.length);
 });
+
+test('review triage separates material changes from duplicate-only and unlinked declarations',()=>{
+ const o={event,consent:true,previousAsOf:opt.asOf,asOf:'2020-04-02T00:00:00Z'},run=q=>compareEventProcessRevisions(p,q,o).reviewCandidate;
+ assert.equal(run(p).status,'no-change');
+ let q=structuredClone(p);q.evidence.push({...q.evidence[0],id:'duplicate'});q.stages.structure.evidenceIds.push('duplicate');
+ let v=run(q);assert.equal(v.status,'record-quality-review');assert.ok(v.reasons.includes('duplicate-declaration'));assert.equal(v.stageChanges[0].semanticChange,false);
+ q=structuredClone(p);q.evidence.push(ev('new-unlinked','2020-01-03','2020-01-03T13:00:00Z','contradicts'));v=run(q);assert.equal(v.status,'record-quality-review');assert.ok(v.reasons.includes('unlinked-evidence'));
+ q.stages.structure.evidenceIds.push('new-unlinked');v=run(q);assert.equal(v.status,'research-review-candidate');assert.deepEqual(v.newlyLinkedContrary,['new-unlinked']);
+ q=structuredClone(p);q.stages.structure.evidenceIds=q.stages.structure.evidenceIds.filter(id=>id!=='counter');v=run(q);assert.equal(v.status,'research-review-candidate');assert.deepEqual(v.removedCounterRefs,[{stageId:'structure',evidenceId:'counter'}]);assert.ok(v.reasons.includes('counterevidence-reference-removed'));
+ assert.equal(v.automaticReanalysis,false);assert.equal(v.modelEligible,false);assert.equal(v.alertEligible,false);
+});

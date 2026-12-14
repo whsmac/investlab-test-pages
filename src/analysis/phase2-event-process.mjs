@@ -60,8 +60,9 @@ export function compareEventProcessRevisions(previous,next,{event,consent=false,
  // Immutable originals: corrections must carry a new evidence ID; do not drop contrary evidence.
  for(const [id,e] of prior){const n=current.get(id);req(n&&Object.keys(e).every(k=>Object.is(e[k],n[k])),'기존 근거 원본 누락 또는 변경: '+id);}
  const added=next.evidence.filter(e=>!prior.has(e.id)).map(e=>({id:e.id,domainId:e.domainId,sourceVersion:e.sourceVersion,stance:e.stance,availableAt:e.availableAt,availability:'newly-supplied',previouslyKnown:false,declaredPreEvent:e.availableAt!==null&&instant(e.availableAt)<Date.parse(event.date+'T00:00:00Z')}));
+ const evidenceQuality=describeProcessEvidence(next,previous.evidence.map(e=>e.id));
  const changedStages=b.stages.filter((s,i)=>{const old=a.stages[i];return s.status!==old.status||s.note!==old.note||JSON.stringify(s.evidence.map(e=>e.id).sort())!==JSON.stringify(old.evidence.map(e=>e.id).sort());}).map(s=>s.id);
- return {event:{id:event.id,ticker:event.ticker,date:event.date},previousAsOf,asOf,added,changedStages,caseTypeChanged:a.caseType!==b.caseType,reviewRequired:added.length>0||changedStages.length>0||a.caseType!==b.caseType,previousReview:a.priorReview,currentReview:b.priorReview,evidenceQuality:describeProcessEvidence(next,previous.evidence.map(e=>e.id)),sourceVerified:false,automaticReanalysis:false,modelEligible:false,alertEligible:false};
+ return {event:{id:event.id,ticker:event.ticker,date:event.date},previousAsOf,asOf,added,changedStages,caseTypeChanged:a.caseType!==b.caseType,reviewRequired:added.length>0||changedStages.length>0||a.caseType!==b.caseType,previousReview:a.priorReview,currentReview:b.priorReview,evidenceQuality,reviewCandidate:classifyProcessReview(previous,next,added,changedStages,evidenceQuality),sourceVerified:false,automaticReanalysis:false,modelEligible:false,alertEligible:false};
 }
 
 // Portable, user-controlled history. Imported timestamps are declarations,
@@ -111,4 +112,38 @@ function describeProcessEvidence(packet,previousIds=[]){
   return {id:e.id,canonicalId,duplicate,sameVersionVariantIds:sameVersion,otherVersionCandidateIds:otherVersion,stageIds:refs.get(e.id)??[],newlySupplied:previous.size>0&&!previous.has(e.id),status:duplicate?'exact-declared-duplicate':sameVersion.length?'same-version-variant':otherVersion.length?'edition-candidate':'distinct-declaration'};
  });
  return {declaredCount:rows.length,distinctDeclaredCount:firstBySignature.size,duplicateCount:rows.filter(x=>x.duplicate).length,sameVersionVariantCount:rows.filter(x=>x.sameVersionVariantIds.length).length,editionCandidateCount:rows.filter(x=>x.otherVersionCandidateIds.length).length,unreferencedCount:rows.filter(x=>!x.stageIds.length).length,newDuplicateCount:rows.filter(x=>x.newlySupplied&&x.duplicate).length,rows,documentIdentityVerified:false,independenceVerified:false,editionOrderVerified:false,modelEligible:false};
+}
+
+// Local triage of supplied changes, never a market risk score or an
+// authenticated reanalysis. Preserve all input evidence and history.
+function classifyProcessReview(previous,next,added,changedStages,quality){
+ const beforeQuality=describeProcessEvidence(previous),oldRows=new Map(beforeQuality.rows.map(x=>[x.id,x])),newRows=new Map(quality.rows.map(x=>[x.id,x]));
+ const beforeById=new Map(previous.evidence.map(e=>[e.id,e])),afterById=new Map(next.evidence.map(e=>[e.id,e]));
+ const duplicateKey=e=>JSON.stringify([e.domainId,e.indicatorId,e.observedDate,instant(e.publishedAt),e.availableAt===null?null:instant(e.availableAt),e.sourceUrl,e.sourceVersion,e.claim,e.stance]);
+ const equivalentRefs=(s,byId)=>[...new Set(s.evidenceIds.map(id=>duplicateKey(byId.get(id))))].sort();
+ const stageChanges=changedStages.map(id=>{
+  const a=previous.stages[id],b=next.stages[id];
+  const semanticChange=a.status!==b.status||a.note!==b.note||JSON.stringify(equivalentRefs(a,beforeById))!==JSON.stringify(equivalentRefs(b,afterById));
+  return {id,semanticChange,previousStatus:a.status,currentStatus:b.status,removedReferenceIds:a.evidenceIds.filter(x=>!b.evidenceIds.includes(x)),addedReferenceIds:b.evidenceIds.filter(x=>!a.evidenceIds.includes(x))};
+ });
+ const addedRows=added.map(e=>{
+  const q=newRows.get(e.id),linked=q.stageIds.length>0;
+  const classification=q.duplicate?'duplicate-declaration':!linked?'unlinked-evidence':q.sameVersionVariantIds.length?'same-version-variant':q.otherVersionCandidateIds.length?'edition-candidate':'new-linked-declaration';
+  return {id:e.id,classification,linked,stance:e.stance,declaredPreEvent:e.declaredPreEvent,stageIds:q.stageIds,independentEvidenceVerified:false};
+ });
+ const removedCounterRefs=stageChanges.flatMap(s=>s.removedReferenceIds.filter(id=>beforeById.get(id)?.stance==='contradicts').map(id=>({stageId:s.id,evidenceId:id})));
+ const newlyLinkedContrary=quality.rows.filter(q=>!q.duplicate&&afterById.get(q.id)?.stance==='contradicts'&&q.stageIds.some(id=>!(oldRows.get(q.id)?.stageIds??[]).includes(id))).map(q=>q.id);
+ const reasons=[];
+ if(previous.caseType!==next.caseType)reasons.push('case-hypothesis-change');
+ if(newlyLinkedContrary.length)reasons.push('new-linked-counterevidence');
+ if(removedCounterRefs.length)reasons.push('counterevidence-reference-removed');
+ if(stageChanges.some(s=>s.semanticChange))reasons.push('stage-hypothesis-or-evidence-change');
+ if(addedRows.some(x=>x.linked&&['same-version-variant','edition-candidate'].includes(x.classification)))reasons.push('linked-version-review');
+ if(addedRows.some(x=>x.classification==='new-linked-declaration'))reasons.push('new-linked-evidence');
+ const material=reasons.length>0;
+ if(addedRows.some(x=>x.classification==='duplicate-declaration'))reasons.push('duplicate-declaration');
+ if(addedRows.some(x=>x.classification==='unlinked-evidence'))reasons.push('unlinked-evidence');
+ if(stageChanges.some(s=>!s.semanticChange))reasons.push('equivalent-reference-change');
+ const status=material?'research-review-candidate':reasons.length?'record-quality-review':'no-change';
+ return {status,reasons,stageChanges,addedRows,newlyLinkedContrary,removedCounterRefs,automaticCandidateClassification:true,automaticReanalysis:false,sourceVerified:false,modelEligible:false,alertEligible:false};
 }
