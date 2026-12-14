@@ -1,6 +1,6 @@
 import {historicalEvidence,indexObservation,INDEXES,MARKET_INDEX_NAMES,marketHistoryView,marketRiskReadiness} from '../analysis/market-overview.mjs';
 import {validateInflectionHistory,loadInflectionHistory,MAX_INFLECTION_BYTES} from './market-inflection-history.mjs';
-import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {mountEventRange} from './phase2-event-range-chart.mjs';
 const $=id=>document.getElementById(id);let generation=0,activeData=null;
 const risk=marketRiskReadiness();$('marketRiskState').textContent=risk.level;$('marketRiskReason').textContent=risk.reason;
 function cellRow(root,values){const tr=document.createElement('tr');for(const value of values){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}root.append(tr);}
@@ -18,7 +18,7 @@ function renderCharts(){
   $('obs'+t).textContent=s.date+' · '+points(s.close)+' 지수 포인트 · 1 / 5 / 20 관측일 '+[1,5,20].map(n=>fmt(s.changes[n]?.pct??null)).join(' / ')+(h.twenty?' · 20일 기준 '+h.twenty.from+' ~ '+h.twenty.to:' · 20일 자료 부족');
   $('peak'+t).textContent='최근 1년 관측 최고 종가 '+points(h.peak.close)+' ('+h.peak.date+') · 대비 '+fmt(h.peak.pct)+' · '+h.peak.elapsedCalendarDays+'일 경과 (달력일) · 관측 '+h.peak.observedFrom+' ~ '+h.peak.through+(h.peak.partialStart?' · 시작 자료 부족':'');
   $('range'+t).textContent='조회 '+h.requestedFrom+' ~ '+h.through+' · 실제 관측 '+h.observedFrom+' ~ '+h.through+' · '+h.observedCount+'건'+(h.partialStart?' · 시작 자료 부족':'')+' · 최고 '+points(h.high.close)+' ('+h.high.date+') · 최저 '+points(h.low.close)+' ('+h.low.date+')';
-  drawTrackerChart($('chart'+t),h.rows,[{key:'close',label:MARKET_INDEX_NAMES[t]+' 종가 (지수 포인트)',changeUnit:'포인트'},...maPeriods.map(n=>({key:'ma'+n,label:n+' 관측일 이동평균',changeUnit:'포인트'}))],{title:MARKET_INDEX_NAMES[t]+' 실제 관측 흐름',researchDates:true,markers:[{date:h.high.date,label:'조회기간 최고 종가'},{date:h.low.date,label:'조회기간 최저 종가'}]});
+  mountEventRange($('chart'+t),h.allRows,[{key:'close',label:MARKET_INDEX_NAMES[t]+' 종가 (지수 포인트)',changeUnit:'포인트'},...maPeriods.map(n=>({key:'ma'+n,label:n+' 관측일 이동평균',changeUnit:'포인트'}))],{title:MARKET_INDEX_NAMES[t]+' 실제 관측 흐름',researchDates:true,markers:[{date:h.high.date,label:'조회기간 최고 종가'},{date:h.low.date,label:'조회기간 최저 종가'}]},{initialStart:h.observedFrom,initialEnd:h.through,description:'그래프 표시 범위만 변경합니다. 위 요약·고점/저점 표시는 선택한 기본 조회기간 기준을 유지합니다.'});
  }
 }
 $('overviewPeriod').onchange=renderCharts;
