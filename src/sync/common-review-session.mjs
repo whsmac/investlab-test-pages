@@ -74,5 +74,6 @@ export function createCommonReviewSession(client,{enabled=false,expectedUserId,i
   setInterest(id,saved){req(uuid(id)&&typeof saved==='boolean','관심자료 선택 오류');return mutation('investlab_shared_set_interest_review',{p_entry:id,p_saved:saved},r=>{req(r===saved,'관심자료 저장 확인 실패');return r;});},
   markSharedRead(id){req(uuid(id),'열람 자료 선택 오류');return mutation('investlab_shared_mark_read_review',{p_entry:id},r=>{req(r===true,'열람 저장 확인 실패');return true;});},
   async searchShared(q){try{return await shared.search(q);}catch{close();throw Error('공동자료 조회 확인 실패');}},
+  async filteredShared(q){try{return await shared.filteredSearch(q);}catch{close();throw Error('공동자료 조회 확인 실패');}},
   close});
 }
