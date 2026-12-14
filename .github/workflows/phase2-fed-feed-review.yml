@@ -1,0 +1,23 @@
+name: Phase2 D6 Fed RSS metadata review (NO DEPLOY)
+on:
+  push:
+    branches:
+      - feature/phase2-integrated-implementation-20261213
+    paths:
+      - 'scripts/phase2_fed_feed.py'
+      - 'tests/test_phase2_fed_feed.py'
+      - '.github/workflows/phase2-fed-feed-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline synthetic RSS metadata checks
+        run: python -m unittest discover -s tests -p test_phase2_fed_feed.py -v
