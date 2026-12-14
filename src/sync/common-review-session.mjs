@@ -2,6 +2,7 @@
 import {reviewDbInstant} from './review-db-instant.mjs';
 import {kstAlertDay,alertView} from '../analysis/phase2-alert-policy.mjs';
 import {createSharedResearchTransport} from './shared-research-transport.mjs';
+import {prepareLinkedResearch} from '../analysis/linked-research-compose.mjs';
 const req=(v,m='서버 연결 확인 필요')=>{if(!v)throw Error(m);};
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
@@ -83,6 +84,17 @@ export function createCommonReviewSession(client,{enabled=false,expectedUserId,i
    });
   },
   async searchShared(q){try{return await shared.search(q);}catch{close();throw Error('공동자료 조회 확인 실패');}},
+  async publishLinkedShared(draft,{parent,additionalParents=[],consent=false}={}){
+   const payload=prepareLinkedResearch(draft,{parent,additionalParents,consent});
+   req(!busy,'서버 처리 중');busy=true;
+   try{
+    await verify();
+    const result=await shared.publish(payload,{consent:true});
+    if(result.status==='uncertain'){close();return result;}
+    await verify();return result;
+   }catch{close();return {status:'uncertain',requestId:payload.request_id};}
+   finally{busy=false;}
+  },
   async linkedShared(entry,q){try{return await shared.linkedRows(entry,q);}catch{close();throw Error('연결 자료 조회 확인 실패');}},
   async filteredShared(q){try{return await shared.filteredSearch(q);}catch{close();throw Error('공동자료 조회 확인 실패');}},
   close});
