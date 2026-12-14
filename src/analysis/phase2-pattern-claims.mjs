@@ -29,7 +29,7 @@ export function reviewPatternClaims(p,{consent=false,asOf}={}){
  // Strict prior NY day, no future prices, exact latest available supplied prior close.
  const date=priorDay(instant(p.cutoff)),latest=p.observations.filter(x=>x.date<date).at(-1);
  const anchor=g&&latest?.date===p.anchorDate&&latest.close!==null?g[i]:null;
- const post=anchor?g.slice(i+1,i+1+p.horizon).filter(x=>x.date<priorDay(now)):[];
+ const post=anchor?g.slice(i+1).filter(x=>x.date>date&&x.date<priorDay(now)).slice(0,p.horizon):[];
  const complete=post.length===p.horizon;
  let peak=anchor?.close??null,mdd=0;for(const r of post){peak=Math.max(peak,r.close);mdd=Math.min(mdd,pct(r.close,peak));}
  req(Array.isArray(p.claims)&&p.claims.length>=1&&p.claims.length<=20&&new Set(p.claims.map(x=>x.id)).size===p.claims.length,'고유 해석 후보 1~20개 필요');
