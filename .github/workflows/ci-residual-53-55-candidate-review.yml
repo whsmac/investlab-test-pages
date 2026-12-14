@@ -1,0 +1,38 @@
+name: Residual 53-55 isolated candidate unit checks (NO DEPLOY)
+on:
+  push:
+    branches: ['ci/phase2-residual-53-55-20261215']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: 53
+            sha: '113403e5d8cb74ee45bb548c77cd94b0859beb82'
+          - stage: 54
+            sha: 'd89866f3bbd4f933c50d2030f9bf6c8d7119a7bc'
+          - stage: 55
+            sha: 'e15ccfae798d4e50ff089f678fd30b365d44c2f5'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate and run offline regression
+        env:
+          EXPECTED_SHA: ${{ matrix.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          node --test tests/phase2-common-contracts.test.mjs tests/phase2-vintage-selection.test.mjs tests/phase2-core-indicators.test.mjs tests/phase2-source-collection.test.mjs tests/phase2-core-fred-local.test.mjs tests/phase2-alert-policy.test.mjs
+          node --test tests/audit-phase2-requirements.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
+          node scripts/audit-phase2-requirements.mjs
+          node scripts/build-phase2-residual-queue.mjs
+          node scripts/audit-phase2-integration-coverage.mjs
