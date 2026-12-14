@@ -1,0 +1,39 @@
+// D9 candidate UI: explicitly mounted with an existing authenticated client.
+// No automatic connection, no demo fallback, no storage, mail or delivery scheduler.
+import {createCommonReviewSession} from '../sync/common-review-session.mjs';
+export function mountCommonServerReview(root,{client,enabled=false,expectedUserId,isCurrent}={}){
+ if(enabled!==true)throw Error('서버 화면 연결 승인 필요');
+ if(!root||typeof isCurrent!=='function')throw Error('화면 또는 세션 확인 필요');
+ const doc=root.ownerDocument,el=(tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;return n;};
+ let closed=false,busy=false,session=null,revision=0;
+ const heading=el('h2','공동 서비스 · 서버 검토'),note=el('p','검토용 연결 · 시장 전망 검증 및 실제 이메일 발송은 비활성입니다.');
+ const status=el('p','서버 연결 확인 필요');status.setAttribute('role','status');
+ const output=el('section'),controls=el('div'),buttons=[];
+ function clear(){if(closed)return;closed=true;revision++;root.replaceChildren(el('p','연결 종료 · 표시 자료 삭제 · 다시 로그인 및 연결 확인 필요'));}
+ function close(){clear();session?.close();}
+ function button(label,fn,parent=controls){const b=el('button',label);b.type='button';b.onclick=fn;parent.append(b);buttons.push(b);return b;}
+ function row(title,body,meta){const a=el('article');a.append(el('h3',title),el('p',body),el('p',meta));output.append(a);return a;}
+ async function run(work,render){
+  if(closed||busy)return;
+  if(!isCurrent()){close();return;}
+  busy=true;const g=++revision;output.replaceChildren();status.textContent='서버 확인 중';for(const b of buttons)b.disabled=true;
+  try{const data=await work();if(closed||g!==revision)return;if(!isCurrent()){close();return;}render(data);status.textContent='서버 검토 응답 확인 · 실제 발송 없음';}
+  catch{close();}
+  finally{busy=false;if(!closed)for(const b of buttons)b.disabled=false;}
+ }
+ const kind=el('select');kind.setAttribute('aria-label','보고서 종류');
+ for(const [v,t] of [['','전체'],['daily','일간'],['weekly','주간'],['monthly','월간'],['custom','직접 기간']]){const o=el('option',t);o.value=v;kind.append(o);}
+ const from=el('input'),to=el('input'),query=el('input');from.type=to.type='date';query.type='search';query.maxLength=200;
+ from.setAttribute('aria-label','시작일');to.setAttribute('aria-label','종료일');query.setAttribute('aria-label','검색어');
+ controls.append(kind,from,to,query);
+ function alerts(){return run(()=>session.previewAlerts(),v=>{output.append(el('p','미확인 '+v.unreadCount+'건 · 자동 팝업 비활성'));for(const n of v.latest){const a=row(n.title,n.body,n.publishedAt+' · v'+n.version+' · '+n.status);button('개별 열람 확인',()=>run(()=>session.authority.read(expectedUserId,n.id,n.version),()=>output.append(el('p','열람 확인 저장 · 다시 조회해 주세요'))),a);}if(!v.latest.length)output.append(el('p','조회된 알림 없음'));});}
+ button('알림 조회',alerts);
+ button('보고서 조회',()=>run(()=>session.reports({kind:kind.value||null,from:from.value||null,to:to.value||null,query:query.value,limit:20}),rows=>{for(const r of rows)row(r.title,r.body,r.period_start+' ~ '+r.period_end+' · v'+r.version+' · '+r.reviewed_at+' · 최신 전망 자료 부족');if(!rows.length)output.append(el('p','조회된 보고서 없음'));}));
+ button('공동자료 조회',()=>run(()=>session.searchShared({query:query.value,limit:20}),rows=>{for(const r of rows)row(r.title||'제목 없음',r.body,r.created_at+' · 원본 연결 '+r.parent_ids.length+'건');if(!rows.length)output.append(el('p','조회된 공동자료 없음'));}));
+ function preference(p){output.append(el('p',p.optedIn?'주간 수신 동의 기록 있음 · 실제 발송 비활성':'주간 수신 미동의 · 실제 발송 비활성'));const choice=el('input');choice.type='checkbox';const label=el('label','변경 내용을 확인했습니다 ');label.append(choice);output.append(label);button(p.optedIn?'수신 동의 해지 저장':'수신 동의 저장',()=>{if(!choice.checked){status.textContent='변경 확인을 선택해 주세요';return;}return run(()=>session.setPreference(!p.optedIn,{confirmed:true}),preference);},output);}
+ button('본인 수신 설정 조회',()=>run(()=>session.getPreference(),preference));
+ button('연결 종료',close);
+ root.replaceChildren(heading,note,status,controls,output);
+ try{session=createCommonReviewSession(client,{enabled:true,expectedUserId,isCurrent:()=>!closed&&isCurrent()===true,onInvalidate:clear});if(closed)session.close();}catch(e){clear();throw e;}
+ return Object.freeze({close});
+}
