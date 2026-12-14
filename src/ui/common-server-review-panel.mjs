@@ -59,7 +59,25 @@ export function mountCommonServerReview(root,{client,enabled=false,expectedUserI
  function showActivity(r,m,q,mode,offset){
   const a=row(r.title||'제목 없음',r.body,'공동 연구활동 집계 · 투자 중요도와 별개');
   a.append(el('p','조회수 '+m.viewCount+'회 · 고유 열람자 '+m.uniqueReaders+'명'),el('p','피드백 '+m.feedbackCount+'건 · 토론 참여자 '+m.discussionParticipants+'명'),el('p','파생 연구자료 '+m.derivedCount+'건 · 연구 중요도 미평가'),el('p','소규모 회원 집단에서는 합계로 열람 여부를 추정할 수 있습니다. 검토용 통계이며 시장예측에 자동 반영하지 않습니다.'));
+  button('원본 자료 조회',()=>openLinks(r,'parents',0,q,mode,offset),a);
+  button('후속 연구 조회',()=>openLinks(r,'children',0,q,mode,offset),a);
   button('목록으로 돌아가기',()=>run(()=>sharedResults(q,mode,offset),showShared),a);
+ }
+ const linkKinds={research:'연구자료',feedback:'의견·답글',derived:'파생 연구자료',ai_answer:'AI 답변'};
+ function openLinks(r,direction,pageOffset,q,mode,offset){
+  return run(()=>session.linkedShared(r,{direction,limit:PAGE_SIZE+1,offset:pageOffset}),items=>{
+   row(r.title||'제목 없음','',direction==='parents'?'직접 원본 자료':'직접 후속 연구자료');
+   output.append(el('p',(Math.floor(pageOffset/PAGE_SIZE)+1)+'페이지 · 직접 연결만 표시'));
+   for(const item of items.slice(0,PAGE_SIZE)){
+    const a=row(item.title||'제목 없음',item.body.slice(0,200),linkKinds[item.entry_kind]+' · '+item.created_at);
+    button('연결자료 열람',()=>run(async()=>{await session.recordSharedView(item.id,globalThis.crypto.randomUUID());return session.sharedActivity(item.id);},m=>showActivity(item,m,q,mode,offset)),a);
+   }
+   if(!items.length)output.append(el('p','직접 연결된 자료 없음'));
+   if(pageOffset>0)button('이전 연결 페이지',()=>openLinks(r,direction,pageOffset-PAGE_SIZE,q,mode,offset),output);
+   if(items.length>PAGE_SIZE&&pageOffset<100000)button('다음 연결 페이지',()=>openLinks(r,direction,pageOffset+PAGE_SIZE,q,mode,offset),output);
+   button('선택 자료로 돌아가기',()=>run(()=>session.sharedActivity(r.id),m=>showActivity(r,m,q,mode,offset)),output);
+   button('목록으로 돌아가기',()=>run(()=>sharedResults(q,mode,offset),showShared),output);
+  });
  }
  function searchShared(){const q=query.value,mode=stateFilter.value;return run(()=>sharedResults(q,mode,0),showShared);}
  button('공동자료 조회',searchShared);
