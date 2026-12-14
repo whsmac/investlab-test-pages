@@ -29,3 +29,12 @@ export function overlayBounds(rows,series){
  const nums=rows.flatMap(r=>series.map(s=>r[s.key])).filter(Number.isFinite);
  if(!nums.length)return null;const lo=Math.min(...nums),hi=Math.max(...nums),pad=Math.max((hi-lo)*.05,.1);return [lo-pad,hi+pad];
 }
+
+// Boundary interaction uses observed indices and never moves the opposite boundary.
+export function resizePatternWindow(rows,range,edge,index){
+ req(range&&['start','end'].includes(edge)&&Number.isInteger(index),'분석 경계 오류');
+ const original=patternWindow(rows,{endIndex:range.endIndex,length:range.length});req(original.start===range.start&&original.end===range.end,'현재 구간 불일치');
+ const a=edge==='start'?Math.max(0,original.endIndex-239,Math.min(original.endIndex-2,index)):original.startIndex;
+ const b=edge==='end'?Math.min(rows.length-1,original.startIndex+239,Math.max(original.startIndex+2,index)):original.endIndex;
+ return patternWindow(rows,{endIndex:b,length:b-a+1});
+}
