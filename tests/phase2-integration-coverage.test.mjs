@@ -29,10 +29,11 @@ test('residual 88: module refs preserve ranges and do not guess unresolved mappi
  assert.deepEqual(explicitModuleReferences('원문 대조 후 지정'),[]);
  const r=integrationCoverage(trace,mapping,plan,workflows),t=r.triage;
  assert.equal(t.remainingCount,586);assert.equal(new Set(t.work.map(x=>x.id)).size,586);
- assert.equal(Object.keys(t.modules).length,8);assert.equal(t.unresolved.length,173);
+ assert.equal(Object.keys(t.modules).length,7);assert.equal(t.unresolved.length,173);
  assert.equal(t.signalCounts.unconfirmed,51);assert.equal(t.signalCounts['missing-test-reference']??0,r.noTestReference.length);
+ assert.equal(t.modules['14'].name,'기관 전망·투자동향');assert.ok(t.legacyBriefing.length>0);assert.ok(t.modules['14'].ids.includes('27-1'));assert.ok(!Object.hasOwn(t.modules,'15'));
  assert.equal(t.countsAreNonExclusive,true);assert.equal(t.actualCompletionVerified,false);assert.equal(t.opStartApproved,false);
  assert.equal(t.work.find(x=>x.id==='22-21').signals.includes('external-acceptance-gate'),true);
  assert.equal(t.work.find(x=>x.id==='23-27').signals.includes('data-acceptance-gate'),true);
- assert.equal(new Set([...Object.values(t.modules).flatMap(x=>x.ids),...t.unresolved,...t.commonOnly,...t.unassigned]).size,587);
+ assert.equal(new Set([...Object.values(t.modules).flatMap(x=>x.ids),...t.unresolved,...t.commonOnly,...t.unassigned,...t.legacyBriefing]).size,587);
 });
