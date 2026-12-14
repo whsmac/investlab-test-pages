@@ -1,5 +1,5 @@
 import {compareHikePaths} from '../analysis/phase2-rate-hike-study.mjs';
-import {compareHikeEvidence} from '../analysis/phase2-hike-evidence-comparison.mjs';
+import {compareHikeEvidence,compareCompoundHikeEvidence} from '../analysis/phase2-hike-evidence-comparison.mjs';
 import {readEventRiskPacket} from '../analysis/phase2-event-risk-study.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const svg=(t,a={},s)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',t);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));if(s!==undefined)n.textContent=s;return n;};
@@ -7,7 +7,7 @@ const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:
 const colors=['#80b6ff','#f3bc68','#74d5b4','#d6a0ff','#ff8e98','#a6d66e','#f4a7d3','#62cbd9'];
 const labels={'threshold-met':'하락 기준 충족','threshold-not-met':'기준 미충족','incomplete':'기간 미확보'};
 let review=null,ids=[],packet=null,epoch=0;
-function resetEvidence(){++epoch;packet=null;$('rhRiskFile').value='';$('rhRiskSeries').replaceChildren();$('rhRiskSeries').disabled=true;$('rhRiskRows').replaceChildren();$('rhRiskCases').replaceChildren();$('rhRiskStatus').textContent='위험자료 미연결';}
+function resetEvidence(){++epoch;packet=null;$('rhRiskFile').value='';$('rhRiskSeries').replaceChildren();$('rhRiskSeries').disabled=true;$('rhRiskRows').replaceChildren();$('rhRiskCases').replaceChildren();$('rhCompoundRules').replaceChildren();$('rhCompoundRows').replaceChildren();$('rhCompoundStatus').textContent='복합 조건 미연결';$('rhRiskStatus').textContent='위험자료 미연결';}
 export function setHikeComparison(next,{clearPacket=false}={}){
  review=next;ids=next?.cases.filter(c=>c.path.length).slice(0,5).map(c=>c.id)??[];
  if(clearPacket){resetEvidence();$('rhRiskConsent').checked=false;$('rhRiskFile').disabled=true;}
@@ -27,13 +27,21 @@ function draw(){for(const id of ['rhPathChart','rhPathLegend','rhPathRows'])$(id
  let segment=[];const flush=()=>{if(segment.length>1)g.append(svg('polyline',{points:segment.map(z=>x(z.offset)+','+y(z.median)).join(' '),fill:'none',stroke:'#edf3ff','stroke-width':2.8,'data-hike-median':'true'}));segment=[];};for(const d of r.distribution){if(d.median===null)flush();else segment.push(d);}flush();$('rhPathChart').append(g);
  for(const d of r.distribution.filter(z=>[-60,-20,-5,0,5,10,20,60,end].includes(z.offset))){const tr=add($('rhPathRows'),'tr');for(const v of [d.offset,d.n+'/'+ids.length,fmt(d.median)])add(tr,'td',String(v));}drawEvidence();
 }
-function drawEvidence(){for(const id of ['rhRiskRows','rhRiskCases'])$(id).replaceChildren();if(!review||!packet||!$('rhRiskConsent').checked||!$('rhRiskSeries').value){$('rhRiskStatus').textContent='위험자료 및 지표 선택 필요';return;}
+function drawEvidence(){for(const id of ['rhRiskRows','rhRiskCases','rhCompoundRows'])$(id).replaceChildren();if(!review||!packet||!$('rhRiskConsent').checked||!$('rhRiskSeries').value){$('rhCompoundStatus').textContent='복합 조건 미연결';$('rhRiskStatus').textContent='위험자료 및 지표 선택 필요';return;}
  try{const r=compareHikeEvidence(review,packet,{consent:true,ids,seriesId:$('rhRiskSeries').value,rawDirection:$('rhRiskDirection').value});
  $('rhRiskStatus').textContent='선택 사례의 원수치 방향 비교 · 최초 관측 시점은 실제 신호 시작일 아님 · 위험점수/확률 없음';
  for(const s of r.summary)for(const a of s.groups){const tr=add($('rhRiskRows'),'tr');for(const v of [s.leadDays,labels[a.status],a.total,a.matched,a.oppositeOrFlat,a.unknown,a.overlap])add(tr,'td',String(v));}
  for(const c of r.cases){const tr=add($('rhRiskCases'),'tr'),last=c.checkpoints.at(-1);for(const v of [c.id,labels[c.status]??c.status,c.firstObservedLeadDays??'—',last?.observationDate??'—',fmt(last?.value),fmt(last?.change),fmt(last?.rate),fmt(last?.streakDays),last?.availableAt??'—'])add(tr,'td',String(v));}
+  drawCompound();
  }catch(e){$('rhRiskStatus').textContent='비교 보류: '+e.message;}
 }
+function drawCompound(){const root=$('rhCompoundRows');root.replaceChildren();const rules=[{seriesId:$('rhRiskSeries').value,rawDirection:$('rhRiskDirection').value}];for(const group of $('rhCompoundRules').children){const [series,direction]=group.querySelectorAll('select');if(series.value)rules.push({seriesId:series.value,rawDirection:direction.value});}
+ if(rules.length<2){$('rhCompoundStatus').textContent='추가 지표를 선택하세요.';return;}
+ try{const r=compareCompoundHikeEvidence(review,packet,{consent:true,ids,rules});$('rhCompoundStatus').textContent='서로 다른 '+rules.length+'개 지표의 동일 기준시각 조건 비교 · 연구후보';for(const s of r.summary)for(const a of s.groups){const tr=add(root,'tr');for(const v of [s.leadDays,labels[a.status],a.total,a.allMatched,a.notAllMatched,a.unknown])add(tr,'td',String(v));}}
+ catch(e){$('rhCompoundStatus').textContent='비교 보류: '+e.message;}
+}
+function compoundControls(bindings){const root=$('rhCompoundRules');root.replaceChildren();for(let i=0;i<Math.min(4,Math.max(0,bindings.length-1));i++){const row=add(root,'div'),l=add(row,'label','추가 지표 '+(i+1)),s=add(l,'select');s.append(new Option('선택 안 함',''));for(const b of bindings)s.append(new Option(b.seriesId+' · '+b.unit,b.seriesId));const ld=add(row,'label','원수치 방향'),d=add(ld,'select');d.append(new Option('증가','increasing'),new Option('감소','decreasing'));s.onchange=d.onchange=drawEvidence;}}
+
 $('rhElapsed').onchange=draw;$('rhNone').onclick=()=>{ids=[];controls();draw();};$('rhRiskSeries').onchange=drawEvidence;$('rhRiskDirection').onchange=drawEvidence;
 $('rhRiskConsent').onchange=()=>{resetEvidence();$('rhRiskFile').disabled=!$('rhRiskConsent').checked;drawEvidence();};
-$('rhRiskFile').onchange=async()=>{const f=$('rhRiskFile').files[0];resetEvidence();const token=epoch;try{if(!f||f.size>4000000||!$('rhRiskConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('rhRiskConsent').checked)return;const p=readEventRiskPacket(raw,{consent:true});packet=raw;for(const b of p.bindings)$('rhRiskSeries').append(new Option(b.seriesId+' · '+b.unit+' · '+b.sourceId,b.seriesId));$('rhRiskSeries').disabled=!p.bindings.length;drawEvidence();}catch(e){if(token===epoch)$('rhRiskStatus').textContent='등록 보류: '+e.message;}};
+$('rhRiskFile').onchange=async()=>{const f=$('rhRiskFile').files[0];resetEvidence();const token=epoch;try{if(!f||f.size>4000000||!$('rhRiskConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('rhRiskConsent').checked)return;const p=readEventRiskPacket(raw,{consent:true});packet=raw;for(const b of p.bindings)$('rhRiskSeries').append(new Option(b.seriesId+' · '+b.unit+' · '+b.sourceId,b.seriesId));$('rhRiskSeries').disabled=!p.bindings.length;compoundControls(p.bindings);drawEvidence();}catch(e){if(token===epoch)$('rhRiskStatus').textContent='등록 보류: '+e.message;}};
