@@ -103,3 +103,17 @@ test('official publisher rights candidates are scoped and never authorize third-
  for(const p of r.acquisition.plans){assert.equal(p.automaticTransportEnabled,false);assert.equal(p.rightsVerified,false);assert.equal(p.modelEligible,false);}
  const x=officialMacroRights('indicator:I01');assert.match(x.scope,/Not FRED/);assert.equal(x.sharedService,'not-authorized');assert.equal(x.sourceIdentityVerified,false);
 });
+
+import {EXTRACT_CHECKPOINT,extractInventory,openPinnedOfficialExtract,parseExtractForReview} from '../src/analysis/phase2-official-extract-view.mjs';
+test('118 extracted metadata is distinct from original audit and verified point-in-time coverage',async()=>{
+ const cp=JSON.parse(readFileSync(new URL('../docs/phase2/official-extract-preflight-20261215.json',import.meta.url),'utf8'));assert.deepEqual(EXTRACT_CHECKPOINT.series,cp.series);assert.deepEqual(EXTRACT_CHECKPOINT.nominalOverlap,cp.nominalOverlap);
+ const r=reviewResearchSourceInventory();assert.equal(r.officialExtract.totalRows,127);assert.equal(r.officialExtract.numeric,126);assert.equal(r.officialExtract.missing,1);assert.equal(r.officialExtract.indicatorCount,4);assert.equal(r.priorCount,14);assert.equal(r.actualVerifiedCount,0);
+ assert.equal(extractInventory('2024-01-01','2024-12-31').rows.find(x=>x.indicatorId==='I07').span,'outside');assert.equal(extractInventory('2025-10-05','2025-10-05').rows.find(x=>x.indicatorId==='I18').span,'bounds-intersect-only');
+ await assert.rejects(()=>openPinnedOfficialExtract(new Uint8Array(12075),{consent:true}),/해시 불일치/);await assert.rejects(()=>openPinnedOfficialExtract(new Uint8Array(12075)),/이용 확인/);
+});
+test('unverified parse retains missing month and computes paired spread without promotion',()=>{
+ const B='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?';
+ const p={format:'INVESTLAB_OFFICIAL_WEB_TABLE_EXTRACT_V1',classification:'actual-official-public-table-transcription-not-raw-download',reviewDate:'2026-12-15',sourceRawBytesAcquired:false,firstAvailableVerified:false,calendarVerified:false,modelEligible:false,bls:{indicatorId:'I18',seriesId:'LNS14000000',unit:'percent seasonally adjusted',sources:['https://data.bls.gov/timeseries/LNS14000000?years_option=all_years','https://www.bls.gov/charts/employment-situation/civilian-unemployment-rate.htm'],rows:[{period:'2025-10',valuePct:null,flag:'official-missing-appropriations-lapse'},{period:'2025-11',valuePct:'3.123',flag:null}]},treasuryReal:{indicatorId:'I09',unit:'percent',sources:[B+'field_tdr_date_value=2024&type=daily_treasury_real_yield_curve',B+'field_tdr_date_value=2025&type=daily_treasury_real_yield_curve',B+'type=daily_treasury_real_yield_curve'],rows:[{date:'2024-01-02',real10yPct:'-0.5'}]},treasuryNominal:{indicatorIds:['I07','I08'],unit:'percent',source:B+'page=5&type=daily_treasury_yield_curve',rows:[{date:'2026-12-09',nominal2yPct:'3.2',nominal10yPct:'3.5',segment:'after-prior-cutoff'}]}};
+ const r=parseExtractForReview(p);assert.equal(r.series.I18[0].value,null);assert.equal(r.spread[0].value,'0.3');assert.equal(r.classification,'unverified-local-parse');assert.equal(r.modelEligible,false);
+ p.bls.rows[1].period='2025-12';assert.throws(()=>parseExtractForReview(p),/월별 누락/);
+});
