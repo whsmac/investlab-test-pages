@@ -1,0 +1,47 @@
+import {createCommonAlertController,createAlertDemoAuthority,createWeeklyDemoReservations} from '../analysis/common-alert-review.mjs';
+const $=id=>document.getElementById(id),el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+const trigger=$('commonAlertOpen'),status=$('commonAlertStatus');
+if(trigger&&status)trigger.onclick=()=>{
+ const dialog=el('dialog');dialog.id='commonAlertDialog';dialog.className='common-alert-dialog';dialog.setAttribute('aria-label','공통 알림');
+ const title=el('h2','공통 알림 · 개발용 체험'),note=el('p','실제 시장 알림·로그인 상태·수신 설정은 미연결입니다. 아래는 합성 계정과 가상 정보만 사용하는 현재 화면의 체험입니다. 서버 또는 저장장치에 자료를 전송하지 않습니다. 체험창 종료 시 가상 상태가 초기화됩니다.');
+ const close=el('button','닫기');close.type='button';const start=el('button','가상 알림 체험 시작');start.type='button';start.id='caStart';
+ const workspace=el('div');workspace.hidden=true;
+ const info=el('p');info.id='caInfo';info.setAttribute('role','status');
+ const controls=el('div');controls.className='ca-controls';
+ const buttons=[['caWorsen','당일 위험 변경'],['caReload','다른 화면 재접속 체험'],['caNext','다음 날 체험'],['caSwitch','합성 계정 변경'],['caResolve','중요정보 해소']];
+ for(const [id,label] of buttons){const b=el('button',label);b.id=id;b.type='button';controls.append(b);}
+ const list=el('div');list.id='caList';
+ const mail=el('details');mail.append(el('summary','주간 이메일 예약 체험 (실제 미발송)'));
+ const opt=el('input');opt.type='checkbox';opt.id='caOptIn';const label=el('label','합성 계정 수신 동의 ');label.append(opt);const reserve=el('button','주간 예약 검토');reserve.id='caReserve';reserve.type='button';const mailInfo=el('p','실제 수신 설정과 무관합니다.');mailInfo.id='caMailInfo';mail.append(label,reserve,mailInfo);
+ workspace.append(info,controls,list,mail);dialog.append(title,note,close,start,workspace);document.body.append(dialog);
+ let user='A',clock='2026-12-14T03:00:00Z',version=1,rows=[],server=null,client=null,weekly=null,revision=0,popup=null,busy=false;
+ const preferences=new Map();
+ function notice(v,st='active'){return {id:'fixture-market',version:v,priority:'important',status:st,publishedAt:clock,title:st==='resolved'?'가상 위험 해소':'가상 중요 시장정보 v'+v,body:'설명용 가상 자료 · 실제 경보 아님',module:'08'};}
+ function updateHeader(v){trigger.textContent='알림 · 체험 '+v.unreadCount+'건';status.textContent='가상 활성 중요·경고 '+v.warnings.length+'건 · 실제 미연결';}
+ function connect(){client?.close();const u=user;client=createCommonAlertController(server,{userId:u,isCurrent:()=>dialog.open&&user===u});}
+ async function refresh(){if(busy)return;busy=true;const g=revision;try{
+  const v=await client.refresh();if(g!==revision||!dialog.open)return;updateHeader(v);
+  info.textContent='합성 계정 '+user+' · KST '+v.day+' · 미확인 '+v.unreadCount+'건 · 활성 중요·경고 '+v.warnings.length+'건';
+  list.replaceChildren(el('h3','최신 알림 목록 (이전 버전 이력 미연결)'));
+  for(const n of v.latest){const a=el('article');a.append(el('strong',n.title),el('p',n.status==='active'?'활성 · '+n.body:'해소 · '+n.body),el('p','버전 '+n.version+' · '+n.publishedAt));
+   const read=el('button','개별 열람 확인');read.type='button';read.onclick=async()=>{try{await client.read(n.id,n.version);await refresh();}catch{info.textContent='열람 확인 실패';}};a.append(read);
+   const link=el('a','연구 화면');link.href='market-research-overview.html';link.target='_blank';link.rel='noopener noreferrer';a.append(link);list.append(a);}
+  if(!v.latest.length)list.append(el('p','가상 알림 없음'));
+  if(v.popup.length){
+   popup=el('dialog');popup.id='caDailyPopup';popup.className='common-alert-dialog';popup.setAttribute('aria-label','중요 시장정보 팝업 체험');popup.append(el('h2','중요 시장정보 · 하루 1회 체험'));
+   for(const n of v.popup)popup.append(el('p',n.title+' · '+n.body));
+   const ack=el('button','확인 / 닫기');ack.id='caAck';ack.type='button';popup.append(ack);document.body.append(popup);
+   const c=client,p=popup;
+   ack.onclick=()=>p.close();p.addEventListener('close',async()=>{p.remove();popup=null;try{await c.ack(v.day);}catch{}},{once:true});p.showModal();
+  }
+ }catch{if(dialog.open)info.textContent='체험 연결 확인 실패';}finally{busy=false;}}
+ start.onclick=()=>{server=createAlertDemoAuthority({now:clock,notices:[]});weekly=createWeeklyDemoReservations();workspace.hidden=false;start.hidden=true;connect();void refresh();};
+ $('caWorsen').onclick=()=>{if(busy)return;rows.push(notice(version++));server.setNotices(rows);void refresh();};
+ $('caReload').onclick=()=>{if(busy)return;revision++;connect();void refresh();};
+ $('caNext').onclick=()=>{if(busy)return;clock=new Date(Date.parse(clock)+86400000).toISOString();server.setNow(clock);void refresh();};
+ $('caSwitch').onclick=()=>{if(busy)return;revision++;user=user==='A'?'B':'A';opt.checked=preferences.get(user)===true;mailInfo.textContent='합성 계정 변경 · 실제 미발송';connect();void refresh();};
+ $('caResolve').onclick=()=>{if(busy)return;rows.push(notice(version++,'resolved'));server.setNotices(rows);void refresh();};
+ opt.onchange=()=>{preferences.set(user,opt.checked);mailInfo.textContent='합성 수신 설정만 변경 · 실제 미발송';};
+ reserve.onclick=()=>{try{const r=weekly.reserve({userId:user,now:clock,scheduledAt:'2026-12-14T00:00:00Z',optedIn:opt.checked,report:{id:'synthetic-weekly',version:1,asOf:clock,latestMarketReview:'insufficient'}});mailInfo.textContent=r.reserve?'가상 예약 기록 생성 · 실제 발송 없음':({ 'not-opted-in':'수신 미동의 · 예약 차단','already-reserved-or-uncertain':'동일 주간 중복 예약 차단','not-due':'가상 예약 기준 주간 아님'}[r.reason]??'가상 예약 보류')+' · 실제 발송 없음';}catch{mailInfo.textContent='가상 예약 검증 실패';}};
+ close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{revision++;client?.close();popup?.remove();dialog.remove();trigger.textContent='알림 · 미연결';status.textContent='실제 알림 미연결';},{once:true});dialog.showModal();close.focus();
+};
