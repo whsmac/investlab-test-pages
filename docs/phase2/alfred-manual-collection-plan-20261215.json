@@ -1,0 +1,75 @@
+{
+  "format": "INVESTLAB_ALFRED_MANUAL_COLLECTION_PLAN_V1",
+  "sourceHelp": "https://alfred.stlouisfed.org/help/downloaddata",
+  "series": [
+    {
+      "indicatorId": "I01",
+      "seriesId": "M2SL",
+      "url": "https://alfred.stlouisfed.org/series/downloaddata?seid=M2SL",
+      "valuesRetrieved": false
+    },
+    {
+      "indicatorId": "I02",
+      "seriesId": "WALCL",
+      "url": "https://alfred.stlouisfed.org/series/downloaddata?seid=WALCL",
+      "valuesRetrieved": false
+    },
+    {
+      "indicatorId": "I08",
+      "seriesId": "DGS10",
+      "url": "https://alfred.stlouisfed.org/series/downloaddata?seid=DGS10",
+      "valuesRetrieved": false
+    },
+    {
+      "indicatorId": "I18",
+      "seriesId": "UNRATE",
+      "url": "https://alfred.stlouisfed.org/series/downloaddata?seid=UNRATE",
+      "valuesRetrieved": false
+    },
+    {
+      "indicatorId": "I19",
+      "seriesId": "ICSA",
+      "url": "https://alfred.stlouisfed.org/series/downloaddata?seid=ICSA",
+      "valuesRetrieved": false
+    },
+    {
+      "indicatorId": "I20",
+      "seriesId": "INDPRO",
+      "url": "https://alfred.stlouisfed.org/series/downloaddata?seid=INDPRO",
+      "valuesRetrieved": false
+    }
+  ],
+  "pilot": {
+    "caseId": "SHOCK-11",
+    "vintageDates": [
+      "2020-03-05",
+      "2020-03-06",
+      "2020-03-10",
+      "2020-03-11",
+      "2020-04-02",
+      "2020-04-03"
+    ],
+    "observationStart": "2000-01-01",
+    "note": "Research date samples, not intraday release proof; start with UNRATE; no actual download executed."
+  },
+  "download": {
+    "outputFormat": "Observations by Vintage Date, All Observations",
+    "units": "Levels",
+    "fileFormat": "Zipped Tab Delimited Text",
+    "retain": [
+      "original ZIP",
+      "README",
+      "data file"
+    ],
+    "keyNeededForOfflineImport": false
+  },
+  "gates": {
+    "actualTimelineEligible": false,
+    "rightsVerified": false,
+    "firstAvailableVerified": false,
+    "modelEligible": false,
+    "actualAlertsEnabled": false,
+    "dbApply": false,
+    "testDeploy": false
+  }
+}
