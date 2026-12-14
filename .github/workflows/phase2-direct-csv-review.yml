@@ -7,6 +7,8 @@ on:
       - 'scripts/phase2_direct_csv.py'
       - 'scripts/phase2_market_source.py'
       - 'scripts/phase2_original_preflight.py'
+      - 'scripts/phase2_official_extract.py'
+      - 'tests/test_phase2_official_extract.py'
       - 'tests/test_phase2_original_preflight.py'
       - 'tests/test_phase2_market_source.py'
       - 'tests/test_phase2_direct_csv.py'
@@ -28,3 +30,4 @@ jobs:
           python -m unittest discover -s tests -p test_phase2_direct_csv.py -v
           python -m unittest discover -s tests -p test_phase2_market_source.py -v
           python -m unittest discover -s tests -p test_phase2_original_preflight.py -v
+          python -m unittest discover -s tests -p test_phase2_official_extract.py -v

@@ -1,0 +1,69 @@
+{
+  "format": "INVESTLAB_OFFICIAL_EXTRACT_PREFLIGHT_V1",
+  "asOf": "2026-12-15",
+  "sha256": "7e27c14a6134e8e03651a391182eee947bdb49d7c170142ea5793d9339aac265",
+  "bytes": 12075,
+  "actualLocalIntakeExecuted": true,
+  "series": [
+    {
+      "indicatorId": "I07",
+      "first": "2026-12-01",
+      "last": "2026-12-11",
+      "rows": 9,
+      "numeric": 9,
+      "missing": 0,
+      "qualityFlagged": 0
+    },
+    {
+      "indicatorId": "I08",
+      "first": "2026-12-01",
+      "last": "2026-12-11",
+      "rows": 9,
+      "numeric": 9,
+      "missing": 0,
+      "qualityFlagged": 0
+    },
+    {
+      "indicatorId": "I09",
+      "first": "2024-01-02",
+      "last": "2026-02-06",
+      "rows": 74,
+      "numeric": 74,
+      "missing": 0,
+      "qualityFlagged": 0
+    },
+    {
+      "indicatorId": "I18",
+      "first": "2024-01",
+      "last": "2026-11",
+      "rows": 35,
+      "numeric": 34,
+      "missing": 1,
+      "qualityFlagged": 2
+    }
+  ],
+  "nominalOverlap": {
+    "priorSnapshotPinned": true,
+    "priorDates": 234,
+    "overlapDates": 6,
+    "comparedValues": 12,
+    "matchedValues": 12,
+    "mismatch": 0,
+    "afterPriorCutoffDates": 3,
+    "newCandidateValues": 6,
+    "merged": false,
+    "priorSnapshotByteHashIndependentlyVerified": false
+  },
+  "originalRetry": {
+    "treasuryRealArchive": "direct-download-failed",
+    "treasuryDNS": "failed",
+    "blsDNS": "failed",
+    "additionalOriginalFiles": 0
+  },
+  "rawOriginal": false,
+  "rightsVerified": false,
+  "firstAvailableVerified": false,
+  "calendarVerified": false,
+  "modelEligible": false,
+  "actualEvaluatedWindows": 0
+}
