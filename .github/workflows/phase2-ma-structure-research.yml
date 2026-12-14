@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/analysis/phase2-ma-structure-events.mjs'
       - 'src/analysis/phase2-peak-rebound.mjs'
+      - 'src/analysis/phase2-compound-events.mjs'
+      - 'tests/phase2-compound-events.test.mjs'
       - 'tests/phase2-peak-rebound.test.mjs'
       - 'src/analysis/phase2-event-discovery.mjs'
       - 'src/ui/phase2-event-discovery-panel.mjs'
@@ -29,6 +31,7 @@ jobs:
         run: |
           node --check src/analysis/phase2-ma-structure-events.mjs
           node --check src/analysis/phase2-peak-rebound.mjs
+          node --check src/analysis/phase2-compound-events.mjs
           node --check src/ui/phase2-event-discovery-panel.mjs
       - name: Synthetic structure research and existing discovery tests
-        run: node --test tests/phase2-ma-structure-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-peak-rebound.test.mjs
+        run: node --test tests/phase2-ma-structure-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-peak-rebound.test.mjs tests/phase2-compound-events.test.mjs
