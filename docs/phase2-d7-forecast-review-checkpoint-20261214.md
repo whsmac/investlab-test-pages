@@ -47,3 +47,7 @@ e25105c UI 49244918434, wave 49244918735, Pilot 49244918757 all passed. New INVE
 ### Revision fixture compatibility correction
 
 Local Node.js 22.16 reproduction showed Array.map(structuredClone) passes the array index as serialization options and throws ERR_INVALID_ARG_TYPE. Wrap clone in unary callback; no analytical rule changed. New CI pending; prior revision commit is not claimed validated.
+
+### Legacy factorial panel collision correction
+
+Initial b1e6a46 UI 49245435577 failed due to fixture clone; wave 49245435507 failed on duplicate #frClear (job 151502044498). Existing factorial screen already used frFile/frClear/frStatus. Renamed only new institution revision controls to irv prefix in HTML/module/browser assertions; static ID uniqueness checked, runtime assertion added. Existing factorial IDs unchanged. Corrected CI pending; no operational changes.

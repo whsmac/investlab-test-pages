@@ -11,6 +11,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
    const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');
    assert.equal(await p.locator('#fvControls').isHidden(),true);
+   assert.equal(await p.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return new Set(ids).size===ids.length;}),true);
    await p.locator('#forecastView > details summary').click();assert.equal(await p.locator('#fvFile').isDisabled(),true);
    await p.locator('#fvConsent').check();await p.locator('#fvFile').setInputFiles(file(packet));
    await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('2개 버전'));
@@ -33,12 +34,12 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fiRevision > summary').click();
    const revised={...inst,records:[{...inst.records[0],publishedAt:'2024-01-02T20:00:00Z'},{...inst.records[0],id:'i2',publishedAt:'2024-01-05T22:00:00Z',value:107}]};
    await p.locator('#fiFile').setInputFiles(file(revised));
-   await p.waitForFunction(()=>!document.querySelector('#frFile').disabled);
+   await p.waitForFunction(()=>!document.querySelector('#irvFile').disabled);
    const revision={format:'INVESTLAB_REVISION_LOCAL_V1',plan:{ticker:'NDX',groupId:'g',institution:'Fixture institution',scenario:'base',horizonDays:7,models:[{id:'A',version:'v1',parametersHash:h}],windows:[{id:'w1',referenceId:'i1',issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough}]},predictions:[{windowId:'w1',modelId:'A',seriesId:'a',version:1,direction:'up',recordedAt:r.recordedAt}]};
-   await p.locator('#frFile').setInputFiles(file(revision));
-   await p.waitForFunction(()=>document.querySelector('#frStatus').textContent.includes('비교 1/1건'));
-   assert.match(await p.locator('#frMetrics').textContent(),/방향 일치 1\/1건/);
-   await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);assert.equal(await p.locator('#fcMetrics article').count(),0);assert.equal(await p.locator('#frMetrics article').count(),0);assert.equal(await p.locator('#frFile').isDisabled(),true);
+   await p.locator('#irvFile').setInputFiles(file(revision));
+   await p.waitForFunction(()=>document.querySelector('#irvStatus').textContent.includes('비교 1/1건'));
+   assert.match(await p.locator('#irvMetrics').textContent(),/방향 일치 1\/1건/);
+   await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);assert.equal(await p.locator('#fcMetrics article').count(),0);assert.equal(await p.locator('#irvMetrics article').count(),0);assert.equal(await p.locator('#irvFile').isDisabled(),true);
 
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
    assert.match(await p.locator('#fpMetrics').textContent(),/평균 절대오차 5 %p/);
