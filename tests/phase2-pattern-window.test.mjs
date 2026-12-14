@@ -14,3 +14,20 @@ import {resizePatternWindow} from '../src/analysis/phase2-pattern-window.mjs';
 test('direct boundary resizing clamps to 3–240 observed sessions and retains opposite edge',()=>{const rr=Array.from({length:500},(_,i)=>({date:new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),close:100}));const w=patternWindow(rr,{endIndex:300,length:20});assert.equal(resizePatternWindow(rr,w,'start',-100).length,240);assert.equal(resizePatternWindow(rr,w,'start',300).length,3);assert.equal(resizePatternWindow(rr,w,'start',270).end,w.end);assert.equal(resizePatternWindow(rr,w,'end',100).length,3);assert.equal(resizePatternWindow(rr,w,'end',1000).endIndex,499);assert.equal(resizePatternWindow(rr,w,'end',310).start,w.start);assert.throws(()=>resizePatternWindow(rr,w,'x',20));assert.throws(()=>resizePatternWindow(rr,{...w,start:'wrong'},'start',20));});
 
 test('search lookback clamps leap day rather than skipping February 28',()=>{assert.equal(patternSearchFrom('2024-02-29',5),'2019-02-28');assert.equal(patternSearchFrom('2002-02-28',5),'2000-01-01');});
+
+import {reviewPatternCalendar} from '../src/analysis/phase2-pattern-window.mjs';
+test('residual 89: observed boundaries, overlap and no post-cutoff or selected-window leakage',()=>{
+ const p=[['2023-12-27',100],['2023-12-28',101],['2023-12-29',102],['2024-01-02',104],['2024-01-03',105],['2024-01-04',106],['2024-01-05',107]].map(([date,close])=>({date,close}));
+ const o={ticker:'NDX',searchFrom:p[0].date,start:'2023-12-29',end:'2024-01-03'},r=reviewPatternCalendar(p,o);
+ assert.equal(r.referenceEnd,'2023-12-28');assert.equal(r.referenceCount,0);assert.equal(r.currentCount,2);assert.equal(r.currentExcluded,1);
+ assert.deepEqual(r.currentBoundaries.map(x=>x.flags),[['month-end','quarter-end','year-end'],['month-start']]);
+ assert.equal(r.groups.find(x=>x.id==='year-end').current.count,1);assert.equal(r.groups[0].medianDifferencePctPoints,null);
+ assert.deepEqual(r,reviewPatternCalendar(p.slice(0,5),o));assert.equal(r.causality,null);assert.equal(r.modelEligible,false);
+ assert.throws(()=>reviewPatternCalendar(p,{...o,ticker:'BITU'}));
+ const before=reviewPatternCalendar(p,{...o,end:'2023-12-29'});assert.equal(before.currentBoundaries.length,0);
+});
+test('residual 89: reference counts and median difference require sufficient observations; gaps omitted',()=>{
+ const o={ticker:'SPX',start:rows[1800].date,end:rows[1820].date,searchFrom:rows[0].date};
+ const r=reviewPatternCalendar(rows,o);assert.ok(r.ordinary.count>=10);assert.ok(r.groups[0].reference.count>=10);assert.ok(Number.isFinite(r.groups[0].medianDifferencePctPoints));assert.equal(r.referenceEnd,rows[1799].date);
+ const gap=rows.filter((_,i)=>i<1790||i>1808);const g=reviewPatternCalendar(gap,{...o,start:rows[1809].date});assert.ok(g.currentExcluded>=2);assert.equal(g.calendarVerified,false);
+});
