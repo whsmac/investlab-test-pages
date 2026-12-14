@@ -1,5 +1,6 @@
 import {readSharedDemoPacket,lookupSharedDemo,MAX_SHARED_DEMO_BYTES} from '../analysis/shared-knowledge-lookup.mjs';
 import {TOPICS} from '../analysis/knowledge-drafts.mjs';
+import {PRIORITY_TRANSFER_FORMAT,readPriorityTransfer} from '../analysis/shared-priority-transfer-review.mjs';
 import {PUBLIC_INDEX_SELECTORS,SHARED_MODULES} from '../analysis/shared-compose-context.mjs';
 const labels={liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타'};
 const kind={research:'연구자료',feedback:'의견·답글',derived:'파생 연구',ai_answer:'AI 답변'};
@@ -12,7 +13,7 @@ export function attachSharedLookup(a,module,{ticker:initialTicker='',cutoff='',t
   const dialog=el('dialog');dialog.id='sharedLookupDialog';dialog.className='kc-context-popup';dialog.setAttribute('aria-label','관련 공동 연구자료');
   const title=el('h2','관련 공동 연구자료 · 합성 체험');
   const scope=el('p',module+' '+SHARED_MODULES[module]+' · 공동 서버 미연결');
-  const note=el('p','13번 화면에서 저장한 합성 체험 JSON을 선택하세요. 현재 연구조건으로 자동 검색합니다. 실제 출처·당시 이용가능 시점·예측 기여도는 검증하지 않습니다.');
+  const note=el('p','13번 화면에서 저장한 합성 체험 또는 주요 연구 검토 JSON을 선택하세요. 현재 연구조건으로 자동 검색합니다. 실제 출처·당시 이용가능 시점·예측 기여도는 검증하지 않습니다.');
   const close=el('button','닫기');close.type='button';const consent=el('input');consent.type='checkbox';consent.id='slConsent';
   const file=el('input');file.type='file';file.accept='.json,application/json';file.disabled=true;file.id='slFile';
   const topic=el('select');topic.id='slTopic';topic.append(new Option('전체 분야',''));for(const t of TOPICS)topic.append(new Option(labels[t],t));
@@ -25,23 +26,27 @@ export function attachSharedLookup(a,module,{ticker:initialTicker='',cutoff='',t
   const results=el('div');results.id='slResults';
   const clear=el('button','선택 파일 지우기');clear.type='button';clear.id='slClear';
   dialog.append(title,scope,note,close);labeled(dialog,'합성 자료이며 공유 제한 원문이 없음을 확인합니다.',consent);labeled(dialog,'체험 JSON',file);labeled(dialog,'분야',topic);labeled(dialog,'지수',ticker);labeled(dialog,'키워드',query);labeled(dialog,'등록·발표일 기준 (UTC)',date);dialog.append(clear,status,results);document.body.append(dialog);
-  let generation=0,records=null;
-  function wipe(){generation++;records=null;file.value='';results.replaceChildren();status.textContent='합성 파일 미선택';}
+  let generation=0,records=null,priorityRaw=null;
+  function wipe(){generation++;records=null;priorityRaw=null;file.value='';results.replaceChildren();status.textContent='합성 파일 미선택';}
   function cleanup(){wipe();consent.checked=false;dialog.remove();}
   function render(){
    results.replaceChildren();if(!records)return;
    try{
     const cutoff=date.value+'T23:59:59.999Z',asOf=new Date(Math.min(Date.parse(cutoff),Date.now())).toISOString();
-    const r=lookupSharedDemo(records,{topic:topic.value,ticker:ticker.value,query:query.value,asOf});
-    status.textContent='관련 '+r.matched+'건 · 표시 '+r.hits.length+'건 · 시점 제외 '+r.excluded+'건 · 고유 최초 원본 '+r.rootCount+'개 · 미검증';
+    const priority=priorityRaw?readPriorityTransfer(priorityRaw,{asOf,consent:true}):null;
+    const usable=priority&&priority.freshForConsumer&&(!ticker.value||ticker.value===priority.ticker);
+    const ranks=new Map(usable?priority.selection.candidates.map((x,i)=>[x.entryId,{row:x,i}]):[]);
+    const r=lookupSharedDemo(records,{topic:topic.value,ticker:ticker.value,query:query.value,asOf,...(priority?{limit:50}:{})});
+    if(usable)r.hits.sort((a,b)=>(ranks.get(a.record.id)?.i??999)-(ranks.get(b.record.id)?.i??999));
+    status.textContent='관련 '+r.matched+'건 · 표시 '+r.hits.length+'건 · 시점 제외 '+r.excluded+'건 · 고유 최초 원본 '+r.rootCount+'개 · 미검증'+(priority?(usable?' · 주요 연구 검토 순서 적용':' · 과거 분석 또는 지수 불일치: 우선순위 적용 보류'):'');
     const show=(root,x)=>{const d=el('details');d.append(el('summary',(x.title||x.body.slice(0,70))+' · '+kind[x.entry_kind]+' · '+x.author_id),el('p',x.body),el('p','등록 '+x.created_at+' · 발표 '+(x.published_date??'미지정')+' · 화면 '+(x.source_module??'미지정')+' · 합성 미검증'));root.append(d);};
-    for(const h of r.hits){const article=el('article');article.append(el('h3',h.record.title||h.record.body.slice(0,70)),el('p',h.reasons.join(' · ')));show(article,h.record);article.append(el('p','직접 원본 '+h.parents.length+'건 / 후속 의견·연구 '+h.children.length+'건'));for(const x of [...h.parents,...h.children])show(article,x);results.append(article);}
+    for(const h of r.hits){const article=el('article');article.append(el('h3',h.record.title||h.record.body.slice(0,70)),el('p',h.reasons.join(' · ')));if(ranks.has(h.record.id)){const p=ranks.get(h.record.id).row;article.append(el('p','검토 우선순위: '+({'urgent-review':'긴급 검토','priority-review':'우선 검토','needs-context':'추가 확인','routine-review':'일반 검토'}[p.priority])+' · '+p.reasons.join(' / ')+' · 모델 반영 불가'));}show(article,h.record);article.append(el('p','직접 원본 '+h.parents.length+'건 / 후속 의견·연구 '+h.children.length+'건'));for(const x of [...h.parents,...h.children])show(article,x);results.append(article);}
     if(!r.matched)results.append(el('p','해당 조건의 합성 자료 없음. 실제 공동 자료가 없다는 의미는 아닙니다.'));
-   }catch{status.textContent='검색 조건 오류';}
+   }catch(e){status.textContent='검색 보류 · '+e.message;}
   }
   consent.onchange=()=>{wipe();file.disabled=!consent.checked;};
   clear.onclick=()=>{wipe();consent.checked=false;file.disabled=true;};
-  file.onchange=async()=>{const f=file.files[0];wipe();const token=generation;try{if(!consent.checked||!f||f.size>MAX_SHARED_DEMO_BYTES)throw Error('file');const raw=JSON.parse(await f.text());if(token!==generation||!dialog.open||!consent.checked)return;records=readSharedDemoPacket(raw,{consent:true});render();}catch{if(token===generation)status.textContent='파일 불러오기 보류 · 합성 자료 규격 또는 크기 확인';}};
+  file.onchange=async()=>{const f=file.files[0];wipe();const token=generation;try{if(!consent.checked||!f||f.size>MAX_SHARED_DEMO_BYTES)throw Error('file');const raw=JSON.parse(await f.text());if(token!==generation||!dialog.open||!consent.checked)return;if(raw?.format===PRIORITY_TRANSFER_FORMAT){const p=readPriorityTransfer(raw,{asOf:new Date().toISOString(),consent:true});priorityRaw=p.packet;records=p.records;}else records=readSharedDemoPacket(raw,{consent:true});render();}catch{if(token===generation)status.textContent='파일 불러오기 보류 · 합성 자료 규격 또는 크기 확인';}};
   for(const c of [topic,ticker,date])c.onchange=render;query.oninput=render;
   const sync=()=>{if(selector&&!selector.disabled&&['NDX','SPX'].includes(selector.value)){ticker.value=selector.value;render();}};
   selector?.addEventListener('change',sync);
