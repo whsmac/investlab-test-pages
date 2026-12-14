@@ -1,6 +1,6 @@
 import {readInvestorPacket,compareInvestorQuarters} from '../analysis/phase2-investor-filings.mjs';
 const $=id=>document.getElementById(id);
-let packets=[],comparison=null,epoch=0;
+let packets=[],comparison=null,epoch=0,warning='';
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 const fmt=v=>v===null?'미확인':String(v).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const names={'present-both':'양 분기 보고','newly-reported':'새로 보고','no-longer-reported':'이번 분기 미보고'};
@@ -8,6 +8,7 @@ const kind=k=> (k[2]==='SH'?'주식 수':'원금 수량')+' · '+({'NONE':'옵�
 function show(){
  const root=$('ifResults');root.replaceChildren();
  $('ifStatus').textContent=packets.length?'로컬 입력 공시 '+packets.length+'건 · 독립 원문 검증 0건 · 모델 반영 없음':'공시자료 미연결';
+ $('ifStatus').textContent+=warning;
  const q=$('ifSearch').value.trim().toLowerCase();
  const match=(...values)=>!q||values.some(v=>String(v).toLowerCase().includes(q));
  for(const p of packets){
@@ -44,7 +45,7 @@ function show(){
   if(rows.length>50)line(a,'p','최대 50건 표시 · 검색으로 좁혀 주세요.');
  }
 }
-function clear(){++epoch;packets=[];comparison=null;$('ifFile').value='';$('ifSearch').value='';show();}
+function clear(){++epoch;packets=[];comparison=null;warning='';$('ifFile').value='';$('ifSearch').value='';show();}
 $('ifConsent').onchange=()=>{clear();$('ifFile').disabled=!$('ifConsent').checked;};
 $('ifClear').onclick=()=>{$('ifConsent').checked=false;$('ifFile').disabled=true;clear();};
 $('ifSearch').oninput=show;
@@ -56,9 +57,9 @@ $('ifFile').onchange=async()=>{
   const input=await Promise.all(files.map(async f=>readInvestorPacket(JSON.parse(await f.text()),opts)));
   if(token!==epoch||!$('ifConsent').checked)return;
   if(new Set(input.map(p=>p.cik+'|'+p.accession)).size!==input.length)throw Error('동일 공시 중복');
-  packets=input;let warning='';
+  packets=input;
   if(input.length===2){try{comparison=compareInvestorQuarters(...input,opts);}catch(e){warning=' · 분기 비교 보류: '+e.message;}}
-  show();$('ifStatus').textContent+=warning;
+  show();
  }catch(e){if(token===epoch)$('ifStatus').textContent='등록 보류: '+e.message;}
  finally{if(token===epoch)$('ifFile').value='';}
 };
