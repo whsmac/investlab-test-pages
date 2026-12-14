@@ -30,3 +30,7 @@ Direct source definitions are candidate mappings to approved indicator IDs, not 
 ## Next
 
 Extend original-source adapters (EBP, Cboe VIX/VXN, H.10 SDMX, other received files) with provenance and usage-rights gates, source-specific definitions, valid release vintages, then local descriptive vs verified as-of timeline handoff. Retrieve Treasury 2024+ via allowed official routes if possible. Do not ask user to re-download existing files; only request genuinely needed unavailable materials with source URL. D4 real market comparison and risk research remain open. No DB changes, no automatic transport, no main merge, no TEST deploy; OP after D10. User intervention not required for current schema implementation.
+
+## Final regression confirmation
+
+UI 49221441200 and Pilot 49221441239 completed/success for final adapter fix 7e5e3b383342b8c1dd4b7c16439234349c307556, alongside dedicated source schema run 49221441219. All three isolated workflows passed; no production data, deployment or rights/vintage certification implied.
