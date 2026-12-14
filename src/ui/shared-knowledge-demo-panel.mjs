@@ -9,12 +9,14 @@ import {attachSharedEvidenceDemo} from './shared-evidence-demo-panel.mjs';
 import {normalizeEvidence} from '../analysis/shared-evidence-review.mjs';
 import {attachSynthesisWorksheet} from './shared-synthesis-demo-panel.mjs';
 import {attachHypothesisReview} from './shared-hypothesis-demo-panel.mjs';
+import {attachHypothesisContribution} from './shared-hypothesis-contribution-panel.mjs';
 import {attachPriorityReview} from './shared-priority-demo-panel.mjs';
 const composeReview=createSharedComposeReview();
 const $=id=>document.getElementById(id);
 const evidence=attachSharedEvidenceDemo({get:$,onChange:invalidate});
 const evidenceByEntry=new Map();
 const hypothesisReview=attachHypothesisReview({get:$});
+const contributionReview=attachHypothesisContribution({get:$,getRecords:()=>records});
 const priorityReview=attachPriorityReview({get:$,getRecords:()=>records,openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
 const synthesis=attachSynthesisWorksheet({get:$,onChange:invalidate,onApply:d=>{if(kind!=='derived'||JSON.stringify([...parents].sort())!==JSON.stringify(d.parent_ids))throw Error('선택 원본이 변경되었습니다');$('skBody').value=d.body;$('skModule').value='13';invalidate();}});
 const labels={liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타',research:'연구자료',feedback:'의견',derived:'파생 연구',ai_answer:'AI 답변'};
@@ -82,7 +84,7 @@ $('skCrExport').onclick=()=>{try{
  }catch(e){$('skStatus').textContent='내보내기 보류: '+e.message;}
 };
 function detail(id){
- const r=records.find(x=>x.id===id);if(!r)return;selected=id;showContextReview();hypothesisReview.open(r);const l=demoLineage(records,id);
+ const r=records.find(x=>x.id===id);if(!r)return;selected=id;showContextReview();hypothesisReview.open(r);contributionReview.open(r);const l=demoLineage(records,id);
  $('skDetail').hidden=false;$('skDetailTitle').textContent=name(r);$('skDetailBody').textContent=r.body;$('skDetailMeta').textContent=labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+r.created_at+' · 미검증 합성 자료\n고유 원본 계보 '+l.rootIds.length+'개 (독립 증거 아님)';
  const root=$('skLinks');root.replaceChildren();const attachments=evidenceByEntry.get(id)||[];if(attachments.length){add(root,'p','추가 근거 '+attachments.length+'건 · 현재 탭 메타데이터만 · 실제 파일 없음');for(const x of attachments)add(root,'p',x.kind==='file'?x.name+' · 미저장':x.kind==='url'?x.url:'AI 질문: '+x.question+'\nAI 답변: '+x.answer);}for(const [title,items] of [['직접 원본',l.parents],['후속 의견·파생자료',l.children]]){add(root,'p',title+' '+items.length+'건');for(const x of items)button(root,name(x),()=>detail(x.id));}
 }
@@ -106,7 +108,7 @@ $('skCrRestoreFile').onchange=async()=>{
  finally{if(token===restoreEpoch){restoreBusy=false;$('skCrRestoreFile').value='';$('skCrRestoreConsent').checked=false;$('skCrRestoreFile').disabled=true;}}
 };
 function reset(){resetRestore();
- reportWorkspace.reset();priorityReview.reset();hypothesisReview.reset();synthesis.reset();evidence.reset();evidenceByEntry.clear();records=[];contextReviews=[];selected=null;clearContextEditor();$('skContextReview').open=false;checked.clear();kind='research';parents=[];invalidate();$('skExportConsent').checked=false;$('skExport').disabled=true;updateContextExport();
+ reportWorkspace.reset();priorityReview.reset();hypothesisReview.reset();contributionReview.reset();synthesis.reset();evidence.reset();evidenceByEntry.clear();records=[];contextReviews=[];selected=null;clearContextEditor();$('skContextReview').open=false;checked.clear();kind='research';parents=[];invalidate();$('skExportConsent').checked=false;$('skExport').disabled=true;updateContextExport();
  for(const id of ['skBody','skTitle','skPublished','skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterDate','skDetailTitle','skDetailBody','skDetailMeta','skSelectedParents','skStatus','skComposeMode','skCount']){const e=$(id);if(['INPUT','TEXTAREA','SELECT'].includes(e.tagName))e.value='';else e.textContent='';}
  $('skTopic').value='other';$('skTicker').value='';$('skModule').value='13';$('skAuthor').value='A';$('skResults').replaceChildren();$('skLinks').replaceChildren();$('skDetail').hidden=true;$('skWorkspace').hidden=true;$('skStart').hidden=false;
 }

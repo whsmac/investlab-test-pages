@@ -53,3 +53,28 @@ export function reviewHypothesisContribution(packet,{consent=false,asOf,entryId}
  const completeWindow=p.to<new Date(now).toISOString().slice(0,10),minimumSampleMet=completeWindow&&n>=p.minCases&&n===packet.windows.length;
  return {hypothesisId:entry.id,ticker:p.ticker,mode:p.mode,plannedCount:packet.windows.length,n,audit,paired,baselineMae,augmentedMae,maeImprovement:n?baselineMae-augmentedMae:null,baselineDirectionRate,augmentedDirectionRate,directionChangePctPoints:n?100*(augmentedDirectionRate-baselineDirectionRate):null,improved:paired.filter(x=>x.classification==='improved').length,worsened:paired.filter(x=>x.classification==='worsened').length,unchanged:paired.filter(x=>x.classification==='unchanged').length,completeWindow,minimumSampleMet,cohortCompleteness:'unknown',trainingEquivalenceVerified:false,firstAvailableVerified:false,independentlyVerified:false,causalConclusion:null,modelEligible:false,alertEligible:false,synthetic:true};
 }
+
+// Local review history binds the imported hypothesis and all supplied original rows
+// to the current synthetic workspace. No imported result or model approval is trusted.
+const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+export function createHypothesisContributionHistory(){
+ const runs=new Map();let bytes=0,count=0;
+ return {
+  append(records,packet,{entryId,asOf,consent=false}={}){
+   req(consent===true&&typeof entryId==='string','선택 연구자료 및 합성 이용 확인 필요');
+   const result=reviewHypothesisContribution(packet,{entryId,asOf,consent:true});
+   const active=readSharedDemoPacket({format:'INVESTLAB_SHARED_DEMO_LOOKUP_V1',records},{consent:true}),by=new Map(active.map(x=>[x.id,x]));
+   const supplied=readSharedDemoPacket(packet.researchPacket,{consent:true});
+   req(supplied.every(r=>by.has(r.id)&&canonical(by.get(r.id))===canonical(r)),'현재 작업공간 원본과 자료 내용 불일치');
+   const list=runs.get(entryId)||[],serialized=canonical(packet),size=new TextEncoder().encode(serialized).length;
+   const prior=list.find(x=>canonical(x.packet)===serialized&&x.asOf===asOf);
+   if(prior)return {snapshot:structuredClone(prior),duplicate:true};
+   req(list.length<10&&count<30&&bytes+size<=8000000&&(!list.length||instant(asOf)>instant(list.at(-1).asOf)),'검토 이력 한도 또는 시점 오류');
+   const snapshot={version:list.length+1,asOf,packet:structuredClone(packet),result:structuredClone(result)};
+   list.push(snapshot);runs.set(entryId,list);count++;bytes+=size;
+   return {snapshot:structuredClone(snapshot),duplicate:false};
+  },
+  list(entryId){return structuredClone(runs.get(entryId)||[]);},
+  reset(){runs.clear();bytes=0;count=0;}
+ };
+}

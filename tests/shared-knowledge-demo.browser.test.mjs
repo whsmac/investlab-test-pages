@@ -1,5 +1,18 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
 import {sampleOverviewRisk} from '../src/analysis/overview-risk-review.mjs';
+const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),h=n=>String(n).repeat(64),now='2024-03-01T00:00:00Z',opts={consent:true,asOf:now,entryId:id(2)};
+const base={request_id:id(11),entry_kind:'research',title:'synthetic root',body:'fixture',topic:'market',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
+let rows=appendDemoShared([],base,{author:'A',id:id(1),now:'2023-12-01T00:00:00Z',consent:true}).records;
+rows=appendDemoShared(rows,{...base,request_id:id(12),entry_kind:'derived',parent_ids:[id(1)]},{author:'A',id:id(2),now:'2023-12-02T00:00:00Z',consent:true}).records;
+const model={id:'A',version:'v1',parametersHash:h(1),recipeHash:h(2),trainingDataHash:h(3),trainingAvailableThrough:'2023-11-01T00:00:00Z',features:['common']};
+function win(baseDate,targetDate,ap,bp,actual=105){
+ const cutoff=baseDate+'T21:00:00Z',issued=baseDate+'T22:00:00Z';
+ const c=(m,ph,ih,predictedClose)=>({format:'INVESTLAB_FORECAST_CASE_LOCAL_V1',case:{ticker:'NDX',mode:'declared-issued',seriesId:m+'-'+targetDate,version:1,modelId:m,modelVersion:'v1',parametersHash:ph,inputHash:ih,baseDate,targetDate,issuedAt:issued,recordedAt:issued,inputAvailableThrough:cutoff,baseClose:100,predictedClose,observedClose:actual,baseAvailableAt:cutoff,targetAvailableAt:targetDate+'T21:00:00Z',baseSourceRef:'fixture-base',targetSourceRef:'fixture-target'}});
+ return {baseDate,targetDate,inputAvailableThrough:cutoff,issuedAt:issued,evidence:{entryId:id(2),availableAt:'2023-12-03T00:00:00Z',evidenceHash:h(4),commonInputHash:h(5),baselineInputHash:h(6),augmentedInputHash:h(7)},baselineCase:c('A',h(1),h(6),ap),augmentedCase:c('B',h(8),h(7),bp)};
+}
+const packet=()=>({format:'INVESTLAB_HYPOTHESIS_CONTRIBUTION_LOCAL_V1',researchPacket:{format:'INVESTLAB_SHARED_DEMO_LOOKUP_V1',records:rows},hypothesisId:id(2),plan:{ticker:'NDX',mode:'declared-issued',recordedAt:'2023-12-04T00:00:00Z',from:'2024-01-01',to:'2024-02-01',horizonDays:7,minCases:2},baseline:model,augmented:{...model,id:'B',parametersHash:h(8),features:['common','hypothesis-'+id(2)]},windows:[win('2024-01-01','2024-01-08',90,105),win('2024-01-09','2024-01-16',105,115),win('2024-01-17','2024-01-24',110,100)]});
+
 test('synthetic shared workspace register search reply copy combine and privacy at four widths',async()=>{
  const b=await chromium.launch();try{for(const width of [1280,768,390,320]){
  const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
@@ -43,6 +56,26 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skConsent').check();await p.locator('#skPublish').click();
  assert.match(await p.locator('#skLinks').innerText(),/추가 근거 2건 · 현재 탭 메타데이터만 · 실제 파일 없음/);assert.match(await p.locator('#skLinks').innerText(),/합성 AI 답변/);
  assert.equal(await p.locator('#skEvidenceList p').count(),0);
- assert.equal(await p.locator('#results article').count(),0);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);await p.locator('#skClose').click();assert.equal(await p.locator('#skDetailBody').innerText(),'');await p.locator('#skStart').click();assert.equal(await p.locator('#skResults article').count(),2);assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
+ assert.equal(await p.locator('#results article').count(),0);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);await p.locator('#skClose').click();assert.equal(await p.locator('#skDetailBody').innerText(),'');await p.locator('#skStart').click();assert.equal(await p.locator('#skResults article').count(),2);await p.locator('#skClose').click();
+ const cp=packet(),restore={format:'INVESTLAB_SHARED_CONTEXT_REVIEW_LOCAL_V1',researchPacket:cp.researchPacket,reviews:[{entryId:id(2),recordedAt:'2023-12-05T00:00:00Z',validThrough:null,counterIds:[],note:'synthetic review'}]};
+ const jsonFile=(name,obj)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
+ await p.locator('#skCrRestorePanel > summary').click();await p.locator('#skCrRestoreConsent').check();await p.locator('#skCrRestoreFile').setInputFiles(jsonFile('restore.json',restore));
+ await p.waitForFunction(()=>document.querySelector('#skStatus').textContent.includes('검토 이력 1건 복원'));
+ await p.locator('#skResults article').filter({hasText:'파생 연구'}).getByRole('button',{name:'상세 열람'}).click();
+ await p.locator('#skContributionReview > summary').click();assert.equal(await p.locator('#skHcFile').isDisabled(),true);
+ await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('compare.json',cp));
+ await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('기여도 검토 v1'));
+ assert.match(await p.locator('#skHcHistory').innerText(),/동일 표본 3\/3건/);assert.match(await p.locator('#skHcHistory').innerText(),/1\.67%p 감소량|감소량 1\.67%p/);assert.match(await p.locator('#skHcHistory').innerText(),/개선 1건 · 악화 1건 · 동일 1건/);
+ assert.equal(await p.locator('#skHcHistory meter').count(),4);
+ const second=structuredClone(cp);second.windows[0].augmentedCase=null;
+ await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('missing.json',second));await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('기여도 검토 v2'));
+ assert.equal(await p.locator('#skHcHistory article').count(),2);await p.locator('#skHcHistory article').first().locator('summary').click();assert.match(await p.locator('#skHcHistory article').first().innerText(),/제외: 비교 모델 자료 누락/);
+ const wrong=structuredClone(cp);wrong.researchPacket.records[0].body='changed';
+ await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('conflict.json',wrong));await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('비교 보류'));assert.equal(await p.locator('#skHcHistory article').count(),2);
+ await p.locator('#skResults article').filter({hasText:'연구자료 · 작성자'}).getByRole('button',{name:'상세 열람'}).click();assert.equal(await p.locator('#skContributionReview').isHidden(),true);
+ await p.locator('#skResults article').filter({hasText:'파생 연구'}).getByRole('button',{name:'상세 열람'}).click();assert.equal(await p.locator('#skHcHistory article').count(),2);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#skClose').click();assert.equal(await p.locator('#skHcHistory article').count(),0);
+ assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
 });

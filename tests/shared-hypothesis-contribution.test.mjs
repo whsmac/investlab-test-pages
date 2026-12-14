@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
-import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT} from '../src/analysis/shared-hypothesis-contribution.mjs';
+import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory} from '../src/analysis/shared-hypothesis-contribution.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),h=n=>String(n).repeat(64),now='2024-03-01T00:00:00Z',opts={consent:true,asOf:now,entryId:id(2)};
 const base={request_id:id(11),entry_kind:'research',title:'synthetic root',body:'fixture',topic:'market',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
 let rows=appendDemoShared([],base,{author:'A',id:id(1),now:'2023-12-01T00:00:00Z',consent:true}).records;
@@ -29,4 +29,23 @@ test('different observed price, cutoff, common input link and training time excl
 test('reject duplicate windows, wrong configuration, extra fields, bad links and no consent',()=>{
  for(const mutate of [p=>p.windows.push(p.windows[0]),p=>p.augmented.features.push('extra'),p=>p.augmented.trainingDataHash=h(9),p=>p.windows[0].baselineCase.case.modelVersion='v2',p=>p.windows[0].evidence.entryId=id(1),p=>p.windows[0].account='private',p=>p.hypothesisId=id(1)]){const p=structuredClone(packet());mutate(p);assert.throws(()=>reviewHypothesisContribution(p,opts));}
  assert.throws(()=>reviewHypothesisContribution(packet(),{...opts,consent:false}));assert.throws(()=>reviewHypothesisContribution(packet(),{...opts,entryId:id(99)}));
+});
+
+test('history checks original content, preserves immutable original and recalculates review',()=>{
+ const h=createHypothesisContributionHistory(),p=packet(),r=h.append(rows,p,opts);
+ assert.equal(r.snapshot.version,1);assert.equal(h.append(rows,p,opts).duplicate,true);
+ r.snapshot.packet.windows[0].baselineCase.case.predictedClose=1;r.snapshot.result.n=0;
+ assert.equal(h.list(id(2))[0].result.n,3);assert.equal(h.list(id(2))[0].packet.windows[0].baselineCase.case.predictedClose,90);
+ const q=structuredClone(p);q.windows[0].augmentedCase=null;
+ const next=h.append(rows,q,{...opts,asOf:'2024-03-02T00:00:00Z'});assert.equal(next.snapshot.version,2);assert.equal(next.snapshot.result.n,2);assert.equal(h.list(id(2))[0].result.n,3);
+ assert.throws(()=>h.append(rows,q,opts));assert.equal(h.list(id(2)).length,2);
+ h.reset();assert.deepEqual(h.list(id(2)),[]);
+});
+test('history rejects same ID changed text, absent ancestor and missing consent without adding a record',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();
+ const changed=structuredClone(rows);changed[0].body='different original';
+ assert.throws(()=>h.append(changed,p,opts),/원본과 자료 내용 불일치/);
+ assert.throws(()=>h.append(rows.slice(0,1),p,opts));
+ assert.throws(()=>h.append(rows,p,{...opts,consent:false}));
+ assert.deepEqual(h.list(id(2)),[]);
 });
