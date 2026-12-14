@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -31,4 +31,25 @@ test('UTC horizon boundary, visible period, and department/scenario separation',
  assert.equal(groups.length,3);assert.equal(groups[0].bands[0].rows[0].days,30);
  assert.equal(summarizeInstitutionHorizonErrors(view([r],{since:'2024-06-01T00:00:00Z'})).groups.length,0);
  assert.equal(summarizeInstitutionHorizonErrors(view([{...a,target:'2024',precision:'year'}])).groups.length,0);
+});
+
+test('paired revision errors compare only first supplied and latest strictly prior statement per exact target',()=>{
+ const first={...a,value:120},middle={...b,id:'middle',value:105},last={...b,id:'last',publishedAt:'2024-06-20T12:00:00Z',value:110},late={...last,id:'late',publishedAt:'2024-06-28T01:00:00Z',value:105};
+ const result=summarizeInstitutionRevisionErrors(view([first,middle,last,late]));
+ const g=result.groups[0],row=g.rows[0];
+ assert.equal(g.n,1);assert.equal(g.candidates,1);assert.equal(row.firstId,'a');assert.equal(row.revisionId,'last');assert.equal(row.postTargetCount,1);assert.equal(g.improved,1);assert.ok(Math.abs(g.meanImprovementPctPoints-100*10/105)<1e-10);
+ assert.equal(result.actualEvaluatedPairs,0);assert.equal(result.advanceCrashPredictionVerified,false);assert.equal(result.modelEligible,false);
+});
+test('paired revision denominator excludes pending, no revision, missing outcome and ambiguous latest without fallback',()=>{
+ const first={...a,value:120},last={...b,value:105};
+ const g=summarizeInstitutionRevisionErrors(view([first,last,{...last,id:'conflict',value:101}])).groups[0];assert.equal(g.n,0);assert.equal(g.rows[0].status,'ambiguous-publication');assert.equal(g.firstMaePct,null);
+ assert.equal(summarizeInstitutionRevisionErrors(view([first])).groups[0].rows[0].status,'no-prior-revision');
+ assert.equal(summarizeInstitutionRevisionErrors(view([first,last],{observations:[]})).groups[0].rows[0].status,'target-close-missing');
+ assert.equal(summarizeInstitutionRevisionErrors(view([first,last],{asOf:'2024-06-28T23:00:00Z'})).groups[0].rows[0].status,'target-not-completed');
+ assert.equal(summarizeInstitutionRevisionErrors(view([first,last,{...last,id:'late',publishedAt:'2024-06-30T12:00:00Z'}],{since:'2024-06-01T00:00:00Z'})).groups[0].rows[0].status,'revision-outside-range');
+});
+test('paired comparison preserves earlier first outside display period, isolates departments/scenarios, and separates unchanged and worsened',()=>{
+ const rows=[{...a,value:105},{...b,value:115},{...a,id:'r1',scenario:'risk',value:100},{...b,id:'r2',scenario:'risk',value:110},{...a,id:'d1',institution:'other',value:120},{...b,id:'d2',institution:'other',value:105}];
+ const g=summarizeInstitutionRevisionErrors(view(rows,{since:'2024-02-01T00:00:00Z'})).groups;
+ assert.equal(g.length,3);assert.equal(g.find(x=>x.institution==='fixture'&&x.scenario==='base').worsened,1);assert.equal(g.find(x=>x.scenario==='risk').unchanged,1);assert.equal(g.find(x=>x.institution==='other').improved,1);
 });

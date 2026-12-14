@@ -70,3 +70,36 @@ export function summarizeInstitutionHorizonErrors(history){
   return {...b,candidates:b.rows.length,n:values.length,meanAbsoluteErrorPct:mean(values.map(Math.abs)),meanSignedErrorPct:mean(values)};
  })})),independentlyVerified:false,actualEvaluatedPairs:0,generalizationVerified:false,rankingAllowed:false,modelEligible:false};
 }
+
+// Matched descriptive comparison: one pair per exact target, not a count of
+// all revisions. First supplied and last strictly pre-target-day statements
+// are selected before looking at the observed result.
+export function summarizeInstitutionRevisionErrors(history){
+ const groups=new Map(),utcDay=t=>new Date(instant(t)).toISOString().slice(0,10);
+ const mean=vs=>vs.length?vs.reduce((sum,v)=>sum+v/vs.length,0):null;
+ for(const h of history.histories){
+  if(h.unit!=='index_points'||h.precision!=='day')continue;
+  const k=JSON.stringify([h.groupId,h.institution,h.scenario]),g=groups.get(k)??{groupId:h.groupId,institution:h.institution,scenario:h.scenario,rows:[]};
+  const pre=h.entries.filter(e=>utcDay(e.record.publishedAt)<h.target).sort((a,b)=>instant(a.record.publishedAt)-instant(b.record.publishedAt));
+  const row={target:h.target,postTargetCount:h.entries.length-pre.length,firstId:null,revisionId:null,status:'no-prior-publication',firstErrorPct:null,revisionErrorPct:null,improvementPctPoints:null,change:null};
+  if(pre.length){
+   const first=pre[0],last=pre.at(-1),f=first.record,l=last.record;
+   row.firstId=first.ambiguous?null:f.id;row.revisionId=last.ambiguous||instant(f.publishedAt)===instant(l.publishedAt)?null:l.id;
+   if(first.ambiguous||last.ambiguous)row.status='ambiguous-publication';
+   else if(f.id===l.id)row.status='no-prior-revision';
+   else if(!last.visible)row.status='revision-outside-range';
+   else if(first.outcomeStatus!=='local-comparison-only'||last.outcomeStatus!=='local-comparison-only')row.status=first.outcomeStatus!=='local-comparison-only'?first.outcomeStatus:last.outcomeStatus;
+   else if(first.actualValue!==last.actualValue||!(first.actualValue>0))row.status='outcome-unconfirmed';
+   else{
+    const x=100*((f.value-first.actualValue)/first.actualValue),y=100*((l.value-first.actualValue)/first.actualValue),improvement=Math.abs(x)-Math.abs(y);
+    if(![x,y,improvement].every(Number.isFinite))row.status='nonfinite-error';
+    else Object.assign(row,{status:'paired-local',firstPublishedAt:f.publishedAt,revisionPublishedAt:l.publishedAt,firstValue:f.value,revisionValue:l.value,observedClose:first.actualValue,firstErrorPct:x,revisionErrorPct:y,improvementPctPoints:improvement,change:Math.abs(improvement)<=1e-10?'unchanged':improvement>0?'improved':'worsened'});
+   }
+  }
+  g.rows.push(row);groups.set(k,g);
+ }
+ return {groups:[...groups.values()].map(g=>{
+  const pairs=g.rows.filter(r=>r.status==='paired-local');
+  return {...g,candidates:g.rows.length,n:pairs.length,firstMaePct:mean(pairs.map(r=>Math.abs(r.firstErrorPct))),revisionMaePct:mean(pairs.map(r=>Math.abs(r.revisionErrorPct))),meanImprovementPctPoints:mean(pairs.map(r=>r.improvementPctPoints)),improved:pairs.filter(r=>r.change==='improved').length,worsened:pairs.filter(r=>r.change==='worsened').length,unchanged:pairs.filter(r=>r.change==='unchanged').length};
+ }),independentlyVerified:false,actualEvaluatedPairs:0,advanceCrashPredictionVerified:false,rankingAllowed:false,modelEligible:false};
+}
