@@ -1,0 +1,63 @@
+{
+  "format": "INVESTLAB_MACRO_EDITION_STUDY_CHECKPOINT_V1",
+  "baseline": "9c539bf3e5541f9d9d03a93aa9914f004903adfe",
+  "asOf": "2026-12-15",
+  "priorCI": [
+    49362387335,
+    49362387345,
+    49362387358
+  ],
+  "priorEvidence": {
+    "treasury": {
+      "pairedDates": 9239,
+      "observations": 18478,
+      "first": "1990-01-02",
+      "last": "2026-12-08",
+      "evidence": "docs/phase2-d10-residual-25-credit-policy-recovery-20261215.md"
+    },
+    "credit": {
+      "series": 11,
+      "observations": 1593
+    },
+    "M2": {
+      "rows": 814,
+      "first": "1959-01",
+      "last": "2026-10"
+    },
+    "fedAssets": {
+      "rows": 1251,
+      "first": "2002-12-18",
+      "last": "2026-12-02"
+    },
+    "beaProfits": {
+      "annualRows": 97,
+      "quarterlyRows": 319
+    },
+    "datedEditions": {
+      "H6": 2,
+      "BEA": 2,
+      "MPR": 3,
+      "total": 7
+    },
+    "policyStatements": 7
+  },
+  "currentFileSearch": {
+    "originalMacroCsvLocated": false,
+    "searches": 2,
+    "scope": "current project and permitted library; title search and broad keyword search",
+    "absenceProven": false
+  },
+  "currentRawReaudit": false,
+  "originalReleaseInstantsVerified": false,
+  "rightsVerified": false,
+  "backtestEligible": false,
+  "actualResults": null,
+  "sourceRoutes": [
+    "https://home.treasury.gov/interest-rates-data-csv-archive",
+    "https://www.federalreserve.gov/releases/h6/",
+    "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+    "https://www.bls.gov/bls/newsrels.htm",
+    "https://www.bea.gov/news/schedule"
+  ],
+  "next": "Recover authorized official dated originals and compare exact period/definition/release evidence; no current-vintage substitution."
+}
