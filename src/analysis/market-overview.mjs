@@ -34,10 +34,10 @@ export function marketHistoryView(data,ticker,{months=12,maPeriods=[]}={}){
  if(!Array.isArray(rows)||!rows.length||rows.some((r,i)=>!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date+'T00:00:00Z'))||new Date(r.date+'T00:00:00Z').toISOString().slice(0,10)!==r.date||!Number.isFinite(r.close)||r.close<=0||(i&&r.date<=rows[i-1].date)))throw Error('관측자료 오류');
  const last=rows.at(-1),from=subtractMonths(last.date,months),yearFrom=subtractMonths(last.date,12),prefix=[0];
  for(const r of rows)prefix.push(prefix.at(-1)+r.close);
- const visible=rows.map((r,i)=>({...r,...Object.fromEntries(maPeriods.map(n=>['ma'+n,i+1>=n?(prefix[i+1]-prefix[i+1-n])/n:null]))})).filter(r=>r.date>=from);
+ const allRows=rows.map((r,i)=>({...r,...Object.fromEntries(maPeriods.map(n=>['ma'+n,i+1>=n?(prefix[i+1]-prefix[i+1-n])/n:null]))}));const visible=allRows.filter(r=>r.date>=from);
  const extrema=arr=>{let high=arr[0],low=arr[0];for(const r of arr){if(r.close>=high.close)high=r;if(r.close<=low.close)low=r;}return {high:{date:high.date,close:high.close},low:{date:low.date,close:low.close}};};
  const year=rows.filter(r=>r.date>=yearFrom),{high:peak}=extrema(year),ext=extrema(visible),prior=rows.at(-21);
- return {ticker,months,requestedFrom:from,observedFrom:visible[0].date,through:last.date,close:last.close,partialStart:rows[0].date>from,observedCount:visible.length,rows:visible,...ext,
+ return {ticker,months,requestedFrom:from,observedFrom:visible[0].date,through:last.date,close:last.close,partialStart:rows[0].date>from,observedCount:visible.length,rows:visible,allRows,...ext,
   twenty:prior?{from:prior.date,to:last.date,pct:pct(last.close,prior.close)}:null,
   peak:{...peak,requestedFrom:yearFrom,observedFrom:year[0].date,through:last.date,partialStart:rows[0].date>yearFrom,pct:pct(last.close,peak.close),elapsedCalendarDays:Math.round((Date.parse(last.date)-Date.parse(peak.date))/DAY)},
   live:false,calendarVerified:false};
