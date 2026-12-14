@@ -1,0 +1,9 @@
+# D10 residual 100 — midpoint review and actual remaining work
+99 HEAD ac2e549 UI 49378213205, wave 49378213231, Pilot 49378213235 all success. Canonical 587 total, 535 partial, 51 unconfirmed (41 DATA, 10 GATE), 1 superseded, 0 final accepted, 586 remaining. Generic criteria before: 158 partial (D4 131, D5 19, D3 4, D2 3, D1 1), 31 unconfirmed. After refining 23-1/2/3/7/8 and 23-67/176/178: 153 partial, 28 unconfirmed. The 3 unconfirmed remain unconfirmed; references are candidate components, not acceptance. Priority checkpoint synchronized; original ID/text/status unchanged.
+## Next execution sequence (development only)
+1. D4 actual functionality first: structural candidate discovery (23-67), staged evidence and revision tracking (23-176/178), existing event notebook and follow-up links; then review UI and synthetic integration before any real collection.
+2. D4 data packages: official/public permitted data, time-of-availability, exchange calendars and missing observations, fixed cohorts for 23-152~215, no inferred source verification. Record blocked data individually; do not fabricate.
+3. D5 scenarios/forecast contribution and D3 pattern comparison: same samples, historical versus declared forecasts, no model promotion without evidence and approval.
+4. Reconcile module contracts and integrated acceptance; avoid documentation-only progress estimates. OP57, production DB, email and TEST deploy stay blocked until user approval; real devices/rights may require user input later.
+## First local implementation
+compareEventProcessRevisions: immutable earlier evidence ID/content, newly supplied prior-date evidence never previously-known, changed stages and case-type review, no automatic reanalysis/model/alerts. Unit fixture covers counterevidence, unchanged input, tampering and time order. UI, automatic discovery/source ingestion, persistence and actual evaluation remain open. CI pending. No production writes/deploy/mail/main merge.

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {reviewEventProcess,PROCESS_FORMAT,PROCESS_STAGES} from '../src/analysis/phase2-event-process.mjs';
+import {reviewEventProcess,PROCESS_FORMAT,PROCESS_STAGES,compareEventProcessRevisions} from '../src/analysis/phase2-event-process.mjs';
 const event={id:'EVT-NDX-down-2020-03-10',ticker:'NDX',date:'2020-03-10'};
 const ev=(id,date,available,stance='supports')=>({id,domainId:'R04',indicatorId:'I13',observedDate:date,publishedAt:date+'T12:00:00Z',availableAt:available,sourceUrl:'https://example.org/evidence',sourceVersion:'v1',claim:'synthetic evidence '+id,stance});
 const p={format:PROCESS_FORMAT,eventId:event.id,ticker:event.ticker,eventDate:event.date,caseType:'gradual-hypothesis',evidence:[ev('prior','2020-02-01','2020-02-02T00:00:00Z'),ev('hindsight','2020-02-01','2020-03-11T00:00:00Z'),ev('counter','2020-01-01','2020-01-01T13:00:00Z','contradicts'),ev('same-day','2020-03-10','2020-03-10T12:00:00Z'),ev('no-availability','2020-01-01',null)],stages:Object.fromEntries(PROCESS_STAGES.map(([k])=>[k,{status:'unknown',note:null,evidenceIds:[]}]))};
@@ -17,4 +17,16 @@ test('pre-event review separates contrary and unknown timing, deduplicates stage
  q.stages.early.evidenceIds.push('context');q.stages.trigger.evidenceIds.push('later-stage');
  const v=reviewEventProcess(q,opt);
  assert.equal(v.earliest.id,'prior');assert.equal(v.priorReview.context,1);assert.equal(v.priorReview.declaredUrlCount,1);assert.equal(v.priorReview.declaredUrlVersionCount,2);assert.equal(v.priorReview.distinctEvidenceCount,6);
+});
+
+test('newly supplied historical evidence is a review candidate, not a previously known prediction',()=>{
+ const q=structuredClone(p);
+ q.evidence.push(ev('new-counter','2020-01-03','2020-01-03T13:00:00Z','contradicts'));
+ q.stages.structure.evidenceIds.push('new-counter');
+ const options={event,consent:true,previousAsOf:opt.asOf,asOf:'2020-04-02T00:00:00Z'};
+ const r=compareEventProcessRevisions(p,q,options);
+ assert.equal(r.reviewRequired,true);assert.deepEqual(r.changedStages,['structure']);assert.equal(r.added[0].declaredPreEvent,true);assert.equal(r.added[0].previouslyKnown,false);assert.equal(r.currentReview.contradicts,2);assert.equal(r.previousReview.contradicts,1);assert.equal(r.modelEligible,false);assert.equal(r.alertEligible,false);assert.equal(r.automaticReanalysis,false);
+ assert.equal(compareEventProcessRevisions(p,p,options).reviewRequired,false);
+ for(const mutate of [x=>x.evidence[0].claim='rewritten',x=>{x.evidence=x.evidence.filter(e=>e.id!=='counter');x.stages.structure.evidenceIds=x.stages.structure.evidenceIds.filter(id=>id!=='counter');},x=>x.evidence.push(ev('future','2020-04-03','2020-04-03T13:00:00Z'))]){const bad=structuredClone(p);mutate(bad);assert.throws(()=>compareEventProcessRevisions(p,bad,options));}
+ assert.throws(()=>compareEventProcessRevisions(p,q,{...options,asOf:opt.asOf}));
 });

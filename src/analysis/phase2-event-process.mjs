@@ -51,3 +51,15 @@ export function reviewEventProcess(p,{event,consent=false,asOf}={}){
  const earliest=prior[0]??null,leadCalendarDays=earliest?Math.round((cutoff-Date.parse(new Date(instant(earliest.availableAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000):null;
  return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
 }
+
+ // Compare supplied evidence versions without treating a later discovery as a pre-event prediction.
+export function compareEventProcessRevisions(previous,next,{event,consent=false,previousAsOf,asOf}={}){
+ req(consent===true&&instant(previousAsOf)!==null&&instant(asOf)!==null&&instant(previousAsOf)<instant(asOf),'재검토 시점 순서 오류');
+ const a=reviewEventProcess(previous,{event,consent,asOf:previousAsOf}),b=reviewEventProcess(next,{event,consent,asOf});
+ const prior=new Map(previous.evidence.map(e=>[e.id,e])),current=new Map(next.evidence.map(e=>[e.id,e]));
+ // Immutable originals: corrections must carry a new evidence ID; do not drop contrary evidence.
+ for(const [id,e] of prior){const n=current.get(id);req(n&&Object.keys(e).every(k=>Object.is(e[k],n[k])),'기존 근거 원본 누락 또는 변경: '+id);}
+ const added=next.evidence.filter(e=>!prior.has(e.id)).map(e=>({id:e.id,domainId:e.domainId,sourceVersion:e.sourceVersion,stance:e.stance,availableAt:e.availableAt,availability:'newly-supplied',previouslyKnown:false,declaredPreEvent:e.availableAt!==null&&instant(e.availableAt)<Date.parse(event.date+'T00:00:00Z')}));
+ const changedStages=b.stages.filter((s,i)=>{const old=a.stages[i];return s.status!==old.status||s.note!==old.note||JSON.stringify(s.evidence.map(e=>e.id).sort())!==JSON.stringify(old.evidence.map(e=>e.id).sort());}).map(s=>s.id);
+ return {event:{id:event.id,ticker:event.ticker,date:event.date},previousAsOf,asOf,added,changedStages,caseTypeChanged:a.caseType!==b.caseType,reviewRequired:added.length>0||changedStages.length>0||a.caseType!==b.caseType,previousReview:a.priorReview,currentReview:b.priorReview,sourceVerified:false,automaticReanalysis:false,modelEligible:false,alertEligible:false};
+}
