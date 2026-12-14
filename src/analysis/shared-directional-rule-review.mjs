@@ -85,6 +85,7 @@ export function createWarningModelVersionHistory(){
  return {
   append(packet,plan,options){const r=add(runs,packet,plan,options);runs=r.list;return {snapshot:structuredClone(runs.at(-1)),duplicate:r.duplicate};},
   list(){return structuredClone(runs);},
+  compatible(packet,{asOf,consent=false}={}){if(!runs.length)return false;try{req(consent===true,'이용조건 확인');const prev=runs.at(-1);compareWarningModelVersions(packet,prev.plan,{asOf,consent:true});preserves(prev.packet,packet);return true;}catch{return false;}},
   export({consent=false}={}){req(consent===true&&runs.length>0,'연구이력 내보내기 확인 필요');return JSON.stringify(serialize(runs));},
   restore(raw,{asOf,consent=false,referencePacket}={}){
    req(consent===true&&instant(asOf)!==null&&runs.length===0&&exact(raw,['format','runs'])&&raw.format===MODEL_VERSION_HISTORY_FORMAT&&Array.isArray(raw.runs)&&raw.runs.length>=1&&raw.runs.length<=10&&bytes(raw)<=LIMIT,'빈 이력 및 복원 자료 확인');
