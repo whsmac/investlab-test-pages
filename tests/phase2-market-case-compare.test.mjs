@@ -14,3 +14,27 @@ import {DIRECTION_COHORT_FORMAT} from '../src/analysis/phase2-direction-cohort-r
 function cohortFixture(){const p=structuredClone(packet),d=i=>new Date(Date.UTC(2023,6,1+i)).toISOString().slice(0,10);p.risk.records=Array.from({length:215},(_,i)=>({seriesId:'I10',sourceId:'synthetic',versionId:'v1',value:i+1,observationDate:d(i),publishedAt:d(i)+'T12:00:00Z',availableAt:d(i)+'T13:00:00Z',evidenceRef:'synthetic-'+i,firstAvailableVerified:true}));p.directionCohort={format:DIRECTION_COHORT_FORMAT,ticker:p.ticker,horizon:p.horizon,thresholdPct:p.thresholdPct,developmentThrough:'2023-08-01',evaluationFrom:'2024-01-01',evaluationTo:'2024-01-30',anchors:structuredClone(p.anchors),directionPlan:{format:'INVESTLAB_INDICATOR_DIRECTION_REVIEW_V1',ticker:p.ticker,recordedAt:'2023-08-02T00:00:00Z',rules:[{indicatorId:'I10',sourceId:'synthetic',unit:'points',orientation:'high',baseline:'pooled',enterPercentile:90,exitPercentile:70,minObservations:2,maxGapDays:40,rationale:'synthetic only'}]}};return p;}
 test('declared fixed cohort connects D-1 condition to complete outcomes, not actual performance',()=>{const x=compareMarketCases(cohortFixture(),data,opt).directionCohort,m=x.metrics[0];assert.equal(x.plannedCount,4);assert.equal(x.eligibleCount,3);assert.deepEqual([m.tp,m.fn,m.fp,m.tn,m.unknownEvent,m.unknownControl],[2,0,1,0,0,0]);assert.equal(m.recall,1);assert.equal(m.falsePositiveRate,1);assert.equal(x.audit[3].status,'outcome-unknown');assert.equal(x.audit[0].firstBreachDate,date(6));assert.equal(x.audit[0].signals[0].leadCalendarDays,61);assert.equal(x.actualPerformanceVerified,false);assert.equal(x.modelEligible,false);});
 test('missing signal is unknown, not absent; overlap excluded; changed cohort or late declaration rejected',()=>{let p=cohortFixture();p.directionCohort.directionPlan.rules[0].sourceId='missing';let x=compareMarketCases(p,data,opt).directionCohort,m=x.metrics[0];assert.deepEqual([m.fn,m.tn,m.unknownEvent,m.unknownControl],[0,0,2,1]);assert.equal(m.recall,null);assert.deepEqual(m.recallBounds,[0,1]);p=cohortFixture();p.anchors.push({id:'overlap',date:date(4)});p.directionCohort.anchors=structuredClone(p.anchors);x=compareMarketCases(p,data,opt).directionCohort;assert.equal(x.audit[0].status,'overlap-excluded');assert.equal(x.eligibleCount,2);p=cohortFixture();p.directionCohort.anchors[0].date=date(4);assert.throws(()=>compareMarketCases(p,data,opt));p=cohortFixture();p.directionCohort.directionPlan.recordedAt='2024-01-01T00:00:00Z';assert.throws(()=>compareMarketCases(p,data,opt));});
+
+function pathFixture({shared=false,gap=false}={}){
+ const p=structuredClone(packet),d=i=>new Date(Date.UTC(2023,7,1+i)).toISOString().slice(0,10);
+ p.risk.bindings=[{seriesId:'I10',sourceId:'synthetic-vix',unit:'points',maxAgeDays:5},{seriesId:'I13',sourceId:'synthetic-credit',unit:'pct',maxAgeDays:5}];
+ p.risk.records=p.risk.bindings.flatMap(b=>Array.from({length:184},(_,i)=>({seriesId:b.seriesId,sourceId:b.sourceId,versionId:'v1',value:gap&&b.seriesId==='I13'&&d(i)===date(29)?null:i+1,observationDate:d(i),publishedAt:d(i)+'T12:00:00Z',availableAt:d(i)+'T13:00:00Z',evidenceRef:shared?'shared-synthetic':b.sourceId+'-'+i,firstAvailableVerified:true})));
+ return p;
+}
+test('residual 82: fixed path uses six as-of checks, equal source units, event and control kept separate',()=>{
+ const p=pathFixture(),before=JSON.stringify(p),r=compareMarketCases(p,data,opt);
+ assert.equal(r.cases[0].pathComparison.expectedChecks,12);
+ assert.equal(r.cases[0].pathComparison.sameChecks,12);assert.equal(r.cases[0].pathComparison.descriptiveAgreementPct,100);
+ assert.equal(r.pathComparisonSummary.event,2);assert.equal(r.pathComparisonSummary.control,1);assert.equal(r.pathComparisonSummary.unknownOutcome,1);
+ const q=r.cases[0].pathComparison.indicators[0].points.at(-1);
+ assert.equal(q.days,1);assert.equal(q.historicalRate,1);assert.equal(q.currentRate,1);assert.equal(q.rateDifference,0);assert.equal(q.currentObservationDate,date(29));
+ assert.equal(r.cases[0].pathComparison.modelEligible,false);assert.equal(r.pathComparisonSummary.ranking,null);assert.equal(r.pathComparisonSummary.probability,null);assert.equal(JSON.stringify(p),before);
+ const revised=structuredClone(p);revised.risk.records.push({...revised.risk.records.find(x=>x.seriesId==='I10'&&x.observationDate===date(29)),versionId:'future',value:999,publishedAt:date(30)+'T12:00:00Z',availableAt:date(30)+'T13:00:00Z'});assert.deepEqual(compareMarketCases(revised,data,opt).cases.map(c=>c.pathComparison),r.cases.map(c=>c.pathComparison));
+});
+test('residual 82: shared lineage collapses groups and missing observations withhold agreement',()=>{
+ const common=compareMarketCases(pathFixture({shared:true}),data,opt).cases[0].pathComparison;
+ assert.equal(common.sourceGroupCount,1);assert.equal(common.expectedChecks,6);assert.equal(common.descriptiveAgreementPct,null);
+ const missing=compareMarketCases(pathFixture({gap:true}),data,opt).cases[0].pathComparison;
+ assert.equal(missing.unknownChecks,1);assert.equal(missing.descriptiveAgreementPct,null);
+ assert.equal(missing.indicators[1].points.at(-1).currentRate,null);
+});
