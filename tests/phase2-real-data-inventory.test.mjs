@@ -89,5 +89,17 @@ test('official source rights review remains blocked and synthetic updates cannot
  assert.equal(check.status,'declared-blocked');assert.equal(check.version,2);assert.equal(check.decisionVersion,1);assert.equal(check.syntheticVersion,2);assert.equal(r.blockedTargets,1);
  p=appendSourceReview(p,{...base,recordedAt:'2026-12-15T03:00:00Z',decision:'pending'},opts);assert.equal(p.entries[2].version,3);r=reviewSourceLedger(p,opts);assert.equal(r.rows.find(x=>x.id===targetId).checks.find(x=>x.check==='sharing-rights').status,'pending');
  for(const id of cp.targetIds){const x=reviewedSourceRights(id);assert.equal(x.personalResearch,'scope-review-required');assert.equal(x.sharedService,'not-authorized');assert.equal(x.empiricalModelUse,'not-authorized');assert.equal(x.licenseObtained,false);assert.equal(x.modelEligible,false);}
- assert.equal(reviewedSourceRights('indicator:I01'),null);assert.equal(r.modelEligible,false);assert.equal(r.automaticCollectionAllowed,false);
+ assert.equal(reviewedSourceRights('indicator:I01').provider,'Federal Reserve Board');assert.equal(reviewedSourceRights('indicator:I27'),null);assert.equal(r.modelEligible,false);assert.equal(r.automaticCollectionAllowed,false);
+});
+
+import {officialMacroRights,OFFICIAL_MACRO_RIGHTS_GROUPS} from '../src/analysis/phase2-source-rights-evidence.mjs';
+test('official publisher rights candidates are scoped and never authorize third-party routes or actual collection',()=>{
+ const cp=JSON.parse(readFileSync(new URL('../docs/phase2/official-macro-rights-review-20261215.json',import.meta.url),'utf8'));
+ assert.deepEqual(OFFICIAL_MACRO_RIGHTS_GROUPS,cp.groups);
+ const r=reviewResearchSourceInventory();assert.equal(r.acquisition.counts.officialRightsCandidates,14);
+ assert.equal(officialMacroRights('indicator:I18').provider,'BLS');assert.equal(officialMacroRights('indicator:I09').basis,'government-work-candidate');
+ for(const id of ['indicator:I10','indicator:I11','indicator:I19','indicator:I34','indicator:I27','index:NDX'])assert.equal(officialMacroRights(id),null);
+ assert.equal(officialMacroRights('file:FRB_H10.zip').provider,'Federal Reserve Board');
+ for(const p of r.acquisition.plans){assert.equal(p.automaticTransportEnabled,false);assert.equal(p.rightsVerified,false);assert.equal(p.modelEligible,false);}
+ const x=officialMacroRights('indicator:I01');assert.match(x.scope,/Not FRED/);assert.equal(x.sharedService,'not-authorized');assert.equal(x.sourceIdentityVerified,false);
 });

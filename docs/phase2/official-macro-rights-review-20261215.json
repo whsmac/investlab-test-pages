@@ -1,0 +1,116 @@
+{
+  "format": "INVESTLAB_OFFICIAL_MACRO_RIGHTS_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "groups": [
+    {
+      "provider": "Federal Reserve Board",
+      "indicatorIds": [
+        "I01",
+        "I02",
+        "I03",
+        "I05",
+        "I15",
+        "I20",
+        "I28",
+        "I29",
+        "I32",
+        "I33"
+      ],
+      "fileNames": [
+        "FRB_H6.csv",
+        "FRB_H41.csv",
+        "FRB_H41_1.csv",
+        "FRB_H41_2.csv",
+        "FRB_G17.csv",
+        "FRB_H8 (1).csv",
+        "ebp_csv.csv",
+        "FRB_H10.zip"
+      ],
+      "scope": "Only Board-published material with no contrary notice; EBP research data and each specific release require separate exception review. Not FRED, ALFRED or regional Reserve Bank terms.",
+      "basis": "public-domain-conditional",
+      "sources": [
+        {
+          "id": "FRB-COPYRIGHT",
+          "url": "https://www.federalreserve.gov/disclaimer.htm",
+          "section": "Copyright/trademark",
+          "finding": "Board website information generally public domain unless indicated otherwise; cite Board and obtain permission for third-party content."
+        },
+        {
+          "id": "FRB-DATA",
+          "url": "https://www.federalreserve.gov/data.htm",
+          "section": "Data",
+          "finding": "Previously reviewed Board release route; exact series and release rights need confirmation."
+        }
+      ]
+    },
+    {
+      "provider": "US Treasury",
+      "indicatorIds": [
+        "I07",
+        "I08",
+        "I09"
+      ],
+      "fileNames": [
+        "par-yield-curve-rates-1990-2023.csv",
+        "par-real-yield-curve-rates-2003-2023.csv"
+      ],
+      "scope": "Official Treasury-created yield statistics only; 17 USC 105 applies to US government works, not all material hosted by the government. Check underlying third-party notices and jurisdiction.",
+      "basis": "government-work-candidate",
+      "sources": [
+        {
+          "id": "USC-17-105",
+          "url": "https://uscode.house.gov/us/usc/t17/s105/",
+          "section": "United States Government works",
+          "finding": "US copyright generally unavailable for government works; private works not made public domain by government publication."
+        },
+        {
+          "id": "TREASURY-CSV",
+          "url": "https://home.treasury.gov/interest-rates-data-csv-archive/",
+          "section": "Interest Rates Data CSV Archive",
+          "finding": "Official nominal 1990–2024 and real 2003–2024 archives are offered for import into applications; different series and current-year updates remain separate."
+        },
+        {
+          "id": "TREASURY-FEEDS",
+          "url": "https://home.treasury.gov/developer-notice-xml-changes",
+          "section": "XML feed developer notice",
+          "finding": "Published XML feed changes and CSV archive route; not blanket transport or redistribution authorization."
+        }
+      ]
+    },
+    {
+      "provider": "BLS",
+      "indicatorIds": [
+        "I18"
+      ],
+      "fileNames": [],
+      "scope": "BLS own published statistics only; preserve attribution and access date, disclaimer and API limits. No transfer to FRED or other labor series by similarity.",
+      "basis": "public-domain-conditional",
+      "sources": [
+        {
+          "id": "BLS-COPYRIGHT",
+          "url": "https://www.bls.gov/opub/copyright-information.htm",
+          "section": "Copyright information",
+          "finding": "BLS public-domain materials reusable without specific permission; attribution requested; protected images and logo excluded."
+        },
+        {
+          "id": "BLS-API-TERMS",
+          "url": "https://www.bls.gov/developers/termsOfService.htm",
+          "section": "Citing Data / Right to Limit",
+          "finding": "Cite access date, include required disclaimer, distinguish derived analysis, observe access and call limits."
+        },
+        {
+          "id": "BLS-UNRATE-DEFINITION",
+          "url": "https://www.bls.gov/bls/errata/cps-seasonally-adjusted-labor-force-and-unemployment-data-corrected-on-january-10-2024.htm",
+          "section": "CPS correction",
+          "finding": "Existing reviewed LNS14000000 candidate; revised data not proof of original availability."
+        }
+      ]
+    }
+  ],
+  "actualValuesAcquired": 0,
+  "automaticCollectionAllowed": false,
+  "actualSourceRightsVerified": false,
+  "sharingAllowed": false,
+  "modelEligible": false,
+  "notes": "General policy evidence for direct publisher route only. Does not authorize existing file bytes or FRED/ALFRED; operational permission, third-party notices, series, first release and quality remain gates."
+}
