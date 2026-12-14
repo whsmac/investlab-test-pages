@@ -1,3 +1,4 @@
+import {reviewFuturePriceRegimes,PRICE_REGIMES} from '../analysis/phase2-price-regime-review.mjs';
 import {reviewIndexContribution} from '../analysis/phase2-index-contribution.mjs';
 import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision.mjs';
 import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
@@ -16,7 +17,7 @@ const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:
 const line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
-function clear(){++epoch;clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+function clear(){++epoch;clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function resetDates(resetBase=true){
  const a=subset();
@@ -271,7 +272,7 @@ function render(){
 }
 $('fvConsent').onchange=()=>{clear();$('fvFile').disabled=!$('fvConsent').checked;};
 $('fvClear').onclick=()=>{$('fvConsent').checked=false;$('fvFile').disabled=true;clear();};
-$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;$('ixcFile').disabled=false;$('fvControls').hidden=false;resetDates();}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
+$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;$('ixcFile').disabled=false;$('pfrFile').disabled=false;$('fvControls').hidden=false;resetDates();}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
 for(const k of ['fvTicker','fvMode','fvBase'])$(k).onchange=()=>resetDates(k!=='fvBase');
 $('fvTarget').onchange=resetModels;for(const k of ['fvFrom','fvTo','fvVersion'])$(k).onchange=render;$('fvDate').onchange=details;for(const k of ['fpFrom','fpTo'])$(k).onchange=paired;
 
@@ -298,6 +299,31 @@ $('ixcFile').onchange=async()=>{
   for(const a of r.audit.slice(0,100))line($('ixcAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+' · '+pathStates[a.pathStatus]+' ('+a.comparedPoints+'/'+a.plannedPoints+')');
   if(r.audit.length>100)line($('ixcAudit'),'p','최초 100건 표시');
  }catch(e){if(token===indexContributionEpoch)$('ixcStatus').textContent='등록 보류: '+e.message;}
+};
+
+let priceRegimeEpoch=0;
+function clearPriceRegime(){
+ ++priceRegimeEpoch;$('pfrFile').value='';$('pfrFile').disabled=!packet||!$('fvConsent').checked;
+ $('pfrStatus').textContent='시장 국면 자료 미연결 · 실제 평가 0건';$('pfrMetrics').replaceChildren();$('pfrAudit').replaceChildren();
+}
+$('pfrClear').onclick=clearPriceRegime;
+$('pfrFile').onchange=async()=>{
+ const f=$('pfrFile').files[0];clearPriceRegime();const token=priceRegimeEpoch;
+ try{
+  if(!f||f.size>4000000||!packet||!$('fvConsent').checked)throw Error('예측자료 및 이용조건 확인');
+  const p=JSON.parse(await f.text());if(token!==priceRegimeEpoch||!packet||!$('fvConsent').checked)return;
+  const r=reviewFuturePriceRegimes(packet,p,{consent:true,asOf}),labels={UP:'상승',SIDEWAYS:'횡보',DOWN:'하락'},pct=v=>v===null?'미평가':fmt(v*100)+'%';
+  $('pfrStatus').textContent=r.ticker+' · '+r.mode+' · '+r.horizonDays+' 달력일 · 공통 표본 '+r.includedCount+'/'+r.plannedCount+'건 · 실제 평가 0건';
+  const root=$('pfrMetrics');line(root,'p',(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 누락')+' · 실제 '+r.classCounts.map(x=>labels[x.label]+' '+x.n+'건').join(' / '));
+  for(const m of r.models){
+   const d=line(root,'details','');line(d,'summary',m.modelId+' · 적중 '+m.correct+'/'+m.n+' · 정확도 '+pct(m.accuracy));line(d,'p','균형 정확도 '+pct(m.balancedAccuracy)+' · 횡보 고정 기준 '+pct(m.sidewaysBenchmark));
+   for(const c of m.perClass)line(d,'p',labels[c.label]+' · 실제 '+c.actualCount+'건 · 예측 '+c.predictedCount+'건 · 포착률 '+pct(c.recall)+' · 정밀도 '+pct(c.precision));
+   line(d,'p','혼동행렬: 실제 → 예측 (상승 / 횡보 / 하락)');m.matrix.forEach((a,i)=>line(d,'p',labels[PRICE_REGIMES[i]]+' → '+a.join(' / ')));
+  }
+  const states={overlap:'기간 중복',pending:'기간 미종료','missing-observation':'관측 누락 또는 시점 불일치','duplicate-model':'모델 중복','missing-model':'모델 누락','configuration-mismatch':'설정 불일치','cutoff-mismatch':'시점 불일치','link-mismatch':'예측 연결 불일치','late-recording':'기록 지연',included:'포함'};
+  for(const a of r.audit.slice(0,100))line($('pfrAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+(a.actual?' · 실제 '+labels[a.actual]+' '+fmt(a.actualReturnPct)+'% · '+Object.entries(a.predictions).map(([k,v])=>k+' '+labels[v]).join(' / '):''));
+  if(r.audit.length>100)line($('pfrAudit'),'p','최초 100건 표시');
+ }catch(e){if(token===priceRegimeEpoch)$('pfrStatus').textContent='등록 보류: '+e.message;}
 };
 
 clear();

@@ -28,6 +28,13 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#ixcAudit').textContent(),/경로 누락/);
    await p.locator('#ixcClear').click();assert.equal(await p.locator('#ixcMetrics').textContent(),'');
 
+   await p.locator('#pfrLocal > summary').click();
+   const pr={format:'INVESTLAB_PRICE_REGIME_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',policyId:'endpoint-return-5pct-v1',horizonDays:10,models:[{id:'A',version:'v1',parametersHash:h}]},windows:[{baseDate:r.baseDate,targetDate:r.targetDate,issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough,predictions:[{modelId:'A',seriesId:r.seriesId,inputHash:r.inputHash,issuedAt:r.issuedAt,recordedAt:r.recordedAt,regime:'UP'}]}]};
+   await p.locator('#pfrFile').setInputFiles(file(pr));
+   await p.waitForFunction(()=>document.querySelector('#pfrStatus').textContent.includes('공통 표본 1/1건'));
+   assert.match(await p.locator('#pfrMetrics').textContent(),/적중 1\/1/);
+   await p.locator('#pfrClear').click();assert.equal(await p.locator('#pfrMetrics').textContent(),'');
+
    await p.locator('#fvInstitution > summary').click();
    const inst={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[{id:'i1',groupId:'g',institution:'Fixture institution',ticker:'NDX',publishedAt:'2024-01-02T21:30:00Z',target:'2024-01-12',precision:'day',scenario:'base',unit:'index_points',value:103,baseDate:null,baseValue:null,sourceUrl:'https://example.org/report',sourceTitle:'Fixture'}]};
    await p.locator('#fiConsent').check();await p.locator('#fiFile').setInputFiles(file(inst));
