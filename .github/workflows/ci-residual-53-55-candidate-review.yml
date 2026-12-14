@@ -1,25 +1,26 @@
-name: Residual 56 isolated acceptance candidate checks (NO DEPLOY)
+name: Residual 57 isolated derivative and OP baseline checks (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
 permissions:
   contents: read
 jobs:
-  candidate-56:
+  candidate-57:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '2afc1564e95b021213775f54c4e1def40e60dda1'
+          ref: '81174991a820e853b4d4730256265cf7be0b77fd'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact candidate and run offline acceptance
+      - name: Verify exact candidate and run offline checks
         run: |
-          test "$(git rev-parse HEAD)" = "2afc1564e95b021213775f54c4e1def40e60dda1"
-          node --test tests/phase2-institution-collection.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-revision.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-forecast-view.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/shared-research-transport.test.mjs tests/shared-knowledge-lookup.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-briefing.test.mjs tests/common-alert-review.test.mjs tests/shared-weekly-delivery-review.test.mjs tests/shared-report-archive-local.test.mjs tests/phase2-menu-integration.test.mjs
+          test "$(git rev-parse HEAD)" = "81174991a820e853b4d4730256265cf7be0b77fd"
+          test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
+          node --test tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-core-indicators.test.mjs tests/phase2-scenario-review.test.mjs tests/forecast-knowledge-case.test.mjs
           node --test tests/audit-phase2-requirements.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
           node scripts/audit-phase2-requirements.mjs
           node scripts/build-phase2-residual-queue.mjs
