@@ -28,3 +28,26 @@ test('residual 85: differing inputs excluded jointly; reject late development ev
  for(const changes of [{evaluationAnchors:[day(18)]},{frozenAt:day(12)+'T00:00:00Z'},{candidate:{...plan.candidate,parametersHash:h}},{approved:true}])assert.throws(()=>compareWarningModelVersions(p,{...plan,...changes},opt));
  p.observations.find(o=>o.date===day(5)).availableAt=day(8)+'T00:00:00Z';assert.throws(()=>compareWarningModelVersions(p,plan,opt));
 });
+
+import {createWarningModelVersionHistory,MODEL_VERSION_HISTORY_FORMAT} from '../src/analysis/shared-directional-rule-review.mjs';
+test('residual 86: append-only local history recomputes and restores atomically against separate source',()=>{
+ const {p,plan}=versionFixture(),full=structuredClone(p),h=createWarningModelVersionHistory();
+ p.issues=p.issues.filter(i=>!(i.anchor===day(18)&&i.modelId==='B'));
+ const first=h.append(p,plan,opt);assert.equal(first.snapshot.result.evaluation.pairedCount,1);
+ first.snapshot.packet.issues.length=0;assert.ok(h.list()[0].packet.issues.length>0);
+ assert.equal(h.append(p,plan,opt).duplicate,true);
+ const later={...opt,asOf:'2024-02-02T00:00:00Z'};
+ assert.equal(h.append(full,plan,later).snapshot.result.evaluation.pairedCount,2);
+ const raw=JSON.parse(h.export({consent:true}));assert.equal(raw.format,MODEL_VERSION_HISTORY_FORMAT);assert.equal(Object.hasOwn(raw.runs[0],'result'),false);
+ const restored=createWarningModelVersionHistory();assert.equal(restored.restore(raw,{...later,referencePacket:full}).restoredCount,2);
+ assert.deepEqual(restored.list(),h.list());assert.equal(restored.list()[1].result.modelPromotionAllowed,false);
+});
+test('residual 86: changed original evidence, fixed plan, injected results and wrong reference rejected',()=>{
+ const {p,plan}=versionFixture(),h=createWarningModelVersionHistory();h.append(p,plan,opt);const later={...opt,asOf:'2024-02-02T00:00:00Z'};
+ const altered=structuredClone(p);altered.issues[0].probability=.99;
+ assert.throws(()=>h.append(altered,plan,later));assert.throws(()=>h.append(p,{...plan,rationale:'changed'},later));assert.equal(h.list().length,1);
+ const raw=JSON.parse(h.export({consent:true})),fresh=createWarningModelVersionHistory();
+ assert.throws(()=>fresh.restore(raw,{...later,referencePacket:altered}));assert.equal(fresh.list().length,0);
+ raw.runs[0].result={modelPromotionAllowed:true};assert.throws(()=>fresh.restore(raw,{...later,referencePacket:p}));assert.equal(fresh.list().length,0);
+ assert.throws(()=>h.export({consent:false}));h.reset();assert.equal(h.list().length,0);
+});
