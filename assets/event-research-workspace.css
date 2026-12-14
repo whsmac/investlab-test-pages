@@ -1,0 +1,19 @@
+/* Four-tab event research workspace; native hidden state is authoritative. */
+[role=tabpanel][hidden]{display:none!important}
+#eventTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+#eventTabs button{min-height:48px;white-space:normal;overflow-wrap:anywhere;padding:8px;font-size:15px}
+#eventTabs button[aria-selected=true]{background:#294b73;color:#fff;outline:2px solid #80b6ff;outline-offset:-2px}
+[role=tabpanel],#edDetail{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#edDetail .wave-scroll{max-width:100%;overflow:auto}
+#edDetail table{min-width:100%;border-collapse:collapse;font-size:14px}
+#edDetail th,#edDetail td{padding:7px;white-space:nowrap;border-bottom:1px solid #34415b;text-align:left}
+.event-range{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.event-range-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.event-range-controls label{display:grid;min-width:0;gap:4px}
+.event-range input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}
+.event-range button{min-height:44px}
+.event-range-surface[data-gesture=on]{touch-action:none;cursor:grab}
+.event-range:fullscreen,.event-range.range-expanded{background:#101b30;color:#edf3ff;overflow:auto;box-sizing:border-box;padding:16px}
+.event-range.range-expanded{position:fixed;inset:0;z-index:9999}
+.event-range:fullscreen .event-range-surface,.event-range.range-expanded .event-range-surface{max-width:1200px;margin:auto}
+@media(max-width:600px){#eventTabs{grid-template-columns:repeat(2,minmax(0,1fr))}#eventTabs button{font-size:14px}#edDetail{padding:8px}}
