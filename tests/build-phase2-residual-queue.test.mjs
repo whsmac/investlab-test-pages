@@ -17,3 +17,12 @@ test('missing residual, missing mapping and unsupported final acceptance fail cl
  if(i>=0){const copy=structuredClone(rows);copy[i][12]='';assert.throws(()=>buildResidualQueue(encode(copy),mapping));copy[i][12]=rows[i][12];copy[i][13]='완료';assert.throws(()=>buildResidualQueue(encode(copy),mapping));}
  const m=parseQuotedCsv(mapping);m.pop();assert.throws(()=>buildResidualQueue(trace,encode(m)));
 });
+
+test('75 checkpoint preserves exact unconfirmed priority coverage and canonical criteria',()=>{
+ const p=JSON.parse(read('residual-priority-checkpoint-20261215.json')),q=buildResidualQueue(trace,mapping),rows=parseQuotedCsv(trace).slice(1),by=new Map(rows.map(r=>[r[0],r])),stages=new Map(parseQuotedCsv(mapping).slice(1).map(r=>[r[0],r[1]]));
+ const items=p.groups.flatMap(g=>g.items),ids=new Set(items.map(x=>x.id));
+ assert.equal(p.format,'INVESTLAB_RESIDUAL_PRIORITY_CHECKPOINT_V1');assert.equal(p.total,587);assert.equal(p.unconfirmed,51);assert.equal(items.length,p.unconfirmed);assert.equal(ids.size,items.length);assert.equal(p.actualCompletionVerified,false);
+ for(const x of items){const r=by.get(x.id);assert.ok(r,x.id);assert.equal(x.requirement,r[2]);assert.equal(x.acceptanceCriteria,r[8]);assert.equal(x.stage,stages.get(x.id));}
+ for(const x of q.items.filter(x=>x.implementationStatus==='미확인'))assert.ok(ids.has(x.id),'untriaged '+x.id);
+ assert.equal(p.operationalDeferred,57);
+});
