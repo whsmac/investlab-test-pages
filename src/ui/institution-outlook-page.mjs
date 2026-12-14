@@ -1,7 +1,7 @@
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -63,6 +63,7 @@ function renderHistory(opts){
   if(!result.groups.length)line(section,'p','정확한 목표일의 지수 전망 자료 없음');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
   renderRevisionPairs(root,r);
   renderRevisionDirections(root,r);
+  renderDropTiming(root,r,opts.asOf);
  }
  if(!r.histories.length){line(root,'p','조회 조건에 해당하는 확보자료 없음');return;}
  for(const h of r.histories.slice(0,20)){
@@ -130,4 +131,30 @@ function renderRevisionDirections(root,history){
   if(g.rows.length>100)line(details,'p','최대 100개 목표일 표시 · 조회조건을 좁혀 확인');a.append(details);section.append(a);
  }
  if(!result.groups.length)line(section,'p','정확한 목표일 지수 전망 없음');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
+}
+
+function renderDropTiming(root,history,asOf){
+ const section=document.createElement('section');section.id='institutionDropTiming';
+ line(section,'h3','하향 수정과 급락의 시간 관계 (로컬 연구)');
+ line(section,'p','연속 입력 관측값 간 3%·5% 하락, 수정 전후 30달력일 이내 비교. 7일 초과 관측 간격·명시적 결측을 연결하지 않습니다. 과거 하락이 있으면 사후 후보 우선, 하락 구간과 발표일이 겹치면 순서 미확인. 하락 미관측은 오경보가 아니며 두 기준은 합산하지 않습니다. 공식 거래일·자료 완전성·원문 및 실제 경고 검증 0건.');
+ const labels={'after-observed-drop':'관측 하락 이후 수정','interval-order-unconfirmed':'하락 구간과 발표일 중첩 · 순서 미확인','before-observed-drop':'관측 하락 구간 이전 수정','no-linked-drop-in-input':'입력자료 내 연계 하락 미관측'};
+ const evt=e=>e?e.baseDate+'~'+e.date+' ('+fmt(e.returnPct)+'%)':'미관측';
+ for(const threshold of [3,5]){
+  const result=reviewInstitutionDropTiming(history,actualRows,{asOf,threshold});
+  const panel=document.createElement('section');panel.dataset.dropThreshold=String(threshold);
+  line(panel,'h4',threshold+'% 하락 기준 · 입력 전체 관측 하락 '+result.observedDropCount+'건');
+  for(const g of result.groups.slice(0,20)){
+   const a=document.createElement('article');a.className='claim';line(a,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);
+   const p=line(a,'p','하향 수정 후보 '+g.candidates+'건 · 하락 이전 '+g.before+' / 이후 '+g.after+' / 순서 미확인 '+g.uncertain+' / 연계 미관측 '+g.unlinked+'건');p.dataset.dropTimingSummary='true';
+   line(a,'p','수정 방향 미확인 '+g.unresolvedChanges+'건 별도 · 연결된 서로 다른 관측 하락일 '+g.uniqueLinkedDropDates.length+'개 · 적중률·오경보율 산정 보류');
+   const d=document.createElement('details');line(d,'summary','수정별 관측 근거');
+   for(const x of g.rows.slice(0,100)){
+    const p=line(d,'p',x.publishedAt+' · 목표 '+x.target+' · '+fmt(x.changePoints)+' 포인트 · '+labels[x.status]+' · 이전 '+evt(x.prior)+' · 중첩 '+evt(x.overlap)+' · 이후 '+evt(x.next)+(x.leadCalendarDays!==null?' · 하락 관측일까지 '+x.leadCalendarDays+'일':x.lagCalendarDays!==null?' · 하락 관측 후 '+x.lagCalendarDays+'일':''));
+    p.dataset.dropTimingRecord=x.recordId;
+   }
+   if(g.rows.length>100)line(d,'p','최대 100건 표시 · 조회조건을 좁혀 확인');a.append(d);panel.append(a);
+  }
+  if(!result.groups.length)line(panel,'p','정확 목표일 지수 전망 미연결');if(result.groups.length>20)line(panel,'p','20개 기관/부문·시나리오까지만 표시');section.append(panel);
+ }
+ root.append(section);
 }

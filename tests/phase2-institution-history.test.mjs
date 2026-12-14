@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -74,4 +74,26 @@ test('flat and down remain distinct; no pair and UTC offset baseline boundary pr
  const down=[{date:'2023-12-29',close:120},{date:'2024-06-28',close:105}],d=summarizeInstitutionRevisionDirections(view(rows,{observations:down}),down).groups[0];assert.equal(d.rows[0].actualDirection,'down');assert.equal(d.revisionHits,1);
  const offset=[{...a,publishedAt:'2024-01-01T01:00:00+09:00'},b],od=[{date:'2023-12-30',close:99},{date:'2023-12-31',close:98},{date:'2024-06-28',close:105}];assert.equal(summarizeInstitutionRevisionDirections(view(offset,{observations:od}),od).groups[0].rows[0].baseDate,'2023-12-30');
  assert.equal(summarizeInstitutionRevisionDirections(view([a],{observations:o}),o).groups[0].rows[0].status,'no-prior-revision');
+});
+
+test('drop timing separates prior decline, overlap, and strictly preceding revision without calling them warnings',()=>{
+ const rows=[{...a,value:120},{...b,id:'before',publishedAt:'2024-06-10T12:00:00Z',value:119},{...b,id:'overlap',publishedAt:'2024-06-12T12:00:00Z',value:118},{...b,id:'after',publishedAt:'2024-06-14T12:00:00Z',value:117},{...b,id:'late',publishedAt:'2024-06-28T12:00:00Z',value:116}];
+ const observations=[{date:'2024-06-12',close:100},{date:'2024-06-13',close:94},{date:'2024-06-14',close:94},{date:'2024-06-17',close:88},{date:'2024-06-28',close:90}];
+ const x=reviewInstitutionDropTiming(view(rows,{observations}),observations,{asOf:opts.asOf,threshold:5}),g=x.groups[0];
+ assert.equal(g.candidates,3);assert.equal(g.before,1);assert.equal(g.uncertain,1);assert.equal(g.after,1);
+ assert.equal(g.rows[0].leadCalendarDays,3);assert.equal(g.rows[1].overlap.date,'2024-06-13');assert.equal(g.rows[2].lagCalendarDays,1);assert.equal(g.rows[2].next.date,'2024-06-17');assert.equal(g.uniqueLinkedDropDates.length,2);
+ assert.equal(x.actualEvaluatedWarnings,0);assert.equal(x.warningHitRate,null);assert.equal(x.falseAlarmRate,null);assert.equal(x.modelEligible,false);
+});
+test('thresholds separate, gaps never bridged, target and as-of boundaries enforced',()=>{
+ const rows=[{...a,value:120},{...b,publishedAt:'2024-06-10T12:00:00Z',value:110}];
+ const obs=[{date:'2024-06-11',close:100},{date:'2024-06-12',close:96},{date:'2024-06-13',close:null},{date:'2024-06-14',close:70},{date:'2024-06-24',close:50},{date:'2024-06-28',close:50},{date:'2024-07-01',close:40}];
+ const h=view(rows,{observations:obs});const calc=(threshold,asOf=opts.asOf)=>reviewInstitutionDropTiming(h,obs,{threshold,asOf});
+ assert.equal(calc(3).groups[0].before,1);assert.equal(calc(5).groups[0].unlinked,1);assert.equal(calc(5).observedDropCount,0);assert.equal(calc(3,'2024-06-12T23:59:00Z').observedDropCount,0);
+ const later=[{date:'2024-06-28',close:100},{date:'2024-07-01',close:90}];assert.equal(reviewInstitutionDropTiming(view(rows,{observations:later,asOf:'2024-07-02T00:00:00Z'}),later,{asOf:'2024-07-02T00:00:00Z'}).groups[0].unlinked,1);
+ assert.throws(()=>calc(4));
+});
+test('ambiguous revisions are unresolved, no fallback, no missing-observation false alarm',()=>{
+ const rows=[{...a,value:120},{...b,value:110},{...b,id:'conflict',value:115},{...b,id:'next',publishedAt:'2024-06-10T12:00:00Z',value:100}];
+ const g=reviewInstitutionDropTiming(view(rows),[],{asOf:opts.asOf}).groups[0];assert.equal(g.candidates,0);assert.equal(g.unresolvedChanges,3);
+ const down=[{...a,value:120},{...b,value:110}];const x=reviewInstitutionDropTiming(view(down),[],{asOf:opts.asOf});assert.equal(x.groups[0].unlinked,1);assert.equal(x.coverageVerified,false);assert.equal(x.falseAlarmRate,null);
 });
