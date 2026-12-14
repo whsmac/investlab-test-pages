@@ -1,0 +1,61 @@
+// D6 21-1~10, 23-239, 27-24~30. Local metadata review; no network or operational notification.
+import {parseResearchInstant} from './phase2-common-contracts.mjs';
+const req=(v,m)=>{if(!v)throw Error(m);};
+const instant=parseResearchInstant;
+const text=(v,max=300)=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=max;
+const key=v=>text(v,100)&&/^[A-Za-z0-9._-]+$/.test(v);
+const url=v=>{try{const u=new URL(v);return text(v,2048)&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
+const exact=(o,ks)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
+export const BLOOMBERG_SOURCES=Object.freeze([
+ ['bloomberg-economics','Bloomberg Economics','https://www.bloomberg.com/'],['bloomberg-intelligence','Bloomberg Intelligence','https://www.bloomberg.com/'],['bloomberg-news','Bloomberg News','https://www.bloomberg.com/'],['bloomberg-consensus','Bloomberg 설문·컨센서스','https://www.bloomberg.com/']
+].map(([id,name,sourceUrl])=>Object.freeze({id,groupId:'bloomberg',name,sourceUrl,cadence:'daily',rights:'unverified',route:'none',permissionRef:null,paid:false,paidApproved:false})));
+const sourcesFields=['id','groupId','name','sourceUrl','cadence','rights','route','permissionRef','paid','paidApproved'];
+export function validateSource(s){
+ req(exact(s,sourcesFields)&&key(s.id)&&key(s.groupId)&&text(s.name)&&url(s.sourceUrl)&&['daily','weekly','monthly','quarterly','annual','on-release'].includes(s.cadence)&&['unverified','restricted','authorized'].includes(s.rights)&&['none','official-api','official-feed','licensed-provider'].includes(s.route)&&(s.permissionRef===null||text(s.permissionRef,500))&&typeof s.paid==='boolean'&&typeof s.paidApproved==='boolean','수집처 형식 오류');
+ if(s.id.startsWith('bloomberg-'))req(s.groupId==='bloomberg','블룸버그 그룹 식별 오류');
+ return {...s};
+}
+export function automaticGate(s){
+ s=validateSource(s);
+ if(s.rights!=='authorized'||!s.permissionRef||s.route==='none')return {allowed:false,reason:'rights-review'};
+ if(s.paid&&!s.paidApproved)return {allowed:false,reason:'paid-approval'};
+ return {allowed:true,reason:'declared-permission-only'};
+}
+// Declared permission is NOT independent verification, and this module has no transport.
+const jobFields=['id','sourceId','documentKey','title','publishedAt','sourceUrl','needed','purpose','priority'];
+function validateJob(j,sourceIds){
+ req(exact(j,jobFields)&&key(j.id)&&sourceIds.has(j.sourceId)&&key(j.documentKey)&&text(j.title,500)&&(j.publishedAt===null||instant(j.publishedAt)!==null)&&url(j.sourceUrl)&&text(j.needed,500)&&text(j.purpose,500)&&['high','normal'].includes(j.priority),'자료 요청 정의 오류');
+ return {...j};
+}
+const attemptFields=['id','jobId','at','kind','reason','versionRef'];
+const kinds=['transient-failure','rights-blocked','no-new-release','auto-acquired','manual-submitted','verified','rejected'];
+export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
+ req(consent===true&&instant(asOf)!==null&&exact(packet,['format','sources','jobs','events'])&&packet.format==='INVESTLAB_COLLECTION_LOCAL_V1'&&Array.isArray(packet.sources)&&packet.sources.length<=500&&Array.isArray(packet.jobs)&&packet.jobs.length<=2000&&Array.isArray(packet.events)&&packet.events.length<=10000,'로컬 자료 이용 확인 및 형식 필요');
+ const custom=packet.sources.map(validateSource),ids=new Set(custom.map(s=>s.id));req(ids.size===custom.length,'수집처 ID 중복');
+ const sources=[...custom,...BLOOMBERG_SOURCES.filter(s=>!ids.has(s.id))],bySource=new Map(sources.map(s=>[s.id,s]));
+ const jobs=packet.jobs.map(j=>validateJob(j,bySource)),byJob=new Map(jobs.map(j=>[j.id,j]));
+ req(byJob.size===jobs.length&&new Set(jobs.map(j=>bySource.get(j.sourceId).groupId+'|'+j.documentKey)).size===jobs.length,'동일 그룹 원자료 요청 중복');
+ const eventIds=new Set(),byEvents=new Map();
+ for(const e of packet.events){
+  req(exact(e,attemptFields)&&key(e.id)&&!eventIds.has(e.id)&&byJob.has(e.jobId)&&instant(e.at)!==null&&kinds.includes(e.kind)&&text(e.reason,500)&&(e.versionRef===null||text(e.versionRef,500)),'수집 상태기록 오류');
+  eventIds.add(e.id);if(instant(e.at)>instant(asOf))continue;
+  if(!byEvents.has(e.jobId))byEvents.set(e.jobId,[]);byEvents.get(e.jobId).push(e);
+ }
+ const results=jobs.map(j=>{
+  const s=bySource.get(j.sourceId),gate=automaticGate(s),events=(byEvents.get(j.id)??[]).slice().sort((a,b)=>instant(a.at)-instant(b.at));
+  req(new Set(events.map(e=>instant(e.at))).size===events.length,'동일 시각 상태 충돌');
+  let state='not-checked',failures=0,version=null,origin=null,lastFailure=null;
+  for(const e of events){
+   req(state!=='verified','검증 완료 후 변경은 새 버전 연구기록으로 등록');
+   if(['transient-failure','no-new-release','auto-acquired'].includes(e.kind))req(gate.allowed,'자동 접근 허용 근거 없음');
+   if(e.kind==='transient-failure'){req(!version,'등록 자료 검증 대기 중');failures++;lastFailure=e;state=failures>=2?'repeated-failure':'retry-pending';}
+   else if(e.kind==='rights-blocked'){req(!version,'등록 자료 검증 대기 중');lastFailure=e;state='rights-blocked';}
+   else if(e.kind==='no-new-release'){req(!version,'등록 자료 검증 대기 중');failures=0;lastFailure=null;state='no-new-release';}
+   else if(e.kind==='auto-acquired'||e.kind==='manual-submitted'){req(e.versionRef&&!version,'등록 버전 필요 또는 중복 등록');version=e.versionRef;origin=e.kind==='auto-acquired'?'automatic':'manual';state='review-pending';}
+   else if(e.kind==='verified'||e.kind==='rejected'){req(state==='review-pending'&&version===e.versionRef,'등록 버전과 검토 결과 불일치');if(e.kind==='verified')state='verified';else {state='rejected';version=null;origin=null;lastFailure=e;}}
+  }
+  const needsManual=j.priority==='high'&&['repeated-failure','rights-blocked','rejected'].includes(state);
+  return {...j,sourceName:s.name,groupId:s.groupId,state,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
+ });
+ return {sources,results,registeredSourceCount:sources.length,registeredGroupCount:new Set(sources.map(s=>s.groupId)).size,registryComplete:false,manualRequests:results.filter(r=>r.manualRequest),localReviewCompleteCount:results.filter(r=>r.state==='verified').length,independentVerifiedCount:0,automaticTransportEnabled:false,notificationEnabled:false,modelEligible:false};
+}
