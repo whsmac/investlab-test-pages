@@ -1,6 +1,6 @@
 // Synthetic local analysis only. History is isolated from ordinary hypothesis reviews.
-import {createHypothesisContributionHistory,summarizeContributionHistory} from '../analysis/shared-hypothesis-contribution.mjs';
-export function attachHypothesisContribution({get,getRecords}){
+import {createHypothesisContributionHistory,summarizeContributionHistory,classifyContributionHistory} from '../analysis/shared-hypothesis-contribution.mjs';
+export function attachHypothesisContribution({get,getRecords,openOriginal}){
  const history=createHypothesisContributionHistory(),root=get('skContributionReview'),file=get('skHcFile'),consent=get('skHcConsent'),status=get('skHcStatus'),out=get('skHcHistory');
  let entry=null,generation=0,busy=false;
  const archiveConsent=get('skHcArchiveConsent'),restore=get('skHcRestore'),download=get('skHcExport'),summary=get('skHcSummary');
@@ -10,8 +10,29 @@ export function attachHypothesisContribution({get,getRecords}){
  const reasons={'missing-model':'비교 모델 자료 누락','different-cutoff':'발행·입력 시점 불일치','different-observation':'기준·실제 관측자료 불일치','training-after-cutoff':'학습자료 시점 초과','research-after-cutoff':'연구·계획 시점 초과','evidence-missing':'가설 근거 누락','evidence-time-mismatch':'근거 이용 시점 불일치','input-link-mismatch':'입력 식별정보 불일치'};
  const labels={improved:'개선',worsened:'악화',unchanged:'동일'};
  function sync(){const n=entry?history.list(entry.id).length:0;file.disabled=busy||!entry||!consent.checked;restore.disabled=busy||!entry||!archiveConsent.checked||n>0;download.disabled=busy||!entry||!archiveConsent.checked||!n;}
+ const tracking=get('skHcTrackingRows'),trackingSummary=get('skHcTrackingCount'),trackingFilter=get('skHcTrackingFilter');
+ const states={'unreviewed':'미검토','conflicting':'결과 상충','insufficient':'표본·기간 부족','scope-changed':'비교 범위 변경','inputs-changed':'입력 변경 확인','follow-up':'추가 검토 후보','deteriorated':'악화 관측','unchanged':'변화 없음','mixed':'지표별 혼재'};
+ function refresh(){
+  tracking.replaceChildren();
+  const rows=getRecords().filter(r=>r.entry_kind==='derived').map(r=>({r,review:classifyContributionHistory(history.list(r.id))}));
+  const counts=Object.fromEntries(Object.keys(states).map(k=>[k,0]));
+  for(const {review} of rows)counts[review.status]++;
+  const selected=rows.filter(({review})=>!trackingFilter.value||review.status===trackingFilter.value);
+  trackingSummary.textContent='파생 연구 '+rows.length+'건 · 검토 이력 보유 '+(rows.length-counts.unreviewed)+'건 · 표시 '+selected.length+'건 · '+Object.entries(states).filter(([k])=>counts[k]>0).map(([k,v])=>v+' '+counts[k]+'건').join(' / ');
+  for(const {r,review} of selected){
+   const a=text(tracking,'article','');a.className='claim';a.dataset.reviewState=review.status;
+   text(a,'h4',r.title||Array.from(r.body).slice(0,70).join(''));
+   text(a,'p',states[review.status]+' · 검토 '+review.reviewCount+'회 · 입력 표본 조건 충족 '+review.eligibleCount+'회');
+   const last=review.latest;
+   if(last){text(a,'p','최근 v'+last.version+' · '+last.asOf+' · '+last.ticker+' · '+(last.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+last.horizonDays+'일 · 동일 표본 '+last.n+'/'+last.plannedCount+'건');text(a,'p','절대오차 감소 '+number(last.maeImprovement,'%p')+' · 방향 적중률 변화 '+number(last.directionChangePctPoints,'%p'));}
+   text(a,'p','합성 검토 · 실제 모델·경보 반영 불가');
+   const b=text(a,'button','연구 원본 및 검토 열기');b.type='button';b.onclick=()=>{openOriginal(r.id);root.open=true;};
+  }
+  if(!selected.length)text(tracking,'p','선택 조건의 파생 연구 없음');
+ }
+ trackingFilter.onchange=refresh;
  function render(){
-  out.replaceChildren();summary.textContent='';if(!entry)return;
+  refresh();out.replaceChildren();summary.textContent='';if(!entry)return;
   const rows=history.list(entry.id);
   if(rows.length){const s=summarizeContributionHistory(rows);summary.textContent=['반복 검토 '+s.reviewCount+'회 · 입력 표본 조건 충족 '+s.eligibleCount+'회 · 부족 '+s.insufficientCount+'회',s.reviewCount>1?(s.sameDeclaredScope?(s.changedInputs?'동일 선언 범위 · 입력 내용 변경 확인 필요':'동일 자료 반복 · 독립 검증 아님'):'비교 범위 또는 포함 표본 변경 · 직접 비교 주의'):'반복 비교자료 없음',s.maeConflict?'절대오차 개선·악화 결과 상충': '절대오차 상충 미확인',s.directionConflict?'방향 적중률 결과 상충':'방향 적중률 상충 미확인','반복 검토를 합산하지 않음 · 모델 승인 아님'].join('\n');}
   for(const run of [...rows].reverse()){
@@ -37,7 +58,7 @@ export function attachHypothesisContribution({get,getRecords}){
   if(!rows.length)text(out,'p','보존된 기여도 검토 없음');
  }
  function open(r){generation++;busy=false;entry=r?.entry_kind==='derived'?r:null;file.value='';consent.checked=false;archiveConsent.checked=false;restore.value='';root.hidden=!entry;root.open=false;status.textContent='비교자료 미연결';sync();render();}
- function reset(){history.reset();open(null);}
+ function reset(){history.reset();open(null);trackingFilter.value='';tracking.replaceChildren();trackingSummary.textContent='';}
  consent.onchange=()=>{generation++;busy=false;file.value='';sync();status.textContent='비교자료 미연결 · 이전 검토 보존';};
  file.onchange=async()=>{const token=++generation,f=file.files[0],selected=entry?.id;busy=true;sync();
   try{
@@ -65,5 +86,5 @@ export function attachHypothesisContribution({get,getRecords}){
   }catch(e){if(token===generation)status.textContent='복원 보류: '+e.message;}
   finally{if(token===generation){busy=false;archiveConsent.checked=false;restore.value='';sync();}}
  };
- return {open,reset};
+ return {open,reset,refresh};
 }

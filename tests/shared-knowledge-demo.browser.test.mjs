@@ -62,13 +62,17 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skCrRestorePanel > summary').click();await p.locator('#skCrRestoreConsent').check();await p.locator('#skCrRestoreFile').setInputFiles(jsonFile('restore.json',restore));
  await p.waitForFunction(()=>document.querySelector('#skStatus').textContent.includes('검토 이력 1건 복원'));
  await p.locator('#skResults article').filter({hasText:'파생 연구'}).getByRole('button',{name:'상세 열람'}).click();
+ await p.locator('#skHcTracking > summary').click();assert.equal(await p.locator('#skHcTrackingRows [data-review-state="unreviewed"]').count(),1);
  await p.locator('#skContributionReview > summary').click();assert.equal(await p.locator('#skHcFile').isDisabled(),true);
  await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('compare.json',cp));
  await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('기여도 검토 v1'));
  assert.match(await p.locator('#skHcHistory').innerText(),/동일 표본 3\/3건/);assert.match(await p.locator('#skHcHistory').innerText(),/1\.67%p 감소량|감소량 1\.67%p/);assert.match(await p.locator('#skHcHistory').innerText(),/개선 1건 · 악화 1건 · 동일 1건/);
  assert.equal(await p.locator('#skHcHistory meter').count(),4);
+ assert.equal(await p.locator('#skHcTrackingRows [data-review-state="follow-up"]').count(),1);
  const second=structuredClone(cp);second.windows[0].augmentedCase=null;
  await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('missing.json',second));await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('기여도 검토 v2'));
+ assert.equal(await p.locator('#skHcTrackingRows [data-review-state="insufficient"]').count(),1);
+ await p.locator('#skHcTrackingFilter').selectOption('follow-up');assert.equal(await p.locator('#skHcTrackingRows article').count(),0);await p.locator('#skHcTrackingFilter').selectOption('insufficient');assert.equal(await p.locator('#skHcTrackingRows article').count(),1);await p.locator('#skHcTrackingFilter').selectOption('');
  assert.equal(await p.locator('#skHcHistory article').count(),2);await p.locator('#skHcHistory article').first().locator('summary').click();assert.match(await p.locator('#skHcHistory article').first().innerText(),/제외: 비교 모델 자료 누락/);
  const wrong=structuredClone(cp);wrong.researchPacket.records[0].body='changed';
  await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('conflict.json',wrong));await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('비교 보류'));assert.equal(await p.locator('#skHcHistory article').count(),2);
@@ -80,7 +84,7 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skContributionReview details').filter({has:p.getByText('기여도 검토이력 파일 관리',{exact:true})}).locator('summary').click();
  await p.locator('#skHcArchiveConsent').check();assert.equal(await p.locator('#skHcRestore').isDisabled(),true);
  const hd=p.waitForEvent('download');await p.locator('#skHcExport').click();const hf=await hd;const historyBytes=await readFile(await hf.path());assert.equal(JSON.parse(historyBytes.toString()).runs.length,2);
- await p.locator('#skClose').click();assert.equal(await p.locator('#skHcHistory article').count(),0);
+ await p.locator('#skClose').click();assert.equal(await p.locator('#skHcHistory article').count(),0);assert.equal(await p.locator('#skHcTrackingRows article').count(),0);
  await p.locator('#skCrRestorePanel > summary').click();await p.locator('#skCrRestoreConsent').check();await p.locator('#skCrRestoreFile').setInputFiles(jsonFile('restore.json',restore));
  await p.waitForFunction(()=>document.querySelector('#skStatus').textContent.includes('검토 이력 1건 복원'));
  await p.locator('#skResults article').filter({hasText:'파생 연구'}).getByRole('button',{name:'상세 열람'}).click();await p.locator('#skContributionReview > summary').click();

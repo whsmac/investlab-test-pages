@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
-import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory,CONTRIBUTION_HISTORY_FORMAT,summarizeContributionHistory,buildHypothesisContributionPacket,CONTRIBUTION_PLAN_FORMAT,listContributionPlanCandidates} from '../src/analysis/shared-hypothesis-contribution.mjs';
+import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory,CONTRIBUTION_HISTORY_FORMAT,summarizeContributionHistory,buildHypothesisContributionPacket,CONTRIBUTION_PLAN_FORMAT,listContributionPlanCandidates,classifyContributionHistory} from '../src/analysis/shared-hypothesis-contribution.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),h=n=>String(n).repeat(64),now='2024-03-01T00:00:00Z',opts={consent:true,asOf:now,entryId:id(2)};
 const base={request_id:id(11),entry_kind:'research',title:'synthetic root',body:'fixture',topic:'market',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
 let rows=appendDemoShared([],base,{author:'A',id:id(1),now:'2023-12-01T00:00:00Z',consent:true}).records;
@@ -115,4 +115,26 @@ test('reference chooser preserves missing windows, excludes unavailable/mismatch
  const out=listContributionPlanCandidates(source,draft,opts);assert.equal(out.rows.length,3);assert.equal(out.rows[0].baseline.length,0);assert.equal(out.rows[0].augmented.length,0);
  assert.throws(()=>listContributionPlanCandidates(source,template,opts));
  assert.throws(()=>listContributionPlanCandidates(source,draft,{...opts,consent:false}));
+});
+
+test('contribution tracking distinguishes unreviewed, follow-up, insufficient, conflict and changed scope without activation',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();
+ assert.equal(classifyContributionHistory([]).status,'unreviewed');
+ h.append(rows,p,opts);
+ let v=classifyContributionHistory(h.list(id(2)));assert.equal(v.status,'follow-up');assert.equal(v.latest.n,3);assert.equal(v.modelEligible,false);assert.equal(v.alertEligible,false);
+ const q=structuredClone(p);q.windows[0].augmentedCase=null;
+ h.append(rows,q,{...opts,asOf:'2024-03-02T00:00:00Z'});assert.equal(classifyContributionHistory(h.list(id(2))).status,'insufficient');
+ h.append(rows,p,{...opts,asOf:'2024-03-03T00:00:00Z'});assert.equal(classifyContributionHistory(h.list(id(2))).status,'scope-changed');
+ const opposite=structuredClone(p);opposite.windows[0].augmentedCase.case.predictedClose=80;
+ h.append(rows,opposite,{...opts,asOf:'2024-03-04T00:00:00Z'});v=classifyContributionHistory(h.list(id(2)));assert.equal(v.status,'conflicting');assert.equal(v.independentReplicationVerified,false);
+});
+test('tracking separates changed inputs, mixed measures and no improvement',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();h.append(rows,p,opts);
+ const changed=structuredClone(p);changed.windows[0].augmentedCase.case.predictedClose=104;
+ h.append(rows,changed,{...opts,asOf:'2024-03-02T00:00:00Z'});
+ assert.equal(classifyContributionHistory(h.list(id(2))).status,'inputs-changed');
+ for(const [mae,dir,status] of [[0,0,'unchanged'],[-1,0,'deteriorated'],[1,-1,'mixed'],[0,1,'mixed']]){
+  const a=h.list(id(2)).slice(0,1);a[0].result.maeImprovement=mae;a[0].result.directionChangePctPoints=dir;
+  assert.equal(classifyContributionHistory(a).status,status);
+ }
 });

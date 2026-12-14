@@ -164,3 +164,22 @@ export function listContributionPlanCandidates(forecastPacket,template,{consent=
  });
  return {template:draft,rows,modelEligible:false,synthetic:true};
 }
+
+ // Descriptive triage only: never a recommendation to activate a model.
+ // The workspace uses only snapshots recomputed by append/restore.
+export function classifyContributionHistory(runs){
+ const s=summarizeContributionHistory(runs),latest=runs.at(-1);
+ const base={reviewCount:s.reviewCount,eligibleCount:s.eligibleCount,latest:null,modelEligible:false,alertEligible:false,synthetic:true,independentReplicationVerified:false};
+ if(!latest)return {...base,status:'unreviewed'};
+ const r=latest.result,last=s.rows.at(-1);
+ let status;
+ if(s.maeConflict||s.directionConflict)status='conflicting';
+ else if(!r.minimumSampleMet)status='insufficient';
+ else if(s.reviewCount>1&&!s.sameDeclaredScope)status='scope-changed';
+ else if(s.changedInputs)status='inputs-changed';
+ else if(last.maeSign===1&&last.directionSign>=0)status='follow-up';
+ else if(last.maeSign===-1&&last.directionSign<=0)status='deteriorated';
+ else if(last.maeSign===0&&last.directionSign===0)status='unchanged';
+ else status='mixed';
+ return {...base,status,latest:{version:latest.version,asOf:latest.asOf,ticker:r.ticker,mode:r.mode,horizonDays:latest.packet.plan.horizonDays,n:r.n,plannedCount:r.plannedCount,minimumSampleMet:r.minimumSampleMet,maeImprovement:r.maeImprovement,directionChangePctPoints:r.directionChangePctPoints}};
+}

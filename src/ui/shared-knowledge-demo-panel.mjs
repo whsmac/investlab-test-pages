@@ -16,7 +16,7 @@ const $=id=>document.getElementById(id);
 const evidence=attachSharedEvidenceDemo({get:$,onChange:invalidate});
 const evidenceByEntry=new Map();
 const hypothesisReview=attachHypothesisReview({get:$});
-const contributionReview=attachHypothesisContribution({get:$,getRecords:()=>records});
+const contributionReview=attachHypothesisContribution({get:$,getRecords:()=>records,openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
 const priorityReview=attachPriorityReview({get:$,getRecords:()=>records,openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
 const synthesis=attachSynthesisWorksheet({get:$,onChange:invalidate,onApply:d=>{if(kind!=='derived'||JSON.stringify([...parents].sort())!==JSON.stringify(d.parent_ids))throw Error('선택 원본이 변경되었습니다');$('skBody').value=d.body;$('skModule').value='13';invalidate();}});
 const labels={liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타',research:'연구자료',feedback:'의견',derived:'파생 연구',ai_answer:'AI 답변'};
@@ -44,7 +44,7 @@ function refresh(){
  const matches=searchDemoShared(records,{query:$('skQuery').value,topic:$('skFilterTopic').value||null,ticker:$('skFilterTicker').value||null,author:$('skFilterAuthor').value||null,from,to});
  const root=$('skResults');root.replaceChildren();$('skCount').textContent='체험 자료 '+matches.length+'건 표시 · 전체 '+records.length+'건 · 최대 50건';
  for(const r of matches){const a=add(root,'article','');a.className='claim';add(a,'h4',name(r));add(a,'p',labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+labels[r.topic]+' · '+(r.ticker??'미지정'));button(a,'상세 열람',()=>detail(r.id));const l=add(a,'label',' 원본 선택');l.className='check';const c=document.createElement('input');c.type='checkbox';c.checked=checked.has(r.id);c.onchange=()=>{if(c.checked){if(checked.size>=10){c.checked=false;return;}checked.add(r.id);}else checked.delete(r.id);selection();};l.prepend(c); }
- selection();priorityReview.refresh();reportWorkspace.refreshMeeting();
+ selection();priorityReview.refresh();reportWorkspace.refreshMeeting();contributionReview.refresh();
 }
 function selection(){$('skSelectedParents').textContent='종합 연구 원본 '+checked.size+'개 선택';$('skCombine').disabled=checked.size<2;}
 function updateContextExport(){$('skCrExport').disabled=!$('skExportConsent').checked||!contextReviews.length;}
