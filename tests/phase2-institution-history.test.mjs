@@ -81,7 +81,9 @@ test('drop timing separates prior decline, overlap, and strictly preceding revis
  const observations=[{date:'2024-06-12',close:100},{date:'2024-06-13',close:94},{date:'2024-06-14',close:94},{date:'2024-06-17',close:88},{date:'2024-06-28',close:90}];
  const x=reviewInstitutionDropTiming(view(rows,{observations}),observations,{asOf:opts.asOf,threshold:5}),g=x.groups[0];
  assert.equal(g.candidates,3);assert.equal(g.before,1);assert.equal(g.uncertain,1);assert.equal(g.after,1);
- assert.equal(g.rows[0].leadCalendarDays,3);assert.equal(g.rows[1].overlap.date,'2024-06-13');assert.equal(g.rows[2].lagCalendarDays,1);assert.equal(g.rows[2].next.date,'2024-06-17');assert.equal(g.uniqueLinkedDropDates.length,2);
+ assert.equal(g.rows[0].leadCalendarDays,3);assert.equal(g.rows[1].overlap.date,'2024-06-13');assert.equal(g.rows[2].lagCalendarDays,1);assert.equal(g.rows[2].next,null);assert.equal(g.rows[2].overlap.date,'2024-06-17');assert.equal(g.uniqueLinkedDropDates.length,2);
+ const separated=[...observations.slice(0,3),{date:'2024-06-17',close:94},{date:'2024-06-18',close:88},observations.at(-1)];
+ const after=reviewInstitutionDropTiming(view(rows,{observations:separated}),separated,{asOf:opts.asOf,threshold:5}).groups[0].rows[2];assert.equal(after.status,'after-observed-drop');assert.equal(after.next.date,'2024-06-18');assert.equal(after.overlap,null);
  assert.equal(x.actualEvaluatedWarnings,0);assert.equal(x.warningHitRate,null);assert.equal(x.falseAlarmRate,null);assert.equal(x.modelEligible,false);
 });
 test('thresholds separate, gaps never bridged, target and as-of boundaries enforced',()=>{
