@@ -83,6 +83,7 @@ export function createCommonReviewSession(client,{enabled=false,expectedUserId,i
    });
   },
   async searchShared(q){try{return await shared.search(q);}catch{close();throw Error('공동자료 조회 확인 실패');}},
+  async linkedShared(entry,q){try{return await shared.linkedRows(entry,q);}catch{close();throw Error('연결 자료 조회 확인 실패');}},
   async filteredShared(q){try{return await shared.filteredSearch(q);}catch{close();throw Error('공동자료 조회 확인 실패');}},
   close});
 }
