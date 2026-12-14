@@ -18,3 +18,36 @@ export function compareDirectionalRule(packet,plan,{asOf,consent=false}={}){
  const enough=paired.length>=50&&eventCount>=10&&paired.length-eventCount>=10;
  return {ticker:base.ticker,direction:base.direction,mode:base.mode,horizon:base.horizon,movePct:base.movePct,plan:structuredClone(plan),originalThreshold:base.decisionThreshold,proposedThreshold:plan.proposedThreshold,plannedCount:eligible.length,pairedCount:paired.length,eventCount,nonEventCount:paired.length-eventCount,minimumSampleMet:enough,audit:eligible.map(r=>({anchor:r.anchor,end:r.end,status:r.status})),comparisons:before.map((b,i)=>({modelId:b.modelId,version:b.version,before:b,after:after[i],recallChange:diff(b.recall,after[i].recall),falsePositiveRateChange:diff(b.falsePositiveRate,after[i].falsePositiveRate),precisionChange:diff(b.precision,after[i].precision)})),status:enough?'descriptive-review':'insufficient-sample',planPreregistrationVerified:false,independentHoldoutVerified:false,sourceVerified:false,approvalRequired:true,approvalGranted:false,appliedThreshold:base.decisionThreshold,actualAlertsEnabled:false,modelPromotionAllowed:false};
 }
+
+// D10 residual 85: versioned candidate research, not a model approval or tuning engine.
+export const MODEL_VERSION_REVIEW_FORMAT='INVESTLAB_WARNING_MODEL_VERSION_REVIEW_LOCAL_V1';
+export function compareWarningModelVersions(packet,plan,{asOf,consent=false}={}){
+ const base=reviewDirectionalWarningCohort(packet,{asOf,consent}),q=packet.plan;
+ req(exact(plan,['format','researchId','ticker','direction','horizon','movePct','baseline','candidate','developmentFrom','developmentThrough','frozenAt','evaluationFrom','evaluationTo','developmentAnchors','evaluationAnchors','rationale'])&&plan.format===MODEL_VERSION_REVIEW_FORMAT&&typeof plan.researchId==='string'&&/^[A-Za-z0-9._-]{1,100}$/.test(plan.researchId)&&plan.ticker===q.ticker&&plan.direction===q.direction&&plan.horizon===q.horizon&&plan.movePct===q.movePct,'모델 개선 연구 대상 오류');
+ const match=m=>exact(m,['id','version','parametersHash'])&&q.models.some(x=>x.id===m.id&&x.version===m.version&&x.parametersHash===m.parametersHash);
+ req(match(plan.baseline)&&match(plan.candidate)&&plan.baseline.id!==plan.candidate.id&&plan.baseline.parametersHash!==plan.candidate.parametersHash,'원본/후보 버전 및 파라미터 참조 오류');
+ const frozen=instant(plan.frozenAt),freezeDay=frozen===null?'':new Date(frozen).toISOString().slice(0,10);
+ req([plan.developmentFrom,plan.developmentThrough,plan.evaluationFrom,plan.evaluationTo].every(day)&&plan.developmentFrom<=plan.developmentThrough&&plan.developmentThrough<freezeDay&&freezeDay<plan.evaluationFrom&&plan.evaluationFrom<=plan.evaluationTo&&frozen!==null&&frozen<=instant(asOf)&&typeof plan.rationale==='string'&&plan.rationale.trim().length>0&&plan.rationale.length<=2000,'개발/고정/검증 시점 또는 근거 오류');
+ const pick=(from,to,anchors)=>{
+  const all=q.windows.filter(w=>w.anchor>=from&&w.anchor<=to);
+  req(Array.isArray(anchors)&&anchors.length>0&&all.length===anchors.length&&all.every((w,i)=>w.anchor===anchors[i]&&w.sessions.at(-1)<=to),'고정 표본 또는 기간 경계 불일치');
+  return all;
+ };
+ const dev=pick(plan.developmentFrom,plan.developmentThrough,plan.developmentAnchors),ev=pick(plan.evaluationFrom,plan.evaluationTo,plan.evaluationAnchors);
+ const obs=new Map(packet.observations.map(o=>[o.date,o])),issues=new Map(packet.issues.map(i=>[i.anchor+'|'+i.modelId,i])),aud=new Map(base.audit.map(r=>[r.anchor,r]));
+ req(dev.every(w=>[w.anchor,...w.sessions].every(d=>obs.has(d)&&instant(obs.get(d).availableAt)<=frozen)&&[plan.baseline,plan.candidate].every(m=>{const i=issues.get(w.anchor+'|'+m.id);return i&&instant(i.recordedAt)<=frozen;})),'고정 시점 이전 개발 근거 미확보');
+ req(ev.every(w=>instant(w.inputAvailableThrough)>frozen&&instant(w.issuedAt)>frozen),'고정 이전 검증 입력 금지');
+ const models=[plan.baseline,plan.candidate];
+ function review(windows){
+  const audit=windows.map(w=>{
+   const r=aud.get(w.anchor),a=issues.get(w.anchor+'|'+models[0].id),b=issues.get(w.anchor+'|'+models[1].id);
+   const status=r.status!=='paired'?r.status:a.inputHash!==b.inputHash?'different-input':'paired';
+   return {anchor:r.anchor,end:r.end,status,actual:r.actual,firstHitSession:r.firstHitSession,models:status==='paired'?r.models.filter(x=>models.some(m=>m.id===x.modelId)):[],originalInputs:{baseline:a?.inputHash??null,candidate:b?.inputHash??null}};
+  });
+  const paired=audit.filter(r=>r.status==='paired'),n=paired.length,e=paired.filter(r=>r.actual).length,[before,after]=warningMetrics(models,paired);
+  return {plannedCount:audit.length,pairedCount:n,eventCount:e,nonEventCount:n-e,audit,before,after,recallChange:diff(before.recall,after.recall),falsePositiveRateChange:diff(before.falsePositiveRate,after.falsePositiveRate),brierChange:diff(before.brier,after.brier),complete:n===audit.length,minimumSampleMet:n>=50&&e>=10&&n-e>=10};
+ }
+ const development=review(dev),evaluation=review(ev),closed=plan.evaluationTo<new Date(instant(asOf)).toISOString().slice(0,10);
+ const descriptiveGate=development.complete&&evaluation.complete&&evaluation.minimumSampleMet&&closed&&q.mode==='declared-issued';
+ return {plan:structuredClone(plan),mode:q.mode,decisionThreshold:q.decisionThreshold,development,evaluation,status:descriptiveGate?'descriptive-review':'insufficient-or-unverified',descriptiveGate,originalVersion:structuredClone(plan.baseline),candidateVersion:structuredClone(plan.candidate),originalPreserved:true,planPreregistrationVerified:false,independentHoldoutVerified:false,sourceVerified:false,approvalRequired:true,approvalGranted:false,modelPromotionAllowed:false,actualAlertsEnabled:false};
+}
