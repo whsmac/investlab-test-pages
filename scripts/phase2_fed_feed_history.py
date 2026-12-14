@@ -171,14 +171,45 @@ def run_once(directory, route, *, fetch=None, now=None, respect_cadence=True):
     finally:
         lock.unlink()
 
+
+def status_snapshot(directory, *, now=None):
+    """Read only; no network, no private article metadata, no source verification claim."""
+    directory=Path(directory).resolve()
+    need(not any((p/".git").exists() for p in (directory,*directory.parents)),
+         "choose a private directory outside Git")
+    need(directory.is_dir(),"history directory missing")
+    path=directory/"fed-feed-history.json"
+    history=load(path)
+    at=stamp(utc(now or stamp(dt.datetime.now(dt.timezone.utc))))
+    need(not history["runs"] or utc(at)>=utc(history["runs"][-1]["at"]),"clock moved backwards")
+    maps=validate(history)
+    sources=[]
+    for route in ROUTES:
+        runs=[r for r in history["runs"] if r["route"]==route]
+        last=runs[-1] if runs else None
+        gate=request_gate(history,route,at)
+        sources.append({"sourceId":route,"lastAt":last["at"] if last else None,
+                        "lastStatus":last["status"] if last else "not-checked",
+                        "observedDocuments":len(maps[route]),
+                        "requestState":gate["status"] if gate else "eligible",
+                        "nextEligibleAt":gate["nextEligibleAt"] if gate else None})
+    return {"format":"INVESTLAB_FED_STATUS_V1","asOf":at,"sources":sources,
+            "independentlyVerified":False,"modelEligible":False}
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("route",choices=ROUTES)
+    parser.add_argument("route",nargs="?",choices=ROUTES)
     parser.add_argument("--directory",required=True,type=Path)
     parser.add_argument("--fetch",action="store_true")
     args=parser.parse_args()
-    if not args.fetch:
-        parser.error("--fetch required for live request")
+    parser.add_argument("--status",action="store_true",help="export local status only")
+    if args.status:
+        if args.fetch or args.route:
+            parser.error("--status excludes --fetch and route")
+        print(json.dumps(status_snapshot(args.directory),ensure_ascii=False))
+        return
+    if not args.fetch or not args.route:
+        parser.error("--fetch and route required for live request")
     print(json.dumps(run_once(args.directory,args.route),ensure_ascii=False))
 
 if __name__=="__main__":

@@ -59,3 +59,20 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
  });
  return {sources,results,registeredSourceCount:sources.length,registeredGroupCount:new Set(sources.map(s=>s.groupId)).size,registryComplete:false,manualRequests:results.filter(r=>r.manualRequest),localReviewCompleteCount:results.filter(r=>r.state==='verified').length,independentVerifiedCount:0,automaticTransportEnabled:false,notificationEnabled:false,modelEligible:false};
 }
+
+// Fed local status exchange: a user-supplied observation summary, not a verified acquisition.
+const FED_IDS=['fed-monetary','fed-speeches','fed-notes'];
+const FED_STATUS=['not-checked','metadata-changes','no-metadata-change','empty-feed','access-blocked','rate-limited','http-failure','transport-failure','format-review'];
+export function reviewFedStatus(packet,{consent=false,asOf}={}){
+ req(consent===true&&instant(asOf)!==null&&exact(packet,['format','asOf','sources','independentlyVerified','modelEligible'])&&packet.format==='INVESTLAB_FED_STATUS_V1'&&instant(packet.asOf)!==null&&instant(packet.asOf)<=instant(asOf)&&packet.independentlyVerified===false&&packet.modelEligible===false&&Array.isArray(packet.sources)&&packet.sources.length===3,'연준 상태자료 형식 또는 이용 확인 오류');
+ const seen=new Set();
+ const sources=packet.sources.map(s=>{
+  req(exact(s,['sourceId','lastAt','lastStatus','observedDocuments','requestState','nextEligibleAt'])&&FED_IDS.includes(s.sourceId)&&!seen.has(s.sourceId)&&FED_STATUS.includes(s.lastStatus)&&Number.isSafeInteger(s.observedDocuments)&&s.observedDocuments>=0&&s.observedDocuments<=100000&&['eligible','cooldown','manual-review-required'].includes(s.requestState),'연준 출처 상태 오류');
+  seen.add(s.sourceId);
+  req(s.lastStatus==='not-checked'?s.lastAt===null&&s.observedDocuments===0:instant(s.lastAt)!==null&&instant(s.lastAt)<=instant(packet.asOf),'연준 상태 시점 오류');
+  req(s.requestState==='cooldown'?instant(s.nextEligibleAt)!==null&&instant(s.nextEligibleAt)>instant(packet.asOf):s.nextEligibleAt===null,'연준 재요청 시점 오류');
+  req((s.requestState==='manual-review-required')===['access-blocked','rate-limited','format-review'].includes(s.lastStatus),'연준 수집 보류 상태 오류');
+  return {...s};
+ });
+ return {asOf:packet.asOf,sources,independentlyVerified:false,modelEligible:false};
+}

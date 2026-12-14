@@ -110,5 +110,26 @@ class HistoryTests(unittest.TestCase):
             h.run_once(self.root,ROUTE,now=lambda:NOW,respect_cadence=False)
         self.assertFalse(self.path.exists())
 
+    def test_status_read_only_and_separate_counts(self):
+        self.runfeed()
+        before=self.path.read_bytes()
+        with patch.object(h,"collect",side_effect=AssertionError("network forbidden")):
+            snap=h.status_snapshot(self.root,now=NOW)
+        self.assertEqual(snap["format"],"INVESTLAB_FED_STATUS_V1")
+        self.assertEqual(snap["sources"][0]["observedDocuments"],1)
+        self.assertEqual(snap["sources"][0]["requestState"],"cooldown")
+        self.assertEqual(snap["sources"][1]["lastStatus"],"not-checked")
+        self.assertFalse(snap["modelEligible"])
+        self.assertFalse(snap["independentlyVerified"])
+        self.assertEqual(self.path.read_bytes(),before)
+        self.assertNotIn("Fixture",str(snap))
+    def test_status_empty_and_future_history(self):
+        snap=h.status_snapshot(self.root,now=NOW)
+        self.assertTrue(all(s["observedDocuments"]==0 for s in snap["sources"]))
+        self.assertFalse(self.path.exists())
+        self.runfeed()
+        with self.assertRaises(ValueError):
+            h.status_snapshot(self.root,now="2024-01-01T00:00:00Z")
+
 if __name__=="__main__":
     unittest.main()

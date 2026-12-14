@@ -9,3 +9,18 @@ test('retry before important manual request; normal priority silent and no-new d
 test('unverified rights and unapproved payment block automatic events; rights block can request manual',()=>{const s={...source,rights:'unverified'};assert.throws(()=>view([e(1,'auto-acquired','v1')],{sources:[s]}));assert.equal(view([e(1,'rights-blocked')],{sources:[s]}).manualRequests.length,1);assert.equal(automaticGate({...source,paid:true}).allowed,false);});
 test('manual and automatic submission end duplicate request, verification tied to exact version',()=>{const events=[e(1,'transient-failure'),e(2,'transient-failure'),e(3,'manual-submitted','v1')];assert.equal(view(events).results[0].state,'review-pending');assert.equal(view(events).manualRequests.length,0);assert.throws(()=>view([...events,e(4,'verified','wrong')]));assert.equal(view([...events,e(4,'verified','v1')]).localReviewCompleteCount,1);assert.equal(view([...events,e(4,'rejected','v1')]).manualRequests.length,1);assert.equal(view([e(1,'transient-failure'),e(2,'transient-failure'),e(3,'auto-acquired','v2')]).manualRequests.length,0);});
 test('duplicate source report and conflicting events rejected; future status excluded',()=>{assert.throws(()=>view([],{jobs:[job,{...job,id:'other'}]}));assert.throws(()=>view([e(1,'transient-failure'),{...e(1,'transient-failure'),id:'other'}]));const r=view([{...e(1,'rights-blocked'),at:'2025-01-01T00:00:00Z'}]);assert.equal(r.results[0].state,'not-checked');assert.equal(r.independentVerifiedCount,0);assert.equal(r.notificationEnabled,false);});
+
+import {reviewFedStatus} from '../src/analysis/phase2-institution-collection.mjs';
+test('Fed status is metadata only; consent, timestamps and source identity validated',()=>{
+ const at='2024-01-02T00:00:00Z';
+ const sources=['fed-monetary','fed-speeches','fed-notes'].map(sourceId=>({sourceId,lastAt:null,lastStatus:'not-checked',observedDocuments:0,requestState:'eligible',nextEligibleAt:null}));
+ const packet={format:'INVESTLAB_FED_STATUS_V1',asOf:at,sources,independentlyVerified:false,modelEligible:false};
+ const opt={consent:true,asOf:at};
+ assert.equal(reviewFedStatus(packet,opt).sources.length,3);
+ assert.equal(reviewFedStatus(packet,opt).modelEligible,false);
+ assert.throws(()=>reviewFedStatus(packet,{...opt,consent:false}));
+ assert.throws(()=>reviewFedStatus({...packet,modelEligible:true},opt));
+ assert.throws(()=>reviewFedStatus({...packet,sources:[sources[0],sources[0],sources[2]]},opt));
+ assert.throws(()=>reviewFedStatus({...packet,sources:[{...sources[0],requestState:'manual-review-required'},...sources.slice(1)]},opt));
+ assert.throws(()=>reviewFedStatus({...packet,asOf:'2024-01-03T00:00:00Z'},opt));
+});
