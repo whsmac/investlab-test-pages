@@ -9,3 +9,12 @@ test('change compares previous observed row, not calendar interpolation',()=>{co
 test('missing or zero base stays explicit',()=>{assert.equal(previousObservedChange(rows,0),null);assert.equal(previousObservedChange([{date:'a',close:null},rows[1]],1),null);assert.equal(previousObservedChange([{date:'a',close:0},rows[1]],1).pct,null);});
 
 test('percentage point delta does not present return-on-return ratio',()=>{const t=observedChangeText([{date:'2026-01-01',value:5},{date:'2026-01-02',value:6}],1,'value','%p',1,{relativePercent:false});assert.match(t,/\+1.0 %p/);assert.doesNotMatch(t,/20.00%/);});
+
+test('residual 92: actual calendar positions avoid crowded date ticks without inventing dates',()=>{
+ const rr=['2024-01-02','2024-01-03','2024-01-07','2024-01-12'].map(date=>({date}));
+ const x=r=>51+278*(Date.parse(r.date)-Date.parse(rr[0].date))/864000000;
+ const t=researchDateTicks(rr,350,51,21,{fontSize:9,position:x});
+ assert.deepEqual(t.map(a=>a.label),['2024-01-02','2024-01-07','2024-01-12']);
+ const narrow=researchDateTicks(rr,150,10,10,{fontSize:9,position:r=>10+30*(Date.parse(r.date)-Date.parse(rr[0].date))/864000000});
+ assert.equal(narrow.length,2);assert.equal(narrow[1].line,1);
+});
