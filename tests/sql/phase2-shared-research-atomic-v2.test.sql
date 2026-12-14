@@ -19,6 +19,7 @@ grant execute on function investlab_members_private.active_member_session() to a
 \ir ../../docs/phase2-sql-review/shared-research-atomic-v2-rls.sql
 \ir ../../docs/phase2-sql-review/shared-research-transport-v2.sql
 \ir ../../docs/phase2-sql-review/shared-personal-state-review.sql
+\ir ../../docs/phase2-sql-review/shared-activity-metrics-review.sql
 create table public.fixture_private_ledger(user_id uuid not null, body text not null);
 alter table public.fixture_private_ledger enable row level security;
 grant select on public.fixture_private_ledger to authenticated;
@@ -198,5 +199,56 @@ do $$ begin
  begin perform 1 from public.investlab_shared_filtered_search_review(null,'','all',20,0); raise exception 'anonymous access'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+
+-- A2 aggregate-only metrics, two independent members and replay protection.
+set role authenticated;
+select set_config('fixture.active_member','true',false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+insert into public.investlab_shared_research_entries(request_id,title,body)
+ values(gen_random_uuid(),'activity fixture root','activity root fixture');
+do $$ declare e uuid; other uuid; m jsonb; begin
+ select id into e from public.investlab_shared_research_entries where title='activity fixture root';
+ select id into other from public.investlab_shared_research_entries where title='첫 원본';
+ perform public.investlab_shared_record_view_review(auth.uid(),e,'20000000-0000-0000-0000-000000000001');
+ perform public.investlab_shared_record_view_review(auth.uid(),e,'20000000-0000-0000-0000-000000000001');
+ perform public.investlab_shared_record_view_review(auth.uid(),e,'20000000-0000-0000-0000-000000000002');
+ begin perform public.investlab_shared_record_view_review(auth.uid(),other,'20000000-0000-0000-0000-000000000001'); raise exception 'conflicting retry accepted'; exception when invalid_parameter_value then null; end;
+ insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids) values
+ (gen_random_uuid(),'feedback','activity feedback A1',array[e]),(gen_random_uuid(),'feedback','activity feedback A2',array[e]);
+ m:=public.investlab_shared_activity_review(auth.uid(),e);
+ if m is distinct from jsonb_build_object('entryId',e,'viewCount',2,'uniqueReaders',1,'feedbackCount',2,'discussionParticipants',1,'derivedCount',0,'researchImportance',null,'modelEligible',false) then raise exception 'A metric mismatch %',m; end if;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $$ declare e uuid; m jsonb; begin
+ select id into e from public.investlab_shared_research_entries where title='activity fixture root';
+ if exists(select 1 from public.investlab_shared_view_review) then raise exception 'other view record leak'; end if;
+ if exists(select 1 from public.investlab_shared_read_review where entry_id=e) then raise exception 'other read record leak'; end if;
+ perform public.investlab_shared_record_view_review(auth.uid(),e,'20000000-0000-0000-0000-000000000001');
+ insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids) values
+ (gen_random_uuid(),'feedback','activity feedback B1',array[e]),(gen_random_uuid(),'derived','activity derived B1',array[e]);
+ m:=public.investlab_shared_activity_review(auth.uid(),e);
+ if m is distinct from jsonb_build_object('entryId',e,'viewCount',3,'uniqueReaders',2,'feedbackCount',3,'discussionParticipants',2,'derivedCount',1,'researchImportance',null,'modelEligible',false) then raise exception 'B metric mismatch %',m; end if;
+ if (select count(*) from public.investlab_shared_view_review where entry_id=e)<>1 then raise exception 'raw views not isolated'; end if;
+ begin perform public.investlab_shared_activity_review('00000000-0000-0000-0000-000000000001',e); raise exception 'forged aggregate identity'; exception when insufficient_privilege then null; end;
+ begin perform public.investlab_shared_record_view_review('00000000-0000-0000-0000-000000000001',e,gen_random_uuid()); raise exception 'forged view identity'; exception when insufficient_privilege then null; end;
+ begin insert into public.investlab_shared_view_review(user_id,request_id,entry_id) values('00000000-0000-0000-0000-000000000001',gen_random_uuid(),e); raise exception 'direct forged view'; exception when insufficient_privilege then null; end;
+ begin perform public.investlab_shared_activity_review(auth.uid(),'99999999-9999-9999-9999-999999999999'); raise exception 'unknown entry'; exception when invalid_parameter_value then null; end;
+end $$;
+select set_config('fixture.active_member','false',false);
+do $$ begin
+ if exists(select 1 from public.investlab_shared_view_review) then raise exception 'inactive raw view leak'; end if;
+ begin perform public.investlab_shared_activity_review(auth.uid(),null); raise exception 'inactive aggregate'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+ begin perform public.investlab_shared_activity_review(null,null); raise exception 'anon aggregate'; exception when insufficient_privilege then null; end;
+ begin perform 1 from public.investlab_shared_view_review; raise exception 'anon raw view'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+ if has_table_privilege('investlab_activity_reader_review','public.fixture_private_ledger','SELECT') or has_table_privilege('investlab_activity_reader_review','public.investlab_shared_interest_review','SELECT') then raise exception 'aggregate role excess privilege'; end if;
+ if exists(select 1 from pg_roles where rolname='investlab_activity_reader_review' and (rolcanlogin or rolbypassrls or rolsuper)) then raise exception 'aggregate role elevated'; end if;
+end $$;
 rollback;
 \echo 'PASS: isolated V2 atomic research, search, lineage and RLS'
