@@ -46,3 +46,20 @@ create function public.investlab_shared_search_v2(p_expected uuid,p_query text d
  end $$;
 revoke all on function public.investlab_shared_search_v2(uuid,text,text,uuid,timestamptz,timestamptz,text,text,integer) from public,anon,authenticated,service_role;
 grant execute on function public.investlab_shared_search_v2(uuid,text,text,uuid,timestamptz,timestamptz,text,text,integer) to authenticated;
+
+-- D9-A3: direct parent/child navigation; recursive exploration is explicit.
+-- Bounded pages, immutable visible rows only, never private attachments.
+create function public.investlab_shared_links_review(p_expected uuid,p_entry uuid,p_direction text default 'children',p_limit integer default 20,p_offset integer default 0)
+ returns setof public.investlab_shared_research_entries language plpgsql stable security invoker set search_path='' as $$
+ begin
+  if not public.investlab_shared_member_gate(p_expected) then raise exception 'member denied' using errcode='42501'; end if;
+  if p_entry is null or p_direction is null or p_direction not in ('self','parents','children') or p_limit is null or p_limit not between 1 and 100 or p_offset is null or p_offset not between 0 and 100000 then raise exception 'invalid link scope' using errcode='22023'; end if;
+  if not exists(select 1 from public.investlab_shared_research_entries where id=p_entry) then raise exception 'entry unavailable' using errcode='22023'; end if;
+  return query select e.* from public.investlab_shared_research_entries e
+   where (p_direction='self' and e.id=p_entry)
+    or (p_direction='parents' and e.id=any((select x.parent_ids from public.investlab_shared_research_entries x where x.id=p_entry)::uuid[]))
+    or (p_direction='children' and e.parent_ids @> array[p_entry])
+   order by e.created_at desc,e.id desc limit p_limit offset p_offset;
+ end $$;
+revoke all on function public.investlab_shared_links_review(uuid,uuid,text,integer,integer) from public,anon,authenticated,service_role;
+grant execute on function public.investlab_shared_links_review(uuid,uuid,text,integer,integer) to authenticated;
