@@ -29,3 +29,7 @@ Cumulative with prior nine-ID direct CSV audit: 12 distinct source files, 14 dis
 ## Remaining
 
 BLS, FINRA, World Bank, CFTC, NY Fed, other originals; verified source definitions, rights and historical release vintages; Treasury 2024+; local descriptive vs verified timeline integration, empirical D4/D5/D7 studies. User does not need to download already supplied data again. New research scope 2000 onward, older originals retained. No main merge or TEST deployment, DB/scheduler/email changes or paid service. No user intervention required at this checkpoint.
+
+## Final regression confirmation
+
+UI 49223745897 and Pilot 49223745875 completed/success for be0c22313e218e7bc5489faf67e40e003173c5fc, alongside source schema 49223745973. All three isolated workflows passed. These checks do not certify actual publication availability, rights or model use.
