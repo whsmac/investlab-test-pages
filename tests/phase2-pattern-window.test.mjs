@@ -31,3 +31,33 @@ test('residual 89: reference counts and median difference require sufficient obs
  const r=reviewPatternCalendar(rows,o);assert.ok(r.ordinary.count>=10);assert.ok(r.groups[0].reference.count>=10);assert.ok(Number.isFinite(r.groups[0].medianDifferencePctPoints));assert.equal(r.referenceEnd,rows[1799].date);
  const gap=rows.filter((_,i)=>i<1790||i>1808);const g=reviewPatternCalendar(gap,{...o,start:rows[1809].date});assert.ok(g.currentExcluded>=2);assert.equal(g.calendarVerified,false);
 });
+
+import {reviewPatternContext,PATTERN_CONTEXT_FORMAT} from '../src/analysis/phase2-pattern-window.mjs';
+function contextFixture(){
+ const result={queryStart:'2024-02-01',queryEnd:'2024-02-20',matches:[{start:'2024-01-05',end:'2024-01-10',outcomeEnd:'2024-01-20'}]};
+ const st=(id,publishedAt,value)=>({id,groupId:'fixture',institution:'Synthetic institution',ticker:'NDX',publishedAt,target:'2024-12-31',precision:'day',scenario:'base',unit:'index_points',value,baseDate:null,baseValue:null,sourceUrl:'https://example.org/report',sourceTitle:'synthetic'});
+ const records=[st('first','2024-01-03T12:00:00Z',100),st('late','2024-01-08T12:00:00Z',110),st('future','2024-02-20T12:00:00Z',999)];
+ const riskRecord=(date,value)=>({seriesId:'I10',sourceId:'synthetic',versionId:'v1',value,observationDate:date,publishedAt:date+'T12:00:00Z',availableAt:date+'T13:00:00Z',evidenceRef:date,firstAvailableVerified:true});
+ const packet={format:PATTERN_CONTEXT_FORMAT,ticker:'NDX',institution:{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},availability:[{id:'first',availableAt:'2024-01-03T13:00:00Z',evidenceRef:'a'},{id:'late',availableAt:'2024-01-11T13:00:00Z',evidenceRef:'b'},{id:'future',availableAt:'2024-02-20T13:00:00Z',evidenceRef:'c'}],risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I10',sourceId:'synthetic',unit:'points',maxAgeDays:20}],records:[riskRecord('2024-01-03',10),riskRecord('2024-01-08',15),riskRecord('2024-01-17',20),riskRecord('2024-02-20',999)]}};
+ return {result,packet};
+}
+const contextOpt={ticker:'NDX',asOf:'2024-03-01T00:00:00Z',consent:true};
+test('residual 90: availability gates revisions, selected historical followup separated, risk raw differences and no future use',()=>{
+ const {packet,result}=contextFixture(),r=reviewPatternContext(packet,result,contextOpt);
+ assert.deepEqual(r.snapshots.map(s=>s.statementCount),[1,1,2,2,2]);
+ assert.deepEqual(r.snapshots.map(s=>s.latest[0].record.id),['first','first','late','late','late']);
+ assert.equal(r.snapshots[2].latest[0].change,10);assert.ok(r.snapshots.every(s=>s.domains.length===16));
+ assert.equal(r.comparisons[0].indicators.find(i=>i.id==='I10').change,5);
+ assert.equal(r.comparisons[2].indicators.find(i=>i.id==='I10').change,null);
+ assert.equal(r.causality,null);assert.equal(r.modelEligible,false);
+ packet.institution.records.pop();packet.availability.pop();packet.risk.records.pop();assert.deepEqual(reviewPatternContext(packet,result,contextOpt),r);
+});
+test('residual 90: consent, exact availability metadata, cutoff, matching index and historical separation required',()=>{
+ const {packet,result}=contextFixture();
+ assert.throws(()=>reviewPatternContext(packet,result,{...contextOpt,consent:false}));
+ assert.throws(()=>reviewPatternContext(packet,result,{...contextOpt,ticker:'SPX'}));
+ assert.throws(()=>reviewPatternContext(packet,result,{...contextOpt,asOf:'2024-02-01T00:00:00Z'}));
+ assert.throws(()=>reviewPatternContext(packet,{...result,matches:[{...result.matches[0],outcomeEnd:result.queryStart}]},contextOpt));
+ assert.throws(()=>reviewPatternContext({...packet,availability:packet.availability.slice(1)},result,contextOpt));
+ packet.availability[1].availableAt='2024-01-01T00:00:00Z';assert.throws(()=>reviewPatternContext(packet,result,contextOpt));
+});
