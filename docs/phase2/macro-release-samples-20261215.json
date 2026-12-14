@@ -1,0 +1,52 @@
+{
+  "format": "INVESTLAB_MACRO_RELEASE_SAMPLES_V1",
+  "historyComplete": false,
+  "firstAvailableVerified": false,
+  "modelEligible": false,
+  "records": [
+    {
+      "id": "fomc-2022-03-16",
+      "kind": "fomc",
+      "publishedAt": "2022-03-16T14:00:00-04:00",
+      "referencePeriod": null,
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220316a.htm",
+      "action": "hike",
+      "changeBp": 25,
+      "effectiveDate": "2022-03-17",
+      "effectiveDateSource": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220316a1.htm"
+    },
+    {
+      "id": "cpi-2024-07",
+      "kind": "cpi",
+      "publishedAt": "2024-08-14T08:30:00-04:00",
+      "referencePeriod": "2024-07",
+      "sourceUrl": "https://www.bls.gov/news.release/archives/cpi_08142024.htm",
+      "action": null,
+      "changeBp": null,
+      "effectiveDate": null,
+      "effectiveDateSource": null
+    },
+    {
+      "id": "employment-2024-08",
+      "kind": "employment",
+      "publishedAt": "2024-09-06T08:30:00-04:00",
+      "referencePeriod": "2024-08",
+      "sourceUrl": "https://www.bls.gov/news.release/archives/empsit_09062024.htm",
+      "action": null,
+      "changeBp": null,
+      "effectiveDate": null,
+      "effectiveDateSource": null
+    },
+    {
+      "id": "fomc-2024-09-18",
+      "kind": "fomc",
+      "publishedAt": "2024-09-18T14:00:00-04:00",
+      "referencePeriod": null,
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a.htm",
+      "action": "cut",
+      "changeBp": -50,
+      "effectiveDate": "2024-09-19",
+      "effectiveDateSource": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a1.htm"
+    }
+  ]
+}

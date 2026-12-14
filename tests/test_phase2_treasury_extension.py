@@ -1,7 +1,7 @@
 import csv, io, json, sys, unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from phase2_treasury_extension import NOMINAL, NOMINAL_NEW, REAL, review_treasury_candidates, policy_samples_as_of
+from phase2_treasury_extension import NOMINAL, NOMINAL_NEW, REAL, review_treasury_candidates, policy_samples_as_of, review_macro_event_windows
 
 def make(header,date,vals):
     row=['']*len(header);row[0]=date
@@ -39,3 +39,27 @@ class TreasuryExtensionTests(unittest.TestCase):
         self.assertEqual(len(p['records']),7)
         self.assertFalse(p['historyComplete']);self.assertFalse(p['modelEligible'])
         self.assertEqual(p['records'][-1]['action'],'hold')
+
+    def test_release_window_alignment_respects_close_cutoff_and_overlap(self):
+        policy={'format':'INVESTLAB_FOMC_SOURCE_SAMPLES_V1','historyComplete':False,'firstAvailableIndependentlyVerified':False,'calendarVerified':False,'modelEligible':False,'records':[]}
+        def event(key,time):
+            return {'id':key,'kind':'cpi','publishedAt':time,'referencePeriod':'2024-06','sourceUrl':'https://www.bls.gov/news.release/archives/cpi_test.htm','action':None,'changeBp':None,'effectiveDate':None,'effectiveDateSource':None}
+        packet={'format':'INVESTLAB_MACRO_RELEASE_SAMPLES_V1','historyComplete':False,'firstAvailableVerified':False,'modelEligible':False,'records':[event('before','2024-07-02T08:30:00-04:00'),event('during','2024-07-03T12:00:00-04:00'),event('equal','2024-07-03T13:00:00-04:00'),event('after','2024-07-03T14:00:00-04:00'),event('holiday','2024-07-04T12:00:00-04:00'),event('future','2024-07-08T08:30:00-04:00')]}
+        c={'start':'2024-07-01','end':'2024-07-08','calendarVerified':False,'sessions':[{'date':d,'openAt':d+'T09:30:00-04:00','closeAt':d+'T'+cl+'-04:00'} for d,cl in [('2024-07-01','16:00:00'),('2024-07-02','16:00:00'),('2024-07-03','13:00:00'),('2024-07-05','16:00:00'),('2024-07-08','16:00:00')]]}
+        args=(policy,packet,{'NDX':c,'SPX':c},'2024-07-05T12:00:00-04:00')
+        r=review_macro_event_windows(*args,horizons=(1,2),local_review_confirmed=True)
+        by={x['id']:x['windows']['NDX'] for x in r['rows']}
+        self.assertEqual(by['before']['phase'],'before-open');self.assertEqual(by['before']['priorCloseDate'],'2024-07-01');self.assertEqual(by['before']['horizonDates'],{'1':'2024-07-03','2':None})
+        self.assertEqual(by['during']['phase'],'during-session');self.assertEqual(by['equal']['status'],'release-at-close-ambiguous')
+        self.assertEqual(by['after']['phase'],'after-close');self.assertEqual(by['holiday']['phase'],'non-session-date')
+        self.assertEqual(by['after']['status'],'pending-first-close');self.assertIsNone(by['after']['firstPostReleaseCloseDate'])
+        self.assertIn('during',by['before']['overlappingReleaseIds']);self.assertEqual(r['excludedLaterMacroReleases'],1)
+        self.assertIsNone(r['actualReturns']);self.assertFalse(r['modelEligible'])
+        with self.assertRaises(ValueError):review_macro_event_windows(*args,horizons=(1,2))
+        with self.assertRaises(ValueError):review_macro_event_windows(policy,dict(packet,records=[event('x','2024-07-02T08:30:00-04:00')]*2),args[2],args[3],local_review_confirmed=True)
+        with self.assertRaises(ValueError):review_macro_event_windows(policy,packet,{'NDX':dict(c,calendarVerified=True),'SPX':c},args[3],local_review_confirmed=True)
+
+    def test_new_macro_release_catalog_structure_only(self):
+        p=json.loads((Path(__file__).resolve().parents[1]/'docs/phase2/macro-release-samples-20261215.json').read_text())
+        self.assertEqual(len(p['records']),4);self.assertFalse(p['historyComplete']);self.assertFalse(p['modelEligible'])
+        self.assertEqual(sorted(x['kind'] for x in p['records']),['cpi','employment','fomc','fomc'])
