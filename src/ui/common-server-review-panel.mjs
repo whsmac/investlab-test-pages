@@ -32,23 +32,29 @@ export function mountCommonServerReview(root,{client,enabled=false,expectedUserI
  // Personal state is fetched only for the current bounded search result, never inferred.
  const stateFilter=el('select');stateFilter.setAttribute('aria-label','공동자료 표시 범위');
  for(const [v,t] of [['all','전체 자료'],['saved','관심자료'],['unread','미열람 자료']]){const o=el('option',t);o.value=v;stateFilter.append(o);}stateFilter.value='all';controls.append(stateFilter);
- async function sharedResults(q,mode){
-  const rows=await session.searchShared({query:q,limit:20});
+ const PAGE_SIZE=20;
+ async function sharedResults(q,mode,offset=0){
+  const fetched=await session.filteredShared({query:q,mode,limit:PAGE_SIZE+1,offset});
+  const rows=fetched.slice(0,PAGE_SIZE);
+  if(!rows.length&&offset>0)return sharedResults(q,mode,Math.max(0,offset-PAGE_SIZE));
   const states=rows.length?await session.personalStates(rows.map(r=>r.id)):[];
-  return {rows,states,q,mode};
+  return {rows,states,q,mode,offset,hasNext:fetched.length>PAGE_SIZE&&offset<100000};
  }
- function showShared({rows,states,q,mode}){
+ function showShared({rows,states,q,mode,offset,hasNext}){
   const byId=new Map(states.map(s=>[s.entry_id,s]));
-  output.append(el('p','검색 결과 최대 20건 내 필터 · 전체 관심자료 보관함 아님'));
+  output.append(el('p','전체 공동자료 검색 · '+(Math.floor(offset/PAGE_SIZE)+1)+'페이지 · '+rows.length+'건'));
   const visible=rows.filter(r=>mode==='saved'?byId.get(r.id).saved:mode==='unread'?!byId.get(r.id).has_read:true);
   for(const r of visible){
    const s=byId.get(r.id),a=row(r.title||'제목 없음',r.body,r.created_at+' · 원본 연결 '+r.parent_ids.length+'건 · '+(s.has_read?'열람 완료':'미열람')+' · '+(s.saved?'관심자료':'관심 미등록'));
-   button(s.saved?'관심자료 해제':'관심자료 등록',()=>run(async()=>{await session.setInterest(r.id,!s.saved);return sharedResults(q,mode);},showShared),a);
-   if(!s.has_read)button('열람 확인',()=>run(async()=>{await session.markSharedRead(r.id);return sharedResults(q,mode);},showShared),a);
+   button(s.saved?'관심자료 해제':'관심자료 등록',()=>run(async()=>{await session.setInterest(r.id,!s.saved);return sharedResults(q,mode,offset);},showShared),a);
+   if(!s.has_read)button('열람 확인',()=>run(async()=>{await session.markSharedRead(r.id);return sharedResults(q,mode,offset);},showShared),a);
   }
   if(!visible.length)output.append(el('p',mode==='all'?'조회된 공동자료 없음':'현재 검색 범위에 해당 자료 없음'));
+  const nav=el('div');output.append(nav);
+  if(offset>0)button('이전 페이지',()=>run(()=>sharedResults(q,mode,offset-PAGE_SIZE),showShared),nav);
+  if(hasNext)button('다음 페이지',()=>run(()=>sharedResults(q,mode,offset+PAGE_SIZE),showShared),nav);
  }
- function searchShared(){const q=query.value,mode=stateFilter.value;return run(()=>sharedResults(q,mode),showShared);}
+ function searchShared(){const q=query.value,mode=stateFilter.value;return run(()=>sharedResults(q,mode,0),showShared);}
  button('공동자료 조회',searchShared);
 
  function preference(p){output.append(el('p',p.optedIn?'주간 수신 동의 기록 있음 · 실제 발송 비활성':'주간 수신 미동의 · 실제 발송 비활성'));const choice=el('input');choice.type='checkbox';const label=el('label','변경 내용을 확인했습니다 ');label.append(choice);output.append(label);button(p.optedIn?'수신 동의 해지 저장':'수신 동의 저장',()=>{if(!choice.checked){status.textContent='변경 확인을 선택해 주세요';return;}return run(()=>session.setPreference(!p.optedIn,{confirmed:true}),preference);},output);}
