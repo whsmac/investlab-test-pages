@@ -51,3 +51,21 @@ test('residual 86: changed original evidence, fixed plan, injected results and w
  raw.runs[0].result={modelPromotionAllowed:true};assert.throws(()=>fresh.restore(raw,{...later,referencePacket:p}));assert.equal(fresh.list().length,0);
  assert.throws(()=>h.export({consent:false}));h.reset();assert.equal(h.list().length,0);
 });
+
+import {reviewWarningModelReadiness} from '../src/analysis/shared-directional-rule-review.mjs';
+test('residual 87: descriptive improvement does not approve, gaps are separately classified',()=>{
+ const {p,plan}=versionFixture(),before=JSON.stringify(p),r=reviewWarningModelReadiness(p,plan,opt);
+ assert.equal(r.performance,'descriptive-improvement');assert.equal(r.checks.find(x=>x.id==='sample-size').status,'missing');
+ assert.equal(r.checks.find(x=>x.id==='history').status,'missing');assert.equal(r.checks.filter(x=>x.status==='external-unverified').length,6);
+ assert.equal(r.decision,'retain-original');assert.equal(r.approvalGranted,false);assert.equal(r.modelPromotionAllowed,false);assert.equal(JSON.stringify(p),before);
+ const h=createWarningModelVersionHistory();h.append(p,plan,opt);const raw=JSON.parse(h.export({consent:true}));
+ const s=reviewWarningModelReadiness(p,plan,{...opt,history:raw});assert.equal(s.historyMatched,true);assert.equal(s.historyCount,1);assert.equal(s.decision,'retain-original');
+ assert.throws(()=>reviewWarningModelReadiness(p,{...plan,rationale:'changed'},{...opt,history:raw}));
+ raw.runs[0].result={approved:true};assert.throws(()=>reviewWarningModelReadiness(p,plan,{...opt,history:raw}));
+});
+test('residual 87: worsening recall overrides improved specificity, missing common inputs reported',()=>{
+ const {p,plan}=versionFixture();p.issues.find(i=>i.anchor===day(12)&&i.modelId==='B').probability=.4;
+ let r=reviewWarningModelReadiness(p,plan,opt);assert.equal(r.performance,'tradeoff-or-worse');assert.equal(r.metrics.find(x=>x.id==='recall').status,'worsened');assert.equal(r.metrics.find(x=>x.id==='false-positive-rate').status,'improved');assert.equal(r.decision,'retain-original');
+ p.issues.find(i=>i.anchor===day(12)&&i.modelId==='B').inputHash='c'.repeat(64);r=reviewWarningModelReadiness(p,plan,opt);assert.equal(r.performance,'incomplete');assert.equal(r.missingByStatus['different-input'],1);
+ assert.throws(()=>reviewWarningModelReadiness(p,plan,{...opt,consent:false}));
+});
