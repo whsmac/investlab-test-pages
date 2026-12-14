@@ -2,12 +2,12 @@
 import {prepareSharedText} from './shared-knowledge-demo.mjs';
 import {prepareLinkedResearch} from './linked-research-compose.mjs';
 export function createSharedComposeReview({isCurrent=()=>true}={}){
- let preview=null,busy=false,closed=false,generation=0;
+ let preview=null,busy=false,closed=false,generation=0,uncertainRequest=null;
  const active=()=>!closed&&isCurrent()===true;
  const requireActive=()=>{if(!active())throw Error('등록 연결 종료');};
  function invalidate(){generation++;preview=null;}
  function stage(draft,context=null){
-  requireActive();if(busy)throw Error('등록 처리 중');invalidate();
+  requireActive();if(busy)throw Error('등록 처리 중');if(uncertainRequest)throw Error('이전 등록 결과 확인 필요 · 재등록 차단');invalidate();
   const original=structuredClone(draft),scope=context===null?null:structuredClone(context);
   const payload=scope?prepareLinkedResearch(original,{...scope,consent:true}):prepareSharedText(original,{consent:true});
   preview={original,scope,payload};return structuredClone(payload);
@@ -17,9 +17,9 @@ export function createSharedComposeReview({isCurrent=()=>true}={}){
   const p=preview,g=generation;busy=true;preview=null;
   try{
    const result=await publish(structuredClone(p.original),p.scope===null?{consent:true}:{...structuredClone(p.scope),consent:true});
-   if(!active()||g!==generation)return {status:'uncertain',requestId:p.payload.request_id};
+   if(!active()||g!==generation||!result||result.status==='uncertain'){uncertainRequest=p.payload.request_id;return {status:'uncertain',requestId:uncertainRequest};}
    return result;
-  }catch{return {status:'uncertain',requestId:p.payload.request_id};}
+  }catch{uncertainRequest=p.payload.request_id;return {status:'uncertain',requestId:uncertainRequest};}
   finally{busy=false;}
  }
  return Object.freeze({stage,submit,invalidate,close(){closed=true;invalidate();}});
