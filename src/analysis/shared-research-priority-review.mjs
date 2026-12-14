@@ -27,17 +27,17 @@ export function assessResearchPriority({entryId,rootIds,activity=null,assessment
  const limitations=['평가는 사용자 선언값이며 독립 검증 결과가 아님','조회수 및 참여 통계는 연구 중요도 판단에 사용하지 않음'];
  if(a.sourceQuality==='unknown'||a.sourceQuality==='low')limitations.push('출처 신뢰성 추가 확인 필요');
  if(a.verification!=='reviewed-candidate')limitations.push('연구가설 및 성과 검증 필요');
- if(a.independence!=='declared-distinct')limitations.push('근거 중복 및 독립성 확인 필요');
+ limitations.push(a.independence==='declared-distinct'?'별도 출처라는 선언만 있으며 독립성 미검증':'근거 중복 및 독립성 확인 필요');
  if(a.counterarguments!=='none-reported')limitations.push('상반된 의견과 불확실성 검토 필요');
  return {entryId,rootIds:[...rootIds].sort(),version:PRIORITY_REVIEW_VERSION,priority,reasons,limitations,popularity,assessment:{...a,rationale:a.rationale.trim()},independentEvidenceCount:null,reviewStatus:'unverified',modelEligible:false,modelWeight:null,alertEligible:false,requiresApproval:true};
 }
-// Prioritize low-traffic research equally. Do not discard counterarguments or merge distinct claims.
+// Prioritize low-traffic research equally. Keep omitted IDs visible; a display limit is not evidence exclusion.
 export function selectResearchReviewCandidates(items,{limit=20}={}){
  req(Array.isArray(items)&&items.length<=500&&Number.isInteger(limit)&&limit>=1&&limit<=100,'후보 선정 범위 오류');
  const seen=new Set(),rank={'urgent-review':0,'priority-review':1,'needs-context':2,'routine-review':3};
  const evaluated=items.map(x=>{const v=assessResearchPriority(x);req(!seen.has(v.entryId),'자료 중복');seen.add(v.entryId);return v;});
  evaluated.sort((a,b)=>rank[a.priority]-rank[b.priority]||a.entryId.localeCompare(b.entryId));
  const selected=evaluated.slice(0,limit),groups=new Map();
- for(const row of selected)for(const id of row.rootIds){if(!groups.has(id))groups.set(id,[]);groups.get(id).push(row.entryId);}
- return {candidates:selected,excludedCount:evaluated.length-selected.length,rootGroups:[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([rootId,entryIds])=>({rootId,entryIds,sharedOrigin:entryIds.length>1})),independentEvidenceCount:null,modelEligible:false,alertEligible:false,selectionIsReviewOnly:true};
+ for(const row of evaluated)for(const id of row.rootIds){if(!groups.has(id))groups.set(id,[]);groups.get(id).push(row.entryId);}
+ return {candidates:selected,excludedCount:evaluated.length-selected.length,omitted:evaluated.slice(limit).map(r=>({entryId:r.entryId,priority:r.priority,rootIds:r.rootIds,counterarguments:r.assessment.counterarguments})),rootGroups:[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([rootId,entryIds])=>({rootId,entryIds,sharedOrigin:entryIds.length>1})),independentEvidenceCount:null,modelEligible:false,alertEligible:false,selectionIsReviewOnly:true};
 }
