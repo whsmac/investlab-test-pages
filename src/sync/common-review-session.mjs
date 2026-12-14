@@ -61,6 +61,18 @@ export function createCommonReviewSession(client,{enabled=false,expectedUserId,i
   reports(q){const args=reviewReportArgs(q);return invoke('investlab_report_search_review',args,r=>reportRows(r,expectedUserId,args));},
   getPreference(){return invoke('investlab_weekly_preference_review',{p_opted_in:null},preference);},
   setPreference(optedIn,{confirmed=false}={}){req(typeof optedIn==='boolean'&&confirmed===true,'수신 설정 직접 확인 필요');return mutation('investlab_weekly_preference_review',{p_opted_in:optedIn},r=>{const p=preference(r);req(p.optedIn===optedIn);return p;});},
+  personalStates(ids){
+   req(Array.isArray(ids)&&ids.length<=100&&ids.every(uuid)&&new Set(ids).size===ids.length,'자료 선택 오류');
+   const wanted=new Set(ids);
+   return invoke('investlab_shared_personal_state_review',{p_entries:[...ids]},rows=>{
+    req(Array.isArray(rows)&&rows.length===wanted.size,'개인 상태 응답 누락');
+    const seen=new Set();
+    for(const r of rows){req(exact(r,['entry_id','saved','has_read'])&&wanted.has(r.entry_id)&&!seen.has(r.entry_id)&&typeof r.saved==='boolean'&&typeof r.has_read==='boolean','개인 상태 응답 오류');seen.add(r.entry_id);}
+    return rows.map(r=>({...r}));
+   });
+  },
+  setInterest(id,saved){req(uuid(id)&&typeof saved==='boolean','관심자료 선택 오류');return mutation('investlab_shared_set_interest_review',{p_entry:id,p_saved:saved},r=>{req(r===saved,'관심자료 저장 확인 실패');return r;});},
+  markSharedRead(id){req(uuid(id),'열람 자료 선택 오류');return mutation('investlab_shared_mark_read_review',{p_entry:id},r=>{req(r===true,'열람 저장 확인 실패');return true;});},
   async searchShared(q){try{return await shared.search(q);}catch{close();throw Error('공동자료 조회 확인 실패');}},
   close});
 }
