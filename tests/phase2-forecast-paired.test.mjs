@@ -11,3 +11,14 @@ test('mismatched issue cutoff and missing target cannot enter sample',()=>{let p
 test('model configuration changes suppress pooled metric',()=>{const p=packet();p.forecasts[2].modelVersion='v2';const r=pairedForecastReview(p,opt);assert.equal(r.n,2);assert.equal(r.metrics[0].maePctPoints,null);assert.deepEqual(r.mixedConfigurations,['A']);});
 test('overlapping outcome windows excluded deterministically',()=>{const p=packet();p.forecasts.push(f('A','2024-01-05','2024-01-15',102),f('B','2024-01-05','2024-01-15',100));p.observations.push(obs('2024-01-05',100));const r=pairedForecastReview(p,opt);assert.equal(r.n,2);assert.equal(r.audit[1].status,'overlap');});
 test('date range, horizon and mode remain separate',()=>{assert.equal(pairedForecastReview(packet(),{...opt,from:'2024-01-20'}).n,1);assert.equal(pairedForecastReview(packet(),{...opt,horizonDays:20}).n,0);assert.equal(pairedForecastReview(packet(),{...opt,mode:'historical-simulation'}).n,0);assert.throws(()=>pairedForecastReview(packet(),{...opt,version:'all'}));});
+
+test('late declared recording excluded from common issued comparison but simulations stay separate',()=>{
+ const q=packet();q.forecasts[0].recordedAt='2024-01-13T00:00:00Z';
+ const a=pairedForecastReview(q,opt);assert.equal(a.n,1);assert.equal(a.audit[0].status,'late-recording');assert.equal(a.metrics[0].maePctPoints,6);
+ const sim={...q,forecasts:q.forecasts.map(x=>({...x,mode:'historical-simulation',recordedAt:'2024-01-31T00:00:00Z'}))};
+ assert.equal(pairedForecastReview(sim,{...opt,mode:'historical-simulation'}).n,2);
+});
+test('baseline available after input cutoff cannot enter paired sample',()=>{
+ const q=packet();q.observations[0].availableAt='2024-01-02T21:30:00Z';
+ const a=pairedForecastReview(q,opt);assert.equal(a.n,1);assert.equal(a.audit[0].status,'incomplete');
+});

@@ -29,6 +29,7 @@ export function pairedForecastReview(packet,opts){
    const selected=rows.map(x=>x[0]),original=selected.map(r=>raw.get(r.seriesId+'|'+r.version));
    const first=original[0];
    if(original.some(r=>r.baseClose!==first.baseClose||Date.parse(r.issuedAt)!==Date.parse(first.issuedAt)||Date.parse(r.inputAvailableThrough)!==Date.parse(first.inputAvailableThrough)))item.status='different-cutoff';
+   else if(opts.mode==='declared-issued'&&selected.some(r=>r.recordingDelayed))item.status='late-recording';
    else if(selected.some(r=>r.status!=='local-target-comparison'))item.status='incomplete';
    else if(lastEnd!==null&&baseDate<lastEnd)item.status='overlap';
    else{

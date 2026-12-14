@@ -253,7 +253,7 @@ function paired(){
    g.append(svg('text',{x:43,y:165,'font-size':10,fill:'#b2bfd5'},dates[0]),svg('text',{x:329,y:165,'text-anchor':'end','font-size':10,fill:'#b2bfd5'},dates.at(-1)));
    trend.prepend(g);
   }
-  const status={'paired':'포함','duplicate':'중복 예측','missing-model':'일부 모델 누락','different-cutoff':'기준/발행/자료 시점 불일치','incomplete':'결과 미확정','overlap':'기간 중복'};
+  const status={'paired':'포함','duplicate':'중복 예측','missing-model':'일부 모델 누락','different-cutoff':'기준/발행/자료 시점 불일치','late-recording':'발행일 이후 기록 (공통 발행 성과 제외)','incomplete':'결과 미확정','overlap':'기간 중복'};
   for(const a of r.audit.slice(0,100))line(audit,'p',a.baseDate+' → '+a.targetDate+' · '+status[a.status]);
   if(r.audit.length>100)line(audit,'p','최초 100건 표시 · 평가기간을 좁혀 조회');
  }catch(e){$('fpStatus').textContent='비교 보류: '+e.message;}
@@ -271,7 +271,7 @@ function render(){
   view=v;$('fvStatus').textContent='로컬 비교 '+v.series.length+'개 버전 · 독립 검증 0건 · 실제 예측성과 아님';
   events(v);chart(v);options('fvDate',v.dates,$('fvDate').value||v.dates.at(-1));details();
   for(const s of v.series){const a=line($('fvRows'),'details','');line(a,'summary',model(s.modelId)+' · v'+s.version+' · '+statuses[s.status]);
-   line(a,'p','예측 기준 '+s.baseDate+' · 목표 '+s.targetDate+' · 발행 입력 '+s.issuedAt+' · 기록 입력 '+s.recordedAt);
+   line(a,'p','예측 기준 '+s.baseDate+' · 목표 '+s.targetDate+' · 발행 입력 '+s.issuedAt+' · 기록 입력 '+s.recordedAt);if(s.recordingDelayed)line(a,'p',s.mode==='declared-issued'?'발행일 이후 입력 기록 (UTC) · 공통 발행 성과 비교 제외 · 사후 입력 비교용':'과거 모의예측 사후 기록 (UTC) · 실제 발행 성과 아님');
    line(a,'p',s.targetInView?'목표 오차 '+fmt(s.finalErrorPoints)+' 포인트 / '+fmt(s.finalErrorReturnPctPoints)+' %p · 방향 '+(s.directionMatch===null?'미확인':s.directionMatch?'일치':'불일치')+' · 단순 보합 오차 '+fmt(s.flatBaselineErrorPoints)+' 포인트':'목표일이 조회범위 밖이므로 최종 성과 표시 보류');
    line(a,'p','모델 버전 '+s.modelVersion+' · 입력 해시 '+s.inputHash+' · 설정 해시 '+s.parametersHash);
    const profile=researchModelDefinition(s.modelId);line(a,'p',profile?profileText(profile)+' · 당시 실제 적용 설정과의 일치 미확인':'등록된 초기 연구 설정 없음 · 당시 설정 원문 확인 필요');

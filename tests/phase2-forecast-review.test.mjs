@@ -12,3 +12,16 @@ test('no fabricated intermediate path; missing and pending targets differ',()=>{
 test('reject future input and inconsistent or missing first version',()=>{for(const records of [[rev],[r,{...rev,baseClose:99}],[{...r,inputAvailableThrough:'2024-01-03T00:00:00Z'}],[r,r]])assert.throws(()=>readForecastReview({...p(),forecasts:records},opt));});
 test('unconfirmed reference blocks final metrics; future actual rejected',()=>{let q=p();q.observations[0].close=99;const a=reviewForecasts(q,opt).rows[0];assert.equal(a.status,'baseline-unconfirmed');assert.equal(a.finalErrorPoints,null);q=p();q.observations[1].availableAt='2024-03-01T00:00:00Z';assert.throws(()=>readForecastReview(q,opt));});
 test('consent, duplicate observations and post-target issues rejected',()=>{assert.throws(()=>readForecastReview(p(),{...opt,consent:false}));let q=p();q.observations.push(q.observations[0]);assert.throws(()=>readForecastReview(q,opt));assert.throws(()=>readForecastReview({...p(),forecasts:[{...r,issuedAt:'2024-01-12T00:00:00Z',recordedAt:'2024-01-12T00:00:00Z'}]},opt));});
+
+test('baseline must be available at the declared input cutoff, not merely issue time',()=>{
+ const q=p();q.observations[0].availableAt='2024-01-02T21:30:00Z';
+ const a=reviewForecasts(q,opt).rows[0];assert.equal(a.status,'baseline-unconfirmed');assert.equal(a.finalErrorReturnPctPoints,null);
+ assert.equal(a.points[0].errorReturnPctPoints,null);
+});
+test('equivalent offset instants use the same UTC issue and review date',()=>{
+ const q={...p(),forecasts:[{...r,issuedAt:'2024-01-03T07:00:00+09:00',recordedAt:'2024-01-03T07:00:00+09:00'}]};
+ const a=reviewForecasts(q,opt).rows[0];assert.equal(a.recordingDelayed,false);assert.equal(a.finalErrorPoints,5);
+ const b=reviewForecasts(q,{...opt,asOf:'2024-01-13T08:00:00+09:00'}).rows[0];
+ assert.equal(b.status,'pending-target');assert.equal(b.finalErrorPoints,null);
+ assert.equal(reviewForecasts(p(),{...opt,mode:'historical-simulation'}).rows[0].recordingDelayed,true);
+});
