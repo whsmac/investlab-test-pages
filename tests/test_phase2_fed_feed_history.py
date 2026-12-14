@@ -131,5 +131,12 @@ class HistoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             h.status_snapshot(self.root,now="2024-01-01T00:00:00Z")
 
+    def test_status_cli(self):
+        import subprocess
+        p=subprocess.run([sys.executable,str(Path(h.__file__)),"--directory",str(self.root),"--status"],capture_output=True,text=True)
+        self.assertEqual(p.returncode,0,p.stderr)
+        self.assertIn("INVESTLAB_FED_STATUS_V1",p.stdout)
+        self.assertFalse(self.path.exists())
+
 if __name__=="__main__":
     unittest.main()

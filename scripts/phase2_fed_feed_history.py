@@ -201,8 +201,8 @@ def main():
     parser.add_argument("route",nargs="?",choices=ROUTES)
     parser.add_argument("--directory",required=True,type=Path)
     parser.add_argument("--fetch",action="store_true")
-    args=parser.parse_args()
     parser.add_argument("--status",action="store_true",help="export local status only")
+    args=parser.parse_args()
     if args.status:
         if args.fetch or args.route:
             parser.error("--status excludes --fetch and route")
