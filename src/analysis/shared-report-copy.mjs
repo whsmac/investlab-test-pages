@@ -1,0 +1,31 @@
+// Explicit local export of one validated synthetic report; no private workspace, AI call or network.
+import {readSharedReport} from './shared-report-demo.mjs';
+import {readReportOverviewReference} from './shared-report-overview-reference.mjs';
+import {readReportMarketContext} from './shared-report-market-context.mjs';
+const names={support:'지지 근거',counter:'반대 근거',uncertain:'중립·미확인'};
+const fmt=n=>Number.isFinite(n)?n.toFixed(2):'미확인';
+export function reportCopyText(raw,{consent=false}={}){
+ const r=readSharedReport(raw,{consent}),lines=['INVESTLAB · 합성 연구자료 (실제 시장·검증된 예측 아님)',r.label+' · '+r.start+' ~ '+r.end+' · v'+r.version,'작성 기준 '+r.asOf,'최신 급등·급락 전망: 자료 부족 · 실제 경보 아님',''];
+ if(r.overview){
+  const o=readReportOverviewReference(r.overview,{asOf:r.asOf,end:r.end,consent:true});
+  lines.push('08. 기존 시장전망 참고 · '+o.packet.snapshot.ticker+' · 기준 '+o.packet.snapshot.asOf+' · 기록 '+o.packet.recordedAt);
+  for(const p of o.paths){lines.push(p.horizon+' 후보 관측일 · 기준 종가 '+fmt(p.baseClose));for(const m of p.profiles)lines.push(m.label+' ('+m.id+') · 사례 '+(m.count??'미확인')+' · '+(m.available?'종료 중앙값 '+fmt(m.terminal)+'% · 환산 지수 '+fmt(m.endIndex):m.reason));}
+  lines.push('과거 유사사례 중앙 경로이며 검증된 미래 예측 또는 목표가가 아님','');
+ }
+ for(const f of r.references)lines.push('기존 합성 전망 참고: '+f.ticker+' · '+f.asOf+' · '+f.horizon+'후보 관측일 · '+f.model+' · '+fmt(f.historicalMedianPct)+'% · 사례 '+f.matchCount);
+ if(r.marketContext){
+  const m=readReportMarketContext(r.marketContext,{start:r.start,end:r.end,asOf:r.asOf,consent:true});
+  lines.push('11/12. 이벤트 및 예측성과 · 전체 표본·독립 검증 미확인');
+  for(const c of m.coverage)lines.push('입력 범위: '+c.ticker+' '+c.mode+' '+c.from+' ~ '+c.to);
+  for(const e of m.events)lines.push(e.ticker+' '+e.id+' '+e.kind+' · 관측 '+e.date+' · 확인 '+e.confirmationDate);
+  for(const c of m.cases)lines.push(c.ticker+' '+c.modelId+' '+c.modelVersion+' v'+c.version+' · '+c.mode+' · 목표 '+c.targetDate+' · 예측 '+fmt(c.predictedReturnPct)+'% / 관측 '+fmt(c.actualReturnPct)+'% · 오차 '+fmt(c.errorPctPoints)+'%p · 방향 '+(c.directionMatch?'일치':'불일치')+' · 관련 '+(c.nearbyEvents.map(e=>e.key+(e.confirmationAfterTarget?' (목표일 이후 확인)':'')).join(', ')||'후보 없음'));
+  lines.push('시간상 관련성만 표시 · 인과관계 미확인','');
+ }
+ const by=new Map(r.records.map(x=>[x.id,x])),selected=new Set(r.selectedIds);
+ lines.push('선택 자료 및 토의 순서 · 고유 원본 '+r.rootCount+'개 (독립 증거 아님)');
+ for(const [i,id] of r.selectedIds.entries()){const x=by.get(id);lines.push((i+1)+'. '+(x.title||'제목 미지정')+' · '+names[r.stances[id]],'원본 ID '+x.id+' · '+x.created_at+' · 작성자 '+x.author_id,'연결 원본 '+(x.parent_ids.join(', ')||'없음'),x.body,'');}
+ const others=r.records.filter(x=>!selected.has(x.id));if(others.length){lines.push('연결 원본 (선택 외 계보)');for(const x of others)lines.push(x.id+' · '+x.created_at+' · '+(x.title||'제목 미지정'),'연결 원본 '+(x.parent_ids.join(', ')||'없음'),x.body,'');}
+ if(r.notices.length){lines.push('합성 알림 기록');for(const n of r.notices)lines.push(n.title+' · v'+n.version+' · '+n.status,n.body);}
+ lines.push('핵심 토의 안건',r.agenda||'추가 검토 필요','실제 자료 연결 미완료 · 모델 반영·경보·자동 전송 없음');
+ return lines.join('\n');
+}
