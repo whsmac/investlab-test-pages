@@ -2,11 +2,14 @@ import {reportCandidates,assembleSharedReport,appendReportVersion,searchSharedRe
 import {validateResearchReference} from '../analysis/research-scenario-reference.mjs';
 import {kstAlertDay} from '../analysis/phase2-alert-policy.mjs';
 import {readPriorityTransfer} from '../analysis/shared-priority-transfer-review.mjs';
+import {readReportOverviewReference,MAX_REPORT_OVERVIEW_BYTES} from '../analysis/shared-report-overview-reference.mjs';
+import {appendReportOverview} from './shared-report-overview-panel.mjs';
 const $=id=>document.getElementById(id),el=(tag,s)=>{const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;};
 function btn(root,text,fn){const b=el('button',text);b.type='button';b.onclick=fn;root.append(b);return b;}
 const stanceNames={support:'지지 근거 (수동 분류)',counter:'반대 근거 (수동 분류)',uncertain:'중립·미확인'};
 export function renderReportDetail(root,r,{short=false}={}){
  root.replaceChildren(el('h3',r.label+' · '+r.start+' ~ '+r.end+' · v'+r.version),el('p','합성 연구자료 · 생성 '+r.asOf+' · 실제 발송 없음'),el('p','최신 급등·급락 전망: 자료 부족 · 실제 검증된 신호 또는 위험수준 없음이라는 뜻이 아닙니다.'));
+ if(r.overview)appendReportOverview(root,r.overview,{asOf:r.asOf,end:r.end});
  if(r.references.length)for(const f of r.references)root.append(el('p','가상 기존 연구 참고 · '+f.ticker+' · 기준 '+f.asOf+' · '+f.horizon+'후보 관측일 · 모델 '+f.model+' · 중앙값 '+f.historicalMedianPct+'% · 사례 '+f.matchCount+'개'));
  root.append(el('p','시장·위험·기관전망·예측성과·예정 이벤트: 실제 원본 연결 미완료'),el('p','선택 '+r.selectedIds.length+'개 · 고유 최초 원본 '+r.rootCount+'개 (독립 증거 아님)'));
  const by=new Map(r.records.map(x=>[x.id,x]));
@@ -18,7 +21,7 @@ export function renderReportDetail(root,r,{short=false}={}){
  if(!short)root.append(el('h4','핵심 토의 안건'),el('p',r.agenda||'직접 정할 안건 없음 · 추가 검토 필요'));
 }
 export function attachSharedReportWorkspace({getRecords,openOriginal,getPriorityTransfer=()=>null}){
- let archive=[],current=null,refs=[],candidates=[],selection=new Map(),token=0;
+ let archive=[],current=null,refs=[],overview=null,overviewToken=0,overviewLoading=false,candidates=[],selection=new Map(),token=0;
  const kind=$('srKind'),end=$('srEnd'),start=$('srStart'),status=$('srStatus'),list=$('srCandidates'),detail=$('srDetail'),saved=$('srArchive');
  end.value=kstAlertDay(new Date().toISOString());start.value=end.value;
  function invalidate(){current=null;detail.replaceChildren();$('srSave').disabled=true;$('srDownload').disabled=true;}
@@ -29,13 +32,16 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
  for(const c of [kind,end,start])c.onchange=()=>{start.disabled=kind.value!=='custom';refreshCandidates();};start.disabled=true;
  $('srAgenda').oninput=invalidate;
  $('srRef').onchange=async()=>{invalidate();refs=[];const g=++token;try{const f=$('srRef').files[0];if(!f||f.size>8192)throw Error();const r=validateResearchReference(JSON.parse(await f.text()));if(g!==token)return;if(!r.sample)throw Error();refs=[r];status.textContent='가상 연구 참고 연결 · 실제 전망 미검증';}catch{if(g===token)status.textContent='합성 전망 참고파일만 허용';}};
- $('srBuild').onclick=()=>{try{invalidate();const asOf=new Date().toISOString();const prior=archive.filter(r=>r.kind===kind.value&&r.end===end.value&&(kind.value!=='custom'||r.start===start.value)).at(-1);current=assembleSharedReport({records:getRecords(),kind:kind.value,end:end.value,start:start.value,asOf,id:prior?.id??crypto.randomUUID(),version:(prior?.version??0)+1,selectedIds:[...selection.keys()],stances:Object.fromEntries(selection),references:refs,agenda:$('srAgenda').value},{consent:$('srConsent').checked});renderReportDetail(detail,current);$('srSave').disabled=false;status.textContent='합성 초안 생성 · 저장 전 확인';}catch(e){status.textContent=e.message;}};
+ function clearOverview(){overviewToken++;overviewLoading=false;overview=null;$('srOverviewFile').value='';$('srOverviewStatus').textContent='전망 경로 미연결';invalidate();}
+ $('srOverviewClear').onclick=clearOverview;
+ $('srOverviewFile').onchange=async()=>{const f=$('srOverviewFile').files[0];invalidate();overview=null;const g=++overviewToken;overviewLoading=true;try{if(!f||f.size>MAX_REPORT_OVERVIEW_BYTES)throw Error('합성 전망 경로 파일 확인');const raw=JSON.parse(await f.text());if(g!==overviewToken)return;overview=readReportOverviewReference(raw,{asOf:new Date().toISOString(),end:end.value,consent:true}).packet;$('srOverviewStatus').textContent='08번 합성 전망 경로 연결 · 기준 '+overview.snapshot.asOf;}catch(e){if(g===overviewToken)$('srOverviewStatus').textContent=e.message;}finally{if(g===overviewToken)overviewLoading=false;}};
+ $('srBuild').onclick=()=>{try{invalidate();if(overviewLoading)throw Error('전망 파일 확인 중');const asOf=new Date().toISOString();const prior=archive.filter(r=>r.kind===kind.value&&r.end===end.value&&(kind.value!=='custom'||r.start===start.value)).at(-1);current=assembleSharedReport({records:getRecords(),kind:kind.value,end:end.value,start:start.value,asOf,id:prior?.id??crypto.randomUUID(),version:(prior?.version??0)+1,selectedIds:[...selection.keys()],stances:Object.fromEntries(selection),references:refs,overview,agenda:$('srAgenda').value},{consent:$('srConsent').checked});renderReportDetail(detail,current);$('srSave').disabled=false;status.textContent='합성 초안 생성 · 저장 전 확인';}catch(e){status.textContent=e.message;}};
  $('srSave').onclick=()=>{try{archive=appendReportVersion(archive,current);$('srSave').disabled=true;$('srDownload').disabled=false;showArchive();status.textContent='현재 탭에 버전 보존 · 서버 미연결';}catch(e){status.textContent=e.message;}};
  $('srDownload').onclick=()=>{if(!current||!$('srConsent').checked)return;const u=URL.createObjectURL(new Blob([JSON.stringify(current)],{type:'application/json'}));const a=el('a');a.href=u;a.download='INVESTLAB-report-'+current.kind+'-'+current.end+'-v'+current.version+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);};
  $('srConsent').onchange=()=>{if(!$('srConsent').checked)invalidate();};
  for(const id of ['srFilterKind','srFrom','srTo','srQuery'])$(id).addEventListener(id==='srQuery'?'input':'change',showArchive);
  $('srClear').onclick=reset;
- function reset(){token++;archive=[];refs=[];candidates=[];selection.clear();invalidate();list.replaceChildren();$('srRef').value='';$('srAgenda').value='';$('srConsent').checked=false;status.textContent='체험 보고서 초기화';showArchive();}
+ function reset(){token++;clearOverview();archive=[];refs=[];candidates=[];selection.clear();invalidate();list.replaceChildren();$('srRef').value='';$('srAgenda').value='';$('srConsent').checked=false;status.textContent='체험 보고서 초기화';showArchive();}
  showArchive();return {reset};
 }
 export function attachDailyReportReader(){
