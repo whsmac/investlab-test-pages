@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {parseQuotedCsv,auditRequirements} from '../scripts/audit-phase2-requirements.mjs';
+import {parseQuotedCsv,auditRequirements,requirementTextFingerprint,APPROVED_BASELINE_SHA256} from '../scripts/audit-phase2-requirements.mjs';
 const csv=rows=>rows.map(a=>a.map(x=>'"'+x.replace(/"/g,'""')+'"').join(',')).join('\r\n')+'\r\n';
 const header=['수정번호',...Array(13).fill('h')],mh=['수정번호',...Array(5).fill('h')];
 const row=['01','date','요구','원문','모듈','','src/a.mjs','부분 구현','기준','검증 대기','근거','','남음','미완료'],map=['01','D7','D10','원문','미검증',''];
@@ -9,3 +9,11 @@ test('structural audit is not actual completion',()=>{const r=run();assert.deepE
 test('duplicate, missing and extra assignments are flagged',()=>{assert.ok(run([row,row],[]).issues.some(x=>x.includes('duplicate')));assert.ok(run([row],[]).issues.includes('missing assignment 01'));assert.ok(run([row],[map,['02',...map.slice(1)]]).issues.includes('extra assignment 02'));});
 test('missing implementation and unsupported completion are flagged',()=>{const r=[...row];r[13]='완료';const x=run([r],[map],{exists:()=>false});assert.ok(x.issues.includes('unsupported completion 01'));assert.ok(x.issues.some(y=>y.includes('missing implementation')));});
 test('malformed CSV fails closed',()=>{for(const s of ['"a",','a,b','"a'])assert.throws(()=>parseQuotedCsv(s));});
+
+test('D10 fingerprint ignores row order and mutable evidence but detects text, ID and row deletion',()=>{
+ const second=['02',...row.slice(1)];const baseline=csv([header,row,second]);const digest=requirementTextFingerprint(baseline);const updated=[...row];updated[7]='미확인';updated[9]='다른 검증 결과';
+ assert.equal(requirementTextFingerprint(csv([header,second,updated])),digest);
+ for(const changed of [[...row.slice(0,2),'변경된 요구',...row.slice(3)],['03',...row.slice(1)]])assert.notEqual(requirementTextFingerprint(csv([header,changed,second])),digest);
+ assert.notEqual(requirementTextFingerprint(csv([header,row])),digest);
+ assert.match(APPROVED_BASELINE_SHA256,/^[0-9a-f]{64}$/);
+});
