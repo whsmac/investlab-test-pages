@@ -41,7 +41,7 @@ function refresh(){
  const matches=searchDemoShared(records,{query:$('skQuery').value,topic:$('skFilterTopic').value||null,ticker:$('skFilterTicker').value||null,author:$('skFilterAuthor').value||null,from,to});
  const root=$('skResults');root.replaceChildren();$('skCount').textContent='체험 자료 '+matches.length+'건 표시 · 전체 '+records.length+'건 · 최대 50건';
  for(const r of matches){const a=add(root,'article','');a.className='claim';add(a,'h4',name(r));add(a,'p',labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+labels[r.topic]+' · '+(r.ticker??'미지정'));button(a,'상세 열람',()=>detail(r.id));const l=add(a,'label',' 원본 선택');l.className='check';const c=document.createElement('input');c.type='checkbox';c.checked=checked.has(r.id);c.onchange=()=>{if(c.checked){if(checked.size>=10){c.checked=false;return;}checked.add(r.id);}else checked.delete(r.id);selection();};l.prepend(c); }
- selection();priorityReview.refresh();
+ selection();priorityReview.refresh();reportWorkspace.refreshMeeting();
 }
 function selection(){$('skSelectedParents').textContent='종합 연구 원본 '+checked.size+'개 선택';$('skCombine').disabled=checked.size<2;}
 function detail(id){
@@ -49,7 +49,7 @@ function detail(id){
  $('skDetail').hidden=false;$('skDetailTitle').textContent=name(r);$('skDetailBody').textContent=r.body;$('skDetailMeta').textContent=labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+r.created_at+' · 미검증 합성 자료\n고유 원본 계보 '+l.rootIds.length+'개 (독립 증거 아님)';
  const root=$('skLinks');root.replaceChildren();const attachments=evidenceByEntry.get(id)||[];if(attachments.length){add(root,'p','추가 근거 '+attachments.length+'건 · 현재 탭 메타데이터만 · 실제 파일 없음');for(const x of attachments)add(root,'p',x.kind==='file'?x.name+' · 미저장':x.kind==='url'?x.url:'AI 질문: '+x.question+'\nAI 답변: '+x.answer);}for(const [title,items] of [['직접 원본',l.parents],['후속 의견·파생자료',l.children]]){add(root,'p',title+' '+items.length+'건');for(const x of items)button(root,name(x),()=>detail(x.id));}
 }
-const reportWorkspace=attachSharedReportWorkspace({getRecords:()=>records,getPriorityTransfer:()=>priorityReview.transfer(),openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
+const reportWorkspace=attachSharedReportWorkspace({getRecords:()=>records,getPriorityTransfer:()=>priorityReview.transfer(),composeDraft:d=>{compose(d.entry_kind,d.parent_ids,d.body,d.title);$('skTopic').value=d.topic;$('skTicker').value=d.ticker??'';$('skModule').value='13';$('skPublished').value='';invalidate();},openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
 function reset(){
  reportWorkspace.reset();priorityReview.reset();hypothesisReview.reset();synthesis.reset();evidence.reset();evidenceByEntry.clear();records=[];selected=null;checked.clear();kind='research';parents=[];invalidate();$('skExportConsent').checked=false;$('skExport').disabled=true;
  for(const id of ['skBody','skTitle','skPublished','skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterDate','skDetailTitle','skDetailBody','skDetailMeta','skSelectedParents','skStatus','skComposeMode','skCount']){const e=$(id);if(['INPUT','TEXTAREA','SELECT'].includes(e.tagName))e.value='';else e.textContent='';}
