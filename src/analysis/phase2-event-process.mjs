@@ -63,3 +63,28 @@ export function compareEventProcessRevisions(previous,next,{event,consent=false,
  const changedStages=b.stages.filter((s,i)=>{const old=a.stages[i];return s.status!==old.status||s.note!==old.note||JSON.stringify(s.evidence.map(e=>e.id).sort())!==JSON.stringify(old.evidence.map(e=>e.id).sort());}).map(s=>s.id);
  return {event:{id:event.id,ticker:event.ticker,date:event.date},previousAsOf,asOf,added,changedStages,caseTypeChanged:a.caseType!==b.caseType,reviewRequired:added.length>0||changedStages.length>0||a.caseType!==b.caseType,previousReview:a.priorReview,currentReview:b.priorReview,sourceVerified:false,automaticReanalysis:false,modelEligible:false,alertEligible:false};
 }
+
+// Portable, user-controlled history. Imported timestamps are declarations,
+// not authenticated past records. Recompute every review and diff on import.
+export const PROCESS_HISTORY_FORMAT='INVESTLAB_EVENT_PROCESS_HISTORY_LOCAL_V1';
+export const MAX_PROCESS_VERSIONS=10;
+export function readEventProcessHistory(raw,{event,consent=false,asOf}={}){
+ const now=instant(asOf);
+ req(consent===true&&now!==null&&exact(raw,['format','event','versions'])&&raw.format===PROCESS_HISTORY_FORMAT&&event&&exact(raw.event,['id','ticker','date'])&&['id','ticker','date'].every(k=>raw.event[k]===event[k])&&Array.isArray(raw.versions)&&raw.versions.length>=1&&raw.versions.length<=MAX_PROCESS_VERSIONS,'백업 사건·이용조건·버전 범위 확인');
+ const history=[];
+ for(const v of raw.versions){
+  req(exact(v,['version','asOf','packet'])&&v.version===history.length+1&&instant(v.asOf)!==null&&instant(v.asOf)<=now,'백업 버전·시각 오류');
+  const packet=JSON.parse(JSON.stringify(v.packet));
+  const review=reviewEventProcess(packet,{event,consent:true,asOf:v.asOf});
+  const prev=history.at(-1),diff=prev?compareEventProcessRevisions(prev.packet,packet,{event,consent:true,previousAsOf:prev.asOf,asOf:v.asOf}):null;
+  req(!diff||diff.reviewRequired,'변경 없는 백업 버전');
+  history.push({packet,asOf:v.asOf,review,diff,restored:true});
+ }
+ return {history,authenticatedHistory:false,sourceVerified:false,modelEligible:false,alertEligible:false};
+}
+export function exportEventProcessHistory(history,{event,consent=false,asOf}={}){
+ req(Array.isArray(history),'백업 기록 오류');
+ const raw={format:PROCESS_HISTORY_FORMAT,event:{id:event?.id,ticker:event?.ticker,date:event?.date},versions:history.map((v,i)=>({version:i+1,asOf:v.asOf,packet:v.packet}))};
+ readEventProcessHistory(raw,{event,consent,asOf});
+ return JSON.parse(JSON.stringify(raw));
+}

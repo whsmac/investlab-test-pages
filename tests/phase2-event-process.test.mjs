@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {reviewEventProcess,PROCESS_FORMAT,PROCESS_STAGES,compareEventProcessRevisions} from '../src/analysis/phase2-event-process.mjs';
+import {reviewEventProcess,PROCESS_FORMAT,PROCESS_STAGES,compareEventProcessRevisions,readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 const event={id:'EVT-NDX-down-2020-03-10',ticker:'NDX',date:'2020-03-10'};
 const ev=(id,date,available,stance='supports')=>({id,domainId:'R04',indicatorId:'I13',observedDate:date,publishedAt:date+'T12:00:00Z',availableAt:available,sourceUrl:'https://example.org/evidence',sourceVersion:'v1',claim:'synthetic evidence '+id,stance});
 const p={format:PROCESS_FORMAT,eventId:event.id,ticker:event.ticker,eventDate:event.date,caseType:'gradual-hypothesis',evidence:[ev('prior','2020-02-01','2020-02-02T00:00:00Z'),ev('hindsight','2020-02-01','2020-03-11T00:00:00Z'),ev('counter','2020-01-01','2020-01-01T13:00:00Z','contradicts'),ev('same-day','2020-03-10','2020-03-10T12:00:00Z'),ev('no-availability','2020-01-01',null)],stages:Object.fromEntries(PROCESS_STAGES.map(([k])=>[k,{status:'unknown',note:null,evidenceIds:[]}]))};
@@ -29,4 +29,15 @@ test('newly supplied historical evidence is a review candidate, not a previously
  assert.equal(compareEventProcessRevisions(p,p,options).reviewRequired,false);
  for(const mutate of [x=>x.evidence[0].claim='rewritten',x=>{x.evidence=x.evidence.filter(e=>e.id!=='counter');x.stages.structure.evidenceIds=x.stages.structure.evidenceIds.filter(id=>id!=='counter');},x=>x.evidence.push(ev('future','2020-04-03','2020-04-03T13:00:00Z'))]){const bad=structuredClone(p);mutate(bad);assert.throws(()=>compareEventProcessRevisions(p,bad,options));}
  assert.throws(()=>compareEventProcessRevisions(p,q,{...options,asOf:opt.asOf}));
+});
+
+test('portable process history round trip recalculates all versions and keeps original immutable',()=>{
+ const q=structuredClone(p);q.evidence.push(ev('new-counter','2020-01-03','2020-01-03T13:00:00Z','contradicts'));q.stages.structure.evidenceIds.push('new-counter');
+ const raw={format:PROCESS_HISTORY_FORMAT,event,versions:[{version:1,asOf:opt.asOf,packet:p},{version:2,asOf:'2020-04-02T00:00:00Z',packet:q}]};
+ const o={...opt,asOf:'2020-04-03T00:00:00Z'},r=readEventProcessHistory(raw,o);
+ assert.equal(r.history.length,2);assert.equal(r.history[1].diff.added[0].id,'new-counter');assert.equal(r.history[1].restored,true);assert.equal(r.authenticatedHistory,false);assert.equal(r.modelEligible,false);
+ assert.deepEqual(exportEventProcessHistory(r.history,o),raw);
+ for(const mutate of [x=>x.versions[1].packet.evidence[0].claim='altered',x=>x.versions[1].asOf=x.versions[0].asOf,x=>x.versions[1].version=3,x=>x.versions[1].packet=structuredClone(p),x=>x.versions[1].packet.evidence.shift(),x=>x.versions[1].asOf='2020-04-04T00:00:00Z',x=>x.versions[0].sourceVerified=true,x=>x.event.id='other']){const bad=structuredClone(raw);mutate(bad);assert.throws(()=>readEventProcessHistory(bad,o));}
+ assert.throws(()=>readEventProcessHistory(raw,{...o,consent:false}));
+ assert.throws(()=>readEventProcessHistory({...raw,versions:[]},o));
 });
