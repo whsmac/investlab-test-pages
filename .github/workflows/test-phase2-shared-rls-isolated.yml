@@ -7,6 +7,7 @@ on:
       - docs/phase2-sql-review/shared-research-atomic-v2-rls.sql
       - docs/phase2-sql-review/shared-research-transport-v2.sql
       - docs/phase2-sql-review/shared-personal-state-review.sql
+      - docs/phase2-sql-review/shared-activity-metrics-review.sql
       - tests/sql/phase2-shared-research-atomic-v2.test.sql
       - docs/phase2-sql-review/daily-alert-receipt-rls.sql
       - docs/phase2-sql-review/common-alert-report-review.sql
