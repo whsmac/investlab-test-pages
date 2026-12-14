@@ -34,7 +34,7 @@ export function buildInstitutionHistory(records,{asOf,ticker,unit='index_points'
     else if(new Date(s.timestamp).toISOString().slice(0,10)>=r.target)outcomeStatus='not-prior-day-publication';
     else if(s.records.length!==1)outcomeStatus='ambiguous-publication';
     else if(!actual.has(r.target))outcomeStatus='target-close-missing';
-    else if(!knownBaseline)outcomeStatus='baseline-unconfirmed';
+    else if(!knownBaseline||unit==='return_pct'&&r.baseDate>=new Date(s.timestamp).toISOString().slice(0,10))outcomeStatus='baseline-unconfirmed';
     else {actualValue=unit==='index_points'?actual.get(r.target):100*(actual.get(r.target)/r.baseValue-1);error=r.value-actualValue;outcomeStatus='local-comparison-only';}
    }
    return {record:r,role:i===0?'first-supplied':i===slots.length-1?'latest-supplied':'revision',ambiguous:s.records.length!==1,change:delta,changeUnit:unit==='return_pct'?'percentage-points':unit==='index_points'?'points':null,outcomeStatus,actualValue,error,visible:lower===null||s.timestamp>=lower};
