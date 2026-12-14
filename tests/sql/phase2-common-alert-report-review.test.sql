@@ -43,6 +43,13 @@ do $$ declare d date:=(statement_timestamp() at time zone 'Asia/Seoul')::date; s
  perform public.investlab_notice_read_review(auth.uid(),'10000000-0000-0000-0000-000000000001',1);
  if (select count(*) from public.investlab_notice_reads_review)<>1 then raise exception 'duplicate read'; end if;
  if (select count(*) from public.investlab_report_versions_review)<>2 then raise exception 'report history missing'; end if;
+ if jsonb_array_length(public.investlab_report_search_review(auth.uid(),'daily','2024-01-01','2024-01-01','v2',20)->'reports')<>1 then raise exception 'report filter'; end if;
+ if jsonb_array_length(public.investlab_report_search_review(auth.uid(),null,null,null,'%',20)->'reports')<>0 then raise exception 'wildcard'; end if;
+ if jsonb_array_length(public.investlab_report_search_review(auth.uid(),p_limit=>1)->'reports')<>1 then raise exception 'report limit'; end if;
+ if not (public.investlab_weekly_preference_review(auth.uid())->>'optedIn')::boolean then raise exception 'A preference'; end if;
+ begin perform public.investlab_report_search_review('00000000-0000-0000-0000-000000000002'); raise exception 'wrong report user'; exception when insufficient_privilege then null; end;
+ begin perform public.investlab_weekly_preference_review('00000000-0000-0000-0000-000000000002',true); raise exception 'wrong preference user'; exception when insufficient_privilege then null; end;
+ begin perform public.investlab_report_search_review(auth.uid(),p_limit=>51); raise exception 'unbounded'; exception when invalid_parameter_value then null; end;
  begin update public.investlab_report_versions_review set body='overwrite'; raise exception 'report overwrite'; exception when insufficient_privilege then null; end;
  begin update public.investlab_notice_versions_review set status='resolved'; raise exception 'notice forgery'; exception when insufficient_privilege then null; end;
  begin perform public.investlab_notice_snapshot_review('00000000-0000-0000-0000-000000000002'); raise exception 'wrong user'; exception when insufficient_privilege then null; end;
@@ -64,11 +71,16 @@ do $$ declare d date:=(statement_timestamp() at time zone 'Asia/Seoul')::date; b
  if not (public.investlab_claim_daily_alert_review(auth.uid(),d)->>'claimed')::boolean then raise exception 'B first claim denied'; end if;
  update public.investlab_weekly_preferences_review set opted_in=false;
  if found then raise exception 'B modified A preference'; end if;
+ if (public.investlab_weekly_preference_review(auth.uid())->>'optedIn')::boolean then raise exception 'B default opt in'; end if;
+ if not (public.investlab_weekly_preference_review(auth.uid(),true)->>'optedIn')::boolean then raise exception 'B opt in'; end if;
+ if (public.investlab_weekly_preference_review(auth.uid(),false)->>'optedIn')::boolean then raise exception 'B opt out'; end if;
 end $$;
 select set_config('fixture.active_member','false',false);
 do $$ begin
  if exists(select 1 from public.investlab_notice_versions_review) or exists(select 1 from public.investlab_report_versions_review) then raise exception 'inactive shared read'; end if;
  begin perform public.investlab_notice_snapshot_review(auth.uid()); raise exception 'inactive snapshot'; exception when insufficient_privilege then null; end;
+ begin perform public.investlab_report_search_review(auth.uid()); raise exception 'inactive reports'; exception when insufficient_privilege then null; end;
+ begin perform public.investlab_weekly_preference_review(auth.uid(),true); raise exception 'inactive preference'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 set role anon;

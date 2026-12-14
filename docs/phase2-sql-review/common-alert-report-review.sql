@@ -139,3 +139,32 @@ grant execute on function public.investlab_notice_gate_review(uuid),public.inves
 revoke execute on function public.investlab_claim_daily_alert_v1() from authenticated;
 -- No actual mail, reservation queue or producer role is granted. Trusted publication and
 -- verified source/lineage plus monotonic publish-time review are prerequisites for activation.
+
+-- Bounded literal search and owner preference RPC. Still review-only.
+create function public.investlab_report_search_review(p_expected uuid,p_kind text default null,p_from date default null,p_to date default null,p_query text default '',p_limit integer default 20)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+ declare rows jsonb;
+ begin
+  if not public.investlab_notice_gate_review(p_expected) then raise exception 'member denied' using errcode='42501'; end if;
+  if (p_kind is not null and p_kind not in ('daily','weekly','monthly','custom')) or (p_from is not null and p_to is not null and p_from>p_to) or p_query is null or length(p_query)>200 or p_limit is null or p_limit not between 1 and 50 then raise exception 'invalid query' using errcode='22023'; end if;
+  select coalesce(jsonb_agg(to_jsonb(r)-'prior_version' order by r.reviewed_at desc,r.id,r.version desc),'[]'::jsonb) into rows
+  from (select * from public.investlab_report_versions_review
+   where (p_kind is null or kind=p_kind) and (p_from is null or period_end>=p_from) and (p_to is null or period_start<=p_to)
+   and (p_query='' or strpos(lower(title||' '||body),lower(p_query))>0)
+   order by reviewed_at desc,id,version desc limit p_limit) r;
+  return jsonb_build_object('userId',p_expected,'now',statement_timestamp(),'reports',rows,'researchOnly',true);
+ end $$;
+create function public.investlab_weekly_preference_review(p_expected uuid,p_opted_in boolean default null)
+ returns jsonb language plpgsql volatile security invoker set search_path='' as $$
+ declare choice boolean;
+ begin
+  if not public.investlab_notice_gate_review(p_expected) then raise exception 'member denied' using errcode='42501'; end if;
+  if p_opted_in is not null then
+   insert into public.investlab_weekly_preferences_review(opted_in) values(p_opted_in)
+   on conflict(user_id) do update set opted_in=excluded.opted_in;
+  end if;
+  select opted_in into choice from public.investlab_weekly_preferences_review where user_id=p_expected;
+  return jsonb_build_object('userId',p_expected,'optedIn',coalesce(choice,false),'deliveryEnabled',false);
+ end $$;
+revoke all on function public.investlab_report_search_review(uuid,text,date,date,text,integer),public.investlab_weekly_preference_review(uuid,boolean) from public,anon,authenticated,service_role;
+grant execute on function public.investlab_report_search_review(uuid,text,date,date,text,integer),public.investlab_weekly_preference_review(uuid,boolean) to authenticated;

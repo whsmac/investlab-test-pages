@@ -1,3 +1,4 @@
+import {reviewDbInstant} from './review-db-instant.mjs';
 // Candidate transport only. No client creation, secrets, storage, UI activation or private-table access.
 // Caller must invalidate generation on sign-out or session change. DB RPC checks expected uid atomically.
 import {prepareSharedText} from '../analysis/shared-knowledge-demo.mjs';
@@ -8,16 +9,16 @@ const req=(ok,msg)=>{if(!ok)throw Error(msg);};
 const fields=['request_id','entry_kind','title','body','topic','ticker','source_module','published_date','parent_ids'];
 const keys=[...fields,'id','author_id','created_at'];
 function row(raw){
- req(raw&&Object.keys(raw).length===keys.length&&keys.every(k=>Object.hasOwn(raw,k))&&uuid(raw.id)&&uuid(raw.author_id)&&instant(raw.created_at)!==null,'서버 자료 형식 오류');
+ req(raw&&Object.keys(raw).length===keys.length&&keys.every(k=>Object.hasOwn(raw,k))&&uuid(raw.id)&&uuid(raw.author_id),'서버 자료 형식 오류');
  const payload=prepareSharedText(Object.fromEntries(fields.map(k=>[k,raw[k]])),{consent:true});
  req(fields.every(k=>JSON.stringify(raw[k])===JSON.stringify(payload[k])),'서버 자료 규격 불일치');
- return {...payload,id:raw.id,author_id:raw.author_id,created_at:raw.created_at};
+ return {...payload,id:raw.id,author_id:raw.author_id,created_at:reviewDbInstant(raw.created_at)};
 }
 export function sharedSearchArgs(q={}){
  const allowed=['query','topic','author','from','to','ticker','module','limit'];
  req(q&&typeof q==='object'&&!Array.isArray(q)&&Object.keys(q).every(k=>allowed.includes(k)),'검색 조건 오류');
  const {query='',topic=null,author=null,from=null,to=null,ticker=null,module=null,limit=50}=q;
- req(typeof query==='string'&&query.length<=200&&(topic===null||TOPICS.includes(topic))&&(author===null||uuid(author))&&(ticker===null||TICKERS.includes(ticker))&&(module===null||/^(0[1-9]|1[0-4])$/.test(module))&&Number.isInteger(limit)&&limit>=1&&limit<=100,'검색 조건 오류');
+ req(typeof query==='string'&&query.length<=200&&(topic===null||TOPICS.includes(topic))&&(author===null||uuid(author))&&(ticker===null||TICKERS.includes(ticker))&&(module===null||(typeof module==='string'&&/^(0[1-9]|1[0-4])$/.test(module)))&&Number.isInteger(limit)&&limit>=1&&limit<=100,'검색 조건 오류');
  req((from===null||instant(from)!==null)&&(to===null||instant(to)!==null)&&(from===null||to===null||instant(from)<instant(to)),'검색 기간 오류');
  return {p_query:query.trim(),p_topic:topic,p_author:author,p_from:from,p_to:to,p_ticker:ticker,p_module:module,p_limit:limit};
 }
