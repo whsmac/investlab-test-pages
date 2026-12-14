@@ -5,6 +5,7 @@ snapshot, and event counts are not independent sample counts.
 """
 import argparse
 import json
+import os
 from statistics import median
 from pathlib import Path
 
@@ -74,6 +75,24 @@ def compare_events(source, event_files, *, classification, local_review_confirme
             "modelEligible": False, "alertEligible": False, "sharedPublicationAllowed": False,
             "requests": 0, "databaseWrites": 0}
 
+MAX_COMPARE_EXPORT_BYTES = 1000000
+
+def export_comparison(source, event_files, destination, *, classification,
+                      local_review_confirmed=False, source_manifest=None):
+    """Create one new private JSON file, with no overwrite or remote transfer."""
+    require(local_review_confirmed is True, "explicit local review permission required")
+    target = Path(destination)
+    require(target.suffix.lower() == ".json", "JSON output required")
+    result = compare_events(source, event_files, classification=classification,
+                            local_review_confirmed=True, source_manifest=source_manifest)
+    payload = (json.dumps(result, ensure_ascii=False, sort_keys=True,
+                          indent=2, allow_nan=False) + "\n").encode("utf-8")
+    require(len(payload) <= MAX_COMPARE_EXPORT_BYTES, "comparison export byte limit")
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(payload)
+    return result
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("source", type=Path)
@@ -81,8 +100,14 @@ def main(argv=None):
     p.add_argument("--classification", choices=KINDS, required=True)
     p.add_argument("--source-manifest", type=Path)
     p.add_argument("--confirm-local-review", action="store_true")
+    p.add_argument("--output", type=Path, help="new private JSON file; never overwrite")
     a = p.parse_args(argv)
     try:
+        if a.output is not None:
+            export_comparison(a.source, a.events, a.output, classification=a.classification,
+                local_review_confirmed=a.confirm_local_review, source_manifest=a.source_manifest)
+            print("Private local comparison JSON created; not empirical acceptance.")
+            return 0
         result = compare_events(a.source, a.events, classification=a.classification,
             local_review_confirmed=a.confirm_local_review, source_manifest=a.source_manifest)
     except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
