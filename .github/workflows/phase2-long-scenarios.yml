@@ -1,0 +1,26 @@
+name: Phase2 D5 scenario calculation checks (NO DEPLOY)
+on:
+  push:
+    branches:
+      - feature/phase2-integrated-implementation-20261213
+    paths:
+      - 'src/analysis/phase2-long-scenarios.mjs'
+      - 'src/ui/phase2-long-scenarios-panel.mjs'
+      - 'tests/phase2-long-scenarios.test.mjs'
+      - 'assets/phase2-long-scenarios.css'
+      - 'long-risk-research.html'
+      - '.github/workflows/phase2-long-scenarios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scenario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/phase2-long-scenarios-panel.mjs
+      - run: node --test tests/phase2-long-scenarios.test.mjs
