@@ -9,3 +9,22 @@ const opt={asOf:'2024-02-01T00:00:00Z',consent:true};
 test('same later cohort, earlier rows excluded and original threshold remains applied',()=>{const p=fixture(),r=compareDirectionalRule(p,plan,opt);assert.equal(r.plannedCount,3);assert.equal(r.pairedCount,3);assert.equal(r.eventCount,1);assert.equal(r.comparisons[0].before.fp,2);assert.equal(r.comparisons[0].after.fp,0);assert.equal(r.comparisons[0].after.tp,1);assert.equal(r.comparisons[0].before.brier,r.comparisons[0].after.brier);assert.equal(r.status,'insufficient-sample');assert.equal(r.appliedThreshold,.5);assert.equal(r.approvalGranted,false);assert.equal(r.modelPromotionAllowed,false);assert.equal(p.plan.decisionThreshold,.5);});
 test('missing issue excluded from both comparisons, not counted as a miss',()=>{const p=fixture();p.issues=p.issues.filter(i=>!(i.anchor===day(12)&&i.modelId==='A'));const r=compareDirectionalRule(p,plan,opt);assert.equal(r.pairedCount,2);assert.equal(r.comparisons[0].before.recall,null);assert.equal(r.comparisons[0].after.recall,null);assert.equal(r.audit[1].status,'missing-issue');});
 test('later declaration, unrelated direction, unchanged threshold and no consent rejected',()=>{for(const x of [{recordedAt:'2024-01-07T00:00:00Z'},{direction:'down'},{proposedThreshold:.5},{proposedThreshold:1},{ticker:'SPX'},{approved:true}])assert.throws(()=>compareDirectionalRule(fixture(),{...plan,...x},opt));assert.throws(()=>compareDirectionalRule(fixture(),plan,{...opt,consent:false}));});
+
+import {compareWarningModelVersions,MODEL_VERSION_REVIEW_FORMAT} from '../src/analysis/shared-directional-rule-review.mjs';
+function versionFixture(){
+ const p=fixture();p.plan.models[1].version='v2';p.plan.models[1].parametersHash='b'.repeat(64);
+ for(const i of p.issues.filter(x=>x.modelId==='B')){i.modelVersion='v2';i.parametersHash='b'.repeat(64);i.probability=i.probability===.6?.3:.8;}
+ const plan={format:MODEL_VERSION_REVIEW_FORMAT,researchId:'synthetic-v2',ticker:'NDX',direction:'up',horizon:5,movePct:10,baseline:structuredClone(p.plan.models[0]),candidate:structuredClone(p.plan.models[1]),developmentFrom:day(0),developmentThrough:day(5),frozenAt:day(6)+'T00:00:00Z',evaluationFrom:day(7),evaluationTo:day(24),developmentAnchors:[day(0)],evaluationAnchors:[day(12),day(18)],rationale:'synthetic version review'};
+ return {p,plan};
+}
+test('residual 85: fixed separate cohort, same declared inputs, original unchanged',()=>{
+ const {p,plan}=versionFixture(),before=JSON.stringify(p),r=compareWarningModelVersions(p,plan,opt);
+ assert.equal(r.development.pairedCount,1);assert.equal(r.evaluation.pairedCount,2);assert.equal(r.evaluation.before.fp,1);assert.equal(r.evaluation.after.fp,0);assert.equal(r.evaluation.recallChange,0);
+ assert.equal(r.originalVersion.version,'v1');assert.equal(r.candidateVersion.version,'v2');assert.equal(r.descriptiveGate,false);assert.equal(r.modelPromotionAllowed,false);assert.equal(r.approvalGranted,false);assert.equal(JSON.stringify(p),before);
+});
+test('residual 85: differing inputs excluded jointly; reject late development evidence, changed anchors and hashes',()=>{
+ const {p,plan}=versionFixture();p.issues.find(i=>i.anchor===day(12)&&i.modelId==='B').inputHash='c'.repeat(64);
+ const r=compareWarningModelVersions(p,plan,opt);assert.equal(r.evaluation.pairedCount,1);assert.equal(r.evaluation.audit[0].status,'different-input');assert.equal(r.evaluation.before.recall,null);assert.equal(r.evaluation.after.recall,null);
+ for(const changes of [{evaluationAnchors:[day(18)]},{frozenAt:day(12)+'T00:00:00Z'},{candidate:{...plan.candidate,parametersHash:h}},{approved:true}])assert.throws(()=>compareWarningModelVersions(p,{...plan,...changes},opt));
+ p.observations.find(o=>o.date===day(5)).availableAt=day(8)+'T00:00:00Z';assert.throws(()=>compareWarningModelVersions(p,plan,opt));
+});
