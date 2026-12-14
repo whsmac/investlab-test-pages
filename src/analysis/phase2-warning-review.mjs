@@ -9,7 +9,16 @@ const price=v=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=1e12;
 const prob=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1;
 const ratio=(n,d)=>d?n/d:null;
 const mean=a=>ratio(a.reduce((s,v)=>s+v,0),a.length);
-export function reviewWarningCohort(p,{consent=false,asOf}={}){
+export function reviewWarningCohort(p,options={}){return reviewCohort(p,options,'down');}
+// V1 remains unchanged. V2 declares a separate upward/downward event, not an inferred complementary probability.
+export function reviewDirectionalWarningCohort(p,options={}){
+ req(exact(p,['format','plan','observations','issues'])&&p.format==='INVESTLAB_DIRECTIONAL_WARNING_LOCAL_V1'&&exact(p.plan,['ticker','mode','horizon','direction','movePct','decisionThreshold','models','windows'])&&['up','down'].includes(p.plan.direction),'방향별 연구 규격 오류');
+ const {direction,movePct,...plan}=p.plan;
+ const r=reviewCohort({format:'INVESTLAB_WARNING_LOCAL_V1',plan:{...plan,dropPct:movePct},observations:p.observations,issues:p.issues},options,direction);
+ const {dropPct,...rest}=r;
+ return {...rest,direction,movePct:dropPct};
+}
+function reviewCohort(p,{consent=false,asOf}={},direction){
  const now=instant(asOf);
  req(consent===true&&now!==null&&exact(p,['format','plan','observations','issues'])&&p.format==='INVESTLAB_WARNING_LOCAL_V1','자료 형식 또는 이용조건 확인');
  const q=p.plan;
@@ -52,7 +61,7 @@ export function reviewWarningCohort(p,{consent=false,asOf}={}){
   if(!base||instant(base.availableAt)>instant(w.inputAvailableThrough)){row.status='baseline-unavailable';audit.push(row);continue;}
   if(end>=new Date(now).toISOString().slice(0,10)){row.status='pending';audit.push(row);continue;}
   if(observed.some(o=>!o)){row.status='missing-observation';audit.push(row);continue;}
-  const first=observed.findIndex(o=>100*(o.close/base.close-1)<=-q.dropPct+1e-10);
+  const first=observed.findIndex(o=>{const pct=100*(o.close/base.close-1);return direction==='up'?pct>=q.dropPct-1e-10:pct<=-q.dropPct+1e-10;});
   row.actual=first>=0;row.firstHitDate=first<0?null:w.sessions[first];row.firstHitSession=first<0?null:first+1;
   const group=q.models.map(m=>issues.get(w.anchor+'|'+m.id));
   if(group.some(i=>!i)){row.status='missing-issue';audit.push(row);continue;}
