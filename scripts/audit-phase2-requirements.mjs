@@ -3,6 +3,14 @@ import {readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+// D10-1: immutable approved ID + exact requirement text baseline; status/evidence may evolve.
+export const APPROVED_BASELINE_SHA256='d8b4099846e985be05c2296fa97c7e509795ae5fa257d79c4af9e39ec5f94d04';
+export const APPROVED_BASELINE_COMMIT='e9a64837146ea4385b7c68bc13b6221446610b2e';
+export function requirementTextFingerprint(trace){
+ const pairs=parseQuotedCsv(trace).slice(1).map(r=>[r[0],r[2]]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+ return createHash('sha256').update(JSON.stringify(pairs),'utf8').digest('hex');
+}
 export function parseQuotedCsv(s){
  if(typeof s!=='string')throw Error('CSV required');
  const rows=[];let row=[],field='',state='start';
@@ -38,6 +46,12 @@ export function auditRequirements(trace,mapping,{exists=()=>true}={}){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
  const read=p=>readFileSync(resolve(root,'docs/phase2',p),'utf8');
- const r=auditRequirements(read('requirements-traceability.csv'),read('integrated-execution-mapping.csv'),{exists:p=>!p.startsWith('/')&&!p.split('/').includes('..')&&existsSync(resolve(root,p))});
- console.log(JSON.stringify(r,null,2));if(r.issues.length||r.rows<587)process.exitCode=1;
+ const trace=read('requirements-traceability.csv');
+ const r=auditRequirements(trace,read('integrated-execution-mapping.csv'),{exists:p=>!p.startsWith('/')&&!p.split('/').includes('..')&&existsSync(resolve(root,p))});
+ r.approvedBaselineCommit=APPROVED_BASELINE_COMMIT;
+ r.requirementTextFingerprint=requirementTextFingerprint(trace);
+ r.approvedTextPreserved=r.requirementTextFingerprint===APPROVED_BASELINE_SHA256;
+ if(!r.approvedTextPreserved)r.issues.push('approved requirement ID/text fingerprint mismatch; review required');
+ if(r.rows!==587||r.mappingRows!==587)r.issues.push('approved baseline must contain exactly 587 mapped requirements');
+ console.log(JSON.stringify(r,null,2));if(r.issues.length)process.exitCode=1;
 }
