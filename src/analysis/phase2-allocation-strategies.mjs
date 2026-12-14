@@ -1,0 +1,57 @@
+// Six hypothetical allocation strategies on the same supplied group paths.
+import {comparePortfolioPaths,PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from './phase2-portfolio-paths.mjs';
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const percent=x=>Number.isFinite(x)&&x>=0&&x<=100;
+const sum=a=>a.reduce((s,x)=>s+x,0);
+export const STRATEGY_IDS=Object.freeze(['hold','fixed-cash','risk-cash','dip-staged','mixed','periodic']);
+export const RISK_STATES=Object.freeze(['low','neutral','high','unknown']);
+export function compareAllocationStrategies(input,config){
+ const base=comparePortfolioPaths(input),months=portfolioPathMonths(input.months),total=base.total,floor=input.reserveFloor;
+ req(exact(config,['fixedCashPct','riskCashPct','riskStates','dipThresholds','mixWeights','rebalanceEvery'])&&percent(config.fixedCashPct),'전략 설정 오류');
+ req(exact(config.riskCashPct,['low','neutral','high'])&&Object.values(config.riskCashPct).every(percent)&&config.riskCashPct.low<=config.riskCashPct.neutral&&config.riskCashPct.neutral<=config.riskCashPct.high,'가상 위험 상태별 현금 비율 순서 오류');
+ req(exact(config.riskStates,PATH_SCENARIOS)&&PATH_SCENARIOS.every(s=>Array.isArray(config.riskStates[s])&&config.riskStates[s].length===3&&config.riskStates[s].every(x=>RISK_STATES.includes(x))),'사전 입력 위험 상태 오류');
+ req(Array.isArray(config.dipThresholds)&&config.dipThresholds.length===2&&config.dipThresholds.every(x=>percent(x)&&x>0)&&config.dipThresholds[0]<config.dipThresholds[1],'하락 기준 2개를 오름차순 입력');
+ req(exact(config.mixWeights,[...PATH_ASSETS,'cash'])&&Object.values(config.mixWeights).every(percent)&&Math.abs(sum(Object.values(config.mixWeights))-100)<1e-8&&[1,2,3].includes(config.rebalanceEvery),'배분 비율 합계 100% 및 주기 확인');
+ const results=PATH_SCENARIOS.map(scenario=>{
+  const path=input.scenarios[scenario],states=config.riskStates[scenario];
+  const strategies=STRATEGY_IDS.map(strategy=>{
+   let units={...input.assets},cash=input.cash,peak=total,mdd=0,assetPeak=1,previousDrawdown=0,triggered=new Set(),turnover=0;
+   const vals=prices=>Object.fromEntries(PATH_ASSETS.map(k=>[k,units[k]*prices[k]]));
+   const net=prices=>cash+sum(Object.values(vals(prices)));
+   // Target allocations preserve the cash floor when feasible; unavailable groups are never purchased.
+   function allocate(prices,cashPct,weights){
+    const old=vals(prices),v=net(prices),targetCash=Math.min(v,Math.max(floor,v*cashPct/100));
+    const usable=PATH_ASSETS.filter(k=>prices[k]>0),w=usable.map(k=>weights[k]),ws=sum(w);
+    if(ws<=0){for(const k of PATH_ASSETS)if(prices[k]>0)units[k]=0;cash=v;}
+    else {for(const k of PATH_ASSETS)if(prices[k]>0)units[k]=(v-targetCash)*weights[k]/ws/prices[k];cash=targetCash;}
+    turnover+=sum(PATH_ASSETS.map(k=>Math.abs(units[k]*prices[k]-old[k])));
+   }
+   function cashTarget(prices,target){const old=vals(prices);const weights=sum(Object.values(old))>0?old:input.assets;allocate(prices,target,weights);}
+   const startPrices=Object.fromEntries(PATH_ASSETS.map(k=>[k,1]));
+   if(strategy==='fixed-cash')cashTarget(startPrices,config.fixedCashPct);
+   if(strategy==='mixed'||strategy==='periodic')allocate(startPrices,config.mixWeights.cash,config.mixWeights);
+   const initialCash=cash;
+   const rows=path.map((s,i)=>{
+    const prices=Object.fromEntries(PATH_ASSETS.map(k=>[k,1+s[k]/100])),before=net(prices),priorTurnover=turnover;let action='hold',purchase=0,signal=null;
+    if(strategy==='fixed-cash'){cashTarget(prices,config.fixedCashPct);action='fixed-cash';}
+    if(strategy==='risk-cash'){signal=states[i];if(signal!=='unknown'){cashTarget(prices,config.riskCashPct[signal]);action='prior-risk';}else action='unknown-skip';}
+    if(strategy==='periodic'&&(i+1)%config.rebalanceEvery===0){allocate(prices,config.mixWeights.cash,config.mixWeights);action='rebalance';}
+    if(strategy==='dip-staged'){
+     for(const [j,threshold] of config.dipThresholds.entries())if(!triggered.has(j)&&previousDrawdown>=threshold){
+      if(prices[input.buyAsset]>0){const amount=Math.min(Math.max(0,cash-floor),base.deployable/2);units[input.buyAsset]+=amount/prices[input.buyAsset];cash-=amount;purchase+=amount;turnover+=amount;triggered.add(j);action='prior-dip';}
+      else action='zero-price-skip';
+     }
+    }
+    const values=vals(prices),value=net(prices);req(Number.isFinite(value)&&Math.abs(value-before)<=1e-8*Math.max(1,before),'가상 자산 보존 오류');
+    peak=Math.max(peak,value);const drawdownPct=100*(value/peak-1);mdd=Math.min(mdd,drawdownPct);
+    const priorDrawdownPct=previousDrawdown;assetPeak=Math.max(assetPeak,prices[input.buyAsset]);previousDrawdown=100*(1-prices[input.buyAsset]/assetPeak);
+    return {month:months[i],values,value,cash,availableToBuy:Math.max(0,cash-floor),floorShortfall:Math.max(0,floor-cash),cashPct:value>0?100*cash/value:null,returnPct:100*(value/total-1),drawdownPct,action,signal,priorDrawdownPct,purchase,turnover:turnover-priorTurnover};
+   });
+   const end=rows.at(-1);
+   return {strategy,initialCash,rows,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,availableToBuy:end.availableToBuy,totalTurnover:turnover,goalMet:end.returnPct+1e-9>=input.goalPct,lossLimitExceeded:-mdd>input.lossLimitPct+1e-9};
+  });
+  return {scenario,strategies:strategies.map(s=>({...s,differenceVsHold:s.finalValue-strategies[0].finalValue}))};
+ });
+ return {ticker:input.ticker,baseDate:input.baseDate,months:input.months,targetDate:base.targetDate,total,reserveFloor:floor,results,assumptionOnly:true,riskSource:'user-declared-prior-hypothesis',actualRiskLinked:false,actualHoldings:false,actualOrders:false,modelEligible:false,intraperiodDrawdownKnown:false};
+}
