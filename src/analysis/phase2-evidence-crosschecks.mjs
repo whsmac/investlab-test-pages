@@ -1,0 +1,91 @@
+// D10 local evidence crosschecks. Supplied declarations are not source verification.
+import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
+import {buildInstitutionHistory} from './phase2-institution-history.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+import {TRANSITION_KINDS} from './phase2-policy-transition.mjs';
+import {readEventRiskPacket} from './phase2-event-risk-study.mjs';
+import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
+import {CORE_INDICATORS} from './phase2-core-indicators.mjs';
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const str=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=1000;
+const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,160}$/.test(s);
+const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&instant(s+'T00:00:00Z')!==null;
+const https=s=>{try{const u=new URL(s);return str(s)&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
+const optsOK=o=>o?.consent===true&&instant(o.asOf)!==null;
+export const PREMISE_FORMAT='INVESTLAB_INSTITUTION_PREMISES_LOCAL_V1';
+const topics=['rates','inflation','growth','earnings','credit','liquidity','valuation','other'];
+export function reviewInstitutionPremises(p,records,opts){
+ req(optsOK(opts)&&exact(p,['format','notes'])&&p.format===PREMISE_FORMAT&&Array.isArray(p.notes)&&p.notes.length<=1000,'전망 전제 입력 오류');
+ const now=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>instant(r.publishedAt)<=now);
+ const notes=new Map();
+ for(const n of p.notes){req(exact(n,['statementId','topic','premise','revisionReason','sourceUrl','availableAt'])&&str(n.statementId)&&topics.includes(n.topic)&&str(n.premise)&&(n.revisionReason===null||str(n.revisionReason))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'전제 근거 오류');const k=JSON.stringify([n.statementId,n.topic]);req(!notes.has(k),'동일 발표/주제 중복');notes.set(k,n);}
+ const result=[];
+ for(const ticker of ['NDX','SPX'])for(const unit of ['index_points','return_pct','qualitative']){
+  const h=buildInstitutionHistory(rows,{asOf:opts.asOf,ticker,unit});
+  for(const g of h.histories){for(let i=1;i<g.entries.length;i++){
+   const a=g.entries[i-1],b=g.entries[i];if(a.ambiguous||b.ambiguous)continue;
+   const lookup=(r,t)=>{const n=notes.get(JSON.stringify([r.id,t]));return n&&instant(n.availableAt)<=instant(r.publishedAt)?n:null;};
+   const premises=topics.map(topic=>{const before=lookup(a.record,topic),after=lookup(b.record,topic);return {topic,before,after,state:!before||!after?'unknown':before.premise===after.premise?'same':'changed'};}).filter(x=>x.before||x.after);
+   result.push({before:a.record,after:b.record,change:b.change,premises});
+  }}
+ }
+ return {rows:result,unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
+}
+export const RELEASE_FORMAT='INVESTLAB_RELEASE_COMPARE_LOCAL_V1';
+const metrics=['PPI','retail-sales','productivity','unit-labor-cost','CPI','PCE','employment','default-rate','FOMC'];
+export function reviewRelease(p,opts){
+ req(optsOK(opts)&&exact(p,['format','plan','consensus','releases','reactions','forecastChanges'])&&p.format===RELEASE_FORMAT,'발표 연구 형식 오류');
+ const now=instant(opts.asOf),a=p.plan;
+ req(exact(a,['id','metric','seriesId','period','unit','registeredAt','scheduledAt','expected','operator','threshold','hypothesis','sourceUrl'])&&token(a.id)&&metrics.includes(a.metric)&&token(a.seriesId)&&str(a.period)&&str(a.unit)&&instant(a.registeredAt)!==null&&instant(a.scheduledAt)!==null&&instant(a.registeredAt)<instant(a.scheduledAt)&&instant(a.registeredAt)<=now&&(a.expected===null||Number.isFinite(a.expected))&&['gte','lte'].includes(a.operator)&&Number.isFinite(a.threshold)&&str(a.hypothesis)&&https(a.sourceUrl),'발표 전 연구계획 오류');
+ const identity=x=>x.seriesId===a.seriesId&&x.period===a.period&&x.unit===a.unit;
+ const versions=p.releases;
+ req(Array.isArray(versions)&&versions.length<=50,'발표 빈티지 오류');
+ let last=-Infinity;
+ for(const [i,v] of versions.entries()){req(exact(v,['seriesId','period','unit','version','kind','value','publishedAt','availableAt','sourceUrl'])&&identity(v)&&v.version===i+1&&v.kind===(i?'revision':'initial')&&Number.isFinite(v.value)&&instant(v.publishedAt)!==null&&instant(v.availableAt)!==null&&instant(v.publishedAt)>last&&instant(v.publishedAt)<=instant(v.availableAt)&&https(v.sourceUrl),'발표 빈티지 순서/단위 오류');last=instant(v.availableAt);}
+ const first=versions[0],releaseTime=first?instant(first.publishedAt):null;
+ req(!first||instant(a.registeredAt)<releaseTime,'실제 최초 발표 이전 계획 필요');
+ const visible=versions.filter(v=>instant(v.availableAt)<=now);
+ const initial=visible[0]??null;
+ const c=p.consensus;
+ req(c===null||exact(c,['seriesId','period','unit','value','availableAt','sourceUrl'])&&identity(c)&&Number.isFinite(c.value)&&instant(c.availableAt)!==null&&https(c.sourceUrl),'컨센서스 규격 오류');
+ const consensus=c&&instant(c.availableAt)<Math.min(instant(a.scheduledAt),releaseTime??Infinity)&&instant(c.availableAt)<=now?c:null;
+ const compare=v=>({version:v.version,kind:v.kind,value:v.value,availableAt:v.availableAt,sourceUrl:v.sourceUrl,vsExpected:a.expected===null?null:v.value-a.expected,vsConsensus:consensus?v.value-consensus.value:null,condition:a.operator==='gte'?v.value>=a.threshold:v.value<=a.threshold});
+ req(Array.isArray(p.reactions)&&p.reactions.length<=20&&Array.isArray(p.forecastChanges)&&p.forecastChanges.length<=20,'후속 기록 범위 오류');
+ for(const r of p.reactions)req(exact(r,['id','kind','unit','before','after','beforeAt','afterAt','availableAt','sourceUrl'])&&token(r.id)&&['NDX','SPX','yield2y','yield10y'].includes(r.kind)&&r.unit===(r.kind.startsWith('yield')?'percent':'index-points')&&Number.isFinite(r.before)&&Number.isFinite(r.after)&&(r.kind.startsWith('yield')||r.before>0&&r.after>0)&&instant(r.beforeAt)!==null&&instant(r.afterAt)!==null&&instant(r.availableAt)!==null&&instant(r.beforeAt)<instant(r.afterAt)&&instant(r.afterAt)<=instant(r.availableAt)&&https(r.sourceUrl),'시장 반응 형식 오류');
+ for(const r of p.forecastChanges)req(exact(r,['id','recordedAt','reason','sourceUrl'])&&token(r.id)&&instant(r.recordedAt)!==null&&str(r.reason)&&https(r.sourceUrl),'전망 수정 형식 오류');
+ req(new Set(p.reactions.map(r=>r.id)).size===p.reactions.length&&new Set(p.forecastChanges.map(r=>r.id)).size===p.forecastChanges.length,'후속 기록 중복');
+ const reactions=initial?p.reactions.filter(r=>instant(r.beforeAt)<releaseTime&&instant(r.afterAt)>=releaseTime&&instant(r.availableAt)<=now).map(r=>({...r,delta:r.kind.startsWith('yield')?100*(r.after-r.before):100*(r.after/r.before-1),deltaUnit:r.kind.startsWith('yield')?'bp':'percent'})):[];
+ const forecastChanges=initial?p.forecastChanges.filter(r=>instant(r.recordedAt)>=instant(initial.availableAt)&&instant(r.recordedAt)<=now):[];
+ return {plan:{...a},consensus,initial:initial?compare(initial):null,revisions:visible.slice(1).map(compare),reactions,forecastChanges,sourceVerified:false,registeredTimeVerified:false,causalityVerified:false,modelEligible:false};
+}
+// Only earlier same-kind cases, outcomes known before selected announcement. No similarity score.
+export function findEarlierPolicyCases(review,selectedId){
+ const selected=review?.cases?.find(c=>c.id===selectedId);if(!selected||selected.status==='future-publication')return [];
+ const cutoff=instant(selected.publishedAt),d=new Date(cutoff).toISOString().slice(0,10);
+ return review.cases.filter(c=>c.id!==selectedId&&c.kind===selected.kind&&TRANSITION_KINDS.includes(c.kind)&&instant(c.publishedAt)<cutoff&&['observed','incomplete'].includes(c.status)).sort((a,b)=>instant(b.publishedAt)-instant(a.publishedAt)).slice(0,10).map(c=>({id:c.id,kind:c.kind,publishedAt:c.publishedAt,windows:c.windows.filter(w=>w.status==='observed'&&day(w.endDate)&&w.endDate<d),sourceUrl:c.sourceUrl}));
+}
+export const RISK_PATH_FORMAT='INVESTLAB_RISK_PATH_LOCAL_V1';
+export const RISK_PATHS=Object.freeze([
+ ['ai-capex','AI 투자·부채',['R04','R05','R07'],['I13','I16','I17','I21']],
+ ['infrastructure','결제·인프라 장애',['R12','R13','R16'],['I32','I33','I34','I35','I40']],
+ ['semiconductor','반도체 공급망',['R05','R15','R16'],['I16','I39','I40']],
+ ['oil','원유 가격 충격',['R06','R15'],['I20','I37']],
+ ['fed','연준 정책 오류',['R01','R02','R04'],['I02','I06','I07','I08','I13']],
+ ['europe','유럽 재정·국채',['R10','R14'],['I28','I29','I36']],
+ ['treasury','미국 국채 위험',['R02','R13','R14'],['I08','I09','I35','I36']],
+ ['climate','기후·원자재',['R15','R16'],['I37','I38','I39','I40']]
+]);
+export function reviewRiskPaths(p,opts){
+ req(optsOK(opts)&&exact(p,['format','cutoff','risk','paths'])&&p.format===RISK_PATH_FORMAT&&instant(p.cutoff)!==null&&instant(p.cutoff)<=instant(opts.asOf)&&Array.isArray(p.paths)&&p.paths.length<=8,'위험 경로 형식 오류');
+ const risk=readEventRiskPacket(p.risk,{consent:true}),s=buildRiskTimeline(risk.records,{bindings:risk.bindings,checkpoints:[{label:'cutoff',asOf:p.cutoff}]}).snapshots[0];
+ const use=new Map(),seen=new Set();
+ const paths=p.paths.map(x=>{const k=RISK_PATHS.find(v=>v[0]===x.id);req(k&&!seen.has(x.id)&&exact(x,['id','hypothesis','transmission','mitigation','positive','conditions'])&&['hypothesis','transmission','mitigation','positive'].every(v=>str(x[v]))&&Array.isArray(x.conditions)&&x.conditions.length>=1&&x.conditions.length<=k[3].length,'경로 가설 오류');seen.add(x.id);
+  req(new Set(x.conditions.map(v=>v.indicatorId)).size===x.conditions.length,'경로 지표 중복');
+  const conditions=x.conditions.map(v=>{req(exact(v,['indicatorId','direction','role'])&&k[3].includes(v.indicatorId)&&['increasing','decreasing','unchanged'].includes(v.direction)&&['leading','transmission','mitigation','counter'].includes(v.role),'지표 및 역할 오류');const a=s.indicators.find(i=>i.id===v.indicatorId),known=a.status==='available-for-review'&&a.rawDirection!==null;const key=known?JSON.stringify([a.sourceId,a.latest.evidenceRef,a.latest.observationDate,a.latest.versionId]):null;
+   if(key){if(!use.has(key))use.set(key,new Set());use.get(key).add(x.id);}
+   return {...v,label:CORE_INDICATORS.find(i=>i.id===v.indicatorId).label,state:known?(a.rawDirection===v.direction?'match':'different'):'unknown',evidence:known?a.latest:null,evidenceKey:key};});
+  return {...x,label:k[1],domains:k[2],conditions};
+ });
+ return {cutoff:p.cutoff,paths,uniqueEvidenceCount:use.size,sharedEvidence:[...use.entries()].filter(([,v])=>v.size>1).map(([key,v])=>({key,paths:[...v]})),sourceVerified:false,causalityVerified:false,impact:null,modelEligible:false};
+}
