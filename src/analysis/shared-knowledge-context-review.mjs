@@ -50,3 +50,30 @@ export function lookupSharedContext(packet,{consent=false,asOf,topic='',ticker='
  });
  return {hits,matched:filtered.length,totalMatched:rows.length,validityCounts:counts,excluded:records.length-eligible.length,futureReviewsExcluded:packet.reviews.filter(r=>instant(r.recordedAt)>cutoff).length,rootCount:new Set(hits.flatMap(h=>h.rootIds)).size,independentlyVerified:false,modelEligible:false,alertEligible:false,synthetic:true};
 }
+
+// Authoring uses the exact consumer packet. All previous review rows remain immutable.
+export function contextCounterCandidates(records,entryId,{asOf,consent=false}={}){
+ req(consent===true&&instant(asOf)!==null,'합성 자료 확인 및 검토 시점 필요');
+ const clean=readSharedDemoPacket({format:SHARED_DEMO_FORMAT,records},{consent:true});
+ const available=eligibleSharedDemoRecords(clean,{asOf}),by=new Map(available.map(r=>[r.id,r]));
+ req(by.has(entryId),'검토시점에 연구자료 미확보');
+ const descends=id=>{const todo=[id],visited=new Set();while(todo.length){const x=todo.pop();if(x===entryId)return true;if(visited.has(x))continue;visited.add(x);todo.push(...by.get(x).parent_ids);}return false;};
+ return available.filter(r=>r.id!==entryId&&['feedback','derived','ai_answer'].includes(r.entry_kind)&&descends(r.id));
+}
+export function appendContextReview(records,reviews,draft,{consent=false,now}={}){
+ req(consent===true&&instant(now)!==null&&exact(draft,['entryId','validThrough','counterIds','note']),'검토 기록 형식 또는 동의 오류');
+ const make=rows=>({format:CONTEXT_REVIEW_FORMAT,researchPacket:{format:SHARED_DEMO_FORMAT,records},reviews:rows});
+ const prior=readSharedContextReview(make(reviews),{consent:true}).packet;
+ req(prior.reviews.every(r=>instant(r.recordedAt)<=instant(now)),'미래 검토 기록 존재');
+ const last=prior.reviews.filter(r=>r.entryId===draft.entryId).sort((a,b)=>instant(b.recordedAt)-instant(a.recordedAt))[0];
+ const candidate={...structuredClone(draft),counterIds:Array.isArray(draft.counterIds)?[...draft.counterIds].sort():draft.counterIds,recordedAt:now};
+ const next=readSharedContextReview(make([...prior.reviews,candidate]),{consent:true});
+ req(!last||instant(last.recordedAt)<instant(now),'검토 시점은 직전 기록 이후여야 합니다');
+ return {...next,reviewCount:next.packet.reviews.length};
+}
+export function exportContextReview(records,reviews,{consent=false,asOf}={}){
+ req(consent===true&&instant(asOf)!==null&&Array.isArray(reviews)&&reviews.length>0,'검토 이력 및 내보내기 확인 필요');
+ const p=readSharedContextReview({format:CONTEXT_REVIEW_FORMAT,researchPacket:{format:SHARED_DEMO_FORMAT,records},reviews},{consent:true});
+ req(p.records.every(r=>instant(r.created_at)<=instant(asOf))&&p.packet.reviews.every(r=>instant(r.recordedAt)<=instant(asOf)),'미래 등록/검토 기록 내보내기 보류');
+ return JSON.stringify(p.packet);
+}

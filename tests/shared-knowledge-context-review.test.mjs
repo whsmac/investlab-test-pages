@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
-import {CONTEXT_REVIEW_FORMAT,readSharedContextReview,lookupSharedContext} from '../src/analysis/shared-knowledge-context-review.mjs';
+import {CONTEXT_REVIEW_FORMAT,readSharedContextReview,lookupSharedContext,contextCounterCandidates,appendContextReview,exportContextReview} from '../src/analysis/shared-knowledge-context-review.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 const time=n=>'2024-01-'+String(n).padStart(2,'0')+'T12:00:00Z';
 function add(r,n,extra={}){return appendDemoShared(r,{request_id:id(n+100),entry_kind:'research',title:'금리',body:'합성 연구',topic:'rates',ticker:'NDX',source_module:'08',published_date:null,parent_ids:[],...extra},{author:'A',id:id(n),now:time(n),consent:true}).records;}
@@ -26,4 +26,30 @@ test('reject invalid or future-at-review counter links, duplicates, private fiel
 test('filter before limit and preserve common market fallback and lineage',()=>{
  const r=lookup(packet(),{validity:'unknown',limit:1});assert.equal(r.matched,2);assert.equal(r.hits.length,1);assert.equal(r.hits[0].record.id,id(2));assert.deepEqual(r.hits[0].rootIds,[id(1)]);
  assert.equal(lookup(packet(),{query:'%'}).matched,0);
+});
+
+test('authoring uses eligible descendant candidates and appends immutable revisions',()=>{
+ const options={consent:true,asOf:time(3)};
+ assert.deepEqual(contextCounterCandidates(rows,id(1),options).map(r=>r.id),[id(2)]);
+ assert.deepEqual(contextCounterCandidates(rows,id(1),{...options,asOf:time(1)}),[]);
+ const draft={entryId:id(1),validThrough:'2024-01-05',counterIds:[id(2)],note:'first'};
+ const first=appendContextReview(rows,[],draft,{consent:true,now:time(3)});
+ const next=appendContextReview(rows,first.packet.reviews,{...draft,validThrough:null,note:'revised'},{consent:true,now:time(6)});
+ assert.equal(first.packet.reviews.length,1);assert.equal(next.reviewCount,2);assert.equal(next.packet.reviews[0].note,'first');
+ const raw=exportContextReview(rows,next.packet.reviews,{consent:true,asOf:time(7)});
+ assert.equal(lookup(JSON.parse(raw),{asOf:time(5)}).hits[0].reviewNote,'first');
+ assert.equal(lookup(JSON.parse(raw),{asOf:time(7)}).hits.find(h=>h.record.id===id(1)).reviewNote,'revised');
+});
+test('authoring rejects missing consent, unrelated/early candidates, time rollback, invalid draft and empty export',()=>{
+ const draft={entryId:id(1),validThrough:null,counterIds:[id(2)],note:'first'},opt={consent:true,now:time(3)};
+ assert.throws(()=>appendContextReview(rows,[],draft,{...opt,consent:false}));
+ assert.throws(()=>appendContextReview(rows,[],{...draft,counterIds:[id(4)]},opt));
+ assert.throws(()=>appendContextReview(rows,[],draft,{...opt,now:time(1)}));
+ assert.throws(()=>appendContextReview(rows,[],{...draft,account:'private'},opt));
+ const first=appendContextReview(rows,[],draft,opt);
+ assert.throws(()=>appendContextReview(rows,first.packet.reviews,draft,opt));
+ assert.throws(()=>appendContextReview(rows,first.packet.reviews,draft,{...opt,now:time(2)}));
+ assert.throws(()=>exportContextReview(rows,[],{consent:true,asOf:time(6)}));
+ assert.throws(()=>exportContextReview(rows,first.packet.reviews,{consent:true,asOf:time(2)}));
+ assert.throws(()=>exportContextReview(rows,first.packet.reviews,{consent:false,asOf:time(6)}));
 });
