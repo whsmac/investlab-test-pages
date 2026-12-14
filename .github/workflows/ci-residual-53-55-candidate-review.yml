@@ -1,4 +1,4 @@
-name: Residual 152 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 152 corrected exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'ae4fd57536d12b7b936e08672a7e9cf62895c6b9'
+          ref: 'e728346cbf7f18380266d1ff9a1e43142bdd92a2'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "ae4fd57536d12b7b936e08672a7e9cf62895c6b9"
+        run: test "$(git rev-parse HEAD)" = "e728346cbf7f18380266d1ff9a1e43142bdd92a2"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,10 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'ae4fd57536d12b7b936e08672a7e9cf62895c6b9'
+          ref: 'e728346cbf7f18380266d1ff9a1e43142bdd92a2'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "ae4fd57536d12b7b936e08672a7e9cf62895c6b9"
+        run: test "$(git rev-parse HEAD)" = "e728346cbf7f18380266d1ff9a1e43142bdd92a2"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -53,10 +53,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'ae4fd57536d12b7b936e08672a7e9cf62895c6b9'
+          ref: 'e728346cbf7f18380266d1ff9a1e43142bdd92a2'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "ae4fd57536d12b7b936e08672a7e9cf62895c6b9"
+        run: test "$(git rev-parse HEAD)" = "e728346cbf7f18380266d1ff9a1e43142bdd92a2"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'ae4fd57536d12b7b936e08672a7e9cf62895c6b9'
+          ref: 'e728346cbf7f18380266d1ff9a1e43142bdd92a2'
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -106,7 +106,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate and unchanged OP register
         run: |
-          test "$(git rev-parse HEAD)" = "ae4fd57536d12b7b936e08672a7e9cf62895c6b9"
+          test "$(git rev-parse HEAD)" = "e728346cbf7f18380266d1ff9a1e43142bdd92a2"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
       - name: Sector recovery offline unit tests
         run: python -m unittest discover -s tests -p 'test_phase2_sector*.py' -v
