@@ -11,15 +11,16 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
    const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');
    assert.equal(await p.locator('#fvControls').isHidden(),true);
+   await p.locator('#fvProfileInfo > summary').click();assert.equal(await p.locator('#fvProfileRows [data-research-model]').count(),6);assert.match(await p.locator('[data-research-model="E"]').innerText(),/파생상품 수급 결합 \(E\)/);assert.match(await p.locator('[data-research-model="F"]').innerText(),/파생상품 수급 25%/);assert.match(await p.locator('[data-research-model="A"]').innerText(),/기술적 분석 100%/);await p.locator('#fvProfileInfo > summary').click();
    assert.equal(await p.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return new Set(ids).size===ids.length;}),true);
-   await p.locator('#forecastView > details summary').click();assert.equal(await p.locator('#fvFile').isDisabled(),true);
+   await p.locator('#forecastView > details').filter({has:p.locator('#fvFile')}).locator('summary').click();assert.equal(await p.locator('#fvFile').isDisabled(),true);
    await p.locator('#fvConsent').check();await p.locator('#fvFile').setInputFiles(file(packet));
    await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('2개 버전'));
    assert.equal(await p.locator('#fvChart [data-fv-observed]').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-forecast]').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-point]').count(),3);
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트/);
-   const caseButton=p.locator('[data-fkc-case="a|1"]');await caseButton.locator('..').locator('summary').click();
+   const caseButton=p.locator('[data-fkc-case="a|1"]');await caseButton.locator('..').locator('summary').click();assert.match(await caseButton.locator('..').innerText(),/당시 실제 적용 설정과의 일치 미확인/);
    await caseButton.click();assert.match(await p.locator('#fkcStatus').textContent(),/저장 보류/);
    await p.locator('#fkcConsent').check();const caseDownload=p.waitForEvent('download');await caseButton.click();const caseFile=await caseDownload;const caseData=JSON.parse(await readFile(await caseFile.path(),'utf8'));assert.equal(caseData.case.observedClose,105);assert.equal(caseData.case.seriesId,'a');assert.equal(caseData.case.points,undefined);
    await p.locator('#indexContributionLocal > summary').click();
