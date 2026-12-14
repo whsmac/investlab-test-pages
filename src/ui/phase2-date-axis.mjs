@@ -1,13 +1,13 @@
 // Research-only display policy: calendar dates remain actual observation dates.
 // Relative session labels (D+5 etc.) are not converted into invented dates.
-export function researchDateTicks(rows,width,left,right,{fontSize=10}={}){
+export function researchDateTicks(rows,width,left,right,{fontSize=10,position=null}={}){
  const n=rows.length;if(!n)return [];
  const label=i=>String(rows[i].date);
  if(n===1)return [{i:0,label:label(0),anchor:'middle'}];
  const plot=Math.max(0,width-left-right),gap=10;
  const span=i=>{const anchor=i===0?'start':i===n-1?'end':'middle',text=label(i);
    const w=[...text].reduce((s,c)=>s+(/[^\x00-\x7f]/.test(c)?fontSize:fontSize*.65),0);
-   const x=left+plot*i/(n-1),a=x-(anchor==='end'?w:anchor==='middle'?w/2:0);
+   const x=position?position(rows[i],i):left+plot*i/(n-1),a=x-(anchor==='end'?w:anchor==='middle'?w/2:0);
    return {i,label:text,anchor,a,b:a+w};
  };
  const chosen=[span(0),span(n-1)];
