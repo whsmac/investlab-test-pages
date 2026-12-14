@@ -17,3 +17,7 @@ Baseline: 587 approved tracking rows, 23-1~240, 16 risk domains / 40 indicators 
 ## Remaining
 
 D5 observed history plus actual evidence-backed endpoint scenario display, market-regime evidence and transition method (22-43~51), 16/40 data linkage, historical institutional and model results, actual read-only private holdings integration, path-dependent leverage/FX/asset-specific simulation, recovery and phased purchases, strategy validation and versioning. D6 institution collection/fallback and D4 original-source adapters/risk timeline and rate-cycle research remain open. No actual market data used this increment, no source permissions or availability certified, no DB/scheduler/email, main merge or TEST deploy. No user intervention required for current development.
+
+## Final browser and regression results
+
+Wave browser 49225062050 completed/success, including D5 new assertions at 1280 and 390px. UI 49225061974 and Pilot 49225062125 success for browser-test snapshot; UI 49225066442 and Pilot 49225066444 success for final dedicated-CI snapshot a6e1f1059e84a69c5f8a0cda955b105432afb30b. Dedicated scenario run 49225066602 passed all five tests. No production deployment or real-market performance validation implied.
