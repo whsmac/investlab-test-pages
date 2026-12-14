@@ -8,6 +8,7 @@ function clear(){++epoch;$('pclFile').value='';$('pclOutput').replaceChildren();
 function table(root,headers){const w=add(root,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of headers)add(h,'th',x);return add(t,'tbody');}
 function row(t,a){const tr=add(t,'tr');for(const x of a)add(tr,'td',String(x));}
 function draw(r){const root=$('pclOutput');add(root,'p',r.ticker+' · 기준 '+r.cutoff+' · 기준 종가 '+r.anchorDate+' / '+fmt(r.anchorClose)+' · '+r.horizon+' 후속 관측점');
+ const source=add(root,'a','입력 종가 출처 (미검증)');source.href=r.priceSource;source.target='_blank';source.rel='noopener noreferrer';source.referrerPolicy='no-referrer';
  const t=table(root,['해석 후보','판독','목표 %','폐기 %','결과','목표일','폐기일','확보 관측점','기간수익률 %','MDD %']);for(const c of r.claims)row(t,[c.id,name(c),fmt(c.targetPct),fmt(c.invalidatePct),labels[c.status],c.targetDate??'—',c.invalidateDate??'—',c.observed,fmt(c.returnPct),fmt(c.maxDrawdownPct)]);
  for(const c of r.claims){const d=add(root,'details');add(d,'summary',c.id+' · '+name(c)+' · '+(c.origin==='external'?'외부 주장':'연구자 해석'));add(d,'p',c.interpretation+' · 반대 근거: '+c.counterargument);add(d,'p','공개 '+c.publishedAt+' · 가용 '+c.availableAt);const a=add(d,'a','선언 출처');a.href=c.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';const q=table(d,['판독점','관측일','입력 종가']);for(const v of c.pivots)row(q,[v.label,v.date,fmt(v.close)]);}
  add(root,'p','목표/폐기조건 도달은 입력 종가와 선언 조건의 비교일 뿐, 패턴·파동 카운트의 타당성을 증명하지 않습니다. 복수 해석 중 자동 선택 없음.');
