@@ -6,6 +6,8 @@ on:
     paths:
       - 'scripts/phase2_direct_csv.py'
       - 'scripts/phase2_market_source.py'
+      - 'scripts/phase2_original_preflight.py'
+      - 'tests/test_phase2_original_preflight.py'
       - 'tests/test_phase2_market_source.py'
       - 'tests/test_phase2_direct_csv.py'
       - '.github/workflows/phase2-direct-csv-review.yml'
@@ -25,3 +27,4 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_phase2_direct_csv.py -v
           python -m unittest discover -s tests -p test_phase2_market_source.py -v
+          python -m unittest discover -s tests -p test_phase2_original_preflight.py -v
