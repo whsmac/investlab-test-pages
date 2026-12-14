@@ -17,6 +17,21 @@ try{
   page.on('request',r=>{if(!r.url().startsWith(url+'/'))external.push(r.url());});
   await page.goto(url+'/long-risk-research.html');
   await page.locator('#waveSample').waitFor();
+assert.match(await page.locator('#rgStatus').textContent(),/판단 보류/);
+await page.locator('#regimeReview details summary').click();
+await page.locator('#rgConsent').check();
+const rg={id:'rg1',ticker:'NDX',asOf:'2024-01-01T12:00:00Z',methodVersion:'fixture-v1',candidate:'growth',riskScore:25,evidence:[]};
+const evidence=(ground,direction)=>({ground,direction,publishedAt:'2024-01-02T12:00:00Z',availableAt:'2024-01-03T12:00:00Z',source:'synthetic',note:'fixture'});
+await page.locator('#rgFile').setInputFiles({name:'regime.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:[rg,{...rg,id:'rg2',asOf:'2024-01-11T12:00:00Z',riskScore:65,candidate:'slowing',evidence:[evidence('earnings','improving'),evidence('credit','worsening')]}]}))});
+await page.waitForFunction(()=>document.getElementById('rgResult').textContent.includes('입력 국면 후보: 둔화'));
+assert.match(await page.locator('#rgResult').textContent(),/직전 대비 40점 · 악화/);
+assert.match(await page.locator('#rgResult').textContent(),/변화 속도 4점\/일/);
+assert.match(await page.locator('#rgResult').textContent(),/판단 근거 2\/8/);
+assert.match(await page.locator('#rgResult').textContent(),/서로 상충/);
+assert.equal(await page.locator('#rgResult > .regime-scroll tbody tr').count(),8);
+assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'regime horizontal overflow');
+await page.locator('#rgConsent').uncheck();assert.equal(await page.locator('#rgResult').textContent(),'');
+
 // D5 local scenario calculation, explicitly unverified and no network or account data.
 assert.equal(await page.locator('#lsOutput').isVisible(),false);
 await page.locator('#lsDate').fill('2024-01-31');
