@@ -53,3 +53,26 @@ create function public.investlab_shared_personal_state_review(p_expected uuid,p_
 revoke all on function public.investlab_shared_set_interest_review(uuid,uuid,boolean),public.investlab_shared_mark_read_review(uuid,uuid),public.investlab_shared_personal_state_review(uuid,uuid[]) from public,anon,authenticated,service_role;
 grant execute on function public.investlab_shared_set_interest_review(uuid,uuid,boolean),public.investlab_shared_mark_read_review(uuid,uuid),public.investlab_shared_personal_state_review(uuid,uuid[]) to authenticated;
 -- No aggregate metrics, actual SDK or cross-device activation yet. Retention and account deletion review pending.
+
+-- Filter across the entire visible archive BEFORE limiting results.
+-- Bounded offset paging for the small pilot; concurrent changes may shift pages.
+create function public.investlab_shared_filtered_search_review(
+ p_expected uuid,p_query text default '',p_mode text default 'all',
+ p_limit integer default 20,p_offset integer default 0
+) returns setof public.investlab_shared_research_entries
+ language plpgsql stable security invoker set search_path='' as $$
+ begin
+  if not public.investlab_shared_member_gate(p_expected) then raise exception 'membership required' using errcode='42501'; end if;
+  if p_query is null or length(p_query)>200 or p_mode is null or p_mode not in ('all','saved','unread') or
+     p_limit is null or p_limit not between 1 and 100 or p_offset is null or p_offset not between 0 and 100000 then
+   raise exception 'invalid search scope' using errcode='22023';
+  end if;
+  return query select e.* from public.investlab_shared_research_entries e
+   where strpos(lower(e.title||' '||e.body),lower(btrim(p_query)))>0
+    and (p_mode='all' or
+      (p_mode='saved' and exists(select 1 from public.investlab_shared_interest_review s where s.user_id=p_expected and s.entry_id=e.id)) or
+      (p_mode='unread' and not exists(select 1 from public.investlab_shared_read_review r where r.user_id=p_expected and r.entry_id=e.id)))
+   order by e.created_at desc,e.id desc limit p_limit offset p_offset;
+ end $$;
+revoke all on function public.investlab_shared_filtered_search_review(uuid,text,text,integer,integer) from public,anon,authenticated,service_role;
+grant execute on function public.investlab_shared_filtered_search_review(uuid,text,text,integer,integer) to authenticated;
