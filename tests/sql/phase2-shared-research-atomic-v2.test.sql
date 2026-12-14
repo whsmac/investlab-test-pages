@@ -17,6 +17,7 @@ grant usage on schema investlab_members_private to authenticated;
 revoke all on function investlab_members_private.active_member_session() from public;
 grant execute on function investlab_members_private.active_member_session() to authenticated;
 \ir ../../docs/phase2-sql-review/shared-research-atomic-v2-rls.sql
+\ir ../../docs/phase2-sql-review/shared-research-transport-v2.sql
 create table public.fixture_private_ledger(user_id uuid not null, body text not null);
 alter table public.fixture_private_ledger enable row level security;
 grant select on public.fixture_private_ledger to authenticated;
@@ -84,6 +85,34 @@ do $$ begin
  begin perform 1 from public.investlab_shared_research_links; raise exception 'anon links'; exception when insufficient_privilege then null; end;
  begin insert into public.investlab_shared_research_entries(request_id,body) values(gen_random_uuid(),'anon'); raise exception 'anon insert'; exception when insufficient_privilege then null; end;
 end $$;
+reset role;
+
+-- Transport extension: authenticated identity, exact replay, conflicts, membership.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+select set_config('fixture.active_member','true',false);
+do $ declare a uuid:=auth.uid(); b uuid:='00000000-0000-0000-0000-000000000002'; p jsonb; x jsonb; y jsonb; begin
+ p:='{"request_id":"10000000-0000-0000-0000-000000000009","entry_kind":"research","title":"","body":"transport fixture","topic":"other","ticker":null,"source_module":"13","published_date":null,"parent_ids":[]}'::jsonb;
+ x:=public.investlab_shared_publish_v2(a,p); y:=public.investlab_shared_publish_v2(a,p);
+ if x->>'duplicate'<>'false' or y->>'duplicate'<>'true' or x->'entry'<>y->'entry' or x->'entry'->>'author_id'<>a::text then raise exception 'retry identity'; end if;
+ if (select count(*) from public.investlab_shared_search_v2(a,p_query=>'transport fixture'))<>1 then raise exception 'retry duplicate'; end if;
+ begin perform public.investlab_shared_publish_v2(a,p||'{"body":"changed"}'); raise exception 'conflict allowed'; exception when invalid_parameter_value then null; end;
+ begin perform public.investlab_shared_publish_v2(b,p); raise exception 'wrong author allowed'; exception when insufficient_privilege then null; end;
+ begin perform public.investlab_shared_publish_v2(a,p||'{"private_balance":"x"}'); raise exception 'extra field allowed'; exception when invalid_parameter_value then null; end;
+ begin perform 1 from public.investlab_shared_search_v2(b); raise exception 'wrong search identity'; exception when insufficient_privilege then null; end;
+end $;
+select set_config('fixture.active_member','false',false);
+do $ begin
+ if public.investlab_shared_member_gate(auth.uid()) then raise exception 'inactive gate'; end if;
+ begin perform 1 from public.investlab_shared_search_v2(auth.uid()); raise exception 'inactive search'; exception when insufficient_privilege then null; end;
+ begin perform public.investlab_shared_publish_v2(auth.uid(),'{}'); raise exception 'inactive publish'; exception when insufficient_privilege then null; end;
+end $;
+reset role;
+set role anon;
+do $ begin
+ begin perform public.investlab_shared_member_gate(null); raise exception 'anon gate'; exception when insufficient_privilege then null; end;
+ begin perform public.investlab_shared_publish_v2(null,'{}'); raise exception 'anon publish'; exception when insufficient_privilege then null; end;
+end $;
 reset role;
 rollback;
 \echo 'PASS: isolated V2 atomic research, search, lineage and RLS'
