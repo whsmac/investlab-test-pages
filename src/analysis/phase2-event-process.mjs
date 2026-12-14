@@ -49,7 +49,7 @@ export function reviewEventProcess(p,{event,consent=false,asOf}={}){
   independentSourcesVerified:false
  };
  const earliest=prior[0]??null,leadCalendarDays=earliest?Math.round((cutoff-Date.parse(new Date(instant(earliest.availableAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000):null;
- return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
+ return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,evidenceQuality:describeProcessEvidence(p),sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
 }
 
  // Compare supplied evidence versions without treating a later discovery as a pre-event prediction.
@@ -61,7 +61,7 @@ export function compareEventProcessRevisions(previous,next,{event,consent=false,
  for(const [id,e] of prior){const n=current.get(id);req(n&&Object.keys(e).every(k=>Object.is(e[k],n[k])),'기존 근거 원본 누락 또는 변경: '+id);}
  const added=next.evidence.filter(e=>!prior.has(e.id)).map(e=>({id:e.id,domainId:e.domainId,sourceVersion:e.sourceVersion,stance:e.stance,availableAt:e.availableAt,availability:'newly-supplied',previouslyKnown:false,declaredPreEvent:e.availableAt!==null&&instant(e.availableAt)<Date.parse(event.date+'T00:00:00Z')}));
  const changedStages=b.stages.filter((s,i)=>{const old=a.stages[i];return s.status!==old.status||s.note!==old.note||JSON.stringify(s.evidence.map(e=>e.id).sort())!==JSON.stringify(old.evidence.map(e=>e.id).sort());}).map(s=>s.id);
- return {event:{id:event.id,ticker:event.ticker,date:event.date},previousAsOf,asOf,added,changedStages,caseTypeChanged:a.caseType!==b.caseType,reviewRequired:added.length>0||changedStages.length>0||a.caseType!==b.caseType,previousReview:a.priorReview,currentReview:b.priorReview,sourceVerified:false,automaticReanalysis:false,modelEligible:false,alertEligible:false};
+ return {event:{id:event.id,ticker:event.ticker,date:event.date},previousAsOf,asOf,added,changedStages,caseTypeChanged:a.caseType!==b.caseType,reviewRequired:added.length>0||changedStages.length>0||a.caseType!==b.caseType,previousReview:a.priorReview,currentReview:b.priorReview,evidenceQuality:describeProcessEvidence(next,previous.evidence.map(e=>e.id)),sourceVerified:false,automaticReanalysis:false,modelEligible:false,alertEligible:false};
 }
 
 // Portable, user-controlled history. Imported timestamps are declarations,
@@ -87,4 +87,28 @@ export function exportEventProcessHistory(history,{event,consent=false,asOf}={})
  const raw={format:PROCESS_HISTORY_FORMAT,event:{id:event?.id,ticker:event?.ticker,date:event?.date},versions:history.map((v,i)=>({version:i+1,asOf:v.asOf,packet:v.packet}))};
  readEventProcessHistory(raw,{event,consent,asOf});
  return JSON.parse(JSON.stringify(raw));
+}
+
+// Exact supplied metadata comparison, not authenticated document identity.
+// A differing version label is a candidate, not proof of a later edition.
+function describeProcessEvidence(packet,previousIds=[]){
+ const previous=new Set(previousIds),refs=new Map(),firstBySignature=new Map(),byObservation=new Map();
+ for(const [stage,s] of Object.entries(packet.stages))for(const id of s.evidenceIds){if(!refs.has(id))refs.set(id,[]);refs.get(id).push(stage);}
+ const signature=e=>JSON.stringify([e.domainId,e.indicatorId,e.observedDate,instant(e.publishedAt),e.availableAt===null?null:instant(e.availableAt),e.sourceUrl,e.sourceVersion,e.claim,e.stance]);
+ const observation=e=>JSON.stringify([e.sourceUrl,e.domainId,e.indicatorId,e.observedDate]);
+ const ordered=[...packet.evidence].sort((a,b)=>Number(previous.has(b.id))-Number(previous.has(a.id))||a.id.localeCompare(b.id));
+ for(const e of ordered){
+  const sig=signature(e),k=observation(e);
+  if(!firstBySignature.has(sig))firstBySignature.set(sig,e.id);
+  if(!byObservation.has(k))byObservation.set(k,[]);
+  byObservation.get(k).push(e);
+ }
+ const rows=packet.evidence.map(e=>{
+  const canonicalId=firstBySignature.get(signature(e)),others=byObservation.get(observation(e)).filter(x=>x.id!==e.id);
+  const sameVersion=others.filter(x=>x.sourceVersion===e.sourceVersion&&signature(x)!==signature(e)).map(x=>x.id).sort();
+  const otherVersion=others.filter(x=>x.sourceVersion!==e.sourceVersion).map(x=>x.id).sort();
+  const duplicate=canonicalId!==e.id;
+  return {id:e.id,canonicalId,duplicate,sameVersionVariantIds:sameVersion,otherVersionCandidateIds:otherVersion,stageIds:refs.get(e.id)??[],newlySupplied:previous.size>0&&!previous.has(e.id),status:duplicate?'exact-declared-duplicate':sameVersion.length?'same-version-variant':otherVersion.length?'edition-candidate':'distinct-declaration'};
+ });
+ return {declaredCount:rows.length,distinctDeclaredCount:firstBySignature.size,duplicateCount:rows.filter(x=>x.duplicate).length,sameVersionVariantCount:rows.filter(x=>x.sameVersionVariantIds.length).length,editionCandidateCount:rows.filter(x=>x.otherVersionCandidateIds.length).length,unreferencedCount:rows.filter(x=>!x.stageIds.length).length,newDuplicateCount:rows.filter(x=>x.newlySupplied&&x.duplicate).length,rows,documentIdentityVerified:false,independenceVerified:false,editionOrderVerified:false,modelEligible:false};
 }

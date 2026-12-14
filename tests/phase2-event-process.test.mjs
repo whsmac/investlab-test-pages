@@ -41,3 +41,18 @@ test('portable process history round trip recalculates all versions and keeps or
  assert.throws(()=>readEventProcessHistory(raw,{...o,consent:false}));
  assert.throws(()=>readEventProcessHistory({...raw,versions:[]},o));
 });
+
+test('evidence quality separates exact duplicate, version variant and edition candidate without dropping contrary evidence',()=>{
+ const q=structuredClone(p),original=q.evidence[0];
+ q.evidence.push({...original,id:'a-duplicate'},{...original,id:'variant',stance:'contradicts',claim:'different interpretation'},{...original,id:'edition',sourceVersion:'v2',publishedAt:'2020-02-03T12:00:00Z',availableAt:'2020-02-04T00:00:00Z'});
+ const o={event,consent:true,previousAsOf:opt.asOf,asOf:'2020-04-02T00:00:00Z'};
+ const d=compareEventProcessRevisions(p,q,o),v=d.evidenceQuality;
+ assert.equal(v.declaredCount,8);assert.equal(v.distinctDeclaredCount,7);assert.equal(v.duplicateCount,1);assert.equal(v.newDuplicateCount,1);
+ assert.equal(v.rows.find(x=>x.id==='a-duplicate').canonicalId,'prior');
+ assert.ok(v.rows.find(x=>x.id==='variant').sameVersionVariantIds.includes('prior'));
+ assert.ok(v.rows.find(x=>x.id==='edition').otherVersionCandidateIds.includes('prior'));
+ assert.equal(v.unreferencedCount,3);assert.equal(v.editionOrderVerified,false);assert.equal(v.documentIdentityVerified,false);assert.equal(d.modelEligible,false);
+ assert.equal(d.currentReview.supports,d.previousReview.supports);
+ const standalone=reviewEventProcess(q,{...opt,asOf:o.asOf});assert.equal(standalone.evidenceQuality.duplicateCount,1);
+ assert.equal(standalone.stages[0].evidence.length,p.stages.structure.evidenceIds.length);
+});
