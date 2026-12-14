@@ -5,10 +5,10 @@ const state=x=>x===null?'미확인':x?'충족':'미충족';
 function table(root,headers){const w=add(root,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of headers)add(h,'th',x);return add(t,'tbody');}
 function row(t,values){const tr=add(t,'tr');for(const x of values)add(tr,'td',String(x));}
 function drawRelease(root,r){const a=r.plan;add(root,'p',a.id+' · '+a.metric+' · '+a.seriesId+' · '+a.period+' · '+a.unit+' · 등록 '+a.registeredAt+' · 예정 '+a.scheduledAt);add(root,'p','사전 가설: '+a.hypothesis+' · 조건 '+a.operator+' '+a.threshold+' · 사전 예상 '+fmt(a.expected)+' · 발표 전 컨센서스 '+fmt(r.consensus?.value));
- const t=table(root,['발표 버전','값','사전 예상 차이','컨센서스 차이','사전 조건','가용시각']);
- if(r.initial)row(t,['최초 발표 v1',fmt(r.initial.value),fmt(r.initial.vsExpected),fmt(r.initial.vsConsensus),state(r.initial.condition),r.initial.availableAt]);else row(t,['최초 발표 미확보','—','—','—','—','—']);
- for(const x of r.revisions)row(t,['사후 개정 v'+x.version,fmt(x.value),fmt(x.vsExpected),fmt(x.vsConsensus),state(x.condition),x.availableAt]);
- add(root,'p','최초 발표와 사후 개정치는 분리하며 사전 기록의 예상값을 변경하지 않습니다.');
+ const t=table(root,['발표 버전','값','사전 예상 차이','컨센서스 차이','사전 조건','공개시각','가용시각']);
+ if(r.initial)row(t,['최초 발표 v1',fmt(r.initial.value),fmt(r.initial.vsExpected),fmt(r.initial.vsConsensus),state(r.initial.condition),r.initial.publishedAt,r.initial.availableAt]);else row(t,['최초 발표 미확보','—','—','—','—','—','—']);
+ for(const x of r.revisions)row(t,['사후 개정 v'+x.version,fmt(x.value),fmt(x.vsExpected),fmt(x.vsConsensus),state(x.condition),x.publishedAt,x.availableAt]);
+ add(root,'p','최초 발표와 사후 개정치는 분리하며 사전 기록의 예상값을 변경하지 않습니다.');const sources=add(root,'details');add(sources,'summary','선언 출처');for(const [label,v] of [['사전 계획',a],['예상치',r.consensus],['최초 발표',r.initial],...r.revisions.map(v=>['개정 v'+v.version,v]),...r.reactions.map(v=>['반응 '+v.id,v]),...r.forecastChanges.map(v=>['전망 수정 '+v.id,v])]){if(!v)continue;const l=add(sources,'p');const a=add(l,'a',label);a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}
  const q=table(root,['관측 지표','발표 전 시각·값','발표 후 시각·값','변화','가용시각']);for(const x of r.reactions)row(q,[x.kind,x.beforeAt+' · '+fmt(x.before),x.afterAt+' · '+fmt(x.after),fmt(x.delta)+' '+x.deltaUnit,x.availableAt]);
  for(const x of r.forecastChanges)add(root,'p','사후 전망 수정 참조 '+x.id+' · '+x.recordedAt+' · '+x.reason);
  add(root,'p','공식 발표·시각·전망 수정 및 실제 인과 미검증. 관측 구간 반응이며 사건의 독립 효과가 아닙니다.');
