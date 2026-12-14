@@ -1,0 +1,371 @@
+{
+  "format": "INVESTLAB_SHOCK_ANCHOR_EVIDENCE_V1",
+  "baseline": "2ab933ca9791cf5b16306f90ae121b15d6a2ffbe",
+  "asOf": "2026-12-15",
+  "sourceHistory": "docs/phase2/recovered-index-evidence-20261215.json",
+  "historySha256": "abd62fada38e3fc2abe19fdd48ea3175df9c144f5cd8676edf437ab76b9031b0",
+  "proxyCalendar": {
+    "library": "exchange_calendars",
+    "version": "4.13.1",
+    "name": "XNYS",
+    "first": "2006-12-04",
+    "last": "2026-12-04",
+    "sessions": 5032,
+    "sessionDateListSha256": "a3ad6a7b220d5e4be2d2cae762881ef49605fea57c33ed2188eee6181b170ec5",
+    "ndxMissing": 0,
+    "spxMissing": 0,
+    "ndxExtra": 0,
+    "spxExtra": 0,
+    "calendarVerified": false
+  },
+  "exchangeCheckpoints": [
+    {
+      "date": "2012-10-29",
+      "expected": "closed",
+      "exchange": "NASDAQ",
+      "sourceUrl": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2012-44",
+      "reviewedThisStep": true,
+      "ndxObserved": false,
+      "spxObserved": false,
+      "status": "match"
+    },
+    {
+      "date": "2012-10-30",
+      "expected": "closed",
+      "exchange": "NASDAQ",
+      "sourceUrl": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2012-45",
+      "reviewedThisStep": true,
+      "ndxObserved": false,
+      "spxObserved": false,
+      "status": "match"
+    },
+    {
+      "date": "2018-12-05",
+      "expected": "closed",
+      "exchange": "NASDAQ",
+      "sourceUrl": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2018-98",
+      "reviewedThisStep": true,
+      "ndxObserved": false,
+      "spxObserved": false,
+      "status": "match"
+    },
+    {
+      "date": "2025-01-09",
+      "expected": "closed",
+      "exchange": "NASDAQ",
+      "sourceUrl": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2025-1",
+      "reviewedThisStep": false,
+      "ndxObserved": false,
+      "spxObserved": false,
+      "status": "match"
+    },
+    {
+      "date": "2026-11-27",
+      "expected": "session",
+      "exchange": "NYSE",
+      "sourceUrl": "https://www.nyse.com/trade/hours-calendars",
+      "reviewedThisStep": false,
+      "ndxObserved": true,
+      "spxObserved": true,
+      "status": "match"
+    }
+  ],
+  "cases": [
+    {
+      "id": "SHOCK-01",
+      "name": "닷컴버블 붕괴",
+      "period": "2000",
+      "periodStart": "2000-01-01",
+      "periodEnd": "2000-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-02",
+      "name": "엔론 파산",
+      "period": "2001",
+      "periodStart": "2001-01-01",
+      "periodEnd": "2001-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-03",
+      "name": "월드컴 사태",
+      "period": "2002",
+      "periodStart": "2002-01-01",
+      "periodEnd": "2002-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-04",
+      "name": "글로벌 금융위기",
+      "period": "2007~2009",
+      "periodStart": "2007-01-01",
+      "periodEnd": "2009-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-05",
+      "name": "유럽 재정위기",
+      "period": "2010~2012",
+      "periodStart": "2010-01-01",
+      "periodEnd": "2012-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-06",
+      "name": "스위스프랑 급등",
+      "period": "2015",
+      "periodStart": "2015-01-01",
+      "periodEnd": "2015-12-31",
+      "anchor": {
+        "date": "2015-01-15",
+        "institution": "SNB",
+        "sourceUrl": "https://www.snb.ch/en/publications/communication/press-releases/2015/pre_20150115",
+        "kind": "official-announcement-candidate",
+        "description": "환율 하한 폐지 발표",
+        "publicationDate": "2015-01-15",
+        "publicationInstant": null,
+        "previousObservedDate": "2015-01-14",
+        "anchorObservedDate": "2015-01-15",
+        "nextObservedDate": "2015-01-16",
+        "afterAnchorObservedDates": {
+          "5": "2015-01-23",
+          "20": "2015-02-13",
+          "60": "2015-04-14"
+        }
+      },
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-07",
+      "name": "중국 금융시장 불안",
+      "period": "2015~2016",
+      "periodStart": "2015-01-01",
+      "periodEnd": "2016-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-08",
+      "name": "변동성 상품 붕괴",
+      "period": "2018",
+      "periodStart": "2018-01-01",
+      "periodEnd": "2018-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-09",
+      "name": "미국 증시 급락",
+      "period": "2018",
+      "periodStart": "2018-01-01",
+      "periodEnd": "2018-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-10",
+      "name": "미국 레포시장 불안",
+      "period": "2019",
+      "periodStart": "2019-01-01",
+      "periodEnd": "2019-12-31",
+      "anchor": {
+        "date": "2019-09-17",
+        "institution": "New York Fed",
+        "sourceUrl": "https://www.newyorkfed.org/markets/opolicy/operating_policy_190917",
+        "kind": "official-announcement-candidate",
+        "description": "레포시장 개입 발표",
+        "publicationDate": "2019-09-17",
+        "publicationInstant": null,
+        "previousObservedDate": "2019-09-16",
+        "anchorObservedDate": "2019-09-17",
+        "nextObservedDate": "2019-09-18",
+        "afterAnchorObservedDates": {
+          "5": "2019-09-24",
+          "20": "2019-10-15",
+          "60": "2019-12-11"
+        }
+      },
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-11",
+      "name": "코로나19 금융충격",
+      "period": "2020",
+      "periodStart": "2020-01-01",
+      "periodEnd": "2020-12-31",
+      "anchor": {
+        "date": "2020-03-11",
+        "institution": "WHO",
+        "sourceUrl": "https://www.who.int/news-room/speeches/item/who-director-general-s-opening-remarks-at-the-media-briefing-on-covid-19---11-march-2020",
+        "kind": "official-announcement-candidate",
+        "description": "팬데믹 판단 발표",
+        "publicationDate": "2020-03-11",
+        "publicationInstant": null,
+        "previousObservedDate": "2020-03-10",
+        "anchorObservedDate": "2020-03-11",
+        "nextObservedDate": "2020-03-12",
+        "afterAnchorObservedDates": {
+          "5": "2020-03-18",
+          "20": "2020-04-08",
+          "60": "2020-06-05"
+        }
+      },
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-12",
+      "name": "아케고스 사태",
+      "period": "2021",
+      "periodStart": "2021-01-01",
+      "periodEnd": "2021-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-13",
+      "name": "인플레이션 및 금리인상",
+      "period": "2022",
+      "periodStart": "2022-01-01",
+      "periodEnd": "2022-12-31",
+      "anchor": {
+        "date": "2022-03-16",
+        "institution": "Federal Reserve",
+        "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220316a.htm?item=48574B24-10EA-44DB-A43C-62AD0094F3AA",
+        "kind": "official-announcement-candidate",
+        "description": "기준금리 인상 결정 발표",
+        "publicationDate": "2022-03-16",
+        "publicationInstant": null,
+        "previousObservedDate": "2022-03-15",
+        "anchorObservedDate": "2022-03-16",
+        "nextObservedDate": "2022-03-17",
+        "afterAnchorObservedDates": {
+          "5": "2022-03-23",
+          "20": "2022-04-13",
+          "60": "2022-06-10"
+        }
+      },
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-14",
+      "name": "영국 국채시장 위기",
+      "period": "2022",
+      "periodStart": "2022-01-01",
+      "periodEnd": "2022-12-31",
+      "anchor": {
+        "date": "2022-09-28",
+        "institution": "Bank of England",
+        "sourceUrl": "https://www.bankofengland.co.uk/news/2022/september/bank-of-england-announces-gilt-market-operation",
+        "kind": "official-announcement-candidate",
+        "description": "긴급 국채매입 발표",
+        "publicationDate": "2022-09-28",
+        "publicationInstant": null,
+        "previousObservedDate": "2022-09-27",
+        "anchorObservedDate": "2022-09-28",
+        "nextObservedDate": "2022-09-29",
+        "afterAnchorObservedDates": {
+          "5": "2022-10-05",
+          "20": "2022-10-26",
+          "60": "2022-12-22"
+        }
+      },
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-15",
+      "name": "암호화폐 금융기관 붕괴",
+      "period": "2022",
+      "periodStart": "2022-01-01",
+      "periodEnd": "2022-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-16",
+      "name": "실리콘밸리은행 파산",
+      "period": "2023",
+      "periodStart": "2023-01-01",
+      "periodEnd": "2023-12-31",
+      "anchor": {
+        "date": "2023-03-10",
+        "institution": "California DFPI",
+        "sourceUrl": "https://dfpi.ca.gov/press_release/california-financial-regulator-takes-possession-of-silicon-valley-bank/",
+        "kind": "official-announcement-candidate",
+        "description": "은행 인수 조치 발표",
+        "publicationDate": "2023-03-10",
+        "publicationInstant": null,
+        "previousObservedDate": "2023-03-09",
+        "anchorObservedDate": "2023-03-10",
+        "nextObservedDate": "2023-03-13",
+        "afterAnchorObservedDates": {
+          "5": "2023-03-17",
+          "20": "2023-04-10",
+          "60": "2023-06-06"
+        }
+      },
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    },
+    {
+      "id": "SHOCK-17",
+      "name": "엔캐리 트레이드 청산",
+      "period": "2024",
+      "periodStart": "2024-01-01",
+      "periodEnd": "2024-12-31",
+      "anchor": null,
+      "finalDday": null,
+      "marketFirstDeclineDate": null,
+      "empiricalReady": false
+    }
+  ],
+  "gates": {
+    "calendarVerified": false,
+    "sourceIdentityVerified": false,
+    "rightsVerified": false,
+    "firstAvailableVerified": false,
+    "actualPerformanceVerified": false,
+    "modelEligible": false,
+    "actualAlertsEnabled": false,
+    "dbApply": false,
+    "email": false,
+    "testDeploy": false,
+    "operationalSupabaseChange": false
+  }
+}
