@@ -367,9 +367,14 @@ export function coreIndicatorCoverage(records,asOf){
  const indicators=CORE_INDICATORS.map(i=>{
    const rows=byId.get(i.id)??[];
    const latest=rows.reduce((d,r)=>r.observationDate>d?r.observationDate:d,'');
-   const latestRows=rows.filter(r=>r.observationDate===latest);
-   return {...i,observationCount:rows.length,latestObservationDate:latest||null,
-     status:!rows.length?'unavailable':latestRows.length>1?'multiple-source-review':'available-for-review',
+   const groups=selection.reviewGroups.filter(g=>g.seriesId===i.id);
+   const latestKnown=groups.reduce((d,g)=>g.observationDate>d?g.observationDate:d,'');
+   const latestGroups=groups.filter(g=>g.observationDate===latestKnown);
+   const latestNumeric=latestGroups.filter(g=>g.status==='numeric');
+   // Do not present an older observation as current after a known missing/conflicting release.
+   return {...i,observationCount:rows.length,latestObservationDate:latest||null,latestKnownObservationDate:latestKnown||null,
+     latestQualityReasons:latestGroups.map(g=>g.status),
+     status:!latestNumeric.length?'unavailable':latestGroups.length>1?'multiple-source-review':'available-for-review',
      modelEligible:false};
  });
  const domains=RISK_DOMAINS.map(d=>{

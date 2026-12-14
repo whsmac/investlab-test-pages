@@ -44,3 +44,15 @@ test('approved six initial profiles, distinct from retrospective benchmark versi
 test('registries immutable',()=>{
  assert.ok(Object.isFrozen(CORE_INDICATORS)&&Object.isFrozen(CORE_INDICATORS[0])&&Object.isFrozen(RESEARCH_MODEL_DEFINITIONS[0].weights));
 });
+
+test('latest known missing or conflicting observation cannot masquerade as current coverage',()=>{
+ const older={...obs,observationDate:'2026-09-30'};
+ const missing=coreIndicatorCoverage([older,{...obs,value:null}],cutoff).indicators[0];
+ assert.equal(missing.status,'unavailable');assert.equal(missing.latestObservationDate,'2026-09-30');
+ assert.equal(missing.latestKnownObservationDate,'2026-10-31');assert.deepEqual(missing.latestQualityReasons,['missing-value']);
+ const conflicting=coreIndicatorCoverage([older,obs,{...obs,value:101}],cutoff).indicators[0];
+ assert.equal(conflicting.status,'unavailable');assert.deepEqual(conflicting.latestQualityReasons,['conflicting-version']);
+ const multi=coreIndicatorCoverage([obs,{...obs,sourceId:'other',value:null}],cutoff).indicators[0];
+ assert.equal(multi.status,'multiple-source-review');
+});
+import './phase2-core-series-quality.test.mjs';

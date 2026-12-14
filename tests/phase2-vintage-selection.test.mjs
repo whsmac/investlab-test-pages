@@ -14,3 +14,12 @@ test('missing latest value stays missing',()=>{const r=select([base,{...revision
 test('separate source series and dates never overwrite each other',()=>{const r=select([base,{...base,sourceId:'other'},{...base,seriesId:'CPI'},{...base,observationDate:'2026-01-30'}],early);assert.equal(r.selected.length,4);});
 test('bad identity, future observed date and invalid cutoff rejected',()=>{const r=select([{...base,observationDate:'2026-02-30'},{...base,observationDate:'2026-02-15'},{...base,sourceId:''}],early);assert.equal(r.selected.length,0);assert.equal(r.excluded['invalid-identity'],2);assert.equal(r.excluded['future-observation'],1);assert.throws(()=>select([], '2026-02-20'));});
 test('equivalent timezones and exact cutoff',()=>{const r=select([base],'2026-02-10T21:00:00+09:00');assert.equal(r.selected.length,1);});
+
+test('date review metadata distinguishes missing and invalid values without publishing values',()=>{
+ const a=select([{...base,value:null},{...base,observationDate:'2026-01-30',value:'bad'}],early);
+ assert.deepEqual(a.reviewGroups.map(g=>g.status),['invalid-value','missing-value']);
+ assert.ok(a.reviewGroups.every(g=>!Object.hasOwn(g,'value')));
+ const b=select([base,{...base}],early);
+ assert.equal(b.reviewGroups[0].duplicateCount,1);
+ assert.equal(b.reviewGroups[0].status,'numeric');
+});
