@@ -61,3 +61,20 @@ test('residual 90: consent, exact availability metadata, cutoff, matching index 
  assert.throws(()=>reviewPatternContext({...packet,availability:packet.availability.slice(1)},result,contextOpt));
  packet.availability[1].availableAt='2024-01-01T00:00:00Z';assert.throws(()=>reviewPatternContext(packet,result,contextOpt));
 });
+
+import {makePatternCase,readPatternCase,appendPatternCase} from '../src/analysis/pattern-knowledge-case.mjs';
+test('residual 91: pattern summary uses selected case and omits raw institutional text and risk references',()=>{
+ const result={queryStart:rows[1800].date,queryEnd:rows[1819].date,horizon:20,matches:[{start:rows[800].date,end:rows[819].date,outcomeEnd:rows[839].date,distancePct:2,forwardReturnPct:3,maxDrawdownPct:-4}]};
+ const {packet:contextPacket}=contextFixture();
+ const date=rows[700].date;contextPacket.institution.records=[{...contextPacket.institution.records[0],unit:'qualitative',value:'EXCLUDED_TEXT',sourceUrl:'https://example.org/?secret=EXCLUDED_TOKEN',publishedAt:date+'T12:00:00Z'}];
+ contextPacket.availability=[{id:'first',availableAt:date+'T13:00:00Z',evidenceRef:'EXCLUDED_REF'}];
+ const opt={ticker:'NDX',searchFrom:rows[0].date,asOf:'2024-03-01T00:00:00.000Z',consent:true};
+ const r=makePatternCase(result,rows,{...opt,contextPacket}),p=r.packet;
+ assert.equal(p.case.context.length,5);assert.equal(p.case.context[0].statementCount,1);assert.equal(p.case.selected.forwardReturnPct,3);
+ assert.doesNotMatch(JSON.stringify(p),/EXCLUDED|sourceUrl|records|holdings/);assert.equal(r.modelEligible,false);
+ assert.equal(makePatternCase(result,rows,opt).packet.case.context,null);
+ const now=opt.asOf,x=appendPatternCase([],p,{consent:true,id:'note1',now});assert.equal(x.records[0].visibility,'private_tab');assert.equal(x.records[0].modelEligible,false);
+ assert.equal(appendPatternCase(x.records,p,{consent:true,id:'note2',now}).duplicate,true);
+ assert.throws(()=>readPatternCase({...p,approved:true},opt));assert.throws(()=>readPatternCase({...p,case:{...p.case,account:'private'}},opt));
+ assert.throws(()=>readPatternCase(p,{...opt,consent:false}));assert.throws(()=>readPatternCase(p,{...opt,asOf:'2010-01-01T00:00:00Z'}));
+});
