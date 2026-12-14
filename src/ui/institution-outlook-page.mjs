@@ -1,3 +1,4 @@
+import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
 import {buildInstitutionHistory} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
@@ -13,13 +14,14 @@ const messages={
 const select=document.getElementById('institutionTab'),panel=document.getElementById('institutionPanel');
 const render=()=>{panel.textContent=messages[select.value]??'조회 영역 미확인';document.getElementById('institutionLocalReview').hidden=['flows','collection'].includes(select.value);};
 select.addEventListener('change',render);render();
+select.addEventListener('change',()=>show());
 
 const $=id=>document.getElementById(id);let records=[],loaded=false,epoch=0,actualRows=[],actualSource='',actualEpoch=0;
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 function show(resetTarget=false){
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
  $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';
- if(!loaded){$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
+ if(!loaded){clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
  const opts={asOf:new Date().toISOString(),ticker:$('institutionTicker').value,unit:$('institutionUnit').value};
  const all=inspectInstitutionStatements(records,opts),prior=resetTarget?'':$('institutionTarget').value;
  $('institutionTarget').replaceChildren(new Option('전체',''),...all.targets.map(t=>new Option(t,t)));
@@ -34,6 +36,7 @@ function show(resetTarget=false){
   for(const g of groups){const tr=line($('institutionGroupRows'),'tr','');const unit=g.unit==='return_pct'?'%':' 포인트',p=v=>v===null?'—':fmt(v)+unit;for(const value of [g.target+' ('+g.precision+') · '+g.scenario+(g.unit==='return_pct'?' · 기준 '+(g.baseDate??'미확인')+' / '+fmt(g.baseValue):''),g.receivedGroups+' / '+g.comparableGroups,p(g.median),g.min===null?'—':p(g.min)+' ~ '+p(g.max),g.revisionCount?g.up+' / '+g.down+' / '+g.unchanged:'—',g.excludedGroups.length?g.excludedGroups.join(', '):'없음'])line(tr,'td',String(value));}
   $('institutionGroupStatus').textContent=groups.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·범위 표시 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
  }
+ if(opts.unit==='index_points'&&select.value==='comparison')renderInstitutionTimeline(records,{asOf:opts.asOf,ticker:opts.ticker,target:$('institutionTarget').value,since:publicationSince(opts.asOf),observations:actualRows},{reset:resetTarget});else clearInstitutionTimeline();
  renderHistory(opts);
 }
 $('institutionConsent').onchange=()=>{++epoch;records=[];loaded=false;$('institutionFile').value='';$('institutionFile').disabled=!$('institutionConsent').checked;show();};
