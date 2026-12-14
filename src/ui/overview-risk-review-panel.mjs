@@ -1,12 +1,13 @@
 import {reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES} from '../analysis/overview-risk-review.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {reviewCompoundRiskCandidate} from '../analysis/shared-compound-risk-candidate.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 const $=id=>document.getElementById(id),el=(tag,s)=>{const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;};
 const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:3}):'미확인';
 let generation=0;
 function reset(message='연구용 위험평가 자료 미확인'){generation++;$('orOutput').replaceChildren();$('orStatus').textContent=message;}
 function table(head,rows){const wrap=el('div');wrap.className='overview-scroll';const t=el('table');for(const [i,row] of [head,...rows].entries()){const tr=el('tr');for(const x of row)tr.append(el(i?'td':'th',String(x)));t.append(tr);}wrap.append(t);return wrap;}
-function render(r,sample){
+function render(r,sample,compound){
  const out=$('orOutput');out.replaceChildren();$('orStatus').textContent=(sample?'가상 예제 · 실제 시장 아님':'로컬 사용자 제공 기록 · 출처 및 실제 발령 미검증')+' · '+MARKET_INDEX_NAMES[r.ticker]+' · '+r.asOf;
  out.append(el('h3','기록된 연구용 평가 (실제 위험수준 아님)'),el('p',r.current.assessment?r.current.level+' · '+num(r.current.score)+'점 · 동일 단계 연속 기록 '+r.consecutiveRecordedChecks+'회':'판단 보류 · 마지막 기준시점 평가 없음'),el('p','실제 발령일·지속기간·현재 위험수준은 미확인. 과거 기록 사이의 연속 상태를 가정하지 않습니다.'));
  const chart=el('div');chart.id='orHistory';out.append(chart);
@@ -17,6 +18,10 @@ function render(r,sample){
   for(const [title,items] of [['근거',a.support],['반대 근거',a.counter]]){out.append(el('h4',title));for(const x of items){const i=r.latest.indicators.find(y=>y.id===x.indicatorId);out.append(el('p',i.label+' · '+x.note+' · '+num(i.latest?.value)+' '+i.unit+' · '+i.latestObservationDate+' · '+i.latest.evidenceRef));}}
   out.append(el('p','기록된 해제 조건: '+a.releaseCondition));
  }
+ const change=compound.change,review=el('section');review.id='orCompoundReview';
+ review.append(el('h3','위험 변화·복합 근거 검토 (미검증)'),el('p',change.status==='review-candidate'?'기록 점수 변화 '+num(change.declaredScoreChange)+'점 / '+num(change.elapsedDays)+'일 · 일평균 '+num(change.scoreChangePerCalendarDay)+'점':'비교 보류 · '+({'stale-snapshot':'오래된 분석자료','adjacent-assessment-missing':'인접 평가 누락','method-changed':'평가방법 변경','record-order-unconfirmed':'기록 순서 미확인'}[change.reason]??change.reason)),el('p','복합 검토 후보: '+(compound.compoundReviewCandidate?'해당':'판단 보류 또는 조건 미충족')+' · 새 관측 지지 분야 '+compound.supportingDomainsWithNewObservations.length+'개 · 원본 그룹 '+compound.sourceGroups.length+'개 (독립 증거 아님)'),el('p','급속 악화 기준 및 실제 위험 해소 미검증 · 실제 알림 발행 없음'));
+ for(const row of compound.rows)review.append(el('p',row.label+' · '+(row.supportNote?'지지 '+row.supportNote:'')+' '+(row.counterNote?'반대 '+row.counterNote:'')+' · 관측 변화 '+num(row.rawDelta)+' '+(row.unit??'')+' · 위험방향 미확인'));
+ out.append(review);
  const link=el('a','내 투자현황에서 가상 현금전환 비교');link.href='my-portfolio.html#cashConversion';link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';out.append(el('p','개인 보유 및 평가액은 로그인된 내 투자현황에서만 비교합니다. 위험점수·개인정보는 링크로 전달하지 않습니다.'),link);
  const latest=r.latest,available=latest.indicators.filter(i=>i.status==='available-for-review').length;
  out.append(el('h3','16개 위험분야 · 40개 핵심지표'),el('p','검토 가능한 지표 '+available+'/40 · 실제 위험점수 및 상위 5개 우선순위 미산정. 자료 부족은 정상 아님.'));
@@ -27,8 +32,8 @@ function render(r,sample){
  section.append(el('p','원자료 변화 방향만 표시하며 위험 악화·완화 방향이나 인과관계를 판정하지 않습니다.'));list.append(section);}
  out.append(list);
 }
-$('orSample').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';try{render(reviewOverviewRisk(sampleOverviewRisk(),{consent:true,now:new Date().toISOString()}),true);}catch{reset('가상 자료 검증 실패');}};
+$('orSample').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';try{const p=sampleOverviewRisk(),asOf=new Date().toISOString();render(reviewOverviewRisk(p,{consent:true,now:asOf}),true,reviewCompoundRiskCandidate(p,{consent:true,asOf}));}catch{reset('가상 자료 검증 실패');}};
 $('orClear').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';};
 $('orConsent').onchange=()=>{reset();if(!$('orConsent').checked)$('orFile').value='';};
 $('orFile').onchange=()=>reset('자료 변경 · 검토 실행 필요');
-$('orRun').onclick=async()=>{reset('자료 확인 중');const token=generation;try{const f=$('orFile').files[0];if(!$('orConsent').checked||!f||f.size>MAX_RISK_REVIEW_BYTES)throw Error();const p=JSON.parse(await f.text());if(token!==generation||!$('orConsent').checked)return;render(reviewOverviewRisk(p,{consent:true,now:new Date().toISOString()}),false);}catch{if(token===generation)reset('자료 검증 실패 · 형식, 이용권한, 근거 연결 확인');}};
+$('orRun').onclick=async()=>{reset('자료 확인 중');const token=generation;try{const f=$('orFile').files[0];if(!$('orConsent').checked||!f||f.size>MAX_RISK_REVIEW_BYTES)throw Error();const p=JSON.parse(await f.text());if(token!==generation||!$('orConsent').checked)return;const asOf=new Date().toISOString();render(reviewOverviewRisk(p,{consent:true,now:asOf}),false,reviewCompoundRiskCandidate(p,{consent:true,asOf}));}catch{if(token===generation)reset('자료 검증 실패 · 형식, 이용권한, 근거 연결 확인');}};
