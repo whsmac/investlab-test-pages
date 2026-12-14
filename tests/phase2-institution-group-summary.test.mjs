@@ -15,3 +15,12 @@ test('publication window requires offset-aware valid instant rather than browser
  for(const since of ['2024-01-01','2024-02-30T00:00:00Z','2024-01-01T00:00:00'])assert.throws(()=>run([a,b],{since}));
  assert.deepEqual(run([a,b],{since:'2024-01-01T21:00:00+09:00'}),run([a,b],{since:'2024-01-01T12:00:00Z'}));
 });
+
+
+test('descriptive mean population variance and revision shares use only eligible comparable groups',()=>{
+ const x=run([a,b,{...a,id:'c',publishedAt:'2024-02-01T12:00:00Z',value:110},{...b,id:'d',publishedAt:'2024-02-01T12:00:00Z',value:100},{...b,id:'e',groupId:'g3',institution:'fixture C',value:150}])[0];
+ assert.ok(Math.abs(x.mean-120)<1e-9);assert.ok(Math.abs(x.populationVariance-1400/3)<1e-9);assert.ok(Math.abs(x.populationStdDev-Math.sqrt(1400/3))<1e-9);assert.deepEqual([x.revisionCount,x.upPct,x.downPct,x.unchangedPct],[2,50,50,0]);
+ const single=run([a])[0];assert.deepEqual([single.mean,single.populationVariance,single.populationStdDev,single.upPct,single.downPct,single.unchangedPct],[null,null,null,null,null,null]);
+ const noRevision=run([a,b])[0];assert.ok(Math.abs(noRevision.mean-110)<1e-9);assert.ok(Math.abs(noRevision.populationStdDev-10)<1e-9);assert.equal(noRevision.upPct,null);
+ const extreme=run([{...a,value:Number.MAX_VALUE},{...b,value:Number.MAX_VALUE/2}])[0];assert.ok(Number.isFinite(extreme.mean));assert.ok(Number.isFinite(extreme.populationStdDev));assert.equal(extreme.populationVariance,null);
+});

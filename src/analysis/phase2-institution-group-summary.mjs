@@ -2,6 +2,16 @@
 import {readInstitutionPacket,inspectInstitutionStatements} from './phase2-institution-outlook.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const median=a=>{const n=a.length,i=Math.floor(n/2);return n%2?a[i]:a[i-1]/2+a[i]/2;};
+// Descriptive population dispersion of the supplied comparable groups; no sampling inference.
+function descriptive(values){
+ if(values.length<2)return {mean:null,populationVariance:null,populationStdDev:null};
+ const scale=Math.max(...values.map(Math.abs));
+ if(scale===0)return {mean:0,populationVariance:0,populationStdDev:0};
+ const scaled=values.map(v=>v/scale),meanScaled=scaled.reduce((s,v)=>s+v,0)/scaled.length;
+ const varScaled=scaled.reduce((s,v)=>s+(v-meanScaled)**2,0)/scaled.length;
+ const mean=meanScaled*scale,populationStdDev=Math.min(1,Math.sqrt(varScaled))*scale,variance=populationStdDev**2;
+ return {mean,populationVariance:Number.isFinite(variance)?variance:null,populationStdDev};
+}
 export function summarizeInstitutionGroups(records,options){
  const rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true});
  const r=inspectInstitutionStatements(rows,options),buckets=new Map();
@@ -21,6 +31,7 @@ export function summarizeInstitutionGroups(records,options){
    selected.push(a[0]);
   }
   const values=selected.map(x=>x.record.value).sort((a,b)=>a-b),changes=selected.map(x=>x.change).filter(Number.isFinite);
-  return {ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:values.length,excludedGroups:excluded,median:values.length>=2?median(values):null,min:values.length>=2?values[0]:null,max:values.length>=2?values.at(-1):null,revisionCount:changes.length,up:changes.filter(v=>v>0).length,down:changes.filter(v=>v<0).length,unchanged:changes.filter(v=>v===0).length,verifiedGroups:0,sourceVerified:false,modelEligible:false};
+  const up=changes.filter(v=>v>0).length,down=changes.filter(v=>v<0).length,unchanged=changes.filter(v=>v===0).length,pct=n=>changes.length?100*n/changes.length:null;
+  return {...descriptive(values),upPct:pct(up),downPct:pct(down),unchangedPct:pct(unchanged),ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:values.length,excludedGroups:excluded,median:values.length>=2?median(values):null,min:values.length>=2?values[0]:null,max:values.length>=2?values.at(-1):null,revisionCount:changes.length,up,down,unchanged,verifiedGroups:0,sourceVerified:false,modelEligible:false};
  }).sort((a,b)=>a.target.localeCompare(b.target)||a.scenario.localeCompare(b.scenario));
 }
