@@ -19,3 +19,7 @@ Previous 13018aa D5 49237096585, UI 49237096559, Pilot 49237096657 all completed
 ## Browser failure diagnosis and corrective change
 
 0982612 UI 49239479102 failed (job 151482232365, browser test line 50): stale comparison hold persisted after Form 4 replacement; D5 49239479094 and Pilot 49239479180 passed. Fixed warning reset at start of file replacement; unchanged regression must pass. D7 parallel offline work [checkpoint](phase2-d7-forecast-review-checkpoint-20261214.md); latest CI pending. No actual source or operational validation.
+
+## Corrected browser regression verified
+
+5fd7fa6 UI 49240065805 completed/success, including investor file replacement regression at four widths. D5 49240065866 and Pilot 49240065785 also passed. Actual collection remains disabled.
