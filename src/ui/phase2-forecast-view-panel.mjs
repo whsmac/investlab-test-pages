@@ -1,3 +1,4 @@
+import {researchDateTicks} from './phase2-date-axis.mjs';
 import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
 import {buildHypothesisContributionPacket,listContributionPlanCandidates} from '../analysis/shared-hypothesis-contribution.mjs';
@@ -54,7 +55,10 @@ function chart(v){
  const x=d=>minT===maxT?177:51+278*(Date.parse(d)-minT)/(maxT-minT),y=n=>170-145*(n-(lo-pad))/(hi-lo+2*pad);
  const g=svg('svg',{viewBox:'0 0 350 205',role:'img','aria-label':'입력 지수 실선 및 예측 점선·목표점'});
  for(let i=0;i<4;i++){const value=lo-pad+(hi-lo+2*pad)*i/3,yy=y(value);g.append(svg('line',{x1:51,x2:329,y1:yy,y2:yy,stroke:'#526784',opacity:.6}),svg('text',{x:46,y:yy+3,'text-anchor':'end','font-size':10,fill:'#b2bfd5'},fmt(value)));}
- g.append(svg('text',{x:51,y:192,'font-size':10,fill:'#b2bfd5'},$('fvFrom').value),svg('text',{x:329,y:192,'font-size':10,fill:'#b2bfd5','text-anchor':'end'},$('fvTo').value));
+ const axisDates=v.dates.map(date=>({date}));
+ for(const t of researchDateTicks(axisDates,350,51,21,{fontSize:9,position:r=>x(r.date)})){
+  const xx=x(axisDates[t.i].date);g.append(svg('line',{x1:xx,x2:xx,y1:170,y2:175,stroke:'#526784'}),svg('text',{x:xx,y:188+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fv-date-tick':t.label},t.label));
+ }
  if(v.observed.length){
   const p=v.observed;
   if(p.length>1)g.append(svg('polyline',{points:p.map(r=>x(r.date)+','+y(r.value)).join(' '),stroke:'#edf2ff','stroke-width':3,fill:'none','data-fv-observed':'true'}));
@@ -80,7 +84,7 @@ function chart(v){
   if(byDate.size>30)line(legend,'p','이벤트 표시 최초 30일 · 전체 목록은 사건 번호 선택에서 확인');
  }
 
- root.append(g);line(root,'p','점은 입력값만 표시합니다. 점선·실선은 관측된 입력점 사이의 시각적 연결이며 중간 날짜 수치를 생성하지 않습니다.').className='muted';
+ root.append(g);line(root,'p','날짜 눈금은 표시된 관측·예측 날짜에서 선택합니다 (거래일 독립 검증 전). 점선·실선은 입력점 사이의 시각적 연결이며 중간 날짜 수치를 생성하지 않습니다.').className='muted';
 }
 function details(){
  const root=$('fvDetail');root.replaceChildren();if(!view||!view.dates.includes($('fvDate').value))return;
@@ -251,7 +255,8 @@ function paired(){
     for(const p of pts)g.append(svg('circle',{cx:x(p.date),cy:y(p.value),r:3,fill:color,'data-fp-point':p.date}));
     const l=line(trend,'p',model(m.modelId)+' · 누적 평균 절대오차');l.style.color=color;
    });
-   g.append(svg('text',{x:43,y:165,'font-size':10,fill:'#b2bfd5'},dates[0]),svg('text',{x:329,y:165,'text-anchor':'end','font-size':10,fill:'#b2bfd5'},dates.at(-1)));
+   const axisDates=[...new Set(dates)].map(date=>({date}));
+   for(const t of researchDateTicks(axisDates,350,43,21,{fontSize:9,position:r=>x(r.date)}))g.append(svg('text',{x:x(axisDates[t.i].date),y:162+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fp-date-tick':t.label},t.label));
    trend.prepend(g);
   }
   const status={'paired':'포함','duplicate':'중복 예측','missing-model':'일부 모델 누락','different-cutoff':'기준/발행/자료 시점 불일치','late-recording':'발행일 이후 기록 (공통 발행 성과 제외)','incomplete':'결과 미확정','overlap':'기간 중복'};
