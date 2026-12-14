@@ -1,5 +1,6 @@
 // Local byte integrity only. A supplied hash is not an authenticated source or permission.
 import {reviewNotebookContribution} from './phase2-event-notebook.mjs';
+import {buildEventSourceQueue} from './phase2-event-source-queue.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -27,8 +28,8 @@ export async function reviewEventOriginalIntake(notebook,bundle,manifest,files,{
  for(const [k,w] of planned)for(const role of ['indicator','observation']){
   const x=items.get(k+'|'+role),match=x&&digests.get(x.filename),link=linked.audit.find(r=>r.baseDate===w.baseDate&&r.targetDate===w.targetDate);
   const status=!x?'manifest-missing':!match?'file-missing':match!==x.sha256?'hash-mismatch':x.classification==='synthetic'?'synthetic-byte-match':x.rights==='unknown'?'rights-unconfirmed':'declared-byte-match';
-  rows.push({baseDate:w.baseDate,targetDate:w.targetDate,role,sourceRef:x?.sourceRef??null,status,linkStatus:link.status,classification:x?.classification??null,byteMatch:!!match&&match===x?.sha256,rightsVerified:false,sourceVerified:false});
+  rows.push({baseDate:w.baseDate,targetDate:w.targetDate,role,sourceRef:x?.sourceRef??null,filename:x?.filename??null,expectedSha256:x?.sha256??null,rights:x?.rights??null,status,linkStatus:link.status,classification:x?.classification??null,byteMatch:!!match&&match===x?.sha256,rightsVerified:false,sourceVerified:false});
  }
  const counts={};for(const r of rows)counts[r.status]=(counts[r.status]??0)+1;
- return {plannedWindows:planned.size,requiredOriginals:rows.length,byteMatches:rows.filter(r=>r.byteMatch).length,counts,rows,actualVerifiedOriginals:0,actualEvaluatedWindows:0,rightsVerified:false,firstAvailableVerified:false,forecastIssuanceVerified:false,calendarVerified:false,independentHoldoutVerified:false,modelPromotionAllowed:false};
+ return {plannedWindows:planned.size,requiredOriginals:rows.length,byteMatches:rows.filter(r=>r.byteMatch).length,counts,rows,collectionQueue:buildEventSourceQueue(rows,{signalId:bundle.ablation.signal.id,ticker:bundle.ablation.plan.ticker}),actualVerifiedOriginals:0,actualEvaluatedWindows:0,rightsVerified:false,firstAvailableVerified:false,forecastIssuanceVerified:false,calendarVerified:false,independentHoldoutVerified:false,modelPromotionAllowed:false};
 }

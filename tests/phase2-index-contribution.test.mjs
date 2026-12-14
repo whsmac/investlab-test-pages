@@ -56,3 +56,20 @@ test('original intake tracks missing, synthetic, hash mismatch and rights withou
  const q=await reviewEventOriginalIntake(n,b,{...m,items:[]},[],options);assert.equal(q.counts['manifest-missing'],2);
  await assert.rejects(()=>reviewEventOriginalIntake(n,b,m,[file('unlisted.txt','x')],options));await assert.rejects(()=>reviewEventOriginalIntake(n,b,{...m,items:[{...i,sha256:'f'.repeat(64)}]},[],options));await assert.rejects(()=>reviewEventOriginalIntake(n,b,m,[],{...options,consent:false}));
 });
+
+import {buildEventSourceQueue,PRIOR_ORIGINAL_CANDIDATES,PRIOR_INDEX_COVERAGE} from '../src/analysis/phase2-event-source-queue.mjs';
+import {readFileSync} from 'node:fs';
+test('source queue preserves inventory metadata, groups exact identity, separates mismatch and synthetic',()=>{
+ const inventory=JSON.parse(readFileSync(new URL('../docs/phase2/real-data-inventory-20261215.json',import.meta.url),'utf8'));
+ assert.deepEqual(PRIOR_ORIGINAL_CANDIDATES,inventory.rawOriginals.map(({name,indicators,location,source})=>({name,indicators,location,source})));
+ const recovered=JSON.parse(readFileSync(new URL('../docs/phase2/recovered-index-evidence-20261215.json',import.meta.url),'utf8'));
+ assert.deepEqual(PRIOR_INDEX_COVERAGE,Object.fromEntries(Object.entries(recovered.audit.series).map(([k,v])=>[k,{first:v.first,last:v.last,count:v.count}])));
+ const base={baseDate:'2024-01-02',targetDate:'2024-01-12',role:'indicator',sourceRef:'fixture',expectedSha256:'a'.repeat(64),classification:'research-original-unverified',rights:'local-use-declared',status:'file-missing',linkStatus:'linked-local',byteMatch:false,filename:'vix.txt'};
+ const next={...base,baseDate:'2024-02-02',targetDate:'2024-02-12'},matched={...base,baseDate:'2024-03-02',targetDate:'2024-03-12',status:'declared-byte-match',byteMatch:true,filename:'verified-bytes.txt'};
+ const rows=[base,next,matched,{...next,status:'hash-mismatch'},{...next,classification:'synthetic'},{...next,role:'observation',expectedSha256:null,sourceRef:null,status:'manifest-missing'}];
+ const r=buildEventSourceQueue(rows,{signalId:'I10',ticker:'NDX'});assert.equal(r.requiredRoles,6);assert.equal(r.taskCount,5);assert.equal(r.groupedRoleCount,1);
+ const reuse=r.tasks.find(x=>x.action==='reuse-local-bytes');assert.equal(reuse.affectedWindows,2);assert.equal(reuse.reuseCandidate,'verified-bytes.txt');assert.equal(reuse.candidateFiles[0].name,'VIX_History.csv');
+ assert.ok(r.tasks.some(x=>x.action==='investigate-mismatch'));assert.ok(r.tasks.some(x=>x.action==='synthetic-only'));assert.equal(r.tasks.find(x=>x.role==='observation').indexPrior.covers,true);assert.equal(r.automaticCollectionAllowed,false);assert.equal(r.actualSourceVerified,false);
+ const missing=buildEventSourceQueue([base],{signalId:'I10',ticker:'NDX'});assert.equal(missing.tasks[0].action,'locate-prior-original');
+ const separate=buildEventSourceQueue([base,{...next,expectedSha256:'b'.repeat(64)}],{signalId:'I10',ticker:'NDX'});assert.equal(separate.taskCount,2);
+});
