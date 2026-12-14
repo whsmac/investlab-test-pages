@@ -61,6 +61,9 @@ def link_events(source, event_file, *, classification, local_review_confirmed=Fa
     event_raw, events = read_anchors(event_file)
     fresh = load_and_review(source, classification=classification,
                             local_review_confirmed=True, source_manifest=source_manifest)
+    return link_review(fresh, event_raw, events, classification=classification)
+
+def link_review(fresh, event_raw, events, *, classification):
     result = fresh["result"]
     require(fresh["definitions"]["benchmarkId"] == events["ticker"], "benchmark ticker declaration mismatch")
     require(day(events["data_as_of"]) < day(result["plan"]["cutoff"]),
