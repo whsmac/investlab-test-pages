@@ -15,6 +15,7 @@ function render(){
  const stages=document.createElement('div');stages.className='regime-stages';
  for(const [id,label] of Object.entries(REGIME_LABELS)){const n=add(stages,'span',label+(id===r.suppliedCandidate?' (입력 후보)':''));if(id===r.suppliedCandidate)n.className='regime-selected';}root.append(stages);
  add(root,'p','국면 배열은 분류 목록이며 고정된 순환 순서나 전환 예측이 아닙니다.');
+ add(root,'p','검토 기준 '+r.asOf+' · 마지막 입력 판단 이후 '+fmt(r.latestAgeDays)+'일 경과 · 점수 비교 간격 '+fmt(r.comparisonSpanDays)+'일 · 오래된 입력도 현재 시장 판단으로 승격하지 않습니다.');
  add(root,'p','입력 위험점수 '+fmt(r.riskScore)+' / 100 · 직전 대비 '+fmt(r.riskChange)+'점 · '+(labels[r.riskDirection]??'방향 미확인'));
  add(root,'p','변화 속도 '+fmt(r.riskChangePerDay)+'점/일 · 직전 속도 대비 '+fmt(r.rateChange)+'점/일 · 동일 방향 관측 범위 '+fmt(r.observedDirectionSpanDays)+'일');
  add(root,'p','동일 후보 관측 범위 '+fmt(r.observedCandidateSpanDays)+'일 · '+(r.transitionObserved?'직전 기록과 후보 변경 관측':'후보 전환 미확인')+' · 실제 지속기간 및 미래 전환은 미검증');

@@ -16,3 +16,17 @@ test('horizons and zero cash; no automatic leverage, reserve or actual account i
  assert.throws(()=>comparePortfolioPaths({...fixture,scenarios:{...fixture.scenarios,base:[p(0,0,-100),p(0),p(0)]}}));
  const zero=comparePortfolioPaths({...fixture,scenarios:{...fixture.scenarios,base:[p(0,0,-100),p(0,0,-100),p(0,0,-100)]}});assert.equal(strat(zero,'base','hold').finalValue,900);
 });
+
+test('all five horizons preserve asset conservation and the cash reserve under the same assumed path',()=>{
+ for(const months of [3,6,12,24,36]){
+  const r=comparePortfolioPaths({...fixture,months});
+  for(const s of r.results)for(const x of s.strategies)for(const a of x.rows){
+   approx(a.value,a.cash+Object.values(a.values).reduce((v,n)=>v+n,0));
+   assert.ok(a.cash>=fixture.reserveFloor-1e-8);assert.ok(a.availableToBuy>=0);
+   approx(a.returnPct,100*(a.value/r.total-1));
+   assert.ok(a.drawdownPct<=1e-8);
+  }
+  assert.equal(r.intraperiodDrawdownKnown,false);
+  assert.equal(r.actualOrders,false);
+ }
+});

@@ -7,8 +7,9 @@ function table(root,headers){const wrap=add(root,'div');wrap.className='wave-scr
 function row(body,values){const tr=add(body,'tr');for(const v of values)add(tr,'td',String(v));}
 function detail(){const root=$('spDetail');root.replaceChildren();if(!result)return;const s=result.scenarios.find(x=>x.name===$('spScenario').value);if(!s)return;
  add(root,'h3',labels[s.name]+' 최종 종목별 가상 평가');
- const b=table(root,['종목 ID','계산 방식','통화','현지 단가','평가액 원','가격효과 원','환율효과 원']);
- for(const a of s.final.instruments)row(b,[a.id,a.mode==='direct'?'직접 입력':'이상적 일별 재설정',a.currency,fmt(a.price,4),fmt(a.valueKrw),fmt(a.priceEffectKrw),fmt(a.fxEffectKrw)]);
+ const b=table(root,['종목 ID','계산 방식','통화','입력 수량 (유지)','현지 단가','평가액 원','가격효과 원','환율효과 원']);
+ for(const a of s.final.instruments)row(b,[a.id,a.mode==='direct'?'직접 입력':'이상적 일별 재설정',a.currency,fmt(a.quantity,8),fmt(a.price,4),fmt(a.valueKrw),fmt(a.priceEffectKrw),fmt(a.fxEffectKrw)]);
+ add(root,'p','마지막 입력 현금: 원화 '+fmt(s.final.krwCash)+'원 · 달러 '+fmt(s.final.usdCash,2)+' USD · 환율 '+fmt(s.final.fxKrwPerUsd,4)+'원/USD · 환산 '+fmt(s.final.cashKrw)+'원 (실제 잔고 아님)');
  add(root,'h3','입력 관측 경로 (최근 최대 60개 표시)');
  const t=table(root,['관측일','평가액 원','현금 원','가격효과 원','환율효과 원','수익률 %','고점 대비 %']);for(const a of s.rows.slice(-60))row(t,[a.date,fmt(a.valueKrw),fmt(a.cashKrw),fmt(a.priceEffectKrw),fmt(a.fxEffectKrw),fmt(a.returnPct,2),fmt(a.drawdownPct,2)]);
 }

@@ -15,7 +15,7 @@ function render(){clearResults();try{
  add(root,'p',r.baseDate+' 기준 → '+r.targetDate+' (달력 기준 목표일, 거래일 미확인) · '+(r.ticker==='NDX'?'나스닥100':'S&P500'));
  const table=add(root,'table','');const head=add(table,'thead',''),hr=add(head,'tr','');for(const h of ['시나리오','지수 등락 가정 %','목표지수 가정','위험자산 등락 가정 %','현재 구성 평가액','변경 구성 평가액','손익 차이'])add(hr,'th',h);
  const body=add(table,'tbody','');for(const x of r.rows){const tr=add(body,'tr','');for(const v of [labels[x.scenario],fmt(x.indexReturnPct),fmt(x.indexEndpoint),fmt(x.assetReturnPct),fmt(x.portfolio?.originalEnd,0),fmt(x.portfolio?.newEnd,0),fmt(x.portfolio?.profitDifference,0)])add(tr,'td',v);}
- const p=r.rows.find(x=>x.portfolio)?.portfolio;if(p)add(root,'p','현금 '+fmt(p.originalCash,0)+' → '+fmt(p.targetCash,0)+'원 · 변경 '+fmt(p.cashChange,0)+'원 (가상 계산)');
+ const p=r.rows.find(x=>x.portfolio)?.portfolio;if(p){add(root,'p','현금 '+fmt(p.originalCash,0)+' → '+fmt(p.targetCash,0)+'원 · 변경 '+fmt(p.cashChange,0)+'원 (가상 계산)');for(const x of r.rows){if(x.portfolio)add(root,'p',labels[x.scenario]+' 총자산 수익률: 현재 구성 '+fmt(x.portfolio.originalReturnPct)+'% / 변경 구성 '+fmt(x.portfolio.newReturnPct)+'% · 목표일 평가액 가정');}}
  add(root,'p','손익 차이가 양수이면 해당 가정에서 변경 구성의 평가액이 더 높고, 음수이면 더 낮습니다. 수익률 경로·낙폭·거래비용·세금·환율·현금 이자·종목별 특성은 계산하지 않습니다.');
  setLongHistoryScenario(r);setForecastScenario(r);root.hidden=false;$('lsStatus').textContent='사용자 입력 가정 계산 · 기관 전망 또는 실제 예측 아님 · 자동 주문 없음';
  }catch(e){$('lsStatus').textContent='계산 보류: '+e.message;}}

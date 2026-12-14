@@ -33,3 +33,14 @@ test('FX decline affects USD securities and USD cash, not KRW securities',()=>{
  approx(f.valueKrw,1380000);approx(f.priceEffectKrw,0);approx(f.fxEffectKrw,-120000);approx(f.instruments[1].fxEffectKrw,0);
  const duplicate=[rows[0],rows[0]];assert.throws(()=>reviewSecurityPaths({...packet,scenarios:{optimistic:duplicate,base:duplicate,pessimistic:duplicate}},opt));
 });
+
+test('fixed input quantities and original cash currencies stay separate from converted valuations',()=>{
+ const r=reviewSecurityPaths(packet,opt);
+ for(const s of r.scenarios)for(const a of s.rows){
+  assert.deepEqual(a.instruments.map(x=>x.quantity),[10,2,5]);
+  assert.equal(a.krwCash,100000);assert.equal(a.usdCash,100);
+  approx(a.cashKrw,a.krwCash+a.usdCash*a.fxKrwPerUsd);
+  approx(a.priceEffectKrw+a.fxEffectKrw,a.valueKrw-r.initialKrw);
+ }
+ assert.equal(r.actualHoldings,false);assert.equal(r.actualOrders,false);
+});

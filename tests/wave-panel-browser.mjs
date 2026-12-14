@@ -25,7 +25,7 @@ const evidence=(ground,direction)=>({ground,direction,publishedAt:'2024-01-02T12
 await page.locator('#rgFile').setInputFiles({name:'regime.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:[rg,{...rg,id:'rg2',asOf:'2024-01-11T12:00:00Z',riskScore:65,candidate:'slowing',evidence:[evidence('earnings','improving'),evidence('credit','worsening')]}]}))});
 await page.waitForFunction(()=>document.getElementById('rgResult').textContent.includes('입력 국면 후보: 둔화'));
 assert.match(await page.locator('#rgResult').textContent(),/직전 대비 40점 · 악화/);
-assert.match(await page.locator('#rgResult').textContent(),/변화 속도 4점\/일/);
+assert.match(await page.locator('#rgResult').textContent(),/변화 속도 4점\/일/);assert.match(await page.locator('#rgResult').textContent(),/점수 비교 간격 10일/);assert.match(await page.locator('#rgResult').textContent(),/마지막 입력 판단 이후/);
 assert.match(await page.locator('#rgResult').textContent(),/판단 근거 2\/8/);
 assert.match(await page.locator('#rgResult').textContent(),/서로 상충/);
 assert.equal(await page.locator('#rgResult > .regime-scroll tbody tr').count(),8);
@@ -47,7 +47,7 @@ await page.locator('#lsRun').click();
 assert.match(await page.locator('#lsStatus').textContent(),/실제 예측 아님/);
 assert.match(await page.locator('#lsOutput').textContent(),/2024-04-30/);
 assert.deepEqual(await page.locator('#lsOutput tbody tr').first().locator('td').allTextContents(),['낙관','20','120','30','1,270','1,210','-60']);
-assert.deepEqual(await page.locator('#lsOutput tbody tr').last().locator('td').allTextContents(),['비관','-20','80','-40','640','720','80']);
+assert.deepEqual(await page.locator('#lsOutput tbody tr').last().locator('td').allTextContents(),['비관','-20','80','-40','640','720','80']);assert.match(await page.locator('#lsOutput').textContent(),/낙관 총자산 수익률: 현재 구성 27% \/ 변경 구성 21%/);assert.match(await page.locator('#lsOutput').textContent(),/비관 총자산 수익률: 현재 구성 -36% \/ 변경 구성 -28%/);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'D5 horizontal overflow');
 await page.selectOption('#lsHorizon','36');
 assert.equal(await page.locator('#ls-optimistic-index').inputValue(),'');

@@ -47,12 +47,12 @@ export function reviewSecurityPaths(p,{consent=false,baseDate,ticker,months}={})
     prices[i]*=factor;const rate=a.currency==='USD'?x.fxKrwPerUsd:1,startRate=a.currency==='USD'?fx0:1;
     const value=a.quantity*prices[i]*rate,pe=a.quantity*(prices[i]-a.price)*startRate,fe=a.quantity*prices[i]*(rate-startRate);
     req([prices[i],value,pe,fe].every(Number.isFinite)&&value<=1e18,'경로 계산 범위 초과');
-    priceEffect+=pe;fxEffect+=fe;return {id:a.id,currency:a.currency,mode:a.mode,price:prices[i],valueKrw:value,priceEffectKrw:pe,fxEffectKrw:fe};
+    priceEffect+=pe;fxEffect+=fe;return {id:a.id,currency:a.currency,mode:a.mode,quantity:a.quantity,price:prices[i],valueKrw:value,priceEffectKrw:pe,fxEffectKrw:fe};
    });
    const cashKrw=p.cashKrw+p.cashUsd*x.fxKrwPerUsd,value=cashKrw+instruments.reduce((s,a)=>s+a.valueKrw,0);
    req(Number.isFinite(value)&&value<=1e18,'전체 경로 범위 초과');
    peak=Math.max(peak,value);const dd=pct(value,peak);mdd=Math.min(mdd,dd);
-   return {date:x.date,valueKrw:value,cashKrw,priceEffectKrw:priceEffect,fxEffectKrw:fxEffect,returnPct:pct(value,initial),drawdownPct:dd,instruments};
+   return {date:x.date,valueKrw:value,cashKrw,krwCash:p.cashKrw,usdCash:p.cashUsd,fxKrwPerUsd:x.fxKrwPerUsd,priceEffectKrw:priceEffect,fxEffectKrw:fxEffect,returnPct:pct(value,initial),drawdownPct:dd,instruments};
   });
   return {name,rows,final:rows.at(-1),maxDrawdownPct:mdd,targetDateMatched:rows.at(-1).date===targetDate,observations:rows.length};
  });
