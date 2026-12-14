@@ -4,7 +4,9 @@ import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
 import {buildBriefing,exportBriefing} from '../analysis/knowledge-briefing.mjs';
 import {setEvidenceReport,setEvidenceArchiveSource} from './briefing-evidence-panel.mjs';
 const $=id=>document.getElementById('brief-'+id),names={liquidity:'통화량·유동성',rates:'금리',credit:'신용·부채',earnings:'기업실적·CAPEX',market:'시장',technology:'기술',other:'기타',news:'뉴스',video:'영상',post:'게시물',question:'질문',idea:'아이디어',ai_response:'AI 답변',research_note:'연구노트'};
-let records=null,report=null,token=0;
+let records=null,report=null,token=0,loading=false;
+function controls(){const allowed=$('ownConsent').checked;$('backup').disabled=!allowed;$('briefVaultPass').disabled=!allowed||loading;$('briefVaultOpen').disabled=!allowed||loading;}
+function revoke(){++token;loading=false;records=null;$('briefVaultPass').value='';$('backup').value='';setEvidenceArchiveSource(null);controls();render();}
 function opt(id,k,label){const o=document.createElement('option');o.value=k;o.textContent=label;$(id).append(o);}
 for(const t of TOPICS)opt('topic',t,names[t]);for(const t of TICKERS)opt('ticker',t,t);
 $('end').value=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
@@ -21,9 +23,17 @@ function render(){clear();if(records===null){$('status').textContent='개인 자
  setEvidenceReport(report);$('output').hidden=false;
  }catch(e){$('status').textContent=e.message;}
 }
-$('ownConsent').onchange=()=>{$('backup').disabled=!$('ownConsent').checked;if(!$('ownConsent').checked){token++;records=null;setEvidenceArchiveSource(null);$('backup').value='';render();}};
-$('backup').onchange=async()=>{const current=++token;records=null;setEvidenceArchiveSource(null);render();try{const f=$('backup').files[0];if(!$('ownConsent').checked||!f||f.size>MAX_BACKUP_BYTES)throw Error('본인 백업 및 파일 크기 확인 필요');const raw=await f.text();if(current!==token||!$('ownConsent').checked)return;records=restoreBackup(raw,[],{consent:true});setEvidenceArchiveSource(records);render();}catch(e){if(current===token){records=null;clear();$('status').textContent=e.message;}}finally{if(current===token)$('backup').value='';}};
-$('briefVaultOpen').onclick=async()=>{const current=++token,pass=$('briefVaultPass').value;$('briefVaultPass').value='';records=null;setEvidenceArchiveSource(null);render();try{if(!$('ownConsent').checked)throw Error('본인 자료 확인 필요');const data=await decryptKnowledge(readVault(),pass);if(current!==token||!$('ownConsent').checked)return;records=data;setEvidenceArchiveSource(records);render();}catch{if(current===token)$('status').textContent='본인 자료 확인 및 보관함 암호 확인 필요';}};
+$('ownConsent').onchange=()=>{if(!$('ownConsent').checked)revoke();else controls();};
+$('backup').onchange=async()=>{const current=++token;loading=false;$('briefVaultPass').value='';controls();records=null;setEvidenceArchiveSource(null);render();try{const f=$('backup').files[0];if(!$('ownConsent').checked||!f||f.size>MAX_BACKUP_BYTES)throw Error('본인 백업 및 파일 크기 확인 필요');const raw=await f.text();if(current!==token||!$('ownConsent').checked)return;records=restoreBackup(raw,[],{consent:true});setEvidenceArchiveSource(records);render();}catch(e){if(current===token){records=null;clear();$('status').textContent=e.message;}}finally{if(current===token)$('backup').value='';}};
+$('briefVaultOpen').onclick=async()=>{
+ if(loading||!$('ownConsent').checked)return;
+ const current=++token,pass=$('briefVaultPass').value;$('briefVaultPass').value='';$('backup').value='';records=null;setEvidenceArchiveSource(null);render();
+ loading=true;controls();$('status').textContent='개인 보관함 읽는 중 · 서버 전송 없음';
+ try{const raw=readVault();if(!raw)throw Error('보관함 없음');const data=await decryptKnowledge(raw,pass);if(current!==token||!$('ownConsent').checked)return;
+ if(readVault()!==raw)throw Error('보관함 변경');records=data;setEvidenceArchiveSource(records);render();
+ }catch{if(current===token){records=null;setEvidenceArchiveSource(null);clear();$('status').textContent='보관함 없음·변경 또는 암호 확인 필요 · 다시 시도하세요.';}}
+ finally{if(current===token){loading=false;controls();}}
+};
 for(const id of ['end','period','basis','topic','ticker'])$(id).onchange=render;
 $('exportConsent').onchange=()=>{$('download').disabled=!report||!$('exportConsent').checked;};
 $('download').onclick=()=>{try{const raw=exportBriefing(report,{consent:$('exportConsent').checked}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-briefing-'+report.end+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$('status').textContent=e.message;}};
@@ -32,11 +42,12 @@ render();
 // Explicitly connect current private draft records; no cross-page copy, network or storage.
 export function connectCurrentBriefing(next){
  if(!Array.isArray(next))throw Error('연구자료 형식 오류');
- ++token;$('backup').value='';$('briefVaultPass').value='';$('ownConsent').checked=false;$('backup').disabled=true;
+ ++token;loading=false;$('backup').value='';$('briefVaultPass').value='';$('ownConsent').checked=false;controls();
  records=next;setEvidenceArchiveSource(records);render();
 }
 export function clearCurrentBriefing(){
- ++token;records=null;$('backup').value='';$('briefVaultPass').value='';$('ownConsent').checked=false;$('backup').disabled=true;
- setEvidenceArchiveSource(null);render();
+ $('ownConsent').checked=false;revoke();
 }
 $('clearCurrent').onclick=clearCurrentBriefing;
+// Expose controls only after module initialization and all handlers are attached.
+$('ownConsent').checked=false;$('ownConsent').disabled=false;controls();
