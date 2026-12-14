@@ -21,3 +21,21 @@ test('official announcement candidates and sampled exchange notices do not final
 
 const anchorV2=JSON.parse(readFileSync(new URL('../docs/phase2/financial-shock-anchor-evidence-v2-20261215.json',import.meta.url),'utf8'));
 test('all 17 candidates retain distinct event and source publication chronology with no empirical promotion',()=>{assert.deepEqual(anchorV2.cases.map(c=>c.id),anchorEvidence.cases.map(c=>c.id));assert.equal(anchorV2.cases.filter(c=>c.anchor!==null).length,17);assert.equal(anchorV2.cases.filter(c=>c.anchor.kind==='retrospective-event-candidate').length,10);assert.deepEqual(anchorV2.cases.filter(c=>c.anchor.alignmentStatus==='outside-history').map(c=>c.id),['SHOCK-01','SHOCK-02','SHOCK-03']);assert.deepEqual(anchorV2.cases.filter(c=>c.anchor.alignmentStatus==='anchor-not-observed').map(c=>c.id),['SHOCK-05']);assert.equal(anchorV2.cases.filter(c=>c.anchor.alignmentStatus==='candidate-observed').length,13);assert.ok(anchorV2.cases.every(c=>c.finalDday===null&&c.marketFirstDeclineDate===null&&!c.empiricalReady&&!c.anchor.preEventEvidenceEligible));assert.ok(anchorV2.cases.filter(c=>c.anchor.kind==='retrospective-event-candidate').every(c=>!c.anchor.publicationInstantVerified&&(c.anchor.publicationDate===null||c.anchor.publicationDate>=c.anchor.date)));assert.equal(anchorV2.vintageResearch.routes.length,6);assert.equal(anchorV2.vintageResearch.valuesRetrieved,0);assert.ok(anchorV2.vintageResearch.routes.every(r=>r.routeVerified&&!r.rightsVerified&&!r.vintageValuesRetrieved&&!r.firstAvailableVerified&&!r.modelEligible));assert.ok(Object.values(anchorV2.gates).every(x=>x===false));});
+
+import {reviewResearchSourceInventory,PRIOR_SERIES_METADATA,PRIOR_INDEX_AUDIT,PRIOR_GROUPS} from '../src/analysis/phase2-research-source-inventory.mjs';
+import {buildEventSourceQueue} from '../src/analysis/phase2-event-source-queue.mjs';
+test('unified inventory preserves 40 IDs and 16 risk domains, prior metadata and no actual promotion',()=>{
+ const r=reviewResearchSourceInventory();
+ assert.equal(r.indicatorCount,40);assert.equal(r.priorCount,14);assert.equal(r.noPriorCount,26);assert.equal(r.actualVerifiedCount,0);assert.equal(r.domains.length,16);assert.equal(r.domains.reduce((n,d)=>n+d.priorAudit,0),14);assert.deepEqual(r.indicators.map(i=>i.id),CORE_INDICATORS.map(i=>i.id));assert.ok(r.indicators.every(i=>!i.actualOriginalVerified&&!i.modelEligible));
+ assert.deepEqual(PRIOR_SERIES_METADATA,shocks.priorAudit.seriesMetadata.map(({id,file,series,unit,first,last,observations,missing,qualityFlagged})=>({id,file,series,unit,first,last,observations,missing,qualityFlagged})));
+ assert.deepEqual(PRIOR_INDEX_AUDIT,JSON.parse(readFileSync(new URL('../docs/phase2/index-study-readiness-checkpoint-20261215.json',import.meta.url),'utf8')).priorAudit);
+ assert.deepEqual(PRIOR_GROUPS,manifest.groups.map(({id,scope,candidates,gap})=>({id,scope,candidates,gap})));
+ assert.equal(r.indices[0].recovered.count,5032);assert.equal(r.indices[0].recoveredSpan,'partial-overlap');
+ const q=reviewResearchSourceInventory({from:'2024-01-01',to:'2026-12-04'});assert.equal(q.indicators.find(i=>i.id==='I07').period,'outside');assert.equal(q.indices[0].recoveredSpan,'bounds-cover');assert.equal(q.actualVerifiedCount,0);
+ assert.throws(()=>reviewResearchSourceInventory({from:'1989-01-01'}));assert.throws(()=>reviewResearchSourceInventory({to:'2027-01-01'}));assert.throws(()=>reviewResearchSourceInventory({from:'2024-02-31'}));
+});
+test('grouped original observation coverage is aggregate, not first window',()=>{
+ const a={baseDate:'2024-01-02',targetDate:'2024-01-12',role:'observation',sourceRef:'fixture',expectedSha256:'a'.repeat(64),classification:'research-original-unverified',rights:'local-use-declared',status:'declared-byte-match',linkStatus:'linked-local',byteMatch:true,filename:'x.txt'};
+ const b={...a,baseDate:'2000-01-02',targetDate:'2000-01-12'};
+ const r=buildEventSourceQueue([a,b],{signalId:'I10',ticker:'NDX'});assert.equal(r.taskCount,1);assert.equal(r.tasks[0].indexPrior.covers,false);assert.equal(r.tasks[0].indexPrior.intersects,true);assert.equal(r.tasks[0].affectedWindows,2);
+});
