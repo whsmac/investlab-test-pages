@@ -60,6 +60,30 @@ try{
   await page.waitForFunction(()=>document.getElementById('eventEnvironment').textContent.includes('사건 이전 거시환경'));
   assert.ok(await page.locator('#eventEnvironment table tr').count()>1);assert.equal(await page.locator('#exportAnchors').isEnabled(),false);
   await page.locator('#localConsent').uncheck();assert.equal(await page.locator('#eventEnvironment').textContent(),'');
+   // D4 local price-only candidate research: real DOM controls, synthetic observations only.
+   await page.locator('#edManual summary').click();
+   await page.locator('#edCsvConsent').check();
+   await page.locator('#edCsvSource').fill('synthetic browser fixture');
+   const prices=[...Array(245).fill(100),90,85,90,94,96,97,93,92,84,82,81];
+   const csv=['Date,Close',...prices.map((v,i)=>new Date(Date.UTC(2020,0,1+i)).toISOString().slice(0,10)+','+v)].join('\n');
+   await page.locator('#edCsvFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+   await page.waitForFunction(()=>!document.getElementById('edKind').disabled);
+   await page.selectOption('#edIndex','NDX');
+   await page.selectOption('#edKind','peak-rebound');
+   await page.waitForFunction(()=>document.getElementById('edRows').textContent.includes('반등 실패 가능성'));
+   assert.match(await page.locator('#edRows').textContent(),/직전 저점 이탈 확인/);
+   assert.match(await page.locator('#edScope').textContent(),/미검증 후보 설정/);
+   await page.locator('#edRows tr').filter({hasText:'반등 실패 가능성'}).locator('button').first().click();
+   assert.match(await page.locator('#edDetailNote').textContent(),/실제 경보 확정 아님/);
+   assert.match(await page.locator('#edHits').textContent(),/반등 고점/);
+   await page.selectOption('#edKind','structure');
+   await page.waitForFunction(()=>document.getElementById('edSummary').textContent.includes('이평 구조 후보'));
+   assert.ok(await page.locator('#edRows tr').count()>0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'D4 horizontal overflow');
+   await page.locator('#edCsvConsent').uncheck();
+   assert.equal(await page.locator('#edKind').isEnabled(),false);
+   assert.equal(await page.locator('#edRows tr').count(),0);
+
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   await page.goto(url+'/model-review.html');await page.locator('#frSample').click();
   await page.waitForFunction(()=>document.getElementById('frStatus').textContent.includes('가상 예제'),{},{timeout:60000});
