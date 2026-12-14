@@ -1,0 +1,28 @@
+// D5 22-33~35: date-scaled observed history and discrete scenario endpoints.
+// No interpolated forecast paths; no inference of publication availability.
+import {parseResearchInstant} from './phase2-common-contracts.mjs';
+import {scenarioTargetDate,SCENARIOS,LONG_HORIZONS} from './phase2-long-scenarios.mjs';
+import {splitEventRows} from './phase2-event-discovery.mjs';
+const req=(v,m)=>{if(!v)throw Error(m);};
+const time=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?parseResearchInstant(d+'T00:00:00Z'):null;
+const day=d=>time(d)!==null;
+function yearsBefore(date,years){
+ const d=new Date(time(date)),n=d.getUTCDate();d.setUTCDate(1);d.setUTCFullYear(d.getUTCFullYear()-years);d.setUTCDate(Math.min(n,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return d.toISOString().slice(0,10);
+}
+export function buildLongHistoryView({ticker,baseDate,rows=[],pastYears=1,futureYears=3,scenario=null,showHistory=true,showScenario=true}={}){
+ req(['NDX','SPX'].includes(ticker)&&day(baseDate)&&baseDate>='2000-01-01'&&[1,2].includes(pastYears)&&[1,2,3].includes(futureYears),'지수·조회기간 오류');
+ req(Array.isArray(rows)&&rows.length<=12000&&typeof showHistory==='boolean'&&typeof showScenario==='boolean','관측자료 범위 오류');
+ const start=yearsBefore(baseDate,pastYears),end=scenarioTargetDate(baseDate,futureYears*12);
+ const prefix=rows.filter(r=>r.date<=baseDate);splitEventRows(rows);
+ const segments=splitEventRows(prefix).map(g=>g.filter(r=>r.date>=start)).filter(g=>g.length).map(g=>g.map(r=>({date:r.date,value:r.close})));
+ const flat=segments.flat(),anchor=flat.find(r=>r.date===baseDate)??null;
+ let scenarioStatus='not-entered',endpoints=[];
+ if(scenario!==null){
+  req(scenario.basis==='user-assumption'&&scenario.modelEligible===false&&scenario.ticker===ticker&&scenario.baseDate===baseDate&&LONG_HORIZONS.includes(scenario.months)&&scenario.targetDate===scenarioTargetDate(baseDate,scenario.months)&&Array.isArray(scenario.rows)&&scenario.rows.length===3&&new Set(scenario.rows.map(r=>r.scenario)).size===3&&scenario.rows.every(r=>SCENARIOS.includes(r.scenario)&&(r.indexReturnPct===null||Number.isFinite(r.indexReturnPct)&&r.indexReturnPct>=-100&&r.indexReturnPct<=10000)),'시나리오 기준 불일치');
+  if(!anchor)scenarioStatus='base-observation-missing';
+  else if(!Number.isFinite(scenario.indexLevel)||Math.abs(scenario.indexLevel-anchor.value)>1e-8*Math.max(1,anchor.value))scenarioStatus='base-level-mismatch';
+  else if(scenario.targetDate>end)scenarioStatus='outside-view';
+  else {endpoints=scenario.rows.filter(r=>Number.isFinite(r.indexReturnPct)).map(r=>({scenario:r.scenario,date:scenario.targetDate,value:anchor.value*(1+r.indexReturnPct/100),basis:'user-assumption'}));scenarioStatus=endpoints.length?'assumption-endpoints':'assumptions-missing';}
+ }
+ return {ticker,baseDate,start,end,pastYears,futureYears,segments:showHistory?segments:[],endpoints:showScenario?endpoints:[],anchor,scenarioStatus,observedCount:flat.length,first:flat[0]?.date??null,last:flat.at(-1)?.date??null,calendarVerified:false,sourceVerified:false,modelEligible:false,forecastPath:null};
+}
