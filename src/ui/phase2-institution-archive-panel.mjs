@@ -1,4 +1,5 @@
 import {ARCHIVE_FORMAT,reviewInstitutionArchive,appendInstitutionArchive} from '../analysis/phase2-institution-archive.mjs';
+import {makeInstitutionCase} from '../analysis/institution-knowledge-case.mjs';
 const $=id=>document.getElementById(id);
 const empty=()=>({format:ARCHIVE_FORMAT,entries:[]});
 const opts=()=>({consent:$('iaConsent').checked,asOf:new Date().toISOString()});
@@ -25,6 +26,15 @@ function show(){
    const e=map.get(id),p=e.payload,d=line(a,'details','');
    line(d,'summary',labels[e.revisionType]+' · '+e.id);
    line(d,'p','선행 ID '+(e.previousId??'없음')+' · 기록 '+e.recordedAt+' · 연결 근거 '+e.reference);
+   const button=line(d,'button','비공개 연구 사례 파일 내보내기');button.type='button';button.dataset.caseEntry=e.id;button.disabled=busy;
+   button.onclick=()=>{try{
+    if(busy||!opts().consent)throw Error('자료 이용권한 확인 필요');
+    const c=makeInstitutionCase(packet,{...opts(),entryId:e.id});
+    const url=URL.createObjectURL(new Blob([JSON.stringify(c.packet)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='investlab-institution-case.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    notice=' · 연구 사례 파일 내보내기 요청 · 원본 보유항목 및 정성 원문 제외 · 지식센터에서 직접 등록';show();
+   }catch(err){notice=' · 사례 내보내기 보류: '+err.message;show();}};
+
    if(e.kind==='statement'){
     line(d,'p','발표 '+p.publishedAt+' · 목표 '+p.target+' ('+p.precision+') · '+p.scenario+' · '+p.value+(p.unit==='return_pct'?'%':p.unit==='index_points'?' 포인트':''));
     line(d,'p','원본 후보 '+p.sourceUrl+' · '+p.sourceTitle);

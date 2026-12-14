@@ -1,5 +1,6 @@
 import {clearPeerPattern} from './phase2-peer-pattern-panel.mjs';
 import {readForecastCase,appendForecastCase} from '../analysis/forecast-knowledge-case.mjs';
+import {INSTITUTION_CASE_FORMAT,readInstitutionCase,appendInstitutionCase} from '../analysis/institution-knowledge-case.mjs';
 import {connectCurrentBriefing,clearCurrentBriefing} from './knowledge-briefing-page.mjs';
 import {readVault,saveVault,decryptKnowledge,VAULT_KEY} from '../analysis/knowledge-vault.mjs';
 import {KINDS,TOPICS,TICKERS,saveDraft,saveQuickDraft,searchDrafts,makeAIRequest,parseAIResponse,knowledgeKstDay} from '../analysis/knowledge-drafts.mjs';
@@ -64,8 +65,13 @@ $('fkiClear').onclick=clearForecastCaseImport;
 $('fkiConsent').onchange=()=>{++fkiEpoch;fkiPacket=null;$('fkiFile').value='';$('fkiFile').disabled=!$('fkiConsent').checked;$('fkiAdd').disabled=true;$('fkiPreview').textContent='';$('fkiStatus').textContent='';};
 $('fkiFile').onchange=async()=>{
  const f=$('fkiFile').files[0],token=++fkiEpoch;fkiPacket=null;$('fkiFile').value='';$('fkiAdd').disabled=true;$('fkiPreview').textContent='';$('fkiStatus').textContent='';
- try{if(!f||f.size>32000||!$('fkiConsent').checked||vaultBusy)throw Error('본인 파일 및 크기 확인');const raw=JSON.parse(await f.text());if(token!==fkiEpoch||!$('fkiConsent').checked||vaultBusy)return;const r=readForecastCase(raw,{asOf:new Date().toISOString()}),c=r.packet.case;fkiPacket=r.packet;
+ try{if(!f||f.size>32000||!$('fkiConsent').checked||vaultBusy)throw Error('본인 파일 및 크기 확인');const raw=JSON.parse(await f.text());if(token!==fkiEpoch||!$('fkiConsent').checked||vaultBusy)return;if(raw?.format===INSTITUTION_CASE_FORMAT){
+ const r=readInstitutionCase(raw,{consent:true,asOf:new Date().toISOString()}),c=r.packet.case,s=c.source;fkiPacket=r.packet;
+ $('fkiPreview').textContent=[c.kind==='statement'?s.institution+' · '+s.ticker+' · '+s.target+' · '+(s.value??'정성 원문 제외'):s.form+' · CIK '+s.cik+' · '+s.period+' · 보고항목 '+s.reportedLineCount+'건 (보유내역 제외)','최초 확보 '+c.rootId+' / 선택 '+c.archiveId+' / 선행 '+(c.previousId??'없음'),'출처 후보 '+(c.sourceUrl||'미전달'),'독립 원본·권리·계보 검증 없음 · 자동 공유 없음'].join('\n');
+ $('fkiAdd').disabled=false;$('fkiStatus').textContent='기관 사례 형식 확인 완료 · 등록 전 검토';return;
+ }
+ const r=readForecastCase(raw,{asOf:new Date().toISOString()}),c=r.packet.case;fkiPacket=r.packet;
  $('fkiPreview').textContent=[c.ticker+' · '+c.mode+' · '+c.modelId+' v'+c.version,c.baseDate+' → '+c.targetDate,'예측 '+c.predictedClose+' / 관측 '+c.observedClose+' · 오차 '+r.errorPoints.toFixed(2)+' 포인트 · '+(r.directionMatch?'방향 적중':'방향 불일치'),'독립 검증 없음 · 사후 연구용'].join('\n');$('fkiAdd').disabled=false;$('fkiStatus').textContent='형식 확인 완료 · 등록 전 검토';
  }catch(e){if(token===fkiEpoch)$('fkiStatus').textContent='등록 보류: '+e.message;}
 };
-$('fkiAdd').onclick=()=>{try{if(!fkiPacket||!$('fkiConsent').checked||vaultBusy)throw Error('사례 및 등록 조건 확인');const r=appendForecastCase(records,fkiPacket,{consent:true,id:crypto.randomUUID(),now:new Date().toISOString()});records=r.records;display();select(records.find(x=>x.id===r.id&&x.version===1));$('fkiStatus').textContent=r.duplicate?'동일 사례 이미 등록됨 · 중복 없음':'비공개 연구노트 등록 · 서버 전송 없음';}catch(e){$('fkiStatus').textContent='등록 보류: '+e.message;}};
+$('fkiAdd').onclick=()=>{try{if(!fkiPacket||!$('fkiConsent').checked||vaultBusy)throw Error('사례 및 등록 조건 확인');const append=fkiPacket.format===INSTITUTION_CASE_FORMAT?appendInstitutionCase:appendForecastCase;const r=append(records,fkiPacket,{consent:true,id:crypto.randomUUID(),now:new Date().toISOString()});records=r.records;display();select(records.find(x=>x.id===r.id&&x.version===1));$('fkiStatus').textContent=r.duplicate?'동일 사례 이미 등록됨 · 중복 없음':'비공개 연구노트 등록 · 서버 전송 없음';}catch(e){$('fkiStatus').textContent='등록 보류: '+e.message;}};

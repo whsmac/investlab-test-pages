@@ -100,6 +100,38 @@ test('investor local file review, search, comparison and clearing across desktop
    await p.locator('#iaSearch').fill('v2');
    assert.match(await p.locator('#iaResults').textContent(),/최초 확보 전망 · v1/);
    assert.equal(await p.locator('#iaResults article').count(),1);
+   await p.locator('#iaResults article details > summary').filter({hasText:'수정 전망 (입력 선언) · v2'}).click();
+   const caseDownload=p.waitForEvent('download');
+   await p.locator('[data-case-entry="v2"]').click();
+   const caseFile=await caseDownload,caseBytes=await readFile(await caseFile.path());
+   assert.equal(caseFile.suggestedFilename(),'investlab-institution-case.json');
+   const caseRaw=JSON.parse(caseBytes.toString());
+   assert.equal(caseRaw.case.previousId,'v1');assert.equal(caseRaw.case.source.value,-3);
+   assert.doesNotMatch(caseBytes.toString(),/holdings|reference|<img/);
+   const kp=await c.newPage();kp.on('pageerror',e=>errors.push(e.message));
+   try{
+    await kp.goto(origin+'/knowledge-center.html');
+    assert.equal(await kp.locator('#fkiFile').isDisabled(),true);
+    await kp.locator('#fkiConsent').check();
+    await kp.locator('#fkiFile').setInputFiles({name:'case.json',mimeType:'application/json',buffer:caseBytes});
+    await kp.waitForFunction(()=>!document.querySelector('#fkiAdd').disabled);
+    assert.match(await kp.locator('#fkiPreview').innerText(),/최초 확보 v1 \/ 선택 v2 \/ 선행 v1/);
+    await kp.locator('#fkiAdd').click();assert.match(await kp.locator('#selectedTitle').innerText(),/기관 전망 Synthetic research SPX/);
+    assert.match(await kp.locator('#selectedBody').innerText(),/INVESTLAB_INSTITUTION_CASE_KEY/);
+    await kp.locator('#fkiAdd').click();assert.match(await kp.locator('#fkiStatus').innerText(),/중복 없음/);
+    assert.equal(await kp.locator('#results article').count(),1);
+    await kp.locator('#aiConsent').check();await kp.locator('#makeRequest').click();
+    const req=JSON.parse(await kp.locator('#aiPreview').inputValue());assert.equal(req.context.body,undefined);
+    await kp.locator('#aiRaw').fill(JSON.stringify({format:'INVESTLAB_KNOWLEDGE_AI_RESPONSE_V1',requestId:req.requestId,summary:'Synthetic analysis',counterargument:'Counter',verificationSteps:'Verify original'}));
+    await kp.locator('#importResponse').click();await kp.locator('#appendResponse').click();
+    assert.match(await kp.locator('#selectedBody').innerText(),/관련 원본: 기관 전망 Synthetic research SPX.*v1/);
+    assert.equal(await kp.locator('#results article').count(),2);
+    await kp.locator('#fkiFile').setInputFiles(file('bad-case',{...caseRaw,case:{...caseRaw.case,account:'private'}}));
+    await kp.waitForFunction(()=>document.querySelector('#fkiStatus').textContent.includes('등록 보류'));
+    assert.equal(await kp.locator('#fkiAdd').isDisabled(),true);assert.equal(await kp.locator('#results article').count(),2);
+    assert.equal(await kp.evaluate(()=>localStorage.length+sessionStorage.length),0);
+    assert.equal(await kp.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+   }finally{await kp.close();}
    await p.locator('#iaFile').setInputFiles(file('conflict',archive60({...ar1,reference:'changed'})));
    await p.waitForFunction(()=>document.querySelector('#iaStatus').textContent.includes('추가 보류'));
    assert.match(await p.locator('#iaStatus').textContent(),/보존 이력 4건/);
