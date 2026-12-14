@@ -4,7 +4,7 @@ import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
 import {CORE_INDICATORS} from './phase2-core-indicators.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {splitEventRows} from './phase2-event-discovery.mjs';
-import {validateDirectionCohort,directionCohortCase,summarizeDirectionCohort} from './phase2-direction-cohort-review.mjs';
+import {validateDirectionCohort,directionCohortCase,compoundDirectionCase,summarizeDirectionCohort} from './phase2-direction-cohort-review.mjs';
 export const CASE_COMPARE_FORMAT='INVESTLAB_CASE_COMPARE_LOCAL_V1';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
@@ -58,7 +58,8 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
    return {...rule,label:registry.get(rule.indicatorId).label,domainId:registry.get(rule.indicatorId).domainId,points,earliestMatchingOffset:points.find(x=>x.state==='match')?.days??null,state:points.at(-1).state};
   });
   const simultaneous=EVENT_RISK_OFFSETS.map((days,j)=>{const states=rules.map(r=>r.points[j].state);return {days,matched:states.filter(x=>x==='match').length,different:states.filter(x=>x==='different').length,unknown:states.filter(x=>x==='unknown').length,all:states.includes('unknown')?'unknown':states.every(x=>x==='match')?'match':'different'};});
-  return {rules,simultaneous,directionSignals:directionCohortCase(p.directionCohort,snapshots,{ticker:p.ticker,asOf})};
+  const directionSignals=directionCohortCase(p.directionCohort,snapshots,{ticker:p.ticker,asOf});
+  return {rules,simultaneous,directionSignals,...(p.directionCohort?.compound?{compoundSignal:compoundDirectionCase(p.directionCohort,snapshots,directionSignals)}:{})};
  }
  const cases=p.anchors.map(a=>{
   const hit=loc.get(a.date),rows=hit?hit.g.slice(hit.i+1,hit.i+1+p.horizon).filter(r=>r.date<p.comparisonDate):[];
