@@ -11,3 +11,5 @@ Canonical 587 rows, 23-1~240 and deferred OP-01~57 retained. Re-read exact 21-1~
 ## Final observed verification
 
 Targeted browser 49230046802 completed/success, including local manual request and resolution on 1280 and 390px. Latest browser snapshot: 49230046815 in_progress/pending; 49230046802 completed/success; 49230046873 completed/success. Earlier HTTP 403 remains recorded; subsequent Pilot succeeded. No operational collection, notification or actual data validation implied.
+
+Final UI run 49230046815 also completed/success, confirmed by subsequent workflow query.
