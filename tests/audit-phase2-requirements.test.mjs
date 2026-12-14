@@ -20,3 +20,6 @@ test('D10 fingerprint ignores row order and mutable evidence but detects text, I
 
 // D10 residual 21: run inventory invariants in the existing isolated requirements CI.
 import './phase2-real-data-inventory.test.mjs';
+
+// D10 residual 32: readiness and complete residual assignment audit.
+import './phase2-acceptance-readiness.test.mjs';
