@@ -65,3 +65,15 @@ test('recovery checkpoint keeps actual byte re-audit separate from missing searc
  assert.equal(rec.files.find(x=>x.name==='VIX_History.csv').audit.scope2000.ohlcFlagged,4);assert.equal(rec.files.find(x=>x.name==='VIX_History.csv').audit.ohlcFlagged,47);
  assert.deepEqual(rec.recoveryJobs.find(x=>x.name==='FRB_H41.csv').indicatorIds,['I02','I05']);assert.equal(rec.indexHistory.NDX.count,5032);assert.equal(rec.indexHistory.persistentBackupVerified,false);assert.equal(r.actualVerifiedCount,0);
 });
+
+import {emptySourceReview,appendSourceReview,reviewSourceLedger,sourceReviewTargets,SOURCE_REVIEW_CHECKS} from '../src/analysis/phase2-source-review-ledger.mjs';
+test('source review ledger separates file/indicator/index and declared permissions from authorization',()=>{
+ const opts={consent:true,asOf:'2026-12-15T12:00:00Z'},targetId='file:VIX_History.csv',draft={targetId,check:'local-research-rights',recordedAt:'2026-12-15T01:00:00Z',decision:'declared-supported',evidenceRef:'terms-v1',note:null,classification:'research-declaration'};
+ assert.equal(sourceReviewTargets().length,54);assert.equal(SOURCE_REVIEW_CHECKS.length,9);
+ let p=appendSourceReview(emptySourceReview(),draft,opts);assert.equal(p.entries[0].boundSha256,RECOVERY_REAUDIT[0].sha256);
+ let r=reviewSourceLedger(p,opts),v=r.rows.find(x=>x.id===targetId);assert.equal(v.supported,1);assert.equal(v.localUseAuthorized,false);assert.equal(r.rows.find(x=>x.id==='indicator:I10').supported,0);assert.equal(r.independentlyVerifiedTargets,0);
+ p=appendSourceReview(p,{...draft,decision:'declared-blocked',recordedAt:'2026-12-15T02:00:00Z'},opts);r=reviewSourceLedger(p,opts);assert.equal(r.blockedTargets,1);assert.equal(p.entries[1].version,2);
+ p=appendSourceReview(p,{...draft,check:'sharing-rights',classification:'synthetic'},opts);r=reviewSourceLedger(p,opts);assert.equal(r.rows.find(x=>x.id===targetId).checks.find(x=>x.check==='sharing-rights').status,'synthetic-only');assert.equal(r.sharingAllowed,false);
+ for(const change of [x=>x.entries[0].boundSha256='f'.repeat(64),x=>x.entries[0].evidenceRef=null,x=>x.entries[1].version=3,x=>x.entries[1].recordedAt='2026-12-16T00:00:00Z',x=>x.entries[0].localUseAuthorized=true]){const z=structuredClone(p);change(z);assert.throws(()=>reviewSourceLedger(z,opts));}
+ assert.throws(()=>reviewSourceLedger(p,{...opts,consent:false}));
+});
