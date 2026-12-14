@@ -1,32 +1,32 @@
-name: Residual 61 isolated institution knowledge link (NO DEPLOY)
+name: Residual 62 isolated shared research context review (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
 permissions:
   contents: read
 jobs:
-  candidate-61:
+  candidate-62:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'a7ab3bdd0dbc4fbbe5ee8b02c19f2a8b3b677717'
+          ref: '7e4cdba512f18bdb73c02cc1b5255219409ed790'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact candidate and run offline checks
         run: |
-          test "$(git rev-parse HEAD)" = "a7ab3bdd0dbc4fbbe5ee8b02c19f2a8b3b677717"
+          test "$(git rev-parse HEAD)" = "7e4cdba512f18bdb73c02cc1b5255219409ed790"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
-          node --test tests/institution-knowledge-case.test.mjs tests/phase2-institution-archive.test.mjs tests/forecast-knowledge-case.test.mjs tests/knowledge-drafts.test.mjs
+          node --test tests/shared-knowledge-context-review.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-market-risk-link-review.test.mjs tests/shared-research-priority-review.test.mjs
           node --test tests/audit-phase2-requirements.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
           node scripts/audit-phase2-requirements.mjs
           node scripts/build-phase2-residual-queue.mjs
           node scripts/audit-phase2-integration-coverage.mjs
-      - name: Offline cross module and existing knowledge review
+      - name: Offline shared research lookup browser review
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install chromium
-          node --test tests/investor-filings.browser.test.mjs tests/knowledge-center.browser.test.mjs
+          node --test tests/shared-knowledge-lookup.browser.test.mjs
