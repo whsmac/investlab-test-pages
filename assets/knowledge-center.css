@@ -3,3 +3,5 @@ input:not([type=checkbox]),select{font:inherit;width:100%;min-width:0;background
 
 /* Integrated briefing is one workspace, not nested narrow cards on phones. */
 #knowledgeBriefing{overflow-wrap:anywhere}#briefingWorkspace section{padding:12px;margin:12px 0}#brief-status{overflow-wrap:anywhere}@media(max-width:600px){#briefingWorkspace section{padding:8px}#briefingWorkspace ul{padding-inline-start:20px}}
+
+#sharedKnowledgeDemo{overflow-wrap:anywhere}#sharedKnowledgeDemo button{min-height:44px}#sharedKnowledgeDemo article{overflow-wrap:anywhere;min-width:0}#sharedKnowledgeDemo label.check{display:flex;gap:8px;align-items:flex-start}#skLinks button{max-width:100%;white-space:normal;overflow-wrap:anywhere}

@@ -1,0 +1,51 @@
+import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
+import {prepareSharedText,appendDemoShared,searchDemoShared,demoLineage} from '../analysis/shared-knowledge-demo.mjs';
+const $=id=>document.getElementById(id);
+const labels={liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타',research:'연구자료',feedback:'의견',derived:'파생 연구',ai_answer:'AI 답변'};
+let records=[],selected=null,kind='research',parents=[],checked=new Set(),preview=null;
+const add=(root,tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;root.append(e);return e;};
+const button=(root,label,fn)=>{const b=add(root,'button',label);b.type='button';b.onclick=fn;return b;};
+const name=r=>r.title||Array.from(r.body).slice(0,70).join('');
+for(const t of TOPICS){$('skTopic').append(new Option(labels[t],t));$('skFilterTopic').append(new Option(labels[t],t));}
+for(const t of TICKERS){$('skTicker').append(new Option(t,t));$('skFilterTicker').append(new Option(t,t));}
+function invalidate(){preview=null;$('skConsent').checked=false;$('skPublish').disabled=true;$('skPreviewBox').hidden=true;$('skPreviewText').textContent='';}
+function compose(k='research',ids=[],body='',title=''){
+ kind=k;parents=[...ids];$('skBody').value=body;$('skTitle').value=title;$('skComposeMode').textContent=labels[k]+(ids.length?' · 원본 '+ids.length+'개: '+ids.map(id=>name(records.find(r=>r.id===id))).join(' / '):'');invalidate();$('skBody').focus();
+}
+function time(){return new Date(Math.max(Date.now(),...records.map(r=>Date.parse(r.created_at)+1))).toISOString();}
+function seed(){
+ const base={entry_kind:'research',title:'금리와 주가 연구 (합성)',body:'금리 변화와 나스닥100의 관계를 검토합니다. 예시 자료이며 실측 결과가 아닙니다.',topic:'rates',ticker:'NDX',source_module:'08',published_date:null,parent_ids:[]};
+ records=appendDemoShared([],{...base,request_id:crypto.randomUUID()},{author:'A',id:crypto.randomUUID(),now:'2024-01-01T00:00:00Z',consent:true}).records;
+ records=appendDemoShared(records,{...base,request_id:crypto.randomUUID(),title:'기업부채 연구 (합성)',body:'기업 현금흐름과 부채에 대한 검증 가설입니다.',topic:'credit',ticker:'SPX',source_module:'12'},{author:'B',id:crypto.randomUUID(),now:'2024-01-01T00:00:01Z',consent:true}).records;
+}
+function refresh(){
+ const date=$('skFilterDate').value,from=date?new Date(date+'T00:00:00+09:00').toISOString():null,to=from?new Date(Date.parse(from)+86400000).toISOString():null;
+ const matches=searchDemoShared(records,{query:$('skQuery').value,topic:$('skFilterTopic').value||null,ticker:$('skFilterTicker').value||null,author:$('skFilterAuthor').value||null,from,to});
+ const root=$('skResults');root.replaceChildren();$('skCount').textContent='체험 자료 '+matches.length+'건 표시 · 전체 '+records.length+'건 · 최대 50건';
+ for(const r of matches){const a=add(root,'article','');a.className='claim';add(a,'h4',name(r));add(a,'p',labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+labels[r.topic]+' · '+(r.ticker??'미지정'));button(a,'상세 열람',()=>detail(r.id));const l=add(a,'label',' 원본 선택');l.className='check';const c=document.createElement('input');c.type='checkbox';c.checked=checked.has(r.id);c.onchange=()=>{if(c.checked){if(checked.size>=10){c.checked=false;return;}checked.add(r.id);}else checked.delete(r.id);selection();};l.prepend(c); }
+ selection();
+}
+function selection(){$('skSelectedParents').textContent='종합 연구 원본 '+checked.size+'개 선택';$('skCombine').disabled=checked.size<2;}
+function detail(id){
+ const r=records.find(x=>x.id===id);if(!r)return;selected=id;const l=demoLineage(records,id);
+ $('skDetail').hidden=false;$('skDetailTitle').textContent=name(r);$('skDetailBody').textContent=r.body;$('skDetailMeta').textContent=labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+r.created_at+' · 미검증 합성 자료\n고유 원본 계보 '+l.rootIds.length+'개 (독립 증거 아님)';
+ const root=$('skLinks');root.replaceChildren();for(const [title,items] of [['직접 원본',l.parents],['후속 의견·파생자료',l.children]]){add(root,'p',title+' '+items.length+'건');for(const x of items)button(root,name(x),()=>detail(x.id));}
+}
+function reset(){
+ records=[];selected=null;checked.clear();kind='research';parents=[];invalidate();
+ for(const id of ['skBody','skTitle','skPublished','skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterDate','skDetailTitle','skDetailBody','skDetailMeta','skSelectedParents','skStatus','skComposeMode','skCount']){const e=$(id);if(['INPUT','TEXTAREA','SELECT'].includes(e.tagName))e.value='';else e.textContent='';}
+ $('skTopic').value='other';$('skTicker').value='';$('skModule').value='13';$('skAuthor').value='A';$('skResults').replaceChildren();$('skLinks').replaceChildren();$('skDetail').hidden=true;$('skWorkspace').hidden=true;$('skStart').hidden=false;
+}
+$('skStart').onclick=()=>{reset();seed();$('skWorkspace').hidden=false;$('skStart').hidden=true;compose();refresh();};
+$('skClose').onclick=reset;
+for(const id of ['skBody','skTitle','skTopic','skTicker','skModule','skPublished','skAuthor'])$(id).addEventListener('input',invalidate);
+for(const id of ['skTopic','skTicker','skModule','skPublished','skAuthor'])$(id).addEventListener('change',invalidate);
+for(const id of ['skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterDate'])$(id).addEventListener(id==='skQuery'?'input':'change',()=>{try{refresh();}catch(e){$('skStatus').textContent=e.message;}});
+$('skNew').onclick=()=>compose();
+$('skReply').onclick=()=>{if(selected)compose('feedback',[selected]);};
+$('skCopy').onclick=()=>{const r=records.find(x=>x.id===selected);if(r)compose('derived',[r.id],r.body,r.title);};
+$('skCombine').onclick=()=>{if(checked.size>=2)compose('derived',[...checked]);};
+$('skPreview').onclick=()=>{invalidate();try{const d=prepareSharedText({request_id:crypto.randomUUID(),entry_kind:kind,title:$('skTitle').value,body:$('skBody').value,topic:$('skTopic').value,ticker:$('skTicker').value||null,source_module:$('skModule').value,published_date:$('skPublished').value||null,parent_ids:parents},{consent:true});preview={draft:d,author:$('skAuthor').value};$('skPreviewText').textContent=['작성자 '+preview.author,labels[d.entry_kind],d.title||'제목 미지정',d.body,'분류 '+labels[d.topic]+' · '+(d.ticker??'미지정')+' · 화면 '+d.source_module,'발표일 '+(d.published_date??'미지정'),'연결 원본 '+d.parent_ids.length+'개'].join('\n');$('skPreviewBox').hidden=false;$('skStatus').textContent='미리보기 · 실제 서버 전송 없음';}catch(e){$('skStatus').textContent=e.message;}};
+$('skConsent').onchange=()=>{$('skPublish').disabled=!preview||!$('skConsent').checked;};
+$('skPublish').onclick=()=>{try{if(!preview||preview.author!==$('skAuthor').value)throw Error('미리보기 다시 확인');const result=appendDemoShared(records,preview.draft,{author:preview.author,id:crypto.randomUUID(),now:time(),consent:$('skConsent').checked});records=result.records;checked.clear();compose();$('skQuery').value='';$('skFilterTopic').value='';$('skFilterTicker').value='';$('skFilterAuthor').value='';$('skFilterDate').value='';refresh();detail(result.id);$('skStatus').textContent='체험 자료 등록 완료 · 서버 전송 없음';}catch(e){$('skStatus').textContent=e.message;}};
+reset();

@@ -58,7 +58,8 @@ do $$ declare a uuid; begin
  begin insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids) values(gen_random_uuid(),'feedback','bad',array[null::uuid]); raise exception 'null parent allowed'; exception when check_violation then null; end;
  begin insert into public.investlab_shared_research_entries(request_id,entry_kind,body) values(gen_random_uuid(),'feedback','orphan'); raise exception 'orphan allowed'; exception when check_violation then null; end;
  if (select count(*) from public.investlab_shared_research_entries)<>4 then raise exception 'failed inserts left records'; end if;
- begin insert into public.investlab_shared_research_links(entry_id,source_entry_id,created_at) values(a,a,clock_timestamp()); raise exception 'direct link write allowed'; exception when insufficient_privilege then null; end;
+ if has_table_privilege(current_user,'public.investlab_shared_research_links','INSERT') then raise exception 'direct link insert grant'; end if;
+ begin insert into public.investlab_shared_research_links(entry_id,source_entry_id,created_at) values(a,a,clock_timestamp()); raise exception 'direct link write allowed'; exception when insufficient_privilege or object_not_in_prerequisite_state or feature_not_supported then null; end;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 do $$ begin

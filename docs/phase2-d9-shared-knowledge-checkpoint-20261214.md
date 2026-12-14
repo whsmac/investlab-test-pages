@@ -14,3 +14,8 @@
 
 ## 다음 작업
 공통 클라이언트 자료 계약·입력 미리보기/피드백/복사/검색 화면을 격리 합성 데이터로 구현. 이후 실제 DB 적용 전 사용자별 권한 검증, 회원 도우미·보안 검토, 백업/복구·관리 삭제 정책, 첨부/원본 권리, 재시도·검색 및 계정별 관심/열람 상태, D8 종합현황 및 D9 알림. 자동 모델 반영/메일 발송 없음. main/TEST/Supabase 변경 없음.
+
+
+## Synthetic shared workspace and V2 fixture correction
+
+Prior Pilot 49251032598 passed; UI 49251032703 initially in progress. V2 isolated SQL run 49251032510 failed at line 62, job 151520849603: cannot insert into non-updatable view; V1 passed. Added explicit has_table_privilege INSERT denial and accept only specific denial SQLSTATE classes, preserving original SQL/permissions. V2 retest pending. New isolated browser demo uses A/B/C synthetic authors only, no real authorization, network, storage, private draft integration or actual publication. Exact V2 client field allowlist, optional title/classification, preview and separate consent invalidated on edits, literal combined search, feedback/copy/multiple parent derive, append-only originals, root identity dedupe (not source independence or model contribution). Existing knowledge pages/backup remain untouched except additive section. Five unit cases and browser coverage at 4 widths, CI pending. 11 rows updated, 587 retained. Next verify CI, shared client transport and actual membership/RLS prerequisites; D8/D9/OP retained.
