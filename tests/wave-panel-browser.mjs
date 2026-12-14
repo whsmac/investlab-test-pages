@@ -80,6 +80,26 @@ try{
    await page.waitForFunction(()=>document.getElementById('edSummary').textContent.includes('이평 구조 후보'));
    assert.ok(await page.locator('#edRows tr').count()>0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'D4 horizontal overflow');
+   await page.selectOption('#edKind','compound');
+   await page.waitForFunction(()=>document.getElementById('edRows').textContent.includes('복합 이벤트 후보'));
+   assert.equal(await page.locator('#edCompoundControls input:checked').count(),10);
+   assert.match(await page.locator('#edCompoundStatus').textContent(),/2개 이상 유형/);
+   await page.locator('#edRows tr').first().locator('button').click();
+   assert.match(await page.locator('#edDetailNote').textContent(),/동일 원인·독립성·영구 연구번호 미검증/);
+   assert.ok(await page.locator('#edHits tr').count()>1);
+   await page.locator('#edCompoundNone').click();assert.equal(await page.locator('#edRows tr').count(),0);
+   await page.locator('#edCompoundAll').click();assert.ok(await page.locator('#edRows tr').count()>0);
+   await page.selectOption('#edCompoundWindow','0');
+   assert.match(await page.locator('#edCompoundStatus').textContent(),/0 관측일/);
+   await page.selectOption('#edCompoundWindow','5');
+   // Second index with same synthetic observations establishes coincidence, not causation.
+   await page.selectOption('#edCsvTicker','SPX');
+   await page.locator('#edCsvFile').setInputFiles({name:'synthetic-spx.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+   await page.waitForFunction(()=>document.getElementById('edCsvStatus').textContent.startsWith('SPX'));
+   await page.selectOption('#edIndex','both');
+   assert.match(await page.locator('#edCompoundStatus').textContent(),/두 지수 동시 관측 연결 [1-9][0-9]*건/);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'D4 compound horizontal overflow');
+
    await page.locator('#edCsvConsent').uncheck();
    assert.equal(await page.locator('#edKind').isEnabled(),false);
    assert.equal(await page.locator('#edRows tr').count(),0);
