@@ -1,3 +1,4 @@
+import {renderCashConversion} from './cash-conversion-panel.mjs';
 import {renderHoldingChart} from './phase2-price-chart.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 import {formatPortfolioNumber,appendCompactQuote} from '../market/pilot-personal-current-quotes.mjs';
@@ -81,6 +82,7 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
   chart:$('allocationChart'),legend:$('allocationLegend'),
   status:$('allocationStatus'),title:$('allocationAccount')
  });
+ renderCashConversion(allocation,{asOf,authorized:!$('portfolioPrivate')?.hidden&&data.accounts.length>0});
  const chosen=projectLedger(data,selected),holdingsBody=$('dashboardHoldings');holdingsBody.replaceChildren();
  renderHoldingChart(chosen.holdings.map(h=>h.symbol),asOf);
  for(const h of chosen.holdings){

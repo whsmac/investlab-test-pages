@@ -17,6 +17,7 @@ function render(r,sample){
   for(const [title,items] of [['근거',a.support],['반대 근거',a.counter]]){out.append(el('h4',title));for(const x of items){const i=r.latest.indicators.find(y=>y.id===x.indicatorId);out.append(el('p',i.label+' · '+x.note+' · '+num(i.latest?.value)+' '+i.unit+' · '+i.latestObservationDate+' · '+i.latest.evidenceRef));}}
   out.append(el('p','기록된 해제 조건: '+a.releaseCondition));
  }
+ const link=el('a','내 투자현황에서 가상 현금전환 비교');link.href='my-portfolio.html#cashConversion';link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';out.append(el('p','개인 보유 및 평가액은 로그인된 내 투자현황에서만 비교합니다. 위험점수·개인정보는 링크로 전달하지 않습니다.'),link);
  const latest=r.latest,available=latest.indicators.filter(i=>i.status==='available-for-review').length;
  out.append(el('h3','16개 위험분야 · 40개 핵심지표'),el('p','검토 가능한 지표 '+available+'/40 · 실제 위험점수 및 상위 5개 우선순위 미산정. 자료 부족은 정상 아님.'));
  const list=el('div');list.id='orDomains';
