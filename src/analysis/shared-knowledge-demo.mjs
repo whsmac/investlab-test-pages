@@ -21,10 +21,11 @@ export function prepareSharedText(d,{consent=false}={}){
  return {...Object.fromEntries(fields.map(k=>[k,d[k]])),title:d.title.trim(),body:d.body.trim(),parent_ids:[...d.parent_ids].sort()};
 }
 export function appendDemoShared(records,d,{author,id,now,consent=false}={}){
- req(Array.isArray(records)&&records.length<500&&DEMO_AUTHORS.includes(author)&&uuid(id)&&instant(now)!==null,'합성 작성자/자료 한도 오류');
+ req(Array.isArray(records)&&records.length<=500&&DEMO_AUTHORS.includes(author)&&uuid(id)&&instant(now)!==null,'합성 작성자/자료 한도 오류');
  const p=prepareSharedText(d,{consent});
  const prior=records.find(r=>r.author_id===author&&r.request_id===p.request_id);
  if(prior){req(JSON.stringify(Object.fromEntries(fields.map(k=>[k,prior[k]])))===JSON.stringify(p),'동일 요청의 다른 내용');return {records,id:prior.id,duplicate:true};}
+ req(records.length<500,'합성 자료 한도 오류');
  req(!records.some(r=>r.id===id),'자료 ID 중복');
  req(p.parent_ids.every(x=>records.some(r=>r.id===x&&instant(r.created_at)<instant(now))),'원본 미확보 또는 시각 오류');
  return {records:[...records,{...p,id,author_id:author,created_at:now}],id,duplicate:false};

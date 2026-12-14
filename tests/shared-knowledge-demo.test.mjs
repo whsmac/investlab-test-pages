@@ -8,3 +8,12 @@ test('append-only feedback, multiple parents and roots deduplicated',()=>{const 
 test('unknown, duplicate, orphan and future parents rejected',()=>{const a=add([],1).records;for(const p of [[],[id(2)],[id(1),id(1)]])assert.throws(()=>add(a,2,{entry_kind:'derived',parent_ids:p}));assert.throws(()=>add(a,2,{entry_kind:'research',parent_ids:[id(1)]}));assert.throws(()=>appendDemoShared(a,draft(2,{entry_kind:'feedback',parent_ids:[id(1)]}),{author:'B',id:id(2),now:time(1),consent:true}));});
 test('literal text and combined filters, date half-open, newest first',()=>{const a=add([],1).records,b=add(a,2,{body:'금리 % 검토',ticker:'SPX'},'B').records;assert.deepEqual(searchDemoShared(b,{query:'금리'}).map(r=>r.id),[id(2),id(1)]);assert.equal(searchDemoShared(b,{query:'%',ticker:'SPX',author:'B',from:time(2)}).length,1);assert.equal(searchDemoShared(b,{to:time(2)}).length,1);assert.equal(searchDemoShared(b,{module:'12'}).length,0);assert.throws(()=>searchDemoShared(b,{limit:101}));});
 test('same request exact retry no-op, conflict rejected, different authors independent',()=>{const a=add([],1).records;assert.equal(appendDemoShared(a,draft(1),{author:'A',id:id(2),now:time(2),consent:true}).duplicate,true);assert.throws(()=>appendDemoShared(a,draft(1,{body:'변경'}),{author:'A',id:id(2),now:time(2),consent:true}));assert.equal(appendDemoShared(a,draft(1),{author:'B',id:id(2),now:time(2),consent:true}).records.length,2);});
+
+test('full workspace permits exact retry only, not a new entry',()=>{
+ const a=add([],1).records;
+ const full=[...a,...Array.from({length:499},(_,i)=>({...a[0],id:id(i+1000),request_id:id(i+2000)}))];
+ const retry=appendDemoShared(full,draft(1),{author:'A',id:id(2),now:time(2),consent:true});
+ assert.equal(retry.duplicate,true);assert.equal(retry.records,full);
+ assert.throws(()=>add(full,2),/한도/);
+ assert.throws(()=>appendDemoShared(full,draft(1,{body:'다른 내용'}),{author:'A',id:id(2),now:time(2),consent:true}),/다른 내용/);
+});

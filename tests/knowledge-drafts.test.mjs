@@ -7,3 +7,18 @@ test('unsafe URL, bad dates, unknown fields, duplicate ids rejected',()=>{for(co
 test('metadata export only with consent, raw text opt-in',()=>{const r=rows()[0];assert.throws(()=>makeAIRequest(r,{requestId:'r1'}));const q=makeAIRequest(r,{requestId:'r1',consent:true});assert.equal(q.context.title,undefined);assert.equal(q.context.sourceUrl,undefined);assert.equal(q.context.body,undefined);assert.equal(JSON.stringify(q).includes('local-one'),false);assert.equal(makeAIRequest(r,{requestId:'r2',consent:true,includeText:true}).context.body,draft.body);});
 test('response matches request and never promotes claim',()=>{const q=makeAIRequest(rows()[0],{requestId:'r1',consent:true}),a={format:'INVESTLAB_KNOWLEDGE_AI_RESPONSE_V1',requestId:'r1',summary:'검토',counterargument:'반론',verificationSteps:'공시 확인'};assert.equal(parseAIResponse(JSON.stringify(a),q).modelEligible,false);for(const x of [{...a,requestId:'r2'},{...a,verified:true},{...a,summary:''}])assert.throws(()=>parseAIResponse(JSON.stringify(x),q));assert.throws(()=>parseAIResponse(' '.repeat(65537),q));});
 test('AI response preserves original version linkage',()=>{const r=rows(),related={id:'local-one',version:1,requestId:'r1'};const n=saveDraft(r,{...draft,kind:'ai_response'},{id:'response-one',now,related});assert.deepEqual(n[1].related,related);assert.throws(()=>saveDraft(r,draft,{id:'response-one',now,related:{...related,version:2}}));});
+
+test('historical search uses only versions registered by the selected KST day',()=>{
+ const first=saveDraft([],draft,{id:'one',now:'2026-12-09T14:59:59.000Z'});
+ const later=saveDraft(first,{...draft,title:'나중 수정'},{id:'one',revisionOf:'one',now:'2026-12-09T15:00:00.000Z'});
+ const all=saveDraft(later,{...draft,title:'나중 신규'},{id:'two',now:'2026-12-10T01:00:00.000Z'});
+ assert.deepEqual(searchDrafts(all,{asOf:'2026-12-09'}).map(x=>[x.id,x.version]),[['one',1]]);
+ assert.equal(searchDrafts(all,{asOf:'2026-12-09',query:'나중'}).length,0);
+ assert.equal(searchDrafts(all,{asOf:'2026-12-08'}).length,0);
+ assert.equal(searchDrafts(all,{asOf:'2026-12-10'}).length,2);
+});
+test('related original must exist at the response record timestamp',()=>{
+ const r=rows(),related={id:'local-one',version:1,requestId:'r1'};
+ assert.throws(()=>saveDraft(r,{...draft,kind:'ai_response'},{id:'response',now:'2026-12-09T01:00:00.000Z',related}),/관련 자료/);
+ assert.equal(saveDraft(r,{...draft,kind:'ai_response'},{id:'response',now,related}).length,2);
+});

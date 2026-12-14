@@ -2,7 +2,7 @@ import {clearPeerPattern} from './phase2-peer-pattern-panel.mjs';
 import {readForecastCase,appendForecastCase} from '../analysis/forecast-knowledge-case.mjs';
 import {connectCurrentBriefing,clearCurrentBriefing} from './knowledge-briefing-page.mjs';
 import {readVault,saveVault,decryptKnowledge,VAULT_KEY} from '../analysis/knowledge-vault.mjs';
-import {KINDS,TOPICS,TICKERS,saveDraft,saveQuickDraft,searchDrafts,makeAIRequest,parseAIResponse} from '../analysis/knowledge-drafts.mjs';
+import {KINDS,TOPICS,TICKERS,saveDraft,saveQuickDraft,searchDrafts,makeAIRequest,parseAIResponse,knowledgeKstDay} from '../analysis/knowledge-drafts.mjs';
 import {exportBackup,restoreBackup,MAX_BACKUP_BYTES} from '../analysis/knowledge-backup.mjs';
 import {parseContext,CONTEXTS,waveKeywordReasons} from '../analysis/knowledge-context.mjs';
 const $=id=>document.getElementById(id),labels={news:'뉴스',video:'영상',post:'게시물',idea:'아이디어',question:'질문',ai_response:'AI 답변',research_note:'연구노트',liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타'};
@@ -23,7 +23,7 @@ function clearEditor(){editId=null;$('draftForm').reset();if(waveContext){$('top
 function display(){
  if(!vaultBusy){$('vaultStatus').textContent=storedRecords===records?'암호화 저장됨 · 현재 탭 열림':records.length?'현재 탭 기록 있음 · 저장 버튼으로 보존':'보관함 잠김 또는 빈 탭';}
  $('backupSave').disabled=!records.length||!$('backupConsent').checked;$('backupFile').disabled=!!records.length||!$('restoreConsent').checked;
- const baseMatches=searchDrafts(records,{query:$('query').value,topic:$('filterTopic').value,ticker:$('filterTicker').value,asOf:new Date().toISOString().slice(0,10)});
+ const baseMatches=searchDrafts(records,{query:$('query').value,topic:$('filterTopic').value,ticker:$('filterTicker').value,asOf:knowledgeKstDay(new Date().toISOString())});
  const matches=waveContext&&$('waveKeywordOnly').checked?baseMatches.filter(r=>waveKeywordReasons(r).length):baseMatches;
  $('count').textContent='현재 탭 '+matches.length+'개 일치 · 전체 버전 '+records.length+'개 · 공동 저장소 미연결';
  const root=$('results');root.replaceChildren();

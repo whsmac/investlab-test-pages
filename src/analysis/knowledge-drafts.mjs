@@ -8,6 +8,7 @@ const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).
 function require(ok,message){if(!ok)throw Error(message);}
 function text(v,max,min=0){require(typeof v==='string'&&v.length<=max&&v.trim().length>=min,'텍스트 길이 또는 형식 오류');return v.trim();}
 function day(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;}
+export function knowledgeKstDay(v){require(timestamp(v),'등록 시각 오류');return new Date(Date.parse(v)+9*3600000).toISOString().slice(0,10);}
 function timestamp(v){return typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;}
 function url(v){v=text(v,2048);if(!v)return '';let u;try{u=new URL(v);}catch{throw Error('출처 URL 형식 오류');}require(u.protocol==='https:'&&!u.username&&!u.password&&!u.hash,'HTTPS 출처만 허용 (인증정보·fragment 제외)');return u.href;}
 export function normalizeDraft(d){
@@ -23,14 +24,15 @@ export function saveDraft(records,d,{id,now,revisionOf=null,related=null}){
  const draft=normalizeDraft(d);let version=1,previousVersion=null;
  if(revisionOf!==null){const prior=records.filter(r=>r.id===revisionOf);require(prior.length&&id===revisionOf&&prior.every(r=>r.createdAt<=now),'이전 버전 없음 또는 시간 오류');version=Math.max(...prior.map(r=>r.version))+1;previousVersion=version-1;related=prior.find(r=>r.version===previousVersion).related;}
  else require(!records.some(r=>r.id===id),'중복 식별자');
- if(related!==null)require(exact(related,['id','version','requestId'])&&idOk(related.requestId)&&records.some(r=>r.id===related.id&&r.version===related.version),'관련 자료 오류');
+ if(related!==null)require(exact(related,['id','version','requestId'])&&idOk(related.requestId)&&records.some(r=>r.id===related.id&&r.version===related.version&&r.createdAt<=now),'관련 자료 오류');
  return [...records,{...draft,id,version,previousVersion,related:related===null?null:{...related},createdAt:now,visibility:'private_tab',reviewStatus:'unverified',modelEligible:false}];
 }
 export function latestDrafts(records){const map=new Map();for(const r of records){const p=map.get(r.id);if(!p||p.version<r.version)map.set(r.id,r);}return [...map.values()].reverse();}
 export function searchDrafts(records,{query='',topic='',ticker='',asOf}={}){
  require(!topic||TOPICS.includes(topic),'분야 오류');require(!ticker||TICKERS.includes(ticker),'종목 오류');require(!asOf||day(asOf),'날짜 오류');
  const q=text(query,200).toLocaleLowerCase('ko-KR').split(/\s+/).filter(Boolean);
- return latestDrafts(records).filter(r=>(!topic||r.topic===topic)&&(!ticker||r.tickers.includes(ticker))&&q.every(w=>[r.title,r.body,r.author,r.evidence,r.counterargument,...r.tickers].join(' ').toLocaleLowerCase('ko-KR').includes(w))).map(r=>({...r,expired:!!(asOf&&r.expiresDate&&r.expiresDate<asOf)}));
+ const eligible=asOf?records.filter(r=>knowledgeKstDay(r.createdAt)<=asOf):records;
+ return latestDrafts(eligible).filter(r=>(!topic||r.topic===topic)&&(!ticker||r.tickers.includes(ticker))&&q.every(w=>[r.title,r.body,r.author,r.evidence,r.counterargument,...r.tickers].join(' ').toLocaleLowerCase('ko-KR').includes(w))).map(r=>({...r,expired:!!(asOf&&r.expiresDate&&r.expiresDate<asOf)}));
 }
 export function makeAIRequest(record,{requestId,includeText=false,consent=false}){
  require(record&&record.visibility==='private_tab'&&record.reviewStatus==='unverified'&&record.modelEligible===false&&idOk(requestId),'요청 대상 오류');
