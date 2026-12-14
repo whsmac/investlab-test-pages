@@ -4,6 +4,36 @@
   "reviewDate": "2026-12-15",
   "records": [
     {
+      "publishedAt": "2018-12-19T14:00:00-05:00",
+      "effectiveDate": "2018-12-20",
+      "action": "hike",
+      "lowerPct": 2.25,
+      "upperPct": 2.5,
+      "changeBp": 25,
+      "statementUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20181219a.htm",
+      "effectiveDateSource": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
+    },
+    {
+      "publishedAt": "2019-01-30T14:00:00-05:00",
+      "effectiveDate": null,
+      "action": "hold",
+      "lowerPct": 2.25,
+      "upperPct": 2.5,
+      "changeBp": 0,
+      "statementUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20190130a.htm",
+      "effectiveDateSource": null
+    },
+    {
+      "publishedAt": "2019-07-31T14:00:00-04:00",
+      "effectiveDate": "2019-08-01",
+      "action": "cut",
+      "lowerPct": 2,
+      "upperPct": 2.25,
+      "changeBp": -25,
+      "statementUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20190731a.htm",
+      "effectiveDateSource": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
+    },
+    {
       "publishedAt": "2020-03-03T10:00:00-05:00",
       "effectiveDate": "2020-03-04",
       "action": "cut",
@@ -11,6 +41,16 @@
       "upperPct": 1.25,
       "changeBp": -50,
       "statementUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20200303a.htm",
+      "effectiveDateSource": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
+    },
+    {
+      "publishedAt": "2022-12-14T14:00:00-05:00",
+      "effectiveDate": "2022-12-15",
+      "action": "hike",
+      "lowerPct": 4.25,
+      "upperPct": 4.5,
+      "changeBp": 50,
+      "statementUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20221214a.htm",
       "effectiveDateSource": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
     },
     {

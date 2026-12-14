@@ -36,6 +36,6 @@ class TreasuryExtensionTests(unittest.TestCase):
         self.assertTrue(policy_samples_as_of(packet,'2024-01-04T10:00:00-05:00')['records'][0]['effectiveByCutoff'])
     def test_real_reference_catalog_structure_only(self):
         p=json.loads((Path(__file__).resolve().parents[1]/'docs/phase2/fomc-source-samples-20261215.json').read_text())
-        self.assertEqual(len(p['records']),3)
+        self.assertEqual(len(p['records']),7)
         self.assertFalse(p['historyComplete']);self.assertFalse(p['modelEligible'])
-        self.assertEqual(p['records'][2]['action'],'hold')
+        self.assertEqual(p['records'][-1]['action'],'hold')

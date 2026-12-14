@@ -79,3 +79,5 @@ if __name__ == '__main__':
 
 # Include additional offline tests in the existing CI discovery target.
 from test_phase2_treasury_extension import TreasuryExtensionTests
+
+from test_phase2_credit_archive_inventory import CreditArchiveInventoryTests
