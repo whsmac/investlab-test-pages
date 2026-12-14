@@ -6,3 +6,14 @@ function fixture(){const p=sampleOverviewRisk(),a=structuredClone(p.assessments.
 test('missing adjacent assessment cannot silently bridge gap',()=>{const r=reviewRiskChangeCandidate(sampleOverviewRisk(),opt);assert.equal(r.reason,'adjacent-assessment-missing');assert.equal(r.declaredScoreChange,null);assert.equal(r.notice,null);});
 test('score and level decline, escalation and unchanged levels remain review candidates',()=>{const p=fixture();let r=reviewRiskChangeCandidate(p,opt);assert.equal(r.declaredScoreChange,-20);assert.equal(r.levelChange,'decreased');assert.equal(r.elapsedDays,29);assert.equal(r.scoreChangePerCalendarDay,-20/29);p.assessments.at(-1).score=85;r=reviewRiskChangeCandidate(p,opt);assert.equal(r.levelChange,'increased');p.assessments.at(-1).score=67;r=reviewRiskChangeCandidate(p,opt);assert.equal(r.levelChange,'unchanged');assert.equal(r.scoreDirection,'increased');assert.equal(r.rapidDeterioration,null);assert.equal(r.releaseVerified,false);assert.equal(r.actualLevel,'판단 보류');assert.equal(r.popupEligible,false);assert.equal(r.notice,null);assert.equal(r.modelEligible,false);});
 test('stale, changed method, absent consent block comparison',()=>{const p=fixture();assert.equal(reviewRiskChangeCandidate(p,{...opt,asOf:'2024-05-01T00:00:00Z'}).reason,'stale-snapshot');p.assessments.at(-1).method='새 기준';assert.equal(reviewRiskChangeCandidate(p,opt).reason,'method-changed');assert.throws(()=>reviewRiskChangeCandidate(p,{...opt,consent:false}));});
+
+test('score acceleration requires three adjacent comparable assessments and chronological recording',()=>{
+ const p=fixture();p.assessments.at(-1).score=85;
+ const r=reviewRiskChangeCandidate(p,opt);
+ assert.equal(r.previousScoreChangePerCalendarDay,0);assert.equal(r.accelerationSpanDays,30);
+ assert.equal(r.scoreAccelerationPerCalendarDaySquared,(20/29)/30);
+ p.assessments[1].method='different method';
+ const x=reviewRiskChangeCandidate(p,opt);assert.equal(x.status,'review-candidate');assert.equal(x.scoreAccelerationPerCalendarDaySquared,null);
+ p.assessments.splice(1,1);
+ assert.equal(reviewRiskChangeCandidate(p,opt).scoreAccelerationPerCalendarDaySquared,null);
+});

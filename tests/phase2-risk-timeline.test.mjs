@@ -11,3 +11,21 @@ test('missing or conflicting latest observation is not replaced by an older valu
 test('explicit sources only; unverified rows excluded; raw streak and rate remain descriptive',()=>{const rows=[row('2020-01-01',10),row('2020-01-03',12),row('2020-01-05',16),row('2020-01-06',100,'2020-01-06','v1',{firstAvailableVerified:false}),row('2020-01-06',500,'2020-01-06','v1',{sourceId:'other'})];const r=buildRiskTimeline(rows,config('2020-01-06','2020-01-12'));assert.equal(r.otherSourceRecords,1);const a=v(r);assert.equal(a.latest.value,16);assert.equal(a.changePerCalendarDay,2);assert.equal(a.streakStartDate,'2020-01-01');assert.equal(a.streakObservations,3);assert.equal(a.streakCalendarDays,4);assert.equal(v(r,1).status,'stale-observation');assert.equal(v(r,1).riskDirection,null);});
 test('invalid immediate prior breaks rate; negative base does not produce percentage',()=>{const rows=[row('2020-01-01',10),row('2020-01-02',null),row('2020-01-03',20)];assert.equal(v(buildRiskTimeline(rows,config('2020-01-03'))).prior,null);const a=v(buildRiskTimeline([row('2020-01-01',-2),row('2020-01-02',-1)],config('2020-01-02')));assert.equal(a.change,1);assert.equal(a.changePct,null);});
 test('strict timestamp, chronological checkpoints and unique bindings',()=>{assert.throws(()=>buildRiskTimeline([],{...config('2020-01-02'),checkpoints:[{label:'date only',asOf:'2020-01-02'}]}));assert.throws(()=>buildRiskTimeline([],config('2020-01-03','2020-01-02')));assert.throws(()=>buildRiskTimeline([],{...config('2020-01-02'),bindings:[...bindings,...bindings]}));});
+
+test('raw acceleration uses adjacent irregular observation interval midpoints',()=>{
+ const rows=[row('2020-01-01',10),row('2020-01-03',14),row('2020-01-07',30)];
+ const a=v(buildRiskTimeline(rows,config('2020-01-07')));
+ assert.equal(a.previousChangePerCalendarDay,2);assert.equal(a.changePerCalendarDay,4);
+ assert.equal(a.accelerationSpanDays,3);assert.equal(a.accelerationPerCalendarDaySquared,2/3);
+ assert.equal(a.riskDirection,null);assert.equal(a.modelEligible,false);
+ const missing=v(buildRiskTimeline([row('2020-01-01',null),...rows.slice(1)],config('2020-01-07')));
+ assert.equal(missing.changePerCalendarDay,4);assert.equal(missing.accelerationPerCalendarDaySquared,null);
+ const conflict=v(buildRiskTimeline([...rows,{...rows[0],value:11}],config('2020-01-07')));
+ assert.equal(conflict.accelerationPerCalendarDaySquared,null);
+});
+test('future revision cannot change earlier raw acceleration',()=>{
+ const rows=[row('2020-01-01',10),row('2020-01-03',14),row('2020-01-07',30),row('2020-01-01',12,'2020-01-08','v2')];
+ const r=buildRiskTimeline(rows,config('2020-01-07','2020-01-08'));
+ assert.equal(v(r).accelerationPerCalendarDaySquared,2/3);
+ assert.equal(v(r,1).accelerationPerCalendarDaySquared,1);
+});
