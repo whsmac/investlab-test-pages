@@ -1,0 +1,126 @@
+{
+  "format": "INVESTLAB_SEP_POLICY_SAMPLES_V1",
+  "historyComplete": false,
+  "firstAvailableVerified": false,
+  "modelEligible": false,
+  "projections": [
+    {
+      "releaseDate": "2023-09-20",
+      "targetYear": 2024,
+      "medianTenths": 51,
+      "participantCount": 19,
+      "bands": [
+        [
+          438,
+          462,
+          2
+        ],
+        [
+          463,
+          487,
+          3
+        ],
+        [
+          488,
+          512,
+          4
+        ],
+        [
+          513,
+          537,
+          4
+        ],
+        [
+          538,
+          562,
+          4
+        ],
+        [
+          563,
+          587,
+          1
+        ],
+        [
+          613,
+          637,
+          1
+        ]
+      ],
+      "sourceUrl": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20230920.htm"
+    },
+    {
+      "releaseDate": "2023-12-13",
+      "targetYear": 2024,
+      "medianTenths": 46,
+      "participantCount": 19,
+      "bands": [
+        [
+          413,
+          437,
+          1
+        ],
+        [
+          438,
+          462,
+          4
+        ],
+        [
+          463,
+          487,
+          6
+        ],
+        [
+          488,
+          512,
+          5
+        ],
+        [
+          513,
+          537,
+          1
+        ],
+        [
+          538,
+          562,
+          2
+        ]
+      ],
+      "sourceUrl": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20231213.htm"
+    },
+    {
+      "releaseDate": "2024-06-12",
+      "targetYear": 2024,
+      "medianTenths": 51,
+      "participantCount": 19,
+      "bands": [
+        [
+          488,
+          512,
+          8
+        ],
+        [
+          513,
+          537,
+          7
+        ],
+        [
+          538,
+          562,
+          4
+        ]
+      ],
+      "sourceUrl": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20240612.htm"
+    }
+  ],
+  "outcomes": [
+    {
+      "targetYear": 2024,
+      "effectiveDate": "2024-12-19",
+      "reviewedOn": "2026-12-15",
+      "lowerHundredths": 425,
+      "upperHundredths": 450,
+      "statementUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20241218a.htm",
+      "historyUrl": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
+    }
+  ]
+}

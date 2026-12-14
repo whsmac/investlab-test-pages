@@ -1,0 +1,32 @@
+name: Phase2 local macro regression (NO DEPLOY)
+on:
+  push:
+    branches:
+      - feature/phase2-integrated-implementation-20261213
+    paths:
+      - 'scripts/phase2_dated_edition_review.py'
+      - 'scripts/phase2_treasury_extension.py'
+      - 'scripts/phase2_policy_projection_review.py'
+      - 'tests/test_phase2_dated_edition_review.py'
+      - 'tests/test_phase2_treasury_extension.py'
+      - 'tests/test_phase2_policy_projection_review.py'
+      - 'docs/phase2/*-samples-20261215.json'
+      - '.github/workflows/phase2-local-macro-regression.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline dated edition, macro event and SEP tests
+        run: |
+          python -m unittest discover -s tests -p 'test_phase2_dated_edition_review.py' -v
+          python -m unittest discover -s tests -p 'test_phase2_treasury_extension.py' -v
+          python -m unittest discover -s tests -p 'test_phase2_policy_projection_review.py' -v
