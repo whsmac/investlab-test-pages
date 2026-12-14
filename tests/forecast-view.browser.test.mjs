@@ -19,6 +19,9 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvChart [data-fv-forecast]').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-point]').count(),3);
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트/);
+   const caseButton=p.locator('[data-fkc-case="a|1"]');await caseButton.locator('..').locator('summary').click();
+   await caseButton.click();assert.match(await p.locator('#fkcStatus').textContent(),/저장 보류/);
+   await p.locator('#fkcConsent').check();const caseDownload=p.waitForEvent('download');await caseButton.click();const caseFile=await caseDownload;const caseData=JSON.parse(await readFile(await caseFile.path(),'utf8'));assert.equal(caseData.case.observedClose,105);assert.equal(caseData.case.seriesId,'a');assert.equal(caseData.case.points,undefined);
    await p.locator('#indexContributionLocal > summary').click();
    const iv=(id,features)=>({id,version:'v1',parametersHash:h,recipeHash:h,trainingDataHash:h,trainingAvailableThrough:'2023-12-01T00:00:00Z',features});
    const ix={format:'INVESTLAB_INDEX_ABLATION_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',version:'first',horizonDays:10},signal:{id:'vix',label:'VIX',definitionHash:h},baseline:iv('A',['price']),augmented:iv('B',['price','vix']),windows:[{baseDate:r.baseDate,targetDate:r.targetDate,issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough,pathDates:['2024-01-05',r.targetDate],evidence:{definitionHash:h,availableAt:r.inputAvailableThrough,evidenceHash:h,sourceRef:'fixture',baselineInputHash:h,augmentedInputHash:h,commonInputHash:h,state:true}}]};

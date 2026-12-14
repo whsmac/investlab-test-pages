@@ -1,3 +1,4 @@
+import {readForecastCase,appendForecastCase} from '../analysis/forecast-knowledge-case.mjs';
 import {connectCurrentBriefing,clearCurrentBriefing} from './knowledge-briefing-page.mjs';
 import {readVault,saveVault,decryptKnowledge,VAULT_KEY} from '../analysis/knowledge-vault.mjs';
 import {KINDS,TOPICS,TICKERS,saveDraft,saveQuickDraft,searchDrafts,makeAIRequest,parseAIResponse} from '../analysis/knowledge-drafts.mjs';
@@ -43,7 +44,7 @@ $('aiRaw').oninput=()=>{response=null;$('appendResponse').disabled=true;};
 $('appendResponse').onclick=()=>{try{const r=current();if(!r||!response||!request)throw Error('응답 검토 필요');records=saveDraft(records,{kind:'ai_response',topic:r.topic,tickers:r.tickers,title:('AI 검토: '+r.title).slice(0,160),body:response.summary,sourceUrl:'',author:'사용자 입력 AI 답변',publishedDate:'',observedDate:r.observedDate,expiresDate:'',evidence:response.verificationSteps,counterargument:response.counterargument},{id:crypto.randomUUID(),now:new Date().toISOString(),related:{id:r.id,version:r.version,requestId:request.requestId}});const added=records.at(-1);display();select(added);$('status').textContent='AI 답변을 별도 미검증 초안으로 등록 · 원본 및 모델 변경 없음';}catch(e){$('aiResult').textContent=e.message;}};
 display();
 
-function clearMemory(){clearCurrentBriefing();$('quickDraftBody').value='';$('quickDraftStatus').textContent='';records=[];selected=null;storedRecords=null;vaultVersion=null;clearEditor();resetExchange();$('selectedDetail').hidden=true;$('selectedTitle').textContent='';$('selectedBody').textContent='';$('versions').replaceChildren();$('makeRequest').disabled=true;display();}
+function clearMemory(){clearForecastCaseImport();clearCurrentBriefing();$('quickDraftBody').value='';$('quickDraftStatus').textContent='';records=[];selected=null;storedRecords=null;vaultVersion=null;clearEditor();resetExchange();$('selectedDetail').hidden=true;$('selectedTitle').textContent='';$('selectedBody').textContent='';$('versions').replaceChildren();$('makeRequest').disabled=true;display();}
 function setVaultBusy(value){vaultBusy=value;for(const id of ['vaultOpen','vaultSave','vaultLock'])$(id).disabled=value;}
 function takePassword(repeat=false){const pass=$('vaultPass').value,again=$('vaultRepeat').value;$('vaultPass').value='';$('vaultRepeat').value='';if(repeat&&pass!==again)throw Error('암호 확인이 일치하지 않습니다.');return pass;}
 $('vaultOpen').onclick=async()=>{if(vaultBusy)return;const token=++vaultGeneration;try{if(records.length)throw Error('현재 기록을 먼저 저장 또는 백업하고 탭을 잠그세요.');const pass=takePassword();const raw=readVault();if(!raw)throw Error('저장된 보관함 없음');setVaultBusy(true);$('vaultStatus').textContent='보관함 여는 중';const loaded=await decryptKnowledge(raw,pass);if(token!==vaultGeneration||records.length||readVault()!==raw)throw Error('기록 또는 보관함 변경 · 다시 열기');records=loaded;vaultVersion=raw;storedRecords=records;clearEditor();display();$('vaultStatus').textContent='보관함 열림 · '+records.length+'개 버전';}catch(e){$('vaultStatus').textContent=e.message||'보관함을 열 수 없습니다. 암호 확인';}finally{setVaultBusy(false);}};
@@ -53,3 +54,17 @@ window.addEventListener('storage',e=>{if(e.key===VAULT_KEY)$('vaultStatus').text
 $('backupConsent').onchange=display;$('restoreConsent').onchange=display;
 $('backupSave').onclick=()=>{try{const raw=exportBackup(records,{consent:$('backupConsent').checked}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-knowledge-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('backupStatus').textContent='사용자 기기 저장용 파일 생성 · 원문 포함 · 안전한 위치에 보관하세요.';}catch(e){$('backupStatus').textContent=e.message;}};
 $('backupFile').onchange=async()=>{const f=$('backupFile').files[0];try{if(!f||f.size>MAX_BACKUP_BYTES)throw Error('백업 크기 오류');const raw=await f.text();records=restoreBackup(raw,records,{consent:$('restoreConsent').checked});clearEditor();resetExchange();selected=null;$('selectedDetail').hidden=true;$('makeRequest').disabled=true;$('restoreConsent').checked=false;display();$('backupStatus').textContent='현재 탭에 '+records.length+'개 버전 복원 · 모두 비공개 미검증 · 서버 저장 없음';}catch(e){$('backupStatus').textContent=e.message;}finally{$('backupFile').value='';}};
+
+let fkiEpoch=0,fkiPacket=null;
+function clearForecastCaseImport(){
+ ++fkiEpoch;fkiPacket=null;$('fkiConsent').checked=false;$('fkiFile').value='';$('fkiFile').disabled=true;$('fkiAdd').disabled=true;$('fkiPreview').textContent='';$('fkiStatus').textContent='';
+}
+$('fkiClear').onclick=clearForecastCaseImport;
+$('fkiConsent').onchange=()=>{++fkiEpoch;fkiPacket=null;$('fkiFile').value='';$('fkiFile').disabled=!$('fkiConsent').checked;$('fkiAdd').disabled=true;$('fkiPreview').textContent='';$('fkiStatus').textContent='';};
+$('fkiFile').onchange=async()=>{
+ const f=$('fkiFile').files[0],token=++fkiEpoch;fkiPacket=null;$('fkiFile').value='';$('fkiAdd').disabled=true;$('fkiPreview').textContent='';$('fkiStatus').textContent='';
+ try{if(!f||f.size>32000||!$('fkiConsent').checked||vaultBusy)throw Error('본인 파일 및 크기 확인');const raw=JSON.parse(await f.text());if(token!==fkiEpoch||!$('fkiConsent').checked||vaultBusy)return;const r=readForecastCase(raw,{asOf:new Date().toISOString()}),c=r.packet.case;fkiPacket=r.packet;
+ $('fkiPreview').textContent=[c.ticker+' · '+c.mode+' · '+c.modelId+' v'+c.version,c.baseDate+' → '+c.targetDate,'예측 '+c.predictedClose+' / 관측 '+c.observedClose+' · 오차 '+r.errorPoints.toFixed(2)+' 포인트 · '+(r.directionMatch?'방향 적중':'방향 불일치'),'독립 검증 없음 · 사후 연구용'].join('\n');$('fkiAdd').disabled=false;$('fkiStatus').textContent='형식 확인 완료 · 등록 전 검토';
+ }catch(e){if(token===fkiEpoch)$('fkiStatus').textContent='등록 보류: '+e.message;}
+};
+$('fkiAdd').onclick=()=>{try{if(!fkiPacket||!$('fkiConsent').checked||vaultBusy)throw Error('사례 및 등록 조건 확인');const r=appendForecastCase(records,fkiPacket,{consent:true,id:crypto.randomUUID(),now:new Date().toISOString()});records=r.records;display();select(records.find(x=>x.id===r.id&&x.version===1));$('fkiStatus').textContent=r.duplicate?'동일 사례 이미 등록됨 · 중복 없음':'비공개 연구노트 등록 · 서버 전송 없음';}catch(e){$('fkiStatus').textContent='등록 보류: '+e.message;}};
