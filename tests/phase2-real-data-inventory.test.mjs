@@ -39,3 +39,18 @@ test('grouped original observation coverage is aggregate, not first window',()=>
  const b={...a,baseDate:'2000-01-02',targetDate:'2000-01-12'};
  const r=buildEventSourceQueue([a,b],{signalId:'I10',ticker:'NDX'});assert.equal(r.taskCount,1);assert.equal(r.tasks[0].indexPrior.covers,false);assert.equal(r.tasks[0].indexPrior.intersects,true);assert.equal(r.tasks[0].affectedWindows,2);
 });
+
+import {VINTAGE_ROUTE_CANDIDATES,SUPPLEMENTAL_MACRO_HISTORY} from '../src/analysis/phase2-core-acquisition-plan.mjs';
+test('40 acquisition plans retain approved cadence, existing route evidence and derived dependencies without enabling transport',()=>{
+ const r=reviewResearchSourceInventory(),p=r.acquisition.plans;
+ assert.equal(p.length,40);assert.deepEqual(p.map(x=>x.frequency),CORE_INDICATORS.map(x=>x.frequency));assert.deepEqual(p.map(x=>x.sourceDefinition),CORE_INDICATORS.map(x=>x.source));
+ assert.equal(r.acquisition.counts.direct,13);assert.equal(r.acquisition.counts.vintage,6);assert.equal(r.acquisition.counts.derived,5);assert.equal(r.acquisition.counts.automaticEnabled,0);
+ assert.ok(p.every(x=>!x.rightsVerified&&!x.actualCollected&&!x.automaticTransportEnabled&&!x.modelEligible&&x.definitionCheck&&x.manualFallback));
+ assert.deepEqual(p.find(x=>x.indicatorId==='I12').dependencies,['NDX','SPX']);assert.ok(p.find(x=>x.indicatorId==='I22').steps.includes('freeze-calculation'));
+ assert.equal(p.find(x=>x.indicatorId==='I27').directPage,null);assert.match(p.find(x=>x.indicatorId==='I27').definitionCheck,/대체 금지/);assert.ok(p.find(x=>x.indicatorId==='I07').steps.includes('recover-existing'));
+ const v=JSON.parse(readFileSync(new URL('../docs/phase2/alfred-manual-collection-plan-20261215.json',import.meta.url),'utf8'));
+ assert.deepEqual(VINTAGE_ROUTE_CANDIDATES,v.series.map(({indicatorId,seriesId,url})=>({indicatorId,seriesId,url})));
+ const m=JSON.parse(readFileSync(new URL('../docs/phase2/macro-edition-study-readiness-checkpoint-20261215.json',import.meta.url),'utf8'));
+ assert.deepEqual(SUPPLEMENTAL_MACRO_HISTORY,{treasury:m.priorEvidence.treasury,M2:m.priorEvidence.M2,fedAssets:m.priorEvidence.fedAssets});
+ assert.equal(p.find(x=>x.indicatorId==='I07').supplementalPrior.last,'2026-12-08');assert.equal(r.actualVerifiedCount,0);
+});
