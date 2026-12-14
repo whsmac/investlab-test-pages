@@ -1,32 +1,27 @@
-name: Residual 64 isolated context review restore (NO DEPLOY)
+name: Residual 65 isolated hypothesis contribution (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
 permissions:
   contents: read
 jobs:
-  candidate-64:
+  candidate-65:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '158dad9968ca8a9c81767ce4d34659d261dd893c'
+          ref: 'f3f844955b208ec4dc4c80aef2cea9e51396584c'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact candidate and run offline checks
         run: |
-          test "$(git rev-parse HEAD)" = "158dad9968ca8a9c81767ce4d34659d261dd893c"
+          test "$(git rev-parse HEAD)" = "f3f844955b208ec4dc4c80aef2cea9e51396584c"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
-          node --test tests/shared-knowledge-context-review.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-hypothesis-verification-review.test.mjs tests/shared-hypothesis-history-review.test.mjs tests/phase2-signal-contribution.test.mjs
+          node --test tests/shared-hypothesis-contribution.test.mjs tests/shared-hypothesis-verification-review.test.mjs tests/shared-hypothesis-history-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-signal-contribution.test.mjs
           node --test tests/audit-phase2-requirements.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
           node scripts/audit-phase2-requirements.mjs
           node scripts/build-phase2-residual-queue.mjs
           node scripts/audit-phase2-integration-coverage.mjs
-      - name: Offline context restore and market lookup browser review
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install chromium
-          node --test tests/shared-knowledge-lookup.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs
