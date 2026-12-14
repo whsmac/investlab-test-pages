@@ -1,0 +1,42 @@
+// Descriptive comparison only; 2018/2022 are calendar cohorts, not regime labels.
+import {readEventRiskPacket} from './phase2-event-risk-study.mjs';
+import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,80}$/.test(s);
+const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&instant(s+'T00:00:00Z')!==null;
+// formatToParts ordering differs by environment; explicitly address parts.
+function nyDate(t){const f=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(t)).map(x=>[x.type,x.value]));return f.year+'-'+f.month+'-'+f.day;}
+export const CONTRAST_INDICATORS=Object.freeze(['I06','I07','I09','I02','I10','I13','I16','I18','I20','I21']);
+export const POLICY_PATHS=Object.freeze([
+ Object.freeze({id:'tightening',label:'긴축 지속 가설',condition:'정책 제약 지속·신용 및 경기 압박',counter:'물가 완화·정책 완화 또는 신용 안정'}),
+ Object.freeze({id:'easing',label:'완화·회복 가설',condition:'정책 제약 완화와 경기·신용 안정',counter:'물가 재가속·신용 악화 또는 반등 실패'}),
+ Object.freeze({id:'mixed',label:'혼합·기타 가설',condition:'정책과 가격·경기 지표가 엇갈림',counter:'여러 독립 근거가 같은 방향으로 지속'})
+]);
+export const POLICY_REFERENCE_FORMAT='INVESTLAB_POLICY_CONTRAST_REFERENCE_LOCAL_V1';
+export function readPolicyReference(p,{asOf,consent=false}={}){
+ req(consent===true&&instant(asOf)!==null&&exact(p,['format','researchId','dataVersion','ticker','baseDate','cutoff','caseIds'])&&p.format===POLICY_REFERENCE_FORMAT&&token(p.researchId)&&token(p.dataVersion)&&['NDX','SPX'].includes(p.ticker)&&day(p.baseDate)&&instant(p.cutoff)!==null&&instant(p.cutoff)<=instant(asOf)&&p.baseDate<nyDate(instant(p.cutoff)),'연구 참조 조건 오류');
+ req(Array.isArray(p.caseIds)&&p.caseIds.length>=1&&p.caseIds.length<=20&&new Set(p.caseIds).size===p.caseIds.length&&p.caseIds.every(token),'사례 ID 조건 오류');
+ return {...p,caseIds:[...p.caseIds]};
+}
+export function matchPolicyReference(p,{asOf,consent=false,ticker,baseDate}={}){
+ const ref=readPolicyReference(p,{asOf,consent});
+ return {reference:ref,matched:ref.ticker===ticker&&ref.baseDate===baseDate,sourceVerified:false,priceAnchorVerified:false,forecast:null,probability:null,modelEligible:false};
+}
+export function comparePolicyEnvironments(review,packet,reference,{consent=false,asOf}={}){
+ const ref=readPolicyReference(reference,{asOf,consent}),p=readEventRiskPacket(packet,{consent});
+ req(review?.ticker===ref.ticker&&Array.isArray(review.cases)&&ref.caseIds.every(id=>review.cases.some(c=>c.id===id)),'선택 사례 또는 지수 불일치');
+ const cutoff=instant(ref.cutoff),cutoffDate=nyDate(cutoff);
+ const snap=t=>buildRiskTimeline(p.records,{bindings:p.bindings,checkpoints:[{label:'comparison',asOf:new Date(t).toISOString()}]}).snapshots[0].indicators.filter(x=>CONTRAST_INDICATORS.includes(x.id)).map(x=>({id:x.id,label:x.label,status:x.status,unit:x.unit,sourceId:x.sourceId,value:x.status==='available-for-review'?x.latest?.value??null:null,direction:x.status==='available-for-review'?x.rawDirection:null,observationDate:x.latest?.observationDate??null,availableAt:x.latest?.availableAt??null}));
+ const current=snap(cutoff);
+ const cases=ref.caseIds.map(id=>{
+  const c=review.cases.find(x=>x.id===id),t=instant(c.publishedAt);req(t!==null&&t<cutoff,'비교 기준 이후 공개 사례');
+  const date=nyDate(t),historical=snap(t-86400000);
+  const evidence=historical.map(h=>{const n=current.find(x=>x.id===h.id),comparable=h.direction!==null&&n.direction!==null&&h.unit===n.unit&&h.sourceId===n.sourceId;return {historical:h,current:n,relation:comparable?(h.direction===n.direction?'same':'different'):'unknown'};});
+  const windows=c.windows.filter(w=>w.status==='observed'&&w.endDate<cutoffDate);
+  const lag=c.recovery?.confirmationDate&&c.recovery.confirmationDate<cutoffDate?c.recovery.confirmationOffset:null;
+  return {id,year:date.slice(0,4),cohort:date.startsWith('2018')?'2018':date.startsWith('2022')?'2022':'other',kind:c.kind,publishedAt:c.publishedAt,evidence,windows,lag,overlap:c.overlap};
+ });
+ return {reference:ref,cases,current,paths:POLICY_PATHS,missingDimensions:['물가 직접 지표','정책 제약 정성 판독','거래일·현재 지수 기준점 검증'],sourceVerified:false,independentSample:false,currentAnchorVerified:false,classification:null,probability:null,modelEligible:false,operationalAlert:false};
+}
