@@ -1,5 +1,6 @@
 import {createCommonAlertController,createAlertDemoAuthority,createWeeklyDemoReservations} from '../analysis/common-alert-review.mjs';
 import {attachMarketEventReview} from './common-market-event-review-panel.mjs';
+import {attachForecastChangeReview} from './common-forecast-change-review-panel.mjs';
 const $=id=>document.getElementById(id),el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const trigger=$('commonAlertOpen'),status=$('commonAlertStatus');
 if(trigger&&status)trigger.onclick=()=>{
@@ -14,7 +15,7 @@ if(trigger&&status)trigger.onclick=()=>{
  const list=el('div');list.id='caList';
  const mail=el('details');mail.append(el('summary','주간 이메일 예약 체험 (실제 미발송)'));
  const opt=el('input');opt.type='checkbox';opt.id='caOptIn';const label=el('label','합성 계정 수신 동의 ');label.append(opt);const reserve=el('button','주간 예약 검토');reserve.id='caReserve';reserve.type='button';const mailInfo=el('p','실제 수신 설정과 무관합니다.');mailInfo.id='caMailInfo';mail.append(label,reserve,mailInfo);
- workspace.append(info,controls,list,mail);dialog.append(title,note,close,start,workspace);attachMarketEventReview(dialog);document.body.append(dialog);
+ workspace.append(info,controls,list,mail);dialog.append(title,note,close,start,workspace);attachMarketEventReview(dialog);attachForecastChangeReview(dialog);document.body.append(dialog);
  let user='A',clock='2026-12-14T03:00:00Z',version=1,rows=[],server=null,client=null,weekly=null,revision=0,popup=null,busy=false;
  const preferences=new Map();
  function notice(v,st='active'){return {id:'fixture-market',version:v,priority:'important',status:st,publishedAt:clock,title:st==='resolved'?'가상 위험 해소':'가상 중요 시장정보 v'+v,body:'설명용 가상 자료 · 실제 경보 아님',module:'08'};}
