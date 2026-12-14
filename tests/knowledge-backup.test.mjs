@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {saveDraft} from '../src/analysis/knowledge-drafts.mjs';import {exportBackup,restoreBackup,MAX_BACKUP_BYTES} from '../src/analysis/knowledge-backup.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {saveDraft} from '../src/analysis/knowledge-drafts.mjs';import {exportBackup,restoreBackup,MAX_BACKUP_BYTES,exportQuickRecovery,restoreQuickRecovery,MAX_QUICK_RECOVERY_BYTES} from '../src/analysis/knowledge-backup.mjs';
 const now='2026-12-10T01:00:00.000Z',d={kind:'idea',topic:'market',tickers:['NDX'],title:'연구',body:'원문',sourceUrl:'',author:'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'근거',counterargument:'반론'};
 function fixture(){let r=saveDraft([],d,{id:'one',now});r=saveDraft(r,{...d,title:'수정'},{id:'one',now,revisionOf:'one'});return saveDraft(r,{...d,kind:'ai_response'},{id:'two',now,related:{id:'one',version:1,requestId:'r1'}});}
 const opts={consent:true};
@@ -10,4 +10,11 @@ test('bounded format and size',()=>{assert.throws(()=>restoreBackup(' '.repeat(M
 test('restore rejects a backdated response that refers to a later original',()=>{
  const p=JSON.parse(exportBackup(fixture(),opts));p.records[2].createdAt='2026-12-09T01:00:00.000Z';
  assert.throws(()=>restoreBackup(JSON.stringify(p),[],opts),/관련 자료/);
+});
+
+test('unfinished quick entry file preserves exact text, explicit consent, empty editor, no automatic registration',()=>{
+ const body='  합성 질문\nAI 답변 및 추가 질문\n ';const raw=exportQuickRecovery(body,opts);
+ assert.equal(restoreQuickRecovery(raw,'',opts),body);assert.throws(()=>exportQuickRecovery(body));assert.throws(()=>restoreQuickRecovery(raw,'',{}));assert.throws(()=>restoreQuickRecovery(raw,'기존 입력',opts));assert.throws(()=>restoreQuickRecovery(raw,' ',opts));
+ for(const x of [{...JSON.parse(raw),visibility:'public'},{...JSON.parse(raw),body:' '.repeat(5)},{...JSON.parse(raw),body:'x'.repeat(5001)},{...JSON.parse(raw),format:'other'}])assert.throws(()=>restoreQuickRecovery(JSON.stringify(x),'',opts));
+ assert.throws(()=>restoreQuickRecovery(' '.repeat(MAX_QUICK_RECOVERY_BYTES+1),'',opts));
 });
