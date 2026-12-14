@@ -1,0 +1,50 @@
+// Offline descriptive policy-transition research; no source or exchange calendar attestation.
+import {splitEventRows} from './phase2-event-discovery.mjs';
+import {parseResearchInstant} from './phase2-common-contracts.mjs';
+export const TRANSITION_KINDS=Object.freeze(['hike-slowdown','hike-stop','hold','cut','dovish-remarks','qt-change']);
+export const TRANSITION_WINDOWS=Object.freeze([5,10,20,60]);
+const req=(x,m)=>{if(!x)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const str=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=500;
+const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&parseResearchInstant(s+'T00:00:00Z')!==null;
+const ny=t=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(t)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
+const pct=(a,b)=>100*(a/b-1);
+export function readTransitionPacket(p,{consent=false}={}){
+ req(consent===true&&exact(p,['format','events'])&&p.format==='INVESTLAB_POLICY_TRANSITION_LOCAL_V1'&&Array.isArray(p.events)&&p.events.length<=500,'자료 형식 및 이용조건 확인');
+ const ids=new Set(),keys=new Set();
+ return p.events.map(e=>{
+  req(exact(e,['id','kind','publishedAt','decisionAt','sourceUrl','preCloseDate','firstAffectedDate'])&&str(e.id)&&!ids.has(e.id)&&TRANSITION_KINDS.includes(e.kind),'사건 식별 오류');
+  const t=parseResearchInstant(e.publishedAt),dt=e.decisionAt===null?null:parseResearchInstant(e.decisionAt);
+  req(t!==null&&ny(t)>='2000-01-01'&&(e.decisionAt===null||dt!==null),'시각 오류');
+  const k=e.kind+'|'+t;req(!keys.has(k),'동일 유형/공개시각 중복');
+  // Strictly prior NY date: conservative when actual exchange close time is unverified.
+  req(day(e.preCloseDate)&&day(e.firstAffectedDate)&&e.preCloseDate<ny(t)&&e.firstAffectedDate>=ny(t),'관측일 매핑 오류');
+  let u;try{u=new URL(e.sourceUrl);}catch{}req(str(e.sourceUrl)&&u?.protocol==='https:'&&!u.username&&!u.password&&!u.hash,'원문 주소 오류');
+  ids.add(e.id);keys.add(k);return {...e};
+ }).sort((a,b)=>parseResearchInstant(a.publishedAt)-parseResearchInstant(b.publishedAt)||a.id.localeCompare(b.id));
+}
+// Fixed exploratory rules: prior 10 lows vs preceding 10, close above trailing MA20,
+// and 3 consecutive post-announcement closes >= 102% of the declared anchor.
+export function reviewPolicyTransitions(packet,{consent=false,ticker,rows,asOf}={}){
+ const cutoff=parseResearchInstant(asOf);req(cutoff!==null&&['NDX','SPX'].includes(ticker),'연구 조건 오류');
+ const today=ny(cutoff),groups=splitEventRows(rows),events=readTransitionPacket(packet,{consent});
+ const cases=events.map(e=>{
+  const base={...e,decisionAt:parseResearchInstant(e.decisionAt)!==null&&parseResearchInstant(e.decisionAt)<=cutoff?e.decisionAt:null,status:'missing-anchor',pre:null,windows:[],recovery:null,overlap:false,endDate:null};
+  if(parseResearchInstant(e.publishedAt)>cutoff)return {...base,status:'future-publication'};
+  const g=groups.find(s=>s.some(r=>r.date===e.preCloseDate)),i=g?.findIndex(r=>r.date===e.preCloseDate);
+  if(!g||g[i+1]?.date!==e.firstAffectedDate||e.firstAffectedDate>=today)return base;
+  const anchor=g[i].close,prior=g.slice(Math.max(0,i-19),i+1),pre=prior.length===20?{lowNotRenewed:Math.min(...prior.slice(10).map(r=>r.close))>=Math.min(...prior.slice(0,10).map(r=>r.close)),aboveMA20:anchor>prior.reduce((s,r)=>s+r.close/20,0),priorLow:Math.min(...prior.map(r=>r.close))}:null;
+  const post=g.slice(i+1,i+61).filter(r=>r.date<today);
+  let streak=0,first=null;
+  for(let j=0;j<post.length;j++){streak=post[j].close>=anchor*1.02?streak+1:0;if(streak===3&&first===null)first=j+1;}
+  const recovery={status:first!==null?'candidate-observed':post.length===60?'not-met':'censored',confirmationOffset:first,confirmationDate:first===null?null:post[first-1].date,observed:post.length};
+  const windows=TRANSITION_WINDOWS.map(n=>{
+   if(post.length<n)return {observations:n,status:'not-observed',returnPct:null,maxDrawdownPct:null,renewedLow:null,endDate:null};
+   let peak=anchor,mdd=0;const w=post.slice(0,n);for(const r of w){peak=Math.max(peak,r.close);mdd=Math.min(mdd,pct(r.close,peak));}
+   return {observations:n,status:'observed',returnPct:pct(w.at(-1).close,anchor),maxDrawdownPct:mdd,renewedLow:pre===null?null:w.some(r=>r.close<pre.priorLow),endDate:w.at(-1).date};
+  });
+  return {...base,status:post.length===60?'observed':'incomplete',pre,recovery,windows,endDate:post.at(-1)?.date??null};
+ });
+ for(const a of cases)if(a.endDate)a.overlap=cases.some(b=>a!==b&&b.endDate&&a.preCloseDate<b.endDate&&b.preCloseDate<a.endDate);
+ return {ticker,cases,sourceVerified:false,calendarVerified:false,currentAnchorLinked:false,empiricallyValidated:false,modelEligible:false,operationalAlert:false,independentSample:false};
+}
