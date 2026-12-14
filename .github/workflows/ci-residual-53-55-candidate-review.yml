@@ -1,4 +1,4 @@
-name: Residual 145 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 146 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '3590621e6b6e0ca1067ff0a9d36dbf37720a5396'
+          ref: '76a64937a3fd185c696f4c3885bb07b518d0eab9'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "3590621e6b6e0ca1067ff0a9d36dbf37720a5396"
+        run: test "$(git rev-parse HEAD)" = "76a64937a3fd185c696f4c3885bb07b518d0eab9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,10 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '3590621e6b6e0ca1067ff0a9d36dbf37720a5396'
+          ref: '76a64937a3fd185c696f4c3885bb07b518d0eab9'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "3590621e6b6e0ca1067ff0a9d36dbf37720a5396"
+        run: test "$(git rev-parse HEAD)" = "76a64937a3fd185c696f4c3885bb07b518d0eab9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -53,10 +53,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '3590621e6b6e0ca1067ff0a9d36dbf37720a5396'
+          ref: '76a64937a3fd185c696f4c3885bb07b518d0eab9'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "3590621e6b6e0ca1067ff0a9d36dbf37720a5396"
+        run: test "$(git rev-parse HEAD)" = "76a64937a3fd185c696f4c3885bb07b518d0eab9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -90,13 +90,13 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-145:
+  residual-146:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '3590621e6b6e0ca1067ff0a9d36dbf37720a5396'
+          ref: '76a64937a3fd185c696f4c3885bb07b518d0eab9'
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -106,7 +106,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate and unchanged OP register
         run: |
-          test "$(git rev-parse HEAD)" = "3590621e6b6e0ca1067ff0a9d36dbf37720a5396"
+          test "$(git rev-parse HEAD)" = "76a64937a3fd185c696f4c3885bb07b518d0eab9"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
       - name: Sector recovery offline unit tests
         run: python -m unittest discover -s tests -p 'test_phase2_sector*.py' -v
