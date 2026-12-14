@@ -28,6 +28,16 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  assert.ok(await nav.locator('a').evaluateAll(as=>as.every(a=>a.getBoundingClientRect().height>=44)));
  assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'navigation horizontal overflow: '+file);
  if(i===0){assert.equal(await p.locator('#marketRiskState').innerText(),'판단 보류');assert.equal(await p.locator('#chartNDX svg').count(),0);}
+ // Common alert entry uses the same synthetic controller on every actual module.
+ const before=await p.evaluate(()=>JSON.stringify([Object.entries(localStorage).sort(),Object.entries(sessionStorage).sort()]));
+ await p.locator('#commonAlertOpen').click();
+ await p.locator('#commonAlertDialog').waitFor({state:'visible'});
+ await p.locator('#caStart').click();
+ await p.waitForFunction(()=>document.querySelector('#caInfo')?.textContent.includes('미확인 0건'));
+ assert.equal(await p.locator('#caDailyPopup').count(),0);
+ await p.locator('#commonAlertDialog > button').filter({hasText:'닫기'}).click();
+ await p.locator('#commonAlertDialog').waitFor({state:'detached'});
+ assert.equal(await p.evaluate(()=>JSON.stringify([Object.entries(localStorage).sort(),Object.entries(sessionStorage).sort()])),before);
  const next=destinations[(i+1)%destinations.length][0];
  await Promise.all([p.waitForURL(origin+'/'+next),nav.locator('a[href="'+next+'"]').click()]);
  }
