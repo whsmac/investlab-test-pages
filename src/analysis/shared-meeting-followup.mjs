@@ -7,8 +7,11 @@ import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const note=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n;
+export const MEETING_ARCHIVE_FORMAT='INVESTLAB_MEETING_FOLLOWUP_LOCAL_V1',MAX_MEETING_ARCHIVE_BYTES=8000000;
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const size=x=>new TextEncoder().encode(JSON.stringify(x)).length;
 export function createMeetingFollowup(){
- const meetings=new Map(),tasks=new Map(),meetingOrigins=new Map();
+ let meetings=new Map(),tasks=new Map(),meetingOrigins=new Map(),meetingReports=new Map(),evidenceOrigins=new Map();
  const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
  function checkOrigins(meetingId,entryId,clean){
   const expected=meetingOrigins.get(meetingId)?.get(entryId),by=new Map(clean.map(x=>[x.id,x]));
@@ -25,7 +28,7 @@ export function createMeetingFollowup(){
    function visit(key){if(needed.has(key))return;const row=by.get(key);req(row,'회의 가설 계보 누락');needed.add(key);row.parent_ids.forEach(visit);}
    visit(a.entryId);origins.set(a.entryId,structuredClone(a.records.filter(x=>needed.has(x.id))));
   }
-  meetingOrigins.set(id,origins);meetings.set(id,m);return structuredClone(m);
+  meetingOrigins.set(id,origins);meetingReports.set(id,structuredClone(r));meetings.set(id,m);return structuredClone(m);
  }
  function addTask(meetingId,{id,title,plan,sourceIds,contributionEntryId=null,recordedAt,records=[],consent=false}={}){
   const m=meetings.get(meetingId);
@@ -52,6 +55,9 @@ export function createMeetingFollowup(){
    if(t.contributionRef)checkOrigins(t.meetingId,t.contributionRef.entryId,clean);
    const ancestors=new Set();function visit(r){for(const p of r.parent_ids){if(!ancestors.has(p)){ancestors.add(p);visit(clean.find(x=>x.id===p));}}}visit(e);
    req(t.sourceIds.every(x=>ancestors.has(x))&&e.body.includes('연구과제 ID: '+t.id),'과제와 원본 계보가 연결된 자료 필요');
+   const relevant=clean.filter(x=>x.id===e.id||ancestors.has(x.id));
+   for(const row of relevant)req(!evidenceOrigins.has(row.id)||canonical(evidenceOrigins.get(row.id))===canonical(row),'이전 진행 원본 내용 불일치');
+   for(const row of relevant)evidenceOrigins.set(row.id,structuredClone(row));
   }
   t.history.push({version:prior.version+1,status,note:message.trim(),recordedAt,evidenceId});return structuredClone(t);
  }
@@ -60,5 +66,55 @@ export function createMeetingFollowup(){
   const ref=t.contributionRef,context=ref?'\n가설 원본 ID: '+ref.entryId+'\n회의 기준 검토 v'+ref.reviewVersion+' · '+ref.reviewAsOf+' · '+REPORT_CONTRIBUTION_LABELS[ref.status]+' · '+ref.ticker+' · '+ref.horizonDays+'일 · 동일 표본 '+ref.n+'/'+ref.plannedCount+'건':'';
   return prepareSharedText({request_id:requestId,entry_kind:t.sourceIds.length?'derived':'research',title:t.title,body:'연구과제 ID: '+t.id+context+'\n연구계획: '+t.plan+'\n후속 연구결과를 작성해 주세요.\n미검증 · 모델 반영 금지',topic:ref?'market':'other',ticker:ref?.ticker??null,source_module:'13',published_date:null,parent_ids:t.sourceIds},{consent:true});
  }
- return {record,addTask,progress,draft,list:()=>structuredClone({meetings:[...meetings.values()],tasks:[...tasks.values()]}),reset(){meetings.clear();tasks.clear();meetingOrigins.clear();}};
+ const list=()=>structuredClone({meetings:[...meetings.values()],tasks:[...tasks.values()]});
+ const reportKey=r=>JSON.stringify([r.id,r.version]);
+ const validatedRecords=records=>readSharedDemoPacket({format:SHARED_DEMO_FORMAT,records},{consent:true});
+ function requireOriginal(by,row){req(by.has(row.id)&&canonical(by.get(row.id))===canonical(row),'현재 공동 원본 또는 계보 불일치');}
+ function exportArchive({reports,records,asOf,consent=false}={}){
+  req(consent===true&&meetings.size>0&&instant(asOf)!==null&&Array.isArray(reports),'회의 보관 확인 필요');
+  const clean=validatedRecords(records),by=new Map(clean.map(x=>[x.id,x])),used=new Set(),refs=new Map();
+  function visit(id){if(used.has(id))return;const row=by.get(id);req(row,'연결 공동 원본 미확보');used.add(id);row.parent_ids.forEach(visit);}
+  for(const m of meetings.values()){
+   const original=meetingReports.get(m.id),r=reports.find(x=>reportKey(x)===reportKey(original));
+   req(r&&canonical(r)===canonical(original),'회의 보고서 원본 또는 버전 불일치');refs.set(reportKey(r),structuredClone(r));
+   for(const row of r.records){requireOriginal(by,row);visit(row.id);}
+   for(const rows of meetingOrigins.get(m.id).values())for(const row of rows){requireOriginal(by,row);visit(row.id);}
+  }
+  for(const row of evidenceOrigins.values()){requireOriginal(by,row);visit(row.id);}
+  for(const t of tasks.values()){t.sourceIds.forEach(visit);for(const h of t.history)if(h.evidenceId)visit(h.evidenceId);}
+  const raw={format:MEETING_ARCHIVE_FORMAT,reports:[...refs.values()],researchPacket:{format:SHARED_DEMO_FORMAT,records:clean.filter(x=>used.has(x.id))},...list()};
+  req(size(raw)<=MAX_MEETING_ARCHIVE_BYTES,'회의 보관 파일 용량 초과');
+  createMeetingFollowup().restoreArchive(raw,{reports,records,asOf,consent:true});
+  return structuredClone(raw);
+ }
+ function restoreArchive(raw,{reports,records,asOf,consent=false}={}){
+  req(consent===true&&instant(asOf)!==null&&!meetings.size&&!tasks.size&&Array.isArray(reports)&&exact(raw,['format','reports','researchPacket','meetings','tasks'])&&raw.format===MEETING_ARCHIVE_FORMAT&&Array.isArray(raw.reports)&&raw.reports.length>=1&&raw.reports.length<=100&&Array.isArray(raw.meetings)&&raw.meetings.length>=1&&raw.meetings.length<=100&&Array.isArray(raw.tasks)&&raw.tasks.length<=100,'빈 회의이력 및 합성 보관 파일 확인 필요');
+  req(size(raw)<=MAX_MEETING_ARCHIVE_BYTES,'회의 보관 파일 용량 초과');
+  const clean=validatedRecords(records),by=new Map(clean.map(x=>[x.id,x])),supplied=readSharedDemoPacket(raw.researchPacket,{consent:true}),suppliedBy=new Map(supplied.map(x=>[x.id,x]));
+  for(const row of supplied){requireOriginal(by,row);req(instant(row.created_at)<=instant(asOf),'미래 공동 원본 사용 불가');}
+  const refs=new Map(),usedReports=new Set(),usedRows=new Set();
+  function visit(id){if(usedRows.has(id))return;const row=suppliedBy.get(id);req(row,'보관 원본 또는 계보 누락');usedRows.add(id);row.parent_ids.forEach(visit);}
+  for(const rawReport of raw.reports){const r=readSharedReport(rawReport,{consent:true}),key=reportKey(r),active=reports.find(x=>reportKey(x)===key);req(!refs.has(key)&&active&&canonical(active)===canonical(r)&&instant(r.asOf)<=instant(asOf),'복원 보고서 원본 또는 버전 불일치');refs.set(key,r);}
+  // Stage in fresh maps, roll back every map on any invalid entry.
+  const prior=[meetings,tasks,meetingOrigins,meetingReports,evidenceOrigins];
+  [meetings,tasks,meetingOrigins,meetingReports,evidenceOrigins]=prior.map(()=>new Map());
+  try{
+   for(const m of raw.meetings){
+    const key=JSON.stringify([m.reportId,m.reportVersion]),r=refs.get(key);req(r&&instant(m.recordedAt)!==null&&instant(m.recordedAt)<=instant(asOf),'회의 원본 또는 시점 오류');usedReports.add(key);
+    const rebuilt=record(r,{id:m.id,summary:m.summary,recordedAt:m.recordedAt,consent:true});req(canonical(rebuilt)===canonical(m),'회의 내용 불일치');
+    for(const row of r.records){requireOriginal(suppliedBy,row);visit(row.id);}
+    for(const rows of meetingOrigins.get(m.id).values())for(const row of rows){requireOriginal(suppliedBy,row);visit(row.id);}
+   }
+   for(const t of raw.tasks){
+    req(instant(t.recordedAt)!==null&&instant(t.recordedAt)<=instant(asOf)&&Array.isArray(t.history)&&t.history.length>=1&&t.history.length<=50,'과제 이력 또는 시점 오류');
+    addTask(t.meetingId,{id:t.id,title:t.title,plan:t.plan,sourceIds:t.sourceIds,contributionEntryId:t.contributionRef?.entryId??null,recordedAt:t.recordedAt,records:supplied,consent:true});
+    t.sourceIds.forEach(visit);
+    for(const h of t.history.slice(1)){req(instant(h.recordedAt)!==null&&instant(h.recordedAt)<=instant(asOf),'미래 진행이력 사용 불가');progress(t.id,{status:h.status,note:h.note,evidenceId:h.evidenceId,recordedAt:h.recordedAt,records:supplied,consent:true});if(h.evidenceId)visit(h.evidenceId);}
+    req(canonical(tasks.get(t.id))===canonical(t),'과제 또는 진행 내용 불일치');
+   }
+   req(usedReports.size===refs.size&&usedRows.size===supplied.length,'미연결 보고서 또는 공동 원본 포함');
+   return {meetingCount:meetings.size,taskCount:tasks.size,modelEligible:false};
+  }catch(e){[meetings,tasks,meetingOrigins,meetingReports,evidenceOrigins]=prior;throw e;}
+ }
+ return {record,addTask,progress,draft,list,exportArchive,restoreArchive,reset(){meetings.clear();tasks.clear();meetingOrigins.clear();meetingReports.clear();evidenceOrigins.clear();}};
 }

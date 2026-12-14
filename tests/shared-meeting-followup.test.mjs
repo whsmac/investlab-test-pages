@@ -12,3 +12,17 @@ test('meeting binds saved version, task source and immutable snapshots',()=>{con
 test('research draft reuses shared input and progress links matching new evidence',()=>{const j=setup(),d=j.draft(id(3),{requestId:id(11),consent:true});assert.equal(d.entry_kind,'derived');assert.deepEqual(d.parent_ids,[id(1)]);assert.match(d.body,/연구과제 ID:/);const evidence=appendDemoShared(records,d,{author:'B',id:id(4),now:'2024-02-03T00:00:00Z',consent:true}).records;
  j.progress(id(3),{status:'in-progress',note:'자료 조사',recordedAt:'2024-02-03T01:00:00Z',consent:true});const r=j.progress(id(3),{status:'review-requested',note:'검토 요청',evidenceId:id(4),recordedAt:'2024-02-03T02:00:00Z',records:evidence,consent:true});assert.equal(r.history.length,3);assert.equal(r.history.at(-1).evidenceId,id(4));assert.equal(r.modelEligible,false);});
 test('no approval, missing or unrelated evidence, reverse chronology and no consent rejected',()=>{const j=setup(),o={status:'review-requested',note:'확인',recordedAt:'2024-02-03T00:00:00Z',records,consent:true};assert.throws(()=>j.progress(id(3),o));assert.throws(()=>j.progress(id(3),{...o,evidenceId:id(1)}));assert.throws(()=>j.progress(id(3),{...o,status:'verified'}));assert.throws(()=>j.progress(id(3),{...o,status:'open',recordedAt:'2024-02-01T00:00:00Z'}));assert.throws(()=>j.draft(id(3),{requestId:id(11)}));j.reset();assert.deepEqual(j.list(),{meetings:[],tasks:[]});});
+
+test('meeting archive replays evidence and report versions atomically; restore then continue',()=>{
+ const j=setup(),d=j.draft(id(3),{requestId:id(11),consent:true}),evidence=appendDemoShared(records,d,{author:'B',id:id(4),now:'2024-02-03T00:00:00Z',consent:true}).records;
+ j.progress(id(3),{status:'review-requested',note:'검토 요청',evidenceId:id(4),recordedAt:'2024-02-03T02:00:00Z',records:evidence,consent:true});
+ const o={reports:[report],records:evidence,asOf:'2024-02-04T00:00:00Z',consent:true},raw=j.exportArchive(o),restored=createMeetingFollowup();
+ assert.throws(()=>restored.restoreArchive(raw,{...o,reports:[]}));assert.deepEqual(restored.list(),{meetings:[],tasks:[]});
+ for(const change of [x=>x.tasks[0].history[1].version=9,x=>x.tasks[0].modelEligible=true,x=>x.tasks[0].history[1].evidenceId=id(1),x=>x.meetings[0].recordedAt='2030-01-01T00:00:00Z']){
+  const x=structuredClone(raw);change(x);assert.throws(()=>restored.restoreArchive(x,o));assert.deepEqual(restored.list(),{meetings:[],tasks:[]});
+ }
+ assert.throws(()=>restored.restoreArchive(raw,{...o,consent:false}));assert.throws(()=>restored.restoreArchive(raw,{...o,records}));
+ assert.equal(restored.restoreArchive(raw,o).taskCount,1);assert.deepEqual(restored.list(),j.list());assert.throws(()=>restored.restoreArchive(raw,o));
+ const t=restored.progress(id(3),{status:'in-progress',note:'보완',recordedAt:'2024-02-04T00:00:00Z',consent:true});assert.equal(t.history.length,3);
+ const altered=structuredClone(evidence);altered.at(-1).body+=' 수정';assert.throws(()=>j.exportArchive({...o,records:altered}));
+});

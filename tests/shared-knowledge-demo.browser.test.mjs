@@ -95,10 +95,17 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#smHistory details > summary').click();assert.match(await p.locator('#smHistory').innerText(),/회의 기준 검토 v2.*표본·기간 부족/);
  await p.locator('#smDraft').click();assert.match(await p.locator('#skBody').inputValue(),/회의 기준 검토 v2/);assert.equal(await p.locator('#skTicker').inputValue(),'NDX');
  assert.equal(await p.locator('#smContribution option').count(),1);
+ await p.locator('#smArchive > summary').click();assert.equal(await p.locator('#smArchiveImport').isDisabled(),true);const meetingDownload=p.waitForEvent('download');await p.locator('#smArchiveExport').click();const meetingBytes=await readFile(await (await meetingDownload).path());const meetingArchive=JSON.parse(meetingBytes.toString());assert.equal(meetingArchive.tasks[0].contributionRef.reviewVersion,2);
  await p.locator('#srContributionClear').click();assert.equal(await p.locator('#srDetail [data-report-contribution]').count(),0);
  await p.locator('#skClose').click();assert.equal(await p.locator('#skHcHistory article').count(),0);assert.equal(await p.locator('#skHcTrackingRows article').count(),0);
  await p.locator('#skCrRestorePanel > summary').click();await p.locator('#skCrRestoreConsent').check();await p.locator('#skCrRestoreFile').setInputFiles(jsonFile('restore.json',restore));
  await p.waitForFunction(()=>document.querySelector('#skStatus').textContent.includes('검토 이력 1건 복원'));
+ if(!await p.locator('#sharedReportWorkspace').evaluate(e=>e.open))await p.locator('#sharedReportWorkspace > summary').click();
+ await p.locator('#srConsent').check();if(!await p.locator('#srArchiveTransfer').evaluate(e=>e.open))await p.locator('#srArchiveTransfer > summary').click();
+ await p.locator('#srArchiveFile').setInputFiles(jsonFile('report.json',contributionReport));await p.locator('#srArchiveImport').click();await p.waitForFunction(()=>document.querySelector('#srArchiveStatus').textContent.includes('추가 1건'));
+ if(!await p.locator('#srMeeting').evaluate(e=>e.open))await p.locator('#srMeeting > summary').click();if(!await p.locator('#smArchive').evaluate(e=>e.open))await p.locator('#smArchive > summary').click();
+ await p.locator('#smArchiveFile').setInputFiles({name:'meeting.json',mimeType:'application/json',buffer:meetingBytes});await p.locator('#smArchiveImport').click();await p.waitForFunction(()=>document.querySelector('#smArchiveStatus').textContent.includes('회의 1건 · 과제 1건 복원'));
+ assert.equal(await p.locator('#smArchiveImport').isDisabled(),true);await p.locator('#smHistory details > summary').click();assert.match(await p.locator('#smHistory').innerText(),/회의 기준 검토 v2/);
  await p.locator('#skResults article').filter({hasText:'파생 연구'}).getByRole('button',{name:'상세 열람'}).click();await p.locator('#skContributionReview > summary').click();
  const arch=p.locator('#skContributionReview details').filter({has:p.getByText('기여도 검토이력 파일 관리',{exact:true})});if(!await arch.evaluate(e=>e.open))await arch.locator('summary').click();
  await p.locator('#skHcArchiveConsent').check();await p.locator('#skHcRestore').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});

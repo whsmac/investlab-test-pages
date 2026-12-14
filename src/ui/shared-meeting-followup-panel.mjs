@@ -1,9 +1,10 @@
-import {createMeetingFollowup} from '../analysis/shared-meeting-followup.mjs';
+import {createMeetingFollowup,MAX_MEETING_ARCHIVE_BYTES} from '../analysis/shared-meeting-followup.mjs';
 import {REPORT_CONTRIBUTION_LABELS} from '../analysis/shared-report-demo.mjs';
 const $=id=>document.getElementById(id);
 const names={open:'미해결','in-progress':'연구 중','review-requested':'검토 요청 (미검증)'};
 export function attachMeetingFollowup({getArchive,getRecords,openOriginal,composeDraft}){
  const journal=createMeetingFollowup(),status=$('smStatus'),now=()=>new Date().toISOString();
+ let archiveEpoch=0,archiveBusy=false;
  const text=(parent,tag,value)=>{const e=document.createElement(tag);e.textContent=value;parent.append(e);return e;};
  function options(id,rows){const s=$(id),old=s.value;s.replaceChildren(...rows.map(([v,l])=>new Option(l,v)));if(rows.some(([v])=>v===old))s.value=old;}
  const reportKey=r=>JSON.stringify([r.id,r.version]);
@@ -22,13 +23,31 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,compos
   for(const m of meetings){const a=text(root,'article','');a.className='claim';text(a,'h4','회의결과 · '+m.period+' · 보고서 v'+m.reportVersion);text(a,'p',m.summary);text(a,'p','기록 '+m.recordedAt);
    for(const t of tasks.filter(t=>t.meetingId===m.id)){const d=text(a,'details','');text(d,'summary',t.title+' · '+names[t.history.at(-1).status]);text(d,'p',t.plan);if(t.contributionRef){const ref=t.contributionRef;text(d,'p','연결 가설: '+ref.title+' · 회의 기준 검토 v'+ref.reviewVersion+' · '+REPORT_CONTRIBUTION_LABELS[ref.status]);const b=text(d,'button','가설 원본 열기');b.type='button';b.onclick=()=>openOriginal(ref.entryId);}for(const h of t.history){text(d,'p','v'+h.version+' · '+names[h.status]+' · '+h.recordedAt+' · '+h.note);if(h.evidenceId){const b=text(d,'button','연결 연구자료 열기');b.type='button';b.onclick=()=>openOriginal(h.evidenceId);}}text(d,'p','미검증 · 모델 반영 금지');}
   }
-  $('smRecord').disabled=!reports.length;$('smTask').disabled=!meetings.length;$('smDraft').disabled=$('smProgress').disabled=!tasks.length;
+  $('smArchiveExport').disabled=archiveBusy||!meetings.length;$('smArchiveImport').disabled=archiveBusy||meetings.length>0||!reports.length;
+  $('smRecord').disabled=archiveBusy||!reports.length;$('smTask').disabled=!meetings.length;$('smDraft').disabled=$('smProgress').disabled=!tasks.length;
  }
- function run(fn){try{if(!$('srConsent').checked)throw Error('합성 자료 이용 확인 필요');fn();refresh();}catch(e){status.textContent=e.message;}}
+ function run(fn){try{if(archiveBusy||!$('srConsent').checked)throw Error('합성 자료 이용 확인 필요');fn();refresh();}catch(e){status.textContent=e.message;}}
  $('smRecord').onclick=()=>run(()=>{const r=getArchive().find(r=>reportKey(r)===$('smReport').value);const m=journal.record(r,{id:crypto.randomUUID(),summary:$('smSummary').value,recordedAt:now(),consent:true});$('smSummary').value='';refresh();$('smMeeting').value=m.id;status.textContent='회의결과 기록 완료 · 현재 탭';});
  $('smMeeting').onchange=refresh;$('smSelect').onchange=refresh;$('smContribution').onchange=refresh;$('srMeeting').addEventListener('toggle',refresh);
  $('smTask').onclick=()=>run(()=>{const source=$('smSource').value,t=journal.addTask($('smMeeting').value,{id:crypto.randomUUID(),title:$('smTitle').value,plan:$('smPlan').value,sourceIds:source?[source]:[],contributionEntryId:$('smContribution').value||null,records:getRecords(),recordedAt:now(),consent:true});$('smTitle').value=$('smPlan').value='';refresh();$('smSelect').value=t.id;status.textContent='후속 연구과제 등록 완료';});
  $('smDraft').onclick=()=>run(()=>{composeDraft(journal.draft($('smSelect').value,{requestId:crypto.randomUUID(),consent:true}));status.textContent='공동 작성란에 반영 · 미리보기 및 등록 동의 필요';});
  $('smProgress').onclick=()=>run(()=>{journal.progress($('smSelect').value,{status:$('smState').value,note:$('smNote').value,evidenceId:$('smEvidence').value||null,recordedAt:now(),records:getRecords(),consent:true});$('smNote').value='';status.textContent='진행 이력 추가 · 독립 검증 전';});
- return {refresh,reset(){journal.reset();for(const id of ['smSummary','smTitle','smPlan','smNote'])$(id).value='';$('smState').value='open';status.textContent='회의 체험 초기화';refresh();}};
+ $('smArchiveFile').onchange=()=>{archiveEpoch++;archiveBusy=false;refresh();$('smArchiveStatus').textContent='선택 파일 확인 후 복원하세요';};
+ $('smArchiveExport').onclick=()=>run(()=>{
+  const raw=journal.exportArchive({reports:getArchive(),records:getRecords(),asOf:now(),consent:true});
+  const url=URL.createObjectURL(new Blob([JSON.stringify(raw)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-meeting-followup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('smArchiveStatus').textContent='회의·과제 이력 파일 저장 요청 · 실제 보관 확인 필요';
+ });
+ $('smArchiveImport').onclick=async()=>{
+  const g=++archiveEpoch,f=$('smArchiveFile').files[0];archiveBusy=true;refresh();
+  try{
+   if(!$('srConsent').checked||!f||f.size>MAX_MEETING_ARCHIVE_BYTES)throw Error('합성 자료 이용 확인 및 8MB 이하 파일 필요');
+   const raw=JSON.parse(await f.text());if(g!==archiveEpoch||!$('srConsent').checked)return;
+   const result=journal.restoreArchive(raw,{reports:getArchive(),records:getRecords(),asOf:now(),consent:true});
+   $('smArchiveFile').value='';$('smArchiveStatus').textContent='회의 '+result.meetingCount+'건 · 과제 '+result.taskCount+'건 복원 · 미검증';
+  }catch(e){if(g===archiveEpoch)$('smArchiveStatus').textContent='복원 보류: '+e.message;}
+  finally{if(g===archiveEpoch){archiveBusy=false;refresh();}}
+ };
+ $('srConsent').addEventListener('change',()=>{archiveEpoch++;archiveBusy=false;$('smArchiveFile').value='';$('smArchiveStatus').textContent='';refresh();});
+ return {refresh,reset(){archiveEpoch++;archiveBusy=false;$('smArchiveFile').value='';$('smArchiveStatus').textContent='';journal.reset();for(const id of ['smSummary','smTitle','smPlan','smNote'])$(id).value='';$('smState').value='open';status.textContent='회의 체험 초기화';refresh();}};
 }
