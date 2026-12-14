@@ -1,0 +1,57 @@
+import {buildInstitutionTargetTimeline} from '../analysis/phase2-institution-target-timeline.mjs';
+const $=id=>document.getElementById(id),colors=['#80b6ff','#f3bc68','#74d5b4','#d6a0ff','#ff8e98','#a6d66e','#f4a7d3','#62cbd9'];
+const line=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
+const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e;};
+const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
+const ms=d=>Date.parse(d+'T00:00:00Z');
+let selected=null,last=null;
+export function clearInstitutionTimeline(){selected=null;last=null;$('itTimeline').hidden=true;for(const id of ['itGroups','itChart','itRows','itDetail','itStatus'])$(id).replaceChildren();}
+function showDetail(p){
+ const root=$('itDetail');root.replaceChildren();line(root,'p',p.institution+' · '+p.target+' · '+p.scenario+' · '+fmt(p.value)+' 포인트');
+ line(root,'p','발표 '+p.publishedAt+' · 직전 변경 '+(p.change===null?'미확인':fmt(p.change)+' 포인트')+' · 원문 독립 검증 전');
+ const a=line(root,'a',p.sourceTitle+' 원문 확인');a.href=p.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
+}
+function draw(r){
+ for(const id of ['itChart','itRows','itDetail'])$(id).replaceChildren();
+ $('itStatus').textContent='입력 목표 전망 '+r.selectedGroups.length+'/'+r.groups.length+'개 금융그룹 · 표시 '+r.points.length+'건 · 비교 제외 '+r.excluded.length+'건 · 독립 검증 0개';
+ if(!r.selectedGroups.length)line($('itChart'),'p','선택한 기관 전망 없음 · 입력 관측지수는 유지');
+ const observed=r.observed.filter(p=>p.value!==null),values=[...observed.map(p=>p.value),...r.points.map(p=>p.value)];
+ if(!observed.length)line($('itChart'),'p','비교용 지수 종가 미확보');
+ if(!values.length){line($('itRows'),'tr','').append(Object.assign(document.createElement('td'),{colSpan:5,textContent:'표시할 목표값 없음'}));return;}
+ const dates=[r.today,...observed.map(p=>p.date),...r.points.flatMap(p=>[p.start,p.end])].map(ms),loT=Math.min(...dates),hiT=Math.max(...dates),hi=Math.max(...values),lo=Math.min(...values);
+ const x=d=>loT===hiT?195:55+288*(ms(d)-loT)/(hiT-loT),y=v=>hi===lo?105:190-162*((v/hi-lo/hi)/(1-lo/hi));
+ const g=svg('svg',{viewBox:'0 0 360 225',role:'img','aria-label':'입력 지수 실선과 기관별 원발표 목표시점 점 또는 기간 범위'});
+ for(const t of [0,.5,1]){const v=lo*(1-t)+hi*t,yy=y(v);g.append(svg('line',{x1:55,x2:343,y1:yy,y2:yy,stroke:'#536785'}),svg('text',{x:51,y:yy+3,'text-anchor':'end','font-size':10,fill:'#bac8df'},fmt(v)));}
+ const todayX=x(r.today);g.append(svg('line',{x1:todayX,x2:todayX,y1:18,y2:190,stroke:'#bac8df','stroke-dasharray':'3 4'}));
+ for(const [t,anchor] of [[0,'start'],[.5,'middle'],[1,'end']]){if(loT===hiT&&t!==.5)continue;const d=new Date(loT+(hiT-loT)*t).toISOString().slice(0,10);g.append(svg('text',{x:55+288*t,y:210,'font-size':10,fill:'#bac8df','text-anchor':anchor},d));}
+ let segment=[];const flush=()=>{if(segment.length>1)g.append(svg('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),stroke:'#edf3ff','stroke-width':2.4,fill:'none','data-it-observed':'true'}));else if(segment.length)g.append(svg('circle',{cx:x(segment[0].date),cy:y(segment[0].value),r:3,fill:'#edf3ff','data-it-observed':'true'}));segment=[];};
+ for(const p of r.observed){if(p.value===null)flush();else segment.push(p);}flush();
+ for(const p of r.points){
+  const c=colors[r.groups.indexOf(p.groupId)%colors.length],yy=y(p.value),node=svg('g',{'data-it-target':p.id,role:'button',tabindex:0,'aria-label':p.institution+' '+p.target+' '+fmt(p.value)});
+  if(p.start===p.end){node.append(svg('circle',{cx:x(p.start),cy:yy,r:5,fill:c,stroke:'#101b30','stroke-width':1}));}
+  else {node.append(svg('line',{x1:x(p.start),x2:x(p.end),y1:yy,y2:yy,stroke:c,'stroke-width':5,'stroke-linecap':'round'}));}
+  node.append(svg('title',{},p.institution+' · '+p.target+' · '+fmt(p.value)+' · '+p.scenario));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
+  const tr=line($('itRows'),'tr');const name=line(tr,'td'),b=line(name,'button',p.institution);b.type='button';b.className='it-detail-button';b.onclick=()=>showDetail(p);
+  for(const v of [p.target+' · '+p.scenario,fmt(p.value),p.change===null?'—':fmt(p.change),p.publishedAt.slice(0,10)])line(tr,'td',v);
+ }
+ $('itChart').append(g);line($('itChart'),'p','흰 실선: 입력 관측지수 · 점: 정확한 목표일 · 가로 범위: 월/연 단위 목표기간 (가격 경로 아님)').className='muted';
+ if(!r.points.length){const tr=line($('itRows'),'tr');const td=line(tr,'td','선택한 목표 전망 없음');td.colSpan=5;}
+}
+function refresh(){
+ if(!last)return;
+ const {records,opts}=last;
+ const r=buildInstitutionTargetTimeline(records,{...opts,selectedGroups:selected});selected=r.selectedGroups;
+ const root=$('itGroups');root.replaceChildren();
+ for(const group of r.groups){const l=line(root,'label');const c=document.createElement('input');c.type='checkbox';c.checked=selected.includes(group);c.dataset.itGroup=group;
+  const names=[...new Set(records.filter(p=>p.groupId===group&&p.ticker===opts.ticker).map(p=>p.institution))];
+  l.append(c,document.createTextNode(' '+(names.length===1?names[0]:group)));
+  c.onchange=()=>{selected=c.checked?[...selected,group]:selected.filter(x=>x!==group);refresh();[...root.querySelectorAll('input')].find(x=>x.dataset.itGroup===group)?.focus();};
+ }
+ $('itAll').disabled=!r.groups.length;$('itNone').disabled=!r.groups.length;
+ $('itAll').onclick=()=>{selected=[...r.groups];refresh();};$('itNone').onclick=()=>{selected=[];refresh();};draw(r);
+}
+export function renderInstitutionTimeline(records,opts,{reset=false}={}){
+ if(reset)selected=null;
+ last={records,opts};$('itTimeline').hidden=false;
+ try{refresh();}catch(e){clearInstitutionTimeline();$('itTimeline').hidden=false;$('itStatus').textContent='목표일 비교 보류: '+e.message;}
+}
