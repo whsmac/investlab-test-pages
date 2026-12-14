@@ -1,37 +1,25 @@
-name: Residual 53-55 isolated candidate unit checks (NO DEPLOY)
+name: Residual 56 isolated acceptance candidate checks (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
 permissions:
   contents: read
 jobs:
-  candidate:
+  candidate-56:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - stage: 53
-            sha: '113403e5d8cb74ee45bb548c77cd94b0859beb82'
-          - stage: 54
-            sha: 'd89866f3bbd4f933c50d2030f9bf6c8d7119a7bc'
-          - stage: 55
-            sha: 'e15ccfae798d4e50ff089f678fd30b365d44c2f5'
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.sha }}
+          ref: '2afc1564e95b021213775f54c4e1def40e60dda1'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact candidate and run offline regression
-        env:
-          EXPECTED_SHA: ${{ matrix.sha }}
+      - name: Verify exact candidate and run offline acceptance
         run: |
-          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          node --test tests/phase2-common-contracts.test.mjs tests/phase2-vintage-selection.test.mjs tests/phase2-core-indicators.test.mjs tests/phase2-source-collection.test.mjs tests/phase2-core-fred-local.test.mjs tests/phase2-alert-policy.test.mjs
+          test "$(git rev-parse HEAD)" = "2afc1564e95b021213775f54c4e1def40e60dda1"
+          node --test tests/phase2-institution-collection.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-revision.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-forecast-view.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/shared-research-transport.test.mjs tests/shared-knowledge-lookup.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-briefing.test.mjs tests/common-alert-review.test.mjs tests/shared-weekly-delivery-review.test.mjs tests/shared-report-archive-local.test.mjs tests/phase2-menu-integration.test.mjs
           node --test tests/audit-phase2-requirements.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
           node scripts/audit-phase2-requirements.mjs
           node scripts/build-phase2-residual-queue.mjs
