@@ -1,4 +1,4 @@
-name: Residual 149 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 150 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '8ac28d1afb2d14059fb68c275fd33f4ef2a939ad'
+          ref: 'c42dc141afd31aac735db8cd4e548b54c6e2bd8a'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "8ac28d1afb2d14059fb68c275fd33f4ef2a939ad"
+        run: test "$(git rev-parse HEAD)" = "c42dc141afd31aac735db8cd4e548b54c6e2bd8a"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,10 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '8ac28d1afb2d14059fb68c275fd33f4ef2a939ad'
+          ref: 'c42dc141afd31aac735db8cd4e548b54c6e2bd8a'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "8ac28d1afb2d14059fb68c275fd33f4ef2a939ad"
+        run: test "$(git rev-parse HEAD)" = "c42dc141afd31aac735db8cd4e548b54c6e2bd8a"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -53,10 +53,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '8ac28d1afb2d14059fb68c275fd33f4ef2a939ad'
+          ref: 'c42dc141afd31aac735db8cd4e548b54c6e2bd8a'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "8ac28d1afb2d14059fb68c275fd33f4ef2a939ad"
+        run: test "$(git rev-parse HEAD)" = "c42dc141afd31aac735db8cd4e548b54c6e2bd8a"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -90,13 +90,13 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-149:
+  residual-150:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '8ac28d1afb2d14059fb68c275fd33f4ef2a939ad'
+          ref: 'c42dc141afd31aac735db8cd4e548b54c6e2bd8a'
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -106,13 +106,13 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate and unchanged OP register
         run: |
-          test "$(git rev-parse HEAD)" = "8ac28d1afb2d14059fb68c275fd33f4ef2a939ad"
+          test "$(git rev-parse HEAD)" = "c42dc141afd31aac735db8cd4e548b54c6e2bd8a"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
       - name: Sector recovery offline unit tests
         run: python -m unittest discover -s tests -p 'test_phase2_sector*.py' -v
       - name: Requirement register and integration audit
         run: |
-          node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
+          node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
           node scripts/audit-phase2-requirements.mjs
           node scripts/build-phase2-residual-queue.mjs
           node scripts/audit-phase2-integration-coverage.mjs
