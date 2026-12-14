@@ -2,6 +2,7 @@ import {renderOverviewCaseChooser} from './overview-case-detail-panel.mjs';
 import {buildOverviewPath,OVERVIEW_PERIODS} from '../analysis/overview-continuous-path.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {makeReportOverviewReference} from '../analysis/shared-report-overview-reference.mjs';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const colors={A:'#80b6ff',B:'#61d7a8',C:'#e9b66e',D:'#c5a2f5'};
 const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:1}):'미확인';
@@ -18,6 +19,7 @@ export function appendContinuousOverview(root,snapshot,{sample=false}={}){
  const stats=el('details');stats.id='moCaseStatistics';stats.append(el('summary','기간별 사례 분포 및 최대 하락폭 상세'));const statsBody=el('div');statsBody.className='overview-scroll';stats.append(statsBody,el('p','종료 수익률은 기준 종가 대비 마지막 값입니다. 기간 중 상승·하락폭은 시작값 대비 최고·최저이며, 최대 낙폭은 기간 중 고점에서 이후 저점까지의 하락률입니다. 10~90 분위는 과거 표본의 분포이지 신뢰구간이나 예측 확률이 아닙니다. 보합은 정확히 0%인 사례입니다.'));
  const cases=el('details');cases.id='moCaseChooser';
  area.append(controls,status,chart,detail,table,stats,cases,el('p','실선: 관측 종가 · 점선: 동일 기준 종가에 환산한 과거 유사사례 중앙 경로. D+n은 미래 후보 관측 순번이며 실제 거래일 날짜가 아닙니다. 모델 간 과거 표본은 다를 수 있고, 중앙 경로는 검증된 예측 또는 목표가가 아닙니다.'));
+ if(sample){const save=el('button','보고서용 합성 전망 JSON 저장');save.type='button';save.id='moReportOverviewExport';const note=el('p','');save.onclick=()=>{try{const p=makeReportOverviewReference(snapshot,{sample:true,recordedAt:new Date().toISOString(),consent:true}),url=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'})),a=el('a');a.href=url;a.download='INVESTLAB-report-overview-'+p.snapshot.ticker+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);note.textContent='합성 보고서용 전망 파일 저장 요청 완료';}catch(e){note.textContent=e.message;}};area.append(save,note);}
  root.append(area);
  const selections=new Set(['A','B','C','D']);
  function render(){
