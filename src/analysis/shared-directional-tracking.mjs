@@ -35,3 +35,11 @@ export function reviewDirectionalTracking(snapshot,observations,{asOf,consent=fa
  });
  return {ticker:pre.ticker,direction:pre.direction,anchor,recordedAt:snapshot.recordedAt,asOf,checkpoints,cohort,sourceVerified:false,calendarVerified:false,actualTrackedAlerts:0,actualAlertsEnabled:false,modelEligible:false};
 }
+
+// Observation import is explicitly bound to ticker, original anchor and planned horizon.
+// Source declarations still need independent attestation; file labels alone are not proof.
+export const TRACKING_OBSERVATION_FORMAT='INVESTLAB_TRACKING_OBSERVATIONS_LOCAL_V1';
+export function readTrackingObservationPacket(snapshot,p,{asOf,consent=false}={}){
+ req(exact(p,['format','ticker','anchor','horizon','observations'])&&p.format===TRACKING_OBSERVATION_FORMAT&&p.ticker===snapshot?.packet?.plan?.ticker&&p.anchor===snapshot?.anchor&&p.horizon===snapshot?.packet?.plan?.horizon,'추적 대상 지수·기준일·기간 불일치');
+ return reviewDirectionalTracking(snapshot,p.observations,{asOf,consent});
+}
