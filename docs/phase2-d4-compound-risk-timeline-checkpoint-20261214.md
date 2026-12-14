@@ -17,3 +17,7 @@ Baseline: docs/phase2-confirmed-requirements-20261213; 587 management rows and 2
 ## Remaining work
 
 Direct-source manual file inventory/rights and normalized adapters, actual observation vs publication vintage evidence, timeline UI and event date/cutoff alignment, six-stage risk research, causal/counterexample/2018 and 2022 rate hike comparison, shared research ID/archive and D5/D6. New data collection from 2000 onward, preserve older received originals, recent 3-year focus. No FRED development collection, no unapproved paid service, no deployment, no DB/scheduler/email change. OP-01~57 after D10. No required user intervention at this checkpoint.
+
+## Final regression confirmation
+
+UI 49219775548 and Pilot 49219775536 both completed/success for the risk timeline code/test snapshot 54afdc6c1c0e7e4e4b6e80937676b6dd483aa88f. All three isolated checks for this snapshot passed; this does not certify real-market research or operational alerts.
