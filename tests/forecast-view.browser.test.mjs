@@ -21,6 +21,15 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
    assert.match(await p.locator('#fpMetrics').textContent(),/평균 절대오차 5 %p/);
    assert.equal(await p.locator('#fpTrend [data-fp-point]').count(),2);
+   await p.locator('#fvEvents > summary').click();
+   const anchor={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'decline',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2024-01-15',first_observation:'2020-01-01',last_observation:'2024-01-15',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'DD-2024-01-05',observation_date:'2024-01-05',context_cutoff_date:'2024-01-05',kind:'decline'}]};
+   await p.locator('#feFile').setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 1건'));
+   assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);
+   assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-05/);
+   await p.locator('#feKind').selectOption('none');assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);
+   await p.locator('#feKind').selectOption('all');assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);
+   await p.locator('#feClear').click();assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);
+
    await p.locator('#fvDate').selectOption('2024-01-05');
    assert.match(await p.locator('#fvDetail').textContent(),/예측 미확보/);
    await p.locator('#fvVersion').selectOption('latest');await p.locator('#fvDate').selectOption('2024-01-12');
