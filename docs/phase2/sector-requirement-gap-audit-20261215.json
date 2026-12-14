@@ -1,0 +1,104 @@
+{
+  "format": "INVESTLAB_SECTOR_REQUIREMENT_GAP_AUDIT_V1",
+  "asOf": "2026-12-15",
+  "base": "32f878ae2a0f153fe2315379fc9b648bbc53982c",
+  "archivedSources": [
+    {
+      "path": "docs/phase2/requirements/source-23-149-162-response.md",
+      "commit": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blob": "84104d6f7dcbcfe45ea6bcd52571c954a0e86fef"
+    },
+    {
+      "path": "docs/phase2/requirements/source-23-149-162-prior-research-response.md",
+      "commit": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blob": "97bdaf2585c11d8cd391a5b8fe79e58d4cb0480e"
+    }
+  ],
+  "repositoryEvidence": [
+    "docs/phase2/real-data-inventory-20261215.json",
+    "docs/phase2/macro-edition-study-readiness-checkpoint-20261215.json",
+    "docs/phase2/index-study-readiness-checkpoint-20261215.json",
+    "docs/phase2/real-yield-upload-audit-20261215.json"
+  ],
+  "requirements": [
+    {
+      "id": "23-152",
+      "study": "dollar-em",
+      "driver": "DXY in archived research answer; existing engine declares broad-dollar-index",
+      "outcome": "EEM or exact emerging-market index",
+      "known": "FRB H.10 I28/I29 prior audit only; exact DXY/broad-dollar identity not established",
+      "gap": "Select and identify exact dollar series without treating broad dollar index as DXY; emerging-market total-return or price history and common benchmark not verified",
+      "sourceTitleLocated": true,
+      "localEngineImplemented": true,
+      "syntheticStudySpecificTestsAdded": true,
+      "actualInputVerified": false,
+      "calendarVerified": false,
+      "firstAvailableVerified": false,
+      "rightsVerified": false,
+      "empiricalResults": null,
+      "modelEligible": false,
+      "manualRequestNow": false,
+      "acquisitionPolicy": "recover existing authorized originals first; automated official/provider retrieval when authorized; manual only after documented inability"
+    },
+    {
+      "id": "23-153",
+      "study": "yield-homebuilders",
+      "driver": "Nominal Treasury yield (DGS2/DGS10 candidates in archived answer)",
+      "outcome": "ITB or XHB, separately defined",
+      "known": "Prior Treasury paired-date evidence 9239 through 2026-12-08; separate real yield upload 5991 dates, not nominal",
+      "gap": "Choose nominal tenor before study; recover exact originals, housebuilder series, return basis, publication times",
+      "sourceTitleLocated": true,
+      "localEngineImplemented": true,
+      "syntheticStudySpecificTestsAdded": true,
+      "actualInputVerified": false,
+      "calendarVerified": false,
+      "firstAvailableVerified": false,
+      "rightsVerified": false,
+      "empiricalResults": null,
+      "modelEligible": false,
+      "manualRequestNow": false,
+      "acquisitionPolicy": "recover existing authorized originals first; automated official/provider retrieval when authorized; manual only after documented inability"
+    },
+    {
+      "id": "23-154",
+      "study": "oil-consumer",
+      "driver": "WTI or Brent in archived answer; current engine accepts WTI spot only",
+      "outcome": "XLY and XLP as separate studies",
+      "known": "No complete contemporaneous sector dataset verified in repository inventory",
+      "gap": "WTI original and negative-price handling; Brent not interchangeable; separate discretionary and staples outcomes, common benchmarks and first availability",
+      "sourceTitleLocated": true,
+      "localEngineImplemented": true,
+      "syntheticStudySpecificTestsAdded": true,
+      "actualInputVerified": false,
+      "calendarVerified": false,
+      "firstAvailableVerified": false,
+      "rightsVerified": false,
+      "empiricalResults": null,
+      "modelEligible": false,
+      "manualRequestNow": false,
+      "acquisitionPolicy": "recover existing authorized originals first; automated official/provider retrieval when authorized; manual only after documented inability"
+    },
+    {
+      "id": "23-155",
+      "study": "credit-breadth",
+      "driver": "CDX IG/HY or separately identified corporate spread",
+      "outcome": "Explicit market breadth or internal-health measure",
+      "known": "Prior credit snapshot 11 series/1593 observations, exact CDX identity not confirmed",
+      "gap": "No OAS/CDX substitution; define breadth constituents, historical membership, observation units and frequency; positive index recovery is not itself proof of breadth improvement",
+      "sourceTitleLocated": true,
+      "localEngineImplemented": true,
+      "syntheticStudySpecificTestsAdded": true,
+      "actualInputVerified": false,
+      "calendarVerified": false,
+      "firstAvailableVerified": false,
+      "rightsVerified": false,
+      "empiricalResults": null,
+      "modelEligible": false,
+      "manualRequestNow": false,
+      "acquisitionPolicy": "recover existing authorized originals first; automated official/provider retrieval when authorized; manual only after documented inability"
+    }
+  ],
+  "automaticCollectionActivated": false,
+  "actualCompletionVerified": false,
+  "operationalApprovalsUnchanged": true
+}
