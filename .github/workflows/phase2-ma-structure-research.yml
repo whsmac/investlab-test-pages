@@ -7,6 +7,11 @@ on:
       - 'src/analysis/phase2-ma-structure-events.mjs'
       - 'src/analysis/phase2-peak-rebound.mjs'
       - 'src/analysis/phase2-compound-events.mjs'
+      - 'src/analysis/phase2-risk-timeline.mjs'
+      - 'tests/phase2-risk-timeline.test.mjs'
+      - 'src/analysis/phase2-vintage-selection.mjs'
+      - 'src/analysis/phase2-core-indicators.mjs'
+      - 'src/analysis/phase2-common-contracts.mjs'
       - 'tests/phase2-compound-events.test.mjs'
       - 'tests/phase2-peak-rebound.test.mjs'
       - 'src/analysis/phase2-event-discovery.mjs'
@@ -32,6 +37,7 @@ jobs:
           node --check src/analysis/phase2-ma-structure-events.mjs
           node --check src/analysis/phase2-peak-rebound.mjs
           node --check src/analysis/phase2-compound-events.mjs
+          node --check src/analysis/phase2-risk-timeline.mjs
           node --check src/ui/phase2-event-discovery-panel.mjs
       - name: Synthetic structure research and existing discovery tests
-        run: node --test tests/phase2-ma-structure-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-peak-rebound.test.mjs tests/phase2-compound-events.test.mjs
+        run: node --test tests/phase2-ma-structure-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-peak-rebound.test.mjs tests/phase2-compound-events.test.mjs tests/phase2-risk-timeline.test.mjs
