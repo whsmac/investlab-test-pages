@@ -51,6 +51,9 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.equal(await p.locator('#wrMetrics article').count(),0);
  await p.locator('#wrConsent').uncheck();assert.equal(await p.locator('#wrFile').isDisabled(),true);
  assert.equal(await p.locator('#wrAudit').textContent(),'');assert.equal(await p.locator('#rgSegments tr').count(),0);assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
+ await p.locator('#directionalLocalReview > summary').click();await p.locator('#dwConsent').check();
+ const {dropPct,...directionPlan}=fixture.plan;const upward={...fixture,format:'INVESTLAB_DIRECTIONAL_WARNING_LOCAL_V1',plan:{...directionPlan,direction:'up',movePct:dropPct},observations:fixture.observations.map(o=>({...o,close:o.close===89?111:o.close}))};await p.locator('#dwFile').setInputFiles(file(upward));await p.waitForFunction(()=>document.querySelector('#dwStatus').textContent.includes('공통 1/1건'));assert.match(await p.locator('#dwStatus').innerText(),/급등.*실제 평가 0건/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/포착 1 \/ 미탐 0/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/포착 0 \/ 미탐 1/);
+ await p.locator('#dwAnchor').locator('xpath=ancestor::details[1]/summary').click();await p.locator('#dwRationale').fill('합성 지지');await p.locator('#dwCounter').fill('합성 반대');await p.locator('#dwInvalidation').fill('별도 확인');await p.locator('#dwPreview').click();assert.match(await p.locator('#dwCandidate').innerText(),/검토 보류/);assert.match(await p.locator('#dwCandidate').innerText(),/팝업·이메일·모델 반영 없음/);await p.locator('#dwClear').click();assert.equal(await p.locator('#dwMetrics article').count(),0);assert.equal(await p.locator('#dwFile').isDisabled(),true);
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
  assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}
