@@ -73,14 +73,38 @@ export function attachNotebookProcess(packet,{researchId,event,processRef,record
  req(new TextEncoder().encode(JSON.stringify(next,null,2)).length<=4000000,'연구기록 파일 용량 초과');return next;
 }
 
- // Descriptive observed closes only; not verified exchange sessions, forecast accuracy or actual source identity.
+ // Fixed descriptive research rule, not an empirically approved signal. Historical snapshots replay with V1.
+export const FOLLOWUP_PATH_RULE_V1=Object.freeze({version:'event-follow-path-v1',thresholdPct:3});
+export function classifyObservedPath(closes){
+ req(Array.isArray(closes)&&closes.length>=2&&closes.length<=61&&closes.every(x=>Number.isFinite(x)&&x>0),'후속 경로 가격 오류');
+ const base=closes[0],threshold=FOLLOWUP_PATH_RULE_V1.thresholdPct,eps=1e-9,pct=(x,y)=>100*(x/y-1);
+ const returns=closes.map(x=>pct(x,base));req(returns.every(Number.isFinite),'후속 경로 수치 오류');
+ let trough=base,declineIndex=null,reboundIndex=null,reboundLow=null,reboundHigh=null,lowerLowIndex=null,retreatIndex=null;
+ for(let i=1;i<closes.length;i++){
+  const x=closes[i];
+  if(reboundIndex===null){
+   trough=Math.min(trough,x);
+   if(declineIndex===null&&returns[i]<=-threshold+eps)declineIndex=i;
+   if(declineIndex!==null&&pct(x,trough)>=threshold-eps){reboundIndex=i;reboundLow=trough;reboundHigh=x;}
+  }else{
+   if(lowerLowIndex===null&&x<reboundLow)lowerLowIndex=i;
+   reboundHigh=Math.max(reboundHigh,x);
+   if(retreatIndex===null&&pct(x,reboundHigh)<=-threshold+eps)retreatIndex=i;
+  }
+ }
+ const final=returns.at(-1),min=Math.min(...returns),max=Math.max(...returns);
+ const direction=final>=threshold-eps?'up':final<=-threshold+eps?'down':'within-band';
+ const pathType=lowerLowIndex!==null?'lower-low-after-rebound':retreatIndex!==null?'rebound-retreat':reboundIndex!==null?'rebound-observed':direction==='up'&&min>=-eps?'up-side-only':direction==='down'&&max<=eps?'down-side-only':min>-threshold+eps&&max<threshold-eps?'within-band':'mixed';
+ return {ruleVersion:FOLLOWUP_PATH_RULE_V1.version,thresholdPct:threshold,direction,pathType,declineIndex,reboundIndex,lowerLowIndex,retreatIndex,minReturnPct:min,maxReturnPct:max,empiricallyValidated:false,forecastEligible:false};
+}
+// Descriptive observed closes only; not verified exchange sessions, forecast accuracy or actual source identity.
 export function reviewNotebookFollowup(record,ref,{consent=false,asOf}={}){
  const t=instant(asOf),p=record?.versions?.find(v=>v.version===ref?.processNotebookVersion&&v.processRef);
  req(consent===true&&t!==null&&p&&instant(p.recordedAt)<=t&&exact(ref,['processNotebookVersion','through','source','rows'])&&day(ref.through)&&Date.parse(ref.through+'T00:00:00Z')<=t&&typeof ref.source==='string'&&ref.source.trim()===ref.source&&ref.source.length>0&&ref.source.length<=1000&&Array.isArray(ref.rows)&&ref.rows.length>=1&&ref.rows.length<=61,'후속 관측 및 심층연구 버전 확인');
  req(ref.rows.every(r=>exact(r,['date','close'])&&day(r.date)&&r.date<=ref.through&&Number.isFinite(r.close)&&r.close>0)&&ref.rows[0].date===record.event.date,'사건 기준 관측값 또는 기준일 오류');
  const groups=splitEventRows(ref.rows);req(groups.length===1&&groups[0].length===ref.rows.length,'관측 공백 연결 금지');
  const outcomes=followEvent(groups[0],0);req(outcomes.every(x=>x.status!=='observed'||Number.isFinite(x.returnPct)&&Number.isFinite(x.maxDrawdownPct)),'후속 수치 범위 오류');
- return {event:clone(record.event),processNotebookVersion:p.version,processVersion:p.processRef.version,processAsOf:p.processRef.asOf,through:ref.through,lastObservation:ref.rows.at(-1).date,source:ref.source,observedCount:ref.rows.length-1,outcomes,calendarVerified:false,sourceVerified:false,forecastAccuracy:null,modelEligible:false,alertEligible:false};
+ return {event:clone(record.event),processNotebookVersion:p.version,processVersion:p.processRef.version,processAsOf:p.processRef.asOf,through:ref.through,lastObservation:ref.rows.at(-1).date,source:ref.source,observedCount:ref.rows.length-1,outcomes:outcomes.map(x=>({...x,path:x.status==='observed'?classifyObservedPath(ref.rows.slice(0,x.sessions+1).map(r=>r.close)):null})),classificationRule:FOLLOWUP_PATH_RULE_V1,forecastEvaluationStatus:'not-a-frozen-forecast',calendarVerified:false,sourceVerified:false,forecastAccuracy:null,modelEligible:false,alertEligible:false};
 }
 export function attachNotebookFollowup(packet,{researchId,event,followRef,recordedAt},{consent=false,asOf}={}){
  const v=reviewNotebook(packet,{consent,asOf}),r=v.records.find(x=>x.id===researchId);

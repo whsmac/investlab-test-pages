@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,classifyObservedPath,FOLLOWUP_PATH_RULE_V1} from '../src/analysis/phase2-event-notebook.mjs';
 const opts={consent:true,asOf:'2024-05-01T00:00:00Z'};
 const ev=(id,stance='supports')=>({id,domainId:'R04',sourceUrl:'https://example.org/'+id,sourceVersion:'v1',publishedAt:'2024-01-01T00:00:00Z',availableAt:null,claim:'synthetic '+id,stance});
 const entry=(researchId,version,action,extra={})=>({researchId,version,action,recordedAt:'2024-04-01T00:00:00Z',event:null,title:null,reason:'synthetic reason',evidence:[],relatedId:null,...extra});
@@ -27,9 +27,21 @@ test('notebook follow-up stores original closes against a specific linked resear
  const ep={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:event.id,ticker:event.ticker,eventDate:event.date,caseType:'unknown',evidence:[],stages:Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]))};
  const q=attachNotebookProcess(p,{researchId:'recent',event,processRef:{version:1,asOf:'2024-04-01T00:00:00Z',packet:ep},recordedAt:'2024-04-02T00:00:00Z'},opts);
  const ref={processNotebookVersion:2,through:'2024-03-03',source:'synthetic close fixture',rows:[{date:'2024-03-01',close:100},{date:'2024-03-02',close:90},{date:'2024-03-03',close:95}]},arg={researchId:'recent',event,followRef:ref,recordedAt:'2024-04-03T00:00:00Z'};
- const n=attachNotebookFollowup(q,arg,opts),r=reviewNotebook(JSON.parse(JSON.stringify(n)),opts).records.find(x=>x.id==='recent');assert.deepEqual(r.versions[2].followRef,ref);const f=reviewNotebookFollowup(r,ref,opts);assert.ok(Math.abs(f.outcomes[0].returnPct+10)<1e-9);assert.equal(f.outcomes[1].status,'not-observed');assert.equal(f.forecastAccuracy,null);assert.equal(f.modelEligible,false);
+ const n=attachNotebookFollowup(q,arg,opts),r=reviewNotebook(JSON.parse(JSON.stringify(n)),opts).records.find(x=>x.id==='recent');assert.deepEqual(r.versions[2].followRef,ref);const f=reviewNotebookFollowup(r,ref,opts);assert.ok(Math.abs(f.outcomes[0].returnPct+10)<1e-9);assert.equal(f.outcomes[1].status,'not-observed');assert.equal(f.outcomes[1].path,null);assert.equal(f.outcomes[0].path.pathType,'down-side-only');assert.equal(f.forecastEvaluationStatus,'not-a-frozen-forecast');assert.equal(f.forecastAccuracy,null);assert.equal(f.modelEligible,false);
  assert.throws(()=>attachNotebookFollowup(n,arg,opts));
  const extra={...ref,through:'2024-03-04',rows:[...ref.rows,{date:'2024-03-04',close:101}]};
  const m=attachNotebookFollowup(n,{...arg,followRef:extra,recordedAt:'2024-04-04T00:00:00Z'},opts);assert.equal(m.entries.at(-1).followRef.rows.length,4);
  for(const bad of [{...extra,rows:[{...extra.rows[0],close:101},...extra.rows.slice(1)]},{...extra,source:'different source'},{...extra,processNotebookVersion:1},{...extra,rows:[extra.rows[0],{date:'2024-03-20',close:99}],through:'2024-03-20'}])assert.throws(()=>attachNotebookFollowup(n,{...arg,followRef:bad,recordedAt:'2024-04-04T00:00:00Z'},opts));
+});
+
+test('fixed descriptive path rule separates end direction from earlier rebound and lower-low sequence',()=>{
+ const a=classifyObservedPath([100,97,90,94,89,105]);assert.equal(a.direction,'up');assert.equal(a.pathType,'lower-low-after-rebound');assert.equal(a.declineIndex,1);assert.equal(a.reboundIndex,3);assert.equal(a.lowerLowIndex,4);assert.equal(a.empiricallyValidated,false);assert.equal(a.forecastEligible,false);
+ assert.equal(classifyObservedPath([100,102,103]).pathType,'up-side-only');
+ assert.equal(classifyObservedPath([100,99,97]).pathType,'down-side-only');
+ assert.equal(classifyObservedPath([100,99,101]).pathType,'within-band');
+ assert.equal(classifyObservedPath([100,90,95,92]).pathType,'rebound-retreat');
+ assert.equal(classifyObservedPath([100,90,95]).pathType,'rebound-observed');
+ assert.equal(classifyObservedPath([100,103,99]).pathType,'mixed');
+ assert.equal(FOLLOWUP_PATH_RULE_V1.thresholdPct,3);
+ for(const x of [[],[100],[100,0],[100,NaN],[1e-300,1e300]])assert.throws(()=>classifyObservedPath(x));
 });
