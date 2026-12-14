@@ -63,7 +63,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
 
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
    assert.match(await p.locator('#fpMetrics').textContent(),/평균 절대오차 5 %p/);
-   assert.equal(await p.locator('#fpTrend [data-fp-point]').count(),2);
+   assert.equal(await p.locator('#fpTrend [data-fp-point]').count(),2);assert.deepEqual(await p.locator('#fpTrend [data-fp-date-tick]').allTextContents(),['2024-01-12']);
    await p.locator('#fvEvents > summary').click();
    const anchor={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'decline',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2024-01-15',first_observation:'2020-01-01',last_observation:'2024-01-15',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'DD-2024-01-05',observation_date:'2024-01-05',context_cutoff_date:'2024-01-05',kind:'decline'}]};
    await p.locator('#feFile').setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 1건'));
@@ -101,6 +101,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvChart svg').count(),0);
    await p.locator('#fvFile').setInputFiles(file(packet));
    await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('개 버전'));
+   await p.locator('#fvFile').setInputFiles(file({...packet,observations:[...packet.observations,{ticker:'NDX',date:'2024-01-07',close:102,availableAt:'2024-01-07T21:00:00Z',sourceRef:'fixture'}].sort((a,b)=>a.date.localeCompare(b.date))}));await p.waitForFunction(()=>document.querySelector('#fvChart [data-fv-date-tick="2024-01-07"]'));assert.deepEqual(await p.locator('#fvChart [data-fv-date-tick]').allTextContents(),['2024-01-02','2024-01-07','2024-01-12']);await p.locator('#fvFrom').fill('2024-01-05');await p.locator('#fvTo').fill('2024-01-07');assert.deepEqual(await p.locator('#fvChart [data-fv-date-tick]').allTextContents(),['2024-01-05','2024-01-07']);
    await p.locator('#fvConsent').uncheck();
    assert.equal(await p.locator('#fvControls').isHidden(),true);
    assert.equal(await p.locator('#fvChart svg').count(),0);
