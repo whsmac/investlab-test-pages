@@ -28,7 +28,26 @@ export function reviewEventProcess(p,{event,consent=false,asOf}={}){
   return {id,label,status:s.status,note:s.note,evidence:s.evidenceIds.map(k=>ids.get(k))};
  });
  // Earliest supplied supporting candidate for pre-event stages only, never inferred from hindsight.
- const prior=[...new Map(stages.filter(s=>['structure','early','compound'].includes(s.id)).flatMap(s=>s.evidence).filter(e=>e.stance==='supports'&&e.declaredPrior).map(e=>[e.id,e])).values()].sort((a,b)=>instant(a.availableAt)-instant(b.availableAt)||a.id.localeCompare(b.id));
+ const preStages=stages.filter(s=>['structure','early','compound'].includes(s.id));
+ const preEvidence=[...new Map(preStages.flatMap(s=>s.evidence).map(e=>[e.id,e])).values()];
+ const prior=preEvidence.filter(e=>e.stance==='supports'&&e.declaredPrior).sort((a,b)=>instant(a.availableAt)-instant(b.availableAt)||a.id.localeCompare(b.id));
+ // Exact declared URL grouping is descriptive, not source identity or independence verification.
+ const priorAll=preEvidence.filter(e=>e.declaredPrior),sources=new Map();
+ for(const e of priorAll){
+  if(!sources.has(e.sourceUrl))sources.set(e.sourceUrl,{versions:new Set(),stances:new Set()});
+  const group=sources.get(e.sourceUrl);group.versions.add(e.sourceVersion);group.stances.add(e.stance);
+ }
+ const priorReview={
+  cutoffAt:new Date(cutoff).toISOString(),
+  distinctEvidenceCount:preEvidence.length,
+  supports:prior.length,contradicts:priorAll.filter(e=>e.stance==='contradicts').length,context:priorAll.filter(e=>e.stance==='context').length,
+  missingAvailability:preEvidence.filter(e=>e.availableAt===null).length,
+  sameDayOrLater:preEvidence.filter(e=>e.availableAt!==null&&!e.declaredPrior).length,
+  declaredUrlCount:sources.size,
+  declaredUrlVersionCount:[...sources.values()].reduce((n,g)=>n+g.versions.size,0),
+  mixedStanceUrlCount:[...sources.values()].filter(g=>g.stances.has('supports')&&g.stances.has('contradicts')).length,
+  independentSourcesVerified:false
+ };
  const earliest=prior[0]??null,leadCalendarDays=earliest?Math.round((cutoff-Date.parse(new Date(instant(earliest.availableAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000):null;
- return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
+ return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
 }
