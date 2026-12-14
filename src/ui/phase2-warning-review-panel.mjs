@@ -17,7 +17,7 @@ $('wrFile').onchange=async()=>{
   $('wrStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · '+r.horizon+' 입력 관측일 내 기준 종가 대비 -'+r.dropPct+'% · 후보 경보 기준 '+pct(r.decisionThreshold)+' · 공통 '+r.pairedCount+'/'+r.plannedCount+'건 (급락 '+r.eventCount+' / 미충족 '+r.nonEventCount+') · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족')+' · 실제 평가 0건';
   for(const m of r.metrics){
    const a=line($('wrMetrics'),'article','');line(a,'h3',m.modelId+' · '+m.version);
-   line(a,'p','포착 '+m.tp+' / 미탐 '+m.fn+' / 오경보 '+m.fp+' / 정상 미경보 '+m.tn+'건');
+   line(a,'p','포착 '+m.tp+' / 미탐 '+m.fn+' / 오경보 '+m.fp+' / 기준 미충족·미경보 '+m.tn+'건');
    line(a,'p','급락 포착률 '+pct(m.recall)+' · 미탐률 '+pct(m.missRate)+' · 경보 적중률 '+pct(m.precision));
    line(a,'p','비급락 구간 오경보율 '+pct(m.falsePositiveRate)+' · 전체 경보 중 오경보 비율 '+pct(m.falseDiscoveryRate));
    line(a,'p','평균 선행 관측일 '+num(m.meanLeadSessions)+' (포착 '+m.leadCount+'건) · Brier '+num(m.brier));

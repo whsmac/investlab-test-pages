@@ -1,0 +1,38 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+const origin='https://research.invalid',root=path.resolve('.'),h='a'.repeat(64);
+const anchor='2024-01-02',issuedAt=anchor+'T22:00:00Z',inputAvailableThrough=anchor+'T21:00:00Z',sessions=['2024-01-03','2024-01-04','2024-01-05','2024-01-08','2024-01-09'];
+const models=['A','B'].map(id=>({id,version:'v1',parametersHash:h}));
+const fixture={format:'INVESTLAB_WARNING_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',horizon:5,dropPct:10,decisionThreshold:.5,models,windows:[{anchor,issuedAt,inputAvailableThrough,sessions}]},observations:[anchor,...sessions].map((date,i)=>({date,close:i===2?89:100,availableAt:date+'T21:00:00Z',sourceRef:'fixture'})),issues:models.map((m,i)=>({anchor,modelId:m.id,modelVersion:m.version,parametersHash:h,inputHash:h,issuedAt,recordedAt:issuedAt,inputAvailableThrough,referenceClose:100,probability:i?.1:.7}))};
+const file=x=>({name:'warning.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(x))});
+test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
+ const b=await chromium.launch();try{for(const width of [1280,768,390,320]){
+ const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const requests=[],errors=[];
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push(u.href);if(u.origin!==origin||r.request().method()!=='GET')return r.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');
+ await p.locator('#warningLocalReview > summary').click();assert.equal(await p.locator('#wrFile').isDisabled(),true);
+ await p.locator('#wrConsent').check();await p.locator('#wrFile').setInputFiles(file(fixture));
+ await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('공통 1/1건'));
+ assert.match(await p.locator('#wrStatus').textContent(),/실제 평가 0건/);
+ assert.match(await p.locator('#wrMetrics article').first().textContent(),/포착 1 \/ 미탐 0/);
+ assert.match(await p.locator('#wrMetrics article').first().textContent(),/평균 선행 관측일 2.00/);
+ assert.match(await p.locator('#wrMetrics article').last().textContent(),/포착 0 \/ 미탐 1/);
+ assert.match(await p.locator('#wrAudit').textContent(),/2024-01-04 \(제2 관측일\)/);
+ await p.locator('#wrFile').setInputFiles(file({...fixture,issues:fixture.issues.slice(0,1)}));
+ await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('공통 0/1건'));
+ assert.match(await p.locator('#wrAudit').textContent(),/예측 누락/);
+ assert.match(await p.locator('#wrMetrics').textContent(),/미탐률 미확인/);
+ await p.locator('#wrFile').setInputFiles(file({...fixture,plan:{...fixture.plan,mode:'historical-simulation'}}));
+ await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('과거 모의예측'));
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#wrFile').setInputFiles(file({...fixture,issues:[...fixture.issues,fixture.issues[0]]}));
+ await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('등록 보류'));
+ assert.equal(await p.locator('#wrMetrics article').count(),0);
+ await p.locator('#wrConsent').uncheck();assert.equal(await p.locator('#wrFile').isDisabled(),true);
+ assert.equal(await p.locator('#wrAudit').textContent(),'');
+ assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
+ assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
+ }finally{await c.close();}
+ }}finally{await b.close();}
+});
