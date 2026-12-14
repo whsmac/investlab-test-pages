@@ -14,3 +14,13 @@ export function zoomRange(n,range,factor,anchor=.5){
  const span=range[1]-range[0],p=clamp(anchor,0,1),next=clamp(Math.round((span+1)*factor),Math.min(5,n),n)-1;
  const a=clamp(Math.round(range[0]+p*(span-next)),0,n-1-next);return [a,a+next];
 }
+
+// Confirmed 23-41 initial research screening bands; not risk scores.
+// Do not classify multi-session returns against one-session bands.
+export function dailyMoveImportance(ticker,values){
+ if(!['NDX','SPX'].includes(ticker)||!Array.isArray(values))throw Error('연구 중요도 조건 오류');
+ const valid=values.filter(Number.isFinite).map(Math.abs);if(!valid.length)return {label:'미확인',magnitude:null};
+ const magnitude=Math.max(...valid),limits=ticker==='NDX'?[2,3,5,7]:[1.5,2,3,5];
+ const i=limits.filter(v=>magnitude+1e-9>=v).length;
+ return {label:['일반 기준 미만','일반 연구','주요 연구','심층 연구','특별 연구'][i],magnitude};
+}
