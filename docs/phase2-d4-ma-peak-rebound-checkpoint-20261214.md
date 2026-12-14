@@ -22,3 +22,7 @@ Authoritative baseline: docs/phase2-confirmed-requirements-20261213. 587 unique 
 ## Next
 
 Cross-kind event clustering / stable research identity (no causal inference); user-selectable multi-condition scope; risk vintage timelines and cross-case controls, then D5 and D6 as dependencies allow. Actual source imports and empirical tests remain necessary. No main merge, TEST deploy, database change, scheduler activation, paid services or email. User intervention not required for these offline code tasks. 
+
+## Final browser verification of this increment
+
+Run 49217264873 completed/success for a5ddbfd3d318222644c8ae4b54bef1a629097615. New D4 synthetic CSV, peak/rebound and MA structure mode, detail, desktop/mobile overflow and consent withdrawal assertions passed in wave browser suite. UI 49217264857 and Pilot 49217264930 success for the same code/test snapshot. Earlier transient package server 403 is cleared by later successful UI run, not hidden. Actual market-data empirical validation remains pending.
