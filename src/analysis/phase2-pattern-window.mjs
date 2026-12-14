@@ -38,3 +38,37 @@ export function resizePatternWindow(rows,range,edge,index){
  const b=edge==='end'?Math.min(rows.length-1,original.startIndex+239,Math.max(original.startIndex+2,index)):original.endIndex;
  return patternWindow(rows,{endIndex:b,length:b-a+1});
 }
+
+// Residual 89: descriptive observed calendar boundaries, never institutional intent or verified exchange sessions.
+const calendarDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+const gapDays=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
+const calendarMean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const calendarMedian=a=>{if(!a.length)return null;const s=[...a].sort((a,b)=>a-b),i=Math.floor(s.length/2);return s.length%2?s[i]:(s[i-1]+s[i])/2;};
+export function reviewPatternCalendar(rows,{ticker,start,end,searchFrom}={}){
+ req(['NDX','SPX'].includes(ticker)&&[start,end,searchFrom].every(calendarDay)&&searchFrom<=start&&start<=end&&Array.isArray(rows)&&rows.length<=12000,'경영주기 연구 기준 오류');
+ const history=rows.filter(r=>r.date<=end);
+ let prev='';for(const r of history){req(calendarDay(r.date)&&r.date>prev&&Number.isFinite(r.close)&&r.close>0,'관측 날짜/종가 오류');prev=r.date;}
+ req(history.some(r=>r.date===start)&&history.at(-1)?.date===end,'선택 구간 자료 미확보');
+ const groups=[['month-start','월초'],['month-end','월말'],['quarter-end','분기말'],['year-end','연말']];
+ const classify=(input,from,to)=>{
+  const a=[];let excluded=0;
+  for(let i=0;i<input.length;i++){
+   const r=input[i];if(r.date<from||r.date>to)continue;
+   const p=input[i-1],n=input[i+1];
+   // Need both neighboring observations in this as-of slice; no future row used to confirm period end.
+   if(!p||!n||gapDays(p.date,r.date)>7||gapDays(r.date,n.date)>7){excluded++;continue;}
+   const m=r.date.slice(0,7),mo=Number(r.date.slice(5,7)),flags=[];
+   const monthIndex=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7));
+   if(monthIndex(m)-monthIndex(p.date)===1)flags.push('month-start');
+   if(monthIndex(n.date)-monthIndex(m)===1){flags.push('month-end');if(mo%3===0)flags.push('quarter-end');if(mo===12)flags.push('year-end');}
+   const ret=100*(r.close/p.close-1);if(!Number.isFinite(ret)){excluded++;continue;}
+   a.push({date:r.date,returnPct:ret,flags});
+  }
+  return {a,excluded};
+ };
+ // Reference data stops strictly before current window, including boundary confirmation.
+ const past=history.filter(r=>r.date<start),ref=classify(past,searchFrom,start),cur=classify(history,start,end);
+ const ordinary=ref.a.filter(x=>!x.flags.length),stats=a=>({count:a.length,meanPct:calendarMean(a.map(x=>x.returnPct)),medianPct:calendarMedian(a.map(x=>x.returnPct)),upCount:a.filter(x=>x.returnPct>0).length});
+ const base=stats(ordinary);
+ return {ticker,start,end,searchFrom,referenceEnd:past.at(-1)?.date??null,referenceCount:ref.a.length,referenceExcluded:ref.excluded,currentCount:cur.a.length,currentExcluded:cur.excluded,ordinary:base,groups:groups.map(([id,label])=>{const s=stats(ref.a.filter(x=>x.flags.includes(id))),c=stats(cur.a.filter(x=>x.flags.includes(id)));return {id,label,reference:s,current:c,medianDifferencePctPoints:s.count>=10&&base.count>=10?s.medianPct-base.medianPct:null};}),currentBoundaries:cur.a.filter(x=>x.flags.length),overlappingGroups:true,calendarVerified:false,firstAvailableVerified:false,institutionalIntentVerified:false,causality:null,modelEligible:false};
+}
