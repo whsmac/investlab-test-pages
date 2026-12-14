@@ -22,3 +22,16 @@ export function compareHikeEvidence(review,packet,{consent=false,ids,seriesId,ra
  const summary=EVENT_RISK_OFFSETS.map(leadDays=>({leadDays,groups:['threshold-met','threshold-not-met','incomplete'].map(status=>{const a=cases.filter(c=>c.status===status),v=a.map(c=>c.checkpoints.find(x=>x.leadDays===leadDays));return {status,total:a.length,matched:v.filter(x=>x?.match===true).length,oppositeOrFlat:v.filter(x=>x?.match===false).length,unknown:v.filter(x=>x?.match==null).length,overlap:a.filter(x=>x.overlap).length};})}));
  return {seriesId,rawDirection,cases,summary,retrospective:true,firstSignalOnsetVerified:false,sourceVerified:false,modelEligible:false,operationalAlert:false};
 }
+
+// Multiple predeclared raw-direction criteria, all required; no risk interpretation or fitted threshold.
+export function compareCompoundHikeEvidence(review,packet,{consent=false,ids,rules}={}){
+ req(Array.isArray(rules)&&rules.length>=2&&rules.length<=5&&new Set(rules.map(r=>r?.seriesId)).size===rules.length,'서로 다른 지표 2~5개 필요');
+ const reviews=rules.map(r=>compareHikeEvidence(review,packet,{consent,ids,seriesId:r.seriesId,rawDirection:r.rawDirection}));
+ const cases=reviews[0].cases.map((c,i)=>({id:c.id,status:c.status,overlap:c.overlap,checkpoints:c.checkpoints.map((p,j)=>{
+  const parts=reviews.map((r,k)=>({seriesId:rules[k].seriesId,...r.cases[i].checkpoints[j]}));
+  const matched=parts.filter(x=>x.match===true).length,unknown=parts.filter(x=>x.match===null).length;
+  return {leadDays:p.leadDays,matched,unknown,notMatched:parts.length-matched-unknown,allMatch:unknown?null:matched===parts.length,parts};
+ })}));
+ const summary=EVENT_RISK_OFFSETS.map(leadDays=>({leadDays,groups:['threshold-met','threshold-not-met','incomplete'].map(status=>{const a=cases.filter(c=>c.status===status),v=a.map(c=>c.checkpoints.find(x=>x.leadDays===leadDays));return {status,total:a.length,allMatched:v.filter(x=>x?.allMatch===true).length,notAllMatched:v.filter(x=>x?.allMatch===false).length,unknown:v.filter(x=>x?.allMatch==null).length};})}));
+ return {rules:rules.map(r=>({...r})),cases,summary,retrospective:true,sourceVerified:false,modelEligible:false,operationalAlert:false};
+}
