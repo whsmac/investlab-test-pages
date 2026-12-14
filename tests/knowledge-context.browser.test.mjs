@@ -17,3 +17,16 @@ test('research links select public context only; explicit restore and scoped sea
 test('all seven pages expose expected fixed topic links without private fields',async()=>{const b=await chromium.launch();try{const p=await b.newPage();await p.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':'text/javascript'});}catch{return r.fulfill({status:404,body:'missing'});}});
  for(const [page,mod,n] of [['market-research-overview.html','overview',5],['pattern-research.html','pattern',2],['long-risk-research.html','long',5],['market-inflection-research.html','inflection',5],['model-review.html','evaluation',2],['research-dashboard.html','dashboard',2],['macro-research.html','macro',4]]){await p.goto(origin+'/'+page);const links=await p.locator('.phase2-related a[data-kc-module]').evaluateAll(a=>a.map(x=>({module:x.dataset.kcModule,href:x.getAttribute('href'),target:x.target,rel:x.rel})));assert.equal(links.length,n,page);for(const a of links){assert.equal(a.module,mod);assert.match(a.href,/^knowledge-center\.html#module=[a-z]+&topic=[a-z]+(?:&ticker=[A-Z]+)?$/);assert.equal(a.target,'_blank');assert.match(a.rel,/noopener noreferrer/);}}
  }finally{await b.close();}});
+
+test('context popup finds records created after KST midnight but before UTC midnight',async()=>{
+ const b=await chromium.launch();try{const p=await b.newPage();
+ await p.clock.install({time:new Date('2026-12-10T16:00:00Z')});
+ await p.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin||r.request().method()!=='GET')return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':'text/javascript'});}catch{return r.fulfill({status:404,body:'missing'});}});
+ await p.goto(origin+'/knowledge-center.html');
+ await p.evaluate(async()=>{const {saveQuickDraft}=await import('/src/analysis/knowledge-drafts.mjs');const {encryptKnowledge,VAULT_KEY}=await import('/src/analysis/knowledge-vault.mjs');const records=saveQuickDraft([],'KST midnight fixture',{id:'midnight-fixture',now:'2026-12-10T15:30:00.000Z',topic:'market'});localStorage.setItem(VAULT_KEY,await encryptKnowledge(records,'example-passphrase-2026'));});
+ await p.goto(origin+'/market-research-overview.html');await p.locator('.phase2-related summary').click();
+ await p.locator('a[data-kc-topic="market"] + button.kc-popup-trigger').first().click();
+ await p.locator('dialog input[type=password]').fill('example-passphrase-2026');await p.locator('dialog button').filter({hasText:'보관함 검색'}).click();
+ await p.waitForFunction(()=>document.querySelector('dialog')?.textContent.includes('KST midnight fixture'));
+ }finally{await b.close();}
+});

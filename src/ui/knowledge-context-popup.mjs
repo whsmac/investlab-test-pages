@@ -1,6 +1,6 @@
 // On-demand read-only contextual knowledge popup. No passphrase or plaintext persistence.
 import {parseContext} from '../analysis/knowledge-context.mjs';
-import {searchDrafts} from '../analysis/knowledge-drafts.mjs';
+import {searchDrafts,knowledgeKstDay} from '../analysis/knowledge-drafts.mjs';
 import {readVault,decryptKnowledge} from '../analysis/knowledge-vault.mjs';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
 export function attachKnowledgePopup(a){
@@ -19,7 +19,7 @@ export function attachKnowledgePopup(a){
   open.onclick=async()=>{const token=++generation;const pass=input.value;input.value='';open.disabled=true;result.replaceChildren();try{
    const raw=readVault();if(!raw)throw Error('지식센터에서 먼저 암호화 보관함을 저장하세요.');
    const records=await decryptKnowledge(raw,pass);if(token!==generation||!dialog.open)return;
-   const matches=searchDrafts(records,{topic:c.topic,asOf:new Date().toISOString().slice(0,10)}).filter(r=>!c.ticker||!r.tickers.length||r.tickers.includes(c.ticker));
+   const matches=searchDrafts(records,{topic:c.topic,asOf:knowledgeKstDay(new Date().toISOString())}).filter(r=>!c.ticker||!r.tickers.length||r.tickers.includes(c.ticker));
    status.textContent='관련 '+matches.length+'건 · 현재 보관 기록 / 미검증';
    for(const r of matches){const d=el('details');d.append(el('summary',r.title+' · v'+r.version+(r.expired?' · 유효기간 경과':'')),el('p',r.body),el('p','근거: '+(r.evidence||'미입력')),el('p','반론: '+(r.counterargument||'미입력')),el('p','발표일: '+(r.publishedDate||'미확인')+' · 출처: '+(r.sourceUrl||'미입력')));result.append(d);}
    if(!matches.length)result.append(el('p','해당 분류의 저장 기록 없음'));
