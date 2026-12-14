@@ -1,0 +1,26 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readTransitionPacket,reviewPolicyTransitions,TRANSITION_KINDS} from '../src/analysis/phase2-policy-transition.mjs';
+const d=i=>new Date(Date.UTC(2020,0,1+i)).toISOString().slice(0,10);
+const e=(id,i,kind='hold')=>({id,kind,publishedAt:d(i)+'T19:00:00Z',decisionAt:null,sourceUrl:'https://example.org/synthetic',preCloseDate:d(i-1),firstAffectedDate:d(i)});
+const p=events=>({format:'INVESTLAB_POLICY_TRANSITION_LOCAL_V1',events});
+const rows=Array.from({length:100},(_,i)=>({date:d(i),close:i<20?100:i<23?103:i===25?90:105}));
+const opts={consent:true,ticker:'NDX',rows,asOf:'2021-01-01T00:00:00Z'};
+test('all six types, distinct kinds at same instant, lag is confirmation not onset, later failure retained',()=>{
+ const r=reviewPolicyTransitions(p(TRANSITION_KINDS.map(k=>e(k,20,k))),opts);
+ assert.equal(r.cases.length,6);const c=r.cases[0];assert.equal(c.pre.lowNotRenewed,true);assert.equal(c.pre.aboveMA20,false);assert.equal(c.recovery.confirmationOffset,3);assert.equal(c.recovery.confirmationDate,d(22));assert.equal(c.windows[1].renewedLow,true);assert.ok(c.windows[1].maxDrawdownPct<0);assert.ok(r.cases.every(x=>x.overlap));assert.equal(r.modelEligible,false);assert.equal(r.currentAnchorLinked,false);
+});
+test('missing gap, insufficient history, incomplete outcome and future publication never treated as failures',()=>{
+ const r=reviewPolicyTransitions(p([e('short',5),e('late',95),e('missing',120)]),opts);
+ assert.equal(r.cases[0].pre,null);assert.equal(r.cases[1].status,'incomplete');assert.equal(r.cases[1].windows[3].status,'not-observed');assert.equal(r.cases[2].status,'missing-anchor');
+ const g=rows.map((x,i)=>i===20?{...x,close:null}:x);assert.equal(reviewPolicyTransitions(p([e('gap',20)]),{...opts,rows:g}).cases[0].status,'missing-anchor');
+ const z=reviewPolicyTransitions(p([e('future',20)]),{...opts,asOf:d(19)+'T23:00:00Z'});assert.equal(z.cases[0].status,'future-publication');
+});
+test('decision date independent; future decision withheld; no same-day anchor or private fields',()=>{
+ const x={...e('remarks',20,'dovish-remarks'),decisionAt:d(30)+'T19:00:00Z'};
+ const r=reviewPolicyTransitions(p([x]),{...opts,asOf:d(25)+'T23:00:00Z'});assert.equal(r.cases[0].decisionAt,null);assert.equal(r.cases[0].recovery.confirmationOffset,3);assert.equal(r.cases[0].windows[0].status,'observed');assert.equal(r.cases[0].windows[1].status,'not-observed');
+ assert.throws(()=>readTransitionPacket(p([{...x,preCloseDate:d(20)}]),opts));assert.throws(()=>readTransitionPacket(p([{...x,account:'private'}]),opts));assert.throws(()=>readTransitionPacket(p([x,{...x,id:'duplicate'}]),opts));assert.throws(()=>readTransitionPacket(p([x])));
+});
+test('no candidate over full window vs right-censored, no look-ahead in pre evidence',()=>{
+ const flat=rows.map(x=>({...x,close:100}));const a=reviewPolicyTransitions(p([e('a',20)]),{...opts,rows:flat}).cases[0];assert.equal(a.recovery.status,'not-met');
+ const b=reviewPolicyTransitions(p([e('a',20)]),{...opts,rows:flat,asOf:d(25)+'T23:00:00Z'}).cases[0];assert.equal(b.recovery.status,'censored');assert.deepEqual(b.pre,a.pre);
+});
