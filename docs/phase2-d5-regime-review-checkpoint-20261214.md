@@ -18,3 +18,7 @@ Dedicated run 49229290066 completed/success, log job 151449154686: 26 tests / 26
 ## Next
 
 D6 registered source monitoring and manual acquisition requests; D4 data adapters and vintage-aware timeline links; D5 actual evidence mapping, transition/counterexamples and regime history archive/performance. Preserve 587 baseline and OP sequence.
+
+## Final verification
+
+Final browser snapshot 6fac8aa6ec0241edec452b4f852f2a44d654b40f: targeted browser 49229381061, UI 49229381087 and Pilot 49229381072 all completed/success. Browser includes regime evidence/score chart and consent clear assertions at 1280px and 390px. No real market data or live risk approval implied.
