@@ -1,0 +1,51 @@
+// Local append-only research notebook. Not a durable or authenticated archive.
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+import {RISK_DOMAINS} from './phase2-core-indicators.mjs';
+export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
+export const ACTIONS=Object.freeze(['create','append','complete','reopen']);
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,160}$/.test(s);
+const note=s=>typeof s==='string'&&s.trim()===s&&s.length>=1&&s.length<=1000;
+const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&instant(s+'T00:00:00Z')!==null;
+const domains=new Set(RISK_DOMAINS.map(d=>d.id));
+const clone=v=>JSON.parse(JSON.stringify(v));
+function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1000&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}}
+export function emptyNotebook(){return {format:NOTEBOOK_FORMAT,entries:[]};}
+export function reviewNotebook(packet,{consent=false,asOf}={}){
+ const now=instant(asOf);req(consent===true&&now!==null&&exact(packet,['format','entries'])&&packet.format===NOTEBOOK_FORMAT&&Array.isArray(packet.entries)&&packet.entries.length<=500,'연구기록 형식/이용조건 오류');
+ const records=new Map(),evidenceKeys=new Set(),links=new Map();let prior=-Infinity;
+ for(const e of packet.entries){
+  req(exact(e,['researchId','version','action','recordedAt','event','title','reason','evidence','relatedId'])&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
+  const t=instant(e.recordedAt);req(t!==null&&t>=prior&&t<=now,'선언시각 순서 오류');prior=t;
+  const old=records.get(e.researchId);
+  req(e.version===(old?.versions.length??0)+1,'연속 버전 필요');
+  if(e.action==='create'){
+   req(!old&&exact(e.event,['id','ticker','date'])&&token(e.event.id)&&['NDX','SPX'].includes(e.event.ticker)&&day(e.event.date)&&Date.parse(e.event.date+'T00:00:00Z')<=t&&note(e.title)&&e.relatedId===null,'새 연구 사건/제목 오류');
+   req(![...records.values()].some(x=>x.event.id===e.event.id&&x.event.ticker===e.event.ticker&&x.event.date===e.event.date),'동일 사건 연구 중복');
+  }else{
+   req(old&&e.event===null&&e.title===null,'기존 사건·제목 변경 불가');
+   req(e.action==='reopen'?old.status==='completed'&&e.evidence.length>0:old.status==='active','연구 상태 전환 오류');
+   if(e.action==='append')req(e.evidence.length>0||e.relatedId!==null,'새 근거 또는 연결 필요');
+  }
+  if(e.relatedId!==null)req(['append','reopen'].includes(e.action)&&token(e.relatedId)&&e.relatedId!==e.researchId&&records.has(e.relatedId)&&!links.get(e.researchId)?.has(e.relatedId),'관련 연구 연결 오류 또는 중복');
+  const own=old?new Set(old.evidence.map(x=>x.sourceUrl+'\u0000'+x.sourceVersion+'\u0000'+x.claim+'\u0000'+x.stance)):new Set();
+  for(const v of e.evidence){
+   req(exact(v,['id','domainId','sourceUrl','sourceVersion','publishedAt','availableAt','claim','stance'])&&token(v.id)&&domains.has(v.domainId)&&https(v.sourceUrl)&&token(v.sourceVersion)&&note(v.claim)&&['supports','contradicts','context'].includes(v.stance),'근거 형식 오류');
+   const pub=instant(v.publishedAt),av=v.availableAt===null?null:instant(v.availableAt);req(pub!==null&&pub<=t&&(v.availableAt===null||av!==null&&av>=pub&&av<=t),'근거 공개/가용시각 오류');
+   const id=e.researchId+'\u0000'+v.id,k=v.sourceUrl+'\u0000'+v.sourceVersion+'\u0000'+v.claim+'\u0000'+v.stance;
+   req(!evidenceKeys.has(id)&&!own.has(k),'기존 근거 덮어쓰기 또는 중복');evidenceKeys.add(id);own.add(k);
+  }
+  const x=old??{id:e.researchId,event:clone(e.event),title:e.title,status:'active',versions:[],evidence:[]};
+  x.evidence.push(...clone(e.evidence));if(e.action==='complete'){req(x.evidence.length>0,'근거 없이 완료 불가');x.status='completed';}else if(e.action==='reopen')x.status='active';
+  if(e.relatedId!==null){for(const [a,b] of [[e.researchId,e.relatedId],[e.relatedId,e.researchId]]){if(!links.has(a))links.set(a,new Set());links.get(a).add(b);}}
+  x.versions.push({...clone(e),status:x.status,totalEvidence:x.evidence.length});records.set(e.researchId,x);
+ }
+ return {records:[...records.values()].map(x=>({...x,relatedIds:[...(links.get(x.id)??[])].sort()})),sourceVerified:false,recordedTimeVerified:false,immutableArchive:false,modelEligible:false,sharedPublished:false};
+}
+export function appendNotebook(packet,entry,opts){reviewNotebook(packet,opts);const next={format:NOTEBOOK_FORMAT,entries:[...clone(packet.entries),clone(entry)]};reviewNotebook(next,opts);return next;}
+export function compareNotebookVersions(record,from,to){
+ req(record&&Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=record.versions.length,'비교 버전 오류');
+ const a=record.versions[from-1],b=record.versions[to-1],changes=record.versions.slice(from,to);
+ return {from,to,fromStatus:a.status,toStatus:b.status,addedEvidence:changes.flatMap(e=>clone(e.evidence)),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
+}
