@@ -1,5 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,classifyObservedPath,FOLLOWUP_PATH_RULE_V1} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1} from '../src/analysis/phase2-event-notebook.mjs';
+import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
+import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
+import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
 const opts={consent:true,asOf:'2024-05-01T00:00:00Z'};
 const ev=(id,stance='supports')=>({id,domainId:'R04',sourceUrl:'https://example.org/'+id,sourceVersion:'v1',publishedAt:'2024-01-01T00:00:00Z',availableAt:null,claim:'synthetic '+id,stance});
 const entry=(researchId,version,action,extra={})=>({researchId,version,action,recordedAt:'2024-04-01T00:00:00Z',event:null,title:null,reason:'synthetic reason',evidence:[],relatedId:null,...extra});
@@ -60,4 +63,34 @@ test('lineage keeps earlier follow-up with its exact process version after a new
  assert.equal(o.rows[1].notebookVersion,4);assert.equal(o.rows[1].previousLinkedNotebookVersion,2);assert.equal(o.rows[1].latestFollowup,null);
  assert.equal(o.rows[1].reviewCandidate.status,'research-review-candidate');assert.equal(o.actualEvaluatedWindows,0);assert.equal(o.modelEligible,false);
  assert.throws(()=>reviewNotebookLineage(c,{...opts,researchId:'missing'}));assert.throws(()=>reviewNotebookLineage(c,{...opts,researchId:'recent',consent:false}));
+});
+
+test('synthetic integrated event discovery, process restore, notebook revision and frozen evaluation lineage',()=>{
+ const [initial,bundle]=eventContributionFixture(),o={consent:true,asOf:'2024-02-01T00:00:00Z'};
+ const observed=[{date:'2023-12-29',close:110},...initial.entries[2].followRef.rows];
+ const discovery=discoverMoves(observed,{ticker:'NDX',from:'2024-01-02',to:'2024-01-02',asOf:'2024-01-02',windows:[1],thresholds:[5],direction:'down'});
+ assert.equal(discovery.events.length,1);const found=discovery.events[0],event={id:found.id,ticker:found.ticker,date:found.date};
+ assert.equal(found.follow[0].status,'not-observed');assert.equal(found.modelEligible,false);
+ initial.entries[0].event=event;initial.entries[1].processRef.packet.eventId=event.id;bundle.links[0].eventId=event.id;
+ const original=JSON.stringify(initial),first=initial.entries[1].processRef;
+ const originalResult=reviewNotebookContribution(initial,bundle,o);assert.equal(originalResult.linkedCount,1);assert.equal(originalResult.actualEvaluatedWindows,0);
+ const revised=structuredClone(first.packet);revised.evidence.push({...revised.evidence[0],id:'later-counter',sourceVersion:'v2',stance:'contradicts',claim:'synthetic later counterevidence',publishedAt:'2024-01-14T10:00:00Z',availableAt:'2024-01-14T11:00:00Z'});
+ revised.stages.early={status:'hypothesis',note:'synthetic revised hypothesis',evidenceIds:['later-counter']};
+ const backup={format:PROCESS_HISTORY_FORMAT,event,versions:[{version:1,asOf:first.asOf,packet:first.packet},{version:2,asOf:'2024-01-14T12:00:00Z',packet:revised}]};
+ const restored=readEventProcessHistory(backup,{...o,event});
+ assert.equal(restored.history[1].diff.reviewCandidate.status,'research-review-candidate');assert.equal(restored.history[1].diff.added[0].declaredPreEvent,false);assert.equal(restored.authenticatedHistory,false);
+ assert.deepEqual(exportEventProcessHistory(restored.history,{...o,event}),backup);
+ const next=attachNotebookProcess(initial,{researchId:'a',event,processRef:backup.versions[1],recordedAt:'2024-01-14T13:00:00Z'},o);
+ assert.equal(JSON.stringify(initial),original);
+ let lineage=reviewNotebookLineage(next,{...o,researchId:'a'});
+ assert.equal(lineage.rows[0].latestFollowup.notebookVersion,3);assert.equal(lineage.rows[1].latestFollowup,null);
+ const laterFollow={...initial.entries[2].followRef,processNotebookVersion:4};
+ const final=attachNotebookFollowup(next,{researchId:'a',event,followRef:laterFollow,recordedAt:'2024-01-15T00:00:00Z'},o);
+ const replay=JSON.parse(JSON.stringify(final));lineage=reviewNotebookLineage(replay,{...o,researchId:'a'});
+ assert.equal(lineage.rows[0].latestFollowup.notebookVersion,3);assert.equal(lineage.rows[1].latestFollowup.notebookVersion,5);assert.equal(lineage.actualEvaluatedWindows,0);assert.equal(lineage.modelEligible,false);
+ assert.deepEqual(reviewNotebookContribution(replay,bundle,o),originalResult);
+ const relink=structuredClone(bundle);relink.links[0].processNotebookVersion=4;relink.links[0].followNotebookVersion=5;
+ const blocked=reviewNotebookContribution(replay,relink,o);assert.equal(blocked.audit[0].status,'retrospective-process');assert.equal(blocked.comparison,null);assert.equal(blocked.modelPromotionAllowed,false);assert.equal(blocked.alertEligible,false);
+ const tampered=structuredClone(backup);tampered.versions[1].packet.evidence[0].claim='tampered';assert.throws(()=>readEventProcessHistory(tampered,{...o,event}));
+ assert.throws(()=>reviewNotebookLineage(replay,{...o,researchId:'a',consent:false}));
 });
