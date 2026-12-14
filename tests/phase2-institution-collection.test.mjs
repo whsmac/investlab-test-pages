@@ -24,3 +24,19 @@ test('Fed status is metadata only; consent, timestamps and source identity valid
  assert.throws(()=>reviewFedStatus({...packet,sources:[{...sources[0],requestState:'manual-review-required'},...sources.slice(1)]},opt));
  assert.throws(()=>reviewFedStatus({...packet,asOf:'2024-01-03T00:00:00Z'},opt));
 });
+
+test('residual 92: registry expands with distinct source/group identities without claiming collected forecasts',()=>{
+ const sources=Array.from({length:500},(_,i)=>({...source,id:'s'+i,groupId:'g'+Math.floor(i/2),name:'synthetic '+i,rights:'unverified',route:'none',permissionRef:null}));
+ const jobs=[{...job,sourceId:'s0'},{...job,id:'job2',sourceId:'s2',documentKey:'report-v2'}];
+ const r=view([],{sources,jobs});assert.equal(r.registeredSourceCount,504);assert.equal(r.registeredGroupCount,251);
+ assert.equal(r.localReviewCompleteCount,0);assert.equal(r.independentVerifiedCount,0);assert.ok(r.results.every(x=>x.state==='not-checked'));
+ assert.equal(r.automaticTransportEnabled,false);assert.throws(()=>view([],{sources:[...sources,{...sources[0],id:'overflow'}],jobs}));
+ assert.throws(()=>view([],{sources,jobs:[jobs[0],{...jobs[0],id:'other',sourceId:'s1'}]}));
+});
+test('residual 92: separately identified revisions and PDF/web filing requests remain metadata only',()=>{
+ const jobs=[{...job,needed:'PDF'},{...job,id:'job2',documentKey:'report-v2',needed:'web'},{...job,id:'job3',documentKey:'filing-1',needed:'filing'}];
+ const r=view([e(1,'auto-acquired','v1'),e(2,'verified','v1'),{...e(3,'manual-submitted','v2'),jobId:'job2'}],{jobs});
+ assert.deepEqual(r.results.map(x=>x.state),['verified','review-pending','not-checked']);
+ assert.equal(r.localReviewCompleteCount,1);assert.equal(r.independentVerifiedCount,0);assert.equal(r.automaticTransportEnabled,false);
+ assert.throws(()=>view([e(1,'auto-acquired','v1'),e(2,'verified','v1'),e(3,'auto-acquired','v2')],{jobs}));
+});
