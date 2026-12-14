@@ -1,0 +1,29 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
+import {CONTEXT_REVIEW_FORMAT,readSharedContextReview,lookupSharedContext} from '../src/analysis/shared-knowledge-context-review.mjs';
+const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
+const time=n=>'2024-01-'+String(n).padStart(2,'0')+'T12:00:00Z';
+function add(r,n,extra={}){return appendDemoShared(r,{request_id:id(n+100),entry_kind:'research',title:'금리',body:'합성 연구',topic:'rates',ticker:'NDX',source_module:'08',published_date:null,parent_ids:[],...extra},{author:'A',id:id(n),now:time(n),consent:true}).records;}
+let rows=add([],1);rows=add(rows,2,{entry_kind:'feedback',parent_ids:[id(1)],body:'반론'});rows=add(rows,3,{ticker:null});rows=add(rows,4,{ticker:'SPX'});
+const review={entryId:id(1),recordedAt:time(3),validThrough:'2024-01-05',counterIds:[id(2)],note:'합성 검토'};
+const packet=(reviews=[review])=>({format:CONTEXT_REVIEW_FORMAT,researchPacket:{format:'INVESTLAB_SHARED_DEMO_LOOKUP_V1',records:rows},reviews});
+const lookup=(p,o={})=>lookupSharedContext(p,{consent:true,asOf:time(5),ticker:'NDX',topic:'rates',...o});
+test('validity and counter evidence use cutoff; unknown is not expired or verified',()=>{
+ const r=lookup(packet());assert.deepEqual(r.validityCounts,{current:1,expired:0,unknown:2});assert.equal(r.hits[0].record.id,id(1));assert.equal(r.hits[0].counterCandidates[0].id,id(2));assert.equal(r.hits[0].modelEligible,false);assert.equal(r.modelEligible,false);
+ const past=lookup(packet(),{asOf:time(2)});assert.equal(past.futureReviewsExcluded,1);assert.ok(past.hits.every(h=>h.validity==='unknown'&&!h.counterCandidates.length));
+ const later=lookup(packet(),{asOf:time(6),validity:'expired'});assert.equal(later.matched,1);assert.equal(later.hits[0].validity,'expired');assert.equal(later.hits[0].children.length,1);
+});
+test('latest review as of cutoff only; no review never implies no opposition',()=>{
+ const newer={...review,recordedAt:time(7),validThrough:'2024-02-01',counterIds:[]};
+ const p=packet([review,newer]);assert.equal(lookup(p,{asOf:time(6)}).hits.find(h=>h.record.id===id(1)).validity,'expired');
+ const r=lookup(p,{asOf:time(8)});assert.equal(r.hits[0].validity,'current');assert.equal(r.hits[0].conflictStatus,'not-reviewed-or-none-declared');
+ assert.equal(lookup(p,{validity:'current',limit:1}).totalMatched,3);
+});
+test('reject invalid or future-at-review counter links, duplicates, private fields and absent consent',()=>{
+ for(const bad of [{...review,counterIds:[id(4)]},{...review,counterIds:[id(1)]},{...review,recordedAt:time(1)},{...review,account:'private'},{...review,validThrough:'2024-02-30'}])assert.throws(()=>readSharedContextReview(packet([bad]),{consent:true}));
+ assert.throws(()=>readSharedContextReview(packet([review,review]),{consent:true}));assert.throws(()=>readSharedContextReview(packet()));
+});
+test('filter before limit and preserve common market fallback and lineage',()=>{
+ const r=lookup(packet(),{validity:'unknown',limit:1});assert.equal(r.matched,2);assert.equal(r.hits.length,1);assert.equal(r.hits[0].record.id,id(2));assert.deepEqual(r.hits[0].rootIds,[id(1)]);
+ assert.equal(lookup(packet(),{query:'%'}).matched,0);
+});
