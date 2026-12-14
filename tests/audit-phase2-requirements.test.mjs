@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {parseQuotedCsv,auditRequirements} from '../scripts/audit-phase2-requirements.mjs';
+const csv=rows=>rows.map(a=>a.map(x=>'"'+x.replace(/"/g,'""')+'"').join(',')).join('\r\n')+'\r\n';
+const header=['수정번호',...Array(13).fill('h')],mh=['수정번호',...Array(5).fill('h')];
+const row=['01','date','요구','원문','모듈','','src/a.mjs','부분 구현','기준','검증 대기','근거','','남음','미완료'],map=['01','D7','D10','원문','미검증',''];
+const run=(r=[row],m=[map],opts)=>auditRequirements(csv([header,...r]),csv([mh,...m]),opts);
+test('quoted commas, escaped quotes and multiline are preserved',()=>assert.deepEqual(parseQuotedCsv('"a,b","x""y"\r\n"line\n2","z"\r\n'),[['a,b','x"y'],['line\n2','z']]));
+test('structural audit is not actual completion',()=>{const r=run();assert.deepEqual(r.issues,[]);assert.equal(r.status['부분 구현'],1);assert.equal(r.actualCompletionVerified,false);});
+test('duplicate, missing and extra assignments are flagged',()=>{assert.ok(run([row,row],[]).issues.some(x=>x.includes('duplicate')));assert.ok(run([row],[]).issues.includes('missing assignment 01'));assert.ok(run([row],[map,['02',...map.slice(1)]]).issues.includes('extra assignment 02'));});
+test('missing implementation and unsupported completion are flagged',()=>{const r=[...row];r[13]='완료';const x=run([r],[map],{exists:()=>false});assert.ok(x.issues.includes('unsupported completion 01'));assert.ok(x.issues.some(y=>y.includes('missing implementation')));});
+test('malformed CSV fails closed',()=>{for(const s of ['"a",','a,b','"a'])assert.throws(()=>parseQuotedCsv(s));});

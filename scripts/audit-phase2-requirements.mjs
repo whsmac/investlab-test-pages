@@ -1,0 +1,43 @@
+// Structural requirements audit; not a functional or empirical completion gate.
+import {readFileSync,existsSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+export function parseQuotedCsv(s){
+ if(typeof s!=='string')throw Error('CSV required');
+ const rows=[];let row=[],field='',state='start';
+ const finish=()=>{row.push(field);field='';state='start';};
+ for(let i=0;i<s.length;i++){const c=s[i];
+  if(state==='quoted'){if(c==='"'){if(s[i+1]==='"'){field+='"';i++;}else state='closed';}else field+=c;continue;}
+  if(state==='start'&&c==='"'){state='quoted';continue;}
+  if(state==='closed'&&c===','){finish();continue;}
+  if(state==='closed'&&(c==='\r'||c==='\n')){if(c==='\r'&&s[i+1]==='\n')i++;finish();rows.push(row);row=[];continue;}
+  throw Error('Invalid quoted CSV at '+i);
+ }
+ if(state==='closed'){finish();rows.push(row);}else if(state!=='start'||row.length)throw Error('Incomplete CSV');
+ return rows;
+}
+export function auditRequirements(trace,mapping,{exists=()=>true}={}){
+ const t=parseQuotedCsv(trace),m=parseQuotedCsv(mapping),issues=[];
+ if(t[0]?.[0]!=='수정번호'||t[0]?.length!==14||m[0]?.[0]!=='수정번호'||m[0]?.length!==6)throw Error('CSV schema');
+ const rows=t.slice(1),maps=m.slice(1),ids=new Set(),by=new Map(),status={},stage={};
+ for(const r of maps){if(r.length!==6||!r[0]||!/^D(?:[0-9]|10)$/.test(r[1]))issues.push('mapping schema '+r[0]);if(by.has(r[0]))issues.push('mapping duplicate '+r[0]);by.set(r[0],r);}
+ const implementation=new Set();
+ for(const r of rows){
+  if(r.length!==14||!/^\d{2}(?:-\d+)?$/.test(r[0])||!r[2]?.trim()||!r[8]?.trim())issues.push('trace schema '+r[0]);
+  if(ids.has(r[0]))issues.push('trace duplicate '+r[0]);ids.add(r[0]);
+  if(!by.has(r[0]))issues.push('missing assignment '+r[0]);
+  status[r[7]]=(status[r[7]]??0)+1;const key=by.get(r[0])?.[1]??'unassigned';stage[key]??={total:0};stage[key].total++;stage[key][r[7]]=(stage[key][r[7]]??0)+1;
+  if(!['미확인','부분 구현','대체됨','구현','구현 완료','검증 완료','완료'].includes(r[7]))issues.push('unknown status '+r[0]);
+  if(r[13]==='완료'&&(!r[6]?.trim()||!r[10]?.trim()||!r[9]?.trim()||r[9]==='미검증'||['미확인','부분 구현','대체됨'].includes(r[7])))issues.push('unsupported completion '+r[0]);
+  for(const p of (r[6]??'').split(';').map(x=>x.trim()).filter(Boolean)){implementation.add(p);if(!exists(p))issues.push('missing implementation '+r[0]+' '+p);}
+ }
+ for(const id of by.keys())if(!ids.has(id))issues.push('extra assignment '+id);
+ return {rows:rows.length,mappingRows:maps.length,status,stage,implementationPaths:implementation.size,issues,actualCompletionVerified:false};
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const root=execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
+ const read=p=>readFileSync(resolve(root,'docs/phase2',p),'utf8');
+ const r=auditRequirements(read('requirements-traceability.csv'),read('integrated-execution-mapping.csv'),{exists:p=>!p.startsWith('/')&&!p.split('/').includes('..')&&existsSync(resolve(root,p))});
+ console.log(JSON.stringify(r,null,2));if(r.issues.length||r.rows<587)process.exitCode=1;
+}
