@@ -80,5 +80,7 @@ from test_phase2_credit_archive_inventory import CreditArchiveInventoryTests
 
 from test_phase2_dated_edition_review import DatedEditionReviewTests
 
+from test_phase2_bls_response_review import BLSResponseReviewTests
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,74 @@
+{
+  "format": "INVESTLAB_LABOR_PRICE_PRODUCTIVITY_SOURCE_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "sources": [
+    {
+      "id": "CPI",
+      "publisher": "BLS",
+      "series": "CUUR0000SA0",
+      "frequency": "monthly",
+      "definition": "CPI-U all items US city average, NSA",
+      "source": "https://www.bls.gov/cpi/factsheets/cpi-series-ids.htm",
+      "status": "series_definition_reviewed"
+    },
+    {
+      "id": "PPI",
+      "publisher": "BLS",
+      "series": "WPSFD4",
+      "frequency": "monthly",
+      "definition": "Final demand, seasonally adjusted",
+      "source": "https://www.bls.gov/ppi/tables/final-demand-intermediate-demand-aggregation-index-seasonal-factors-2017-2021.htm",
+      "status": "series_definition_reviewed",
+      "note": "no assumed 1990 coverage or predecessor splice"
+    },
+    {
+      "id": "UNEMP",
+      "publisher": "BLS",
+      "series": "LNS14000000",
+      "frequency": "monthly",
+      "definition": "Seasonally adjusted unemployment rate",
+      "candidateCoreId": "I18",
+      "source": "https://www.bls.gov/bls/errata/cps-seasonally-adjusted-labor-force-and-unemployment-data-corrected-on-january-10-2024.htm",
+      "status": "series_definition_reviewed"
+    },
+    {
+      "id": "PARTICIPATION",
+      "publisher": "BLS",
+      "series": "LNS11300000",
+      "frequency": "monthly",
+      "definition": "Seasonally adjusted labor force participation rate",
+      "source": "https://www.bls.gov/bls/bls_pubs_annual/2013_annual_summary.htm",
+      "status": "series_definition_candidate"
+    },
+    {
+      "id": "PCE",
+      "publisher": "BEA",
+      "series": "NIPA table 2.8.4",
+      "frequency": "monthly",
+      "definition": "PCE price indexes by major product",
+      "source": "https://apps.bea.gov/iTable/?categories=survey&isuri=1&nipa_table_list=50&reqid=19&step=3",
+      "status": "table_route_only"
+    },
+    {
+      "id": "PRODUCTIVITY_ULC",
+      "publisher": "BLS",
+      "series": "Nonfarm business productivity and costs Table 2",
+      "frequency": "quarterly",
+      "definition": "Output per hour, unit labor costs and related measures, SA",
+      "source": "https://www.bls.gov/news.release/prod2.t02.htm",
+      "status": "table_route_only"
+    }
+  ],
+  "knownCorrection": {
+    "source": "https://www.bls.gov/bls/errata/cps-seasonally-adjusted-labor-force-and-unemployment-data-corrected-on-january-10-2024.htm",
+    "dateLabel": "2024-01-10",
+    "affectedSeries": "LNS14000000",
+    "note": "official correction list includes series; specific observations and first-availability not reconstructed"
+  },
+  "terms": "https://www.bls.gov/developers/termsOfService.htm",
+  "apiDocumentation": "https://www.bls.gov/developers/api_signature_v2.htm",
+  "actualRowsAcquired": 0,
+  "modelEligible": false,
+  "firstAvailableVerified": false,
+  "rightsVerified": false
+}
