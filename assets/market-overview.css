@@ -6,3 +6,5 @@
 #moContinuous{min-width:0;overflow-wrap:anywhere}#moContinuousChart svg{max-width:100%}#moContinuousDetail{white-space:normal}#moContinuous .overview-controls label{overflow-wrap:anywhere}#moContinuous .overview-controls fieldset{flex-basis:100%}
 
 #moCaseDialog{width:min(94vw,820px);box-sizing:border-box;overflow-wrap:anywhere}#moCaseDialog svg{max-width:100%}#moCaseDialog button{min-height:44px}#moCaseChooser select{max-width:100%;min-width:0;overflow:hidden}#moCaseChooser button{min-height:44px}#moCaseDialog .overview-scroll{max-width:100%}
+
+#overviewRiskReview,#orOutput{min-width:0;overflow-wrap:anywhere}#orFile{max-width:100%}#orHistory svg{max-width:100%}#orDomains details{padding:8px 0;border-bottom:1px solid #536785}#overviewRiskReview button{min-height:44px}

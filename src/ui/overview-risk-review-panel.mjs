@@ -1,0 +1,33 @@
+import {reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES} from '../analysis/overview-risk-review.mjs';
+import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
+const $=id=>document.getElementById(id),el=(tag,s)=>{const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;};
+const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:3}):'미확인';
+let generation=0;
+function reset(message='연구용 위험평가 자료 미확인'){generation++;$('orOutput').replaceChildren();$('orStatus').textContent=message;}
+function table(head,rows){const wrap=el('div');wrap.className='overview-scroll';const t=el('table');for(const [i,row] of [head,...rows].entries()){const tr=el('tr');for(const x of row)tr.append(el(i?'td':'th',String(x)));t.append(tr);}wrap.append(t);return wrap;}
+function render(r,sample){
+ const out=$('orOutput');out.replaceChildren();$('orStatus').textContent=(sample?'가상 예제 · 실제 시장 아님':'로컬 사용자 제공 기록 · 출처 및 실제 발령 미검증')+' · '+MARKET_INDEX_NAMES[r.ticker]+' · '+r.asOf;
+ out.append(el('h3','기록된 연구용 평가 (실제 위험수준 아님)'),el('p',r.current.assessment?r.current.level+' · '+num(r.current.score)+'점 · 동일 단계 연속 기록 '+r.consecutiveRecordedChecks+'회':'판단 보류 · 마지막 기준시점 평가 없음'),el('p','실제 발령일·지속기간·현재 위험수준은 미확인. 과거 기록 사이의 연속 상태를 가정하지 않습니다.'));
+ const chart=el('div');chart.id='orHistory';out.append(chart);
+ drawTrackerChart(chart,r.history.map(h=>({date:h.asOf,score:h.score})),[{key:'score',label:'기록된 연구점수',relativePercent:false,changeUnit:'점'}],{title:'최근 3개월 연구용 평가 기록',fixedBounds:[0,100],researchDates:true});
+ out.append(el('p','기록 누락은 그래프 공백입니다. 위험수준 초기 연구 구간 0~19 정상 / 20~39 관심 / 40~59 주의 / 60~79 경고 / 80~100 심각. 실제 급락 확률 아님.'));
+ const a=r.current.assessment;
+ if(a){out.append(el('h3','연구평가 근거와 반대 근거'),el('p','기준 '+a.asOf+' · 기록 '+a.recordedAt+' · '+a.method));
+  for(const [title,items] of [['근거',a.support],['반대 근거',a.counter]]){out.append(el('h4',title));for(const x of items){const i=r.latest.indicators.find(y=>y.id===x.indicatorId);out.append(el('p',i.label+' · '+x.note+' · '+num(i.latest?.value)+' '+i.unit+' · '+i.latestObservationDate+' · '+i.latest.evidenceRef));}}
+  out.append(el('p','기록된 해제 조건: '+a.releaseCondition));
+ }
+ const latest=r.latest,available=latest.indicators.filter(i=>i.status==='available-for-review').length;
+ out.append(el('h3','16개 위험분야 · 40개 핵심지표'),el('p','검토 가능한 지표 '+available+'/40 · 실제 위험점수 및 상위 5개 우선순위 미산정. 자료 부족은 정상 아님.'));
+ const list=el('div');list.id='orDomains';
+ for(const d of latest.domains){const section=el('details');section.dataset.riskDomain=d.id;section.append(el('summary',d.label+' · 검토 '+d.availableForReview+'/'+d.expected+' · 지연 '+d.stale+' · 판단 보류'));
+ const inds=latest.indicators.filter(i=>i.domainId===d.id);
+ section.append(table(['지표','자료 상태','관측값','관측일 / 공개일','변화 / 일평균 변화','같은 변화 지속','출처'],inds.map(i=>[i.label,({'available-for-review':'검토 가능 (출처 미검증)','stale-observation':'지연','unbound-source':'미연결','latest-unusable':'최신값 검증 불가','no-eligible-vintage':'유효 자료 없음'})[i.status]??i.status,num(i.latest?.value)+(i.unit?' '+i.unit:''),(i.latestObservationDate??'미확인')+' / '+(i.latest?.availableAt??'미확인'),num(i.change)+' / '+num(i.changePerCalendarDay),i.streakCalendarDays===null?'미확인':i.streakCalendarDays+'달력일 · '+i.streakObservations+'관측',i.sourceId??i.source])));
+ section.append(el('p','원자료 변화 방향만 표시하며 위험 악화·완화 방향이나 인과관계를 판정하지 않습니다.'));list.append(section);}
+ out.append(list);
+}
+$('orSample').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';try{render(reviewOverviewRisk(sampleOverviewRisk(),{consent:true,now:new Date().toISOString()}),true);}catch{reset('가상 자료 검증 실패');}};
+$('orClear').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';};
+$('orConsent').onchange=()=>{reset();if(!$('orConsent').checked)$('orFile').value='';};
+$('orFile').onchange=()=>reset('자료 변경 · 검토 실행 필요');
+$('orRun').onclick=async()=>{reset('자료 확인 중');const token=generation;try{const f=$('orFile').files[0];if(!$('orConsent').checked||!f||f.size>MAX_RISK_REVIEW_BYTES)throw Error();const p=JSON.parse(await f.text());if(token!==generation||!$('orConsent').checked)return;render(reviewOverviewRisk(p,{consent:true,now:new Date().toISOString()}),false);}catch{if(token===generation)reset('자료 검증 실패 · 형식, 이용권한, 근거 연결 확인');}};

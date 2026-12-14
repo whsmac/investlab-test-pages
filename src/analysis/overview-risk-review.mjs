@@ -1,0 +1,45 @@
+// Local risk review only: declared research assessments are NOT actual issued alerts.
+// Original source, availability attestation, calibration and rights remain external.
+import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+const req=(ok,m)=>{if(!ok)throw Error(m);},finite=Number.isFinite,day=86400000;
+const exact=(o,ks)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
+const txt=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=500;
+export const RISK_REVIEW_FORMAT='INVESTLAB_RISK_REVIEW_LOCAL_V1';
+export const MAX_RISK_REVIEW_BYTES=2000000;
+export function researchRiskLevel(score){
+ if(!finite(score)||score<0||score>100)return '판단 보류';
+ return ['정상','관심','주의','경고','심각'][Math.min(4,Math.floor(score/20))];
+}
+function threeMonths(t){const d=new Date(t),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-3);d.setUTCDate(Math.min(n,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return +d;}
+export function reviewOverviewRisk(packet,{consent=false,now}={}){
+ const end=instant(now);
+ req(consent===true&&end!==null&&exact(packet,['format','ticker','checkpoints','bindings','records','assessments'])&&packet.format===RISK_REVIEW_FORMAT&&['NDX','SPX'].includes(packet.ticker),'자료 규격 또는 이용권 확인');
+ req(Array.isArray(packet.checkpoints)&&packet.checkpoints.length>=1&&packet.checkpoints.length<=31&&Array.isArray(packet.records)&&packet.records.length<=12000&&Array.isArray(packet.assessments)&&packet.assessments.length<=31,'자료 범위 오류');
+ req(packet.checkpoints.every(c=>exact(c,['label','asOf'])&&instant(c.asOf)!==null&&instant(c.asOf)<=end),'기준 시점 오류');
+ req(Array.isArray(packet.bindings)&&packet.bindings.every(b=>exact(b,['seriesId','sourceId','unit','maxAgeDays'])),'출처 규격 오류');
+ req(packet.records.every(r=>exact(r,['seriesId','sourceId','versionId','value','observationDate','publishedAt','availableAt','evidenceRef','firstAvailableVerified'])&&typeof r.firstAvailableVerified==='boolean'&&(r.value===null||finite(r.value))),'지표 원자료 규격 오류');
+ const timeline=buildRiskTimeline(packet.records,{checkpoints:packet.checkpoints,bindings:packet.bindings});
+ const by=new Map(timeline.snapshots.map(s=>[s.asOf,s])),assess=new Map();
+ for(const a of packet.assessments){
+  req(exact(a,['asOf','recordedAt','score','method','support','counter','releaseCondition'])&&by.has(a.asOf)&&!assess.has(a.asOf)&&instant(a.recordedAt)!==null&&instant(a.recordedAt)>=instant(a.asOf)&&instant(a.recordedAt)<=end&&finite(a.score)&&a.score>=0&&a.score<=100&&txt(a.method)&&txt(a.releaseCondition),'연구 평가 기록 오류');
+  const s=by.get(a.asOf),available=new Set(s.indicators.filter(i=>i.status==='available-for-review').map(i=>i.id));
+  for(const list of [a.support,a.counter]){
+   req(Array.isArray(list)&&list.length<=40&&list.every(e=>exact(e,['indicatorId','note'])&&available.has(e.indicatorId)&&txt(e.note))&&new Set(list.map(e=>e.indicatorId)).size===list.length,'평가 근거 연결 오류');
+  }
+  req(a.support.length>0&&a.counter.length>0,'상반 근거를 모두 기록해야 함');
+  assess.set(a.asOf,a);
+ }
+ const latest=timeline.snapshots.at(-1),cut=threeMonths(instant(latest.asOf)),history=timeline.snapshots.filter(s=>instant(s.asOf)>=cut).map(s=>{
+  const a=assess.get(s.asOf);return {date:new Date(instant(s.asOf)).toISOString().slice(0,10),asOf:s.asOf,score:a?.score??null,level:researchRiskLevel(a?.score),assessment:a??null};
+ });
+ const current=history.at(-1),level=current.level;
+ // Do not claim continuous duration between sampled checkpoints or backdate issuance.
+ let streak=0;for(let i=history.length-1;i>=0&&history[i].assessment&&history[i].level===level;i--)streak++;
+ return {ticker:packet.ticker,asOf:latest.asOf,history,latest,current,consecutiveRecordedChecks:streak,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
+}
+export function sampleOverviewRisk(){
+ const dates=['2024-01-02','2024-02-02','2024-03-04','2024-04-02'],asOf=d=>d+'T22:00:00Z';
+ const records=dates.flatMap((d,i)=>[['I10','demo-vix',[18,24,30,22][i]],['I08','demo-yield',[4.2,4.1,4.0,3.9][i]]].map(([seriesId,sourceId,value])=>({seriesId,sourceId,versionId:'fixture-1',value,observationDate:d,publishedAt:asOf(d),availableAt:asOf(d),evidenceRef:'synthetic-fixture',firstAvailableVerified:true})));
+ return {format:RISK_REVIEW_FORMAT,ticker:'NDX',checkpoints:dates.map(d=>({label:d,asOf:asOf(d)})),bindings:[{seriesId:'I10',sourceId:'demo-vix',unit:'포인트',maxAgeDays:5},{seriesId:'I08',sourceId:'demo-yield',unit:'%',maxAgeDays:5}],records,assessments:[0,1,3].map(i=>({asOf:asOf(dates[i]),recordedAt:asOf(dates[i]),score:[25,65,0,45][i],method:'가상 수동 기록 (산정 모델 아님)',support:[{indicatorId:'I10',note:'가상 변동성 검토'}],counter:[{indicatorId:'I08',note:'가상 금리 변화 비교'}],releaseCondition:'별도 검증 필요'}))};
+}
