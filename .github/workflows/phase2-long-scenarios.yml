@@ -8,6 +8,9 @@ on:
       - 'src/analysis/phase2-regime-review.mjs'
       - 'src/ui/phase2-regime-panel.mjs'
       - 'tests/phase2-regime-review.test.mjs'
+      - 'src/analysis/phase2-investor-filings.mjs'
+      - 'src/ui/phase2-investor-filings-panel.mjs'
+      - 'tests/phase2-investor-filings.test.mjs'
       - 'src/analysis/phase2-institution-history.mjs'
       - 'src/analysis/phase2-institution-collection.mjs'
       - 'src/analysis/phase2-institution-registry.mjs'
@@ -42,7 +45,8 @@ jobs:
           node-version: '22'
       - run: node --check src/ui/phase2-long-scenarios-panel.mjs
       - run: node --check src/ui/phase2-long-history-panel.mjs
+      - run: node --check src/ui/phase2-investor-filings-panel.mjs
       - run: node --check src/ui/institution-outlook-page.mjs
       - run: node --check src/ui/phase2-institution-collection-panel.mjs
       - run: node --check src/ui/phase2-regime-panel.mjs
-      - run: node --test tests/phase2-regime-review.test.mjs tests/phase2-long-scenarios.test.mjs tests/phase2-long-history.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-institution-collection.test.mjs tests/phase2-institution-registry.test.mjs
+      - run: node --test tests/phase2-regime-review.test.mjs tests/phase2-long-scenarios.test.mjs tests/phase2-long-history.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-institution-collection.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-investor-filings.test.mjs
