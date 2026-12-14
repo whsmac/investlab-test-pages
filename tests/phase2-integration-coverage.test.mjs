@@ -37,3 +37,9 @@ test('residual 88: module refs preserve ranges and do not guess unresolved mappi
  assert.equal(t.work.find(x=>x.id==='23-27').signals.includes('data-acceptance-gate'),true);
  assert.equal(new Set([...Object.values(t.modules).flatMap(x=>x.ids),...t.unresolved,...t.commonOnly,...t.unassigned,...t.legacyBriefing]).size,587);
 });
+
+test('residual 92: every partial requirement has at least one directly invoked CI test reference, not acceptance',()=>{
+ const r=integrationCoverage(trace,mapping,plan,workflows);
+ assert.deepEqual(r.noTestReference,[]);assert.deepEqual(r.noDirectCiReference,[]);
+ assert.equal(r.items.filter(x=>x.status==='부분 구현').length,535);assert.equal(r.actualCompletionVerified,false);assert.equal(r.opStartApproved,false);
+});
