@@ -21,12 +21,15 @@ export function readInstitutionPacket(raw,{consent=false}={}){
  const rows=raw.records.map(validate);req(new Set(rows.map(r=>r.id)).size===rows.length,'발표 ID 중복');
  return rows;
 }
+function targetEnd(r){if(r.precision==='day')return r.target;const d=new Date((r.precision==='year'?r.target+'-01':r.target)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+(r.precision==='year'?12:1));d.setUTCDate(0);return d.toISOString().slice(0,10);}
 function signature(r){return JSON.stringify([r.groupId,r.institution,r.ticker,r.precision,r.target,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);}
 export function inspectInstitutionStatements(rows,{asOf,ticker,target='',scenario='',unit='index_points'}){
  req(Array.isArray(rows)&&parseResearchInstant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&['index_points','return_pct','qualitative'].includes(unit),'비교 조건 오류');
  const cutoff=parseResearchInstant(asOf);
  const eligible=rows.map(validate).filter(r=>r.ticker===ticker&&parseResearchInstant(r.publishedAt)<=cutoff);
- const selected=eligible.filter(r=>(!target||r.target===target)&&(!scenario||r.scenario===scenario)&&r.unit===unit);
+ const scoped=eligible.filter(r=>(!target||r.target===target)&&(!scenario||r.scenario===scenario)&&r.unit===unit);
+ const afterTarget=scoped.filter(r=>new Date(parseResearchInstant(r.publishedAt)).toISOString().slice(0,10)>targetEnd(r));
+ const selected=scoped.filter(r=>!afterTarget.includes(r));
  const groups=new Map();
  for(const r of selected){const key=signature(r),a=groups.get(key)??[];a.push(r);groups.set(key,a);}
  const latest=[];
@@ -39,5 +42,5 @@ export function inspectInstitutionStatements(rows,{asOf,ticker,target='',scenari
   latest.push({record:r,comparisonStatus:'source-review-required',change,changeUnit:unit==='index_points'?'points':unit==='return_pct'?'percentage-points':null});
  }
  latest.sort((a,b)=>parseResearchInstant(b.record.publishedAt)-parseResearchInstant(a.record.publishedAt));
- return {latest,targets:[...new Set(eligible.map(r=>r.target))].sort(),receivedGroupCount:new Set(eligible.map(r=>r.groupId)).size,verifiedGroupCount:0,modelEligible:false,sourceVerified:false,forecastPath:null};
+ return {latest,afterTargetCount:afterTarget.length,targets:[...new Set(eligible.map(r=>r.target))].sort(),receivedGroupCount:new Set(eligible.map(r=>r.groupId)).size,verifiedGroupCount:0,modelEligible:false,sourceVerified:false,forecastPath:null};
 }

@@ -8,3 +8,11 @@ test('revisions compare only identical group/index/target/scenario/unit',()=>{co
 test('future publication excluded, no made up targets',()=>{const r=view([base,{...base,id:'b',target:'2028',publishedAt:'2027-01-01T00:00:00Z'}]);assert.deepEqual(r.targets,['2027']);assert.equal(view([base],{target:'2026-12-31'}).latest.length,0);});
 test('return revisions require same known baseline and give percentage-point change',()=>{const a={...base,unit:'return_pct',value:7,baseDate:'2026-10-30',baseValue:100};const r=view([a,{...a,id:'b',publishedAt:'2026-12-01T00:00:00Z',value:10}],{unit:'return_pct'});assert.equal(r.latest[0].change,3);assert.equal(r.latest[0].changeUnit,'percentage-points');assert.equal(view([a,{...a,id:'b',baseDate:'2026-11-30',publishedAt:'2026-12-01T00:00:00Z',value:10}],{unit:'return_pct'}).latest.length,2);});
 test('ambiguous same timestamp never yields revision; qualitative never numeric',()=>{assert.equal(view([base,{...base,id:'b',value:120}]).latest[0].comparisonStatus,'same-time-review');const q=view([{...base,unit:'qualitative',value:'synthetic direction only'}],{unit:'qualitative'});assert.equal(q.latest[0].change,null);assert.equal(q.modelEligible,false);});
+
+test('post-target publication retained in raw history but not counted as prospective revision',()=>{
+ const a={...base,target:'2026-11-30',precision:'day'};
+ const late={...a,id:'late',publishedAt:'2026-12-01T00:00:00Z',value:999};
+ const r=view([a,late]);assert.equal(r.latest[0].record.id,'a');assert.equal(r.afterTargetCount,1);
+ assert.equal(readInstitutionPacket(packet([a,late]),{consent:true}).length,2);
+ const m=view([{...base,target:'2026-11',precision:'month',publishedAt:'2026-12-01T00:00:00Z'}]);assert.equal(m.latest.length,0);assert.equal(m.afterTargetCount,1);
+});

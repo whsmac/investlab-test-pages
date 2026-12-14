@@ -10,3 +10,8 @@ test('target, scenario, as-of and baseline are not pooled',()=>{const x=run([a,b
 test('qualitative forecasts are not converted; duplicate IDs fail closed',()=>{assert.deepEqual(run([{...a,unit:'qualitative',value:'up'}],{unit:'qualitative'}),[]);assert.throws(()=>run([a,a]));});
 
 test('publication window excludes stale groups without discarding earlier revision reference',()=>{const x=run([a,b,{...a,id:'c',publishedAt:'2024-02-01T12:00:00Z',value:110}],{since:'2024-02-01T00:00:00Z'})[0];assert.equal(x.comparableGroups,1);assert.equal(x.median,null);assert.equal(x.up,1);assert.deepEqual(x.excludedGroups,['g2']);});
+
+test('publication window requires offset-aware valid instant rather than browser-dependent local date',()=>{
+ for(const since of ['2024-01-01','2024-02-30T00:00:00Z','2024-01-01T00:00:00'])assert.throws(()=>run([a,b],{since}));
+ assert.deepEqual(run([a,b],{since:'2024-01-01T21:00:00+09:00'}),run([a,b],{since:'2024-01-01T12:00:00Z'}));
+});
