@@ -1,0 +1,118 @@
+{
+  "format": "INVESTLAB_TFF_SOURCE_SAMPLE_V1",
+  "reviewDate": "2026-12-15",
+  "records": [
+    {
+      "marketCode": "209742",
+      "root": "NQ",
+      "scope": "futures-only",
+      "observationDate": "2026-12-08",
+      "scheduledReleaseDate": "2026-12-11",
+      "reviewedDate": "2026-12-15",
+      "sourceUrl": "https://www.cftc.gov/dea/futures/financial_lf.htm",
+      "openInterest": 293296,
+      "positions": {
+        "dealer": [
+          48392,
+          138014,
+          12178
+        ],
+        "asset-manager": [
+          114430,
+          32786,
+          6168
+        ],
+        "leveraged-funds": [
+          49340,
+          50170,
+          6493
+        ],
+        "other-reportables": [
+          8294,
+          19282,
+          0
+        ],
+        "nonreportable": [
+          48001,
+          28205
+        ]
+      }
+    },
+    {
+      "marketCode": "13874A",
+      "root": "ES",
+      "scope": "futures-only",
+      "observationDate": "2026-12-08",
+      "scheduledReleaseDate": "2026-12-11",
+      "reviewedDate": "2026-12-15",
+      "sourceUrl": "https://www.cftc.gov/dea/futures/financial_lf.htm",
+      "openInterest": 2156509,
+      "positions": {
+        "dealer": [
+          163702,
+          1004328,
+          84341
+        ],
+        "asset-manager": [
+          1133748,
+          203867,
+          138174
+        ],
+        "leveraged-funds": [
+          223014,
+          451892,
+          75553
+        ],
+        "other-reportables": [
+          68167,
+          68821,
+          364
+        ],
+        "nonreportable": [
+          269446,
+          129169
+        ]
+      }
+    },
+    {
+      "marketCode": "097741",
+      "root": "6J",
+      "scope": "futures-only",
+      "observationDate": "2026-12-08",
+      "scheduledReleaseDate": "2026-12-11",
+      "reviewedDate": "2026-12-15",
+      "sourceUrl": "https://www.cftc.gov/dea/futures/financial_lf.htm",
+      "openInterest": 459519,
+      "positions": {
+        "dealer": [
+          112873,
+          131477,
+          51671
+        ],
+        "asset-manager": [
+          69185,
+          98042,
+          18153
+        ],
+        "leveraged-funds": [
+          93423,
+          94067,
+          23693
+        ],
+        "other-reportables": [
+          55618,
+          1182,
+          23
+        ],
+        "nonreportable": [
+          34880,
+          41211
+        ]
+      }
+    }
+  ],
+  "firstAvailableVerified": false,
+  "rightsVerified": false,
+  "modelEligible": false,
+  "historyComplete": false
+}

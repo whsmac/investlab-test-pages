@@ -86,5 +86,7 @@ from test_phase2_sec_archive_review import SECArchiveReviewTests
 
 from test_phase2_institution_evidence_review import InstitutionEvidenceReviewTests
 
+from test_phase2_cftc_tff_review import CFTCTFFReviewTests
+
 if __name__ == '__main__':
     unittest.main()
