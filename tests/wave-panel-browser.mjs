@@ -226,7 +226,7 @@ await page.locator('#lsClear').click();
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   await page.goto(url+'/market-research-overview.html');await page.locator('#moSample').click();
   await page.waitForFunction(()=>document.getElementById('moStatus').textContent.includes('가상 예제'),{},{timeout:60000});
-  assert.equal(await page.locator('#moOutput table').count(),5);assert.match(await page.locator('#moOutput').textContent(),/자동 경보: 미확인/);
+  await page.locator('#moContinuousTable table').waitFor();assert.equal(await page.locator('#moContinuousTable [data-mo-summary]').count(),6);assert.equal(await page.locator('#moCaseStatistics [data-mo-distribution]').count(),6);for(const period of ['long','half','year','short']){await page.locator('#moContinuousPeriod').selectOption(period);assert.equal(await page.locator('#moContinuousTable [data-mo-summary]').count(),6);assert.equal(await page.locator('#moCaseStatistics [data-mo-distribution]').count(),6);}assert.match(await page.locator('#moOutput').textContent(),/자동 경보: 미확인/);
   await page.locator('#moClear').click();assert.equal(await page.locator('#moOutput').textContent(),'');
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   await page.goto(url+'/'+href);await page.locator('#waveKeywordOnly').waitFor();

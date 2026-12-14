@@ -1,3 +1,4 @@
+import {checkedOverviewSummary} from './overview-case-statistics.mjs';
 // One snapshot, one anchor: actual observed closes and descriptive historical median paths.
 import {RESEARCH_MODEL_DEFINITIONS} from './phase2-model-definitions.mjs';
 import {REVIEW_PROFILES} from './local-factorial-review.mjs';
@@ -19,7 +20,7 @@ export function buildOverviewPath(snapshot,{period='short',modelIds=['A','B','C'
   const m=p.models.find(x=>x.id===d.id),path=m?.medianPath;
   const enough=Number.isInteger(m?.count)&&m.count>=FACTORIAL_POLICY.minMatches&&m.count<=FACTORIAL_POLICY.maxMatches;
   const valid=Object.hasOwn(FACTORIAL_POLICY.models,d.id)&&enough&&Array.isArray(path)&&path.length===p.horizon&&path.every(x=>finite(x)&&x>-100&&finite(convert(x)))&&finite(m.terminal)&&Math.abs(m.terminal-path.at(-1))<=1e-8&&finite(m.frequency)&&m.frequency>=0&&m.frequency<=1;
-  return {id:d.id,label:d.label,count:Number.isInteger(m?.count)?m.count:null,available:valid,reason:valid?'과거 유사사례 중앙 경로':m?'표본 또는 경로 부족':'연구모델 미연결',selected:modelIds.includes(d.id),terminal:valid?m.terminal:null,endIndex:valid?convert(m.terminal):null,frequency:valid?m.frequency:null,path:valid?path:null};
+  return {id:d.id,label:d.label,count:Number.isInteger(m?.count)?m.count:null,available:valid,reason:valid?'과거 유사사례 중앙 경로':m?'표본 또는 경로 부족':'연구모델 미연결',selected:modelIds.includes(d.id),terminal:valid?m.terminal:null,endIndex:valid?convert(m.terminal):null,frequency:valid?m.frequency:null,path:valid?path:null,statistics:valid?checkedOverviewSummary(m.statistics,{count:m.count,horizon:p.horizon,thresholdPct:p.thresholdPct,terminal:m.terminal,frequency:m.frequency}):null};
  });
  const active=profiles.filter(m=>m.available&&m.selected);
  const observed=history.slice(-historyCount).map(r=>({date:r.date,observed:r.close,phase:'observed'}));

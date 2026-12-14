@@ -1,3 +1,4 @@
+import {summarizeOverviewCases} from './overview-case-statistics.mjs';
 // Integrated market research snapshot; not an alert or forecast approval.
 import {readResearchBundle,eventEnvironment} from './local-research-bundle.mjs';
 import {matchFactorial,FACTORIAL_POLICY} from './wave-factorial.mjs';
@@ -30,7 +31,7 @@ export function buildLocalMarketSnapshot(raw,{consent=false}={}){
  ];
  const periods=Object.entries(REVIEW_PROFILES).map(([id,cfg])=>{
   const r=matchFactorial(features,{ticker:packet.ticker,asOf:packet.asOf,...cfg});
-  return {id,...cfg,status:r.status,candidateCount:r.candidateCount,capacity:r.maxNonoverlapCandidates,models:['A','B','C','D'].map(id=>({id,count:r.models?.[id]?.matchCount??null,terminal:r.models?.[id]?.medianPath?.at(-1)??null,frequency:r.models?.[id]?.observedEventFrequency??null,medianPath:r.models?.[id]?.medianPath??null}))};
+  return {id,...cfg,status:r.status,candidateCount:r.candidateCount,capacity:r.maxNonoverlapCandidates,models:['A','B','C','D'].map(id=>({id,count:r.models?.[id]?.matchCount??null,terminal:r.models?.[id]?.medianPath?.at(-1)??null,frequency:r.models?.[id]?.observedEventFrequency??null,medianPath:r.models?.[id]?.medianPath??null,statistics:r.models?.[id]?summarizeOverviewCases(r.models[id].matches,{horizon:cfg.horizon,thresholdPct:cfg.thresholdPct}):null}))};
  });
  // Separate technical-only short research, not comparable to the factorial cohort.
  const ci=new Map(packet.calendarSessions.map((d,i)=>[d,i]));
