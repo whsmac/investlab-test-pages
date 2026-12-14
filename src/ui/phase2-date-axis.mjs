@@ -3,13 +3,16 @@
 export function researchDateTicks(rows,width,left,right,{fontSize=10,position=null}={}){
  const n=rows.length;if(!n)return [];
  const label=i=>String(rows[i].date);
- if(n===1)return [{i:0,label:label(0),anchor:'middle'}];
+ if(n===1&&!position)return [{i:0,label:label(0),anchor:'middle'}];
  const plot=Math.max(0,width-left-right),gap=10;
- const span=i=>{const anchor=i===0?'start':i===n-1?'end':'middle',text=label(i);
+ const span=i=>{let anchor=n===1?'middle':i===0?'start':i===n-1?'end':'middle';const text=label(i);
    const w=[...text].reduce((s,c)=>s+(/[^\x00-\x7f]/.test(c)?fontSize:fontSize*.65),0);
-   const x=position?position(rows[i],i):left+plot*i/(n-1),a=x-(anchor==='end'?w:anchor==='middle'?w/2:0);
+   const x=position?position(rows[i],i):left+plot*i/(n-1);
+   if(position){const proposed=x-(anchor==='end'?w:anchor==='middle'?w/2:0);if(proposed<0)anchor='start';else if(proposed+w>width)anchor='end';}
+   const a=x-(anchor==='end'?w:anchor==='middle'?w/2:0);
    return {i,label:text,anchor,a,b:a+w};
  };
+ if(n===1){const {i,label,anchor}=span(0);return [{i,label,anchor,line:0}];}
  const chosen=[span(0),span(n-1)];
  // On extremely narrow plots, keep endpoints on separate rows.
  if(chosen[0].b+gap>chosen[1].a)return [{...chosen[0],line:0},{...chosen[1],line:1}];
