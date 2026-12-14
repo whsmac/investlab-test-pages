@@ -32,7 +32,7 @@ export function validateQuarterPlan(p,{consent=false,asOf}={}){
  req(amount(p.budgetKrw)&&Number.isFinite(p.goalPct)&&p.goalPct>=-100&&p.goalPct<=10000&&Number.isFinite(p.lossLimitPct)&&p.lossLimitPct>=0&&p.lossLimitPct<=100,'계획 목표·가상 예산 오류');
  req(Array.isArray(p.steps)&&p.steps.length<=6,'추가매수 단계 오류');let budget=0,prior='';
  const targets=new Map();
- for(const s of p.steps){req(exact(s,['date','instrument','quantity','budgetKrw','condition'])&&day(s.date)&&s.date>=period.start&&s.date<=period.end&&s.date>=p.recordedAt.slice(0,10)&&s.date>=prior&&token(s.instrument)&&amount(s.quantity)&&s.quantity>0&&amount(s.budgetKrw)&&s.budgetKrw>0&&note(s.condition),'추가매수 조건/일자/수량 오류');prior=s.date;budget+=s.budgetKrw;targets.set(s.instrument,(targets.get(s.instrument)??0)+s.quantity);}
+ for(const s of p.steps){req(exact(s,['date','instrument','quantity','budgetKrw','condition'])&&day(s.date)&&s.date>=period.start&&s.date<=period.end&&s.date>=new Date(created).toISOString().slice(0,10)&&s.date>=prior&&token(s.instrument)&&amount(s.quantity)&&s.quantity>0&&amount(s.budgetKrw)&&s.budgetKrw>0&&note(s.condition),'추가매수 조건/일자/수량 오류');prior=s.date;budget+=s.budgetKrw;targets.set(s.instrument,(targets.get(s.instrument)??0)+s.quantity);}
  req(budget<=p.budgetKrw,'단계별 예산 합계 초과');
  return {plan:JSON.parse(JSON.stringify(p)),period,plannedBudgetKrw:budget,unallocatedBudgetKrw:p.budgetKrw-budget,targets:[...targets].map(([instrument,additionalQuantity])=>({instrument,additionalQuantity})),privateOnly:true,recordedTimeVerified:false,actualRiskLinked:false,actualOrders:false};
 }
