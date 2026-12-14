@@ -1,0 +1,56 @@
+{
+  "format": "INVESTLAB_BOUNDED_OFFICIAL_ACQUISITION_PROPOSAL_V1",
+  "asOf": "2026-12-15",
+  "approval": "pending-user-explicit-approval",
+  "execution": false,
+  "priority": [
+    {
+      "id": "T1",
+      "indicators": [
+        "I09"
+      ],
+      "provider": "US Treasury",
+      "target": "official real 10-year yield archive 2003–2024 and annual 2025–2026 through available publication; existing audit ends 2023",
+      "route": "https://home.treasury.gov/interest-rates-data-csv-archive/",
+      "avoidDuplicate": "locate prior original first; archive may include overlapping years; compare rather than overwrite"
+    },
+    {
+      "id": "T2",
+      "indicators": [
+        "I07",
+        "I08"
+      ],
+      "provider": "US Treasury",
+      "target": "original response recovery and post-2026-12-08 published nominal data only; prior private normalized snapshot is not original",
+      "route": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView",
+      "avoidDuplicate": "9239 paired prior dates; avoid downloading redundant history unless needed for original audit and documented"
+    },
+    {
+      "id": "T3",
+      "indicators": [
+        "I18"
+      ],
+      "provider": "BLS",
+      "target": "LNS14000000 official published unemployment series, latest three years first, dated releases separate",
+      "route": "https://www.bls.gov/developers/",
+      "avoidDuplicate": "prior inventory contains no original audit; verify API terms and release vintage before use"
+    }
+  ],
+  "limits": {
+    "oneTime": true,
+    "freeOnly": true,
+    "officialPublisherOnly": true,
+    "noCredentialCreation": true,
+    "maxFiles": 6,
+    "maxBytesPerFile": 8000000,
+    "noRecurringSchedule": true,
+    "noRawGitPublication": true,
+    "noDB": true,
+    "noEmail": true,
+    "noTESTDeploy": true,
+    "noModelActivation": true
+  },
+  "failure": "Report blocked downloads and retain manual fallback. Never bypass provider access controls; no alternate proxy or paid service.",
+  "rightsGate": "Per-file source terms and exact identity reviewed before retrieval; no grant inferred from this approval.",
+  "empiricalGate": "Source authenticity, original release availability, official calendar where relevant, independent quality checks and fixed validation protocol still required."
+}
