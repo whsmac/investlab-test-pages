@@ -2,3 +2,5 @@
 #marketSnapshot{min-width:0}#moOutput{min-width:0;overflow-wrap:anywhere}#moOutput h4{margin-bottom:4px}#moOutput svg{max-width:100%}#marketSnapshot input[type=file]{max-width:100%}
 
 .overview-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}.overview-controls fieldset{min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:8px;border:1px solid #536785;border-radius:8px}.overview-controls select{max-width:100%;font:inherit}.overview-detail{white-space:normal;overflow-wrap:anywhere}.overview-risk{border:1px solid #536785;border-radius:10px;padding:12px}.overview-risk strong{font-size:1.35rem}
+
+#moContinuous{min-width:0;overflow-wrap:anywhere}#moContinuousChart svg{max-width:100%}#moContinuousDetail{white-space:normal}#moContinuous .overview-controls label{overflow-wrap:anywhere}#moContinuous .overview-controls fieldset{flex-basis:100%}

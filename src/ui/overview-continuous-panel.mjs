@@ -1,0 +1,33 @@
+import {buildOverviewPath,OVERVIEW_PERIODS} from '../analysis/overview-continuous-path.mjs';
+import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
+import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+const colors={A:'#80b6ff',B:'#61d7a8',C:'#e9b66e',D:'#c5a2f5'};
+const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:1}):'미확인';
+export function appendContinuousOverview(root,snapshot,{sample=false}={}){
+ const area=el('section');area.id='moContinuous';area.append(el('h3','시장전망 · 관측과 과거 유사사례 중앙 경로'),el('p',(sample?'가상 예제 · 실제 시장 아님':'로컬 관측 · 원자료/공개시점 미검증')+' · '+MARKET_INDEX_NAMES[snapshot.ticker]+' · 기준 '+snapshot.asOf+' · '+num(snapshot.close)+' 포인트'));
+ const controls=el('div');controls.className='overview-controls';
+ const period=el('select');period.id='moContinuousPeriod';period.setAttribute('aria-label','미래 연구 기간');for(const [k,label] of Object.entries(OVERVIEW_PERIODS))period.append(new Option(label,k));
+ const history=el('select');history.id='moContinuousHistory';history.setAttribute('aria-label','과거 관측 범위');for(const [n,l] of [[63,'최근 63 관측일'],[126,'최근 126 관측일'],[252,'최근 252 관측일']])history.append(new Option(l,String(n)));history.value='252';
+ const filters=el('fieldset');filters.append(el('legend','연구모델 선택'));controls.append(el('label','미래 기간'),period,el('label','과거 범위'),history,filters);
+ const status=el('p');status.id='moContinuousStatus';status.setAttribute('role','status');
+ const chart=el('div');chart.id='moContinuousChart';
+ const detail=el('p');detail.id='moContinuousDetail';
+ const table=el('div');table.id='moContinuousTable';table.className='overview-scroll';
+ area.append(controls,status,chart,detail,table,el('p','실선: 관측 종가 · 점선: 동일 기준 종가에 환산한 과거 유사사례 중앙 경로. D+n은 미래 후보 관측 순번이며 실제 거래일 날짜가 아닙니다. 모델 간 과거 표본은 다를 수 있고, 중앙 경로는 검증된 예측 또는 목표가가 아닙니다.'));
+ root.append(area);
+ const selections=new Set(['A','B','C','D']);
+ function render(){
+  const r=buildOverviewPath(snapshot,{period:period.value,historyCount:Number(history.value),modelIds:[...selections]});
+  filters.replaceChildren(el('legend','연구모델 선택'));
+  for(const m of r.profiles){const l=el('label'),c=el('input');c.type='checkbox';c.dataset.moModel=m.id;c.checked=m.selected;c.disabled=!m.available;c.onchange=()=>{if(c.checked)selections.add(m.id);else selections.delete(m.id);render();};l.append(c,document.createTextNode(' '+m.label+' ('+m.id+')'+(!m.available?' · '+m.reason:'')));filters.append(l);}
+  status.textContent=OVERVIEW_PERIODS[r.period]+' · 기준 '+r.asOf+' · 과거 '+r.historyCount+' 관측일 · 미래 '+r.horizon+' 후보 관측일 · '+(r.scenarioAvailable?'선택한 '+r.active.length+'개 연구모델 표시':'선택 또는 충분한 모델 경로 없음 · 관측만 표시')+' · '+(r.status==='RESEARCH_ONLY'?'모델별 최소 사례 확보':'일부 또는 전체 모델 사례 부족');
+  drawTrackerChart(chart,r.rows,[{key:'observed',label:sample?'가상 관측 종가':'관측 종가',color:'#d0dcf0'},...r.active.map(m=>({key:m.id,label:m.label+' ('+m.id+')',color:colors[m.id],dashed:true}))],{title:'관측 종가와 과거 유사사례 중앙 경로 (지수 포인트)',researchDates:true,selectedIndex:r.anchorIndex,markers:[{date:r.asOf,label:'관측·연구 경계'}],onSelect:row=>{detail.textContent=row.phase==='scenario'?'미래 연구 '+row.date+' · '+r.active.map(m=>m.label+' '+num(row[m.id])+' 포인트 ('+num((row[m.id]/r.baseClose-1)*100)+'%)').join(' / '):'관측일 '+row.date+' · '+num(row.observed)+' 포인트';}});
+  table.replaceChildren();const t=el('table'),head=el('thead'),body=el('tbody'),tr=el('tr');
+  for(const h of ['연구모델','사례 수','기간 종료 중앙값','환산 지수','기간 중 -'+r.thresholdPct+'% 관측 빈도'])tr.append(el('th',h));head.append(tr);t.append(head,body);
+  for(const m of r.profiles){const row=el('tr');row.dataset.moSummary=m.id;for(const s of [m.label+' ('+m.id+')'+(m.available?(m.selected?' · 표시':' · 숨김'):' · '+m.reason),m.count??'미확인',m.available?num(m.terminal)+'%':'미확인',num(m.endIndex),m.available?num(m.frequency*100)+'%':'미확인'])row.append(el('td',String(s)));body.append(row);}
+  table.append(t);
+ }
+ period.onchange=history.onchange=render;render();
+ return area;
+}

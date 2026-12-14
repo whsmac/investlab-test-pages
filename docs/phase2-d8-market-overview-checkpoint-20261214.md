@@ -7,3 +7,8 @@
 - 시장 위험수준 상단 판단 보류. 발령일·기간·최근 3개월 이력 없음 명시. 정상/위험단계 판정 및 실측 경보, 자동 주문, 메일 없음.
 - 신규 단위 3건 및 기존 3폭 브라우저 검증 확장. 관리표 5행 부분 갱신, 587/OP 보존. 실제 DB/TEST/main 변경 없음.
 - 다음 D8: 07/11/12 실제 흐름과 과거 유사 사례 미래 경로 및 기간별 통계의 동일 모델·기준일 연동, 13 사례 상세 및 근거, 04/23-234 실제 위험 수준 검증·이력과 개인 현금전환 읽기전용 검토, D9/OP 유지. 고정 사후 자료를 실시간 예측으로 승격 금지.
+
+
+## D8-2 continuous observed and descriptive scenario paths
+
+Prior D8-1 UI 49254296646, Pilot 49254296627, wave 49254296601 completed/success. Replaced separate recent chart and four disconnected period charts/tables in local snapshot with one same-bundle, exact close/asOf anchored chart and selected-period summary. Observed line ends at anchor; selected supported A-D median historical paths start there and extend in index points, dashed. Future D+n candidate sessions, never fabricated calendar dates. 63/126/252 observed rows; missing observations remain gaps. Minimum existing 20 matches, path integrity and terminal check; E/F unavailable, no fake paths, no model promotion. Approved descriptive names from existing registry. Existing evidence, separate technical research and manual simulator reference retained. Basic period-linked table; distribution/mean/max/ratio and case detail next D8-3/4. Unit tests (3) and mocked worker browser at three widths; existing real local sample unit retained. 07/11 partial, 587/OP preserved. Actual data freshness, forecast issuance, rights, calendar and E/F not verified. No main/TEST/DB changes. New CI pending.
