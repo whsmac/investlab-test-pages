@@ -4,6 +4,7 @@ import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
 import {CORE_INDICATORS} from './phase2-core-indicators.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {splitEventRows} from './phase2-event-discovery.mjs';
+import {validateDirectionCohort,directionCohortCase,summarizeDirectionCohort} from './phase2-direction-cohort-review.mjs';
 export const CASE_COMPARE_FORMAT='INVESTLAB_CASE_COMPARE_LOCAL_V1';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
@@ -12,13 +13,14 @@ const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,80}$/.test(s);
 const registry=new Map(CORE_INDICATORS.map(i=>[i.id,i]));
 const ms=86400000;
 export function compareMarketCases(p,data,{consent=false,asOf}={}){
- req(consent===true&&instant(asOf)!==null&&exact(p,['format','ticker','comparisonDate','horizon','thresholdPct','anchors','rules','risk'])&&p.format===CASE_COMPARE_FORMAT&&['NDX','SPX'].includes(p.ticker)&&day(p.comparisonDate)&&Date.parse(p.comparisonDate+'T00:00:00Z')<=instant(asOf)&&[5,10,20,60].includes(p.horizon)&&Number.isFinite(p.thresholdPct)&&p.thresholdPct>0&&p.thresholdPct<=50,'연구 형식·기간·이용조건 오류');
+ req(consent===true&&instant(asOf)!==null&&(exact(p,['format','ticker','comparisonDate','horizon','thresholdPct','anchors','rules','risk'])||exact(p,['format','ticker','comparisonDate','horizon','thresholdPct','anchors','rules','risk','directionCohort']))&&p.format===CASE_COMPARE_FORMAT&&['NDX','SPX'].includes(p.ticker)&&day(p.comparisonDate)&&Date.parse(p.comparisonDate+'T00:00:00Z')<=instant(asOf)&&[5,10,20,60].includes(p.horizon)&&Number.isFinite(p.thresholdPct)&&p.thresholdPct>0&&p.thresholdPct<=50,'연구 형식·기간·이용조건 오류');
  req(Array.isArray(p.anchors)&&p.anchors.length>=2&&p.anchors.length<=20&&p.anchors.every(a=>exact(a,['id','date'])&&token(a.id)&&day(a.date)&&a.date<p.comparisonDate)&&new Set(p.anchors.map(a=>a.id)).size===p.anchors.length&&new Set(p.anchors.map(a=>a.date)).size===p.anchors.length,'비교 기준일 2~20개 및 고유 ID 필요');
  req(Array.isArray(p.rules)&&p.rules.length>=1&&p.rules.length<=10&&p.rules.every(a=>exact(a,['indicatorId','direction'])&&registry.has(a.indicatorId)&&['increasing','decreasing','unchanged'].includes(a.direction))&&new Set(p.rules.map(a=>a.indicatorId)).size===p.rules.length,'서로 다른 지표 방향 조건 1~10개 필요');
  const s=data?.series?.[p.ticker];req(s?.status==='ok','동일 지수 관측자료 미연결');
  const groups=Array.isArray(s.segments)?s.segments.flatMap(g=>splitEventRows(g)):splitEventRows(s.rows??[]);
  const loc=new Map();for(const g of groups)for(const [i,row] of g.entries()){req(!loc.has(row.date),'관측일 중복');loc.set(row.date,{g,i});}
  const risk=readEventRiskPacket(p.risk,{consent:true});
+ validateDirectionCohort(p.directionCohort,p,{asOf});
  function evidence(date){
   const t=Date.parse(date+'T00:00:00Z');
   const snapshots=buildRiskTimeline(risk.records,{bindings:risk.bindings,checkpoints:EVENT_RISK_OFFSETS.map(n=>({label:'D-'+n,asOf:new Date(t-(n-1)*ms-1).toISOString()}))}).snapshots;
@@ -27,14 +29,15 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
    return {...rule,label:registry.get(rule.indicatorId).label,domainId:registry.get(rule.indicatorId).domainId,points,earliestMatchingOffset:points.find(x=>x.state==='match')?.days??null,state:points.at(-1).state};
   });
   const simultaneous=EVENT_RISK_OFFSETS.map((days,j)=>{const states=rules.map(r=>r.points[j].state);return {days,matched:states.filter(x=>x==='match').length,different:states.filter(x=>x==='different').length,unknown:states.filter(x=>x==='unknown').length,all:states.includes('unknown')?'unknown':states.every(x=>x==='match')?'match':'different'};});
-  return {rules,simultaneous};
+  return {rules,simultaneous,directionSignals:directionCohortCase(p.directionCohort,snapshots,{ticker:p.ticker,asOf})};
  }
  const cases=p.anchors.map(a=>{
   const hit=loc.get(a.date),rows=hit?hit.g.slice(hit.i+1,hit.i+1+p.horizon).filter(r=>r.date<p.comparisonDate):[];
   const complete=!!hit&&rows.length===p.horizon,base=hit?hit.g[hit.i].close:null;
   const minReturnPct=complete?Math.min(...rows.map(r=>100*(r.close/base-1))):null;
   const outcome=!complete?'unknown':minReturnPct<=-p.thresholdPct+1e-9?'event':'control';
-  return {...a,outcome,base,observed:rows.length,endDate:rows.at(-1)?.date??null,minReturnPct,...evidence(a.date)};
+  const firstBreachDate=outcome==='event'?rows.find(r=>100*(r.close/base-1)<=-p.thresholdPct+1e-9)?.date??null:null;
+  return {...a,outcome,base,observed:rows.length,endDate:rows.at(-1)?.date??null,minReturnPct,firstBreachDate,...evidence(a.date)};
  });
  for(const a of cases)a.overlap=cases.some(b=>a!==b&&a.endDate&&b.endDate&&a.date<=b.endDate&&b.date<=a.endDate);
  const current={date:p.comparisonDate,anchorPresent:loc.has(p.comparisonDate),...evidence(p.comparisonDate)};
@@ -47,5 +50,5 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
   const pattern=event.length<2||e.unknown?'insufficient':e.match===event.length?'common':e.match===1?'single-case':e.match>1?'some':'none';
   return {...rule,label:registry.get(rule.indicatorId).label,event:e,control:c,pattern,current:current.rules[j].state};
  });
- return {ticker:p.ticker,comparisonDate:p.comparisonDate,horizon:p.horizon,thresholdPct:p.thresholdPct,cases,current,summary,sourceVerified:false,calendarVerified:false,independentSample:false,actualCurrentVerified:false,modelEligible:false,probability:null};
+ return {ticker:p.ticker,comparisonDate:p.comparisonDate,horizon:p.horizon,thresholdPct:p.thresholdPct,cases,current,summary,directionCohort:summarizeDirectionCohort(p.directionCohort,cases),sourceVerified:false,calendarVerified:false,independentSample:false,actualCurrentVerified:false,modelEligible:false,probability:null};
 }
