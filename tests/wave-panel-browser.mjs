@@ -208,7 +208,7 @@ await page.locator('#lsClear').click();
   await page.waitForFunction(()=>document.querySelectorAll('#institutionHistoryRows [data-revision-point]').length===2);
   assert.match(await page.locator('#institutionHistoryRows').textContent(),/확보 자료 중 최초/);
   assert.match(await page.locator('#institutionHistoryRows').textContent(),/확보 자료 중 최신/);
-  await page.locator('#institutionHistory details summary').click();
+  await page.locator('#institutionActualDetails > summary').click();
   await page.locator('#institutionActualConsent').check();
   await page.locator('#institutionActualSource').fill('synthetic close fixture');
   await page.locator('#institutionActualFile').setInputFiles({name:'close.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close\n2024-06-27,104\n2024-06-28,105')});
