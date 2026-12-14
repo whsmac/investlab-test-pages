@@ -54,3 +54,14 @@ test('40 acquisition plans retain approved cadence, existing route evidence and 
  assert.deepEqual(SUPPLEMENTAL_MACRO_HISTORY,{treasury:m.priorEvidence.treasury,M2:m.priorEvidence.M2,fedAssets:m.priorEvidence.fedAssets});
  assert.equal(p.find(x=>x.indicatorId==='I07').supplementalPrior.last,'2026-12-08');assert.equal(r.actualVerifiedCount,0);
 });
+
+import {RECOVERY_REAUDIT} from '../src/analysis/phase2-source-recovery-plan.mjs';
+test('recovery checkpoint keeps actual byte re-audit separate from missing search and model gates',()=>{
+ const r=reviewResearchSourceInventory(),rec=r.recovery;
+ assert.deepEqual(rec.counts,{priorFiles:12,sessionReauditedFiles:2,notLocatedFiles:10,sessionReauditedIndicators:2,additionalIndicators:26,independentlyVerifiedIndicators:0});
+ assert.equal(rec.recoveryJobs.length,12);assert.equal(rec.plans.length,40);assert.equal(rec.additionalPlans.length,26);assert.equal(rec.absenceProven,false);assert.equal(rec.automaticCollectionAllowed,false);assert.equal(rec.modelEligible,false);
+ const cp=JSON.parse(readFileSync(new URL('../docs/phase2/original-recovery-checkpoint-20261215.json',import.meta.url),'utf8'));assert.deepEqual(RECOVERY_REAUDIT,cp.actualReaudit);
+ assert.ok(rec.files.every(x=>!x.sourceVerified&&!x.rightsVerified&&!x.persistentBackupVerified&&!x.modelEligible));assert.ok(rec.files.filter(x=>!x.audit).every(x=>x.state==='not-located-in-search'));
+ assert.equal(rec.files.find(x=>x.name==='VIX_History.csv').audit.scope2000.ohlcFlagged,4);assert.equal(rec.files.find(x=>x.name==='VIX_History.csv').audit.ohlcFlagged,47);
+ assert.deepEqual(rec.recoveryJobs.find(x=>x.name==='FRB_H41.csv').indicatorIds,['I02','I05']);assert.equal(rec.indexHistory.NDX.count,5032);assert.equal(rec.indexHistory.persistentBackupVerified,false);assert.equal(r.actualVerifiedCount,0);
+});

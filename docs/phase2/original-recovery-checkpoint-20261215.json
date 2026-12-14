@@ -1,0 +1,58 @@
+{
+  "format": "INVESTLAB_ORIGINAL_RECOVERY_CHECKPOINT_V1",
+  "asOf": "2026-12-15",
+  "baseline": "24f4f4c00e860bb011dd0f7e4cf879a9746b7419",
+  "scope": "12 existing audited original filename candidates; accessible project and library title searches; alternate broad title retry for remaining candidates",
+  "filesSearched": 12,
+  "actualReaudit": [
+    {
+      "name": "VIX_History.csv",
+      "indicatorId": "I10",
+      "bytes": 475879,
+      "sha256": "78d57dbee431ece410b33312b85854152107f072e2ccf743a3a12abe3112eb06",
+      "rows": 9336,
+      "first": "1990-01-02",
+      "last": "2026-12-11",
+      "duplicateDates": 0,
+      "strictAscending": true,
+      "weekendRows": 0,
+      "closeMissingOrInvalid": 0,
+      "ohlcFlagged": 47,
+      "scope2000": {
+        "rows": 6812,
+        "closeMissingOrInvalid": 0,
+        "ohlcFlagged": 4
+      }
+    },
+    {
+      "name": "VXN_History.csv",
+      "indicatorId": "I11",
+      "bytes": 221409,
+      "sha256": "96cf9f18a0d4c19b5e36f58cd553a548d45ff63da6ce1a8f94d1b5d2ee153409",
+      "rows": 4341,
+      "first": "2009-09-14",
+      "last": "2026-12-11",
+      "duplicateDates": 0,
+      "strictAscending": true,
+      "weekendRows": 0,
+      "closeMissingOrInvalid": 0,
+      "ohlcFlagged": 0,
+      "scope2000": {
+        "rows": 4341,
+        "closeMissingOrInvalid": 0,
+        "ohlcFlagged": 0
+      }
+    }
+  ],
+  "notLocatedCount": 10,
+  "absenceProven": false,
+  "inspection": "Raw files materialized to current private working session; SHA-256 of bytes; strict ascending dates, duplicate dates, weekday check, positive finite CLOSE; OHLC flag if any nonpositive/nonfinite/missing value or LOW > min(OPEN,CLOSE) or HIGH < max(OPEN,CLOSE); no value edits.",
+  "rawPublished": false,
+  "persistentBackupVerified": false,
+  "sourceIdentityVerified": false,
+  "officialCalendarVerified": false,
+  "rightsVerified": false,
+  "firstAvailableVerified": false,
+  "modelEligible": false,
+  "actualNewExternalCollection": false
+}
