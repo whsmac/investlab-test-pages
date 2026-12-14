@@ -22,8 +22,20 @@ function render(){
  const table=add(root,'table',''),hr=add(add(table,'thead',''),'tr','');for(const h of ['판단 근거','입력 방향','발표·가용시점 및 출처'])add(hr,'th',h);
  const body=add(table,'tbody','');for(const g of r.evidence){const tr=add(body,'tr','');add(tr,'td',g.label);add(tr,'td',labels[g.record?.direction??'missing']);add(tr,'td',g.record?g.record.publishedAt+' / '+g.record.availableAt+' · '+g.record.source+' · '+g.record.note:'미확보');}
  const scroll=document.createElement('div');scroll.className='regime-scroll';table.before(scroll);scroll.append(table);
- const history=add(root,'details','');add(history,'summary','최근 2년 입력 판단 기록');
  const start=new Date(r.latest.asOf);start.setUTCFullYear(start.getUTCFullYear()-2);
+ const recent=r.records.filter(x=>Date.parse(x.asOf)>=start.getTime());
+ add(root,'h3','최근 2년 입력 위험점수 변화');
+ if(recent.some(x=>x.riskScore!==null)){
+  const ns='http://www.w3.org/2000/svg',svg=(tag,attrs={},t)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(t!==undefined)n.textContent=t;return n;};
+  const a=Date.parse(recent[0].asOf),b=Date.parse(recent.at(-1).asOf),x=t=>a===b?180:38+296*(Date.parse(t)-a)/(b-a),y=v=>148-1.2*v;
+  const graph=svg('svg',{viewBox:'0 0 350 178',role:'img','aria-label':'입력 위험점수 관측점, 0~100 고정축'});
+  for(const v of [0,25,50,75,100])graph.append(svg('line',{x1:38,x2:334,y1:y(v),y2:y(v),stroke:'#35425c'}),svg('text',{x:31,y:y(v)+3,'text-anchor':'end',fill:'#bac8df','font-size':10},v));
+  for(const item of recent){if(item.riskScore===null)continue;const dot=svg('circle',{cx:x(item.asOf),cy:y(item.riskScore),r:3.8,fill:'#80b6ff','data-regime-score':item.id});dot.append(svg('title',{},item.asOf+' · '+fmt(item.riskScore)+'점 (입력 판단)'));graph.append(dot);}
+  graph.append(svg('text',{x:38,y:165,fill:'#bac8df','font-size':10},recent[0].asOf.slice(0,10)),svg('text',{x:334,y:165,'text-anchor':'end',fill:'#bac8df','font-size':10},recent.at(-1).asOf.slice(0,10)));
+  const chart=add(root,'div','');chart.className='regime-chart';chart.append(graph);
+  add(root,'p','점: 입력 연구판단 위험점수 (0~100 고정축). 중간 미관측 시점의 값이나 실제 위험도를 의미하지 않습니다.');
+ }else add(root,'p','표시할 입력 위험점수 없음');
+ const history=add(root,'details','');add(history,'summary','최근 2년 입력 판단 기록');
  const hist=add(history,'div','');hist.className='regime-scroll';
  const ht=add(hist,'table',''),hh=add(add(ht,'thead',''),'tr','');for(const v of ['기록일','입력 국면','입력 위험점수'])add(hh,'th',v);
  const hb=add(ht,'tbody','');for(const rec of r.records.filter(x=>Date.parse(x.asOf)>=start.getTime()).reverse()){const tr=add(hb,'tr','');for(const v of [rec.asOf,REGIME_LABELS[rec.candidate]??'미확인',fmt(rec.riskScore)])add(tr,'td',v);}
