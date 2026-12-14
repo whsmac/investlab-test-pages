@@ -38,6 +38,7 @@ export function reviewSecurityPaths(p,{consent=false,baseDate,ticker,months}={})
   let prior=baseDate,peak=initial,mdd=0,prices=p.instruments.map(a=>a.price);
   const rows=s.map(x=>{
    req(exact(x,['date','fxKrwPerUsd','returnsPct'])&&day(x.date)&&x.date>prior&&x.date<=targetDate&&pos(x.fxKrwPerUsd)&&exact(x.returnsPct,keys),'관측일·환율·종목 경로 오류');
+   if(p.instruments.some(a=>a.mode==='daily-reset-ideal'))req(Date.parse(x.date)-Date.parse(prior)<=7*86400000,'이상적 재설정 경로의 7일 초과 자료 공백');
    prior=x.date;let priceEffect=0,fxEffect=p.cashUsd*(x.fxKrwPerUsd-fx0);
    const instruments=p.instruments.map((a,i)=>{
     const raw=x.returnsPct[a.id];req(Number.isFinite(raw)&&raw>=-100&&raw<=1000,'입력 수익률 범위 오류');
@@ -46,14 +47,14 @@ export function reviewSecurityPaths(p,{consent=false,baseDate,ticker,months}={})
     prices[i]*=factor;const rate=a.currency==='USD'?x.fxKrwPerUsd:1,startRate=a.currency==='USD'?fx0:1;
     const value=a.quantity*prices[i]*rate,pe=a.quantity*(prices[i]-a.price)*startRate,fe=a.quantity*prices[i]*(rate-startRate);
     req([prices[i],value,pe,fe].every(Number.isFinite)&&value<=1e18,'경로 계산 범위 초과');
-    priceEffect+=pe;fxEffect+=fe;return {id:a.id,mode:a.mode,price:prices[i],valueKrw:value,priceEffectKrw:pe,fxEffectKrw:fe};
+    priceEffect+=pe;fxEffect+=fe;return {id:a.id,currency:a.currency,mode:a.mode,price:prices[i],valueKrw:value,priceEffectKrw:pe,fxEffectKrw:fe};
    });
    const cashKrw=p.cashKrw+p.cashUsd*x.fxKrwPerUsd,value=cashKrw+instruments.reduce((s,a)=>s+a.valueKrw,0);
    req(Number.isFinite(value)&&value<=1e18,'전체 경로 범위 초과');
    peak=Math.max(peak,value);const dd=pct(value,peak);mdd=Math.min(mdd,dd);
    return {date:x.date,valueKrw:value,cashKrw,priceEffectKrw:priceEffect,fxEffectKrw:fxEffect,returnPct:pct(value,initial),drawdownPct:dd,instruments};
   });
-  return {name,rows,final:rows.at(-1),maxDrawdownPct:mdd,targetDateMatched:rows.at(-1).date===targetDate};
+  return {name,rows,final:rows.at(-1),maxDrawdownPct:mdd,targetDateMatched:rows.at(-1).date===targetDate,observations:rows.length};
  });
  const history=reviewValuationHistory(p.history,{baseDate}),last=history.rows.at(-1);
  const historyLink=last&&last.date===baseDate&&Math.abs(last.valueKrw-initial)<=0.01?'declared-date-value-match':last?'mismatch':'not-supplied';
