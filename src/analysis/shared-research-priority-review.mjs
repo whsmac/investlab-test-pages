@@ -8,7 +8,9 @@ const levels=['unknown','low','medium','high'];
 export const PRIORITY_REVIEW_VERSION='D9-A5-review-v1';
 export function assessResearchPriority({entryId,rootIds,activity=null,assessment}={}){
  req(uuid(entryId)&&Array.isArray(rootIds)&&rootIds.length>=1&&rootIds.length<=500&&rootIds.every(uuid)&&new Set(rootIds).size===rootIds.length,'원본 계보 오류');
- req(exact(assessment,['relevance','urgency','sourceQuality','verification','independence','counterarguments','marketReference','rationale']),'평가 입력 규격 오류');
+ const fields=['relevance','urgency','sourceQuality','verification','independence','counterarguments','marketReference','rationale'];
+ req(exact(assessment,fields)||exact(assessment,[...fields,'potentialImpact']),'평가 입력 규격 오류');
+ req(!Object.hasOwn(assessment,'potentialImpact')||levels.includes(assessment.potentialImpact),'잠재 영향력 평가 오류');
  const a=assessment;
  req([a.relevance,a.urgency,a.sourceQuality].every(v=>levels.includes(v))&&['unknown','unverified','reviewed-candidate'].includes(a.verification)&&['unknown','shared-origin','declared-distinct'].includes(a.independence)&&['unknown','present','none-reported'].includes(a.counterarguments),'평가 기준 오류');
  req((a.marketReference===null||(typeof a.marketReference==='string'&&a.marketReference.trim().length>0&&a.marketReference.length<=200))&&typeof a.rationale==='string'&&a.rationale.trim().length>0&&a.rationale.length<=2000,'판단 근거 필요');
@@ -18,13 +20,16 @@ export function assessResearchPriority({entryId,rootIds,activity=null,assessment
   popularity=Object.fromEntries(counts.map(k=>[k,activity[k]]));
  }
  const marketLinked=a.marketReference!==null;
+ const highImpactUnverified=a.potentialImpact==='high'&&(a.sourceQuality==='low'||a.sourceQuality==='unknown'||a.verification!=='reviewed-candidate');
  let priority='routine-review';
  const reasons=[];
  if(a.relevance==='high'&&a.urgency==='high'&&marketLinked){priority='urgent-review';reasons.push('현재 시장 관련성과 긴급성이 높다고 평가됨');}
+ else if(highImpactUnverified){priority='priority-review';reasons.push('잠재 영향력이 높다고 선언된 미확인 자료 · 우선 사실 검토');}
  else if(a.relevance==='high'&&marketLinked&&(a.sourceQuality==='high'||a.verification==='reviewed-candidate')){priority='priority-review';reasons.push('시장 관련성이 높고 출처 또는 검증 검토 근거가 있음');}
  else if(a.relevance==='unknown'||a.urgency==='unknown'||!marketLinked){priority='needs-context';reasons.push('시장 관련성·긴급성 또는 연결 근거 보완 필요');}
  else reasons.push('일반 연구 검토 대상');
  const limitations=['평가는 사용자 선언값이며 독립 검증 결과가 아님','조회수 및 참여 통계는 연구 중요도 판단에 사용하지 않음'];
+ if(Object.hasOwn(a,'potentialImpact'))limitations.push('잠재 영향력은 사실일 경우의 조건부 검토자 평가이며 실제 시장 영향이나 긴급성은 아님');
  if(a.sourceQuality==='unknown'||a.sourceQuality==='low')limitations.push('출처 신뢰성 추가 확인 필요');
  if(a.verification!=='reviewed-candidate')limitations.push('연구가설 및 성과 검증 필요');
  limitations.push(a.independence==='declared-distinct'?'별도 출처라는 선언만 있으며 독립성 미검증':'근거 중복 및 독립성 확인 필요');

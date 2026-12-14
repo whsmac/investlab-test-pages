@@ -17,3 +17,10 @@ test('actual review recorded time gates historical consumers',()=>{
 test('untrusted rank or extra fields and missing consent rejected',()=>{
  const p=make();assert.throws(()=>readPriorityTransfer({...p,modelWeight:1},{asOf:p.recordedAt,consent:true}));assert.throws(()=>readPriorityTransfer(p,{asOf:p.recordedAt}));assert.throws(()=>createPriorityTransfer({...inputs(),mappings:[{...inputs().mappings[0],entryId:id(99)}]},{consent:true}));
 });
+
+test('optional impact survives export and replay but does not bypass risk scope or grant eligibility',()=>{
+ const x=inputs();x.mappings[0].domainIds=['R16'];Object.assign(x.mappings[0].reviewer,{sourceQuality:'low',potentialImpact:'high'});
+ const p=createPriorityTransfer(x,{consent:true}),r=readPriorityTransfer(p,{asOf:p.recordedAt,consent:true});
+ assert.equal(r.links[0].market.linkStatus,'needs-context');assert.equal(r.selection.candidates[0].priority,'priority-review');assert.equal(r.selection.candidates[0].assessment.potentialImpact,'high');assert.equal(r.alertEligible,false);assert.equal(r.modelEligible,false);
+ const bad=structuredClone(p);bad.mappings[0].reviewer.potentialImpact='verified';assert.throws(()=>readPriorityTransfer(bad,{asOf:p.recordedAt,consent:true}));
+});

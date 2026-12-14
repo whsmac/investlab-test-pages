@@ -10,7 +10,8 @@ const ids=new Set(RISK_DOMAINS.map(d=>d.id));
 export function linkResearchToRisk({researchPacket,riskPacket,entryId,domainIds,reviewer,activity=null},{asOf,consent=false,maxSnapshotAgeDays=7}={}){
  req(consent===true&&instant(asOf)!==null&&Number.isInteger(maxSnapshotAgeDays)&&maxSnapshotAgeDays>=0&&maxSnapshotAgeDays<=30,'합성 자료 확인 및 기준 시점 필요');
  req(Array.isArray(domainIds)&&domainIds.length>=1&&domainIds.length<=16&&domainIds.every(x=>ids.has(x))&&new Set(domainIds).size===domainIds.length,'위험분야 연결 오류');
- req(exact(reviewer,['sourceQuality','verification','independence','counterarguments','rationale']),'검토자 평가 규격 오류');
+ const reviewerFields=['sourceQuality','verification','independence','counterarguments','rationale'];
+ req(exact(reviewer,reviewerFields)||exact(reviewer,[...reviewerFields,'potentialImpact']),'검토자 평가 규격 오류');
  const risk=reviewOverviewRisk(riskPacket,{consent:true,now:asOf});
  const records=readSharedDemoPacket(researchPacket,{consent:true});
  // Preserve existing point-in-time filtering, including all ancestors. Search by exact ID, no limit truncation.

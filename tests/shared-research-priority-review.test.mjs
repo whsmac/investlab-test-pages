@@ -37,3 +37,12 @@ test('malformed, duplicate and private fields rejected',()=>{
  assert.throws(()=>selectResearchReviewCandidates([item(1),item(1)]));
  assert.throws(()=>selectResearchReviewCandidates([item(1)],{limit:0}));
 });
+
+test('high conditional impact and low confidence remain separate; prioritize review without claiming evidence',()=>{
+ const low={relevance:'unknown',urgency:'unknown',marketReference:null,sourceQuality:'low',potentialImpact:'high'};
+ const x=assessResearchPriority(item(1,low,0));assert.equal(x.priority,'priority-review');assert.equal(x.assessment.sourceQuality,'low');assert.equal(x.assessment.potentialImpact,'high');assert.equal(x.modelEligible,false);assert.equal(x.alertEligible,false);assert.equal(x.independentEvidenceCount,null);
+ assert.equal(assessResearchPriority(item(1,{...low,potentialImpact:'low'},9999)).priority,'needs-context');
+ assert.equal(assessResearchPriority(item(1,{...low,potentialImpact:'unknown'})).priority,'needs-context');
+ assert.throws(()=>assessResearchPriority(item(1,{...low,potentialImpact:100})));
+ assert.equal(Object.hasOwn(assessResearchPriority(item(1)).assessment,'potentialImpact'),false);
+});
