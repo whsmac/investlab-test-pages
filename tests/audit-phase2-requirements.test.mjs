@@ -17,3 +17,6 @@ test('D10 fingerprint ignores row order and mutable evidence but detects text, I
  assert.notEqual(requirementTextFingerprint(csv([header,row])),digest);
  assert.match(APPROVED_BASELINE_SHA256,/^[0-9a-f]{64}$/);
 });
+
+// D10 residual 21: run inventory invariants in the existing isolated requirements CI.
+import './phase2-real-data-inventory.test.mjs';
