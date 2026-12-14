@@ -28,16 +28,20 @@ export function exportSharedDemoPacket(records,{consent=false}={}){
  req(new TextEncoder().encode(s).length<=MAX_SHARED_DEMO_BYTES,'파일 크기 한도 초과');
  return s;
 }
+// Canonical records only (use readSharedDemoPacket at a file boundary).
+export function eligibleSharedDemoRecords(records,{asOf}={}){
+ req(Array.isArray(records)&&instant(asOf)!==null,'검색 기준일 오류');
+ const cutoff=instant(asOf),eligible=[],ids=new Set();
+ for(const r of records){
+  if(instant(r.created_at)===null||instant(r.created_at)>cutoff||(r.published_date&&instant(r.published_date+'T00:00:00Z')>cutoff)||!r.parent_ids.every(id=>ids.has(id)))continue;
+  eligible.push(r);ids.add(r.id);
+ }
+ return eligible;
+}
 // Matches are only topic/index/text relationships, never independent evidence or validated forecasts.
 export function lookupSharedDemo(records,{topic='',ticker='',query='',asOf,limit=20}={}){
  req((!topic||TOPICS.includes(topic))&&['','NDX','SPX'].includes(ticker)&&typeof query==='string'&&query.length<=200&&instant(asOf)!==null&&Number.isInteger(limit)&&limit>=1&&limit<=50,'검색 조건 오류');
- const cutoff=instant(asOf);
- // Later registration and declared future publication excluded. Also withhold descendants of excluded parents.
- const eligible=[];
- for(const r of records){
-  if(instant(r.created_at)>cutoff||(r.published_date&&instant(r.published_date+'T00:00:00Z')>cutoff)||!r.parent_ids.every(id=>eligible.some(x=>x.id===id)))continue;
-  eligible.push(r);
- }
+ const eligible=eligibleSharedDemoRecords(records,{asOf});
  const q=query.trim().toLowerCase();
  const matches=eligible.filter(r=>(!topic||r.topic===topic)&&(!ticker||r.ticker===ticker||r.ticker===null)&&(!q||(r.title+' '+r.body).toLowerCase().includes(q)))
  .sort((a,b)=>(Number(b.ticker===ticker&&!!ticker)-Number(a.ticker===ticker&&!!ticker))||instant(b.created_at)-instant(a.created_at)||a.id.localeCompare(b.id));
