@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {rangeByDates,shiftRange,zoomRange} from '../src/analysis/phase2-display-range.mjs';
+test('date range uses only supplied observations and preserves gap points',()=>{const r=[{date:'2024-01-01'},{date:'2024-01-03',close:null},{date:'2024-01-05'}];assert.deepEqual(rangeByDates(r,'2024-01-02','2024-01-05'),[1,2]);assert.equal(rangeByDates(r,'2024-01-04','2024-01-04'),null);assert.equal(rangeByDates(r,'2024-01-05','2024-01-01'),null);});
+test('bounded shifts and zoom preserve range within data',()=>{assert.deepEqual(shiftRange(100,[20,39],100),[80,99]);assert.deepEqual(shiftRange(100,[20,39],-100),[0,19]);assert.deepEqual(zoomRange(100,[20,39],.5,0),[20,29]);assert.deepEqual(zoomRange(100,[20,39],.5,1),[30,39]);assert.deepEqual(zoomRange(100,[20,39],10),[0,99]);assert.deepEqual(zoomRange(3,[0,2],.5),[0,2]);assert.throws(()=>shiftRange(10,[3,12],1));});
