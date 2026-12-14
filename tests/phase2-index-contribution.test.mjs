@@ -34,3 +34,11 @@ test('event contribution requires frozen declared first forecast, matching noteb
  const q=linkedFixture();q[1].holdout.frozenAt=issuedAt;assert.throws(()=>reviewNotebookContribution(...q,opts));
  const s=linkedFixture();s[1].ablation.plan.mode='historical-simulation';s[1].forecast.forecasts.forEach(x=>x.mode='historical-simulation');assert.throws(()=>reviewNotebookContribution(...s,opts));
 });
+
+import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
+test('V2 compares declared original evidence and source IDs without authenticating them',()=>{
+ const q=eventContributionFixture(),r=reviewNotebookContribution(...q,opts);assert.equal(r.formatVersion,2);assert.equal(r.declaredOriginalsCompared,true);assert.equal(r.linkedCount,1);assert.equal(r.sourceVerified,false);assert.equal(r.actualEvaluatedWindows,0);
+ for(const [change,status] of [[x=>x[1].provenance=[],'provenance-missing'],[x=>x[1].provenance[0].evidence.claim='altered','provenance-mismatch'],[x=>x[1].provenance[0].evidenceHash='f'.repeat(64),'provenance-mismatch'],[x=>x[1].forecast.observations[2].sourceRef='other','observation-source-mismatch']]){
+ const p=eventContributionFixture();change(p);const a=reviewNotebookContribution(...p,opts);assert.equal(a.audit[0].status,status);assert.equal(a.comparison,null);}
+ const p=eventContributionFixture();p[1].provenance.push(structuredClone(p[1].provenance[0]));assert.throws(()=>reviewNotebookContribution(...p,opts));
+});

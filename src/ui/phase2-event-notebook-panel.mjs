@@ -12,7 +12,8 @@ $('nbContributionFile').onchange=async()=>{const file=$('nbContributionFile').fi
  const raw=JSON.parse(await file.text());if(n!==epoch||!$('nbConsent').checked)return;
  const r=reviewNotebookContribution(packet,raw,opts()),root=$('nbContributionOutput');
  $('nbContributionStatus').textContent='계획 '+r.plannedCount+'건 · 연결 '+r.linkedCount+'건 · 선언 자료 독립 검증 전';
- const status={'missing-link':'연결 없음','event-mismatch':'사건 불일치','version-mismatch':'버전 불일치','retrospective-process':'사후 연구 입력 차단','evidence-mismatch':'지표 근거 불일치','base-review-blocked':'기존 평가 조건 미충족','observation-mismatch':'원본 종가/가용시각 불일치','linked-local':'로컬 연결 확인'};
+ add(root,'p',r.declaredOriginalsCompared?'V2 · 선언 원본 대조 · 진위 미인증':'V1 · 기존 형식 · 원본 내용/출처 연결 미확인');
+ const status={'missing-link':'연결 없음','event-mismatch':'사건 불일치','version-mismatch':'버전 불일치','retrospective-process':'사후 연구 입력 차단','evidence-mismatch':'지표 근거 불일치','base-review-blocked':'기존 평가 조건 미충족','observation-mismatch':'원본 종가/가용시각 불일치','linked-local':'로컬 연결 확인','provenance-missing':'원본 대조자료 없음','provenance-mismatch':'원본 내용/식별 불일치','observation-source-mismatch':'관측 출처 불일치'};
  for(const w of r.audit)add(root,'p',w.baseDate+' ~ '+w.targetDate+' · '+status[w.status]+' · '+w.baseStatus);
  if(r.comparison){const q=r.comparison.target;add(root,'p','동일 계획 전체 로컬 비교 · 표본 '+q.n+'건 · MAE '+q.baselineMae.toFixed(2)+' → '+q.augmentedMae.toFixed(2)+'%p · 독립 검증 전');}
  else add(root,'p','계획 전체 연결 전까지 비교 수치 표시 보류');

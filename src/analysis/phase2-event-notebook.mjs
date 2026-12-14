@@ -118,7 +118,8 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
  // Freeze/holdout times and original data identity are declarations, not authenticated proof.
  export function reviewNotebookContribution(notebook,bundle,{consent=false,asOf}={}){
   const view=reviewNotebook(notebook,{consent,asOf});
-  req(exact(bundle,['format','forecast','ablation','holdout','links'])&&bundle.format==='INVESTLAB_EVENT_CONTRIBUTION_LOCAL_V1','사건 기여도 연결 자료 형식 오류');
+  const strict=bundle?.format==='INVESTLAB_EVENT_CONTRIBUTION_LOCAL_V2';
+  req((strict&&exact(bundle,['format','forecast','ablation','holdout','links','provenance'])||bundle?.format==='INVESTLAB_EVENT_CONTRIBUTION_LOCAL_V1'&&exact(bundle,['format','forecast','ablation','holdout','links'])),'사건 기여도 연결 자료 형식 오류');
   const {forecast,ablation,holdout,links}=bundle;
   const result=reviewIndexContribution(forecast,ablation,{consent,asOf}),windows=ablation.windows;
   req(ablation.plan.mode==='declared-issued'&&ablation.plan.version==='first'&&windows.length>0,'사전 선언 최초 예측만 비교 가능 · 사후 모의 별도');
@@ -129,6 +130,14 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
   for(const l of links){
    req(exact(l,['baseDate','targetDate','researchId','eventId','processNotebookVersion','followNotebookVersion','evidenceId'])&&planned.has(l.baseDate+'|'+l.targetDate)&&token(l.researchId)&&token(l.eventId)&&token(l.evidenceId)&&Number.isInteger(l.processNotebookVersion)&&Number.isInteger(l.followNotebookVersion)&&l.followNotebookVersion>l.processNotebookVersion&&!by.has(l.baseDate+'|'+l.targetDate),'평가창 중복 또는 연결 형식 오류');
    by.set(l.baseDate+'|'+l.targetDate,l);
+  }
+  const originals=new Map();
+  if(strict){
+   req(Array.isArray(bundle.provenance)&&bundle.provenance.length<=windows.length,'원본 대조 자료 범위 오류');
+   for(const p of bundle.provenance){
+    req(exact(p,['baseDate','targetDate','evidence','sourceRef','evidenceHash','observationSourceRef'])&&planned.has(p.baseDate+'|'+p.targetDate)&&!originals.has(p.baseDate+'|'+p.targetDate)&&token(p.sourceRef)&&token(p.observationSourceRef)&&typeof p.evidenceHash==='string'&&/^[a-f0-9]{64}$/.test(p.evidenceHash),'원본 대조 식별 오류');
+    originals.set(p.baseDate+'|'+p.targetDate,p);
+   }
   }
   const observed=new Map(forecast.observations.filter(o=>o.ticker===ablation.plan.ticker).map(o=>[o.date,o]));
   const audit=windows.map((w,i)=>{
@@ -144,11 +153,18 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
    const evidence=p.processRef.packet.evidence.find(e=>e.id===l.evidenceId);
    if(!evidence||evidence.indicatorId!==ablation.signal.id||evidence.availableAt===null||!w.evidence||instant(evidence.availableAt)!==instant(w.evidence.availableAt)||instant(evidence.availableAt)>cutoff)return finish('evidence-mismatch');
    if(result.audit[i].status!=='included')return finish('base-review-blocked');
+   if(strict){
+    const origin=originals.get(w.baseDate+'|'+w.targetDate);
+    if(!origin)return finish('provenance-missing');
+    // Exact snapshot equality, not proof that the supplied digest or source is authentic.
+    if(!exact(origin.evidence,Object.keys(evidence))||Object.keys(evidence).some(k=>origin.evidence[k]!==evidence[k])||origin.sourceRef!==w.evidence.sourceRef||origin.evidenceHash!==w.evidence.evidenceHash)return finish('provenance-mismatch');
+    if(![w.baseDate,...w.pathDates].every(date=>observed.get(date)?.sourceRef===origin.observationSourceRef))return finish('observation-source-mismatch');
+   }
    const closes=new Map(f.followRef.rows.map(x=>[x.date,x.close]));
    if(![w.baseDate,...w.pathDates].every(date=>closes.has(date)&&observed.has(date)&&closes.get(date)===observed.get(date).close&&instant(observed.get(date).availableAt)<=instant(f.recordedAt)))return finish('observation-mismatch');
    return finish('linked-local');
   });
   const linkedCount=audit.filter(x=>x.status==='linked-local').length,complete=linkedCount===windows.length;
   // Do not publish a favorable selected subset when any preregistered window is missing.
-  return {plannedCount:windows.length,linkedCount,audit,holdout:clone(holdout),comparison:complete?{target:result.target,path:result.path,minimumSampleMet:result.minimumSampleMet}:null,localComparisonOnly:true,holdoutIndependentlyVerified:false,planPreregistrationVerified:false,sourceVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,alertEligible:false};
+  return {formatVersion:strict?2:1,declaredOriginalsCompared:strict,plannedCount:windows.length,linkedCount,audit,holdout:clone(holdout),comparison:complete?{target:result.target,path:result.path,minimumSampleMet:result.minimumSampleMet}:null,localComparisonOnly:true,holdoutIndependentlyVerified:false,planPreregistrationVerified:false,sourceVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,alertEligible:false};
  }
