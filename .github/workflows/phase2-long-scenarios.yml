@@ -5,6 +5,13 @@ on:
       - feature/phase2-integrated-implementation-20261213
     paths:
       - 'src/analysis/phase2-long-scenarios.mjs'
+      - 'src/analysis/phase2-institution-history.mjs'
+      - 'src/analysis/phase2-institution-outlook.mjs'
+      - 'src/ui/institution-outlook-page.mjs'
+      - 'tests/phase2-institution-history.test.mjs'
+      - 'tests/phase2-institution-outlook.test.mjs'
+      - 'institution-outlook.html'
+      - 'assets/phase2-institution-history.css'
       - 'src/analysis/phase2-long-history.mjs'
       - 'src/ui/phase2-long-history-panel.mjs'
       - 'tests/phase2-long-history.test.mjs'
@@ -27,4 +34,5 @@ jobs:
           node-version: '22'
       - run: node --check src/ui/phase2-long-scenarios-panel.mjs
       - run: node --check src/ui/phase2-long-history-panel.mjs
-      - run: node --test tests/phase2-long-scenarios.test.mjs tests/phase2-long-history.test.mjs
+      - run: node --check src/ui/institution-outlook-page.mjs
+      - run: node --test tests/phase2-long-scenarios.test.mjs tests/phase2-long-history.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-outlook.test.mjs
