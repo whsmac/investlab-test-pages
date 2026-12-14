@@ -103,7 +103,7 @@ def audit(root, through):
             for date, label, value in records:
                 need(date <= through, 'observation after cutoff')
                 if date in combined:
-                    need(combined[date][:2] == (label, value), 'overlapping source value conflict')
+                    need(combined[date][:2] == [label, value], 'overlapping source value conflict')
                     combined[date][2].append(digest)
                 else:
                     combined[date] = [label, value, [digest]]
