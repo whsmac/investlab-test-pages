@@ -1,0 +1,32 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
+import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT} from '../src/analysis/shared-hypothesis-contribution.mjs';
+const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),h=n=>String(n).repeat(64),now='2024-03-01T00:00:00Z',opts={consent:true,asOf:now,entryId:id(2)};
+const base={request_id:id(11),entry_kind:'research',title:'synthetic root',body:'fixture',topic:'market',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
+let rows=appendDemoShared([],base,{author:'A',id:id(1),now:'2023-12-01T00:00:00Z',consent:true}).records;
+rows=appendDemoShared(rows,{...base,request_id:id(12),entry_kind:'derived',parent_ids:[id(1)]},{author:'A',id:id(2),now:'2023-12-02T00:00:00Z',consent:true}).records;
+const model={id:'A',version:'v1',parametersHash:h(1),recipeHash:h(2),trainingDataHash:h(3),trainingAvailableThrough:'2023-11-01T00:00:00Z',features:['common']};
+function win(baseDate,targetDate,ap,bp,actual=105){
+ const cutoff=baseDate+'T21:00:00Z',issued=baseDate+'T22:00:00Z';
+ const c=(m,ph,ih,predictedClose)=>({format:'INVESTLAB_FORECAST_CASE_LOCAL_V1',case:{ticker:'NDX',mode:'declared-issued',seriesId:m+'-'+targetDate,version:1,modelId:m,modelVersion:'v1',parametersHash:ph,inputHash:ih,baseDate,targetDate,issuedAt:issued,recordedAt:issued,inputAvailableThrough:cutoff,baseClose:100,predictedClose,observedClose:actual,baseAvailableAt:cutoff,targetAvailableAt:targetDate+'T21:00:00Z',baseSourceRef:'fixture-base',targetSourceRef:'fixture-target'}});
+ return {baseDate,targetDate,inputAvailableThrough:cutoff,issuedAt:issued,evidence:{entryId:id(2),availableAt:'2023-12-03T00:00:00Z',evidenceHash:h(4),commonInputHash:h(5),baselineInputHash:h(6),augmentedInputHash:h(7)},baselineCase:c('A',h(1),h(6),ap),augmentedCase:c('B',h(8),h(7),bp)};
+}
+const packet=()=>({format:HYPOTHESIS_CONTRIBUTION_FORMAT,researchPacket:{format:'INVESTLAB_SHARED_DEMO_LOOKUP_V1',records:rows},hypothesisId:id(2),plan:{ticker:'NDX',mode:'declared-issued',recordedAt:'2023-12-04T00:00:00Z',from:'2024-01-01',to:'2024-02-01',horizonDays:7,minCases:2},baseline:model,augmented:{...model,id:'B',parametersHash:h(8),features:['common','hypothesis-'+id(2)]},windows:[win('2024-01-01','2024-01-08',90,105),win('2024-01-09','2024-01-16',105,115),win('2024-01-17','2024-01-24',110,100)]});
+test('paired same cohort calculates both error and direction, including deteriorated and tied cases',()=>{
+ const p=packet(),r=reviewHypothesisContribution(p,opts);
+ assert.equal(r.n,3);assert.deepEqual([r.improved,r.worsened,r.unchanged],[1,1,1]);assert.ok(Math.abs(r.maeImprovement-5/3)<1e-9);assert.equal(r.directionChangePctPoints,0);assert.equal(r.minimumSampleMet,true);assert.equal(r.cohortCompleteness,'unknown');assert.equal(r.modelEligible,false);assert.equal(r.causalConclusion,null);assert.equal(r.independentlyVerified,false);
+});
+test('missing pair and later evidence excluded without treating as zero or success',()=>{
+ const p=packet();p.windows[0].augmentedCase=null;p.windows[1].evidence.availableAt='2024-02-01T00:00:00Z';p.windows[2].evidence=null;
+ const r=reviewHypothesisContribution(p,opts);assert.equal(r.n,0);assert.equal(r.maeImprovement,null);assert.equal(r.minimumSampleMet,false);assert.deepEqual(r.audit.map(x=>x.status),['missing-model','evidence-time-mismatch','evidence-missing']);
+});
+test('different observed price, cutoff, common input link and training time excluded',()=>{
+ const p=packet();p.windows[0].augmentedCase.case.observedClose=106;p.windows[1].augmentedCase.case.issuedAt='2024-01-09T23:00:00Z';p.windows[1].augmentedCase.case.recordedAt='2024-01-09T23:00:00Z';p.windows[2].evidence.augmentedInputHash=h(9);
+ assert.deepEqual(reviewHypothesisContribution(p,opts).audit.map(x=>x.status),['different-observation','different-cutoff','input-link-mismatch']);
+ const q=packet();q.baseline={...q.baseline,trainingAvailableThrough:'2024-02-01T00:00:00Z'};q.augmented={...q.augmented,trainingAvailableThrough:q.baseline.trainingAvailableThrough};assert.ok(reviewHypothesisContribution(q,opts).audit.every(x=>x.status==='training-after-cutoff'));
+ const z=packet();z.plan.recordedAt='2024-02-01T00:00:00Z';assert.ok(reviewHypothesisContribution(z,opts).audit.every(x=>x.status==='research-after-cutoff'));
+});
+test('reject duplicate windows, wrong configuration, extra fields, bad links and no consent',()=>{
+ for(const mutate of [p=>p.windows.push(p.windows[0]),p=>p.augmented.features.push('extra'),p=>p.augmented.trainingDataHash=h(9),p=>p.windows[0].baselineCase.case.modelVersion='v2',p=>p.windows[0].evidence.entryId=id(1),p=>p.windows[0].account='private',p=>p.hypothesisId=id(1)]){const p=structuredClone(packet());mutate(p);assert.throws(()=>reviewHypothesisContribution(p,opts));}
+ assert.throws(()=>reviewHypothesisContribution(packet(),{...opts,consent:false}));assert.throws(()=>reviewHypothesisContribution(packet(),{...opts,entryId:id(99)}));
+});

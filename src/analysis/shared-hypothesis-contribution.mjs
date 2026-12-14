@@ -1,0 +1,55 @@
+// Declared paired forecast comparison. Synthetic/local only; not proof of incremental causality.
+import {readForecastCase} from './forecast-knowledge-case.mjs';
+import {readSharedDemoPacket,eligibleSharedDemoRecords} from './shared-knowledge-lookup.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&instant(v+'T00:00:00Z')!==null;
+const id=v=>typeof v==='string'&&/^[A-Za-z0-9._-]{1,100}$/.test(v);
+const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const span=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
+const eqTime=(a,b)=>instant(a)===instant(b);
+export const HYPOTHESIS_CONTRIBUTION_FORMAT='INVESTLAB_HYPOTHESIS_CONTRIBUTION_LOCAL_V1';
+export function reviewHypothesisContribution(packet,{consent=false,asOf,entryId}={}){
+ const now=instant(asOf);
+ req(consent===true&&now!==null&&exact(packet,['format','researchPacket','hypothesisId','plan','baseline','augmented','windows'])&&packet.format===HYPOTHESIS_CONTRIBUTION_FORMAT,'합성 기여도 자료 및 동의 필요');
+ req(new TextEncoder().encode(JSON.stringify(packet)).length<=2000000,'자료 용량 초과');
+ const records=readSharedDemoPacket(packet.researchPacket,{consent:true}),entry=records.find(x=>x.id===packet.hypothesisId);
+ req(entry?.entry_kind==='derived'&&(!entryId||entryId===entry.id),'선택 파생 연구와 자료 일치 필요');
+ const p=packet.plan;
+ req(exact(p,['ticker','mode','recordedAt','from','to','horizonDays','minCases'])&&['NDX','SPX'].includes(p.ticker)&&(entry.ticker===null||entry.ticker===p.ticker)&&['declared-issued','historical-simulation'].includes(p.mode)&&instant(p.recordedAt)!==null&&instant(p.recordedAt)<=now&&day(p.from)&&day(p.to)&&p.from<=p.to&&Number.isInteger(p.horizonDays)&&p.horizonDays>=1&&p.horizonDays<=3660&&Number.isInteger(p.minCases)&&p.minCases>=2&&p.minCases<=100,'비교 계획 오류');
+ req(eligibleSharedDemoRecords(records,{asOf:p.recordedAt}).some(r=>r.id===entry.id),'계획 시점 연구 원본 미확보');
+ const model=m=>exact(m,['id','version','parametersHash','recipeHash','trainingDataHash','trainingAvailableThrough','features'])&&id(m.id)&&id(m.version)&&[m.parametersHash,m.recipeHash,m.trainingDataHash].every(hash)&&instant(m.trainingAvailableThrough)!==null&&instant(m.trainingAvailableThrough)<=now&&Array.isArray(m.features)&&m.features.length<=100&&m.features.every(id)&&new Set(m.features).size===m.features.length;
+ const a=packet.baseline,b=packet.augmented,feature='hypothesis-'+entry.id;
+ req(model(a)&&model(b)&&a.id!==b.id&&a.recipeHash===b.recipeHash&&a.trainingDataHash===b.trainingDataHash&&eqTime(a.trainingAvailableThrough,b.trainingAvailableThrough)&&!a.features.includes(feature)&&b.features.includes(feature)&&b.features.length===a.features.length+1&&a.features.every(x=>b.features.includes(x)),'동일 학습·방법 및 단일 가설 추가 선언 필요');
+ req(Array.isArray(packet.windows)&&packet.windows.length>=1&&packet.windows.length<=100,'계획 표본 범위 오류');
+ const targets=new Set(),identities=new Set(),audit=[],paired=[];
+ let lastEnd=null;
+ for(const w of packet.windows){
+  req(exact(w,['baseDate','targetDate','inputAvailableThrough','issuedAt','evidence','baselineCase','augmentedCase'])&&day(w.baseDate)&&day(w.targetDate)&&w.targetDate>=p.from&&w.targetDate<=p.to&&span(w.baseDate,w.targetDate)===p.horizonDays&&instant(w.inputAvailableThrough)!==null&&instant(w.issuedAt)!==null&&instant(w.inputAvailableThrough)<=instant(w.issuedAt)&&instant(w.issuedAt)<=now&&w.issuedAt.slice(0,10)>=w.baseDate&&new Date(instant(w.issuedAt)).toISOString().slice(0,10)<w.targetDate&&!targets.has(w.targetDate)&&(lastEnd===null||w.baseDate>=lastEnd),'계획 표본 중복·중첩·시점 오류');
+  targets.add(w.targetDate);lastEnd=w.targetDate;
+  const ev=w.evidence;
+  req(ev===null||(exact(ev,['entryId','availableAt','evidenceHash','commonInputHash','baselineInputHash','augmentedInputHash'])&&ev.entryId===entry.id&&instant(ev.availableAt)!==null&&instant(ev.availableAt)<=now&&[ev.evidenceHash,ev.commonInputHash,ev.baselineInputHash,ev.augmentedInputHash].every(hash)),'가설 근거 연결 오류');
+  const read=(raw,m)=>{if(raw===null)return null;const r=readForecastCase(raw,{asOf}),c=r.packet.case,key=JSON.stringify([c.ticker,c.mode,c.seriesId,c.version]);req(!identities.has(key)&&c.ticker===p.ticker&&c.mode===p.mode&&c.modelId===m.id&&c.modelVersion===m.version&&c.parametersHash===m.parametersHash&&c.baseDate===w.baseDate&&c.targetDate===w.targetDate,'예측 사례 중복 또는 계획/모델 불일치');identities.add(key);return r;};
+  const ra=read(w.baselineCase,a),rb=read(w.augmentedCase,b),ca=ra?.packet.case,cb=rb?.packet.case;
+  const item={baseDate:w.baseDate,targetDate:w.targetDate,status:null};
+  if(!ra||!rb)item.status='missing-model';
+  else if(![ca,cb].every(c=>eqTime(c.issuedAt,w.issuedAt)&&eqTime(c.inputAvailableThrough,w.inputAvailableThrough)))item.status='different-cutoff';
+  else if(ca.baseClose!==cb.baseClose||ca.observedClose!==cb.observedClose||ca.baseSourceRef!==cb.baseSourceRef||ca.targetSourceRef!==cb.targetSourceRef||!eqTime(ca.baseAvailableAt,cb.baseAvailableAt)||!eqTime(ca.targetAvailableAt,cb.targetAvailableAt))item.status='different-observation';
+  else if(instant(a.trainingAvailableThrough)>instant(w.inputAvailableThrough))item.status='training-after-cutoff';
+  else if(instant(p.recordedAt)>instant(w.inputAvailableThrough)||!eligibleSharedDemoRecords(records,{asOf:w.inputAvailableThrough}).some(r=>r.id===entry.id))item.status='research-after-cutoff';
+  else if(!ev)item.status='evidence-missing';
+  else if(instant(ev.availableAt)>instant(w.inputAvailableThrough)||instant(ev.availableAt)<instant(entry.created_at))item.status='evidence-time-mismatch';
+  else if(ev.baselineInputHash!==ca.inputHash||ev.augmentedInputHash!==cb.inputHash||ev.baselineInputHash===ev.augmentedInputHash)item.status='input-link-mismatch';
+  else{
+   item.status='paired';
+   const ae=Math.abs(ra.errorPctPoints),be=Math.abs(rb.errorPctPoints),change=ae-be;
+   paired.push({...item,baselineErrorPctPoints:ra.errorPctPoints,augmentedErrorPctPoints:rb.errorPctPoints,baselineDirectionMatch:ra.directionMatch,augmentedDirectionMatch:rb.directionMatch,absoluteErrorImprovement:change,classification:Math.abs(change)<1e-9?'unchanged':change>0?'improved':'worsened'});
+  }
+  audit.push(item);
+ }
+ const n=paired.length,baselineMae=mean(paired.map(x=>Math.abs(x.baselineErrorPctPoints))),augmentedMae=mean(paired.map(x=>Math.abs(x.augmentedErrorPctPoints))),baselineDirectionRate=mean(paired.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate=mean(paired.map(x=>Number(x.augmentedDirectionMatch)));
+ const completeWindow=p.to<new Date(now).toISOString().slice(0,10),minimumSampleMet=completeWindow&&n>=p.minCases&&n===packet.windows.length;
+ return {hypothesisId:entry.id,ticker:p.ticker,mode:p.mode,plannedCount:packet.windows.length,n,audit,paired,baselineMae,augmentedMae,maeImprovement:n?baselineMae-augmentedMae:null,baselineDirectionRate,augmentedDirectionRate,directionChangePctPoints:n?100*(augmentedDirectionRate-baselineDirectionRate):null,improved:paired.filter(x=>x.classification==='improved').length,worsened:paired.filter(x=>x.classification==='worsened').length,unchanged:paired.filter(x=>x.classification==='unchanged').length,completeWindow,minimumSampleMet,cohortCompleteness:'unknown',trainingEquivalenceVerified:false,firstAvailableVerified:false,independentlyVerified:false,causalConclusion:null,modelEligible:false,alertEligible:false,synthetic:true};
+}
