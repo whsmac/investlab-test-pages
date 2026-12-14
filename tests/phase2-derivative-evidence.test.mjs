@@ -22,3 +22,19 @@ test('VX futures curve same source/date only, spot volatility ratios separate',(
 test('invalid/duplicate records rejected, missing values and unverified data not imputed',()=>{
  const a=f('2020-01-30','H','2020-03-20',105);assert.throws(()=>readDerivativePacket(raw([a,a]),opts));assert.throws(()=>readDerivativePacket(raw([{...a,account:'private'}]),opts));assert.throws(()=>readDerivativePacket(raw([a])));assert.throws(()=>readDerivativePacket(raw([{...a,expiry:'2020-01-01'}]),opts));const r=reviewDerivativeEvidence(raw([{...a,firstAvailableVerified:false}], [p('2020-01-30','dealer',null,0)]),opts);assert.equal(r.futures.length,0);assert.equal(r.positions[0].net,null);assert.equal(r.exclusions.unverified,1);
 });
+
+import {reviewOptionEvidence} from '../src/analysis/phase2-option-evidence.mjs';
+test('residual 57 derivative and option reviews exclude data unavailable at same cutoff and never activate model',()=>{
+ const d=f('2020-01-30','H','2020-03-20',100);
+ const late={...f('2020-01-31','H','2020-03-20',999),...base('2020-01-31','2020-02-01')};
+ const futures=reviewDerivativeEvidence(raw([d,late]),opts);
+ assert.equal(futures.exclusions.late,1);
+ assert.equal(futures.futures.length,1);
+ assert.equal(futures.futures[0].priceChange,null);
+ const chain=(id,at,underlying)=>({...base('2020-01-31'),id,ticker:'NDX',product:'fixture NDX',expiry:'2020-02-07',settlementType:'PM',multiplier:100,underlying,completeChain:true,availableAt:at,contracts:[{strike:100,side:'call',oi:10,volume:5,gamma:.01,ivPct:20}]});
+ const options=reviewOptionEvidence({format:'INVESTLAB_OPTIONS_LOCAL_V1',chains:[chain('late','2020-02-01T22:00:00Z',999)],metrics:[]},{...opts,ticker:'NDX'});
+ assert.equal(options.excluded.late,1);
+ assert.equal(options.groups.length,0);
+ assert.equal(futures.modelEligible,false);
+ assert.equal(options.modelEligible,false);
+});
