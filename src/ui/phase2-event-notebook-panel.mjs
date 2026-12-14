@@ -1,4 +1,5 @@
 import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution} from '../analysis/phase2-event-notebook.mjs';
+import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={create:'신규',append:'근거/연결 추가',complete:'연구 완료 선언',reopen:'연구 재개',active:'연구 중',completed:'완료 선언',supports:'지지',contradicts:'반대',context:'맥락'};
@@ -6,11 +7,28 @@ let packet=emptyNotebook(),event=null,observations=null,epoch=0,view=null;
 const opts=()=>({consent:$('nbConsent').checked,asOf:new Date().toISOString()});
 function option(s,v,t){const o=add(s,'option',t);o.value=v;}
 function wipeDraft(){for(const id of ['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVersion','nbPublished','nbAvailable','nbClaim'])$(id).value='';$('nbAction').value='create';$('nbStance').value='supports';$('nbDomain').selectedIndex=0;$('nbRelated').value='';}
-function clearContribution(){ $('nbContributionFile').value='';$('nbContributionOutput').replaceChildren();$('nbContributionStatus').textContent='별도 사전 선언 평가 자료 미연결';$('nbContributionFile').disabled=!$('nbConsent').checked;}
+let contributionBundle=null,originalEpoch=0;
+function clearOriginalIntake(){++originalEpoch;for(const id of ['nbOriginalManifest','nbOriginalFiles']){$(id).value='';$(id).disabled=!contributionBundle;}$('nbOriginalRun').disabled=!contributionBundle;$('nbOriginalOutput').replaceChildren();$('nbOriginalStatus').textContent='원본 목록·파일 미연결 · 실제 검증 전';}
+for(const id of ['nbOriginalManifest','nbOriginalFiles'])$(id).onchange=()=>{++originalEpoch;$('nbOriginalOutput').replaceChildren();$('nbOriginalStatus').textContent='파일 선택 변경 · 다시 검토 필요';};
+$('nbOriginalRun').onclick=async()=>{
+ const g=++originalEpoch,b=contributionBundle,m=$('nbOriginalManifest').files[0],files=[...$('nbOriginalFiles').files];const root=$('nbOriginalOutput');root.replaceChildren();
+ try{
+  if(!b||!$('nbConsent').checked||!m||m.size>1000000)throw Error('V2 자료·1MB 이하 목록·이용조건 확인 필요');
+  $('nbOriginalStatus').textContent='로컬 SHA-256 계산 중';
+  const raw=JSON.parse(await m.text());if(g!==originalEpoch||b!==contributionBundle||!$('nbConsent').checked)return;
+  const r=await reviewEventOriginalIntake(packet,b,raw,files,opts());if(g!==originalEpoch||b!==contributionBundle||!$('nbConsent').checked)return;
+  $('nbOriginalStatus').textContent='원본 필요 '+r.requiredOriginals+'건 · 바이트 일치 '+r.byteMatches+'건 · 실제 검증 0건';
+  const label={'manifest-missing':'목록 미확보','file-missing':'파일 미확보','hash-mismatch':'해시 불일치','synthetic-byte-match':'합성 파일 일치','rights-unconfirmed':'일치 · 이용권한 미확인','declared-byte-match':'일치 · 선언 자료 미인증'};
+  for(const x of r.rows)add(root,'p',x.baseDate+' ~ '+x.targetDate+' · '+(x.role==='indicator'?'지표':'관측 종가')+' · '+label[x.status]+' · '+x.linkStatus);
+  add(root,'p','출처 진위·최초 가용시각·예측 발행·거래일·독립 평가 미검증 · 모델 반영 금지');
+ }catch(e){if(g===originalEpoch)$('nbOriginalStatus').textContent='검토 보류: '+e.message;}
+};
+function clearContribution(){ contributionBundle=null;clearOriginalIntake(); $('nbContributionFile').value='';$('nbContributionOutput').replaceChildren();$('nbContributionStatus').textContent='별도 사전 선언 평가 자료 미연결';$('nbContributionFile').disabled=!$('nbConsent').checked;}
 $('nbContributionFile').onchange=async()=>{const file=$('nbContributionFile').files[0],n=++epoch;clearContribution();try{
  if(!file||file.size>4000000||!$('nbConsent').checked)throw Error('4MB 이하 자료와 이용조건 확인 필요');
  const raw=JSON.parse(await file.text());if(n!==epoch||!$('nbConsent').checked)return;
  const r=reviewNotebookContribution(packet,raw,opts()),root=$('nbContributionOutput');
+ if(r.formatVersion===2){contributionBundle=raw;clearOriginalIntake();}
  $('nbContributionStatus').textContent='계획 '+r.plannedCount+'건 · 연결 '+r.linkedCount+'건 · 선언 자료 독립 검증 전';
  add(root,'p',r.declaredOriginalsCompared?'V2 · 선언 원본 대조 · 진위 미인증':'V1 · 기존 형식 · 원본 내용/출처 연결 미확인');
  const status={'missing-link':'연결 없음','event-mismatch':'사건 불일치','version-mismatch':'버전 불일치','retrospective-process':'사후 연구 입력 차단','evidence-mismatch':'지표 근거 불일치','base-review-blocked':'기존 평가 조건 미충족','observation-mismatch':'원본 종가/가용시각 불일치','linked-local':'로컬 연결 확인','provenance-missing':'원본 대조자료 없음','provenance-mismatch':'원본 내용/식별 불일치','observation-source-mismatch':'관측 출처 불일치'};

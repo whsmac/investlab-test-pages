@@ -42,3 +42,17 @@ test('V2 compares declared original evidence and source IDs without authenticati
  const p=eventContributionFixture();change(p);const a=reviewNotebookContribution(...p,opts);assert.equal(a.audit[0].status,status);assert.equal(a.comparison,null);}
  const p=eventContributionFixture();p[1].provenance.push(structuredClone(p[1].provenance[0]));assert.throws(()=>reviewNotebookContribution(...p,opts));
 });
+
+import {reviewEventOriginalIntake} from '../src/analysis/phase2-event-original-intake.mjs';
+import {webcrypto,createHash} from 'node:crypto';
+test('original intake tracks missing, synthetic, hash mismatch and rights without actual approval',async()=>{
+ const [n,b]=eventContributionFixture(),w=b.ablation.windows[0],p=b.provenance[0],digest=x=>createHash('sha256').update(x).digest('hex'),file=(name,value)=>{const bytes=new TextEncoder().encode(value);return {name,size:bytes.length,arrayBuffer:async()=>bytes.buffer};};
+ const h=digest('synthetic evidence');w.evidence.evidenceHash=p.evidenceHash=h;
+ const i={baseDate:w.baseDate,targetDate:w.targetDate,role:'indicator',sourceRef:p.sourceRef,filename:'evidence.txt',sha256:h,classification:'synthetic',rights:'unknown'};
+ const o={...i,role:'observation',sourceRef:p.observationSourceRef,filename:'close.txt',sha256:digest('synthetic closes'),classification:'research-original-unverified'};
+ const m={format:'INVESTLAB_EVENT_ORIGINAL_INTAKE_V1',items:[i,o]},options={...opts,subtle:webcrypto.subtle};
+ const r=await reviewEventOriginalIntake(n,b,m,[file(i.filename,'synthetic evidence')],options);assert.equal(r.requiredOriginals,2);assert.equal(r.counts['synthetic-byte-match'],1);assert.equal(r.counts['file-missing'],1);assert.equal(r.actualVerifiedOriginals,0);assert.equal(r.modelPromotionAllowed,false);
+ const z=await reviewEventOriginalIntake(n,b,m,[file(i.filename,'changed'),file(o.filename,'synthetic closes')],options);assert.equal(z.counts['hash-mismatch'],1);assert.equal(z.counts['rights-unconfirmed'],1);assert.equal(z.actualEvaluatedWindows,0);
+ const q=await reviewEventOriginalIntake(n,b,{...m,items:[]},[],options);assert.equal(q.counts['manifest-missing'],2);
+ await assert.rejects(()=>reviewEventOriginalIntake(n,b,m,[file('unlisted.txt','x')],options));await assert.rejects(()=>reviewEventOriginalIntake(n,b,{...m,items:[{...i,sha256:'f'.repeat(64)}]},[],options));await assert.rejects(()=>reviewEventOriginalIntake(n,b,m,[],{...options,consent:false}));
+});
