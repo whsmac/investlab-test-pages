@@ -2,7 +2,9 @@ import {attachSharedReportWorkspace} from './shared-report-demo-panel.mjs';
 import {exportSharedDemoPacket} from '../analysis/shared-knowledge-lookup.mjs';
 import {SHARED_MODULES,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
-import {prepareSharedText,appendDemoShared,searchDemoShared,demoLineage} from '../analysis/shared-knowledge-demo.mjs';
+import {appendDemoShared,searchDemoShared,demoLineage} from '../analysis/shared-knowledge-demo.mjs';
+import {createSharedComposeReview} from '../analysis/shared-compose-review.mjs';
+const composeReview=createSharedComposeReview();
 const $=id=>document.getElementById(id);
 const labels={liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타',research:'연구자료',feedback:'의견',derived:'파생 연구',ai_answer:'AI 답변'};
 let records=[],selected=null,kind='research',parents=[],checked=new Set(),preview=null;
@@ -14,7 +16,7 @@ const button=(root,label,fn)=>{const b=add(root,'button',label);b.type='button';
 const name=r=>r.title||Array.from(r.body).slice(0,70).join('');
 for(const t of TOPICS){$('skTopic').append(new Option(labels[t],t));$('skFilterTopic').append(new Option(labels[t],t));}
 for(const t of TICKERS){$('skTicker').append(new Option(t,t));$('skFilterTicker').append(new Option(t,t));}
-function invalidate(){preview=null;$('skConsent').checked=false;$('skPublish').disabled=true;$('skPreviewBox').hidden=true;$('skPreviewText').textContent='';}
+function invalidate(){composeReview.invalidate();preview=null;$('skConsent').checked=false;$('skPublish').disabled=true;$('skPreviewBox').hidden=true;$('skPreviewText').textContent='';}
 function compose(k='research',ids=[],body='',title=''){
  kind=k;parents=[...ids];$('skBody').value=body;$('skTitle').value=title;$('skComposeMode').textContent=labels[k]+(ids.length?' · 원본 '+ids.length+'개: '+ids.map(id=>name(records.find(r=>r.id===id))).join(' / '):'');invalidate();$('skBody').focus();
 }
@@ -52,9 +54,9 @@ $('skNew').onclick=()=>compose();
 $('skReply').onclick=()=>{if(selected)compose('feedback',[selected]);};
 $('skCopy').onclick=()=>{const r=records.find(x=>x.id===selected);if(r)compose('derived',[r.id],r.body,r.title);};
 $('skCombine').onclick=()=>{if(checked.size>=2)compose('derived',[...checked]);};
-$('skPreview').onclick=()=>{invalidate();try{const d=prepareSharedText({request_id:crypto.randomUUID(),entry_kind:kind,title:$('skTitle').value,body:$('skBody').value,topic:$('skTopic').value,ticker:$('skTicker').value||null,source_module:$('skModule').value,published_date:$('skPublished').value||null,parent_ids:parents},{consent:true});preview={draft:d,author:$('skAuthor').value};$('skPreviewText').textContent=['작성자 '+preview.author,labels[d.entry_kind],d.title||'제목 미지정',d.body,'분류 '+labels[d.topic]+' · '+(d.ticker??'미지정')+' · 화면 '+d.source_module,'발표일 '+(d.published_date??'미지정'),'연결 원본 '+d.parent_ids.length+'개'].join('\n');$('skPreviewBox').hidden=false;$('skStatus').textContent='미리보기 · 실제 서버 전송 없음';}catch(e){$('skStatus').textContent=e.message;}};
+$('skPreview').onclick=()=>{invalidate();try{const d=composeReview.stage({request_id:crypto.randomUUID(),entry_kind:kind,title:$('skTitle').value,body:$('skBody').value,topic:$('skTopic').value,ticker:$('skTicker').value||null,source_module:$('skModule').value,published_date:$('skPublished').value||null,parent_ids:parents});preview={draft:d,author:$('skAuthor').value};$('skPreviewText').textContent=['작성자 '+preview.author,labels[d.entry_kind],d.title||'제목 미지정',d.body,'분류 '+labels[d.topic]+' · '+(d.ticker??'미지정')+' · 화면 '+d.source_module,'발표일 '+(d.published_date??'미지정'),'연결 원본 '+d.parent_ids.length+'개'].join('\n');$('skPreviewBox').hidden=false;$('skStatus').textContent='미리보기 · 실제 서버 전송 없음';}catch(e){$('skStatus').textContent=e.message;}};
 $('skConsent').onchange=()=>{$('skPublish').disabled=!preview||!$('skConsent').checked;};
-$('skPublish').onclick=()=>{try{if(!preview||preview.author!==$('skAuthor').value)throw Error('미리보기 다시 확인');const result=appendDemoShared(records,preview.draft,{author:preview.author,id:crypto.randomUUID(),now:time(),consent:$('skConsent').checked});records=result.records;checked.clear();compose();$('skQuery').value='';$('skFilterTopic').value='';$('skFilterTicker').value='';$('skFilterAuthor').value='';$('skFilterDate').value='';refresh();detail(result.id);$('skStatus').textContent='체험 자료 등록 완료 · 서버 전송 없음';}catch(e){$('skStatus').textContent=e.message;}};
+$('skPublish').onclick=async()=>{try{if(!preview||preview.author!==$('skAuthor').value)throw Error('미리보기 다시 확인');const author=preview.author;$('skPublish').disabled=true;const result=await composeReview.submit({consent:$('skConsent').checked,publish:(draft,{consent})=>appendDemoShared(records,draft,{author,id:crypto.randomUUID(),now:time(),consent})});if(result.status==='uncertain'){invalidate();$('skStatus').textContent='체험 등록 결과 확인 필요 · 다시 미리보기';return;}records=result.records;checked.clear();compose();$('skQuery').value='';$('skFilterTopic').value='';$('skFilterTicker').value='';$('skFilterAuthor').value='';$('skFilterDate').value='';refresh();detail(result.id);$('skStatus').textContent='체험 자료 등록 완료 · 서버 전송 없음';}catch(e){$('skStatus').textContent=e.message;}};
 $('skExportConsent').onchange=()=>{$('skExport').disabled=!$('skExportConsent').checked;};
 $('skExport').onclick=()=>{try{const raw=exportSharedDemoPacket(records,{consent:$('skExportConsent').checked});const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='INVESTLAB-shared-demo.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('skExportConsent').checked=false;$('skExport').disabled=true;$('skStatus').textContent='합성 파일 생성 · 서버 전송 없음';}catch(e){$('skStatus').textContent=e.message;}};
 reset();
