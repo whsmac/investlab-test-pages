@@ -1,7 +1,7 @@
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,buildInstitutionPerformanceSummary} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -56,14 +56,16 @@ function renderHistory(opts){
  const r=buildInstitutionHistory(records,{...opts,target:$('institutionTarget').value,since,observations:actualRows});
  line(root,'p','조회 대상 '+r.histories.length+'개 전망 이력 · 확보 금융그룹 '+r.suppliedGroupCount+'개 · 독립 검증 0개. 발표기간 이전 최초 기록도 보존합니다.');
  if(select.value==='performance'&&opts.unit==='index_points'){
+  const summary=buildInstitutionPerformanceSummary(r,actualRows,{asOf:opts.asOf});
+  renderPerformanceSummary(root,summary);
   const section=document.createElement('section');section.id='institutionHorizonErrors';line(section,'h3','목표일까지 남은 기간별 전망 오차 (로컬 연구)');
   line(section,'p','달력일 기준 · 동일 기관/부문·시나리오·목표일·기간 구간별 최신 확보 전망 1건 · 오차율 = (전망−입력 종가)/입력 종가. 구간 간 대상일이 다를 수 있어 우열·유효기간 확정 불가. 독립 검증 0건.');
-  const result=summarizeInstitutionHorizonErrors(r);
+  const result=summary.horizon;
   for(const g of result.groups.slice(0,20)){const article=document.createElement('article');article.className='claim';line(article,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);for(const b of g.bands){const p=line(article,'p',b.id+'일: 비교 '+b.n+' / 후보 '+b.candidates+'건 · 평균 절대오차 '+(b.n?fmt(b.meanAbsoluteErrorPct)+'%':'미확인')+' · 평균 부호오차 '+(b.n?fmt(b.meanSignedErrorPct)+'%':'미확인'));p.dataset.horizonBand=b.id;}section.append(article);}
   if(!result.groups.length)line(section,'p','정확한 목표일의 지수 전망 자료 없음');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
-  renderRevisionPairs(root,r);
-  renderRevisionDirections(root,r);
-  renderDropTiming(root,r,opts.asOf);
+  renderRevisionPairs(root,summary.revision);
+  renderRevisionDirections(root,summary.direction);
+  renderDropTiming(root,summary.drops);
  }
  if(!r.histories.length){line(root,'p','조회 조건에 해당하는 확보자료 없음');return;}
  for(const h of r.histories.slice(0,20)){
@@ -93,11 +95,11 @@ $('institutionGraphMode').onchange=()=>show();
 $('institutionTicker').addEventListener('change',clearActual);
 $('institutionConsent').addEventListener('change',()=>{$('institutionActualConsent').checked=false;$('institutionActualSource').value='';clearActual();});
 
-function renderRevisionPairs(root,history){
+function renderRevisionPairs(root,result){
  const section=document.createElement('section');section.id='institutionRevisionErrors';
  line(section,'h3','최초·수정 전망의 동일 목표일 오차 비교 (로컬 연구)');
  line(section,'p','최초 확보 전망과 목표일 전 최신 확보 수정 전망을 1쌍으로 비교합니다. 동일 목표일의 입력 종가 기준이며 실제 최초 발표 여부·급락 사전예측은 검증되지 않았습니다. 목표일 당일 및 이후 발표 제외. 독립 검증 0건.');
- const result=summarizeInstitutionRevisionErrors(history),statuses={'no-prior-publication':'목표일 전 발표 없음','ambiguous-publication':'동시 발표 불명확','no-prior-revision':'목표일 전 수정 없음','revision-outside-range':'수정 발표 조회기간 밖','outcome-unconfirmed':'종가 불일치','nonfinite-error':'수치 범위 초과',...outcomeLabels};
+ const statuses={'no-prior-publication':'목표일 전 발표 없음','ambiguous-publication':'동시 발표 불명확','no-prior-revision':'목표일 전 수정 없음','revision-outside-range':'수정 발표 조회기간 밖','outcome-unconfirmed':'종가 불일치','nonfinite-error':'수치 범위 초과',...outcomeLabels};
  for(const g of result.groups.slice(0,20)){
   const a=document.createElement('article');a.className='claim';line(a,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);
   const p=line(a,'p','비교 '+g.n+' / 후보 '+g.candidates+'건 · 최초 평균 절대오차 '+(g.n?fmt(g.firstMaePct)+'%':'미확인')+' · 수정 평균 절대오차 '+(g.n?fmt(g.revisionMaePct)+'%':'미확인'));p.dataset.revisionPairSummary='true';
@@ -113,11 +115,11 @@ function renderRevisionPairs(root,history){
  if(!result.groups.length)line(section,'p','정확한 목표일 지수 전망 없음');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
 }
 
-function renderRevisionDirections(root,history){
+function renderRevisionDirections(root,result){
  const section=document.createElement('section');section.id='institutionRevisionDirections';
  line(section,'h3','최초·수정 전망 방향 적중 비교 (로컬 연구)');
  line(section,'p','최초 발표 UTC 날짜 이전의 최신 입력 관측 종가(최대 7달력일)를 두 전망의 공통 연구 기준으로 사용합니다. 기관이 실제 사용한 기준가격 또는 당시 입수 가능성·거래일 검증이 아닙니다. 상승·하락·보합(정확히 동일) 구분, 수정 시점부터의 예측이나 급락 사전 적중을 뜻하지 않습니다. 독립 검증 0건.');
- const result=summarizeInstitutionRevisionDirections(history,actualRows),labels={up:'상승',down:'하락',flat:'보합'},rate=(hits,n)=>n?hits+'/'+n+'건 ('+fmt(100*hits/n)+'%)':'미확인';
+ const labels={up:'상승',down:'하락',flat:'보합'},rate=(hits,n)=>n?hits+'/'+n+'건 ('+fmt(100*hits/n)+'%)':'미확인';
  const status={'direction-base-missing':'최초 발표 전 기준 종가 없음','direction-base-gap':'최근 기준 관측 결측','direction-base-stale':'최근 기준 관측 7일 초과','no-prior-publication':'목표일 전 발표 없음','no-prior-revision':'목표일 전 수정 없음','revision-outside-range':'수정 발표 조회기간 밖','outcome-unconfirmed':'종가 불일치','nonfinite-error':'수치 범위 초과',...outcomeLabels};
  for(const g of result.groups.slice(0,20)){
   const a=document.createElement('article');a.className='claim';line(a,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);
@@ -133,14 +135,14 @@ function renderRevisionDirections(root,history){
  if(!result.groups.length)line(section,'p','정확한 목표일 지수 전망 없음');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
 }
 
-function renderDropTiming(root,history,asOf){
+function renderDropTiming(root,results){
  const section=document.createElement('section');section.id='institutionDropTiming';
  line(section,'h3','하향 수정과 급락의 시간 관계 (로컬 연구)');
  line(section,'p','연속 입력 관측값 간 3%·5% 하락, 수정 전후 30달력일 이내 비교. 7일 초과 관측 간격·명시적 결측을 연결하지 않습니다. 과거 하락이 있으면 사후 후보 우선, 하락 구간과 발표일이 겹치면 순서 미확인. 하락 미관측은 오경보가 아니며 두 기준은 합산하지 않습니다. 공식 거래일·자료 완전성·원문 및 실제 경고 검증 0건.');
  const labels={'after-observed-drop':'관측 하락 이후 수정','interval-order-unconfirmed':'하락 구간과 발표일 중첩 · 순서 미확인','before-observed-drop':'관측 하락 구간 이전 수정','no-linked-drop-in-input':'입력자료 내 연계 하락 미관측'};
  const evt=e=>e?e.baseDate+'~'+e.date+' ('+fmt(e.returnPct)+'%)':'미관측';
- for(const threshold of [3,5]){
-  const result=reviewInstitutionDropTiming(history,actualRows,{asOf,threshold});
+ for(const result of results){
+  const threshold=result.threshold;
   const panel=document.createElement('section');panel.dataset.dropThreshold=String(threshold);
   line(panel,'h4',threshold+'% 하락 기준 · 입력 전체 관측 하락 '+result.observedDropCount+'건');
   for(const g of result.groups.slice(0,20)){
@@ -156,5 +158,25 @@ function renderDropTiming(root,history,asOf){
   }
   if(!result.groups.length)line(panel,'p','정확 목표일 지수 전망 미연결');if(result.groups.length>20)line(panel,'p','20개 기관/부문·시나리오까지만 표시');section.append(panel);
  }
+ root.append(section);
+}
+
+function renderPerformanceSummary(root,result){
+ const section=document.createElement('section');section.id='institutionPerformanceSummary';
+ line(section,'h3','기관별 예측성과 종합 요약 (로컬 연구)');
+ line(section,'p','기관/부문·시나리오별 조회 조건 요약입니다. 서로 다른 표본·기간은 직접 순위 비교할 수 없습니다. 기간 구간별 표본은 중복될 수 있으며 하향 수정 후보는 예측 적중 건수가 아닙니다. 50쌍은 연구용 건수 참고선일 뿐 통계적 충분성·독립성을 보장하지 않습니다. 독립 검증 0건.');
+ const sample={ 'no-pairs':'비교 표본 없음','limited-pairs':'표본 부족 (50건 미만)','count-reference-met-unverified':'건수 참고선 충족 · 독립성 미검증'};
+ const percent=v=>v===null?'미확인':fmt(v)+'%',rate=v=>v===null?'미확인':fmt(100*v)+'%';
+ for(const g of result.groups.slice(0,20)){
+  const a=document.createElement('article');a.className='claim';line(a,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);
+  const p=line(a,'p','정확 목표일 '+g.exactTargetCount+'개 · 오차 비교 '+g.revision.n+'/'+g.revision.candidates+'쌍 · 방향 비교 '+g.direction.n+'/'+g.direction.errorPairedCount+'쌍');p.dataset.performanceSummary='true';
+  line(a,'p','최초 → 수정 평균 절대오차 '+percent(g.revision.firstMaePct)+' → '+percent(g.revision.revisionMaePct)+' · '+sample[g.revision.sampleStatus]);
+  line(a,'p','최초 → 수정 방향 적중률 '+rate(g.direction.firstHitRate)+' → '+rate(g.direction.revisionHitRate)+' · '+sample[g.direction.sampleStatus]);
+  const details=document.createElement('details');line(details,'summary','기간별 표본 및 하락 시간 관계');
+  for(const b of g.horizonBands)line(details,'p',b.id+'일 · 비교 '+b.n+'/'+b.candidates+'건 · 평균 절대오차 '+percent(b.meanAbsoluteErrorPct)+' · '+sample[b.sampleStatus]);
+  for(const d of g.dropTiming)line(details,'p',d.threshold+'% 하락 기준 · 수정 후보 '+d.candidates+'건 · 이전 '+d.before+' / 이후 '+d.after+' / 중첩 '+d.uncertain+' / 미관측 '+d.unlinked+' · 연결 하락일 '+d.uniqueLinkedDropCount+'개');
+  line(details,'p','하락 적중률·오경보율·기관 신뢰도 등급: 검증 보류');a.append(details);section.append(a);
+ }
+ if(!result.groups.length)line(section,'p','정확한 목표일 지수 전망 자료 없음');if(result.groups.length>20)line(section,'p','기관/부문·시나리오 20개까지만 표시 · 조회조건을 좁혀 확인');
  root.append(section);
 }

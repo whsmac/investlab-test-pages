@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,buildInstitutionPerformanceSummary} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -98,4 +98,20 @@ test('ambiguous revisions are unresolved, no fallback, no missing-observation fa
  const rows=[{...a,value:120},{...b,value:110},{...b,id:'conflict',value:115},{...b,id:'next',publishedAt:'2024-06-10T12:00:00Z',value:100}];
  const g=reviewInstitutionDropTiming(view(rows),[],{asOf:opts.asOf}).groups[0];assert.equal(g.candidates,0);assert.equal(g.unresolvedChanges,3);
  const down=[{...a,value:120},{...b,value:110}];const x=reviewInstitutionDropTiming(view(down),[],{asOf:opts.asOf});assert.equal(x.groups[0].unlinked,1);assert.equal(x.coverageVerified,false);assert.equal(x.falseAlarmRate,null);
+});
+
+test('performance summary reuses exact detail denominators and never sums overlapping bands or ranks groups',()=>{
+ const rows=[{...a,value:120},{...b,id:'revision',publishedAt:'2024-06-20T12:00:00Z',value:110},{...a,id:'pending',target:'2024-07-30',value:115},{...a,id:'other',institution:'another department',value:100}];
+ const observations=[{date:'2023-12-29',close:115},{date:'2024-06-21',close:110},{date:'2024-06-24',close:100},{date:'2024-06-28',close:105}];
+ const x=buildInstitutionPerformanceSummary(view(rows,{observations}),observations,{asOf:opts.asOf}),g=x.groups.find(g=>g.institution==='fixture');
+ assert.equal(x.groups.length,2);assert.equal(g.exactTargetCount,2);assert.equal(g.revision.n,1);assert.equal(g.revision.candidates,2);assert.equal(g.direction.n,1);assert.equal(g.direction.firstHitRate,0);assert.equal(g.direction.revisionHitRate,1);assert.equal(g.revision.sampleStatus,'limited-pairs');
+ assert.equal(g.horizonBands.filter(b=>b.n===1).length,2);assert.equal(g.dropTiming.length,2);assert.equal(g.dropTiming[1].before,1);assert.equal(g.dropTiming[1].uniqueLinkedDropCount,1);
+ assert.equal(x.referenceSampleCount,50);assert.equal(x.referenceIsStatisticalSufficiency,false);assert.equal(x.independentSamplesVerified,false);assert.equal(x.actualEvaluatedPairs,0);assert.equal(x.actualEvaluatedWarnings,0);assert.equal(x.rankingAllowed,false);assert.equal(x.modelEligible,false);
+ const empty=buildInstitutionPerformanceSummary(view(rows,{observations:[]}),[],{asOf:opts.asOf}).groups.find(g=>g.institution==='fixture');assert.equal(empty.revision.n,0);assert.equal(empty.revision.firstMaePct,null);assert.equal(empty.revision.sampleStatus,'no-pairs');assert.equal(empty.direction.firstHitRate,null);assert.equal(empty.dropTiming[1].unlinked,1);
+});
+test('performance reference count never implies verification even at 50 exact targets',()=>{
+ const rows=[],observations=[{date:'2023-12-29',close:100}];
+ for(let i=0;i<50;i++){const date=new Date(Date.UTC(2024,1,1+i)).toISOString().slice(0,10);rows.push({...a,id:'f'+i,target:date,value:110},{...a,id:'r'+i,target:date,publishedAt:'2024-01-02T12:00:00Z',value:106});observations.push({date,close:105});}
+ const x=buildInstitutionPerformanceSummary(view(rows,{observations}),observations,{asOf:opts.asOf}),g=x.groups[0];
+ assert.equal(g.exactTargetCount,50);assert.equal(g.revision.n,50);assert.equal(g.direction.n,50);assert.equal(g.revision.sampleStatus,'count-reference-met-unverified');assert.equal(g.independentlyVerifiedPairs,0);assert.equal(g.rankingAllowed,false);assert.equal(x.independentSamplesVerified,false);
 });

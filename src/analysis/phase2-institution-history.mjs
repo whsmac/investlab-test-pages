@@ -166,3 +166,23 @@ export function reviewInstitutionDropTiming(history,observations,{asOf,threshold
  }
  return {threshold,windowCalendarDays:30,observedDropCount:events.length,groups:[...groups.values()].map(g=>({...g,candidates:g.rows.length,before:g.rows.filter(r=>r.status==='before-observed-drop').length,after:g.rows.filter(r=>r.status==='after-observed-drop').length,uncertain:g.rows.filter(r=>r.status==='interval-order-unconfirmed').length,unlinked:g.rows.filter(r=>r.status==='no-linked-drop-in-input').length,uniqueLinkedDropDates:[...new Set(g.rows.flatMap(r=>[r.prior?.date,r.overlap?.date,r.next?.date].filter(Boolean)))].sort()})),calendarVerified:false,coverageVerified:false,historicalAvailabilityVerified:false,independentlyVerified:false,actualEvaluatedWarnings:0,warningHitRate:null,falseAlarmRate:null,advanceCrashPredictionVerified:false,modelEligible:false};
 }
+
+// Consolidate the same local calculations used in detail panels. Denominators
+// are deliberately separate: horizon targets may recur across bands, and drop
+// timing counts revisions, not independently verified warnings.
+export function buildInstitutionPerformanceSummary(history,observations,{asOf}={}){
+ const horizon=summarizeInstitutionHorizonErrors(history),revision=summarizeInstitutionRevisionErrors(history),direction=summarizeInstitutionRevisionDirections(history,observations),drops=[3,5].map(threshold=>reviewInstitutionDropTiming(history,observations,{asOf,threshold}));
+ const key=g=>JSON.stringify([g.groupId,g.institution,g.scenario]),index=result=>new Map(result.groups.map(g=>[key(g),g]));
+ const revisions=index(revision),directions=index(direction),dropIndexes=drops.map(index);
+ const countStatus=n=>n===0?'no-pairs':n<50?'limited-pairs':'count-reference-met-unverified';
+ const groups=horizon.groups.map(g=>{
+  const k=key(g),r=revisions.get(k),d=directions.get(k);
+  return {groupId:g.groupId,institution:g.institution,scenario:g.scenario,exactTargetCount:r.candidates,
+   horizonBands:g.bands.map(b=>({id:b.id,candidates:b.candidates,n:b.n,meanAbsoluteErrorPct:b.meanAbsoluteErrorPct,sampleStatus:countStatus(b.n)})),
+   revision:{n:r.n,candidates:r.candidates,firstMaePct:r.firstMaePct,revisionMaePct:r.revisionMaePct,meanImprovementPctPoints:r.meanImprovementPctPoints,sampleStatus:countStatus(r.n)},
+   direction:{n:d.n,errorPairedCount:d.errorPairedCount,firstHits:d.firstHits,revisionHits:d.revisionHits,firstHitRate:d.firstHitRate,revisionHitRate:d.revisionHitRate,sampleStatus:countStatus(d.n)},
+   dropTiming:drops.map((result,i)=>{const x=dropIndexes[i].get(k);return {threshold:result.threshold,candidates:x.candidates,before:x.before,after:x.after,uncertain:x.uncertain,unlinked:x.unlinked,unresolvedChanges:x.unresolvedChanges,uniqueLinkedDropCount:x.uniqueLinkedDropDates.length};}),
+   independentlyVerifiedPairs:0,independentlyVerifiedWarnings:0,rankingAllowed:false};
+ }).sort((a,b)=>key(a).localeCompare(key(b)));
+ return {groups,horizon,revision,direction,drops,referenceSampleCount:50,referenceIsStatisticalSufficiency:false,independentSamplesVerified:false,sourceVerified:false,calendarVerified:false,coverageVerified:false,historicalAvailabilityVerified:false,actualEvaluatedPairs:0,actualEvaluatedWarnings:0,rankingAllowed:false,modelEligible:false};
+}
