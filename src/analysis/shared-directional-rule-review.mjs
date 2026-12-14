@@ -51,3 +51,52 @@ export function compareWarningModelVersions(packet,plan,{asOf,consent=false}={})
  const descriptiveGate=development.complete&&evaluation.complete&&evaluation.minimumSampleMet&&closed&&q.mode==='declared-issued';
  return {plan:structuredClone(plan),mode:q.mode,decisionThreshold:q.decisionThreshold,development,evaluation,status:descriptiveGate?'descriptive-review':'insufficient-or-unverified',descriptiveGate,originalVersion:structuredClone(plan.baseline),candidateVersion:structuredClone(plan.candidate),originalPreserved:true,planPreregistrationVerified:false,independentHoldoutVerified:false,sourceVerified:false,approvalRequired:true,approvalGranted:false,modelPromotionAllowed:false,actualAlertsEnabled:false};
 }
+
+// D10 residual 86: append-only local research snapshots, no trusted approval or server storage.
+export const MODEL_VERSION_HISTORY_FORMAT='INVESTLAB_WARNING_MODEL_VERSION_HISTORY_LOCAL_V1';
+const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+const bytes=x=>new TextEncoder().encode(JSON.stringify(x)).length;
+const LIMIT=8000000;
+function preserves(previous,next){
+ req(canonical(previous.plan)===canonical(next.plan),'원본 평가계획 변경 금지');
+ for(const [field,key] of [['observations',x=>x.date],['issues',x=>x.anchor+'|'+x.modelId]]){
+  const by=new Map(next[field].map(x=>[key(x),x]));
+  req(previous[field].every(x=>by.has(key(x))&&canonical(by.get(key(x)))===canonical(x)),'원본 예측/관측 기록 삭제 또는 변경 금지');
+ }
+}
+export function createWarningModelVersionHistory(){
+ let runs=[];
+ const serialize=list=>({format:MODEL_VERSION_HISTORY_FORMAT,runs:list.map(({asOf,packet,plan})=>({asOf,packet,plan}))});
+ function add(list,packet,plan,{asOf,consent=false}={}){
+  req(consent===true&&instant(asOf)!==null&&bytes({packet,plan})<=LIMIT,'로컬 이력 이용조건 또는 자료 용량 오류');
+  const result=compareWarningModelVersions(packet,plan,{asOf,consent:true});
+  const prev=list.at(-1);
+  if(prev){
+   req(canonical(prev.plan)===canonical(plan),'동일 연구의 고정 계획 변경 금지');
+   preserves(prev.packet,packet);
+   if(canonical(prev.packet)===canonical(packet)&&prev.asOf===asOf)return {list,duplicate:true};
+   req(instant(asOf)>instant(prev.asOf),'검토 시점은 이전보다 늦어야 함');
+  }
+  req(list.length<10,'연구이력 10건 한도');
+  const next=[...list,{version:list.length+1,asOf,packet:structuredClone(packet),plan:structuredClone(plan),result:structuredClone(result)}];
+  req(bytes(serialize(next))<=LIMIT,'연구이력 용량 한도');
+  return {list:next,duplicate:false};
+ }
+ return {
+  append(packet,plan,options){const r=add(runs,packet,plan,options);runs=r.list;return {snapshot:structuredClone(runs.at(-1)),duplicate:r.duplicate};},
+  list(){return structuredClone(runs);},
+  export({consent=false}={}){req(consent===true&&runs.length>0,'연구이력 내보내기 확인 필요');return JSON.stringify(serialize(runs));},
+  restore(raw,{asOf,consent=false,referencePacket}={}){
+   req(consent===true&&instant(asOf)!==null&&runs.length===0&&exact(raw,['format','runs'])&&raw.format===MODEL_VERSION_HISTORY_FORMAT&&Array.isArray(raw.runs)&&raw.runs.length>=1&&raw.runs.length<=10&&bytes(raw)<=LIMIT,'빈 이력 및 복원 자료 확인');
+   let staged=[];
+   for(const r of raw.runs){
+    req(exact(r,['asOf','packet','plan'])&&instant(r.asOf)!==null&&instant(r.asOf)<=instant(asOf),'복원 시점/필드 오류');
+    const next=add(staged,r.packet,r.plan,{asOf:r.asOf,consent:true});req(!next.duplicate,'중복 복원 기록');staged=next.list;
+   }
+   // Exact match to the separately loaded local reference; not a signature or external attestation.
+   req(referencePacket&&canonical(staged.at(-1).packet)===canonical(referencePacket),'현재 연결한 원본자료와 최종 이력 불일치');
+   runs=staged;return {restoredCount:runs.length,localReferenceMatched:true,sourceVerified:false,modelPromotionAllowed:false};
+  },
+  reset(){runs=[];}
+ };
+}
