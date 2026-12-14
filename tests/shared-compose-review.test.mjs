@@ -24,3 +24,5 @@ test('concurrent submit blocked and account invalidation discards delayed result
  assert.deepEqual(await pending,{status:'uncertain',requestId:id(1)});assert.throws(()=>c.stage(draft()));
 });
 test('lost response is uncertain and never retried automatically',async()=>{const c=createSharedComposeReview();c.stage(draft());let calls=0;const publish=()=>{calls++;throw Error('lost');};assert.deepEqual(await c.submit({consent:true,publish}),{status:'uncertain',requestId:id(1)});await assert.rejects(()=>c.submit({consent:true,publish}));assert.equal(calls,1);});
+
+test('uncertain publication blocks fresh preview even after invalidation',async()=>{const c=createSharedComposeReview();c.stage(draft());await c.submit({consent:true,publish:()=>({status:'uncertain',requestId:id(1)})});c.invalidate();assert.throws(()=>c.stage({...draft(),request_id:id(2)}),/이전 등록 결과 확인 필요/);});
