@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareInstitutionCohort,reviewInstitutionContribution} from '../src/analysis/phase2-institution-model-comparison.mjs';
+import {compareInstitutionCohort,reviewInstitutionContribution,reviewInstitutionContributionHorizons} from '../src/analysis/phase2-institution-model-comparison.mjs';
 const h='a'.repeat(64),day=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
 function fixture(){
  const forecasts=[],observations=[],records=[];
@@ -37,4 +37,26 @@ test('late evidence, missing evidence and configuration drift cannot enter contr
  p=contributionFixture();p[0].forecasts[0].modelVersion='v2';p[2].evidence[1].recordId='other';r=reviewInstitutionContribution(...p,opts);assert.deepEqual(r.audit.map(x=>x.status),['configuration-mismatch','statement-link-mismatch']);
  p=contributionFixture();p[2].baseline.trainingAvailableThrough=p[2].augmented.trainingAvailableThrough='2024-01-20T00:00:00Z';assert.equal(reviewInstitutionContribution(...p,opts).n,0);
  p=contributionFixture();p[2].evidence[0].augmentedInputHash=h;assert.equal(reviewInstitutionContribution(...p,opts).audit[0].status,'input-link-mismatch');
+});
+
+test('contribution horizons keep exact calendar days, evidence and overlapping targets separate',()=>{
+ const [f,i,p]=contributionFixture();
+ const shortBase=day(6),targetDate=day(11),original=f.forecasts[0],issuedAt=shortBase+'T22:00:00Z';
+ for(const modelId of ['A','B'])f.forecasts.push({...original,seriesId:'short-'+modelId,modelId,baseDate:shortBase,targetDate,issuedAt,recordedAt:issuedAt,inputAvailableThrough:shortBase+'T21:45:00Z',inputHash:modelId==='A'?h:'b'.repeat(64),points:[{date:targetDate,value:modelId==='A'?108:104}]});
+ f.observations.push({ticker:'NDX',date:shortBase,close:100,availableAt:shortBase+'T21:00:00Z',sourceRef:'fixture'});
+ p.evidence.push({...p.evidence[0],baseDate:shortBase,targetDate});
+ const {horizonDays,...common}=opts;
+ const out=reviewInstitutionContributionHorizons(f,i,p,{...common,horizonsDays:[10,5,30],maxAgeDays:7});
+ assert.deepEqual(out.results.map(x=>[x.horizonDays,x.n,x.coverageStatus]),[[5,1,'limited-sample'],[10,2,'limited-sample'],[30,0,'no-candidates']]);
+ assert.equal(out.results[0].improvementPctPoints,2);assert.equal(out.results[1].improvementPctPoints,4);
+ assert.equal(out.overlappingPairs[0].sharedTargets,1);assert.equal(out.overlappingPairs[0].overlappingLeftWindows,1);
+ assert.equal(out.pooledScore,null);assert.equal(out.recommendedHorizon,null);assert.equal(out.modelPromotionAllowed,false);
+ assert.throws(()=>reviewInstitutionContributionHorizons(f,i,p,{...common,horizonsDays:[10]}));
+ assert.throws(()=>reviewInstitutionContributionHorizons(f,i,p,{...common,horizonsDays:[5,5,10]}));
+});
+test('contribution lookup excludes different ticker and historical simulation with identical model/window',()=>{
+ const [f,i,p]=contributionFixture();
+ const original=f.forecasts[0];
+ f.forecasts.push({...original,seriesId:'different-ticker',ticker:'SPX',modelVersion:'v2'},{...original,seriesId:'simulation',mode:'historical-simulation',modelVersion:'v3'});
+ assert.equal(reviewInstitutionContribution(f,i,p,opts).n,2);
 });

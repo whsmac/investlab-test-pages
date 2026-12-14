@@ -117,7 +117,7 @@ export function reviewInstitutionContribution(forecast,institution,plan,opts){
  req(feature==='institution-outlook'&&!a.features.includes(feature)&&b.features.length===a.features.length+1&&b.features.includes(feature)&&a.features.every(x=>b.features.includes(x)),'기관 전망 단일 추가만 허용');
  const cohort=compareInstitutionCohort(forecast,institution,{...opts,models:[a.id,b.id]});
  const data=readForecastReview(forecast,opts),statements=readInstitutionPacket(institution,{consent:opts.consent});
- const raw=new Map(data.series.map(series=>{const r=opts.version==='first'?series[0]:series.at(-1);return [JSON.stringify([r.modelId,r.baseDate,r.targetDate]),r];}));
+ const raw=new Map(data.series.filter(series=>series[0].ticker===opts.ticker&&series[0].mode===opts.mode).map(series=>{const r=opts.version==='first'?series[0]:series.at(-1);return [JSON.stringify([r.modelId,r.baseDate,r.targetDate]),r];}));
  const evidence=new Map();
  req(Array.isArray(plan.evidence)&&plan.evidence.length<=cohort.candidateCount,'기여도 증거 범위 오류');
  const keys=new Set(cohort.audit.map(x=>x.baseDate+'|'+x.targetDate));
@@ -147,4 +147,34 @@ export function reviewInstitutionContribution(forecast,institution,plan,opts){
  }
  const n=included.length,baselineMae=mean(included.map(x=>x.baselineAbsoluteError)),augmentedMae=mean(included.map(x=>x.augmentedAbsoluteError));
  return {n,candidates:cohort.candidateCount,cohortPairs:cohort.n,audit,baselineMaePctPoints:baselineMae,augmentedMaePctPoints:augmentedMae,improvementPctPoints:n?baselineMae-augmentedMae:null,baselineDirectionRate:mean(included.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(included.map(x=>Number(x.augmentedDirectionMatch))),minimumSampleMet:n>=50&&n===cohort.candidateCount,independentlyVerified:false,trainingEquivalenceVerified:false,commonInputEquivalenceVerified:false,actualEvaluatedPairs:0,causalityVerified:false,modelPromotionAllowed:false};
+}
+
+// Exact calendar-day horizons, independently evaluated. No pooled score,
+// conversion to trading sessions/months, or recommendation of a horizon.
+export function reviewInstitutionContributionHorizons(forecast,institution,plan,opts){
+ const {horizonsDays,...common}=opts;
+ req(Array.isArray(horizonsDays)&&horizonsDays.length>=1&&horizonsDays.length<=10&&new Set(horizonsDays).size===horizonsDays.length&&horizonsDays.every(n=>Number.isInteger(n)&&n>=1&&n<=3660),'기간은 서로 다른 정확 달력일 1~3660일');
+ req(!Object.hasOwn(common,'horizonDays'),'단일/복수 기간 혼합 금지');
+ req(plan&&Array.isArray(plan.evidence),'기간별 증거 자료 필요');
+ const days=[...horizonsDays].sort((a,b)=>a-b);
+ const d=readForecastReview(forecast,common);
+ // Every evidence row must belong to a requested target-date and horizon.
+ // The single-horizon reviewer further checks cohort identity and duplicates.
+ for(const e of plan.evidence)req(e&&day(e.baseDate)&&day(e.targetDate)&&days.includes(span(e.baseDate,e.targetDate))&&e.targetDate>=common.from&&e.targetDate<=common.to,'요청 기간 외 증거');
+ const results=days.map(horizonDays=>{
+  const evidence=plan.evidence.filter(e=>span(e.baseDate,e.targetDate)===horizonDays);
+  const result=reviewInstitutionContribution(forecast,institution,{...plan,evidence},{...common,horizonDays});
+  return {horizonDays,...result,coverageStatus:result.candidates===0?'no-candidates':result.n===0?'no-comparable-windows':result.n<50?'limited-sample':result.n!==result.candidates?'incomplete-coverage':'count-reference-met-unverified'};
+ });
+ // A period may overlap another period or reuse an outcome date. Counts
+ // cannot be summed as independent samples. Expose overlaps descriptively.
+ const windows=results.flatMap(r=>r.audit.filter(x=>x.status==='included').map(x=>({...x,horizonDays:r.horizonDays})));
+ const overlappingPairs=[];
+ for(let i=0;i<results.length;i++)for(let j=i+1;j<results.length;j++){
+  const left=windows.filter(x=>x.horizonDays===results[i].horizonDays),right=windows.filter(x=>x.horizonDays===results[j].horizonDays);
+  const sharedTargets=new Set(left.filter(x=>right.some(y=>y.targetDate===x.targetDate)).map(x=>x.targetDate)).size;
+  const overlappingLeftWindows=left.filter(x=>right.some(y=>x.baseDate<y.targetDate&&y.baseDate<x.targetDate)).length;
+  overlappingPairs.push({leftDays:results[i].horizonDays,rightDays:results[j].horizonDays,sharedTargets,overlappingLeftWindows});
+ }
+ return {results,overlappingPairs,declaredForecastSeries:d.series.length,calendarUnit:'calendar-days',tradingCalendarVerified:false,crossHorizonIndependent:false,pooledScore:null,recommendedHorizon:null,actualEvaluatedPairs:0,independentlyVerified:false,modelPromotionAllowed:false};
 }
