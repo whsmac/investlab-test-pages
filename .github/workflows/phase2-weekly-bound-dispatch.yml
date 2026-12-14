@@ -1,0 +1,46 @@
+name: Phase2 weekly bound dispatch fixture (NO DEPLOY)
+on:
+  push:
+    branches:
+      - feature/phase2-integrated-implementation-20261213
+    paths:
+      - 'docs/phase2-sql-review/weekly*-review.sql'
+      - 'docs/phase2-sql-review/common-alert-report-review.sql'
+      - 'docs/phase2-sql-review/daily-alert-receipt-rls.sql'
+      - 'tests/sql/phase2-weekly*.test.sql'
+      - 'tests/sql/weekly-bound-concurrency.test.sh'
+      - '.github/workflows/phase2-weekly-bound-dispatch.yml'
+permissions:
+  contents: read
+jobs:
+  postgres-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: investlab_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d investlab_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only
+      PGDATABASE: investlab_fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify disposable database only
+        run: |
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          psql -X -v ON_ERROR_STOP=1 -c "select current_database(), version();"
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/phase2-weekly-reservation-review.test.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/phase2-weekly-bound-dispatch-review.test.sql
