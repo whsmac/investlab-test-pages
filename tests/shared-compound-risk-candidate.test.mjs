@@ -21,3 +21,25 @@ test('explicit uncalibrated rapid rule is only a review match',()=>{
 test('stale or missing adjacent evaluation does not yield compound candidate',()=>{
  assert.equal(reviewCompoundRiskCandidate(fixture(),{...opts,asOf:'2024-05-01T00:00:00Z'}).compoundReviewCandidate,false);assert.equal(reviewCompoundRiskCandidate(sampleOverviewRisk(),opts).compoundReviewCandidate,false);assert.throws(()=>reviewCompoundRiskCandidate(fixture(),{...opts,rapidRule:{minIncreasePointsPerDay:0,maxElapsedDays:30}}));
 });
+
+function overlapFixture({shared=false,missing=false}={}){
+ const dates=[21,22,23,24,...(missing?[25]:[])],date=n=>'2024-01-'+String(n).padStart(2,'0'),at=n=>date(n)+'T22:00:00Z';
+ const bindings=[{seriesId:'I10',sourceId:'demo-vix',unit:'points',maxAgeDays:5},{seriesId:'I13',sourceId:'demo-credit',unit:'%',maxAgeDays:5}];
+ const records=bindings.flatMap(b=>[...Array.from({length:22},(_,i)=>i+1),24,...(missing&&b.seriesId==='I13'?[25]:[])].map(n=>({seriesId:b.seriesId,sourceId:b.sourceId,versionId:'v1',value:n===25?null:n,observationDate:date(n),publishedAt:at(n),availableAt:at(n),evidenceRef:shared?'shared-synthetic':b.sourceId+'-synthetic',firstAvailableVerified:true})));
+ return {format:'INVESTLAB_RISK_REVIEW_LOCAL_V1',ticker:'NDX',checkpoints:dates.map(n=>({label:date(n),asOf:at(n)})),bindings,records,assessments:[],directionReview:{format:'INVESTLAB_INDICATOR_DIRECTION_REVIEW_V1',ticker:'NDX',recordedAt:at(20),rules:bindings.map(b=>({indicatorId:b.seriesId,sourceId:b.sourceId,unit:b.unit,orientation:'high',baseline:'pooled',enterPercentile:90,exitPercentile:70,minObservations:2,maxGapDays:5,rationale:'synthetic hypothesis'}))}};
+}
+const overlapOpts={asOf:'2024-01-26T00:00:00Z',consent:true};
+test('residual 81: repeated observation is not a new simultaneous event and pair denominator is explicit',()=>{
+ const r=reviewCompoundRiskCandidate(overlapFixture(),overlapOpts).overlap;
+ assert.equal(r.status,'research-only');assert.equal(r.pairs.length,1);const p=r.pairs[0];
+ assert.deepEqual([p.leftId,p.rightId],['R03','R04']);assert.equal(p.comparableChecks,4);
+ assert.equal(p.jointActiveChecks,3);assert.equal(p.bothFreshChecks,2);assert.equal(p.bothFreshDistinctGroupChecks,2);
+ assert.equal(p.currentConsecutiveJointChecks,3);assert.equal(p.currentObservedSpanDays,2);
+ assert.equal(r.current.activeDomainCount,2);assert.equal(r.current.unknownDomainCount,14);assert.equal(r.causality,null);assert.equal(r.independenceVerified,false);assert.equal(r.modelEligible,false);
+});
+test('residual 81: common source lineage is grouped and missing newest observation breaks sampled overlap',()=>{
+ const r=reviewCompoundRiskCandidate(overlapFixture({shared:true,missing:true}),overlapOpts).overlap,p=r.pairs[0];
+ assert.equal(p.bothFreshChecks,2);assert.equal(p.bothFreshDistinctGroupChecks,0);assert.equal(p.comparableChecks,4);assert.equal(p.jointActiveChecks,3);assert.equal(p.currentConsecutiveJointChecks,0);assert.equal(p.currentObservedSpanDays,null);
+ assert.equal(r.checkpoints[3].sourceGroupCount,1);assert.equal(r.current.unknownDomainCount,15);assert.equal(r.actualAlertsEnabled,false);
+ assert.equal(reviewCompoundRiskCandidate(sampleOverviewRisk(),opts).overlap.status,'not-declared');
+});
