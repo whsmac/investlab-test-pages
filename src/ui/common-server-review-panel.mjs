@@ -48,11 +48,18 @@ export function mountCommonServerReview(root,{client,enabled=false,expectedUserI
    const s=byId.get(r.id),a=row(r.title||'제목 없음',r.body,r.created_at+' · 원본 연결 '+r.parent_ids.length+'건 · '+(s.has_read?'열람 완료':'미열람')+' · '+(s.saved?'관심자료':'관심 미등록'));
    button(s.saved?'관심자료 해제':'관심자료 등록',()=>run(async()=>{await session.setInterest(r.id,!s.saved);return sharedResults(q,mode,offset);},showShared),a);
    if(!s.has_read)button('열람 확인',()=>run(async()=>{await session.markSharedRead(r.id);return sharedResults(q,mode,offset);},showShared),a);
+   button('자료 열람',()=>run(async()=>{const requestId=globalThis.crypto.randomUUID();await session.recordSharedView(r.id,requestId);return session.sharedActivity(r.id);},m=>showActivity(r,m,q,mode,offset)),a);
+   button('연구활동 통계',()=>run(()=>session.sharedActivity(r.id),m=>showActivity(r,m,q,mode,offset)),a);
   }
   if(!visible.length)output.append(el('p',mode==='all'?'조회된 공동자료 없음':'현재 검색 범위에 해당 자료 없음'));
   const nav=el('div');output.append(nav);
   if(offset>0)button('이전 페이지',()=>run(()=>sharedResults(q,mode,offset-PAGE_SIZE),showShared),nav);
   if(hasNext)button('다음 페이지',()=>run(()=>sharedResults(q,mode,offset+PAGE_SIZE),showShared),nav);
+ }
+ function showActivity(r,m,q,mode,offset){
+  const a=row(r.title||'제목 없음',r.body,'공동 연구활동 집계 · 투자 중요도와 별개');
+  a.append(el('p','조회수 '+m.viewCount+'회 · 고유 열람자 '+m.uniqueReaders+'명'),el('p','피드백 '+m.feedbackCount+'건 · 토론 참여자 '+m.discussionParticipants+'명'),el('p','파생 연구자료 '+m.derivedCount+'건 · 연구 중요도 미평가'),el('p','소규모 회원 집단에서는 합계로 열람 여부를 추정할 수 있습니다. 검토용 통계이며 시장예측에 자동 반영하지 않습니다.'));
+  button('목록으로 돌아가기',()=>run(()=>sharedResults(q,mode,offset),showShared),a);
  }
  function searchShared(){const q=query.value,mode=stateFilter.value;return run(()=>sharedResults(q,mode,0),showShared);}
  button('공동자료 조회',searchShared);
