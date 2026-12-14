@@ -1,5 +1,5 @@
 // Explicit local export of one validated synthetic report; no private workspace, AI call or network.
-import {readSharedReport} from './shared-report-demo.mjs';
+import {readSharedReport,readReportContributions,REPORT_CONTRIBUTION_LABELS} from './shared-report-demo.mjs';
 import {readReportOverviewReference} from './shared-report-overview-reference.mjs';
 import {readReportMarketContext} from './shared-report-market-context.mjs';
 const names={support:'지지 근거',counter:'반대 근거',uncertain:'중립·미확인'};
@@ -20,6 +20,12 @@ export function reportCopyText(raw,{consent=false}={}){
   for(const e of m.events)lines.push(e.ticker+' '+e.id+' '+e.kind+' · 관측 '+e.date+' · 확인 '+e.confirmationDate);
   for(const c of m.cases)lines.push(c.ticker+' '+c.modelId+' '+c.modelVersion+' v'+c.version+' · '+c.mode+' · 목표 '+c.targetDate+' · 예측 '+fmt(c.predictedReturnPct)+'% / 관측 '+fmt(c.actualReturnPct)+'% · 오차 '+fmt(c.errorPctPoints)+'%p · 방향 '+(c.directionMatch?'일치':'불일치')+' · 관련 '+(c.nearbyEvents.map(e=>e.key+(e.confirmationAfterTarget?' (목표일 이후 확인)':'')).join(', ')||'후보 없음'));
   lines.push('시간상 관련성만 표시 · 인과관계 미확인','');
+ }
+ if(r.contributions){
+  const h=readReportContributions(r.contributions,{start:r.start,end:r.end,asOf:r.asOf,consent:true});
+  lines.push('13. 공동 연구가설 검토성과 (합성 참고)');
+  for(const x of h.items){const v=x.review,l=v.latest;lines.push(x.title+' · '+REPORT_CONTRIBUTION_LABELS[v.status]+' · 기간 내 검토 '+x.inPeriodCount+'회 / 전체 '+v.reviewCount+'회','원본 ID '+x.entryId+' · v'+l.version+' · '+l.asOf+' · '+l.ticker+' · '+l.mode+' · '+l.horizonDays+'일 · 동일 표본 '+l.n+'/'+l.plannedCount+'건','절대오차 감소 '+fmt(l.maeImprovement)+'%p · 방향 적중률 변화 '+fmt(l.directionChangePctPoints)+'%p');}
+  lines.push('독립 검증·인과관계 미확인 · 모델·경보 반영 금지','');
  }
  const by=new Map(r.records.map(x=>[x.id,x])),selected=new Set(r.selectedIds);
  lines.push('선택 자료 및 토의 순서 · 고유 원본 '+r.rootCount+'개 (독립 증거 아님)');

@@ -84,6 +84,12 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skContributionReview details').filter({has:p.getByText('기여도 검토이력 파일 관리',{exact:true})}).locator('summary').click();
  await p.locator('#skHcArchiveConsent').check();assert.equal(await p.locator('#skHcRestore').isDisabled(),true);
  const hd=p.waitForEvent('download');await p.locator('#skHcExport').click();const hf=await hd;const historyBytes=await readFile(await hf.path());assert.equal(JSON.parse(historyBytes.toString()).runs.length,2);
+ await p.locator('#sharedReportWorkspace > summary').click();await p.locator('#srContributionSection > summary').click();
+ await p.locator('#srConsent').check();await p.locator('#srContributionFiles').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
+ await p.locator('#srContributionLoad').click();await p.waitForFunction(()=>document.querySelector('#srContributionStatus').textContent.includes('합성 가설 1건 연결'));
+ await p.locator('#srBuild').click();assert.equal(await p.locator('#srDetail [data-report-contribution]').count(),1);assert.match(await p.locator('#srDetail').innerText(),/공동 연구가설 검토성과/);
+ await p.locator('#srSave').click();const reportDownload=p.waitForEvent('download');await p.locator('#srDownload').click();const contributionReport=JSON.parse(await readFile(await (await reportDownload).path(),'utf8'));assert.equal(contributionReport.contributions.length,1);assert.equal(contributionReport.actualDelivery,false);
+ await p.locator('#srContributionClear').click();assert.equal(await p.locator('#srDetail [data-report-contribution]').count(),0);
  await p.locator('#skClose').click();assert.equal(await p.locator('#skHcHistory article').count(),0);assert.equal(await p.locator('#skHcTrackingRows article').count(),0);
  await p.locator('#skCrRestorePanel > summary').click();await p.locator('#skCrRestoreConsent').check();await p.locator('#skCrRestoreFile').setInputFiles(jsonFile('restore.json',restore));
  await p.waitForFunction(()=>document.querySelector('#skStatus').textContent.includes('검토 이력 1건 복원'));

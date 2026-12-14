@@ -158,3 +158,16 @@ test('market reference rejects tampered original, supplied metrics, future archi
  for(const change of [x=>x.runs[1].packet.researchPacket.records[0].body='altered',x=>x.runs[0].result={modelEligible:true},x=>x.runs[1].asOf='2030-01-01T00:00:00Z']){const x=structuredClone(raw);change(x);assert.throws(()=>readContributionReferenceArchive(x,{consent:true,asOf:later}));}
  assert.throws(()=>readContributionReferenceArchive(raw,{consent:false,asOf:later}));
 });
+
+import {assembleSharedReport,readSharedReport,readReportContributions,appendReportVersion} from '../src/analysis/shared-report-demo.mjs';
+import {reportCopyText} from '../src/analysis/shared-report-copy.mjs';
+test('report preserves explicitly chosen review history with period and workspace guards',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();h.append(rows,p,opts);const later='2024-03-02T00:00:00Z';h.append(rows,p,{...opts,asOf:later});
+ const archive=JSON.parse(h.export(id(2),{consent:true,asOf:later})),scope={start:'2024-03-01',end:'2024-03-02',asOf:later,consent:true,workspaceRecords:rows};
+ const v=readReportContributions([archive],scope);assert.equal(v.items[0].inPeriodCount,2);assert.equal(v.items[0].review.status,'follow-up');assert.equal(v.modelEligible,false);
+ const base={records:rows,kind:'monthly',end:'2024-03-02',asOf:later,id:'report-contribution',selectedIds:[],contributions:[archive]};
+ const r=assembleSharedReport(base,{consent:true});assert.deepEqual(readSharedReport(r,{consent:true}),r);assert.match(reportCopyText(r,{consent:true}),/공동 연구가설 검토성과/);assert.equal(r.actualDelivery,false);
+ const v2=assembleSharedReport({...base,version:2,contributions:null},{consent:true});const hist=appendReportVersion(appendReportVersion([],r),v2);assert.equal(hist[0].contributions.length,1);assert.equal(hist[1].contributions,undefined);
+ assert.throws(()=>readReportContributions([archive],{...scope,end:'2024-03-01'}));assert.throws(()=>readReportContributions([archive,archive],scope));assert.throws(()=>readReportContributions([archive],{...scope,workspaceRecords:[]}));assert.throws(()=>readReportContributions([archive],{...scope,consent:false}));
+ const tampered=structuredClone(r);tampered.contributions[0].runs[0].result={modelEligible:true};assert.throws(()=>readSharedReport(tampered,{consent:true}));
+});
