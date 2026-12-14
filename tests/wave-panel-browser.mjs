@@ -175,6 +175,25 @@ await page.locator('#lsClear').click();
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   
   await page.goto(url+'/institution-outlook.html');
+  await page.selectOption('#institutionTab','collection');
+  assert.match(await page.locator('#icStatus').textContent(),/등록된 출처 4개 · 상위 그룹 1개/);
+  await page.locator('#institutionCollectionReview details').last().locator('summary').click();
+  await page.locator('#icConsent').check();
+  const job={id:'fixture',sourceId:'bloomberg-economics',documentKey:'fixture-v1',title:'synthetic collection fixture',publishedAt:null,sourceUrl:'https://example.org/fixture',needed:'PDF',purpose:'fixture',priority:'high'};
+  const packet={format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[],jobs:[job],events:[{id:'e1',jobId:'fixture',at:'2024-01-01T00:00:00Z',kind:'rights-blocked',reason:'synthetic rights gate',versionRef:null}]};
+  const upload=async p=>page.locator('#icFile').setInputFiles({name:'collection.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});
+  await upload(packet);
+  await page.waitForFunction(()=>document.getElementById('icResults').textContent.includes('REQ-fixture'));
+  assert.equal(await page.locator('#icResults a').getAttribute('href'),'https://example.org/fixture');
+  await upload({...packet,events:[...packet.events,{id:'e2',jobId:'fixture',at:'2024-01-02T00:00:00Z',kind:'manual-submitted',reason:'synthetic submission',versionRef:'v1'},{id:'e3',jobId:'fixture',at:'2024-01-03T00:00:00Z',kind:'verified',reason:'synthetic review',versionRef:'v1'}]});
+  await page.waitForFunction(()=>document.getElementById('icResults').textContent.includes('입력 자료 검토 완료 1건'));
+  assert.equal(await page.locator('#icResults a').count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'collection horizontal overflow');
+  await page.locator('#icConsent').uncheck();
+  assert.match(await page.locator('#icResults').textContent(),/입력 자료 검토 완료 0건/);
+  await page.selectOption('#institutionTab','comparison');
+  assert.equal(await page.locator('#institutionCollectionReview').isVisible(),false);
+
   await page.locator('#institutionConsent').check();
   const ir={id:'first',groupId:'fixture',institution:'synthetic institution',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/fixture',sourceTitle:'synthetic'};
   await page.locator('#institutionFile').setInputFiles({name:'institution.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[ir,{...ir,id:'revision',publishedAt:'2024-03-01T12:00:00Z',value:110}]}))});
