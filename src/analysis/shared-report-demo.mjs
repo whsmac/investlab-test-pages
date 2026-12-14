@@ -3,6 +3,7 @@ import {briefingPeriod} from './knowledge-briefing.mjs';
 import {readSharedDemoPacket,SHARED_DEMO_FORMAT} from './shared-knowledge-lookup.mjs';
 import {demoLineage} from './shared-knowledge-demo.mjs';
 import {validateResearchReference} from './research-scenario-reference.mjs';
+import {readReportOverviewReference} from './shared-report-overview-reference.mjs';
 import {kstAlertDay,alertView} from './phase2-alert-policy.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(b,m)=>{if(!b)throw Error(m);},exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
@@ -31,7 +32,7 @@ export function reportCandidates(records,{kind,end,start,asOf}){
  inPeriod.forEach(visit);
  return eligible.filter(r=>chosen.has(r.id)).sort((a,b)=>instant(b.created_at)-instant(a.created_at)||a.id.localeCompare(b.id)).map(r=>({id:r.id,title:r.title||r.body.slice(0,70),reason:kstAlertDay(r.created_at)>=p.start?'기간 내 등록':'기간 내 토론의 원본',kind:r.entry_kind,author:r.author_id}));
 }
-export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,selectedIds,stances={},references=[],notices=[],agenda=''},{consent=false}={}){
+export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,selectedIds,stances={},references=[],notices=[],agenda='',overview=null},{consent=false}={}){
  req(consent===true&&typeof id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(id)&&Number.isSafeInteger(version)&&version>=1,'합성 보고서 확인 필요');
  const period=reportPeriod({kind,end,start,asOf}),clean=readSharedDemoPacket({format:SHARED_DEMO_FORMAT,records},{consent:true}),eligible=eligibleRecords(clean,asOf,end);
  const candidates=reportCandidates(clean,{kind,end,start,asOf}),allowed=new Set(candidates.map(x=>x.id));
@@ -46,14 +47,15 @@ export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,s
  function visit(r){if(needed.has(r.id))return;needed.add(r.id);r.parent_ids.forEach(x=>visit(by.get(x)));}
  for(const x of selectedIds){visit(by.get(x));demoLineage(eligible,x).rootIds.forEach(z=>roots.add(z));}
  const evidence=eligible.filter(r=>needed.has(r.id));
- const report={format:REPORT_FORMAT,id,version,kind,label:labels[kind],...period,asOf,selectedIds:[...selectedIds],stances:Object.fromEntries(selectedIds.map(x=>[x,stances[x]??'uncertain'])),records:evidence,references:refs,notices:alerts,agenda:agenda.trim(),rootCount:roots.size,latestMarketReview:'insufficient',missingSections:sections,actualDelivery:false,modelEligible:false,synthetic:true};
+ const overviewRef=overview===null?null:readReportOverviewReference(overview,{asOf,end,consent:true}).packet;
+ const report={format:REPORT_FORMAT,id,version,kind,label:labels[kind],...period,asOf,selectedIds:[...selectedIds],stances:Object.fromEntries(selectedIds.map(x=>[x,stances[x]??'uncertain'])),records:evidence,references:refs,notices:alerts,agenda:agenda.trim(),rootCount:roots.size,latestMarketReview:'insufficient',missingSections:sections,actualDelivery:false,modelEligible:false,synthetic:true,...(overviewRef?{overview:overviewRef}:{})};
  req(new TextEncoder().encode(JSON.stringify(report)).length<=MAX_REPORT_BYTES,'보고서 파일 크기 한도');
  return report;
 }
 // Rebuild exact snapshot rather than trusting derived fields on import.
 export function readSharedReport(raw,{consent=false}={}){
  req(raw?.format===REPORT_FORMAT,'보고서 형식');
- const r=assembleSharedReport({records:raw.records,kind:raw.kind,end:raw.end,start:raw.start,asOf:raw.asOf,id:raw.id,version:raw.version,selectedIds:raw.selectedIds,stances:raw.stances,references:raw.references,notices:raw.notices,agenda:raw.agenda},{consent});
+ const r=assembleSharedReport({records:raw.records,kind:raw.kind,end:raw.end,start:raw.start,asOf:raw.asOf,id:raw.id,version:raw.version,selectedIds:raw.selectedIds,stances:raw.stances,references:raw.references,notices:raw.notices,agenda:raw.agenda,overview:raw.overview??null},{consent});
  req(JSON.stringify(r)===JSON.stringify(raw),'보고서 내용 또는 버전 불일치');return r;
 }
 export function appendReportVersion(archive,raw){
