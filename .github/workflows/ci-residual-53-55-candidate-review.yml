@@ -1,31 +1,31 @@
-name: Residual 66 isolated hypothesis contribution UI (NO DEPLOY)
+name: Residual 67 isolated contribution history (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
 permissions:
   contents: read
 jobs:
-  candidate-66:
+  candidate-67:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'f760f8baa90d3f9ce208ed949996b5aa07162ccf'
+          ref: 'cce5dcbd52ca8a8a513a77da1db76980fe618989'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact candidate and run offline checks
         run: |
-          test "$(git rev-parse HEAD)" = "f760f8baa90d3f9ce208ed949996b5aa07162ccf"
+          test "$(git rev-parse HEAD)" = "cce5dcbd52ca8a8a513a77da1db76980fe618989"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
           node --test tests/shared-hypothesis-contribution.test.mjs tests/shared-hypothesis-verification-review.test.mjs tests/shared-hypothesis-history-review.test.mjs tests/shared-knowledge-context-review.test.mjs
           node --test tests/audit-phase2-requirements.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
           node scripts/audit-phase2-requirements.mjs
           node scripts/build-phase2-residual-queue.mjs
           node scripts/audit-phase2-integration-coverage.mjs
-      - name: Offline contribution and existing workspace browser review
+      - name: Offline history file and workspace browser review
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install chromium
