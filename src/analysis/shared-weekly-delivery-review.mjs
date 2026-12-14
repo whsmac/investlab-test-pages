@@ -14,7 +14,7 @@ const fields=['ticker','status','note'];
 export async function prepareWeeklyReview({report,scheduledAt,reviewedAt,marketReview,scheduledEvents=null},{asOf,consent=false}={}){
  req(consent===true&&[scheduledAt,reviewedAt,asOf].every(x=>instant(x)!==null)&&instant(scheduledAt)<=instant(reviewedAt)&&instant(reviewedAt)<=instant(asOf)&&kstWeekKey(scheduledAt)===kstWeekKey(reviewedAt)&&kstWeekKey(reviewedAt)===kstWeekKey(asOf),'주간 검토 시점 또는 이용조건 오류');
  const r=readSharedReport(report,{consent:true});
- const yesterday=new Date(Date.parse(kstAlertDay(scheduledAt))-86400000).toISOString().slice(0,10);
+ const yesterday=new Date(Date.parse(kstAlertDay(reviewedAt))-86400000).toISOString().slice(0,10);
  req(r.kind==='weekly'&&instant(r.asOf)>=instant(scheduledAt)&&instant(r.asOf)<=instant(reviewedAt)&&r.end>=yesterday&&r.end<=kstAlertDay(reviewedAt)&&r.latestMarketReview==='insufficient','발송 시점의 최신 주간 보고서 필요');
  req(Array.isArray(marketReview)&&marketReview.length===2&&new Set(marketReview.map(x=>x?.ticker)).size===2&&marketReview.every(x=>exact(x,fields)&&['NDX','SPX'].includes(x.ticker)&&x.status==='insufficient'&&typeof x.note==='string'&&x.note.trim().length>0&&x.note.length<=1000),'두 지수의 최신 급등락 자료 부족 확인 및 사유 필요');
  const review=marketReview.map(x=>({...x,note:x.note.trim()})).sort((a,b)=>a.ticker.localeCompare(b.ticker));
