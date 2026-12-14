@@ -11,7 +11,7 @@ import {eventEnvironment} from '../analysis/local-research-bundle.mjs';
 import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const $=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toFixed(2):'미확인';
-let data=null,bundle=null,visible=[],offset=0,compoundLinks=[];
+let data=null,bundle=null,visible=[],offset=0,compoundLinks=[],historical=[],historicalOffset=0;
 const append=(root,tag,value)=>{const e=document.createElement(tag);e.textContent=String(value);root.append(e);return e;};
 const tr=(root,values)=>{const r=document.createElement('tr');for(const v of values)append(r,'td',v);root.append(r);};
 const indexLabel=t=>t==='NDX'?'나스닥100':'S&P500';
@@ -31,13 +31,18 @@ function joined(s){const a=[];for(const g of groups(s)){if(a.length){const prior
 function closeMarkerPicker(){const d=$('edMarkerPicker');if(d){if(d.open)d.close();d.remove();}}
 function openMarkerPicker(date,items){closeMarkerPicker();if(!items.length)return;const dialog=document.createElement('dialog');dialog.id='edMarkerPicker';dialog.setAttribute('aria-labelledby','edMarkerTitle');dialog.style.cssText='max-width:min(92vw,560px);max-height:80vh;overflow:auto;background:#101b30;color:#edf3ff;border:1px solid #50617d;border-radius:10px;padding:16px;box-sizing:border-box';const title=append(dialog,'h3',date+' 이벤트 후보');title.id='edMarkerTitle';append(dialog,'p','같은 관측일에 해당하는 후보를 선택하면 사건별 상세 연구를 확인합니다.');for(const e of items){const button=append(dialog,'button',indexLabel(e.ticker)+' · '+typeLabel(e)+' · '+directionLabel(e.direction));button.type='button';button.style.cssText='display:block;min-height:44px;width:100%;text-align:left;margin:6px 0;white-space:normal';button.onclick=()=>{closeMarkerPicker();show(e);};}const close=append(dialog,'button','닫기');close.type='button';close.style.minHeight='44px';close.onclick=closeMarkerPicker;dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();}
 function clearDetail(){setEventDetailSelected(false);setRiskStudyEvent(null);closeMarkerPicker();$('edDetail').hidden=true;$('edHits').replaceChildren();$('edFollow').replaceChildren();$('edRiskRows').replaceChildren();$('edRiskIndicators').replaceChildren();$('edDetailChart').replaceChildren();$('edRiskStatus').textContent='';}
-function clear(){clearDetail();visible=[];offset=0;compoundLinks=[];$('edCompoundStatus').textContent='';$('edRows').replaceChildren();$('edCountRows').replaceChildren();$('edChart').replaceChildren();$('edMonthlyStatus').textContent='';$('edSummary').textContent='';$('edScope').textContent='';$('edListStatus').textContent='';$('edPrev').disabled=$('edNext').disabled=true;}
+function clear(){clearDetail();visible=[];offset=0;compoundLinks=[];historical=[];historicalOffset=0;$('edHistoricalRows').replaceChildren();$('edHistoricalStatus').textContent='자료 미연결';$('edHistoricalPrev').disabled=$('edHistoricalNext').disabled=true;$('edHistorical').open=false;$('edCompoundStatus').textContent='';$('edRows').replaceChildren();$('edCountRows').replaceChildren();$('edChart').replaceChildren();$('edMonthlyStatus').textContent='';$('edSummary').textContent='';$('edScope').textContent='';$('edListStatus').textContent='';$('edPrev').disabled=$('edNext').disabled=true;}
 export function setEventDiscoveryData(next,localBundle=null){setHikeStudyData(next);setTransitionData(next);setRiskStudyEvent(null,{clearPacket:true});data=next;bundle=localBundle;clear();$('edStatus').textContent=next?'자료 연결 · 탐색 조건 선택':'자료 미연결';$('edRun').disabled=!data;for(const id of ['edIndex','edScopeMonths','edChartMonths','edListMonths','edDirection','edThreshold','edKind','edWindow','edMA'])$(id).disabled=!data;$('edCompoundControls').hidden=true;for(const el of $('edCompoundControls').querySelectorAll('input,select,button'))el.disabled=true;if(data)render();}
-function renderList(){const root=$('edRows');root.replaceChildren();for(const e of visible.slice(offset,offset+50)){
- const r=document.createElement('tr'),td=document.createElement('td'),b=append(td,'button',e.date);b.type='button';b.onclick=()=>show(e);r.append(td);
- for(const v of [indexLabel(e.ticker),typeLabel(e),directionLabel(e.direction),valueLabel(e)])append(r,'td',v);root.append(r);}
- $('edListStatus').textContent=visible.length?'조회 '+(offset+1)+'~'+Math.min(offset+50,visible.length)+' / '+visible.length+'건':'선택한 목록 기간의 후보 없음 (자료범위 확인 필요)';
- $('edPrev').disabled=offset===0;$('edNext').disabled=offset+50>=visible.length;
+function renderList(){
+ function fill(items,start,rowsId,statusId,prevId,nextId){
+ const root=$(rowsId);root.replaceChildren();for(const e of items.slice(start,start+50)){
+  const r=document.createElement('tr'),td=document.createElement('td'),b=append(td,'button',e.date);b.type='button';b.onclick=()=>show(e);r.append(td);
+  for(const v of [indexLabel(e.ticker),typeLabel(e),directionLabel(e.direction),valueLabel(e)])append(r,'td',v);root.append(r);}
+ $(statusId).textContent=items.length?'조회 '+(start+1)+'~'+Math.min(start+50,items.length)+' / '+items.length+'건':'선택한 범위 내 후보 없음 (자료범위 확인 필요)';
+ $(prevId).disabled=start===0;$(nextId).disabled=start+50>=items.length;
+ }
+ fill(visible,offset,'edRows','edListStatus','edPrev','edNext');
+ fill(historical,historicalOffset,'edHistoricalRows','edHistoricalStatus','edHistoricalPrev','edHistoricalNext');
 }
 function show(e){const s=data?.series[e.ticker],g=groups(s).find(x=>x.some(r=>r.date===e.date));if(!g)return;const i=g.findIndex(r=>r.date===e.date),a=Math.max(0,i-60),z=Math.min(g.length,i+61);
  $('edDetail').hidden=false;setEventDetailSelected(true);activateEventTab(2);$('edDetailTitle').textContent=e.id+' · '+indexLabel(e.ticker)+' · '+e.date;
@@ -82,10 +87,10 @@ function render(){
  }
  if(compoundSelected){if(compoundResults.NDX&&compoundResults.SPX){compoundLinks=linkCompoundIndices(compoundResults.NDX,compoundResults.SPX);const ids=new Set(all.map(e=>e.id));compoundLinks=compoundLinks.filter(l=>ids.has(l.ndxId)&&ids.has(l.spxId));}$('edCompoundStatus').textContent=chosen.size===0?'연구 유형을 선택하세요.':(list.length===2&&compoundResults.NDX&&compoundResults.SPX?'두 지수 동시 관측 연결 '+compoundLinks.length+'건 (목록 내 같은 날·방향, 원인 미검증). ':'')+'2개 이상 유형이 충족된 묶음만 복합 후보로 표시합니다. 최초 관측 이후 '+compoundWindow+' 관측일 이내의 후보를 묶으며, 반대 방향은 별도입니다. 식별자는 현재 조건용입니다.';}
  $('edStatus').textContent=statuses.join(' / ');$('edSummary').textContent=summaries.join(' / ')||'분석할 지수 자료 미확보';$('edScope').textContent='집중연구 '+scope+'개월 · 그래프 '+chartMonths+'개월 · 목록 '+listMonths+'개월 · 기준 충족 건수는 시간구간 묶음과 다르며, 동일 원인 사건 수로 단정하지 않습니다.'+(structureSelected?' 구조 연구: 20·50·120·200일선, 단·장기선 20/50·50/200 조합, 5관측일 비교 및 이격률 후보 기준. 검증된 경보 기준 아님.':'')+(peakSelected?' 고점·반등 연구: '+PEAK_REBOUND_DEFAULTS.lookback+'관측일 고점, 조정 '+PEAK_REBOUND_DEFAULTS.correctionPct+'%, 근접 '+PEAK_REBOUND_DEFAULTS.nearPeakPct+'%, 회복 '+PEAK_REBOUND_DEFAULTS.reboundPct+'%, 반등 고점 대비 후퇴 '+PEAK_REBOUND_DEFAULTS.retreatPct+'%의 미검증 후보 설정. 가격만 이용하며 실제 경보 없음.':'');
- visible=all.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));renderList();
+ all.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));visible=all.filter(e=>e.date>=from(data.series[e.ticker].last,36));historical=all.filter(e=>e.date<from(data.series[e.ticker].last,36));renderList();
  }catch(e){clear();$('edStatus').textContent='탐색 중단: '+e.message;}
 }
-$('edRun').onclick=render;$('edPrev').onclick=()=>{offset=Math.max(0,offset-50);renderList();};$('edNext').onclick=()=>{offset+=50;renderList();};
+$('edHistoricalPrev').onclick=()=>{historicalOffset=Math.max(0,historicalOffset-50);renderList();};$('edHistoricalNext').onclick=()=>{historicalOffset+=50;renderList();};$('edRun').onclick=render;$('edPrev').onclick=()=>{offset=Math.max(0,offset-50);renderList();};$('edNext').onclick=()=>{offset+=50;renderList();};
 for(const id of ['edIndex','edScopeMonths','edChartMonths','edListMonths','edDirection','edThreshold','edKind','edWindow','edMA','edCompoundWindow'])$(id).onchange=render;
 for(const el of $('edCompoundControls').querySelectorAll('input'))el.onchange=render;
 for(const [id,on] of [['edCompoundAll',true],['edCompoundNone',false]])$(id).onclick=()=>{for(const el of $('edCompoundControls').querySelectorAll('input'))el.checked=on;render();};
