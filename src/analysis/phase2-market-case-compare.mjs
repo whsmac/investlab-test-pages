@@ -12,6 +12,35 @@ const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&instant(d+'T00:
 const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,80}$/.test(s);
 const registry=new Map(CORE_INDICATORS.map(i=>[i.id,i]));
 const ms=86400000;
+
+// Residual 82: fixed six-checkpoint descriptive path comparison, not predictive similarity.
+function compareEvidencePaths(historical,current){
+ const pairs=historical.rules.map((r,i)=>({r,n:current.rules[i]}));
+ const parent=pairs.map((_,i)=>i),root=i=>{while(parent[i]!==i)i=parent[i];return i;},tokens=new Map();
+ // Group all shared source/evidence tokens on either path; no duplicate source weights.
+ for(const [i,{r,n}] of pairs.entries())for(const p of [...r.points,...n.points])for(const k of [p.sourceId?'source:'+p.sourceId:null,p.evidenceRef?'evidence:'+p.evidenceRef:null].filter(Boolean)){if(tokens.has(k))parent[root(i)]=root(tokens.get(k));else tokens.set(k,i);}
+ const groups=new Map();
+ for(const [i,{r,n}] of pairs.entries()){
+  const id=root(i);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(r.indicatorId);
+ }
+ const indicators=pairs.map(({r,n})=>{
+  const points=r.points.map((h,j)=>{
+   const c=n.points[j],known=h.state!=='unknown'&&c.state!=='unknown'&&h.sourceId!==null&&h.sourceId===c.sourceId&&h.unit===c.unit;
+   return {days:h.days,relation:known?(h.direction===c.direction?'same':'different'):'unknown',historicalDirection:h.direction,currentDirection:c.direction,historicalRate:known?h.rate:null,currentRate:known?c.rate:null,rateDifference:known&&Number.isFinite(h.rate)&&Number.isFinite(c.rate)&&Number.isFinite(c.rate-h.rate)?c.rate-h.rate:null,unit:known?h.unit:null,historicalStreakDays:known?h.streakDays:null,currentStreakDays:known?c.streakDays:null,historicalObservationDate:h.observationDate,currentObservationDate:c.observationDate};
+  });
+  return {indicatorId:r.indicatorId,domainId:r.domainId,label:r.label,points,historicalFirstMatchOffset:r.earliestMatchingOffset,currentFirstMatchOffset:n.earliestMatchingOffset};
+ });
+ const groupChecks=[];
+ for(const ids of groups.values())for(const [j,days] of EVENT_RISK_OFFSETS.entries()){
+  const states=indicators.filter(x=>ids.includes(x.indicatorId)).map(x=>x.points[j].relation);
+  groupChecks.push({days,indicatorIds:[...ids],relation:states.includes('unknown')?'unknown':states.every(x=>x==='same')?'same':'different'});
+ }
+ const count=k=>groupChecks.filter(x=>x.relation===k).length;
+ const same=count('same'),different=count('different'),unknown=count('unknown'),domainCount=new Set(indicators.map(x=>x.domainId)).size;
+ const complete=unknown===0&&domainCount>=2&&groups.size>=2;
+ return {indicators,groupChecks,sourceGroupCount:groups.size,domainCount,expectedChecks:groupChecks.length,sameChecks:same,differentChecks:different,unknownChecks:unknown,complete,descriptiveAgreementPct:complete?100*same/groupChecks.length:null,independentSourcesVerified:false,causality:null,forecastProbability:null,modelEligible:false};
+}
+
 export function compareMarketCases(p,data,{consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null&&(exact(p,['format','ticker','comparisonDate','horizon','thresholdPct','anchors','rules','risk'])||exact(p,['format','ticker','comparisonDate','horizon','thresholdPct','anchors','rules','risk','directionCohort']))&&p.format===CASE_COMPARE_FORMAT&&['NDX','SPX'].includes(p.ticker)&&day(p.comparisonDate)&&Date.parse(p.comparisonDate+'T00:00:00Z')<=instant(asOf)&&[5,10,20,60].includes(p.horizon)&&Number.isFinite(p.thresholdPct)&&p.thresholdPct>0&&p.thresholdPct<=50,'연구 형식·기간·이용조건 오류');
  req(Array.isArray(p.anchors)&&p.anchors.length>=2&&p.anchors.length<=20&&p.anchors.every(a=>exact(a,['id','date'])&&token(a.id)&&day(a.date)&&a.date<p.comparisonDate)&&new Set(p.anchors.map(a=>a.id)).size===p.anchors.length&&new Set(p.anchors.map(a=>a.date)).size===p.anchors.length,'비교 기준일 2~20개 및 고유 ID 필요');
@@ -25,7 +54,7 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
   const t=Date.parse(date+'T00:00:00Z');
   const snapshots=buildRiskTimeline(risk.records,{bindings:risk.bindings,checkpoints:EVENT_RISK_OFFSETS.map(n=>({label:'D-'+n,asOf:new Date(t-(n-1)*ms-1).toISOString()}))}).snapshots;
   const rules=p.rules.map(rule=>{
-   const points=snapshots.map((s,j)=>{const i=s.indicators.find(x=>x.id===rule.indicatorId),state=i.status==='available-for-review'&&i.rawDirection!==null?(i.rawDirection===rule.direction?'match':'different'):'unknown';return {days:EVENT_RISK_OFFSETS[j],state,direction:i.status==='available-for-review'?i.rawDirection:null,sourceId:i.sourceId,unit:i.unit,observationDate:i.latest?.observationDate??null,availableAt:i.latest?.availableAt??null,evidenceRef:i.latest?.evidenceRef??null};});
+   const points=snapshots.map((s,j)=>{const i=s.indicators.find(x=>x.id===rule.indicatorId),state=i.status==='available-for-review'&&i.rawDirection!==null?(i.rawDirection===rule.direction?'match':'different'):'unknown';return {days:EVENT_RISK_OFFSETS[j],state,direction:i.status==='available-for-review'?i.rawDirection:null,sourceId:i.sourceId,unit:i.unit,rate:state==='unknown'?null:i.changePerCalendarDay,streakDays:state==='unknown'?null:i.streakCalendarDays,observationDate:i.latest?.observationDate??null,availableAt:i.latest?.availableAt??null,evidenceRef:i.latest?.evidenceRef??null};});
    return {...rule,label:registry.get(rule.indicatorId).label,domainId:registry.get(rule.indicatorId).domainId,points,earliestMatchingOffset:points.find(x=>x.state==='match')?.days??null,state:points.at(-1).state};
   });
   const simultaneous=EVENT_RISK_OFFSETS.map((days,j)=>{const states=rules.map(r=>r.points[j].state);return {days,matched:states.filter(x=>x==='match').length,different:states.filter(x=>x==='different').length,unknown:states.filter(x=>x==='unknown').length,all:states.includes('unknown')?'unknown':states.every(x=>x==='match')?'match':'different'};});
@@ -42,6 +71,7 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
  for(const a of cases)a.overlap=cases.some(b=>a!==b&&a.endDate&&b.endDate&&a.date<=b.endDate&&b.date<=a.endDate);
  const current={date:p.comparisonDate,anchorPresent:loc.has(p.comparisonDate),...evidence(p.comparisonDate)};
  for(const c of cases)c.currentRelations=c.rules.map((r,j)=>{const h=r.points.at(-1),n=current.rules[j].points.at(-1);return {indicatorId:r.indicatorId,relation:h.state==='unknown'||n.state==='unknown'||h.sourceId!==n.sourceId||h.unit!==n.unit?'unknown':h.direction===n.direction?'same':'different'};});
+ for(const c of cases)c.pathComparison=compareEvidencePaths(c,current);
  const summary=p.rules.map((rule,j)=>{
   const event=cases.filter(c=>c.outcome==='event'),control=cases.filter(c=>c.outcome==='control');
   const count=group=>Object.fromEntries(['match','different','unknown'].map(k=>[k,group.filter(c=>c.rules[j].state===k).length]));
@@ -50,5 +80,5 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
   const pattern=event.length<2||e.unknown?'insufficient':e.match===event.length?'common':e.match===1?'single-case':e.match>1?'some':'none';
   return {...rule,label:registry.get(rule.indicatorId).label,event:e,control:c,pattern,current:current.rules[j].state};
  });
- return {ticker:p.ticker,comparisonDate:p.comparisonDate,horizon:p.horizon,thresholdPct:p.thresholdPct,cases,current,summary,directionCohort:summarizeDirectionCohort(p.directionCohort,cases),sourceVerified:false,calendarVerified:false,independentSample:false,actualCurrentVerified:false,modelEligible:false,probability:null};
+ return {ticker:p.ticker,comparisonDate:p.comparisonDate,horizon:p.horizon,thresholdPct:p.thresholdPct,cases,current,summary,directionCohort:summarizeDirectionCohort(p.directionCohort,cases),pathComparisonSummary:{status:'selected-case-descriptive',event:cases.filter(c=>c.outcome==='event'&&!c.overlap&&c.pathComparison.complete).length,control:cases.filter(c=>c.outcome==='control'&&!c.overlap&&c.pathComparison.complete).length,incomplete:cases.filter(c=>!c.pathComparison.complete).length,overlapExcluded:cases.filter(c=>c.overlap).length,unknownOutcome:cases.filter(c=>c.outcome==='unknown').length,ranking:null,probability:null},sourceVerified:false,calendarVerified:false,independentSample:false,actualCurrentVerified:false,modelEligible:false,probability:null};
 }
