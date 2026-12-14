@@ -28,11 +28,11 @@ function show(resetTarget=false){
  $('institutionReviewStatus').textContent='사용자 입력 자료 · 입력 금융그룹 '+r.receivedGroupCount+'개 · 독립 원문 검증 0개 · 모델 반영 없음';
  if(!r.latest.length)line(root,'p','선택 조건의 확보자료 없음 · 미발표를 의미하지 않음');
  for(const x of r.latest){const v=x.record,a=document.createElement('article');a.className='claim';line(a,'h3',v.institution+' · '+v.target+' ('+v.precision+')');line(a,'p','발표 '+v.publishedAt+' · '+v.scenario+' · '+v.value+(v.unit==='return_pct'?'%':v.unit==='index_points'?' 포인트':''));line(a,'p','직전 비교 '+(x.change===null?'미확인':String(x.change)+(x.changeUnit==='percentage-points'?'%p':' 포인트'))+' · 원문 확인 필요');if(x.comparisonStatus==='same-time-review')line(a,'p','동시 발표 중복 후보 · 비교 보류');line(a,'p','원본 제목: '+v.sourceTitle);line(a,'p','원본 주소: '+v.sourceUrl);root.append(a);}
- const groups=summarizeInstitutionGroups(records,{...opts,target:$('institutionTarget').value});
+ const groups=summarizeInstitutionGroups(records,{...opts,target:$('institutionTarget').value,since:publicationSince(opts.asOf)});
  if(opts.unit!=='qualitative'){
   $('institutionGroupSummary').hidden=false;
   for(const g of groups){const tr=line($('institutionGroupRows'),'tr','');const unit=g.unit==='return_pct'?'%':' 포인트',p=v=>v===null?'—':fmt(v)+unit;for(const value of [g.target+' ('+g.precision+') · '+g.scenario+(g.unit==='return_pct'?' · 기준 '+(g.baseDate??'미확인')+' / '+fmt(g.baseValue):''),g.receivedGroups+' / '+g.comparableGroups,p(g.median),g.min===null?'—':p(g.min)+' ~ '+p(g.max),g.revisionCount?g.up+' / '+g.down+' / '+g.unchanged:'—',g.excludedGroups.length?g.excludedGroups.join(', '):'없음'])line(tr,'td',String(value));}
-  $('institutionGroupStatus').textContent=groups.length?'비교 가능한 금융그룹 2개 이상에서만 중앙값·범위 표시 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
+  $('institutionGroupStatus').textContent=groups.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·범위 표시 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
  }
  renderHistory(opts);
 }
@@ -44,11 +44,11 @@ const outcomeLabels={'target-precision-unresolved':'목표일 정밀도 확인 �
 const roles={'first-supplied':'확보 자료 중 최초','revision':'수정 이력','latest-supplied':'확보 자료 중 최신'};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const svg=(tag,attrs={},value)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
+function publicationSince(asOf){const months=Number($('institutionPublicationMonths').value),start=new Date(asOf);if(!months)return null;const day=start.getUTCDate();start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-months);start.setUTCDate(Math.min(day,new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate()));return start.toISOString();}
 function renderHistory(opts){
  const root=$('institutionHistoryRows');root.replaceChildren();
- const months=Number($('institutionPublicationMonths').value),end=new Date(opts.asOf),start=new Date(end);
- if(months){const day=start.getUTCDate();start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-months);start.setUTCDate(Math.min(day,new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate()));}
- const r=buildInstitutionHistory(records,{...opts,target:$('institutionTarget').value,since:months?start.toISOString():null,observations:actualRows});
+ const since=publicationSince(opts.asOf);
+ const r=buildInstitutionHistory(records,{...opts,target:$('institutionTarget').value,since,observations:actualRows});
  line(root,'p','조회 대상 '+r.histories.length+'개 전망 이력 · 확보 금융그룹 '+r.suppliedGroupCount+'개 · 독립 검증 0개. 발표기간 이전 최초 기록도 보존합니다.');
  if(!r.histories.length){line(root,'p','조회 조건에 해당하는 확보자료 없음');return;}
  for(const h of r.histories.slice(0,20)){
