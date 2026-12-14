@@ -1,5 +1,6 @@
 // Declared paired forecast comparison. Synthetic/local only; not proof of incremental causality.
-import {readForecastCase} from './forecast-knowledge-case.mjs';
+import {readForecastCase,makeForecastCase} from './forecast-knowledge-case.mjs';
+import {readForecastReview} from './phase2-forecast-review.mjs';
 import {readSharedDemoPacket,eligibleSharedDemoRecords} from './shared-knowledge-lookup.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
@@ -109,4 +110,30 @@ export function summarizeContributionHistory(runs){
  const sameScope=runs.length>1&&runs.every(r=>scope(r)===scope(runs[0]));
  const changedInputs=sameScope&&runs.some(r=>canonical(r.packet)!==canonical(runs[0].packet));
  return {reviewCount:rows.length,eligibleCount:eligible.length,insufficientCount:rows.length-eligible.length,rows,sameDeclaredScope:sameScope,changedInputs,maeConflict:maeSigns.has(1)&&maeSigns.has(-1),directionConflict:directionSigns.has(1)&&directionSigns.has(-1),independentReplicationVerified:false,modelEligible:false};
+}
+
+export const CONTRIBUTION_PLAN_FORMAT='INVESTLAB_HYPOTHESIS_CONTRIBUTION_PLAN_LOCAL_V1';
+// The plan contains explicit source references, never user-entered prices or computed scores.
+// Validate the full forecast packet once, then extract each requested case from its validated series.
+export function buildHypothesisContributionPacket(forecastPacket,template,{consent=false,asOf}={}){
+ req(consent===true&&instant(asOf)!==null&&exact(template,['format','researchPacket','hypothesisId','plan','baseline','augmented','windows'])&&template.format===CONTRIBUTION_PLAN_FORMAT&&Array.isArray(template.windows)&&template.windows.length>=1&&template.windows.length<=100,'합성 비교계획 및 명시적 이용 확인 필요');
+ req(new TextEncoder().encode(JSON.stringify(template)).length<=2000000,'계획 용량 초과');
+ const data=readForecastReview(forecastPacket,{consent:true,asOf}),series=new Map(data.series.map(a=>[a[0].seriesId,a])),obs=new Map(data.observations.map(o=>[o.ticker+'|'+o.date,o]));
+ const read=ref=>{
+  if(ref===null)return null;
+  req(exact(ref,['seriesId','version'])&&id(ref.seriesId)&&Number.isInteger(ref.version)&&ref.version>=1&&ref.version<=1000,'원본 사례 참조 오류');
+  const a=series.get(ref.seriesId),f=a?.find(x=>x.version===ref.version);
+  req(f,'지정 원본 사례 또는 버전 미확보: '+ref.seriesId);
+  const observations=[obs.get(f.ticker+'|'+f.baseDate),obs.get(f.ticker+'|'+f.targetDate)].filter(Boolean);
+  return makeForecastCase({format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts:a,observations},{consent:true,asOf,seriesId:ref.seriesId,version:ref.version}).packet;
+ };
+ const windows=template.windows.map(w=>{
+  req(exact(w,['baseDate','targetDate','inputAvailableThrough','issuedAt','evidence','baselineRef','augmentedRef']),'비교계획 표본 필드 오류');
+  const {baselineRef,augmentedRef,...rest}=w;
+  return {...structuredClone(rest),baselineCase:read(baselineRef),augmentedCase:read(augmentedRef)};
+ });
+ const {format,...original}=template;
+ const packet={...structuredClone(original),format:HYPOTHESIS_CONTRIBUTION_FORMAT,windows};
+ const result=reviewHypothesisContribution(packet,{consent:true,asOf});
+ return {packet,result};
 }

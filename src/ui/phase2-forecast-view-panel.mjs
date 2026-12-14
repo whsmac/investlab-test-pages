@@ -1,5 +1,6 @@
 import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
+import {buildHypothesisContributionPacket} from '../analysis/shared-hypothesis-contribution.mjs';
 import {reviewFuturePriceRegimes,PRICE_REGIMES} from '../analysis/phase2-price-regime-review.mjs';
 import {reviewIndexContribution} from '../analysis/phase2-index-contribution.mjs';
 import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision.mjs';
@@ -23,7 +24,7 @@ const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:
 const line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
-function clear(){++epoch;clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+function clear(){++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function resetDates(resetBase=true){
  const a=subset();
@@ -338,5 +339,39 @@ $('pfrFile').onchange=async()=>{
  }catch(e){if(token===priceRegimeEpoch)$('pfrStatus').textContent='등록 보류: '+e.message;}
 };
 
+let bridgeEpoch=0,bridgePacket=null;
+function clearContributionBridge(){
+ ++bridgeEpoch;bridgePacket=null;
+ $('hcbConsent').checked=false;$('hcbFile').value='';$('hcbFile').disabled=true;
+ $('hcbExportConsent').checked=false;$('hcbExportConsent').disabled=true;$('hcbExport').disabled=true;
+ $('hcbStatus').textContent='비교계획 미연결 · 실제 검증 0건';$('hcbAudit').replaceChildren();
+}
+$('hcbConsent').onchange=()=>{
+ const agreed=$('hcbConsent').checked;clearContributionBridge();$('hcbConsent').checked=agreed;
+ $('hcbFile').disabled=!agreed||!packet||!$('fvConsent').checked;
+};
+$('hcbFile').onchange=async()=>{
+ const f=$('hcbFile').files[0],source=packet,token=++bridgeEpoch;
+ bridgePacket=null;$('hcbExportConsent').checked=false;$('hcbExportConsent').disabled=true;$('hcbExport').disabled=true;$('hcbAudit').replaceChildren();
+ $('hcbStatus').textContent='비교계획 검사 중';
+ try{
+  if(!source||!$('fvConsent').checked||!$('hcbConsent').checked||!f||f.size>2000000)throw Error('합성 예측 및 2MB 이하 비교계획 확인 필요');
+  const template=JSON.parse(await f.text());
+  if(token!==bridgeEpoch||packet!==source||!$('hcbConsent').checked)return;
+  const r=buildHypothesisContributionPacket(source,template,{consent:true,asOf});
+  bridgePacket=r.packet;
+  $('hcbStatus').textContent='동일 표본 '+r.result.n+'/'+r.result.plannedCount+'건 · '+(r.result.minimumSampleMet?'입력 표본 조건 충족':'표본 부족 또는 제외')+' · 실제 검증 0건';
+  for(const a of r.result.audit)line($('hcbAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+(a.status==='paired'?'포함':'제외: '+a.status));
+  $('hcbExportConsent').disabled=false;
+ }catch(e){if(token===bridgeEpoch)$('hcbStatus').textContent='생성 보류: '+e.message;}
+};
+$('hcbExportConsent').onchange=()=>{$('hcbExport').disabled=!bridgePacket||!$('hcbExportConsent').checked;};
+$('hcbExport').onclick=()=>{
+ if(!bridgePacket||!$('hcbConsent').checked||!$('hcbExportConsent').checked||!$('fvConsent').checked)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(bridgePacket)],{type:'application/json'})),a=document.createElement('a');
+ a.href=url;a.download='INVESTLAB-hypothesis-contribution.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $('hcbExportConsent').checked=false;$('hcbExport').disabled=true;
+ $('hcbStatus').textContent='합성 비교자료 파일 내보내기 요청 · 13번에서 원본 대조 필요 · 실제 검증 0건';
+};
 showModelProfiles();
 clear();

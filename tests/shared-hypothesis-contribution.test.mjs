@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
-import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory,CONTRIBUTION_HISTORY_FORMAT,summarizeContributionHistory} from '../src/analysis/shared-hypothesis-contribution.mjs';
+import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory,CONTRIBUTION_HISTORY_FORMAT,summarizeContributionHistory,buildHypothesisContributionPacket,CONTRIBUTION_PLAN_FORMAT} from '../src/analysis/shared-hypothesis-contribution.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),h=n=>String(n).repeat(64),now='2024-03-01T00:00:00Z',opts={consent:true,asOf:now,entryId:id(2)};
 const base={request_id:id(11),entry_kind:'research',title:'synthetic root',body:'fixture',topic:'market',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
 let rows=appendDemoShared([],base,{author:'A',id:id(1),now:'2023-12-01T00:00:00Z',consent:true}).records;
@@ -68,4 +68,31 @@ test('review summary distinguishes opposite results, insufficient samples and ch
  const r=summarizeContributionHistory(h.list(id(2)));assert.equal(r.maeConflict,true);assert.equal(r.sameDeclaredScope,true);assert.equal(r.changedInputs,true);assert.equal(r.modelEligible,false);
  const missing=structuredClone(q);missing.windows[0].augmentedCase=null;h.append(rows,missing,{...opts,asOf:'2024-03-03T00:00:00Z'});
  const all=summarizeContributionHistory(h.list(id(2)));assert.equal(all.insufficientCount,1);assert.equal(all.sameDeclaredScope,false);assert.equal(all.eligibleCount,2);assert.equal(all.independentReplicationVerified,false);
+});
+
+function bridgeFixture(){
+ const p=packet(),forecasts=[],observations=new Map();
+ const template={...structuredClone(p),format:CONTRIBUTION_PLAN_FORMAT,windows:p.windows.map(w=>{
+  const {baselineCase,augmentedCase,...rest}=w;
+  const ref=raw=>{const c=raw.case,{observedClose,baseAvailableAt,targetAvailableAt,baseSourceRef,targetSourceRef,predictedClose,...f}=c;
+   forecasts.push({...f,revisionOf:null,points:[{date:c.targetDate,value:predictedClose}]});
+   for(const o of [{ticker:c.ticker,date:c.baseDate,close:c.baseClose,availableAt:baseAvailableAt,sourceRef:baseSourceRef},{ticker:c.ticker,date:c.targetDate,close:observedClose,availableAt:targetAvailableAt,sourceRef:targetSourceRef}])observations.set(o.ticker+'|'+o.date,o);
+   return {seriesId:c.seriesId,version:c.version};
+  };
+  return {...rest,baselineRef:ref(baselineCase),augmentedRef:ref(augmentedCase)};
+ })};
+ return {p,template,source:{format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts,observations:[...observations.values()]}};
+}
+test('12 to 13 builds exact cases from original references, reuses 13 review and history',()=>{
+ const {p,template,source}=bridgeFixture(),before=JSON.stringify(source);
+ const built=buildHypothesisContributionPacket(source,template,opts);
+ assert.deepEqual(built.packet,p);assert.equal(built.result.n,3);assert.equal(built.result.modelEligible,false);
+ assert.deepEqual(createHypothesisContributionHistory().append(rows,built.packet,opts).snapshot.result,built.result);
+ assert.equal(JSON.stringify(source),before);
+});
+test('bridge rejects unknown version and arbitrary prices; retains declared missing pairs and prevents consent bypass',()=>{
+ const {template,source}=bridgeFixture();
+ for(const change of [t=>t.windows[0].baselineRef.version=2,t=>t.windows[0].baselineRef.price=123,t=>t.windows[0].augmentedRef.seriesId='unknown',t=>t.windows[0].baselineCase={}]){const t=structuredClone(template);change(t);assert.throws(()=>buildHypothesisContributionPacket(source,t,opts));}
+ assert.throws(()=>buildHypothesisContributionPacket(source,template,{...opts,consent:false}));
+ template.windows[0].augmentedRef=null;const b=buildHypothesisContributionPacket(source,template,opts);assert.equal(b.result.n,2);assert.equal(b.result.audit[0].status,'missing-model');assert.equal(b.result.minimumSampleMet,false);
 });
