@@ -275,3 +275,35 @@ export function listExternalAnalystStatements(raw,{consent=false}={}){
   return g.map(x=>({...x,role:g.filter(y=>instant(y.publishedAt)===instant(x.publishedAt)).length!==1?'ambiguous':instant(x.publishedAt)===first?'first-supplied':'revision'}));
  }).sort((a,b)=>instant(b.publishedAt)-instant(a.publishedAt)||a.id.localeCompare(b.id));
 }
+
+// Inventory of locally supplied evidence, not a source-verification service.
+// Rebuild history separately for each source type; IDs need not be globally
+// unique across the two packets. No input can grant verification/model use.
+export function reviewForecastEvidenceReadiness(institutions,externalRaw,observations,{consent=false,asOf,ticker,unit='index_points',target='',since=null}={}){
+ req(consent===true,'자료 이용 확인 필요');
+ const opts={asOf,ticker,unit,target,since,observations};
+ const institutionHistory=buildInstitutionHistory(institutions,opts);
+ let externalHistory={histories:[]};
+ if(externalRaw!==null){
+  const packet=readExternalAnalystPacket(externalRaw,{consent});
+  externalHistory=buildInstitutionHistory(packet.records.map(({platform,...record})=>record),opts);
+ }
+ const rows=[];
+ for(const [sourceType,result] of [['institution',institutionHistory],['external-analyst',externalHistory]]){
+  for(const h of result.histories)for(const e of h.entries){
+   if(!e.visible)continue;
+   const r=e.record,available=e.outcomeStatus==='local-comparison-only'&&Number.isFinite(e.actualValue)&&Number.isFinite(e.error);
+   const blockers=['original-source-not-independently-verified','publication-availability-not-verified','usage-rights-not-independently-verified','empirical-contribution-not-verified'];
+   if(e.ambiguous)blockers.push('ambiguous-publication');
+   if(!available)blockers.push('outcome-comparison-unavailable');
+   else blockers.push('outcome-source-not-independently-verified');
+   rows.push({sourceType,id:r.id,groupId:r.groupId,name:r.institution,ticker:r.ticker,scenario:r.scenario,target:r.target,precision:r.precision,publishedAt:r.publishedAt,sourceTitle:r.sourceTitle,sourceUrl:r.sourceUrl,
+    sourceStatus:'reference-supplied',publicationStatus:'timestamp-supplied',outcomeStatus:e.outcomeStatus,localOutcomeAvailable:available,ambiguous:e.ambiguous,originalVerified:false,publicationVerified:false,outcomeVerified:false,rightsVerified:false,contributionVerified:false,researchStatus:available?'local-outcome-review-only':'local-source-review-only',blockers,modelEligible:false});
+  }
+ }
+ const groups=['institution','external-analyst'].map(sourceType=>{
+  const r=rows.filter(x=>x.sourceType===sourceType);
+  return {sourceType,records:r.length,localOutcomeRecords:r.filter(x=>x.localOutcomeAvailable).length,ambiguousRecords:r.filter(x=>x.ambiguous).length,verifiedOriginals:0,verifiedPublicationTimes:0,verifiedOutcomes:0,modelEligibleRecords:0};
+ });
+ return {groups,rows,modelEligible:false,verifiedModelInputs:0,independentlyVerified:false};
+}

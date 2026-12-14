@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -138,4 +138,24 @@ test('manual external statements append without overwriting and keep original ch
  const list=listExternalAnalystStatements(second,{consent:true});assert.deepEqual(list.map(x=>x.role),['revision','first-supplied']);assert.equal(list[0].value,110);
  assert.throws(()=>appendExternalAnalystStatement(second,selection,{...statement,publishedAt:'2024-01-01T21:00:00+09:00'},{consent:true}));assert.throws(()=>appendExternalAnalystStatement(second,{...selection,analyst:'different'}, {...statement,publishedAt:'2024-04-01T00:00:00Z'},{consent:true}));assert.throws(()=>appendExternalAnalystStatement(null,selection,statement));
  assert.throws(()=>appendExternalAnalystStatement(second,selection,{...statement,sourceUrl:'http://example.org'},{consent:true}));assert.equal(readExternalAnalystPacket(JSON.parse(JSON.stringify(second)),{consent:true}).records.length,2);
+});
+
+test('evidence readiness distinguishes local completeness and independent verification, separate source identity',()=>{
+ const observations=[{date:'2024-06-28',close:105}],external=ext([{...a,id:'a',value:110}]),rows=[a,b,{...a,id:'year',target:'2024',precision:'year'},{...a,id:'future',target:'2024-07-28'}];
+ const x=reviewForecastEvidenceReadiness(rows,external,observations,{consent:true,asOf:opts.asOf,ticker:'SPX'});
+ assert.equal(x.groups[0].records,4);assert.equal(x.groups[0].localOutcomeRecords,2);assert.equal(x.groups[1].records,1);assert.equal(x.groups[1].localOutcomeRecords,1);
+ assert.equal(x.rows.filter(r=>r.id==='a').length,2);assert.equal(x.rows.find(r=>r.id==='year').outcomeStatus,'target-precision-unresolved');
+ assert.ok(x.rows.every(r=>r.sourceStatus==='reference-supplied'&&r.publicationStatus==='timestamp-supplied'&&!r.originalVerified&&!r.publicationVerified&&!r.outcomeVerified&&!r.modelEligible));
+ assert.equal(x.verifiedModelInputs,0);assert.equal(x.modelEligible,false);
+ const empty=reviewForecastEvidenceReadiness(rows,null,[],{consent:true,asOf:opts.asOf,ticker:'SPX'});assert.equal(empty.groups[1].records,0);assert.equal(empty.groups[0].localOutcomeRecords,0);
+ assert.throws(()=>reviewForecastEvidenceReadiness(rows,external,observations,{asOf:opts.asOf,ticker:'SPX'}));
+});
+test('evidence readiness rejects forged verification fields, preserves ambiguity and cutoff scope',()=>{
+ const rows=[a,{...a,id:'duplicate'},b,{...a,id:'future-publication',publishedAt:'2024-08-01T00:00:00Z'}];
+ const options={consent:true,asOf:opts.asOf,ticker:'SPX'};
+ const x=reviewForecastEvidenceReadiness(rows,null,opts.observations,options);assert.equal(x.groups[0].ambiguousRecords,2);assert.equal(x.groups[0].localOutcomeRecords,1);assert.equal(x.groups[0].records,3);
+ assert.ok(x.rows.find(r=>r.id==='a').blockers.includes('ambiguous-publication'));
+ assert.throws(()=>reviewForecastEvidenceReadiness([{...a,modelEligible:true}],null,opts.observations,options));
+ const forged=ext([a]);forged.records[0].originalVerified=true;assert.throws(()=>reviewForecastEvidenceReadiness(rows,forged,opts.observations,options));
+ assert.equal(reviewForecastEvidenceReadiness(rows,null,opts.observations,{...options,since:'2024-02-01T00:00:00Z'}).groups[0].records,1);
 });

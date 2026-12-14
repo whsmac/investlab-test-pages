@@ -1,7 +1,7 @@
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -68,6 +68,7 @@ function renderHistory(opts){
   renderRevisionDirections(root,summary.direction);
   renderDropTiming(root,summary.drops);
   renderExternalComparison(opts,since);
+  renderEvidenceReadiness(root,opts,since);
  }
  if(!r.histories.length){line(root,'p','조회 조건에 해당하는 확보자료 없음');return;}
  for(const h of r.histories.slice(0,20)){
@@ -256,3 +257,21 @@ $('externalExport').onclick=()=>{
  const url=URL.createObjectURL(new Blob([JSON.stringify(externalRaw)],{type:'application/json'})),a=document.createElement('a');
  a.href=url;a.download='investlab-external-analyst-local.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+
+function renderEvidenceReadiness(root,opts,since){
+ const section=document.createElement('section');section.id='institutionEvidenceReadiness';
+ line(section,'h3','전망자료 검증 상태 및 연구 활용 범위');
+ line(section,'p','원문 주소와 발표시각 입력은 형식 확인일 뿐 원문·실제 공개시점·이용권한 검증이 아닙니다. 비교용 종가도 사용자 입력자료입니다. 독립 기여도 검증과 별도 승인 전 모델 반영 불가.');
+ const result=reviewForecastEvidenceReadiness(records,$('externalAnalystConsent').checked?externalRaw:null,actualRows,{consent:true,...opts,target:$('institutionTarget').value,since});
+ const types={institution:'기관','external-analyst':'외부 분석가'};
+ for(const g of result.groups){
+  const p=line(section,'p',types[g.sourceType]+' 기록 '+g.records+'건 · 로컬 결과 비교 가능 '+g.localOutcomeRecords+'건 · 발표 중복 확인 필요 '+g.ambiguousRecords+'건 · 독립 원문 검증 '+g.verifiedOriginals+'건 · 모델 반영 가능 '+g.modelEligibleRecords+'건');p.dataset.evidenceGroup=g.sourceType;
+ }
+ const details=document.createElement('details');line(details,'summary','기록별 검증 및 보류 사유');
+ for(const r of result.rows.slice(0,100)){
+  const a=document.createElement('article');a.className='claim';const p=line(a,'p',types[r.sourceType]+' · '+r.name+' · '+r.target+' · '+r.publishedAt);p.dataset.evidenceRecord=r.sourceType+':'+r.id;
+  line(a,'p','원문 주소 입력 · 발표시각 입력 · 원문/공개시점 독립 검증 전 · '+(r.localOutcomeAvailable?'로컬 결과 비교 가능':outcomeLabels[r.outcomeStatus]??'결과 비교 보류')+(r.ambiguous?' · 동시 발표 확인 필요':''));
+  line(a,'p',r.sourceTitle+' · '+r.sourceUrl);line(a,'p','이용권한·결과 출처·독립 기여도 검증 필요 · 모델 반영 보류');details.append(a);
+ }
+ if(result.rows.length>100)line(details,'p','100건까지 표시 · 조회조건을 좁혀 확인');section.append(details);root.append(section);
+}
