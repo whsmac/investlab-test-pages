@@ -1,0 +1,19 @@
+// D9-C first producer candidate. Declared risk changes are research context only.
+// No invented domain score, rapid-deterioration threshold, release, popup or alert publication.
+import {reviewOverviewRisk} from './overview-risk-review.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+const req=(v,m)=>{if(!v)throw Error(m);};
+export function reviewRiskChangeCandidate(packet,{asOf,consent=false,maxAgeDays=7}={}){
+ req(consent===true&&instant(asOf)!==null&&Number.isInteger(maxAgeDays)&&maxAgeDays>=0&&maxAgeDays<=30,'위험 변화 검토 조건 오류');
+ const r=reviewOverviewRisk(packet,{consent:true,now:asOf}),current=r.current,prior=r.history.at(-2)??null;
+ const ageDays=(instant(asOf)-instant(current.asOf))/86400000;
+ const base={sourceModule:'08',ticker:r.ticker,asOf:current.asOf,reviewedAt:asOf,ageDays,maxAgeDays,current:structuredClone(current),prior:structuredClone(prior),declaredScoreChange:null,elapsedDays:null,scoreChangePerCalendarDay:null,levelChange:null,rapidDeterioration:null,independentDomainRiskCount:null,releaseVerified:false,sourceVerified:false,actualLevel:r.actualLevel,actualAlertsEnabled:false,popupEligible:false,modelEligible:false,emailEligible:false,notice:null};
+ if(ageDays>maxAgeDays)return {...base,status:'insufficient',reason:'stale-snapshot'};
+ if(!current.assessment||!prior?.assessment)return {...base,status:'insufficient',reason:'adjacent-assessment-missing'};
+ if(current.assessment.method!==prior.assessment.method)return {...base,status:'insufficient',reason:'method-changed'};
+ const elapsedDays=(instant(current.asOf)-instant(prior.asOf))/86400000;
+ if(elapsedDays<=0||instant(current.assessment.recordedAt)<instant(prior.assessment.recordedAt))return {...base,status:'insufficient',reason:'record-order-unconfirmed'};
+ const delta=current.score-prior.score;
+ const levelChange=current.level===prior.level?'unchanged':delta>0?'increased':'decreased';
+ return {...base,status:'review-candidate',reason:'declared-adjacent-score-change',declaredScoreChange:delta,elapsedDays,scoreChangePerCalendarDay:delta/elapsedDays,levelChange,scoreDirection:delta>0?'increased':delta<0?'decreased':'unchanged',support:structuredClone(current.assessment.support),counter:structuredClone(current.assessment.counter),releaseCondition:current.assessment.releaseCondition};
+}
