@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
-import {CONTEXT_REVIEW_FORMAT,readSharedContextReview,lookupSharedContext,contextCounterCandidates,appendContextReview,exportContextReview} from '../src/analysis/shared-knowledge-context-review.mjs';
+import {CONTEXT_REVIEW_FORMAT,readSharedContextReview,lookupSharedContext,contextCounterCandidates,appendContextReview,exportContextReview,restoreContextReview} from '../src/analysis/shared-knowledge-context-review.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 const time=n=>'2024-01-'+String(n).padStart(2,'0')+'T12:00:00Z';
 function add(r,n,extra={}){return appendDemoShared(r,{request_id:id(n+100),entry_kind:'research',title:'금리',body:'합성 연구',topic:'rates',ticker:'NDX',source_module:'08',published_date:null,parent_ids:[],...extra},{author:'A',id:id(n),now:time(n),consent:true}).records;}
@@ -52,4 +52,22 @@ test('authoring rejects missing consent, unrelated/early candidates, time rollba
  assert.throws(()=>exportContextReview(rows,[],{consent:true,asOf:time(6)}));
  assert.throws(()=>exportContextReview(rows,first.packet.reviews,{consent:true,asOf:time(2)}));
  assert.throws(()=>exportContextReview(rows,first.packet.reviews,{consent:false,asOf:time(6)}));
+});
+
+test('restore exported history into empty workspace and continue without changing old rows',()=>{
+ const draft={entryId:id(1),validThrough:'2024-01-05',counterIds:[id(2)],note:'first'};
+ const first=appendContextReview(rows,[],draft,{consent:true,now:time(3)});
+ const raw=exportContextReview(rows,first.packet.reviews,{consent:true,asOf:time(5)});
+ const p=JSON.parse(raw),r=restoreContextReview(p,{records:[],reviews:[],consent:true,asOf:time(5)});
+ assert.deepEqual(r.records,p.researchPacket.records);assert.deepEqual(r.reviews,p.reviews);assert.equal(r.modelEligible,false);
+ const next=appendContextReview(r.records,r.reviews,{...draft,note:'next'},{consent:true,now:time(6)});
+ assert.equal(next.reviewCount,2);assert.equal(r.reviews.length,1);assert.equal(next.packet.reviews[0].note,'first');
+ r.records[0].body='changed';r.reviews[0].note='changed';assert.equal(p.reviews[0].note,'first');assert.notEqual(p.researchPacket.records[0].body,'changed');
+});
+test('restore rejects active state, missing consent, future recording, empty history and conflicting original',()=>{
+ const p=packet(),o={records:[],reviews:[],consent:true,asOf:time(6)};
+ for(const bad of [{...o,records:rows},{...o,reviews:[review]},{...o,consent:false},{...o,asOf:time(2)}])assert.throws(()=>restoreContextReview(p,bad));
+ assert.throws(()=>restoreContextReview(packet([]),o));
+ assert.throws(()=>restoreContextReview({...p,researchPacket:{...p.researchPacket,records:[...rows,rows[0]]}},o));
+ assert.throws(()=>restoreContextReview({...p,reviews:[{...review,account:'private'}]},o));
 });

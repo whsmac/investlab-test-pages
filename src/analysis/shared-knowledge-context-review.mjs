@@ -77,3 +77,12 @@ export function exportContextReview(records,reviews,{consent=false,asOf}={}){
  req(p.records.every(r=>instant(r.created_at)<=instant(asOf))&&p.packet.reviews.every(r=>instant(r.recordedAt)<=instant(asOf)),'미래 등록/검토 기록 내보내기 보류');
  return JSON.stringify(p.packet);
 }
+
+// Restore only into an empty synthetic workspace; never merge/overwrite active records.
+export function restoreContextReview(packet,{records,reviews,consent=false,asOf}={}){
+ req(consent===true&&instant(asOf)!==null&&Array.isArray(records)&&records.length===0&&Array.isArray(reviews)&&reviews.length===0,'빈 체험 작업공간 및 복원 확인 필요');
+ const r=readSharedContextReview(packet,{consent:true});
+ req(r.records.length>0&&r.packet.reviews.length>0,'복원할 검토 이력 없음');
+ req(r.records.every(x=>instant(x.created_at)<=instant(asOf))&&r.packet.reviews.every(x=>instant(x.recordedAt)<=instant(asOf)),'미래 등록/검토 기록 복원 보류');
+ return {records:structuredClone(r.records),reviews:structuredClone(r.packet.reviews),sourceVerified:false,modelEligible:false,synthetic:true};
+}

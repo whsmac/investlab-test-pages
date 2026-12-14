@@ -14,6 +14,21 @@ test('export synthetic research and auto lookup with related replies in market s
  await p.locator('#skCrConsent').check();await p.locator('#skCrSave').click();assert.equal(await p.locator('#skCrHistory > details').count(),2);
  await p.locator('#skExportConsent').check();const cd=p.waitForEvent('download');await p.locator('#skCrExport').click();const cf=await cd;const contextBytes=await readFile(await cf.path());const ctx=JSON.parse(contextBytes.toString());
  assert.equal(cf.suggestedFilename(),'INVESTLAB-shared-context-review.json');assert.equal(ctx.reviews.length,2);assert.equal(ctx.reviews[0].note,'합성 최초 검토');assert.equal(ctx.reviews[1].note,'합성 수정 검토');assert.equal(ctx.reviews[1].counterIds.length,1);
+ await p.locator('#skClose').click();await p.locator('#skCrRestorePanel > summary').click();
+ assert.equal(await p.locator('#skCrRestoreFile').isDisabled(),true);
+ await p.locator('#skCrRestoreConsent').check();await p.locator('#skCrRestoreFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...ctx,reviews:[{...ctx.reviews[0],account:'private'}]}))});
+ await p.waitForFunction(()=>document.querySelector('#skCrRestoreStatus').textContent.includes('복원 보류'));
+ assert.equal(await p.locator('#skWorkspace').isHidden(),true);
+ await p.locator('#skCrRestoreConsent').check();await p.locator('#skCrRestoreFile').setInputFiles({name:'restore.json',mimeType:'application/json',buffer:contextBytes});
+ await p.waitForFunction(()=>document.querySelector('#skStatus').textContent.includes('검토 이력 2건 복원'));
+ assert.equal(await p.locator('#skCrRestorePanel').isHidden(),true);
+ await p.locator('#skResults article').filter({hasText:'금리와 주가 연구'}).getByRole('button',{name:'상세 열람'}).click();
+ await p.locator('#skContextReview > summary').click();
+ assert.equal(await p.locator('#skCrHistory > details').count(),2);
+ assert.equal(await p.locator('#skCrNote').inputValue(),'합성 수정 검토');assert.equal(await p.locator('#skCrCandidates input').isChecked(),true);
+ await p.locator('#skCrNote').fill('복원 후 재검토');await p.locator('#skCrConsent').check();await p.locator('#skCrSave').click();assert.equal(await p.locator('#skCrHistory > details').count(),3);
+ await p.locator('#skExportConsent').check();const rd=p.waitForEvent('download');await p.locator('#skCrExport').click();const restored=JSON.parse(await readFile(await (await rd).path(),'utf8'));
+ assert.deepEqual(restored.researchPacket,ctx.researchPacket);assert.deepEqual(restored.reviews.slice(0,2),ctx.reviews);assert.equal(restored.reviews[2].note,'복원 후 재검토');
  await p.locator('#skClose').click();await p.locator('#skStart').click();assert.equal(await p.locator('#skCrExport').isDisabled(),true);
 
  await p.goto(origin+'/market-inflection-research.html');await p.locator('#ticker').selectOption('NDX');await p.locator('#sharedLookupOpen').click();assert.equal(await p.locator('#slTicker').inputValue(),'NDX');assert.equal(await p.locator('#slFile').isDisabled(),true);await p.locator('#slConsent').check();await p.locator('#slTopic').selectOption('rates');await p.locator('#slFile').setInputFiles({name:'demo.json',mimeType:'application/json',buffer:raw});await p.waitForFunction(()=>document.querySelector('#slStatus').textContent.includes('관련 1건'));assert.match(await p.locator('#slResults').innerText(),/후속 의견·연구 1건/);assert.match(await p.locator('#slResults').textContent(),/합성 반론 자료/);await p.locator('#slTicker').selectOption('SPX');assert.match(await p.locator('#slStatus').innerText(),/관련 0건/);await p.locator('#slTicker').selectOption('NDX');await p.locator('#slDate').fill('2023-01-01');assert.match(await p.locator('#slStatus').innerText(),/관련 0건/);const today=new Date().toISOString().slice(0,10), now=new Date().toISOString();const risk=sampleOverviewRisk();const snapshot=risk.checkpoints.at(-1).asOf;const delta=Date.parse(today+'T00:00:00Z')-86400000-Date.parse(snapshot.slice(0,10)+'T00:00:00Z');const shift=t=>new Date(Date.parse(t)+delta).toISOString();const day=t=>shift(t+'T00:00:00Z').slice(0,10);
