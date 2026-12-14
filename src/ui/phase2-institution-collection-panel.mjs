@@ -11,6 +11,12 @@ function show(){
  const r=reviewCollectionPacket(packet,{consent:true,asOf:new Date().toISOString()});
  $('icStatus').textContent='등록된 출처 '+r.registeredSourceCount+'개 · 상위 그룹 '+r.registeredGroupCount+'개 · 전체 대상 명단 대조 미완료 · 자동수집 및 알림 미가동';
  line(root,'p','입력 자료 검토 완료 '+r.localReviewCompleteCount+'건 · 독립 검증 0건 · 수동 확보 요청 후보 '+r.manualRequests.length+'건');
+ const sum=r.collectionSummary,summary=line(root,'section','');summary.id='icAcquisitionSummary';
+ line(summary,'h3','자료 확보 현황 (입력 기록)');
+ line(summary,'p','자동 확보 '+sum.automaticCount+'건 · 수동 확보 '+sum.manualCount+'건 · 최근 7일 신규 '+sum.recentCount+'건 · 검토 대기 '+sum.reviewPendingCount+'건');
+ line(summary,'p','최근 7일: '+sum.recentFrom+' 초과 ~ '+sum.asOf+' 이하 · 반려된 버전 제외 · 실제 수집 독립 검증 전');
+ const g=line(summary,'details','');line(g,'summary','기관 그룹별 최근 확보 자료');
+ for(const x of sum.groups){const item=line(g,'article','');line(item,'h4',x.groupId);line(item,'p','출처 '+x.sourceCount+' · 자동 '+x.automaticCount+' · 수동 '+x.manualCount+' · 최근 7일 '+x.recentCount+' · 수동 요청 '+x.manualRequestCount);line(item,'p',x.latest?'최근 '+x.latest.title+' · '+x.latest.acquiredAt+' · '+labels[x.latest.state]:'확보 입력 기록 없음');}
  if(!r.manualRequests.length)line(root,'p','현재 입력 기록에 수동 확보 요청 후보 없음 (실제 수집 성공을 의미하지 않음)');
  for(const j of r.manualRequests){const a=document.createElement('article');a.className='claim';line(a,'h3',j.title);line(a,'p',j.sourceName+' · 중요 · '+j.manualRequest.requestId);line(a,'p','발표일 '+(j.publishedAt??'미확인')+' · 최근 상태기록 '+(j.lastAttemptAt??'미확인'));line(a,'p','필요 자료: '+j.needed+' · 활용 목적: '+j.purpose);line(a,'p','실패 이유: '+j.manualRequest.reason);const link=line(a,'a','원문 확인');link.href=j.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';line(a,'p','이용권한 범위에서만 수동 확보. 유료 구매 및 접근 제한 우회 금지.');root.append(a);}
  if(fedStatus){
