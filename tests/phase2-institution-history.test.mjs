@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -12,3 +12,23 @@ test('returns require exact supplied observed baseline, separate target and unit
 test('duplicate IDs, invalid cutoff, wrong dates and out-of-scope data',()=>{assert.throws(()=>view([a,a]));assert.throws(()=>view([a],{asOf:'2024-07-01'}));assert.equal(view([a],{ticker:'NDX'}).histories.length,0);assert.equal(view([a],{since:'2024-02-01T00:00:00Z'}).histories.length,0);});
 
 test('same-day base close is not assumed available before publication',()=>{const r={...a,unit:'return_pct',value:7,baseDate:'2024-01-01',baseValue:100};const v=view([r],{unit:'return_pct',observations:[{date:'2024-01-01',close:100},{date:'2024-06-28',close:105}]});assert.equal(v.histories[0].entries[0].outcomeStatus,'baseline-unconfirmed');});
+
+test('horizon buckets count one latest per target and do not rescue ambiguous or missing outcomes',()=>{
+ const r={...a,target:'2024-06-28',publishedAt:'2024-06-01T12:00:00Z',value:110};
+ const earlier={...r,id:'earlier',publishedAt:'2024-05-31T12:00:00Z',value:105};
+ const long={...r,id:'long',publishedAt:'2024-04-01T12:00:00Z',value:100};
+ const pending={...r,id:'pending',target:'2024-07-20',publishedAt:'2024-06-25T12:00:00Z'};
+ const result=summarizeInstitutionHorizonErrors(view([r,earlier,long,pending]));
+ const [short,medium]=result.groups[0].bands;
+ assert.equal(short.candidates,2);assert.equal(short.n,1);assert.equal(short.rows[0].recordId,'a');assert.ok(Math.abs(short.meanAbsoluteErrorPct-100*5/105)<1e-10);assert.equal(medium.n,1);
+ assert.equal(result.actualEvaluatedPairs,0);assert.equal(result.modelEligible,false);assert.equal(result.rankingAllowed,false);
+ const bad=summarizeInstitutionHorizonErrors(view([r,earlier,{...r,id:'conflict',value:120}])).groups[0].bands[0];
+ assert.equal(bad.n,0);assert.equal(bad.rows[0].status,'ambiguous-publication');assert.equal(bad.meanAbsoluteErrorPct,null);
+});
+test('UTC horizon boundary, visible period, and department/scenario separation',()=>{
+ const r={...a,publishedAt:'2024-05-30T01:00:00+09:00',target:'2024-06-28'};
+ const groups=summarizeInstitutionHorizonErrors(view([r,{...r,id:'x',scenario:'risk'},{...r,id:'y',institution:'other'}])).groups;
+ assert.equal(groups.length,3);assert.equal(groups[0].bands[0].rows[0].days,30);
+ assert.equal(summarizeInstitutionHorizonErrors(view([r],{since:'2024-06-01T00:00:00Z'})).groups.length,0);
+ assert.equal(summarizeInstitutionHorizonErrors(view([{...a,target:'2024',precision:'year'}])).groups.length,0);
+});

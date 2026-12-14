@@ -1,7 +1,7 @@
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -55,6 +55,13 @@ function renderHistory(opts){
  const since=publicationSince(opts.asOf);
  const r=buildInstitutionHistory(records,{...opts,target:$('institutionTarget').value,since,observations:actualRows});
  line(root,'p','조회 대상 '+r.histories.length+'개 전망 이력 · 확보 금융그룹 '+r.suppliedGroupCount+'개 · 독립 검증 0개. 발표기간 이전 최초 기록도 보존합니다.');
+ if(select.value==='performance'&&opts.unit==='index_points'){
+  const section=document.createElement('section');section.id='institutionHorizonErrors';line(section,'h3','목표일까지 남은 기간별 전망 오차 (로컬 연구)');
+  line(section,'p','달력일 기준 · 동일 기관/부문·시나리오·목표일·기간 구간별 최신 확보 전망 1건 · 오차율 = (전망−입력 종가)/입력 종가. 구간 간 대상일이 다를 수 있어 우열·유효기간 확정 불가. 독립 검증 0건.');
+  const result=summarizeInstitutionHorizonErrors(r);
+  for(const g of result.groups.slice(0,20)){const article=document.createElement('article');article.className='claim';line(article,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);for(const b of g.bands){const p=line(article,'p',b.id+'일: 비교 '+b.n+' / 후보 '+b.candidates+'건 · 평균 절대오차 '+(b.n?fmt(b.meanAbsoluteErrorPct)+'%':'미확인')+' · 평균 부호오차 '+(b.n?fmt(b.meanSignedErrorPct)+'%':'미확인'));p.dataset.horizonBand=b.id;}section.append(article);}
+  if(!result.groups.length)line(section,'p','정확한 목표일의 지수 전망 자료 없음');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
+ }
  if(!r.histories.length){line(root,'p','조회 조건에 해당하는 확보자료 없음');return;}
  for(const h of r.histories.slice(0,20)){
   const a=document.createElement('article');a.className='claim';line(a,'h3',h.institution+' · '+h.target+' ('+h.precision+') · '+h.scenario);

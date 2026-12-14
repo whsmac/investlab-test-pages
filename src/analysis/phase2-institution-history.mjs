@@ -44,3 +44,29 @@ export function buildInstitutionHistory(records,{asOf,ticker,unit='index_points'
  histories.sort((a,b)=>instant(b.entries.at(-1).record.publishedAt)-instant(a.entries.at(-1).record.publishedAt)||a.id.localeCompare(b.id));
  return {histories,suppliedGroupCount:new Set(histories.map(h=>h.groupId)).size,verifiedGroupCount:0,sourceVerified:false,performanceVerified:false,forecastPath:null,modelEligible:false};
 }
+
+// Descriptive local error by calendar days remaining to the exact target.
+// One latest supplied statement per group/department/scenario/target/band; never
+// substitute an older statement when the latest is ambiguous or lacks an outcome.
+export function summarizeInstitutionHorizonErrors(history){
+ const bands=[{id:'1-30',lo:1,hi:30},{id:'31-90',lo:31,hi:90},{id:'91-180',lo:91,hi:180},{id:'181+',lo:181,hi:Infinity}];
+ const groups=new Map();
+ for(const h of history.histories){
+  if(h.unit!=='index_points'||h.precision!=='day')continue;
+  const k=JSON.stringify([h.groupId,h.institution,h.scenario]),g=groups.get(k)??{groupId:h.groupId,institution:h.institution,scenario:h.scenario,bands:bands.map(b=>({id:b.id,rows:[]}))};
+  for(const [i,b] of bands.entries()){
+   // Publication day is UTC, including input timestamps with offsets.
+   const candidates=h.entries.filter(e=>e.visible).map(e=>({e,days:(Date.parse(h.target+'T00:00:00Z')-Date.parse(new Date(instant(e.record.publishedAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000}));
+   const matching=candidates.filter(c=>c.days>=b.lo&&c.days<=b.hi).sort((a,b)=>instant(b.e.record.publishedAt)-instant(a.e.record.publishedAt));
+   if(!matching.length)continue;
+   const {e,days}=matching[0],ambiguous=matching.filter(c=>instant(c.e.record.publishedAt)===instant(e.record.publishedAt)).length!==1;
+   const errorPct=!ambiguous&&e.outcomeStatus==='local-comparison-only'&&e.actualValue>0?100*((e.record.value-e.actualValue)/e.actualValue):null;
+   g.bands[i].rows.push({target:h.target,recordId:ambiguous?null:e.record.id,days,status:ambiguous?'ambiguous-publication':Number.isFinite(errorPct)?'local-comparison-only':e.outcomeStatus,errorPct:Number.isFinite(errorPct)?errorPct:null});
+  }
+  groups.set(k,g);
+ }
+ return {groups:[...groups.values()].map(g=>({...g,bands:g.bands.map(b=>{
+  const values=b.rows.filter(r=>r.errorPct!==null).map(r=>r.errorPct),mean=vs=>vs.length?vs.reduce((a,v)=>a+v/vs.length,0):null;
+  return {...b,candidates:b.rows.length,n:values.length,meanAbsoluteErrorPct:mean(values.map(Math.abs)),meanSignedErrorPct:mean(values)};
+ })})),independentlyVerified:false,actualEvaluatedPairs:0,generalizationVerified:false,rankingAllowed:false,modelEligible:false};
+}
