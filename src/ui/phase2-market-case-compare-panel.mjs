@@ -17,6 +17,18 @@ function render(r){
  const dc=r.directionCohort;const cr=add(root,'section');cr.id='mcDirectionCohort';add(cr,'h3','선행징후 탐지성과 · 선택 사례 연구');
  if(!dc)add(cr,'p','고정 방향 가설 및 검증 계획 미제공 · 판단 보류');
  else{add(cr,'p','개발 종료 '+dc.developmentThrough+' · 검증 '+dc.evaluationFrom+' ~ '+dc.evaluationTo+' · 비교 가능 '+dc.eligibleCount+'/'+dc.plannedCount+'건');add(cr,'p','D-1 활성 조건 기준 · 미확인 별도 · 선택 표본/자료/거래일 독립 검증 전 · 실제 성과 아님');const rate=v=>v===null?'미확인':fmt(100*v)+'%',bounds=v=>v?v.map(rate).join(' ~ '):'미확인';const mt=table(cr,['지표','적중/미탐','오경보/정상 대조','미확인 사건/대조','탐지율','미탐률','오경보율','자료 확보율','미확인 포함 탐지율 범위','미확인 포함 오경보율 범위']);for(const m of dc.metrics)row(mt,[m.label,m.tp+'/'+m.fn,m.fp+'/'+m.tn,m.unknownEvent+'/'+m.unknownControl,rate(m.recall),rate(m.missRate),rate(m.falsePositiveRate),rate(m.coverage),bounds(m.recallBounds),bounds(m.falsePositiveBounds)]);const at=table(cr,['사례','지표','검증 상태','D-1 조건','최초 활성 체크포인트','마지막 활성 구간 시작 체크포인트','최초 하락 기준 충족일','선행 달력일']);for(const a of dc.audit)for(const s of a.signals)row(at,[a.id,s.label,({'eligible':'비교 가능','outcome-unknown':'결과 미확인','outside-evaluation':'검증기간 밖','overlap-excluded':'중첩 제외'})[a.status],({'present':'활성','absent':'비활성','unknown':'미확인'})[s.state],s.firstActiveAt??'미확인',s.activeRunStartAt??'미확인',a.firstBreachDate??'미확인',fmt(s.leadCalendarDays)]);}
+ const cp=add(cr,'details');cp.id='mcCompoundCohort';add(cp,'summary','단일 지표와 복합 선행징후 비교');
+ if(!dc?.compound)add(cp,'p','사전 선언된 복합 가설 미제공 · 비교 보류');
+ else{
+  const x=dc.compound,rate=v=>v===null?'미확인':fmt(100*v)+'%',pp=v=>v===null?'미확인':fmt(100*v)+'%p',states={present:'활성',absent:'비활성',unknown:'미확인'};
+  add(cp,'p','기준 지표 '+x.baselineId+' · 복합 '+x.indicatorIds.join(', ')+' (모두 활성) · 동일 비교 표본 '+x.pairedCount+'/'+x.eligibleCount+'건 · 미확인 제외 사건 '+x.unknownEvent+' / 대조 '+x.unknownControl+'건');
+  const t=table(cp,['조건','적중/미탐','오경보/정상 대조','탐지율','미탐률','오경보율']);
+  for(const [label,m] of [['단일 기준',x.baseline],['복합 조건',x.compound]])row(t,[label,m.tp+'/'+m.fn,m.fp+'/'+m.tn,rate(m.recall),rate(m.missRate),rate(m.falsePositiveRate)]);
+  add(cp,'p','복합−단일 탐지율 차이 '+pp(x.recallDelta)+' · 오경보율 차이 '+pp(x.falsePositiveRateDelta)+' · 선택 표본의 기술 비교, 실제 예측 개선 증명 아님');
+  const d=table(cp,['사례','결과','포함 여부','단일/복합 조건','단일/복합 선행 달력일','미확인 사유']);
+  for(const r of x.rows)row(d,[r.id,labels[r.outcome],r.status==='eligible'?'검토 대상':'제외',states[r.baseline]+' / '+states[r.compound],fmt(r.baselineLeadDays)+' / '+fmt(r.compoundLeadDays),r.reason==='common-or-missing-lineage'?'공통/누락 원본':r.reason==='unavailable'?'자료 미확보':'—']);
+  add(cp,'p','서로 다른 선언 분야·출처 및 근거 ID를 요구합니다. 독립성 인증은 아니며 실제 경보, 수익률, 확률 또는 자동 모델 반영은 하지 않습니다.');
+ }
  const relation=table(root,['사례',...r.summary.map(x=>x.label+' D-1 방향 비교')]);for(const c of r.cases)row(relation,[c.id,...c.currentRelations.map(x=>labels[x.relation])]);
  const pathSection=add(root,'details');pathSection.id='mcEvidencePaths';add(pathSection,'summary','현재와 과거 금융충격의 위험지표 경로 비교');
  const ps=r.pathComparisonSummary;add(pathSection,'p','선택한 지표의 D-90·60·30·14·7·1 원수치 방향 비교입니다. 하락 기준 충족 '+ps.event+'건 / 대조 '+ps.control+'건 완전 비교 가능 (중첩 제외). 자료 부족 '+ps.incomplete+'건 · 결과 미확인 '+ps.unknownOutcome+'건 · 기간 중첩 '+ps.overlapExcluded+'건. 항목은 중복될 수 있습니다.');
