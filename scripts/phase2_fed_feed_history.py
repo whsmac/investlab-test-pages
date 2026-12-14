@@ -94,7 +94,43 @@ def save_atomic(path, history):
         if os.path.exists(tmp):
             os.unlink(tmp)
 
-def run_once(directory, route, *, fetch=None, now=None):
+
+# Conservative provisional request policy, not a scheduler or source-approved quota.
+# Access denial, rate limits and unknown formats require explicit operational review.
+REVIEW_REQUIRED = {"access-blocked", "rate-limited", "format-review"}
+TRANSIENT = {"http-failure", "transport-failure"}
+
+def request_gate(history, route, at):
+    """Pure route-specific cooldown plus a minimum interval across Fed routes.
+    Call under the existing history lock before performing network I/O.
+    """
+    need(route in ROUTES, "unregistered route")
+    current = utc(at)
+    runs = history["runs"]
+    need(not runs or current >= utc(runs[-1]["at"]), "clock moved backwards")
+    matching = [run for run in runs if run["route"] == route]
+    if matching:
+        last = matching[-1]
+        if last["status"] in REVIEW_REQUIRED:
+            return {"status": "manual-review-required", "nextEligibleAt": None,
+                    "reason": last["status"]}
+        failures = 0
+        for run in reversed(matching):
+            if run["status"] not in TRANSIENT:
+                break
+            failures += 1
+        hours = min(24, 2 ** min(failures - 1, 5)) if failures else 6
+        eligible = utc(last["at"]) + dt.timedelta(hours=hours)
+    else:
+        eligible = current
+    if runs:
+        eligible = max(eligible, utc(runs[-1]["at"]) + dt.timedelta(minutes=1))
+    if current < eligible:
+        return {"status": "cooldown", "nextEligibleAt": stamp(eligible),
+                "reason": "request-interval"}
+    return None
+
+def run_once(directory, route, *, fetch=None, now=None, respect_cadence=True):
     need(route in ROUTES,"unregistered route")
     directory=Path(directory).resolve()
     # Refuse the repository itself or any child of a Git working tree.
@@ -112,6 +148,13 @@ def run_once(directory, route, *, fetch=None, now=None):
         at=clock()
         if history["runs"]:
             need(utc(at)>=utc(history["runs"][-1]["at"]),"clock moved backwards")
+        # Bypassing cadence is permitted only for injected synthetic fetch functions.
+        need(respect_cadence or fetch is not None,"live cadence cannot be bypassed")
+        if respect_cadence:
+            gate=request_gate(history,route,at)
+            if gate is not None:
+                return {"route":route,**gate,"rows":0,"new":0,"changed":0,
+                        "retainedRuns":len(history["runs"]),"modelEligible":False}
         kwargs={"now":lambda:at}
         if fetch is not None:
             kwargs["fetch"]=fetch

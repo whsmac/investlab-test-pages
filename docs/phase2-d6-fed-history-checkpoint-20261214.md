@@ -12,3 +12,7 @@ Next: controlled live source-schema verification if accessible, safe source-leve
 ## Observed verification
 
 Dedicated history suite 49231767512 completed/success. Latest snapshot workflow status: 49231767512 completed/success; 49231767465 in_progress/pending; 49231767422 in_progress/pending. Synthetic tests only; no live RSS collection or operational verification.
+
+## Request cadence increment
+
+Under the existing local history lock, the live CLI now gates network requests by route: six hours after successful observations (including empty feed); transient HTTP/transport failures back off 1, 2, 4, 8, 16, then 24 hours; one minute minimum between requests across the three Fed routes. Access denial, rate limiting (unknown Retry-After), or unexpected format holds the affected route for manual operational review, without automatic retry or CLI bypass. Suppressed requests do not mutate history. No scheduled collector, external request, DB operation, model eligibility or deployment is enabled. These conservative intervals are provisional implementation choices, not published source quotas; an approved recovery mechanism and operational policy are still needed before activation. Six additional synthetic test cases; CI outcome pending.

@@ -19,7 +19,7 @@ class HistoryTests(unittest.TestCase):
         self.root=Path(self.tmp.name)
         self.path=self.root/"fed-feed-history.json"
     def runfeed(self, raw=None, route=ROUTE, fetch=None):
-        return h.run_once(self.root,route,fetch=fetch or (lambda _:rss() if raw is None else raw),now=lambda:NOW)
+        return h.run_once(self.root,route,fetch=fetch or (lambda _:rss() if raw is None else raw),now=lambda:NOW,respect_cadence=False)
     def test_new_repeat_changed_and_empty(self):
         self.assertEqual(self.runfeed()["new"],1)
         self.assertEqual(self.runfeed()["status"],"no-metadata-change")
@@ -66,6 +66,49 @@ class HistoryTests(unittest.TestCase):
         data["runs"][0]["rows"][0]["title"]="tampered"
         with self.assertRaises(ValueError):
             h.validate(data)
+
+
+    def test_cadence_no_io_and_exact_boundary(self):
+        self.runfeed()
+        before=self.path.read_bytes()
+        result=h.run_once(self.root,ROUTE,fetch=lambda _:self.fail("unexpected request"),
+                          now=lambda:"2024-01-02T05:59:59Z")
+        self.assertEqual(result["status"],"cooldown")
+        self.assertEqual(result["nextEligibleAt"],"2024-01-02T06:00:00Z")
+        self.assertEqual(self.path.read_bytes(),before)
+        result=h.run_once(self.root,ROUTE,fetch=lambda _:rss(),now=lambda:"2024-01-02T06:00:00Z")
+        self.assertEqual(result["status"],"no-metadata-change")
+    def test_cross_route_spacing(self):
+        self.runfeed()
+        blocked=h.run_once(self.root,"fed-speeches",fetch=lambda _:self.fail("unexpected request"),now=lambda:NOW)
+        self.assertEqual(blocked["nextEligibleAt"],"2024-01-02T00:01:00Z")
+        allowed=h.run_once(self.root,"fed-speeches",fetch=lambda _:rss(),now=lambda:"2024-01-02T00:01:00Z")
+        self.assertEqual(allowed["new"],1)
+    def test_manual_review_for_blocked_rate_limited_and_format(self):
+        for status in h.REVIEW_REQUIRED:
+            with self.subTest(status=status):
+                history={"runs":[{"route":ROUTE,"at":NOW,"status":status}]}
+                gate=h.request_gate(history,ROUTE,"2024-02-01T00:00:00Z")
+                self.assertEqual(gate["status"],"manual-review-required")
+                self.assertIsNone(gate["nextEligibleAt"])
+    def test_manual_review_prevents_network(self):
+        self.runfeed(raw=b"bad xml")
+        result=h.run_once(self.root,ROUTE,fetch=lambda _:self.fail("unexpected request"),
+                          now=lambda:"2024-02-01T00:00:00Z")
+        self.assertEqual(result["reason"],"format-review")
+        self.assertEqual(result["retainedRuns"],1)
+    def test_transient_backoff_cap_and_reset(self):
+        run={"route":ROUTE,"at":NOW,"status":"transport-failure"}
+        for count,hours in [(1,1),(2,2),(3,4),(9,24)]:
+            history={"runs":[run]*count}
+            gate=h.request_gate(history,ROUTE,NOW)
+            self.assertEqual(h.utc(gate["nextEligibleAt"])-h.utc(NOW),h.dt.timedelta(hours=hours))
+        history={"runs":[run,dict(run,status="empty-feed")]}
+        self.assertEqual(h.request_gate(history,ROUTE,NOW)["nextEligibleAt"],"2024-01-02T06:00:00Z")
+    def test_no_live_bypass(self):
+        with self.assertRaises(ValueError):
+            h.run_once(self.root,ROUTE,now=lambda:NOW,respect_cadence=False)
+        self.assertFalse(self.path.exists())
 
 if __name__=="__main__":
     unittest.main()
