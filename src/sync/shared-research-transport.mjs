@@ -48,6 +48,16 @@ export function createSharedResearchTransport(client,{enabled=false,expectedUser
   const rows=r.data.map(row);req(new Set(rows.map(x=>x.id)).size===rows.length,'조회 자료 중복');
   return rows;
  }
+ async function linkedRows(entry,{direction='children',limit=20,offset=0}={}){
+  req(entry&&uuid(entry.id)&&Array.isArray(entry.parent_ids)&&entry.parent_ids.every(uuid)&&['self','parents','children'].includes(direction)&&Number.isInteger(limit)&&limit>=1&&limit<=100&&Number.isInteger(offset)&&offset>=0&&offset<=100000,'연결 자료 조건 오류');
+  await verify();
+  const r=await client.rpc('investlab_shared_links_review',{p_expected:expectedUserId,p_entry:entry.id,p_direction:direction,p_limit:limit,p_offset:offset});
+  await verify();req(!r.error&&Array.isArray(r.data)&&r.data.length<=limit,'연결 자료 조회 실패');
+  const rows=r.data.map(row);req(new Set(rows.map(x=>x.id)).size===rows.length,'연결 자료 중복');
+  req(rows.every(x=>direction==='self'?x.id===entry.id:direction==='parents'?entry.parent_ids.includes(x.id):x.id!==entry.id&&x.parent_ids.includes(entry.id)),'연결 관계 불일치');
+  if(direction==='self'&&offset===0)req(rows.length===1,'원본 조회 누락');
+  return rows;
+ }
  async function publish(d,{consent=false}={}){
   const payload=prepareSharedText(d,{consent});req(!busy,'등록 처리 중');busy=true;
   try{
@@ -63,5 +73,5 @@ export function createSharedResearchTransport(client,{enabled=false,expectedUser
    }catch{return {status:'uncertain',requestId:payload.request_id};}
   }finally{busy=false;}
  }
- return Object.freeze({search,filteredSearch,publish,close:()=>{closed=true;}});
+ return Object.freeze({search,filteredSearch,linkedRows,publish,close:()=>{closed=true;}});
 }
