@@ -1,0 +1,34 @@
+import {CORE_INDICATORS,RISK_DOMAINS} from './phase2-core-indicators.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+export const PROCESS_FORMAT='INVESTLAB_EVENT_PROCESS_LOCAL_V1';
+export const PROCESS_STAGES=Object.freeze([['structure','구조적 위험 누적'],['early','초기 이상징후'],['compound','복합 위험 확대'],['trigger','촉발 사건'],['spread','위험 확산'],['recovery','안정 및 회복']].map(Object.freeze));
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,160}$/.test(s);
+const note=s=>typeof s==='string'&&s.trim().length>0&&s.length<=500;
+const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&instant(d+'T00:00:00Z')!==null;
+const domainIds=new Set(RISK_DOMAINS.map(x=>x.id)),indicators=new Map(CORE_INDICATORS.map(x=>[x.id,x]));
+const stageIds=new Set(PROCESS_STAGES.map(x=>x[0]));
+function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1000&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}}
+export function reviewEventProcess(p,{event,consent=false,asOf}={}){
+ req(consent===true&&event&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&instant(asOf)!==null&&Date.parse(event.date+'T00:00:00Z')<=instant(asOf),'사건 및 이용조건 확인');
+ req(exact(p,['format','eventId','ticker','eventDate','caseType','evidence','stages'])&&p.format===PROCESS_FORMAT&&p.eventId===event.id&&p.ticker===event.ticker&&p.eventDate===event.date&&['gradual-hypothesis','sudden-hypothesis','unknown'].includes(p.caseType),'사건 식별자·지수·날짜 불일치');
+ req(Array.isArray(p.evidence)&&p.evidence.length<=200,'근거 목록 오류');
+ const cutoff=Date.parse(event.date+'T00:00:00Z'),now=instant(asOf),ids=new Map();
+ for(const e of p.evidence){
+  req(exact(e,['id','domainId','indicatorId','observedDate','publishedAt','availableAt','sourceUrl','sourceVersion','claim','stance'])&&token(e.id)&&!ids.has(e.id)&&domainIds.has(e.domainId)&&(e.indicatorId===null||indicators.get(e.indicatorId)?.domainId===e.domainId)&&day(e.observedDate)&&https(e.sourceUrl)&&token(e.sourceVersion)&&note(e.claim)&&['supports','contradicts','context'].includes(e.stance),'근거 형식 오류');
+  const published=instant(e.publishedAt),available=e.availableAt===null?null:instant(e.availableAt);
+  req(published!==null&&published<=now&&Date.parse(e.observedDate+'T00:00:00Z')<=published&&(e.availableAt===null||available!==null&&available>=published&&available<=now),'근거 관측/공개/가용시각 오류');
+  ids.set(e.id,{...e,declaredPrior:available!==null&&available<cutoff,availabilityVerified:false});
+ }
+ req(exact(p.stages,[...stageIds]),'6단계 연구 구분 필요');
+ const stages=PROCESS_STAGES.map(([id,label])=>{
+  const s=p.stages[id];req(exact(s,['status','note','evidenceIds'])&&['hypothesis','unknown','not-applicable'].includes(s.status)&&(s.note===null||note(s.note))&&Array.isArray(s.evidenceIds)&&new Set(s.evidenceIds).size===s.evidenceIds.length&&s.evidenceIds.every(k=>ids.has(k)),'단계별 연구 기록 오류');
+  req(s.status==='hypothesis'?note(s.note)&&s.evidenceIds.length>0:s.status==='not-applicable'?note(s.note)&&s.evidenceIds.length===0:s.evidenceIds.length===0,'가설 근거 또는 미적용 사유 필요');
+  return {id,label,status:s.status,note:s.note,evidence:s.evidenceIds.map(k=>ids.get(k))};
+ });
+ // Earliest supplied supporting candidate for pre-event stages only, never inferred from hindsight.
+ const prior=[...new Map(stages.filter(s=>['structure','early','compound'].includes(s.id)).flatMap(s=>s.evidence).filter(e=>e.stance==='supports'&&e.declaredPrior).map(e=>[e.id,e])).values()].sort((a,b)=>instant(a.availableAt)-instant(b.availableAt)||a.id.localeCompare(b.id));
+ const earliest=prior[0]??null,leadCalendarDays=earliest?Math.round((cutoff-Date.parse(new Date(instant(earliest.availableAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000):null;
+ return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
+}
