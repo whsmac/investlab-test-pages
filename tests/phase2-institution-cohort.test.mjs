@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareInstitutionCohort,reviewInstitutionContribution,reviewInstitutionContributionHorizons,segmentInstitutionContributionByRegime} from '../src/analysis/phase2-institution-model-comparison.mjs';
+import {compareInstitutionCohort,reviewInstitutionContribution,reviewInstitutionContributionHorizons,segmentInstitutionContributionByRegime,segmentInstitutionContributionByAge} from '../src/analysis/phase2-institution-model-comparison.mjs';
 const h='a'.repeat(64),day=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
 function fixture(){
  const forecasts=[],observations=[],records=[];
@@ -90,4 +90,33 @@ test('institution regime gap is not treated as continuous history; unknown count
  }
  const x=segmentInstitutionContributionByRegime(f,p,reviewInstitutionContribution(f,i,p,opts),opts);
  assert.equal(x.assignments[0].reason,'history-gap');assert.equal(x.segments.find(s=>s.bucket==='UNKNOWN').n,x.unknownCount);assert.equal(x.regimeGeneralizationVerified,false);
+});
+
+test('contribution age uses exact input cutoff and separates supplied availability delay',()=>{
+ const [f,i,p]=contributionFixture();
+ const cutoff=f.forecasts[2].inputAvailableThrough;
+ i.records[1].publishedAt=new Date(Date.parse(cutoff)-168*3600000).toISOString();
+ p.evidence[1].availableAt=new Date(Date.parse(cutoff)-24*3600000).toISOString();
+ const r=reviewInstitutionContribution(f,i,p,{...opts,maxAgeDays:7}),x=segmentInstitutionContributionByAge(r);
+ assert.equal(x.pairedCount,2);assert.equal(x.assignments[0].ageHours,.25);
+ assert.equal(x.assignments[1].ageHours,168);assert.equal(x.assignments[1].availableAgeHours,24);assert.equal(x.assignments[1].availabilityDelayHours,144);
+ assert.deepEqual(x.segments.map(b=>[b.id,b.n]),[['0-24h',1],['24-168h',1],['168-720h',0],['720h+',0]]);
+ assert.equal(x.segments[0].improvementPctPoints,3);assert.equal(x.segments[1].improvementPctPoints,5);
+ assert.equal(x.recommendedMaxAgeDays,null);assert.equal(x.modelPromotionAllowed,false);
+ const stale=segmentInstitutionContributionByAge(reviewInstitutionContribution(f,i,p,{...opts,maxAgeDays:0}));
+ assert.equal(stale.staleExcluded,1);assert.equal(stale.pairedCount,1);assert.equal(stale.selectedMaxAgeDays,0);
+});
+test('exact age boundaries distinguish legacy UTC calendar day filter from elapsed hours',()=>{
+ const [f,i,p]=contributionFixture();
+ const cutoff=f.forecasts[0].inputAvailableThrough;
+ i.records[0].publishedAt=new Date(Date.parse(cutoff)-24*3600000).toISOString();p.evidence[0].availableAt=i.records[0].publishedAt;
+ const c2=f.forecasts[2].inputAvailableThrough;
+ i.records[1].publishedAt=new Date(Date.parse(c2)-720*3600000).toISOString();p.evidence[1].availableAt=i.records[1].publishedAt;
+ const calc=()=>segmentInstitutionContributionByAge(reviewInstitutionContribution(f,i,p,{...opts,maxAgeDays:30}));
+ assert.deepEqual(calc().segments.map(b=>b.n),[1,0,1,0]);
+ i.records[0].publishedAt=new Date(Date.parse(cutoff)-24*3600000-1000).toISOString();p.evidence[0].availableAt=i.records[0].publishedAt;
+ i.records[1].publishedAt=new Date(Date.parse(c2)-720*3600000-1000).toISOString();p.evidence[1].availableAt=i.records[1].publishedAt;
+ assert.deepEqual(calc().segments.map(b=>b.n),[0,1,0,1]);
+ assert.equal(calc().validityPeriodVerified,false);
+ const missing=segmentInstitutionContributionByAge(reviewInstitutionContribution(f,i,{...p,evidence:[]},{...opts,maxAgeDays:30}));assert.equal(missing.pairedCount,0);assert.ok(missing.segments.every(b=>b.improvementPctPoints===null));
 });

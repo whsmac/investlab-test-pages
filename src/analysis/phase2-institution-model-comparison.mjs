@@ -128,7 +128,7 @@ export function reviewInstitutionContribution(forecast,institution,plan,opts){
  }
  const paired=new Map(cohort.paired.map(x=>[x.baseDate+'|'+x.targetDate,x])),audit=[],included=[];
  for(const x of cohort.audit){
-  const k=x.baseDate+'|'+x.targetDate,item={baseDate:x.baseDate,targetDate:x.targetDate,status:x.status};
+  const k=x.baseDate+'|'+x.targetDate,item={baseDate:x.baseDate,targetDate:x.targetDate,status:x.status,cohortDetails:x.details??[]};
   if(x.status==='paired'){
    const p=paired.get(k),e=evidence.get(k),f=raw.get(JSON.stringify([a.id,x.baseDate,x.targetDate])),g=raw.get(JSON.stringify([b.id,x.baseDate,x.targetDate]));
    const statement=statements.find(r=>r.id===p.recordId);
@@ -140,14 +140,14 @@ export function reviewInstitutionContribution(forecast,institution,plan,opts){
    else if(e.baselineInputHash!==f.inputHash||e.augmentedInputHash!==g.inputHash||e.baselineInputHash===e.augmentedInputHash)item.status='input-link-mismatch';
    else{
     const l=p.rows.find(r=>r.modelId===a.id),r=p.rows.find(r=>r.modelId===b.id);
-    Object.assign(item,{status:'included',recordId:p.recordId,baselineAbsoluteError:Math.abs(l.modelErrorPctPoints),augmentedAbsoluteError:Math.abs(r.modelErrorPctPoints),baselineDirectionMatch:l.modelDirectionMatch,augmentedDirectionMatch:r.modelDirectionMatch});
+    Object.assign(item,{status:'included',recordId:p.recordId,statementPublishedAt:statement.publishedAt,statementAvailableAt:e.availableAt,inputAvailableThrough:f.inputAvailableThrough,baselineAbsoluteError:Math.abs(l.modelErrorPctPoints),augmentedAbsoluteError:Math.abs(r.modelErrorPctPoints),baselineDirectionMatch:l.modelDirectionMatch,augmentedDirectionMatch:r.modelDirectionMatch});
     item.improvementPctPoints=item.baselineAbsoluteError-item.augmentedAbsoluteError;included.push(item);
    }
   }
   audit.push(item);
  }
  const n=included.length,baselineMae=mean(included.map(x=>x.baselineAbsoluteError)),augmentedMae=mean(included.map(x=>x.augmentedAbsoluteError));
- return {n,candidates:cohort.candidateCount,cohortPairs:cohort.n,audit,baselineMaePctPoints:baselineMae,augmentedMaePctPoints:augmentedMae,improvementPctPoints:n?baselineMae-augmentedMae:null,baselineDirectionRate:mean(included.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(included.map(x=>Number(x.augmentedDirectionMatch))),minimumSampleMet:n>=50&&n===cohort.candidateCount,independentlyVerified:false,trainingEquivalenceVerified:false,commonInputEquivalenceVerified:false,actualEvaluatedPairs:0,causalityVerified:false,modelPromotionAllowed:false};
+ return {n,candidates:cohort.candidateCount,cohortPairs:cohort.n,selectedMaxAgeDays:opts.maxAgeDays,audit,baselineMaePctPoints:baselineMae,augmentedMaePctPoints:augmentedMae,improvementPctPoints:n?baselineMae-augmentedMae:null,baselineDirectionRate:mean(included.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(included.map(x=>Number(x.augmentedDirectionMatch))),minimumSampleMet:n>=50&&n===cohort.candidateCount,independentlyVerified:false,trainingEquivalenceVerified:false,commonInputEquivalenceVerified:false,actualEvaluatedPairs:0,causalityVerified:false,modelPromotionAllowed:false};
 }
 
 // Exact calendar-day horizons, independently evaluated. No pooled score,
@@ -201,4 +201,22 @@ export function segmentInstitutionContributionByRegime(forecast,plan,review,opts
  });
  const unknownCount=assignments.filter(x=>x.bucket==='UNKNOWN').length;
  return {policy:LOCAL_REGIME_POLICY,segments,assignments,pairedCount:review.n,classifiedCount:assignments.length-unknownCount,unknownCount,calendarVerified:false,historicalAvailabilityVerified:false,regimeGeneralizationVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
+}
+
+// Publication age at the declared model input cutoff, not at the outcome.
+// Availability and publication timestamps are supplied evidence only.
+export function segmentInstitutionContributionByAge(review){
+ const bands=[{id:'0-24h',max:24},{id:'24-168h',max:168},{id:'168-720h',max:720},{id:'720h+',max:Infinity}];
+ const assignments=review.audit.filter(x=>x.status==='included').map(x=>{
+  const published=instant(x.statementPublishedAt),available=instant(x.statementAvailableAt),cutoff=instant(x.inputAvailableThrough);
+  req(published!==null&&available!==null&&cutoff!==null&&published<=available&&available<=cutoff,'발표/가용/입력 시점 연결 오류');
+  const ageHours=(cutoff-published)/3600000,availableAgeHours=(cutoff-available)/3600000,availabilityDelayHours=(available-published)/3600000;
+  return {...x,ageHours,availableAgeHours,availabilityDelayHours,band:bands.find(b=>ageHours<=b.max).id};
+ });
+ const segments=bands.map(b=>{
+  const rows=assignments.filter(x=>x.band===b.id),n=rows.length;
+  return {id:b.id,n,baselineMaePctPoints:mean(rows.map(x=>x.baselineAbsoluteError)),augmentedMaePctPoints:mean(rows.map(x=>x.augmentedAbsoluteError)),improvementPctPoints:mean(rows.map(x=>x.improvementPctPoints)),baselineDirectionRate:mean(rows.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(rows.map(x=>Number(x.augmentedDirectionMatch))),meanAvailabilityDelayHours:mean(rows.map(x=>x.availabilityDelayHours)),minimumSampleMet:n>=50};
+ });
+ const staleExcluded=review.audit.filter(x=>x.status==='unpaired'&&x.cohortDetails?.some(d=>d.status==='stale')).length;
+ return {segments,assignments,pairedCount:assignments.length,candidateCount:review.candidates,staleExcluded,selectedMaxAgeDays:review.selectedMaxAgeDays,independentlyVerified:false,availabilityVerified:false,validityPeriodVerified:false,recommendedMaxAgeDays:null,actualEvaluatedPairs:0,modelPromotionAllowed:false};
 }
