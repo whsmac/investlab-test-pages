@@ -91,7 +91,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 select set_config('fixture.active_member','true',false);
-do $ declare a uuid:=auth.uid(); b uuid:='00000000-0000-0000-0000-000000000002'; p jsonb; x jsonb; y jsonb; begin
+do $$ declare a uuid:=auth.uid(); b uuid:='00000000-0000-0000-0000-000000000002'; p jsonb; x jsonb; y jsonb; begin
  p:='{"request_id":"10000000-0000-0000-0000-000000000009","entry_kind":"research","title":"","body":"transport fixture","topic":"other","ticker":null,"source_module":"13","published_date":null,"parent_ids":[]}'::jsonb;
  x:=public.investlab_shared_publish_v2(a,p); y:=public.investlab_shared_publish_v2(a,p);
  if x->>'duplicate'<>'false' or y->>'duplicate'<>'true' or x->'entry'<>y->'entry' or x->'entry'->>'author_id'<>a::text then raise exception 'retry identity'; end if;
@@ -100,19 +100,19 @@ do $ declare a uuid:=auth.uid(); b uuid:='00000000-0000-0000-0000-000000000002';
  begin perform public.investlab_shared_publish_v2(b,p); raise exception 'wrong author allowed'; exception when insufficient_privilege then null; end;
  begin perform public.investlab_shared_publish_v2(a,p||'{"private_balance":"x"}'); raise exception 'extra field allowed'; exception when invalid_parameter_value then null; end;
  begin perform 1 from public.investlab_shared_search_v2(b); raise exception 'wrong search identity'; exception when insufficient_privilege then null; end;
-end $;
+end $$;
 select set_config('fixture.active_member','false',false);
-do $ begin
+do $$ begin
  if public.investlab_shared_member_gate(auth.uid()) then raise exception 'inactive gate'; end if;
  begin perform 1 from public.investlab_shared_search_v2(auth.uid()); raise exception 'inactive search'; exception when insufficient_privilege then null; end;
  begin perform public.investlab_shared_publish_v2(auth.uid(),'{}'); raise exception 'inactive publish'; exception when insufficient_privilege then null; end;
-end $;
+end $$;
 reset role;
 set role anon;
-do $ begin
+do $$ begin
  begin perform public.investlab_shared_member_gate(null); raise exception 'anon gate'; exception when insufficient_privilege then null; end;
  begin perform public.investlab_shared_publish_v2(null,'{}'); raise exception 'anon publish'; exception when insufficient_privilege then null; end;
-end $;
+end $$;
 reset role;
 rollback;
 \echo 'PASS: isolated V2 atomic research, search, lineage and RLS'
