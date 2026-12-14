@@ -88,5 +88,7 @@ from test_phase2_institution_evidence_review import InstitutionEvidenceReviewTes
 
 from test_phase2_cftc_tff_review import CFTCTFFReviewTests
 
+from test_phase2_sector_recovery_review import SectorRecoveryTests
+
 if __name__ == '__main__':
     unittest.main()
