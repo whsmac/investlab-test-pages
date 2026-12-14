@@ -20,6 +20,7 @@ grant execute on function investlab_members_private.active_member_session() to a
 \ir ../../docs/phase2-sql-review/shared-research-transport-v2.sql
 \ir ../../docs/phase2-sql-review/shared-personal-state-review.sql
 \ir ../../docs/phase2-sql-review/shared-activity-metrics-review.sql
+\ir ../../docs/phase2-sql-review/shared-evidence-metadata-review.sql
 create table public.fixture_private_ledger(user_id uuid not null, body text not null);
 alter table public.fixture_private_ledger enable row level security;
 grant select on public.fixture_private_ledger to authenticated;
@@ -284,6 +285,47 @@ reset role;
 set role anon;
 do $$ begin
  begin perform 1 from public.investlab_shared_links_review(null,null); raise exception 'anonymous links'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
+-- A3 evidence metadata: privileged fixture seed ONLY, never a browser writer.
+do $$ declare e uuid; begin
+ select id into e from public.investlab_shared_research_entries where title='lineage root fixture';
+ insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,source_url)
+ values('30000000-0000-0000-0000-000000000001',e,'00000000-0000-0000-0000-000000000001','2026-12-14','url','https://www.youtube.com/watch?v=abcdefghijk');
+ insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,file_name,mime,byte_size,sha256)
+ values('30000000-0000-0000-0000-000000000002',e,'00000000-0000-0000-0000-000000000001','2026-12-14','file','fixture.pdf','application/pdf',100,repeat('a',64));
+ insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,question,answer)
+ values('30000000-0000-0000-0000-000000000003',e,'00000000-0000-0000-0000-000000000002','2026-12-14','ai_exchange','fixture question','fixture answer');
+ begin insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,source_url) values(gen_random_uuid(),e,auth.uid(),'2026-12-14','url','https://www.youtube.com/watch?v=abcdefghijk'); raise exception 'duplicate URL'; exception when unique_violation then null; end;
+ begin insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,file_name,mime,byte_size,sha256) values(gen_random_uuid(),e,auth.uid(),'2026-12-14','file','other.pdf','application/pdf',100,repeat('a',64)); raise exception 'duplicate digest'; exception when unique_violation then null; end;
+ begin insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,source_url) values(gen_random_uuid(),e,auth.uid(),'2026-12-14','url','https://example.org/a?token=fixture'); raise exception 'query accepted'; exception when check_violation then null; end;
+ begin insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,file_name,mime,byte_size,sha256) values(gen_random_uuid(),e,auth.uid(),'2026-12-14','file','oversize.pdf','application/pdf',10485761,repeat('b',64)); raise exception 'oversize accepted'; exception when check_violation then null; end;
+ begin insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,question,answer) values(gen_random_uuid(),e,auth.uid(),'2026-12-14','ai_exchange','fixture',' '); raise exception 'empty answer accepted'; exception when check_violation then null; end;
+ begin insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,source_url) values(gen_random_uuid(),'99999999-9999-9999-9999-999999999999',auth.uid(),'2026-12-14','url','https://example.org/a'); raise exception 'orphan evidence'; exception when foreign_key_violation then null; end;
+end $$;
+set role authenticated;
+select set_config('fixture.active_member','true',false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$ begin
+ if (select count(*) from public.investlab_shared_evidence_review)<>3 then raise exception 'owner evidence visibility'; end if;
+ begin insert into public.investlab_shared_evidence_review(id,entry_id,observed_date,kind,source_url) values(gen_random_uuid(),gen_random_uuid(),'2026-12-14','url','https://example.org/a'); raise exception 'direct insert'; exception when insufficient_privilege then null; end;
+ begin update public.investlab_shared_evidence_review set label='forged'; raise exception 'direct update'; exception when insufficient_privilege then null; end;
+ begin delete from public.investlab_shared_evidence_review; raise exception 'direct delete'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $$ begin
+ if (select count(*) from public.investlab_shared_evidence_review)<>2 or exists(select 1 from public.investlab_shared_evidence_review where kind='file') then raise exception 'unverified file metadata leak'; end if;
+ if exists(select 1 from public.fixture_private_ledger) then raise exception 'private ledger leak'; end if;
+end $$;
+select set_config('fixture.active_member','false',false);
+do $$ begin
+ if exists(select 1 from public.investlab_shared_evidence_review) then raise exception 'inactive evidence leak'; end if;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+ begin perform 1 from public.investlab_shared_evidence_review; raise exception 'anonymous evidence access'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 rollback;
