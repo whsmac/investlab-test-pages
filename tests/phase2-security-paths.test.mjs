@@ -1,0 +1,28 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {reviewSecurityPaths,reviewValuationHistory,SECURITY_PATH_FORMAT} from '../src/analysis/phase2-security-paths.mjs';
+const path=[{date:'2024-02-01',fxKrwPerUsd:1100,returnsPct:{A:10,B:0,L:10}},{date:'2024-02-02',fxKrwPerUsd:1200,returnsPct:{A:-10,B:5,L:-10}}];
+const packet={format:SECURITY_PATH_FORMAT,ticker:'NDX',baseDate:'2024-01-31',months:3,fxKrwPerUsd:1000,cashKrw:100000,cashUsd:100,instruments:[{id:'A',currency:'USD',quantity:10,price:100,mode:'direct',leverage:null},{id:'B',currency:'KRW',quantity:2,price:100000,mode:'direct',leverage:null},{id:'L',currency:'USD',quantity:5,price:20,mode:'daily-reset-ideal',leverage:2}],scenarios:{optimistic:path,base:path,pessimistic:path},history:[{date:'2023-12-31',valueKrw:1200000,externalNetFlowKrw:null},{date:'2024-01-31',valueKrw:1500000,externalNetFlowKrw:250000}]};
+const opt={consent:true,ticker:'NDX',baseDate:'2024-01-31',months:3};
+const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b);
+test('separate local security and FX effects, daily reset compounds, fixed quantities and cash',()=>{
+ const r=reviewSecurityPaths(packet,opt),s=r.scenarios[1],f=s.final;
+ approx(r.initialKrw,1500000);approx(s.rows[0].valueKrw,1752000);approx(f.valueKrw,1733200);
+ approx(f.instruments[2].price,19.2);approx(f.instruments[0].price,99);
+ approx(f.priceEffectKrw,-4000);approx(f.fxEffectKrw,237200);approx(f.priceEffectKrw+f.fxEffectKrw,f.valueKrw-r.initialKrw);
+ approx(f.cashKrw,220000);approx(s.maxDrawdownPct,100*(1733200/1752000-1));assert.equal(s.targetDateMatched,false);assert.equal(s.observations,2);
+ assert.equal(r.actualHoldings,false);assert.equal(r.calendarVerified,false);assert.equal(r.dailyResetVerified,false);assert.equal(r.actualOrders,false);
+});
+test('history bridge excludes signed flows without inventing time-weighted returns',()=>{
+ const r=reviewSecurityPaths(packet,opt);assert.equal(r.historyLink,'declared-date-value-match');assert.equal(r.history.netFlowKrw,250000);assert.equal(r.history.investmentChangeKrw,50000);assert.equal(r.history.returnPct,null);
+ const h=reviewValuationHistory([...packet.history,{date:'2024-02-01',valueKrw:1440000,externalNetFlowKrw:-100000}],{baseDate:'2024-02-01'});assert.equal(h.netFlowKrw,150000);assert.equal(h.investmentChangeKrw,90000);assert.equal(h.rows[2].investmentChangeKrw,40000);
+ assert.equal(reviewSecurityPaths({...packet,history:[]},opt).historyLink,'not-supplied');assert.equal(reviewSecurityPaths({...packet,history:packet.history.slice(0,1)},opt).historyLink,'mismatch');
+ assert.throws(()=>reviewValuationHistory([{...packet.history[0],externalNetFlowKrw:0}],opt));
+ assert.throws(()=>reviewValuationHistory([...packet.history,{date:'2024-02-01',valueKrw:1,externalNetFlowKrw:0}],opt));
+});
+test('input guards, matching scenario dates, gap guard, and no recovery after ideal wipeout',()=>{
+ assert.throws(()=>reviewSecurityPaths(packet,{...opt,consent:false}));assert.throws(()=>reviewSecurityPaths(packet,{...opt,ticker:'SPX'}));assert.throws(()=>reviewSecurityPaths({...packet,account:'private'},opt));
+ assert.throws(()=>reviewSecurityPaths({...packet,scenarios:{...packet.scenarios,base:path.slice(0,1)}},opt));
+ const gap=[path[0],{...path[1],date:'2024-03-01'}];assert.throws(()=>reviewSecurityPaths({...packet,scenarios:{optimistic:gap,base:gap,pessimistic:gap}},opt),/공백/);
+ const zero=[{...path[0],returnsPct:{A:10,B:0,L:-50}},{...path[1],returnsPct:{A:-10,B:5,L:50}}];const r=reviewSecurityPaths({...packet,scenarios:{optimistic:zero,base:zero,pessimistic:zero}},opt);assert.equal(r.scenarios[0].final.instruments[2].price,0);
+ assert.throws(()=>reviewSecurityPaths({...packet,instruments:[...packet.instruments,packet.instruments[0]]},opt));
+});
