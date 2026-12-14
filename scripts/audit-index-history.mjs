@@ -50,11 +50,42 @@ export function auditIndexHistory(calendar,inputs,{localResearchConfirmed=false}
  return {format:'INVESTLAB_INDEX_HISTORY_AUDIT_V1',requestedStart:c.start,requestedEnd:c.end,calendarCandidate:c.calendar,calendarHash:sha(JSON.stringify(c)),sourceHashes:{NDX:inputs.NDX.metadata.fileSha256,SPX:inputs.SPX.metadata.fileSha256},series:s,common:{count:common.length,first:common[0]??null,last:common.at(-1)??null,coverage:common.length/c.sessions.length},years,
   completeAgainstSuppliedCalendar:s.NDX.missing.length===0&&s.SPX.missing.length===0&&s.NDX.extra.length===0&&s.SPX.extra.length===0,calendarVerified:false,sourceIdentityVerified:false,rightsVerified:false,firstAvailableVerified:false,backtestEligible:false,publicReleaseAllowed:false,modelEligible:false,actualAlertsEnabled:false,requests:0,databaseWrites:0};
 }
+// Diagnostic of possible research windows against supplied sessions only.
+// Never certify the calendar, source rights, historical availability or backtest eligibility.
+export function auditIndexStudyReadiness(calendar,inputs,{localResearchConfirmed=false,studies}={}){
+ const a=auditIndexHistory(calendar,inputs,{localResearchConfirmed}),c=validateCalendar(calendar);
+ req(Array.isArray(studies)&&studies.length>=1&&studies.length<=24,'study scope count');
+ const seen=new Set(),results=[];
+ const missing=Object.fromEntries(['NDX','SPX'].map(t=>[t,new Set(a.series[t].missing)]));
+ const extras=Object.fromEntries(['NDX','SPX'].map(t=>[t,new Set(a.series[t].extra)]));
+ for(const study of studies){
+  req(exact(study,['id','start','end','lookback','horizon'])&&typeof study.id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(study.id)&&!seen.has(study.id)&&day(study.start)&&day(study.end)&&study.start>='1990-01-01'&&study.end>=study.start&&Number.isInteger(study.lookback)&&study.lookback>=1&&study.lookback<=2520&&Number.isInteger(study.horizon)&&study.horizon>=1&&study.horizon<=1260,'study scope');seen.add(study.id);
+  const {id,start,end,lookback,horizon}=study,inside=d=>d>=start&&d<=end;
+  const sessions=c.sessions.filter(inside),scopeCovered=start>=c.start&&end<=c.end,needed=lookback+horizon;
+  const lanes={};
+  for(const t of ['NDX','SPX','common']){
+   const absent=d=>t==='common'?missing.NDX.has(d)||missing.SPX.has(d):missing[t].has(d);
+   // Positive close on a date excluded by the candidate calendar is a conflict, not an extra session.
+   const unexpected=[...new Set(t==='common'?[...extras.NDX,...extras.SPX]:extras[t])].filter(inside).sort();
+   let run=0,longest=0,potential=0,missingCount=0;const gaps=[];let gap=null;
+   for(const d of sessions){
+    if(absent(d)){missingCount++;run=0;if(gap===null){gap={start:d,end:d,count:1};gaps.push(gap);}else{gap.end=d;gap.count++;}}
+    else{gap=null;run++;longest=Math.max(longest,run);if(run>=needed)potential++;}
+   }
+   lanes[t]={valid:sessions.length-missingCount,missing:missingCount,missingRuns:gaps,unexpectedDates:unexpected,longestCandidateRun:longest,
+    potentialOverlappingWindows:scopeCovered&&unexpected.length===0?potential:null,
+    candidateComplete:scopeCovered&&sessions.length>0&&missingCount===0&&unexpected.length===0};
+  }
+  results.push({id,start,end,lookback,horizon,requiredCandidateSessions:needed,scopeCovered,candidateSessionCount:sessions.length,firstCandidate:sessions[0]??null,lastCandidate:sessions.at(-1)??null,lanes,independentSampleCount:null,backtestEligible:false});
+ }
+ return {format:'INVESTLAB_INDEX_STUDY_READINESS_V1',calendarHash:a.calendarHash,sourceHashes:a.sourceHashes,studies:results,calendarVerified:false,sourceIdentityVerified:false,rightsVerified:false,firstAvailableVerified:false,backtestEligible:false,modelEligible:false,actualAlertsEnabled:false,publicReleaseAllowed:false,requests:0,databaseWrites:0};
+}
 async function readBounded(p){req((await stat(p)).size<=MAX_BYTES,'local file size');return readFile(p,'utf8');}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [calendarPath,metadataPath,ndxPath,spxPath,output,confirm]=process.argv.slice(2);
- req(calendarPath&&metadataPath&&ndxPath&&spxPath&&output&&confirm==='--confirm-local-research','usage: audit-index-history.mjs calendar.json metadata.json ndx.csv spx.csv audit.json --confirm-local-research');
+ const [calendarPath,metadataPath,ndxPath,spxPath,output,confirm,studyPath]=process.argv.slice(2);
+ req(calendarPath&&metadataPath&&ndxPath&&spxPath&&output&&confirm==='--confirm-local-research','usage: audit-index-history.mjs calendar.json metadata.json ndx.csv spx.csv audit.json --confirm-local-research [study-scopes.json]');
  const c=JSON.parse(await readBounded(calendarPath)),m=JSON.parse(await readBounded(metadataPath));req(exact(m,['NDX','SPX']),'metadata file scope');
- const r=auditIndexHistory(c,{NDX:{metadata:m.NDX,csv:await readBounded(ndxPath)},SPX:{metadata:m.SPX,csv:await readBounded(spxPath)}},{localResearchConfirmed:true});
+ const inputs={NDX:{metadata:m.NDX,csv:await readBounded(ndxPath)},SPX:{metadata:m.SPX,csv:await readBounded(spxPath)}};
+ const r=studyPath?auditIndexStudyReadiness(c,inputs,{localResearchConfirmed:true,studies:JSON.parse(await readBounded(studyPath))}):auditIndexHistory(c,inputs,{localResearchConfirmed:true});
  await writeFile(output,JSON.stringify(r,null,2)+'\n',{flag:'wx'});
 }

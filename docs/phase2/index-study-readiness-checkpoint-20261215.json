@@ -1,0 +1,79 @@
+{
+  "format": "INVESTLAB_INDEX_STUDY_READINESS_CHECKPOINT_V1",
+  "baseline": "ed19c7688f83c4a88e973e83bd2d54301eeb3d51",
+  "asOf": "2026-12-15",
+  "scope": {
+    "indices": [
+      "NDX",
+      "SPX"
+    ],
+    "historicalStart": "1990-01-01",
+    "priorityStudyStart": "2000-01-01",
+    "recentYears": 3
+  },
+  "currentSearch": {
+    "NDX": "original not located by title search; prior audit only",
+    "SPX": "Cboe historical RTF candidate metadata only, 307593 bytes; prior extracted review, raw bytes unavailable"
+  },
+  "priorAudit": {
+    "NDX": {
+      "rows": 10678,
+      "positive": 10316,
+      "missing": 362,
+      "first": "1986-01-02",
+      "last": "2026-12-09",
+      "currentRawReaudit": false
+    },
+    "SPX": {
+      "extractedRows": 13095,
+      "rows1990Plus": 9303,
+      "rows2000Plus": 6776,
+      "weekendFlags": 1,
+      "first": "1975-01-02",
+      "last": "2026-12-09",
+      "currentRawReaudit": false
+    }
+  },
+  "artifact": {
+    "runId": 47607409680,
+    "id": 15969464563,
+    "name": "phase2-public-pattern-research",
+    "sizeBytes": 320531,
+    "expiresAt": "2026-12-20T04:17:32Z",
+    "expiredAtCheck": false,
+    "downloaded": false,
+    "contentsVerified": false
+  },
+  "sourceRoutes": [
+    {
+      "ticker": "NDX",
+      "url": "https://www.nasdaq.com/products/global-indexes/data/gids",
+      "review": "provider states strategy benchmarking requires appropriate license; project-specific scope unconfirmed"
+    },
+    {
+      "ticker": "SPX",
+      "url": "https://www.spglobal.com/spdji/en/about-us/data-index-licensing/",
+      "review": "provider offers licensed index packages; project-specific scope unconfirmed"
+    },
+    {
+      "ticker": "SPX",
+      "url": "https://www.spglobal.com/en/terms-of-use",
+      "review": "source-specific terms/agreements apply; no permission inferred"
+    }
+  ],
+  "independentRoute": {
+    "url": "https://home.treasury.gov/interest-rates-data-csv-archive/",
+    "review": "official nominal archive listing 1990–2024; published data availability not original vintage or price-index substitute; no data acquisition this step"
+  },
+  "gates": {
+    "originalBytesVerified": false,
+    "sourceIdentityVerified": false,
+    "rightsVerified": false,
+    "calendarVerified": false,
+    "firstAvailableVerified": false,
+    "backtestEligible": false,
+    "modelEligible": false,
+    "publicReleaseAllowed": false
+  },
+  "actualStudyResults": null
+}
