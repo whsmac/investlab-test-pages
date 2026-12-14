@@ -60,7 +60,7 @@ function show(e){const s=data?.series[e.ticker],g=groups(s).find(x=>x.some(r=>r.
  $('edRiskStatus').textContent='사건 이전 16개 위험분야 / 40개 핵심지표 · 독립 검증 0개 · 미연결을 정상으로 판단하지 않음 · 위험점수 없음';
  $('edRiskRows').replaceChildren();for(const d of RISK_DOMAINS){const items=legacy.indicators.filter(x=>x.domainId===d.id);tr($('edRiskRows'),[d.label,items.filter(x=>x.status==='descriptive-unverified').length+' / '+items.length,items.some(x=>x.status==='related-metric-only')?'관련 지표 별도':'—','판단 보류']);}
  $('edRiskIndicators').replaceChildren();for(const x of legacy.indicators)tr($('edRiskIndicators'),[x.label,x.observationDate??'—',state[x.status],x.source]);
- setRiskStudyEvent(e);setProcessEvent(e);setNotebookEvent(e);
+ setRiskStudyEvent(e);setProcessEvent(e);setNotebookEvent(e,{through:s.last,source:String(s.source??data.source??'입력 연구자료 (출처 상세 미확인)').trim().slice(0,1000),rows:g.slice(i,z).filter(r=>r.date<=s.last).map(r=>({date:r.date,close:r.close}))});
  $('edDetail').scrollIntoView({block:'start'});
 }
 function render(){
