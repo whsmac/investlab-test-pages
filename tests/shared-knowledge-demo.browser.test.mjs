@@ -9,6 +9,22 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skAuthor').selectOption('B');await p.locator('#skReply').click();await p.locator('#skBody').fill('합성 반론');await p.locator('#skPreview').click();await p.locator('#skConsent').check();await p.locator('#skPublish').click();assert.match(await p.locator('#skDetailMeta').innerText(),/작성자 B/);assert.match(await p.locator('#skLinks').innerText(),/새 합성 연구/);
  await p.locator('#skCopy').click();assert.equal(await p.locator('#skBody').inputValue(),'합성 반론');await p.locator('#skBody').fill('복사 후 보완');await p.locator('#skPreview').click();await p.locator('#skConsent').check();await p.locator('#skPublish').click();
  await p.locator('#skQuery').fill('합성 반론');assert.equal(await p.locator('#skResults article').count(),1);await p.locator('#skQuery').fill('');await p.locator('#skResults article input').nth(0).check();await p.locator('#skResults article input').nth(1).check();await p.locator('#skCombine').click();await p.locator('#skBody').fill('종합 가설');await p.locator('#skPreview').click();await p.locator('#skConsent').check();await p.locator('#skPublish').click();assert.match(await p.locator('#skLinks').innerText(),/직접 원본 2건/);
+
+ await p.locator('#skReply').click();await p.locator('#skBody').fill('첨부 근거 합성 의견');
+ await p.locator('#skEvidence summary').click();
+ await p.locator('#skEvidenceUrl').fill('https://youtu.be/abcdefghijk?si=synthetic');
+ await p.locator('#skEvidenceAddUrl').click();
+ await p.locator('#skEvidenceQuestion').fill('합성 질문');await p.locator('#skEvidenceAnswer').fill('합성 AI 답변');
+ await p.locator('#skEvidenceAddAI').click();
+ await p.locator('#skEvidenceFile').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7 synthetic fixture')});
+ await p.locator('#skEvidenceList p').nth(2).waitFor();
+ await p.locator('#skPreview').click();assert.match(await p.locator('#skPreviewText').innerText(),/추가 근거 3건 · 미저장/);assert.match(await p.locator('#skPreviewText').innerText(),/https:\/\/www.youtube.com\/watch\?v=abcdefghijk/);
+ await p.locator('#skConsent').check();
+ await p.locator('#skEvidenceList button').nth(2).click();assert.equal(await p.locator('#skPublish').isDisabled(),true);
+ await p.locator('#skPreview').click();assert.match(await p.locator('#skPreviewText').innerText(),/추가 근거 2건/);
+ await p.locator('#skConsent').check();await p.locator('#skPublish').click();
+ assert.match(await p.locator('#skLinks').innerText(),/추가 근거 2건 · 현재 탭 메타데이터만 · 실제 파일 없음/);assert.match(await p.locator('#skLinks').innerText(),/합성 AI 답변/);
+ assert.equal(await p.locator('#skEvidenceList p').count(),0);
  assert.equal(await p.locator('#results article').count(),0);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);await p.locator('#skClose').click();assert.equal(await p.locator('#skDetailBody').innerText(),'');await p.locator('#skStart').click();assert.equal(await p.locator('#skResults article').count(),2);assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
 });
