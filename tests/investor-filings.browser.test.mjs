@@ -9,6 +9,11 @@ const row=(issuer,cusip,quantity,valueUsd)=>({key:[cusip,'COM','SH','NONE','SOLE
 const a={format:'INVESTLAB_13F_LOCAL_V1',...meta('2024-03-31','2024-05-01T00:00:00Z','0000000001-24-000001'),form:'13F-HR',valueUnitDeclared:'USD',coverageDeclared:true,holdings:[row('Fixture Alpha <img src=x>','123456789','100','200'),row('Fixture Beta','987654321','20','50')]};
 const b={...a,...meta('2024-06-30','2024-08-01T00:00:00Z','0000000001-24-000002'),holdings:[row('Fixture Alpha <img src=x>','123456789','100','250')]};
 const form4={format:'INVESTLAB_FORM4_LOCAL_V1',...meta('2024-06-30','2024-08-01T00:00:00Z','0000000001-24-000003'),form:'4',reportingOwners:[{cik:'2',name:'Fixture Owner'}],transactions:[{category:'non-derivative',security:'COM',transactionDate:'2024-06-30',code:'M',acquiredDisposed:'A',shares:'1.5',pricePerShare:null,classification:'other-code',ownership:'D'}],derivativeHoldingsIncluded:false,motivationInferred:false,footnotesReviewed:false};
+
+const statement58={id:'s58',groupId:'g58',institution:'Synthetic research',ticker:'SPX',publishedAt:'2024-03-29T12:00:00Z',target:'2024-06-30',precision:'day',scenario:'base',unit:'return_pct',value:-5,baseDate:'2024-03-28',baseValue:5000,sourceUrl:'https://example.org/synthetic',sourceTitle:'Synthetic test only'};
+const link58={statementId:'s58',groupId:'g58',institution:'Synthetic research',cik:'0000000001',researchUnit:'Synthetic research unit',managementUnit:'Synthetic management unit',relation:'affiliated-entity',investmentPurpose:null,reference:'Synthetic declared relationship only'};
+const linked58=(s=statement58,l=link58)=>({format:'INVESTLAB_STATEMENT_HOLDINGS_LOCAL_V1',link:l,outlook:{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[s]}});
+
 const file=(name,x)=>({name:name+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(x))});
 test('investor local file review, search, comparison and clearing across desktop/tablet/mobile',async()=>{
  const browser=await chromium.launch();
@@ -34,6 +39,15 @@ test('investor local file review, search, comparison and clearing across desktop
    assert.match(await p.locator('#ifResults').textContent(),/200 → 250 · 증감 50/);
    assert.match(await p.locator('#ifResults').textContent(),/이번 분기 미보고/);
    assert.equal(await p.locator('#ifResults img').count(),0);
+   assert.equal(await p.locator('#ifStatementFile').isDisabled(),false);
+   await p.locator('#ifStatementFile').setInputFiles(file('linked',linked58()));
+   await p.waitForFunction(()=>document.querySelector('#ifResults').textContent.includes('기관 발표 전망과 분기 보고 보유량 비교'));
+   assert.match(await p.locator('#ifResults').textContent(),/연구부서 Synthetic research unit/);
+   assert.match(await p.locator('#ifResults').textContent(),/증가 0 · 감소 0 · 동일 1 · 새로 보고 0 · 이번 분기 미보고 1/);
+   assert.match(await p.locator('#ifResults').textContent(),/전망 일치 점수 없음/);
+   await p.locator('#ifStatementFile').setInputFiles(file('wrong-link',linked58(statement58,{...link58,cik:'0000000002'})));
+   await p.waitForFunction(()=>document.querySelector('#ifStatus').textContent.includes('전망 연결 보류'));
+   assert.doesNotMatch(await p.locator('#ifResults').textContent(),/기관 발표 전망과 분기 보고 보유량 비교/);
    await p.locator('#ifSearch').fill('123456789');
    assert.doesNotMatch(await p.locator('#ifResults').textContent(),/Fixture Beta/);
    await p.locator('#ifResults article').last().locator('summary').first().click();
@@ -57,6 +71,7 @@ test('investor local file review, search, comparison and clearing across desktop
    await p.locator('#ifConsent').uncheck();
    assert.equal(await p.locator('#ifResults article').count(),0);
    assert.equal(await p.locator('#ifFile').isDisabled(),true);
+   assert.equal(await p.locator('#ifStatementFile').isDisabled(),true);
    await p.locator('#institutionTab').selectOption('collection');
    assert.equal(await p.locator('#investorFilingsReview').isHidden(),true);
    assert.equal(await p.locator('#institutionCollectionReview').isVisible(),true);

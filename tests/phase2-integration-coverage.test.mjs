@@ -6,9 +6,10 @@ test('all approved requirements classified once, no inferred acceptance or OP st
  const r=integrationCoverage(trace,mapping,plan,workflows);
  assert.deepEqual(r.issues,[]);assert.equal(r.total,587);assert.equal(new Set(r.items.map(x=>x.id)).size,587);
  assert.equal(Object.values(r.counts).reduce((a,b)=>a+b,0),587);
- assert.equal(r.counts['unconfirmed-data'],42);assert.equal(r.counts['unconfirmed-gate'],10);
+ assert.equal(r.counts['unconfirmed-data'],41);assert.equal(r.counts['unconfirmed-gate'],10);
+ assert.equal(r.items.find(x=>x.id==='17-7').status,'부분 구현');assert.equal(r.items.find(x=>x.id==='17-7').package.lane,'DATA');
  assert.equal(r.counts.superseded,1);assert.equal(r.actualCompletionVerified,false);assert.equal(r.opStartApproved,false);
- assert.equal(r.items.filter(x=>x.status==='부분 구현').length,534);
+ assert.equal(r.items.filter(x=>x.status==='부분 구현').length,535);
  assert.ok(r.noTestReference.every(id=>r.noDirectCiReference.includes(id)));
  assert.ok(r.items.every(x=>x.directCiTestPaths.every(p=>x.testPaths.includes(p))));
 });

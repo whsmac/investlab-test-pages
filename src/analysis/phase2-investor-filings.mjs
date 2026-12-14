@@ -1,5 +1,6 @@
 // Local investor filing inspection only. No network, model ingestion or investment inference.
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const str=(v,n=500)=>typeof v==='string'&&v.length>0&&v.length<=n&&v.trim()===v;
@@ -43,4 +44,29 @@ export function compareInvestorQuarters(a,b,opts){
   const r=x.get(k),s=y.get(k),delta=f=>r&&s?(BigInt(s[f])-BigInt(r[f])).toString():null;
   return {key:(s||r).key,issuer:(s||r).issuer,previousQuantity:r?.quantity??null,currentQuantity:s?.quantity??null,quantityChange:delta('quantity'),previousValueUsd:r?.valueUsd??null,currentValueUsd:s?.valueUsd??null,valueChangeUsd:delta('valueUsd'),status:r&&s?'present-both':s?'newly-reported':'no-longer-reported'};
  }),modelEligible:false,tradeInference:false};
+}
+
+// Explicitly declared entity link; report-line comparison, never actual trade inference.
+export function reviewStatementHoldings(a,b,packet,opts={}){
+ const comparison=compareInvestorQuarters(a,b,opts),[previous,current]=a.period<b.period?[a,b]:[b,a];
+ req(exact(packet,['format','link','outlook'])&&packet.format==='INVESTLAB_STATEMENT_HOLDINGS_LOCAL_V1','전망·공시 연결 형식 오류');
+ const l=packet.link;
+ req(exact(l,['statementId','groupId','institution','cik','researchUnit','managementUnit','relation','investmentPurpose','reference'])&&
+ ['statementId','groupId','institution','researchUnit','managementUnit','reference'].every(k=>str(l[k]))&&
+ l.cik===previous.cik&&['same-entity','affiliated-entity'].includes(l.relation)&&(l.investmentPurpose===null||str(l.investmentPurpose)),'연구·운용 주체 연결 오류');
+ const s=readInstitutionPacket(packet.outlook,{consent:opts.consent}).find(x=>x.id===l.statementId);
+ req(s&&s.groupId===l.groupId&&s.institution===l.institution,'전망 기관 불일치');
+ req(instant(s.publishedAt)<instant(previous.period+'T00:00:00Z'),'비교기간 시작 전 발표자료 필요');
+ const end=s.precision==='day'?s.target:s.precision==='month'?new Date(Date.UTC(Number(s.target.slice(0,4)),Number(s.target.slice(5,7)),0)).toISOString().slice(0,10):s.target+'-12-31';
+ req(end===current.period,'동일 분기말 목표시점 필요');
+ const counts={increased:0,decreased:0,unchanged:0,newlyReported:0,noLongerReported:0,otherInstrument:0};
+ for(const r of comparison.rows){
+  if(r.key[2]!=='SH'||r.key[3]!=='NONE')counts.otherInstrument++;
+  else if(r.status==='newly-reported')counts.newlyReported++;
+  else if(r.status==='no-longer-reported')counts.noLongerReported++;
+  else if(BigInt(r.quantityChange)>0n)counts.increased++;
+  else if(BigInt(r.quantityChange)<0n)counts.decreased++;
+  else counts.unchanged++;
+ }
+ return {classification:'declared-local-comparison',link:{...l},statement:{...s},previousPeriod:previous.period,currentPeriod:current.period,previousAcceptedAt:previous.acceptedAt,currentAcceptedAt:current.acceptedAt,counts,comparison,entityLinkVerified:false,sourceVerified:false,actualTradeVerified:false,portfolioCoverageVerified:false,agreementScore:null,modelEligible:false,riskScoreEligible:false,tradeInference:false};
 }

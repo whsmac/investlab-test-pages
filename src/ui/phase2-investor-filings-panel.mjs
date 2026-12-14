@@ -1,6 +1,6 @@
-import {readInvestorPacket,compareInvestorQuarters} from '../analysis/phase2-investor-filings.mjs';
+import {readInvestorPacket,compareInvestorQuarters,reviewStatementHoldings} from '../analysis/phase2-investor-filings.mjs';
 const $=id=>document.getElementById(id);
-let packets=[],comparison=null,epoch=0,warning='';
+let packets=[],comparison=null,statementReview=null,epoch=0,statementEpoch=0,warning='',statementWarning='';
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 const fmt=v=>v===null?'미확인':String(v).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const names={'present-both':'양 분기 보고','newly-reported':'새로 보고','no-longer-reported':'이번 분기 미보고'};
@@ -8,7 +8,8 @@ const kind=k=> (k[2]==='SH'?'주식 수':'원금 수량')+' · '+({'NONE':'옵�
 function show(){
  const root=$('ifResults');root.replaceChildren();
  $('ifStatus').textContent=packets.length?'로컬 입력 공시 '+packets.length+'건 · 독립 원문 검증 0건 · 모델 반영 없음':'공시자료 미연결';
- $('ifStatus').textContent+=warning;
+ $('ifStatus').textContent+=warning+statementWarning;
+ $('ifStatementFile').disabled=!comparison||!$('ifConsent').checked;
  const q=$('ifSearch').value.trim().toLowerCase();
  const match=(...values)=>!q||values.some(v=>String(v).toLowerCase().includes(q));
  for(const p of packets){
@@ -32,6 +33,17 @@ function show(){
    line(a,'p','각주·거래계획·개정판 및 공동 신고인별 배분 미검증.');
   }
  }
+ if(statementReview){
+  const r=statementReview,s=r.statement,l=r.link,c=r.counts,a=line(root,'article','');a.className='claim';
+  line(a,'h3','기관 발표 전망과 분기 보고 보유량 비교 · 로컬 검토');
+  line(a,'p','발표기관 '+s.institution+' · 연구부서 '+l.researchUnit+' · 운용주체 '+l.managementUnit+' · CIK '+l.cik);
+  line(a,'p','주체 관계 '+(l.relation==='same-entity'?'동일 주체로 입력':'관계사로 입력')+' · 연결 근거 '+l.reference+' · 독립 검증 없음');
+  line(a,'p','투자목적 '+(l.investmentPurpose??'미확인')+' · 원발표 '+s.publishedAt+' · 목표 '+s.target+' ('+s.precision+') · '+s.ticker+' · '+s.scenario+' · '+s.value+(s.unit==='return_pct'?'%':s.unit==='index_points'?' 포인트':''));
+  line(a,'p','발표 원본 후보 '+s.sourceUrl+' · '+s.sourceTitle);
+  line(a,'p','보유 기준일 '+r.previousPeriod+' → '+r.currentPeriod+' · 공시 접수 '+r.previousAcceptedAt+' / '+r.currentAcceptedAt);
+  line(a,'p','보고 주식 항목: 증가 '+c.increased+' · 감소 '+c.decreased+' · 동일 '+c.unchanged+' · 새로 보고 '+c.newlyReported+' · 이번 분기 미보고 '+c.noLongerReported+' · 옵션/원금 등 별도 '+c.otherInstrument);
+  line(a,'p','항목 수이며 종목 수·순매수·전체 자산배분이 아닙니다. 실제 매매·기업행위·투자목적 독립 확인 및 전망 일치 점수 없음. 모델·위험점수 미반영.');
+ }
  if(comparison){
   const a=line(root,'article','');a.className='claim';line(a,'h3','분기 보유량 및 평가액 비교');
   line(a,'p',comparison.previousPeriod+' → '+comparison.currentPeriod+' · 주식분할 등 기업행위 미확인');
@@ -45,12 +57,12 @@ function show(){
   if(rows.length>50)line(a,'p','최대 50건 표시 · 검색으로 좁혀 주세요.');
  }
 }
-function clear(){++epoch;packets=[];comparison=null;warning='';$('ifFile').value='';$('ifSearch').value='';show();}
+function clear(){++epoch;++statementEpoch;packets=[];comparison=null;statementReview=null;warning='';statementWarning='';$('ifStatementFile').value='';$('ifFile').value='';$('ifSearch').value='';show();}
 $('ifConsent').onchange=()=>{clear();$('ifFile').disabled=!$('ifConsent').checked;};
 $('ifClear').onclick=()=>{$('ifConsent').checked=false;$('ifFile').disabled=true;clear();};
 $('ifSearch').oninput=show;
 $('ifFile').onchange=async()=>{
- const token=++epoch;packets=[];comparison=null;warning='';show();
+ const token=++epoch;++statementEpoch;packets=[];comparison=null;statementReview=null;warning='';statementWarning='';$('ifStatementFile').value='';show();
  try{
   const files=[...$('ifFile').files];if(!files.length||files.length>2||files.some(f=>f.size>8000000)||!$('ifConsent').checked)throw Error('공시 JSON 1~2개 및 이용조건 확인 필요');
   const opts={consent:true,asOf:new Date().toISOString()};
@@ -62,6 +74,17 @@ $('ifFile').onchange=async()=>{
   show();
  }catch(e){if(token===epoch)$('ifStatus').textContent='등록 보류: '+e.message;}
  finally{if(token===epoch)$('ifFile').value='';}
+};
+$('ifStatementFile').onchange=async()=>{
+ const token=++statementEpoch,filingEpoch=epoch;statementReview=null;statementWarning='';show();
+ try{
+  const files=[...$('ifStatementFile').files];
+  if(!comparison||!$('ifConsent').checked||files.length!==1||files[0].size>8000000)throw Error('두 분기 공시 및 연결 JSON 1개 필요');
+  const raw=JSON.parse(await files[0].text());
+  if(token!==statementEpoch||filingEpoch!==epoch||!$('ifConsent').checked)return;
+  statementReview=reviewStatementHoldings(...packets,raw,{consent:true,asOf:new Date().toISOString()});show();
+ }catch(e){if(token===statementEpoch&&filingEpoch===epoch){statementWarning=' · 전망 연결 보류: '+e.message;show();}}
+ finally{if(token===statementEpoch)$('ifStatementFile').value='';}
 };
 function tab(){$('investorFilingsReview').hidden=$('institutionTab').value!=='flows';}
 $('institutionTab').addEventListener('change',tab);tab();show();
