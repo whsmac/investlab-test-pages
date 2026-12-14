@@ -1,0 +1,88 @@
+\set ON_ERROR_STOP on
+-- Disposable PostgreSQL ONLY. V2 tested separately from V1.
+begin;
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+create schema auth;
+create schema investlab_members_private;
+create function auth.uid() returns uuid language sql stable as $$
+ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$$;
+create function investlab_members_private.active_member_session() returns boolean language sql stable as $$
+ select coalesce(current_setting('fixture.active_member',true)='true',false)
+$$;
+grant usage on schema public,auth to anon,authenticated;
+grant usage on schema investlab_members_private to authenticated;
+revoke all on function investlab_members_private.active_member_session() from public;
+grant execute on function investlab_members_private.active_member_session() to authenticated;
+\ir ../../docs/phase2-sql-review/shared-research-atomic-v2-rls.sql
+create table public.fixture_private_ledger(user_id uuid not null, body text not null);
+alter table public.fixture_private_ledger enable row level security;
+grant select on public.fixture_private_ledger to authenticated;
+create policy own_private on public.fixture_private_ledger for select to authenticated using(user_id=auth.uid());
+insert into public.fixture_private_ledger values('00000000-0000-0000-0000-000000000001','개인 잔고 fixture');
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+select set_config('fixture.active_member','true',false);
+insert into public.investlab_shared_research_entries(request_id,body,title,topic,ticker,source_module)
+ values('10000000-0000-0000-0000-000000000001','금리 연구','첫 원본','rates','NDX','08');
+insert into public.investlab_shared_research_entries(request_id,body,topic,ticker,source_module)
+ values('10000000-0000-0000-0000-000000000002','시장 연구','market','SPX','12');
+do $$ begin
+ if (select count(*) from public.investlab_shared_research_search())<>2 then raise exception 'empty search'; end if;
+ if (select count(*) from public.investlab_shared_research_search(p_query=>'금리',p_topic=>'rates',p_ticker=>'NDX',p_module=>'08'))<>1 then raise exception 'filtered search'; end if;
+ if exists(select 1 from public.investlab_shared_research_search(p_query=>'%')) then raise exception 'wildcard not literal'; end if;
+ if exists(select 1 from public.investlab_shared_research_search(p_from=>clock_timestamp()+interval '1 day')) then raise exception 'date filter'; end if;
+ begin perform 1 from public.investlab_shared_research_search(p_limit=>101); raise exception 'limit allowed'; exception when invalid_parameter_value then null; end;
+ begin insert into public.investlab_shared_research_entries(request_id,body) values('10000000-0000-0000-0000-000000000001','duplicate'); raise exception 'retry duplicated'; exception when unique_violation then null; end;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $$ begin
+ if (select count(*) from public.investlab_shared_research_search(p_author=>'00000000-0000-0000-0000-000000000001'))<>2 then raise exception 'B shared read'; end if;
+ if exists(select 1 from public.fixture_private_ledger) then raise exception 'private leak'; end if;
+ begin update public.investlab_shared_research_entries set body='bad'; raise exception 'update allowed'; exception when insufficient_privilege then null; end;
+ begin delete from public.investlab_shared_research_entries; raise exception 'delete allowed'; exception when insufficient_privilege then null; end;
+ begin insert into public.investlab_shared_research_entries(request_id,body,author_id) values(gen_random_uuid(),'bad','00000000-0000-0000-0000-000000000001'); raise exception 'author forgery'; exception when insufficient_privilege then null; end;
+end $$;
+insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids)
+ select gen_random_uuid(),'feedback','반론',array[id] from public.investlab_shared_research_entries where title='첫 원본';
+insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids)
+ select gen_random_uuid(),'derived','종합 연구',array_agg(id order by id) from public.investlab_shared_research_entries where entry_kind='research';
+do $$ declare a uuid; begin
+ select id into a from public.investlab_shared_research_entries where title='첫 원본';
+ if (select count(*) from public.investlab_shared_research_links)<>3 then raise exception 'source links'; end if;
+ if (select count(*) from public.investlab_shared_research_search(p_query=>'반론'))<>1 then raise exception 'feedback search'; end if;
+ begin insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids) values(gen_random_uuid(),'derived','bad',array[a,a]); raise exception 'duplicate parent allowed'; exception when check_violation then null; end;
+ begin insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids) values(gen_random_uuid(),'derived','bad',array[a,'99999999-9999-9999-9999-999999999999'::uuid]); raise exception 'missing parent allowed'; exception when check_violation then null; end;
+ begin insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids) values(gen_random_uuid(),'feedback','bad',array[null::uuid]); raise exception 'null parent allowed'; exception when check_violation then null; end;
+ begin insert into public.investlab_shared_research_entries(request_id,entry_kind,body) values(gen_random_uuid(),'feedback','orphan'); raise exception 'orphan allowed'; exception when check_violation then null; end;
+ if (select count(*) from public.investlab_shared_research_entries)<>4 then raise exception 'failed inserts left records'; end if;
+ begin insert into public.investlab_shared_research_links(entry_id,source_entry_id,created_at) values(a,a,clock_timestamp()); raise exception 'direct link write allowed'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$ begin
+ if not exists(select 1 from public.investlab_shared_research_entries where body='금리 연구') then raise exception 'original changed'; end if;
+ if (select count(*) from public.investlab_shared_research_search())<>4 then raise exception 'A cannot read B'; end if;
+ begin update public.investlab_shared_research_entries set body='bad' where author_id=auth.uid(); raise exception 'own original changed'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('fixture.active_member','false',false);
+do $$ begin
+ if exists(select 1 from public.investlab_shared_research_search()) or exists(select 1 from public.investlab_shared_research_links) then raise exception 'inactive leak'; end if;
+ begin insert into public.investlab_shared_research_entries(request_id,body) values(gen_random_uuid(),'inactive'); raise exception 'inactive write'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('fixture.active_member','true',false);
+select set_config('request.jwt.claim.sub','',false);
+do $$ begin
+ if exists(select 1 from public.investlab_shared_research_search()) then raise exception 'missing uid leak'; end if;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+ begin perform 1 from public.investlab_shared_research_search(); raise exception 'anon search'; exception when insufficient_privilege then null; end;
+ begin perform 1 from public.investlab_shared_research_links; raise exception 'anon links'; exception when insufficient_privilege then null; end;
+ begin insert into public.investlab_shared_research_entries(request_id,body) values(gen_random_uuid(),'anon'); raise exception 'anon insert'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+rollback;
+\echo 'PASS: isolated V2 atomic research, search, lineage and RLS'

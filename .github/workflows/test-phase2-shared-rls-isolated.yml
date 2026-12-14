@@ -4,6 +4,8 @@ on:
     branches: ['feature/phase2-integrated-implementation-20261213']
     paths:
       - docs/phase2-sql-review/shared-research-text-rls.sql
+      - docs/phase2-sql-review/shared-research-atomic-v2-rls.sql
+      - tests/sql/phase2-shared-research-atomic-v2.test.sql
       - docs/phase2-sql-review/daily-alert-receipt-rls.sql
       - tests/sql/phase2-alert-receipt-rls.test.sql
       - tests/sql/phase2-shared-research-rls.test.sql
@@ -42,4 +44,5 @@ jobs:
         run: |
           psql --version
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/phase2-shared-research-rls.test.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/phase2-shared-research-atomic-v2.test.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/phase2-alert-receipt-rls.test.sql
