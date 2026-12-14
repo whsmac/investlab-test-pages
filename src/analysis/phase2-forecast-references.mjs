@@ -39,3 +39,10 @@ export function reviewForecastReferences(p,notebook,{consent=false,asOf}={}){
 }
 // Metadata-free prompts intentionally accept no notebook or portfolio values.
 export function discussionChecklist(){return ['어떤 시장 사건과 연구가설을 검토했는가?','지지 근거와 반대 근거의 출처 및 가용시각은 확인했는가?','과거 대조 사례와 현재 시장의 차이는 무엇인가?','기존 전망의 유지·수정·보류를 판단할 근거는?','다음 월간·분기 토의에서 재검토할 사항은?'];}
+
+// Case-specific local discussion preparation; no automatic publication or transmission.
+export function prepareDiscussion(p,notebook,{consent=false,asOf,period}={}){
+ req(['monthly','quarterly'].includes(period),'토의 기간 선택 필요');
+ const r=reviewForecastReferences(p,notebook,{consent,asOf});
+ return {period,ticker:r.context.ticker,baseDate:r.context.baseDate,items:r.rows.map(x=>({researchId:x.researchId,version:x.version,eventDate:x.event.date,disposition:x.disposition,impact:x.impact,status:x.status,question:x.status==='review-needed'?'새 근거와 반대 근거가 기존 판단을 변경하는가?':x.status==='changed-prefix'||x.status==='missing'?'원래 버전 및 근거의 정합성을 먼저 확인했는가?':x.status==='not-compared'?'최신 연구기록을 확보했는가?':'현재 시장과 비교한 기존 판단의 유지 근거는 무엇인가?'})),questions:discussionChecklist(),localOnly:true,sharedPublished:false};
+}
