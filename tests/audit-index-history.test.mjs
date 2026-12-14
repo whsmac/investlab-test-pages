@@ -10,3 +10,5 @@ test('strict CSV and dates; no coercion or interpolation',()=>{for(const csv of 
 test('non-session blank placeholders distinct from missing session and extra positive close',()=>{const n=file('NDX','date,close\n1990-12-28,100\n1990-12-31,101\n1991-01-01,.\n1991-01-02,102\n1991-01-03,103\n'),s=file('SPX','date,close\n1990-12-28,200\n1990-12-31,201\n1991-01-01,\n1991-01-02,202\n1991-01-03,203\n');const r=auditIndexHistory(c,{NDX:n,SPX:s},opts);assert.deepEqual(r.series.NDX.nonSessionBlank,['1991-01-01']);assert.deepEqual(r.series.SPX.nonSessionBlank,['1991-01-01']);assert.equal(r.completeAgainstSuppliedCalendar,true);assert.equal(r.calendarVerified,false);const bad=file('NDX',n.csv.replace('1991-01-01,.','1991-01-01,100'));assert.deepEqual(auditIndexHistory(c,{NDX:bad,SPX:s},opts).series.NDX.extra,['1991-01-01']);});
 
 import './review-index-calendar-evidence.test.mjs';
+
+import './review-index-extract-quality.test.mjs';
