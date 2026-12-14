@@ -4,6 +4,8 @@ on:
     branches:
       - feature/phase2-integrated-implementation-20261213
     paths:
+      - 'scripts/phase2_sec_investor.py'
+      - 'tests/test_phase2_sec_investor.py'
       - 'scripts/phase2_sec_history.py'
       - 'tests/test_phase2_sec_history.py'
       - 'scripts/phase2_sec_submissions.py'

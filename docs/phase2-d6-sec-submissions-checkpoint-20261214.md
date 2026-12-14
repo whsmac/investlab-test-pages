@@ -9,3 +9,7 @@ Requirements 21-3~5,21-9 partial, 21-6 and 21-10 remain prior Fed partial. 587 e
 ## Guarded request prototype and private history
 
 Prior SEC dedicated check 49235816679 and Pilot 49235816656 completed/success; UI 49235816646 pending at initial query. Found and fixed prior Fed --status CLI parser order bug (argument added after parse); new subprocess regression. SEC history prototype adds fixed endpoint transport function but no live CLI and run_once refuses default live transport; injectable fixture only until aggregate controls/access review. One-hour shared directory cooldown, explicit local identifying contact, no automatic hold reset, pre-attempt durable marker, private normalized metadata snapshots with reconstruction validation and per-issuer accession version comparison. No deletion on disappearance; no full filing or original raw response archive. Atomic replacement is not tamper-proof, directory-level only, crash recovery/retention/backup pending. Six new synthetic SEC tests and Fed CLI test. No requests, scheduler, database or deployment. Prior 403 and actual source schema remain unverified. Next: 13F/Form 4 metadata coverage with verified CIKs, status integration; operational live activation requires aggregate controls and explicit review, not bypass. CI pending.
+
+## Observed history verification
+
+f272dab D6 49236117841, UI 49236117784, Pilot 49236117937 all completed/success. Follow-up: [local investor filing review](phase2-d6-investor-filings-checkpoint-20261214.md).
