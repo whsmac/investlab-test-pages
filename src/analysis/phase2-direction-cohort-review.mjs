@@ -64,6 +64,34 @@ function summarizeCompound(plan,audit,cases){
  return {status:'paired-selected-cohort',baselineId:c.baselineId,indicatorIds:[...c.indicatorIds],eligibleCount:eligible.length,pairedCount:paired.length,unknownEvent:eligible.filter(r=>r.outcome==='event'&&!paired.includes(r)).length,unknownControl:eligible.filter(r=>r.outcome==='control'&&!paired.includes(r)).length,baseline,compound,recallDelta:delta(compound.recall,baseline.recall),falsePositiveRateDelta:delta(compound.falsePositiveRate,baseline.falsePositiveRate),rows,sourceIndependenceVerified:false,actualPerformanceVerified:false,modelEligible:false,probability:null};
 }
 
+
+// Residual 84: post-outcome diagnostics, descriptive reasons only (not causal model explanations).
+function diagnosticReview(plan,audit,cases){
+ const classify=(outcome,state)=>state==='unknown'?'unavailable':outcome==='event'?(state==='present'?'hit':'miss'):(state==='present'?'false-alarm':'correct-control');
+ const explain=(signal,rule)=>{
+  const p=signal.points.at(-1),state=p.state;
+  const condition=state==='unknown'?p.reason??'unknown':state==='candidate'?'persistence-not-met':state==='released'?'exit-condition-met':state==='not-met'?'entry-condition-not-met':state==='active'?'active-at-cutoff':'unknown';
+  return {indicatorId:rule.indicatorId,domainId:CORE_INDICATORS.find(i=>i.id===rule.indicatorId).domainId,condition,checkpointState:state,asOf:p.asOf,observationDate:p.observationDate,availableAt:p.availableAt,orientedPercentile:p.orientedPercentile,enterPercentile:rule.enterPercentile,exitPercentile:rule.exitPercentile,minObservations:rule.minObservations,distinctObservationCount:p.distinctObservationCount,earlierActiveChecks:signal.points.slice(0,-1).filter(x=>x.state==='active').length,unknownChecks:signal.points.filter(x=>x.state==='unknown').length};
+ };
+ const rows=audit.map((a,k)=>{
+  const c=cases[k],eligible=a.status==='eligible';
+  const indicators=a.signals.map(s=>({...explain(s,plan.directionPlan.rules.find(r=>r.indicatorId===s.indicatorId)),classification:eligible?classify(a.outcome,s.state):'excluded'}));
+  const v=c.compoundSignal,b=plan.compound?a.signals.find(s=>s.indicatorId===plan.compound.baselineId):null;
+  let paired=null;
+  if(b&&v){
+   const complete=eligible&&b.state!=='unknown'&&v.state!=='unknown';
+   const baseline=eligible?classify(a.outcome,b.state):'excluded',compound=eligible?classify(a.outcome,v.state):'excluded';
+   const change=!eligible?'excluded':!complete?'unavailable':baseline===compound?'unchanged':baseline==='false-alarm'&&compound==='correct-control'?'false-alarm-filtered':baseline==='hit'&&compound==='miss'?'hit-lost':'unexpected-transition';
+   paired={complete,baseline,compound,change,reason:v.points.at(-1).reason,blockingIndicators:indicators.filter(i=>plan.compound.indicatorIds.includes(i.indicatorId)&&i.checkpointState!=='active').map(i=>i.indicatorId),earlierActiveChecks:v.points.slice(0,-1).filter(p=>p.state==='present').length,unknownChecks:v.points.filter(p=>p.state==='unknown').length};
+  }
+  return {id:a.id,date:a.date,outcome:a.outcome,status:a.status,firstBreachDate:a.firstBreachDate,endDate:a.endDate,minReturnPct:c.minReturnPct,indicators,paired};
+ });
+ const counts={hit:0,miss:0,'false-alarm':0,'correct-control':0,unavailable:0,excluded:0};
+ for(const r of rows)for(const i of r.indicators)counts[i.classification]++;
+ const pairCounts=plan.compound?Object.fromEntries(['unchanged','false-alarm-filtered','hit-lost','unavailable','excluded','unexpected-transition'].map(k=>[k,rows.filter(r=>r.paired?.change===k).length])):null;
+ return {status:'post-outcome-research',rows,indicatorEvaluationCounts:counts,pairCounts,causalAttribution:null,actualPerformanceVerified:false,modelEligible:false,automaticModelUpdate:false};
+}
+
 export function summarizeDirectionCohort(plan,cases){
  if(!plan)return null;
  const audit=cases.map(c=>{
@@ -78,5 +106,5 @@ export function summarizeDirectionCohort(plan,cases){
   const e=tp+fn+unknownEvent,c=fp+tn+unknownControl;
   return {indicatorId:r.indicatorId,label:cases[0].directionSignals.find(s=>s.indicatorId===r.indicatorId).label,tp,fn,fp,tn,unknownEvent,unknownControl,eventCount:e,controlCount:c,coverage:ratio(tp+fn+fp+tn,e+c),recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),falsePositiveRate:ratio(fp,fp+tn),recallBounds:e?[tp/e,(tp+unknownEvent)/e]:null,falsePositiveBounds:c?[fp/c,(fp+unknownControl)/c]:null};
  });
- return {status:'selected-cohort-research',plannedCount:audit.length,eligibleCount:eligible.length,audit,metrics,compound:summarizeCompound(plan,audit,cases),developmentThrough:plan.developmentThrough,evaluationFrom:plan.evaluationFrom,evaluationTo:plan.evaluationTo,actualPerformanceVerified:false,preregistrationVerified:false,calendarVerified:false,independentSample:false,sourceVerified:false,modelEligible:false,actualAlertsEnabled:false};
+ return {status:'selected-cohort-research',plannedCount:audit.length,eligibleCount:eligible.length,audit,metrics,compound:summarizeCompound(plan,audit,cases),diagnostics:diagnosticReview(plan,audit,cases),developmentThrough:plan.developmentThrough,evaluationFrom:plan.evaluationFrom,evaluationTo:plan.evaluationTo,actualPerformanceVerified:false,preregistrationVerified:false,calendarVerified:false,independentSample:false,sourceVerified:false,modelEligible:false,actualAlertsEnabled:false};
 }
