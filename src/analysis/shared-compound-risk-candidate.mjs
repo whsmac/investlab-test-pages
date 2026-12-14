@@ -5,6 +5,49 @@ import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
 import {reviewRiskChangeCandidate} from './shared-risk-change-candidate.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
+
+// D10 residual 81: sampled overlap of predeclared indicator hypotheses, not measured risk or causality.
+function reviewDomainOverlap(risk,timeline){
+ const rules=risk.directionReview.rules,domains=risk.latest.domains;
+ const empty={status:'not-declared',checkpoints:[],pairs:[],current:null,causality:null,independenceVerified:false,modelEligible:false,actualAlertsEnabled:false};
+ if(!rules.length)return empty;
+ const snapshots=timeline.snapshots;
+ const checkpoints=snapshots.map((s,k)=>{
+  const active=rules.filter(r=>r.points[k]?.state==='active').map(r=>{
+   const i=s.indicators.find(x=>x.id===r.indicatorId);
+   return {id:r.indicatorId,domainId:r.domainId,fresh:r.points[k].reason==='new-observation',source:i.sourceId,ref:i.latest?.evidenceRef??null};
+  });
+  // Collapse transitive common-source/evidence chains across active indicators before pair review.
+  const parent=active.map((_,i)=>i),root=i=>{while(parent[i]!==i)i=parent[i];return i;},tokens=new Map();
+  for(const [i,x] of active.entries())for(const key of [x.source?'source:'+x.source:null,x.ref?'evidence:'+x.ref:null].filter(Boolean)){if(tokens.has(key))parent[root(i)]=root(tokens.get(key));else tokens.set(key,i);}
+  const states=domains.map(d=>{
+   const rs=rules.filter(r=>r.domainId===d.id),xs=active.filter(x=>x.domainId===d.id);
+   const complete=rs.length>0&&rs.every(r=>r.points[k]?.state!=='unknown');
+   const groupIds=xs.map(x=>root(active.indexOf(x))),freshGroupIds=xs.filter(x=>x.fresh).map(x=>root(active.indexOf(x)));
+   return {id:d.id,declaredRules:rs.length,complete,state:xs.length?'active':complete?'no-active':'unknown',activeIndicators:xs.map(x=>x.id),freshIndicators:xs.filter(x=>x.fresh).map(x=>x.id),groupIds:[...new Set(groupIds)],freshGroupIds:[...new Set(freshGroupIds)]};
+  });
+  return {asOf:s.asOf,domains:states,activeDomainCount:states.filter(d=>d.state==='active').length,unknownDomainCount:states.filter(d=>d.state==='unknown').length,sourceGroupCount:new Set(active.map((_,i)=>root(i))).size};
+ });
+ const pairs=[];
+ for(let i=0;i<domains.length;i++)for(let j=i+1;j<domains.length;j++){
+  const left=domains[i],right=domains[j];
+  if(!rules.some(r=>r.domainId===left.id)||!rules.some(r=>r.domainId===right.id))continue;
+  let comparable=0,joint=0,bothFresh=0,bothFreshDistinctGroups=0,streak=0,start=null;
+  for(const c of checkpoints){
+   const a=c.domains[i],b=c.domains[j],both=a.state==='active'&&b.state==='active';
+   // Pair denominator requires all declared rules in both domains to be reviewable.
+   if(a.complete&&b.complete)comparable++;
+   if(a.complete&&b.complete&&both){
+    joint++;if(streak===0)start=c.asOf;streak++;
+    if(a.freshGroupIds.length&&b.freshGroupIds.length){bothFresh++;if(a.freshGroupIds.some(x=>b.freshGroupIds.some(y=>x!==y)))bothFreshDistinctGroups++;}
+   }else{streak=0;start=null;}
+  }
+  pairs.push({leftId:left.id,rightId:right.id,leftLabel:left.label,rightLabel:right.label,comparableChecks:comparable,jointActiveChecks:joint,bothFreshChecks:bothFresh,bothFreshDistinctGroupChecks:bothFreshDistinctGroups,currentConsecutiveJointChecks:streak,currentObservedSpanDays:start?(instant(checkpoints.at(-1).asOf)-instant(start))/86400000:null});
+ }
+ const clean=checkpoints.map(c=>({...c,domains:c.domains.map(({groupIds,freshGroupIds,...d})=>d)}));
+ return {...empty,status:'research-only',checkpoints:clean,pairs,current:clean.at(-1)};
+}
+
 export function reviewCompoundRiskCandidate(packet,{asOf,consent=false,maxAgeDays=7,rapidRule=null}={}){
  const change=reviewRiskChangeCandidate(packet,{asOf,consent,maxAgeDays});
  const risk=reviewOverviewRisk(packet,{now:asOf,consent:true}),current=risk.current.assessment,prior=risk.history.at(-2)?.assessment;
@@ -27,5 +70,5 @@ export function reviewCompoundRiskCandidate(packet,{asOf,consent=false,maxAgeDay
  const supportive=domains.filter(d=>d.newObservationSupportIds.length>0);
  const comparable=change.status==='review-candidate';
  const rapidReviewMatch=rapidRule&&comparable&&change.elapsedDays<=rapidRule.maxElapsedDays?change.scoreChangePerCalendarDay>=rapidRule.minIncreasePointsPerDay:null;
- return {change,rows,domains,sourceGroups:[...groups.values()],supportingDomainsWithNewObservations:supportive.map(d=>d.id),compoundReviewCandidate:comparable&&change.scoreDirection==='increased'&&supportive.length>=2,rapidRule:rapidRule?{...rapidRule}:null,rapidReviewMatch,rapidDeterioration:null,independentDomainRiskCount:null,independentSourcesVerified:false,riskScore:null,actualAlertsEnabled:false,popupEligible:false,modelEligible:false,notice:null};
+ return {overlap:reviewDomainOverlap(risk,timeline),change,rows,domains,sourceGroups:[...groups.values()],supportingDomainsWithNewObservations:supportive.map(d=>d.id),compoundReviewCandidate:comparable&&change.scoreDirection==='increased'&&supportive.length>=2,rapidRule:rapidRule?{...rapidRule}:null,rapidReviewMatch,rapidDeterioration:null,independentDomainRiskCount:null,independentSourcesVerified:false,riskScore:null,actualAlertsEnabled:false,popupEligible:false,modelEligible:false,notice:null};
 }
