@@ -1,0 +1,41 @@
+// Local declared forecast references: snapshots preserve original content, not authenticated timestamps.
+import {reviewNotebook,NOTEBOOK_FORMAT} from './phase2-event-notebook.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+import {LONG_HORIZONS,SCENARIOS} from './phase2-long-scenarios.mjs';
+export const FORECAST_REF_FORMAT='INVESTLAB_FORECAST_REFERENCES_LOCAL_V1';
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&instant(s+'T00:00:00Z')!==null;
+const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,160}$/.test(s);
+const note=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=1000;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const canonical=x=>Array.isArray(x)?'['+x.map(canonical).join(',')+']':x&&typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}':JSON.stringify(x);
+const dispositions=['used','not-used'],impacts=['upward','downward','mixed','uncertainty','none'];
+function validateContext(c,asOf){
+ req(exact(c,['id','ticker','baseDate','months','cutoff','indexAssumptions'])&&token(c.id)&&['NDX','SPX'].includes(c.ticker)&&day(c.baseDate)&&LONG_HORIZONS.includes(c.months)&&instant(c.cutoff)!==null&&instant(c.cutoff)<=instant(asOf)&&new Date(instant(c.cutoff)).toISOString().slice(0,10)===c.baseDate,'전망 식별/기준일/UTC 기준시각 오류');
+ req(exact(c.indexAssumptions,SCENARIOS)&&Object.values(c.indexAssumptions).every(n=>Number.isFinite(n)&&n>=-100&&n<=10000)&&c.indexAssumptions.optimistic>=c.indexAssumptions.base&&c.indexAssumptions.base>=c.indexAssumptions.pessimistic,'지수 전망 가정 오류');
+}
+function choiceOK(c){return exact(c,['researchId','version','disposition','impact','reason'])&&token(c.researchId)&&Number.isInteger(c.version)&&c.version>=1&&dispositions.includes(c.disposition)&&impacts.includes(c.impact)&&note(c.reason)&&(c.disposition==='used'||c.impact==='none');}
+export function captureForecastReferences(context,choices,notebook,{consent=false,asOf}={}){
+ req(consent===true&&instant(asOf)!==null,'이용조건 확인');validateContext(context,asOf);reviewNotebook(notebook,{consent,asOf});
+ req(Array.isArray(choices)&&choices.length>=1&&choices.length<=20&&choices.every(choiceOK)&&new Set(choices.map(c=>c.researchId)).size===choices.length,'고유 연구 선택 및 판단근거 1~20개 필요');
+ // Keep the complete prefix through cutoff: dependencies of reciprocal links remain reproducible.
+ const prefix=notebook.entries.filter(e=>instant(e.recordedAt)<=instant(context.cutoff));
+ const snapshot={format:NOTEBOOK_FORMAT,entries:clone(prefix)};
+ const v=reviewNotebook(snapshot,{consent,asOf:context.cutoff});
+ for(const c of choices){const r=v.records.find(x=>x.id===c.researchId);req(r&&r.event.ticker===context.ticker&&r.versions.length>=c.version,'기준시각 당시 동일 지수 연구 버전 미확보');const evidence=r.versions.slice(0,c.version).flatMap(x=>x.evidence);if(c.disposition==='used')req(evidence.length>0&&evidence.every(e=>e.availableAt!==null&&instant(e.availableAt)<=instant(context.cutoff)),'활용 근거 가용시각 미확인 또는 근거 없음');}
+ return {format:FORECAST_REF_FORMAT,context:clone(context),choices:clone(choices),snapshot};
+}
+export function reviewForecastReferences(p,notebook,{consent=false,asOf}={}){
+ req(consent===true&&exact(p,['format','context','choices','snapshot'])&&p.format===FORECAST_REF_FORMAT,'전망 참조 형식 오류');
+ const captured=captureForecastReferences(p.context,p.choices,p.snapshot,{consent,asOf});
+ req(canonical(captured)===canonical(p),'기준시각 이후 연구 또는 스냅샷 형식 불일치');
+ const before=reviewNotebook(p.snapshot,{consent,asOf:p.context.cutoff}),after=notebook?reviewNotebook(notebook,{consent,asOf}):null;
+ const rows=p.choices.map(c=>{const b=before.records.find(x=>x.id===c.researchId),a=after?.records.find(x=>x.id===c.researchId),versions=b.versions.slice(0,c.version),evidence=versions.flatMap(x=>x.evidence);
+ let status='not-compared',addedEvidence=0,newCounterEvidence=0;
+ if(after){if(!a||a.versions.length<c.version)status='missing';else if(canonical(a.versions.slice(0,c.version))!==canonical(versions))status='changed-prefix';else if(a.versions.length>c.version){status='review-needed';const add=a.versions.slice(c.version).flatMap(x=>x.evidence);addedEvidence=add.length;newCounterEvidence=add.filter(x=>x.stance==='contradicts').length;}else status='same';}
+ return {...c,title:b.title,event:clone(b.event),recordedAt:versions.at(-1).recordedAt,evidenceCount:evidence.length,latestVersion:a?.versions.length??null,status,addedEvidence,newCounterEvidence};});
+ return {context:clone(p.context),rows,reviewNeeded:rows.some(r=>['review-needed','changed-prefix','missing'].includes(r.status)),sourceVerified:false,immutableArchive:false,actualForecast:false,modelEligible:false,sharedPublished:false};
+}
+// Metadata-free prompts intentionally accept no notebook or portfolio values.
+export function discussionChecklist(){return ['어떤 시장 사건과 연구가설을 검토했는가?','지지 근거와 반대 근거의 출처 및 가용시각은 확인했는가?','과거 대조 사례와 현재 시장의 차이는 무엇인가?','기존 전망의 유지·수정·보류를 판단할 근거는?','다음 월간·분기 토의에서 재검토할 사항은?'];}
