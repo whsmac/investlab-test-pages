@@ -307,3 +307,39 @@ export function reviewForecastEvidenceReadiness(institutions,externalRaw,observa
  });
  return {groups,rows,modelEligible:false,verifiedModelInputs:0,independentlyVerified:false};
 }
+
+// Retrospective links to supplied price intervals, not verified events or advance warnings.
+// Keep first supplied statements distinct from revisions and all price directions separate.
+export function reviewInstitutionEventTiming(history,observations,{asOf,threshold=5}={}){
+ const cutoff=instant(asOf);
+ req(cutoff!==null&&[3,5].includes(threshold),'시장 이벤트 비교 기준 오류');
+ const day=t=>new Date(t).toISOString().slice(0,10),cutoffDay=day(cutoff),days=(a,b)=>(Date.parse(a)-Date.parse(b))/86400000;
+ splitEventRows(observations);
+ const runs=splitEventRows(observations.filter(r=>r.date<cutoffDay)),events=[];
+ for(const run of runs)for(let i=1;i<run.length;i++){
+  const a=run[i-1],b=run[i],returnPct=100*(b.close/a.close-1);
+  if(Number.isFinite(returnPct)&&Math.abs(returnPct)+1e-10>=threshold)events.push({baseDate:a.date,date:b.date,returnPct,direction:returnPct>0?'up':'down'});
+ }
+ const groups=new Map();
+ for(const h of history.histories){
+  if(h.unit!=='index_points'||h.precision!=='day')continue;
+  const k=JSON.stringify([h.groupId,h.institution,h.scenario]),g=groups.get(k)??{groupId:h.groupId,institution:h.institution,scenario:h.scenario,rows:[],excluded:[]};
+  for(const e of h.entries){
+   const t=instant(e.record.publishedAt),publication=day(t);
+   if(!e.visible||t>cutoff)continue;
+   const row={recordId:e.record.id,target:h.target,publishedAt:e.record.publishedAt,value:e.record.value,sourceUrl:e.record.sourceUrl,role:e.role==='first-supplied'?'first-supplied':'revision',changePoints:e.change};
+   if(publication>=h.target||e.ambiguous||row.role==='revision'&&!Number.isFinite(e.change)){g.excluded.push({...row,reason:publication>=h.target?'not-prior-day-publication':e.ambiguous?'ambiguous-publication':'revision-change-unconfirmed'});continue;}
+   row.revisionDirection=row.role==='first-supplied'?null:e.change>0?'up':e.change<0?'down':'unchanged';
+   row.links=['up','down'].map(direction=>{
+    const eligible=events.filter(x=>x.direction===direction&&x.date<=h.target);
+    const prior=eligible.filter(x=>x.date<publication&&days(publication,x.date)<=30).at(-1)??null;
+    const overlap=eligible.find(x=>x.baseDate<=publication&&x.date>=publication&&days(x.date,publication)<=30)??null;
+    const next=eligible.find(x=>x.baseDate>publication&&days(x.date,publication)<=30)??null;
+    return {direction,prior,overlap,next,lagCalendarDays:prior?days(publication,prior.date):null,leadCalendarDays:next?days(next.date,publication):null};
+   });
+   g.rows.push(row);
+  }
+  groups.set(k,g);
+ }
+ return {threshold,windowCalendarDays:30,observedEventCount:events.length,groups:[...groups.values()].map(g=>({...g,firstCount:g.rows.filter(x=>x.role==='first-supplied').length,revisionCount:g.rows.filter(x=>x.role==='revision').length,uniqueLinkedEventCount:new Set(g.rows.flatMap(x=>x.links.flatMap(y=>[y.prior,y.overlap,y.next].filter(Boolean).map(z=>z.baseDate+'|'+z.date+'|'+z.direction)))).size})),calendarVerified:false,coverageVerified:false,publicationCoverageVerified:false,independentlyVerified:false,modelEligible:false,actualEvaluatedWarnings:0};
+}

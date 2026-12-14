@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -158,4 +158,22 @@ test('evidence readiness rejects forged verification fields, preserves ambiguity
  assert.throws(()=>reviewForecastEvidenceReadiness([{...a,modelEligible:true}],null,opts.observations,options));
  const forged=ext([a]);forged.records[0].originalVerified=true;assert.throws(()=>reviewForecastEvidenceReadiness(rows,forged,opts.observations,options));
  assert.equal(reviewForecastEvidenceReadiness(rows,null,opts.observations,{...options,since:'2024-02-01T00:00:00Z'}).groups[0].records,1);
+});
+
+test('first and all revision directions link independently to prior, overlapping and next moves',()=>{
+ const rows=[{...a,publishedAt:'2024-06-10T12:00:00Z'},{...b,publishedAt:'2024-06-13T12:00:00Z',value:110},{...b,id:'c',publishedAt:'2024-06-14T12:00:00Z',value:110},{...b,id:'d',publishedAt:'2024-06-18T12:00:00Z',value:99},{...b,id:'post',publishedAt:'2024-06-28T12:00:00Z'}];
+ const observations=[{date:'2024-06-07',close:100},{date:'2024-06-10',close:106},{date:'2024-06-12',close:100},{date:'2024-06-13',close:105},{date:'2024-06-14',close:99},{date:'2024-06-17',close:99},{date:'2024-06-18',close:105}];
+ const r=reviewInstitutionEventTiming(view(rows,{observations}),observations,{asOf:opts.asOf}),g=r.groups[0];
+ assert.equal(g.firstCount,1);assert.equal(g.revisionCount,3);assert.equal(g.excluded[0].reason,'not-prior-day-publication');
+ assert.deepEqual(g.rows.map(x=>x.revisionDirection),[null,'up','unchanged','down']);
+ assert.equal(g.rows[0].links[0].overlap.date,'2024-06-10');assert.equal(g.rows[0].links[0].next.date,'2024-06-13');
+ assert.equal(g.rows[1].links[1].prior.date,'2024-06-12');assert.equal(g.rows[1].links[1].overlap.date,'2024-06-14');
+ assert.equal(g.uniqueLinkedEventCount,5);assert.equal(r.actualEvaluatedWarnings,0);assert.equal(r.modelEligible,false);
+});
+test('event timing excludes ambiguous revisions, gaps, target-after events and cutoff-day close',()=>{
+ const rows=[{...a,publishedAt:'2024-06-10T12:00:00Z'},{...b,publishedAt:'2024-06-11T12:00:00Z'},{...b,id:'dup',publishedAt:'2024-06-11T12:00:00Z'},{...b,id:'c',publishedAt:'2024-06-12T12:00:00Z'}];
+ const observations=[{date:'2024-06-10',close:100},{date:'2024-06-20',close:90},{date:'2024-06-21',close:null},{date:'2024-06-24',close:100},{date:'2024-06-25',close:90},{date:'2024-06-28',close:90},{date:'2024-07-01',close:100}];
+ const r=reviewInstitutionEventTiming(view(rows,{observations}),observations,{asOf:opts.asOf}),g=r.groups[0];
+ assert.equal(g.firstCount,1);assert.equal(g.revisionCount,0);assert.equal(g.excluded.length,3);assert.equal(r.observedEventCount,1);assert.equal(g.rows[0].links[1].next.date,'2024-06-25');
+ const x=reviewInstitutionEventTiming(view([rows[0]],{observations,asOf:'2024-07-02T00:00:00Z'}),observations,{asOf:'2024-07-02T00:00:00Z'});assert.equal(x.observedEventCount,2);assert.equal(x.groups[0].rows[0].links[0].next,null);
 });
