@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
+import {assembleSharedReport} from '../src/analysis/shared-report-demo.mjs';
+import {reportCopyText} from '../src/analysis/shared-report-copy.mjs';
+const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
+const base={entry_kind:'research',title:'합성 원본',body:'원본 근거',topic:'rates',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
+let records=appendDemoShared([],{...base,request_id:id(11)},{id:id(1),author:'A',now:'2024-01-01T00:00:00Z',consent:true}).records;
+records=appendDemoShared(records,{...base,request_id:id(12),entry_kind:'derived',parent_ids:[id(1)],title:'후속 연구',body:'합성 반론'},{id:id(2),author:'B',now:'2024-01-02T00:00:00Z',consent:true}).records;
+records=appendDemoShared(records,{...base,request_id:id(13),title:'미선택 연구',body:'미선택 본문'},{id:id(3),author:'A',now:'2024-01-02T01:00:00Z',consent:true}).records;
+const r=assembleSharedReport({records,kind:'daily',end:'2024-01-02',asOf:'2024-01-03T00:00:00Z',id:'copy-test',selectedIds:[id(2)],stances:{[id(2)]:'counter'},agenda:'추가 검증'},{consent:true});
+test('copy only selected report and ancestors with source IDs, stance and limitations',()=>{const t=reportCopyText(r,{consent:true});for(const v of ['합성 연구자료','후속 연구','반대 근거','합성 반론','원본 근거',id(1),id(2),'추가 검증','모델 반영·경보·자동 전송 없음'])assert.ok(t.includes(v),v);assert.ok(!t.includes('미선택 본문'));assert.ok(t.indexOf('후속 연구')<t.indexOf('연결 원본 (선택 외 계보)'));});
+test('consent and exact validated snapshot required',()=>{assert.throws(()=>reportCopyText(r));assert.throws(()=>reportCopyText({...r,rootCount:100},{consent:true}));assert.throws(()=>reportCopyText({...r,account:'private'},{consent:true}));});
