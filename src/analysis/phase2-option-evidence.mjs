@@ -38,7 +38,7 @@ export function readOptionPacket(raw,{consent=false}={}){
 function pain(rows,multiplier){
  const by=new Map();for(const c of rows){if(!by.has(c.strike))by.set(c.strike,{call:0,put:0});by.get(c.strike)[c.side]+=c.oi;}
  const strikes=[...by.keys()].sort((a,b)=>a-b);
- if(!rows.some(c=>c.oi>0)||!rows.some(c=>c.side==='call')||!rows.some(c=>c.side==='put'))return null;
+ if(!rows.some(c=>c.oi>0&&c.side==='call')||!rows.some(c=>c.oi>0&&c.side==='put'))return null;
  let value=rows.reduce((s,c)=>s+(c.side==='put'?Math.max(0,c.strike-strikes[0])*c.oi:0),0),slope=-rows.filter(c=>c.side==='put').reduce((s,c)=>s+c.oi,0);
  let best=value,lo=strikes[0],hi=lo;
  for(let i=0;i<strikes.length;i++){const k=strikes[i];if(i){value+=slope*(k-strikes[i-1]);const tol=1e-9*Math.max(1,Math.abs(best),Math.abs(value));if(value<best-tol){best=value;lo=hi=k;}else if(Math.abs(value-best)<=tol)hi=k;}const z=by.get(k);slope+=z.call+z.put;}
@@ -52,8 +52,9 @@ function chainReview(r){
  const wall=a=>{if(!oiComplete||!a.length)return [];const max=Math.max(...a.map(c=>c.oi));return max>0?a.filter(c=>c.oi===max).map(c=>c.strike).sort((a,b)=>a-b):[];};
  const gammaComplete=oiComplete&&r.contracts.every(c=>c.gamma!==null||c.oi===0);
  let callGamma=null,putGamma=null;if(gammaComplete){const factor=r.multiplier*r.underlying*r.underlying*.01;const g=a=>a.reduce((s,c)=>s+(c.gamma??0)*c.oi*factor,0);callGamma=g(calls);putGamma=g(puts);}
+ const byStrike=new Map();for(const c of r.contracts){if(!byStrike.has(c.strike))byStrike.set(c.strike,{strike:c.strike,call:null,put:null});byStrike.get(c.strike)[c.side]={...c};}const strikes=[...byStrike.values()].sort((a,b)=>a.strike-b.strike);
  const days=dte(r.observationDate,r.expiry);
- return {id:r.id,ticker:r.ticker,product:r.product,sourceId:r.sourceId,evidenceRef:r.evidenceRef,observationDate:r.observationDate,availableAt:r.availableAt,expiry:r.expiry,settlementType:r.settlementType,multiplier:r.multiplier,underlying:r.underlying,days,bucket:bucket(days),declaredComplete:complete,oiComplete,callOi,putOi,callVolume,putVolume,oiPcr:oiComplete?ratio(putOi,callOi):null,volumePcr:complete?ratio(putVolume,callVolume):null,callWalls:wall(calls),putWalls:wall(puts),maxPain:oiComplete?pain(r.contracts,r.multiplier):null,callGamma,putGamma,grossGamma:gammaComplete?callGamma+putGamma:null,hypotheticalCallLongPutShort:gammaComplete?callGamma-putGamma:null,hypotheticalCallShortPutLong:gammaComplete?putGamma-callGamma:null,zeroGammaLevel:null,actualDealerGamma:null};
+ return {id:r.id,ticker:r.ticker,product:r.product,sourceId:r.sourceId,evidenceRef:r.evidenceRef,observationDate:r.observationDate,availableAt:r.availableAt,expiry:r.expiry,settlementType:r.settlementType,multiplier:r.multiplier,underlying:r.underlying,days,bucket:bucket(days),declaredComplete:complete,oiComplete,callOi,putOi,callVolume,putVolume,oiPcr:oiComplete?ratio(putOi,callOi):null,volumePcr:complete?ratio(putVolume,callVolume):null,callWalls:wall(calls),putWalls:wall(puts),maxPain:oiComplete?pain(r.contracts,r.multiplier):null,callGamma,putGamma,grossGamma:gammaComplete?callGamma+putGamma:null,hypotheticalCallLongPutShort:gammaComplete?callGamma-putGamma:null,hypotheticalCallShortPutLong:gammaComplete?putGamma-callGamma:null,zeroGammaLevel:null,actualDealerGamma:null,strikes};
 }
 export function reviewOptionEvidence(raw,{consent=false,queryEnd,ticker}={}){
  req(day(queryEnd)&&['NDX','SPX'].includes(ticker),'분석 기준일 오류');const cutoff=Date.parse(queryEnd+'T00:00:00Z')-1,asOf=new Date(cutoff).toISOString(),p=readOptionPacket(raw,{consent});
@@ -63,6 +64,7 @@ export function reviewOptionEvidence(raw,{consent=false,queryEnd,ticker}={}){
  const groups=[];for(const list of grouped.values()){
   const date=list.map(r=>r.observationDate).sort().at(-1),same=list.filter(r=>r.observationDate===date),chains=same.map(chainReview).sort((a,b)=>a.expiry.localeCompare(b.expiry));
   const buckets=OPTION_DTE_BUCKETS.map(label=>{const a=chains.filter(c=>c.bucket===label);return {label,expiries:a.length,declaredCompleteExpiries:a.filter(c=>c.oiComplete).length,oi:a.length&&a.every(c=>c.oiComplete)?a.reduce((s,c)=>s+c.callOi+c.putOi,0):null,volume:a.length&&a.every(c=>c.declaredComplete&&c.callVolume!==null&&c.putVolume!==null)?a.reduce((s,c)=>s+c.callVolume+c.putVolume,0):null};});
+  const totalOi=chains.every(c=>c.oiComplete)?chains.reduce((s,c)=>s+c.callOi+c.putOi,0):null;for(const b of buckets)b.oiSharePct=b.oi!==null&&totalOi>0?100*b.oi/totalOi:null;
   groups.push({product:same[0].product,sourceId:same[0].sourceId,settlementType:same[0].settlementType,multiplier:same[0].multiplier,observationDate:date,chains,buckets,completeExpiryUniverse:false});
  }
  const latest=new Map();for(const r of allowed(p.metrics)){const k=JSON.stringify([r.product,r.sourceId,r.tenorDays,r.convention]);if(!latest.has(k)||latest.get(k).observationDate<r.observationDate)latest.set(k,r);}
