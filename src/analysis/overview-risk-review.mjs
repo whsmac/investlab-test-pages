@@ -2,6 +2,7 @@
 // Original source, availability attestation, calibration and rights remain external.
 import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
 import {reviewRiskComponents} from './phase2-risk-component-review.mjs';
+import {reviewIndicatorDirections} from './phase2-indicator-direction-review.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(ok,m)=>{if(!ok)throw Error(m);},finite=Number.isFinite,day=86400000;
 const exact=(o,ks)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
@@ -15,7 +16,7 @@ export function researchRiskLevel(score){
 function threeMonths(t){const d=new Date(t),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-3);d.setUTCDate(Math.min(n,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return +d;}
 export function reviewOverviewRisk(packet,{consent=false,now}={}){
  const end=instant(now);
- req(consent===true&&end!==null&&(exact(packet,['format','ticker','checkpoints','bindings','records','assessments'])||exact(packet,['format','ticker','checkpoints','bindings','records','assessments','componentReview']))&&packet.format===RISK_REVIEW_FORMAT&&['NDX','SPX'].includes(packet.ticker),'자료 규격 또는 이용권 확인');
+ req(consent===true&&end!==null&&(['format','ticker','checkpoints','bindings','records','assessments'].every(k=>Object.hasOwn(packet??{},k))&&packet&&typeof packet==='object'&&!Array.isArray(packet)&&Object.keys(packet).every(k=>['format','ticker','checkpoints','bindings','records','assessments','componentReview','directionReview'].includes(k)))&&packet.format===RISK_REVIEW_FORMAT&&['NDX','SPX'].includes(packet.ticker),'자료 규격 또는 이용권 확인');
  req(Array.isArray(packet.checkpoints)&&packet.checkpoints.length>=1&&packet.checkpoints.length<=31&&Array.isArray(packet.records)&&packet.records.length<=12000&&Array.isArray(packet.assessments)&&packet.assessments.length<=31,'자료 범위 오류');
  req(packet.checkpoints.every(c=>exact(c,['label','asOf'])&&instant(c.asOf)!==null&&instant(c.asOf)<=end),'기준 시점 오류');
  req(Array.isArray(packet.bindings)&&packet.bindings.every(b=>exact(b,['seriesId','sourceId','unit','maxAgeDays'])),'출처 규격 오류');
@@ -38,7 +39,8 @@ export function reviewOverviewRisk(packet,{consent=false,now}={}){
  // Do not claim continuous duration between sampled checkpoints or backdate issuance.
  let streak=0;for(let i=history.length-1;i>=0&&history[i].assessment&&history[i].level===level;i--)streak++;
  const componentReview=reviewRiskComponents(packet.componentReview,{ticker:packet.ticker,snapshot:latest,now});
- return {ticker:packet.ticker,asOf:latest.asOf,history,latest,current,componentReview,consecutiveRecordedChecks:streak,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
+ const directionReview=reviewIndicatorDirections(packet.directionReview,{ticker:packet.ticker,snapshots:timeline.snapshots,now});
+ return {ticker:packet.ticker,asOf:latest.asOf,history,latest,current,componentReview,directionReview,consecutiveRecordedChecks:streak,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
 }
 export function sampleOverviewRisk(){
  const dates=['2024-01-02','2024-02-02','2024-03-04','2024-04-02'],asOf=d=>d+'T22:00:00Z';

@@ -30,6 +30,11 @@ function render(r,sample,compound){
  if(cr.method)component.append(el('p','선언 방법: '+cr.method+' · 기록 '+cr.recordedAt));
  if(cr.topFive.length)component.append(table(['연구 분야','선언 가중점수'],cr.topFive.map(d=>[d.label,num(d.researchScore)])));
  out.append(component);
+ const dr=r.directionReview,direction=el('section');direction.id='orDirectionReview';
+ direction.append(el('h3','지표별 방향 가설 및 지속성 연구'),el('p',dr.status==='not-declared'?'방향 가설 미제공 · 판단 보류':'사용자 선언 방향 가설 '+dr.rules.length+'개 · 실제 위험방향/경보 아님'),el('p','서로 다른 새 관측만 집계합니다. 자료 누락, 수정, 과도한 간격은 연속성 판단을 중단합니다. 실제 금융충격 검증 전입니다.'));
+ const states={'unknown':'판단 보류','candidate':'연구 후보','active':'연구 조건 지속','released':'연구 조건 해제','not-met':'연구 조건 미충족'};
+ for(const rule of dr.rules){const details=el('details');details.append(el('summary',rule.label+' · '+states[rule.current.state]),el('p','가설: '+(rule.orientation==='high'?'높은 값':'낮은 값')+' 위험 방향 후보 · '+rule.rationale),el('p','비교 '+(rule.baseline==='pooled'?'전체 과거':'동일 월')+' · 진입 '+rule.enterPercentile+' / 해제 '+rule.exitPercentile+' · 새 관측 '+rule.minObservations+'개 · 최대 간격 '+rule.maxGapDays+'일'),table(['기준시점','관측일','방향 백분위','새 관측 수','연구 상태'],rule.points.map(p=>[p.asOf,p.observationDate??'미확인',num(p.orientedPercentile),p.distinctObservationCount,states[p.state]])));direction.append(details);}
+ out.append(direction);
  const list=el('div');list.id='orDomains';
  for(const d of latest.domains){const section=el('details');section.dataset.riskDomain=d.id;section.append(el('summary',d.label+' · 검토 '+d.availableForReview+'/'+d.expected+' · 지연 '+d.stale+' · 판단 보류'));
  const cd=cr.domains.find(x=>x.id===d.id);if(cd?.components){section.append(el('p','선언 가중점수 '+num(cd.researchScore)+' · '+({ 'component-missing':'구성값 누락', 'indicator-unavailable':'지표 자료 부족', 'evidence-missing':'지지/반대 근거 부족', 'evidence-unavailable':'근거 미가용', 'history-incomplete':'변화 이력 부족' }[cd.reason]??'연구 검토 가능')),table(['수준','속도','가속도','지속기간','동시 발생'],[[...['level','speed','acceleration','duration','cooccurrence'].map(k=>num(cd.components[k]))]]));for(const [label,refs] of [['지지',cd.support],['반대',cd.counter]])for(const e of refs)section.append(el('p',label+' · '+e.indicatorId+' · '+e.note));}
