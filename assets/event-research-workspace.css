@@ -27,3 +27,6 @@
 @media(max-width:480px){#scenarioReview .wave-controls{grid-template-columns:minmax(0,1fr)}}
 
 #patternClaims,#patternClaims details,#patternClaims .wave-scroll,#pclOutput{min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+#patternClaims .wave-scroll{display:block;width:100%;max-width:100%;overflow-x:auto;margin:8px 0}
+#patternClaims input[type=checkbox]{width:auto}
