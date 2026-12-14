@@ -1,6 +1,7 @@
 // Local append-only research notebook. Not a durable or authenticated archive.
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {RISK_DOMAINS} from './phase2-core-indicators.mjs';
+import {reviewEventProcess,compareEventProcessRevisions} from './phase2-event-process.mjs';
 export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
 export const ACTIONS=Object.freeze(['create','append','complete','reopen']);
 const req=(v,m)=>{if(!v)throw Error(m);};
@@ -16,7 +17,8 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
  const now=instant(asOf);req(consent===true&&now!==null&&exact(packet,['format','entries'])&&packet.format===NOTEBOOK_FORMAT&&Array.isArray(packet.entries)&&packet.entries.length<=500,'연구기록 형식/이용조건 오류');
  const records=new Map(),evidenceKeys=new Set(),links=new Map();let prior=-Infinity;
  for(const e of packet.entries){
-  req(exact(e,['researchId','version','action','recordedAt','event','title','reason','evidence','relatedId'])&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
+  const fields=['researchId','version','action','recordedAt','event','title','reason','evidence','relatedId'];
+  req((exact(e,fields)||exact(e,[...fields,'processRef']))&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
   const t=instant(e.recordedAt);req(t!==null&&t>=prior&&t<=now,'선언시각 순서 오류');prior=t;
   const old=records.get(e.researchId);
   req(e.version===(old?.versions.length??0)+1,'연속 버전 필요');
@@ -26,7 +28,13 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   }else{
    req(old&&e.event===null&&e.title===null,'기존 사건·제목 변경 불가');
    req(e.action==='reopen'?old.status==='completed'&&e.evidence.length>0:old.status==='active','연구 상태 전환 오류');
-   if(e.action==='append')req(e.evidence.length>0||e.relatedId!==null,'새 근거 또는 연결 필요');
+   if(e.action==='append')req(e.evidence.length>0||e.relatedId!==null||Object.hasOwn(e,'processRef'),'새 근거 또는 연결 필요');
+  }
+  if(Object.hasOwn(e,'processRef')){
+   const p=e.processRef;req(old&&e.action==='append'&&exact(p,['version','asOf','packet'])&&Number.isInteger(p.version)&&p.version>=1&&p.version<=10&&instant(p.asOf)!==null&&instant(p.asOf)<=t&&e.evidence.length===0&&e.relatedId===null,'심층연구 연결 형식/시각 오류');
+   reviewEventProcess(p.packet,{event:old.event,consent:true,asOf:p.asOf});
+   const previous=old.versions.filter(v=>v.processRef).at(-1)?.processRef;
+   if(previous){const diff=compareEventProcessRevisions(previous.packet,p.packet,{event:old.event,consent:true,previousAsOf:previous.asOf,asOf:p.asOf});req(diff.reviewRequired,'동일 심층연구 기록 중복');}
   }
   if(e.relatedId!==null)req(['append','reopen'].includes(e.action)&&token(e.relatedId)&&e.relatedId!==e.researchId&&records.has(e.relatedId)&&!links.get(e.researchId)?.has(e.relatedId),'관련 연구 연결 오류 또는 중복');
   const own=old?new Set(old.evidence.map(x=>x.sourceUrl+'\u0000'+x.sourceVersion+'\u0000'+x.claim+'\u0000'+x.stance)):new Set();
@@ -48,4 +56,12 @@ export function compareNotebookVersions(record,from,to){
  req(record&&Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=record.versions.length,'비교 버전 오류');
  const a=record.versions[from-1],b=record.versions[to-1],changes=record.versions.slice(from,to);
  return {from,to,fromStatus:a.status,toStatus:b.status,addedEvidence:changes.flatMap(e=>clone(e.evidence)),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
+}
+
+ // Attach a complete selected process snapshot, not a verified source or a new forecast.
+export function attachNotebookProcess(packet,{researchId,event,processRef,recordedAt},{consent=false,asOf}={}){
+ const view=reviewNotebook(packet,{consent,asOf}),r=view.records.find(x=>x.id===researchId);
+ req(r&&r.status==='active'&&event&&['id','ticker','date'].every(k=>event[k]===r.event[k]),'동일 사건의 연구 중 기록을 먼저 선택하세요. 완료 연구는 직접 재개해야 합니다.');
+ const next=appendNotebook(packet,{researchId,version:r.versions.length+1,action:'append',recordedAt,event:null,title:null,reason:'심층연구 기록 v'+processRef?.version+' 연결 · 미검증',evidence:[],relatedId:null,processRef},{consent,asOf});
+ req(new TextEncoder().encode(JSON.stringify(next,null,2)).length<=4000000,'연구기록 파일 용량 초과');return next;
 }
