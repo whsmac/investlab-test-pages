@@ -61,7 +61,14 @@ export function reviewWarningCohort(p,{consent=false,asOf}={}){
   row.models=group.map(i=>({modelId:i.modelId,probability:i.probability,warning:i.probability>=q.decisionThreshold}));
   paired.push(row);audit.push(row);
  }
- const metrics=q.models.map(m=>{
+ const metrics=warningMetrics(q.models,paired);
+ const n=paired.length,eventCount=paired.filter(r=>r.actual).length;
+ return {ticker:q.ticker,mode:q.mode,horizon:q.horizon,dropPct:q.dropPct,decisionThreshold:q.decisionThreshold,plannedCount:q.windows.length,pairedCount:n,eventCount,nonEventCount:n-eventCount,audit,metrics,minimumSampleMet:n>=50&&eventCount>=10&&n-eventCount>=10,calendarVerified:false,planPreregistrationVerified:false,independentlyVerified:false,actualEvaluatedWindows:0,actualAlertsEnabled:false,modelPromotionAllowed:false};
+}
+
+// Shared metric calculation for validated common-cohort rows and their subsets.
+export function warningMetrics(models,paired){
+ return models.map(m=>{
   let tp=0,fp=0,tn=0,fn=0;const leads=[],brier=[];
   for(const r of paired){
    const i=r.models.find(x=>x.modelId===m.id);
@@ -71,6 +78,4 @@ export function reviewWarningCohort(p,{consent=false,asOf}={}){
   }
   return {modelId:m.id,version:m.version,n:paired.length,tp,fp,tn,fn,recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),precision:ratio(tp,tp+fp),falsePositiveRate:ratio(fp,fp+tn),falseDiscoveryRate:ratio(fp,tp+fp),brier:mean(brier),meanLeadSessions:mean(leads),leadCount:leads.length,leadMin:leads.length?Math.min(...leads):null,leadMax:leads.length?Math.max(...leads):null};
  });
- const n=paired.length,eventCount=paired.filter(r=>r.actual).length;
- return {ticker:q.ticker,mode:q.mode,horizon:q.horizon,dropPct:q.dropPct,decisionThreshold:q.decisionThreshold,plannedCount:q.windows.length,pairedCount:n,eventCount,nonEventCount:n-eventCount,audit,metrics,minimumSampleMet:n>=50&&eventCount>=10&&n-eventCount>=10,calendarVerified:false,planPreregistrationVerified:false,independentlyVerified:false,actualEvaluatedWindows:0,actualAlertsEnabled:false,modelPromotionAllowed:false};
 }

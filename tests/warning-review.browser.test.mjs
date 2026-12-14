@@ -19,6 +19,17 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(await p.locator('#wrMetrics article').first().textContent(),/평균 선행 관측일 2.00/);
  assert.match(await p.locator('#wrMetrics article').last().textContent(),/포착 0 \/ 미탐 1/);
  assert.match(await p.locator('#wrAudit').textContent(),/2024-01-04 \(제2 관측일\)/);
+ assert.match(await p.locator('#rgStatus').textContent(),/환경 분류 0건 \/ 미확인 1건/);
+ assert.equal(await p.locator('#rgSegments tr').count(),7);
+ assert.match(await p.locator('#rgSegments tr[data-bucket="UNKNOWN"]').textContent(),/환경 미확인/);
+ const history=Array.from({length:60},(_,i)=>{const date=new Date(Date.parse(anchor)-(60-i)*86400000).toISOString().slice(0,10);return {date,close:90+i/6,availableAt:date+'T21:00:00Z',sourceRef:'fixture'};});
+ await p.locator('#wrFile').setInputFiles(file({...fixture,observations:[...history,...fixture.observations]}));
+ await p.waitForFunction(()=>document.querySelector('#rgStatus').textContent.includes('환경 분류 1건 / 미확인 0건'));
+ await p.locator('#regimeLocalReview > summary').click();
+ assert.match(await p.locator('#rgSegments tr[data-bucket="UP_LOWER"]').textContent(),/상승 · 상대적 저변동성/);
+ await p.locator('#rgSegments tr[data-bucket="UP_LOWER"] summary').click();
+ assert.match(await p.locator('#rgSegments tr[data-bucket="UP_LOWER"]').innerText(),/포착 100.0%/);
+
  await p.locator('#wrFile').setInputFiles(file({...fixture,issues:fixture.issues.slice(0,1)}));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('공통 0/1건'));
  assert.match(await p.locator('#wrAudit').textContent(),/예측 누락/);
@@ -30,7 +41,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('등록 보류'));
  assert.equal(await p.locator('#wrMetrics article').count(),0);
  await p.locator('#wrConsent').uncheck();assert.equal(await p.locator('#wrFile').isDisabled(),true);
- assert.equal(await p.locator('#wrAudit').textContent(),'');
+ assert.equal(await p.locator('#wrAudit').textContent(),'');assert.equal(await p.locator('#rgSegments tr').count(),0);
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
  assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}
