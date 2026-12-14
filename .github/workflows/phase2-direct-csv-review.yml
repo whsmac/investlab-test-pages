@@ -1,0 +1,23 @@
+name: Phase2 direct source schema review (NO DEPLOY)
+on:
+  push:
+    branches:
+      - feature/phase2-integrated-implementation-20261213
+    paths:
+      - 'scripts/phase2_direct_csv.py'
+      - 'tests/test_phase2_direct_csv.py'
+      - '.github/workflows/phase2-direct-csv-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Synthetic schema fixtures only
+        run: python -m unittest discover -s tests -p test_phase2_direct_csv.py -v
