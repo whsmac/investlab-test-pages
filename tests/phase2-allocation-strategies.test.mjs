@@ -1,0 +1,29 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {compareAllocationStrategies,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
+const p=(growth,defensive=0,leveraged=0)=>({growth,defensive,leveraged});
+const input={ticker:'NDX',baseDate:'2024-01-31',months:3,assets:p(600,100,100),cash:200,reserveFloor:100,goalPct:5,lossLimitPct:30,buyAsset:'growth',plan:[0,0,0],scenarios:{optimistic:[p(20),p(30),p(40)],base:[p(-20),p(-50),p(0)],pessimistic:[p(-20),p(-50),p(-60)]}};
+const config={fixedCashPct:20,riskCashPct:{low:10,neutral:20,high:50},riskStates:{optimistic:['unknown','unknown','unknown'],base:['low','unknown','high'],pessimistic:['high','high','high']},dipThresholds:[15,40],mixWeights:{growth:40,defensive:30,leveraged:10,cash:20},rebalanceEvery:1};
+const get=(r,path,strategy)=>r.results.find(x=>x.scenario===path).strategies.find(x=>x.strategy===strategy);
+const eq=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b);
+test('six strategies share the same initial wealth; observed path, floor and prior dip execution',()=>{
+ const r=compareAllocationStrategies(input,config);assert.equal(r.results.length,3);assert.deepEqual(r.results[0].strategies.map(x=>x.strategy),STRATEGY_IDS);
+ const h=get(r,'base','hold'),d=get(r,'base','dip-staged');eq(h.finalValue,1000);eq(d.finalValue,1050);eq(d.differenceVsHold,50);eq(d.rows[0].purchase,0);eq(d.rows[1].purchase,50);eq(d.rows[2].purchase,50);eq(d.rows[1].priorDrawdownPct,20);eq(d.rows[2].priorDrawdownPct,50);eq(d.remainingCash,100);assert.equal(d.goalMet,true);
+ const f=get(r,'base','fixed-cash');eq(f.rows[0].cashPct,20);eq(f.rows[1].cashPct,20);
+ const m=get(r,'base','mixed'),q=get(r,'base','periodic');eq(m.finalValue,1000);assert.notEqual(q.finalValue,m.finalValue);
+ for(const s of r.results)for(const x of s.strategies)for(const a of x.rows){eq(a.value,a.cash+Object.values(a.values).reduce((a,b)=>a+b,0));assert.ok(a.cash>=0);assert.ok(a.availableToBuy>=0);}
+ assert.equal(r.actualRiskLinked,false);assert.equal(r.actualOrders,false);assert.equal(r.intraperiodDrawdownKnown,false);
+});
+test('risk hypotheses apply only on next point, unknown maintains holdings, suffix cannot change earlier outputs',()=>{
+ const r=compareAllocationStrategies(input,config),x=get(r,'base','risk-cash');eq(x.rows[0].cash,100);assert.equal(x.rows[1].action,'unknown-skip');eq(x.rows[1].cash,100);eq(x.rows[2].cashPct,50);
+ const unknown=get(r,'optimistic','risk-cash');eq(unknown.finalValue,get(r,'optimistic','hold').finalValue);
+ const changed={...input,scenarios:{...input.scenarios,base:[...input.scenarios.base.slice(0,2),p(-70)]}};
+ const later=compareAllocationStrategies(changed,config);for(const id of STRATEGY_IDS)assert.deepEqual(get(later,'base',id).rows.slice(0,2),get(r,'base',id).rows.slice(0,2));
+});
+test('guards invalid configs and zero-price assets; impossible floor is shown not borrowed',()=>{
+ assert.throws(()=>compareAllocationStrategies(input,{...config,mixWeights:{...config.mixWeights,cash:19}}));assert.throws(()=>compareAllocationStrategies(input,{...config,dipThresholds:[40,15]}));assert.throws(()=>compareAllocationStrategies(input,{...config,riskCashPct:{low:60,neutral:20,high:50}}));
+ const z={...input,assets:p(800),reserveFloor:200,scenarios:{...input.scenarios,base:[p(-100,-100,-100),p(-100,-100,-100),p(-100,-100,-100)]}};
+ const r=compareAllocationStrategies(z,config);for(const s of r.results.find(x=>x.scenario==='base').strategies)for(const a of s.rows)assert.ok(Number.isFinite(a.value)&&a.cash>=0);
+ const short={...input,assets:p(800),reserveFloor:200,cash:200,scenarios:{...input.scenarios,base:[p(-90),p(-95),p(-99)]}};
+ const c={...config,mixWeights:{growth:100,defensive:0,leveraged:0,cash:0}};
+ assert.equal(get(compareAllocationStrategies(short,c),'base','mixed').rows[0].floorShortfall,0);
+});
