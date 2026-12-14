@@ -2,6 +2,7 @@ import {activateEventTab,setEventDetailSelected} from './phase2-event-tabs.mjs';
 import {setTransitionData} from './phase2-policy-transition-panel.mjs';
 import {setHikeStudyData} from './phase2-rate-hike-study-panel.mjs';
 import {setMarketCaseData} from './phase2-market-case-compare-panel.mjs';
+import {setNotebookEvent} from './phase2-event-notebook-panel.mjs';
 import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
 import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,splitEventRows} from '../analysis/phase2-event-discovery.mjs';
@@ -33,7 +34,7 @@ const groups=s=>(s?.segments??(s?.rows?[s.rows]:[])).flatMap(splitEventRows);
 function joined(s){const a=[];for(const g of groups(s)){if(a.length){const prior=a.at(-1).date,next=g[0].date,d=new Date(Date.parse(prior)+86400000).toISOString().slice(0,10);if(d<next)a.push({date:d,close:null});else{throw Error('분리된 거래일 자료의 경계 오류');}}a.push(...g);}return a;}
 function closeMarkerPicker(){const d=$('edMarkerPicker');if(d){if(d.open)d.close();d.remove();}}
 function openMarkerPicker(date,items){closeMarkerPicker();if(!items.length)return;const dialog=document.createElement('dialog');dialog.id='edMarkerPicker';dialog.setAttribute('aria-labelledby','edMarkerTitle');dialog.style.cssText='max-width:min(92vw,560px);max-height:80vh;overflow:auto;background:#101b30;color:#edf3ff;border:1px solid #50617d;border-radius:10px;padding:16px;box-sizing:border-box';const title=append(dialog,'h3',date+' 이벤트 후보');title.id='edMarkerTitle';append(dialog,'p','같은 관측일에 해당하는 후보를 선택하면 사건별 상세 연구를 확인합니다.');for(const e of items){const button=append(dialog,'button',indexLabel(e.ticker)+' · '+typeLabel(e)+' · '+directionLabel(e.direction));button.type='button';button.style.cssText='display:block;min-height:44px;width:100%;text-align:left;margin:6px 0;white-space:normal';button.onclick=()=>{closeMarkerPicker();show(e);};}const close=append(dialog,'button','닫기');close.type='button';close.style.minHeight='44px';close.onclick=closeMarkerPicker;dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();}
-function clearDetail(){setProcessEvent(null);setEventDetailSelected(false);setRiskStudyEvent(null);closeMarkerPicker();$('edDetail').hidden=true;$('edHits').replaceChildren();$('edFollow').replaceChildren();$('edRiskRows').replaceChildren();$('edRiskIndicators').replaceChildren();$('edDetailChart').replaceChildren();$('edRiskStatus').textContent='';}
+function clearDetail(){setNotebookEvent(null);setProcessEvent(null);setEventDetailSelected(false);setRiskStudyEvent(null);closeMarkerPicker();$('edDetail').hidden=true;$('edHits').replaceChildren();$('edFollow').replaceChildren();$('edRiskRows').replaceChildren();$('edRiskIndicators').replaceChildren();$('edDetailChart').replaceChildren();$('edRiskStatus').textContent='';}
 function clear(){clearDetail();visible=[];offset=0;compoundLinks=[];historical=[];historicalOffset=0;$('edHistoricalRows').replaceChildren();$('edHistoricalStatus').textContent='자료 미연결';$('edHistoricalPrev').disabled=$('edHistoricalNext').disabled=true;$('edHistorical').open=false;$('edCompoundStatus').textContent='';$('edRows').replaceChildren();$('edCountRows').replaceChildren();$('edChart').replaceChildren();$('edMonthlyStatus').textContent='';$('edSummary').textContent='';$('edScope').textContent='';$('edListStatus').textContent='';$('edPrev').disabled=$('edNext').disabled=true;}
 export function setEventDiscoveryData(next,localBundle=null){setMarketCaseData(next);setHikeStudyData(next);setTransitionData(next);setRiskStudyEvent(null,{clearPacket:true});data=next;bundle=localBundle;clear();$('edStatus').textContent=next?'자료 연결 · 탐색 조건 선택':'자료 미연결';$('edRun').disabled=!data;for(const id of ['edIndex','edScopeMonths','edChartMonths','edListMonths','edDirection','edThreshold','edKind','edWindow','edMA'])$(id).disabled=!data;$('edCompoundControls').hidden=true;for(const el of $('edCompoundControls').querySelectorAll('input,select,button'))el.disabled=true;if(data)render();}
 function renderList(){
@@ -58,7 +59,7 @@ function show(e){const s=data?.series[e.ticker],g=groups(s).find(x=>x.some(r=>r.
  $('edRiskStatus').textContent='사건 이전 16개 위험분야 / 40개 핵심지표 · 독립 검증 0개 · 미연결을 정상으로 판단하지 않음 · 위험점수 없음';
  $('edRiskRows').replaceChildren();for(const d of RISK_DOMAINS){const items=legacy.indicators.filter(x=>x.domainId===d.id);tr($('edRiskRows'),[d.label,items.filter(x=>x.status==='descriptive-unverified').length+' / '+items.length,items.some(x=>x.status==='related-metric-only')?'관련 지표 별도':'—','판단 보류']);}
  $('edRiskIndicators').replaceChildren();for(const x of legacy.indicators)tr($('edRiskIndicators'),[x.label,x.observationDate??'—',state[x.status],x.source]);
- setRiskStudyEvent(e);setProcessEvent(e);
+ setRiskStudyEvent(e);setProcessEvent(e);setNotebookEvent(e);
  $('edDetail').scrollIntoView({block:'start'});
 }
 function render(){
