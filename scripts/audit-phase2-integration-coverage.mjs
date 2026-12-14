@@ -19,13 +19,17 @@ export function explicitModuleReferences(label){
  return [...ids].sort();
 }
 export function residualTriage(items,rows){
- const names=['시장 종합현황','과거 유사패턴 연구','시장 구조·중장기 전망','시장 주요 이벤트 연구','예측성과·자료 관리','공동 투자 지식센터','뉴스 브리핑','기관 전망·투자동향'];
+ const names=['시장 종합현황','과거 유사패턴 연구','시장 구조·중장기 전망','시장 주요 이벤트 연구','예측성과·자료 관리','공동 투자 지식센터','기관 전망·투자동향'];
  const modules=Object.fromEntries(names.map((name,i)=>[String(i+8).padStart(2,'0'),{name,ids:[],partial:0,unconfirmed:0,superseded:0,other:0}]));
- const unassigned=[],commonOnly=[],unresolved=[],work=[];
+ const unassigned=[],commonOnly=[],unresolved=[],legacyBriefing=[],work=[];
  const by=new Map(rows.map(r=>[r[0],r]));
  for(const item of items){
-  const label=by.get(item.id)[4],refs=explicitModuleReferences(label);
-  if(!refs.length){if(/원문 대조/.test(label))unresolved.push(item.id);else if(/공통|전체/.test(label))commonOnly.push(item.id);else unassigned.push(item.id);}
+  const label=by.get(item.id)[4],rawRefs=explicitModuleReferences(label),old=Number(item.id.split('-')[0])<26;
+  // Requirement 26 transfers old briefing to overview/knowledge center; old 15 becomes current 14.
+  // Do not infer the specific destination of individual old briefing requirements.
+  const refs=[...new Set(rawRefs.flatMap(id=>old&&id==='14'?[]:old&&id==='15'?['14']:id==='15'?[]:[id]))].sort();
+  if(old&&rawRefs.includes('14'))legacyBriefing.push(item.id);
+  if(!refs.length&&!(old&&rawRefs.includes('14'))){if(/원문 대조/.test(label))unresolved.push(item.id);else if(/공통|전체/.test(label))commonOnly.push(item.id);else unassigned.push(item.id);}
   for(const id of refs){const m=modules[id];m.ids.push(item.id);m[item.status==='부분 구현'?'partial':item.status==='미확인'?'unconfirmed':item.status==='대체됨'?'superseded':'other']++;}
   if(item.accepted||item.lane==='superseded')continue;
   // These are separate work signals, not new requirements or estimates of completion.
@@ -34,13 +38,14 @@ export function residualTriage(items,rows){
   else if(item.status==='부분 구현'&&!item.directCiTestPaths.length)signals.push('missing-direct-ci-reference');
   if(generic(item.criterion))signals.push('generic-criterion');
   if(!refs.length&&/원문 대조/.test(label))signals.push('module-mapping-unresolved');
+  if(old&&rawRefs.includes('14'))signals.push('legacy-briefing-transfer-review');
   if(item.status==='미확인')signals.push('unconfirmed');
   if(item.package?.lane==='DATA')signals.push('data-acceptance-gate');
   if(item.package?.lane==='GATE')signals.push('external-acceptance-gate');
   work.push({id:item.id,stage:item.stage,moduleRefs:refs,signals,packageId:item.package?.id??null});
  }
  const counts={};for(const x of work)for(const k of x.signals)counts[k]=(counts[k]??0)+1;
- return {modules,unresolved,commonOnly,unassigned,work,signalCounts:counts,remainingCount:work.length,countsAreNonExclusive:true,actualCompletionVerified:false,opStartApproved:false};
+ return {modules,unresolved,commonOnly,unassigned,legacyBriefing,work,signalCounts:counts,remainingCount:work.length,countsAreNonExclusive:true,actualCompletionVerified:false,opStartApproved:false};
 }
 export function integrationCoverage(trace,mapping,plan,workflows,{exists=()=>true}={}){
  const r=acceptanceReadiness(trace,mapping,plan,{exists});
