@@ -1,0 +1,42 @@
+// Local hypothetical grouped-asset paths. All returns are cumulative KRW valuation assumptions.
+import {LONG_HORIZONS,scenarioTargetDate} from './phase2-long-scenarios.mjs';
+export const PATH_ASSETS=Object.freeze(['growth','defensive','leveraged']);
+export const PATH_SCENARIOS=Object.freeze(['optimistic','base','pessimistic']);
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const amount=n=>Number.isFinite(n)&&n>=0&&n<=1e15;
+const ret=n=>Number.isFinite(n)&&n>=-100&&n<=10000;
+export function portfolioPathMonths(months){req(LONG_HORIZONS.includes(months),'전망기간 오류');return [months/3,months*2/3,months];}
+export function comparePortfolioPaths({ticker,baseDate,months,assets,cash,reserveFloor,goalPct,lossLimitPct,buyAsset,plan,scenarios}={}){
+ req(['NDX','SPX'].includes(ticker),'연구 지수 오류');
+ const targetDate=scenarioTargetDate(baseDate,months),offsets=portfolioPathMonths(months);
+ req(exact(assets,PATH_ASSETS)&&PATH_ASSETS.every(k=>amount(assets[k]))&&amount(cash)&&amount(reserveFloor)&&reserveFloor<=cash,'가상 자산·현금 조건 오류');
+ const total=cash+PATH_ASSETS.reduce((s,k)=>s+assets[k],0);req(total>0&&total<=1e15,'가상 총자산 오류');
+ req(PATH_ASSETS.includes(buyAsset)&&Number.isFinite(goalPct)&&goalPct>=0&&goalPct<=10000&&Number.isFinite(lossLimitPct)&&lossLimitPct>=0&&lossLimitPct<=100,'목표 또는 허용낙폭 오류');
+ req(Array.isArray(plan)&&plan.length===3&&plan.every(x=>Number.isFinite(x)&&x>=0&&x<=100)&&plan.reduce((a,x)=>a+x,0)<=100,'초기 매수 가능 현금 투입 합계는 100% 이하여야 합니다.');
+ req(exact(scenarios,PATH_SCENARIOS)&&PATH_SCENARIOS.every(k=>Array.isArray(scenarios[k])&&scenarios[k].length===3&&scenarios[k].every(s=>exact(s,PATH_ASSETS)&&PATH_ASSETS.every(a=>ret(s[a])))),'시나리오 경로 오류');
+ const deployable=cash-reserveFloor;
+ // A zero-price group cannot be bought and cannot revive as the same normalized asset.
+ for(const s of Object.values(scenarios))for(const k of PATH_ASSETS){let zero=false;for(let i=0;i<3;i++){req(!zero||s[i][k]===-100,'전액 손실 후 동일 자산의 가격 회복 가정 불가');if(s[i][k]===-100)zero=true;req(!(k===buyAsset&&s[i][k]===-100&&plan[i]>0&&deployable>0),'가격 0인 가상 자산 매수 불가');}}
+ const results=PATH_SCENARIOS.map(scenario=>{
+  const path=scenarios[scenario];
+  const strategies=['hold','initial','staged'].map(strategy=>{
+   // Normalized initial price = 1 KRW valuation unit, not actual share count.
+   const units={...assets};let remaining=cash,peak=total,mdd=0;
+   if(strategy==='initial'){units[buyAsset]+=deployable;remaining-=deployable;}
+   const rows=path.map((s,i)=>{
+    const prices=Object.fromEntries(PATH_ASSETS.map(k=>[k,1+s[k]/100]));
+    let purchase=0;
+    if(strategy==='staged'){purchase=Math.min(Math.max(0,remaining-reserveFloor),deployable*plan[i]/100);if(purchase>0){units[buyAsset]+=purchase/prices[buyAsset];remaining-=purchase;}}
+    const values=Object.fromEntries(PATH_ASSETS.map(k=>[k,units[k]*prices[k]]));
+    const value=remaining+PATH_ASSETS.reduce((sum,k)=>sum+values[k],0);
+    peak=Math.max(peak,value);const drawdownPct=100*(value/peak-1);mdd=Math.min(mdd,drawdownPct);
+    return {month:offsets[i],values,value,cash:remaining,availableToBuy:Math.max(0,remaining-reserveFloor),purchase,returnPct:100*(value/total-1),drawdownPct};
+   });
+   const end=rows.at(-1);
+   return {strategy,rows,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,availableToBuy:end.availableToBuy,goalMet:end.returnPct+1e-9>=goalPct,lossLimitExceeded:-mdd>lossLimitPct+1e-9};
+  });
+  const hold=strategies[0];return {scenario,strategies:strategies.map(s=>({...s,differenceVsHold:s.finalValue-hold.finalValue}))};
+ });
+ return {ticker,baseDate,months,targetDate,total,deployable,reserveFloor,goalPct,lossLimitPct,results,assumptionOnly:true,modelEligible:false,actualOrders:false,actualHoldings:false,intraperiodDrawdownKnown:false};
+}
