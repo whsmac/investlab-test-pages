@@ -1,3 +1,4 @@
+import {attachSharedReportWorkspace} from './shared-report-demo-panel.mjs';
 import {exportSharedDemoPacket} from '../analysis/shared-knowledge-lookup.mjs';
 import {SHARED_MODULES,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
@@ -36,8 +37,9 @@ function detail(id){
  $('skDetail').hidden=false;$('skDetailTitle').textContent=name(r);$('skDetailBody').textContent=r.body;$('skDetailMeta').textContent=labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+r.created_at+' · 미검증 합성 자료\n고유 원본 계보 '+l.rootIds.length+'개 (독립 증거 아님)';
  const root=$('skLinks');root.replaceChildren();for(const [title,items] of [['직접 원본',l.parents],['후속 의견·파생자료',l.children]]){add(root,'p',title+' '+items.length+'건');for(const x of items)button(root,name(x),()=>detail(x.id));}
 }
+const reportWorkspace=attachSharedReportWorkspace({getRecords:()=>records,openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
 function reset(){
- records=[];selected=null;checked.clear();kind='research';parents=[];invalidate();$('skExportConsent').checked=false;$('skExport').disabled=true;
+ reportWorkspace.reset();records=[];selected=null;checked.clear();kind='research';parents=[];invalidate();$('skExportConsent').checked=false;$('skExport').disabled=true;
  for(const id of ['skBody','skTitle','skPublished','skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterDate','skDetailTitle','skDetailBody','skDetailMeta','skSelectedParents','skStatus','skComposeMode','skCount']){const e=$(id);if(['INPUT','TEXTAREA','SELECT'].includes(e.tagName))e.value='';else e.textContent='';}
  $('skTopic').value='other';$('skTicker').value='';$('skModule').value='13';$('skAuthor').value='A';$('skResults').replaceChildren();$('skLinks').replaceChildren();$('skDetail').hidden=true;$('skWorkspace').hidden=true;$('skStart').hidden=false;
 }
