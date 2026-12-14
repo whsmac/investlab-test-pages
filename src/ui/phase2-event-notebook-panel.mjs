@@ -1,4 +1,4 @@
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -37,7 +37,7 @@ $('nbContributionFile').onchange=async()=>{const file=$('nbContributionFile').fi
  $('nbContributionStatus').textContent='계획 '+r.plannedCount+'건 · 연결 '+r.linkedCount+'건 · 선언 자료 독립 검증 전';
  add(root,'p',r.declaredOriginalsCompared?'V2 · 선언 원본 대조 · 진위 미인증':'V1 · 기존 형식 · 원본 내용/출처 연결 미확인');
  const status={'missing-link':'연결 없음','event-mismatch':'사건 불일치','version-mismatch':'버전 불일치','retrospective-process':'사후 연구 입력 차단','evidence-mismatch':'지표 근거 불일치','base-review-blocked':'기존 평가 조건 미충족','observation-mismatch':'원본 종가/가용시각 불일치','linked-local':'로컬 연결 확인','provenance-missing':'원본 대조자료 없음','provenance-mismatch':'원본 내용/식별 불일치','observation-source-mismatch':'관측 출처 불일치'};
- for(const w of r.audit)add(root,'p',w.baseDate+' ~ '+w.targetDate+' · '+status[w.status]+' · '+w.baseStatus);
+ for(const w of r.audit)add(root,'p',w.baseDate+' ~ '+w.targetDate+' · '+status[w.status]+' · '+w.baseStatus+' · 연구 '+(w.researchId??'미연결')+' · 심층연구 연결 노트 '+(w.processNotebookVersion===null?'미연결':'v'+w.processNotebookVersion)+' · 후속 관측 노트 '+(w.followNotebookVersion===null?'미연결':'v'+w.followNotebookVersion));
  if(r.comparison){const q=r.comparison.target;add(root,'p','동일 계획 전체 로컬 비교 · 표본 '+q.n+'건 · MAE '+q.baselineMae.toFixed(2)+' → '+q.augmentedMae.toFixed(2)+'%p · 독립 검증 전');}
  else add(root,'p','계획 전체 연결 전까지 비교 수치 표시 보류');
  add(root,'p','실제 평가 0건 · 모델 반영/알림 금지');
@@ -53,6 +53,7 @@ function showRecord(){
  for(const id of ['nbFrom','nbTo']){$(id).replaceChildren();$(id).disabled=!r;for(const v of r?.versions??[])option($(id),String(v.version),'v'+v.version);}
  $('nbCompare').disabled=!r;refreshFollowup(r);if(!r)return;$('nbTo').value=String(r.versions.length);
  add(root,'h3',r.title);add(root,'p',r.id+' · '+r.event.ticker+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · 근거 '+r.evidence.length+'건');
+ drawLineage(root,reviewNotebookLineage(packet,{...opts(),researchId:r.id}));
  for(const id of r.relatedIds){const b=add(root,'button','관련 연구 열기: '+id);b.type='button';b.onclick=()=>{selRecord(id);};}
  for(const v of r.versions){const d=add(root,'details');add(d,'summary','v'+v.version+' · '+labels[v.action]+' · '+v.recordedAt);add(d,'p',v.reason);if(v.relatedId)add(d,'p','연결: '+v.relatedId);if(v.followRef){const f=reviewNotebookFollowup(r,v.followRef,{consent:true,asOf:v.recordedAt});drawFollowup(d,f);}if(v.processRef){const p=v.processRef;add(d,'p','심층연구 기록 v'+p.version+' · 입력 '+p.asOf+' · 근거 '+p.packet.evidence.length+'건 · 독립 검증 전');for(const [stage,s] of Object.entries(p.packet.stages))if(s.note)add(d,'p',stage+' · '+s.note);for(const e of p.packet.evidence){add(d,'p',e.id+' · '+labels[e.stance]+' · '+e.claim);add(d,'p','관측 '+e.observedDate+' · 공개 '+e.publishedAt+' · 가용 '+(e.availableAt??'미확인')+' · 버전 '+e.sourceVersion);const a=add(d,'a','심층연구 선언 출처');a.href=e.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}for(const e of v.evidence){add(d,'p',e.id+' · '+e.domainId+' · '+labels[e.stance]+' · '+e.claim);add(d,'p','공개 '+e.publishedAt+' · 가용 '+(e.availableAt??'미확인')+' · 버전 '+e.sourceVersion);const a=add(d,'a','사용자 선언 출처');a.href=e.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}
 }
@@ -84,4 +85,18 @@ export function linkProcessSnapshot(selectedEvent,processRef){
  if(['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVersion','nbPublished','nbAvailable','nbClaim','nbRelated'].some(id=>$(id).value.trim()!==''))throw Error('작성 중인 연구노트 변경을 먼저 처리하세요.');
  const id=$('nbRecord').value,recordedAt=new Date().toISOString();
  packet=attachNotebookProcess(packet,{researchId:id,event:selectedEvent,processRef,recordedAt},{consent:true,asOf:recordedAt});++epoch;refresh();selRecord(id);$('nbStatus').textContent='심층연구 원본 연결 · 현재 탭만 · 검증 승인 아님';return id;
+}
+
+function drawLineage(root,lineage){
+ const section=add(root,'section');section.dataset.notebookLineage='true';section.className='claim';
+ add(section,'h4','심층연구·후속 관측 연결 이력');
+ add(section,'p','연결 심층연구 '+lineage.processCount+'건 · 후속 관측 기록 '+lineage.followupCount+'건 · 관측 결과가 있는 연구 버전 '+lineage.processWithObservedOutcome+'건 · 실제 평가 0건');
+ add(section,'p','후속 관측은 연결 당시의 정확한 노트 버전에 귀속됩니다. 새 심층연구 버전으로 이전 관측을 자동 이전하지 않으며 예측 적중률이 아닙니다. 독립 검증 및 모델 반영 없음.');
+ const labels={'research-review-candidate':'연구 재검토 후보','record-quality-review':'자료 정리 후보','no-change':'내용 변경 없음'};
+ for(const x of lineage.rows){
+  const box=add(section,'div');box.dataset.lineageProcess=String(x.notebookVersion);
+  add(box,'p','노트 v'+x.notebookVersion+' · 심층연구 v'+x.processVersion+(x.latestLinked?' · 최신 연결':' · 이전 연결')+' · 선언 시각 '+x.declaredAsOf);
+  add(box,'p','근거 '+x.evidenceCount+'건 · 서로 다른 선언 '+x.distinctDeclaredEvidence+'건 · 중복 '+x.duplicateEvidence+'건 · '+(x.reviewCandidate?labels[x.reviewCandidate.status]+' (이전 연결 노트 v'+x.previousLinkedNotebookVersion+' 대비)':'최초 연결 기록'));
+  add(box,'p',x.latestFollowup?'후속 관측 노트 '+x.followups.map(f=>'v'+f.notebookVersion).join(', ')+' · 최신 관측 '+x.latestFollowup.lastObservation+' · '+x.latestFollowup.observedCount+'개 관측':'후속 관측 미연결');
+ }
 }

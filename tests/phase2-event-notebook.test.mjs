@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,classifyObservedPath,FOLLOWUP_PATH_RULE_V1} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,classifyObservedPath,FOLLOWUP_PATH_RULE_V1} from '../src/analysis/phase2-event-notebook.mjs';
 const opts={consent:true,asOf:'2024-05-01T00:00:00Z'};
 const ev=(id,stance='supports')=>({id,domainId:'R04',sourceUrl:'https://example.org/'+id,sourceVersion:'v1',publishedAt:'2024-01-01T00:00:00Z',availableAt:null,claim:'synthetic '+id,stance});
 const entry=(researchId,version,action,extra={})=>({researchId,version,action,recordedAt:'2024-04-01T00:00:00Z',event:null,title:null,reason:'synthetic reason',evidence:[],relatedId:null,...extra});
@@ -44,4 +44,20 @@ test('fixed descriptive path rule separates end direction from earlier rebound a
  assert.equal(classifyObservedPath([100,103,99]).pathType,'mixed');
  assert.equal(FOLLOWUP_PATH_RULE_V1.thresholdPct,3);
  for(const x of [[],[100],[100,0],[100,NaN],[1e-300,1e300]])assert.throws(()=>classifyObservedPath(x));
+});
+
+test('lineage keeps earlier follow-up with its exact process version after a new research revision',()=>{
+ const p=base(),event=reviewNotebook(p,opts).records.find(r=>r.id==='recent').event;
+ const ep={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:event.id,ticker:event.ticker,eventDate:event.date,caseType:'unknown',evidence:[],stages:Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]))};
+ const a=attachNotebookProcess(p,{researchId:'recent',event,processRef:{version:1,asOf:'2024-04-01T00:00:00Z',packet:ep},recordedAt:'2024-04-02T00:00:00Z'},opts);
+ const ref={processNotebookVersion:2,through:'2024-03-02',source:'synthetic fixture',rows:[{date:'2024-03-01',close:100},{date:'2024-03-02',close:90}]};
+ const b=attachNotebookFollowup(a,{researchId:'recent',event,followRef:ref,recordedAt:'2024-04-03T00:00:00Z'},opts);
+ const revised=structuredClone(ep);revised.caseType='gradual-hypothesis';
+ const c=attachNotebookProcess(b,{researchId:'recent',event,processRef:{version:2,asOf:'2024-04-04T00:00:00Z',packet:revised},recordedAt:'2024-04-05T00:00:00Z'},opts);
+ const o=reviewNotebookLineage(JSON.parse(JSON.stringify(c)),{...opts,researchId:'recent'});
+ assert.equal(o.processCount,2);assert.equal(o.followupCount,1);assert.equal(o.processWithObservedOutcome,1);
+ assert.equal(o.rows[0].notebookVersion,2);assert.equal(o.rows[0].latestFollowup.notebookVersion,3);assert.equal(o.rows[0].latestLinked,false);
+ assert.equal(o.rows[1].notebookVersion,4);assert.equal(o.rows[1].previousLinkedNotebookVersion,2);assert.equal(o.rows[1].latestFollowup,null);
+ assert.equal(o.rows[1].reviewCandidate.status,'research-review-candidate');assert.equal(o.actualEvaluatedWindows,0);assert.equal(o.modelEligible,false);
+ assert.throws(()=>reviewNotebookLineage(c,{...opts,researchId:'missing'}));assert.throws(()=>reviewNotebookLineage(c,{...opts,researchId:'recent',consent:false}));
 });

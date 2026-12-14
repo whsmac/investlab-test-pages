@@ -168,3 +168,23 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
   // Do not publish a favorable selected subset when any preregistered window is missing.
   return {formatVersion:strict?2:1,declaredOriginalsCompared:strict,plannedCount:windows.length,linkedCount,audit,holdout:clone(holdout),comparison:complete?{target:result.target,path:result.path,minimumSampleMet:result.minimumSampleMet}:null,localComparisonOnly:true,holdoutIndependentlyVerified:false,planPreregistrationVerified:false,sourceVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,alertEligible:false};
  }
+
+// Derived lineage only: replay the notebook and keep each follow-up tied to
+// the exact linked notebook version, never the latest process by default.
+export function reviewNotebookLineage(packet,{researchId,consent=false,asOf}={}){
+ const view=reviewNotebook(packet,{consent,asOf}),record=view.records.find(x=>x.id===researchId);
+ req(record,'연구 이력 선택 필요');
+ const processVersions=record.versions.filter(v=>v.processRef);
+ const followVersions=record.versions.filter(v=>v.followRef);
+ const rows=processVersions.map((v,i)=>{
+  const prev=processVersions[i-1],p=v.processRef;
+  const review=reviewEventProcess(p.packet,{event:record.event,consent:true,asOf:p.asOf});
+  const diff=prev?compareEventProcessRevisions(prev.processRef.packet,p.packet,{event:record.event,consent:true,previousAsOf:prev.processRef.asOf,asOf:p.asOf}):null;
+  const followups=followVersions.filter(f=>f.followRef.processNotebookVersion===v.version).map(f=>{
+   const result=reviewNotebookFollowup(record,f.followRef,{consent:true,asOf:f.recordedAt});
+   return {notebookVersion:f.version,recordedAt:f.recordedAt,through:result.through,lastObservation:result.lastObservation,source:result.source,observedCount:result.observedCount,outcomes:result.outcomes,forecastEvaluationStatus:result.forecastEvaluationStatus};
+  });
+  return {notebookVersion:v.version,processVersion:p.version,declaredAsOf:p.asOf,recordedAt:v.recordedAt,previousLinkedNotebookVersion:prev?.version??null,latestLinked:i===processVersions.length-1,evidenceCount:p.packet.evidence.length,distinctDeclaredEvidence:review.evidenceQuality.distinctDeclaredCount,duplicateEvidence:review.evidenceQuality.duplicateCount,reviewCandidate:diff?.reviewCandidate??null,followups,latestFollowup:followups.at(-1)??null,observedOutcomeAvailable:followups.some(f=>f.outcomes.some(o=>o.status==='observed')),forecastEvaluationStatus:'not-a-frozen-forecast'};
+ });
+ return {researchId:record.id,event:clone(record.event),status:record.status,notebookVersions:record.versions.length,processCount:rows.length,followupCount:followVersions.length,processWithObservedOutcome:rows.filter(r=>r.observedOutcomeAvailable).length,latestLinkedNotebookVersion:rows.at(-1)?.notebookVersion??null,rows,actualEvaluatedWindows:0,sourceVerified:false,recordedTimeVerified:false,modelEligible:false,alertEligible:false};
+}
