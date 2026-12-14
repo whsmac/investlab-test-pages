@@ -1,7 +1,7 @@
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -9,7 +9,7 @@ const messages={
  comparison:'확보된 검증 기관 전망 없음 · 목표일 및 수치 비교 준비 중. 미확보는 미발표를 의미하지 않습니다.',
  monetary:'연준 공식 발표·위원 발언·선물시장 기대 자료 미연결. 서로 다른 자료 유형을 구분할 예정입니다.',
  flows:'기관 공시 로컬 검토 · 자동수집 미연결. 공시 접수일과 보유 기준일을 구분합니다.',
- performance:'검증된 기관 전망 및 실제 결과 비교자료 없음. 적중률·오차 미표시.',
+ performance:'독립 검증된 기관 전망 및 실제 결과 비교자료 없음. 로컬 입력자료 비교만 별도 표시.',
  collection:'수집대상 목록 원문 대조 및 이용조건 확인 필요. 자동 수집 미연결 · 수동 연구자료 등록 가능.'
 };
 const select=document.getElementById('institutionTab'),panel=document.getElementById('institutionPanel');
@@ -21,7 +21,7 @@ const $=id=>document.getElementById(id);let records=[],loaded=false,epoch=0,actu
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 function show(resetTarget=false){
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
- $('externalAnalystResult').replaceChildren();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
+ $('externalAnalystResult').replaceChildren();renderExternalEditor();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
  $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';
  if(!loaded){clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
  const opts={asOf:new Date().toISOString(),ticker:$('institutionTicker').value,unit:$('institutionUnit').value};
@@ -184,15 +184,15 @@ function renderPerformanceSummary(root,result){
 }
 
 function clearExternal(){
- ++externalEpoch;externalRaw=null;$('externalAnalystFile').value='';$('externalAnalystFile').disabled=!$('externalAnalystConsent').checked;$('externalAnalystStatus').textContent='외부 분석가 자료 미연결';show();
+ ++externalEpoch;externalRaw=null;for(const id of externalInputIds)$(id).value='';$('externalPlatform').value='youtube';$('externalInstitutionChoice').value='';$('externalAnalystFile').value='';$('externalAnalystFile').disabled=!$('externalAnalystConsent').checked;$('externalAnalystStatus').textContent='외부 분석가 자료 미연결';show();
 }
 $('externalAnalystConsent').onchange=clearExternal;
 $('institutionConsent').addEventListener('change',()=>{$('externalAnalystConsent').checked=false;clearExternal();});
 $('externalAnalystFile').onchange=async()=>{
- const token=++externalEpoch;externalRaw=null;show();
- try{const f=$('externalAnalystFile').files[0];if(!f||f.size>1000000||!$('externalAnalystConsent').checked)throw Error('자료 이용 확인 필요');
+ const token=++externalEpoch;
+ try{const f=$('externalAnalystFile').files[0];if(!f||f.size>1000000||!$('externalAnalystConsent').checked||externalRaw!==null)throw Error('빈 작업본 및 자료 이용 확인 필요');
  const raw=JSON.parse(await f.text());if(token!==externalEpoch||!$('externalAnalystConsent').checked)return;
- readExternalAnalystPacket(raw,{consent:true});externalRaw=raw;$('externalAnalystStatus').textContent='외부 분석가 로컬 자료 연결 · 원문 미검증';show();
+ readExternalAnalystPacket(raw,{consent:true});externalRaw=raw;$('externalAnalystId').value=raw.selection.analystId;$('externalAnalystName').value=raw.selection.analyst;$('externalInstitutionChoice').value=externalInstitutionKey(raw.selection);$('externalAnalystStatus').textContent='외부 분석가 로컬 자료 연결 · 원문 미검증';show();
  }catch(e){if(token===externalEpoch)$('externalAnalystStatus').textContent='외부 자료 등록 보류 · 형식/출처 확인 필요';}
  finally{if(token===externalEpoch)$('externalAnalystFile').value='';}
 };
@@ -215,3 +215,44 @@ function renderExternalComparison(opts,since){
  }
  if(x.rows.length>100)line(root,'p','최대 100개 목표일 표시');
 }
+
+const externalInputIds=['externalAnalystId','externalAnalystName','externalPublishedAt','externalTarget','externalValue','externalSourceTitle','externalSourceUrl'];
+function externalInstitutionKey(s){return JSON.stringify([s.institutionGroupId,s.institution,s.scenario]);}
+function renderExternalEditor(){
+ const enabled=loaded&&$('externalAnalystConsent').checked;
+ $('externalEditorFields').disabled=!enabled;$('externalAnalystFile').disabled=!enabled||externalRaw!==null;$('externalExport').disabled=!enabled||!externalRaw;
+ const select=$('externalInstitutionChoice'),previous=select.value,choices=new Map();
+ for(const x of records.filter(x=>x.ticker===$('institutionTicker').value&&x.unit==='index_points')){
+  const s={institutionGroupId:x.groupId,institution:x.institution,scenario:x.scenario};choices.set(externalInstitutionKey(s),s);
+ }
+ select.replaceChildren(new Option('비교 기관·시나리오 선택',''),...[...choices].map(([key,s])=>new Option(s.institution+' · '+s.institutionGroupId+' · '+s.scenario,key)));
+ const saved=externalRaw?externalInstitutionKey(externalRaw.selection):'';
+ select.value=choices.has(previous)?previous:choices.has(saved)?saved:'';
+ const root=$('externalArchiveRows');root.replaceChildren();
+ if(!enabled||!externalRaw)return;
+ const list=listExternalAnalystStatements(externalRaw,{consent:true});
+ line(root,'p','보존 기록 '+list.length+'건 · 최신 100건 표시 · 브라우저 임시 자료, 자동 저장 없음');
+ const roles={'first-supplied':'확보 최초','revision':'수정 이력','ambiguous':'동시 발표 확인 필요'};
+ for(const x of list.slice(0,100)){
+  const a=document.createElement('article');a.className='claim';const p=line(a,'p',x.institution+' · '+x.ticker+' · '+x.target+' · '+roles[x.role]+' · '+x.publishedAt+' · '+x.value);p.dataset.externalArchiveId=x.id;
+  line(a,'p',x.sourceTitle+' · '+x.sourceUrl);root.append(a);
+ }
+}
+$('externalAppend').onclick=()=>{
+ try{
+  if(!loaded||!$('externalAnalystConsent').checked)throw Error('기관 및 외부 자료 이용 확인 필요');
+  const [institutionGroupId,institution,scenario]=JSON.parse($('externalInstitutionChoice').value);
+  const selection={institutionGroupId,institution,scenario,analystId:$('externalAnalystId').value.trim(),analyst:$('externalAnalystName').value.trim()};
+  const rawValue=$('externalValue').value.trim();if(!rawValue)throw Error('전망 수치 입력 필요');
+  const statement={platform:$('externalPlatform').value,ticker:$('institutionTicker').value,publishedAt:$('externalPublishedAt').value.trim(),target:$('externalTarget').value,value:Number(rawValue),sourceTitle:$('externalSourceTitle').value.trim(),sourceUrl:$('externalSourceUrl').value.trim()};
+  const next=appendExternalAnalystStatement(externalRaw,selection,statement,{consent:true});
+  if(new Blob([JSON.stringify(next)]).size>1000000)throw Error('작업본 1MB 초과');
+  ++externalEpoch;externalRaw=next;$('externalAnalystStatus').textContent='등록 완료 · 원문 미검증 · 개인 PC 백업 필요';show();
+ }catch(e){$('externalAnalystStatus').textContent='등록 보류 · '+(e instanceof Error?e.message:'입력값 확인 필요');}
+};
+$('externalExport').onclick=()=>{
+ if(!externalRaw||!$('externalAnalystConsent').checked)return;
+ readExternalAnalystPacket(externalRaw,{consent:true});
+ const url=URL.createObjectURL(new Blob([JSON.stringify(externalRaw,null,2)],{type:'application/json'})),a=document.createElement('a');
+ a.href=url;a.download='investlab-external-analyst-local.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};

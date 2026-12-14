@@ -245,3 +245,33 @@ export function compareExternalAnalystForecasts(institutions,raw,observations,{c
  const paired=rows.filter(x=>x.status==='paired-local'),direction=paired.filter(x=>x.institutionHit!==null),mean=xs=>xs.length?xs.reduce((a,v)=>a+v/xs.length,0):null;
  return {selection:p,candidates:rows.length,n:paired.length,directionN:direction.length,institutionMaePct:mean(paired.map(x=>Math.abs(x.institutionErrorPct))),analystMaePct:mean(paired.map(x=>Math.abs(x.analystErrorPct))),institutionDirectionRate:mean(direction.map(x=>Number(x.institutionHit))),analystDirectionRate:mean(direction.map(x=>Number(x.analystHit))),excluded,rows,independentlyVerified:false,actualEvaluatedPairs:0,publicationTimeEquivalenceVerified:false,rankingAllowed:false,modelEligible:false};
 }
+
+// Manual entries are append-only local statements, not corrections of a
+// previously recorded original. Re-import the exported packet after reload.
+export function appendExternalAnalystStatement(raw,selection,statement,{consent=false}={}){
+ req(consent===true,'외부 분석가 자료 이용 확인 필요');
+ if(raw!==null)readExternalAnalystPacket(raw,{consent});
+ const prior=raw===null?[]:raw.records;
+ const fields=['platform','ticker','publishedAt','target','value','sourceUrl','sourceTitle'];
+ req(statement&&Object.keys(statement).length===fields.length&&fields.every(k=>Object.hasOwn(statement,k)),'직접 등록 형식 오류');
+ req(selection&&typeof selection==='object','비교 대상 지정 필요');
+ const ids=new Set(prior.map(x=>x.id));let n=prior.length+1;while(ids.has('local-'+n))n++;
+ const row={id:'local-'+n,analystId:selection.analystId,analyst:selection.analyst,scenario:selection.scenario,...statement,precision:'day',unit:'index_points',baseDate:null,baseValue:null};
+ const same=prior.filter(x=>x.analystId===row.analystId);
+ req(same.every(x=>x.analyst===row.analyst),'분석가 ID와 이름 불일치');
+ req(!same.some(x=>x.ticker===row.ticker&&x.scenario===row.scenario&&x.target===row.target&&x.precision===row.precision&&x.unit===row.unit&&instant(x.publishedAt)===instant(row.publishedAt)),'동일 발표 시각 기록 존재 · 덮어쓰기 금지');
+ const next={format:'INVESTLAB_EXTERNAL_ANALYST_LOCAL_V1',selection:{...selection},records:[...prior.map(x=>({...x})),row]};
+ readExternalAnalystPacket(next,{consent});
+ return next;
+}
+export function listExternalAnalystStatements(raw,{consent=false}={}){
+ const data=readExternalAnalystPacket(raw,{consent}),groups=new Map();
+ for(const x of data.records){
+  const k=JSON.stringify([x.groupId,x.institution,x.ticker,x.target,x.precision,x.scenario,x.unit,x.baseDate,x.baseValue]),g=groups.get(k)??[];g.push(x);groups.set(k,g);
+ }
+ return [...groups.values()].flatMap(g=>{
+  g.sort((a,b)=>instant(a.publishedAt)-instant(b.publishedAt)||a.id.localeCompare(b.id));
+  const first=instant(g[0].publishedAt);
+  return g.map(x=>({...x,role:g.filter(y=>instant(y.publishedAt)===instant(x.publishedAt)).length!==1?'ambiguous':instant(x.publishedAt)===first?'first-supplied':'revision'}));
+ }).sort((a,b)=>instant(b.publishedAt)-instant(a.publishedAt)||a.id.localeCompare(b.id));
+}

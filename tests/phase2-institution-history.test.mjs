@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -128,4 +128,14 @@ test('external ambiguity no fallback; unmatched day, precision, missing close an
  assert.equal(calc(external).rows[0].status,'ambiguous-publication');assert.equal(calc(ext([{...a,id:'e',publishedAt:'2024-01-02T12:00:00Z'}])).rows[0].status,'no-common-publication-day');
  assert.equal(calc(ext([{...a,id:'e',target:'2024',precision:'year'}])).excluded.analyst,1);
  const valid=ext([{...a,id:'e'}]);assert.equal(calc(valid,[]).rows[0].status,'target-close-missing');assert.equal(calc(valid).n,1);assert.equal(calc(valid).directionN,0);assert.equal(calc(valid).analystDirectionRate,null);
+});
+
+test('manual external statements append without overwriting and keep original chronological roles',()=>{
+ const selection=ext([]).selection,statement={platform:'youtube',ticker:'SPX',publishedAt:a.publishedAt,target:a.target,value:120,sourceUrl:a.sourceUrl,sourceTitle:a.sourceTitle};
+ const first=appendExternalAnalystStatement(null,selection,statement,{consent:true}),snapshot=JSON.stringify(first);
+ const second=appendExternalAnalystStatement(first,selection,{...statement,publishedAt:b.publishedAt,value:110},{consent:true});
+ assert.equal(JSON.stringify(first),snapshot);assert.equal(second.records.length,2);assert.equal(second.records[0].value,120);assert.equal(second.records[1].value,110);assert.notEqual(second.records[0].id,second.records[1].id);
+ const list=listExternalAnalystStatements(second,{consent:true});assert.deepEqual(list.map(x=>x.role),['revision','first-supplied']);assert.equal(list[0].value,110);
+ assert.throws(()=>appendExternalAnalystStatement(second,selection,{...statement,publishedAt:'2024-01-01T21:00:00+09:00'},{consent:true}));assert.throws(()=>appendExternalAnalystStatement(second,{...selection,analyst:'different'}, {...statement,publishedAt:'2024-04-01T00:00:00Z'},{consent:true}));assert.throws(()=>appendExternalAnalystStatement(null,selection,statement));
+ assert.throws(()=>appendExternalAnalystStatement(second,selection,{...statement,sourceUrl:'http://example.org'},{consent:true}));assert.equal(readExternalAnalystPacket(JSON.parse(JSON.stringify(second)),{consent:true}).records.length,2);
 });
