@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,reviewInstitutionEventPaths,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -192,4 +192,20 @@ test('event paths do not bridge explicit gaps or use observations beyond target 
  let g=reviewInstitutionEventPaths(view(rows,{observations}),observations,{asOf:opts.asOf}).groups[0];assert.equal(g.statements[0].windows[0].status,'anchor-gap');
  const continuous=observations.map(x=>x.close===null?{...x,close:100}:x);
  g=reviewInstitutionEventPaths(view(rows,{observations:continuous}),continuous,{asOf:'2024-06-17T23:00:00Z'}).groups[0];assert.equal(g.statements[0].windows[0].status,'paired-local');assert.equal(g.statements[0].windows[1].status,'both-unavailable');assert.equal(g.statements[0].windows[1].after,null);
+});
+
+test('event-conditioned exact-target performance uses identical error and direction pairs',()=>{
+ const rows=[{...a,publishedAt:'2024-06-10T12:00:00Z',value:120},{...b,publishedAt:'2024-06-14T12:00:00Z',value:101},{...b,id:'post',publishedAt:'2024-06-28T12:00:00Z',value:100}];
+ const observations=[{date:'2024-06-07',close:110},{date:'2024-06-10',close:110},{date:'2024-06-13',close:110},{date:'2024-06-17',close:110},{date:'2024-06-18',close:100},{date:'2024-06-24',close:100},{date:'2024-06-28',close:100}];
+ const r=reviewInstitutionEventPerformance(view(rows,{observations}),observations,{asOf:opts.asOf}),g=r.results.find(x=>x.threshold===5&&x.eventDirection==='down').groups[0],s=g.segments.find(x=>x.category==='revision-before-event');
+ assert.equal(g.candidates,1);assert.equal(g.errorPairs,1);assert.equal(g.directionPairs,1);assert.equal(s.errorPairs,1);assert.equal(s.firstMaePct,20);assert.equal(s.revisionMaePct,1);assert.equal(s.meanImprovementPctPoints,19);assert.equal(s.firstHitRate,0);assert.equal(s.revisionHitRate,1);assert.equal(g.rows[0].revisionId,'b');assert.equal(s.uniqueLinkedEvents,1);
+ assert.equal(g.segments.reduce((n,x)=>n+x.candidates,0),g.candidates);assert.equal(r.actualEvaluatedPairs,0);assert.equal(r.modelEligible,false);assert.equal(r.retrospectiveOnly,true);
+});
+test('event performance preserves overlap, insufficient outcomes and distinct direction denominators',()=>{
+ const rows=[{...a,publishedAt:'2024-06-10T12:00:00Z',value:120},{...b,publishedAt:'2024-06-14T12:00:00Z',value:100}];
+ const observations=[{date:'2024-06-13',close:110},{date:'2024-06-14',close:100},{date:'2024-06-17',close:100},{date:'2024-06-24',close:100},{date:'2024-06-28',close:100}];
+ const h=view(rows,{observations}),run=(obs=observations,asOf=opts.asOf)=>reviewInstitutionEventPerformance(h,obs,{asOf}).results.find(x=>x.threshold===5&&x.eventDirection==='down').groups[0];
+ const g=run();assert.equal(g.rows[0].category,'overlapping-event');assert.equal(g.errorPairs,1);assert.equal(g.directionPairs,0);assert.equal(g.rows[0].firstHit,null);
+ assert.equal(run(observations,'2024-06-28T23:59:00Z').rows[0].category,'outcome-unavailable');assert.equal(run(observations.slice(0,-1)).errorPairs,0);
+ const noEvent=observations.map(x=>({...x,close:100}));assert.equal(run(noEvent).rows[0].category,'no-linked-event');
 });

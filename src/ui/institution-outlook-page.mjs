@@ -2,7 +2,7 @@ import {reviewInstitutionContribution,reviewInstitutionContributionHorizons,segm
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,buildInstitutionPerformanceSummary,reviewInstitutionEventTiming,reviewInstitutionEventPaths,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,buildInstitutionPerformanceSummary,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -71,6 +71,7 @@ function renderHistory(opts){
   renderDropTiming(root,summary.drops);
   renderInstitutionEventTiming(root,[3,5].map(threshold=>reviewInstitutionEventTiming(r,actualRows,{asOf:opts.asOf,threshold})));
   renderInstitutionEventPaths(root,reviewInstitutionEventPaths(r,actualRows,{asOf:opts.asOf}));
+  renderInstitutionEventPerformance(root,reviewInstitutionEventPerformance(r,actualRows,{asOf:opts.asOf}));
   renderExternalComparison(opts,since);
   renderEvidenceReadiness(root,opts,since);
  }
@@ -405,4 +406,31 @@ function renderInstitutionEventPaths(root,result){
   if(g.statements.length>100||g.events.length>100)line(a,'p','발표/이벤트 각각 최대 100건 표시');section.append(a);
  }
  if(!result.groups.length)line(section,'p','정확 목표일의 지수 전망 미연결');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
+}
+
+function renderInstitutionEventPerformance(root,result){
+ const section=document.createElement('section');section.id='institutionEventPerformance';
+ line(section,'h3','시장 이벤트별 최초·수정 전망 성과 (로컬 연구)');
+ line(section,'p','같은 기관/부문·시나리오·정확 목표일의 확보 최초 및 목표일 전 최신 수정 1쌍. 방향은 최초 발표 전 공통 기준 종가와 비교하며 오차 표본과 분모를 분리합니다. 최신 수정 발표 전후 30달력일의 관측 이벤트를 사후 연결합니다. 상승/하락 및 3/5% 기준 간 동일 표본 중복 가능, 합산 금지. 연계 미관측은 이벤트 부재가 아닙니다. 독립 검증 0건 · 실제 선행성/인과/모델 반영 불가.');
+ const labels={'revision-before-event':'이벤트 이전 수정','revision-after-event':'이벤트 이후 수정','events-both-sides':'전후 모두 이벤트','overlapping-event':'발표일 중첩 · 순서 미확인','no-linked-event':'입력 내 연계 이벤트 미관측','timing-unavailable':'시간관계 비교 보류','outcome-unavailable':'성과 비교 보류'};
+ const pct=v=>v===null?'미확인':fmt(v)+'%',rate=v=>v===null?'미확인':fmt(v*100)+'%',pp=v=>v===null?'미확인':fmt(v)+'%p';
+ for(const r of result.results){
+  const panel=document.createElement('section');panel.dataset.eventPerformance=r.threshold+'-'+r.eventDirection;
+  line(panel,'h4',r.threshold+'% '+(r.eventDirection==='up'?'상승':'하락')+' 기준');
+  for(const g of r.groups.slice(0,20)){
+   const a=document.createElement('article');a.className='claim';line(a,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);
+   const p=line(a,'p','전체 목표일 '+g.candidates+'개 · 오차 비교 '+g.errorPairs+'쌍 · 방향 비교 '+g.directionPairs+'쌍');p.dataset.eventPerformanceSummary='true';
+   for(const s of g.segments){
+    const q=line(a,'p',labels[s.category]+' · 후보 '+s.candidates+' · 오차 '+s.errorPairs+'쌍 · 방향 '+s.directionPairs+'쌍 · 절대오차 '+pct(s.firstMaePct)+' → '+pct(s.revisionMaePct)+' · 개선 '+pp(s.meanImprovementPctPoints)+' · 방향 적중 '+rate(s.firstHitRate)+' → '+rate(s.revisionHitRate)+' · 연결 이벤트 '+s.uniqueLinkedEvents+'개'+(s.errorPairs<result.referenceSampleCount?' · 표본 부족':' · 건수 참고선 충족(독립성 미검증)'));q.dataset.eventPerformanceCategory=s.category;
+   }
+   const d=document.createElement('details');line(d,'summary','목표일별 분류 및 비교 근거');
+   const event=e=>e?e.baseDate+'~'+e.date:'미관측';
+   for(const x of g.rows.slice(0,100)){
+    const q=line(d,'p',x.target+' · '+labels[x.category]+' · 수정 '+(x.revisionPublishedAt??'미확인')+' · 이전 '+event(x.link?.prior)+' · 중첩 '+event(x.link?.overlap)+' · 이후 '+event(x.link?.next)+' · 오차 '+pct(x.firstErrorPct)+' → '+pct(x.revisionErrorPct)+' · 방향 '+(x.firstHit===null?'미확인':(x.firstHit?'적중':'불일치')+' → '+(x.revisionHit?'적중':'불일치')));q.dataset.eventPerformanceTarget=x.target;
+   }
+   if(g.rows.length>100)line(d,'p','최대 100건 표시');a.append(d);panel.append(a);
+  }
+  if(!r.groups.length)line(panel,'p','정확 목표일 지수 전망 미연결');if(r.groups.length>20)line(panel,'p','20개 기관/부문·시나리오까지만 표시');section.append(panel);
+ }
+ root.append(section);
 }

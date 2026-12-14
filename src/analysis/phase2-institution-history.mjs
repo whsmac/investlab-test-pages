@@ -395,3 +395,42 @@ export function reviewInstitutionEventPaths(history,observations,{asOf}={}){
  });
  return {windows,groups,calendarVerified:false,independentSamplesVerified:false,independentlyVerified:false,actualEvaluatedPairs:0,modelEligible:false};
 }
+
+// Condition the existing exact-target paired outcomes on observed events
+// relative to the latest supplied pre-target revision. Retrospective only.
+export function reviewInstitutionEventPerformance(history,observations,{asOf}={}){
+ const cutoff=instant(asOf);req(cutoff!==null,'이벤트 성과 비교 기준 오류');
+ const cutoffDay=new Date(cutoff).toISOString().slice(0,10);
+ splitEventRows(observations);
+ const closes=new Map(observations.filter(x=>x.date<cutoffDay&&x.close!==null).map(x=>[x.date,x.close]));
+ const errors=summarizeInstitutionRevisionErrors(history),directions=summarizeInstitutionRevisionDirections(history,observations);
+ const key=g=>JSON.stringify([g.groupId,g.institution,g.scenario]);
+ const directionGroups=new Map(directions.groups.map(g=>[key(g),g]));
+ const categories=['revision-before-event','revision-after-event','events-both-sides','overlapping-event','no-linked-event','timing-unavailable','outcome-unavailable'];
+ const mean=a=>a.length?a.reduce((s,v)=>s+v/a.length,0):null;
+ const results=[3,5].flatMap(threshold=>{
+  const timing=reviewInstitutionEventTiming(history,observations,{asOf,threshold});
+  const timingGroups=new Map(timing.groups.map(g=>[key(g),g]));
+  return ['up','down'].map(eventDirection=>{
+   const groups=errors.groups.map(g=>{
+    const tm=new Map((timingGroups.get(key(g))?.rows??[]).map(x=>[x.recordId,x]));
+    const dm=new Map((directionGroups.get(key(g))?.rows??[]).map(x=>[x.target,x]));
+    const rows=g.rows.map(p=>{
+     const x=tm.get(p.revisionId),link=x?.links.find(l=>l.direction===eventDirection),d=dm.get(p.target);
+     const outcomeOk=p.status==='paired-local'&&p.target<cutoffDay&&instant(p.firstPublishedAt)<=cutoff&&instant(p.revisionPublishedAt)<=cutoff&&closes.get(p.target)===p.observedClose;
+     const directionOk=outcomeOk&&d?.status==='paired-direction-local'&&d.firstId===p.firstId&&d.revisionId===p.revisionId;
+     let category='outcome-unavailable';
+     if(outcomeOk)category=!link?'timing-unavailable':link.overlap?'overlapping-event':link.prior&&link.next?'events-both-sides':link.prior?'revision-after-event':link.next?'revision-before-event':'no-linked-event';
+     return {target:p.target,firstId:p.firstId,revisionId:p.revisionId,category,outcomeStatus:outcomeOk?'paired-local':p.status==='paired-local'?'outcome-cutoff-or-input-mismatch':p.status,directionStatus:directionOk?'paired-direction-local':outcomeOk?d?.status??'direction-unavailable':'outcome-unavailable',revisionPublishedAt:outcomeOk?p.revisionPublishedAt:null,revisionDirection:x?.revisionDirection??null,link:link??null,firstErrorPct:outcomeOk?p.firstErrorPct:null,revisionErrorPct:outcomeOk?p.revisionErrorPct:null,improvementPctPoints:outcomeOk?p.improvementPctPoints:null,firstHit:directionOk?d.firstHit:null,revisionHit:directionOk?d.revisionHit:null};
+    });
+    const segments=categories.map(category=>{
+     const a=rows.filter(x=>x.category===category),e=a.filter(x=>x.outcomeStatus==='paired-local'),d=e.filter(x=>x.directionStatus==='paired-direction-local');
+     return {category,candidates:a.length,errorPairs:e.length,directionPairs:d.length,firstMaePct:mean(e.map(x=>Math.abs(x.firstErrorPct))),revisionMaePct:mean(e.map(x=>Math.abs(x.revisionErrorPct))),meanImprovementPctPoints:mean(e.map(x=>x.improvementPctPoints)),firstHitRate:mean(d.map(x=>Number(x.firstHit))),revisionHitRate:mean(d.map(x=>Number(x.revisionHit))),uniqueLinkedEvents:new Set(a.flatMap(x=>[x.link?.prior,x.link?.overlap,x.link?.next].filter(Boolean).map(z=>z.baseDate+'|'+z.date))).size};
+    });
+    return {groupId:g.groupId,institution:g.institution,scenario:g.scenario,candidates:rows.length,errorPairs:rows.filter(x=>x.outcomeStatus==='paired-local').length,directionPairs:rows.filter(x=>x.directionStatus==='paired-direction-local').length,segments,rows};
+   });
+   return {threshold,eventDirection,groups};
+  });
+ });
+ return {results,windowCalendarDays:30,referenceSampleCount:50,retrospectiveOnly:true,calendarVerified:false,coverageVerified:false,independentSamplesVerified:false,independentlyVerified:false,actualEvaluatedPairs:0,advanceCrashPredictionVerified:false,rankingAllowed:false,modelEligible:false};
+}
