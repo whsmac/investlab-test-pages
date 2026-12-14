@@ -20,7 +20,7 @@ test('horizon buckets count one latest per target and do not rescue ambiguous or
  const pending={...r,id:'pending',target:'2024-07-20',publishedAt:'2024-06-25T12:00:00Z'};
  const result=summarizeInstitutionHorizonErrors(view([r,earlier,long,pending]));
  const [short,medium]=result.groups[0].bands;
- assert.equal(short.candidates,2);assert.equal(short.n,1);assert.equal(short.rows[0].recordId,'a');assert.ok(Math.abs(short.meanAbsoluteErrorPct-100*5/105)<1e-10);assert.equal(medium.n,1);
+ assert.equal(short.candidates,2);assert.equal(short.n,1);assert.equal(short.rows.find(x=>x.target==='2024-06-28').recordId,'a');assert.equal(short.rows.find(x=>x.target==='2024-07-20').status,'target-not-completed');assert.ok(Math.abs(short.meanAbsoluteErrorPct-100*5/105)<1e-10);assert.equal(medium.n,1);
  assert.equal(result.actualEvaluatedPairs,0);assert.equal(result.modelEligible,false);assert.equal(result.rankingAllowed,false);
  const bad=summarizeInstitutionHorizonErrors(view([r,earlier,{...r,id:'conflict',value:120}])).groups[0].bands[0];
  assert.equal(bad.n,0);assert.equal(bad.rows[0].status,'ambiguous-publication');assert.equal(bad.meanAbsoluteErrorPct,null);
