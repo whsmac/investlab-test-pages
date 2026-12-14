@@ -85,10 +85,16 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skHcArchiveConsent').check();assert.equal(await p.locator('#skHcRestore').isDisabled(),true);
  const hd=p.waitForEvent('download');await p.locator('#skHcExport').click();const hf=await hd;const historyBytes=await readFile(await hf.path());assert.equal(JSON.parse(historyBytes.toString()).runs.length,2);
  await p.locator('#sharedReportWorkspace > summary').click();await p.locator('#srContributionSection > summary').click();
- await p.locator('#srConsent').check();await p.locator('#srContributionFiles').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
+ await p.locator('#srKind').selectOption('monthly');await p.locator('#srConsent').check();await p.locator('#srContributionFiles').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
  await p.locator('#srContributionLoad').click();await p.waitForFunction(()=>document.querySelector('#srContributionStatus').textContent.includes('합성 가설 1건 연결'));
  await p.locator('#srBuild').click();assert.equal(await p.locator('#srDetail [data-report-contribution]').count(),1);assert.match(await p.locator('#srDetail').innerText(),/공동 연구가설 검토성과/);
  await p.locator('#srSave').click();const reportDownload=p.waitForEvent('download');await p.locator('#srDownload').click();const contributionReport=JSON.parse(await readFile(await (await reportDownload).path(),'utf8'));assert.equal(contributionReport.contributions.length,1);assert.equal(contributionReport.actualDelivery,false);
+ await p.locator('#srMeeting > summary').click();await p.locator('#smSummary').fill('합성 가설 누락 표본 보완');await p.locator('#smRecord').click();
+ await p.locator('#smContribution').selectOption(id(2));assert.match(await p.locator('#smContributionInfo').innerText(),/검토 v2/);
+ await p.locator('#smTitle').fill('가설 표본 보완');await p.locator('#smPlan').fill('누락된 예측 원본 조사');await p.locator('#smTask').click();
+ await p.locator('#smHistory details > summary').click();assert.match(await p.locator('#smHistory').innerText(),/회의 기준 검토 v2.*표본·기간 부족/);
+ await p.locator('#smDraft').click();assert.match(await p.locator('#skBody').inputValue(),/회의 기준 검토 v2/);assert.equal(await p.locator('#skTicker').inputValue(),'NDX');
+ assert.equal(await p.locator('#smContribution option').count(),1);
  await p.locator('#srContributionClear').click();assert.equal(await p.locator('#srDetail [data-report-contribution]').count(),0);
  await p.locator('#skClose').click();assert.equal(await p.locator('#skHcHistory article').count(),0);assert.equal(await p.locator('#skHcTrackingRows article').count(),0);
  await p.locator('#skCrRestorePanel > summary').click();await p.locator('#skCrRestoreConsent').check();await p.locator('#skCrRestoreFile').setInputFiles(jsonFile('restore.json',restore));

@@ -171,3 +171,22 @@ test('report preserves explicitly chosen review history with period and workspac
  assert.throws(()=>readReportContributions([archive],{...scope,end:'2024-03-01'}));assert.throws(()=>readReportContributions([archive,archive],scope));assert.throws(()=>readReportContributions([archive],{...scope,workspaceRecords:[]}));assert.throws(()=>readReportContributions([archive],{...scope,consent:false}));
  const tampered=structuredClone(r);tampered.contributions[0].runs[0].result={modelEligible:true};assert.throws(()=>readSharedReport(tampered,{consent:true}));
 });
+
+import {createMeetingFollowup} from '../src/analysis/shared-meeting-followup.mjs';
+test('meeting task binds report hypothesis review version and enforces later research lineage',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();h.append(rows,p,opts);
+ const later='2024-03-02T00:00:00Z',q=structuredClone(p);q.windows[0].augmentedCase=null;h.append(rows,q,{...opts,asOf:later});
+ const archive=JSON.parse(h.export(id(2),{consent:true,asOf:later}));
+ const r=assembleSharedReport({records:rows,kind:'monthly',end:'2024-03-02',asOf:later,id:'hyp-meeting',selectedIds:[],contributions:[archive]},{consent:true});
+ const j=createMeetingFollowup(),m=j.record(r,{id:id(30),summary:'합성 표본 보완',recordedAt:'2024-03-03T00:00:00Z',consent:true});
+ assert.equal(m.contributionRefs[0].reviewVersion,2);assert.equal(m.contributionRefs[0].status,'insufficient');
+ const t={id:id(31),title:'표본 보완 연구',plan:'누락 사례 원본 확보',sourceIds:[],contributionEntryId:id(2),recordedAt:'2024-03-03T01:00:00Z',records:rows,consent:true};
+ assert.throws(()=>j.addTask(m.id,{...t,records:[]}));assert.throws(()=>j.addTask(m.id,{...t,contributionEntryId:id(1)}));
+ const altered=structuredClone(rows);altered[0].body='다른 원본';assert.throws(()=>j.addTask(m.id,{...t,records:altered}),/원본·계보 불일치/);
+ const task=j.addTask(m.id,t);assert.deepEqual(task.sourceIds,[id(2)]);assert.equal(task.contributionRef.reviewVersion,2);assert.equal(task.modelEligible,false);
+ assert.throws(()=>j.addTask(m.id,{...t,id:id(32)}));
+ const d=j.draft(task.id,{requestId:id(33),consent:true});assert.deepEqual(d.parent_ids,[id(2)]);assert.match(d.body,/회의 기준 검토 v2/);assert.equal(d.ticker,'NDX');
+ const evidence=appendDemoShared(rows,d,{author:'A',id:id(34),now:'2024-03-04T00:00:00Z',consent:true}).records;
+ const progress=j.progress(task.id,{status:'review-requested',note:'합성 검토 요청',evidenceId:id(34),recordedAt:'2024-03-04T01:00:00Z',records:evidence,consent:true});
+ assert.equal(progress.history.at(-1).evidenceId,id(34));assert.equal(progress.contributionRef.reviewVersion,2);assert.equal(progress.modelEligible,false);
+});
