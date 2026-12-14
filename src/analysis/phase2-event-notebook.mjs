@@ -3,6 +3,7 @@ import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {RISK_DOMAINS} from './phase2-core-indicators.mjs';
 import {reviewEventProcess,compareEventProcessRevisions} from './phase2-event-process.mjs';
 import {splitEventRows,followEvent} from './phase2-event-discovery.mjs';
+import {reviewIndexContribution} from './phase2-index-contribution.mjs';
 export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
 export const ACTIONS=Object.freeze(['create','append','complete','reopen']);
 const req=(v,m)=>{if(!v)throw Error(m);};
@@ -112,3 +113,42 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
  const next=appendNotebook(packet,{researchId,version:r.versions.length+1,action:'append',recordedAt,event:null,title:null,reason:'심층연구 연결 노트 v'+followRef?.processNotebookVersion+' 후속 관측 기록 · 미검증',evidence:[],relatedId:null,followRef},{consent,asOf});
  req(new TextEncoder().encode(JSON.stringify(next,null,2)).length<=4000000,'연구기록 파일 용량 초과');return next;
 }
+
+ // Local linkage gate: never use retrospective observed path labels as model inputs.
+ // Freeze/holdout times and original data identity are declarations, not authenticated proof.
+ export function reviewNotebookContribution(notebook,bundle,{consent=false,asOf}={}){
+  const view=reviewNotebook(notebook,{consent,asOf});
+  req(exact(bundle,['format','forecast','ablation','holdout','links'])&&bundle.format==='INVESTLAB_EVENT_CONTRIBUTION_LOCAL_V1','사건 기여도 연결 자료 형식 오류');
+  const {forecast,ablation,holdout,links}=bundle;
+  const result=reviewIndexContribution(forecast,ablation,{consent,asOf}),windows=ablation.windows;
+  req(ablation.plan.mode==='declared-issued'&&ablation.plan.version==='first'&&windows.length>0,'사전 선언 최초 예측만 비교 가능 · 사후 모의 별도');
+  req(exact(holdout,['planId','frozenAt','trainingEnd','start','end'])&&token(holdout.planId)&&instant(holdout.frozenAt)!==null&&day(holdout.trainingEnd)&&day(holdout.start)&&day(holdout.end)&&holdout.trainingEnd<holdout.start&&holdout.start<=holdout.end&&instant(holdout.frozenAt)<Date.parse(holdout.start+'T00:00:00Z')&&windows.every(w=>w.baseDate>=holdout.start&&w.targetDate<=holdout.end&&instant(holdout.frozenAt)<instant(w.inputAvailableThrough)),'사전 고정 선언 및 분리 평가기간 필요');
+  req([ablation.baseline,ablation.augmented].every(m=>new Date(instant(m.trainingAvailableThrough)).toISOString().slice(0,10)<=holdout.trainingEnd),'학습기간과 평가기간 중첩 금지');
+  req(Array.isArray(links)&&links.length<=windows.length,'연결 수 오류');
+  const by=new Map(),planned=new Set(windows.map(w=>w.baseDate+'|'+w.targetDate));
+  for(const l of links){
+   req(exact(l,['baseDate','targetDate','researchId','eventId','processNotebookVersion','followNotebookVersion','evidenceId'])&&planned.has(l.baseDate+'|'+l.targetDate)&&token(l.researchId)&&token(l.eventId)&&token(l.evidenceId)&&Number.isInteger(l.processNotebookVersion)&&Number.isInteger(l.followNotebookVersion)&&l.followNotebookVersion>l.processNotebookVersion&&!by.has(l.baseDate+'|'+l.targetDate),'평가창 중복 또는 연결 형식 오류');
+   by.set(l.baseDate+'|'+l.targetDate,l);
+  }
+  const observed=new Map(forecast.observations.filter(o=>o.ticker===ablation.plan.ticker).map(o=>[o.date,o]));
+  const audit=windows.map((w,i)=>{
+   const l=by.get(w.baseDate+'|'+w.targetDate),r=view.records.find(x=>x.id===l?.researchId);
+   const out={baseDate:w.baseDate,targetDate:w.targetDate,researchId:l?.researchId??null,processNotebookVersion:l?.processNotebookVersion??null,followNotebookVersion:l?.followNotebookVersion??null,baseStatus:result.audit[i].status,status:null};
+   const finish=status=>({...out,status});
+   if(!l||!r)return finish('missing-link');
+   if(r.event.id!==l.eventId||r.event.ticker!==ablation.plan.ticker||r.event.date!==w.baseDate)return finish('event-mismatch');
+   const p=r.versions.find(v=>v.version===l.processNotebookVersion&&v.processRef),f=r.versions.find(v=>v.version===l.followNotebookVersion&&v.followRef);
+   if(!p||!f||f.followRef.processNotebookVersion!==p.version)return finish('version-mismatch');
+   const cutoff=instant(w.inputAvailableThrough);
+   if(instant(p.recordedAt)>cutoff||instant(p.processRef.asOf)>cutoff)return finish('retrospective-process');
+   const evidence=p.processRef.packet.evidence.find(e=>e.id===l.evidenceId);
+   if(!evidence||evidence.indicatorId!==ablation.signal.id||evidence.availableAt===null||!w.evidence||instant(evidence.availableAt)!==instant(w.evidence.availableAt)||instant(evidence.availableAt)>cutoff)return finish('evidence-mismatch');
+   if(result.audit[i].status!=='included')return finish('base-review-blocked');
+   const closes=new Map(f.followRef.rows.map(x=>[x.date,x.close]));
+   if(![w.baseDate,...w.pathDates].every(date=>closes.has(date)&&observed.has(date)&&closes.get(date)===observed.get(date).close&&instant(observed.get(date).availableAt)<=instant(f.recordedAt)))return finish('observation-mismatch');
+   return finish('linked-local');
+  });
+  const linkedCount=audit.filter(x=>x.status==='linked-local').length,complete=linkedCount===windows.length;
+  // Do not publish a favorable selected subset when any preregistered window is missing.
+  return {plannedCount:windows.length,linkedCount,audit,holdout:clone(holdout),comparison:complete?{target:result.target,path:result.path,minimumSampleMet:result.minimumSampleMet}:null,localComparisonOnly:true,holdoutIndependentlyVerified:false,planPreregistrationVerified:false,sourceVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,alertEligible:false};
+ }
