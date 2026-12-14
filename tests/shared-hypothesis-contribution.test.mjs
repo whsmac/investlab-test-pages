@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
-import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory} from '../src/analysis/shared-hypothesis-contribution.mjs';
+import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory,CONTRIBUTION_HISTORY_FORMAT,summarizeContributionHistory} from '../src/analysis/shared-hypothesis-contribution.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),h=n=>String(n).repeat(64),now='2024-03-01T00:00:00Z',opts={consent:true,asOf:now,entryId:id(2)};
 const base={request_id:id(11),entry_kind:'research',title:'synthetic root',body:'fixture',topic:'market',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
 let rows=appendDemoShared([],base,{author:'A',id:id(1),now:'2023-12-01T00:00:00Z',consent:true}).records;
@@ -48,4 +48,24 @@ test('history rejects same ID changed text, absent ancestor and missing consent 
  assert.throws(()=>h.append(rows.slice(0,1),p,opts));
  assert.throws(()=>h.append(rows,p,{...opts,consent:false}));
  assert.deepEqual(h.list(id(2)),[]);
+});
+
+test('history export restore recomputes each result and preserves original times, atomic failure',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();h.append(rows,p,opts);
+ const q=structuredClone(p);q.windows[0].augmentedCase=null;h.append(rows,q,{...opts,asOf:'2024-03-02T00:00:00Z'});
+ const later={...opts,asOf:'2024-03-03T00:00:00Z'},raw=h.export(id(2),later),parsed=JSON.parse(raw);
+ assert.equal(parsed.format,CONTRIBUTION_HISTORY_FORMAT);assert.equal(parsed.runs[0].result,undefined);
+ const other=createHypothesisContributionHistory(),bad=structuredClone(parsed);bad.runs[1].packet.researchPacket.records[0].body='changed';
+ assert.throws(()=>other.restore(rows,bad,later));assert.equal(other.list(id(2)).length,0);
+ assert.throws(()=>other.restore(rows,parsed,opts));assert.throws(()=>other.restore(rows,parsed,{...later,consent:false}));
+ assert.equal(other.restore(rows,parsed,later).restoredCount,2);assert.deepEqual(other.list(id(2)),h.list(id(2)));
+ assert.throws(()=>other.restore(rows,parsed,later));assert.throws(()=>h.export(id(2),{...later,consent:false}));
+ const next=other.append(rows,p,later);assert.equal(next.snapshot.version,3);
+});
+test('review summary distinguishes opposite results, insufficient samples and changed scope without pooling',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();h.append(rows,p,opts);
+ const q=structuredClone(p);q.windows[0].augmentedCase.case.predictedClose=80;h.append(rows,q,{...opts,asOf:'2024-03-02T00:00:00Z'});
+ const r=summarizeContributionHistory(h.list(id(2)));assert.equal(r.maeConflict,true);assert.equal(r.sameDeclaredScope,true);assert.equal(r.changedInputs,true);assert.equal(r.modelEligible,false);
+ const missing=structuredClone(q);missing.windows[0].augmentedCase=null;h.append(rows,missing,{...opts,asOf:'2024-03-03T00:00:00Z'});
+ const all=summarizeContributionHistory(h.list(id(2)));assert.equal(all.insufficientCount,1);assert.equal(all.sameDeclaredScope,false);assert.equal(all.eligibleCount,2);assert.equal(all.independentReplicationVerified,false);
 });

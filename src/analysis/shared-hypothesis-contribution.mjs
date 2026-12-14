@@ -74,7 +74,39 @@ export function createHypothesisContributionHistory(){
    list.push(snapshot);runs.set(entryId,list);count++;bytes+=size;
    return {snapshot:structuredClone(snapshot),duplicate:false};
   },
+  export(entryId,{consent=false,asOf}={}){
+   const list=runs.get(entryId)||[];
+   req(consent===true&&instant(asOf)!==null&&list.length>0&&list.every(r=>instant(r.asOf)<=instant(asOf)),'내보내기 확인 및 검토 이력 필요');
+   const packet={format:CONTRIBUTION_HISTORY_FORMAT,entryId,runs:list.map(r=>({asOf:r.asOf,packet:r.packet}))};
+   const raw=JSON.stringify(packet);req(new TextEncoder().encode(raw).length<=8100000,'보존 파일 용량 초과');return raw;
+  },
+  restore(records,packet,{entryId,asOf,consent=false}={}){
+   req(consent===true&&instant(asOf)!==null&&typeof entryId==='string'&&exact(packet,['format','entryId','runs'])&&packet.format===CONTRIBUTION_HISTORY_FORMAT&&packet.entryId===entryId&&Array.isArray(packet.runs)&&packet.runs.length>=1&&packet.runs.length<=10&&!(runs.get(entryId)||[]).length,'선택 연구의 빈 검토 이력 및 복원 확인 필요');
+   req(new TextEncoder().encode(JSON.stringify(packet)).length<=8100000,'보존 파일 용량 초과');
+   const staged=createHypothesisContributionHistory();let addedBytes=0,last=null;
+   for(const r of packet.runs){
+    req(exact(r,['asOf','packet'])&&instant(r.asOf)!==null&&instant(r.asOf)<=instant(asOf)&&(last===null||instant(r.asOf)>last),'복원 검토 시점 또는 형식 오류');
+    last=instant(r.asOf);staged.append(records,r.packet,{entryId,asOf:r.asOf,consent:true});addedBytes+=new TextEncoder().encode(canonical(r.packet)).length;
+   }
+   const list=staged.list(entryId);
+   req(count+list.length<=30&&bytes+addedBytes<=8000000,'전체 검토 이력 한도 초과');
+   runs.set(entryId,list);count+=list.length;bytes+=addedBytes;
+   return {restoredCount:list.length,modelEligible:false};
+  },
   list(entryId){return structuredClone(runs.get(entryId)||[]);},
   reset(){runs.clear();bytes=0;count=0;}
  };
+}
+
+export const CONTRIBUTION_HISTORY_FORMAT='INVESTLAB_HYPOTHESIS_CONTRIBUTION_HISTORY_LOCAL_V1';
+// Descriptive review-to-review consistency only. Never pool repeated or changed cohorts.
+export function summarizeContributionHistory(runs){
+ req(Array.isArray(runs)&&runs.length<=10,'검토 이력 범위 오류');
+ const sign=n=>n===null?null:Math.abs(n)<1e-9?0:Math.sign(n);
+ const rows=runs.map(r=>({version:r.version,n:r.result.n,plannedCount:r.result.plannedCount,minimumSampleMet:r.result.minimumSampleMet,maeSign:sign(r.result.maeImprovement),directionSign:sign(r.result.directionChangePctPoints)}));
+ const eligible=rows.filter(r=>r.minimumSampleMet),maeSigns=new Set(eligible.map(r=>r.maeSign)),directionSigns=new Set(eligible.map(r=>r.directionSign));
+ const scope=r=>canonical({plan:r.packet.plan,baseline:r.packet.baseline,augmented:r.packet.augmented,windows:r.packet.windows.map(w=>({baseDate:w.baseDate,targetDate:w.targetDate,issuedAt:w.issuedAt,inputAvailableThrough:w.inputAvailableThrough})),paired:r.result.paired.map(w=>w.targetDate)});
+ const sameScope=runs.length>1&&runs.every(r=>scope(r)===scope(runs[0]));
+ const changedInputs=sameScope&&runs.some(r=>canonical(r.packet)!==canonical(runs[0].packet));
+ return {reviewCount:rows.length,eligibleCount:eligible.length,insufficientCount:rows.length-eligible.length,rows,sameDeclaredScope:sameScope,changedInputs,maeConflict:maeSigns.has(1)&&maeSigns.has(-1),directionConflict:directionSigns.has(1)&&directionSigns.has(-1),independentReplicationVerified:false,modelEligible:false};
 }

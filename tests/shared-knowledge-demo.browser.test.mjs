@@ -75,6 +75,20 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skResults article').filter({hasText:'연구자료 · 작성자'}).getByRole('button',{name:'상세 열람'}).click();assert.equal(await p.locator('#skContributionReview').isHidden(),true);
  await p.locator('#skResults article').filter({hasText:'파생 연구'}).getByRole('button',{name:'상세 열람'}).click();assert.equal(await p.locator('#skHcHistory article').count(),2);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#skContributionReview > summary').click();
+ assert.match(await p.locator('#skHcSummary').innerText(),/반복 검토 2회.*부족 1회/);
+ await p.locator('#skContributionReview details').filter({has:p.getByText('기여도 검토이력 파일 관리',{exact:true})}).locator('summary').click();
+ await p.locator('#skHcArchiveConsent').check();assert.equal(await p.locator('#skHcRestore').isDisabled(),true);
+ const hd=p.waitForEvent('download');await p.locator('#skHcExport').click();const hf=await hd;const historyBytes=await readFile(await hf.path());assert.equal(JSON.parse(historyBytes.toString()).runs.length,2);
+ await p.locator('#skClose').click();assert.equal(await p.locator('#skHcHistory article').count(),0);
+ await p.locator('#skCrRestorePanel > summary').click();await p.locator('#skCrRestoreConsent').check();await p.locator('#skCrRestoreFile').setInputFiles(jsonFile('restore.json',restore));
+ await p.waitForFunction(()=>document.querySelector('#skStatus').textContent.includes('검토 이력 1건 복원'));
+ await p.locator('#skResults article').filter({hasText:'파생 연구'}).getByRole('button',{name:'상세 열람'}).click();await p.locator('#skContributionReview > summary').click();
+ const arch=p.locator('#skContributionReview details').filter({has:p.getByText('기여도 검토이력 파일 관리',{exact:true})});if(!await arch.evaluate(e=>e.open))await arch.locator('summary').click();
+ await p.locator('#skHcArchiveConsent').check();await p.locator('#skHcRestore').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
+ await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('기여도 검토 2건 복원'));
+ assert.equal(await p.locator('#skHcHistory article').count(),2);assert.match(await p.locator('#skHcSummary').innerText(),/반복 검토 2회/);
+ await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('again.json',cp));await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('기여도 검토 v3'));
  await p.locator('#skClose').click();assert.equal(await p.locator('#skHcHistory article').count(),0);
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
