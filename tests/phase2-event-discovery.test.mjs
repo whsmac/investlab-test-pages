@@ -10,3 +10,28 @@ test('daily MA warmup preserved regardless visible period; 1/3/5 confirmation is
 test('monthly MA excludes last month and uses actual month buckets, no daily substitute',()=>{const d=rows(Array.from({length:220},(_,i)=>i<180?100:90));const r=monthlyFiveMA(d,opts);assert.ok(r.series.some(x=>x.ma===100));assert.ok(r.pending.length===1);assert.ok(r.events.every(x=>x.confirmationDate>x.date));assert.ok(r.series.every(x=>x.date<r.pending[0].date));assert.equal(r.modelEligible,false);});
 
 test('monthly follow uses completed future month buckets; unfinished month stays provisional',()=>{const d=rows(Array.from({length:480},(_,i)=>i<180?100:90));const r=monthlyFiveMA(d,{ticker:'NDX',from:d[0].date,to:d.at(-1).date});const e=r.events.find(x=>x.direction==='down');assert.ok(e);assert.deepEqual(e.follow.map(x=>x.months),[1,3,6,12]);assert.equal(e.follow[0].status,'observed');assert.ok(e.follow[0].confirmationDate>e.follow[0].date);assert.equal(e.follow.at(-1).status,'not-observed');assert.ok(Number.isFinite(r.pending.at(-1).ma));assert.equal(r.pending.at(-1).status,'month-end-unconfirmed');});
+
+test('explicit as-of caps move follow-up, with post-cutoff suffix unable to change result',()=>{
+ const d=rows([100,90,95,110,120,130]);const to=d[1].date,asOf=d[2].date;
+ const o={...opts,to,asOf,windows:[1],thresholds:[3]};
+ const r=discoverMoves(d,o);assert.deepEqual(r,discoverMoves(d.slice(0,3),o));
+ const e=r.events[0];assert.equal(e.follow[0].date,asOf);assert.equal(e.follow[1].status,'not-observed');
+ assert.equal(discoverMoves(d,{...o,asOf:undefined}).events[0].follow[1].status,'observed');
+ assert.throws(()=>discoverMoves(d,{...o,asOf:d[0].date}),/기준일/);
+});
+test('explicit as-of caps daily MA confirmation and follow-up',()=>{
+ const d=rows([...Array(30).fill(100),90,89,88,110,111,112]);const o={...opts,to:d[30].date,asOf:d[31].date,periods:[20]};
+ const r=movingAverageEvents(d,o);assert.deepEqual(r,movingAverageEvents(d.slice(0,32),o));
+ const e=r.events.find(x=>x.direction==='down');assert.deepEqual(e.confirm.map(x=>x.status),['confirmed','not-observed','not-observed']);
+ assert.equal(e.follow[0].status,'observed');assert.equal(e.follow[1].status,'not-observed');
+});
+test('monthly as-of withholds next-month confirmation and later outcomes until available',()=>{
+ const d=rows(Array.from({length:480},(_,i)=>i<180?100:90));
+ const all=monthlyFiveMA(d,{...opts,to:d.at(-1).date});const e=all.events.find(x=>x.direction==='down');assert.ok(e);
+ const o={...opts,to:e.date,asOf:e.date};const pending=monthlyFiveMA(d,o);
+ assert.ok(!pending.events.some(x=>x.id===e.id));assert.equal(pending.pending.at(-1).date,e.date);
+ const confirmed=monthlyFiveMA(d,{...o,asOf:e.confirmationDate});
+ const found=confirmed.events.find(x=>x.id===e.id);assert.ok(found);
+ assert.ok(found.follow.every(x=>x.status==='not-observed'));
+ assert.deepEqual(confirmed,monthlyFiveMA(d.filter(r=>r.date<=e.confirmationDate),{...o,asOf:e.confirmationDate}));
+});
