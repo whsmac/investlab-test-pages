@@ -21,6 +21,7 @@ grant execute on function investlab_members_private.active_member_session() to a
 \ir ../../docs/phase2-sql-review/shared-personal-state-review.sql
 \ir ../../docs/phase2-sql-review/shared-activity-metrics-review.sql
 \ir ../../docs/phase2-sql-review/shared-evidence-metadata-review.sql
+\ir ../../docs/phase2-sql-review/evidence-storage-reservation-review.sql
 create table public.fixture_private_ledger(user_id uuid not null, body text not null);
 alter table public.fixture_private_ledger enable row level security;
 grant select on public.fixture_private_ledger to authenticated;
@@ -326,6 +327,48 @@ reset role;
 set role anon;
 do $$ begin
  begin perform 1 from public.investlab_shared_evidence_review; raise exception 'anonymous evidence access'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
+-- A3 reservation accounting: sequential transaction assertions, not a concurrent-session test.
+do $$ declare e uuid; a uuid:='30000000-0000-0000-0000-000000000002'; b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); ra uuid:=gen_random_uuid(); rb uuid:=gen_random_uuid(); rc uuid:=gen_random_uuid(); begin
+ select entry_id into e from public.investlab_shared_evidence_review where id=a;
+ insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,file_name,mime,byte_size,sha256)
+ values(b,e,auth.uid(),'2026-12-14','file','second.pdf','application/pdf',100,repeat('b',64));
+ select id into e from public.investlab_shared_research_entries where title='첫 원본';
+ insert into public.investlab_shared_evidence_review(id,entry_id,author_id,observed_date,kind,file_name,mime,byte_size,sha256)
+ values(c,e,auth.uid(),'2026-12-14','file','same.pdf','application/pdf',100,repeat('a',64));
+ update investlab_evidence_storage_private_review.quota set limit_bytes=150 where singleton;
+ if investlab_evidence_storage_private_review.reserve(ra,a)<>'reserved' then raise exception 'reserve failed'; end if;
+ if investlab_evidence_storage_private_review.reserve(ra,a)<>'reserved' then raise exception 'replay failed'; end if;
+ if (select allocated_bytes from investlab_evidence_storage_private_review.quota where singleton)<>100 then raise exception 'replay double charge'; end if;
+ begin perform investlab_evidence_storage_private_review.reserve(ra,b); raise exception 'request conflict accepted'; exception when invalid_parameter_value then null; end;
+ begin perform investlab_evidence_storage_private_review.reserve(rc,c); raise exception 'duplicate digest accepted'; exception when unique_violation then null; end;
+ begin perform investlab_evidence_storage_private_review.reserve(rb,b); raise exception 'quota exceeded accepted'; exception when invalid_parameter_value then null; end;
+ perform investlab_evidence_storage_private_review.transition(ra,'reserved','uploading');
+ perform investlab_evidence_storage_private_review.transition(ra,'uploading','uncertain');
+ begin perform investlab_evidence_storage_private_review.transition(ra,'uncertain','failed'); raise exception 'unconfirmed absence accepted'; exception when invalid_parameter_value then null; end;
+ if (select allocated_bytes from investlab_evidence_storage_private_review.quota where singleton)<>100 then raise exception 'uncertain quota released'; end if;
+ perform investlab_evidence_storage_private_review.transition(ra,'uncertain','failed',p_absence_confirmed=>true);
+ if (select allocated_bytes from investlab_evidence_storage_private_review.quota where singleton)<>0 then raise exception 'failed quota retained'; end if;
+ begin perform investlab_evidence_storage_private_review.transition(ra,'uncertain','failed',p_absence_confirmed=>true); raise exception 'stale transition accepted'; exception when invalid_parameter_value then null; end;
+ perform investlab_evidence_storage_private_review.reserve(rb,b);
+ perform investlab_evidence_storage_private_review.transition(rb,'reserved','uploading');
+ begin perform investlab_evidence_storage_private_review.transition(rb,'uploading','quarantined'); raise exception 'missing digest accepted'; exception when invalid_parameter_value then null; end;
+ perform investlab_evidence_storage_private_review.transition(rb,'uploading','quarantined',true,true);
+ begin perform investlab_evidence_storage_private_review.transition(rb,'quarantined','verified',true,true,true,false); raise exception 'missing format verification accepted'; exception when invalid_parameter_value then null; end;
+ perform investlab_evidence_storage_private_review.transition(rb,'quarantined','verified',true,true,true,true);
+ if (select allocated_bytes from investlab_evidence_storage_private_review.quota where singleton)<>100 then raise exception 'verified quota incorrect'; end if;
+end $$;
+set role authenticated;
+do $$ begin
+ begin perform 1 from investlab_evidence_storage_private_review.quota; raise exception 'quota exposed'; exception when insufficient_privilege then null; end;
+ begin perform investlab_evidence_storage_private_review.reserve(gen_random_uuid(),gen_random_uuid()); raise exception 'client reserve exposed'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+ begin perform 1 from investlab_evidence_storage_private_review.reservations; raise exception 'anonymous inventory exposed'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 rollback;
