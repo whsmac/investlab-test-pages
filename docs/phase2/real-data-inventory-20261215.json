@@ -1,0 +1,405 @@
+{
+  "format": "INVESTLAB_REAL_DATA_INVENTORY_V1",
+  "asOf": "2026-12-15",
+  "baseline": "c5a0ce67ce2f31e766307c2df564dc61d168cb08",
+  "treeEntries": 1454,
+  "rawOriginals": [
+    {
+      "name": "FRB_H6.csv",
+      "indicators": [
+        "I01"
+      ],
+      "source": "Federal Reserve H.6",
+      "evidence": "docs/phase2-direct-csv-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "FRB_H41.csv",
+      "indicators": [
+        "I02",
+        "I05"
+      ],
+      "source": "Federal Reserve H.4.1",
+      "evidence": "docs/phase2-direct-csv-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "FRB_H41_1.csv",
+      "indicators": [
+        "I03"
+      ],
+      "source": "Federal Reserve H.4.1",
+      "evidence": "docs/phase2-direct-csv-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "FRB_H41_2.csv",
+      "indicators": [
+        "I03"
+      ],
+      "source": "Federal Reserve H.4.1",
+      "evidence": "docs/phase2-direct-csv-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "par-yield-curve-rates-1990-2023.csv",
+      "indicators": [
+        "I07",
+        "I08"
+      ],
+      "source": "US Treasury nominal",
+      "evidence": "docs/phase2-direct-csv-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "par-real-yield-curve-rates-2003-2023.csv",
+      "indicators": [
+        "I09"
+      ],
+      "source": "US Treasury real",
+      "evidence": "docs/phase2-direct-csv-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "FRB_G17.csv",
+      "indicators": [
+        "I20"
+      ],
+      "source": "Federal Reserve G.17",
+      "evidence": "docs/phase2-direct-csv-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "FRB_H8 (1).csv",
+      "indicators": [
+        "I32"
+      ],
+      "source": "Federal Reserve H.8",
+      "evidence": "docs/phase2-direct-csv-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "VIX_History.csv",
+      "indicators": [
+        "I10"
+      ],
+      "source": "Cboe",
+      "evidence": "docs/phase2-market-source-audit-checkpoint-20261214.md",
+      "location": "library_metadata_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "VXN_History.csv",
+      "indicators": [
+        "I11"
+      ],
+      "source": "Cboe",
+      "evidence": "docs/phase2-market-source-audit-checkpoint-20261214.md",
+      "location": "library_metadata_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "ebp_csv.csv",
+      "indicators": [
+        "I15"
+      ],
+      "source": "Federal Reserve EBP",
+      "evidence": "docs/phase2-market-source-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    },
+    {
+      "name": "FRB_H10.zip",
+      "indicators": [
+        "I28",
+        "I29"
+      ],
+      "source": "Federal Reserve H.10",
+      "evidence": "docs/phase2-market-source-audit-checkpoint-20261214.md",
+      "location": "prior_audit_only",
+      "classification": "historical_original_audit",
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false,
+      "rawInGit": false
+    }
+  ],
+  "priorAudit": {
+    "files": 12,
+    "indicators": 14,
+    "series": 16,
+    "observations": 61078,
+    "numeric": 60036,
+    "missing": 1042,
+    "qualityFlagged": 4,
+    "scope": "2000+ within previously inspected originals; not whole coverage",
+    "currentRawReaudit": false
+  },
+  "repositoryDerived": [
+    {
+      "path": "research/research-summary.json",
+      "classification": "retrospective",
+      "blob": "541b75d6df1aafef12d1b9520112976fc9f72c39",
+      "original": false,
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false
+    },
+    {
+      "path": "research/macro-research-summary.json",
+      "classification": "retrospective",
+      "blob": "61df53644a2f97d05737211a3ec0435ba1b28623",
+      "original": false,
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false
+    },
+    {
+      "path": "research/model-review.json",
+      "classification": "retrospective",
+      "blob": "948935059d0a3d70f4b5d722a5282b1e6d6f2e47",
+      "original": false,
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false
+    },
+    {
+      "path": "data/sec-financial-review-20261124.txt",
+      "classification": "preliminary_sec_snapshot",
+      "blob": "64850c9a7c5b60829df34b11c32eff5dc526b700",
+      "original": false,
+      "rightsVerified": false,
+      "firstAvailableVerified": false,
+      "modelEligible": false
+    }
+  ],
+  "sourceRun": {
+    "id": 47607409680,
+    "conclusion": "success",
+    "artifactName": "phase2-public-pattern-research",
+    "expired": false,
+    "contentsInspected": false
+  },
+  "fixturePolicy": {
+    "classification": "synthetic",
+    "scope": "tests and isolated fixture workflows",
+    "actualLabelAllowed": false,
+    "modelEligible": false
+  },
+  "groups": [
+    {
+      "id": "index",
+      "scope": "NDX/SPX index close and exchange sessions; 1990+, 2000+ studies, recent 3y first",
+      "candidates": [
+        "Nasdaq index provider",
+        "S&P DJI index provider",
+        "NYSE/Nasdaq official calendar"
+      ],
+      "gap": "No original index CSV or verified calendar in inspected tree; source run artifact is not a rights/vintage guarantee.",
+      "checks": [
+        "exact price basis and exchange dates",
+        "licence local research vs sharing",
+        "missing/duplicates/holiday/early close",
+        "first observed release and hash"
+      ]
+    },
+    {
+      "id": "macro",
+      "scope": "M2, official policy history, rates, inflation, labour, industrial production, FX, credit and approved indicators",
+      "candidates": [
+        "Federal Reserve H.6/H.4.1/H.8/H.10/G.17",
+        "FOMC statements, minutes, SEP, votes",
+        "US Treasury archives",
+        "BLS",
+        "BEA",
+        "NY Fed",
+        "Cboe"
+      ],
+      "gap": "Treasury 2024+, missing approved indicator series, original release vintages and permission evidence; 1990–1999 not audited as a study period.",
+      "checks": [
+        "official series ID and units",
+        "publication vs observation date and revisions",
+        "source release archives/vintage",
+        "no proxy silently substituted"
+      ]
+    },
+    {
+      "id": "institution",
+      "scope": "institution forecasts, revisions, consensus, futures/options, actual filings and market response",
+      "candidates": [
+        "official institution releases",
+        "SEC EDGAR",
+        "CFTC",
+        "CME",
+        "original publisher links"
+      ],
+      "gap": "Rights, first version, dates, target/unit, same-horizon outcome and historical series not established; Bloomberg auto access blocked.",
+      "checks": [
+        "per-source permission and rate limits",
+        "original vs reprint",
+        "forecast and actual separate",
+        "revision and withdrawal history",
+        "no CDX/OAS substitution"
+      ]
+    },
+    {
+      "id": "sector",
+      "scope": "AI capex, productivity, inflation, employment, funding and credit; sector recovery",
+      "candidates": [
+        "SEC issuer filings",
+        "BLS productivity",
+        "BEA",
+        "Federal Reserve research",
+        "issuer/index provider"
+      ],
+      "gap": "Quarterly snapshot is preliminary; no complete contemporaneous sector inputs or comparable AI unit-cost history.",
+      "checks": [
+        "issuer identity, accession, filing version",
+        "GAAP/non-GAAP, currency and units",
+        "historical membership/survivorship",
+        "counterexamples and frozen test protocol"
+      ]
+    },
+    {
+      "id": "private",
+      "scope": "personal ledger, portfolio, cash, strategy, drafts and cross-device records",
+      "candidates": [
+        "user-owned exports in private location only",
+        "approved isolated DB later"
+      ],
+      "gap": "No account access or actual private records inspected; synthetic fixtures only for operations.",
+      "checks": [
+        "owner-specific access/RLS",
+        "no raw private data in Git or shared artifacts",
+        "reconciliation and backup/restore",
+        "separate approval and device acceptance"
+      ]
+    }
+  ],
+  "requirements": {
+    "data": [
+      "16-11",
+      "17-7",
+      "22-29",
+      "23-27",
+      "23-29",
+      "23-67",
+      "23-83",
+      "23-97",
+      "23-144",
+      "23-152",
+      "23-153",
+      "23-154",
+      "23-155",
+      "23-158",
+      "23-159",
+      "23-162",
+      "23-163",
+      "23-164",
+      "23-165",
+      "23-170",
+      "23-171",
+      "23-173",
+      "23-176",
+      "23-178",
+      "23-194",
+      "23-198",
+      "23-199",
+      "23-201",
+      "23-202",
+      "23-203",
+      "23-205",
+      "23-206",
+      "23-207",
+      "23-208",
+      "23-209",
+      "23-210",
+      "23-211",
+      "23-212",
+      "23-213",
+      "23-214",
+      "23-215",
+      "23-240"
+    ],
+    "operations": [
+      "17-13",
+      "17-26",
+      "17-27",
+      "17-32",
+      "22-21",
+      "23-36",
+      "23-47",
+      "23-126",
+      "23-148",
+      "23-236"
+    ]
+  },
+  "authorization": {
+    "liveCollection": false,
+    "dbApply": false,
+    "email": false,
+    "testDeploy": false,
+    "operationalSupabaseChange": false,
+    "paidData": false,
+    "modelActivation": false,
+    "privateDataPublish": false
+  },
+  "approvalGates": [
+    "source and use-right evidence before shared storage or acquisition requiring permission",
+    "independent vintage and quality validation before empirical use",
+    "frozen research acceptance before model/alert activation",
+    "explicit user approval for DB application, real email, TEST deployment, production changes, paid data, credential/device actions"
+  ]
+}
