@@ -26,3 +26,10 @@ test('input guards, matching scenario dates, gap guard, and no recovery after id
  const zero=[{...path[0],returnsPct:{A:10,B:0,L:-50}},{...path[1],returnsPct:{A:-10,B:5,L:50}}];const r=reviewSecurityPaths({...packet,scenarios:{optimistic:zero,base:zero,pessimistic:zero}},opt);assert.equal(r.scenarios[0].final.instruments[2].price,0);
  assert.throws(()=>reviewSecurityPaths({...packet,instruments:[...packet.instruments,packet.instruments[0]]},opt));
 });
+
+test('FX decline affects USD securities and USD cash, not KRW securities',()=>{
+ const rows=[{date:'2024-02-01',fxKrwPerUsd:900,returnsPct:{A:0,B:0,L:0}}];
+ const r=reviewSecurityPaths({...packet,scenarios:{optimistic:rows,base:rows,pessimistic:rows}},opt),f=r.scenarios[0].final;
+ approx(f.valueKrw,1380000);approx(f.priceEffectKrw,0);approx(f.fxEffectKrw,-120000);approx(f.instruments[1].fxEffectKrw,0);
+ const duplicate=[rows[0],rows[0]];assert.throws(()=>reviewSecurityPaths({...packet,scenarios:{optimistic:duplicate,base:duplicate,pessimistic:duplicate}},opt));
+});
