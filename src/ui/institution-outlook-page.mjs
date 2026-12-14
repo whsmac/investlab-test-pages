@@ -1,3 +1,4 @@
+import {reviewInstitutionContribution} from '../analysis/phase2-institution-model-comparison.mjs';
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
@@ -21,6 +22,7 @@ const $=id=>document.getElementById(id);let records=[],loaded=false,epoch=0,actu
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 function show(resetTarget=false){
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
+ $('contributionReview').hidden=select.value!=='performance'||!loaded;$('contributionResult').replaceChildren();if(loaded&&select.value==='performance')renderContribution();
  $('externalAnalystResult').replaceChildren();renderExternalEditor();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
  $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';
  if(!loaded){clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
@@ -274,4 +276,33 @@ function renderEvidenceReadiness(root,opts,since){
   line(a,'p',r.sourceTitle+' · '+r.sourceUrl);line(a,'p','이용권한·결과 출처·독립 기여도 검증 필요 · 모델 반영 보류');details.append(a);
  }
  if(result.rows.length>100)line(details,'p','100건까지 표시 · 조회조건을 좁혀 확인');section.append(details);root.append(section);
+}
+
+let contributionRaw=null,contributionEpoch=0;
+function clearContribution(){
+ ++contributionEpoch;contributionRaw=null;$('contributionFile').value='';$('contributionFile').disabled=!$('contributionConsent').checked;$('contributionStatus').textContent='기여도 자료 미연결';$('contributionResult').replaceChildren();
+}
+$('contributionConsent').onchange=clearContribution;
+$('institutionConsent').addEventListener('change',()=>{$('contributionConsent').checked=false;clearContribution();});
+$('contributionFile').onchange=async()=>{
+ const token=++contributionEpoch;contributionRaw=null;$('contributionResult').replaceChildren();
+ try{const f=$('contributionFile').files[0];if(!f||f.size>4000000||!loaded||!$('contributionConsent').checked)throw Error('자료 이용 확인 필요');
+ const p=JSON.parse(await f.text());if(token!==contributionEpoch||!$('contributionConsent').checked)return;
+ if(!p||Object.keys(p).length!==3||!p.forecast||!p.plan||!p.options)throw Error('기여도 자료 형식 오류');
+ contributionRaw=p;renderContribution();
+ }catch(e){if(token===contributionEpoch)$('contributionStatus').textContent='검토 보류: '+e.message;}
+ finally{if(token===contributionEpoch)$('contributionFile').value='';}
+};
+function renderContribution(){
+ const root=$('contributionResult');root.replaceChildren();if(!contributionRaw||!$('contributionConsent').checked||!loaded)return;
+ try{
+  const p=contributionRaw,r=reviewInstitutionContribution(p.forecast,{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},p.plan,{...p.options,consent:true,asOf:new Date().toISOString(),ticker:$('institutionTicker').value,mode:'declared-issued'});
+  const val=v=>v===null?'미확인':fmt(v)+'%p';
+  const summary=line(root,'p','기여도 비교 '+r.n+'/'+r.candidates+' 구간 · 기존 동일 조건 '+r.cohortPairs+'구간 · 독립 검증 0건');summary.dataset.contributionSummary='true';
+  line(root,'p','기존 오차 '+val(r.baselineMaePctPoints)+' · 기관 추가 오차 '+val(r.augmentedMaePctPoints)+' · 오차 감소 '+val(r.improvementPctPoints));
+  line(root,'p','학습·공통입력 동일성은 선언만 확인 · 실제 학습 재현 및 인과 검증 전 · 모델 반영 불가');
+  const d=document.createElement('details');line(d,'summary','구간별 비교 및 제외 사유');
+  const labels={'included':'비교 포함','configuration-mismatch':'모델 구성 불일치','training-after-cutoff':'학습 기준시점 초과','evidence-missing':'증거 누락','statement-link-mismatch':'발표자료 연결 불일치','evidence-after-cutoff':'증거 가용시점 초과','input-link-mismatch':'입력 연결 불일치','overlap':'기간 중첩','duplicate-model':'모델 중복','missing-model':'모델 누락','different-cutoff':'기준시점 불일치','late-recording':'기록 지연','unpaired':'동일 조건 비교 불가','different-statement':'발표자료 불일치'};
+  for(const x of r.audit.slice(0,100))line(d,'p',x.baseDate+'~'+x.targetDate+' · '+(labels[x.status]??'비교 보류'));root.append(d);$('contributionStatus').textContent='로컬 기여도 검토 · 원문 및 학습 독립 검증 전';
+ }catch(e){$('contributionStatus').textContent='검토 보류: '+e.message;}
 }

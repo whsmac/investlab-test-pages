@@ -103,3 +103,48 @@ export function compareInstitutionCohort(forecast,institution,opts){
  });
  return {n,candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,groupId,institutionName,horizonDays,scenario,version,maxAgeDays,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedPairs:0,aggregateRankingAllowed:false};
 }
+
+// Declared single-feature addition, using the existing non-overlapping
+// matched cohort. No actual training, authenticity, or causal proof.
+export function reviewInstitutionContribution(forecast,institution,plan,opts){
+ const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+ const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+ const id=x=>typeof x==='string'&&/^[A-Za-z0-9._-]{1,100}$/.test(x);
+ req(exact(plan,['format','baseline','augmented','feature','evidence'])&&plan.format==='INVESTLAB_INSTITUTION_ABLATION_LOCAL_V1','기여도 계획 형식 오류');
+ const {baseline:a,augmented:b,feature}=plan;
+ const valid=m=>exact(m,['id','version','parametersHash','recipeHash','trainingDataHash','trainingAvailableThrough','features'])&&id(m.id)&&id(m.version)&&[m.parametersHash,m.recipeHash,m.trainingDataHash].every(hash)&&instant(m.trainingAvailableThrough)!==null&&Array.isArray(m.features)&&m.features.length<=100&&m.features.every(id)&&new Set(m.features).size===m.features.length;
+ req(valid(a)&&valid(b)&&a.id!==b.id&&a.recipeHash===b.recipeHash&&a.trainingDataHash===b.trainingDataHash&&instant(a.trainingAvailableThrough)===instant(b.trainingAvailableThrough),'동일 학습방법 및 자료 선언 필요');
+ req(feature==='institution-outlook'&&!a.features.includes(feature)&&b.features.length===a.features.length+1&&b.features.includes(feature)&&a.features.every(x=>b.features.includes(x)),'기관 전망 단일 추가만 허용');
+ const cohort=compareInstitutionCohort(forecast,institution,{...opts,models:[a.id,b.id]});
+ const data=readForecastReview(forecast,opts),statements=readInstitutionPacket(institution,{consent:opts.consent});
+ const raw=new Map(data.series.map(series=>{const r=opts.version==='first'?series[0]:series.at(-1);return [JSON.stringify([r.modelId,r.baseDate,r.targetDate]),r];}));
+ const evidence=new Map();
+ req(Array.isArray(plan.evidence)&&plan.evidence.length<=cohort.candidateCount,'기여도 증거 범위 오류');
+ const keys=new Set(cohort.audit.map(x=>x.baseDate+'|'+x.targetDate));
+ for(const e of plan.evidence){
+  req(exact(e,['baseDate','targetDate','recordId','availableAt','baselineInputHash','augmentedInputHash','commonInputHash'])&&day(e.baseDate)&&day(e.targetDate)&&typeof e.recordId==='string'&&e.recordId.length>0&&instant(e.availableAt)!==null&&instant(e.availableAt)<=instant(opts.asOf)&&[e.baselineInputHash,e.augmentedInputHash,e.commonInputHash].every(hash),'증거 식별/가용시점 오류');
+  const k=e.baseDate+'|'+e.targetDate;req(keys.has(k)&&!evidence.has(k),'증거 범위 또는 중복 오류');evidence.set(k,e);
+ }
+ const paired=new Map(cohort.paired.map(x=>[x.baseDate+'|'+x.targetDate,x])),audit=[],included=[];
+ for(const x of cohort.audit){
+  const k=x.baseDate+'|'+x.targetDate,item={baseDate:x.baseDate,targetDate:x.targetDate,status:x.status};
+  if(x.status==='paired'){
+   const p=paired.get(k),e=evidence.get(k),f=raw.get(JSON.stringify([a.id,x.baseDate,x.targetDate])),g=raw.get(JSON.stringify([b.id,x.baseDate,x.targetDate]));
+   const statement=statements.find(r=>r.id===p.recordId);
+   if(f.modelVersion!==a.version||g.modelVersion!==b.version||f.parametersHash!==a.parametersHash||g.parametersHash!==b.parametersHash)item.status='configuration-mismatch';
+   else if(instant(a.trainingAvailableThrough)>instant(f.inputAvailableThrough))item.status='training-after-cutoff';
+   else if(!e)item.status='evidence-missing';
+   else if(e.recordId!==p.recordId||!statement)item.status='statement-link-mismatch';
+   else if(instant(statement.publishedAt)>instant(e.availableAt)||instant(e.availableAt)>instant(f.inputAvailableThrough))item.status='evidence-after-cutoff';
+   else if(e.baselineInputHash!==f.inputHash||e.augmentedInputHash!==g.inputHash||e.baselineInputHash===e.augmentedInputHash)item.status='input-link-mismatch';
+   else{
+    const l=p.rows.find(r=>r.modelId===a.id),r=p.rows.find(r=>r.modelId===b.id);
+    Object.assign(item,{status:'included',recordId:p.recordId,baselineAbsoluteError:Math.abs(l.modelErrorPctPoints),augmentedAbsoluteError:Math.abs(r.modelErrorPctPoints),baselineDirectionMatch:l.modelDirectionMatch,augmentedDirectionMatch:r.modelDirectionMatch});
+    item.improvementPctPoints=item.baselineAbsoluteError-item.augmentedAbsoluteError;included.push(item);
+   }
+  }
+  audit.push(item);
+ }
+ const n=included.length,baselineMae=mean(included.map(x=>x.baselineAbsoluteError)),augmentedMae=mean(included.map(x=>x.augmentedAbsoluteError));
+ return {n,candidates:cohort.candidateCount,cohortPairs:cohort.n,audit,baselineMaePctPoints:baselineMae,augmentedMaePctPoints:augmentedMae,improvementPctPoints:n?baselineMae-augmentedMae:null,baselineDirectionRate:mean(included.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(included.map(x=>Number(x.augmentedDirectionMatch))),minimumSampleMet:n>=50&&n===cohort.candidateCount,independentlyVerified:false,trainingEquivalenceVerified:false,commonInputEquivalenceVerified:false,actualEvaluatedPairs:0,causalityVerified:false,modelPromotionAllowed:false};
+}

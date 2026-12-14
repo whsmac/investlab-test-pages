@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareInstitutionCohort} from '../src/analysis/phase2-institution-model-comparison.mjs';
+import {compareInstitutionCohort,reviewInstitutionContribution} from '../src/analysis/phase2-institution-model-comparison.mjs';
 const h='a'.repeat(64),day=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
 function fixture(){
  const forecasts=[],observations=[],records=[];
@@ -19,3 +19,22 @@ test('different cutoffs and late recording excluded',()=>{const p=fixture();p[0]
 test('mixed model configuration suppresses aggregate, other model unchanged',()=>{const p=fixture();p[0].forecasts[2].modelVersion='v2';const r=run(p);assert.equal(r.metrics[0].modelMaePctPoints,null);assert.equal(r.metrics[1].modelMaePctPoints,1.5);assert.deepEqual(r.mixedConfigurations,['A']);});
 test('unmatched earlier candidate reserves window before outcome selection',()=>{const p=fixture();const f=p[0].forecasts[0],baseDate=day(3),targetDate=day(13);p[0].forecasts.push({...f,seriesId:'overlap',baseDate,targetDate,issuedAt:baseDate+'T22:00:00Z',recordedAt:baseDate+'T22:00:00Z',inputAvailableThrough:baseDate+'T21:00:00Z',points:[{date:targetDate,value:100}]});p[0].forecasts.splice(1,1);const r=run(p);assert.deepEqual(r.audit.map(a=>a.status),['missing-model','overlap','paired']);});
 test('target period and horizon independent; simulation and all versions not pooled',()=>{assert.equal(run(fixture(),{...opts,from:'2024-01-20'}).n,1);assert.equal(run(fixture(),{...opts,horizonDays:20}).n,0);assert.throws(()=>run(fixture(),{...opts,mode:'historical-simulation'}));assert.throws(()=>run(fixture(),{...opts,version:'all'}));});
+
+function contributionFixture(){
+ const [f,i]=fixture(),hash='b'.repeat(64),common='c'.repeat(64);
+ for(const r of f.forecasts){if(r.modelId==='B')r.inputHash=hash;r.inputAvailableThrough=r.baseDate+'T21:45:00Z';}
+ const shared={version:'v1',parametersHash:h,recipeHash:h,trainingDataHash:h,trainingAvailableThrough:'2023-12-31T00:00:00Z'};
+ const plan={format:'INVESTLAB_INSTITUTION_ABLATION_LOCAL_V1',baseline:{...shared,id:'A',features:['price']},augmented:{...shared,id:'B',features:['price','institution-outlook']},feature:'institution-outlook',evidence:i.records.map((r,j)=>({baseDate:f.forecasts[j*2].baseDate,targetDate:r.target,recordId:r.id,availableAt:r.publishedAt,baselineInputHash:h,augmentedInputHash:hash,commonInputHash:common}))};
+ return [f,i,plan];
+}
+test('institution incremental contribution uses common cohort and declared single additional feature',()=>{
+ const p=contributionFixture(),r=reviewInstitutionContribution(...p,opts);
+ assert.equal(r.n,2);assert.equal(r.baselineMaePctPoints,5.5);assert.equal(r.augmentedMaePctPoints,1.5);assert.equal(r.improvementPctPoints,4);assert.equal(r.actualEvaluatedPairs,0);assert.equal(r.modelPromotionAllowed,false);assert.equal(r.commonInputEquivalenceVerified,false);
+ p[2].augmented.features.push('extra');assert.throws(()=>reviewInstitutionContribution(...p,opts));
+});
+test('late evidence, missing evidence and configuration drift cannot enter contribution sample',()=>{
+ let p=contributionFixture();p[2].evidence[0].availableAt=day(1)+'T21:50:00Z';p[2].evidence.pop();let r=reviewInstitutionContribution(...p,opts);assert.deepEqual(r.audit.map(x=>x.status),['evidence-after-cutoff','evidence-missing']);assert.equal(r.improvementPctPoints,null);
+ p=contributionFixture();p[0].forecasts[0].modelVersion='v2';p[2].evidence[1].recordId='other';r=reviewInstitutionContribution(...p,opts);assert.deepEqual(r.audit.map(x=>x.status),['configuration-mismatch','statement-link-mismatch']);
+ p=contributionFixture();p[2].baseline.trainingAvailableThrough=p[2].augmented.trainingAvailableThrough='2024-01-20T00:00:00Z';assert.equal(reviewInstitutionContribution(...p,opts).n,0);
+ p=contributionFixture();p[2].evidence[0].augmentedInputHash=h;assert.equal(reviewInstitutionContribution(...p,opts).audit[0].status,'input-link-mismatch');
+});
