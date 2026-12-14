@@ -1,0 +1,141 @@
+{
+  "format": "INVESTLAB_ALFRED_SOURCE_RELEASE_EVIDENCE_V1",
+  "reviewedDate": "2026-12-15",
+  "parentCandidate": "113403e5d8cb74ee45bb548c77cd94b0859beb82",
+  "profiles": [
+    {
+      "indicatorId": "I01",
+      "seriesId": "M2SL",
+      "unit": "USD billions",
+      "frequency": "monthly",
+      "seasonalAdjustment": "SA",
+      "periodConvention": "month-label",
+      "priorOriginal": "FRB_H6.csv",
+      "priorSeries": "H6/H6_M2/M2.M",
+      "check": "Same native scale candidate; confirm adjustment, month label and definition changes from May 2020.",
+      "sourceUrl": "https://fred.stlouisfed.org/series/M2SL",
+      "definitionEquivalenceVerified": false,
+      "historicalMetadataVerified": false,
+      "rightsVerified": false
+    },
+    {
+      "indicatorId": "I02",
+      "seriesId": "WALCL",
+      "unit": "USD millions",
+      "frequency": "weekly",
+      "seasonalAdjustment": "NSA",
+      "periodConvention": "Wednesday",
+      "priorOriginal": "FRB_H41.csv",
+      "priorSeries": "H41/H41/RESPPMA_N.WW",
+      "check": "Wednesday total assets less consolidation eliminations; verify original source code and scope.",
+      "sourceUrl": "https://fred.stlouisfed.org/series/WALCL",
+      "definitionEquivalenceVerified": false,
+      "historicalMetadataVerified": false,
+      "rightsVerified": false
+    },
+    {
+      "indicatorId": "I08",
+      "seriesId": "DGS10",
+      "unit": "percent",
+      "frequency": "daily",
+      "seasonalAdjustment": "NSA",
+      "periodConvention": "day",
+      "priorOriginal": "par-yield-curve-rates-1990-2023.csv",
+      "priorSeries": "10 yr nominal",
+      "check": "H.15 constant maturity vs Treasury par yield series; verify methodology and publication differences.",
+      "sourceUrl": "https://fred.stlouisfed.org/series/DGS10",
+      "definitionEquivalenceVerified": false,
+      "historicalMetadataVerified": false,
+      "rightsVerified": false
+    },
+    {
+      "indicatorId": "I18",
+      "seriesId": "UNRATE",
+      "unit": "percent",
+      "frequency": "monthly",
+      "seasonalAdjustment": "SA",
+      "periodConvention": "month-label",
+      "priorOriginal": null,
+      "priorSeries": null,
+      "check": "BLS CPS U-3 LNS14000000; no earlier original audit in inventory.",
+      "sourceUrl": "https://fred.stlouisfed.org/series/UNRATE",
+      "definitionEquivalenceVerified": false,
+      "historicalMetadataVerified": false,
+      "rightsVerified": false
+    },
+    {
+      "indicatorId": "I19",
+      "seriesId": "ICSA",
+      "unit": "number",
+      "frequency": "weekly",
+      "seasonalAdjustment": "SA",
+      "periodConvention": "Saturday",
+      "priorOriginal": null,
+      "priorSeries": null,
+      "check": "Initial claims weekly ending Saturday; not continuing claims or four-week average.",
+      "sourceUrl": "https://fred.stlouisfed.org/series/ICSA",
+      "definitionEquivalenceVerified": false,
+      "historicalMetadataVerified": false,
+      "rightsVerified": false
+    },
+    {
+      "indicatorId": "I20",
+      "seriesId": "INDPRO",
+      "unit": "index 2022=100",
+      "frequency": "monthly",
+      "seasonalAdjustment": "SA",
+      "periodConvention": "month-label",
+      "priorOriginal": "FRB_G17.csv",
+      "priorSeries": "G17/IP_MARKET_GROUPS/IP.B50001.S",
+      "check": "Current reference year 2022; older 2017-based vintage must not be mixed without documented rebasing.",
+      "sourceUrl": "https://fred.stlouisfed.org/series/INDPRO",
+      "definitionEquivalenceVerified": false,
+      "historicalMetadataVerified": false,
+      "rightsVerified": false
+    }
+  ],
+  "releases": [
+    {
+      "indicatorId": "I18",
+      "seriesId": "UNRATE",
+      "observationMonth": "2020-02",
+      "sourceUrl": "https://www.bls.gov/news.release/archives/empsit_03062020.htm",
+      "releaseId": "USDL-20-0379",
+      "embargoUntil": "2020-03-06T08:30:00-05:00",
+      "archiveReissuedDate": "2020-09-23",
+      "officialRateReportedUnchanged": true,
+      "firstAvailableAt": null,
+      "originalBytesVerified": false,
+      "matchedVintageVerified": false,
+      "firstAvailableVerified": false
+    },
+    {
+      "indicatorId": "I18",
+      "seriesId": "UNRATE",
+      "observationMonth": "2020-03",
+      "sourceUrl": "https://www.bls.gov/news.release/archives/empsit_04032020.htm",
+      "releaseId": "USDL-20-0521",
+      "embargoUntil": "2020-04-03T08:30:00-04:00",
+      "archiveReissuedDate": "2020-09-23",
+      "officialRateReportedUnchanged": true,
+      "firstAvailableAt": null,
+      "originalBytesVerified": false,
+      "matchedVintageVerified": false,
+      "firstAvailableVerified": false
+    }
+  ],
+  "caseReference": {
+    "id": "SHOCK-11",
+    "candidateDate": "2020-03-11",
+    "cutoff": "2020-03-11T00:00:00Z"
+  },
+  "gates": {
+    "actualTimelineEligible": false,
+    "modelEligible": false,
+    "rightsVerified": false,
+    "actualAlertsEnabled": false,
+    "dbApply": false,
+    "testDeploy": false,
+    "email": false
+  }
+}
