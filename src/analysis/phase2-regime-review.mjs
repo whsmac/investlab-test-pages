@@ -1,0 +1,47 @@
+// D5 22-43~51: review supplied regime assessments without inventing market classifications.
+// Scores and evidence directions are supplied research opinions, never operational risk inputs.
+import {parseResearchInstant} from './phase2-common-contracts.mjs';
+export const REGIME_GROUNDS=Object.freeze([
+ ['earnings','기업실적 성장성'],['economy','경기·소비'],['liquidity','통화·시장유동성'],['credit','기업신용·부채'],['valuation','고평가'],['institution','기관 실적 전망'],['technical','장기 기술적 추세'],['flows','기관·파생상품 수급']
+].map(([id,label])=>Object.freeze({id,label})));
+export const REGIME_LABELS=Object.freeze({growth:'성장',overheated:'과열',slowing:'둔화',recession:'침체',recovery:'회복'});
+const req=(v,m)=>{if(!v)throw Error(m);},instant=parseResearchInstant;
+const str=(v,max=300)=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=max;
+const exact=(r,keys)=>r&&typeof r==='object'&&!Array.isArray(r)&&Object.keys(r).length===keys.length&&keys.every(k=>Object.hasOwn(r,k));
+const duration=(a,b)=>(instant(b)-instant(a))/86400000;
+const direction=d=>d>0?'worsening':d<0?'improving':'unchanged';
+const grounds=new Set(REGIME_GROUNDS.map(g=>g.id));
+function validate(r){
+ req(exact(r,['id','ticker','asOf','methodVersion','candidate','riskScore','evidence'])&&str(r.id)&&['NDX','SPX'].includes(r.ticker)&&instant(r.asOf)!==null&&str(r.methodVersion)&& (r.candidate===null||Object.hasOwn(REGIME_LABELS,r.candidate))&&(r.riskScore===null||Number.isFinite(r.riskScore)&&r.riskScore>=0&&r.riskScore<=100)&&Array.isArray(r.evidence)&&r.evidence.length<=8,'시장 국면 연구자료 형식 오류');
+ const ids=new Set();
+ for(const e of r.evidence){
+  req(exact(e,['ground','direction','publishedAt','availableAt','source','note'])&&grounds.has(e.ground)&&!ids.has(e.ground)&&['improving','worsening','unchanged','mixed'].includes(e.direction)&&str(e.source,500)&&str(e.note,1000),'판단 근거 형식 오류');
+  req(instant(e.publishedAt)!==null&&instant(e.availableAt)!==null&&instant(e.publishedAt)<=instant(e.availableAt)&&instant(e.availableAt)<=instant(r.asOf),'판단 당시 이용 가능 시점 오류');
+  ids.add(e.ground);
+ }
+ return {...r,evidence:r.evidence.map(e=>({...e}))};
+}
+export function readRegimePacket(raw,{consent=false}={}){
+ req(consent===true&&exact(raw,['format','records'])&&raw.format==='INVESTLAB_REGIME_LOCAL_V1'&&Array.isArray(raw.records)&&raw.records.length<=1000,'로컬 자료 이용조건·형식 확인 필요');
+ const rows=raw.records.map(validate);
+ req(new Set(rows.map(r=>r.id)).size===rows.length,'판단 기록 ID 중복');
+ const slots=rows.map(r=>JSON.stringify([r.ticker,r.methodVersion,instant(r.asOf)]));
+ req(new Set(slots).size===slots.length,'동일 시점·방법 판단 상충: 별도 검토 필요');
+ return rows;
+}
+export function reviewRegimeHistory(records,{ticker,asOf,methodVersion}={}){
+ req(['NDX','SPX'].includes(ticker)&&instant(asOf)!==null&&str(methodVersion),'국면 검토 조건 오류');
+ const rows=readRegimePacket({format:'INVESTLAB_REGIME_LOCAL_V1',records},{consent:true}).filter(r=>r.ticker===ticker&&r.methodVersion===methodVersion&&instant(r.asOf)<=instant(asOf)).sort((a,b)=>instant(a.asOf)-instant(b.asOf));
+ const latest=rows.at(-1)??null,prev=rows.at(-2)??null;
+ const comparable=latest&&prev&&latest.riskScore!==null&&prev.riskScore!==null;
+ const change=comparable?latest.riskScore-prev.riskScore:null,elapsed=comparable?duration(prev.asOf,latest.asOf):null;
+ const rate=change===null?null:change/elapsed;
+ const prior=rows.at(-3),priorRate=comparable&&prior&&prior.riskScore!==null?(prev.riskScore-prior.riskScore)/duration(prior.asOf,prev.asOf):null;
+ let regimeStart=null,directionStart=null;
+ if(latest?.candidate){let i=rows.length-1;while(i>0&&rows[i-1].candidate===latest.candidate)i--;regimeStart=rows[i].asOf;}
+ if(change!==null){let i=rows.length-2;while(i>0&&rows[i-1].riskScore!==null&&direction(rows[i].riskScore-rows[i-1].riskScore)===direction(change))i--;directionStart=rows[i].asOf;}
+ const evidence=REGIME_GROUNDS.map(g=>({...g,record:latest?.evidence.find(e=>e.ground===g.id)??null}));
+ const counts={improving:0,worsening:0,unchanged:0,mixed:0,missing:0};for(const g of evidence)counts[g.record?.direction??'missing']++;
+ const conflict=counts.mixed>0||counts.improving>0&&counts.worsening>0;
+ return {ticker,asOf,methodVersion,records:rows,latest,previous:prev,evidence,counts,conflict,reviewState:!latest?'no-data':conflict?'conflicting-opinions':counts.missing?'incomplete-evidence':'supplied-opinions-only',suppliedCandidate:latest?.candidate??null,confirmedRegime:null,riskScore:latest?.riskScore??null,riskChange:change,riskDirection:change===null?null:direction(change),riskChangePerDay:rate,priorRiskChangePerDay:priorRate,rateChange:rate!==null&&priorRate!==null?rate-priorRate:null,observedCandidateStart:regimeStart,observedCandidateSpanDays:regimeStart?duration(regimeStart,latest.asOf):null,observedDirectionStart:directionStart,observedDirectionSpanDays:directionStart?duration(directionStart,latest.asOf):null,transitionObserved:!!(latest?.candidate&&prev?.candidate&&latest.candidate!==prev.candidate),transitionForecast:null,sourceVerified:false,modelEligible:false,operationalAlert:false};
+}
