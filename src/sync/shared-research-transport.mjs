@@ -40,6 +40,14 @@ export function createSharedResearchTransport(client,{enabled=false,expectedUser
   const rows=r.data.map(row);req(new Set(rows.map(x=>x.id)).size===rows.length,'조회 자료 중복');
   return rows;
  }
+ async function filteredSearch({query='',mode='all',limit=20,offset=0}={}){
+  req(typeof query==='string'&&query.length<=200&&['all','saved','unread'].includes(mode)&&Number.isInteger(limit)&&limit>=1&&limit<=100&&Number.isInteger(offset)&&offset>=0&&offset<=100000,'검색 조건 오류');
+  await verify();
+  const r=await client.rpc('investlab_shared_filtered_search_review',{p_expected:expectedUserId,p_query:query.trim(),p_mode:mode,p_limit:limit,p_offset:offset});
+  await verify();req(!r.error&&Array.isArray(r.data)&&r.data.length<=limit,'공동자료 조회 실패');
+  const rows=r.data.map(row);req(new Set(rows.map(x=>x.id)).size===rows.length,'조회 자료 중복');
+  return rows;
+ }
  async function publish(d,{consent=false}={}){
   const payload=prepareSharedText(d,{consent});req(!busy,'등록 처리 중');busy=true;
   try{
@@ -55,5 +63,5 @@ export function createSharedResearchTransport(client,{enabled=false,expectedUser
    }catch{return {status:'uncertain',requestId:payload.request_id};}
   }finally{busy=false;}
  }
- return Object.freeze({search,publish,close:()=>{closed=true;}});
+ return Object.freeze({search,filteredSearch,publish,close:()=>{closed=true;}});
 }
