@@ -1,3 +1,7 @@
+import {parseResearchInstant} from './phase2-common-contracts.mjs';
+import {readInstitutionPacket,inspectInstitutionStatements} from './phase2-institution-outlook.mjs';
+import {readEventRiskPacket} from './phase2-event-risk-study.mjs';
+import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
 // D3 interactive range contract. Observed sessions, not calendar approximations.
 export const PATTERN_PERIODS=Object.freeze([5,10,20,60,120,240]);
 export const PATTERN_CASE_COUNTS=Object.freeze([3,5,10,20]);
@@ -71,4 +75,29 @@ export function reviewPatternCalendar(rows,{ticker,start,end,searchFrom}={}){
  const ordinary=ref.a.filter(x=>!x.flags.length),stats=a=>({count:a.length,meanPct:calendarMean(a.map(x=>x.returnPct)),medianPct:calendarMedian(a.map(x=>x.returnPct)),upCount:a.filter(x=>x.returnPct>0).length});
  const base=stats(ordinary);
  return {ticker,start,end,searchFrom,referenceEnd:past.at(-1)?.date??null,referenceCount:ref.a.length,referenceExcluded:ref.excluded,currentCount:cur.a.length,currentExcluded:cur.excluded,ordinary:base,groups:groups.map(([id,label])=>{const s=stats(ref.a.filter(x=>x.flags.includes(id))),c=stats(cur.a.filter(x=>x.flags.includes(id)));return {id,label,reference:s,current:c,medianDifferencePctPoints:s.count>=10&&base.count>=10?s.medianPct-base.medianPct:null};}),currentBoundaries:cur.a.filter(x=>x.flags.length),overlappingGroups:true,calendarVerified:false,firstAvailableVerified:false,institutionalIntentVerified:false,causality:null,modelEligible:false};
+}
+
+// Residual 90: contextual evidence linked to one selected historical match and current window.
+// Date-only price data cannot establish intraday availability: cutoffs are UTC day start.
+export const PATTERN_CONTEXT_FORMAT='INVESTLAB_PATTERN_CONTEXT_LOCAL_V1';
+const exactContext=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
+export function reviewPatternContext(packet,result,{ticker,caseIndex=0,asOf,consent=false}={}){
+ req(consent===true&&parseResearchInstant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&exactContext(packet,['format','ticker','institution','availability','risk'])&&packet.format===PATTERN_CONTEXT_FORMAT&&packet.ticker===ticker,'패턴 연구자료 및 이용조건 확인');
+ req(result&&calendarDay(result.queryStart)&&calendarDay(result.queryEnd)&&result.queryStart<=result.queryEnd&&Date.parse(result.queryEnd+'T00:00:00Z')<=parseResearchInstant(asOf)&&Array.isArray(result.matches)&&Number.isInteger(caseIndex)&&caseIndex>=0&&caseIndex<result.matches.length,'분석 및 선택 사례 확인');
+ const c=result.matches[caseIndex];
+ req([c.start,c.end,c.outcomeEnd].every(calendarDay)&&c.start<=c.end&&c.end<c.outcomeEnd&&c.outcomeEnd<result.queryStart,'과거 사례 및 후속 기간 분리 오류');
+ const statements=readInstitutionPacket(packet.institution,{consent:true}),risk=readEventRiskPacket(packet.risk,{consent:true});
+ req(statements.every(r=>r.ticker===ticker)&&Array.isArray(packet.availability)&&packet.availability.length===statements.length,'동일 지수 기관자료 가용시점 필요');
+ const byId=new Map(statements.map(r=>[r.id,r])),available=new Map();
+ for(const v of packet.availability){req(exactContext(v,['id','availableAt','evidenceRef'])&&byId.has(v.id)&&!available.has(v.id)&&typeof v.evidenceRef==='string'&&v.evidenceRef.trim().length>0&&v.evidenceRef.length<=500&&parseResearchInstant(v.availableAt)!==null&&parseResearchInstant(v.availableAt)>=parseResearchInstant(byId.get(v.id).publishedAt),'기관자료 가용시점/근거 오류');available.set(v.id,v);}
+ const roles=[['historical-start',c.start],['historical-end',c.end],['historical-followup',c.outcomeEnd],['current-start',result.queryStart],['current-end',result.queryEnd]];
+ const checkpoints=[...new Set(roles.map(x=>x[1]))].sort().map(d=>({label:d,asOf:d+'T00:00:00Z'}));
+ const t=buildRiskTimeline(risk.records,{bindings:risk.bindings,checkpoints}),snapshots=roles.map(([role,date])=>{
+  const asOf=date+'T00:00:00Z',cutoff=parseResearchInstant(asOf),s=t.snapshots.find(x=>x.label===date);
+  const rows=statements.filter(r=>parseResearchInstant(available.get(r.id).availableAt)<=cutoff);
+  const latest=['index_points','return_pct','qualitative'].flatMap(unit=>inspectInstitutionStatements(rows,{asOf,ticker,unit}).latest).map(x=>({...x,availability:available.get(x.record.id)}));
+  return {role,date,asOf,statementCount:rows.length,latest,domains:s.domains,indicators:s.indicators.map(i=>({id:i.id,domainId:i.domainId,label:i.label,status:i.status,sourceId:i.sourceId,unit:i.unit,value:i.status==='available-for-review'?i.latest.value:null,rawDirection:i.status==='available-for-review'?i.rawDirection:null,observationDate:i.latest?.observationDate??null,evidenceRef:i.latest?.evidenceRef??null}))};
+ });
+ const compare=(a,b)=>({from:a.role,to:b.role,indicators:a.indicators.map((x,i)=>{const y=b.indicators[i],known=x.value!==null&&y.value!==null&&x.sourceId===y.sourceId&&x.unit===y.unit;return {id:x.id,domainId:x.domainId,label:x.label,from:x.value,to:y.value,change:known&&Number.isFinite(y.value-x.value)?y.value-x.value:null,unit:known?x.unit:null};})});
+ return {ticker,caseIndex,snapshots,comparisons:[compare(snapshots[0],snapshots[1]),compare(snapshots[1],snapshots[2]),compare(snapshots[3],snapshots[4])],sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false};
 }
