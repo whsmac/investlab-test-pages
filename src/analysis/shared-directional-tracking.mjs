@@ -1,0 +1,37 @@
+// D9-C4: immutable synthetic pre-window record and later observation checkpoints.
+// Dates are explicitly planned observations, not verified exchange sessions.
+import {reviewDirectionalForecastCandidate} from './shared-directional-forecast-candidate.mjs';
+import {reviewDirectionalWarningCohort} from './phase2-warning-review.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+export const DIRECTIONAL_TRACKING_FORMAT='INVESTLAB_DIRECTIONAL_TRACKING_LOCAL_V1';
+export function createDirectionalTracking(packet,{anchor,recordedAt,context,consent=false}={}){
+ const r=reviewDirectionalForecastCandidate(packet,{asOf:recordedAt,anchor,context,consent});
+ req(r.status==='review-candidate','관측 시작 전 발행 선언 검토 후보만 보존 가능');
+ const w=packet.plan.windows.find(x=>x.anchor===anchor);
+ const frozen={format:packet.format,plan:{...packet.plan,windows:[w]},observations:packet.observations.filter(x=>x.date===anchor),issues:packet.issues.filter(x=>x.anchor===anchor)};
+ const snapshot={format:DIRECTIONAL_TRACKING_FORMAT,recordedAt,anchor,context:{...context},packet:structuredClone(frozen)};
+ // Validate the minimal snapshot independently of the source packet.
+ req(reviewDirectionalForecastCandidate(snapshot.packet,{asOf:recordedAt,anchor,context,consent:true}).status==='review-candidate','보존 자료 검증 실패');
+ return snapshot;
+}
+export function reviewDirectionalTracking(snapshot,observations,{asOf,consent=false}={}){
+ req(consent===true&&exact(snapshot,['format','recordedAt','anchor','context','packet'])&&snapshot.format===DIRECTIONAL_TRACKING_FORMAT&&instant(asOf)!==null&&instant(snapshot.recordedAt)!==null&&instant(snapshot.recordedAt)<=instant(asOf),'추적 자료 또는 시점 오류');
+ const p=snapshot.packet,anchor=snapshot.anchor;
+ req(p?.plan?.windows?.length===1&&p.plan.windows[0].anchor===anchor&&p.observations?.length===1&&p.observations[0].date===anchor&&p.issues?.every(i=>i.anchor===anchor),'보존 범위 오류');
+ const pre=reviewDirectionalForecastCandidate(p,{asOf:snapshot.recordedAt,anchor,context:snapshot.context,consent:true});
+ req(pre.status==='review-candidate','사전 기록 재검증 실패');
+ const sessions=p.plan.windows[0].sessions,allowed=new Set(sessions);
+ req(Array.isArray(observations)&&observations.length<=sessions.length&&observations.every(o=>allowed.has(o?.date)),'관측 계획 외 자료 금지');
+ const full={...structuredClone(p),observations:[...p.observations,...structuredClone(observations)]};
+ const cohort=reviewDirectionalWarningCohort(full,{asOf,consent:true}),base=p.observations[0].close,by=new Map(observations.map(o=>[o.date,o])),utcDay=new Date(instant(asOf)).toISOString().slice(0,10);
+ const n=sessions.length,limits=[...new Set([5,10,20,n>=63?63:60,n].filter(v=>v<=n))].sort((a,b)=>a-b);
+ const checkpoints=limits.map(count=>{
+  const dates=sessions.slice(0,count),end=dates.at(-1),rows=dates.map(d=>by.get(d)),missing=rows.filter(x=>!x).length;
+  const status=end>=utcDay?'pending':missing?'missing-observation':'observed-candidate';
+  const returns=status==='observed-candidate'?rows.map(o=>100*(o.close/base-1)):[];
+  return {count,end,status,missingCount:missing,terminalReturnPct:returns.length?returns.at(-1):null,minimumReturnPct:returns.length?Math.min(...returns):null,maximumReturnPct:returns.length?Math.max(...returns):null};
+ });
+ return {ticker:pre.ticker,direction:pre.direction,anchor,recordedAt:snapshot.recordedAt,asOf,checkpoints,cohort,sourceVerified:false,calendarVerified:false,actualTrackedAlerts:0,actualAlertsEnabled:false,modelEligible:false};
+}
