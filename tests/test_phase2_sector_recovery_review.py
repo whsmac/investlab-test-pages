@@ -38,3 +38,39 @@ class SectorRecoveryTests(unittest.TestCase):
         self.assertTrue(review(p,local_review_confirmed=True)['audit'][0]['signal'])
         p['study']='oil-consumer';p['definitions']['driverUnit']='USD-per-barrel';p['driver'][0]['value']=-1
         self.assertEqual(review(p,local_review_confirmed=True)['audit'][0]['status'],'nonpositive-driver-peak')
+
+    def test_path_detail_and_recovery_loss(self):
+        p=fixture()
+        p['sector'][4]['value']=110
+        p['sector'][5]['value']=95
+        r=review(p,local_review_confirmed=True);a=r['audit'][0]
+        self.assertEqual(a['driverPeakDate'],p['sessions'][0])
+        self.assertAlmostEqual(a['driverPreviousDecline'],1)
+        self.assertAlmostEqual(a['driverLatestDecline'],10)
+        self.assertEqual(a['firstRecoveryDate'],p['sessions'][4])
+        self.assertEqual(a['firstRecoveryObservations'],1)
+        self.assertFalse(a['recovered'])
+        self.assertFalse(a['recoveryRetainedAtHorizon'])
+        self.assertAlmostEqual(a['maxDrawdownPct'],100*(95/110-1))
+        self.assertEqual(a['drawdownPeakDate'],p['sessions'][4])
+        self.assertEqual(a['drawdownTroughDate'],p['sessions'][5])
+        self.assertIsNone(a['drawdownRecoveryDate'])
+        self.assertEqual(r['groups']['signal']['recoveryThenLostCount'],1)
+        self.assertEqual(r['coverage']['signal']['included'],2)
+        self.assertFalse(r['comparison']['matchedControlsVerified'])
+    def test_numeric_failure_is_not_a_control_or_outcome(self):
+        p=fixture();p['sector'][3]['value']=1e-320
+        r=review(p,local_review_confirmed=True)
+        self.assertEqual(r['audit'][0]['status'],'outcome-numeric-range')
+        self.assertIsNone(r['audit'][0]['sectorReturnPct'])
+        self.assertTrue(r['audit'][0]['signal'])
+        self.assertEqual(r['coverage']['signal']['outcome-numeric-range'],1)
+        self.assertEqual(r['includedCount'],2)
+    def test_cutoff_and_missing_breakdown(self):
+        p=fixture();p['driver'][2]['availableDate']=p['sessions'][3]
+        p['sector'][8]['value']=None;p['plan']['cutoff']=p['sessions'][11]
+        r=review(p,local_review_confirmed=True)
+        self.assertEqual(r['coverage']['unclassified'],{'driver-missing-or-late':1,'pending':1})
+        self.assertEqual(r['coverage']['control'],{'outcome-missing-or-late':1})
+        self.assertIsNone(r['comparison']['recoveryRateDifferencePctPoints'])
+        self.assertTrue(all(x['firstRecoveryDate'] is None for x in r['audit']))

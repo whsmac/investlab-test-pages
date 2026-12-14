@@ -18,27 +18,27 @@
         "14-8",
         "14-9"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "aefd3ea49030e6ed19a4823c49cf0dbdec454780",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-14-2-pilot-40-indicators.md",
       "requirementIds": [
         "14-2"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "4c7c77c25ad3a2d16c547956bd380c8598cbaecd",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-15-final-confirmed-response.md",
       "requirementIds": [
         "15"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "9e40331f579e0a1515672704280633e26b2d4aa3",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-24-risk-review-transcript.txt",
@@ -214,9 +214,9 @@
         "16-10",
         "16-11"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "81a2f85e1e4aaa8fcbca1f5d5b04f5851a2167cf",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-17-1-13-response.txt",
@@ -236,9 +236,9 @@
         "17-12",
         "17-13"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "2fb41e4a99e266567fee71b39fbb472f24162362",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-17-23-34-response.md",
@@ -257,9 +257,9 @@
         "17-33",
         "17-34"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "475b6347f28f1c171848c0ca13c22e3b57755e5b",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-17-14-22-response.md",
@@ -275,9 +275,9 @@
         "17-21",
         "17-22"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "dce274d6fdcdf7f4f7b2a2ae335a3f4c35a7d09f",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-17-priority-adjustment-response.md",
@@ -296,9 +296,9 @@
         "17-33",
         "17-34"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "2a3d300eff73975b269647006fc55e1cf749ca98",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-17-final-confirmed-response.md",
@@ -330,27 +330,27 @@
         "17-33",
         "17-34"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "200a01b1cc33320af5757529825e9f508d4c169d",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-17-common-scope-response.md",
       "requirementIds": [
         "17"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "71949e57b60b0487b1999d2f79907d7ed642432d",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-18-final-confirmed-response.md",
       "requirementIds": [
         "18"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "7fe18f4ee1deafd80b6514f79a78484be0e9951f",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-19-confirmed-proposal.md",
@@ -375,9 +375,9 @@
         "19-17",
         "19-18"
       ],
-      "ref": null,
-      "blobSha": null,
-      "status": "not-checked"
+      "ref": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+      "blobSha": "c4e603009bd1dc862cce729d285536e1dbe59fdf",
+      "status": "reference-located"
     },
     {
       "path": "docs/phase2/requirements/source-20-1-6-response.md",

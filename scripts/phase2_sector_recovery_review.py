@@ -4,6 +4,7 @@ Supplied data only; no live fetch, causal claim, model approval or trading.
 import datetime as dt
 import math
 from statistics import median
+from collections import Counter
 
 STUDIES={'dollar-em':'percent','yield-homebuilders':'bp','oil-consumer':'percent','credit-breadth':'bp'}
 def need(ok,msg):
@@ -14,6 +15,32 @@ def day(s):
     return d
 def number(x):
     return type(x) in (int,float) and math.isfinite(x) and abs(x)<=1e12
+def path_metrics(sv,bv,dates,recovery):
+    """Same complete input paths; no calendar or source authentication."""
+    def change(x,y):
+        z=100*(x/y-1)
+        need(number(z),'outcome ratio range')
+        return z
+    absolute=[change(v,sv[0]) for v in sv]
+    benchmark=[change(v,bv[0]) for v in bv]
+    relative=[change(v/sv[0],b/bv[0]) for v,b in zip(sv,bv)]
+    peak=sv[0]; peak_idx=0; worst=0; worst_peak=0; trough=0
+    for i,v in enumerate(sv):
+        if v>peak:peak=v;peak_idx=i
+        dd=change(v,peak)
+        if dd<worst:worst=dd;worst_peak=peak_idx;trough=i
+    recovered_at=next((i for i in range(1,len(sv)) if absolute[i]>0 and relative[i]>=recovery),None)
+    regained=next((i for i in range(trough+1,len(sv)) if sv[i]>=sv[worst_peak]),None) if worst<0 else None
+    return {'sectorReturnPct':absolute[-1],'benchmarkReturnPct':benchmark[-1],
+            'relativeReturnPct':relative[-1],'maxDrawdownPct':worst,
+            'drawdownPeakDate':dates[worst_peak] if worst<0 else None,
+            'drawdownTroughDate':dates[trough] if worst<0 else None,
+            'drawdownRecoveryDate':dates[regained] if regained is not None else None,
+            'firstRecoveryDate':dates[recovered_at] if recovered_at is not None else None,
+            'firstRecoveryObservations':recovered_at,
+            'recovered':absolute[-1]>0 and relative[-1]>=recovery,
+            'recoveryRetainedAtHorizon':None if recovered_at is None else absolute[-1]>0 and relative[-1]>=recovery}
+
 def review(packet,*,local_review_confirmed=False):
     need(local_review_confirmed is True,'explicit local review permission required')
     need(set(packet)=={'format','study','definitions','plan','sessions','driver','sector','benchmark'} and packet['format']=='INVESTLAB_SECTOR_RECOVERY_LOCAL_V1','schema')
@@ -58,7 +85,7 @@ def review(packet,*,local_review_confirmed=False):
     audit=[]
     for anchor in anchors:
         i=idx[anchor];ad=day(anchor)
-        rec={'anchor':anchor,'end':dates[i+H],'status':'pending','signal':None,'recovered':None,'sectorReturnPct':None,'relativeReturnPct':None}
+        rec={'anchor':anchor,'end':dates[i+H],'status':'pending','signal':None,'recovered':None,'sectorReturnPct':None,'relativeReturnPct':None,'benchmarkReturnPct':None,'maxDrawdownPct':None,'drawdownPeakDate':None,'drawdownTroughDate':None,'drawdownRecoveryDate':None,'firstRecoveryDate':None,'firstRecoveryObservations':None,'recoveryRetainedAtHorizon':None,'driverPeakDate':None,'driverPeakValue':None,'driverPreviousDecline':None,'driverLatestDecline':None,'driverDeclineUnit':STUDIES[kind]}
         audit.append(rec)
         if ad>=cutoff or day(dates[i+H])>=cutoff:continue
         # Only observations strictly prior to anchor and available before anchor.
@@ -69,20 +96,38 @@ def review(packet,*,local_review_confirmed=False):
         peak=max(hist[:-2])
         if STUDIES[kind]=='percent' and peak<=0:rec['status']='nonpositive-driver-peak';continue
         drop=lambda v:(peak-v)*100 if STUDIES[kind]=='bp' else (peak-v)/peak*100
-        rec['signal']=drop(hist[-2])<threshold<=drop(hist[-1])
+        before,latest=drop(hist[-2]),drop(hist[-1])
+        if not number(before) or not number(latest):
+            rec['status']='driver-numeric-range';continue
+        rec.update(driverPeakDate=dates[i-L-1+hist[:-2].index(peak)],driverPeakValue=peak,driverPreviousDecline=before,driverLatestDecline=latest)
+        rec['signal']=before<threshold<=latest
         window=dates[i:i+H+1]
         sv,bv=get(s,window,cutoff),get(b,window,cutoff)
         if sv is None or bv is None:rec['status']='outcome-missing-or-late';continue
-        sr=100*(sv[-1]/sv[0]-1)
-        rr=100*((sv[-1]/sv[0])/(bv[-1]/bv[0])-1)
-        rec.update(status='included',sectorReturnPct=sr,relativeReturnPct=rr,recovered=sr>0 and rr>=recovery)
+        try:
+            metrics=path_metrics(sv,bv,window,recovery)
+        except (ValueError,OverflowError,ZeroDivisionError):
+            rec['status']='outcome-numeric-range';continue
+        rec.update(status='included',**metrics)
     included=[r for r in audit if r['status']=='included']
     groups={}
     for state,label in ((True,'signal'),(False,'control')):
         a=[r for r in included if r['signal'] is state]
         hits=sum(r['recovered'] for r in a)
-        groups[label]={'n':len(a),'recovered':hits,'recoveryRate':hits/len(a) if a else None,'medianRelativeReturnPct':median(r['relativeReturnPct'] for r in a) if a else None}
+        first=[r['firstRecoveryObservations'] for r in a if r['firstRecoveryObservations'] is not None]
+        groups[label]={'n':len(a),'recovered':hits,'recoveryRate':hits/len(a) if a else None,'medianRelativeReturnPct':median(r['relativeReturnPct'] for r in a) if a else None,
+                       'medianSectorReturnPct':median(r['sectorReturnPct'] for r in a) if a else None,
+                       'medianBenchmarkReturnPct':median(r['benchmarkReturnPct'] for r in a) if a else None,
+                       'medianMaxDrawdownPct':median(r['maxDrawdownPct'] for r in a) if a else None,
+                       'firstRecoveryCount':len(first),'medianFirstRecoveryObservations':median(first) if first else None,
+                       'recoveryThenLostCount':sum(r['recoveryRetainedAtHorizon'] is False for r in a)}
+    coverage={label:dict(Counter(r['status'] for r in audit if r['signal'] is state)) for state,label in ((True,'signal'),(False,'control'),(None,'unclassified'))}
+    a,b=groups['signal'],groups['control']
+    comparison={'recoveryRateDifferencePctPoints':100*(a['recoveryRate']-b['recoveryRate']) if a['n'] and b['n'] else None,
+                'medianRelativeReturnDifferencePctPoints':a['medianRelativeReturnPct']-b['medianRelativeReturnPct'] if a['n'] and b['n'] else None,
+                'matchedControlsVerified':False,'independentSamplesVerified':False,'causalEffectVerified':False}
     return {'study':kind,'plan':plan,'audit':audit,'groups':groups,'plannedCount':len(anchors),'includedCount':len(included),
             'falseDiscoveryRate':1-groups['signal']['recoveryRate'] if groups['signal']['n'] else None,
+            'coverage':coverage,'comparison':comparison,
             'calendarVerified':False,'firstAvailableVerified':False,'rightsVerified':False,'preregisteredVerified':False,
             'causalityVerified':False,'actualPerformanceVerified':False,'modelEligible':False,'requests':0,'databaseWrites':0}
