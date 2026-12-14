@@ -1,0 +1,39 @@
+import {compareHikePaths} from '../analysis/phase2-rate-hike-study.mjs';
+import {compareHikeEvidence} from '../analysis/phase2-hike-evidence-comparison.mjs';
+import {readEventRiskPacket} from '../analysis/phase2-event-risk-study.mjs';
+const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
+const svg=(t,a={},s)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',t);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));if(s!==undefined)n.textContent=s;return n;};
+const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'—';
+const colors=['#80b6ff','#f3bc68','#74d5b4','#d6a0ff','#ff8e98','#a6d66e','#f4a7d3','#62cbd9'];
+const labels={'threshold-met':'하락 기준 충족','threshold-not-met':'기준 미충족','incomplete':'기간 미확보'};
+let review=null,ids=[],packet=null,epoch=0;
+function resetEvidence(){++epoch;packet=null;$('rhRiskFile').value='';$('rhRiskSeries').replaceChildren();$('rhRiskSeries').disabled=true;$('rhRiskRows').replaceChildren();$('rhRiskCases').replaceChildren();$('rhRiskStatus').textContent='위험자료 미연결';}
+export function setHikeComparison(next,{clearPacket=false}={}){
+ review=next;ids=next?.cases.filter(c=>c.path.length).slice(0,5).map(c=>c.id)??[];
+ if(clearPacket){resetEvidence();$('rhRiskConsent').checked=false;$('rhRiskFile').disabled=true;}
+ $('rhCompare').hidden=!next;$('rhElapsed').value='full';controls();draw();
+}
+function controls(){const s=$('rhChoose');s.replaceChildren();if(!review)return;for(const c of review.cases){const l=add(s,'label'),i=document.createElement('input');i.type='checkbox';i.checked=ids.includes(c.id);i.disabled=!c.path.length;i.dataset.hikeId=c.id;l.append(i,document.createTextNode(' '+c.id+' · '+c.preCloseDate+(c.overlap?' (중첩)':'')));i.onchange=()=>{if(i.checked&&ids.length>=20){i.checked=false;$('rhPathStatus').textContent='최대 20개 사례 선택 가능';return;}ids=i.checked?[...ids,c.id]:ids.filter(x=>x!==c.id);draw();};}}
+function draw(){for(const id of ['rhPathChart','rhPathLegend','rhPathRows'])$(id).replaceChildren();if(!review){drawEvidence();return;}
+ const elapsed=$('rhElapsed').value==='full'?null:Number($('rhElapsed').value),r=compareHikePaths(review,{ids,elapsed});
+ $('rhPathStatus').textContent='선택 '+ids.length+'개 · 기준 종가=0% · '+(elapsed===null?'선택 후속기간 '+review.horizon:'동일 경과 '+elapsed)+' 관측일 · 중첩·미확보 포함, 독립 표본 아님';
+ const values=r.paths.flatMap(p=>p.points.map(x=>x.returnPct));if(!values.length){add($('rhPathChart'),'p','표시할 관측 경로 없음');drawEvidence();return;}
+ const end=elapsed??review.horizon,lo=Math.min(-1,...values),hi=Math.max(1,...values),x=n=>42+302*(n+60)/(60+end),y=v=>192-162*(v-lo)/(hi-lo);
+ const g=svg('svg',{viewBox:'0 0 360 225',role:'img','aria-label':'금리 인상 전후 동일 경과 관측일 수익률 비교'});g.style.cssText='width:100%;height:auto;display:block;max-width:760px';
+ for(const v of [lo,0,hi])g.append(svg('line',{x1:42,x2:344,y1:y(v),y2:y(v),stroke:'#536785'}),svg('text',{x:38,y:y(v)+3,'text-anchor':'end','font-size':10,fill:'#bac8df'},fmt(v)+'%'));
+ g.append(svg('line',{x1:x(0),x2:x(0),y1:24,y2:192,stroke:'#e9b66e','stroke-dasharray':'4 4'}));
+ for(const n of [-60,-30,0,...(end?[end]:[])])g.append(svg('text',{x:x(n),y:211,'text-anchor':'middle','font-size':10,fill:'#bac8df'},String(n)));
+ for(const [i,p] of r.paths.entries()){const color=colors[i%colors.length];g.append(svg('polyline',{points:p.points.map(z=>x(z.offset)+','+y(z.returnPct)).join(' '),fill:'none',stroke:color,'stroke-width':1.7,'stroke-dasharray':p.overlap?'5 3':'none','data-hike-path':p.id}));const l=add($('rhPathLegend'),'p',p.id+' · '+(labels[p.status]??p.status)+(p.overlap?' · 중첩':''));l.style.borderLeft='4px solid '+color;l.style.paddingLeft='6px';}
+ let segment=[];const flush=()=>{if(segment.length>1)g.append(svg('polyline',{points:segment.map(z=>x(z.offset)+','+y(z.median)).join(' '),fill:'none',stroke:'#edf3ff','stroke-width':2.8,'data-hike-median':'true'}));segment=[];};for(const d of r.distribution){if(d.median===null)flush();else segment.push(d);}flush();$('rhPathChart').append(g);
+ for(const d of r.distribution.filter(z=>[-60,-20,-5,0,5,10,20,60,end].includes(z.offset))){const tr=add($('rhPathRows'),'tr');for(const v of [d.offset,d.n+'/'+ids.length,fmt(d.median)])add(tr,'td',String(v));}drawEvidence();
+}
+function drawEvidence(){for(const id of ['rhRiskRows','rhRiskCases'])$(id).replaceChildren();if(!review||!packet||!$('rhRiskConsent').checked||!$('rhRiskSeries').value){$('rhRiskStatus').textContent='위험자료 및 지표 선택 필요';return;}
+ try{const r=compareHikeEvidence(review,packet,{consent:true,ids,seriesId:$('rhRiskSeries').value,rawDirection:$('rhRiskDirection').value});
+ $('rhRiskStatus').textContent='선택 사례의 원수치 방향 비교 · 최초 관측 시점은 실제 신호 시작일 아님 · 위험점수/확률 없음';
+ for(const s of r.summary)for(const a of s.groups){const tr=add($('rhRiskRows'),'tr');for(const v of [s.leadDays,labels[a.status],a.total,a.matched,a.oppositeOrFlat,a.unknown,a.overlap])add(tr,'td',String(v));}
+ for(const c of r.cases){const tr=add($('rhRiskCases'),'tr'),last=c.checkpoints.at(-1);for(const v of [c.id,labels[c.status]??c.status,c.firstObservedLeadDays??'—',last?.observationDate??'—',fmt(last?.value),fmt(last?.change),fmt(last?.rate),fmt(last?.streakDays),last?.availableAt??'—'])add(tr,'td',String(v));}
+ }catch(e){$('rhRiskStatus').textContent='비교 보류: '+e.message;}
+}
+$('rhElapsed').onchange=draw;$('rhNone').onclick=()=>{ids=[];controls();draw();};$('rhRiskSeries').onchange=drawEvidence;$('rhRiskDirection').onchange=drawEvidence;
+$('rhRiskConsent').onchange=()=>{resetEvidence();$('rhRiskFile').disabled=!$('rhRiskConsent').checked;drawEvidence();};
+$('rhRiskFile').onchange=async()=>{const f=$('rhRiskFile').files[0];resetEvidence();const token=epoch;try{if(!f||f.size>4000000||!$('rhRiskConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('rhRiskConsent').checked)return;const p=readEventRiskPacket(raw,{consent:true});packet=raw;for(const b of p.bindings)$('rhRiskSeries').append(new Option(b.seriesId+' · '+b.unit+' · '+b.sourceId,b.seriesId));$('rhRiskSeries').disabled=!p.bindings.length;drawEvidence();}catch(e){if(token===epoch)$('rhRiskStatus').textContent='등록 보류: '+e.message;}};
