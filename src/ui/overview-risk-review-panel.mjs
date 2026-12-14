@@ -21,6 +21,14 @@ function render(r,sample,compound){
  const change=compound.change,review=el('section');review.id='orCompoundReview';
  review.append(el('h3','위험 변화·복합 근거 검토 (미검증)'),el('p',change.status==='review-candidate'?'기록 점수 변화 '+num(change.declaredScoreChange)+'점 / '+num(change.elapsedDays)+'일 · 일평균 '+num(change.scoreChangePerCalendarDay)+'점 · 가속도 '+num(change.scoreAccelerationPerCalendarDaySquared)+'점/일²':'비교 보류 · '+({'stale-snapshot':'오래된 분석자료','adjacent-assessment-missing':'인접 평가 누락','method-changed':'평가방법 변경','record-order-unconfirmed':'기록 순서 미확인'}[change.reason]??change.reason)),el('p','복합 검토 후보: '+(compound.compoundReviewCandidate?'해당':'판단 보류 또는 조건 미충족')+' · 새 관측 지지 분야 '+compound.supportingDomainsWithNewObservations.length+'개 · 원본 그룹 '+compound.sourceGroups.length+'개 (독립 증거 아님)'),el('p','급속 악화 기준 및 실제 위험 해소 미검증 · 실제 알림 발행 없음'));
  for(const row of compound.rows)review.append(el('p',row.label+' · '+(row.supportNote?'지지 '+row.supportNote:'')+' '+(row.counterNote?'반대 '+row.counterNote:'')+' · 관측 변화 '+num(row.rawDelta)+' '+(row.unit??'')+' · 위험방향 미확인'));
+ const overlap=compound.overlap,overlapSection=el('details');overlapSection.id='orDomainOverlap';
+ overlapSection.append(el('summary','위험분야 동시 발생 연구'),el('p','선언된 지표 가설의 관측 시점 중첩입니다. 위험 악화 확정, 인과 또는 독립 증거가 아닙니다. 미선언·자료 부족 분야는 판단 보류합니다.'));
+ if(overlap.status==='not-declared')overlapSection.append(el('p','방향 가설 미제공 · 동시 발생 판단 보류'));
+ else{
+  const c=overlap.current;
+  overlapSection.append(el('p','최근 표본: 활성 가설 분야 '+c.activeDomainCount+'/16 · 미확인 '+c.unknownDomainCount+'/16 · 중복 통합 원본 그룹 '+c.sourceGroupCount+'개'),table(['분야 A','분야 B','비교 가능 표본','동시 활성','양쪽 새 관측','양쪽 새 관측·다른 그룹','최근 연속 표본','관측 시점 간격 (일)'],overlap.pairs.map(x=>[x.leftLabel,x.rightLabel,x.comparableChecks,x.jointActiveChecks,x.bothFreshChecks,x.bothFreshDistinctGroupChecks,x.currentConsecutiveJointChecks,num(x.currentObservedSpanDays)])),el('p','비교 가능은 두 분야의 모든 선언 가설이 확인된 표본만 의미합니다. 반복 관측과 공통 출처는 독립 사건으로 계산하지 않습니다. 표본 사이의 연속 상태 및 실제 금융충격은 미검증입니다.'));
+ }
+ review.append(overlapSection);
  out.append(review);
  const link=el('a','내 투자현황에서 가상 현금전환 비교');link.href='my-portfolio.html#cashConversion';link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';out.append(el('p','개인 보유 및 평가액은 로그인된 내 투자현황에서만 비교합니다. 위험점수·개인정보는 링크로 전달하지 않습니다.'),link);
  const latest=r.latest,available=latest.indicators.filter(i=>i.status==='available-for-review').length;
