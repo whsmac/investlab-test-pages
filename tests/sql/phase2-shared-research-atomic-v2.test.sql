@@ -158,5 +158,45 @@ do $$ begin
  begin perform 1 from public.investlab_shared_read_review; raise exception 'anonymous read'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+
+-- A1 archive-wide filtering precedes paging: oldest saved record survives 30 newer entries.
+set role authenticated;
+select set_config('fixture.active_member','true',false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+insert into public.investlab_shared_research_entries(request_id,title,body)
+ values(gen_random_uuid(),'archive fixture old','archive paging fixture');
+select pg_sleep(0.01);
+insert into public.investlab_shared_research_entries(request_id,title,body)
+ select gen_random_uuid(),'archive fixture newer '||n,'archive paging fixture' from generate_series(1,30) n;
+do $$ declare old_id uuid; a uuid[]; b uuid[]; begin
+ select id into old_id from public.investlab_shared_research_entries where title='archive fixture old';
+ perform public.investlab_shared_set_interest_review(auth.uid(),old_id,true);
+ if exists(select 1 from public.investlab_shared_filtered_search_review(auth.uid(),'archive paging fixture','all',20,0) where id=old_id) then raise exception 'fixture must exceed first page'; end if;
+ if (select count(*) from public.investlab_shared_filtered_search_review(auth.uid(),'archive paging fixture','saved',20,0))<>1 or not exists(select 1 from public.investlab_shared_filtered_search_review(auth.uid(),'archive paging fixture','saved',20,0) where id=old_id) then raise exception 'saved filter applied after limit'; end if;
+ select array_agg(id) into a from public.investlab_shared_filtered_search_review(auth.uid(),'archive paging fixture','all',20,0);
+ select array_agg(id) into b from public.investlab_shared_filtered_search_review(auth.uid(),'archive paging fixture','all',20,20);
+ if cardinality(a)<>20 or cardinality(b)<>11 or a&&b then raise exception 'paging overlap or count'; end if;
+ perform public.investlab_shared_mark_read_review(auth.uid(),old_id);
+ if exists(select 1 from public.investlab_shared_filtered_search_review(auth.uid(),'archive paging fixture','unread',100,0) where id=old_id) or (select count(*) from public.investlab_shared_filtered_search_review(auth.uid(),'archive paging fixture','unread',100,0))<>30 then raise exception 'unread filter'; end if;
+ if exists(select 1 from public.investlab_shared_filtered_search_review(auth.uid(),'%','all',20,0)) then raise exception 'nonliteral search'; end if;
+ begin perform 1 from public.investlab_shared_filtered_search_review(auth.uid(),'','saved',20,-1); raise exception 'invalid offset'; exception when invalid_parameter_value then null; end;
+ begin perform 1 from public.investlab_shared_filtered_search_review(auth.uid(),'','unknown',20,0); raise exception 'invalid mode'; exception when invalid_parameter_value then null; end;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $$ begin
+ if exists(select 1 from public.investlab_shared_filtered_search_review(auth.uid(),'archive paging fixture','saved',20,0)) then raise exception 'other account saved leak'; end if;
+ if (select count(*) from public.investlab_shared_filtered_search_review(auth.uid(),'archive paging fixture','unread',100,0))<>31 then raise exception 'other account read leak'; end if;
+ begin perform 1 from public.investlab_shared_filtered_search_review('00000000-0000-0000-0000-000000000001','','saved',20,0); raise exception 'wrong owner'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('fixture.active_member','false',false);
+do $$ begin
+ begin perform 1 from public.investlab_shared_filtered_search_review(auth.uid(),'','all',20,0); raise exception 'inactive access'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+ begin perform 1 from public.investlab_shared_filtered_search_review(null,'','all',20,0); raise exception 'anonymous access'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
 rollback;
 \echo 'PASS: isolated V2 atomic research, search, lineage and RLS'
