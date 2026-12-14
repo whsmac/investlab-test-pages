@@ -17,3 +17,11 @@
 .event-range.range-expanded{position:fixed;inset:0;z-index:9999}
 .event-range:fullscreen .event-range-surface,.event-range.range-expanded .event-range-surface{max-width:1200px;margin:auto}
 @media(max-width:600px){#eventTabs{grid-template-columns:repeat(2,minmax(0,1fr))}#eventTabs button{font-size:14px}#edDetail{padding:8px}}
+
+/* Scoped local research forms and long source IDs remain within mobile viewport. */
+#scenarioReview fieldset,#scenarioReview label,#scenarioReview .wave-controls,#macroCredit details,#macroCredit .wave-scroll{min-width:0;max-width:100%}
+#scenarioReview fieldset{margin:10px 0}
+#scenarioReview input:not([type=checkbox]),#scenarioReview textarea,#scenarioReview select{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;margin-top:5px}
+#scenarioReview input[type=checkbox]{width:auto}
+#scenarioReview p,#scenarioReview legend,#scenarioReview #srOutput,#macroCredit p{overflow-wrap:anywhere}
+@media(max-width:480px){#scenarioReview .wave-controls{grid-template-columns:minmax(0,1fr)}}
