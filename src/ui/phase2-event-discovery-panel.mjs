@@ -8,6 +8,7 @@ import {discoverPeakRebound,PEAK_REBOUND_DEFAULTS} from '../analysis/phase2-peak
 import {groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
 import {eventEnvironment} from '../analysis/local-research-bundle.mjs';
+import {dailyMoveImportance} from '../analysis/phase2-display-range.mjs';
 import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const $=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toFixed(2):'미확인';
@@ -37,7 +38,7 @@ function renderList(){
  function fill(items,start,rowsId,statusId,prevId,nextId){
  const root=$(rowsId);root.replaceChildren();for(const e of items.slice(start,start+50)){
   const r=document.createElement('tr'),td=document.createElement('td'),b=append(td,'button',e.date);b.type='button';b.onclick=()=>show(e);r.append(td);
-  for(const v of [indexLabel(e.ticker),typeLabel(e),directionLabel(e.direction),valueLabel(e)])append(r,'td',v);root.append(r);}
+  for(const v of [indexLabel(e.ticker),typeLabel(e),directionLabel(e.direction),valueLabel(e),e.kind==='move'?dailyMoveImportance(e.ticker,(e.hits??[]).filter(h=>h.window===1).map(h=>h.returnPct)).label:'해당 없음'])append(r,'td',v);root.append(r);}
  $(statusId).textContent=items.length?'조회 '+(start+1)+'~'+Math.min(start+50,items.length)+' / '+items.length+'건':'선택한 범위 내 후보 없음 (자료범위 확인 필요)';
  $(prevId).disabled=start===0;$(nextId).disabled=start+50>=items.length;
  }
