@@ -11,3 +11,7 @@ Canonical requirements 17-2, 21-1~2, 27-24~30, 23-239 reviewed. Existing 587 man
 Registry 93105f2b342e416c24b32937ec46f6d00136ed0f; tests 1fb27de21595065a88cb631b3f5e4ad7d2ac466e; panel f971b8eca113fd75b90da7f7bba921eda526d63a; CI 7dd2873106c33dce318a3bbe91ae47f17a9f9e9f; discovery metadata 3ae82f5a863df749f79e2c51f84cc06f954dc98a; link tests 0e1e78004345d22034b8673ffa47b0215f751dca; display 4e80e888d85ff3a2358692e8f3db3c45ac114541; browser checks 830d9094e76f5fe1ecbb737312b9c1bed20f84d8. Checks launched; final results recorded separately after observation.
 
 Next: independently verify purpose-specific collection rights and actual official feed/API routes; recover original list when available without forcing user to re-upload at this stage; scheduler, actual content ingestion and verification, D9 notification integration. Data source and D5 empirical work remain open. No DB changes, main merge, TEST deploy, paid services, automated data collection or operational alerts.
+
+## Observed verification
+
+Dedicated 49230684357 completed/success, job 151453660702: 34/34 tests, zero fail/skip (31 previous + 3 registry). Pilot 49230684412 success. UI 49230684364 failed at external dependency install (packages.microsoft.com 403), after 161 and 21 test groups passed. Final browser snapshot 830d9094e76f5fe1ecbb737312b9c1bed20f84d8: 49230712146 completed/success; 49230712029 completed/success; 49230712099 completed/success. No operational collection or actual forecast validation.
