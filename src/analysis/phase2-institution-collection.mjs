@@ -44,20 +44,28 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
  const results=jobs.map(j=>{
   const s=bySource.get(j.sourceId),gate=automaticGate(s),events=(byEvents.get(j.id)??[]).slice().sort((a,b)=>instant(a.at)-instant(b.at));
   req(new Set(events.map(e=>instant(e.at))).size===events.length,'동일 시각 상태 충돌');
-  let state='not-checked',failures=0,version=null,origin=null,lastFailure=null;
+  let state='not-checked',failures=0,version=null,origin=null,lastFailure=null,acquiredAt=null;
   for(const e of events){
    req(state!=='verified','검증 완료 후 변경은 새 버전 연구기록으로 등록');
    if(['transient-failure','no-new-release','auto-acquired'].includes(e.kind))req(gate.allowed,'자동 접근 허용 근거 없음');
    if(e.kind==='transient-failure'){req(!version,'등록 자료 검증 대기 중');failures++;lastFailure=e;state=failures>=2?'repeated-failure':'retry-pending';}
    else if(e.kind==='rights-blocked'){req(!version,'등록 자료 검증 대기 중');lastFailure=e;state='rights-blocked';}
    else if(e.kind==='no-new-release'){req(!version,'등록 자료 검증 대기 중');failures=0;lastFailure=null;state='no-new-release';}
-   else if(e.kind==='auto-acquired'||e.kind==='manual-submitted'){req(e.versionRef&&!version,'등록 버전 필요 또는 중복 등록');version=e.versionRef;origin=e.kind==='auto-acquired'?'automatic':'manual';state='review-pending';}
-   else if(e.kind==='verified'||e.kind==='rejected'){req(state==='review-pending'&&version===e.versionRef,'등록 버전과 검토 결과 불일치');if(e.kind==='verified')state='verified';else {state='rejected';version=null;origin=null;lastFailure=e;}}
+   else if(e.kind==='auto-acquired'||e.kind==='manual-submitted'){req(e.versionRef&&!version,'등록 버전 필요 또는 중복 등록');req(j.publishedAt===null||instant(j.publishedAt)<=instant(e.at),'발표 전 확보 기록 오류');version=e.versionRef;acquiredAt=e.at;origin=e.kind==='auto-acquired'?'automatic':'manual';state='review-pending';}
+   else if(e.kind==='verified'||e.kind==='rejected'){req(state==='review-pending'&&version===e.versionRef,'등록 버전과 검토 결과 불일치');if(e.kind==='verified')state='verified';else {state='rejected';version=null;origin=null;acquiredAt=null;lastFailure=e;}}
   }
   const needsManual=j.priority==='high'&&['repeated-failure','rights-blocked','rejected'].includes(state);
-  return {...j,sourceName:s.name,groupId:s.groupId,state,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
+  return {...j,sourceName:s.name,groupId:s.groupId,state,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
  });
- return {sources,results,registeredSourceCount:sources.length,registeredGroupCount:new Set(sources.map(s=>s.groupId)).size,registryComplete:false,manualRequests:results.filter(r=>r.manualRequest),localReviewCompleteCount:results.filter(r=>r.state==='verified').length,independentVerifiedCount:0,automaticTransportEnabled:false,notificationEnabled:false,modelEligible:false};
+ // Residual 93: counts are current supplied records only, not independent acquisitions.
+ const recentFrom=instant(asOf)-7*86400000;
+ const counts=rs=>{
+  const retained=rs.filter(r=>r.acquiredAt!==null),latest=retained.slice().sort((a,b)=>instant(b.acquiredAt)-instant(a.acquiredAt)||a.id.localeCompare(b.id))[0];
+  return {automaticCount:retained.filter(r=>r.origin==='automatic').length,manualCount:retained.filter(r=>r.origin==='manual').length,recentCount:retained.filter(r=>instant(r.acquiredAt)>recentFrom).length,reviewPendingCount:retained.filter(r=>r.state==='review-pending').length,reviewCompleteCount:retained.filter(r=>r.state==='verified').length,manualRequestCount:rs.filter(r=>r.manualRequest).length,latest:latest?{id:latest.id,title:latest.title,acquiredAt:latest.acquiredAt,publishedAt:latest.publishedAt,state:latest.state}:null};
+ };
+ const groups=[...new Set(sources.map(s=>s.groupId))].map(groupId=>({groupId,sourceCount:sources.filter(s=>s.groupId===groupId).length,...counts(results.filter(r=>r.groupId===groupId))}));
+ const collectionSummary={asOf,recentFrom:new Date(recentFrom).toISOString(),...counts(results),groups,independentlyVerified:false};
+ return {collectionSummary,sources,results,registeredSourceCount:sources.length,registeredGroupCount:new Set(sources.map(s=>s.groupId)).size,registryComplete:false,manualRequests:results.filter(r=>r.manualRequest),localReviewCompleteCount:results.filter(r=>r.state==='verified').length,independentVerifiedCount:0,automaticTransportEnabled:false,notificationEnabled:false,modelEligible:false};
 }
 
 // Fed local status exchange: a user-supplied observation summary, not a verified acquisition.
