@@ -25,7 +25,12 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#fiRows').textContent(),/기관 오차 -2 %p/);
    await p.locator('#fiRows details').first().locator('summary').click();
    assert.match(await p.locator('#fiRows details').first().innerText(),/기관 대비 절대오차 감소 -3 %p/);
-   await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);
+   await p.locator('#fiCohort > summary').click();
+   assert.match(await p.locator('#fcStatus').textContent(),/공통 표본 1\/1건/);
+   assert.match(await p.locator('#fcMetrics').textContent(),/자체 MAE 5 %p · 기관 MAE 2 %p/);
+   await p.locator('#fcFrom').fill('2024-01-13');await p.locator('#fcTo').fill('2024-01-20');
+   assert.match(await p.locator('#fcStatus').textContent(),/공통 표본 0\/0건/);
+   await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);assert.equal(await p.locator('#fcMetrics article').count(),0);
 
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
    assert.match(await p.locator('#fpMetrics').textContent(),/평균 절대오차 5 %p/);
