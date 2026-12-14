@@ -250,5 +250,41 @@ do $$ begin
  if has_table_privilege('investlab_activity_reader_review','public.fixture_private_ledger','SELECT') or has_table_privilege('investlab_activity_reader_review','public.investlab_shared_interest_review','SELECT') then raise exception 'aggregate role excess privilege'; end if;
  if exists(select 1 from pg_roles where rolname='investlab_activity_reader_review' and (rolcanlogin or rolbypassrls or rolsuper)) then raise exception 'aggregate role elevated'; end if;
 end $$;
+
+-- A3 direct lineage navigation, separate from recursive traversal.
+set role authenticated;
+select set_config('fixture.active_member','true',false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$ declare root_id uuid; feedback_id uuid; ai_id uuid; derived_id uuid; begin
+ insert into public.investlab_shared_research_entries(request_id,title,body) values(gen_random_uuid(),'lineage root fixture','lineage root') returning id into root_id;
+ insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids) values(gen_random_uuid(),'feedback','lineage feedback',array[root_id]) returning id into feedback_id;
+ insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids) values(gen_random_uuid(),'ai_answer','lineage AI answer',array[feedback_id]) returning id into ai_id;
+ insert into public.investlab_shared_research_entries(request_id,entry_kind,body,parent_ids) values(gen_random_uuid(),'derived','lineage derived',array[root_id,feedback_id]) returning id into derived_id;
+ if (select count(*) from public.investlab_shared_links_review(auth.uid(),root_id,'self'))<>1 then raise exception 'self lookup'; end if;
+ if (select count(*) from public.investlab_shared_links_review(auth.uid(),root_id,'children'))<>2 or exists(select 1 from public.investlab_shared_links_review(auth.uid(),root_id,'children') where id=ai_id) then raise exception 'direct children mismatch'; end if;
+ if (select count(*) from public.investlab_shared_links_review(auth.uid(),derived_id,'parents'))<>2 then raise exception 'multiple parents missing'; end if;
+ if not exists(select 1 from public.investlab_shared_links_review(auth.uid(),feedback_id,'children') where id=ai_id) then raise exception 'nested AI missing'; end if;
+ if exists(select 1 from public.investlab_shared_links_review(auth.uid(),root_id,'parents')) then raise exception 'root parents'; end if;
+ if (select id from public.investlab_shared_links_review(auth.uid(),root_id,'children',1,0)) is not distinct from (select id from public.investlab_shared_links_review(auth.uid(),root_id,'children',1,1)) then raise exception 'page overlap'; end if;
+ begin perform 1 from public.investlab_shared_links_review(auth.uid(),root_id,'invalid'); raise exception 'invalid direction accepted'; exception when invalid_parameter_value then null; end;
+ begin perform 1 from public.investlab_shared_links_review(auth.uid(),root_id,'children',101); raise exception 'invalid limit accepted'; exception when invalid_parameter_value then null; end;
+ begin perform 1 from public.investlab_shared_links_review(auth.uid(),'99999999-9999-9999-9999-999999999999'); raise exception 'unknown target accepted'; exception when invalid_parameter_value then null; end;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $$ declare e uuid; begin
+ select id into e from public.investlab_shared_research_entries where title='lineage root fixture';
+ if (select count(*) from public.investlab_shared_links_review(auth.uid(),e,'children'))<>2 then raise exception 'other member shared links missing'; end if;
+ begin perform 1 from public.investlab_shared_links_review('00000000-0000-0000-0000-000000000001',e); raise exception 'forged member'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('fixture.active_member','false',false);
+do $$ begin
+ begin perform 1 from public.investlab_shared_links_review(auth.uid(),null); raise exception 'inactive member'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+ begin perform 1 from public.investlab_shared_links_review(null,null); raise exception 'anonymous links'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
 rollback;
 \echo 'PASS: isolated V2 atomic research, search, lineage and RLS'
