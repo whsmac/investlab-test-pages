@@ -1,0 +1,31 @@
+name: Phase2 MA structure research checks (NO DEPLOY)
+on:
+  push:
+    branches:
+      - feature/phase2-integrated-implementation-20261213
+    paths:
+      - 'src/analysis/phase2-ma-structure-events.mjs'
+      - 'src/analysis/phase2-event-discovery.mjs'
+      - 'src/ui/phase2-event-discovery-panel.mjs'
+      - 'tests/phase2-ma-structure-events.test.mjs'
+      - 'tests/phase2-event-discovery.test.mjs'
+      - 'market-inflection-research.html'
+      - '.github/workflows/phase2-ma-structure-research.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check
+        run: |
+          node --check src/analysis/phase2-ma-structure-events.mjs
+          node --check src/ui/phase2-event-discovery-panel.mjs
+      - name: Synthetic structure research and existing discovery tests
+        run: node --test tests/phase2-ma-structure-events.test.mjs tests/phase2-event-discovery.test.mjs
