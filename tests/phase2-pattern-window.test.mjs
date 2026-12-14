@@ -12,3 +12,5 @@ test('view counts same selected cases and retains formal sample minimum separate
 
 import {resizePatternWindow} from '../src/analysis/phase2-pattern-window.mjs';
 test('direct boundary resizing clamps to 3–240 observed sessions and retains opposite edge',()=>{const rr=Array.from({length:500},(_,i)=>({date:new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),close:100}));const w=patternWindow(rr,{endIndex:300,length:20});assert.equal(resizePatternWindow(rr,w,'start',-100).length,240);assert.equal(resizePatternWindow(rr,w,'start',300).length,3);assert.equal(resizePatternWindow(rr,w,'start',270).end,w.end);assert.equal(resizePatternWindow(rr,w,'end',100).length,3);assert.equal(resizePatternWindow(rr,w,'end',1000).endIndex,499);assert.equal(resizePatternWindow(rr,w,'end',310).start,w.start);assert.throws(()=>resizePatternWindow(rr,w,'x',20));assert.throws(()=>resizePatternWindow(rr,{...w,start:'wrong'},'start',20));});
+
+test('search lookback clamps leap day rather than skipping February 28',()=>{assert.equal(patternSearchFrom('2024-02-29',5),'2019-02-28');assert.equal(patternSearchFrom('2002-02-28',5),'2000-01-01');});

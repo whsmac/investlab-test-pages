@@ -14,7 +14,7 @@ export function patternWindowByDates(rows,start,end){
 }
 export function patternSearchFrom(end,years){
  req([5,10,20,40].includes(years),'검색 기간 오류');
- const d=new Date(end+'T00:00:00Z');req(Number.isFinite(+d),'기준일 오류');d.setUTCFullYear(d.getUTCFullYear()-years);
+ const d=new Date(end+'T00:00:00Z');req(Number.isFinite(+d),'기준일 오류');const month=d.getUTCMonth(),date=d.getUTCDate();d.setUTCDate(1);d.setUTCFullYear(d.getUTCFullYear()-years);const last=new Date(Date.UTC(d.getUTCFullYear(),month+1,0)).getUTCDate();d.setUTCDate(Math.min(date,last));
  return [d.toISOString().slice(0,10),'2000-01-01'].sort().at(-1);
 }
 export function revealPatternOutcome(rows,result){
