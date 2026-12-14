@@ -1,7 +1,7 @@
 import {reviewDirectionalWarningCohort} from '../analysis/phase2-warning-review.mjs';
 import {reviewDirectionalForecastCandidate} from '../analysis/shared-directional-forecast-candidate.mjs';
 import {createDirectionalTracking} from '../analysis/shared-directional-tracking.mjs';
-import {compareDirectionalRule,compareWarningModelVersions,MODEL_VERSION_REVIEW_FORMAT,createWarningModelVersionHistory,MODEL_VERSION_HISTORY_FORMAT} from '../analysis/shared-directional-rule-review.mjs';
+import {compareDirectionalRule,compareWarningModelVersions,MODEL_VERSION_REVIEW_FORMAT,createWarningModelVersionHistory,MODEL_VERSION_HISTORY_FORMAT,reviewWarningModelReadiness} from '../analysis/shared-directional-rule-review.mjs';
 const $=id=>document.getElementById(id),line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const pct=v=>v===null?'미확인':(100*v).toFixed(1)+'%',num=v=>v===null?'미확인':v.toFixed(2);
 const statuses={paired:'공통 평가 포함',overlap:'계획 기간 중복','baseline-unavailable':'기준자료 미확보',pending:'기간 미종료','missing-observation':'종가 누락','missing-issue':'예측 누락','reference-mismatch':'기준 종가 불일치'};
@@ -11,6 +11,23 @@ const versionHistory=createWarningModelVersionHistory();
 function downloadHistory(raw,name){const u=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function renderHistory(root){const section=line(root,'section','');section.id='drHistory';const list=versionHistory.list();line(section,'h4','모델 개선 로컬 연구이력');line(section,'p','보존 '+list.length+'건 · 원본 예측/관측 및 고정 계획 포함 · 서버 저장 없음');for(const h of list)line(section,'p','기록 '+h.version+' · '+h.asOf+' · 검증 공통 '+h.result.evaluation.pairedCount+'/'+h.result.evaluation.plannedCount+'건');const save=line(section,'button','연구이력 JSON 저장');save.type='button';save.disabled=!list.length;save.onclick=()=>downloadHistory(versionHistory.export({consent:true}),'INVESTLAB-model-history.json');line(section,'p','복원 시 별도 원본자료와 비교하고 성과를 재계산합니다. 전자서명 및 외부 진위 확인은 아닙니다.');}
 
+function renderReadiness(root,plan){
+ root.querySelector('#drReadiness')?.remove();
+ const section=line(root,'section','');section.id='drReadiness';line(section,'h4','모델 변경 검토 체크리스트');
+ try{
+  const records=versionHistory.list(),raw=records.length?JSON.parse(versionHistory.export({consent:true})):null;
+  // A saved older snapshot is not a match for a newly extended packet.
+  let r;try{r=reviewWarningModelReadiness(packet,plan,{asOf:new Date().toISOString(),consent:true,history:raw});}catch{r=reviewWarningModelReadiness(packet,plan,{asOf:new Date().toISOString(),consent:true});}
+  const names={'development-coverage':'개발 표본 확보','evaluation-coverage':'검증 표본 확보','sample-size':'최소 표본 (전체/사건/대조)','period-closed':'검증기간 종료','issued-mode':'발행 방식','performance':'성능 비교','history':'현재 원본과 일치한 연구이력','source-authenticity':'원본자료 진위','calendar':'거래일 검증','preregistration':'사전 등록 확인','holdout-independence':'독립 검증표본','model-artifact':'실제 모델 산출물 검증','authorized-approval':'권한 있는 변경 승인'};
+  const states={'local-pass':'로컬 조건 충족',missing:'추가 확인 필요',review:'성과 재검토','declared-only':'선언값','external-unverified':'외부 검증 필요'};
+  const perf={'incomplete':'성과 미확인','tradeoff-or-worse':'상충 또는 악화','descriptive-improvement':'기술적 개선 관측','unchanged':'변화 없음'};
+  line(section,'p','판단: 기존 모델 유지 · '+perf[r.performance]+' · 실제 승인 없음');
+  for(const c of r.checks)line(section,'p',names[c.id]+' · '+states[c.status]+(c.detail!==null?' · '+(perf[c.detail]??c.detail):''));
+  for(const m of r.metrics)line(section,'p',({'recall':'포착률','false-positive-rate':'오경보율',brier:'Brier'})[m.id]+' · '+({improved:'개선',worsened:'악화',unchanged:'동일',unknown:'미확인'})[m.status]);
+  for(const [k,n] of Object.entries(r.missingByStatus))line(section,'p','제외 '+(statuses[k]??(k==='different-input'?'입력 해시 불일치':k))+' '+n+'건');
+  line(section,'p','로컬 조건 충족은 실제 적용 승인이 아닙니다. 모델 및 경보는 변경되지 않습니다.');
+ }catch(e){line(section,'p','검토 보류: '+e.message);}
+}
 function resetRule(clearFile=true){ruleEpoch++;if(clearFile)$('drFile').value='';$('drFile').disabled=!packet||!$('dwConsent').checked;$('drRun').disabled=!packet||!$('dwConsent').checked||!$('drFile').files.length;$('drResults').replaceChildren();$('drStatus').textContent='변경 검토 미연결 · 기존 기준 유지';}
 const context=()=>({rationale:$('dwRationale').value,counterEvidence:$('dwCounter').value,invalidation:$('dwInvalidation').value});
 function invalidateCandidate(){$('dwCandidate').replaceChildren();$('dwTrackSave').disabled=true;}
@@ -30,7 +47,7 @@ $('dwPreview').onclick=()=>{const root=$('dwCandidate');invalidateCandidate();tr
 $('dwTrackSave').onclick=()=>{try{if(!packet||!$('dwConsent').checked)throw Error('자료 이용조건 확인');const s=createDirectionalTracking(packet,{anchor:$('dwAnchor').value,recordedAt:new Date().toISOString(),context:context(),consent:true});const u=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-tracking-'+s.packet.plan.ticker+'-'+s.anchor+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);line($('dwCandidate'),'p','사전 추적 파일 저장 요청 완료 · 독립 검증 전');}catch(e){invalidateCandidate();line($('dwCandidate'),'p',e.message);}};
 $('drFile').onchange=()=>resetRule(false);
 $('drClear').onclick=()=>resetRule();
-$('drRun').onclick=async()=>{resetRule(false);const g=ruleEpoch;try{const f=$('drFile').files[0];if(!packet||!$('dwConsent').checked||!f||f.size>8000000)throw Error('방향별 연구자료 및 변경 검토 계획 확인');$('drRun').disabled=true;const p=JSON.parse(await f.text());if(g!==ruleEpoch||!packet||!$('dwConsent').checked)return;if(p.format===MODEL_VERSION_HISTORY_FORMAT){const r=versionHistory.restore(p,{asOf:new Date().toISOString(),consent:true,referencePacket:packet});$('drStatus').textContent='연구이력 '+r.restoredCount+'건 복원 · 성과 재계산 · 실제 적용 없음';renderHistory($('drResults'));return;}if(p.format===MODEL_VERSION_REVIEW_FORMAT){
+$('drRun').onclick=async()=>{resetRule(false);const g=ruleEpoch;try{const f=$('drFile').files[0];if(!packet||!$('dwConsent').checked||!f||f.size>8000000)throw Error('방향별 연구자료 및 변경 검토 계획 확인');$('drRun').disabled=true;const p=JSON.parse(await f.text());if(g!==ruleEpoch||!packet||!$('dwConsent').checked)return;if(p.format===MODEL_VERSION_HISTORY_FORMAT){const r=versionHistory.restore(p,{asOf:new Date().toISOString(),consent:true,referencePacket:packet});$('drStatus').textContent='연구이력 '+r.restoredCount+'건 복원 · 성과 재계산 · 실제 적용 없음';renderHistory($('drResults'));renderReadiness($('drResults'),versionHistory.list().at(-1).plan);return;}if(p.format===MODEL_VERSION_REVIEW_FORMAT){
  const r=compareWarningModelVersions(packet,p,{asOf:new Date().toISOString(),consent:true}),root=$('drResults');
  $('drStatus').textContent='버전 비교 · 검증 공통 '+r.evaluation.pairedCount+'/'+r.evaluation.plannedCount+'건 · '+(r.descriptiveGate?'기술 검토 가능':'표본/검증 조건 부족')+' · 실제 적용 없음';
  line(root,'h3','원본 '+r.originalVersion.id+' '+r.originalVersion.version+' → 후보 '+r.candidateVersion.id+' '+r.candidateVersion.version);
@@ -42,7 +59,7 @@ $('drRun').onclick=async()=>{resetRule(false);const g=ruleEpoch;try{const f=$('d
   for(const a of v.audit.slice(0,100))line(el,'p',a.anchor+' · '+(statuses[a.status]??(a.status==='different-input'?'입력 해시 불일치':a.status)));
  }
  line(root,'p','개선 가설: '+p.rationale);line(root,'p','원본/후보 해시 및 검증 기간은 선언값입니다. 독립 표본·실제 성능·승인 미검증 · 자동 적용 금지');
- const append=line(root,'button','현재 검토 이력 추가');append.type='button';append.onclick=()=>{try{versionHistory.append(packet,p,{asOf:new Date().toISOString(),consent:true});root.querySelector('#drHistory')?.remove();renderHistory(root);append.disabled=true;}catch(e){line(root,'p',e.message);}};renderHistory(root);
+ const append=line(root,'button','현재 검토 이력 추가');append.type='button';append.onclick=()=>{try{versionHistory.append(packet,p,{asOf:new Date().toISOString(),consent:true});root.querySelector('#drHistory')?.remove();renderHistory(root);renderReadiness(root,p);append.disabled=true;}catch(e){line(root,'p',e.message);}};renderHistory(root);renderReadiness(root,p);
  const save=line(root,'button','연구계획 JSON 저장');save.type='button';save.onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(r.plan)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-model-review-'+p.researchId+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);};
  return;
  }const r=compareDirectionalRule(packet,p,{asOf:new Date().toISOString(),consent:true});$('drStatus').textContent='공통 '+r.pairedCount+'/'+r.plannedCount+'건 · '+(r.minimumSampleMet?'기술통계 비교':'표본 부족')+' · 기존 기준 '+pct(r.appliedThreshold)+' 유지';const root=$('drResults');line(root,'p','비교 기간 '+r.plan.evaluationFrom+' ~ '+r.plan.evaluationTo+' · 변경 후보 '+pct(r.proposedThreshold)+' · 실제 적용 없음');for(const m of r.comparisons){const a=line(root,'article','');line(a,'h4',m.modelId+' · '+m.version);for(const [label,k] of [['포착률','recall'],['미탐률','missRate'],['적중률','precision'],['오경보율','falsePositiveRate']])line(a,'p',label+' '+pct(m.before[k])+' → '+pct(m.after[k]));}line(root,'p','검토 근거: '+r.plan.rationale);line(root,'p','사전 등록·독립 표본·승인 미확인 · 모델 및 경보 기준 변경 없음');}catch(e){if(g===ruleEpoch)$('drStatus').textContent='검토 보류: '+e.message;}finally{if(g===ruleEpoch)$('drRun').disabled=false;}};
