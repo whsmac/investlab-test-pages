@@ -1,0 +1,118 @@
+{
+  "format": "INVESTLAB_OFFICIAL_ACQUISITION_RESULT_V1",
+  "asOf": "2026-12-15",
+  "baseline": "291b14cc2657f6eefbeb5362b1a09cf3a1f403bc",
+  "approvedByUser": true,
+  "scope": "one-time free direct Treasury/BLS; no recurring, DB, deployment, raw Git or model activation",
+  "originalFilesAcquired": 0,
+  "originalAttempts": [
+    {
+      "id": "T1-archive",
+      "status": "dns-failure-and-web-file-unavailable"
+    },
+    {
+      "id": "T1-2025",
+      "status": "dns-failure"
+    },
+    {
+      "id": "T1-2026",
+      "status": "dns-failure"
+    },
+    {
+      "id": "T2-dec2026",
+      "status": "dns-failure"
+    },
+    {
+      "id": "T3-api",
+      "status": "dns-failure-and-web-api-unavailable"
+    }
+  ],
+  "derivedLocalPackage": {
+    "format": "INVESTLAB_OFFICIAL_WEB_TABLE_EXTRACT_V1",
+    "filename": "official_web_table_extract_20261215.json",
+    "bytes": 12075,
+    "sha256": "7e27c14a6134e8e03651a391182eee947bdb49d7c170142ea5793d9339aac265",
+    "rawOriginal": false,
+    "persistentBackupVerified": false,
+    "rawValuesPublished": false
+  },
+  "results": [
+    {
+      "id": "T3",
+      "indicatorIds": [
+        "I18"
+      ],
+      "classification": "official-web-table-transcription-crosschecked",
+      "sources": [
+        "https://data.bls.gov/timeseries/LNS14000000?years_option=all_years",
+        "https://www.bls.gov/charts/employment-situation/civilian-unemployment-rate.htm"
+      ],
+      "first": "2024-01",
+      "last": "2026-11",
+      "rows": 35,
+      "numeric": 34,
+      "missing": 1,
+      "missingPeriod": "2025-10",
+      "revisionPeriod": "2026-01",
+      "crosscheckMismatch": 0,
+      "duplicatePeriods": 0,
+      "scopeCompleteThroughObservedMonth": true,
+      "rawApiAcquired": false
+    },
+    {
+      "id": "T1",
+      "indicatorIds": [
+        "I09"
+      ],
+      "classification": "partial-official-web-table-excerpt-transcription",
+      "sources": [
+        "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2024&type=daily_treasury_real_yield_curve",
+        "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2025&type=daily_treasury_real_yield_curve",
+        "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve"
+      ],
+      "rows": 74,
+      "numeric": 74,
+      "missing": 0,
+      "byYear": {
+        "2024": 25,
+        "2025": 24,
+        "2026": 25
+      },
+      "first": "2024-01-02",
+      "last": "2026-02-06",
+      "duplicateDates": 0,
+      "weekendDates": 0,
+      "complete": false
+    },
+    {
+      "id": "T2",
+      "indicatorIds": [
+        "I07",
+        "I08"
+      ],
+      "classification": "official-web-table-transcription",
+      "source": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?page=5&type=daily_treasury_yield_curve",
+      "first": "2026-12-01",
+      "last": "2026-12-11",
+      "dates": 9,
+      "observations": 18,
+      "missing": 0,
+      "duplicateDates": 0,
+      "weekendDates": 0,
+      "afterPriorCutoffDates": 3,
+      "overlapCandidateDates": 6,
+      "overlapValuesCompared": false,
+      "complete": false
+    }
+  ],
+  "actualRawHashVerified": false,
+  "firstAvailableVerified": false,
+  "calendarVerified": false,
+  "sourceRightsFullyVerified": false,
+  "actualEmpiricalWindows": 0,
+  "modelEligible": false,
+  "dbApply": false,
+  "testDeploy": false,
+  "rawGitPublication": false,
+  "recurringSchedule": false
+}

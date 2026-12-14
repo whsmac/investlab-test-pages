@@ -1,8 +1,8 @@
 {
   "format": "INVESTLAB_BOUNDED_OFFICIAL_ACQUISITION_PROPOSAL_V1",
   "asOf": "2026-12-15",
-  "approval": "pending-user-explicit-approval",
-  "execution": false,
+  "approval": "user-approved-bounded-one-time-2026-12-15",
+  "execution": "attempted-partial-web-table-extract-original-download-blocked",
   "priority": [
     {
       "id": "T1",
@@ -52,5 +52,6 @@
   },
   "failure": "Report blocked downloads and retain manual fallback. Never bypass provider access controls; no alternate proxy or paid service.",
   "rightsGate": "Per-file source terms and exact identity reviewed before retrieval; no grant inferred from this approval.",
-  "empiricalGate": "Source authenticity, original release availability, official calendar where relevant, independent quality checks and fixed validation protocol still required."
+  "empiricalGate": "Source authenticity, original release availability, official calendar where relevant, independent quality checks and fixed validation protocol still required.",
+  "result": "docs/phase2/official-acquisition-result-20261215.json"
 }
