@@ -1,4 +1,5 @@
 // Declared selected cohort, not independently verified historical performance.
+import {CORE_INDICATORS} from './phase2-core-indicators.mjs';
 import {reviewIndicatorDirections} from './phase2-indicator-direction-review.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
@@ -7,12 +8,20 @@ const ratio=(n,d)=>d?n/d:null,ms=86400000;
 export const DIRECTION_COHORT_FORMAT='INVESTLAB_DIRECTION_COHORT_LOCAL_V1';
 export function validateDirectionCohort(plan,p,{asOf}){
  if(plan===undefined)return;
- req(exact(plan,['format','ticker','horizon','thresholdPct','developmentThrough','evaluationFrom','evaluationTo','anchors','directionPlan'])&&plan.format===DIRECTION_COHORT_FORMAT&&plan.ticker===p.ticker&&plan.horizon===p.horizon&&plan.thresholdPct===p.thresholdPct,'선행징후 검증 대상 오류');
+ const keys=['format','ticker','horizon','thresholdPct','developmentThrough','evaluationFrom','evaluationTo','anchors','directionPlan'];
+ req((exact(plan,keys)||exact(plan,[...keys,'compound']))&&plan.format===DIRECTION_COHORT_FORMAT&&plan.ticker===p.ticker&&plan.horizon===p.horizon&&plan.thresholdPct===p.thresholdPct,'선행징후 검증 대상 오류');
  req(day(plan.developmentThrough)&&day(plan.evaluationFrom)&&day(plan.evaluationTo)&&plan.developmentThrough<plan.evaluationFrom&&plan.evaluationFrom<=plan.evaluationTo&&plan.evaluationTo<p.comparisonDate,'개발/검증 기간 분리 오류');
  req(Array.isArray(plan.anchors)&&plan.anchors.length===p.anchors.length&&plan.anchors.every((a,i)=>exact(a,['id','date'])&&a.id===p.anchors[i].id&&a.date===p.anchors[i].date&&a.date>=plan.evaluationFrom&&a.date<=plan.evaluationTo),'고정 사례 불일치');
  const first=Math.min(...plan.anchors.map(a=>Date.parse(a.date+'T00:00:00Z')))-89*ms-1;
  const devEnd=Date.parse(plan.developmentThrough+'T00:00:00Z')+ms-1,recorded=instant(plan.directionPlan?.recordedAt);
  req(recorded!==null&&recorded<first&&recorded<=instant(asOf)&&devEnd<first&&recorded>=devEnd,'최초 선행 체크포인트 전 개발 종료 및 가설 선언 필요');
+ if(Object.hasOwn(plan,'compound')){
+  const c=plan.compound,rs=plan.directionPlan?.rules;
+  req(exact(c,['baselineId','indicatorIds','mode','recordedAt'])&&c.mode==='all-active'&&instant(c.recordedAt)===recorded&&Array.isArray(rs)&&Array.isArray(c.indicatorIds)&&c.indicatorIds.length>=2&&c.indicatorIds.length<=8&&new Set(c.indicatorIds).size===c.indicatorIds.length&&c.indicatorIds.includes(c.baselineId),'복합 가설 사전 선언 오류');
+  const selected=c.indicatorIds.map(id=>rs.find(r=>r.indicatorId===id)),domains=c.indicatorIds.map(id=>CORE_INDICATORS.find(r=>r.id===id)?.domainId);
+  req(selected.every(Boolean)&&domains.every(Boolean)&&new Set(domains).size===domains.length&&new Set(selected.map(r=>r.sourceId)).size===selected.length,'복합 가설은 서로 다른 등록 분야 및 출처 필요');
+ }
+
 }
 export function directionCohortCase(plan,snapshots,{ticker,asOf}){
  if(!plan)return null;
@@ -22,6 +31,39 @@ export function directionCohortCase(plan,snapshots,{ticker,asOf}){
   return {indicatorId:r.indicatorId,label:r.label,state:p.state==='active'?'present':p.state==='unknown'?'unknown':'absent',checkpointState:p.state,firstActiveAt:first?.asOf??null,activeRunStartAt:runStart,points:r.points};
  });
 }
+
+export function compoundDirectionCase(plan,snapshots,signals){
+ if(!plan?.compound)return null;
+ const c=plan.compound,selected=c.indicatorIds.map(id=>signals.find(s=>s.indicatorId===id));
+ const points=snapshots.map((s,j)=>{
+  const ps=selected.map(x=>x.points[j]),ind=c.indicatorIds.map(id=>s.indicators.find(i=>i.id===id));
+  const refs=ind.map(i=>i.latest?.evidenceRef),sources=ind.map(i=>i.sourceId);
+  const known=ps.every(p=>p.state!=='unknown')&&ind.every(i=>i.status==='available-for-review');
+  const distinct=refs.every(Boolean)&&sources.every(Boolean)&&new Set(refs).size===refs.length&&new Set(sources).size===sources.length;
+  const state=!known||!distinct?'unknown':ps.every(p=>p.state==='active')?'present':'absent';
+  return {asOf:s.asOf,state,reason:!known?'unavailable':!distinct?'common-or-missing-lineage':null};
+ });
+ let runStart=null;for(let i=points.length-1;i>=0&&points[i].state==='present';i--)runStart=points[i].asOf;
+ return {state:points.at(-1).state,activeRunStartAt:runStart,points};
+}
+function compoundMetrics(rows,key){
+ const count=(o,s)=>rows.filter(r=>r.outcome===o&&r[key]===s).length;
+ const tp=count('event','present'),fn=count('event','absent'),fp=count('control','present'),tn=count('control','absent');
+ return {tp,fn,fp,tn,recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),falsePositiveRate:ratio(fp,fp+tn)};
+}
+function summarizeCompound(plan,audit,cases){
+ if(!plan.compound)return null;
+ const c=plan.compound;
+ const rows=audit.map((a,i)=>{
+  const b=a.signals.find(s=>s.indicatorId===c.baselineId),v=cases[i].compoundSignal;
+  const lead=v.state==='present'&&a.status==='eligible'&&a.outcome==='event'&&a.firstBreachDate&&v.activeRunStartAt?Math.round((Date.parse(a.firstBreachDate+'T00:00:00Z')-Date.parse(new Date(instant(v.activeRunStartAt)).toISOString().slice(0,10)+'T00:00:00Z'))/ms):null;
+  return {id:a.id,outcome:a.outcome,status:a.status,baseline:b.state,compound:v.state,baselineLeadDays:b.leadCalendarDays,compoundLeadDays:lead,reason:v.points.at(-1).reason};
+ });
+ const eligible=rows.filter(r=>r.status==='eligible'),paired=eligible.filter(r=>r.baseline!=='unknown'&&r.compound!=='unknown');
+ const baseline=compoundMetrics(paired,'baseline'),compound=compoundMetrics(paired,'compound'),delta=(a,b)=>a===null||b===null?null:a-b;
+ return {status:'paired-selected-cohort',baselineId:c.baselineId,indicatorIds:[...c.indicatorIds],eligibleCount:eligible.length,pairedCount:paired.length,unknownEvent:eligible.filter(r=>r.outcome==='event'&&!paired.includes(r)).length,unknownControl:eligible.filter(r=>r.outcome==='control'&&!paired.includes(r)).length,baseline,compound,recallDelta:delta(compound.recall,baseline.recall),falsePositiveRateDelta:delta(compound.falsePositiveRate,baseline.falsePositiveRate),rows,sourceIndependenceVerified:false,actualPerformanceVerified:false,modelEligible:false,probability:null};
+}
+
 export function summarizeDirectionCohort(plan,cases){
  if(!plan)return null;
  const audit=cases.map(c=>{
@@ -36,5 +78,5 @@ export function summarizeDirectionCohort(plan,cases){
   const e=tp+fn+unknownEvent,c=fp+tn+unknownControl;
   return {indicatorId:r.indicatorId,label:cases[0].directionSignals.find(s=>s.indicatorId===r.indicatorId).label,tp,fn,fp,tn,unknownEvent,unknownControl,eventCount:e,controlCount:c,coverage:ratio(tp+fn+fp+tn,e+c),recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),falsePositiveRate:ratio(fp,fp+tn),recallBounds:e?[tp/e,(tp+unknownEvent)/e]:null,falsePositiveBounds:c?[fp/c,(fp+unknownControl)/c]:null};
  });
- return {status:'selected-cohort-research',plannedCount:audit.length,eligibleCount:eligible.length,audit,metrics,developmentThrough:plan.developmentThrough,evaluationFrom:plan.evaluationFrom,evaluationTo:plan.evaluationTo,actualPerformanceVerified:false,preregistrationVerified:false,calendarVerified:false,independentSample:false,sourceVerified:false,modelEligible:false,actualAlertsEnabled:false};
+ return {status:'selected-cohort-research',plannedCount:audit.length,eligibleCount:eligible.length,audit,metrics,compound:summarizeCompound(plan,audit,cases),developmentThrough:plan.developmentThrough,evaluationFrom:plan.evaluationFrom,evaluationTo:plan.evaluationTo,actualPerformanceVerified:false,preregistrationVerified:false,calendarVerified:false,independentSample:false,sourceVerified:false,modelEligible:false,actualAlertsEnabled:false};
 }
