@@ -1,7 +1,7 @@
 import {rangeByDates,shiftRange,zoomRange} from '../analysis/phase2-display-range.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
-export function mountEventRange(root,rows,series,options,{initialStart,initialEnd}={}){
+export function mountEventRange(root,rows,series,options,{initialStart,initialEnd,description='조회 범위만 변경됩니다. 후보 탐색·목록 조건은 유지됩니다. 표시점은 선택한 집중연구 범위 내 후보에 한합니다.'}={}){
  root.replaceChildren();if(!rows.length){root.textContent='조회 가능한 관측자료 없음';return;}
  const n=rows.length,initial=rangeByDates(rows,initialStart??rows[0].date,initialEnd??rows.at(-1).date)??[0,n-1];let range=[...initial];
  const shell=add(root,'div');shell.className='event-range';const controls=add(shell,'div');controls.className='event-range-controls';
@@ -10,7 +10,7 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
  const buttons=add(shell,'div');buttons.className='buttons';function button(s,fn){const e=add(buttons,'button',s);e.type='button';e.onclick=fn;return e;}
  const status=add(shell,'p');status.setAttribute('role','status');const surface=add(shell,'div');surface.className='event-range-surface';surface.dataset.gesture='off';
  const sliderLabel=add(shell,'label','그래프 구간 이동'),slider=add(sliderLabel,'input');slider.type='range';slider.min='0';slider.step='1';slider.setAttribute('aria-label','그래프 구간 이동');
- const warning=add(shell,'p','조회 범위만 변경됩니다. 후보 탐색·목록 조건은 유지됩니다. 표시점은 선택한 집중연구 범위 내 후보에 한합니다.');warning.className='muted';
+ const warning=add(shell,'p',description);warning.className='muted';
  function render(){start.value=rows[range[0]].date;end.value=rows[range[1]].date;slider.max=String(n-1-(range[1]-range[0]));slider.value=String(range[0]);slider.disabled=Number(slider.max)===0;status.textContent=start.value+' ~ '+end.value+' · '+(range[1]-range[0]+1)+' 입력 관측점 (결측 포함)';drawTrackerChart(surface,rows.slice(range[0],range[1]+1),series,options);}
  button('기간 적용',()=>{const next=rangeByDates(rows,start.value,end.value);if(!next||start.value<rows[0].date||end.value>rows.at(-1).date){status.textContent='조회 보류: 확보 날짜 범위와 시작·종료일을 확인하세요.';return;}range=next;render();});
  button('확대 +',()=>{range=zoomRange(n,range,.65);render();});button('축소 −',()=>{range=zoomRange(n,range,1.5);render();});button('전체 기간',()=>{range=[0,n-1];render();});button('초기 기간',()=>{range=[...initial];render();});
