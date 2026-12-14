@@ -361,7 +361,8 @@ $('hcbFile').onchange=async()=>{
   const r=buildHypothesisContributionPacket(source,template,{consent:true,asOf});
   bridgePacket=r.packet;
   $('hcbStatus').textContent='동일 표본 '+r.result.n+'/'+r.result.plannedCount+'건 · '+(r.result.minimumSampleMet?'입력 표본 조건 충족':'표본 부족 또는 제외')+' · 실제 검증 0건';
-  for(const a of r.result.audit)line($('hcbAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+(a.status==='paired'?'포함':'제외: '+a.status));
+  const labels={paired:'포함','missing-model':'모델 자료 누락','different-cutoff':'발행·입력 시점 불일치','different-observation':'관측자료 불일치','training-after-cutoff':'학습자료 시점 초과','research-after-cutoff':'연구·계획 시점 초과','evidence-missing':'가설 근거 누락','evidence-time-mismatch':'근거 이용 시점 불일치','input-link-mismatch':'입력 식별정보 불일치'};
+  for(const a of r.result.audit)line($('hcbAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+(a.status==='paired'?'포함':'제외: '+(labels[a.status]??'미확인')));
   $('hcbExportConsent').disabled=false;
  }catch(e){if(token===bridgeEpoch)$('hcbStatus').textContent='생성 보류: '+e.message;}
 };
