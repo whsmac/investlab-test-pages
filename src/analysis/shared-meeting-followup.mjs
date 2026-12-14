@@ -1,10 +1,11 @@
 // Lightweight meeting follow-up journal, current tab only. No actual approval or publication.
-import {readSharedReport,readReportContributions,REPORT_CONTRIBUTION_LABELS} from './shared-report-demo.mjs';
+import {readSharedReport,readReportContributions,REPORT_CONTRIBUTION_LABELS,reportPeriod} from './shared-report-demo.mjs';
 import {readReportMarketContext} from './shared-report-market-context.mjs';
 import {readContributionReferenceArchive} from './shared-hypothesis-contribution.mjs';
 import {prepareSharedText,demoLineage} from './shared-knowledge-demo.mjs';
 import {readSharedDemoPacket,SHARED_DEMO_FORMAT} from './shared-knowledge-lookup.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+import {kstAlertDay} from './phase2-alert-policy.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const note=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n;
@@ -81,6 +82,26 @@ export function createMeetingFollowup(){
   const eventContext=t.eventRef?'\n'+eventMarker(t.eventRef)+'\n합성 참고 · 실제 이벤트 독립 검증 전':'';
   return prepareSharedText({request_id:requestId,entry_kind:t.sourceIds.length?'derived':'research',title:t.title,body:'연구과제 ID: '+t.id+context+eventContext+'\n연구계획: '+t.plan+'\n후속 연구결과를 작성해 주세요.\n미검증 · 모델 반영 금지',topic:ref||t.eventRef?'market':'other',ticker:ref?.ticker??t.eventRef?.ticker??null,source_module:'13',published_date:null,parent_ids:t.sourceIds},{consent:true});
  }
+ // Read-only period projection from the validated in-memory journal, never from private drafts.
+ function briefing({kind,end,asOf,consent=false}={}){
+  req(consent===true&&['daily','weekly','monthly'].includes(kind),'합성 회의 브리핑 이용 확인 필요');
+  const period=reportPeriod({kind,end,asOf}),cutoff=instant(asOf);
+  const visible=at=>instant(at)!==null&&instant(at)<=cutoff&&kstAlertDay(at)<=period.end;
+  const inPeriod=at=>visible(at)&&kstAlertDay(at)>=period.start;
+  const rows=[];
+  for(const m of meetings.values()){
+   if(!visible(m.recordedAt))continue;
+   const activity=[];
+   for(const t of tasks.values()){
+    if(t.meetingId!==m.id||!visible(t.recordedAt))continue;
+    const history=t.history.filter(x=>visible(x.recordedAt)),latest=history.at(-1);
+    if(!latest||!history.some(x=>inPeriod(x.recordedAt)))continue;
+    activity.push({id:t.id,title:t.title,recordedAt:t.recordedAt,status:latest.status,version:latest.version,lastRecordedAt:latest.recordedAt,note:latest.note,evidenceId:latest.evidenceId,modelEligible:false});
+   }
+   if(inPeriod(m.recordedAt)||activity.length)rows.push({id:m.id,reportId:m.reportId,reportVersion:m.reportVersion,reportAsOf:m.reportAsOf,reportPeriod:m.period,summary:m.summary,recordedAt:m.recordedAt,meetingInPeriod:inPeriod(m.recordedAt),tasks:activity});
+  }
+  return structuredClone({...period,asOf,synthetic:true,modelEligible:false,meetings:rows});
+ }
  const list=()=>structuredClone({meetings:[...meetings.values()],tasks:[...tasks.values()]});
  const reportKey=r=>JSON.stringify([r.id,r.version]);
  const validatedRecords=records=>readSharedDemoPacket({format:SHARED_DEMO_FORMAT,records},{consent:true});
@@ -131,5 +152,5 @@ export function createMeetingFollowup(){
    return {meetingCount:meetings.size,taskCount:tasks.size,modelEligible:false};
   }catch(e){[meetings,tasks,meetingOrigins,meetingReports,evidenceOrigins]=prior;throw e;}
  }
- return {record,eventOptions,addTask,progress,draft,list,exportArchive,restoreArchive,reset(){meetings.clear();tasks.clear();meetingOrigins.clear();meetingReports.clear();evidenceOrigins.clear();}};
+ return {record,eventOptions,addTask,progress,draft,briefing,list,exportArchive,restoreArchive,reset(){meetings.clear();tasks.clear();meetingOrigins.clear();meetingReports.clear();evidenceOrigins.clear();}};
 }

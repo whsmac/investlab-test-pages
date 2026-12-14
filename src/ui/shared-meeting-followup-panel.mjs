@@ -5,6 +5,29 @@ const names={open:'미해결','in-progress':'연구 중','review-requested':'검
 export function attachMeetingFollowup({getArchive,getRecords,openOriginal,composeDraft}){
  const journal=createMeetingFollowup(),status=$('smStatus'),now=()=>new Date().toISOString();
  let archiveEpoch=0,archiveBusy=false;
+ const briefingRoot=$('smBriefingRows'),briefingStatus=$('smBriefingStatus');
+ $('smBriefingEnd').value=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+ function refreshBriefing(){
+  briefingRoot.replaceChildren();
+  if(!$('srConsent').checked){briefingStatus.textContent='합성 공동 회의 브리핑 미연결 · 개인 브리핑과 별도';return;}
+  try{
+   const data=journal.briefing({kind:$('smBriefingKind').value,end:$('smBriefingEnd').value,asOf:now(),consent:true});
+   briefingStatus.textContent=data.start+' ~ '+data.end+' (한국시간) · 합성 회의 '+data.meetings.length+'건 · 기간 내 연구 활동 '+data.meetings.reduce((n,m)=>n+m.tasks.length,0)+'건 · 미검증';
+   for(const m of data.meetings){
+    const row=text(briefingRoot,'article','');row.className='claim';
+    text(row,'h4',(m.meetingInPeriod?'회의결과':'이전 회의의 후속 활동')+' · '+m.reportPeriod+' · 보고서 v'+m.reportVersion);
+    text(row,'p',m.summary);text(row,'p','회의 기록 '+m.recordedAt+' · 보고서 '+m.reportId+' · 기준 '+m.reportAsOf);
+    for(const t of m.tasks){
+     text(row,'p',t.title+' · v'+t.version+' · '+names[t.status]+' · '+t.lastRecordedAt);
+     text(row,'p',t.note);
+     if(t.evidenceId){const link=text(row,'button','연결 연구자료 열기');link.type='button';link.onclick=()=>openOriginal(t.evidenceId);}
+    }
+    const button=text(row,'button','회의·후속 과제 이력 열기');button.type='button';button.onclick=()=>{if(!$('srConsent').checked)return;$('srMeeting').open=true;$('smMeeting').value=m.id;refresh();$('srMeeting').scrollIntoView({block:'start'});};
+   }
+   if(!data.meetings.length)text(briefingRoot,'p','선택 기간의 합성 회의·연구 활동 없음 (실제 자료 0건 의미 아님)');
+  }catch(e){briefingStatus.textContent=e.message;}
+ }
+ $('smBriefingKind').onchange=$('smBriefingEnd').onchange=refreshBriefing;
  const text=(parent,tag,value)=>{const e=document.createElement(tag);e.textContent=value;parent.append(e);return e;};
  function options(id,rows){const s=$(id),old=s.value;s.replaceChildren(...rows.map(([v,l])=>new Option(l,v)));if(rows.some(([v])=>v===old))s.value=old;}
  const reportKey=r=>JSON.stringify([r.id,r.version]);
@@ -27,6 +50,7 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,compos
   for(const m of meetings){const a=text(root,'article','');a.className='claim';text(a,'h4','회의결과 · '+m.period+' · 보고서 v'+m.reportVersion);text(a,'p',m.summary);text(a,'p','기록 '+m.recordedAt);
    for(const t of tasks.filter(t=>t.meetingId===m.id)){const d=text(a,'details','');text(d,'summary',t.title+' · '+names[t.history.at(-1).status]);text(d,'p',t.plan);if(t.eventRef){const e=t.eventRef;text(d,'p','연결 시장 이벤트: '+e.key+' · 관측 '+e.date+' · 확인 '+e.confirmationDate+' · 보고서 v'+e.reportVersion+' · 합성 참고');}if(t.contributionRef){const ref=t.contributionRef;text(d,'p','연결 가설: '+ref.title+' · 회의 기준 검토 v'+ref.reviewVersion+' · '+REPORT_CONTRIBUTION_LABELS[ref.status]);const b=text(d,'button','가설 원본 열기');b.type='button';b.onclick=()=>openOriginal(ref.entryId);}for(const h of t.history){text(d,'p','v'+h.version+' · '+names[h.status]+' · '+h.recordedAt+' · '+h.note);if(h.evidenceId){const b=text(d,'button','연결 연구자료 열기');b.type='button';b.onclick=()=>openOriginal(h.evidenceId);}}text(d,'p','미검증 · 모델 반영 금지');}
   }
+  refreshBriefing();
   $('smArchiveExport').disabled=archiveBusy||!meetings.length;$('smArchiveImport').disabled=archiveBusy||meetings.length>0||!reports.length;
   $('smRecord').disabled=archiveBusy||!reports.length;$('smTask').disabled=!meetings.length;$('smDraft').disabled=$('smProgress').disabled=!tasks.length;
  }
@@ -53,5 +77,5 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,compos
   finally{if(g===archiveEpoch){archiveBusy=false;refresh();}}
  };
  $('srConsent').addEventListener('change',()=>{archiveEpoch++;archiveBusy=false;$('smArchiveFile').value='';$('smArchiveStatus').textContent='';refresh();});
- return {refresh,reset(){archiveEpoch++;archiveBusy=false;$('smArchiveFile').value='';$('smArchiveStatus').textContent='';journal.reset();for(const id of ['smSummary','smTitle','smPlan','smNote'])$(id).value='';$('smState').value='open';status.textContent='회의 체험 초기화';refresh();}};
+ return {refresh,reset(){archiveEpoch++;archiveBusy=false;$('smArchiveFile').value='';$('smArchiveStatus').textContent='';journal.reset();briefingRoot.replaceChildren();for(const id of ['smSummary','smTitle','smPlan','smNote'])$(id).value='';$('smState').value='open';status.textContent='회의 체험 초기화';refresh();briefingRoot.replaceChildren();briefingStatus.textContent='합성 공동 회의 브리핑 미연결 · 개인 브리핑과 별도';}};
 }

@@ -39,3 +39,13 @@ test('market event task binds exact report version, draft marker, evidence and a
  const evidence=appendDemoShared(records,d,{author:'B',id:id(4),now:at,consent:true}).records;assert.equal(j.progress(id(3),{...opts,records:evidence}).history.length,2);
  const o={reports:[r],records:evidence,asOf:'2024-02-04T00:00:00Z',consent:true},raw=j.exportArchive(o),fresh=createMeetingFollowup();const forged=structuredClone(raw);forged.tasks[0].eventRef.confirmationDate='2024-01-13';assert.throws(()=>fresh.restoreArchive(forged,o));assert.deepEqual(fresh.list(),{meetings:[],tasks:[]});assert.equal(fresh.restoreArchive(raw,o).taskCount,1);assert.deepEqual(fresh.list(),j.list());
 });
+
+
+test('meeting briefing uses KST activity periods and historical status, never future changes or approval',()=>{
+ const j=setup();j.progress(id(3),{status:'in-progress',note:'후속 조사',recordedAt:'2024-02-03T15:00:00Z',consent:true});
+ const q=(end,asOf='2024-02-05T00:00:00Z',kind='daily')=>j.briefing({kind,end,asOf,consent:true});
+ const day=q('2024-02-02');assert.equal(day.synthetic,true);assert.equal(day.modelEligible,false);assert.equal(day.meetings[0].reportVersion,1);assert.equal(day.meetings[0].tasks[0].status,'open');assert.equal(day.meetings[0].tasks[0].version,1);
+ assert.equal(q('2024-02-03').meetings.length,0);
+ const later=q('2024-02-04');assert.equal(later.meetings[0].meetingInPeriod,false);assert.equal(later.meetings[0].tasks[0].status,'in-progress');
+ assert.throws(()=>q('2024-02-04','2024-02-03T14:59:59Z','daily'));assert.throws(()=>j.briefing({kind:'daily',end:'2024-02-02',asOf:'2024-02-05T00:00:00Z'})); const weekly=q('2024-02-04','2024-02-05T00:00:00Z','weekly');assert.equal(weekly.meetings[0].tasks[0].version,2);weekly.meetings[0].tasks[0].title='변조';assert.equal(j.list().tasks[0].title,tk.title);j.reset();assert.equal(q('2024-02-04').meetings.length,0);
+});
