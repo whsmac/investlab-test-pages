@@ -1,4 +1,10 @@
 import {saveSharedQuoteKey,removeSharedQuoteKey} from '../market/pilot-shared-personal-quotes.mjs';
+// Review-only integration gate. Change only after explicit DB and activation approval.
+const COMMON_SERVER_REVIEW_ENABLED=false;
+let commonReview=null,commonGeneration=0,commonOwner=null;
+function clearCommonReview(){++commonGeneration;commonOwner=null;commonReview?.close();commonReview=null;const root=document.getElementById('homeCommonServerReview');if(root){root.replaceChildren();root.hidden=true;}}
+async function bindCommonReview(user,c){clearCommonReview();if(!COMMON_SERVER_REVIEW_ENABLED||!user?.id||!c)return;const root=document.getElementById('homeCommonServerReview');if(!root)return;const g=commonGeneration;commonOwner=user.id;const current=()=>g===commonGeneration&&commonOwner===user.id&&client===c;try{const {mountCommonServerReview}=await import('./common-server-review-panel.mjs');if(!current())return;root.hidden=false;commonReview=mountCommonServerReview(root,{client:c,enabled:true,expectedUserId:user.id,isCurrent:current});}catch{if(current())clearCommonReview();}}
+
 // HOME sign-in reuses the TEST Supabase session and public-key configuration used by all modules.
 const TEST_URL='https://gopofxyezhwpfxbecrxd.supabase.co';
 const CONFIG='investlab_shared_data_connection_v1';
@@ -130,13 +136,14 @@ async function manageMember(action,u){
 $('homeAdminInvite').onclick=()=>void adminAction('invite');$('homeAdminReset').onclick=()=>void adminAction('issue_reset');
 $('homeAdminRefresh').onclick=()=>void refreshMemberAdmin(memberOwner);$('homeAdminClear').onclick=hideIssued;
 $('homeAdminCopy').onclick=async()=>{if(!issuedMessage)return;try{await navigator.clipboard.writeText(issuedMessage);$('homeAdminStatus').textContent='안내 메시지 복사 완료';}catch{$('homeAdminCode').select();$('homeAdminStatus').textContent='자동 복사 불가 · 표시된 코드를 직접 복사하세요.';}};
-function renderAuth(user){clearMemberForm();$('homeMemberActions').hidden=!!user;void refreshMemberAdmin(user?.id||null);void refreshDemoReset(user?.id||null);void refreshQuoteSettings(user?.id||null);
+function renderAuth(user){void bindCommonReview(user,client);clearMemberForm();$('homeMemberActions').hidden=!!user;void refreshMemberAdmin(user?.id||null);void refreshDemoReset(user?.id||null);void refreshQuoteSettings(user?.id||null);
  $('homeLoginForm').hidden=!!user;
  $('homeKeyDetails').hidden=!!user;
  $('homeLoggedIn').hidden=!user;
  if(user)$('homeWelcome').textContent='로그인됨 · '+(user.email||'TEST 사용자')+' · 모든 모듈에서 이용할 수 있습니다.';
 }
 async function refreshLogin(){
+ clearCommonReview();
  const cfg=readConfig();
  try{
   const key=cfg.url===TEST_URL&&validKey(cfg.key)?cfg.key:PUBLIC_KEY;
@@ -151,7 +158,7 @@ async function refreshLogin(){
  }catch(error){renderAuth(null);$('homeAuthStatus').textContent='로그인 확인 오류: '+error.message;}
 }
 $('homeLoginForm').addEventListener('submit',async event=>{
- event.preventDefault();const button=$('homeLoginButton');button.disabled=true;
+ event.preventDefault();clearCommonReview();const button=$('homeLoginButton');button.disabled=true;
  try{
   const cfg=readConfig(),entered=$('homePublicKey').value.trim(),key=entered||(cfg.url===TEST_URL&&validKey(cfg.key)?cfg.key:PUBLIC_KEY);
   if(!validKey(key))throw Error('최초 이용 시 공개용 연결 키를 입력하세요.');
@@ -188,7 +195,7 @@ function parkCurrentUserLedger(userId){
  }else localStorage.removeItem(ownerKey);
 }
 $('homeLogout').addEventListener('click',async()=>{
- const button=$('homeLogout');button.disabled=true;
+ clearCommonReview();const button=$('homeLogout');button.disabled=true;
  try{
   if(client){
    const {data:current,error:userError}=await client.auth.getUser();
@@ -202,5 +209,5 @@ $('homeLogout').addEventListener('click',async()=>{
 });
 window.addEventListener('pageshow',()=>{void refreshLogin();});
 window.addEventListener('storage',e=>{if([AUTH_STORAGE,CONFIG].includes(e.key)){hideMemberAdmin();clearMemberForm();hideDemoReset();void refreshQuoteSettings(null);void refreshLogin();}});
-window.addEventListener('pagehide',()=>{hideMemberAdmin();clearMemberForm();hideDemoReset();++quoteGeneration;clearQuoteForm();$('homeQuoteSettings').hidden=true;});
+window.addEventListener('pagehide',()=>{clearCommonReview();hideMemberAdmin();clearMemberForm();hideDemoReset();++quoteGeneration;clearQuoteForm();$('homeQuoteSettings').hidden=true;});
 void refreshLogin();
