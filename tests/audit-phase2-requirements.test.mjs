@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {parseQuotedCsv,auditRequirements,requirementTextFingerprint,APPROVED_BASELINE_SHA256} from '../scripts/audit-phase2-requirements.mjs';
+import {parseQuotedCsv,auditRequirements,requirementTextFingerprint,APPROVED_BASELINE_SHA256,auditRequirementSourceIndex} from '../scripts/audit-phase2-requirements.mjs';
 const csv=rows=>rows.map(a=>a.map(x=>'"'+x.replace(/"/g,'""')+'"').join(',')).join('\r\n')+'\r\n';
 const header=['수정번호',...Array(13).fill('h')],mh=['수정번호',...Array(5).fill('h')];
 const row=['01','date','요구','원문','모듈','','src/a.mjs','부분 구현','기준','검증 대기','근거','','남음','미완료'],map=['01','D7','D10','원문','미검증',''];
@@ -23,3 +23,11 @@ import './phase2-real-data-inventory.test.mjs';
 
 // D10 residual 32: readiness and complete residual assignment audit.
 import './phase2-acceptance-readiness.test.mjs';
+
+import {readFileSync} from 'node:fs';
+test('pinned source index covers cited paths without asserting acceptance or unchecked references',()=>{
+ const read=name=>readFileSync(new URL('../docs/phase2/'+name,import.meta.url),'utf8');
+ const trace=read('requirements-traceability.csv'),index=JSON.parse(read('requirement-source-reference-index-20261215.json'));
+ const r=auditRequirementSourceIndex(trace,index);assert.deepEqual(r.issues,[]);assert.equal(r.actualCompletionVerified,false);assert.equal(r.sourceContentVerified,false);assert.equal(r.expected,index.references.length);
+ for(const mutate of [x=>x.references.pop(),x=>x.references.push(x.references[0]),x=>x.references[0].requirementIds.push('not-in-trace'),x=>{x.references[0].ref='fake';x.references[0].status='reference-located';}]){const bad=structuredClone(index);mutate(bad);assert.ok(auditRequirementSourceIndex(trace,bad).issues.length);}
+});

@@ -55,3 +55,21 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(r.rows!==587||r.mappingRows!==587)r.issues.push('approved baseline must contain exactly 587 mapped requirements');
  console.log(JSON.stringify(r,null,2));if(r.issues.length)process.exitCode=1;
 }
+
+// Separate archival reference coverage from actual acceptance.
+export function auditRequirementSourceIndex(trace,index){
+ const expected=new Map(),issues=[];
+ for(const r of parseQuotedCsv(trace).slice(1))for(const p of r[10].match(/docs\/phase2\/requirements\/[A-Za-z0-9._-]+\.(?:md|txt|csv|json)/g)??[]){if(!expected.has(p))expected.set(p,new Set());expected.get(p).add(r[0]);}
+ if(index?.format!=='INVESTLAB_REQUIREMENT_SOURCE_REFERENCE_INDEX_V1'||index.actualCompletionVerified!==false||!Array.isArray(index.checkedRefs)||!index.checkedRefs.length||index.checkedRefs.some(x=>!/^[0-9a-f]{40}$/.test(x))||!Array.isArray(index.references))throw Error('source reference index schema');
+ const seen=new Set(),counts={};
+ for(const r of index.references){
+  const ids=expected.get(r.path);
+  if(!ids||seen.has(r.path)||!Array.isArray(r.requirementIds)||new Set(r.requirementIds).size!==ids?.size||!r.requirementIds.every(x=>ids?.has(x))||r.requirementIds.length!==ids?.size)issues.push('source reference scope '+r.path);
+  seen.add(r.path);
+  const ok=r.status==='reference-located'?index.checkedRefs.includes(r.ref)&&typeof r.blobSha==='string'&&/^[0-9a-f]{40}$/.test(r.blobSha):['not-checked','lookup-incomplete','not-located-in-checked-refs'].includes(r.status)&&r.ref===null&&r.blobSha===null;
+  if(!ok)issues.push('source reference status '+r.path);
+  counts[r.status]=(counts[r.status]??0)+1;
+ }
+ for(const p of expected.keys())if(!seen.has(p))issues.push('missing source reference '+p);
+ return {expected:expected.size,counts,issues,actualCompletionVerified:false,sourceContentVerified:false};
+}
