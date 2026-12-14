@@ -1,27 +1,32 @@
-name: Residual 57 isolated derivative and OP baseline checks (NO DEPLOY)
+name: Residual 58 isolated statement holdings review (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
 permissions:
   contents: read
 jobs:
-  candidate-57:
+  candidate-58:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '81174991a820e853b4d4730256265cf7be0b77fd'
+          ref: 'c086d713dc709a3c8a7c81137d1efbed34693806'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact candidate and run offline checks
         run: |
-          test "$(git rev-parse HEAD)" = "81174991a820e853b4d4730256265cf7be0b77fd"
+          test "$(git rev-parse HEAD)" = "c086d713dc709a3c8a7c81137d1efbed34693806"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
-          node --test tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-core-indicators.test.mjs tests/phase2-scenario-review.test.mjs tests/forecast-knowledge-case.test.mjs
+          node --test tests/phase2-investor-filings.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-institution-model-comparison.test.mjs
           node --test tests/audit-phase2-requirements.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
           node scripts/audit-phase2-requirements.mjs
           node scripts/build-phase2-residual-queue.mjs
           node scripts/audit-phase2-integration-coverage.mjs
+      - name: Offline desktop and mobile investor review
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+          node --test tests/investor-filings.browser.test.mjs
