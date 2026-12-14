@@ -1,11 +1,12 @@
+import {reviewSignalContribution} from '../analysis/phase2-signal-contribution.mjs';
 import {reviewLocalWarningRegimes} from '../analysis/phase2-warning-regime.mjs';
 const $=id=>document.getElementById(id);
-let epoch=0;
+let epoch=0,warningPacket=null,warningAsOf=null,signalEpoch=0;
 const line=(r,tag,s)=>{const x=document.createElement(tag);x.textContent=s;r.append(x);return x;};
 const pct=v=>v===null?'미확인':(100*v).toFixed(1)+'%';
 const num=v=>v===null?'미확인':v.toFixed(2);
 const status={'paired':'공통 평가 포함','overlap':'계획 기간 중복','baseline-unavailable':'기준자료 미확보','pending':'기간 미종료','missing-observation':'종가 누락','missing-issue':'예측 누락','reference-mismatch':'기준 종가 불일치'};
-function clear(){++epoch;$('wrFile').value='';$('wrStatus').textContent='로컬 검토자료 미연결 · 실제 평가 0건';$('wrMetrics').replaceChildren();$('wrAudit').replaceChildren();$('rgStatus').textContent='급락 검토 JSON 미연결 · 실제 평가 0건';$('rgSegments').replaceChildren();$('rgAudit').replaceChildren();}
+function clear(){++epoch;warningPacket=null;warningAsOf=null;clearContribution();$('wrFile').value='';$('wrStatus').textContent='로컬 검토자료 미연결 · 실제 평가 0건';$('wrMetrics').replaceChildren();$('wrAudit').replaceChildren();$('rgStatus').textContent='급락 검토 JSON 미연결 · 실제 평가 0건';$('rgSegments').replaceChildren();$('rgAudit').replaceChildren();}
 $('wrConsent').onchange=()=>{clear();$('wrFile').disabled=!$('wrConsent').checked;};
 $('wrClear').onclick=()=>{$('wrConsent').checked=false;$('wrFile').disabled=true;clear();};
 $('wrFile').onchange=async()=>{
@@ -13,7 +14,8 @@ $('wrFile').onchange=async()=>{
  try{
   if(!f||f.size>8000000||!$('wrConsent').checked)throw Error('파일 및 이용조건 확인');
   const p=JSON.parse(await f.text());if(token!==epoch||!$('wrConsent').checked)return;
-  const regimes=reviewLocalWarningRegimes(p,{consent:true,asOf:new Date().toISOString()}),r=regimes.base;
+  const asOf=new Date().toISOString(),regimes=reviewLocalWarningRegimes(p,{consent:true,asOf}),r=regimes.base;
+  warningPacket=p;warningAsOf=asOf;$('scLocalFile').disabled=false;
   $('wrStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · '+r.horizon+' 입력 관측일 내 기준 종가 대비 -'+r.dropPct+'% · 후보 경보 기준 '+pct(r.decisionThreshold)+' · 공통 '+r.pairedCount+'/'+r.plannedCount+'건 (급락 '+r.eventCount+' / 미충족 '+r.nonEventCount+') · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족')+' · 실제 평가 0건';
   for(const m of r.metrics){
    const a=line($('wrMetrics'),'article','');line(a,'h3',m.modelId+' · '+m.version);
@@ -39,4 +41,26 @@ $('wrFile').onchange=async()=>{
 
  }catch(e){if(token===epoch)$('wrStatus').textContent='등록 보류: '+e.message;}
 };
+function clearContribution(){
+ ++signalEpoch;$('scLocalFile').value='';$('scLocalFile').disabled=!warningPacket||!$('wrConsent').checked;
+ $('scLocalStatus').textContent='기여도 검토자료 미연결 · 실제 평가 0건';$('scLocalMetrics').replaceChildren();$('scLocalAudit').replaceChildren();
+}
+$('scLocalClear').onclick=clearContribution;
+$('scLocalFile').onchange=async()=>{
+ const f=$('scLocalFile').files[0];clearContribution();const token=signalEpoch;
+ try{
+  if(!f||f.size>4000000||!warningPacket||!$('wrConsent').checked)throw Error('급락 자료 및 이용조건 확인');
+  const p=JSON.parse(await f.text());if(token!==signalEpoch||!warningPacket||!$('wrConsent').checked)return;
+  const r=reviewSignalContribution(warningPacket,p,{consent:true,asOf:warningAsOf});
+  $('scLocalStatus').textContent=r.signal.label+' · '+r.ticker+' · '+(r.mode==='historical-simulation'?'과거 모의예측':'발행 입력자료 (검증 전)')+' · 공통 '+r.n+'/'+r.basePairedCount+'건 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 증거 누락')+' · 실제 평가 0건';
+  const root=$('scLocalMetrics');
+  for(const [name,m] of [['추가 전',r.baseline],['추가 후',r.augmented]])line(root,'p',name+' '+m.modelId+' · Brier '+num(m.brier)+' · 포착 '+pct(m.recall)+' · 오경보 '+pct(m.falsePositiveRate));
+  line(root,'p','Brier 감소 '+num(r.brierImprovement)+' · 포착률 변화 '+num(r.recallChange===null?null:r.recallChange*100)+' %p · 오경보율 변화 '+num(r.falsePositiveRateChange===null?null:r.falsePositiveRateChange*100)+' %p');
+  for(const s of r.states)line(root,'p','지표 조건 '+(s.state?'충족':'미충족')+' · '+s.n+'건 · Brier 감소 '+num(s.brierImprovement));
+  const names={...status,included:'포함','training-after-cutoff':'학습자료 기준시점 이후','evidence-missing':'지표 증거 미확보','evidence-after-cutoff':'지표 사후 확보','input-link-mismatch':'입력 해시 불일치'};
+  for(const a of r.audit.slice(0,100))line($('scLocalAudit'),'p',a.anchor+' → '+a.end+' · '+names[a.status]);
+  if(r.audit.length>100)line($('scLocalAudit'),'p','최초 100건 표시');
+ }catch(e){if(token===signalEpoch)$('scLocalStatus').textContent='등록 보류: '+e.message;}
+};
+
 clear();

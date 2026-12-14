@@ -15,6 +15,15 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#wrConsent').check();await p.locator('#wrFile').setInputFiles(file(fixture));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('공통 1/1건'));
  assert.match(await p.locator('#wrStatus').textContent(),/실제 평가 0건/);
+ await p.locator('#signalContributionLocal > summary').click();
+ const v=(id,features)=>({id,version:'v1',parametersHash:h,recipeHash:h,trainingDataHash:h,trainingAvailableThrough:'2023-12-01T00:00:00Z',features});
+ const ablation={format:'INVESTLAB_SIGNAL_ABLATION_LOCAL_V1',signal:{id:'vix',label:'VIX',definitionHash:h},baseline:v('A',['price']),augmented:v('B',['price','vix']),evidence:[{anchor,definitionHash:h,availableAt:inputAvailableThrough,evidenceHash:h,sourceRef:'fixture',baselineInputHash:h,augmentedInputHash:h,commonInputHash:h,state:true}]};
+ await p.locator('#scLocalFile').setInputFiles(file(ablation));
+ await p.waitForFunction(()=>document.querySelector('#scLocalStatus').textContent.includes('공통 1/1건'));
+ assert.match(await p.locator('#scLocalMetrics').textContent(),/Brier 감소 -0.72/);
+ await p.locator('#scLocalClear').click();
+ assert.equal(await p.locator('#scLocalMetrics').textContent(),'');
+
  assert.match(await p.locator('#wrMetrics article').first().textContent(),/포착 1 \/ 미탐 0/);
  assert.match(await p.locator('#wrMetrics article').first().textContent(),/평균 선행 관측일 2.00/);
  assert.match(await p.locator('#wrMetrics article').last().textContent(),/포착 0 \/ 미탐 1/);
@@ -41,7 +50,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('등록 보류'));
  assert.equal(await p.locator('#wrMetrics article').count(),0);
  await p.locator('#wrConsent').uncheck();assert.equal(await p.locator('#wrFile').isDisabled(),true);
- assert.equal(await p.locator('#wrAudit').textContent(),'');assert.equal(await p.locator('#rgSegments tr').count(),0);
+ assert.equal(await p.locator('#wrAudit').textContent(),'');assert.equal(await p.locator('#rgSegments tr').count(),0);assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
  assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}
