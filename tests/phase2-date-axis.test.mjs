@@ -18,3 +18,7 @@ test('residual 92: actual calendar positions avoid crowded date ticks without in
  const narrow=researchDateTicks(rr,150,10,10,{fontSize:9,position:r=>10+30*(Date.parse(r.date)-Date.parse(rr[0].date))/864000000});
  assert.equal(narrow.length,2);assert.equal(narrow[1].line,1);
 });
+
+test('residual 92: a single actual date near an edge anchors inward',()=>{
+ const r=[{date:'2024-01-12'}];assert.equal(researchDateTicks(r,350,51,21,{fontSize:9,position:()=>329})[0].anchor,'end');assert.equal(researchDateTicks(r,350,51,21,{fontSize:9,position:()=>10})[0].anchor,'start');
+});
