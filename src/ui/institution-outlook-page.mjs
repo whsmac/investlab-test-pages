@@ -2,7 +2,7 @@ import {reviewInstitutionContribution,reviewInstitutionContributionHorizons,segm
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,buildInstitutionPerformanceSummary,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,buildInstitutionPerformanceSummary,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,auditInstitutionEventPerformance,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -72,6 +72,7 @@ function renderHistory(opts){
   renderInstitutionEventTiming(root,[3,5].map(threshold=>reviewInstitutionEventTiming(r,actualRows,{asOf:opts.asOf,threshold})));
   renderInstitutionEventPaths(root,reviewInstitutionEventPaths(r,actualRows,{asOf:opts.asOf}));
   renderInstitutionEventPerformance(root,reviewInstitutionEventPerformance(r,actualRows,{asOf:opts.asOf}));
+  renderInstitutionEventAudit(root,auditInstitutionEventPerformance(r,actualRows,{asOf:opts.asOf}));
   renderExternalComparison(opts,since);
   renderEvidenceReadiness(root,opts,since);
  }
@@ -431,6 +432,28 @@ function renderInstitutionEventPerformance(root,result){
    if(g.rows.length>100)line(d,'p','최대 100건 표시');a.append(d);panel.append(a);
   }
   if(!r.groups.length)line(panel,'p','정확 목표일 지수 전망 미연결');if(r.groups.length>20)line(panel,'p','20개 기관/부문·시나리오까지만 표시');section.append(panel);
+ }
+ root.append(section);
+}
+
+function renderInstitutionEventAudit(root,result){
+ const section=document.createElement('section');section.id='institutionEventAudit';
+ line(section,'h3','시장 이벤트 연구 표본·시점 검증 (로컬 연구)');
+ line(section,'p','기관/부문·시나리오 간 동일 이벤트 재사용과 최초 발표~목표일 평가기간 중첩을 집계합니다. 날짜 순서 검사는 원본 공개·확보 시각 검증이 아닙니다. ±30달력일 연속 입력 범위도 공식 거래일 완전성을 뜻하지 않습니다. 기준 간 합산 금지 · 독립 검증 0건 · 모델 반영 불가.');
+ const coverage={'continuous-supplied-range':'연속 입력 범위 충족','input-range-or-gap':'입력 범위 부족/결측','target-or-cutoff-truncated':'목표일/기준일 절단'};
+ for(const p of result.panels){
+  const a=document.createElement('article');a.className='claim';a.dataset.eventAudit=p.threshold+'-'+p.eventDirection;
+  line(a,'h4',p.threshold+'% '+(p.eventDirection==='up'?'상승':'하락')+' 기준');
+  const s=line(a,'p','전체 후보 '+p.candidateCount+' · 오차 비교 '+p.pairedCount+'쌍 · 평가기간 중첩 '+p.overlapPairCount+'쌍 · 이벤트 공유 '+p.sharedEventPairCount+'쌍');s.dataset.eventAuditSummary='true';
+  line(a,'p','서로 다른 연결 이벤트 '+p.uniqueEventCount+'개 · 반복 사용 이벤트 '+p.repeatedEventCount+'개 · 날짜 순서/절단 오류 '+p.chronologyFailureCount+'쌍');
+  line(a,'p',Object.entries(p.coverageCounts).map(([k,v])=>coverage[k]+' '+v+'쌍').join(' · '));
+  const d=document.createElement('details');line(d,'summary','표본별 검증 및 제외 사유');
+  for(const x of p.pairs.slice(0,100)){
+   const q=line(d,'p',x.institution+' · '+x.groupId+' · '+x.scenario+' · '+x.target+' · '+coverage[x.coverage]+' · '+(x.overlappingWindow?'평가기간 중첩':'기간 중첩 미관측')+' · '+(x.sharedEvent?'이벤트 공유':'이벤트 공유 미관측')+' · '+(x.orderValid&&x.linksValid?'날짜 검사 통과':'날짜 검사 오류')+' · 공개/확보 시각 미검증');q.dataset.eventAuditTarget=x.target;
+  }
+  const reasons={'no-prior-publication':'목표일 전 발표 없음','ambiguous-publication':'동시 발표 불명확','no-prior-revision':'목표일 전 수정 없음','revision-outside-range':'수정 조회기간 밖','target-not-completed':'목표일 미완료','target-close-missing':'목표일 종가 미확보','outcome-unconfirmed':'종가 불일치','outcome-cutoff-or-input-mismatch':'기준일/입력 종가 불일치','nonfinite-error':'수치 오류','baseline-unconfirmed':'기준값 미확인','not-prior-day-publication':'목표일 당일·이후 발표'};
+  for(const [k,v] of Object.entries(p.excludedReasons))line(d,'p','제외 '+(reasons[k]??'비교 보류')+' '+v+'건');
+  if(p.pairs.length>100)line(d,'p','최대 100쌍 표시');a.append(d);section.append(a);
  }
  root.append(section);
 }

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,auditInstitutionEventPerformance,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -208,4 +208,19 @@ test('event performance preserves overlap, insufficient outcomes and distinct di
  const g=run();assert.equal(g.rows[0].category,'overlapping-event');assert.equal(g.errorPairs,1);assert.equal(g.directionPairs,0);assert.equal(g.rows[0].firstHit,null);
  assert.equal(run(observations,'2024-06-28T23:59:00Z').rows[0].category,'outcome-unavailable');assert.equal(run(observations.slice(0,-1)).errorPairs,0);
  const noEvent=observations.map(x=>({...x,close:100}));assert.equal(run(noEvent).rows[0].category,'no-linked-event');
+});
+
+test('event audit detects reused events and overlapping target intervals across groups',()=>{
+ const first={...a,publishedAt:'2024-06-10T12:00:00Z',value:120},rev={...b,publishedAt:'2024-06-14T12:00:00Z',value:101};
+ const rows=[first,rev,{...first,id:'a2',groupId:'g2',target:'2024-06-27'},{...rev,id:'b2',groupId:'g2',target:'2024-06-27'},{...first,id:'no',groupId:'g3'}];
+ const observations=[{date:'2024-06-07',close:110},{date:'2024-06-10',close:110},{date:'2024-06-13',close:110},{date:'2024-06-17',close:110},{date:'2024-06-18',close:100},{date:'2024-06-24',close:100},{date:'2024-06-27',close:100},{date:'2024-06-28',close:100}];
+ const r=auditInstitutionEventPerformance(view(rows,{observations}),observations,{asOf:opts.asOf}),p=r.panels.find(x=>x.threshold===5&&x.eventDirection==='down');
+ assert.equal(p.candidateCount,3);assert.equal(p.pairedCount,2);assert.equal(p.overlapPairCount,2);assert.equal(p.sharedEventPairCount,2);assert.equal(p.uniqueEventCount,1);assert.equal(p.repeatedEventCount,1);assert.equal(p.excludedReasons['no-prior-revision'],1);assert.equal(p.chronologyFailureCount,0);assert.equal(p.coverageCounts['target-or-cutoff-truncated'],2);assert.equal(r.modelEligible,false);assert.equal(r.independenceVerified,false);
+});
+test('event audit distinguishes supplied range from missing coverage, never verifies source availability',()=>{
+ const rows=[{...a,publishedAt:'2024-02-01T12:00:00Z'},{...b,publishedAt:'2024-03-01T12:00:00Z'}];
+ const observations=Array.from({length:160},(_,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close:100}));observations.push({date:'2024-06-28',close:100});
+ const run=obs=>auditInstitutionEventPerformance(view(rows,{observations:obs}),obs,{asOf:opts.asOf}).panels[0];
+ let p=run(observations);assert.equal(p.coverageCounts['continuous-supplied-range'],1);assert.equal(p.pairs[0].publicationAvailabilityVerified,false);assert.equal(p.sharedEventPairCount,0);
+ const gap=observations.map(x=>x.date==='2024-03-15'?{...x,close:null}:x);p=run(gap);assert.equal(p.coverageCounts['input-range-or-gap'],1);assert.equal(p.chronologyFailureCount,0);
 });

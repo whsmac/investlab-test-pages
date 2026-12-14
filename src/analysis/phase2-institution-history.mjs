@@ -434,3 +434,38 @@ export function reviewInstitutionEventPerformance(history,observations,{asOf}={}
  });
  return {results,windowCalendarDays:30,referenceSampleCount:50,retrospectiveOnly:true,calendarVerified:false,coverageVerified:false,independentSamplesVerified:false,independentlyVerified:false,actualEvaluatedPairs:0,advanceCrashPredictionVerified:false,rankingAllowed:false,modelEligible:false};
 }
+
+// Audit the existing retrospective sample without promoting it to independent
+// evidence. A shared event or overlapping evaluation interval is dependence risk.
+export function auditInstitutionEventPerformance(history,observations,{asOf}={}){
+ const cutoff=instant(asOf);req(cutoff!==null,'이벤트 검증 기준 오류');
+ const utc=t=>new Date(t).toISOString().slice(0,10),cutoffDay=utc(cutoff),dayMs=86400000;
+ splitEventRows(observations);
+ const runs=splitEventRows(observations.filter(r=>r.date<cutoffDay));
+ const records=new Map(history.histories.flatMap(h=>h.entries.map(e=>[e.record.id,e.record])));
+ const review=reviewInstitutionEventPerformance(history,observations,{asOf});
+ const panels=review.results.map(panel=>{
+  const pairs=[],events=new Map(),excludedReasons={};
+  for(const g of panel.groups)for(const x of g.rows){
+   if(x.outcomeStatus!=='paired-local'){excludedReasons[x.outcomeStatus]=(excludedReasons[x.outcomeStatus]??0)+1;continue;}
+   const first=records.get(x.firstId),revision=records.get(x.revisionId),start=instant(first?.publishedAt),end=Date.parse(x.target+'T00:00:00Z'),revised=instant(revision?.publishedAt);
+   const eventKeys=[...new Set([x.link?.prior,x.link?.overlap,x.link?.next].filter(Boolean).map(e=>e.baseDate+'|'+e.date))];
+   const publication=revised===null?null:utc(revised),lo=publication===null?null:utc(Date.parse(publication)-30*dayMs),hi=publication===null?null:utc(Date.parse(publication)+30*dayMs);
+   const orderValid=start!==null&&revised!==null&&start<revised&&revised<end&&end<Date.parse(cutoffDay);
+   const linksValid=[x.link?.prior,x.link?.overlap,x.link?.next].every((e,i)=>!e||publication!==null&&e.baseDate<e.date&&e.date<=x.target&&e.date<cutoffDay&&e.date>=lo&&e.date<=hi&&(i===0?e.date<publication:i===1?e.baseDate<=publication&&e.date>=publication:e.baseDate>publication));
+   let coverage='input-range-or-gap';
+   if(hi===null||hi>x.target||hi>=cutoffDay)coverage='target-or-cutoff-truncated';
+   else if(runs.some(run=>run[0].date<=lo&&run.at(-1).date>=hi))coverage='continuous-supplied-range';
+   const row={groupId:g.groupId,institution:g.institution,scenario:g.scenario,target:x.target,firstId:x.firstId,revisionId:x.revisionId,start,end,orderValid,linksValid,coverage,category:x.category,directionStatus:x.directionStatus,eventKeys,overlappingWindow:false,sharedEvent:false,publicationAvailabilityVerified:false};
+   pairs.push(row);
+   for(const k of eventKeys){if(!events.has(k))events.set(k,[]);events.get(k).push(row);}
+  }
+  const ordered=pairs.filter(x=>x.orderValid).sort((a,b)=>a.start-b.start||a.end-b.end);
+  let maxEnd=-Infinity;
+  for(let i=0;i<ordered.length;i++){const x=ordered[i];x.overlappingWindow=maxEnd>x.start||i+1<ordered.length&&ordered[i+1].start<x.end;maxEnd=Math.max(maxEnd,x.end);}
+  const repeated=[...events.entries()].filter(([,a])=>a.length>1);
+  for(const [,a] of repeated)for(const x of a)x.sharedEvent=true;
+  return {threshold:panel.threshold,eventDirection:panel.eventDirection,candidateCount:panel.groups.reduce((n,g)=>n+g.candidates,0),pairedCount:pairs.length,excludedReasons,overlapPairCount:pairs.filter(x=>x.overlappingWindow).length,sharedEventPairCount:pairs.filter(x=>x.sharedEvent).length,uniqueEventCount:events.size,repeatedEventCount:repeated.length,chronologyFailureCount:pairs.filter(x=>!x.orderValid||!x.linksValid).length,coverageCounts:Object.fromEntries(['continuous-supplied-range','input-range-or-gap','target-or-cutoff-truncated'].map(k=>[k,pairs.filter(x=>x.coverage===k).length])),pairs};
+ });
+ return {panels,retrospectiveOnly:true,publicationAvailabilityVerified:false,observationAvailabilityVerified:false,calendarVerified:false,independenceVerified:false,actualEvaluatedPairs:0,modelEligible:false};
+}
