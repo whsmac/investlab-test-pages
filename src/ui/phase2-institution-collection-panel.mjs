@@ -1,4 +1,4 @@
-import {RECOVERED_INSTITUTIONS,PRIORITY_GROUPS,ADDITIONAL_RESEARCH_CANDIDATES,summarizeRecoveredInstitutions} from '../analysis/phase2-institution-registry.mjs';
+import {RECOVERED_INSTITUTIONS,PRIORITY_GROUPS,PRIORITY_DISCOVERY_LINKS,ADDITIONAL_RESEARCH_CANDIDATES,summarizeRecoveredInstitutions} from '../analysis/phase2-institution-registry.mjs';
 import {reviewCollectionPacket} from '../analysis/phase2-institution-collection.mjs';
 const $=id=>document.getElementById(id);
 const empty=()=>({format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[],jobs:[],events:[]});
@@ -16,7 +16,7 @@ function show(){
  const recovered=summarizeRecoveredInstitutions(),legacy=line(root,'details','');line(legacy,'summary','기존 조사대상 복원 후보 ('+recovered.providerEntries+'개 항목)');
  line(legacy,'p','기존 '+recovered.initialEntries+'개 기관·부문 + 추가 '+recovered.additionalEntries+'개 항목 · 잠정 상위 그룹 '+recovered.provisionalGroups+'개 · 집중 대상 '+recovered.priorityGroups+'개 그룹. 블룸버그는 별도 필수 그룹입니다.');
  line(legacy,'p','최초 '+recovered.originalReportCountExpected+'개 보고서의 제목·원문 전체 미대조. 아래는 이전 대화 분류에서 복원한 후보이며 실제 자동수집 활성 목록에 합산하지 않습니다.');
- for(const s of RECOVERED_INSTITUTIONS)line(legacy,'p',s.name+(s.priorityGroup?' · 집중 대상 그룹':'')+' · 공식 경로 및 권리 확인 전');
+ for(const s of RECOVERED_INSTITUTIONS){const item=line(legacy,'p',s.name+(s.priorityGroup?' · 집중 대상 그룹':'')+' · 이용권한 확인 전');const link=PRIORITY_DISCOVERY_LINKS.find(x=>x.providerId===s.id);if(link){const a=line(item,'a',' 공식 자료 확인');a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';}}
  line(legacy,'p','추가 연구 출처 후보: '+ADDITIONAL_RESEARCH_CANDIDATES.join(' · '));
  const d=line(root,'details','');line(d,'summary','등록 수집처 및 입력 상태 보기');
  for(const s of r.sources){line(d,'p',s.name+' · '+cadence[s.cadence]+' · '+(s.rights==='authorized'?'권리 확인 입력값 (독립 검증 전)':'자동수집 권리 미확인/제한'));}
