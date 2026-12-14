@@ -25,8 +25,14 @@ function render(r,sample,compound){
  const link=el('a','내 투자현황에서 가상 현금전환 비교');link.href='my-portfolio.html#cashConversion';link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';out.append(el('p','개인 보유 및 평가액은 로그인된 내 투자현황에서만 비교합니다. 위험점수·개인정보는 링크로 전달하지 않습니다.'),link);
  const latest=r.latest,available=latest.indicators.filter(i=>i.status==='available-for-review').length;
  out.append(el('h3','16개 위험분야 · 40개 핵심지표'),el('p','검토 가능한 지표 '+available+'/40 · 실제 위험점수 및 상위 5개 우선순위 미산정. 자료 부족은 정상 아님.'));
+ const cr=r.componentReview,component=el('section');component.id='orComponentReview';
+ component.append(el('h3','분야별 구성점수 · 연구용 선언값'),el('p','현재 수준 30% · 속도 25% · 가속도 15% · 지속기간 15% · 동시 발생 15%'),el('p','비교 가능 '+cr.comparableCount+'/16 · '+({ 'not-declared':'구성점수 미제공',incomplete:'전체 비교 보류', 'boundary-tie':'5위 경계 동점 · 상위 5개 선정 보류', 'research-ranking':'선언 연구점수 상위 5개 (실제 위험 순위 아님)' }[cr.status])),el('p','실제 위험수준·독립성·표준화 기준·경보 미검증. 자료 부족을 0점으로 처리하지 않습니다.'));
+ if(cr.method)component.append(el('p','선언 방법: '+cr.method+' · 기록 '+cr.recordedAt));
+ if(cr.topFive.length)component.append(table(['연구 분야','선언 가중점수'],cr.topFive.map(d=>[d.label,num(d.researchScore)])));
+ out.append(component);
  const list=el('div');list.id='orDomains';
  for(const d of latest.domains){const section=el('details');section.dataset.riskDomain=d.id;section.append(el('summary',d.label+' · 검토 '+d.availableForReview+'/'+d.expected+' · 지연 '+d.stale+' · 판단 보류'));
+ const cd=cr.domains.find(x=>x.id===d.id);if(cd?.components){section.append(el('p','선언 가중점수 '+num(cd.researchScore)+' · '+({ 'component-missing':'구성값 누락', 'indicator-unavailable':'지표 자료 부족', 'evidence-missing':'지지/반대 근거 부족', 'evidence-unavailable':'근거 미가용', 'history-incomplete':'변화 이력 부족' }[cd.reason]??'연구 검토 가능')),table(['수준','속도','가속도','지속기간','동시 발생'],[[...['level','speed','acceleration','duration','cooccurrence'].map(k=>num(cd.components[k]))]]));for(const [label,refs] of [['지지',cd.support],['반대',cd.counter]])for(const e of refs)section.append(el('p',label+' · '+e.indicatorId+' · '+e.note));}
  const inds=latest.indicators.filter(i=>i.domainId===d.id);
  section.append(table(['지표','자료 상태','관측값','관측일 / 공개일','변화 / 일평균 변화','가속도 (단위/일²)','같은 변화 지속','출처'],inds.map(i=>[i.label,({'available-for-review':'검토 가능 (출처 미검증)','stale-observation':'지연','unbound-source':'미연결','latest-unusable':'최신값 검증 불가','no-eligible-vintage':'유효 자료 없음'})[i.status]??i.status,num(i.latest?.value)+(i.unit?' '+i.unit:''),(i.latestObservationDate??'미확인')+' / '+(i.latest?.availableAt??'미확인'),num(i.change)+' / '+num(i.changePerCalendarDay),num(i.accelerationPerCalendarDaySquared),i.streakCalendarDays===null?'미확인':i.streakCalendarDays+'달력일 · '+i.streakObservations+'관측',i.sourceId??i.source])));
  section.append(el('p','원자료 변화 방향·달력일 기준 속도/가속도만 표시합니다. 결측·충돌 시 비교 보류, 위험 악화·완화 방향이나 인과관계를 판정하지 않습니다.'));list.append(section);}
