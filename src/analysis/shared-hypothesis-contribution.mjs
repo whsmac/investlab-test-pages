@@ -183,3 +183,33 @@ export function classifyContributionHistory(runs){
  else status='mixed';
  return {...base,status,latest:{version:latest.version,asOf:latest.asOf,ticker:r.ticker,mode:r.mode,horizonDays:latest.packet.plan.horizonDays,n:r.n,plannedCount:r.plannedCount,minimumSampleMet:r.minimumSampleMet,maeImprovement:r.maeImprovement,directionChangePctPoints:r.directionChangePctPoints}};
 }
+
+ // Market screens may read the existing single-hypothesis history file.
+ // Rebuild every review at its original timestamp; never accept calculated results.
+export function readContributionReferenceArchive(raw,{consent=false,asOf}={}){
+ req(consent===true&&instant(asOf)!==null&&exact(raw,['format','entryId','runs'])&&raw.format===CONTRIBUTION_HISTORY_FORMAT&&Array.isArray(raw.runs)&&raw.runs.length>=1&&raw.runs.length<=10,'합성 검토이력 규격 오류');
+ req(new TextEncoder().encode(JSON.stringify(raw)).length<=8100000,'검토이력 용량 초과');
+ const originals=new Map();
+ for(const run of raw.runs){
+  req(exact(run,['asOf','packet'])&&instant(run.asOf)!==null&&instant(run.asOf)<=instant(asOf),'검토이력 시점 오류');
+  const records=readSharedDemoPacket(run.packet?.researchPacket,{consent:true});
+  for(const record of records){
+   if(originals.has(record.id))req(canonical(originals.get(record.id))===canonical(record),'동일 원본 내용 불일치');
+   else originals.set(record.id,record);
+  }
+ }
+ const records=readSharedDemoPacket({format:'INVESTLAB_SHARED_DEMO_LOOKUP_V1',records:[...originals.values()]},{consent:true});
+ const h=createHypothesisContributionHistory();
+ h.restore(records,raw,{entryId:raw.entryId,asOf,consent:true});
+ return {entryId:raw.entryId,records,runs:h.list(raw.entryId),validatedAt:asOf,synthetic:true,modelEligible:false};
+}
+// Accept only the locally validated archive above. A cutoff hides later reviews and originals.
+export function lookupContributionReference(archive,{asOf,ticker='',topic='',query=''}={}){
+ req(instant(asOf)!==null&&instant(asOf)<=instant(archive.validatedAt)&&['','NDX','SPX'].includes(ticker)&&typeof topic==='string'&&typeof query==='string'&&query.length<=200,'가설 조회조건 오류');
+ const eligible=eligibleSharedDemoRecords(archive.records,{asOf}),entry=eligible.find(r=>r.id===archive.entryId);
+ const past=archive.runs.filter(r=>instant(r.asOf)<=instant(asOf)),scoped=past.filter(r=>!ticker||r.result.ticker===ticker);
+ const matches=!!entry&&(!topic||entry.topic===topic)&&(!ticker||!entry.ticker||entry.ticker===ticker)&&(!query.trim()||(entry.title+' '+entry.body).toLowerCase().includes(query.trim().toLowerCase()));
+ const base={matched:matches?1:0,futureReviewsExcluded:archive.runs.length-past.length,otherIndexExcluded:past.length-scoped.length,synthetic:true,modelEligible:false,alertEligible:false};
+ if(!matches)return {...base,record:null,parents:[],review:null};
+ return {...base,record:structuredClone(entry),parents:structuredClone(eligible.filter(r=>entry.parent_ids.includes(r.id))),review:classifyContributionHistory(scoped)};
+}

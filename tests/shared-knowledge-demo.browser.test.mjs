@@ -95,5 +95,13 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('again.json',cp));await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('기여도 검토 v3'));
  await p.locator('#skClose').click();assert.equal(await p.locator('#skHcHistory article').count(),0);
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
+ await p.goto(origin+'/market-inflection-research.html');await p.locator('#ticker').selectOption('NDX');await p.locator('#sharedLookupOpen').click();
+ await p.locator('#slConsent').check();await p.locator('#slFile').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
+ await p.waitForFunction(()=>document.querySelector('#slStatus').textContent.includes('관련 가설 1건'));
+ assert.match(await p.locator('#slResults').innerText(),/표본·기간 부족/);assert.match(await p.locator('#slResults').innerText(),/모델·경보 반영 불가/);
+ await p.locator('#slDate').fill('2024-01-01');assert.match(await p.locator('#slStatus').innerText(),/미래 검토 2건 제외/);assert.match(await p.locator('#slResults').innerText(),/기준시점 검토 없음/);
+ await p.locator('#slTicker').selectOption('SPX');assert.equal(await p.locator('#slResults article').count(),0);
+ await p.locator('#slClear').click();assert.equal(await p.locator('#slResults article').count(),0);await p.locator('#sharedLookupDialog').getByRole('button',{name:'닫기',exact:true}).click();
+ assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
-import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory,CONTRIBUTION_HISTORY_FORMAT,summarizeContributionHistory,buildHypothesisContributionPacket,CONTRIBUTION_PLAN_FORMAT,listContributionPlanCandidates,classifyContributionHistory} from '../src/analysis/shared-hypothesis-contribution.mjs';
+import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory,CONTRIBUTION_HISTORY_FORMAT,summarizeContributionHistory,buildHypothesisContributionPacket,CONTRIBUTION_PLAN_FORMAT,listContributionPlanCandidates,classifyContributionHistory,readContributionReferenceArchive,lookupContributionReference} from '../src/analysis/shared-hypothesis-contribution.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),h=n=>String(n).repeat(64),now='2024-03-01T00:00:00Z',opts={consent:true,asOf:now,entryId:id(2)};
 const base={request_id:id(11),entry_kind:'research',title:'synthetic root',body:'fixture',topic:'market',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
 let rows=appendDemoShared([],base,{author:'A',id:id(1),now:'2023-12-01T00:00:00Z',consent:true}).records;
@@ -137,4 +137,24 @@ test('tracking separates changed inputs, mixed measures and no improvement',()=>
   const a=h.list(id(2)).slice(0,1);a[0].result.maeImprovement=mae;a[0].result.directionChangePctPoints=dir;
   assert.equal(classifyContributionHistory(a).status,status);
  }
+});
+
+test('market reference archive recomputes original reviews and respects cutoff, index and topic',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();h.append(rows,p,opts);
+ const later='2024-03-02T00:00:00Z',q=structuredClone(p);q.windows[0].augmentedCase=null;
+ h.append(rows,q,{...opts,asOf:later});
+ const raw=JSON.parse(h.export(id(2),{consent:true,asOf:later}));
+ const a=readContributionReferenceArchive(raw,{consent:true,asOf:later});
+ let v=lookupContributionReference(a,{asOf:now,ticker:'NDX',topic:'market'});assert.equal(v.matched,1);assert.equal(v.review.status,'follow-up');assert.equal(v.futureReviewsExcluded,1);assert.equal(v.parents.length,1);
+ v=lookupContributionReference(a,{asOf:later,ticker:'NDX'});assert.equal(v.review.status,'insufficient');assert.equal(v.review.latest.n,2);assert.equal(v.modelEligible,false);
+ assert.equal(lookupContributionReference(a,{asOf:'2024-01-01T00:00:00Z'}).review.status,'unreviewed');
+ assert.equal(lookupContributionReference(a,{asOf:later,ticker:'SPX'}).matched,0);
+ assert.equal(lookupContributionReference(a,{asOf:later,topic:'rates'}).matched,0);
+ assert.equal(lookupContributionReference(a,{asOf:'2023-01-01T00:00:00Z'}).matched,0);
+});
+test('market reference rejects tampered original, supplied metrics, future archive and absent consent',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();h.append(rows,p,opts);const later='2024-03-02T00:00:00Z';h.append(rows,p,{...opts,asOf:later});
+ const raw=JSON.parse(h.export(id(2),{consent:true,asOf:later}));
+ for(const change of [x=>x.runs[1].packet.researchPacket.records[0].body='altered',x=>x.runs[0].result={modelEligible:true},x=>x.runs[1].asOf='2030-01-01T00:00:00Z']){const x=structuredClone(raw);change(x);assert.throws(()=>readContributionReferenceArchive(x,{consent:true,asOf:later}));}
+ assert.throws(()=>readContributionReferenceArchive(raw,{consent:false,asOf:later}));
 });
