@@ -137,3 +137,30 @@ export function buildHypothesisContributionPacket(forecastPacket,template,{conse
  const result=reviewHypothesisContribution(packet,{consent:true,asOf});
  return {packet,result};
 }
+
+/* Reference authoring: predeclared dates and evidence are immutable during selection.
+   No observed prices, errors or outcome ranking are returned. */
+export function listContributionPlanCandidates(forecastPacket,template,{consent=false,asOf}={}){
+ req(consent===true&&instant(asOf)!==null&&exact(template,['format','researchPacket','hypothesisId','plan','baseline','augmented','windows'])&&template.format===CONTRIBUTION_PLAN_FORMAT&&Array.isArray(template.windows)&&template.windows.length>=1&&template.windows.length<=100,'합성 비교계획 및 명시적 이용 확인 필요');
+ req(new TextEncoder().encode(JSON.stringify(template)).length<=2000000,'계획 용량 초과');
+ for(const w of template.windows)req(exact(w,['baseDate','targetDate','inputAvailableThrough','issuedAt','evidence','baselineRef','augmentedRef']),'비교계획 표본 필드 오류');
+ const draft=structuredClone(template);
+ const empty={...draft,windows:draft.windows.map(w=>({...w,baselineRef:null,augmentedRef:null}))};
+ // Validate declared scope even if no source cases are selected.
+ buildHypothesisContributionPacket(forecastPacket,empty,{consent:true,asOf});
+ const d=readForecastReview(forecastPacket,{consent:true,asOf}),obs=new Map(d.observations.map(o=>[o.ticker+'|'+o.date,o]));
+ const options=d.series.flatMap(series=>series.filter(f=>f.ticker===draft.plan.ticker&&f.mode===draft.plan.mode).map(f=>({series,f})));
+ const rows=draft.windows.map(w=>{
+  const candidates=m=>options.filter(({f})=>f.modelId===m.id&&f.modelVersion===m.version&&f.parametersHash===m.parametersHash&&f.baseDate===w.baseDate&&f.targetDate===w.targetDate&&eqTime(f.issuedAt,w.issuedAt)&&eqTime(f.inputAvailableThrough,w.inputAvailableThrough)).flatMap(({f,series})=>{
+   try{
+    const observations=[obs.get(f.ticker+'|'+f.baseDate),obs.get(f.ticker+'|'+f.targetDate)].filter(Boolean);
+    makeForecastCase({format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts:series,observations},{consent:true,asOf,seriesId:f.seriesId,version:f.version});
+    return [{seriesId:f.seriesId,version:f.version}];
+   }catch{return [];}
+  }).sort((a,b)=>a.seriesId.localeCompare(b.seriesId)||a.version-b.version);
+  const baseline=candidates(draft.baseline),augmented=candidates(draft.augmented);
+  for(const [ref,list] of [[w.baselineRef,baseline],[w.augmentedRef,augmented]])req(ref===null||(exact(ref,['seriesId','version'])&&list.some(x=>x.seriesId===ref.seriesId&&x.version===ref.version)),'초안에 선택 가능한 원본과 불일치하는 참조 있음');
+  return {baseDate:w.baseDate,targetDate:w.targetDate,baseline,augmented};
+ });
+ return {template:draft,rows,modelEligible:false,synthetic:true};
+}

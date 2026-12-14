@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
-import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory,CONTRIBUTION_HISTORY_FORMAT,summarizeContributionHistory,buildHypothesisContributionPacket,CONTRIBUTION_PLAN_FORMAT} from '../src/analysis/shared-hypothesis-contribution.mjs';
+import {reviewHypothesisContribution,HYPOTHESIS_CONTRIBUTION_FORMAT,createHypothesisContributionHistory,CONTRIBUTION_HISTORY_FORMAT,summarizeContributionHistory,buildHypothesisContributionPacket,CONTRIBUTION_PLAN_FORMAT,listContributionPlanCandidates} from '../src/analysis/shared-hypothesis-contribution.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),h=n=>String(n).repeat(64),now='2024-03-01T00:00:00Z',opts={consent:true,asOf:now,entryId:id(2)};
 const base={request_id:id(11),entry_kind:'research',title:'synthetic root',body:'fixture',topic:'market',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
 let rows=appendDemoShared([],base,{author:'A',id:id(1),now:'2023-12-01T00:00:00Z',consent:true}).records;
@@ -95,4 +95,24 @@ test('bridge rejects unknown version and arbitrary prices; retains declared miss
  for(const change of [t=>t.windows[0].baselineRef.version=2,t=>t.windows[0].baselineRef.price=123,t=>t.windows[0].augmentedRef.seriesId='unknown',t=>t.windows[0].baselineCase={}]){const t=structuredClone(template);change(t);assert.throws(()=>buildHypothesisContributionPacket(source,t,opts));}
  assert.throws(()=>buildHypothesisContributionPacket(source,template,{...opts,consent:false}));
  template.windows[0].augmentedRef=null;const b=buildHypothesisContributionPacket(source,template,opts);assert.equal(b.result.n,2);assert.equal(b.result.audit[0].status,'missing-model');assert.equal(b.result.minimumSampleMet,false);
+});
+
+test('reference chooser retains declared windows and hides outcomes, does not select automatically',()=>{
+ const {p,template,source}=bridgeFixture();
+ const draft=structuredClone(template);for(const w of draft.windows){w.baselineRef=null;w.augmentedRef=null;}
+ const out=listContributionPlanCandidates(source,draft,opts);
+ assert.deepEqual(out.template,draft);assert.equal(out.rows.length,3);
+ assert.deepEqual(out.rows[0].baseline,[template.windows[0].baselineRef]);assert.deepEqual(out.rows[0].augmented,[template.windows[0].augmentedRef]);
+ assert.equal(out.modelEligible,false);assert.ok(!JSON.stringify(out.rows).includes('predictedClose'));
+ for(const [i,row] of out.rows.entries()){out.template.windows[i].baselineRef=row.baseline[0];out.template.windows[i].augmentedRef=row.augmented[0];}
+ assert.deepEqual(buildHypothesisContributionPacket(source,out.template,opts).packet,p);
+ assert.equal(draft.windows[0].baselineRef,null);
+});
+test('reference chooser preserves missing windows, excludes unavailable/mismatched source, rejects invalid preselection and consent',()=>{
+ const {template,source}=bridgeFixture();const draft=structuredClone(template);
+ for(const w of draft.windows){w.baselineRef=null;w.augmentedRef=null;}
+ source.observations=source.observations.filter(x=>x.date!==draft.windows[0].targetDate);
+ const out=listContributionPlanCandidates(source,draft,opts);assert.equal(out.rows.length,3);assert.equal(out.rows[0].baseline.length,0);assert.equal(out.rows[0].augmented.length,0);
+ assert.throws(()=>listContributionPlanCandidates(source,template,opts));
+ assert.throws(()=>listContributionPlanCandidates(source,draft,{...opts,consent:false}));
 });

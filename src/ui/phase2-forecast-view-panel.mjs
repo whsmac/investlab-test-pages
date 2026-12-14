@@ -1,6 +1,6 @@
 import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
-import {buildHypothesisContributionPacket} from '../analysis/shared-hypothesis-contribution.mjs';
+import {buildHypothesisContributionPacket,listContributionPlanCandidates} from '../analysis/shared-hypothesis-contribution.mjs';
 import {reviewFuturePriceRegimes,PRICE_REGIMES} from '../analysis/phase2-price-regime-review.mjs';
 import {reviewIndexContribution} from '../analysis/phase2-index-contribution.mjs';
 import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision.mjs';
@@ -339,32 +339,67 @@ $('pfrFile').onchange=async()=>{
  }catch(e){if(token===priceRegimeEpoch)$('pfrStatus').textContent='등록 보류: '+e.message;}
 };
 
-let bridgeEpoch=0,bridgePacket=null;
+let bridgeEpoch=0,bridgePacket=null,bridgeDraft=null;
+function invalidateBridgeOutput(){bridgePacket=null;$('hcbExportConsent').checked=false;$('hcbExportConsent').disabled=true;$('hcbExport').disabled=true;$('hcbAudit').replaceChildren();}
+function clearBridgeDraft(){bridgeDraft=null;$('hcbDraftFile').value='';$('hcbDraftRows').replaceChildren();$('hcbDraftBuild').disabled=true;}
 function clearContributionBridge(){
- ++bridgeEpoch;bridgePacket=null;
+ ++bridgeEpoch;invalidateBridgeOutput();clearBridgeDraft();$('hcbDraftFile').disabled=true;
  $('hcbConsent').checked=false;$('hcbFile').value='';$('hcbFile').disabled=true;
  $('hcbExportConsent').checked=false;$('hcbExportConsent').disabled=true;$('hcbExport').disabled=true;
  $('hcbStatus').textContent='비교계획 미연결 · 실제 검증 0건';$('hcbAudit').replaceChildren();
 }
 $('hcbConsent').onchange=()=>{
  const agreed=$('hcbConsent').checked;clearContributionBridge();$('hcbConsent').checked=agreed;
- $('hcbFile').disabled=!agreed||!packet||!$('fvConsent').checked;
+ $('hcbFile').disabled=!agreed||!packet||!$('fvConsent').checked;$('hcbDraftFile').disabled=$('hcbFile').disabled;
 };
 $('hcbFile').onchange=async()=>{
  const f=$('hcbFile').files[0],source=packet,token=++bridgeEpoch;
- bridgePacket=null;$('hcbExportConsent').checked=false;$('hcbExportConsent').disabled=true;$('hcbExport').disabled=true;$('hcbAudit').replaceChildren();
+ invalidateBridgeOutput();clearBridgeDraft();
  $('hcbStatus').textContent='비교계획 검사 중';
  try{
   if(!source||!$('fvConsent').checked||!$('hcbConsent').checked||!f||f.size>2000000)throw Error('합성 예측 및 2MB 이하 비교계획 확인 필요');
   const template=JSON.parse(await f.text());
   if(token!==bridgeEpoch||packet!==source||!$('hcbConsent').checked)return;
-  const r=buildHypothesisContributionPacket(source,template,{consent:true,asOf});
+  renderBridgeResult(buildHypothesisContributionPacket(source,template,{consent:true,asOf}));
+ }catch(e){if(token===bridgeEpoch)$('hcbStatus').textContent='생성 보류: '+e.message;}
+};
+function renderBridgeResult(r){
   bridgePacket=r.packet;
   $('hcbStatus').textContent='동일 표본 '+r.result.n+'/'+r.result.plannedCount+'건 · '+(r.result.minimumSampleMet?'입력 표본 조건 충족':'표본 부족 또는 제외')+' · 실제 검증 0건';
   const labels={paired:'포함','missing-model':'모델 자료 누락','different-cutoff':'발행·입력 시점 불일치','different-observation':'관측자료 불일치','training-after-cutoff':'학습자료 시점 초과','research-after-cutoff':'연구·계획 시점 초과','evidence-missing':'가설 근거 누락','evidence-time-mismatch':'근거 이용 시점 불일치','input-link-mismatch':'입력 식별정보 불일치'};
   for(const a of r.result.audit)line($('hcbAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+(a.status==='paired'?'포함':'제외: '+(labels[a.status]??'미확인')));
   $('hcbExportConsent').disabled=false;
- }catch(e){if(token===bridgeEpoch)$('hcbStatus').textContent='생성 보류: '+e.message;}
+}
+$('hcbDraftFile').onchange=async()=>{
+ const f=$('hcbDraftFile').files[0],source=packet,token=++bridgeEpoch;
+ invalidateBridgeOutput();bridgeDraft=null;$('hcbDraftRows').replaceChildren();$('hcbDraftBuild').disabled=true;$('hcbFile').value='';
+ $('hcbStatus').textContent='선언 범위 및 원본 후보 검사 중';
+ try{
+  if(!source||!$('fvConsent').checked||!$('hcbConsent').checked||!f||f.size>2000000)throw Error('합성 예측 및 2MB 이하 비교계획 확인 필요');
+  const template=JSON.parse(await f.text());
+  if(token!==bridgeEpoch||packet!==source||!$('hcbConsent').checked)return;
+  const d=listContributionPlanCandidates(source,template,{consent:true,asOf});
+  bridgeDraft=d.template;
+  for(const [i,row] of d.rows.entries()){
+   const area=line($('hcbDraftRows'),'fieldset','');line(area,'legend',row.baseDate+' → '+row.targetDate);
+   for(const [name,label,items] of [['baselineRef','기존 모델',row.baseline],['augmentedRef','가설 추가 모델',row.augmented]]){
+    const l=line(area,'label',label+' · 후보 '+items.length+'건'),select=document.createElement('select');select.dataset.hcbRef=name;select.dataset.hcbWindow=String(i);
+    select.setAttribute('aria-label',row.targetDate+' '+label);select.append(new Option('미연결 (표본 제외)',''));
+    for(const ref of items)select.append(new Option(ref.seriesId+' · v'+ref.version,JSON.stringify(ref)));
+    const prior=bridgeDraft.windows[i][name];if(prior)select.value=JSON.stringify({seriesId:prior.seriesId,version:prior.version});
+    select.onchange=()=>{bridgeDraft.windows[i][name]=select.value?JSON.parse(select.value):null;invalidateBridgeOutput();$('hcbStatus').textContent='참조 변경 · 다시 비교자료 검사 필요';};
+    l.append(select);
+   }
+  }
+  $('hcbDraftBuild').disabled=false;$('hcbStatus').textContent='선언 표본 '+d.rows.length+'건 · 참조 직접 선택 후 검사 · 결과 사전 표시 없음';
+ }catch(e){if(token===bridgeEpoch){bridgeDraft=null;$('hcbDraftRows').replaceChildren();$('hcbDraftBuild').disabled=true;$('hcbStatus').textContent='초안 보류: '+e.message;}}
+};
+$('hcbDraftBuild').onclick=()=>{
+ invalidateBridgeOutput();
+ try{
+  if(!bridgeDraft||!packet||!$('hcbConsent').checked||!$('fvConsent').checked)throw Error('선택 자료 및 이용조건 확인');
+  renderBridgeResult(buildHypothesisContributionPacket(packet,bridgeDraft,{consent:true,asOf}));
+ }catch(e){$('hcbStatus').textContent='생성 보류: '+e.message;}
 };
 $('hcbExportConsent').onchange=()=>{$('hcbExport').disabled=!bridgePacket||!$('hcbExportConsent').checked;};
 $('hcbExport').onclick=()=>{

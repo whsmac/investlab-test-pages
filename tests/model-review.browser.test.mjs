@@ -20,7 +20,7 @@ test('hypothesis bridge is reset with source and requires explicit plan and expo
  const f={seriesId:'a',version:1,revisionOf:null,ticker:'NDX',modelId:'A',modelVersion:'v1',parametersHash:h,inputHash:h,mode:'declared-issued',baseDate,targetDate,baseClose:100,issuedAt:baseDate+'T22:00:00Z',recordedAt:baseDate+'T22:00:00Z',inputAvailableThrough:baseDate+'T21:00:00Z',points:[{date:targetDate,value:102}]};
  await p.locator('#forecastView summary').filter({hasText:'연구 JSON 불러오기'}).click();
  await p.locator('#fvConsent').check();await upload('#fvFile',{format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts:[f,{...f,seriesId:'b',modelId:'B',parametersHash:'b'.repeat(64),inputHash:'c'.repeat(64)}],observations:[{ticker:'NDX',date:baseDate,close:100,availableAt:baseDate+'T21:00:00Z',sourceRef:'fixture'},{ticker:'NDX',date:targetDate,close:105,availableAt:targetDate+'T21:00:00Z',sourceRef:'fixture'}]});
- await p.locator('#fvControls').waitFor();await p.locator('#hcbBridge summary').click();assert.equal(await p.locator('#hcbFile').isDisabled(),true);
+ await p.locator('#fvControls').waitFor();await p.locator('#hcbBridge > summary').click();assert.equal(await p.locator('#hcbFile').isDisabled(),true);
  await p.locator('#hcbConsent').check();await upload('#hcbFile',{format:'invalid'});await p.waitForFunction(()=>document.querySelector('#hcbStatus').textContent.includes('생성 보류'));
  assert.equal(await p.locator('#hcbExport').isDisabled(),true);
  const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
@@ -33,6 +33,16 @@ test('hypothesis bridge is reset with source and requires explicit plan and expo
  assert.equal(await p.locator('#hcbExport').isDisabled(),true);await p.locator('#hcbExportConsent').check();
  const [download]=await Promise.all([p.waitForEvent('download'),p.locator('#hcbExport').click()]);
  const output=JSON.parse(await readFile(await download.path(),'utf8'));assert.equal(output.format,'INVESTLAB_HYPOTHESIS_CONTRIBUTION_LOCAL_V1');assert.equal(output.windows[0].baselineCase.case.predictedClose,102);assert.equal(output.windows[0].augmentedCase.case.seriesId,'b');assert.equal(output.result,undefined);
- assert.equal(await p.locator('#hcbExport').isDisabled(),true);await p.locator('#fvClear').click();assert.equal(await p.locator('#hcbFile').isDisabled(),true);assert.equal(await p.locator('#hcbConsent').isChecked(),false);assert.deepEqual(errors,[]);
+ assert.equal(await p.locator('#hcbExport').isDisabled(),true);
+ await p.locator('#hcbBridge summary').filter({hasText:'원본 사례 직접 선택'}).click();
+ const draft=structuredClone(template);draft.windows[0].baselineRef=null;draft.windows[0].augmentedRef=null;
+ await upload('#hcbDraftFile',draft);await p.waitForFunction(()=>document.querySelector('#hcbStatus').textContent.includes('참조 직접 선택'));
+ const base=p.locator('[data-hcb-ref="baselineRef"]'),aug=p.locator('[data-hcb-ref="augmentedRef"]');
+ assert.equal(await base.inputValue(),'');assert.equal(await aug.inputValue(),'');assert.equal(await p.locator('#hcbExport').isDisabled(),true);
+ await base.selectOption({label:'a · v1'});await aug.selectOption({label:'b · v1'});await p.locator('#hcbDraftBuild').click();
+ assert.match(await p.locator('#hcbStatus').innerText(),/동일 표본 1\/1건/);
+ await p.locator('#hcbExportConsent').check();assert.equal(await p.locator('#hcbExport').isDisabled(),false);
+ await aug.selectOption('');assert.equal(await p.locator('#hcbExport').isDisabled(),true);assert.equal(await p.locator('#hcbExportConsent').isChecked(),false);
+ await p.locator('#fvClear').click();assert.equal(await p.locator('#hcbFile').isDisabled(),true);assert.equal(await p.locator('#hcbConsent').isChecked(),false);assert.deepEqual(errors,[]);
  }finally{await b.close();}
 });
