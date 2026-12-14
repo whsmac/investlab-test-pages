@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {buildResidualQueue,residualCsv} from '../scripts/build-phase2-residual-queue.mjs';
+import {buildResidualQueue,residualCsv,syncPriorityCheckpoint} from '../scripts/build-phase2-residual-queue.mjs';
 import {parseQuotedCsv,requirementTextFingerprint,APPROVED_BASELINE_SHA256} from '../scripts/audit-phase2-requirements.mjs';
 const read=name=>readFileSync(new URL('../docs/phase2/'+name,import.meta.url),'utf8');
 const trace=read('requirements-traceability.csv'),mapping=read('integrated-execution-mapping.csv');
@@ -25,4 +25,12 @@ test('75 checkpoint preserves exact unconfirmed priority coverage and canonical 
  for(const x of items){const r=by.get(x.id);assert.ok(r,x.id);assert.equal(x.requirement,r[2]);assert.equal(x.acceptanceCriteria,r[8]);assert.equal(x.stage,stages.get(x.id));}
  for(const x of q.items.filter(x=>x.implementationStatus==='미확인'))assert.ok(ids.has(x.id),'untriaged '+x.id);
  assert.equal(p.operationalDeferred,57);
+});
+
+test('98 checkpoint synchronization refreshes only mutable criteria/residual and rejects scope drift',()=>{
+ const p=JSON.parse(read('residual-priority-checkpoint-20261215.json'));
+ assert.deepEqual(syncPriorityCheckpoint(trace,mapping,p),p);
+ const stale=structuredClone(p);stale.groups[0].items[0].acceptanceCriteria='stale';stale.groups[0].items[0].remaining='stale';
+ assert.deepEqual(syncPriorityCheckpoint(trace,mapping,stale),p);assert.equal(stale.groups[0].items[0].acceptanceCriteria,'stale');
+ for(const mutate of [x=>x.groups[0].items.pop(),x=>x.groups[0].items.push(x.groups[0].items[0]),x=>x.groups[0].items[0].requirement+=' changed',x=>x.groups[0].items[0].stage='D99',x=>x.actualCompletionVerified=true]){const bad=structuredClone(p);mutate(bad);assert.throws(()=>syncPriorityCheckpoint(trace,mapping,bad));}
 });
