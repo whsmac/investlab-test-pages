@@ -50,3 +50,34 @@ test('exact monthly cadence has separate same-calendar-month baseline, not seaso
  const a=r.snapshots[0].indicators.find(i=>i.id==='I01').historicalDistribution;
  assert.equal(a.pooled.status,'insufficient-sample');assert.equal(a.sameCalendarMonth.numericCount,5);assert.equal(a.sameCalendarMonth.percentile,100);assert.equal(a.sameCalendarMonth.mean,3);assert.equal(a.seasonalAdjustmentVerified,false);assert.equal(a.riskDirection,null);
 });
+
+import {reviewLongScenarioRisk,buildLongScenario} from '../src/analysis/phase2-long-scenarios.mjs';
+const lrContext={ticker:'NDX',baseDate:'2020-01-06',months:3};
+const lrPacket=(records=[],overrides={})=>({format:'INVESTLAB_LONG_RISK_LOCAL_V1',kind:'synthetic',ticker:'NDX',asOf:instant('2020-01-06'),bindings,records,...overrides});
+test('residual 80: all 16 domains and 40 indicators, only date-eligible raw evidence, no score or forecast',()=>{
+ const p=lrPacket([row('2020-01-01',10),row('2020-01-03',12),row('2020-01-05',16),row('2020-01-06',90,'2020-01-07')]);
+ const before=JSON.stringify(p);
+ const r=reviewLongScenarioRisk(lrContext,p,{consent:true});
+ assert.equal(r.domains.length,16);assert.equal(r.domains.flatMap(d=>d.indicators).length,40);
+ const a=r.domains.flatMap(d=>d.indicators).find(i=>i.id==='I10');
+ assert.equal(a.value,16);assert.equal(a.changePerCalendarDay,2);assert.equal(a.streakCalendarDays,4);
+ assert.equal(r.riskScore,null);assert.equal(r.forecastAdjustment,null);assert.equal(r.marketRegime,null);assert.equal(r.modelEligible,false);assert.equal(r.sourceVerified,false);assert.equal(r.operationalAlert,false);
+ assert.equal(r.targetDate,'2020-04-06');assert.equal(JSON.stringify(p),before);assert.ok(!JSON.stringify(r).includes('synthetic-fixture'));
+});
+test('residual 80: reject mismatches, missing consent, private fields and invalid horizon',()=>{
+ const p=lrPacket();
+ assert.throws(()=>reviewLongScenarioRisk(lrContext,p));
+ for(const q of [{...p,ticker:'SPX'},{...p,asOf:instant('2020-01-07')},{...p,asOf:'2020-01-06'},{...p,kind:'actual'},{...p,portfolio:{cash:100}},{...p,bindings:[{seriesId:'I10',sourceId:'synthetic-vix',unit:'index points'}]},{...p,records:[{...row('2020-01-01',10),accountId:'private'}]}])assert.throws(()=>reviewLongScenarioRisk(lrContext,q,{consent:true}));
+ assert.throws(()=>reviewLongScenarioRisk({...lrContext,months:1},p,{consent:true}));
+ assert.throws(()=>reviewLongScenarioRisk({...lrContext,portfolio:{}},p,{consent:true}));
+});
+test('residual 80: stale and missing observations remain missing, not zero; scenario unchanged for every approved horizon',()=>{
+ const p=lrPacket([row('2019-12-30',10)]);
+ for(const months of [3,6,12,24,36]){
+  const ctx={...lrContext,months};
+  const input={...ctx,assumptions:['optimistic','base','pessimistic'].map((scenario,i)=>({scenario,indexReturnPct:10-i*10,assetReturnPct:null}))};
+  const before=buildLongScenario(input),r=reviewLongScenarioRisk(ctx,p,{consent:true}),a=r.domains.flatMap(d=>d.indicators).find(i=>i.id==='I10');
+  assert.equal(a.status,'stale-observation');assert.equal(a.value,null);assert.equal(a.rawDirection,null);assert.equal(r.domains.reduce((n,d)=>n+d.unavailable,0),39);
+  assert.equal(r.targetDate,before.targetDate);assert.deepEqual(buildLongScenario(input),before);
+ }
+});
