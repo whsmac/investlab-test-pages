@@ -36,7 +36,8 @@ function show(resetTarget=false){
   for(const g of groups){const tr=line($('institutionGroupRows'),'tr','');const unit=g.unit==='return_pct'?'%':' 포인트',p=v=>v===null?'—':fmt(v)+unit;for(const value of [g.target+' ('+g.precision+') · '+g.scenario+(g.unit==='return_pct'?' · 기준 '+(g.baseDate??'미확인')+' / '+fmt(g.baseValue):''),g.receivedGroups+' / '+g.comparableGroups,p(g.median),g.min===null?'—':p(g.min)+' ~ '+p(g.max),g.revisionCount?g.up+' / '+g.down+' / '+g.unchanged:'—',g.excludedGroups.length?g.excludedGroups.join(', '):'없음'])line(tr,'td',String(value));}
   $('institutionGroupStatus').textContent=groups.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·범위 표시 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
  }
- if(opts.unit==='index_points'&&select.value==='comparison')renderInstitutionTimeline(records,{asOf:opts.asOf,ticker:opts.ticker,target:$('institutionTarget').value,since:publicationSince(opts.asOf),observations:actualRows},{reset:resetTarget});else clearInstitutionTimeline();
+ if(opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target')renderInstitutionTimeline(records,{asOf:opts.asOf,ticker:opts.ticker,target:$('institutionTarget').value,since:publicationSince(opts.asOf),observations:actualRows},{reset:resetTarget});else clearInstitutionTimeline();
+ $('institutionHistoryRows').hidden=opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target';
  renderHistory(opts);
 }
 $('institutionConsent').onchange=()=>{++epoch;records=[];loaded=false;$('institutionFile').value='';$('institutionFile').disabled=!$('institutionConsent').checked;show();};
@@ -77,5 +78,6 @@ $('institutionActualConsent').onchange=()=>{if(!$('institutionActualConsent').ch
 $('institutionActualSource').oninput=clearActual;
 $('institutionActualFile').onchange=async()=>{const token=++actualEpoch;actualRows=[];actualSource='';show();try{const f=$('institutionActualFile').files[0],ticker=$('institutionTicker').value,source=$('institutionActualSource').value;if(!f||f.size>4000000||!$('institutionActualConsent').checked)throw Error('자료 이용조건 확인 필요');const raw=await f.text();if(token!==actualEpoch||ticker!==$('institutionTicker').value||!$('institutionActualConsent').checked)return;const p=parseManualEventCsv(raw,{ticker,source,consent:true});actualRows=raw.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/).slice(1).map(l=>{const [date,value]=l.split(',').map(s=>s.trim());return {date,close:['','.'].includes(value)?null:Number(value)};});actualSource=p.source;$('institutionActualStatus').textContent='로컬 종가 '+p.series[ticker].count+'건 · '+actualSource+' · 독립 검증 전';show();}catch(e){if(token===actualEpoch)$('institutionActualStatus').textContent='종가 자료 등록 보류: '+e.message;}};
 $('institutionPublicationMonths').onchange=()=>show();
+$('institutionGraphMode').onchange=()=>show();
 $('institutionTicker').addEventListener('change',clearActual);
 $('institutionConsent').addEventListener('change',()=>{$('institutionActualConsent').checked=false;$('institutionActualSource').value='';clearActual();});
