@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,auditInstitutionEventPerformance,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,auditInstitutionEventPerformance,buildInstitutionEventResearch,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -223,4 +223,14 @@ test('event audit distinguishes supplied range from missing coverage, never veri
  const run=obs=>auditInstitutionEventPerformance(view(rows,{observations:obs}),obs,{asOf:opts.asOf}).panels[0];
  let p=run(observations);assert.equal(p.coverageCounts['continuous-supplied-range'],1);assert.equal(p.pairs[0].publicationAvailabilityVerified,false);assert.equal(p.sharedEventPairCount,0);
  const gap=observations.map(x=>x.date==='2024-03-15'?{...x,close:null}:x);p=run(gap);assert.equal(p.coverageCounts['input-range-or-gap'],1);assert.equal(p.chronologyFailureCount,0);
+});
+
+test('integrated event research equals individual local reviews and does not sum panels',()=>{
+ const rows=[{...a,publishedAt:'2024-06-10T12:00:00Z',value:120},{...b,publishedAt:'2024-06-14T12:00:00Z',value:101}];
+ const observations=[{date:'2024-06-07',close:110},{date:'2024-06-10',close:110},{date:'2024-06-13',close:110},{date:'2024-06-17',close:110},{date:'2024-06-18',close:100},{date:'2024-06-24',close:100},{date:'2024-06-28',close:100}];
+ const h=view(rows,{observations}),o={asOf:opts.asOf},r=buildInstitutionEventResearch(h,observations,o);
+ assert.deepEqual(r.timing,[3,5].map(threshold=>reviewInstitutionEventTiming(h,observations,{...o,threshold})));
+ assert.deepEqual(r.paths,reviewInstitutionEventPaths(h,observations,o));assert.deepEqual(r.performance,reviewInstitutionEventPerformance(h,observations,o));assert.deepEqual(r.audit,auditInstitutionEventPerformance(h,observations,o));
+ assert.equal(r.overview.exactTargetCandidates,1);assert.equal(r.overview.errorPairs,1);assert.equal(r.overview.directionPairs,1);assert.equal(r.overview.observedCloseCount,7);assert.equal(r.overview.actualEvaluatedPairs,0);assert.equal(r.modelEligible,false);
+ const empty=buildInstitutionEventResearch(view(rows,{observations:[]}),[],o);assert.equal(empty.overview.observedCloseCount,0);assert.equal(empty.overview.errorPairs,0);assert.equal(empty.overview.directionPairs,0);
 });

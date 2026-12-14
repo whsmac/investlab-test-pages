@@ -2,7 +2,7 @@ import {reviewInstitutionContribution,reviewInstitutionContributionHorizons,segm
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,buildInstitutionPerformanceSummary,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,auditInstitutionEventPerformance,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,buildInstitutionPerformanceSummary,buildInstitutionEventResearch,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -69,10 +69,7 @@ function renderHistory(opts){
   renderRevisionPairs(root,summary.revision);
   renderRevisionDirections(root,summary.direction);
   renderDropTiming(root,summary.drops);
-  renderInstitutionEventTiming(root,[3,5].map(threshold=>reviewInstitutionEventTiming(r,actualRows,{asOf:opts.asOf,threshold})));
-  renderInstitutionEventPaths(root,reviewInstitutionEventPaths(r,actualRows,{asOf:opts.asOf}));
-  renderInstitutionEventPerformance(root,reviewInstitutionEventPerformance(r,actualRows,{asOf:opts.asOf}));
-  renderInstitutionEventAudit(root,auditInstitutionEventPerformance(r,actualRows,{asOf:opts.asOf}));
+  renderInstitutionEventResearch(root,buildInstitutionEventResearch(r,actualRows,{asOf:opts.asOf}),{ticker:opts.ticker,target:$('institutionTarget').value,since,source:actualSource});
   renderExternalComparison(opts,since);
   renderEvidenceReadiness(root,opts,since);
  }
@@ -456,4 +453,24 @@ function renderInstitutionEventAudit(root,result){
   if(p.pairs.length>100)line(d,'p','최대 100쌍 표시');a.append(d);section.append(a);
  }
  root.append(section);
+}
+
+function renderInstitutionEventResearch(root,result,scope){
+ const section=document.createElement('section');section.id='institutionEventResearch';
+ line(section,'h3','기관 전망·시장 이벤트 통합 연구');
+ const x=result.overview;
+ line(section,'p',(scope.ticker==='NDX'?'나스닥100 (NDX)':'S&P500 (SPX)')+' · 목표 '+(scope.target||'전체')+' · 발표 조회 '+(scope.since?scope.since.slice(0,10)+' 이후':'전체'));
+ const source=line(section,'p',x.observedCloseCount?'사용자 입력 종가 '+x.observedCloseCount+'건 · '+scope.source+' · 원본 미검증':'비교용 종가 미연결 · 성과 비교 보류');source.dataset.eventResearchSource='true';
+ const summary=line(section,'p','전망 이력 '+x.historyCount+'개 · 정확 목표일 비교 후보 '+x.exactTargetCandidates+'쌍 · 오차 비교 '+x.errorPairs+'쌍 · 방향 비교 '+x.directionPairs+'쌍');summary.dataset.eventResearchSummary='true';
+ line(section,'p','기관/부문·시나리오별 후보 기준이며 3%/5%·상승/하락 패널을 합산하지 않습니다. 독립 검증 0건 · 연구용 · 모델 반영 불가.');
+ const nav=document.createElement('nav');nav.setAttribute('aria-label','기관 전망 연구 상세 이동');nav.style.display='grid';nav.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%, 180px),1fr))';nav.style.gap='8px';
+ for(const [id,label] of [['institutionEventTiming','1. 발표와 이벤트'],['institutionEventPaths','2. 전후 시장 흐름'],['institutionEventPerformance','3. 최초·수정 성과'],['institutionEventAudit','4. 표본·시점 검증']]){
+  const b=line(nav,'button',label);b.type='button';b.style.minHeight='44px';b.dataset.eventResearchJump=id;b.setAttribute('aria-controls',id);
+  b.addEventListener('click',()=>{const dest=document.getElementById(id);if(dest&&root.contains(dest)){dest.tabIndex=-1;dest.focus({preventScroll:true});dest.scrollIntoView({block:'start'});}});
+ }
+ section.append(nav);root.append(section);
+ renderInstitutionEventTiming(root,result.timing);
+ renderInstitutionEventPaths(root,result.paths);
+ renderInstitutionEventPerformance(root,result.performance);
+ renderInstitutionEventAudit(root,result.audit);
 }

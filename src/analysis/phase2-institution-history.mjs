@@ -347,6 +347,9 @@ export function reviewInstitutionEventTiming(history,observations,{asOf,threshol
 // Descriptive, symmetric supplied-observation windows. No publication-day close
 // or event return interval is included in either side of the comparison.
 export function reviewInstitutionEventPaths(history,observations,{asOf}={}){
+ return eventPathsFromTiming(history,observations,asOf,[3,5].map(threshold=>reviewInstitutionEventTiming(history,observations,{asOf,threshold})));
+}
+function eventPathsFromTiming(history,observations,asOf,timing){
  const cutoff=instant(asOf);req(cutoff!==null,'시장 흐름 비교 기준 오류');
  const day=t=>new Date(t).toISOString().slice(0,10),cutoffDay=day(cutoff),gap=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
  splitEventRows(observations);
@@ -373,7 +376,6 @@ export function reviewInstitutionEventPaths(history,observations,{asOf}={}){
   const post=after.i+n<after.run.length&&after.run[after.i+n].date<=target?metric(after.run.slice(after.i,after.i+n+1)):null;
   return {n,status:pre&&post?'paired-local':!pre&&!post?'both-unavailable':!pre?'before-unavailable':'after-unavailable',before:pre,after:post};
  }
- const timing=[3,5].map(threshold=>reviewInstitutionEventTiming(history,observations,{asOf,threshold}));
  const groupKey=g=>JSON.stringify([g.groupId,g.institution,g.scenario]);
  const five=new Map(timing[1].groups.map(g=>[groupKey(g),g]));
  const groups=timing[0].groups.map(g=>{
@@ -399,6 +401,9 @@ export function reviewInstitutionEventPaths(history,observations,{asOf}={}){
 // Condition the existing exact-target paired outcomes on observed events
 // relative to the latest supplied pre-target revision. Retrospective only.
 export function reviewInstitutionEventPerformance(history,observations,{asOf}={}){
+ return eventPerformanceFromTiming(history,observations,asOf,[3,5].map(threshold=>reviewInstitutionEventTiming(history,observations,{asOf,threshold})));
+}
+function eventPerformanceFromTiming(history,observations,asOf,timings){
  const cutoff=instant(asOf);req(cutoff!==null,'이벤트 성과 비교 기준 오류');
  const cutoffDay=new Date(cutoff).toISOString().slice(0,10);
  splitEventRows(observations);
@@ -408,8 +413,8 @@ export function reviewInstitutionEventPerformance(history,observations,{asOf}={}
  const directionGroups=new Map(directions.groups.map(g=>[key(g),g]));
  const categories=['revision-before-event','revision-after-event','events-both-sides','overlapping-event','no-linked-event','timing-unavailable','outcome-unavailable'];
  const mean=a=>a.length?a.reduce((s,v)=>s+v/a.length,0):null;
- const results=[3,5].flatMap(threshold=>{
-  const timing=reviewInstitutionEventTiming(history,observations,{asOf,threshold});
+ const results=timings.flatMap(timing=>{
+  const {threshold}=timing;
   const timingGroups=new Map(timing.groups.map(g=>[key(g),g]));
   return ['up','down'].map(eventDirection=>{
    const groups=errors.groups.map(g=>{
@@ -438,12 +443,14 @@ export function reviewInstitutionEventPerformance(history,observations,{asOf}={}
 // Audit the existing retrospective sample without promoting it to independent
 // evidence. A shared event or overlapping evaluation interval is dependence risk.
 export function auditInstitutionEventPerformance(history,observations,{asOf}={}){
+ return eventAuditFromPerformance(history,observations,asOf,reviewInstitutionEventPerformance(history,observations,{asOf}));
+}
+function eventAuditFromPerformance(history,observations,asOf,review){
  const cutoff=instant(asOf);req(cutoff!==null,'이벤트 검증 기준 오류');
  const utc=t=>new Date(t).toISOString().slice(0,10),cutoffDay=utc(cutoff),dayMs=86400000;
  splitEventRows(observations);
  const runs=splitEventRows(observations.filter(r=>r.date<cutoffDay));
  const records=new Map(history.histories.flatMap(h=>h.entries.map(e=>[e.record.id,e.record])));
- const review=reviewInstitutionEventPerformance(history,observations,{asOf});
  const panels=review.results.map(panel=>{
   const pairs=[],events=new Map(),excludedReasons={};
   for(const g of panel.groups)for(const x of g.rows){
@@ -468,4 +475,18 @@ export function auditInstitutionEventPerformance(history,observations,{asOf}={})
   return {threshold:panel.threshold,eventDirection:panel.eventDirection,candidateCount:panel.groups.reduce((n,g)=>n+g.candidates,0),pairedCount:pairs.length,excludedReasons,overlapPairCount:pairs.filter(x=>x.overlappingWindow).length,sharedEventPairCount:pairs.filter(x=>x.sharedEvent).length,uniqueEventCount:events.size,repeatedEventCount:repeated.length,chronologyFailureCount:pairs.filter(x=>!x.orderValid||!x.linksValid).length,coverageCounts:Object.fromEntries(['continuous-supplied-range','input-range-or-gap','target-or-cutoff-truncated'].map(k=>[k,pairs.filter(x=>x.coverage===k).length])),pairs};
  });
  return {panels,retrospectiveOnly:true,publicationAvailabilityVerified:false,observationAvailabilityVerified:false,calendarVerified:false,independenceVerified:false,actualEvaluatedPairs:0,modelEligible:false};
+}
+
+// Single local research snapshot for all four detail areas. The public
+// standalone functions remain compatible and never accept injected results.
+export function buildInstitutionEventResearch(history,observations,{asOf}={}){
+ const cutoff=instant(asOf);req(cutoff!==null,'통합 연구 기준 오류');
+ const cutoffDay=new Date(cutoff).toISOString().slice(0,10);
+ const timing=[3,5].map(threshold=>reviewInstitutionEventTiming(history,observations,{asOf,threshold}));
+ const paths=eventPathsFromTiming(history,observations,asOf,timing);
+ const performance=eventPerformanceFromTiming(history,observations,asOf,timing);
+ const audit=eventAuditFromPerformance(history,observations,asOf,performance);
+ const anchor=performance.results[0],groups=anchor?.groups??[];
+ const overview={historyCount:history.histories.length,observedCloseCount:observations.filter(x=>x.date<cutoffDay&&x.close!==null).length,exactTargetCandidates:groups.reduce((n,g)=>n+g.candidates,0),errorPairs:groups.reduce((n,g)=>n+g.errorPairs,0),directionPairs:groups.reduce((n,g)=>n+g.directionPairs,0),eventCounts:timing.map(t=>({threshold:t.threshold,observedEventCount:t.observedEventCount})),actualEvaluatedPairs:0,modelEligible:false};
+ return {overview,timing,paths,performance,audit,retrospectiveOnly:true,independentlyVerified:false,modelEligible:false};
 }
