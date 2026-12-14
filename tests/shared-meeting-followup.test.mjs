@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createMeetingFollowup} from '../src/analysis/shared-meeting-followup.mjs';
+import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
+import {assembleSharedReport} from '../src/analysis/shared-report-demo.mjs';
+const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
+const source={request_id:id(10),entry_kind:'research',title:'합성 금리',body:'연구자료',topic:'rates',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[]};
+const records=appendDemoShared([],source,{author:'A',id:id(1),now:'2024-01-01T00:00:00Z',consent:true}).records;
+const report=assembleSharedReport({records,kind:'monthly',end:'2024-01-31',asOf:'2024-02-01T00:00:00Z',id:'meeting-report',selectedIds:[id(1)]},{consent:true});
+const mt={id:id(2),summary:'추가 연구 필요',recordedAt:'2024-02-02T00:00:00Z',consent:true},tk={id:id(3),title:'금리 영향',plan:'합성 사례 확인',sourceIds:[id(1)],recordedAt:'2024-02-02T01:00:00Z',consent:true};
+function setup(){const j=createMeetingFollowup();j.record(report,mt);j.addTask(id(2),tk);return j;}
+test('meeting binds saved version, task source and immutable snapshots',()=>{const j=setup(),s=j.list();assert.equal(s.meetings[0].reportVersion,1);assert.deepEqual(s.tasks[0].sourceIds,[id(1)]);s.tasks[0].history.length=0;assert.equal(j.list().tasks[0].history.length,1);assert.throws(()=>j.record(report,mt));assert.throws(()=>j.addTask(id(2),{...tk,id:id(4),sourceIds:[id(9)]}));});
+test('research draft reuses shared input and progress links matching new evidence',()=>{const j=setup(),d=j.draft(id(3),{requestId:id(11),consent:true});assert.equal(d.entry_kind,'derived');assert.deepEqual(d.parent_ids,[id(1)]);assert.match(d.body,/연구과제 ID:/);const evidence=appendDemoShared(records,d,{author:'B',id:id(4),now:'2024-02-03T00:00:00Z',consent:true}).records;
+ j.progress(id(3),{status:'in-progress',note:'자료 조사',recordedAt:'2024-02-03T01:00:00Z',consent:true});const r=j.progress(id(3),{status:'review-requested',note:'검토 요청',evidenceId:id(4),recordedAt:'2024-02-03T02:00:00Z',records:evidence,consent:true});assert.equal(r.history.length,3);assert.equal(r.history.at(-1).evidenceId,id(4));assert.equal(r.modelEligible,false);});
+test('no approval, missing or unrelated evidence, reverse chronology and no consent rejected',()=>{const j=setup(),o={status:'review-requested',note:'확인',recordedAt:'2024-02-03T00:00:00Z',records,consent:true};assert.throws(()=>j.progress(id(3),o));assert.throws(()=>j.progress(id(3),{...o,evidenceId:id(1)}));assert.throws(()=>j.progress(id(3),{...o,status:'verified'}));assert.throws(()=>j.progress(id(3),{...o,status:'open',recordedAt:'2024-02-01T00:00:00Z'}));assert.throws(()=>j.draft(id(3),{requestId:id(11)}));j.reset();assert.deepEqual(j.list(),{meetings:[],tasks:[]});});
