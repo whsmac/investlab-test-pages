@@ -18,11 +18,16 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvChart [data-fv-forecast]').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-point]').count(),3);
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트/);
+   assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
+   assert.match(await p.locator('#fpMetrics').textContent(),/평균 절대오차 5 %p/);
+   assert.equal(await p.locator('#fpTrend [data-fp-point]').count(),2);
    await p.locator('#fvDate').selectOption('2024-01-05');
    assert.match(await p.locator('#fvDetail').textContent(),/예측 미확보/);
    await p.locator('#fvVersion').selectOption('latest');await p.locator('#fvDate').selectOption('2024-01-12');
    assert.match(await p.locator('#fvDetail').textContent(),/v2 · 예측 106 · 오차 1 포인트/);
+   assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 0\/1건/);
    await p.locator('#fvVersion').selectOption('all');
+   assert.match(await p.locator('#fpStatus').textContent(),/최초 또는 최신/);
    assert.equal(await p.locator('#fvRows > details').count(),3);
    await p.locator('#fvModels label').filter({hasText:'기술적 분석'}).locator('input').uncheck();
    assert.equal(await p.locator('#fvRows > details').count(),1);
