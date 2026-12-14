@@ -34,8 +34,8 @@ test('historical raw distribution excludes current observation and uses only kno
  const rows=Array.from({length:21},(_,i)=>row('2020-01-'+String(i+1).padStart(2,'0'),Math.min(i+1,20)));
  const r=buildRiskTimeline([...rows,row('2020-01-01',100,'2020-01-22','v2')],config('2020-01-21','2020-01-22'));
  const a=v(r).historicalDistribution,b=v(r,1).historicalDistribution;
- assert.equal(a.pooled.numericCount,20);assert.equal(a.pooled.mean,10.5);assert.equal(a.pooled.sampleStdDev,Math.sqrt(35));assert.equal(a.pooled.percentile,97.5);assert.ok(Math.abs(a.pooled.zScore-9.5/Math.sqrt(35))<1e-12);
- assert.equal(a.pooled.lastDate,'2020-01-20');assert.equal(b.pooled.mean,15.45);assert.equal(b.pooled.percentile,92.5);assert.equal(a.sameCalendarMonth,null);assert.equal(a.riskScore,null);assert.equal(a.calendarVerified,false);assert.equal(a.modelEligible,false);
+ assert.equal(a.pooled.numericCount,20);assert.equal(a.pooled.mean,10.5);assert.ok(Math.abs(a.pooled.sampleStdDev-Math.sqrt(35))<1e-12);assert.equal(a.pooled.percentile,97.5);assert.ok(Math.abs(a.pooled.zScore-9.5/Math.sqrt(35))<1e-12);
+ assert.equal(a.pooled.lastDate,'2020-01-20');assert.ok(Math.abs(b.pooled.mean-15.45)<1e-12);assert.equal(b.pooled.percentile,92.5);assert.equal(a.sameCalendarMonth,null);assert.equal(a.riskScore,null);assert.equal(a.calendarVerified,false);assert.equal(a.modelEligible,false);
 });
 test('historical distribution withholds known unusable, short and stale inputs; constants have no z score',()=>{
  const rows=Array.from({length:21},(_,i)=>row('2020-01-'+String(i+1).padStart(2,'0'),10));
