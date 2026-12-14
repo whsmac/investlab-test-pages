@@ -10,6 +10,7 @@ on:
       - docs/phase2-sql-review/shared-activity-metrics-review.sql
       - docs/phase2-sql-review/shared-evidence-metadata-review.sql
       - docs/phase2-sql-review/evidence-storage-reservation-review.sql
+      - tests/sql/evidence-storage-concurrency.test.sh
       - tests/sql/phase2-shared-research-atomic-v2.test.sql
       - docs/phase2-sql-review/daily-alert-receipt-rls.sql
       - docs/phase2-sql-review/common-alert-report-review.sql
@@ -57,3 +58,4 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/phase2-alert-receipt-rls.test.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/phase2-common-alert-report-review.test.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/phase2-weekly-reservation-review.test.sql
+          bash tests/sql/evidence-storage-concurrency.test.sh
