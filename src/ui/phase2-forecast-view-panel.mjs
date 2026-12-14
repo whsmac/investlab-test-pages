@@ -1,3 +1,4 @@
+import {reviewIndexContribution} from '../analysis/phase2-index-contribution.mjs';
 import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision.mjs';
 import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
@@ -15,7 +16,7 @@ const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:
 const line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
-function clear(){++epoch;clearInstitution();clearEvents();packet=null;data=null;view=null;chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+function clear(){++epoch;clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function resetDates(resetBase=true){
  const a=subset();
@@ -270,7 +271,33 @@ function render(){
 }
 $('fvConsent').onchange=()=>{clear();$('fvFile').disabled=!$('fvConsent').checked;};
 $('fvClear').onclick=()=>{$('fvConsent').checked=false;$('fvFile').disabled=true;clear();};
-$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;$('fvControls').hidden=false;resetDates();}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
+$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;$('ixcFile').disabled=false;$('fvControls').hidden=false;resetDates();}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
 for(const k of ['fvTicker','fvMode','fvBase'])$(k).onchange=()=>resetDates(k!=='fvBase');
 $('fvTarget').onchange=resetModels;for(const k of ['fvFrom','fvTo','fvVersion'])$(k).onchange=render;$('fvDate').onchange=details;for(const k of ['fpFrom','fpTo'])$(k).onchange=paired;
+
+let indexContributionEpoch=0;
+function clearIndexContribution(){
+ ++indexContributionEpoch;$('ixcFile').value='';$('ixcFile').disabled=!packet||!$('fvConsent').checked;
+ $('ixcStatus').textContent='지수 기여도 자료 미연결 · 실제 평가 0건';$('ixcMetrics').replaceChildren();$('ixcAudit').replaceChildren();
+}
+$('ixcClear').onclick=clearIndexContribution;
+$('ixcFile').onchange=async()=>{
+ const f=$('ixcFile').files[0];clearIndexContribution();const token=indexContributionEpoch;
+ try{
+  if(!f||f.size>4000000||!packet||!$('fvConsent').checked)throw Error('예측자료 및 이용조건 확인');
+  const p=JSON.parse(await f.text());if(token!==indexContributionEpoch||!packet||!$('fvConsent').checked)return;
+  const r=reviewIndexContribution(packet,p,{consent:true,asOf});
+  $('ixcStatus').textContent=r.signal.label+' · '+r.ticker+' · '+r.mode+' · '+r.horizonDays+' 달력일 · 목표일 '+r.target.n+'/'+r.plannedCount+'건 · 완전 경로 '+r.path.n+'건 · 실제 평가 0건';
+  const root=$('ixcMetrics');
+  line(root,'p','모델 '+r.baselineId+' → '+r.augmentedId+' · '+r.version+' · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 누락'));
+  line(root,'p','목표일 MAE '+fmt(r.target.baselineMae)+' → '+fmt(r.target.augmentedMae)+' %p · 감소 '+fmt(r.target.maeReduction)+' %p · 보합 '+fmt(r.target.flatMae)+' %p');
+  line(root,'p','완전 계획경로 MAE '+fmt(r.path.baselineMae)+' → '+fmt(r.path.augmentedMae)+' %p · 감소 '+fmt(r.path.maeReduction)+' %p');
+  line(root,'p','목표 방향 일치 '+fmt(r.target.baselineDirectionRate===null?null:r.target.baselineDirectionRate*100)+' → '+fmt(r.target.augmentedDirectionRate===null?null:r.target.augmentedDirectionRate*100)+'%');
+  const states={overlap:'기간 중복',pending:'기간 미종료','duplicate-model':'모델 중복','missing-model':'모델 누락','configuration-mismatch':'설정 불일치','cutoff-mismatch':'시점 불일치','late-recording':'기록 지연','observation-unconfirmed':'관측 미확인','training-after-cutoff':'학습자료 사후 확보','evidence-missing':'증거 미확보','evidence-after-cutoff':'지표 사후 확보','input-link-mismatch':'입력 불일치',included:'포함'};
+  const pathStates={'target-only':'목표일만','incomplete-path':'경로 누락','complete-path':'완전 경로','not-evaluated':'경로 미평가'};
+  for(const a of r.audit.slice(0,100))line($('ixcAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+' · '+pathStates[a.pathStatus]+' ('+a.comparedPoints+'/'+a.plannedPoints+')');
+  if(r.audit.length>100)line($('ixcAudit'),'p','최초 100건 표시');
+ }catch(e){if(token===indexContributionEpoch)$('ixcStatus').textContent='등록 보류: '+e.message;}
+};
+
 clear();

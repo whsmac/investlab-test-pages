@@ -19,6 +19,15 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvChart [data-fv-forecast]').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-point]').count(),3);
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트/);
+   await p.locator('#indexContributionLocal > summary').click();
+   const iv=(id,features)=>({id,version:'v1',parametersHash:h,recipeHash:h,trainingDataHash:h,trainingAvailableThrough:'2023-12-01T00:00:00Z',features});
+   const ix={format:'INVESTLAB_INDEX_ABLATION_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',version:'first',horizonDays:10},signal:{id:'vix',label:'VIX',definitionHash:h},baseline:iv('A',['price']),augmented:iv('B',['price','vix']),windows:[{baseDate:r.baseDate,targetDate:r.targetDate,issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough,pathDates:['2024-01-05',r.targetDate],evidence:{definitionHash:h,availableAt:r.inputAvailableThrough,evidenceHash:h,sourceRef:'fixture',baselineInputHash:h,augmentedInputHash:h,commonInputHash:h,state:true}}]};
+   await p.locator('#ixcFile').setInputFiles(file(ix));
+   await p.waitForFunction(()=>document.querySelector('#ixcStatus').textContent.includes('목표일 1/1건'));
+   assert.match(await p.locator('#ixcMetrics').textContent(),/목표일 MAE 5 → 2 %p · 감소 3 %p/);
+   assert.match(await p.locator('#ixcAudit').textContent(),/경로 누락/);
+   await p.locator('#ixcClear').click();assert.equal(await p.locator('#ixcMetrics').textContent(),'');
+
    await p.locator('#fvInstitution > summary').click();
    const inst={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[{id:'i1',groupId:'g',institution:'Fixture institution',ticker:'NDX',publishedAt:'2024-01-02T21:30:00Z',target:'2024-01-12',precision:'day',scenario:'base',unit:'index_points',value:103,baseDate:null,baseValue:null,sourceUrl:'https://example.org/report',sourceTitle:'Fixture'}]};
    await p.locator('#fiConsent').check();await p.locator('#fiFile').setInputFiles(file(inst));
