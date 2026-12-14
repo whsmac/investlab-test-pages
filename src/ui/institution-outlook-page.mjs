@@ -1,7 +1,7 @@
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,buildInstitutionPerformanceSummary} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -17,10 +17,11 @@ const render=()=>{panel.textContent=messages[select.value]??'조회 영역 미�
 select.addEventListener('change',render);render();
 select.addEventListener('change',()=>show());
 
-const $=id=>document.getElementById(id);let records=[],loaded=false,epoch=0,actualRows=[],actualSource='',actualEpoch=0;
+const $=id=>document.getElementById(id);let records=[],loaded=false,epoch=0,actualRows=[],actualSource='',actualEpoch=0,externalRaw=null,externalEpoch=0;
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 function show(resetTarget=false){
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
+ $('externalAnalystResult').replaceChildren();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
  $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';
  if(!loaded){clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
  const opts={asOf:new Date().toISOString(),ticker:$('institutionTicker').value,unit:$('institutionUnit').value};
@@ -66,6 +67,7 @@ function renderHistory(opts){
   renderRevisionPairs(root,summary.revision);
   renderRevisionDirections(root,summary.direction);
   renderDropTiming(root,summary.drops);
+  renderExternalComparison(opts,since);
  }
  if(!r.histories.length){line(root,'p','조회 조건에 해당하는 확보자료 없음');return;}
  for(const h of r.histories.slice(0,20)){
@@ -179,4 +181,37 @@ function renderPerformanceSummary(root,result){
  }
  if(!result.groups.length)line(section,'p','정확한 목표일 지수 전망 자료 없음');if(result.groups.length>20)line(section,'p','기관/부문·시나리오 20개까지만 표시 · 조회조건을 좁혀 확인');
  root.append(section);
+}
+
+function clearExternal(){
+ ++externalEpoch;externalRaw=null;$('externalAnalystFile').value='';$('externalAnalystFile').disabled=!$('externalAnalystConsent').checked;$('externalAnalystStatus').textContent='외부 분석가 자료 미연결';show();
+}
+$('externalAnalystConsent').onchange=clearExternal;
+$('institutionConsent').addEventListener('change',()=>{$('externalAnalystConsent').checked=false;clearExternal();});
+$('externalAnalystFile').onchange=async()=>{
+ const token=++externalEpoch;externalRaw=null;show();
+ try{const f=$('externalAnalystFile').files[0];if(!f||f.size>1000000||!$('externalAnalystConsent').checked)throw Error('자료 이용 확인 필요');
+ const raw=JSON.parse(await f.text());if(token!==externalEpoch||!$('externalAnalystConsent').checked)return;
+ readExternalAnalystPacket(raw,{consent:true});externalRaw=raw;$('externalAnalystStatus').textContent='외부 분석가 로컬 자료 연결 · 원문 미검증';show();
+ }catch(e){if(token===externalEpoch)$('externalAnalystStatus').textContent='외부 자료 등록 보류 · 형식/출처 확인 필요';}
+ finally{if(token===externalEpoch)$('externalAnalystFile').value='';}
+};
+function renderExternalComparison(opts,since){
+ const root=$('externalAnalystResult');root.replaceChildren();
+ if(!externalRaw||!$('externalAnalystConsent').checked)return;
+ const x=compareExternalAnalystForecasts(records,externalRaw,actualRows,{consent:true,asOf:opts.asOf,ticker:opts.ticker,target:$('institutionTarget').value,since}),p=x.selection;
+ const pct=v=>v===null?'미확인':fmt(v)+'%',rate=v=>v===null?'미확인':fmt(100*v)+'%';
+ line(root,'h4',p.institution+' ('+p.institutionGroupId+') / 외부 분석가 '+p.analyst+' ('+p.analystId+') · '+p.scenario);
+ const summary=line(root,'p','오차 비교 '+x.n+'/'+x.candidates+' 목표일 · 방향 비교 '+x.directionN+'/'+x.n+'건 · 독립 검증 0건');summary.dataset.externalPairSummary='true';
+ line(root,'p','평균 절대오차 기관 '+pct(x.institutionMaePct)+' / 분석가 '+pct(x.analystMaePct)+' · 방향 적중률 기관 '+rate(x.institutionDirectionRate)+' / 분석가 '+rate(x.analystDirectionRate));
+ line(root,'p','정확한 일자/지수 포인트 외 제외: 기관 '+x.excluded.institution+'건 / 분석가 '+x.excluded.analyst+'건 · '+(x.n<50?'표본 부족 또는 없음':'건수 참고선 충족 · 독립성 미검증'));
+ const labels={'no-common-publication-day':'공통 발표일 없음','ambiguous-publication':'동시 발표 모호','target-not-completed':'목표일 미도래','target-close-missing':'목표일 종가 미확보','nonfinite-error':'수치 범위 초과','paired-local':'로컬 비교'};
+ for(const r of x.rows.slice(0,100)){
+  const d=document.createElement('article');d.className='claim';const h=line(d,'h4',r.target+' · '+labels[r.status]);h.dataset.externalPairTarget=r.target;
+  if(r.publicationDay)line(d,'p','공통 UTC 발표일 '+r.publicationDay);
+  if(r.institutionId!==null){line(d,'p','기관 '+r.institutionPublishedAt+' / '+fmt(r.institutionValue)+' · 외부 '+r.analystPublishedAt+' / '+fmt(r.analystValue)+' ('+r.platform+')');line(d,'p','기관 원본: '+r.institutionSource);line(d,'p','외부 원본: '+r.analystSource);}
+  if(r.status==='paired-local')line(d,'p','입력 종가 '+fmt(r.observedClose)+' · 오차율 '+pct(r.institutionErrorPct)+' / '+pct(r.analystErrorPct)+' · 방향 기준 '+(r.baseDate??'미확인'));
+  root.append(d);
+ }
+ if(x.rows.length>100)line(root,'p','최대 100개 목표일 표시');
 }

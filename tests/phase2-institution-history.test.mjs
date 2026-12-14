@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,buildInstitutionPerformanceSummary} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -114,4 +114,18 @@ test('performance reference count never implies verification even at 50 exact ta
  for(let i=0;i<50;i++){const date=new Date(Date.UTC(2024,1,1+i)).toISOString().slice(0,10);rows.push({...a,id:'f'+i,target:date,value:110},{...a,id:'r'+i,target:date,publishedAt:'2024-01-02T12:00:00Z',value:106});observations.push({date,close:105});}
  const x=buildInstitutionPerformanceSummary(view(rows,{observations}),observations,{asOf:opts.asOf}),g=x.groups[0];
  assert.equal(g.exactTargetCount,50);assert.equal(g.revision.n,50);assert.equal(g.direction.n,50);assert.equal(g.revision.sampleStatus,'count-reference-met-unverified');assert.equal(g.independentlyVerifiedPairs,0);assert.equal(g.rankingAllowed,false);assert.equal(x.independentSamplesVerified,false);
+});
+
+const ext=(records)=>({format:'INVESTLAB_EXTERNAL_ANALYST_LOCAL_V1',selection:{institutionGroupId:'g',institution:'fixture',analystId:'individual',analyst:'External fixture',scenario:'base'},records:records.map(({groupId,institution,...x})=>({...x,analystId:'individual',analyst:'External fixture',platform:'youtube'}))});
+test('external comparison fixes earliest common UTC day and exact target, separates source types',()=>{
+ const rows=[{...a,value:120},{...b,value:105}],external=ext([{...a,id:'e',value:110},{...b,id:'e2',value:105}]),observations=[{date:'2023-12-29',close:115},{date:'2024-06-28',close:105}];
+ const x=compareExternalAnalystForecasts(rows,external,observations,{consent:true,asOf:opts.asOf,ticker:'SPX'}),p=x.rows[0];
+ assert.equal(x.n,1);assert.equal(x.directionN,1);assert.equal(p.institutionId,'a');assert.equal(p.analystId,'e');assert.equal(p.publicationDay,'2024-01-01');assert.equal(p.platform,'youtube');assert.equal(x.institutionDirectionRate,0);assert.equal(x.analystDirectionRate,1);assert.ok(Math.abs(x.analystMaePct-100*5/105)<1e-10);assert.equal(x.actualEvaluatedPairs,0);assert.equal(x.rankingAllowed,false);assert.equal(x.publicationTimeEquivalenceVerified,false);
+ assert.throws(()=>readExternalAnalystPacket(external));assert.throws(()=>readExternalAnalystPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:rows},{consent:true}));
+});
+test('external ambiguity no fallback; unmatched day, precision, missing close and missing baseline separate',()=>{
+ const rows=[a,b],external=ext([{...a,id:'e'},{...a,id:'duplicate'}, {...b,id:'later'}]),calc=(p,o=opts.observations)=>compareExternalAnalystForecasts(rows,p,o,{consent:true,asOf:opts.asOf,ticker:'SPX'});
+ assert.equal(calc(external).rows[0].status,'ambiguous-publication');assert.equal(calc(ext([{...a,id:'e',publishedAt:'2024-01-02T12:00:00Z'}])).rows[0].status,'no-common-publication-day');
+ assert.equal(calc(ext([{...a,id:'e',target:'2024',precision:'year'}])).excluded.analyst,1);
+ const valid=ext([{...a,id:'e'}]);assert.equal(calc(valid,[]).rows[0].status,'target-close-missing');assert.equal(calc(valid).n,1);assert.equal(calc(valid).directionN,0);assert.equal(calc(valid).analystDirectionRate,null);
 });

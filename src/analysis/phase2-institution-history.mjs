@@ -186,3 +186,62 @@ export function buildInstitutionPerformanceSummary(history,observations,{asOf}={
  }).sort((a,b)=>key(a).localeCompare(key(b)));
  return {groups,horizon,revision,direction,drops,referenceSampleCount:50,referenceIsStatisticalSufficiency:false,independentSamplesVerified:false,sourceVerified:false,calendarVerified:false,coverageVerified:false,historicalAvailabilityVerified:false,actualEvaluatedPairs:0,actualEvaluatedWarnings:0,rankingAllowed:false,modelEligible:false};
 }
+
+// External analysts stay in a separate, explicit local packet. Their source
+// identity and publication time are supplied claims, not verified facts.
+export function readExternalAnalystPacket(raw,{consent=false}={}){
+ const exact=(o,ks)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
+ const text=v=>typeof v==='string'&&v.length>0&&v.length<=160&&v.trim()===v;
+ req(consent===true&&exact(raw,['format','selection','records'])&&raw.format==='INVESTLAB_EXTERNAL_ANALYST_LOCAL_V1','외부 분석가 자료 이용 확인 및 형식 필요');
+ const p=raw.selection;
+ req(exact(p,['institutionGroupId','institution','analystId','analyst','scenario'])&&Object.values(p).every(text),'비교 대상 지정 필요');
+ req(Array.isArray(raw.records)&&raw.records.length<=1000,'외부 분석가 자료 범위 오류');
+ const fields=['id','analystId','analyst','platform','ticker','publishedAt','target','precision','scenario','unit','value','baseDate','baseValue','sourceUrl','sourceTitle'];
+ const mapped=raw.records.map(x=>{
+  req(exact(x,fields)&&text(x.analystId)&&text(x.analyst)&&['youtube','x','other'].includes(x.platform),'외부 분석가 식별 오류');
+  const {analystId,analyst,platform,...rest}=x;
+  return {...rest,groupId:analystId,institution:analyst};
+ });
+ const validated=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:mapped},{consent:true});
+ return {selection:{...p},records:validated.map((v,i)=>({...v,platform:raw.records[i].platform}))};
+}
+export function compareExternalAnalystForecasts(institutions,raw,observations,{consent=false,asOf,ticker,target='',since=null}={}){
+ const cutoff=instant(asOf),lower=since===null?null:instant(since),utcDay=t=>new Date(instant(t)).toISOString().slice(0,10);
+ req(cutoff!==null&&(since===null||lower!==null&&lower<=cutoff)&&['NDX','SPX'].includes(ticker)&&typeof target==='string','외부 비교 조건 오류');
+ splitEventRows(observations);
+ const packet=readExternalAnalystPacket(raw,{consent}),p=packet.selection,cutoffDay=utcDay(asOf);
+ const scoped=(rows,id,name)=>rows.filter(x=>x.groupId===id&&x.institution===name&&x.ticker===ticker&&x.scenario===p.scenario&&(!target||x.target===target)&&instant(x.publishedAt)<=cutoff);
+ const left=scoped(readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:institutions},{consent}),p.institutionGroupId,p.institution);
+ const right=scoped(packet.records,p.analystId,p.analyst);
+ const valid=x=>x.precision==='day'&&x.unit==='index_points';
+ const excluded={institution:left.filter(x=>!valid(x)).length,analyst:right.filter(x=>!valid(x)).length};
+ const a=left.filter(valid),b=right.filter(valid),targets=[...new Set([...a,...b].map(x=>x.target))].sort();
+ const actual=new Map(observations.filter(x=>x.date<cutoffDay&&x.close!==null).map(x=>[x.date,x.close]));
+ const rows=[];
+ for(const date of targets){
+  const row={target:date,status:'no-common-publication-day',publicationDay:null,institutionId:null,analystId:null,institutionErrorPct:null,analystErrorPct:null,institutionHit:null,analystHit:null,baseDate:null};
+  rows.push(row);
+  const scopedDay=x=>x.target===date&&utcDay(x.publishedAt)<date&&(lower===null||instant(x.publishedAt)>=lower);
+  const aa=a.filter(scopedDay),bb=b.filter(scopedDay),ad=new Set(aa.map(x=>utcDay(x.publishedAt)));
+  const common=[...new Set(bb.map(x=>utcDay(x.publishedAt)).filter(d=>ad.has(d)))].sort();
+  if(!common.length)continue;
+  // Fix earliest common day before examining the outcome; no fallback.
+  const day=common[0],choose=xs=>xs.filter(x=>utcDay(x.publishedAt)===day).sort((x,y)=>instant(y.publishedAt)-instant(x.publishedAt));
+  const ia=choose(aa),ib=choose(bb),f=ia[0],g=ib[0];
+  row.publicationDay=day;
+  if(ia.filter(x=>instant(x.publishedAt)===instant(f.publishedAt)).length!==1||ib.filter(x=>instant(x.publishedAt)===instant(g.publishedAt)).length!==1){row.status='ambiguous-publication';continue;}
+  Object.assign(row,{institutionId:f.id,analystId:g.id,institutionPublishedAt:f.publishedAt,analystPublishedAt:g.publishedAt,institutionValue:f.value,analystValue:g.value,institutionSource:f.sourceUrl,analystSource:g.sourceUrl,platform:g.platform});
+  if(date>=cutoffDay){row.status='target-not-completed';continue;}
+  if(!actual.has(date)){row.status='target-close-missing';continue;}
+  const close=actual.get(date),x=100*(f.value-close)/close,y=100*(g.value-close)/close;
+  if(!Number.isFinite(x)||!Number.isFinite(y)){row.status='nonfinite-error';continue;}
+  Object.assign(row,{status:'paired-local',observedClose:close,institutionErrorPct:x,analystErrorPct:y});
+  const base=observations.filter(o=>o.date<day).at(-1);
+  if(base&&base.close!==null&&(Date.parse(day)-Date.parse(base.date))/86400000<=7){
+   const sign=v=>Math.sign(v-base.close);
+   Object.assign(row,{baseDate:base.date,baseClose:base.close,institutionHit:sign(f.value)===sign(close),analystHit:sign(g.value)===sign(close)});
+  }
+ }
+ const paired=rows.filter(x=>x.status==='paired-local'),direction=paired.filter(x=>x.institutionHit!==null),mean=xs=>xs.length?xs.reduce((a,v)=>a+v/xs.length,0):null;
+ return {selection:p,candidates:rows.length,n:paired.length,directionN:direction.length,institutionMaePct:mean(paired.map(x=>Math.abs(x.institutionErrorPct))),analystMaePct:mean(paired.map(x=>Math.abs(x.analystErrorPct))),institutionDirectionRate:mean(direction.map(x=>Number(x.institutionHit))),analystDirectionRate:mean(direction.map(x=>Number(x.analystHit))),excluded,rows,independentlyVerified:false,actualEvaluatedPairs:0,publicationTimeEquivalenceVerified:false,rankingAllowed:false,modelEligible:false};
+}
