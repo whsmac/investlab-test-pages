@@ -1,0 +1,64 @@
+import {ARCHIVE_FORMAT,reviewInstitutionArchive,appendInstitutionArchive} from '../analysis/phase2-institution-archive.mjs';
+const $=id=>document.getElementById(id);
+const empty=()=>({format:ARCHIVE_FORMAT,entries:[]});
+const opts=()=>({consent:$('iaConsent').checked,asOf:new Date().toISOString()});
+let packet=empty(),epoch=0,busy=false,notice='';
+const labels={'initial-supplied':'최초 확보 전망','declared-revision':'수정 전망 (입력 선언)','original-supplied':'최초 확보 13F','restatement-declared':'대체 개정 (입력 선언)','additional-declared':'추가 개정 (입력 선언)','unknown-amendment':'개정 유형 미확인'};
+const line=(root,tag,text)=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
+const sizeLimit=8000000;
+function show(){
+ const root=$('iaResults');root.replaceChildren();
+ $('iaFile').disabled=busy||!$('iaConsent').checked;$('iaExport').disabled=busy||!$('iaConsent').checked||!packet.entries.length;
+ $('iaStatus').textContent=(packet.entries.length?'보존 이력 '+packet.entries.length+'건 · 서버 저장 없음 · 독립 검증 없음':'보존자료 미연결')+notice;
+ if(!packet.entries.length)return;
+ const r=reviewInstitutionArchive(packet,opts()),map=new Map(r.packet.entries.map(e=>[e.id,e]));
+ const q=$('iaSearch').value.trim().toLowerCase(),kind=$('iaKind').value;
+ const matches=e=>!q||[e.id,e.payload.id,e.payload.institution,e.payload.groupId,e.payload.cik,e.payload.accession].some(v=>String(v??'').toLowerCase().includes(q));
+ const selected=r.roots.filter(g=>(!kind||kind===g.kind)&&g.versionIds.some(id=>matches(map.get(id))));
+ line(root,'p','조회 계보 '+selected.length+'개 · 일치하는 계보 전체 표시 (최대 20개)');
+ for(const g of selected.slice(0,20)){
+  const a=line(root,'article','');a.className='claim';
+  const first=map.get(g.rootId);
+  line(a,'h3',(g.kind==='statement'?first.payload.institution+' · '+first.payload.ticker:'13F · CIK '+first.payload.cik)+' · '+g.versionIds.length+'개 이력');
+  line(a,'p','최초 확보 ID '+g.rootId+' · 최신 확보 ID '+g.latestSuppliedId+' · 완전한 발표/개정 이력 미확인');
+  for(const id of g.versionIds){
+   const e=map.get(id),p=e.payload,d=line(a,'details','');
+   line(d,'summary',labels[e.revisionType]+' · '+e.id);
+   line(d,'p','선행 ID '+(e.previousId??'없음')+' · 기록 '+e.recordedAt+' · 연결 근거 '+e.reference);
+   if(e.kind==='statement'){
+    line(d,'p','발표 '+p.publishedAt+' · 목표 '+p.target+' ('+p.precision+') · '+p.scenario+' · '+p.value+(p.unit==='return_pct'?'%':p.unit==='index_points'?' 포인트':''));
+    line(d,'p','원본 후보 '+p.sourceUrl+' · '+p.sourceTitle);
+   }else{
+    line(d,'p',p.form+' · 기준 '+p.period+' · 접수 '+p.acceptedAt+' · 공시번호 '+p.accession);
+    line(d,'p','원본 후보 '+p.sourceIndexUrl+' · 보고항목 '+p.holdings.length+'건 · 자동 병합 없음');
+    const sub=line(d,'details','');line(sub,'summary','보고항목 조회 (최대 50개)');
+    for(const row of p.holdings.slice(0,50))line(sub,'p',row.issuer+' · '+row.key[0]+' · 수량 '+row.quantity+' · USD '+row.valueUsd);
+   }
+  }
+ }
+}
+function clear(){++epoch;packet=empty();busy=false;notice='';$('iaFile').value='';$('iaSearch').value='';$('iaKind').value='';show();}
+$('iaConsent').onchange=clear;
+$('iaClear').onclick=()=>{$('iaConsent').checked=false;clear();};
+$('iaSearch').oninput=show;$('iaKind').onchange=show;
+$('iaFile').onchange=async()=>{
+ const token=++epoch;busy=true;notice='';show();
+ try{
+  const files=[...$('iaFile').files];if(!opts().consent||files.length!==1||files[0].size>sizeLimit)throw Error('동의 및 8MB 이하 JSON 1개 필요');
+  const raw=JSON.parse(await files[0].text());if(token!==epoch||!opts().consent)return;
+  if(!raw||Object.keys(raw).length!==2||raw.format!==ARCHIVE_FORMAT||!Array.isArray(raw.entries))throw Error('보존 JSON 형식 오류');
+  const candidate=appendInstitutionArchive(packet,raw.entries,opts());
+  if(new Blob([JSON.stringify(candidate.packet)]).size>sizeLimit)throw Error('합친 자료 8MB 초과');
+  packet=candidate.packet;notice=' · 추가 완료 (동일 재등록 '+candidate.duplicates+'건 제외)';
+ }catch(e){if(token===epoch)notice=' · 추가 보류: '+e.message+' · 기존 이력 유지';}
+ finally{if(token===epoch){busy=false;$('iaFile').value='';show();}}
+};
+$('iaExport').onclick=()=>{
+ if(busy||!opts().consent||!packet.entries.length)return;
+ const r=reviewInstitutionArchive(packet,opts()),url=URL.createObjectURL(new Blob([JSON.stringify(r.packet)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='investlab-institution-archive.json';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ notice=' · 내보내기 요청 (실제 파일 보관 여부는 PC에서 확인)';show();
+};
+function tab(){$('institutionArchivePanel').hidden=!['comparison','flows','collection'].includes($('institutionTab').value);}
+$('institutionTab').addEventListener('change',tab);tab();show();

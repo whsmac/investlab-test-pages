@@ -14,6 +14,13 @@ const statement58={id:'s58',groupId:'g58',institution:'Synthetic research',ticke
 const link58={statementId:'s58',groupId:'g58',institution:'Synthetic research',cik:'0000000001',researchUnit:'Synthetic research unit',managementUnit:'Synthetic management unit',relation:'affiliated-entity',investmentPurpose:null,reference:'Synthetic declared relationship only'};
 const linked58=(s=statement58,l=link58)=>({format:'INVESTLAB_STATEMENT_HOLDINGS_LOCAL_V1',link:l,outlook:{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[s]}});
 
+
+const archive60=(...entries)=>({format:'INVESTLAB_INSTITUTION_ARCHIVE_LOCAL_V1',entries});
+const ar1={id:'v1',kind:'statement',previousId:null,revisionType:'initial-supplied',recordedAt:'2024-03-30T00:00:00Z',reference:'Synthetic <img src=x>',payload:statement58};
+const ar2={...ar1,id:'v2',previousId:'v1',revisionType:'declared-revision',recordedAt:'2024-04-02T00:00:00Z',payload:{...statement58,id:'s60',publishedAt:'2024-04-01T12:00:00Z',value:-3}};
+const ar3={id:'f1',kind:'13f',previousId:null,revisionType:'original-supplied',recordedAt:'2024-05-02T00:00:00Z',reference:'Synthetic',payload:a};
+const ar4={...ar3,id:'f2',previousId:'f1',revisionType:'additional-declared',recordedAt:'2024-06-02T00:00:00Z',payload:{...a,...meta('2024-03-31','2024-06-01T00:00:00Z','0000000001-24-000005'),form:'13F-HR/A',holdings:[row('Fixture Alpha','123456789','5','10')]}};
+
 const file=(name,x)=>({name:name+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(x))});
 test('investor local file review, search, comparison and clearing across desktop/tablet/mobile',async()=>{
  const browser=await chromium.launch();
@@ -77,6 +84,45 @@ test('investor local file review, search, comparison and clearing across desktop
    assert.equal(await p.locator('#institutionCollectionReview').isVisible(),true);
    await p.locator('#institutionTab').selectOption('comparison');
    assert.equal(await p.locator('#institutionLocalReview').isVisible(),true);
+   await p.locator('#institutionArchivePanel > details > summary').click();
+   assert.equal(await p.locator('#iaFile').isDisabled(),true);
+   await p.locator('#iaConsent').check();
+   await p.locator('#iaFile').setInputFiles(file('originals',archive60(ar1,ar3)));
+   await p.waitForFunction(()=>document.querySelector('#iaStatus').textContent.includes('2건'));
+   await p.locator('#iaFile').setInputFiles(file('revisions',archive60(ar1,ar2,ar4)));
+   await p.waitForFunction(()=>document.querySelector('#iaStatus').textContent.includes('보존 이력 4건'));
+   assert.match(await p.locator('#iaStatus').textContent(),/동일 재등록 1건 제외/);
+   assert.match(await p.locator('#iaResults').textContent(),/최초 확보 ID v1 · 최신 확보 ID v2/);
+   assert.match(await p.locator('#iaResults').textContent(),/추가 개정/);
+   assert.equal(await p.locator('#iaResults img').count(),0);
+   await p.locator('#iaKind').selectOption('statement');
+   assert.equal(await p.locator('#iaResults article').count(),1);
+   await p.locator('#iaSearch').fill('v2');
+   assert.match(await p.locator('#iaResults').textContent(),/최초 확보 전망 · v1/);
+   assert.equal(await p.locator('#iaResults article').count(),1);
+   await p.locator('#iaFile').setInputFiles(file('conflict',archive60({...ar1,reference:'changed'})));
+   await p.waitForFunction(()=>document.querySelector('#iaStatus').textContent.includes('추가 보류'));
+   assert.match(await p.locator('#iaStatus').textContent(),/보존 이력 4건/);
+   const downloadPromise=p.waitForEvent('download');
+   await p.locator('#iaExport').click();
+   const downloaded=await downloadPromise;
+   assert.equal(downloaded.suggestedFilename(),'investlab-institution-archive.json');
+   const bytes=await readFile(await downloaded.path());
+   assert.deepEqual(JSON.parse(bytes.toString()),archive60(ar1,ar3,ar2,ar4));
+   await p.locator('#institutionTab').selectOption('flows');
+   assert.equal(await p.locator('#institutionArchivePanel').isVisible(),true);
+   await p.locator('#institutionTab').selectOption('comparison');
+   assert.equal(await p.locator('#institutionArchivePanel').isVisible(),true);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+   await p.locator('#iaConsent').uncheck();
+   assert.equal(await p.locator('#iaResults article').count(),0);
+   assert.equal(await p.locator('#iaExport').isDisabled(),true);
+   await p.locator('#iaConsent').check();
+   await p.locator('#iaFile').setInputFiles({name:'restored.json',mimeType:'application/json',buffer:bytes});
+   await p.waitForFunction(()=>document.querySelector('#iaStatus').textContent.includes('보존 이력 4건'));
+   await p.locator('#iaClear').click();
+   assert.equal(await p.locator('#iaResults article').count(),0);
+   assert.equal(await p.locator('#iaFile').isDisabled(),true);
    assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
    assert.ok(requests.every(u=>u.startsWith(origin+'/')));
    assert.deepEqual(errors,[]);
