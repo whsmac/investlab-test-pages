@@ -18,6 +18,7 @@ test('hypothesis bridge is reset with source and requires explicit plan and expo
  const upload=(id,obj)=>p.locator(id).setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
  const h='a'.repeat(64),baseDate='2024-01-02',targetDate='2024-01-09';
  const f={seriesId:'a',version:1,revisionOf:null,ticker:'NDX',modelId:'A',modelVersion:'v1',parametersHash:h,inputHash:h,mode:'declared-issued',baseDate,targetDate,baseClose:100,issuedAt:baseDate+'T22:00:00Z',recordedAt:baseDate+'T22:00:00Z',inputAvailableThrough:baseDate+'T21:00:00Z',points:[{date:targetDate,value:102}]};
+ await p.locator('#forecastView summary').filter({hasText:'연구 JSON 불러오기'}).click();
  await p.locator('#fvConsent').check();await upload('#fvFile',{format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts:[f,{...f,seriesId:'b',modelId:'B',parametersHash:'b'.repeat(64),inputHash:'c'.repeat(64)}],observations:[{ticker:'NDX',date:baseDate,close:100,availableAt:baseDate+'T21:00:00Z',sourceRef:'fixture'},{ticker:'NDX',date:targetDate,close:105,availableAt:targetDate+'T21:00:00Z',sourceRef:'fixture'}]});
  await p.locator('#fvControls').waitFor();await p.locator('#hcbBridge summary').click();assert.equal(await p.locator('#hcbFile').isDisabled(),true);
  await p.locator('#hcbConsent').check();await upload('#hcbFile',{format:'invalid'});await p.waitForFunction(()=>document.querySelector('#hcbStatus').textContent.includes('생성 보류'));
