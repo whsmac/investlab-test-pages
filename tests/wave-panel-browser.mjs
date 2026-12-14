@@ -17,6 +17,32 @@ try{
   page.on('request',r=>{if(!r.url().startsWith(url+'/'))external.push(r.url());});
   await page.goto(url+'/long-risk-research.html');
   await page.locator('#waveSample').waitFor();
+// D5 local scenario calculation, explicitly unverified and no network or account data.
+assert.equal(await page.locator('#lsOutput').isVisible(),false);
+await page.locator('#lsDate').fill('2024-01-31');
+await page.locator('#lsLevel').fill('100');
+await page.locator('#lsTotal').fill('1000');
+await page.locator('#lsCash').fill('100');
+await page.locator('#lsTarget').fill('30');
+for(const [s,idx,asset] of [['optimistic','20','30'],['base','5','0'],['pessimistic','-20','-40']]){
+ await page.locator('#ls-'+s+'-index').fill(idx);await page.locator('#ls-'+s+'-asset').fill(asset);
+}
+await page.locator('#lsRun').click();
+assert.match(await page.locator('#lsStatus').textContent(),/실제 예측 아님/);
+assert.match(await page.locator('#lsOutput').textContent(),/2024-04-30/);
+assert.deepEqual(await page.locator('#lsOutput tbody tr').first().locator('td').allTextContents(),['낙관','20','120','30','1,270','1,210','-60']);
+assert.deepEqual(await page.locator('#lsOutput tbody tr').last().locator('td').allTextContents(),['비관','-20','80','-40','640','720','80']);
+assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'D5 horizontal overflow');
+await page.selectOption('#lsHorizon','36');
+assert.equal(await page.locator('#ls-optimistic-index').inputValue(),'');
+assert.equal(await page.locator('#lsOutput').isVisible(),false);
+await page.locator('#lsRun').click();
+assert.match(await page.locator('#lsOutput').textContent(),/2027-01-31/);
+assert.match(await page.locator('#lsOutput tbody').textContent(),/미입력/);
+await page.locator('#lsClear').click();
+assert.equal(await page.locator('#lsTotal').inputValue(),'');
+assert.equal(await page.locator('#lsOutput').isVisible(),false);
+
   assert.equal(await page.locator('#waveResults').isVisible(),false);
   assert.match(await page.locator('#waveStatus').textContent(),/자료 없음/);
   await page.locator('#waveSample').click();
