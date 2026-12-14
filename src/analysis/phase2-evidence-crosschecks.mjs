@@ -62,7 +62,7 @@ export function reviewRelease(p,opts){
 // Only earlier same-kind cases, outcomes known before selected announcement. No similarity score.
 export function findEarlierPolicyCases(review,selectedId){
  const selected=review?.cases?.find(c=>c.id===selectedId);if(!selected||selected.status==='future-publication')return [];
- const cutoff=instant(selected.publishedAt),d=new Date(cutoff).toISOString().slice(0,10);
+ const cutoff=instant(selected.publishedAt),parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(cutoff)).map(p=>[p.type,p.value])),d=parts.year+'-'+parts.month+'-'+parts.day;
  return review.cases.filter(c=>c.id!==selectedId&&c.kind===selected.kind&&TRANSITION_KINDS.includes(c.kind)&&instant(c.publishedAt)<cutoff&&['observed','incomplete'].includes(c.status)).sort((a,b)=>instant(b.publishedAt)-instant(a.publishedAt)).slice(0,10).map(c=>({id:c.id,kind:c.kind,publishedAt:c.publishedAt,windows:c.windows.filter(w=>w.status==='observed'&&day(w.endDate)&&w.endDate<d),sourceUrl:c.sourceUrl}));
 }
 export const RISK_PATH_FORMAT='INVESTLAB_RISK_PATH_LOCAL_V1';
