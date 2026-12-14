@@ -40,7 +40,7 @@ export function reviewMacroCredit(p,{consent=false,asOf}={}){
  const [a,b]=snapshots;
  const changes=[...coreIds,...EXTRA_SERIES].map(id=>{const before=a.core[id]??a.extra[id]??null,after=b.core[id]??b.extra[id]??null;const delta=before&&after&&before.observationDate<after.observationDate?after.value-before.value:null;return {id,before,after,delta,direction:direction(delta)};});
  const get=id=>changes.find(x=>x.id===id).direction,dir=(id,d)=>get(id)==='unknown'?null:get(id)===d;
- const combined={spread:b.spreadBp===null?null:b.spreadBp<=p.thresholds.spreadBp,index:b.extra['index-close']===null?null:b.extra['index-close'].value<p.thresholds.indexBelow,credit:b.extra['cdx-ig']===null?null:b.extra['cdx-ig'].value>p.thresholds.cdxAboveBp};
+ const combined={spread:b.spreadBp===null?null:b.spreadBp<=p.thresholds.spreadBp+1e-9,index:b.extra['index-close']===null?null:b.extra['index-close'].value<p.thresholds.indexBelow,credit:b.extra['cdx-ig']===null?null:b.extra['cdx-ig'].value>p.thresholds.cdxAboveBp};
  const and=xs=>xs.includes(null)?null:xs.every(Boolean);
  const hypothesis=(id,conditions)=>({id,conditions,state:and(conditions.map(c=>c.match))});
  const condition=(id,d)=>({id,expected:d,match:dir(id,d)});
