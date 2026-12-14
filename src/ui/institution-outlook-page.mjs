@@ -1,7 +1,7 @@
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors} from '../analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -62,6 +62,7 @@ function renderHistory(opts){
   for(const g of result.groups.slice(0,20)){const article=document.createElement('article');article.className='claim';line(article,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);for(const b of g.bands){const p=line(article,'p',b.id+'일: 비교 '+b.n+' / 후보 '+b.candidates+'건 · 평균 절대오차 '+(b.n?fmt(b.meanAbsoluteErrorPct)+'%':'미확인')+' · 평균 부호오차 '+(b.n?fmt(b.meanSignedErrorPct)+'%':'미확인'));p.dataset.horizonBand=b.id;}section.append(article);}
   if(!result.groups.length)line(section,'p','정확한 목표일의 지수 전망 자료 없음');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
   renderRevisionPairs(root,r);
+  renderRevisionDirections(root,r);
  }
  if(!r.histories.length){line(root,'p','조회 조건에 해당하는 확보자료 없음');return;}
  for(const h of r.histories.slice(0,20)){
@@ -107,6 +108,26 @@ function renderRevisionPairs(root,history){
   }
   if(g.rows.length>100)line(details,'p','최대 100개 목표일 표시 · 조회조건을 좁혀 확인');
   a.append(details);section.append(a);
+ }
+ if(!result.groups.length)line(section,'p','정확한 목표일 지수 전망 없음');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
+}
+
+function renderRevisionDirections(root,history){
+ const section=document.createElement('section');section.id='institutionRevisionDirections';
+ line(section,'h3','최초·수정 전망 방향 적중 비교 (로컬 연구)');
+ line(section,'p','최초 발표 UTC 날짜 이전의 최신 입력 관측 종가(최대 7달력일)를 두 전망의 공통 연구 기준으로 사용합니다. 기관이 실제 사용한 기준가격 또는 당시 입수 가능성·거래일 검증이 아닙니다. 상승·하락·보합(정확히 동일) 구분, 수정 시점부터의 예측이나 급락 사전 적중을 뜻하지 않습니다. 독립 검증 0건.');
+ const result=summarizeInstitutionRevisionDirections(history,actualRows),labels={up:'상승',down:'하락',flat:'보합'},rate=(hits,n)=>n?hits+'/'+n+'건 ('+fmt(100*hits/n)+'%)':'미확인';
+ const status={'direction-base-missing':'최초 발표 전 기준 종가 없음','direction-base-gap':'최근 기준 관측 결측','direction-base-stale':'최근 기준 관측 7일 초과','no-prior-publication':'목표일 전 발표 없음','no-prior-revision':'목표일 전 수정 없음','revision-outside-range':'수정 발표 조회기간 밖','outcome-unconfirmed':'종가 불일치','nonfinite-error':'수치 범위 초과',...outcomeLabels};
+ for(const g of result.groups.slice(0,20)){
+  const a=document.createElement('article');a.className='claim';line(a,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);
+  const p=line(a,'p','방향 비교 '+g.n+' / 오차 비교 '+g.errorPairedCount+' / 전체 후보 '+g.candidates+'건 · 최초 '+rate(g.firstHits,g.n)+' · 수정 '+rate(g.revisionHits,g.n));p.dataset.directionPairSummary='true';
+  for(const d of g.byActualDirection)line(a,'p','관측 '+labels[d.direction]+' '+d.n+'건 · 최초 '+rate(d.firstHits,d.n)+' · 수정 '+rate(d.revisionHits,d.n));
+  const details=document.createElement('details');line(details,'summary','목표일별 공통 기준 종가 및 방향');
+  for(const r of g.rows.slice(0,100)){
+   const value=r.status==='paired-direction-local'?'기준 '+r.baseDate+' / '+fmt(r.baseClose)+' · 관측 '+labels[r.actualDirection]+' · 최초 '+labels[r.firstDirection]+' ('+(r.firstHit?'적중':'불일치')+') · 수정 '+labels[r.revisionDirection]+' ('+(r.revisionHit?'적중':'불일치')+')':(status[r.status]??'비교 보류')+(r.baseDate?' · 관측일 '+r.baseDate:'');
+   const p=line(details,'p',r.target+' · '+value);p.dataset.directionPairTarget=r.target;
+  }
+  if(g.rows.length>100)line(details,'p','최대 100개 목표일 표시 · 조회조건을 좁혀 확인');a.append(details);section.append(a);
  }
  if(!result.groups.length)line(section,'p','정확한 목표일 지수 전망 없음');if(result.groups.length>20)line(section,'p','20개 기관/부문·시나리오까지만 표시');root.append(section);
 }

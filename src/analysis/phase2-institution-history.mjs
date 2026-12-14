@@ -103,3 +103,34 @@ export function summarizeInstitutionRevisionErrors(history){
   return {...g,candidates:g.rows.length,n:pairs.length,firstMaePct:mean(pairs.map(r=>Math.abs(r.firstErrorPct))),revisionMaePct:mean(pairs.map(r=>Math.abs(r.revisionErrorPct))),meanImprovementPctPoints:mean(pairs.map(r=>r.improvementPctPoints)),improved:pairs.filter(r=>r.change==='improved').length,worsened:pairs.filter(r=>r.change==='worsened').length,unchanged:pairs.filter(r=>r.change==='unchanged').length};
  }),independentlyVerified:false,actualEvaluatedPairs:0,advanceCrashPredictionVerified:false,rankingAllowed:false,modelEligible:false};
 }
+
+// Same paired target sample, with a common local reference close strictly
+// before the first supplied publication. This is not the institution's
+// declared baseline or proof of point-in-time availability.
+export function summarizeInstitutionRevisionDirections(history,observations){
+ splitEventRows(observations);
+ const paired=summarizeInstitutionRevisionErrors(history),directions=['up','down','flat'];
+ const direction=(value,base)=>value>base?'up':value<base?'down':'flat';
+ const groups=paired.groups.map(g=>{
+  const rows=g.rows.map(p=>{
+   const r={target:p.target,firstId:p.firstId,revisionId:p.revisionId,status:p.status,baseDate:null,baseClose:null,actualDirection:null,firstDirection:null,revisionDirection:null,firstHit:null,revisionHit:null};
+   if(p.status!=='paired-local')return r;
+   const day=new Date(instant(p.firstPublishedAt)).toISOString().slice(0,10);
+   // Do not skip an explicitly missing latest prior row. Never use the
+   // same UTC day, extrapolate, or replace a distant missing baseline.
+   let lo=0,hi=observations.length;
+   while(lo<hi){const mid=(lo+hi)>>1;if(observations[mid].date<day)lo=mid+1;else hi=mid;}
+   const base=observations[lo-1];
+   if(!base){r.status='direction-base-missing';return r;}
+   r.baseDate=base.date;
+   if(base.close===null){r.status='direction-base-gap';return r;}
+   if((Date.parse(day)-Date.parse(base.date))/86400000>7){r.status='direction-base-stale';return r;}
+   r.baseClose=base.close;
+   const actual=direction(p.observedClose,base.close),first=direction(p.firstValue,base.close),revision=direction(p.revisionValue,base.close);
+   return {...r,status:'paired-direction-local',actualDirection:actual,firstDirection:first,revisionDirection:revision,firstHit:first===actual,revisionHit:revision===actual};
+  });
+  const valid=rows.filter(r=>r.status==='paired-direction-local'),n=valid.length,firstHits=valid.filter(r=>r.firstHit).length,revisionHits=valid.filter(r=>r.revisionHit).length;
+  return {groupId:g.groupId,institution:g.institution,scenario:g.scenario,candidates:rows.length,errorPairedCount:g.n,n,firstHits,revisionHits,firstHitRate:n?firstHits/n:null,revisionHitRate:n?revisionHits/n:null,byActualDirection:directions.map(d=>{const sample=valid.filter(r=>r.actualDirection===d);return {direction:d,n:sample.length,firstHits:sample.filter(r=>r.firstHit).length,revisionHits:sample.filter(r=>r.revisionHit).length};}),rows};
+ });
+ return {groups,baselineRule:'latest-supplied-prior-utc-day-max-7-calendar-days',independentlyVerified:false,calendarVerified:false,historicalAvailabilityVerified:false,actualEvaluatedPairs:0,rankingAllowed:false,modelEligible:false};
+}

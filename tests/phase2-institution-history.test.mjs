@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors} from '../src/analysis/phase2-institution-history.mjs';
+import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -52,4 +52,26 @@ test('paired comparison preserves earlier first outside display period, isolates
  const rows=[{...a,value:105},{...b,value:115},{...a,id:'r1',scenario:'risk',value:100},{...b,id:'r2',scenario:'risk',value:110},{...a,id:'d1',institution:'other',value:120},{...b,id:'d2',institution:'other',value:105}];
  const g=summarizeInstitutionRevisionErrors(view(rows,{since:'2024-02-01T00:00:00Z'})).groups;
  assert.equal(g.length,3);assert.equal(g.find(x=>x.institution==='fixture'&&x.scenario==='base').worsened,1);assert.equal(g.find(x=>x.scenario==='risk').unchanged,1);assert.equal(g.find(x=>x.institution==='other').improved,1);
+});
+
+test('paired directions use the same pre-first reference and never same-day or revision-date close',()=>{
+ const rows=[{...a,value:90},{...b,value:110}];
+ const observations=[{date:'2023-12-29',close:100},{date:'2024-01-01',close:80},{date:'2024-02-29',close:120},{date:'2024-06-28',close:105}];
+ const result=summarizeInstitutionRevisionDirections(view(rows,{observations}),observations),g=result.groups[0],p=g.rows[0];
+ assert.equal(g.n,1);assert.equal(g.errorPairedCount,1);assert.equal(p.baseDate,'2023-12-29');assert.equal(p.baseClose,100);assert.equal(p.actualDirection,'up');assert.equal(p.firstDirection,'down');assert.equal(p.revisionDirection,'up');assert.equal(g.firstHitRate,0);assert.equal(g.revisionHitRate,1);assert.deepEqual(g.byActualDirection[0],{direction:'up',n:1,firstHits:0,revisionHits:1});assert.equal(result.actualEvaluatedPairs,0);assert.equal(result.calendarVerified,false);assert.equal(result.modelEligible,false);
+});
+test('direction missing, explicit gap and stale baseline do not affect paired error count',()=>{
+ for(const [base,status] of [[[],'direction-base-missing'],[[{date:'2023-12-28',close:100},{date:'2023-12-29',close:null}],'direction-base-gap'],[[{date:'2023-12-20',close:100}],'direction-base-stale']]){
+  const observations=[...base,{date:'2024-06-28',close:105}],g=summarizeInstitutionRevisionDirections(view([a,b],{observations}),observations).groups[0];
+  assert.equal(g.errorPairedCount,1);assert.equal(g.n,0);assert.equal(g.firstHitRate,null);assert.equal(g.rows[0].status,status);
+ }
+});
+test('flat and down remain distinct; no pair and UTC offset baseline boundary preserved',()=>{
+ const observations=[{date:'2023-12-24',close:105},{date:'2024-06-28',close:105}],rows=[{...a,value:105},{...b,value:100}];
+ const flat=summarizeInstitutionRevisionDirections(view(rows,{observations}),observations).groups[0];assert.equal(flat.n,0);assert.equal(flat.rows[0].status,'direction-base-stale');
+ const o=[{date:'2023-12-25',close:105},{date:'2024-06-28',close:105}],g=summarizeInstitutionRevisionDirections(view(rows,{observations:o}),o).groups[0];
+ assert.equal(g.n,1);assert.equal(g.rows[0].actualDirection,'flat');assert.equal(g.firstHits,1);assert.equal(g.revisionHits,0);
+ const down=[{date:'2023-12-29',close:120},{date:'2024-06-28',close:105}],d=summarizeInstitutionRevisionDirections(view(rows,{observations:down}),down).groups[0];assert.equal(d.rows[0].actualDirection,'down');assert.equal(d.revisionHits,1);
+ const offset=[{...a,publishedAt:'2024-01-01T01:00:00+09:00'},b],od=[{date:'2023-12-30',close:99},{date:'2023-12-31',close:98},{date:'2024-06-28',close:105}];assert.equal(summarizeInstitutionRevisionDirections(view(offset,{observations:od}),od).groups[0].rows[0].baseDate,'2023-12-30');
+ assert.equal(summarizeInstitutionRevisionDirections(view([a],{observations:o}),o).groups[0].rows[0].status,'no-prior-revision');
 });
