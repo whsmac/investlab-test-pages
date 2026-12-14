@@ -1,0 +1,48 @@
+import {overviewCaseList,readOverviewCase,CASE_MA_PERIODS} from '../analysis/overview-case-detail.mjs';
+import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
+import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
+const el=(t,s)=>{const e=document.createElement(t);if(s!==undefined)e.textContent=s;return e;};
+const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:1}):'미확인';
+const fmt=v=>Number.isFinite(v)?num(v)+'%':'미확인';
+export function renderOverviewCaseChooser(root,snapshot,overview,{sample=false}={}){
+ root.replaceChildren();
+ const title=el('summary','개별 과거 유사사례 상세 조회');root.append(title);
+ const model=el('select');model.id='moCaseModel';model.setAttribute('aria-label','유사사례 연구모델');
+ const pick=el('select');pick.id='moCaseRank';pick.setAttribute('aria-label','과거 유사사례');
+ const show=el('button','선택 사례 상세 보기');show.type='button';show.id='moCaseOpen';
+ const status=el('p');status.id='moCaseStatus';
+ const controls=el('div');controls.className='overview-controls';controls.append(model,pick,show);root.append(status,controls);
+ for(const m of overview.profiles){const cs=overviewCaseList(snapshot,overview.period,m.id);if(cs.length)model.append(new Option(m.label+' ('+m.id+') · '+cs.length+'개',m.id));}
+ function options(){
+  pick.replaceChildren();const cs=overviewCaseList(snapshot,overview.period,model.value);for(const c of cs)pick.append(new Option(c.rank+'위 · '+c.start+' ~ '+c.end,c.rank));
+  show.disabled=!cs.length;pick.disabled=!cs.length;model.disabled=!model.options.length;
+  status.textContent=cs.length?'동일 연구모델이 선택한 '+cs.length+'개 사례 · 낮은 거리부터 정렬. 통계 최소 표본 미달 사례도 개별 조회 가능.':'선택된 과거 사례 없음 · 자료 부족 또는 모델 미연결';
+ }
+ model.onchange=options;options();
+ show.onclick=()=>{
+  try{
+   const d=readOverviewCase(snapshot,overview.period,model.value,Number(pick.value)),r=d.caseRef;
+   const dialog=el('dialog');dialog.id='moCaseDialog';dialog.className='kc-context-popup';dialog.setAttribute('aria-label','과거 유사사례 상세');
+   const close=el('button','닫기');close.type='button';close.id='moCaseClose';
+   dialog.append(el('h2',MARKET_INDEX_NAMES[d.ticker]+' · 과거 유사사례 '+d.rank+'위'),close,
+    el('p',(sample?'가상 예제 · 실제 시장 아님':'로컬 관측 · 출처 및 공개시점 미검증')+' · 모델 '+d.modelId+' · '+d.caseCount+'개 중 '+d.rank+'위 · '+(d.aggregated?'집계 포함':'최소 표본 미달 · 집계 제외')),
+    el('p','현재 비교 '+d.currentStart+' ~ '+d.currentEnd+' / 과거 비교 '+r.start+' ~ '+r.end+' / 과거 이후 관측 ~ '+r.outcomeEnd),
+    el('p','종합 거리 '+num(r.score)+' · 기술 '+num(r.components[0])+' / 거시 '+num(r.components[1])+' / 파동 '+num(r.components[2])+' (낮을수록 유사, 확률 아님)'),
+    el('h3','현재와 과거 비교 · 각 기준 종가 100'));
+   const comparison=el('div');comparison.id='moCaseComparison';const point=el('p');point.id='moCasePoint';dialog.append(comparison,point);
+   dialog.append(el('p','D0은 과거 사례 종료일과 현재 기준일을 대응시킨 위치입니다. D+는 과거 사례의 실제 이후 결과이며 현재 이후 예측은 표시하지 않습니다.'),el('h3','당시 실제 관측 종가 및 이동평균'));
+   const actual=el('div');actual.id='moCaseActual';dialog.append(actual);
+   dialog.append(el('p','과거 기준 종가 '+num(d.anchorClose)+' · 현재 기준 종가 '+num(d.currentClose)+' · 과거 이후 종료 '+fmt(d.terminal)+' · 기간 중 최대 상승 '+fmt(d.maxRise)+' / 하락 '+fmt(d.maxDrop)+' · 고점 대비 최대 낙폭 '+fmt(d.mdd)));
+   const wrap=el('div');wrap.className='overview-scroll';const t=el('table'),rows=[['비교 항목','과거 기준','현재 기준'],['종가',num(d.anchorClose),num(d.currentClose)],...CASE_MA_PERIODS.map(n=>[n+'일 이동평균',num(d.caseMA?.[n]),num(d.currentMA?.[n])]),['거래량','미확인 (입력 규격 미포함)','미확인 (입력 규격 미포함)'],['VIX',num(d.caseEnvironment?.vix),num(d.currentEnvironment?.vix)],['미국 10년물 금리',fmt(d.caseEnvironment?.yieldPct),fmt(d.currentEnvironment?.yieldPct)],['VIX·금리 관측일',d.caseEnvironment?.dailyDate??'미확인',d.currentEnvironment?.dailyDate??'미확인'],['M2 전년 동월 증가율',fmt(d.caseEnvironment?.m2YoyPct),fmt(d.currentEnvironment?.m2YoyPct)],['M2 문서 발표일',d.caseEnvironment?.m2DocumentDate??'미확인',d.currentEnvironment?.m2DocumentDate??'미확인'],['M2 관측기간 종료일',d.caseEnvironment?.m2PeriodEnd??'미확인',d.currentEnvironment?.m2PeriodEnd??'미확인']];
+   rows.forEach((vs,i)=>{const tr=el('tr');for(const x of vs)tr.append(el(i?'td':'th',x));t.append(tr);});wrap.append(t);dialog.append(el('h3','당시와 현재의 지표 비교'),wrap,el('p','240일선은 비교용 추가 지표이며 현재 모델의 가중치에 포함되지 않습니다. 거래일 달력·경제자료 최초 이용가능 시점 미검증.'));
+   const link=el('a','공동 지식센터 열기');link.href='knowledge-center.html';link.target='_blank';link.rel='noopener noreferrer';dialog.append(el('h3','관련 연구자료'),el('p','합성 공동자료의 지수와 과거 사례 기준일까지의 등록·발표일 조건을 연결합니다. 사건 의미 일치나 실제 당시 지식 보유 여부는 검증하지 않습니다.'),link);
+   attachSharedLookup(link,'08',{ticker:d.ticker,cutoff:r.end,triggerId:'moCaseKnowledge'});
+   document.body.append(dialog);
+   close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+   drawTrackerChart(comparison,d.comparison,[{key:'historical',label:'과거 사례',color:'#e9b66e'},{key:'current',label:'현재 비교 구간',color:'#80b6ff'}],{title:'기준 종가 100 비교',selectedIndex:d.anchorIndex,markers:[{date:'D0',label:'비교 기준'}],onSelect:x=>{point.textContent=x.date+' · 과거 '+x.pastDate+' / 현재 '+(x.currentDate??'관측 없음');}});
+   drawTrackerChart(actual,d.actual,[{key:'close',label:sample?'가상 종가':'관측 종가'},...CASE_MA_PERIODS.map(n=>({key:'ma'+n,label:n+'일선'}))],{title:'과거 사례 종가 및 이동평균 (포인트)',researchDates:true,selectedIndex:d.anchorIndex,markers:[{date:r.end,label:'과거 비교 종료일'}]});
+   close.focus();
+  }catch{status.textContent='선택 사례 자료 검증 실패 · 다른 사례 또는 자료 확인';}
+ };
+}

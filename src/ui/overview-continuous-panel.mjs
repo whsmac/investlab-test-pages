@@ -1,3 +1,4 @@
+import {renderOverviewCaseChooser} from './overview-case-detail-panel.mjs';
 import {buildOverviewPath,OVERVIEW_PERIODS} from '../analysis/overview-continuous-path.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
@@ -15,7 +16,8 @@ export function appendContinuousOverview(root,snapshot,{sample=false}={}){
  const detail=el('p');detail.id='moContinuousDetail';
  const table=el('div');table.id='moContinuousTable';table.className='overview-scroll';
  const stats=el('details');stats.id='moCaseStatistics';stats.append(el('summary','기간별 사례 분포 및 최대 하락폭 상세'));const statsBody=el('div');statsBody.className='overview-scroll';stats.append(statsBody,el('p','종료 수익률은 기준 종가 대비 마지막 값입니다. 기간 중 상승·하락폭은 시작값 대비 최고·최저이며, 최대 낙폭은 기간 중 고점에서 이후 저점까지의 하락률입니다. 10~90 분위는 과거 표본의 분포이지 신뢰구간이나 예측 확률이 아닙니다. 보합은 정확히 0%인 사례입니다.'));
- area.append(controls,status,chart,detail,table,stats,el('p','실선: 관측 종가 · 점선: 동일 기준 종가에 환산한 과거 유사사례 중앙 경로. D+n은 미래 후보 관측 순번이며 실제 거래일 날짜가 아닙니다. 모델 간 과거 표본은 다를 수 있고, 중앙 경로는 검증된 예측 또는 목표가가 아닙니다.'));
+ const cases=el('details');cases.id='moCaseChooser';
+ area.append(controls,status,chart,detail,table,stats,cases,el('p','실선: 관측 종가 · 점선: 동일 기준 종가에 환산한 과거 유사사례 중앙 경로. D+n은 미래 후보 관측 순번이며 실제 거래일 날짜가 아닙니다. 모델 간 과거 표본은 다를 수 있고, 중앙 경로는 검증된 예측 또는 목표가가 아닙니다.'));
  root.append(area);
  const selections=new Set(['A','B','C','D']);
  function render(){
@@ -30,7 +32,7 @@ export function appendContinuousOverview(root,snapshot,{sample=false}={}){
   table.append(t);
   statsBody.replaceChildren();const st=el('table'),sh=el('thead'),sb=el('tbody'),sr=el('tr');for(const h of ['연구모델','사례 수','종료 평균','종료 중앙값','종료 10~90 분위','종료 최저~최고','상승 / 보합 / 하락','기간 중 최대 상승 / 하락 (시작 대비)','고점 대비 최악 낙폭 / 중앙값','급락 사례 수 / 비율'])sr.append(el('th',h));sh.append(sr);st.append(sh,sb);
   const pct=v=>num(v)+'%';const share=(x,n)=>x+'건 ('+num(100*x/n)+'%)';
-  for(const m of r.profiles){const s=m.statistics,row=el('tr');row.dataset.moDistribution=m.id;const values=s?[m.label,s.count,pct(s.mean),pct(s.median),pct(s.p10)+' ~ '+pct(s.p90),pct(s.minEnd)+' ~ '+pct(s.maxEnd),[s.up,s.flat,s.down].map(x=>share(x,s.count)).join(' / '),pct(s.maxRise)+' / '+pct(s.maxDrop),pct(s.worstDrawdown)+' / '+pct(s.medianDrawdown),share(s.events,s.count)]:[m.label,m.count??'미확인',...Array(8).fill('미확인')];for(const val of values)row.append(el('td',String(val)));sb.append(row);}statsBody.append(st);
+  for(const m of r.profiles){const s=m.statistics,row=el('tr');row.dataset.moDistribution=m.id;const values=s?[m.label,s.count,pct(s.mean),pct(s.median),pct(s.p10)+' ~ '+pct(s.p90),pct(s.minEnd)+' ~ '+pct(s.maxEnd),[s.up,s.flat,s.down].map(x=>share(x,s.count)).join(' / '),pct(s.maxRise)+' / '+pct(s.maxDrop),pct(s.worstDrawdown)+' / '+pct(s.medianDrawdown),share(s.events,s.count)]:[m.label,m.count??'미확인',...Array(8).fill('미확인')];for(const val of values)row.append(el('td',String(val)));sb.append(row);}statsBody.append(st);renderOverviewCaseChooser(cases,snapshot,r,{sample});
  }
  period.onchange=history.onchange=render;render();
  return area;

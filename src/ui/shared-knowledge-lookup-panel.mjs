@@ -5,9 +5,9 @@ const labels={liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기
 const kind={research:'연구자료',feedback:'의견·답글',derived:'파생 연구',ai_answer:'AI 답변'};
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 function labeled(root,text,control){const label=el('label',text+' ');label.append(control);root.append(label);return control;}
-export function attachSharedLookup(a,module){
+export function attachSharedLookup(a,module,{ticker:initialTicker='',cutoff='',triggerId='sharedLookupOpen'}={}){
  if(!['08','09','10','11','12','14'].includes(module))return;
- const trigger=el('button','관련 공동 연구자료 보기 (체험)');trigger.id='sharedLookupOpen';trigger.type='button';trigger.className='kc-popup-trigger';a.after(trigger);
+ const trigger=el('button','관련 공동 연구자료 보기 (체험)');trigger.id=triggerId;trigger.type='button';trigger.className='kc-popup-trigger';a.after(trigger);
  trigger.onclick=()=>{
   const dialog=el('dialog');dialog.id='sharedLookupDialog';dialog.className='kc-context-popup';dialog.setAttribute('aria-label','관련 공동 연구자료');
   const title=el('h2','관련 공동 연구자료 · 합성 체험');
@@ -18,9 +18,9 @@ export function attachSharedLookup(a,module){
   const topic=el('select');topic.id='slTopic';topic.append(new Option('전체 분야',''));for(const t of TOPICS)topic.append(new Option(labels[t],t));
   const ticker=el('select');ticker.id='slTicker';for(const [t,l] of [['','전체 지수'],['NDX','나스닥100'],['SPX','S&P500']])ticker.append(new Option(l,t));
   const selector=document.getElementById(PUBLIC_INDEX_SELECTORS[module]??'');
-  if(selector&&!selector.disabled&&['NDX','SPX'].includes(selector.value))ticker.value=selector.value;
+  if(['NDX','SPX'].includes(initialTicker))ticker.value=initialTicker;else if(selector&&!selector.disabled&&['NDX','SPX'].includes(selector.value))ticker.value=selector.value;
   const query=el('input');query.type='search';query.maxLength=200;query.id='slQuery';
-  const date=el('input');date.type='date';date.id='slDate';date.value=new Date().toISOString().slice(0,10);
+  const date=el('input');date.type='date';date.id='slDate';date.value=/^\d{4}-\d{2}-\d{2}$/.test(cutoff)?cutoff:new Date().toISOString().slice(0,10);
   const status=el('p','합성 파일 미선택');status.id='slStatus';status.setAttribute('role','status');
   const results=el('div');results.id='slResults';
   const clear=el('button','선택 파일 지우기');clear.type='button';clear.id='slClear';

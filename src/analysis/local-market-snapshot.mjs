@@ -1,3 +1,4 @@
+import {createOverviewCaseCollector} from './overview-case-detail.mjs';
 import {summarizeOverviewCases} from './overview-case-statistics.mjs';
 // Integrated market research snapshot; not an alert or forecast approval.
 import {readResearchBundle,eventEnvironment} from './local-research-bundle.mjs';
@@ -29,13 +30,14 @@ export function buildLocalMarketSnapshot(raw,{consent=false}={}){
   {label:'미국 10년물 금리',value:macro?.yieldPct??null,unit:'%',date:macro?.dailyDate??null,change:delta(macro?.yieldPct,previous?.yieldPct)},
   {label:'M2 전년 동월 증가율',value:macro?.m2YoyPct??null,unit:'%',date:macro?.m2DocumentDate??null,change:delta(macro?.m2YoyPct,previous?.m2YoyPct)}
  ];
+ const caseCollector=createOverviewCaseCollector(features,rows);
  const periods=Object.entries(REVIEW_PROFILES).map(([id,cfg])=>{
   const r=matchFactorial(features,{ticker:packet.ticker,asOf:packet.asOf,...cfg});
-  return {id,...cfg,status:r.status,candidateCount:r.candidateCount,capacity:r.maxNonoverlapCandidates,models:['A','B','C','D'].map(id=>({id,count:r.models?.[id]?.matchCount??null,terminal:r.models?.[id]?.medianPath?.at(-1)??null,frequency:r.models?.[id]?.observedEventFrequency??null,medianPath:r.models?.[id]?.medianPath??null,statistics:r.models?.[id]?summarizeOverviewCases(r.models[id].matches,{horizon:cfg.horizon,thresholdPct:cfg.thresholdPct}):null}))};
+  return {id,...cfg,caseWindow:caseCollector.collect(r),status:r.status,candidateCount:r.candidateCount,capacity:r.maxNonoverlapCandidates,models:['A','B','C','D'].map(id=>({id,count:r.models?.[id]?.matchCount??null,terminal:r.models?.[id]?.medianPath?.at(-1)??null,frequency:r.models?.[id]?.observedEventFrequency??null,medianPath:r.models?.[id]?.medianPath??null,statistics:r.models?.[id]?summarizeOverviewCases(r.models[id].matches,{horizon:cfg.horizon,thresholdPct:cfg.thresholdPct}):null}))};
  });
  // Separate technical-only short research, not comparable to the factorial cohort.
  const ci=new Map(packet.calendarSessions.map((d,i)=>[d,i]));
  const technical=buildTechnicalFeatures(rows.filter(r=>r.close!==null),{includeVolume:false,maPeriods:REQUESTED_MA_PERIODS,sessionIndex:ci});
  const fallback=compareTechnicalPatterns(technical,{asOf:packet.asOf,priceBasis:'index_close',window:20,horizon:20,maPeriods:REQUESTED_MA_PERIODS,crashThresholdPct:10});
- return {ticker:packet.ticker,asOf:packet.asOf,regime:b.regime,close:last.close,changes,recent,evidence,macro,missingPrices:prepared.missingPrices,wave:wave?{direction:wave.direction,lastConfirmed:wave.pivots.at(-1)?.confirmedDate??null}:null,periods,coreIndicatorInventory:describeLegacyMarketEvidence(macro),researchModelInventory:describeLocalModelCoverage(FACTORIAL_POLICY),technical:{status:fallback.status,count:fallback.matchCount,terminal:fallback.statistics?.medianReturnPct??null,frequency:fallback.statistics?fallback.statistics.observedCrashFrequencyPct/100:null},modelEligible:false,actualAlertsEnabled:false,riskScore:null};
+ return {ticker:packet.ticker,asOf:packet.asOf,regime:b.regime,close:last.close,changes,recent,evidence,macro,missingPrices:prepared.missingPrices,caseEvidence:caseCollector.evidence(),wave:wave?{direction:wave.direction,lastConfirmed:wave.pivots.at(-1)?.confirmedDate??null}:null,periods,coreIndicatorInventory:describeLegacyMarketEvidence(macro),researchModelInventory:describeLocalModelCoverage(FACTORIAL_POLICY),technical:{status:fallback.status,count:fallback.matchCount,terminal:fallback.statistics?.medianReturnPct??null,frequency:fallback.statistics?fallback.statistics.observedCrashFrequencyPct/100:null},modelEligible:false,actualAlertsEnabled:false,riskScore:null};
 }
