@@ -1,3 +1,4 @@
+import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
 import {reviewFuturePriceRegimes,PRICE_REGIMES} from '../analysis/phase2-price-regime-review.mjs';
 import {reviewIndexContribution} from '../analysis/phase2-index-contribution.mjs';
@@ -11,8 +12,12 @@ import {forecastView,forecastDateDetail} from '../analysis/phase2-forecast-view.
 const $=id=>document.getElementById(id);
 let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[],eventView=null,eventEpoch=0,eventWarning='';
 const colors=['#7cb8ff','#f1b866','#74d5b4','#d6a0ff','#ff8e98','#a6d66e'];
-const labels={A:'기술적 분석 (A)',B:'거시경제 결합 (B)',C:'파동 분석 결합 (C)',D:'종합 분석 (D)'};
-const model=id=>labels[id]??id+' (명칭 확인 필요)';
+const model=id=>{const d=researchModelDefinition(id);return d?d.label+' ('+d.id+')':id+' (명칭 확인 필요)';};
+function profileText(d){return '초기 연구 설정: 기술적 분석 '+d.weights.technical+'% · 거시경제 '+d.weights.macro+'% · 파동 '+d.weights.wave+'% · 파생상품 수급 '+d.weights.derivatives+'%';}
+function showModelProfiles(){
+ const root=$('fvProfileRows');root.replaceChildren();
+ for(const d of RESEARCH_MODEL_DEFINITIONS){const a=line(root,'article','');a.setAttribute('data-research-model',d.id);line(a,'h4',model(d.id));line(a,'p',profileText(d));line(a,'p','정의 버전 '+d.definitionVersion+' · 실제 구현 및 성과 검증 전');}
+}
 const statuses={'baseline-unconfirmed':'기준 지수 미확인','local-target-comparison':'목표일 로컬 비교','pending-target':'목표일 미종료','missing-target-observation':'목표일 관측 미확보'};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확보';
 const line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
@@ -269,6 +274,7 @@ function render(){
    line(a,'p','예측 기준 '+s.baseDate+' · 목표 '+s.targetDate+' · 발행 입력 '+s.issuedAt+' · 기록 입력 '+s.recordedAt);
    line(a,'p',s.targetInView?'목표 오차 '+fmt(s.finalErrorPoints)+' 포인트 / '+fmt(s.finalErrorReturnPctPoints)+' %p · 방향 '+(s.directionMatch===null?'미확인':s.directionMatch?'일치':'불일치')+' · 단순 보합 오차 '+fmt(s.flatBaselineErrorPoints)+' 포인트':'목표일이 조회범위 밖이므로 최종 성과 표시 보류');
    line(a,'p','모델 버전 '+s.modelVersion+' · 입력 해시 '+s.inputHash+' · 설정 해시 '+s.parametersHash);
+   const profile=researchModelDefinition(s.modelId);line(a,'p',profile?profileText(profile)+' · 당시 실제 적용 설정과의 일치 미확인':'등록된 초기 연구 설정 없음 · 당시 설정 원문 확인 필요');
    if(s.targetInView&&s.status==='local-target-comparison'){
     const b=line(a,'button','연구 사례 JSON 저장');b.type='button';b.setAttribute('data-fkc-case',s.seriesId+'|'+s.version);
     b.onclick=()=>{try{const r=makeForecastCase(packet,{consent:$('fkcConsent').checked,asOf,seriesId:s.seriesId,version:s.version});const u=URL.createObjectURL(new Blob([JSON.stringify(r.packet,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=u;link.download='INVESTLAB-forecast-case.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('fkcStatus').textContent='개인 사례 파일 생성 · 공동 투자 지식센터에서 등록 · 미검증';}catch(e){$('fkcStatus').textContent='저장 보류: '+e.message;}};
@@ -332,4 +338,5 @@ $('pfrFile').onchange=async()=>{
  }catch(e){if(token===priceRegimeEpoch)$('pfrStatus').textContent='등록 보류: '+e.message;}
 };
 
+showModelProfiles();
 clear();
