@@ -1,0 +1,37 @@
+import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory} from '../analysis/phase2-regime-review.mjs';
+const $=id=>document.getElementById(id),fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
+const labels={improving:'개선',worsening:'악화',unchanged:'보합',mixed:'상충',missing:'미확보'};
+let records=[],epoch=0;
+const add=(p,tag,t)=>{const n=document.createElement(tag);n.textContent=t;p.append(n);return n;};
+function render(){
+ const root=$('rgResult');root.replaceChildren();$('rgStatus').textContent='현재 시장 국면 판단 보류 · 검증 자료 미연결';
+ const method=$('rgMethod').value,ticker=$('rgTicker').value;
+ if(!records.length||!method)return;
+ try{
+ const r=reviewRegimeHistory(records,{ticker,methodVersion:method,asOf:new Date().toISOString()});
+ if(!r.latest){$('rgStatus').textContent='해당 조건의 확보 기록 없음';return;}
+ $('rgStatus').textContent='입력 연구판단 · '+r.latest.asOf+' · '+method+' · 실제 시장 국면 미확정';
+ add(root,'h3','입력 국면 후보: '+(REGIME_LABELS[r.suppliedCandidate]??'미확인'));
+ const stages=document.createElement('div');stages.className='regime-stages';
+ for(const [id,label] of Object.entries(REGIME_LABELS)){const n=add(stages,'span',label+(id===r.suppliedCandidate?' (입력 후보)':''));if(id===r.suppliedCandidate)n.className='regime-selected';}root.append(stages);
+ add(root,'p','국면 배열은 분류 목록이며 고정된 순환 순서나 전환 예측이 아닙니다.');
+ add(root,'p','입력 위험점수 '+fmt(r.riskScore)+' / 100 · 직전 대비 '+fmt(r.riskChange)+'점 · '+(labels[r.riskDirection]??'방향 미확인'));
+ add(root,'p','변화 속도 '+fmt(r.riskChangePerDay)+'점/일 · 직전 속도 대비 '+fmt(r.rateChange)+'점/일 · 동일 방향 관측 범위 '+fmt(r.observedDirectionSpanDays)+'일');
+ add(root,'p','동일 후보 관측 범위 '+fmt(r.observedCandidateSpanDays)+'일 · '+(r.transitionObserved?'직전 기록과 후보 변경 관측':'후보 전환 미확인')+' · 실제 지속기간 및 미래 전환은 미검증');
+ add(root,'p','판단 근거 '+(8-r.counts.missing)+'/8 · '+(r.conflict?'서로 상충하는 입력 근거 있음':'상충 미관측 (일치 검증 아님)')+' · 독립 출처 검증 없음');
+ const table=add(root,'table',''),hr=add(add(table,'thead',''),'tr','');for(const h of ['판단 근거','입력 방향','발표·가용시점 및 출처'])add(hr,'th',h);
+ const body=add(table,'tbody','');for(const g of r.evidence){const tr=add(body,'tr','');add(tr,'td',g.label);add(tr,'td',labels[g.record?.direction??'missing']);add(tr,'td',g.record?g.record.publishedAt+' / '+g.record.availableAt+' · '+g.record.source+' · '+g.record.note:'미확보');}
+ const scroll=document.createElement('div');scroll.className='regime-scroll';table.before(scroll);scroll.append(table);
+ const history=add(root,'details','');add(history,'summary','최근 2년 입력 판단 기록');
+ const start=new Date(r.latest.asOf);start.setUTCFullYear(start.getUTCFullYear()-2);
+ const hist=add(history,'div','');hist.className='regime-scroll';
+ const ht=add(hist,'table',''),hh=add(add(ht,'thead',''),'tr','');for(const v of ['기록일','입력 국면','입력 위험점수'])add(hh,'th',v);
+ const hb=add(ht,'tbody','');for(const rec of r.records.filter(x=>Date.parse(x.asOf)>=start.getTime()).reverse()){const tr=add(hb,'tr','');for(const v of [rec.asOf,REGIME_LABELS[rec.candidate]??'미확인',fmt(rec.riskScore)])add(tr,'td',v);}
+ }catch(e){root.replaceChildren();$('rgStatus').textContent='검토 보류: '+e.message;}
+}
+function updateMethods(){const methods=[...new Set(records.filter(r=>r.ticker===$('rgTicker').value).map(r=>r.methodVersion))].sort();$('rgMethod').replaceChildren(new Option('판단 방법 선택',''),...methods.map(m=>new Option(m,m)));if(methods.length===1)$('rgMethod').value=methods[0];render();}
+function clear(){++epoch;records=[];$('rgFile').value='';updateMethods();}
+$('rgConsent').onchange=()=>{if(!$('rgConsent').checked)clear();$('rgFile').disabled=!$('rgConsent').checked;};
+$('rgClear').onclick=()=>{$('rgConsent').checked=false;$('rgFile').disabled=true;clear();};
+$('rgFile').onchange=async()=>{const token=++epoch;records=[];updateMethods();try{const f=$('rgFile').files[0];if(!f||f.size>2000000||!$('rgConsent').checked)throw Error('자료 이용조건·파일 크기 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('rgConsent').checked)return;records=readRegimePacket(raw,{consent:true});updateMethods();}catch(e){if(token===epoch)$('rgStatus').textContent='등록 보류: '+e.message;}};
+$('rgTicker').onchange=updateMethods;$('rgMethod').onchange=render;render();
