@@ -3,6 +3,7 @@
 // Observed raw changes are not risk direction, causation, calibrated thresholds or alerts.
 import {CORE_INDICATORS,RISK_DOMAINS} from './phase2-core-indicators.mjs';
 import {selectObservationVintages} from './phase2-vintage-selection.mjs';
+import {describeHistoricalDistribution} from './phase2-risk-historical-distribution.mjs';
 import {parseResearchInstant,researchAvailability} from './phase2-common-contracts.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const text=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=500;
@@ -24,7 +25,7 @@ export function buildRiskTimeline(records,{checkpoints,bindings=[]}={}){
  const snapshots=checkpoints.map(c=>{
   const cutoff=parseResearchInstant(c.asOf),utcDay=new Date(cutoff).toISOString().slice(0,10);
   const indicators=CORE_INDICATORS.map(i=>{
-   const b=bound.get(i.id),empty={...i,sourceId:b?.sourceId??null,unit:b?.unit??null,latest:null,prior:null,ageDays:null,rawDirection:null,change:null,changePerCalendarDay:null,previousChangePerCalendarDay:null,accelerationPerCalendarDaySquared:null,accelerationSpanDays:null,changePct:null,streakStartDate:null,streakObservations:null,streakCalendarDays:null,modelEligible:false,riskDirection:null};
+   const b=bound.get(i.id),empty={...i,sourceId:b?.sourceId??null,unit:b?.unit??null,latest:null,prior:null,ageDays:null,rawDirection:null,change:null,changePerCalendarDay:null,previousChangePerCalendarDay:null,accelerationPerCalendarDaySquared:null,accelerationSpanDays:null,changePct:null,streakStartDate:null,streakObservations:null,streakCalendarDays:null,modelEligible:false,riskDirection:null,historicalDistribution:null};
    if(!b)return {...empty,status:'unbound-source',excluded:{}};
    const rows=byId.get(i.id);
    const known=[],excluded={};
@@ -48,7 +49,8 @@ export function buildRiskTimeline(records,{checkpoints,bindings=[]}={}){
    const latestDate=dates.at(-1),latest=selected.get(latestDate);
    if(!latest)return {...empty,status:'latest-unusable',latestObservationDate:latestDate,excluded};
    const ageDays=days(latest.observationDate,utcDay),stale=b.maxAgeDays!==undefined&&ageDays>b.maxAgeDays;
-   const base={...empty,status:stale?'stale-observation':'available-for-review',latest,latestObservationDate:latestDate,ageDays,excluded};
+   const status=stale?'stale-observation':'available-for-review';
+   const base={...empty,status,latest,latestObservationDate:latestDate,ageDays,excluded,historicalDistribution:describeHistoricalDistribution({dates,selected,latest,status,frequency:i.frequency})};
    const prior=selected.get(dates.at(-2));
    if(!prior)return base; // missing/conflicting preceding observation breaks the streak and comparison
    const change=latest.value-prior.value,elapsed=days(prior.observationDate,latest.observationDate);

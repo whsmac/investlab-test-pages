@@ -29,3 +29,24 @@ test('future revision cannot change earlier raw acceleration',()=>{
  assert.equal(v(r).accelerationPerCalendarDaySquared,2/3);
  assert.equal(v(r,1).accelerationPerCalendarDaySquared,1);
 });
+
+test('historical raw distribution excludes current observation and uses only known vintages, including ties',()=>{
+ const rows=Array.from({length:21},(_,i)=>row('2020-01-'+String(i+1).padStart(2,'0'),Math.min(i+1,20)));
+ const r=buildRiskTimeline([...rows,row('2020-01-01',100,'2020-01-22','v2')],config('2020-01-21','2020-01-22'));
+ const a=v(r).historicalDistribution,b=v(r,1).historicalDistribution;
+ assert.equal(a.pooled.numericCount,20);assert.equal(a.pooled.mean,10.5);assert.equal(a.pooled.sampleStdDev,Math.sqrt(35));assert.equal(a.pooled.percentile,97.5);assert.ok(Math.abs(a.pooled.zScore-9.5/Math.sqrt(35))<1e-12);
+ assert.equal(a.pooled.lastDate,'2020-01-20');assert.equal(b.pooled.mean,15.45);assert.equal(b.pooled.percentile,92.5);assert.equal(a.sameCalendarMonth,null);assert.equal(a.riskScore,null);assert.equal(a.calendarVerified,false);assert.equal(a.modelEligible,false);
+});
+test('historical distribution withholds known unusable, short and stale inputs; constants have no z score',()=>{
+ const rows=Array.from({length:21},(_,i)=>row('2020-01-'+String(i+1).padStart(2,'0'),10));
+ const a=v(buildRiskTimeline(rows,config('2020-01-21'))).historicalDistribution.pooled;assert.equal(a.status,'constant-baseline');assert.equal(a.percentile,50);assert.equal(a.zScore,null);
+ const q=[...rows];q[4]={...q[4],value:null};const b=v(buildRiskTimeline(q,config('2020-01-21'))).historicalDistribution.pooled;assert.equal(b.status,'known-unusable');assert.equal(b.knownUnusableCount,1);assert.equal(b.percentile,null);
+ assert.equal(v(buildRiskTimeline(rows.slice(0,4),config('2020-01-04'))).historicalDistribution.pooled.status,'insufficient-sample');
+ assert.equal(v(buildRiskTimeline(rows,config('2020-01-30'))).historicalDistribution.status,'current-unavailable');
+});
+test('exact monthly cadence has separate same-calendar-month baseline, not seasonal adjustment',()=>{
+ const rows=Array.from({length:6},(_,i)=>row((2015+i)+'-01-01',i+1,undefined,'v1',{seriesId:'I01',sourceId:'synthetic-m2'}));
+ const r=buildRiskTimeline(rows,{checkpoints:[{label:'monthly',asOf:instant('2020-01-01')}],bindings:[{seriesId:'I01',sourceId:'synthetic-m2',unit:'fixture',maxAgeDays:40}]});
+ const a=r.snapshots[0].indicators.find(i=>i.id==='I01').historicalDistribution;
+ assert.equal(a.pooled.status,'insufficient-sample');assert.equal(a.sameCalendarMonth.numericCount,5);assert.equal(a.sameCalendarMonth.percentile,100);assert.equal(a.sameCalendarMonth.mean,3);assert.equal(a.seasonalAdjustmentVerified,false);assert.equal(a.riskDirection,null);
+});

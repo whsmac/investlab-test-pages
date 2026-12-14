@@ -35,6 +35,15 @@ function render(r,sample,compound){
  const cd=cr.domains.find(x=>x.id===d.id);if(cd?.components){section.append(el('p','선언 가중점수 '+num(cd.researchScore)+' · '+({ 'component-missing':'구성값 누락', 'indicator-unavailable':'지표 자료 부족', 'evidence-missing':'지지/반대 근거 부족', 'evidence-unavailable':'근거 미가용', 'history-incomplete':'변화 이력 부족' }[cd.reason]??'연구 검토 가능')),table(['수준','속도','가속도','지속기간','동시 발생'],[[...['level','speed','acceleration','duration','cooccurrence'].map(k=>num(cd.components[k]))]]));for(const [label,refs] of [['지지',cd.support],['반대',cd.counter]])for(const e of refs)section.append(el('p',label+' · '+e.indicatorId+' · '+e.note));}
  const inds=latest.indicators.filter(i=>i.domainId===d.id);
  section.append(table(['지표','자료 상태','관측값','관측일 / 공개일','변화 / 일평균 변화','가속도 (단위/일²)','같은 변화 지속','출처'],inds.map(i=>[i.label,({'available-for-review':'검토 가능 (출처 미검증)','stale-observation':'지연','unbound-source':'미연결','latest-unusable':'최신값 검증 불가','no-eligible-vintage':'유효 자료 없음'})[i.status]??i.status,num(i.latest?.value)+(i.unit?' '+i.unit:''),(i.latestObservationDate??'미확인')+' / '+(i.latest?.availableAt??'미확인'),num(i.change)+' / '+num(i.changePerCalendarDay),num(i.accelerationPerCalendarDaySquared),i.streakCalendarDays===null?'미확인':i.streakCalendarDays+'달력일 · '+i.streakObservations+'관측',i.sourceId??i.source])));
+ section.append(el('h4','과거 관측 분포 비교 (현재 관측값 제외)'),el('p','2000년 이후 해당 기준시점 가용 원자료 · 동일 출처/단위 · 등록 발표주기 기준. 백분위는 위험확률이 아닙니다. 자료 달력 및 계절조정 미검증.'));
+ const distributionRows=[];
+ for(const i of inds){const h=i.historicalDistribution;
+  for(const [label,v] of [['전체 과거',h?.pooled],['동일 달',h?.sameCalendarMonth]]){if(!v){if(label==='전체 과거')distributionRows.push([i.label,label,'미확인','미확인','미확인','미확인','미확인']);continue;}
+   const state=({'known-unusable':'가용 결측/충돌','insufficient-sample':'표본 부족','constant-baseline':'표준편차 0','numeric-overflow':'수치 검토','descriptive':'연구 비교 가능'})[v.status]??v.status;
+   distributionRows.push([i.label,label,v.numericCount+'/'+v.expectedKnownCount+' (최소 '+v.minCount+')',v.firstDate&&v.lastDate?v.firstDate+' ~ '+v.lastDate:'미확인',num(v.percentile),num(v.sampleStdDev)+' / '+num(v.zScore),state]);
+  }
+ }
+ section.append(table(['지표','비교 범위','표본','과거 기간','백분위','표준편차 / z값','상태'],distributionRows));
  section.append(el('p','원자료 변화 방향·달력일 기준 속도/가속도만 표시합니다. 결측·충돌 시 비교 보류, 위험 악화·완화 방향이나 인과관계를 판정하지 않습니다.'));list.append(section);}
  out.append(list);
 }
