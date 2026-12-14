@@ -1,4 +1,4 @@
-import {reviewInstitutionContribution,reviewInstitutionContributionHorizons} from '../analysis/phase2-institution-model-comparison.mjs';
+import {reviewInstitutionContribution,reviewInstitutionContributionHorizons,segmentInstitutionContributionByRegime} from '../analysis/phase2-institution-model-comparison.mjs';
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
@@ -297,7 +297,7 @@ function renderContribution(){
  const root=$('contributionResult');root.replaceChildren();if(!contributionRaw||!$('contributionConsent').checked||!loaded)return;
  try{
   const p=contributionRaw,packet={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},opts={...p.options,consent:true,asOf:new Date().toISOString(),ticker:$('institutionTicker').value,mode:'declared-issued'};
-  if(Object.hasOwn(opts,'horizonsDays')){renderContributionHorizons(root,reviewInstitutionContributionHorizons(p.forecast,packet,p.plan,opts));$('contributionStatus').textContent='기간별 로컬 기여도 검토 · 원문 및 학습 독립 검증 전';return;}
+  if(Object.hasOwn(opts,'horizonsDays')){const h=reviewInstitutionContributionHorizons(p.forecast,packet,p.plan,opts);renderContributionHorizons(root,h);for(const r of h.results)renderContributionRegimes(root,segmentInstitutionContributionByRegime(p.forecast,p.plan,r,opts),r.horizonDays);$('contributionStatus').textContent='기간별 로컬 기여도 검토 · 원문 및 학습 독립 검증 전';return;}
   const r=reviewInstitutionContribution(p.forecast,packet,p.plan,opts);
   const val=v=>v===null?'미확인':fmt(v)+'%p';
   const summary=line(root,'p','기여도 비교 '+r.n+'/'+r.candidates+' 구간 · 기존 동일 조건 '+r.cohortPairs+'구간 · 독립 검증 0건');summary.dataset.contributionSummary='true';
@@ -305,7 +305,7 @@ function renderContribution(){
   line(root,'p','학습·공통입력 동일성은 선언만 확인 · 실제 학습 재현 및 인과 검증 전 · 모델 반영 불가');
   const d=document.createElement('details');line(d,'summary','구간별 비교 및 제외 사유');
   const labels={'included':'비교 포함','configuration-mismatch':'모델 구성 불일치','training-after-cutoff':'학습 기준시점 초과','evidence-missing':'증거 누락','statement-link-mismatch':'발표자료 연결 불일치','evidence-after-cutoff':'증거 가용시점 초과','input-link-mismatch':'입력 연결 불일치','overlap':'기간 중첩','duplicate-model':'모델 중복','missing-model':'모델 누락','different-cutoff':'기준시점 불일치','late-recording':'기록 지연','unpaired':'동일 조건 비교 불가','different-statement':'발표자료 불일치'};
-  for(const x of r.audit.slice(0,100))line(d,'p',x.baseDate+'~'+x.targetDate+' · '+(labels[x.status]??'비교 보류'));root.append(d);$('contributionStatus').textContent='로컬 기여도 검토 · 원문 및 학습 독립 검증 전';
+  for(const x of r.audit.slice(0,100))line(d,'p',x.baseDate+'~'+x.targetDate+' · '+(labels[x.status]??'비교 보류'));root.append(d);renderContributionRegimes(root,segmentInstitutionContributionByRegime(p.forecast,p.plan,r,opts),opts.horizonDays);$('contributionStatus').textContent='로컬 기여도 검토 · 원문 및 학습 독립 검증 전';
  }catch(e){$('contributionStatus').textContent='검토 보류: '+e.message;}
 }
 
@@ -326,4 +326,20 @@ function renderContributionHorizons(root,review){
  const overlap=document.createElement('details');line(overlap,'summary','기간 간 표본 중첩 확인');
  for(const x of review.overlappingPairs)line(overlap,'p',x.leftDays+'일 / '+x.rightDays+'일 · 동일 목표일 '+x.sharedTargets+'개 · 중첩된 앞 기간 구간 '+x.overlappingLeftWindows+'개');
  root.append(overlap);
+}
+
+function renderContributionRegimes(root,review,horizon){
+ const section=document.createElement('section');section.dataset.contributionRegime=String(horizon);
+ line(section,'h4',horizon+'달력일 · 예측 당시 가격 국면별 기여도');
+ line(section,'p','직전 60개 관측 간격 추세 ±5% 및 직전 20개 수익률 연환산 변동성 25% 기준. 공식 거래일 미검증, 7일 초과 간격·늦은 자료·부족 자료는 미분류. 경기 국면 확정 또는 실제 기여도 검증 아님.');
+ line(section,'p','비교 '+review.pairedCount+'구간 · 국면 분류 '+review.classifiedCount+' / 미분류 '+review.unknownCount+'구간 · 독립 검증 0건 · 모델 반영 불가');
+ const labels={UP_LOWER:'상승·낮은 변동성',UP_HIGH:'상승·높은 변동성',SIDEWAYS_LOWER:'횡보·낮은 변동성',SIDEWAYS_HIGH:'횡보·높은 변동성',DOWN_LOWER:'하락·낮은 변동성',DOWN_HIGH:'하락·높은 변동성',UNKNOWN:'국면 미분류'};
+ const val=v=>v===null?'미확인':fmt(v)+'%p',rate=v=>v===null?'미확인':fmt(100*v)+'%';
+ for(const x of review.segments){
+  const p=line(section,'p',labels[x.bucket]+' · '+x.n+'건 · 오차 감소 '+val(x.improvementPctPoints)+' · 방향 적중률 '+rate(x.baselineDirectionRate)+' → '+rate(x.augmentedDirectionRate)+' · '+(x.bucket==='UNKNOWN'?'판단 보류':x.minimumSampleMet?'건수 참고선 충족 · 검증 전':'표본 부족/없음'));p.dataset.contributionRegimeBucket=x.bucket;
+ }
+ const details=document.createElement('details');line(details,'summary','국면 분류 근거');
+ const reasons={'insufficient-history':'이력 부족','late-history':'기준시점 이후 자료','history-gap':'관측 간격 초과','nonfinite':'수치 오류','local-classified':'로컬 분류'};
+ for(const x of review.assignments.slice(0,100))line(details,'p',x.baseDate+'~'+x.targetDate+' · '+labels[x.bucket]+' · '+(reasons[x.reason]??'미확인')+(x.historyFrom?' · 근거 '+x.historyFrom+'~'+x.historyThrough+' · 추세 '+fmt(x.trendReturnPct)+'% · 변동성 '+fmt(x.volPct)+'%':''));
+ section.append(details);root.append(section);
 }

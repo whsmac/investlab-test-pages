@@ -4,7 +4,7 @@ import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 export const LOCAL_REGIME_POLICY=Object.freeze({version:'local-regime-v1',trendLookback:60,trendBoundaryPct:5,volLookback:20,volBoundaryPct:25,annualization:252});
 export const REGIME_BUCKETS=Object.freeze(['UP_LOWER','UP_HIGH','SIDEWAYS_LOWER','SIDEWAYS_HIGH','DOWN_LOWER','DOWN_HIGH','UNKNOWN']);
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
-function classify(rows,w){
+export function classifyLocalRegime(rows,w){
  const unknown=reason=>({bucket:'UNKNOWN',reason,trendReturnPct:null,volPct:null,historyFrom:null,historyThrough:null});
  const past=rows.filter(o=>o.date<=w.anchor).slice(-61);
  if(past.length!==61||past.at(-1).date!==w.anchor)return unknown('insufficient-history');
@@ -22,7 +22,7 @@ export function reviewLocalWarningRegimes(packet,opts){
  const rows=[...packet.observations].sort((a,b)=>a.date.localeCompare(b.date));
  const groups=new Map(REGIME_BUCKETS.map(b=>[b,[]])),assignments=[];
  for(const r of base.audit.filter(a=>a.status==='paired')){
-  const classification=classify(rows,windows.get(r.anchor));
+  const classification=classifyLocalRegime(rows,windows.get(r.anchor));
   assignments.push({anchor:r.anchor,...classification});
   groups.get(classification.bucket).push(r);
  }

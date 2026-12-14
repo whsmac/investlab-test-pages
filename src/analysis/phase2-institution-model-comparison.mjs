@@ -1,4 +1,5 @@
 // Local as-of comparison: institutions' supplied statements are not authenticated forecasts.
+import {classifyLocalRegime,LOCAL_REGIME_POLICY,REGIME_BUCKETS} from './phase2-warning-regime.mjs';
 import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
 import {readForecastReview,reviewForecasts} from './phase2-forecast-review.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
@@ -177,4 +178,27 @@ export function reviewInstitutionContributionHorizons(forecast,institution,plan,
   overlappingPairs.push({leftDays:results[i].horizonDays,rightDays:results[j].horizonDays,sharedTargets,overlappingLeftWindows});
  }
  return {results,overlappingPairs,declaredForecastSeries:d.series.length,calendarUnit:'calendar-days',tradingCalendarVerified:false,crossHorizonIndependent:false,pooledScore:null,recommendedHorizon:null,actualEvaluatedPairs:0,independentlyVerified:false,modelPromotionAllowed:false};
+}
+
+// Classify only included paired research windows by history through their
+// common base day and availability cutoff. Unknown remains a separate bucket.
+export function segmentInstitutionContributionByRegime(forecast,plan,review,opts){
+ const data=readForecastReview(forecast,opts);
+ const observations=data.observations.filter(x=>x.ticker===opts.ticker).sort((a,b)=>a.date.localeCompare(b.date));
+ const raw=new Map(data.series.filter(a=>a[0].ticker===opts.ticker&&a[0].mode===opts.mode&&a[0].modelId===plan.baseline.id).map(a=>{const f=opts.version==='first'?a[0]:a.at(-1);return [f.baseDate+'|'+f.targetDate,f];}));
+ const assignments=[];
+ for(const row of review.audit.filter(x=>x.status==='included')){
+  const f=raw.get(row.baseDate+'|'+row.targetDate);
+  req(f,'기여도 기준 예측 누락');
+  const past=observations.filter(o=>o.date<=row.baseDate).slice(-61);
+  const gap=past.some((o,i)=>i>0&&span(past[i-1].date,o.date)>7);
+  const classified=gap?{bucket:'UNKNOWN',reason:'history-gap',trendReturnPct:null,volPct:null,historyFrom:null,historyThrough:null}:classifyLocalRegime(observations,{anchor:row.baseDate,inputAvailableThrough:f.inputAvailableThrough});
+  assignments.push({...row,...classified});
+ }
+ const segments=REGIME_BUCKETS.map(bucket=>{
+  const rows=assignments.filter(x=>x.bucket===bucket),n=rows.length;
+  return {bucket,n,baselineMaePctPoints:mean(rows.map(x=>x.baselineAbsoluteError)),augmentedMaePctPoints:mean(rows.map(x=>x.augmentedAbsoluteError)),improvementPctPoints:mean(rows.map(x=>x.improvementPctPoints)),baselineDirectionRate:mean(rows.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(rows.map(x=>Number(x.augmentedDirectionMatch))),minimumSampleMet:bucket!=='UNKNOWN'&&n>=50};
+ });
+ const unknownCount=assignments.filter(x=>x.bucket==='UNKNOWN').length;
+ return {policy:LOCAL_REGIME_POLICY,segments,assignments,pairedCount:review.n,classifiedCount:assignments.length-unknownCount,unknownCount,calendarVerified:false,historicalAvailabilityVerified:false,regimeGeneralizationVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
 }

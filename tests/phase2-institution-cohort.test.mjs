@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareInstitutionCohort,reviewInstitutionContribution,reviewInstitutionContributionHorizons} from '../src/analysis/phase2-institution-model-comparison.mjs';
+import {compareInstitutionCohort,reviewInstitutionContribution,reviewInstitutionContributionHorizons,segmentInstitutionContributionByRegime} from '../src/analysis/phase2-institution-model-comparison.mjs';
 const h='a'.repeat(64),day=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
 function fixture(){
  const forecasts=[],observations=[],records=[];
@@ -59,4 +59,35 @@ test('contribution lookup excludes different ticker and historical simulation wi
  const original=f.forecasts[0];
  f.forecasts.push({...original,seriesId:'different-ticker',ticker:'SPX',modelVersion:'v2'},{...original,seriesId:'simulation',mode:'historical-simulation',modelVersion:'v3'});
  assert.equal(reviewInstitutionContribution(f,i,p,opts).n,2);
+});
+
+test('institution regime contribution uses only prior history and leaves missing/late/gap unclassified',()=>{
+ const [f,i,p]=contributionFixture();
+ const base=f.forecasts[0].baseDate;
+ // 60 preceding supplied observations; calendar not verified.
+ const start=new Date(Date.parse(base)-60*86400000);
+ for(let j=0;j<60;j++){
+  const date=new Date(start.getTime()+j*86400000).toISOString().slice(0,10);
+  f.observations.push({ticker:'NDX',date,close:90+j/6,availableAt:date+'T21:00:00Z',sourceRef:'fixture'});
+ }
+ const calc=()=>segmentInstitutionContributionByRegime(f,p,reviewInstitutionContribution(f,i,p,opts),opts);
+ const x=calc(),first=x.assignments.find(a=>a.baseDate===base);
+ assert.equal(first.bucket,'UP_LOWER');assert.equal(first.historyThrough,base);assert.equal(first.improvementPctPoints,3);
+ assert.equal(x.segments.reduce((n,a)=>n+a.n,0),2);assert.equal(x.modelPromotionAllowed,false);
+ const later=f.observations.find(o=>o.date===f.forecasts[0].targetDate);later.close=70;
+ const changed=calc().assignments.find(a=>a.baseDate===base);assert.equal(changed.bucket,first.bucket);assert.equal(changed.trendReturnPct,first.trendReturnPct);
+ const oldest=f.observations.find(o=>o.date===start.toISOString().slice(0,10));oldest.availableAt=base+'T23:00:00Z';
+ assert.equal(calc().assignments.find(a=>a.baseDate===base).reason,'late-history');
+ oldest.availableAt=oldest.date+'T21:00:00Z';
+ f.observations=f.observations.filter(o=>o.date!==oldest.date);
+ assert.equal(calc().assignments.find(a=>a.baseDate===base).reason,'insufficient-history');
+});
+test('institution regime gap is not treated as continuous history; unknown count retained',()=>{
+ const [f,i,p]=contributionFixture(),base=f.forecasts[0].baseDate;
+ for(let j=0;j<60;j++){
+  const date=new Date(Date.parse(base)-(j+9)*86400000).toISOString().slice(0,10);
+  f.observations.push({ticker:'NDX',date,close:90,availableAt:date+'T21:00:00Z',sourceRef:'fixture'});
+ }
+ const x=segmentInstitutionContributionByRegime(f,p,reviewInstitutionContribution(f,i,p,opts),opts);
+ assert.equal(x.assignments[0].reason,'history-gap');assert.equal(x.segments.find(s=>s.bucket==='UNKNOWN').n,x.unknownCount);assert.equal(x.regimeGeneralizationVerified,false);
 });
