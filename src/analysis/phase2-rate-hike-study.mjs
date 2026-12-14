@@ -25,7 +25,7 @@ export function reviewHikeCases(packet,{consent=false,ticker,rows,asOf,threshold
  const cutoff=parseResearchInstant(asOf);req(cutoff!==null&&['NDX','SPX'].includes(ticker)&&Number.isFinite(thresholdPct)&&thresholdPct>=1&&thresholdPct<=50&&HIKE_HORIZONS.includes(horizon),'연구 조건 오류');
  const events=readHikePacket(packet,{consent}),groups=splitEventRows(rows),today=nyDay(cutoff);
  const cases=events.map(e=>{
-  const empty={...e,hikeBasisPoints:(e.newUpperPct-e.previousUpperPct)*100,status:'missing-anchor',windows:[],averages:[],overlap:false};
+  const empty={...e,hikeBasisPoints:(e.newUpperPct-e.previousUpperPct)*100,status:'missing-anchor',windows:[],averages:[],path:[],overlap:false};
   if(parseResearchInstant(e.publishedAt)>cutoff)return {...empty,status:'future-publication'};
   const g=groups.find(x=>x.some(r=>r.date===e.preCloseDate)),i=g?.findIndex(r=>r.date===e.preCloseDate);
   if(!g||g[i+1]?.date!==e.firstAffectedDate||e.firstAffectedDate>=today)return empty;
@@ -38,9 +38,20 @@ export function reviewHikeCases(packet,{consent=false,ticker,rows,asOf,threshold
   });
   const averages=[20,60,120,200,240].map(n=>({sessions:n,value:pre.length>=n?pre.slice(-n).reduce((s,r)=>s+r.close/n,0):null}));
   const w=windows.find(x=>x.sessions===horizon),status=w.status!=='observed'?'incomplete':w.minFromAnchorPct<=-thresholdPct+1e-9?'threshold-met':'threshold-not-met';
-  return {...empty,base,windows,averages,status,endDate:w.endDate};
+  const path=[];for(let j=Math.max(0,i-60);j<=Math.min(g.length-1,i+60);j++){if(g[j].date>=today)break;path.push({offset:j-i,date:g[j].date,returnPct:pct(g[j].close,base)});}
+  return {...empty,base,windows,averages,path,status,endDate:w.endDate};
  });
  for(const a of cases)if(a.endDate)a.overlap=cases.some(b=>b!==a&&b.endDate&&a.preCloseDate<b.endDate&&b.preCloseDate<a.endDate);
  const counts={};for(const c of cases)counts[c.status]=(counts[c.status]??0)+1;
  return {ticker,thresholdPct,horizon,cases,counts,calendarVerified:false,sourceVerified:false,completeOfficialList:false,modelEligible:false,operationalAlert:false};
+}
+
+// Descriptive path comparison: no selection by future outcomes and no extrapolation.
+export function compareHikePaths(review,{ids,elapsed=null}={}){
+ req(review&&Array.isArray(review.cases)&&Array.isArray(ids)&&ids.length<=20&&new Set(ids).size===ids.length&&ids.every(id=>review.cases.some(c=>c.id===id)),'사례 선택 오류');
+ req(elapsed===null||Number.isInteger(elapsed)&&elapsed>=0&&elapsed<=60,'동일 경과일 오류');
+ const paths=review.cases.filter(c=>ids.includes(c.id)).map(c=>({id:c.id,status:c.status,overlap:c.overlap,points:c.path.filter(p=>p.offset<= (elapsed??review.horizon))}));
+ const offsets=Array.from({length:60+(elapsed??review.horizon)+1},(_,i)=>i-60);
+ const distribution=offsets.map(offset=>{const values=paths.map(c=>c.points.find(p=>p.offset===offset)?.returnPct).filter(Number.isFinite).sort((a,b)=>a-b);const n=values.length;return {offset,n,median:n>=3&&n===paths.length?(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2:null};});
+ return {paths,distribution,elapsed,independentSample:false,modelEligible:false};
 }
