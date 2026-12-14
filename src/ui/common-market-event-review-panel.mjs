@@ -1,6 +1,8 @@
 // Local event review, intentionally separate from active notices and popup controller.
 import {recentMarketEventReview} from '../analysis/shared-market-event-review.mjs';
 import {MAX_EVENT_FILE} from '../analysis/event-claim-context.mjs';
+import {selectEventResearchCandidates} from '../analysis/shared-event-research-candidates.mjs';
+import {readSharedDemoPacket,MAX_SHARED_DEMO_BYTES} from '../analysis/shared-knowledge-lookup.mjs';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function attachMarketEventReview(dialog){
  const root=el('details');root.id='caEventReview';root.append(el('summary','시장 이벤트 연구 후보 (실제 알림 아님)'),el('p','11번 이벤트 앵커 파일의 관측일 및 확인 기준일을 비교합니다. 예정 이벤트와 실제 경보는 미연결입니다.'));
@@ -10,13 +12,27 @@ export function attachMarketEventReview(dialog){
  const run=el('button','연구 후보 확인');run.type='button';run.id='ceRun';run.disabled=true;
  const clearBtn=el('button','자료 지우기');clearBtn.type='button';clearBtn.id='ceClear';
  const status=el('p','시장 이벤트 연구자료 미연결');status.id='ceStatus';status.setAttribute('role','status');const result=el('div');result.id='ceResults';root.append(label,fl,dl,run,clearBtn,status,result);
+ const related=el('details');related.id='ceResearch';related.append(el('summary','관련 공동 연구자료 후보 찾기'),el('p','등록일과 지수·시장 분류·관련 표현을 비교합니다. 이벤트 원인·연구 중요도·실제 경보를 자동 판정하지 않습니다.'));
+ const eventSelect=el('select');eventSelect.id='ceResearchEvent';const evLabel=el('label','대상 이벤트');evLabel.append(eventSelect);
+ const researchFile=el('input');researchFile.type='file';researchFile.id='ceResearchFile';researchFile.accept='.json,application/json';const rfLabel=el('label','합성 공동 연구자료 JSON');rfLabel.append(researchFile);
+ const count=el('select');count.id='ceResearchLimit';for(const n of [3,5,10,20])count.append(new Option(n+'건',String(n)));count.value='5';const cl=el('label','표시 사례수');cl.append(count);
+ const find=el('button','관련 연구자료 선정');find.type='button';find.id='ceResearchRun';const rs=el('p','연구자료 미연결');rs.id='ceResearchStatus';rs.setAttribute('role','status');const rr=el('div');rr.id='ceResearchResults';related.append(evLabel,rfLabel,cl,find,rs,rr);root.append(related);
+ let eventPackets=null,reviewAt=null,researchEpoch=0;
+ function clearResearch(reset=false){researchEpoch++;rr.replaceChildren();rs.textContent='연구자료 미연결';if(reset){eventPackets=null;reviewAt=null;eventSelect.replaceChildren();researchFile.value='';}const enabled=!!eventPackets&&consent.checked&&eventSelect.options.length>0;eventSelect.disabled=researchFile.disabled=count.disabled=!enabled;find.disabled=!enabled||!researchFile.files.length;}
+ eventSelect.onchange=researchFile.onchange=count.onchange=()=>clearResearch();
+ find.onclick=async()=>{clearResearch();const g=researchEpoch;try{const f=researchFile.files[0];if(!eventPackets||!reviewAt||!consent.checked||!f||f.size>MAX_SHARED_DEMO_BYTES)throw Error('공동 연구자료 및 이용조건 확인');find.disabled=true;const raw=JSON.parse(await f.text());if(g!==researchEpoch||!dialog.open||!consent.checked)return;const r=selectEventResearchCandidates(eventPackets,raw,{asOf:reviewAt,consent:true,eventKey:eventSelect.value,days:Number(days.value),limit:Number(count.value)});const records=readSharedDemoPacket(raw,{consent:true}),by=new Map(records.map(x=>[x.id,x]));rs.textContent='관련 연구 후보 '+r.total+'건 · 표시 '+r.candidates.length+'건 · '+r.lower+' ~ '+r.upper;
+ const timing={'before-observation':'관측일 이전 등록','same-or-between-dates':'관측·확인일 사이 등록','after-confirmation':'확인일 이후 등록'};
+ for(const x of r.candidates){const a=el('details');a.append(el('summary',x.title),el('p',timing[x.timing]+' · '+x.registeredDate+' · '+x.reasons.join(' / ')),el('p',by.get(x.entryId).body),el('p','원본 ID '+x.rootIds.join(', ')));rr.append(a);}
+ rr.append(el('p','원본 계보 그룹 '+r.rootGroups.length+'개 (독립 증거 아님) · 원인·지지/반대 분류 미확인 · 실제 알림 없음'));
+ }catch(e){if(g===researchEpoch)rs.textContent='검토 보류: '+e.message;}finally{if(g===researchEpoch)find.disabled=!eventPackets||!consent.checked||!researchFile.files.length;}};
+ clearResearch(true);
  dialog.append(root);
- let epoch=0;function clear(){epoch++;result.replaceChildren();status.textContent='시장 이벤트 연구자료 미연결';run.disabled=!consent.checked||!file.files.length;}
+ let epoch=0;function clear(){epoch++;clearResearch(true);result.replaceChildren();status.textContent='시장 이벤트 연구자료 미연결';run.disabled=!consent.checked||!file.files.length;}
  function reset(){file.value='';file.disabled=!consent.checked;clear();}
  consent.onchange=reset;file.onchange=clear;days.onchange=clear;clearBtn.onclick=()=>{consent.checked=false;reset();};
- dialog.addEventListener('close',()=>{epoch++;result.replaceChildren();file.value='';},{once:true});
+ dialog.addEventListener('close',()=>{epoch++;clearResearch(true);result.replaceChildren();file.value='';},{once:true});
  run.onclick=async()=>{clear();const g=epoch;try{const files=[...file.files];if(!consent.checked||!files.length||files.length>6||files.some(f=>f.size>MAX_EVENT_FILE)||files.reduce((n,f)=>n+f.size,0)>6000000)throw Error('파일 개수·용량 및 이용조건 확인');run.disabled=true;
- const packets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(g!==epoch||!dialog.open||!consent.checked)return;const r=recentMarketEventReview(packets,{asOf:new Date().toISOString(),days:Number(days.value),consent:true});status.textContent=r.start+' ~ '+r.end+' · 연구 후보 '+r.total+'건 · 실제 알림 없음';for(const c of r.coverage)result.append(el('p',c.ticker+' · '+c.mode+' · 자료 범위 '+c.from+' ~ '+c.to));for(const row of r.rows){const a=el('article');a.append(el('h4',row.ticker+' · '+row.title),el('p','관측 '+row.observationDate+' · 확인 '+row.confirmationDate+' · 자료 기준 '+row.dataAsOf),el('p','출처 '+row.source+' · 최초 가용시점 미검증'));result.append(a);}
+ const packets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(g!==epoch||!dialog.open||!consent.checked)return;const now=new Date().toISOString(),r=recentMarketEventReview(packets,{asOf:now,days:Number(days.value),consent:true});eventPackets=packets;reviewAt=now;for(const row of r.rows)eventSelect.append(new Option(row.ticker+' · '+row.title+' · '+row.observationDate,row.key));clearResearch();status.textContent=r.start+' ~ '+r.end+' · 연구 후보 '+r.total+'건 · 실제 알림 없음';for(const c of r.coverage)result.append(el('p',c.ticker+' · '+c.mode+' · 자료 범위 '+c.from+' ~ '+c.to));for(const row of r.rows){const a=el('article');a.append(el('h4',row.ticker+' · '+row.title),el('p','관측 '+row.observationDate+' · 확인 '+row.confirmationDate+' · 자료 기준 '+row.dataAsOf),el('p','출처 '+row.source+' · 최초 가용시점 미검증'));result.append(a);}
  if(r.omittedCount)result.append(el('p','미표시 '+r.omittedCount+'건'));result.append(el('p','자료 없음은 이벤트 없음 또는 안전을 뜻하지 않음 · 실제 팝업·이메일·모델 반영 없음'));const link=el('a','11번 시장 주요 이벤트 연구 열기');link.href='market-inflection-research.html';link.target='_blank';link.rel='noopener noreferrer';result.append(link);
  }catch(e){if(g===epoch)status.textContent='검토 보류: '+e.message;}finally{if(g===epoch)run.disabled=!consent.checked||!file.files.length;}};
 }
