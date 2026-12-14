@@ -1,0 +1,26 @@
+import {comparePortfolioPaths,PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
+const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
+const assets={growth:'성장자산',defensive:'방어자산',leveraged:'레버리지 상품'},scenarios={optimistic:'낙관',base:'기준',pessimistic:'비관'},strategies={hold:'현재 구성 유지',initial:'초기 매수 가능액 전액투입',staged:'분할투입'};
+const fmt=(v,d=2)=>v.toLocaleString('ko-KR',{maximumFractionDigits:d});
+const fields=['ppGrowth','ppDefensive','ppLeveraged','ppCash','ppFloor','ppGoal','ppLimit','ppBuy'];
+function invalidate(){$('ppOutput').replaceChildren();$('ppStatus').textContent='가상 경로와 자산 조건 입력 필요';}
+function num(id){const n=typeof id==='string'?$(id):id;if(n.value.trim()===''||!n.validity.valid||!Number.isFinite(Number(n.value)))throw Error('모든 입력값과 범위를 확인하세요.');return Number(n.value);}
+function input(parent,id,min,max,label){const n=add(parent,'input');n.id=id;n.type='number';n.min=String(min);n.max=String(max);n.step='any';n.setAttribute('aria-label',label);n.oninput=invalidate;return n;}
+function table(root,headers){const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table'),h=add(add(t,'thead'),'tr');for(const x of headers)add(h,'th',x);return add(t,'tbody');}
+function renderFields(){const root=$('ppPaths');root.replaceChildren();const offsets=portfolioPathMonths(Number($('lsHorizon').value));
+ const b=table(root,['경과 월','초기 매수 가능액 투입 %']);for(const [i,m] of offsets.entries()){const row=add(b,'tr');add(row,'td',m+'개월');input(add(row,'td'),'ppPlan'+i,0,100,m+'개월 현금 투입 비율');}
+ for(const k of PATH_SCENARIOS){const det=add(root,'details');det.open=k==='base';add(det,'summary',scenarios[k]+' 경로 입력');const body=table(det,['경과 월',...PATH_ASSETS.map(a=>assets[a]+' 등락률 %')]);for(const [i,m] of offsets.entries()){const row=add(body,'tr');add(row,'td',m+'개월');for(const a of PATH_ASSETS)input(add(row,'td'),'pp-'+k+'-'+i+'-'+a,-100,10000,scenarios[k]+' '+m+'개월 '+assets[a]+' 누적 등락률');}}
+ invalidate();}
+function render(){invalidate();try{
+ const r=comparePortfolioPaths({ticker:$('lsTicker').value,baseDate:$('lsDate').value,months:Number($('lsHorizon').value),assets:Object.fromEntries(PATH_ASSETS.map((k,i)=>[k,num(fields[i])])),cash:num('ppCash'),reserveFloor:num('ppFloor'),goalPct:num('ppGoal'),lossLimitPct:num('ppLimit'),buyAsset:$('ppBuy').value,plan:[0,1,2].map(i=>num('ppPlan'+i)),scenarios:Object.fromEntries(PATH_SCENARIOS.map(k=>[k,[0,1,2].map(i=>Object.fromEntries(PATH_ASSETS.map(a=>[a,num('pp-'+k+'-'+i+'-'+a)])))]))});
+ const root=$('ppOutput');add(root,'p',r.ticker+' · '+r.baseDate+' → '+r.targetDate+' · 가상 총액 '+fmt(r.total,0)+'원 · 초기 매수 가능액 '+fmt(r.deployable,0)+'원 · 최소 현금 '+fmt(r.reserveFloor,0)+'원');
+ const body=table(root,['경로','전략','최종 평가액 원','수익률 %','입력단계 MDD %','남은 현금 원','추가 매수 가능액 원','유지 대비 원','목표 충족','허용낙폭 초과']);
+ for(const s of r.results){for(const x of s.strategies){const row=add(body,'tr');for(const v of [scenarios[s.scenario],strategies[x.strategy],fmt(x.finalValue,0),fmt(x.finalReturnPct),fmt(x.maxDrawdownPct),fmt(x.remainingCash,0),fmt(x.availableToBuy,0),fmt(x.differenceVsHold,0),x.goalMet?'예':'아니오',x.lossLimitExceeded?'예':'아니오'])add(row,'td',v);}}
+ for(const s of r.results){const d=add(root,'details');add(d,'summary',scenarios[s.scenario]+' 단계별 비교');const b=table(d,['경과 월','전략','성장 원','방어 원','레버리지 원','현금 원','투입 원','평가액 원','수익률 %','고점대비 %','추가매수 가능 원']);for(let i=0;i<3;i++)for(const x of s.strategies){const w=x.rows[i],row=add(b,'tr');for(const v of [w.month,strategies[x.strategy],...PATH_ASSETS.map(a=>fmt(w.values[a],0)),fmt(w.cash,0),fmt(w.purchase,0),fmt(w.value,0),fmt(w.returnPct),fmt(w.drawdownPct),fmt(w.availableToBuy,0)])add(row,'td',String(v));}}
+ $('ppStatus').textContent='사용자 입력 가상 경로 계산 · 실제 전망/계좌/주문 아님 · 단계 사이 낙폭 미확인';
+ }catch(e){$('ppStatus').textContent='계산 보류: '+e.message;}}
+function reset(){for(const id of fields)if($(id).tagName==='INPUT')$(id).value='';$('ppBuy').value='growth';renderFields();}
+for(const id of fields)$(id).addEventListener('input',invalidate);
+for(const id of ['lsTicker','lsHorizon','lsDate'])$(id).addEventListener('change',renderFields);
+for(const id of ['lsTicker','lsHorizon','lsDate'])$(id).addEventListener('input',invalidate);
+$('lsClear').addEventListener('click',reset);$('ppClear').onclick=reset;$('ppRun').onclick=render;reset();
