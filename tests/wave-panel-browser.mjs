@@ -29,6 +29,7 @@ assert.match(await page.locator('#rgResult').textContent(),/변화 속도 4점\/
 assert.match(await page.locator('#rgResult').textContent(),/판단 근거 2\/8/);
 assert.match(await page.locator('#rgResult').textContent(),/서로 상충/);
 assert.equal(await page.locator('#rgResult > .regime-scroll tbody tr').count(),8);
+assert.equal(await page.locator('#rgResult [data-regime-score]').count(),2);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'regime horizontal overflow');
 await page.locator('#rgConsent').uncheck();assert.equal(await page.locator('#rgResult').textContent(),'');
 
