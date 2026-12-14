@@ -1,0 +1,41 @@
+{
+  "format": "INVESTLAB_FOMC_SOURCE_SAMPLES_V1",
+  "scope": "selected official statements; incomplete history, no prediction or automatic event classification",
+  "reviewDate": "2026-12-15",
+  "records": [
+    {
+      "publishedAt": "2020-03-03T10:00:00-05:00",
+      "effectiveDate": "2020-03-04",
+      "action": "cut",
+      "lowerPct": 1,
+      "upperPct": 1.25,
+      "changeBp": -50,
+      "statementUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20200303a.htm",
+      "effectiveDateSource": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
+    },
+    {
+      "publishedAt": "2023-07-26T14:00:00-04:00",
+      "effectiveDate": "2023-07-27",
+      "action": "hike",
+      "lowerPct": 5.25,
+      "upperPct": 5.5,
+      "changeBp": 25,
+      "statementUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230726a.htm",
+      "effectiveDateSource": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
+    },
+    {
+      "publishedAt": "2023-09-20T14:00:00-04:00",
+      "effectiveDate": null,
+      "action": "hold",
+      "lowerPct": 5.25,
+      "upperPct": 5.5,
+      "changeBp": 0,
+      "statementUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230920a.htm",
+      "effectiveDateSource": null
+    }
+  ],
+  "historyComplete": false,
+  "firstAvailableIndependentlyVerified": false,
+  "calendarVerified": false,
+  "modelEligible": false
+}

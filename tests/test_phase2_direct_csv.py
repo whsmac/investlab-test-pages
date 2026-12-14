@@ -76,3 +76,6 @@ class DirectCSVTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+# Include additional offline tests in the existing CI discovery target.
+from test_phase2_treasury_extension import TreasuryExtensionTests
