@@ -253,6 +253,6 @@ $('externalAppend').onclick=()=>{
 $('externalExport').onclick=()=>{
  if(!externalRaw||!$('externalAnalystConsent').checked)return;
  readExternalAnalystPacket(externalRaw,{consent:true});
- const url=URL.createObjectURL(new Blob([JSON.stringify(externalRaw,null,2)],{type:'application/json'})),a=document.createElement('a');
+ const url=URL.createObjectURL(new Blob([JSON.stringify(externalRaw)],{type:'application/json'})),a=document.createElement('a');
  a.href=url;a.download='investlab-external-analyst-local.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
