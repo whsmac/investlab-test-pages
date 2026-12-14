@@ -15,3 +15,7 @@ Previous deda277 D6/UI/Pilot 49236571713,49236571785,49236571831 all completed/s
 ## Dedicated browser regression and document-source reconciliation
 
 Previous 13018aa D5 49237096585, UI 49237096559, Pilot 49237096657 all completed/success. Added isolated browser interaction test at 1280/768/390/320px, including consent, two-quarter comparison, search, amendment hold, Form 4, rejection, clearing, no external traffic/storage and tab switching. Fixed comparison-hold warning disappearing when searching; CSS wrapping/44px controls. New browser run pending; synthetic only. [Requirement source index](phase2/requirement-source-index-20261214.md): 54 referenced paths checked against two complete trees; 50 doc-only, none absent from both. 587 unique IDs match execution mapping. No full acceptance, live collection, production or DB. Next D7 forecast evaluation while retaining D6 real-data/identity/amendment/13D/G and operational blockers.
+
+## Browser failure diagnosis and corrective change
+
+0982612 UI 49239479102 failed (job 151482232365, browser test line 50): stale comparison hold persisted after Form 4 replacement; D5 49239479094 and Pilot 49239479180 passed. Fixed warning reset at start of file replacement; unchanged regression must pass. D7 parallel offline work [checkpoint](phase2-d7-forecast-review-checkpoint-20261214.md); latest CI pending. No actual source or operational validation.

@@ -50,7 +50,7 @@ $('ifConsent').onchange=()=>{clear();$('ifFile').disabled=!$('ifConsent').checke
 $('ifClear').onclick=()=>{$('ifConsent').checked=false;$('ifFile').disabled=true;clear();};
 $('ifSearch').oninput=show;
 $('ifFile').onchange=async()=>{
- const token=++epoch;packets=[];comparison=null;show();
+ const token=++epoch;packets=[];comparison=null;warning='';show();
  try{
   const files=[...$('ifFile').files];if(!files.length||files.length>2||files.some(f=>f.size>8000000)||!$('ifConsent').checked)throw Error('공시 JSON 1~2개 및 이용조건 확인 필요');
   const opts={consent:true,asOf:new Date().toISOString()};
