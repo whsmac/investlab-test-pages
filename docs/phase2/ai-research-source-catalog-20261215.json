@@ -1,0 +1,50 @@
+{
+  "format": "INVESTLAB_AI_RESEARCH_SOURCE_CATALOG_V1",
+  "reviewedDate": "2026-12-15",
+  "entries": [
+    {
+      "date": "2026-03-27",
+      "precision": "day",
+      "type": "staff_research",
+      "title": "AI Adoption and Firms' Job-Posting Behavior",
+      "url": "https://www.federalreserve.gov/econres/notes/feds-notes/ai-adoption-and-firms-job-posting-behavior-20260327.html",
+      "scope": "firm adoption and hiring evidence; not causal proof or policy decision"
+    },
+    {
+      "date": "2026-04-03",
+      "precision": "day",
+      "type": "staff_research",
+      "title": "Monitoring AI Adoption in the U.S. Economy",
+      "url": "https://www.federalreserve.gov/econres/notes/feds-notes/monitoring-ai-adoption-in-the-u-s-economy-20260403.html",
+      "scope": "survey differences and adoption intensity"
+    },
+    {
+      "date": "2026-07-17",
+      "precision": "day",
+      "type": "staff_research",
+      "title": "The AI Buildout and the Economy: Publicly Available Data to Assess AI's Impact",
+      "url": "https://www.federalreserve.gov/econres/notes/feds-notes/the-ai-buildout-and-the-economy-publicly-available-data-to-assess-ais-impact-20260717.html",
+      "scope": "measurement routes for costs, adoption, investment and outcomes"
+    },
+    {
+      "date": "2026-09-28",
+      "precision": "day",
+      "type": "governor_speech",
+      "title": "An Update on AI and the Economy",
+      "url": "https://www.federalreserve.gov/newsevents/speech/cook20260928a.htm",
+      "scope": "individual policymaker views; not FOMC decision"
+    },
+    {
+      "date": "2026-11",
+      "precision": "month",
+      "type": "staff_research",
+      "title": "Artificial Intelligence and the U.S. Economy: Current Evidence",
+      "url": "https://www.federalreserve.gov/econres/feds/artificial-intelligence-and-the-us-economy-current-evidence.htm",
+      "scope": "data center investment, adoption, prices, labor and productivity; research largely completed June 2026"
+    }
+  ],
+  "firstAvailableVerified": false,
+  "rightsVerified": false,
+  "modelEligible": false,
+  "automaticMonitoringEnabled": false
+}

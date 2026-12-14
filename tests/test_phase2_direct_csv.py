@@ -82,5 +82,7 @@ from test_phase2_dated_edition_review import DatedEditionReviewTests
 
 from test_phase2_bls_response_review import BLSResponseReviewTests
 
+from test_phase2_sec_archive_review import SECArchiveReviewTests
+
 if __name__ == '__main__':
     unittest.main()
