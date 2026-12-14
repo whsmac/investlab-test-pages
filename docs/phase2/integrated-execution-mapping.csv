@@ -582,3 +582,7 @@
 "23-234","D8","D2; D3; D4; D5; D7; D9; D10","docs/phase2/requirements/23-227-236-failed-rebound-early-warning.md","미검증","추가 개발계획; 실제 코드·테스트·D10 검증 필요"
 "23-235","D7","D3; D4; D5; D8; D10","docs/phase2/requirements/23-227-236-failed-rebound-early-warning.md","미검증","추가 개발계획; 실제 코드·테스트·D10 검증 필요"
 "23-236","D7","D3; D4; D5; D8; D9; D10","docs/phase2/requirements/23-227-236-failed-rebound-early-warning.md","미검증","추가 개발계획; 실제 코드·테스트·D10 검증 필요"
+"23-237","D5","D4; D6; D7; D10","docs/phase2/requirements/23-237-240-bloomberg-2027-outlook.md","미검증","추가 개발계획; 권리 및 실제 코드·테스트·D10 검증 필요"
+"23-238","D4","D1; D3; D5; D7; D8; D10","docs/phase2/requirements/23-237-240-bloomberg-2027-outlook.md","미검증","추가 개발계획; 권리 및 실제 코드·테스트·D10 검증 필요"
+"23-239","D6","D1; D2; D9; D10","docs/phase2/requirements/23-237-240-bloomberg-2027-outlook.md","미검증","추가 개발계획; 권리 및 실제 코드·테스트·D10 검증 필요"
+"23-240","D7","D4; D5; D6; D8; D9; D10","docs/phase2/requirements/23-237-240-bloomberg-2027-outlook.md","미검증","추가 개발계획; 권리 및 실제 코드·테스트·D10 검증 필요"
