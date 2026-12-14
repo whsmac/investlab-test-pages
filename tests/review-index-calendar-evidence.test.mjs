@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';import {reviewCalendarEvidence} from '../scripts/review-index-calendar-evidence.mjs';
+const e=JSON.parse(readFileSync(new URL('../docs/phase2/index-source-calendar-evidence-20261215.json',import.meta.url),'utf8'));
+const c={format:'INVESTLAB_INDEX_CALENDAR_CANDIDATE_V1',start:'2025-01-08',end:'2026-11-27',timezone:'America/New_York',calendar:'XNYS_PROXY',sourceRef:'synthetic sparse fixture, not complete',sessions:['2025-01-08','2026-11-27'],calendarVerified:false};
+test('sample notices compare against synthetic candidate without certifying calendar',()=>{const r=reviewCalendarEvidence(c,e.checkpoints);assert.equal(r.matched,2);assert.equal(r.calendarVerified,false);assert.equal(r.modelEligible,false);assert.equal(r.backtestEligible,false);assert.equal(r.databaseWrites,0);});
+test('mismatch and out of scope separate',()=>{const r=reviewCalendarEvidence({...c,end:'2025-01-09',sessions:['2025-01-08','2025-01-09']},e.checkpoints);assert.equal(r.mismatched,1);assert.equal(r.outsideScope,1);assert.equal(r.matched,0);});
+test('reject forged source domain, duplicate, unknown flag, invalid date',()=>{const x=e.checkpoints[0];for(const bad of [[{...x,sourceUrl:'https://www.nasdaqtrader.com.evil.invalid/'}],[x,x],[{...x,calendarVerified:true}],[{...x,date:'2025-02-30'}]])assert.throws(()=>reviewCalendarEvidence(c,bad));});
+test('reviewed source metadata remains blocked, library filename is not index identity',()=>{assert.equal(e.sources.length,3);assert.ok(e.sources.every(x=>!x.rightsVerified));assert.ok(e.libraryCandidates.every(x=>!x.indexIdentityVerified&&!x.coverageVerified&&!x.rightsVerified));assert.equal(e.calendarVerified,false);});

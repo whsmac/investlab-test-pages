@@ -1,0 +1,54 @@
+{
+  "format": "INVESTLAB_INDEX_SOURCE_CALENDAR_EVIDENCE_V1",
+  "reviewedDate": "2026-12-15",
+  "sources": [
+    {
+      "ticker": "NDX",
+      "url": "https://indexes.nasdaq.com/index/History/NDX",
+      "kind": "publisher_history",
+      "coverage": "not established",
+      "rightsVerified": false
+    },
+    {
+      "ticker": "NDX",
+      "url": "https://fred.stlouisfed.org/series/NASDAQ100",
+      "kind": "licensed_distribution",
+      "coverage": "not established; copyright pre-approval required",
+      "rightsVerified": false
+    },
+    {
+      "ticker": "SPX",
+      "url": "https://fred.stlouisfed.org/series/SP500",
+      "kind": "licensed_distribution",
+      "coverage": "rolling ten years; price index not total return; reproduction requires prior written permission",
+      "rightsVerified": false
+    }
+  ],
+  "libraryCandidates": [
+    {
+      "name": "Cboe — S&P500 Historical Data.rtf",
+      "size": 307593,
+      "classification": "metadata_only",
+      "indexIdentityVerified": false,
+      "rightsVerified": false,
+      "coverageVerified": false
+    }
+  ],
+  "checkpoints": [
+    {
+      "date": "2025-01-09",
+      "expected": "closed",
+      "exchange": "NASDAQ",
+      "sourceUrl": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2025-1"
+    },
+    {
+      "date": "2026-11-27",
+      "expected": "session",
+      "exchange": "NYSE",
+      "sourceUrl": "https://www.nyse.com/trade/hours-calendars"
+    }
+  ],
+  "calendarVerified": false,
+  "modelEligible": false,
+  "publicReleaseAllowed": false
+}
