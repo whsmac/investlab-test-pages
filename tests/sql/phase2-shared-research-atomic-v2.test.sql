@@ -119,7 +119,7 @@ reset role;
 set role authenticated;
 select set_config('fixture.active_member','true',false);
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
-do $ declare e uuid; t timestamptz; begin
+do $$ declare e uuid; t timestamptz; begin
  select id into e from public.investlab_shared_research_entries where title='첫 원본';
  if exists(select 1 from public.investlab_shared_personal_state_review(auth.uid(),array[e]) where saved or has_read) then raise exception 'initial state'; end if;
  perform public.investlab_shared_set_interest_review(auth.uid(),e,true);
@@ -131,32 +131,32 @@ do $ declare e uuid; t timestamptz; begin
  if not exists(select 1 from public.investlab_shared_personal_state_review(auth.uid(),array[e]) where saved and has_read) then raise exception 'saved/read missing'; end if;
  begin update public.investlab_shared_read_review set first_read_at=clock_timestamp(); raise exception 'read overwrite'; exception when insufficient_privilege then null; end;
  begin perform public.investlab_shared_mark_read_review(auth.uid(),'99999999-9999-9999-9999-999999999999'); raise exception 'unknown entry'; exception when invalid_parameter_value then null; end;
-end $;
+end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
-do $ declare e uuid; begin
+do $$ declare e uuid; begin
  select id into e from public.investlab_shared_research_entries where title='첫 원본';
  if exists(select 1 from public.investlab_shared_interest_review) or exists(select 1 from public.investlab_shared_read_review) then raise exception 'other member leak'; end if;
  if exists(select 1 from public.investlab_shared_personal_state_review(auth.uid(),array[e]) where saved or has_read) then raise exception 'other member state leak'; end if;
  begin perform public.investlab_shared_set_interest_review('00000000-0000-0000-0000-000000000001',e,false); raise exception 'owner forgery'; exception when insufficient_privilege then null; end;
  begin insert into public.investlab_shared_interest_review(user_id,entry_id) values('00000000-0000-0000-0000-000000000001',e); raise exception 'direct owner forgery'; exception when insufficient_privilege then null; end;
  perform public.investlab_shared_mark_read_review(auth.uid(),e);
-end $;
+end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
-do $ declare e uuid; begin
+do $$ declare e uuid; begin
  select id into e from public.investlab_shared_research_entries where title='첫 원본';
  perform public.investlab_shared_set_interest_review(auth.uid(),e,false);
  if not exists(select 1 from public.investlab_shared_personal_state_review(auth.uid(),array[e]) where not saved and has_read) then raise exception 'un-save altered read'; end if;
-end $;
+end $$;
 select set_config('fixture.active_member','false',false);
-do $ begin
+do $$ begin
  if exists(select 1 from public.investlab_shared_read_review) then raise exception 'inactive leak'; end if;
  begin perform public.investlab_shared_personal_state_review(auth.uid(),array[]::uuid[]); raise exception 'inactive state'; exception when insufficient_privilege then null; end;
-end $;
+end $$;
 reset role;
 set role anon;
-do $ begin
+do $$ begin
  begin perform 1 from public.investlab_shared_read_review; raise exception 'anonymous read'; exception when insufficient_privilege then null; end;
-end $;
+end $$;
 reset role;
 rollback;
 \echo 'PASS: isolated V2 atomic research, search, lineage and RLS'
