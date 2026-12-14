@@ -25,3 +25,5 @@
 #scenarioReview input[type=checkbox]{width:auto}
 #scenarioReview p,#scenarioReview legend,#scenarioReview #srOutput,#macroCredit p{overflow-wrap:anywhere}
 @media(max-width:480px){#scenarioReview .wave-controls{grid-template-columns:minmax(0,1fr)}}
+
+#patternClaims,#patternClaims details,#patternClaims .wave-scroll,#pclOutput{min-width:0;max-width:100%;overflow-wrap:anywhere}
