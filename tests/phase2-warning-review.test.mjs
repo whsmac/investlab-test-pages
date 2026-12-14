@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {reviewWarningCohort} from '../src/analysis/phase2-warning-review.mjs';
+import {reviewWarningCohort,reviewDirectionalWarningCohort} from '../src/analysis/phase2-warning-review.mjs';
 const h='a'.repeat(64),d=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
 function fixture(){
  const models=['A','B'].map(id=>({id,version:'v1',parametersHash:h})),windows=[],observations=[],issues=[];
@@ -20,3 +20,14 @@ test('missing planned window reserves its period; overlapping plan excluded',()=
 test('reject duplicate or altered model configuration and late issuance',()=>{for(const mutate of [p=>p.issues.push(p.issues[0]),p=>p.issues[0].modelVersion='v2',p=>p.issues[0].recordedAt=d(2)+'T21:00:00Z',p=>p.issues[0].inputAvailableThrough=d(1)+'T21:00:00Z']){const p=fixture();mutate(p);assert.throws(()=>reviewWarningCohort(p,opt));}});
 test('simulation separated; late recording allowed only as simulation; no trusted claim',()=>{const p=fixture();p.plan.mode='historical-simulation';p.issues[0].recordedAt=d(25)+'T21:00:00Z';const r=reviewWarningCohort(p,opt);assert.equal(r.mode,'historical-simulation');assert.equal(r.planPreregistrationVerified,false);assert.equal(r.actualAlertsEnabled,false);});
 test('pending, baseline mismatch and no future observation',()=>{const p=fixture();p.issues[0].referenceClose=101;assert.equal(reviewWarningCohort(p,opt).audit[0].status,'reference-mismatch');const x=fixture();x.observations=x.observations.filter(o=>o.date<=d(20));assert.equal(reviewWarningCohort(x,{...opt,asOf:d(21)+'T00:00:00Z'}).audit.at(-1).status,'pending');assert.throws(()=>reviewWarningCohort(fixture(),{...opt,asOf:d(21)+'T00:00:00Z'}));});
+
+function directional(direction='up'){const p=fixture(),{dropPct,...plan}=p.plan;return {...p,format:'INVESTLAB_DIRECTIONAL_WARNING_LOCAL_V1',plan:{...plan,direction,movePct:dropPct}};}
+test('upward outcomes use upward threshold independently, not inverse downward probability',()=>{
+ const p=directional();p.observations=p.observations.map(o=>({...o,close:o.close===89?111:o.close}));const r=reviewDirectionalWarningCohort(p,opt);
+ assert.equal(r.direction,'up');assert.equal(r.movePct,10);assert.equal(r.eventCount,2);assert.deepEqual(r.metrics.map(m=>[m.tp,m.fp,m.tn,m.fn]),[[1,1,1,1],[2,0,2,0]]);assert.equal(r.metrics[1].meanLeadSessions,2.5);assert.equal(r.actualAlertsEnabled,false);
+ const down=reviewDirectionalWarningCohort({...p,plan:{...p.plan,direction:'down'}},opt);assert.equal(down.eventCount,0);assert.equal(down.metrics[0].recall,null);
+});
+test('directional downward equivalent to legacy, strict format and no consent bypass',()=>{
+ const p=directional('down'),r=reviewDirectionalWarningCohort(p,opt),legacy=reviewWarningCohort(fixture(),opt);assert.deepEqual(r.metrics,legacy.metrics);assert.deepEqual(r.audit,legacy.audit);assert.equal(r.independentlyVerified,false);
+ assert.throws(()=>reviewDirectionalWarningCohort({...p,plan:{...p.plan,direction:'both'}},opt));assert.throws(()=>reviewDirectionalWarningCohort({...p,plan:{...p.plan,dropPct:10}},opt));assert.throws(()=>reviewDirectionalWarningCohort(p,{...opt,consent:false}));assert.throws(()=>reviewWarningCohort(p,opt));
+});
