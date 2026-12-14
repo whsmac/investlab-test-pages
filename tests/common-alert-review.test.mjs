@@ -7,3 +7,27 @@ test('stale or wrong-account response rejected, no false popup after unknown cla
 const mail={userId:'A',now,scheduledAt:'2026-12-14T00:00:00Z',optedIn:true,report:{id:'r',version:1,asOf:now,latestMarketReview:'insufficient'}};
 test('weekly KST boundary, consent, fresh report, no actual send',()=>{assert.equal(kstWeekKey('2026-12-13T14:59:59Z'),'2026-12-07');assert.equal(kstWeekKey('2026-12-13T15:00:00Z'),'2026-12-14');assert.equal(weeklyReservationDecision({...mail,optedIn:false}).reserve,false);assert.equal(weeklyReservationDecision({...mail,report:{...mail.report,asOf:'2026-12-13T23:00:00Z'}}).reserve,false);assert.equal(weeklyReservationDecision(mail).sendEmail,false);});
 test('same-week reservation blocked; only confirmed no-send retry once, uncertain never retry',()=>{const s=createWeeklyDemoReservations();const r=s.reserve(mail);assert.equal(r.reserve,true);assert.equal(s.reserve(mail).reserve,false);assert.equal(s.reserve({...mail,userId:'B'}).reserve,true);s.settle('A',r.week,'confirmed-not-sent');assert.equal(s.reserve({...mail,optedIn:false}).reserve,false);assert.equal(s.reserve({...mail,report:{...mail.report,version:2}}).reserve,false);assert.equal(s.reserve(mail).record.attempts,2);s.settle('A',r.week,'confirmed-not-sent');assert.equal(s.reserve(mail).reserve,false);s.settle('B',r.week,'uncertain');assert.equal(s.reserve({...mail,userId:'B'}).reserve,false);});
+
+test('claim then reread suppresses resolved content and returns newest active version',async()=>{
+ for(const status of ['active','resolved']){
+  const s=createAlertDemoAuthority({now,notices:[a]});
+  const c=connect({...s,claim:async(u,d)=>{const result=await s.claim(u,d);s.setNotices([a,{...a,version:2,status}]);return result;}});
+  const r=await c.refresh();assert.equal(r.latest[0].version,2);
+  assert.deepEqual(r.popup.map(x=>x.version),status==='active'?[2]:[]);
+  assert.equal((await c.refresh()).popup.length,0);
+ }
+});
+test('claim then midnight rollover does not display previous-day popup or claim again',async()=>{
+ const s=createAlertDemoAuthority({now,notices:[a]});
+ const c=connect({...s,claim:async(u,d)=>{const r=await s.claim(u,d);s.setNow('2026-12-14T15:00:00Z');return r;}});
+ const r=await c.refresh();assert.equal(r.day,'2026-12-15');assert.equal(r.popup.length,0);
+ assert.equal((await connect(s).refresh()).popup.length,1);
+});
+test('claim followed by separate read or acknowledgement suppresses stale popup',async()=>{
+ for(const action of ['read','ack']){
+  const s=createAlertDemoAuthority({now,notices:[a]});
+  const c=connect({...s,claim:async(u,d)=>{const r=await s.claim(u,d);if(action==='read')await s.read(u,a.id,a.version);else await s.ack(u,d);return r;}});
+  assert.equal((await c.refresh()).popup.length,0);
+  assert.equal((await c.refresh()).popup.length,0);
+ }
+});

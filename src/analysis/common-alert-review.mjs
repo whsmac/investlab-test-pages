@@ -11,11 +11,18 @@ export function createCommonAlertController(authority,{userId,isCurrent}={}){
  async function refresh(){
   const g=++generation;check(g);const s=await authority.snapshot(userId);check(g);
   req(s.userId===userId,'알림 계정 불일치');
-  const v=alertView({...s,userId});let popup=[];
+  let v=alertView({...s,userId});let popup=[];
   if(v.requestServerClaim){
    const c=await authority.claim(userId,v.day);check(g);
    req(c?.userId===userId&&c.day===v.day&&typeof c.claimed==='boolean','알림 확인 기록 오류');
-   if(c.claimed)popup=v.popupCandidates;
+   // Claim consumes the day even if the snapshot changes or a response is lost.
+   // Re-read authoritative state so stale or resolved versions cannot be displayed.
+   const current=await authority.snapshot(userId);check(g);
+   req(current.userId===userId,'알림 계정 불일치');
+   v=alertView({...current,userId});
+   if(c.claimed&&v.day===c.day&&current.receipt?.day===c.day&&current.receipt.state==='shown'){
+    popup=alertView({...current,userId,receipt:null}).popupCandidates;
+   }
   }
   return {...v,popup,actualAlertsEnabled:false};
  }

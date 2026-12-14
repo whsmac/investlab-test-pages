@@ -19,6 +19,10 @@ export function relationship(a,b){
  if((aOrigin&&(aOrigin===bSource||aOrigin===bOrigin))||(bOrigin&&bOrigin===aSource))reasons.push('declared_origin');
  const linked=(x,y)=>x.kind==='ai_response'&&x.related&&x.related.id===y.id&&x.related.version===y.version;
  if(linked(a.entry,b.entry)||linked(b.entry,a.entry))reasons.push('ai_derivative');
+ // Two answers based on the same exact original version are not independent candidates,
+ // even if the parent record is outside the current report window.
+ const x=a.entry,y=b.entry;
+ if(x.kind==='ai_response'&&y.kind==='ai_response'&&x.related&&y.related&&x.related.id===y.related.id&&x.related.version===y.related.version)reasons.push('shared_ai_parent');
  if(a.entry.id===b.entry.id)reasons.push('same_record');
  return reasons;
 }
