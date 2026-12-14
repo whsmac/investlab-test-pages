@@ -8,3 +8,7 @@ scripts/phase2_fed_feed_history.py adds explicitly invoked local one-shot collec
 Engine ba601bc62f6dbd3d3e4b74c6802468778d6c7b65; tests 59c833ea9e73c0ba01feb5926200a25d7364a3f2; dedicated CI 6290c2e9b6109cd648a7aecfe94f362ce7482398. All code read back. Seven new synthetic tests plus five original collector tests. Previous collector snapshot 9d63b96061bea7ac7239dbe6d6c54d6ebd804294: UI 49231208535, Pilot 49231208435, dedicated 49231208534 all completed/success. New history snapshot runs 49231767422, 49231767465, 49231767512 initially queued; final outcomes to be recorded after observation.
 
 Next: controlled live source-schema verification if accessible, safe source-level retry/cadence, metadata persistence and D6 request linkage, SEC adapter. Private institution collection remains disabled pending rights. No main merge, TEST deploy, database changes, paid service or operational alerts.
+
+## Observed verification
+
+Dedicated history suite 49231767512 completed/success. Latest snapshot workflow status: 49231767512 completed/success; 49231767465 in_progress/pending; 49231767422 in_progress/pending. Synthetic tests only; no live RSS collection or operational verification.
