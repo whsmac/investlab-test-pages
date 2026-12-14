@@ -13,6 +13,7 @@ test('overview distinguishes real fixed research from optional fixture prices an
  await page.locator('#priceFile').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
  await page.locator('#chartNDX svg').waitFor();assert.match(await page.locator('#obsNDX').innerText(),/2020-04-29 · 219/);assert.match(await page.locator('#observationStatus').innerText(),/실시간 시세 아님/);assert.equal(await page.locator('#chartSPX svg').count(),0);
  assert.match(await page.locator('main').innerText(),/검증된 전망 없음/);
+ assert.equal(await page.locator('#marketRiskState').innerText(),'판단 보류');assert.match(await page.locator('#peakNDX').innerText(),/2020-04-29.*0일 경과/);assert.match(await page.locator('#rangeNDX').innerText(),/시작 자료 부족/);await page.locator('#overviewPeriod').selectOption('1');assert.match(await page.locator('#rangeNDX').innerText(),/2020-03-29/);await page.locator('[data-overview-ma="20"]').check();assert.equal(await page.locator('#chartNDX [data-series="ma20"]').count(),1);await page.locator('[data-overview-ma="20"]').uncheck();assert.equal(await page.locator('#chartNDX [data-series="ma20"]').count(),0);
  assert.ok(await page.locator('#chartNDX [data-axis-label=x]').count()>0);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);
  }finally{await c.close();}
