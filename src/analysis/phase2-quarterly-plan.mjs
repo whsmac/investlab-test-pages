@@ -48,3 +48,14 @@ export function reviewQuarterPlan(p,r,{consent=false,asOf}={}){
 }
 // No private plan accepted as input. Fixed public research prompts only.
 export function publicDiscussionTopics(){return REGIME_TOPICS.map(([id,label,question])=>({id,label,question}));}
+
+// Qualitative questions tied to an explicitly declared hypothesis; not actual regime detection.
+const REGIME_QUESTIONS=Object.freeze({
+ tightening:['현금 비축과 성장자산의 실적·할인율 변화 중 어느 근거가 강한가?','높은 자금조달비용에서 이익과 현금흐름이 유지되는가?','금리·신용 충격에 동시 노출된 자산군은 무엇인가?','긴축 지속 기간과 현금 유지 비용의 가정은 무엇인가?','추가 하락과 신용 악화가 허용낙폭에 미치는 영향은?','부채 만기·차환 비용을 고려하면 기업 생존 근거는 충분한가?','추가 투자 조건을 반박하는 물가·유동성·실적 자료는 무엇인가?'],
+ easing:['성장자산 회복이 정책 완화 외에 실적 개선으로 뒷받침되는가?','금리 하락과 경기 악화 중 수익성에 더 큰 영향을 주는 것은?','회복이 일부 자산에 집중되는가 또는 폭넓게 확산되는가?','현금 활용의 기회비용과 재긴축 위험을 어떻게 비교할 것인가?','반등 실패 시 손실과 남은 현금은 어느 정도인가?','저가 여부보다 수익성·재무 건전성 회복이 확인되는가?','회복 가설의 무효화 조건과 단계별 목표수량 검토 기준은?'],
+ mixed:['성장자산의 회복 근거와 반대 신호는 어떻게 구분되는가?','실적·현금흐름의 상충 신호 중 추가 확인할 자료는?','자산별 상관관계의 변화와 집중 위험을 확인했는가?','현금 유지와 투입 각각의 상충 근거는 무엇인가?','상승·하락 양쪽 경로에서 손실 한도는 유지되는가?','저평가 가설과 기업 재무 위험을 구분할 근거가 있는가?','어떤 관측 결과가 추가 투자 가설을 강화하거나 반박하는가?']
+});
+export function regimeResearchQuestions(regime){
+ req(['unknown','tightening','easing','mixed'].includes(regime),'시장 가설 오류');
+ return publicDiscussionTopics().map((x,i)=>({...x,question:regime==='unknown'?x.question:REGIME_QUESTIONS[regime][i]}));
+}
