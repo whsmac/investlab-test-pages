@@ -5,3 +5,22 @@ input:not([type=checkbox]),select{font:inherit;width:100%;min-width:0;background
 #knowledgeBriefing{overflow-wrap:anywhere}#briefingWorkspace section{padding:12px;margin:12px 0}#brief-status{overflow-wrap:anywhere}@media(max-width:600px){#briefingWorkspace section{padding:8px}#briefingWorkspace ul{padding-inline-start:20px}}
 
 #sharedKnowledgeDemo{overflow-wrap:anywhere}#sharedKnowledgeDemo button{min-height:44px}#sharedKnowledgeDemo article{overflow-wrap:anywhere;min-width:0}#sharedKnowledgeDemo label.check{display:flex;gap:8px;align-items:flex-start}#skLinks button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* Print only the explicitly prepared synthetic report, not account or personal workspaces. */
+#srPrintRoot{display:none}
+@media print{
+ @page{size:A4 portrait;margin:15mm}
+ body.sr-print-active{background:#fff!important;color:#111!important;display:block!important;margin:0!important;padding:0!important}
+ body.sr-print-active > :not(#srPrintRoot){display:none!important}
+ body.sr-print-active #srPrintRoot{display:block!important;font:11pt/1.5 sans-serif;color:#111;background:#fff;overflow-wrap:anywhere}
+ #srPrintRoot *{color:#111!important;background:transparent!important;box-shadow:none!important}
+ #srPrintRoot h3,#srPrintRoot h4{break-after:avoid}
+ #srPrintRoot p{white-space:pre-wrap;orphans:3;widows:3}
+ #srPrintRoot svg{display:block;max-width:100%;height:auto;break-inside:avoid}
+ #srPrintRoot svg text{fill:#222!important}
+ #srPrintRoot svg [data-series="observed"]{stroke:#222!important}
+ #srPrintRoot svg [data-series="A"]{stroke:#174e89!important}
+ #srPrintRoot svg [data-series="B"]{stroke:#116449!important}
+ #srPrintRoot svg [data-series="C"]{stroke:#90600d!important}
+ #srPrintRoot svg [data-series="D"]{stroke:#68439a!important}
+}
