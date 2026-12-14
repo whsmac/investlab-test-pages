@@ -29,6 +29,17 @@ function render(r){
   for(const r of x.rows)row(d,[r.id,labels[r.outcome],r.status==='eligible'?'검토 대상':'제외',states[r.baseline]+' / '+states[r.compound],fmt(r.baselineLeadDays)+' / '+fmt(r.compoundLeadDays),r.reason==='common-or-missing-lineage'?'공통/누락 원본':r.reason==='unavailable'?'자료 미확보':'—']);
   add(cp,'p','서로 다른 선언 분야·출처 및 근거 ID를 요구합니다. 독립성 인증은 아니며 실제 경보, 수익률, 확률 또는 자동 모델 반영은 하지 않습니다.');
  }
+ const dg=add(cr,'details');dg.id='mcFailureDiagnostics';add(dg,'summary','미탐·오경보 및 자료 부족 원인 검토');
+ if(!dc?.diagnostics)add(dg,'p','검증 계획 미제공 · 진단 보류');
+ else{
+  const x=dc.diagnostics,cl={hit:'적중',miss:'미탐','false-alarm':'오경보','correct-control':'정상 대조',unavailable:'판단 불가',excluded:'검증 제외'},cond={'persistence-not-met':'지속 조건 미충족','exit-condition-met':'해제 조건 충족','entry-condition-not-met':'진입 조건 미충족','active-at-cutoff':'기준시점 활성','unavailable-or-incomparable':'자료 미확보/비교 불가','revised-or-nonadvancing':'수정/비진행 관측','same-observation-not-counted':'반복 관측',unknown:'미확인'},changes={unchanged:'동일','false-alarm-filtered':'오경보 제거','hit-lost':'기존 적중 상실',unavailable:'공동 비교 불가',excluded:'검증 제외','unexpected-transition':'추가 점검 필요'};
+  add(dg,'p','지표별 평가 횟수 (사례 수 아님): '+Object.entries(x.indicatorEvaluationCounts).map(([k,v])=>cl[k]+' '+v).join(' · '));
+  if(x.pairCounts)add(dg,'p','단일→복합 사례별 변화: '+Object.entries(x.pairCounts).map(([k,v])=>changes[k]+' '+v).join(' · '));
+  const t=table(dg,['사례','결과','지표','판정','기준시점 조건','방향 백분위 / 진입·해제 기준','지속 관측 / 최소','이전 활성 / 미확인 표본','관측일']);
+  for(const r of x.rows)for(const i of r.indicators)row(t,[r.id,labels[r.outcome],i.indicatorId,cl[i.classification],cond[i.condition]??i.condition,fmt(i.orientedPercentile)+' / '+fmt(i.enterPercentile)+'·'+fmt(i.exitPercentile),i.distinctObservationCount+' / '+i.minObservations,i.earlierActiveChecks+' / '+i.unknownChecks,i.observationDate??'미확인']);
+  if(x.pairCounts){const p=table(dg,['사례','단일 / 복합','변화','미활성·미확인 구성지표','자료 제한','이전 복합 활성 / 미확인']);for(const r of x.rows){const z=r.paired;row(p,[r.id,cl[z.baseline]+' / '+cl[z.compound],changes[z.change],z.blockingIndicators.join(', ')||'—',z.reason==='common-or-missing-lineage'?'공통/누락 원본':z.reason==='unavailable'?'자료 미확보':'—',z.earlierActiveChecks+' / '+z.unknownChecks]);}}
+  add(dg,'p','조건 미충족은 기록상 판단 경로일 뿐 실제 금융충격의 원인이 아닙니다. 사후 결과는 진단용이며 당시 모델의 입력이나 수정에 사용하지 않습니다.');
+ }
  const relation=table(root,['사례',...r.summary.map(x=>x.label+' D-1 방향 비교')]);for(const c of r.cases)row(relation,[c.id,...c.currentRelations.map(x=>labels[x.relation])]);
  const pathSection=add(root,'details');pathSection.id='mcEvidencePaths';add(pathSection,'summary','현재와 과거 금융충격의 위험지표 경로 비교');
  const ps=r.pathComparisonSummary;add(pathSection,'p','선택한 지표의 D-90·60·30·14·7·1 원수치 방향 비교입니다. 하락 기준 충족 '+ps.event+'건 / 대조 '+ps.control+'건 완전 비교 가능 (중첩 제외). 자료 부족 '+ps.incomplete+'건 · 결과 미확인 '+ps.unknownOutcome+'건 · 기간 중첩 '+ps.overlapExcluded+'건. 항목은 중복될 수 있습니다.');
