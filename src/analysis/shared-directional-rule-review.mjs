@@ -101,3 +101,28 @@ export function createWarningModelVersionHistory(){
   reset(){runs=[];}
  };
 }
+
+// Residual 87: read-only evidence checklist. A descriptive advantage never grants approval.
+export function reviewWarningModelReadiness(packet,plan,{asOf,consent=false,history=null}={}){
+ const r=compareWarningModelVersions(packet,plan,{asOf,consent}),v=r.evaluation;
+ const checks=[],push=(id,status,detail)=>checks.push({id,status,detail});
+ push('development-coverage',r.development.complete?'local-pass':'missing',r.development.pairedCount+'/'+r.development.plannedCount);
+ push('evaluation-coverage',v.complete?'local-pass':'missing',v.pairedCount+'/'+v.plannedCount);
+ push('sample-size',v.minimumSampleMet?'local-pass':'missing',v.pairedCount+' / '+v.eventCount+' / '+v.nonEventCount);
+ push('period-closed',plan.evaluationTo<new Date(instant(asOf)).toISOString().slice(0,10)?'local-pass':'missing',plan.evaluationTo);
+ push('issued-mode',r.mode==='declared-issued'?'declared-only':'missing',r.mode);
+ const metrics=[['recall',v.recallChange,1],['false-positive-rate',v.falsePositiveRateChange,-1],['brier',v.brierChange,-1]].map(([id,delta,sign])=>({id,delta,status:delta===null?'unknown':Math.abs(delta)<1e-12?'unchanged':delta*sign>0?'improved':'worsened'}));
+ const performance=metrics.some(x=>x.status==='unknown')?'incomplete':metrics.some(x=>x.status==='worsened')?'tradeoff-or-worse':metrics.some(x=>x.status==='improved')?'descriptive-improvement':'unchanged';
+ push('performance',performance==='incomplete'?'missing':performance==='descriptive-improvement'?'local-pass':'review',performance);
+ let historyCount=0,historyMatched=false;
+ if(history!==null){
+  // Restore in an independent temporary workspace; no trust in imported metrics or approvals.
+  const h=createWarningModelVersionHistory();h.restore(history,{asOf,consent:true,referencePacket:packet});const list=h.list();
+  req(canonical(list.at(-1).plan)===canonical(plan),'현재 연구계획과 이력 불일치');
+  historyCount=list.length;historyMatched=true;
+ }
+ push('history',historyMatched?'local-pass':'missing',String(historyCount));
+ for(const id of ['source-authenticity','calendar','preregistration','holdout-independence','model-artifact','authorized-approval'])push(id,'external-unverified',null);
+ const missingByStatus=Object.fromEntries([...new Set(v.audit.filter(x=>x.status!=='paired').map(x=>x.status))].map(k=>[k,v.audit.filter(x=>x.status===k).length]));
+ return {researchId:plan.researchId,originalVersion:r.originalVersion,candidateVersion:r.candidateVersion,asOf,checks,metrics,performance,missingByStatus,historyCount,historyMatched,descriptiveGate:r.descriptiveGate,decision:'retain-original',approvalGranted:false,modelPromotionAllowed:false,actualAlertsEnabled:false,sourceVerified:false};
+}
