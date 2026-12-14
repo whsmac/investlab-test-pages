@@ -24,3 +24,5 @@ input:not([type=checkbox]),select{font:inherit;width:100%;min-width:0;background
  #srPrintRoot svg [data-series="C"]{stroke:#90600d!important}
  #srPrintRoot svg [data-series="D"]{stroke:#68439a!important}
 }
+
+#peerPatternResearch,#peerPatternResearch fieldset,#peerPatternResearch textarea{min-width:0;max-width:100%;overflow-wrap:anywhere}#peerPatternResearch textarea{width:100%}
