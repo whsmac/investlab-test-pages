@@ -10,6 +10,8 @@ on:
       - 'tests/phase2-regime-review.test.mjs'
       - 'src/analysis/phase2-institution-history.mjs'
       - 'src/analysis/phase2-institution-collection.mjs'
+      - 'src/analysis/phase2-institution-registry.mjs'
+      - 'tests/phase2-institution-registry.test.mjs'
       - 'src/ui/phase2-institution-collection-panel.mjs'
       - 'tests/phase2-institution-collection.test.mjs'
       - 'src/analysis/phase2-institution-outlook.mjs'
@@ -43,4 +45,4 @@ jobs:
       - run: node --check src/ui/institution-outlook-page.mjs
       - run: node --check src/ui/phase2-institution-collection-panel.mjs
       - run: node --check src/ui/phase2-regime-panel.mjs
-      - run: node --test tests/phase2-regime-review.test.mjs tests/phase2-long-scenarios.test.mjs tests/phase2-long-history.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-institution-collection.test.mjs
+      - run: node --test tests/phase2-regime-review.test.mjs tests/phase2-long-scenarios.test.mjs tests/phase2-long-history.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-institution-collection.test.mjs tests/phase2-institution-registry.test.mjs
