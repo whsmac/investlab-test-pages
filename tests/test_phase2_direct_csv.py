@@ -73,11 +73,12 @@ class DirectCSVTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 d.audit(root, '2000-01-12')
 
-
-if __name__ == '__main__':
-    unittest.main()
-
 # Include additional offline tests in the existing CI discovery target.
 from test_phase2_treasury_extension import TreasuryExtensionTests
 
 from test_phase2_credit_archive_inventory import CreditArchiveInventoryTests
+
+from test_phase2_dated_edition_review import DatedEditionReviewTests
+
+if __name__ == '__main__':
+    unittest.main()
