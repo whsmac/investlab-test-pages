@@ -38,6 +38,7 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
  });
  for(const a of cases)a.overlap=cases.some(b=>a!==b&&a.endDate&&b.endDate&&a.date<=b.endDate&&b.date<=a.endDate);
  const current={date:p.comparisonDate,anchorPresent:loc.has(p.comparisonDate),...evidence(p.comparisonDate)};
+ for(const c of cases)c.currentRelations=c.rules.map((r,j)=>{const h=r.points.at(-1),n=current.rules[j].points.at(-1);return {indicatorId:r.indicatorId,relation:h.state==='unknown'||n.state==='unknown'||h.sourceId!==n.sourceId||h.unit!==n.unit?'unknown':h.direction===n.direction?'same':'different'};});
  const summary=p.rules.map((rule,j)=>{
   const event=cases.filter(c=>c.outcome==='event'),control=cases.filter(c=>c.outcome==='control');
   const count=group=>Object.fromEntries(['match','different','unknown'].map(k=>[k,group.filter(c=>c.rules[j].state===k).length]));
