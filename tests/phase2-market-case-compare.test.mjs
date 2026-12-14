@@ -66,3 +66,24 @@ test('residual 83: reject late compound declaration, duplicate source or nonmemb
  p=compoundFixture();p.directionCohort.directionPlan.rules[1].sourceId='synthetic';assert.throws(()=>compareMarketCases(p,data,opt));
  p=compoundFixture();p.directionCohort.compound.baselineId='I08';assert.throws(()=>compareMarketCases(p,data,opt));
 });
+
+test('residual 84: diagnostics distinguish filtered false alarm, lost hit and unchanged cases',()=>{
+ let p=compoundFixture(),x=compareMarketCases(p,data,opt).directionCohort.diagnostics;
+ assert.equal(x.pairCounts['false-alarm-filtered'],1);assert.equal(x.pairCounts.unchanged,2);assert.equal(x.pairCounts.excluded,1);
+ const control=x.rows.find(r=>r.id==='control');
+ assert.equal(control.paired.baseline,'false-alarm');assert.equal(control.paired.compound,'correct-control');
+ assert.deepEqual(control.paired.blockingIndicators,['I13']);
+ assert.equal(control.indicators.find(i=>i.indicatorId==='I13').condition,'exit-condition-met');
+ assert.equal(x.indicatorEvaluationCounts['false-alarm'],1);assert.equal(x.causalAttribution,null);assert.equal(x.automaticModelUpdate,false);
+ p.risk.records.find(r=>r.seriesId==='I13'&&r.observationDate===date(4)).value=0;
+ x=compareMarketCases(p,data,opt).directionCohort.diagnostics;
+ assert.equal(x.pairCounts['hit-lost'],1);assert.equal(x.rows[0].paired.change,'hit-lost');
+ assert.equal(x.rows[0].indicators.find(i=>i.indicatorId==='I13').classification,'miss');
+});
+test('residual 84: unavailable and excluded are not misses; diagnostics do not modify evidence or plan',()=>{
+ const p=compoundFixture({shared:true}),before=JSON.stringify(p),r=compareMarketCases(p,data,opt),x=r.directionCohort.diagnostics;
+ assert.equal(x.pairCounts.unavailable,3);assert.equal(x.pairCounts['hit-lost'],0);assert.equal(x.rows[0].paired.reason,'common-or-missing-lineage');assert.equal(x.rows[3].paired.change,'excluded');
+ assert.equal(JSON.stringify(p),before);assert.equal(x.modelEligible,false);
+ const y=compareMarketCases(compoundFixture({missing:true}),data,opt).directionCohort.diagnostics;
+ const control=y.rows.find(r=>r.id==='control');assert.equal(control.indicators.find(i=>i.indicatorId==='I13').classification,'unavailable');assert.equal(control.paired.change,'unavailable');
+});
