@@ -7,6 +7,7 @@ import {appendReportOverview} from './shared-report-overview-panel.mjs';
 import {readReportMarketContext,MAX_REPORT_CONTEXT_BYTES} from '../analysis/shared-report-market-context.mjs';
 import {reportPeriod} from '../analysis/shared-report-demo.mjs';
 import {editReportSelection} from '../analysis/shared-report-selection.mjs';
+import {attachMeetingFollowup} from './shared-meeting-followup-panel.mjs';
 const $=id=>document.getElementById(id),el=(tag,s)=>{const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;};
 function btn(root,text,fn){const b=el('button',text);b.type='button';b.onclick=fn;root.append(b);return b;}
 const stanceNames={support:'지지 근거 (수동 분류)',counter:'반대 근거 (수동 분류)',uncertain:'중립·미확인'};
@@ -22,10 +23,11 @@ export function renderReportDetail(root,r,{short=false}={}){
  if(r.notices.length){root.append(el('h4','가상 알림 기록'));for(const n of r.notices)root.append(el('p',n.title+' · v'+n.version+' · '+n.status));}
  if(!short)root.append(el('h4','핵심 토의 안건'),el('p',r.agenda||'직접 정할 안건 없음 · 추가 검토 필요'));
 }
-export function attachSharedReportWorkspace({getRecords,openOriginal,getPriorityTransfer=()=>null}){
+export function attachSharedReportWorkspace({getRecords,openOriginal,getPriorityTransfer=()=>null,composeDraft}){
  let archive=[],current=null,refs=[],overview=null,overviewToken=0,overviewLoading=false,overviewError=false,marketContext=null,contextToken=0,contextPending=false,contextError=false,candidates=[],selection=new Map(),token=0;
  const kind=$('srKind'),end=$('srEnd'),start=$('srStart'),status=$('srStatus'),list=$('srCandidates'),detail=$('srDetail'),saved=$('srArchive');
  end.value=kstAlertDay(new Date().toISOString());start.value=end.value;
+ const meeting=attachMeetingFollowup({getArchive:()=>archive,getRecords,openOriginal,composeDraft});
  function invalidate(){current=null;detail.replaceChildren();$('srSave').disabled=true;$('srDownload').disabled=true;}
  const controls=new Map();let scope=null;
  function changeSelection(action){try{selection=editReportSelection(selection,new Set(candidates.map(c=>c.id)),action);invalidate();renderSelected(action);}catch(e){status.textContent=e.message;renderSelected();}}
@@ -45,13 +47,13 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
  for(const id of ['srEventFiles','srCaseFiles'])$(id).onchange=()=>{contextToken++;marketContext=null;contextPending=false;contextError=true;invalidate();$('srContextStatus').textContent='선택 자료를 확인해 주세요';};
  $('srContextLoad').onclick=async()=>{invalidate();marketContext=null;contextError=true;const g=++contextToken;contextPending=true;try{if(!$('srConsent').checked)throw Error('합성 자료 이용 확인 필요');const events=[...$('srEventFiles').files],cases=[...$('srCaseFiles').files];if(events.length>6||cases.length>50||events.length+cases.length===0||[...events,...cases].reduce((n,f)=>n+f.size,0)>MAX_REPORT_CONTEXT_BYTES)throw Error('참고자료 개수 또는 용량 오류');const read=fs=>Promise.all(fs.map(async f=>JSON.parse(await f.text())));const raw={sample:true,events:await read(events),cases:await read(cases)};if(g!==contextToken||!$('srConsent').checked)return;const asOf=new Date().toISOString(),period=reportPeriod({kind:kind.value,end:end.value,start:start.value,asOf});const m=readReportMarketContext(raw,{...period,asOf,consent:true});marketContext=m.context;contextError=false;$('srContextStatus').textContent='합성 이벤트 '+m.events.length+'건 · 예측 사례 '+m.cases.length+'건 확인';}catch(e){if(g===contextToken)$('srContextStatus').textContent=e.message;}finally{if(g===contextToken)contextPending=false;}};
  $('srBuild').onclick=()=>{try{invalidate();if(contextPending||contextError)throw Error('시장 참고자료 확인 또는 연결 해제 필요');if(overviewLoading||overviewError)throw Error('전망 파일 확인 중이거나 오류가 있습니다. 다시 선택하거나 연결 해제해 주세요.');const asOf=new Date().toISOString();const prior=archive.filter(r=>r.kind===kind.value&&r.end===end.value&&(kind.value!=='custom'||r.start===start.value)).at(-1);current=assembleSharedReport({records:getRecords(),kind:kind.value,end:end.value,start:start.value,asOf,id:prior?.id??crypto.randomUUID(),version:(prior?.version??0)+1,selectedIds:[...selection.keys()],stances:Object.fromEntries(selection),references:refs,overview,marketContext,agenda:$('srAgenda').value},{consent:$('srConsent').checked});renderReportDetail(detail,current);$('srSave').disabled=false;status.textContent='합성 초안 생성 · 저장 전 확인';}catch(e){status.textContent=e.message;}};
- $('srSave').onclick=()=>{try{archive=appendReportVersion(archive,current);$('srSave').disabled=true;$('srDownload').disabled=false;showArchive();status.textContent='현재 탭에 버전 보존 · 서버 미연결';}catch(e){status.textContent=e.message;}};
+ $('srSave').onclick=()=>{try{archive=appendReportVersion(archive,current);$('srSave').disabled=true;$('srDownload').disabled=false;showArchive();meeting.refresh();status.textContent='현재 탭에 버전 보존 · 서버 미연결';}catch(e){status.textContent=e.message;}};
  $('srDownload').onclick=()=>{if(!current||!$('srConsent').checked)return;const u=URL.createObjectURL(new Blob([JSON.stringify(current)],{type:'application/json'}));const a=el('a');a.href=u;a.download='INVESTLAB-report-'+current.kind+'-'+current.end+'-v'+current.version+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);};
  $('srConsent').onchange=()=>{if(!$('srConsent').checked){clearMarketContext();invalidate();}};
  for(const id of ['srFilterKind','srFrom','srTo','srQuery'])$(id).addEventListener(id==='srQuery'?'input':'change',showArchive);
  $('srClear').onclick=reset;
- function reset(){token++;clearOverview();clearMarketContext();archive=[];refs=[];candidates=[];selection.clear();scope=null;controls.clear();renderSelected();invalidate();list.replaceChildren();$('srRef').value='';$('srAgenda').value='';$('srConsent').checked=false;status.textContent='체험 보고서 초기화';showArchive();}
- showArchive();return {reset};
+ function reset(){token++;clearOverview();clearMarketContext();archive=[];meeting.reset();refs=[];candidates=[];selection.clear();scope=null;controls.clear();renderSelected();invalidate();list.replaceChildren();$('srRef').value='';$('srAgenda').value='';$('srConsent').checked=false;status.textContent='체험 보고서 초기화';showArchive();}
+ showArchive();meeting.refresh();return {reset,refreshMeeting:meeting.refresh};
 }
 export function attachDailyReportReader(){
  const input=$('dailyReportFile');if(!input)return;let token=0;const root=$('dailyReportResult'),status=$('dailyReportStatus');
