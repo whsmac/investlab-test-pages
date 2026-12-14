@@ -1,0 +1,53 @@
+{
+  "reviewDate": "2026-12-15",
+  "provider": "Cboe",
+  "targetIds": [
+    "file:VIX_History.csv",
+    "file:VXN_History.csv",
+    "indicator:I10",
+    "indicator:I11"
+  ],
+  "sources": [
+    {
+      "id": "CBOE-WEB-TERMS-20221116",
+      "url": "https://www.cboe.com/terms/",
+      "section": "2",
+      "version": "2022-11-16",
+      "finding": "Personal noncommercial single-copy use is conditional; other copying, storage, alteration, derivative use, verification of other data and redistribution are subject to written consent or applicable fair-use exception. Additional page terms can govern."
+    },
+    {
+      "id": "CBOE-CONTENT-PERMISSION",
+      "url": "https://www.cboe.com/use-of-content/",
+      "section": "Request to Use Cboe Content",
+      "version": null,
+      "finding": "Permission request and signed license required for uses covered by this approval procedure; submitting a request does not grant permission."
+    },
+    {
+      "id": "CBOE-VIX-PUBLIC-ROUTE",
+      "url": "https://www.cboe.com/tradable_products/vix/vix_historical_data",
+      "section": "Historical Price Data for VIX Index",
+      "version": null,
+      "finding": "Public daily VIX history route exists, not a license for all uses or authentication of recovered bytes."
+    },
+    {
+      "id": "CBOE-VXN-IDENTITY-ROUTE",
+      "url": "https://www.cboe.com/data/quotes/vxn/metrics/",
+      "section": "VXN overview",
+      "version": null,
+      "finding": "Official VXN identity page exists; not independent authentication of recovered CSV or a historical download-right grant."
+    }
+  ],
+  "decisions": {
+    "personalResearch": "scope-review-required",
+    "automatedAccess": "not-authorized",
+    "sharedService": "not-authorized",
+    "empiricalModelUse": "not-authorized"
+  },
+  "permissionRequestSent": false,
+  "licenseObtained": false,
+  "sourceBytesDownloaded": false,
+  "sourceIdentityVerified": false,
+  "firstAvailableVerified": false,
+  "calendarVerified": false,
+  "modelEligible": false
+}

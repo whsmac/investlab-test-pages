@@ -11,7 +11,8 @@ function render(){const root=$('srRows');root.replaceChildren();const enabled=$(
  const v=reviewSourceLedger(packet,opts()),r=v.rows.find(x=>x.id===$('srTarget').value);
  $('srSummary').textContent='검토 대상 '+v.targetCount+'개 · 기록 대상 '+v.reviewedTargets+'개 · 차단 선언 '+v.blockedTargets+'개 · 독립 인증 0개';
  if(!r)return;add(root,'p',r.label+' · '+(r.priorByteAudit?'과거 세션 바이트 재검사 · 전체 OHLC 표시 '+r.qualityFlags+'건':'원본 해시 미확인'));
- for(const c of r.checks)add(root,'p',labels[c.check]+' · '+status[c.status]+(c.version?' · v'+c.version:'')+(c.evidenceRef?' · '+c.evidenceRef:'')+(c.note?' · '+c.note:''));
+ for(const c of r.checks)add(root,'p',labels[c.check]+' · '+status[c.status]+(c.decisionVersion?' · v'+c.decisionVersion:'')+(c.syntheticVersion&&c.status!=='synthetic-only'?' · 별도 합성 v'+c.syntheticVersion:'')+(c.evidenceRef?' · '+c.evidenceRef:'')+(c.note?' · '+c.note:''));
+ if(r.publicRightsEvidence){const p=r.publicRightsEvidence;add(root,'h4','공식 이용조건 확인 · '+p.reviewDate);add(root,'p','개인 연구 이용 범위 확인 필요 · 자동수집/공동 서비스/실증 이용 승인 미확보');for(const x of p.sources){const link=add(root,'a',x.id+' · '+x.section);link.href=x.url;link.target='_blank';link.rel='noopener noreferrer';}add(root,'p','공식 페이지 확인은 원본 진위나 서면 허가의 증명이 아닙니다. 권한 요청 미발송.');}
  add(root,'p','허용 선언은 독립 인증 아님 · 자동수집/공유/모델 반영 금지');
 }
 function clear(){++epoch;packet=emptySourceReview();$('srFile').value='';$('srEvidence').value='';$('srNote').value='';$('srDecision').value='pending';$('srClassification').value='research-declaration';$('srStatus').textContent='메모리 기록 초기화';render();}

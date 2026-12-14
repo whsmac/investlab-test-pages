@@ -77,3 +77,17 @@ test('source review ledger separates file/indicator/index and declared permissio
  for(const change of [x=>x.entries[0].boundSha256='f'.repeat(64),x=>x.entries[0].evidenceRef=null,x=>x.entries[1].version=3,x=>x.entries[1].recordedAt='2026-12-16T00:00:00Z',x=>x.entries[0].localUseAuthorized=true]){const z=structuredClone(p);change(z);assert.throws(()=>reviewSourceLedger(z,opts));}
  assert.throws(()=>reviewSourceLedger(p,{...opts,consent:false}));
 });
+
+import {reviewedSourceRights,CBOE_RIGHTS_EVIDENCE} from '../src/analysis/phase2-source-rights-evidence.mjs';
+test('official source rights review remains blocked and synthetic updates cannot supersede research declarations',()=>{
+ const cp=JSON.parse(readFileSync(new URL('../docs/phase2/cboe-source-rights-review-20261215.json',import.meta.url),'utf8'));
+ assert.deepEqual(CBOE_RIGHTS_EVIDENCE,cp.sources);
+ const opts={consent:true,asOf:'2026-12-15T12:00:00Z'},targetId='file:VIX_History.csv',base={targetId,check:'sharing-rights',recordedAt:'2026-12-15T01:00:00Z',decision:'declared-blocked',evidenceRef:'terms',note:null,classification:'research-declaration'};
+ let p=appendSourceReview(emptySourceReview(),base,opts);
+ p=appendSourceReview(p,{...base,recordedAt:'2026-12-15T02:00:00Z',decision:'declared-supported',classification:'synthetic'},opts);
+ let r=reviewSourceLedger(p,opts),row=r.rows.find(x=>x.id===targetId),check=row.checks.find(x=>x.check==='sharing-rights');
+ assert.equal(check.status,'declared-blocked');assert.equal(check.version,2);assert.equal(check.decisionVersion,1);assert.equal(check.syntheticVersion,2);assert.equal(r.blockedTargets,1);
+ p=appendSourceReview(p,{...base,recordedAt:'2026-12-15T03:00:00Z',decision:'pending'},opts);assert.equal(p.entries[2].version,3);r=reviewSourceLedger(p,opts);assert.equal(r.rows.find(x=>x.id===targetId).checks.find(x=>x.check==='sharing-rights').status,'pending');
+ for(const id of cp.targetIds){const x=reviewedSourceRights(id);assert.equal(x.personalResearch,'scope-review-required');assert.equal(x.sharedService,'not-authorized');assert.equal(x.empiricalModelUse,'not-authorized');assert.equal(x.licenseObtained,false);assert.equal(x.modelEligible,false);}
+ assert.equal(reviewedSourceRights('indicator:I01'),null);assert.equal(r.modelEligible,false);assert.equal(r.automaticCollectionAllowed,false);
+});
