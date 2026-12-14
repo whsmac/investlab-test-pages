@@ -6,3 +6,11 @@ test('seven research menu destinations and legacy briefing route preserved',asyn
 });
 
 test('home labels match approved investment management and market prediction groups',async()=>{const h=await readFile('index.html','utf8');assert.match(h,/<h2 id="investmentManagementHeading">투자관리<\/h2>/);assert.match(h,/<section class="grid" aria-labelledby="investmentManagementHeading">/);assert.match(h,/<section id="phase2PilotEntry" aria-label="시장예측 바로가기"[^>]*><h2>시장예측<\/h2>/);assert.doesNotMatch(h,/1단계 Pilot의 7개|2단계 Pilot · 투자연구/);});
+
+test('each research nav contains exactly the approved seven ordered routes and one current page',async()=>{
+ for(const file of modules){const h=await readFile(file,'utf8');const nav=h.match(/<nav\b[^>]*class="phase2-nav"[\s\S]*?<\/nav>/)?.[0];assert.ok(nav,file);
+ const links=[...nav.matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)];
+ assert.deepEqual(links.map(m=>m[1]),modules);assert.deepEqual(links.filter(m=>m[2].includes('aria-current="page"')).map(m=>m[1]),[file]);
+ assert.deepEqual(links.map(m=>m[3].slice(0,3)),['08.','09.','10.','11.','12.','13.','14.']);
+ }
+});
