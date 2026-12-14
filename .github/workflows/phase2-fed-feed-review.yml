@@ -4,6 +4,8 @@ on:
     branches:
       - feature/phase2-integrated-implementation-20261213
     paths:
+      - 'scripts/phase2_sec_submissions.py'
+      - 'tests/test_phase2_sec_submissions.py'
       - 'scripts/phase2_fed_feed.py'
       - 'scripts/phase2_fed_feed_history.py'
       - 'tests/test_phase2_fed_feed_history.py'
@@ -23,3 +25,5 @@ jobs:
           python-version: '3.12'
       - name: Offline synthetic RSS metadata checks
         run: python -m unittest discover -s tests -p 'test_phase2_fed_feed*.py' -v
+      - name: Offline synthetic SEC submissions checks
+        run: python -m unittest discover -s tests -p 'test_phase2_sec_submissions.py' -v
