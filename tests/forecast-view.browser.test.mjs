@@ -18,6 +18,15 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvChart [data-fv-forecast]').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-point]').count(),3);
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트/);
+   await p.locator('#fvInstitution > summary').click();
+   const inst={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[{id:'i1',groupId:'g',institution:'Fixture institution',ticker:'NDX',publishedAt:'2024-01-02T21:30:00Z',target:'2024-01-12',precision:'day',scenario:'base',unit:'index_points',value:103,baseDate:null,baseValue:null,sourceUrl:'https://example.org/report',sourceTitle:'Fixture'}]};
+   await p.locator('#fiConsent').check();await p.locator('#fiFile').setInputFiles(file(inst));
+   await p.waitForFunction(()=>document.querySelector('#fiStatus').textContent.includes('로컬 대조 2건'));
+   assert.match(await p.locator('#fiRows').textContent(),/기관 오차 -2 %p/);
+   await p.locator('#fiRows details').first().locator('summary').click();
+   assert.match(await p.locator('#fiRows details').first().innerText(),/기관 대비 절대오차 감소 -3 %p/);
+   await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);
+
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
    assert.match(await p.locator('#fpMetrics').textContent(),/평균 절대오차 5 %p/);
    assert.equal(await p.locator('#fpTrend [data-fp-point]').count(),2);
