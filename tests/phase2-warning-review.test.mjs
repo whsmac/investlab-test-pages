@@ -1,0 +1,22 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {reviewWarningCohort} from '../src/analysis/phase2-warning-review.mjs';
+const h='a'.repeat(64),d=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
+function fixture(){
+ const models=['A','B'].map(id=>({id,version:'v1',parametersHash:h})),windows=[],observations=[],issues=[];
+ for(const [j,i] of [0,6,12,18].entries()){
+  const anchor=d(i),issuedAt=anchor+'T22:00:00Z',inputAvailableThrough=anchor+'T21:00:00Z';
+  const sessions=Array.from({length:5},(_,k)=>d(i+k+1));
+  windows.push({anchor,issuedAt,inputAvailableThrough,sessions});
+  observations.push({date:anchor,close:100,availableAt:inputAvailableThrough,sourceRef:'fixture'});
+  sessions.forEach((date,k)=>observations.push({date,close:j<2&&k===j+1?89:100,availableAt:date+'T21:00:00Z',sourceRef:'fixture'}));
+  models.forEach(m=>issues.push({anchor,modelId:m.id,modelVersion:m.version,parametersHash:h,inputHash:h,issuedAt,recordedAt:issuedAt,inputAvailableThrough,referenceClose:100,probability:(m.id==='A'?[.7,.1,.7,.1]:[.7,.7,.1,.1])[j]}));
+ }
+ return {format:'INVESTLAB_WARNING_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',horizon:5,dropPct:10,decisionThreshold:.5,models,windows},observations,issues};
+}
+const opt={consent:true,asOf:'2024-02-01T00:00:00Z'};
+test('same sample confusion counts, two false alarm denominators and lead',()=>{const r=reviewWarningCohort(fixture(),opt),a=r.metrics[0],b=r.metrics[1];assert.equal(r.pairedCount,4);assert.deepEqual([a.tp,a.fn,a.fp,a.tn],[1,1,1,1]);assert.equal(a.recall,.5);assert.equal(a.missRate,.5);assert.equal(a.falsePositiveRate,.5);assert.equal(a.falseDiscoveryRate,.5);assert.equal(a.meanLeadSessions,2);assert.equal(b.meanLeadSessions,2.5);assert.equal(b.precision,1);assert.equal(r.actualEvaluatedWindows,0);});
+test('missing forecast not a miss and missing observation not a non-event',()=>{let p=fixture();p.issues.shift();p.observations=p.observations.filter(o=>o.date!==d(7));const r=reviewWarningCohort(p,opt);assert.equal(r.pairedCount,2);assert.deepEqual(r.audit.map(x=>x.status),['missing-issue','missing-observation','paired','paired']);assert.equal(r.metrics[0].recall,null);assert.equal(r.metrics[0].leadCount,0);});
+test('missing planned window reserves its period; overlapping plan excluded',()=>{const p=fixture(),w=p.plan.windows[0];p.plan.windows.splice(1,0,{anchor:d(2),issuedAt:d(2)+'T22:00:00Z',inputAvailableThrough:d(2)+'T21:00:00Z',sessions:[3,4,5,6,7].map(d)});p.issues=p.issues.filter(i=>i.anchor!==w.anchor);const r=reviewWarningCohort(p,opt);assert.equal(r.audit[0].status,'missing-issue');assert.equal(r.audit[1].status,'overlap');});
+test('reject duplicate or altered model configuration and late issuance',()=>{for(const mutate of [p=>p.issues.push(p.issues[0]),p=>p.issues[0].modelVersion='v2',p=>p.issues[0].recordedAt=d(2)+'T21:00:00Z',p=>p.issues[0].inputAvailableThrough=d(1)+'T21:00:00Z']){const p=fixture();mutate(p);assert.throws(()=>reviewWarningCohort(p,opt));}});
+test('simulation separated; late recording allowed only as simulation; no trusted claim',()=>{const p=fixture();p.plan.mode='historical-simulation';p.issues[0].recordedAt=d(25)+'T21:00:00Z';const r=reviewWarningCohort(p,opt);assert.equal(r.mode,'historical-simulation');assert.equal(r.planPreregistrationVerified,false);assert.equal(r.actualAlertsEnabled,false);});
+test('pending, baseline mismatch and no future observation',()=>{const p=fixture();p.issues[0].referenceClose=101;assert.equal(reviewWarningCohort(p,opt).audit[0].status,'reference-mismatch');const x=fixture();x.observations=x.observations.filter(o=>o.date<=d(20));assert.equal(reviewWarningCohort(x,{...opt,asOf:d(21)+'T00:00:00Z'}).audit.at(-1).status,'pending');assert.throws(()=>reviewWarningCohort(fixture(),{...opt,asOf:d(21)+'T00:00:00Z'}));});
