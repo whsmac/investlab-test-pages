@@ -34,7 +34,10 @@ for(const kind of ['weekly','monthly']){
  const draftSummary=p.locator('#srDetail [data-report-stance-summary]');await draftSummary.locator(':scope > summary').click();
  assert.match(await draftSummary.innerText(),/중립·미확인 2건/);
  await p.locator('#srDetail [data-report-selected-id]').first().locator(':scope > summary').click();
- assert.match(await p.locator('#srDetail [data-report-selected-id]').first().innerText(),/합성 원본/);
+ await p.locator('#srDetail [data-report-selected-id]').nth(1).locator(':scope > summary').click();
+ const visibleEvidence=await p.locator('#srDetail [data-report-selected-id]').allInnerTexts();
+ assert.ok(visibleEvidence.some(x=>x.includes('금리 변화와 나스닥100의 관계를 검토합니다.')));
+ assert.ok(visibleEvidence.some(x=>x.includes('기업 현금흐름과 부채에 대한 검증 가설입니다.')));
  await p.locator('#srConsent').uncheck();
  await p.locator('#srAgenda').fill('');
 }
