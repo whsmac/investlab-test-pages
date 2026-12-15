@@ -1,0 +1,3 @@
+# D10 residual 470 — meeting history exact report reopen (25-44/90/91)
+
+Reuse existing saved report viewer from meeting history, matching report ID, version and as-of. No latest-version substitution, no new analysis engine. Respect consent gate and disable link if historical version missing. Existing frozen report contains original evidence and captured discussion; live shared server not linked. Extend existing three-width meeting regression to open the stored report, compare period label and version, and continue existing task workflow. Candidate pending exact CI; no whole-requirement promotion, no operational approval.
