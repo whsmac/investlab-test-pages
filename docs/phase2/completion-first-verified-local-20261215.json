@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "d27a3c677ed2759bcb8113fff0037f2125de9b8b",
+  "verifiedDevHead": "f29fde614699f731dfa16acbb5dd077cab43aa3c",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3886,6 +3886,41 @@
       },
       "remaining": [
         "Physical iPhone/Android acceptance; dense-marker target selection and short viewport/scroll behavior; full applicable graph coverage and actual research records."
+      ]
+    },
+    {
+      "ids": [
+        "23-91",
+        "23-121",
+        "23-122"
+      ],
+      "stage": "D4",
+      "scope": "569 exact candidate f29fde6: removed inline max-height override, viewport-height fallback and dynamic viewport cap; 320x568 emulated touch popup bounds, scroll and close, exact selected event identity on touch detail navigation; existing desktop and 320/390x850 regression. Synthetic browser fixture only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "c7ef169d83283d7d3038fc33463ed9fdfc151aca"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "1f026c734fd4af082c18246c7c7f781d8a336c1a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "0bae1b1864b0089202e3cef92b82a76f9d754fd6"
+        }
+      ],
+      "ci": {
+        "runId": 49576365484,
+        "jobId": 152655418422,
+        "test": "Exact candidate SHA; 54 unit tests; approved requirement audit 587 rows; 6 offline browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical iPhone/Android acceptance; dense marker actual target geometry and selection; actual research records and all graph coverage."
       ]
     }
   ]
