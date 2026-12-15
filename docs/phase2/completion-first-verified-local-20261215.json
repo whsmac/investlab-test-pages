@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "dada9bf0f35d34ac332ad31845d7dc05f7bf86c9",
+  "verifiedDevHead": "1a27a55590a495598d2ec1f7ffa7f3799cf45d54",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2579,6 +2579,44 @@
       "remaining": [
         "Independent source verification and physical/user acceptance."
       ]
+    },
+    {
+      "id": "27-18",
+      "stage": "D6",
+      "original": "동일 목표시점의 비교 가능한 기관 전망만 중앙값 및 전망 범위 산정",
+      "scope": "Same ticker, exact target/precision, scenario, original unit and return baseline; latest supplied per group; conflicting divisions, simultaneous statements, missing baseline and stale window excluded; fewer than two suppress median/range; exact included statement IDs and exclusion reason in existing table; descriptive not probability.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-group-summary.mjs",
+          "blob": "10da6670df642876aaef770269b65425ac702cc4"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "7523bd056b9faedc80f9742e0a66ee40d3a39426"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.test.mjs",
+          "blob": "bebd9890bd4310d6358e6ee0d0c0f202de151609"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "fc0e2ef15657837083d357211350704b7d76ce2a"
+        }
+      ],
+      "ci": {
+        "runId": 49601867892,
+        "jobId": 152747086719,
+        "test": "Exact candidate SHA; 59 unit tests; 587-row audit; 7 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent financial group ownership, original report and historical availability verification; physical/user acceptance."
+      ]
     }
   ],
   "pending": [
@@ -2611,11 +2649,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 62,
+    "developmentCompletionVerified": 63,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 62,
-      "B": 217,
+      "A": 63,
+      "B": 216,
       "C": 203,
       "D": 53
     }
