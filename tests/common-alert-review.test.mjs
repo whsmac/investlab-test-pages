@@ -31,3 +31,5 @@ test('claim followed by separate read or acknowledgement suppresses stale popup'
   assert.equal((await c.refresh()).popup.length,0);
  }
 });
+
+test('448 known nonweekly report kinds never reserve or send, even with consent and fresh review',()=>{for(const kind of ['daily','monthly','custom',null,'']){const input={...mail,report:{...mail.report,kind}};const r=weeklyReservationDecision(input);assert.equal(r.reserve,false);assert.equal(r.reason,'nonweekly-report');assert.equal(r.sendEmail,false);assert.equal(createWeeklyDemoReservations().reserve(input).reserve,false);}assert.equal(weeklyReservationDecision({...mail,report:{...mail.report,kind:'weekly'}}).reserve,true);});

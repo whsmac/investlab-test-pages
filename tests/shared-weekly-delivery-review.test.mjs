@@ -17,3 +17,5 @@ test('retry is bound to recipient account, week, report version and original con
  assert.equal((await reviewWeeklyReservation(p,{...args,optedIn:false,previous:prior})).reserve,false);
  assert.equal((await reviewWeeklyReservation(p,{...args,previous:{...prior,status:'sent'}})).reserve,false);
 });
+
+test('448 monthly and custom report snapshots cannot enter weekly delivery review or reservation',async()=>{const monthly=make('monthly'),custom=assembleSharedReport({records:[],kind:'custom',start:'2024-01-01',end:'2024-01-08',asOf,id:'custom-a',selectedIds:[]},{consent:true});const prepared=await prepareWeeklyReview(input(),opt);for(const report of [monthly,custom]){assert.equal(report.actualDelivery,false);await assert.rejects(prepareWeeklyReview({...input(),report},opt),/최신 주간 보고서/);const replaced={...prepared,report};await assert.rejects(readWeeklyReview(replaced,opt));await assert.rejects(reviewWeeklyReservation(replaced,{...opt,userId:'synthetic-A',optedIn:true}));}});

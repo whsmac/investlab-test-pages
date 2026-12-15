@@ -53,6 +53,8 @@ export function weeklyReservationDecision({userId,now,scheduledAt,optedIn=false,
  if(kstWeekKey(scheduledAt)!==week||instant(now)<instant(scheduledAt))return blocked('not-due');
  if(!report||typeof report.id!=='string'||!report.id||!Number.isSafeInteger(report.version)||report.version<1||instant(report.asOf)===null||instant(report.asOf)>instant(now)||!['reviewed','insufficient'].includes(report.latestMarketReview))return blocked('report-not-ready');
  // Require an explicit fresh review at/after scheduled time; never infer a forecast.
+ // Existing minimal synthetic caller may omit kind; full report packets must be weekly.
+ if(Object.hasOwn(report,'kind')&&report.kind!=='weekly')return blocked('nonweekly-report');
  if(instant(report.asOf)<instant(scheduledAt))return blocked('latest-review-required');
  if(previous){
   req(previous.userId===userId&&previous.week===week&&Number.isSafeInteger(previous.attempts)&&previous.attempts>=1&&previous.attempts<=2&&['reserved','sent','uncertain','confirmed-not-sent'].includes(previous.status),'주간 예약 기록 오류');
