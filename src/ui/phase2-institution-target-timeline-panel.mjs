@@ -40,7 +40,8 @@ function draw(r){
   else {node.append(svg('line',{x1:x(p.start),x2:x(p.end),y1:yy,y2:yy,stroke:c,'stroke-width':5,'stroke-linecap':'round'}));}
   node.append(svg('title',{},p.institution+' · '+targetLabel(p)+' · '+originalValue(p)+' 포인트 · '+p.scenario));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
   const tr=line($('itRows'),'tr');tr.dataset.itRow=p.id;const name=line(tr,'td'),b=line(name,'button',p.institution);b.type='button';b.className='it-detail-button';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',p.institution+' '+targetLabel(p)+' '+p.scenario+' 상세');b.onclick=()=>showDetail(p);
-  for(const v of [targetLabel(p)+' · '+p.scenario,originalValue(p),p.change===null?'—':fmt(p.change),p.publishedAt.slice(0,10)])line(tr,'td',v);
+  for(const v of [targetLabel(p)+' · '+p.scenario,originalValue(p),p.change===null?'—':fmt(p.change)])line(tr,'td',v);
+  const time=line(line(tr,'td'),'time',p.publishedAt);time.dateTime=p.publishedAt;
  }
  const viewport=line($('itChart'),'div');viewport.className='it-chart-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','기관 목표지수 그래프 · 좁은 화면에서 좌우 이동');viewport.append(g);line($('itChart'),'p','좁은 화면에서는 그래프를 좌우로 이동할 수 있습니다.').className='muted institution-scroll-hint';line($('itChart'),'p','흰 실선: 입력 관측지수 · 세로 점선: 조회 기준일 · 음영: 기준일 이후 전망 영역 (실제 종가 없음) · 점: 정확한 목표일 · 가로 범위: 월/연 단위 목표기간 (가격 경로 아님) · 결측 또는 7일 초과 공백은 연결하지 않음 (거래일 미검증)').className='muted';
  if(!r.points.length){const tr=line($('itRows'),'tr');const td=line(tr,'td','선택한 목표 전망 없음');td.colSpan=5;}
