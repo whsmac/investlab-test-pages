@@ -16,9 +16,10 @@ function render(){clear();try{
  const config={fixedCashPct:number('asFixed'),riskCashPct:{low:number('asLow'),neutral:number('asNeutral'),high:number('asHigh')},riskStates:Object.fromEntries(PATH_SCENARIOS.map(k=>[k,[0,1,2].map(i=>$('as-'+k+'-'+i).value)])),dipThresholds:[number('asDip1'),number('asDip2')],mixWeights:{growth:number('asGrowth'),defensive:number('asDefensive'),leveraged:number('asLeveraged'),cash:number('asCash')},rebalanceEvery:Number($('asEvery').value)};
  const r=compareAllocationStrategies(input,config),root=$('asOutput');
  add(root,'p',r.ticker+' · '+r.baseDate+' → '+r.targetDate+' · 가상 초기 총액 '+fmt(r.total,0)+'원 · 최소 현금 '+fmt(r.reserveFloor,0)+'원');
- const b=table(root,['경로','전략','최종 평가액 원','수익률 %','관측 MDD %','최종 현금 원','최종 현금 %','유지 대비 원','목표 충족','허용낙폭 초과']);
- for(const p of r.results)for(const s of p.strategies)row(b,[paths[p.scenario],labels[s.strategy],fmt(s.finalValue,0),fmt(s.finalReturnPct),fmt(s.maxDrawdownPct),fmt(s.remainingCash,0),fmt(s.rows.at(-1).cashPct),fmt(s.differenceVsHold,0),s.goalMet?'예':'아니오',s.lossLimitExceeded?'예':'아니오']);
+ const b=table(root,['경로','전략','최종 평가액 원','수익률 %','관측 MDD %','최종 현금 원','최종 현금 %','유지 대비 원','최초 매매액 원','이후 매매액 원','총 매매액 원','목표 충족','허용낙폭 초과']);
+ for(const p of r.results)for(const s of p.strategies)row(b,[paths[p.scenario],labels[s.strategy],fmt(s.finalValue,0),fmt(s.finalReturnPct),fmt(s.maxDrawdownPct),fmt(s.remainingCash,0),fmt(s.rows.at(-1).cashPct),fmt(s.differenceVsHold,0),fmt(s.initialTurnover,0),fmt(s.subsequentTurnover,0),fmt(s.totalTurnover,0),s.goalMet?'예':'아니오',s.lossLimitExceeded?'예':'아니오']);
  for(const p of r.results){const d=add(root,'details');add(d,'summary',paths[p.scenario]+' 단계별 전략 상세');const t=table(d,['경과 월','전략','평가액 원','현금 원','가용 현금 원','현금 부족 원','관측 고점 대비 %','가상 매매액 원','행동','이전 위험 가정','이전 하락폭 %']);for(let i=0;i<3;i++)for(const s of p.strategies){const x=s.rows[i];row(t,[x.month,labels[s.strategy],fmt(x.value,0),fmt(x.cash,0),fmt(x.availableToBuy,0),fmt(x.floorShortfall,0),fmt(x.drawdownPct),fmt(x.turnover,0),actions[x.action],x.signal===null?'—':risk[x.signal],s.strategy==='dip-staged'?fmt(x.priorDrawdownPct):'—']);}}
+ add(root,'p','매매액은 위험자산 매수액과 매도액의 합계입니다. 최초 재배분과 이후 거래를 구분하며 수수료·세금·슬리피지는 차감하지 않습니다.');
  $('asStatus').textContent='6개 가상 전략 비교 · 실제 위험수준/계좌/주문 미연결 · 관측점 사이 낙폭 미확인';
  }catch(e){$('asStatus').textContent='계산 보류: '+e.message;}}
 $('portfolioPaths').addEventListener('input',clear);$('portfolioPaths').addEventListener('change',clear);
