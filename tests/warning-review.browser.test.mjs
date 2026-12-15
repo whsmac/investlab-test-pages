@@ -22,6 +22,19 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#scLocalFile').setInputFiles(file(ablation));
  await p.waitForFunction(()=>document.querySelector('#scLocalStatus').textContent.includes('공통 1/1건'));
  assert.match(await p.locator('#scLocalMetrics').textContent(),/Brier 감소 -0.72/);
+ const evidenceAudit=p.locator('#scLocalAudit > details');
+ assert.equal(await evidenceAudit.count(),1);
+ assert.match(await evidenceAudit.textContent(),/발행 입력시점 2024-01-02T22:00:00Z · 자료 마감 2024-01-02T21:00:00Z/);
+ assert.match(await evidenceAudit.textContent(),/지표 확보 입력시점 2024-01-02T21:00:00Z · 출처 식별자 fixture/);
+ assert.match(await evidenceAudit.textContent(),/추가 전 70.0% · 후보 경보/);
+ assert.match(await evidenceAudit.textContent(),/추가 후 10.0% · 후보 미경보/);
+ assert.match(await evidenceAudit.textContent(),/사후 입력 결과 급락 조건 충족 · 최초 2024-01-04/);
+ const late={...ablation,evidence:[{...ablation.evidence[0],availableAt:'2024-01-03T21:00:00Z'}]};
+ await p.locator('#scLocalFile').setInputFiles(file(late));await p.waitForFunction(()=>document.querySelector('#scLocalStatus').textContent.includes('공통 0/1건'));
+ assert.match(await evidenceAudit.textContent(),/지표 사후 확보/);
+ assert.match(await evidenceAudit.textContent(),/공통 평가 제외/);
+ assert.doesNotMatch(await evidenceAudit.textContent(),/추가 전 70.0%/);
+
  await p.locator('#scLocalClear').click();
  assert.equal(await p.locator('#scLocalMetrics').textContent(),'');
 

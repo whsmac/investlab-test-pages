@@ -58,7 +58,16 @@ $('scLocalFile').onchange=async()=>{
   line(root,'p','Brier 감소 '+num(r.brierImprovement)+' · 포착률 변화 '+num(r.recallChange===null?null:r.recallChange*100)+' %p · 오경보율 변화 '+num(r.falsePositiveRateChange===null?null:r.falsePositiveRateChange*100)+' %p');
   for(const s of r.states)line(root,'p','지표 조건 '+(s.state?'충족':'미충족')+' · '+s.n+'건 · Brier 감소 '+num(s.brierImprovement));
   const names={...status,included:'포함','training-after-cutoff':'학습자료 기준시점 이후','evidence-missing':'지표 증거 미확보','evidence-after-cutoff':'지표 사후 확보','input-link-mismatch':'입력 해시 불일치'};
-  for(const a of r.audit.slice(0,100))line($('scLocalAudit'),'p',a.anchor+' → '+a.end+' · '+names[a.status]);
+  for(const a of r.audit.slice(0,100)){
+   const d=line($('scLocalAudit'),'details','');line(d,'summary',a.anchor+' → '+a.end+' · '+names[a.status]);
+   line(d,'p','발행 입력시점 '+a.issuedAt+' · 자료 마감 '+a.inputAvailableThrough+' · 학습자료 마감 '+a.trainingAvailableThrough);
+   line(d,'p','지표 확보 입력시점 '+(a.evidenceAvailableAt??'미확보')+' · 출처 식별자 '+(a.evidenceSourceRef??'미확보')+' · 증거 해시 '+(a.evidenceHash??'미확보')+' · 최초 가용성 독립 검증 전');
+   if(a.status==='included'){
+    line(d,'p','추가 전 '+pct(a.baselineProbability)+' · '+(a.baselineWarning?'후보 경보':'후보 미경보')+' · 기록 '+a.baselineRecordedAt);
+    line(d,'p','추가 후 '+pct(a.augmentedProbability)+' · '+(a.augmentedWarning?'후보 경보':'후보 미경보')+' · 기록 '+a.augmentedRecordedAt);
+    line(d,'p','사후 입력 결과 '+(a.actual?'급락 조건 충족 · 최초 '+a.firstHitDate+' (제'+a.firstHitSession+' 관측일)':'급락 조건 미충족')+' · Brier 감소 '+num(a.brierImprovement)+' · 인과관계 미검증');
+   }else line(d,'p','공통 평가 제외 · 기여도 및 모델별 판단 비교 보류');
+  }
   if(r.audit.length>100)line($('scLocalAudit'),'p','최초 100건 표시');
  }catch(e){if(token===signalEpoch)$('scLocalStatus').textContent='등록 보류: '+e.message;}
 };

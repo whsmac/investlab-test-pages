@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "d4ac48b52b742e6a5e8c440e6fd50f0e99479102",
+  "verifiedDevHead": "d1c9970f3352f3b951b3ff2324d0ffaa30783ceb",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -558,6 +558,90 @@
       "remaining": [
         "Actual device/user acceptance and independent actual records separate"
       ]
+    },
+    {
+      "id": "24-3",
+      "stage": "D7",
+      "original": "실제 지수와 예측지수 통합 그래프",
+      "scope": "Local NDX/SPX isolation, same date and units, target-only and missing observation, no invented points",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "de1f02fe989e9f9dbae07e25d0070e225d8dd7dc"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "blob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "d1569bc504760a4a459c1fdd8d58b8e74a7d2acd"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "128cbfb49a807eba40a7d1f904afa075ab0e7cbf"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "blob": "889a2d5c67bea118052c5b3b5961f2c3bd67ef24"
+        }
+      ],
+      "ci": {
+        "runId": 49508297619,
+        "jobId": 152416128183,
+        "test": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated input data and real device/user acceptance separate"
+      ]
+    },
+    {
+      "id": "24-9",
+      "stage": "D7",
+      "original": "그래프 선택 시 날짜별 실제 지수·예측지수·오차 표시",
+      "scope": "Local plot click/tap and date select, cursor synchronization, exact observation and predicted values and errors, missing-value state",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "de1f02fe989e9f9dbae07e25d0070e225d8dd7dc"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "blob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "d1569bc504760a4a459c1fdd8d58b8e74a7d2acd"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "128cbfb49a807eba40a7d1f904afa075ab0e7cbf"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "blob": "889a2d5c67bea118052c5b3b5961f2c3bd67ef24"
+        }
+      ],
+      "ci": {
+        "runId": 49508297619,
+        "jobId": 152416128183,
+        "test": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated input data and real device/user acceptance separate"
+      ]
     }
   ],
   "pending": [
@@ -590,12 +674,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 15,
+    "developmentCompletionVerified": 17,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 15,
+      "A": 17,
       "B": 250,
-      "C": 211,
+      "C": 209,
       "D": 59
     }
   },
@@ -920,6 +1004,56 @@
       },
       "remaining": [
         "Independent official exchange session validation for actual trading dates"
+      ]
+    },
+    {
+      "ids": [
+        "24-7",
+        "24-10"
+      ],
+      "stage": "D7",
+      "scope": "Independent target-date evaluation range, selected base/target calendar-day horizon, linked common-sample metrics, per-model sample counts and invalid/empty range clearing",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "de1f02fe989e9f9dbae07e25d0070e225d8dd7dc"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "blob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "d1569bc504760a4a459c1fdd8d58b8e74a7d2acd"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "128cbfb49a807eba40a7d1f904afa075ab0e7cbf"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "blob": "889a2d5c67bea118052c5b3b5961f2c3bd67ef24"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-paired.mjs",
+          "blob": "a4585c1b787547d469dcc2c2f9b8fff21012be02"
+        },
+        {
+          "path": "tests/phase2-forecast-paired.test.mjs",
+          "blob": "65c4b80f2f54c085fee742090e1ab3829e5d1daa"
+        }
+      ],
+      "ci": {
+        "runId": 49508297619,
+        "jobId": 152416128183,
+        "test": "Explicit residual 325 requirement 24-10 paired evaluation scope",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Standard official session horizons, actual records, broader regime/alert/institution metric linkage and operational acceptance"
       ]
     }
   ]

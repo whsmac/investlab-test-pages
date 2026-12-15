@@ -28,7 +28,8 @@ export function reviewSignalContribution(warning,packet,opts={}){
  }
  const audit=[],paired=[];
  for(const r of base.audit){
-  const item={anchor:r.anchor,end:r.end,status:r.status,actual:r.actual,state:null};
+  const planned=windows.get(r.anchor),supplied=evidence.get(r.anchor);
+  const item={anchor:r.anchor,end:r.end,status:r.status,actual:r.actual,state:null,issuedAt:planned.issuedAt,inputAvailableThrough:planned.inputAvailableThrough,trainingAvailableThrough:a.trainingAvailableThrough,evidenceAvailableAt:supplied?.availableAt??null,evidenceSourceRef:supplied?.sourceRef??null,evidenceHash:supplied?.evidenceHash??null,firstAvailableVerified:false};
   if(r.status!=='paired'){audit.push(item);continue;}
   const w=windows.get(r.anchor),e=evidence.get(r.anchor),i=issues.get(r.anchor+'|'+a.id),j=issues.get(r.anchor+'|'+b.id);
   if(instant(a.trainingAvailableThrough)>instant(w.inputAvailableThrough))item.status='training-after-cutoff';
@@ -38,6 +39,9 @@ export function reviewSignalContribution(warning,packet,opts={}){
   else{
    item.status='included';item.state=e.state;
    item.baselineProbability=i.probability;item.augmentedProbability=j.probability;
+   item.baselineRecordedAt=i.recordedAt;item.augmentedRecordedAt=j.recordedAt;
+   item.baselineWarning=i.probability>=base.decisionThreshold;item.augmentedWarning=j.probability>=base.decisionThreshold;
+   item.firstHitDate=r.firstHitDate;item.firstHitSession=r.firstHitSession;
    item.brierImprovement=(i.probability-Number(r.actual))**2-(j.probability-Number(r.actual))**2;
    paired.push(r);
   }
