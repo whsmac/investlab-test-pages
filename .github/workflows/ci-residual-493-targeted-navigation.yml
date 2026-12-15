@@ -1,30 +1,30 @@
-name: Residual 584 mobile bottom sheet regression (NO DEPLOY)
+name: Residual 585 institution revision chart labels regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
 permissions:
   contents: read
 jobs:
-  period:
+  revision:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0e0f8c25f0f5f13ebd60cb17101825b5d62fdeec
+          ref: 419de59113bf17c7666a9a7c601fdd1ce495056f
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "0e0f8c25f0f5f13ebd60cb17101825b5d62fdeec"
+        run: test "$(git rev-parse HEAD)" = "419de59113bf17c7666a9a7c601fdd1ce495056f"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Unit regression and approved requirement audit
         run: |
-          node --test tests/phase2-event-discovery.test.mjs tests/phase2-menu-integration.test.mjs tests/phase2-market-case-compare.test.mjs
+          node --test tests/phase2-institution-history.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline event graph regression
-        run: node --test tests/market-inflection.browser.test.mjs tests/phase2-navigation.browser.test.mjs
+      - name: Offline institutional revision graph regression
+        run: node --test tests/phase2-mobile-institution-tables.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs
