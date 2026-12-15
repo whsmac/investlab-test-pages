@@ -1,0 +1,307 @@
+{
+  "format": "INVESTLAB_SPREAD_WINDOW_GROUPING_V1",
+  "classification": "date-window-feasibility-only",
+  "reviewDate": "2026-12-15",
+  "method": "closed date intervals; greedy earliest endpoint with deterministic exit-date tie break; no selection on outcomes",
+  "results": [
+    {
+      "minimumObservedDays": 1,
+      "horizonMonths": 1,
+      "candidateCount": 8,
+      "overlapPairs": 4,
+      "overlapGroupCount": 5,
+      "groupSizes": [
+        1,
+        2,
+        1,
+        1,
+        3
+      ],
+      "maxNonoverlapCount": 5,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2007-05-22",
+        "2019-08-30",
+        "2022-04-05",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 1,
+      "horizonMonths": 3,
+      "candidateCount": 8,
+      "overlapPairs": 6,
+      "overlapGroupCount": 4,
+      "groupSizes": [
+        3,
+        1,
+        1,
+        3
+      ],
+      "maxNonoverlapCount": 4,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2019-08-30",
+        "2022-04-05",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 1,
+      "horizonMonths": 6,
+      "candidateCount": 8,
+      "overlapPairs": 6,
+      "overlapGroupCount": 4,
+      "groupSizes": [
+        3,
+        1,
+        1,
+        3
+      ],
+      "maxNonoverlapCount": 4,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2019-08-30",
+        "2022-04-05",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 1,
+      "horizonMonths": 12,
+      "candidateCount": 8,
+      "overlapPairs": 6,
+      "overlapGroupCount": 4,
+      "groupSizes": [
+        3,
+        1,
+        1,
+        3
+      ],
+      "maxNonoverlapCount": 4,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2019-08-30",
+        "2022-04-05",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 5,
+      "horizonMonths": 1,
+      "candidateCount": 4,
+      "overlapPairs": 1,
+      "overlapGroupCount": 3,
+      "groupSizes": [
+        1,
+        2,
+        1
+      ],
+      "maxNonoverlapCount": 3,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2007-05-22",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 5,
+      "horizonMonths": 3,
+      "candidateCount": 4,
+      "overlapPairs": 3,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        3,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 5,
+      "horizonMonths": 6,
+      "candidateCount": 4,
+      "overlapPairs": 3,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        3,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 5,
+      "horizonMonths": 12,
+      "candidateCount": 4,
+      "overlapPairs": 3,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        3,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 20,
+      "horizonMonths": 1,
+      "candidateCount": 2,
+      "overlapPairs": 0,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        1,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 20,
+      "horizonMonths": 3,
+      "candidateCount": 2,
+      "overlapPairs": 0,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        1,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 20,
+      "horizonMonths": 6,
+      "candidateCount": 2,
+      "overlapPairs": 0,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        1,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 20,
+      "horizonMonths": 12,
+      "candidateCount": 2,
+      "overlapPairs": 0,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        1,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 60,
+      "horizonMonths": 1,
+      "candidateCount": 2,
+      "overlapPairs": 0,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        1,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 60,
+      "horizonMonths": 3,
+      "candidateCount": 2,
+      "overlapPairs": 0,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        1,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 60,
+      "horizonMonths": 6,
+      "candidateCount": 2,
+      "overlapPairs": 0,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        1,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    },
+    {
+      "minimumObservedDays": 60,
+      "horizonMonths": 12,
+      "candidateCount": 2,
+      "overlapPairs": 0,
+      "overlapGroupCount": 2,
+      "groupSizes": [
+        1,
+        1
+      ],
+      "maxNonoverlapCount": 2,
+      "selectedExitDates": [
+        "2007-03-21",
+        "2024-08-27"
+      ],
+      "independentSampleCount": null
+    }
+  ],
+  "officialCalendarVerified": false,
+  "firstAvailableVerified": false,
+  "sourceRightsVerified": false,
+  "actualMarketReturns": null,
+  "predictiveResults": null,
+  "modelEligible": false,
+  "databaseWrites": 0
+}
