@@ -32,3 +32,8 @@
 /* 588: statement labels and value axis retain readable size on narrow screens. */
 #institutionConversionChart{min-width:0;max-width:100%}
 #institutionConversionChart .institution-revision-chart svg{min-width:680px;max-width:680px}
+
+/* 596: preserve axis label readability without widening the page. */
+.it-chart-viewport{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.it-chart-viewport:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
+@media(max-width:850px){#itChart .it-chart-viewport svg{min-width:576px;max-width:600px}}
