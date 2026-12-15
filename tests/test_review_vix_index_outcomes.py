@@ -1,6 +1,6 @@
 import unittest
 from datetime import date,timedelta
-from scripts.review_vix_index_outcomes import compare_index_outcomes
+from scripts.review_vix_index_outcomes import compare_index_outcomes, recovery_summary
 
 class IndexOutcomeReview(unittest.TestCase):
     def setUp(self):
@@ -33,3 +33,20 @@ class IndexOutcomeReview(unittest.TestCase):
         self.p[self.days[1]]=float("nan")
         with self.assertRaises(ValueError):
             compare_index_outcomes(self.days,self.v,self.p)
+
+    def test_recovery_and_censoring(self):
+        r=recovery_summary([[0,-2,-3,0,1],[0,-1,0,-4,-2],[0,1,2],[0,-2,-2,0]])
+        self.assertEqual((r["n"],r["declined"],r["no_decline"],r["recovered"],r["unrecovered"]),(4,3,1,2,1))
+        self.assertEqual(r["median_from_trough_recovered_only"],1.5)
+        self.assertEqual(r["median_from_onset_recovered_only"],3)
+        self.assertIsNone(recovery_summary([[0,-1]])["median_from_trough_recovered_only"])
+        self.assertIsNone(recovery_summary([])["median_min_pct"])
+
+    def test_recovery_cohort_split(self):
+        self.v[self.days[8]]=24
+        self.v[self.days[9]]=25
+        r=compare_index_outcomes(self.days,self.v,self.p)["horizons"]["5"]["recovery"]
+        self.assertEqual(r["all"]["n"],2)
+        self.assertEqual(r["jump_ge_3"]["n"],1)
+        self.assertEqual(r["jump_lt_3"]["n"],1)
+        self.assertEqual(r["all"]["no_decline"],2)
