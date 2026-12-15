@@ -1,3 +1,4 @@
+import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {EVENT_MARKER_STYLES} from '../analysis/phase2-display-range.mjs';
 import {forecastComposeLink,forecastComposeText,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
@@ -222,7 +223,7 @@ $('irvFile').onchange=async()=>{
   if(!f||f.size>4000000||!packet||!institutionPacket||!$('fiConsent').checked)throw Error('기관/자체 자료 및 이용조건 확인');
   const p=JSON.parse(await f.text());if(token!==revisionEpoch||!packet||!institutionPacket||!$('fiConsent').checked)return;
   const r=reviewRevisionPredictions(packet,institutionPacket,p,{consent:true,asOf});
-  $('irvStatus').textContent=r.institution+' · '+r.ticker+' · '+r.scenario+' · '+r.horizonDays+'일 이내 다음 발표 · 비교 '+r.pairedCount+'/'+r.plannedCount+'건 · 발표 미확보 '+r.observedNoStatementCount+'건 · 실제 검증 0건';
+  $('irvStatus').textContent=r.institution+' · '+(MARKET_INDEX_NAMES[r.ticker]??r.ticker)+' · '+r.scenario+' · '+r.horizonDays+'일 이내 다음 발표 · 비교 '+r.pairedCount+'/'+r.plannedCount+'건 · 발표 미확보 '+r.observedNoStatementCount+'건 · 실제 검증 0건';
   for(const m of r.metrics){const a=line($('irvMetrics'),'article','');line(a,'h4',model(m.modelId)+' · '+m.version);line(a,'p','방향 일치 '+m.correct+'/'+m.n+'건 · '+fmt(m.accuracy===null?null:m.accuracy*100)+'% · 수정 방향 일치 '+m.changedCorrect+'/'+m.changedCount+'건 · 평균 적중 선행 '+fmt(m.meanCorrectChangeLeadHours)+'시간');}
   const names={up:'상향',down:'하향',unchanged:'유지'},states={'paired':'비교 포함','overlap':'기간 중복','reference-unconfirmed':'기준 발표 미확인','reference-not-unique-latest':'기준 최신 발표 불일치','pending':'기간 미종료','missing-prediction':'명시적 예측 누락','target-mismatch':'목표일 불일치','no-statement-observed':'후속 발표 미확보','next-statement-unconfirmed':'후속 발표 중복/단위 오류','recorded-after-statement':'발표 전 기록 미확인'};
   for(const a of r.audit.slice(0,100)){
@@ -388,7 +389,7 @@ $('ixcFile').onchange=async()=>{
   if(!f||f.size>4000000||!packet||!$('fvConsent').checked)throw Error('예측자료 및 이용조건 확인');
   const p=JSON.parse(await f.text());if(token!==indexContributionEpoch||!packet||!$('fvConsent').checked)return;
   const r=reviewIndexContribution(packet,p,{consent:true,asOf});
-  $('ixcStatus').textContent=r.signal.label+' · '+r.ticker+' · '+r.mode+' · '+r.horizonDays+' 달력일 · 목표일 '+r.target.n+'/'+r.plannedCount+'건 · 완전 경로 '+r.path.n+'건 · 실제 평가 0건';
+  $('ixcStatus').textContent=r.signal.label+' · '+(MARKET_INDEX_NAMES[r.ticker]??r.ticker)+' · '+r.mode+' · '+r.horizonDays+' 달력일 · 목표일 '+r.target.n+'/'+r.plannedCount+'건 · 완전 경로 '+r.path.n+'건 · 실제 평가 0건';
   const root=$('ixcMetrics');
   line(root,'p','모델 '+r.baselineId+' → '+r.augmentedId+' · '+r.version+' · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 누락'));
   line(root,'p','목표일 MAE '+fmt(r.target.baselineMae)+' → '+fmt(r.target.augmentedMae)+' %p · 감소 '+fmt(r.target.maeReduction)+' %p · 보합 '+fmt(r.target.flatMae)+' %p');
@@ -413,7 +414,7 @@ $('pfrFile').onchange=async()=>{
   if(!f||f.size>4000000||!packet||!$('fvConsent').checked)throw Error('예측자료 및 이용조건 확인');
   const p=JSON.parse(await f.text());if(token!==priceRegimeEpoch||!packet||!$('fvConsent').checked)return;
   const r=reviewFuturePriceRegimes(packet,p,{consent:true,asOf}),labels={UP:'상승',SIDEWAYS:'횡보',DOWN:'하락'},pct=v=>v===null?'미평가':fmt(v*100)+'%';
-  $('pfrStatus').textContent=r.ticker+' · '+r.mode+' · '+r.horizonDays+' 달력일 · 공통 표본 '+r.includedCount+'/'+r.plannedCount+'건 · 실제 평가 0건';
+  $('pfrStatus').textContent=(MARKET_INDEX_NAMES[r.ticker]??r.ticker)+' · '+r.mode+' · '+r.horizonDays+' 달력일 · 공통 표본 '+r.includedCount+'/'+r.plannedCount+'건 · 실제 평가 0건';
   const root=$('pfrMetrics');line(root,'p',(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 누락')+' · 실제 '+r.classCounts.map(x=>labels[x.label]+' '+x.n+'건').join(' / '));
   for(const m of r.models){
    const d=line(root,'details','');line(d,'summary',m.modelId+' · 적중 '+m.correct+'/'+m.n+' · 정확도 '+pct(m.accuracy));line(d,'p','균형 정확도 '+pct(m.balancedAccuracy)+' · 횡보 고정 기준 '+pct(m.sidewaysBenchmark));
