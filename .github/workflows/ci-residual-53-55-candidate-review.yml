@@ -1,4 +1,4 @@
-name: Residual 422-423 exact candidate 2000 index intake floor (NO DEPLOY)
+name: Residual 424-425 exact candidate index calendar and study scope (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 423
-            sha: 59a6ad1b3bd671f67a6a7f305662d56424da49f2
+          - stage: 425
+            sha: e4c4a1dcfc7fe7c5e88dce089cd252e3730ea477
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,10 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 424-425 index calendar and study scope
+        run: |
+          node --test tests/audit-index-history.test.mjs
+          python -m unittest discover -s tests -p test_generate_index_calendar_candidate.py
       - name: Explicit residual 422-423 index intake research floor
         run: node --test tests/review-index-extract-quality.test.mjs tests/import-fred-index-csv.test.mjs
       - name: Explicit residual 421 report period boundaries
@@ -180,8 +184,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 423
-            sha: 59a6ad1b3bd671f67a6a7f305662d56424da49f2
+          - stage: 425
+            sha: e4c4a1dcfc7fe7c5e88dce089cd252e3730ea477
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -201,8 +205,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 423
-            sha: 59a6ad1b3bd671f67a6a7f305662d56424da49f2
+          - stage: 425
+            sha: e4c4a1dcfc7fe7c5e88dce089cd252e3730ea477
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -250,8 +254,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 423
-            sha: 59a6ad1b3bd671f67a6a7f305662d56424da49f2
+          - stage: 425
+            sha: e4c4a1dcfc7fe7c5e88dce089cd252e3730ea477
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
