@@ -19,6 +19,12 @@ export function resolveEventResearchRange(requestedFrom,requestedTo,first,last){
  const from=[requestedFrom,first].sort().at(-1),to=[requestedTo,last].sort()[0];
  return from>to?null:{from,to,asOf:last,clipped:from!==requestedFrom||to!==requestedTo};
 }
+// Research filters only, not empirically calibrated index thresholds.
+export function resolveEventThresholds(ticker,mode,individual={}){
+ req(['NDX','SPX'].includes(ticker),'지수 조건 오류');const selected=mode==='individual'?individual[ticker]:mode;
+ if(selected==='both')return [3,5];
+ req(typeof selected==='string'&&/^(?:1\.5|[1-9]|1[0-5])$/.test(selected),'변동폭 선택 오류');return [Number(selected)];
+}
 export function splitEventRows(rows){
  req(Array.isArray(rows)&&rows.length<=12000,'시세 범위 오류');let prev='',run=[],groups=[];
  for(const r of rows){req(day(r?.date)&&r.date>prev&&(r.close===null||Number.isFinite(r.close)&&r.close>0),'관측자료 오류');
