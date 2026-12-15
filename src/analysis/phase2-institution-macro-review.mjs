@@ -1,0 +1,51 @@
+// Descriptive local macro forecast vs declared first/revised releases. No data acquisition.
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+const req=(v,m)=>{if(!v)throw Error(m);};
+const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const text=(v,n=160)=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=n;
+const val=v=>Number.isFinite(v)&&Math.abs(v)<=1e12;
+const url=v=>{try{const u=new URL(v);return text(v,2048)&&u.protocol==='https:'&&!u.username&&!u.password&&!u.hash;}catch{return false;}};
+const key=(...x)=>JSON.stringify(x);
+const mean=x=>x.length?x.reduce((a,b)=>a+b,0)/x.length:null;
+function period(p,f){return typeof p==='string'&&(f==='monthly'?/^\d{4}-(0[1-9]|1[0-2])$/.test(p):f==='quarterly'?/^\d{4}-Q[1-4]$/.test(p):/^\d{4}$/.test(p))&&Number(p.slice(0,4))>=1900;}
+function time(r){const pub=instant(r.publishedAt),av=instant(r.availableAt);req(pub!==null&&(r.availableAt===null||av!==null&&av>=pub),'발표/가용시각 오류');return {pub,av};}
+export function reviewInstitutionMacro(raw,{consent=false,asOf}={}){
+ const now=instant(asOf);req(consent===true&&now!==null&&exact(raw,['format','classification','series','windows','forecasts','releases'])&&raw.format==='INVESTLAB_INSTITUTION_MACRO_LOCAL_V1'&&['synthetic','user-supplied-unverified'].includes(raw.classification),'로컬 연구 형식/이용조건 오류');
+ const series=new Map(),windows=new Map(),ids=new Set(),forecasts=new Map(),releases=new Map();
+ for(const [a,limit] of [[raw.series,100],[raw.windows,2000],[raw.forecasts,10000],[raw.releases,10000]])req(Array.isArray(a)&&a.length<=limit,'자료 범위 오류');
+ for(const s of raw.series){req(exact(s,['id','provider','metric','frequency','unit','basis','seasonalAdjustment'])&&[s.id,s.provider,s.metric,s.basis].every(x=>text(x))&&['monthly','quarterly','annual'].includes(s.frequency)&&['percent','index-points','count','currency','annualized-percent'].includes(s.unit)&&['SA','NSA','not-applicable'].includes(s.seasonalAdjustment)&&!series.has(s.id),'지표 정의 오류');series.set(s.id,s);}
+ for(const w of raw.windows){const s=series.get(w.seriesId),cut=instant(w.cutoffAt),k=key(w.institution,w.seriesId,w.period,w.scenario,w.cutoffAt);req(exact(w,['id','institution','seriesId','period','scenario','cutoffAt'])&&[w.id,w.institution,w.scenario].every(x=>text(x))&&s&&period(w.period,s.frequency)&&cut!==null&&cut<=now&&!windows.has(w.id)&&!ids.has(k),'사전 비교창 정의 오류');windows.set(w.id,w);ids.add(k);}
+ ids.clear();
+ for(const f of raw.forecasts){const s=series.get(f.seriesId);req(exact(f,['id','institution','seriesId','period','scenario','value','publishedAt','availableAt','sourceUrl','sourceVersion'])&&[f.id,f.institution,f.scenario,f.sourceVersion].every(x=>text(x))&&s&&period(f.period,s.frequency)&&val(f.value)&&url(f.sourceUrl)&&!ids.has(f.id),'전망 선언 오류');ids.add(f.id);const k=key(f.institution,f.seriesId,f.period,f.scenario),a=forecasts.get(k)??[];a.push({...f,...time(f)});forecasts.set(k,a);}
+ for(const r of raw.releases){const s=series.get(r.seriesId);req(exact(r,['id','seriesId','period','edition','value','publishedAt','availableAt','sourceUrl','sourceVersion'])&&[r.id,r.sourceVersion].every(x=>text(x))&&s&&period(r.period,s.frequency)&&Number.isInteger(r.edition)&&r.edition>=1&&r.edition<=1000&&(r.value===null||val(r.value))&&url(r.sourceUrl)&&!ids.has(r.id),'실측 발표본 선언 오류');ids.add(r.id);const k=key(r.seriesId,r.period),a=releases.get(k)??[];a.push({...r,...time(r)});releases.set(k,a);}
+ const audit=[],paired=[];
+ for(const w of windows.values()){
+   const cut=instant(w.cutoffAt),a={...w,status:null,forecastId:null,first:null,latest:null};
+   const finish=status=>{a.status=status;audit.push(a);};
+   const rs=(releases.get(key(w.seriesId,w.period))??[]).filter(x=>x.pub<=now).sort((a,b)=>a.edition-b.edition);
+   if(!rs.length){finish('no-release');continue;}
+   if(rs[0].edition!==1){finish('first-edition-missing');continue;}
+   if(rs.some((x,i)=>x.edition!==i+1||i>0&&(x.pub<=rs[i-1].pub||x.av!==null&&rs[i-1].av!==null&&x.av<rs[i-1].av))){finish('ambiguous-or-incomplete-editions');continue;}
+   const first=rs[0];
+   if(first.pub<=cut){finish('cutoff-not-before-first-release');continue;}
+   if(first.av===null||first.av>now||first.value===null){finish('first-release-unavailable');continue;}
+   const fs=(forecasts.get(key(w.institution,w.seriesId,w.period,w.scenario))??[]).filter(x=>x.pub<=cut);
+   if(fs.some(x=>x.av===null)){finish('forecast-availability-unknown');continue;}
+   const eligible=fs.filter(x=>x.av<=cut).sort((a,b)=>b.pub-a.pub);
+   if(!eligible.length){finish('no-prior-forecast');continue;}
+   if(eligible.length>1&&eligible[0].pub===eligible[1].pub){finish('ambiguous-forecast');continue;}
+   const f=eligible[0];a.forecastId=f.id;a.forecastValue=f.value;a.forecastPublishedAt=f.publishedAt;a.forecastAvailableAt=f.availableAt;
+   const observe=x=>({releaseId:x.id,edition:x.edition,publishedAt:x.publishedAt,availableAt:x.availableAt,value:x.value,signedError:f.value-x.value,absoluteError:Math.abs(f.value-x.value)});
+   a.first=observe(first);
+   const last=rs.at(-1);
+   // Do not silently fall back to older numeric observations if latest declared edition is unavailable.
+   if(last.av!==null&&last.av<=now&&last.value!==null&&rs.every(x=>x.av!==null&&x.av<=now))a.latest=observe(last);
+   a.revisionDelta=a.latest?a.latest.value-a.first.value:null;
+   finish('paired-first');paired.push(a);
+ }
+ const groups=new Map();
+ for(const w of windows.values()){const k=key(w.institution,w.seriesId,w.scenario),g=groups.get(k)??{institution:w.institution,seriesId:w.seriesId,scenario:w.scenario,planned:0,rows:[]};g.planned++;groups.set(k,g);}
+ for(const a of paired)groups.get(key(a.institution,a.seriesId,a.scenario)).rows.push(a);
+ const summaries=[...groups.values()].map(g=>{const same=g.rows.filter(x=>x.latest),unique=new Set(g.rows.map(x=>x.period));return {institution:g.institution,seriesId:g.seriesId,scenario:g.scenario,unit:series.get(g.seriesId).unit,planned:g.planned,pairedFirst:g.rows.length,pairedBoth:same.length,uniquePeriods:unique.size,repeatedPeriodWindows:g.rows.length-unique.size,firstMae:mean(g.rows.map(x=>x.first.absoluteError)),matchedFirstMae:mean(same.map(x=>x.first.absoluteError)),matchedLatestMae:mean(same.map(x=>x.latest.absoluteError)),matchedMeanRevision:mean(same.map(x=>x.revisionDelta))};});
+ return {classification:raw.classification,asOf,planned:windows.size,pairedFirst:paired.length,pairedBoth:paired.filter(x=>x.latest).length,audit,summaries,sourceVerified:false,firstAvailableVerified:false,releaseCoverageVerified:false,planPreregistrationVerified:false,actualEvaluatedPairs:0,aggregateRankingAllowed:false,modelEligible:false,operationalAlert:false,requests:0,databaseWrites:0};
+}
