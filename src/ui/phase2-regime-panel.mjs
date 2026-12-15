@@ -16,7 +16,9 @@ function render(){
  for(const [id,label] of Object.entries(REGIME_LABELS)){const n=add(stages,'span',label+(id===r.suppliedCandidate?' (입력 후보)':''));if(id===r.suppliedCandidate)n.className='regime-selected';}root.append(stages);
  add(root,'p','국면 배열은 분류 목록이며 고정된 순환 순서나 전환 예측이 아닙니다.');
  add(root,'p','검토 기준 '+r.asOf+' · 마지막 입력 판단 이후 '+fmt(r.latestAgeDays)+'일 경과 · 점수 비교 간격 '+fmt(r.comparisonSpanDays)+'일 · 오래된 입력도 현재 시장 판단으로 승격하지 않습니다.');
- add(root,'p','입력 위험점수 '+fmt(r.riskScore)+' / 100 · 직전 대비 '+fmt(r.riskChange)+'점 · '+(labels[r.riskDirection]??'방향 미확인'));
+ const directionText=r.riskChange===null?'비교 불가 (직전 또는 현재 점수 미확보)':fmt(r.previous.riskScore)+' → '+fmt(r.riskScore)+'점 · '+(r.riskChange>0?'+':'')+fmt(r.riskChange)+'점 · '+labels[r.riskDirection];
+ const directionLine=add(root,'p','입력 위험점수 '+fmt(r.riskScore)+' / 100 · '+directionText);directionLine.dataset.regimeRiskDirection=r.riskDirection??'missing';
+ add(root,'p','점수 상승은 입력 위험의 악화, 점수 하락은 개선을 뜻합니다. 동일한 현재 점수라도 방향은 다를 수 있으며 실제 주가 방향이나 급락 확률이 아닙니다.');
  add(root,'p','변화 속도 '+fmt(r.riskChangePerDay)+'점/일 · 직전 속도 대비 '+fmt(r.rateChange)+'점/일 · 동일 방향 관측 범위 '+fmt(r.observedDirectionSpanDays)+'일');
  add(root,'p','동일 후보 관측 범위 '+fmt(r.observedCandidateSpanDays)+'일 · '+(r.transitionObserved?'직전 기록과 후보 변경 관측':'후보 전환 미확인')+' · 실제 지속기간 및 미래 전환은 미검증');
  add(root,'p','판단 근거 '+(8-r.counts.missing)+'/8 · '+(r.conflict?'서로 상충하는 입력 근거 있음':'상충 미관측 (일치 검증 아님)')+' · 독립 출처 검증 없음');
