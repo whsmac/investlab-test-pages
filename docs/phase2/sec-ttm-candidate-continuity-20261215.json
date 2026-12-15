@@ -1,0 +1,530 @@
+{
+  "format": "INVESTLAB_SEC_TTM_CANDIDATE_CONTINUITY_V1",
+  "classification": "stored-candidate-existence-only",
+  "quarters": [
+    "2025-12-31",
+    "2026-03-31",
+    "2026-06-30",
+    "2026-09-30"
+  ],
+  "captureCutoffExclusive": "2026-12-09",
+  "issuers": [
+    {
+      "ticker": "MSFT",
+      "revenue": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "operatingIncome": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "capex": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "ocf": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "interest": {
+        "capture": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      }
+    },
+    {
+      "ticker": "GOOGL",
+      "revenue": {
+        "capture": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      },
+      "operatingIncome": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "capex": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "ocf": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "interest": {
+        "capture": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      }
+    },
+    {
+      "ticker": "AMZN",
+      "revenue": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "operatingIncome": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "capex": {
+        "capture": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      },
+      "ocf": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "interest": {
+        "capture": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      }
+    },
+    {
+      "ticker": "META",
+      "revenue": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "operatingIncome": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "capex": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "ocf": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "interest": {
+        "capture": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      }
+    },
+    {
+      "ticker": "TSLA",
+      "revenue": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "operatingIncome": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "capex": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "ocf": {
+        "capture": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "within90": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "sameTagCapture": true,
+        "sameTagWithin90": true
+      },
+      "interest": {
+        "capture": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      }
+    },
+    {
+      "ticker": "SPCX",
+      "revenue": {
+        "capture": [
+          false,
+          false,
+          true,
+          true
+        ],
+        "within90": [
+          false,
+          false,
+          true,
+          true
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      },
+      "operatingIncome": {
+        "capture": [
+          false,
+          false,
+          true,
+          true
+        ],
+        "within90": [
+          false,
+          false,
+          true,
+          true
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      },
+      "capex": {
+        "capture": [
+          false,
+          false,
+          false,
+          true
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          true
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      },
+      "ocf": {
+        "capture": [
+          false,
+          false,
+          false,
+          true
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          true
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      },
+      "interest": {
+        "capture": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "within90": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "sameTagCapture": false,
+        "sameTagWithin90": false
+      }
+    }
+  ],
+  "quarterMetricSlots": 120,
+  "captureQuarterCandidates": 78,
+  "within90QuarterCandidates": 78,
+  "issuerMetricCombinations": 30,
+  "sameTagCaptureCombinations": 18,
+  "sameTagWithin90Combinations": 18,
+  "capexAndOcfContinuity": [
+    "MSFT",
+    "GOOGL",
+    "META",
+    "TSLA"
+  ],
+  "valuesSelected": false,
+  "ttmComputed": false,
+  "firstAvailableVerified": false,
+  "originalFilingsReconciled": false,
+  "aiSpecificCapexVerified": false,
+  "modelEligible": false,
+  "databaseWrites": 0
+}
