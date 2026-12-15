@@ -1,0 +1,5 @@
+# D10 residual 418–419 — completion-first evidence review (candidate)
+
+418: 25-92 local development completion from B to A, after exact 409 candidate run 49529851364 (4/4), job 152491010683. Existing browser print/PDF route and text copy, clipboard fallback, selected report only, print-media isolation and afterprint cleanup. No separate editor or PDF engine introduced. Actual printer/PDF save and operational acceptance are not verified. All six evidence blobs identical between tested 409 and parent 417. No new app code. Candidate A29 B242 C206 D58; canonical trace 587/535/51/1/0 unchanged.
+
+419: Rechecked preserved requirement IDs and exact column-3 texts at e9a64837146ea4385b7c68bc13b6221446610b2e vs 8f09f67e16385c59debf24b6532ed9a48a643b32: 587 each, 0 missing/added/changed. This supports the preservation portion of 26-7, not full implementation/function migration, so no additional promotion. Existing prior D9 audit records 517 original 01–25 requirements plus 22 subsequent 23-series additions. No acquisition, actual data/DB, deployment, email, main, model, OP actions. Exact cumulative CI pending.

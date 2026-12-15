@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "384ab86d3352e9e4a6856a84266dc9d67590aa98",
+  "verifiedDevHead": "8f09f67e16385c59debf24b6532ed9a48a643b32",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1128,6 +1128,52 @@
       "remaining": [
         "Actual shared server, real outlook source, external AI provider and operational acceptance remain separate."
       ]
+    },
+    {
+      "id": "25-92",
+      "stage": "D9",
+      "original": "별도 고급 보고서 생성 및 편집 기능 개발 제외",
+      "scope": "Existing simple local report text copying and native browser print/PDF route only; no separate advanced report editor or dedicated PDF generation engine. Explicit consent, selected report isolation, clipboard fallback, print-only selected detail and afterprint cleanup tested. Actual print dialog/PDF file and device acceptance are separate.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "178c766393e1cbe8ea96a9264acd7caa19372bad"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "assets/knowledge-center.css",
+          "blob": "b5ca3b51524de035bf62254fc03381c74c47256f"
+        },
+        {
+          "path": "tests/shared-report-copy.test.mjs",
+          "blob": "5d0d0e21a2768e52aea9faa023ea679ce2bab643"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "ci": {
+        "runId": 49529851364,
+        "jobId": 152491010683,
+        "test": "copy only selected report and ancestors with source IDs, stance and limitations; consent and exact validated snapshot required; shared report generated from same workspace, archived and read in overview (clipboard success/fallback and native print stub, print media isolation, afterprint cleanup)",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual printer / browser PDF save and user/device acceptance; actual shared server and data remain separate."
+      ]
     }
   ],
   "pending": [
@@ -1160,11 +1206,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 28,
+    "developmentCompletionVerified": 29,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 28,
-      "B": 243,
+      "A": 29,
+      "B": 242,
       "C": 206,
       "D": 58
     }
