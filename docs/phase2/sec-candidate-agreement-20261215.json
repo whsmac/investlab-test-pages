@@ -1,0 +1,104 @@
+{
+  "format": "INVESTLAB_SEC_CANDIDATE_AGREEMENT_V1",
+  "classification": "stored-candidate-agreement-only",
+  "quarters": [
+    "2025-12-31",
+    "2026-03-31",
+    "2026-06-30",
+    "2026-09-30"
+  ],
+  "captureCutoffExclusive": "2026-12-09",
+  "issuers": [
+    {
+      "ticker": "MSFT",
+      "slots": 20,
+      "available": 16,
+      "uniqueValue": 16,
+      "conflictingValues": 0,
+      "multiplePaths": 8,
+      "multipleTags": 0,
+      "amendmentPaths": 0,
+      "distinctAccessions": 5
+    },
+    {
+      "ticker": "GOOGL",
+      "slots": 20,
+      "available": 12,
+      "uniqueValue": 12,
+      "conflictingValues": 0,
+      "multiplePaths": 2,
+      "multipleTags": 0,
+      "amendmentPaths": 0,
+      "distinctAccessions": 5
+    },
+    {
+      "ticker": "AMZN",
+      "slots": 20,
+      "available": 12,
+      "uniqueValue": 12,
+      "conflictingValues": 0,
+      "multiplePaths": 6,
+      "multipleTags": 0,
+      "amendmentPaths": 0,
+      "distinctAccessions": 5
+    },
+    {
+      "ticker": "META",
+      "slots": 20,
+      "available": 16,
+      "uniqueValue": 15,
+      "conflictingValues": 1,
+      "multiplePaths": 4,
+      "multipleTags": 0,
+      "amendmentPaths": 0,
+      "distinctAccessions": 5
+    },
+    {
+      "ticker": "TSLA",
+      "slots": 20,
+      "available": 16,
+      "uniqueValue": 16,
+      "conflictingValues": 0,
+      "multiplePaths": 4,
+      "multipleTags": 0,
+      "amendmentPaths": 0,
+      "distinctAccessions": 5
+    },
+    {
+      "ticker": "SPCX",
+      "slots": 20,
+      "available": 6,
+      "uniqueValue": 6,
+      "conflictingValues": 0,
+      "multiplePaths": 2,
+      "multipleTags": 0,
+      "amendmentPaths": 0,
+      "distinctAccessions": 2
+    }
+  ],
+  "totals": {
+    "slots": 120,
+    "available": 78,
+    "uniqueValue": 77,
+    "conflictingValues": 1,
+    "multiplePaths": 26,
+    "multipleTags": 0,
+    "amendmentPaths": 0,
+    "distinctAccessions": 27
+  },
+  "conflicts": [
+    {
+      "ticker": "META",
+      "metric": "revenue",
+      "periodEnd": "2026-06-30",
+      "distinctValues": 2,
+      "paths": 2
+    }
+  ],
+  "valuesSelected": false,
+  "ttmComputed": false,
+  "originalFilingsReconciled": false,
+  "firstAvailableVerified": false,
+  "modelEligible": false,
+  "databaseWrites": 0
+}
