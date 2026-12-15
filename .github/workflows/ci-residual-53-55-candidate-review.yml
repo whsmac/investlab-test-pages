@@ -1,4 +1,4 @@
-name: Residual 364-365 exact candidate scoped credit research and Pilot regression (NO DEPLOY)
+name: Residual 366-367 exact candidate Treasury scope and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 365
-            sha: beaa3847cb4c3ee0d4280b9f25caa5678574050c
+          - stage: 367
+            sha: d51a2ce0816d6bb656c73ead47c59de2bb8cba10
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -158,8 +158,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 365
-            sha: beaa3847cb4c3ee0d4280b9f25caa5678574050c
+          - stage: 367
+            sha: d51a2ce0816d6bb656c73ead47c59de2bb8cba10
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -179,8 +179,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 365
-            sha: beaa3847cb4c3ee0d4280b9f25caa5678574050c
+          - stage: 367
+            sha: d51a2ce0816d6bb656c73ead47c59de2bb8cba10
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -228,8 +228,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 365
-            sha: beaa3847cb4c3ee0d4280b9f25caa5678574050c
+          - stage: 367
+            sha: d51a2ce0816d6bb656c73ead47c59de2bb8cba10
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -427,7 +427,7 @@ jobs:
         run: python -m unittest discover -s tests -p test_phase2_macro_monthly_descriptive.py
       - name: Explicit residual 249 observed nominal spread
         run: python -m unittest discover -s tests -p test_phase2_nominal_spread_observed.py
-      - name: Explicit residual 250 inversion sensitivity and date coverage
+      - name: Explicit residual 250 and 367 inversion sensitivity and scoped date coverage
         run: python -m unittest discover -s tests -p test_phase2_spread_sensitivity.py
       - name: Explicit residual 251 overlap grouping and sample feasibility
         run: python -m unittest discover -s tests -p test_phase2_spread_window_grouping.py
