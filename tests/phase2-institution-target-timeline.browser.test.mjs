@@ -80,6 +80,16 @@ test('27-4 27-12 27-14 separate actual institution target choices from model for
  await p.locator('#institutionGraphMode').selectOption('target');assert.equal(await p.locator('#itTimeline').isVisible(),true);assert.equal(await p.locator('#institutionTarget').inputValue(),target);
  }
  await p.locator('#institutionTarget').selectOption('');assert.equal(await p.locator('[data-it-target]').count(),3);
+ const originalIds=await p.locator('#itChart [data-it-target]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-it-target')).sort());assert.deepEqual(originalIds,['a','month','year']);assert.equal(await p.locator('#itChart svg polyline,#itChart svg path').count(),0);
+ await p.locator('#institutionActualDetails summary').click();await p.locator('#institutionActualConsent').check();await p.locator('#institutionActualSource').fill('synthetic fixture');await p.locator('#institutionActualFile').setInputFiles({name:'synthetic-observations.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close\n2023-12-28,80\n2023-12-29,100\n2024-01-02,110\n')});
+ await p.locator('#itChart polyline[data-it-observed]').waitFor({state:'attached'});assert.equal(await p.locator('#itChart svg polyline:not([data-it-observed]),#itChart svg path').count(),0);
+ const plotted=await p.locator('#itChart svg polyline[data-it-observed]').evaluateAll(ns=>ns.flatMap(n=>n.getAttribute('points').trim().split(/\s+/)));assert.equal(plotted.length,3);
+ assert.deepEqual(await p.locator('#itChart [data-it-target]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-it-target')).sort()),originalIds);
+ await p.locator('#institutionGraphMode').selectOption('revision');assert.deepEqual(await p.locator('#institutionHistoryRows [data-revision-point]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-revision-point')).sort()),originalIds);assert.equal(await p.locator('#institutionHistoryRows svg polyline,#institutionHistoryRows svg path').count(),0);
+ await p.locator('#institutionConversionDate').fill('2023-12-28');assert.equal(await p.locator('#institutionConversionChart [data-conversion-chart-point]').count(),3);assert.equal(await p.locator('#institutionConversionChart svg polyline,#institutionConversionChart svg path').count(),0);
+ await p.locator('#institutionConversionUnit').selectOption('return_pct');assert.deepEqual(await p.locator('#institutionConversionChart [data-conversion-chart-point]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-conversion-chart-point')).sort()),originalIds);assert.equal(await p.locator('#institutionConversionChart svg polyline,#institutionConversionChart svg path').count(),0);
+ await p.locator('#institutionGraphMode').selectOption('target');
+
  await p.locator('#institutionTicker').selectOption('NDX');assert.deepEqual(await values('#institutionTarget'),['','2096']);assert.equal(await p.locator('[data-it-target="other-index"]').count(),1);
  await p.locator('#institutionConsent').uncheck();assert.deepEqual(await values('#institutionTarget'),['']);
  await p.goto(origin+'/long-risk-research.html');assert.deepEqual(await values('#lsHorizon'),['3','6','12','24','36']);assert.equal(await p.locator('#institutionTarget').count(),0);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
