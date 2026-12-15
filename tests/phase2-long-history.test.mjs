@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildLongHistoryView,reviewLongHistoryForecasts} from '../src/analysis/phase2-long-history.mjs';
+import {buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitutions} from '../src/analysis/phase2-long-history.mjs';
 import {buildLongScenario} from '../src/analysis/phase2-long-scenarios.mjs';
 const rows=[{date:'2023-01-30',close:80},{date:'2023-01-31',close:82},{date:'2024-01-26',close:98},{date:'2024-01-29',close:null},{date:'2024-01-30',close:99},{date:'2024-01-31',close:100},{date:'2024-02-01',close:123}];
 const opts={ticker:'NDX',baseDate:'2024-01-31',rows};
@@ -19,4 +19,14 @@ test('399 historical model overlay retains supplied points only, verifies local 
  const o={...opts,asOf:'2024-02-03T00:00:00Z',consent:true};
  const r=reviewLongHistoryForecasts(packet,o);assert.equal(r.candidates.length,1);assert.equal(r.candidates[0].seriesId,'local');assert.deepEqual(r.candidates[0].points,a.points.slice(0,2));assert.equal(r.actualForecastCount,0);assert.equal(r.modelEligible,false);
  assert.equal(reviewLongHistoryForecasts(packet,{...o,rows:rows.filter(x=>x.date!=='2024-01-26')}).candidates.length,0);assert.throws(()=>reviewLongHistoryForecasts(packet,{...o,consent:false}));
+});
+
+test('400-401 institution target overlay preserves first and latest exact-date statements, not a path',()=>{
+ const a={id:'i1',groupId:'g',institution:'fixture',ticker:'NDX',publishedAt:'2024-01-02T12:00:00Z',target:'2024-01-30',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
+ const b={...a,id:'i2',publishedAt:'2024-01-20T12:00:00Z',value:101};
+ const packet={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[a,b,{...b,id:'late',publishedAt:'2024-01-30T12:00:00Z'},{...a,id:'month',precision:'month',target:'2024-01'},{...a,id:'other',ticker:'SPX'},{...a,id:'future',target:'2024-02-01'}]};
+ const o={...opts,asOf:'2024-02-03T00:00:00Z',consent:true},r=reviewLongHistoryInstitutions(packet,o);
+ assert.equal(r.candidates.length,1);const g=r.candidates[0];assert.equal(g.first.id,'i1');assert.equal(g.latest.id,'i2');assert.equal(g.first.actualValue,99);assert.equal(g.latest.error,2);assert.equal(g.forecastPath,null);assert.equal(r.actualEvaluatedPairs,0);
+ const conflict=reviewLongHistoryInstitutions({...packet,records:[...packet.records,{...b,id:'conflict',value:102}]},o).candidates[0];assert.equal(conflict.latest,null);assert.equal(conflict.ambiguousLatest,true);assert.equal(conflict.first.id,'i1');
+ assert.throws(()=>reviewLongHistoryInstitutions(packet,{...o,consent:false}));
 });
