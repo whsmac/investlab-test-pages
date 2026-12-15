@@ -1,4 +1,4 @@
-name: Residual 613 integrated importance and count context regression (NO DEPLOY)
+name: Residual 614 rolling event replay regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b1c925a1ec0b05c5166566891dd3c145da240339
+          ref: cd731b647def90b08534c3828309580d60ff72d6
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "b1c925a1ec0b05c5166566891dd3c145da240339"
+        run: test "$(git rev-parse HEAD)" = "cd731b647def90b08534c3828309580d60ff72d6"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
