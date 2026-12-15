@@ -19,3 +19,6 @@
  .research-table-scroll th,.research-table-scroll td{padding:9px;white-space:nowrap}
  
 }
+
+.oe-marker-toggle{display:flex;align-items:center;gap:8px;min-height:44px;font-size:17px}.oe-marker-toggle input{width:22px;height:22px;flex:0 0 auto}
+.oe-markers-hidden [data-marker-family]:not([data-marker-family=""]){display:none!important}
