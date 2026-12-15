@@ -1,0 +1,25 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+const counts=(tp,fp,fn,tn)=>({tp,fp,fn,tn});
+const flags=['sourceIdentityVerified','firstAvailableVerified','votingRosterVerified','stanceClassificationVerified','decisionHistoryCompleteVerified','independentSampleVerified','actualPolicyLeadVerified','causalEffectVerified','optimalThresholdSelected','modelEligible','alertEligible','sharedPublicationAllowed'];
+const fixture=()=>({format:'INVESTLAB_FED_POLICY_AGGREGATE_LOCAL_V1',classification:'synthetic',visibility:'private-local-only',asOf:'2024-01-30T12:00:00Z',plannedCount:2,baselineIncludedCount:2,baselineCoverage:{included:2},baselineCounts:{easing:counts(1,0,0,1),tightening:counts(0,0,0,2)},variants:[{factor:'maxSyncDays',baselineValue:1,variantValue:0,variantIncludedCount:1,variantCoverage:{included:1,'unconfirmed-or-unsynchronized-change':1},overlap:{both:1,baselineOnly:1,variantOnly:0,neither:0},variantCounts:{easing:counts(0,0,0,1),tightening:counts(0,0,0,1)},pairedBaselineCounts:{easing:counts(0,0,0,1),tightening:counts(0,0,0,1)},pairedVariantCounts:{easing:counts(0,0,0,1),tightening:counts(0,0,0,1)},pairedSignalChanges:0}],exploratoryOnly:true,...Object.fromEntries(flags.map(k=>[k,false])),requests:0,databaseWrites:0});
+test('private Fed aggregate panel, consent, paired denominators and reset, narrow mobile and desktop',async()=>{
+ const origin='https://research.invalid',site=path.resolve('.'),b=await chromium.launch();
+ try{for(const width of [320,390,1280]){const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const errors=[],requests=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push({url:u.href,method:r.request().method()});if(u.origin!==origin||r.request().method()!=='GET')return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/market-inflection-research.html');
+ const tab=await p.locator('#fedPolicyReviewStudy').evaluate(n=>n.closest('[role=tabpanel]').id.replace('evtPanel','evtTab'));await p.locator('#'+tab).click();await p.locator('#fedPolicyReviewStudy > details > summary').click();
+ const file=p.locator('#fpReviewFile'),check=p.locator('#fpReviewConsent'),output=p.locator('#fpReviewOutput');assert.equal(await file.isDisabled(),true);
+ const upload=bytes=>file.setInputFiles({name:'review.json',mimeType:'application/json',buffer:bytes});const valid=()=>upload(Buffer.from(JSON.stringify(fixture())));
+ await check.check();await valid();await p.waitForFunction(()=>document.getElementById('fpReviewStatus').textContent.includes('형식 검사만'));
+ assert.match(await output.innerText(),/합성 예시 자료/);assert.match(await output.innerText(),/공통 비교표본 1건 · 기준만 1건 · 변경 기준만 0건 · 양쪽 제외 0건/);assert.match(await output.innerText(),/재현율 산출 불가/);
+ assert.equal(await p.locator('#fedPolicyReviewStudy').evaluate(n=>n.scrollWidth>n.clientWidth+4),false);
+ for(const bytes of [Buffer.alloc(0),Buffer.from([255]),Buffer.from('{'),Buffer.alloc(100001,32),Buffer.from(JSON.stringify({...fixture(),modelEligible:true}))]){
+  await upload(bytes);await p.waitForFunction(()=>document.getElementById('fpReviewStatus').textContent.includes('표시 보류'));assert.equal(await output.innerText(),'');
+ }
+ await valid();await p.waitForFunction(()=>document.getElementById('fpReviewStatus').textContent.includes('형식 검사만'));await check.uncheck();assert.equal(await output.innerText(),'');assert.equal(await file.isDisabled(),true);
+ await check.check();await valid();await p.waitForFunction(()=>document.getElementById('fpReviewStatus').textContent.includes('형식 검사만'));await p.locator('#'+(tab==='evtTab1'?'evtTab2':'evtTab1')).click();await p.locator('#'+tab).click();assert.equal(await output.innerText(),'');assert.equal(await file.isDisabled(),true);
+ await check.check();await p.evaluate(()=>{const original=File.prototype.arrayBuffer;File.prototype.arrayBuffer=function(){const self=this;return new Promise(resolve=>{window.__releaseFed=()=>resolve(original.call(self));});};});await valid();await p.waitForFunction(()=>typeof window.__releaseFed==='function');
+ await p.evaluate(()=>{const d=document.querySelector('#fedPolicyReviewStudy > details');d.open=false;d.open=true;});await p.waitForFunction(()=>!document.getElementById('fpReviewConsent').checked);await p.evaluate(()=>window.__releaseFed());assert.equal(await output.innerText(),'');assert.equal(await file.isDisabled(),true);
+ assert.ok(requests.every(x=>x.url.startsWith(origin+'/')&&x.method==='GET'));assert.deepEqual(errors,[]);
+ }finally{await c.close();}}}finally{await b.close();}
+});
