@@ -79,10 +79,11 @@ def review_windows(raws,*,consent=False):
     return describe_windows(load_series(raws,consent=consent),consent=True)
 
 
-def compare_treasury_credit(yield_rows,credit_series,*,consent=False):
+def compare_treasury_credit(yield_rows,credit_series_by_id,*,consent=False):
     """Same-quarter descriptive association; not a leading-indicator or forecast study."""
     from phase2_nominal_spread_observed import scoped_rows,bp
-    require(consent is True and isinstance(credit_series,dict),'explicit consent and credit series')
+    require(consent is True and isinstance(credit_series_by_id,dict) and 'FED_DEL_CI_SA' in credit_series_by_id,'explicit consent and C&I series identity')
+    credit_series=credit_series_by_id['FED_DEL_CI_SA']
     require(credit_series.get('unit')=='percent' and credit_series.get('period_type')=='quarter_label'
             and credit_series.get('definition')=='all_bank_sa_delinquency_v1','C&I delinquency metadata')
     cr,_=summarize(credit_series)
