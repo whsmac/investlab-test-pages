@@ -1,4 +1,4 @@
-name: Residual 228 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 229 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 228
-            sha: dab804455b73096326cd38683149b46272b4266c
+          - stage: 229
+            sha: f50bdc09ae276fd0a4d48d0f5694b815f476d83d
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,8 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 229 stored policy consensus browser regression
+        run: node --test tests/phase2-stored-policy-consensus.browser.test.mjs
       - name: Exact candidate external UI browser regression
         run: node --test tests/phase2-external-catalog.browser.test.mjs tests/phase2-external-history-risk.browser.test.mjs tests/phase2-external-report.browser.test.mjs
   cross-module:
@@ -46,8 +48,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 228
-            sha: dab804455b73096326cd38683149b46272b4266c
+          - stage: 229
+            sha: f50bdc09ae276fd0a4d48d0f5694b815f476d83d
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -67,8 +69,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 228
-            sha: dab804455b73096326cd38683149b46272b4266c
+          - stage: 229
+            sha: f50bdc09ae276fd0a4d48d0f5694b815f476d83d
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -110,14 +112,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-228:
+  residual-229:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 228
-            sha: dab804455b73096326cd38683149b46272b4266c
+          - stage: 229
+            sha: f50bdc09ae276fd0a4d48d0f5694b815f476d83d
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
