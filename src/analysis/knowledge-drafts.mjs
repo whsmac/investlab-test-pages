@@ -54,3 +54,13 @@ export function saveQuickDraft(records,body,{id,now,topic='other',tickers=[]}={}
  const title=Array.from(content.split(/\r?\n/).find(x=>x.trim()).trim()).slice(0,75).join('');
  return saveDraft(records,{kind:'research_note',topic,tickers,title,body:content,sourceUrl:'',author:'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'',counterargument:''},{id,now});
 }
+
+// Explicit local plaintext transcript import; do not execute content or create a record.
+export const MAX_QUICK_TRANSCRIPT_BYTES=20003;
+export function readQuickTranscript(bytes,name){
+ require(bytes instanceof Uint8Array&&bytes.length>0&&bytes.length<=MAX_QUICK_TRANSCRIPT_BYTES&&typeof name==='string'&&/\.txt$/i.test(name),'UTF-8 문자 파일(.txt, 최대 5,000자)을 선택하세요.');
+ let body;try{body=new TextDecoder('utf-8',{fatal:true}).decode(bytes).replace(/\r\n?/g,'\n');}catch{throw Error('UTF-8 문자 파일을 읽을 수 없습니다. 다시 선택하세요.');}
+ require(!/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(body),'문자 파일에 지원하지 않는 제어문자가 있습니다.');
+ require(body.trim().length>0&&body.length<=5000,'빈 파일 또는 5,000자 초과 · 나누어 선택하세요.');
+ return body;
+}

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {saveDraft,searchDrafts,makeAIRequest,parseAIResponse,normalizeDraft} from '../src/analysis/knowledge-drafts.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {saveDraft,searchDrafts,makeAIRequest,parseAIResponse,normalizeDraft,readQuickTranscript} from '../src/analysis/knowledge-drafts.mjs';
 const now='2026-12-10T01:00:00.000Z',draft={kind:'video',topic:'technology',tickers:['TSLA'],title:'로보택시 연구',body:'주장 <img src=x onerror=alert(1)>',sourceUrl:'https://www.youtube.com/watch?v=example',author:'작성자',publishedDate:'2026-12-01',observedDate:'',expiresDate:'2026-12-09',evidence:'추가 확인',counterargument:'반론'};
 const rows=()=>saveDraft([],draft,{id:'local-one',now});
 test('private append and immutable prior versions',()=>{const r=rows(),next=saveDraft(r,{...draft,title:'새 제목'},{id:'local-one',revisionOf:'local-one',now});assert.equal(r.length,1);assert.equal(r[0].title,draft.title);assert.equal(next[1].version,2);assert.equal(next[1].previousVersion,1);assert.equal(next[1].visibility,'private_tab');assert.equal(next[1].modelEligible,false);assert.equal(searchDrafts(next,{query:'새 제목'}).length,1);assert.equal(searchDrafts(next,{query:'로보택시'}).length,0);});
@@ -22,3 +22,5 @@ test('related original must exist at the response record timestamp',()=>{
  assert.throws(()=>saveDraft(r,{...draft,kind:'ai_response'},{id:'response',now:'2026-12-09T01:00:00.000Z',related}),/관련 자료/);
  assert.equal(saveDraft(r,{...draft,kind:'ai_response'},{id:'response',now,related}).length,2);
 });
+
+test('local transcript preserves text and normalizes textarea line endings, never parses markup',()=>{const enc=new TextEncoder();assert.equal(readQuickTranscript(enc.encode('  질문\r\n답변 <script>\r  '),'AI.TXT'),'  질문\n답변 <script>\n  ');for(const v of ['','  ','a'.repeat(5001),'a\u0000b'])assert.throws(()=>readQuickTranscript(enc.encode(v),'a.txt'));assert.throws(()=>readQuickTranscript(Uint8Array.of(255),'a.txt'),/UTF-8/);assert.throws(()=>readQuickTranscript(enc.encode('valid text'),'a.pdf'));assert.equal(readQuickTranscript(enc.encode('가'.repeat(5000)),'a.txt').length,5000);});

@@ -1,0 +1,126 @@
+{
+  "format": "INVESTLAB_A01_REAL_YIELD_LABOR_DESCRIPTIVE_V1",
+  "asOf": "2026-12-16",
+  "authorization": "A-01",
+  "requirementIds": [
+    "14-2",
+    "14-3",
+    "23-11",
+    "23-221"
+  ],
+  "classification": "user-uploaded-actual-observations-retrospective-descriptive-source-reconciliation-pending",
+  "sourceIdentity": {
+    "realYield": [
+      "daily-treasury-rates.csv",
+      "daily-treasury-rates_2026).csv"
+    ],
+    "sourceLabel": "US Treasury real par yield curve, percent",
+    "unemployment": "bls_unemployment_LNS14000000.json",
+    "unemploymentSeries": "LNS14000000, seasonally adjusted percent",
+    "renderedExistingLibraryFileContents": true,
+    "rawBytesRehashed": false,
+    "priorRealYieldAudit": "docs/phase2/real-yield-upload-audit-20261215.json",
+    "comparisonSource": "official_web_table_extract_20261215.json and duplicate (1), previously captured transcription; not raw official download",
+    "rights": "Offline descriptive use of existing uploaded official-government-labelled series only; no raw redistribution, no inferred rights for index or third-party data; independent Treasury source identity not established"
+  },
+  "method": {
+    "period": "2025-01-02 through 2026-12-14, monthly joint through 2026-11 only",
+    "realYield": "Parse all supplied exact date rows; no interpolation; convert percent to integer basis points; annual sample mean, extrema, first/last 10-year yield and 10-year minus 5-year real par curve slope; yield changes are not bond returns",
+    "joint": "Average supplied 10-year daily yields within each calendar month, pair same observation-month BLS unemployment rate; exclude incomplete December 2026 and missing October 2025; Pearson of levels and strictly adjacent month changes only, no gap bridging; not contemporaneous availability or causal inference",
+    "sourceComparison": "Deduplicate identical earlier transcription; compare overlapping exact dates in integer bp and BLS month values; do not correct uploaded inputs without source reconciliation"
+  },
+  "results": {
+    "sources": [
+      {
+        "file": "daily-treasury-rates.csv",
+        "rows": 249,
+        "first": "2025-01-02",
+        "last": "2025-12-31",
+        "tenorMissing": 0
+      },
+      {
+        "file": "daily-treasury-rates_2026).csv",
+        "rows": 238,
+        "first": "2026-01-02",
+        "last": "2026-12-14",
+        "tenorMissing": 0
+      }
+    ],
+    "total": 487,
+    "dateDuplicates": 0,
+    "year2025": {
+      "n": 249,
+      "first": "2025-01-02",
+      "last": "2025-12-31",
+      "first10yBp": 223,
+      "last10yBp": 193,
+      "change10yBp": -30,
+      "min10yBp": 167,
+      "max10yBp": 234,
+      "mean10yBp": 196.3092,
+      "first10yMinus5yBp": 26,
+      "last10yMinus5yBp": 46,
+      "min10yMinus5yBp": 25,
+      "max10yMinus5yBp": 62
+    },
+    "year2026ThroughDec14": {
+      "n": 238,
+      "first": "2026-01-02",
+      "last": "2026-12-14",
+      "first10yBp": 194,
+      "last10yBp": 278,
+      "change10yBp": 84,
+      "min10yBp": 172,
+      "max10yBp": 295,
+      "mean10yBp": 227.3361,
+      "first10yMinus5yBp": 48,
+      "last10yMinus5yBp": 15,
+      "min10yMinus5yBp": 11,
+      "max10yMinus5yBp": 66
+    },
+    "monthlyJoint": {
+      "months": 22,
+      "first": "2025-01",
+      "last": "2026-11",
+      "excludedMissingUnemployment": [
+        "2025-10"
+      ],
+      "excludedPartialYieldMonth": [
+        "2026-12"
+      ],
+      "levelPearson": -0.75644547,
+      "adjacentChangePairs": 20,
+      "changePearson": -0.41526614,
+      "sameDirectionNonzero": 4,
+      "oppositeDirectionNonzero": 10,
+      "zeroEither": 6
+    }
+  },
+  "crossCheck": {
+    "sameDuplicateExtract": true,
+    "treasuryExactDateOverlap": 49,
+    "treasuryMismatchCount": 6,
+    "treasuryMaxAbsBp": 4,
+    "treasuryMismatchDates": [
+      "2025-01-06",
+      "2025-01-23",
+      "2026-01-21",
+      "2026-01-28",
+      "2026-02-04",
+      "2026-02-06"
+    ],
+    "blsExactMonths": 35,
+    "blsMismatchCount": 0
+  },
+  "limitations": [
+    "Real-yield overlap discrepancies between supplied CSV and previous web-table transcription remain unresolved; reported numeric results are provisional descriptive results of supplied values, not independently authenticated Treasury history.",
+    "Only 22 monthly pairs and 20 adjacent changes; results are descriptive and can be affected by trends, revision and confounders.",
+    "Calendar and historical availability not independently established; no point-in-time forecasts, index returns, predictive performance, risk weighting or operational activation."
+  ],
+  "newExternalRequests": 0,
+  "rawPublished": false,
+  "privatePortfolioAccess": false,
+  "databaseWrites": 0,
+  "modelEligible": false,
+  "requirementPromoted": false
+}
