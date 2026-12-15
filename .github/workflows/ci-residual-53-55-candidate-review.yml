@@ -1,4 +1,4 @@
-name: Residual 199 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 200 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '8757020efd0f2d06998153f5a537103bb8b4ecb4'
+          ref: 'b1caa718e5be4a138304fcb80cbec627837ca796'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "8757020efd0f2d06998153f5a537103bb8b4ecb4"
+        run: test "$(git rev-parse HEAD)" = "b1caa718e5be4a138304fcb80cbec627837ca796"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,10 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '8757020efd0f2d06998153f5a537103bb8b4ecb4'
+          ref: 'b1caa718e5be4a138304fcb80cbec627837ca796'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "8757020efd0f2d06998153f5a537103bb8b4ecb4"
+        run: test "$(git rev-parse HEAD)" = "b1caa718e5be4a138304fcb80cbec627837ca796"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -53,10 +53,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '8757020efd0f2d06998153f5a537103bb8b4ecb4'
+          ref: 'b1caa718e5be4a138304fcb80cbec627837ca796'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "8757020efd0f2d06998153f5a537103bb8b4ecb4"
+        run: test "$(git rev-parse HEAD)" = "b1caa718e5be4a138304fcb80cbec627837ca796"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -90,13 +90,13 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-199:
+  residual-200:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '8757020efd0f2d06998153f5a537103bb8b4ecb4'
+          ref: 'b1caa718e5be4a138304fcb80cbec627837ca796'
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -106,7 +106,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate and unchanged OP register
         run: |
-          test "$(git rev-parse HEAD)" = "8757020efd0f2d06998153f5a537103bb8b4ecb4"
+          test "$(git rev-parse HEAD)" = "b1caa718e5be4a138304fcb80cbec627837ca796"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
       - name: Sector recovery offline unit tests
         run: python -m unittest discover -s tests -p 'test_phase2_sector*.py' -v
@@ -190,6 +190,8 @@ jobs:
         run: node --test tests/phase2-top-pattern-cohort.test.mjs
       - name: Explicit residual 199 multicycle allocation
         run: node --test tests/phase2-multicycle-allocation-review.test.mjs
+      - name: Explicit residual 200 compound feature comparison
+        run: node --test tests/phase2-compound-feature-contribution.test.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
