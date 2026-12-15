@@ -1,4 +1,4 @@
-name: Residual 636 shared lookup mobile correction (NO DEPLOY)
+name: Residual 637 unsaved draft protection (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,20 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e61a3455a411cc396d18a7fb43796fb7772b15e3
+          ref: acdde6d19b542daa2fdd96dc6a4dc4a9d21e6756
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "e61a3455a411cc396d18a7fb43796fb7772b15e3"
+        run: test "$(git rev-parse HEAD)" = "acdde6d19b542daa2fdd96dc6a4dc4a9d21e6756"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Model definitions and comparison regression
         run: |
-          node --test tests/shared-knowledge-lookup.test.mjs tests/phase2-menu-integration.test.mjs
+          node --test tests/knowledge-drafts.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-vault.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline shared lookup and navigation regression
-        run: node --test tests/shared-knowledge-lookup.browser.test.mjs tests/phase2-navigation.browser.test.mjs
+      - name: Offline private editor and backup regression
+        run: node --test tests/knowledge-center.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs
