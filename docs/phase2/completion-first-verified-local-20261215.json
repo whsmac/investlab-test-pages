@@ -2705,6 +2705,35 @@
       "remaining": [
         "Actual approved market data, exchange session calendar, and consistent period display throughout all research modules; actual device and operational acceptance."
       ]
+    },
+    {
+      "ids": [
+        "06"
+      ],
+      "stage": "D8",
+      "scope": "500 exact candidate 9e71a9b: chart extrema markers now follow the actual visible observation range; original summary period is unchanged and clearly distinguished. Three-width offline browser regression passed, including custom range extrema dates and unchanged summary.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "025a259229e01668b171914a1ad5a38567997e82"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "05877b761c1b87be052f3e6831c837bb7a4ce1be"
+        }
+      ],
+      "ci": {
+        "runId": 49560041047,
+        "jobId": 152596937817,
+        "test": "Unit regression and approved requirement audit; Offline market overview three-width browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual lawful index series and calendar reconciliation, real device acceptance and operational verification."
+      ]
     }
   ]
 }
