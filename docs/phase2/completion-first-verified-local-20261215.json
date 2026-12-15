@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "f545c25f270035a81199ab7468d1a00987624094",
+  "verifiedDevHead": "d4ac48b52b742e6a5e8c440e6fd50f0e99479102",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -486,6 +486,78 @@
       "remaining": [
         "Actual device/user acceptance; authenticated real forecast records and actual model validation separate"
       ]
+    },
+    {
+      "id": "24-4",
+      "stage": "D7",
+      "original": "실제 지수는 굵은 실선, 예측지수는 색상별 점선으로 표시",
+      "scope": "Local supplied observation/forecast line and point styles, fixed A–F model colors across selections and revisions, matching legend and retained paired MAE trend",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "23d5c8d743e83a6cb804678256aee4ab706ee696"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "3877a38d2359efe6224a840450d4a69b1bfd07bd"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "824941dc4a841a32d8471eb21150f69742043b98"
+        }
+      ],
+      "ci": {
+        "runId": 49507296663,
+        "jobId": 152412644014,
+        "test": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device/user acceptance and independent actual records separate"
+      ]
+    },
+    {
+      "id": "24-6",
+      "stage": "D7",
+      "original": "예측 기준일 선택 기능",
+      "scope": "Local selection of exact stored forecast bases, first/latest/all revisions, distinct index and issued/simulation modes, empty state",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "blob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "23d5c8d743e83a6cb804678256aee4ab706ee696"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "blob": "724c73a37f85bd5f35f4ba513c8f71b4a61120a9"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "3877a38d2359efe6224a840450d4a69b1bfd07bd"
+        }
+      ],
+      "ci": {
+        "runId": 49507296663,
+        "jobId": 152412644014,
+        "test": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device/user acceptance and independent actual records separate"
+      ]
     }
   ],
   "pending": [
@@ -504,6 +576,10 @@
     {
       "id": "19-16",
       "reason": "316 exact full CI verified local indicator provenance, date vintage and missing/stale state; actual original-source linkage and empirical validation pending"
+    },
+    {
+      "id": "24-5",
+      "reason": "320 local date display verified; actual trading session validation remains pending"
     }
   ],
   "counts": {
@@ -514,12 +590,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 13,
+    "developmentCompletionVerified": 15,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 13,
+      "A": 15,
       "B": 250,
-      "C": 213,
+      "C": 211,
       "D": 59
     }
   },
@@ -811,6 +887,39 @@
       },
       "remaining": [
         "Actual original-source linkage, indicator evidence rights and availability, empirical causal validation, actual operations"
+      ]
+    },
+    {
+      "ids": [
+        "24-5"
+      ],
+      "stage": "D7",
+      "scope": "Full supplied date labels across year boundary, actual calendar-position ticks and cropped range; no invented labels",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-date-axis.mjs",
+          "blob": "ae5841651581c8f893621afd1bd7289960667275"
+        },
+        {
+          "path": "tests/phase2-date-axis.test.mjs",
+          "blob": "9719999d1f0f699fa38fa16b0af5bb333df72296"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "3877a38d2359efe6224a840450d4a69b1bfd07bd"
+        }
+      ],
+      "ci": {
+        "runId": 49507296663,
+        "jobId": 152412644014,
+        "test": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent official exchange session validation for actual trading dates"
       ]
     }
   ]
