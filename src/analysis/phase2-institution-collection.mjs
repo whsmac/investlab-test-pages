@@ -28,7 +28,7 @@ function validateJob(j,sourceIds){
  return {...j};
 }
 const attemptFields=['id','jobId','at','kind','reason','versionRef'];
-const kinds=['transient-failure','rights-blocked','no-new-release','auto-acquired','manual-submitted','verified','rejected'];
+const kinds=['transient-failure','rights-blocked','no-new-release','explicit-nonpublication','auto-acquired','manual-submitted','verified','rejected'];
 export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null&&exact(packet,['format','sources','jobs','events'])&&packet.format==='INVESTLAB_COLLECTION_LOCAL_V1'&&Array.isArray(packet.sources)&&packet.sources.length<=500&&Array.isArray(packet.jobs)&&packet.jobs.length<=2000&&Array.isArray(packet.events)&&packet.events.length<=10000,'로컬 자료 이용 확인 및 형식 필요');
  const custom=packet.sources.map(validateSource),ids=new Set(custom.map(s=>s.id));req(ids.size===custom.length,'수집처 ID 중복');
@@ -37,7 +37,8 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
  req(byJob.size===jobs.length&&new Set(jobs.map(j=>bySource.get(j.sourceId).groupId+'|'+j.documentKey)).size===jobs.length,'동일 그룹 원자료 요청 중복');
  const eventIds=new Set(),byEvents=new Map();
  for(const e of packet.events){
-  req(exact(e,attemptFields)&&key(e.id)&&!eventIds.has(e.id)&&byJob.has(e.jobId)&&instant(e.at)!==null&&kinds.includes(e.kind)&&text(e.reason,500)&&(e.versionRef===null||text(e.versionRef,500)),'수집 상태기록 오류');
+  req(exact(e,e?.kind==='explicit-nonpublication'?[...attemptFields,'evidence']:attemptFields)&&key(e.id)&&!eventIds.has(e.id)&&byJob.has(e.jobId)&&instant(e.at)!==null&&kinds.includes(e.kind)&&text(e.reason,500)&&(e.versionRef===null||text(e.versionRef,500)),'수집 상태기록 오류');
+  if(e.kind==='explicit-nonpublication'){const j=byJob.get(e.jobId);req(e.versionRef===null&&exact(e.evidence,['sourceUrl','quote'])&&e.evidence.sourceUrl===j.sourceUrl&&text(e.evidence.quote,1000)&&(j.publishedAt===null||instant(j.publishedAt)>instant(e.at)),'미발표 원문 근거 또는 시점 불일치');}
   eventIds.add(e.id);if(instant(e.at)>instant(asOf))continue;
   if(!byEvents.has(e.jobId))byEvents.set(e.jobId,[]);byEvents.get(e.jobId).push(e);
  }
@@ -51,11 +52,13 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
    if(e.kind==='transient-failure'){req(!version,'등록 자료 검증 대기 중');failures++;lastFailure=e;state=failures>=2?'repeated-failure':'retry-pending';}
    else if(e.kind==='rights-blocked'){req(!version,'등록 자료 검증 대기 중');lastFailure=e;state='rights-blocked';}
    else if(e.kind==='no-new-release'){req(!version,'등록 자료 검증 대기 중');failures=0;lastFailure=null;state='no-new-release';}
+   else if(e.kind==='explicit-nonpublication'){req(!version,'등록 자료 검증 대기 중');failures=0;lastFailure=null;state='explicit-nonpublication';}
    else if(e.kind==='auto-acquired'||e.kind==='manual-submitted'){req(e.versionRef&&!version,'등록 버전 필요 또는 중복 등록');req(j.publishedAt===null||instant(j.publishedAt)<=instant(e.at),'발표 전 확보 기록 오류');version=e.versionRef;acquiredAt=e.at;origin=e.kind==='auto-acquired'?'automatic':'manual';state='review-pending';}
    else if(e.kind==='verified'||e.kind==='rejected'){req(state==='review-pending'&&version===e.versionRef,'등록 버전과 검토 결과 불일치');if(e.kind==='verified')state='verified';else {state='rejected';version=null;origin=null;acquiredAt=null;lastFailure=e;}}
   }
   const needsManual=j.priority==='high'&&['repeated-failure','rights-blocked','rejected'].includes(state);
-  return {...j,sourceName:s.name,groupId:s.groupId,state,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
+  const last=events.at(-1);const nonpublicationEvidence=state==='explicit-nonpublication'?{...last.evidence,at:last.at}:null;
+  return {...j,sourceName:s.name,groupId:s.groupId,state,nonpublicationEvidence,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
  });
  // Residual 93: counts are current supplied records only, not independent acquisitions.
  const recentFrom=instant(asOf)-7*86400000;
