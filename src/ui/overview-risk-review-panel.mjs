@@ -41,6 +41,19 @@ function rapidResearchControl(change){
  const controls=el('div');controls.className='or-rapid-controls';controls.append(rateLabel,threshold,windowLabel,window,apply,clear);section.append(controls,status,el('p','현재 열린 검토 화면에서만 사용하며 저장·발령·모델 반영·이메일 전송을 하지 않습니다. 조건 미충족은 시장 정상 판정이 아닙니다.'));
  return section;
 }
+function confidenceEvidenceSection(r,compound){
+ const e=r.confidenceEvidence,s=e.states,h=e.historicalEvidence,d=e.declaredEvidence,dir=e.directionEvidence,section=el('section');
+ section.id='orConfidenceEvidence';
+ section.append(el('h3','판단 신뢰도 · 근거 현황'),el('p',MARKET_INDEX_NAMES[e.ticker]+' · '+e.asOf+' · 판단 신뢰도 미확정 (실제 신뢰도 점수 없음)'),
+  el('p','위험점수·분야 우선순위와 별개입니다. 자료 가용성은 판단 신뢰도나 시장 정상 여부를 의미하지 않습니다.'),
+  el('p','핵심지표 '+e.indicatorCount+'개: 검토 가능 '+s['available-for-review']+' · 지연 '+s['stale-observation']+' · 미연결 '+s['unbound-source']+' · 최신값 검증 불가 '+s['latest-unusable']+' · 유효 자료 없음 '+s['no-eligible-vintage']),
+  el('p','16개 분야: 모든 핵심지표 검토 가능 '+e.domains.complete+' · 일부 '+e.domains.partial+' · 검토 가능 지표 없음 '+e.domains.none),
+  el('p','최근 3개월 기준시점의 선언 평가 기록 '+h.declaredAssessments+'/'+h.checkpoints+' · 검토 가능 지표 중 변화속도 '+h.availableWithRate+'개 / 가속도 '+h.availableWithAcceleration+'개'),
+  el('p',d.latestAssessmentRecorded?'최근 선언 평가: 지지 '+d.supportCount+' · 반대 '+d.counterCount+' · 중복 제외 지표 '+d.uniqueIndicators+' · 양쪽 공통 지표 '+d.sharedIndicatorCount+' · 원본 그룹 '+compound.sourceGroups.length+'개 (독립 증거 아님)':'최근 선언 평가 없음 · 지지·반대 근거 미확인'),
+  el('p','방향 가설 검토 가능 '+dir.reviewable+'/'+dir.declared+' (선언 가설 기준) · 구성점수 비교 가능 '+e.componentComparableDomains+'/16'),
+  el('p','출처·근거 독립성·실제 예측성과·신뢰도 보정 미검증. 가용 지표가 모두 있어도 실제 판단 신뢰도를 확정하지 않습니다.'));
+ return section;
+}
 function render(r,sample,compound){
  const out=$('orOutput');out.replaceChildren();$('orStatus').textContent=(sample?'가상 예제 · 실제 시장 아님':'로컬 사용자 제공 기록 · 출처 및 실제 발령 미검증')+' · '+MARKET_INDEX_NAMES[r.ticker]+' · '+r.asOf;
  out.append(el('h3','기록된 연구용 평가 (실제 위험수준 아님)'),el('p',r.current.assessment?r.current.level+' · '+num(r.current.score)+'점 · 동일 단계 연속 기록 '+r.consecutiveRecordedChecks+'회':'판단 보류 · 마지막 기준시점 평가 없음'),el('p','실제 발령일·지속기간·현재 위험수준은 미확인. 과거 기록 사이의 연속 상태를 가정하지 않습니다.'));
@@ -52,6 +65,7 @@ function render(r,sample,compound){
   for(const [title,items] of [['근거',a.support],['반대 근거',a.counter]]){out.append(el('h4',title));for(const x of items){const i=r.latest.indicators.find(y=>y.id===x.indicatorId);out.append(el('p',i.label+' · '+x.note+' · '+num(i.latest?.value)+' '+i.unit+' · '+i.latestObservationDate+' · '+i.latest.evidenceRef));}}
   out.append(el('p','기록된 해제 조건: '+a.releaseCondition));
  }
+ out.append(confidenceEvidenceSection(r,compound));
  const change=compound.change,review=el('section');review.id='orCompoundReview';
  review.append(el('h3','위험 변화·복합 근거 검토 (미검증)'),el('p',change.status==='review-candidate'?'기록 점수 변화 '+num(change.declaredScoreChange)+'점 / '+num(change.elapsedDays)+'일 · 일평균 '+num(change.scoreChangePerCalendarDay)+'점 · 가속도 '+num(change.scoreAccelerationPerCalendarDaySquared)+'점/일²':'비교 보류 · '+({'stale-snapshot':'오래된 분석자료','adjacent-assessment-missing':'인접 평가 누락','method-changed':'평가방법 변경','record-order-unconfirmed':'기록 순서 미확인'}[change.reason]??change.reason)),el('p','복합 검토 후보: '+(compound.compoundReviewCandidate?'해당':'판단 보류 또는 조건 미충족')+' · 새 관측 지지 분야 '+compound.supportingDomainsWithNewObservations.length+'개 · 원본 그룹 '+compound.sourceGroups.length+'개 (독립 증거 아님)'),el('p','급속 악화 기준 및 실제 위험 해소 미검증 · 실제 알림 발행 없음'));
  review.append(rapidResearchControl(change));
