@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "ff6145f1b0259027636a7110c7e761578215a9fb",
+  "verifiedDevHead": "e12bd9131af4b1e7cf6e37e2d888e2262f96c2c9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -415,11 +415,11 @@
     },
     {
       "id": "20-6",
-      "reason": "310/311 tracking, 312 frozen comparison and 313 private archive verified; 314 descriptive episode detail pending; actual causes and continuing deviation records pending"
+      "reason": "310–314 local tracking, archive, observed excursion detail verified; 315 episode context pending; actual causes and continuing deviation records pending"
     },
     {
       "id": "19-15",
-      "reason": "312 frozen path comparison verified; 314 episode grouping and numerical precision correction pending; actual causes/alert validation pending"
+      "reason": "312/314 frozen observed path and episode grouping verified; 315 dated context comparison pending; actual causes/alert validation pending"
     }
   ],
   "counts": {
@@ -606,6 +606,48 @@
       },
       "remaining": [
         "Server persistence, automatic tracking, actual source provenance and deviation cause research remain separate"
+      ]
+    },
+    {
+      "ids": [
+        "19-15",
+        "20-6"
+      ],
+      "stage": "D3",
+      "scope": "Observed excursion episode start, duration, peak, last outside, recovery/opposite side/gap/cutoff distinctions; folded detail, numeric boundary tolerance, positive and zero synthetic tests",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "pattern-research.html",
+          "blob": "728d828e28149cc898581484910e07f4dbfb69ef"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-tracking.mjs",
+          "blob": "6da73a670f166aa3343952abadc9a5ab8b277ae8"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "3b9a5acb6d96f74a5455a10796a7005156826951"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "592ce29121455e93fef0196203a7b982d28a3ab0"
+        },
+        {
+          "path": "tests/phase2-pattern-tracking.test.mjs",
+          "blob": "58ce03330517eadcc050c400835050ba75d69f9b"
+        }
+      ],
+      "ci": {
+        "runId": 49502543583,
+        "jobId": 152396394364,
+        "test": "Explicit residual 314 requirements 19-15 20-6 excursion episodes",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual causes and empirical results, persistent episode history and alert validation remain separate"
       ]
     }
   ]

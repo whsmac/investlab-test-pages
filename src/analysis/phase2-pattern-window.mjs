@@ -1,3 +1,4 @@
+import {frozenPathEpisodes} from './phase2-pattern-tracking.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from './phase2-institution-outlook.mjs';
 import {readEventRiskPacket} from './phase2-event-risk-study.mjs';
@@ -86,11 +87,16 @@ export function reviewPatternContext(packet,result,{ticker,caseIndex=0,asOf,cons
  req(result&&calendarDay(result.queryStart)&&calendarDay(result.queryEnd)&&result.queryStart<=result.queryEnd&&Date.parse(result.queryEnd+'T00:00:00Z')<=parseResearchInstant(asOf)&&Array.isArray(result.matches)&&Number.isInteger(caseIndex)&&caseIndex>=0&&caseIndex<result.matches.length,'분석 및 선택 사례 확인');
  const c=result.matches[caseIndex];
  req([c.start,c.end,c.outcomeEnd].every(calendarDay)&&c.start<=c.end&&c.end<c.outcomeEnd&&c.outcomeEnd<result.queryStart,'과거 사례 및 후속 기간 분리 오류');
+ const roles=[['historical-start',c.start],['historical-end',c.end],['historical-followup',c.outcomeEnd],['current-start',result.queryStart],['current-end',result.queryEnd]];
+ const snapshots=patternContextSnapshots(packet,ticker,roles);
+ return {ticker,caseIndex,snapshots,comparisons:[compareContext(snapshots[0],snapshots[1]),compareContext(snapshots[1],snapshots[2]),compareContext(snapshots[3],snapshots[4])],sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false};
+}
+
+function patternContextSnapshots(packet,ticker,roles){
  const statements=readInstitutionPacket(packet.institution,{consent:true}),risk=readEventRiskPacket(packet.risk,{consent:true});
  req(statements.every(r=>r.ticker===ticker)&&Array.isArray(packet.availability)&&packet.availability.length===statements.length,'동일 지수 기관자료 가용시점 필요');
  const byId=new Map(statements.map(r=>[r.id,r])),available=new Map();
  for(const v of packet.availability){req(exactContext(v,['id','availableAt','evidenceRef'])&&byId.has(v.id)&&!available.has(v.id)&&typeof v.evidenceRef==='string'&&v.evidenceRef.trim().length>0&&v.evidenceRef.length<=500&&parseResearchInstant(v.availableAt)!==null&&parseResearchInstant(v.availableAt)>=parseResearchInstant(byId.get(v.id).publishedAt),'기관자료 가용시점/근거 오류');available.set(v.id,v);}
- const roles=[['historical-start',c.start],['historical-end',c.end],['historical-followup',c.outcomeEnd],['current-start',result.queryStart],['current-end',result.queryEnd]];
  const checkpoints=[...new Set(roles.map(x=>x[1]))].sort().map(d=>({label:d,asOf:d+'T00:00:00Z'}));
  const t=buildRiskTimeline(risk.records,{bindings:risk.bindings,checkpoints}),snapshots=roles.map(([role,date])=>{
   const asOf=date+'T00:00:00Z',cutoff=parseResearchInstant(asOf),s=t.snapshots.find(x=>x.label===date);
@@ -98,6 +104,18 @@ export function reviewPatternContext(packet,result,{ticker,caseIndex=0,asOf,cons
   const latest=['index_points','return_pct','qualitative'].flatMap(unit=>inspectInstitutionStatements(rows,{asOf,ticker,unit}).latest).map(x=>({...x,availability:available.get(x.record.id)}));
   return {role,date,asOf,statementCount:rows.length,latest,domains:s.domains,indicators:s.indicators.map(i=>({id:i.id,domainId:i.domainId,label:i.label,status:i.status,sourceId:i.sourceId,unit:i.unit,value:i.status==='available-for-review'?i.latest.value:null,rawDirection:i.status==='available-for-review'?i.rawDirection:null,observationDate:i.latest?.observationDate??null,evidenceRef:i.latest?.evidenceRef??null}))};
  });
- const compare=(a,b)=>({from:a.role,to:b.role,indicators:a.indicators.map((x,i)=>{const y=b.indicators[i],known=x.value!==null&&y.value!==null&&x.sourceId===y.sourceId&&x.unit===y.unit;return {id:x.id,domainId:x.domainId,label:x.label,from:x.value,to:y.value,change:known&&Number.isFinite(y.value-x.value)?y.value-x.value:null,unit:known?x.unit:null};})});
- return {ticker,caseIndex,snapshots,comparisons:[compare(snapshots[0],snapshots[1]),compare(snapshots[1],snapshots[2]),compare(snapshots[3],snapshots[4])],sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false};
+ return snapshots;
+}
+ const compareContext=(a,b)=>({from:a.role,to:b.role,indicators:a.indicators.map((x,i)=>{const y=b.indicators[i],known=x.value!==null&&y.value!==null&&x.sourceId===y.sourceId&&x.unit===y.unit;return {id:x.id,domainId:x.domainId,label:x.label,from:x.value,to:y.value,change:known&&Number.isFinite(y.value-x.value)?y.value-x.value:null,unit:known?x.unit:null};})});
+
+ // Link only dated contextual evidence to an observed episode; do not infer a cause.
+export function reviewPatternEpisodeContext(packet,baseline,prices,{ticker,priceBasis,source,asOf,episodeIndex=0,consent=false}={}){
+ req(consent===true&&['NDX','SPX'].includes(ticker)&&exactContext(packet,['format','ticker','institution','availability','risk'])&&packet.format===PATTERN_CONTEXT_FORMAT&&packet.ticker===ticker,'패턴 연구자료 및 이용조건 확인');
+ const review=frozenPathEpisodes(baseline,prices,{ticker,priceBasis,source,asOf});
+ req(Number.isInteger(episodeIndex)&&episodeIndex>=0&&episodeIndex<review.episodes.length,'선택 가능한 이탈 구간 없음');
+ const e=review.episodes[episodeIndex],roles=[['baseline',review.baselineEnd],['episode-start',e.start],['episode-maximum',e.maxExcursionDate],['episode-last-outside',e.lastOutsideDate]];
+ if(e.nextObservedDate)roles.push(['next-observation',e.nextObservedDate]);
+ req(roles.every(([,date])=>calendarDay(date)&&date<=asOf),'관측 기준일 초과');
+ const snapshots=patternContextSnapshots(packet,ticker,roles),first=snapshots[0];
+ return {ticker,asOf,episodeIndex,episode:e,snapshots,comparisons:snapshots.slice(1).map(s=>compareContext(first,s)),sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false,alertEnabled:false};
 }
