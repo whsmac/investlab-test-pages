@@ -21,5 +21,11 @@ export function compareCashDeployment({total,cash,initialPrice,steps}={}){
   return {step:i+1,price,returnFromStartPct:s.returnFromStartPct,reservePct:s.reservePct,purchase,units,cash:remaining,value,controlValue,difference:value-controlValue};
  });
  const last=rows.at(-1),buyHoldUnits=total/initialPrice,buyHoldValue=buyHoldUnits*last.price;
- return {total,initialCash:cash,initialUnits,rows,finalUnits:units,remainingCash:remaining,finalValue:last.value,controlValue:last.controlValue,fullyInvestedValue:buyHoldValue,unitChange:units-initialUnits,finalReturnPct:100*(last.value/total-1),maxDrawdownPct:mdd,controlMaxDrawdownPct:controlMdd,assumptionOnly:true,modelEligible:false,actualOrders:false};
+ const comparisons=[
+  {strategy:'staged',units,remainingCash:remaining,value:last.value},
+  {strategy:'cash-held',units:initialUnits,remainingCash:cash,value:last.controlValue},
+  {strategy:'fully-invested',units:buyHoldUnits,remainingCash:0,value:buyHoldValue}
+ ].map(x=>({...x,returnPct:100*(x.value/total-1),unitDifferenceVsCashHeld:x.units-initialUnits,unitDifferenceVsFullyInvested:x.units-buyHoldUnits,valueDifferenceVsCashHeld:x.value-last.controlValue,valueDifferenceVsFullyInvested:x.value-buyHoldValue}));
+
+ return {total,initialCash:cash,initialUnits,rows,finalUnits:units,remainingCash:remaining,finalValue:last.value,controlValue:last.controlValue,fullyInvestedValue:buyHoldValue,unitChange:units-initialUnits,finalReturnPct:100*(last.value/total-1),comparisons,recoveredInitialPrice:last.price>=initialPrice,maxDrawdownPct:mdd,controlMaxDrawdownPct:controlMdd,assumptionOnly:true,modelEligible:false,actualOrders:false};
 }
