@@ -90,3 +90,22 @@ class TestSensitivity(unittest.TestCase):
         for j,h in enumerate(r['horizons']):
             self.assertEqual(sum(s['horizons'][j]['n'] for s in g.values()),h['n'])
             self.assertAlmostEqual(sum(s['includedCount']*s['horizons'][j]['spreadMeanBp'] for s in g.values() if s['includedCount'])/h['n'],h['spreadMeanBp'])
+
+    def test_exit_policy_proximity_incomplete_samples(self):
+        from phase2_spread_sensitivity import review_exit_policy_proximity
+        rows=[('2024-01-02',4,3),('2024-01-03',4,4),('2024-01-04',4,3),('2024-01-05',4,4),('2024-01-08',4,3),('2024-01-09',4,4),('2024-05-01',4,3),('2024-05-02',4,4)]
+        policy={'historyComplete':False,'rows':[{'date':'2024-01-02','action':'hike','changeBp':25},{'date':'2024-02-01','action':'cut','changeBp':-25}]}
+        r=review_exit_policy_proximity(rows,policy,consent=True,start='2024-01-01')
+        self.assertTrue(r['leftBoundaryInverted'])
+        self.assertEqual(r['exitCount'],3)
+        self.assertEqual(r['matchedExitCount'],2)
+        self.assertEqual(r['unmatchedExitCount'],1)
+        self.assertEqual(r['distinctMatchedPolicyDates'],2)
+        self.assertEqual([x['calendarDayOffset'] for x in r['results'][0]['matches']],[-3,27])
+        self.assertEqual(r['results'][-1]['status'],'no-stored-sample')
+        self.assertFalse(r['noMatchImpliesHold']);self.assertFalse(r['historyComplete'])
+        self.assertIsNone(r['predictiveResults']);self.assertFalse(r['modelEligible'])
+        with self.assertRaises(ValueError):review_exit_policy_proximity(rows,policy)
+        with self.assertRaises(ValueError):review_exit_policy_proximity(rows,{**policy,'historyComplete':True},consent=True)
+        with self.assertRaises(ValueError):review_exit_policy_proximity(rows,{**policy,'rows':policy['rows']+[policy['rows'][0]]},consent=True)
+        with self.assertRaises(ValueError):review_exit_policy_proximity(rows,{**policy,'rows':[{'date':'2024-01-02','action':'cut','changeBp':25}]},consent=True)
