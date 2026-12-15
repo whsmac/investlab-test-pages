@@ -23,3 +23,8 @@
  .it-detail-button{font-size:17px;min-height:48px;line-height:1.5}
  #itDetail{font-size:17px;line-height:1.55}
 }
+
+/* 585: preserve readable chart labels on narrow screens; local scrolling only. */
+.institution-revision-chart{overflow-x:auto;overscroll-behavior-x:contain}
+.institution-revision-chart svg{min-width:480px}
+.institution-revision-chart:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
