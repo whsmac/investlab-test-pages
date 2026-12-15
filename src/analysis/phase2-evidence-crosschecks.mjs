@@ -89,3 +89,22 @@ export function reviewRiskPaths(p,opts){
  });
  return {cutoff:p.cutoff,paths,uniqueEvidenceCount:use.size,sharedEvidence:[...use.entries()].filter(([,v])=>v.size>1).map(([key,v])=>({key,paths:[...v]})),sourceVerified:false,causalityVerified:false,impact:null,modelEligible:false};
 }
+
+ // Explicit source-declared direction, never inferred from numeric targets or prose.
+export const DIRECTION_FORMAT='INVESTLAB_INSTITUTION_DIRECTION_LOCAL_V1';
+export function reviewInstitutionDirections(p,records,opts){
+ req(optsOK(opts)&&exact(p,['format','notes'])&&p.format===DIRECTION_FORMAT&&Array.isArray(p.notes)&&p.notes.length<=1000,'방향·근거 입력 오류');
+ const cutoff=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}),notes=new Map();
+ for(const n of p.notes){
+  req(exact(n,['statementId','direction','directionQuote','basis','conditions','uncertainty','sourceUrl','availableAt'])&&str(n.statementId)&&[null,'up','neutral','down'].includes(n.direction)&&['directionQuote','basis','conditions','uncertainty'].every(k=>n[k]===null||str(n[k]))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'방향 근거 형식 오류');
+  req(!notes.has(n.statementId),'동일 발표 방향 근거 중복');notes.set(n.statementId,n);
+ }
+ const visible=rows.filter(r=>instant(r.publishedAt)<=cutoff),counts={up:0,neutral:0,down:0,unclassified:0},result=[];
+ for(const r of visible){
+  const n=notes.get(r.id),reason=!n?'missing':n.sourceUrl!==r.sourceUrl?'source-mismatch':instant(n.availableAt)>instant(r.publishedAt)?'late':null;
+  const evidence=reason?null:{...n},direction=evidence?.direction&&evidence.directionQuote?evidence.direction:'unclassified';
+  counts[direction]++;result.push({record:r,direction,evidence,status:reason??(direction==='unclassified'?'not-explicit':'declared')});
+ }
+ result.sort((a,b)=>instant(b.record.publishedAt)-instant(a.record.publishedAt)||a.record.id.localeCompare(b.record.id));
+ return {rows:result,counts,unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,futureStatements:rows.length-visible.length,sourceVerified:false,directionVerified:false,modelEligible:false};
+}
