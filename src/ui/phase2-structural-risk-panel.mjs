@@ -30,7 +30,7 @@ function detail(c){
  append(root,'p','충족 시점까지 관측된 유형: '+c.families.map(x=>families[x]).join(' · ')+' / 세부 조건: '+c.kinds.map(x=>kinds[x]??x).join(' · '));
  append(root,'p','충족일 이후 수익률 및 최대낙폭 · 사후 관측만 표시 · 실제 예측 검증 아님');
  const open=append(root,'button','선택 후보 심층연구 열기');open.type='button';open.id='structRiskOpenResearch';
- open.onclick=()=>{if(!data||!items.includes(c)||typeof openResearch!=='function'||!openResearch(c,data))$('structRiskStatus').textContent='연결 보류 · 현재 자료에서 후보를 다시 조회하세요.';};
+ open.onclick=async()=>{const source=data,current=()=>!!source&&source===data&&items.includes(c)&&open.isConnected&&$('evtTab1').getAttribute('aria-selected')==='true';if(!current())return;open.disabled=true;try{if(typeof openResearch!=='function'||!await openResearch(c,source,current)){if(current())$('structRiskStatus').textContent='연결 보류 · 현재 자료에서 후보를 다시 조회하세요.';}}catch(e){if(current())$('structRiskStatus').textContent='연결 보류 · '+e.message;}finally{if(open.isConnected)open.disabled=false;}};
  append(root,'p','명시적 선택 시 충족일을 기준으로 개별 사건 심층연구를 엽니다. 연구기록·경보는 자동 생성하지 않습니다.');
  const body=table(root,['관측 기간','종료일','수익률','최대낙폭']);
  for(const f of c.follow){const tr=append(body,'tr');for(const value of [f.sessions+'일',f.date??'미확보',fmt(f.returnPct),fmt(f.maxDrawdownPct)])append(tr,'td',value);}
