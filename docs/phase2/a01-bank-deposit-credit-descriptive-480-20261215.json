@@ -1,0 +1,81 @@
+{
+  "format": "INVESTLAB_A01_BANK_DEPOSIT_CREDIT_DESCRIPTIVE_V1",
+  "reviewDate": "2026-12-15",
+  "authorization": "A-01 existing upload; local descriptive only",
+  "requirementIds": [
+    "14-2",
+    "23-221"
+  ],
+  "source": {
+    "file": "FRB_H8 (1).csv",
+    "sha256": "9059513dc45c77e76bc8f53949b73c14f07d3e5c5e9c1e3c6ce53c2b835020d6",
+    "series": [
+      "H8/H8/B1058NCBA",
+      "H8/H8/B1001NCBA",
+      "H8/H8/B1020NCBA"
+    ],
+    "unit": "USD millions SA",
+    "rowsPerSeries": 1405,
+    "first": "2000-01-05",
+    "last": "2026-12-02",
+    "missing": 0,
+    "weeklyGaps": 0
+  },
+  "method": "Exact source identifiers and units; positive finite observations with seven-day spacing. Last observed Wednesday per calendar month; exclude incomplete December 2026. Compare exact prior-year monthly observations since 2000; full and latest 36 common annual-growth months. Loan/deposit ratio is aggregate SA loans and leases divided by aggregate SA deposits, not an official regulatory liquidity ratio. Growth gap in percentage points; nested measures not independent.",
+  "full": {
+    "n": 311,
+    "first": "2001-01",
+    "last": "2026-11",
+    "creditCorr": 0.47319170565826346,
+    "loanCorr": 0.06899672799786859,
+    "creditFaster": 154,
+    "loanFaster": 151,
+    "depositNegative": 16,
+    "depositNegativeCreditPositive": 8,
+    "meanLoanMinusDepositGrowth": -1.3193542490723111
+  },
+  "recent": {
+    "n": 36,
+    "first": "2023-12",
+    "last": "2026-11",
+    "creditCorr": 0.9341691954127928,
+    "loanCorr": 0.8846580252737644,
+    "creditFaster": 30,
+    "loanFaster": 33,
+    "depositNegative": 3,
+    "depositNegativeCreditPositive": 0,
+    "meanLoanMinusDepositGrowth": 0.9999364231259997
+  },
+  "latest": {
+    "month": "2026-11",
+    "date": "2026-11-25",
+    "lag": "2025-11-26",
+    "depositYoY": 7.265782435246182,
+    "creditYoY": 6.688314047408239,
+    "loansYoY": 7.70849601954815,
+    "loanDepositRatio": 71.82728942980454,
+    "lagRatio": 71.53205815344921
+  },
+  "ratioRange": {
+    "first": "2000-01",
+    "last": "2026-11",
+    "max": {
+      "month": "2000-11",
+      "pct": 100.83135626588866
+    },
+    "min": {
+      "month": "2021-11",
+      "pct": 59.380585700634384
+    }
+  },
+  "limits": "No bank-level solvency, maturity mismatch, funding composition, uninsured deposits, regulatory ratio, market return, predictive performance or causal effect verified; as-supplied revised observations, overlapping annual-growth windows.",
+  "firstAvailableVerified": false,
+  "marketReturnsUsed": false,
+  "actualPredictiveResults": null,
+  "modelEligible": false,
+  "rawPublished": false,
+  "sharedPublicationAllowed": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "requirementPromoted": false
+}
