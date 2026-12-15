@@ -1,4 +1,4 @@
-name: Residual 632 overview statistics consistency regression (NO DEPLOY)
+name: Residual 633 case detail integrity regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,20 +11,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: aa16bca0cadbf043713d900468ab80c484d4357a
+          ref: 6897fbd2acde362d989a26f138398039b3c4ed67
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "aa16bca0cadbf043713d900468ab80c484d4357a"
+        run: test "$(git rev-parse HEAD)" = "6897fbd2acde362d989a26f138398039b3c4ed67"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Model definitions and comparison regression
         run: |
-          node --test tests/overview-case-statistics.test.mjs tests/overview-continuous-path.test.mjs tests/local-market-snapshot.test.mjs tests/shared-report-overview-reference.test.mjs
+          node --test tests/overview-case-detail.test.mjs tests/local-market-snapshot.test.mjs tests/overview-case-statistics.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline synchronized graph and distribution regression
+      - name: Offline case details and research workflow regression
+        run: node tests/wave-panel-browser.mjs
+      - name: Continuous overview regression
         run: node --test tests/overview-continuous-path.browser.test.mjs
