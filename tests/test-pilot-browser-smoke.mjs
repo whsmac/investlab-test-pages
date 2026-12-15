@@ -197,7 +197,7 @@ test('all eight investment and settings menus at 320/390/1280px retain readable 
       const layout=page.locator('.pilot-layout'),content=layout.locator(':scope > .pilot-content');
       assert.equal(await layout.count(),1);assert.equal(await content.count(),1);
       const menuBox=await group.boundingBox(),contentBox=await content.boundingBox();assert.ok(menuBox&&contentBox);
-      if(device==='desktop')assert.ok(menuBox.x+menuBox.width<=contentBox.x+1,'investment desktop left menu '+page.url());
+      if(width>=1100)assert.ok(menuBox.x+menuBox.width<=contentBox.x+1,'investment desktop left menu '+page.url());
       else assert.ok(menuBox.y+menuBox.height<=contentBox.y+1,'investment mobile above content '+page.url());
       assert.ok(await group.locator('.pilot-nav a').evaluateAll(ns=>ns.every(n=>n.getBoundingClientRect().height>=44)));
       assert.ok(await group.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'investment menu overflow '+page.url());
