@@ -1,0 +1,68 @@
+{
+  "format": "INVESTLAB_A01_ASSET_TGA_DESCRIPTIVE_V1",
+  "reviewDate": "2026-12-15",
+  "authorization": "A-01 existing upload, offline descriptive analysis",
+  "requirementIds": [
+    "14-2",
+    "23-221"
+  ],
+  "classification": "actual-existing-upload-retrospective-descriptive",
+  "source": {
+    "file": "FRB_H41.csv",
+    "sha256": "a9caaa80ce7925f0a277eda67bdbd1781a842d01d8e2a4cf53ab5809c95c3816",
+    "series": [
+      "H41/H41/RESPPMA_N.WW",
+      "H41/H41/RESPPLLDT_N.WW"
+    ],
+    "unit": "USD millions, Wednesday level",
+    "rows": 1252,
+    "first": "2002-12-18",
+    "last": "2026-12-09",
+    "weeklyGaps": 0
+  },
+  "method": "Exact source identifiers and metadata; positive total assets, nonnegative TGA, unique Wednesday dates at seven-day intervals. Last observed Wednesday each month, exclude incomplete December 2026, exact prior-year month, no pre-2000 values. Compare absolute annual changes in USD millions, not percentage growth; asset minus TGA is only an arithmetic difference, not net liquidity, reserve balances or a risk indicator. Correlation is descriptive, overlapping annual changes not independent.",
+  "full": {
+    "n": 276,
+    "first": "2003-12",
+    "last": "2026-11",
+    "bothAssetDownTgaUp": 55,
+    "assetDown": 92,
+    "tgaUp": 168,
+    "differenceDown": 93,
+    "differenceUpAssetDown": 13,
+    "differenceDownAssetUp": 14,
+    "pearsonAssetTgaChange": 0.30394476962972083
+  },
+  "recent": {
+    "n": 36,
+    "first": "2023-12",
+    "last": "2026-11",
+    "bothAssetDownTgaUp": 19,
+    "assetDown": 29,
+    "tgaUp": 26,
+    "differenceDown": 34,
+    "differenceUpAssetDown": 0,
+    "differenceDownAssetUp": 5,
+    "pearsonAssetTgaChange": 0.042604865453730614
+  },
+  "latest": {
+    "month": "2026-11",
+    "assetChangeMillions": 179625,
+    "tgaChangeMillions": 23885,
+    "assetMinusTgaChangeMillions": 155740,
+    "assetMillions": 6732044,
+    "tgaMillions": 923563,
+    "date": "2026-11-25",
+    "lagDate": "2025-11-26"
+  },
+  "limits": "No RRP, reserve balance, private liquidity, market returns, first release timing, causal effects or forecast performance evaluated; do not use arithmetic difference as net liquidity or count correlated series as independent evidence.",
+  "firstAvailableVerified": false,
+  "marketReturnsUsed": false,
+  "actualPredictiveResults": null,
+  "modelEligible": false,
+  "rawPublished": false,
+  "sharedPublicationAllowed": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "requirementPromoted": false
+}
