@@ -1,4 +1,4 @@
-name: Residual 496 targeted navigation regression (NO DEPLOY)
+name: Residual 497 targeted navigation regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 496
-            sha: f5841b2e73055ef51e8814d0238cce37cc5be6d5
+          - stage: 497
+            sha: 1f5d09f689c8014b37f38c72e96d475249245524
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Exact static menu regression
-        run: node --test tests/phase2-menu-integration.test.mjs
+        run: node --test tests/phase2-menu-integration.test.mjs && node scripts/audit-phase2-requirements.mjs
       - name: Assemble disposable site using synthetic price fixtures and actual reviewed SEC asset
         run: |
           python - <<'PY'
