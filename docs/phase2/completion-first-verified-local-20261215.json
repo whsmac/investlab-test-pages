@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "2f60c8de1ea9641fa4a8cf989fed19c0c3d3873f",
+  "verifiedDevHead": "4c76496c979e2d8e4d495a71aa043269258cb67c",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3952,6 +3952,35 @@
       },
       "remaining": [
         "Actual iPhone/Android device acceptance, all applicable graphs and actual research records. Stop repetitive popup-only tests unless a specific regression appears."
+      ]
+    },
+    {
+      "ids": [
+        "17-33"
+      ],
+      "stage": "D2",
+      "scope": "571 exact candidate 4c76496: strict UTF-8 private quick recovery file decode, Korean retry prompt, reject malformed bytes without draft creation, explicit valid file retry and recovery after actual page departure at 1280/390/320 widths; no plaintext browser storage. No automatic recovery or actual server upload.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "cd3928731dd4ce9e9c684c6e206704a96ded205f"
+        },
+        {
+          "path": "tests/knowledge-center.browser.test.mjs",
+          "blob": "c29d3ae01ec15b797271808a3668ca9730ef2377"
+        }
+      ],
+      "ci": {
+        "runId": 49587746391,
+        "jobId": 152696279838,
+        "test": "Exact candidate SHA; 29 unit tests; 587-row audit; 1 browser suite at three widths",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual upload failure/retry and operational acceptance; automatic recovery requires privacy-compatible design and separate scope."
       ]
     }
   ]
