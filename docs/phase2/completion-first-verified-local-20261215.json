@@ -1016,6 +1016,118 @@
       "remaining": [
         "Real member/server storage, real research and operational acceptance remain separate; actual AI and independent verification not claimed."
       ]
+    },
+    {
+      "id": "25-44",
+      "stage": "D9",
+      "original": "주간·월간 회의자료 및 수정 이력 보존",
+      "scope": "Local synthetic report period, selected records, optional frozen outlook context, immutable versions and comparison, meeting result and separate archive export/restore. No permanent shared-server preservation claimed.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291"
+        },
+        {
+          "path": "src/analysis/report-archive-view.mjs",
+          "blob": "700fa517150e1949a31bd49a03abc56a2a2fefe5"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "d007df43e0b5c04388469043142db7752803efa6"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "7f194011029b5c889dfac210c9c26d73f5489c66"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "blob": "67f09618c770741758fe832378c71530e9321cfb"
+        },
+        {
+          "path": "tests/report-archive-view.test.mjs",
+          "blob": "83465df56e4b601e6efc66f29c0bedc921780a62"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "c784761dd851c8527eca241a8ccff0d0d0670713"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259"
+        }
+      ],
+      "ci": {
+        "runId": 49523372860,
+        "jobId": 152468453357,
+        "test": "immutable version history, period conflict, exact snapshot and search; optional overview path is preserved per version; 378 frozen context compares optional discussion and reference changes; shared report generated from same workspace, archived and read in overview; synthetic shared workspace register search reply copy combine and privacy at four widths; meeting archive replays evidence and report versions atomically",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared server, real outlook source, external AI provider and operational acceptance remain separate."
+      ]
+    },
+    {
+      "id": "25-45",
+      "stage": "D9",
+      "original": "기존 공통 정보등록 및 AI 활용 기능 연계",
+      "scope": "Local synthetic saved report text copy with manual fallback, version-bound follow-up draft in common composer, manual AI question/answer attachment and detail viewing. No external AI request or automatic transmission.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-followup.mjs",
+          "blob": "4c769be51685a0378a3a07b87590d24720725426"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "178c766393e1cbe8ea96a9264acd7caa19372bad"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "5d59121aceb88e0d5a807b38462ca8385dd2536f"
+        },
+        {
+          "path": "tests/shared-report-followup.test.mjs",
+          "blob": "c87a07f76323ac650a766c6db87db33fc9f89be0"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "c784761dd851c8527eca241a8ccff0d0d0670713"
+        }
+      ],
+      "ci": {
+        "runId": 49523372860,
+        "jobId": 152468453357,
+        "test": "saved report version and matching parent only; selected derived follow-up rejects a changed ancestor; shared report generated from same workspace, archived and read in overview; synthetic shared workspace register search reply copy combine and privacy at four widths",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared server, real outlook source, external AI provider and operational acceptance remain separate."
+      ]
     }
   ],
   "pending": [
@@ -1048,11 +1160,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 26,
+    "developmentCompletionVerified": 28,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 26,
-      "B": 245,
+      "A": 28,
+      "B": 243,
       "C": 206,
       "D": 58
     }
