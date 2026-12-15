@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "0e9ad678bd56759d2705fc333d8b95d0fda6d61a",
+  "verifiedDevHead": "c551371b5bcdb497c1e0bbedde6f3d816105e6f1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2763,6 +2763,48 @@
       "remaining": [
         "Physical smartphone/tablet readability and user operational acceptance."
       ]
+    },
+    {
+      "id": "27-15",
+      "stage": "D6",
+      "original": "기관이 실제 발표한 목표일과 목표지수를 시계열 그래프에 표시",
+      "scope": "597 verifies exact supplied JS numeric value and original day/month/year target identity in graph accessible labels, tooltips, table and detail; month/year period span explicit and exact day not invented; unit/actual page synthetic tests and consent reset. Existing 594 separate declared source range/path display retained. Original lexical numeric formatting and independent source validation not established.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "150d23dca0ed93ca35da9a3502752cf8f667516b"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.test.mjs",
+          "blob": "53baf62f67ec72e9c268d88504a80371a12cfebe"
+        },
+        {
+          "path": "tests/phase2-mobile-institution-tables.browser.test.mjs",
+          "blob": "97dff06e0db1161e56fc607bb709ff5e8d783279"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "a46423789634dba341f1b18d73089f1d7eb5ca96"
+        }
+      ],
+      "ci": {
+        "runId": 49604235916,
+        "jobId": 152755615580,
+        "test": "Exact candidate SHA; 72 unit tests; 587-row audit; 9 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent original statement values, date precision and physical/user acceptance."
+      ]
     }
   ],
   "pending": [
@@ -2795,11 +2837,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 66,
+    "developmentCompletionVerified": 67,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 66,
-      "B": 213,
+      "A": 67,
+      "B": 212,
       "C": 203,
       "D": 53
     }
