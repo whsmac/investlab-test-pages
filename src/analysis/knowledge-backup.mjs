@@ -57,7 +57,7 @@ function detailFields(d){
  require(exact(d,FIELDS)&&KINDS.includes(d.kind)&&TOPICS.includes(d.topic),'상세 작성내용 형식 또는 분류 오류');
  require(Array.isArray(d.tickers)&&d.tickers.length<=TICKERS.length&&new Set(d.tickers).size===d.tickers.length&&d.tickers.every(t=>TICKERS.includes(t)),'종목 분류 오류');
  for(const [k,n] of Object.entries(limits))require(typeof d[k]==='string'&&d[k].length<=n,'작성 항목 형식 또는 길이 오류');
- for(const k of ['publishedDate','observedDate','expiresDate'])require(d[k]===''||(/^\\d{4}-\\d{2}-\\d{2}$/.test(d[k])&&Number.isFinite(Date.parse(d[k]))&&new Date(d[k]).toISOString().slice(0,10)===d[k]),'작성 날짜 오류');
+ for(const k of ['publishedDate','observedDate','expiresDate'])require(d[k]===''||(/^\d{4}-\d{2}-\d{2}$/.test(d[k])&&Number.isFinite(Date.parse(d[k]))&&new Date(d[k]).toISOString().slice(0,10)===d[k]),'작성 날짜 오류');
  return Object.fromEntries(FIELDS.map(k=>[k,k==='tickers'?[...d[k]]:d[k]]));
 }
 export function exportDetailRecovery(d,{consent=false}={}){
