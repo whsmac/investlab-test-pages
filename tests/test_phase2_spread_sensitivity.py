@@ -43,3 +43,26 @@ class TestSensitivity(unittest.TestCase):
         self.assertEqual([x['exactExitDateMatches'] for x in r['dateCoverage']],[8,4,2,2])
         self.assertEqual(r['dateCoverage'][0]['overlappingWindowPairs']['12'],6)
         self.assertIsNone(r['actualMarketReturns']);self.assertIsNone(r['independentSampleCount']);self.assertFalse(r['modelEligible'])
+
+    def test_exit_yield_paths_common_cohort(self):
+        import datetime as dt
+        from phase2_spread_sensitivity import review_exit_yield_paths
+        days=[];d=dt.date(2024,1,1)
+        while len(days)<145:
+            if d.weekday()<5:days.append(d.isoformat())
+            d+=dt.timedelta(days=1)
+        rows=[(day,4,3 if i in (0,1,3,4,9,10,79,80,139,140) else 4+i/100) for i,day in enumerate(days)]
+        r=review_exit_yield_paths(rows,consent=True);g=r['results'][0]
+        self.assertTrue(r['leftBoundaryInverted'])
+        self.assertEqual(g['candidateCount'],4)
+        self.assertEqual(g['includedCount'],2)
+        self.assertEqual(g['overlapCount'],1)
+        self.assertEqual(g['incompleteCount'],1)
+        self.assertEqual([x['status'] for x in g['audit']],['included','overlap','included','incomplete'])
+        self.assertEqual([x['n'] for x in g['horizons']],[2,2])
+        self.assertEqual([x['spreadMeanBp'] for x in g['horizons']],[20,60])
+        self.assertEqual([x['shortMeanBp'] for x in g['horizons']],[0,0])
+        self.assertIsNone(r['actualMarketReturns']);self.assertIsNone(r['predictiveResults']);self.assertFalse(r['modelEligible'])
+        self.assertEqual(r['results'][1]['includedCount'],0)
+        self.assertIsNone(r['results'][1]['horizons'][0]['spreadMeanBp'])
+        with self.assertRaises(Exception):review_exit_yield_paths(rows)
