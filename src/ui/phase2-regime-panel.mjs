@@ -3,6 +3,27 @@ const $=id=>document.getElementById(id),fmt=v=>Number.isFinite(v)?v.toLocaleStri
 const labels={improving:'개선',worsening:'악화',unchanged:'보합',mixed:'상충',missing:'미확보'};
 let records=[],epoch=0;
 const add=(p,tag,t)=>{const n=document.createElement(tag);n.textContent=t;p.append(n);return n;};
+function renderRegimePositions(root,r){
+ const v=r.positionReview,section=add(root,'section','');section.id='rgPositionReview';
+ add(section,'h3','시장 국면 관측 위치 (입력 연구기록)');
+ const tickers={NDX:'나스닥100',SPX:'S&P500'};
+ add(section,'p',tickers[r.ticker]+' · 마지막 기록 '+r.latest.asOf+' · '+(REGIME_LABELS[v.latestCandidate]??'미확인')+' · 실제 현재 위치 미확정');
+ const before=REGIME_LABELS[v.previousCandidate]??'미확인',now=REGIME_LABELS[v.latestCandidate]??'미확인';
+ add(section,'p','직전 → 마지막 입력 후보: '+before+' → '+now+' · '+({'unknown':'비교 보류','same-recorded-candidate':'동일 후보 관측','changed-recorded-candidate':'후보 변경 관측'}[v.comparison])+' · 주가 진행방향·미래 전환 미확정');
+ const ns='http://www.w3.org/2000/svg',svg=(tag,attrs={},t)=>{const n=document.createElementNS(ns,tag);for(const [k,val] of Object.entries(attrs))n.setAttribute(k,String(val));if(t!==undefined)n.textContent=t;return n;};
+ const points=v.points,lanes=[...Object.entries(REGIME_LABELS),['missing','미확인']];
+ const first=Date.parse(points[0].asOf),last=Date.parse(points.at(-1).asOf),x=t=>first===last?194:74+254*(Date.parse(t)-first)/(last-first);
+ const y=id=>22+lanes.findIndex(([key])=>key===(id??'missing'))*23;
+ const chart=svg('svg',{viewBox:'0 0 350 170',role:'img','aria-label':'최근 2년 입력 국면 후보의 관측일별 분류 위치, 실제 주가나 시장 주기 순서 아님'});
+ for(const [id,label] of lanes)chart.append(svg('text',{x:63,y:y(id)+4,'text-anchor':'end',fill:'#d3dfed','font-size':13},label),svg('line',{x1:74,x2:328,y1:y(id),y2:y(id),stroke:'#35425c'}));
+ for(const [j,point] of points.entries()){
+  const newest=j===points.length-1,attrs={cx:x(point.asOf),cy:y(point.candidate),r:newest?6:3.5,fill:point.candidate===null?'#b3bbcb':'#80b6ff',stroke:newest?'#f6f9fe':'none','stroke-width':newest?2.5:0,'data-regime-position':point.id,'data-regime-candidate':point.candidate??'missing','data-regime-latest':newest?'true':'false'};
+  const dot=svg('circle',attrs);dot.append(svg('title',{},point.asOf+' · '+(REGIME_LABELS[point.candidate]??'미확인')+(newest?' · 마지막 입력':' · 입력 기록')));chart.append(dot);
+ }
+ chart.append(svg('text',{x:74,y:161,fill:'#bac8df','font-size':11},points[0].asOf.slice(0,10)));if(first!==last)chart.append(svg('text',{x:328,y:161,'text-anchor':'end',fill:'#bac8df','font-size':11},points.at(-1).asOf.slice(0,10)));
+ const wrap=add(section,'div','');wrap.className='regime-chart';wrap.append(chart);
+ add(section,'p','큰 테두리 점: 마지막 입력. 분류 행은 순서나 높낮이의 의미가 없고 관측 사이 경과를 이어 그리지 않습니다. 미확인도 별도 행에 표시합니다. 실제 지수·위험점수 그래프와 별개입니다.');
+}
 function render(){
  const root=$('rgResult');root.replaceChildren();$('rgStatus').textContent='현재 시장 국면 판단 보류 · 검증 자료 미연결';
  const method=$('rgMethod').value,ticker=$('rgTicker').value;
@@ -12,9 +33,7 @@ function render(){
  if(!r.latest){$('rgStatus').textContent='해당 조건의 확보 기록 없음';return;}
  $('rgStatus').textContent='입력 연구판단 · '+r.latest.asOf+' · '+method+' · 실제 시장 국면 미확정';
  add(root,'h3','입력 국면 후보: '+(REGIME_LABELS[r.suppliedCandidate]??'미확인'));
- const stages=document.createElement('div');stages.className='regime-stages';
- for(const [id,label] of Object.entries(REGIME_LABELS)){const n=add(stages,'span',label+(id===r.suppliedCandidate?' (입력 후보)':''));if(id===r.suppliedCandidate)n.className='regime-selected';}root.append(stages);
- add(root,'p','국면 배열은 분류 목록이며 고정된 순환 순서나 전환 예측이 아닙니다.');
+ renderRegimePositions(root,r);
  add(root,'p','검토 기준 '+r.asOf+' · 마지막 입력 판단 이후 '+fmt(r.latestAgeDays)+'일 경과 · 점수 비교 간격 '+fmt(r.comparisonSpanDays)+'일 · 오래된 입력도 현재 시장 판단으로 승격하지 않습니다.');
  const directionText=r.riskChange===null?'비교 불가 (직전 또는 현재 점수 미확보)':fmt(r.previous.riskScore)+' → '+fmt(r.riskScore)+'점 · '+(r.riskChange>0?'+':'')+fmt(r.riskChange)+'점 · '+labels[r.riskDirection];
  const directionLine=add(root,'p','입력 위험점수 '+fmt(r.riskScore)+' / 100 · '+directionText);directionLine.dataset.regimeRiskDirection=r.riskDirection??'missing';

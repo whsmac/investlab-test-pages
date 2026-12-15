@@ -22,11 +22,11 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgFile').setInputFiles({name:'synthetic-speed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:speeds}))});
  const speed=page.locator('[data-regime-speed]'),span=page.locator('[data-regime-direction-span]'),candidateSpan=page.locator('[data-regime-candidate-span]');
  await speed.waitFor({state:'visible'});assert.equal(await speed.innerText(),'현재 변화 속도 +3점/일 · 직전 변화 속도 +2점/일 · 속도 차이 +1점/일');
- assert.match(await span.innerText(),/2024-01-01T12:00:00Z ~ 2024-01-16T12:00:00Z · 15일/);assert.match(await candidateSpan.innerText(),/2024-01-16T12:00:00Z ~ 2024-01-16T12:00:00Z · 0일/);
- const gap=[speeds[0],{...speeds[1],riskScore:null},speeds[2]];
+ assert.match(await span.innerText(),/2024-01-01T12:00:00Z ~ 2024-01-16T12:00:00Z · 15일/);assert.match(await candidateSpan.innerText(),/2024-01-16T12:00:00Z ~ 2024-01-16T12:00:00Z · 0일/);const position=page.locator('#rgPositionReview');assert.equal(await position.locator('[data-regime-position]').count(),3);assert.equal(await position.locator('[data-regime-latest="true"]').getAttribute('data-regime-candidate'),'slowing');assert.match(await position.innerText(),/성장 → 둔화 · 후보 변경 관측/);assert.match(await position.innerText(),/실제 현재 위치 미확정/);assert.equal(await position.locator('svg').evaluate(x=>x.getBoundingClientRect().width<=innerWidth),true);
+ const gap=[speeds[0],{...speeds[1],riskScore:null,candidate:null},speeds[2]];
  await page.locator('#rgFile').setInputFiles({name:'synthetic-gap.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:gap}))});
  await page.waitForFunction(()=>document.querySelector('[data-regime-speed]')?.textContent.includes('현재 변화 속도 미확인'));
- assert.equal(await speed.innerText(),'현재 변화 속도 미확인 · 직전 변화 속도 미확인 · 속도 차이 미확인');assert.match(await span.innerText(),/미확인/);
+ assert.equal(await speed.innerText(),'현재 변화 속도 미확인 · 직전 변화 속도 미확인 · 속도 차이 미확인');assert.match(await span.innerText(),/미확인/);assert.equal(await position.locator('[data-regime-candidate="missing"]').count(),1);assert.match(await position.innerText(),/미확인 → 둔화 · 비교 보류/);
  const ev=(ground,direction,day,source='synthetic fixture')=>({ground,direction,publishedAt:'2024-01-01T12:00:00Z',availableAt:'2024-01-'+String(day).padStart(2,'0')+'T12:00:00Z',source,note:'synthetic opinion'});
  const evidenceRows=[{...row('e1',6,25),evidence:[ev('earnings','improving',2),ev('credit','worsening',3),ev('flows','mixed',4)]},{...row('e2',11,65),candidate:'slowing',evidence:[ev('earnings','worsening',2,'other synthetic fixture'),ev('credit','worsening',9),ev('technical','improving',10)]}];
  await page.locator('#rgFile').setInputFiles({name:'synthetic-evidence.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:evidenceRows}))});
@@ -39,7 +39,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  assert.match(await comparison.locator('[data-regime-ground-change="flows"]').innerText(),/이번 미입력 · 상충 → 미확보/);
  assert.match(await comparison.locator('[data-regime-ground-change="economy"]').innerText(),/양쪽 미확보/);
  assert.match(await candidateSpan.innerText(),/후보 변경 관측.*미검증/);
- await page.locator('#rgClear').click();assert.equal(await line.count(),0);assert.equal(await page.locator('#rgFile').isDisabled(),true);assert.match(await page.locator('#rgStatus').innerText(),/판단 보류/);
+ await page.locator('#rgClear').click();assert.equal(await line.count(),0);assert.equal(await position.count(),0);assert.equal(await page.locator('#rgFile').isDisabled(),true);assert.match(await page.locator('#rgStatus').innerText(),/판단 보류/);
  await page.locator('#lsDate').fill('2024-01-24');await page.locator('#ls-base-index').fill('3');await page.locator('#lsRun').click();
  const before=await page.locator('#lsOutput').innerText();assert.match(await page.locator('#lsStatus').innerText(),/사용자 입력 가정 계산/);
  await page.locator('#lsCompoundReview summary').click();assert.equal(await page.locator('#lsCompoundFile').isDisabled(),true);await page.locator('#lsCompoundConsent').check();

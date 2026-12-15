@@ -32,3 +32,14 @@ test('22-47/49 adjacent same-method evidence comparison preserves missing, sourc
  assert.equal(c.independentSourcesVerified,false);assert.equal(c.transitionSignalVerified,false);assert.equal(result.transitionForecast,null);assert.equal(result.modelEligible,false);
  assert.equal(view([b]).evidenceComparison.grounds[0].status,'no-prior-assessment');assert.equal(view([]).evidenceComparison.grounds[0].status,'no-data');
 });
+
+test('categorical position chronology has explicit unknown, no bridging, no inferred cycle or forecast',()=>{
+ const a=view([row(1,25,'growth'),row(6,30,null),row(11,65,'slowing'),row(16,95,'growth',{ticker:'SPX'}),row(20,70,'recession',{methodVersion:'other'}),row(30,99,'recession')],{asOf:date(25)}).positionReview;
+ assert.deepEqual(a.points.map(x=>x.candidate),['growth',null,'slowing']);assert.equal(a.latestCandidate,'slowing');assert.equal(a.previousCandidate,null);assert.equal(a.comparison,'unknown');
+ assert.equal(view([row(1,25,'overheated'),row(6,30,'recovery')]).positionReview.comparison,'changed-recorded-candidate');
+ assert.equal(view([row(1,25,'growth'),row(6,30,'growth')]).positionReview.comparison,'same-recorded-candidate');
+ assert.equal(view([row(1,25,'growth'),row(6,30,null)]).positionReview.latestCandidate,null);
+ assert.equal(view([]).positionReview.points.length,0);
+ const old=row(1,2,'growth',{asOf:'2021-01-01T12:00:00Z'});const recent=view([old,row(11,25,'slowing')]).positionReview;assert.equal(recent.points.length,1);
+ for(const x of [a,recent]){assert.equal(x.actualPosition,null);assert.equal(x.marketDirection,null);assert.equal(x.futureTransition,null);}
+});
