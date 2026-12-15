@@ -76,3 +76,39 @@ test('23-112 event-family detail ranges share exact selected date and bounded in
  await page.locator('#edKind').selectOption(kind);const candidates=page.locator('#edRows button');assert.ok(await candidates.count()>0,kind+' must have synthetic candidates');await candidates.first().click();assert.equal(await page.locator('#evtTab2').getAttribute('aria-selected'),'true',kind);const title=await page.locator('#edDetailTitle').innerText(),date=title.split(' · ').at(-1),i=fixtureRows.findIndex(r=>r.date===date);assert.ok(i>=0,kind);const graph=page.locator('#edDetailChart .event-range'),start=graph.locator('input[type=date]').first(),end=graph.locator('input[type=date]').last(),expectedStart=fixtureRows[Math.max(0,i-60)].date,expectedEnd=fixtureRows[Math.min(fixtureRows.length-1,i+60)].date;assert.equal(await start.inputValue(),expectedStart,kind);assert.equal(await end.inputValue(),expectedEnd,kind);assert.ok((await graph.locator('.event-range-surface p[aria-live="polite"]').innerText()).startsWith(date),kind);const follow=await page.locator('#edFollow').textContent();await graph.getByRole('button',{name:'확대 +',exact:true}).click();assert.equal(await page.locator('#edDetailTitle').innerText(),title,kind);assert.equal(await page.locator('#edFollow').textContent(),follow,kind);await graph.getByRole('button',{name:'초기 기간'}).click();assert.equal(await start.inputValue(),expectedStart,kind);assert.equal(await end.inputValue(),expectedEnd,kind);await page.locator('#evtTab1').click();}
  }finally{await context.close();}}finally{await browser.close();}
 });
+
+test('23-117 tablet portrait and landscape retain responsive event workspace and touch selection',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const context=await browser.newContext({viewport:{width:768,height:1024},hasTouch:true});
+  try{
+   await context.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==new URL(root).origin)return route.abort();const file=path.resolve(site,u.pathname.slice(1));if(!file.startsWith(site+path.sep))return route.abort();try{return route.fulfill({body:await readFile(file),contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return route.fulfill({status:404,body:'not found'});}});
+   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(root+'market-inflection-research.html');
+   await page.locator('#file').setInputFiles({name:'synthetic-tablet.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+   await page.locator('#results').waitFor({state:'visible'});
+   await page.locator('#edIndex').selectOption('NDX');await page.locator('#edKind').selectOption('move');await page.locator('#edWindow').selectOption('1');await page.locator('#edListMonths').selectOption('36');
+   const expected=await page.locator('#edRows button').count();assert.ok(expected>0);
+   const checkWidth=async()=>{assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);};
+   const checkControls=async()=>{
+    for(const id of ['#evtTab1','#evtTab2','#evtTab3','#evtTab4','#edIndex','#edChartMonths']){
+     const box=await page.locator(id).boundingBox();assert.ok(box&&box.width>=44&&box.height>=43,id);
+     assert.ok(box.x>=-1&&box.x+box.width<=await page.evaluate(()=>innerWidth)+1,id+' within viewport');
+    }
+   };
+   for(const size of [{width:768,height:1024},{width:1024,height:768}]){
+    await page.setViewportSize(size);
+    await page.locator('#evtTab1').tap();await checkWidth();await checkControls();
+    const graph=page.locator('#edChart .event-range').first();assert.ok(await graph.locator('svg').count()>0);
+    assert.equal(await page.locator('#edRows button').count(),expected);
+    const first=page.locator('#edRows button').first();await first.tap();
+    assert.equal(await page.locator('#evtTab2').getAttribute('aria-selected'),'true');const title=await page.locator('#edDetailTitle').innerText();assert.ok(title.length>0);await checkWidth();
+    await page.locator('#evtTab3').tap();assert.equal(await page.locator('#evtPanel3').isVisible(),true);await checkWidth();
+    await page.locator('#evtTab4').tap();assert.equal(await page.locator('#evtPanel4').isVisible(),true);await checkWidth();
+    await page.locator('#evtTab1').tap();assert.equal(await page.locator('#edRows button').count(),expected);
+    await page.locator('#evtTab2').tap();assert.equal(await page.locator('#edDetailTitle').innerText(),title);
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await context.close();}
+ }finally{await browser.close();}
+});
