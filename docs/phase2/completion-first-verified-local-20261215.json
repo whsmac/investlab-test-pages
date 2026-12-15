@@ -2644,6 +2644,37 @@
       "remaining": [
         "Actual authenticated member sharing, independent PDF content and pagination visual inspection, physical printer and user devices."
       ]
+    },
+    {
+      "ids": [
+        "01",
+        "02",
+        "17"
+      ],
+      "stage": "D2",
+      "scope": "Existing eight investment/settings screens retain complete nine investment and seven market routes; interior investment menu font 16px desktop/17px mobile, minimum 48px controls, narrow two-column grid, tested at 320/390/1280px. Home/research navigation unchanged. No application logic or data changes.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/pilot-navigation.css",
+          "blob": "24f681151f5c122cb0da1e74062622d6c2e19227"
+        },
+        {
+          "path": "tests/test-pilot-browser-smoke.mjs",
+          "blob": "1cbefcf6e406bbb8fc0d3deeb097365001c49b17"
+        }
+      ],
+      "ci": {
+        "runId": 49559277482,
+        "jobId": 152594224236,
+        "test": "Exact static menu regression and requirement audit; Offline desktop and mobile browser smoke (network blocked)",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Desktop left sidebar across existing Pilot interior screens, actual physical devices, other common UI/accessibility requirements and operational acceptance remain unverified. No requirement promotion."
+      ]
     }
   ]
 }
