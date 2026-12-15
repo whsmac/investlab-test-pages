@@ -1,4 +1,4 @@
-name: Residual 601 institution timing context regression (NO DEPLOY)
+name: Residual 602 institution linked availability regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: db37698cbb6a7234f61f02e452ce18f66ba3723b
+          ref: 650cfe4f6079cd6228b6bbb5b81c4d0f58547c4a
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "db37698cbb6a7234f61f02e452ce18f66ba3723b"
+        run: test "$(git rev-parse HEAD)" = "650cfe4f6079cd6228b6bbb5b81c4d0f58547c4a"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
