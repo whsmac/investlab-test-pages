@@ -1,4 +1,4 @@
-name: Residual 220 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 221-222 exact candidates UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -7,14 +7,22 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: 221
+            sha: a92973f58ac07ab613713d3656fada373bd3a4e0
+          - stage: 222
+            sha: 409fc7f5050d4c337b721e5ac6a920f5141138bd
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '04d7abfce85f158478ed9cb2729a7f95089e4c03'
+          ref: '${{ matrix.sha }}'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "04d7abfce85f158478ed9cb2729a7f95089e4c03"
+        run: test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -36,14 +44,22 @@ jobs:
         run: node --test tests/phase2-external-catalog.browser.test.mjs tests/phase2-external-history-risk.browser.test.mjs tests/phase2-external-report.browser.test.mjs
   cross-module:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: 221
+            sha: a92973f58ac07ab613713d3656fada373bd3a4e0
+          - stage: 222
+            sha: 409fc7f5050d4c337b721e5ac6a920f5141138bd
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '04d7abfce85f158478ed9cb2729a7f95089e4c03'
+          ref: '${{ matrix.sha }}'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "04d7abfce85f158478ed9cb2729a7f95089e4c03"
+        run: test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -51,14 +67,22 @@ jobs:
         run: node --test tests/phase2-common-contracts.test.mjs tests/phase2-vintage-selection.test.mjs tests/phase2-core-indicators.test.mjs tests/phase2-source-collection.test.mjs tests/phase2-core-fred-local.test.mjs tests/phase2-alert-policy.test.mjs tests/pilot-release-integrated-acceptance.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-portfolio-allocation-donut.test.mjs tests/cash-conversion-comparison.test.mjs tests/pilot-cross-device-audit.test.mjs tests/test-simulator-ledger-session-safety.test.mjs tests/sec-static-snapshot.test.mjs
   browser:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: 221
+            sha: a92973f58ac07ab613713d3656fada373bd3a4e0
+          - stage: 222
+            sha: 409fc7f5050d4c337b721e5ac6a920f5141138bd
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '04d7abfce85f158478ed9cb2729a7f95089e4c03'
+          ref: '${{ matrix.sha }}'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "04d7abfce85f158478ed9cb2729a7f95089e4c03"
+        run: test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -92,13 +116,21 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-220:
+  residual-221-222:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: 221
+            sha: a92973f58ac07ab613713d3656fada373bd3a4e0
+          - stage: 222
+            sha: 409fc7f5050d4c337b721e5ac6a920f5141138bd
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '04d7abfce85f158478ed9cb2729a7f95089e4c03'
+          ref: '${{ matrix.sha }}'
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -109,7 +141,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate and unchanged OP register
         run: |
-          test "$(git rev-parse HEAD)" = "04d7abfce85f158478ed9cb2729a7f95089e4c03"
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
       - name: Sector recovery offline unit tests
         run: python -m unittest discover -s tests -p 'test_phase2_sector*.py' -v
@@ -233,6 +265,13 @@ jobs:
         run: node --test tests/phase2-sloos-sec-preserved-review.test.mjs
       - name: Explicit residual 220 SEC ZIP review
         run: node --test tests/phase2-sec-preserved-zip-reaudit.test.mjs
+      - name: Explicit residual 221 SEC member digest and timing review
+        run: |
+          node --test tests/phase2-sec-preserved-member-audit.test.mjs
+          python -m unittest discover -s tests -p 'test_phase2_sec_preserved_zip.py' -v
+      - name: Explicit residual 222 comparable financial periods
+        if: matrix.stage == 222
+        run: node --test tests/phase2-sec-comparable-period-review.test.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
