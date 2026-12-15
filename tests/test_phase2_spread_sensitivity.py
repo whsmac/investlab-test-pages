@@ -66,3 +66,27 @@ class TestSensitivity(unittest.TestCase):
         self.assertEqual(r['results'][1]['includedCount'],0)
         self.assertIsNone(r['results'][1]['horizons'][0]['spreadMeanBp'])
         with self.assertRaises(Exception):review_exit_yield_paths(rows)
+
+    def test_exit_type_segments_share_reserved_cohort(self):
+        import datetime as dt
+        from phase2_spread_sensitivity import review_exit_yield_paths
+        days=[];d=dt.date(2024,1,1)
+        while len(days)<145:
+            if d.weekday()<5:days.append(d.isoformat())
+            d+=dt.timedelta(days=1)
+        rows=[(day,4,4) for day in days]
+        # Three separated exits: two fit; the middle one overlaps the first.
+        for i,a,b in [(2,5,4),(3,4,4),(9,5,4),(10,5,5),(75,5,4),(76,4.5,4.5)]:
+            rows[i]=(days[i],a,b)
+        r=review_exit_yield_paths(rows,consent=True)['results'][0]
+        self.assertEqual([a['exitDayType'] for a in r['audit']],['short-fall','long-rise','both'])
+        self.assertEqual([a['status'] for a in r['audit']],['included','overlap','included'])
+        g={s['exitDayType']:s for s in r['exitDaySegments']}
+        self.assertEqual(sum(s['includedCount'] for s in g.values()),r['includedCount'])
+        self.assertEqual(sum(s['candidateCount'] for s in g.values()),r['candidateCount'])
+        self.assertEqual(g['long-rise']['candidateCount'],1)
+        self.assertEqual(g['long-rise']['includedCount'],0)
+        self.assertIsNone(g['long-rise']['horizons'][0]['spreadMeanBp'])
+        for j,h in enumerate(r['horizons']):
+            self.assertEqual(sum(s['horizons'][j]['n'] for s in g.values()),h['n'])
+            self.assertAlmostEqual(sum(s['includedCount']*s['horizons'][j]['spreadMeanBp'] for s in g.values() if s['includedCount'])/h['n'],h['spreadMeanBp'])
