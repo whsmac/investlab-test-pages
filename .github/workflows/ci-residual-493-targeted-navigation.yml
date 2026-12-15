@@ -1,4 +1,4 @@
-name: Residual 629 index display name regression (NO DEPLOY)
+name: Residual 630 overview extrema selection regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 59f92b2cd71cc2b2c3b7d72964c359d9aaa50e78
+          ref: 82f2ea1674834cbcbe24b132879e87d0b6a1f885
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "59f92b2cd71cc2b2c3b7d72964c359d9aaa50e78"
+        run: test "$(git rev-parse HEAD)" = "82f2ea1674834cbcbe24b132879e87d0b6a1f885"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -28,5 +28,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Offline dual-index observation browser regression
         run: node --test tests/market-overview.browser.test.mjs
-      - name: Offline comparison and evaluation browser regression
-        run: node tests/wave-panel-browser.mjs
+      - name: Shared chart consumers regression
+        run: node --test tests/overview-continuous-path.browser.test.mjs tests/market-inflection.browser.test.mjs tests/pilot-tracker-allocation.browser.test.mjs
