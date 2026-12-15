@@ -2923,6 +2923,43 @@
       "remaining": [
         "All modules and E/F research connections, actual data and user-device acceptance."
       ]
+    },
+    {
+      "ids": [
+        "23-90"
+      ],
+      "stage": "D4",
+      "scope": "515 exact candidate 85f8218: independent display-only checkbox for main daily and monthly event candidate markers; selected research/list/price paths and range preserved, marker dialog closed on toggle, hidden markers remain hidden after range redraw. Existing type filters retained. Three-width synthetic event browser regression and requirement audit passed. Other linked/detail charts not covered.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "53a465e614ea33941906652766bcb3568ab20a73"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "7e627b5c385c41a3f294a26752a6161082b1717b"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "5c9cba2d7d9998d0d7526b7760e5e73e62891776"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "f6851a8fc838ee98d296f62b9917e4aeeeb14bb3"
+        }
+      ],
+      "ci": {
+        "runId": 49563902077,
+        "jobId": 152610743315,
+        "test": "Unit regression and approved requirement audit; Offline market event research browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Linked/detail graphs, complete type-filter coverage and actual device acceptance."
+      ]
     }
   ]
 }
