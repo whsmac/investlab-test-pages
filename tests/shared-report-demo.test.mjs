@@ -29,3 +29,12 @@ test('frozen selected discussion keeps feedback and AI reply, not future or unre
  assert.throws(()=>readSharedReport({...report,records:[...report.records,rr[3]]},{consent:true}));
  assert.throws(()=>readSharedReport({...report,includeDiscussion:'true'},{consent:true}));
 });
+
+test('new report retains a minimal in-period derived witness for an older selected original',()=>{
+ const a=records.slice(0,1);
+ const rr=appendDemoShared(a,{...base,entry_kind:'derived',parent_ids:[id(1)],request_id:id(20),body:'기간 내 파생 연구'},{author:'B',id:id(10),now:'2026-12-14T01:00:00Z',consent:true}).records;
+ const r=assembleSharedReport({...opts,records:rr,selectedIds:[id(1)],stances:{},includeDiscussion:true},{consent:true});
+ assert.deepEqual(r.records.map(x=>x.id),[id(1),id(10)]);
+ assert.deepEqual(r.selectedIds,[id(1)]);assert.equal(r.rootCount,1);
+ assert.deepEqual(readSharedReport(r,{consent:true}),r);
+});
