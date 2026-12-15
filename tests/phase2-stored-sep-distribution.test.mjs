@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {reviewStoredSepDistribution as review} from '../src/analysis/phase2-stored-sep-distribution.mjs';
+const load=n=>JSON.parse(readFileSync(new URL('../docs/phase2/'+n+'-20261215.json',import.meta.url),'utf8'));
+const p=load('sep-policy-samples'),expected=load('stored-sep-distribution-review');
+test('recorded three SEP distributions agree with independent calculation',()=>{const before=JSON.stringify(p),r=review(p);assert.deepEqual(r,expected.result);assert.deepEqual(r.rows.map(x=>x.revisionBp),[null,-50,50]);assert.deepEqual(r.rows.map(x=>x.roundedDifferenceBp),[70,20,70]);assert.deepEqual(r.rows.map(x=>x.counts.definitelyAbove),[17,14,19]);assert.equal(r.actualForecastSkill,null);assert.equal(r.individualAttributionAllowed,false);assert.equal(r.modelEligible,false);assert.equal(JSON.stringify(p),before);});
+test('publication cutoff and recorded outcome review date prevent lookahead',()=>{const r=review(p,{asOf:'2023-12-13'});assert.equal(r.observedProjectionCount,1);assert.equal(r.outcome,null);assert.equal(r.rows[0].counts,null);assert.equal(r.rows[0].nominalDifferenceBp,null);assert.equal(review(p,{asOf:'2026-12-14'}).outcome,null);assert.equal(review(p,{asOf:'2026-12-15'}).outcome.midpointBp,437.5);});
+test('reject missing/duplicate scope, overlapping bands, bad totals, incompatible median and unsafe gates',()=>{for(const mutate of [x=>x.projections.pop(),x=>x.projections[1].releaseDate=x.projections[0].releaseDate,x=>x.projections[0].bands[1][0]=450,x=>x.projections[0].bands[0][2]++,x=>x.projections[0].medianTenths=20,x=>x.projections[0].participantCount=18,x=>x.projections[0].sourceUrl='https://example.org/',x=>x.outcomes[0].upperHundredths=500,x=>x.firstAvailableVerified=true]){const q=structuredClone(p);mutate(q);assert.throws(()=>review(q));}assert.throws(()=>review(p,{asOf:'2026-02-30'}));});

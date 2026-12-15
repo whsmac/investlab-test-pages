@@ -1,0 +1,97 @@
+{
+  "format": "INVESTLAB_STORED_SEP_DISTRIBUTION_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "sourceCommit": "6271f8934ba58b6d021f24264953965faeaba5bc",
+  "sourcePath": "docs/phase2/sep-policy-samples-20261215.json",
+  "classification": "stored anonymous SEP bands and recorded policy target range; descriptive calculation with explicit half-bp boundary sensitivity, no independent raw re-verification",
+  "result": {
+    "targetYear": 2024,
+    "observedProjectionCount": 3,
+    "outcome": {
+      "effectiveDate": "2024-12-19",
+      "reviewedOn": "2026-12-15",
+      "rangeBp": [
+        425,
+        450
+      ],
+      "midpointBp": 437.5
+    },
+    "rows": [
+      {
+        "releaseDate": "2023-09-20",
+        "participantCount": 19,
+        "bandCount": 7,
+        "medianBand": [
+          513,
+          537,
+          4
+        ],
+        "medianCompatible": true,
+        "medianPublishedBp": 510,
+        "revisionBp": null,
+        "nominalDifferenceBp": 72.5,
+        "roundedDifferenceBp": 70,
+        "counts": {
+          "definitelyAbove": 17,
+          "definitelyBelow": 0,
+          "overlapOrTouch": 2
+        }
+      },
+      {
+        "releaseDate": "2023-12-13",
+        "participantCount": 19,
+        "bandCount": 6,
+        "medianBand": [
+          463,
+          487,
+          6
+        ],
+        "medianCompatible": true,
+        "medianPublishedBp": 460,
+        "revisionBp": -50,
+        "nominalDifferenceBp": 22.5,
+        "roundedDifferenceBp": 20,
+        "counts": {
+          "definitelyAbove": 14,
+          "definitelyBelow": 0,
+          "overlapOrTouch": 5
+        }
+      },
+      {
+        "releaseDate": "2024-06-12",
+        "participantCount": 19,
+        "bandCount": 3,
+        "medianBand": [
+          513,
+          537,
+          7
+        ],
+        "medianCompatible": true,
+        "medianPublishedBp": 510,
+        "revisionBp": 50,
+        "nominalDifferenceBp": 72.5,
+        "roundedDifferenceBp": 70,
+        "counts": {
+          "definitelyAbove": 19,
+          "definitelyBelow": 0,
+          "overlapOrTouch": 0
+        }
+      }
+    ],
+    "bandBoundarySensitivityBp": 0.5,
+    "publishedMedianPrecisionBp": 10,
+    "anonymousPoints": true,
+    "individualAttributionAllowed": false,
+    "firstAvailableVerified": false,
+    "historyComplete": false,
+    "rawSourceReverified": false,
+    "actualForecastSkill": null,
+    "marketReaction": null,
+    "matchedThreeSourceWindows": 0,
+    "modelEligible": false,
+    "sharedPublicationAllowed": false,
+    "newProviderRequests": 0,
+    "databaseWrites": 0,
+    "requirementsPromoted": 0
+  }
+}
