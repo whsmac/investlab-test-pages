@@ -1266,6 +1266,48 @@
       "remaining": [
         "Actual authenticated members, shared server persistence, real research evidence and actual meeting acceptance are not verified."
       ]
+    },
+    {
+      "id": "25-25",
+      "stage": "D9",
+      "original": "회의자료 대상기간 직접 선택 기능",
+      "scope": "Local weekly, monthly and directly entered date range selection; KST date cutoff, report candidates from in-range records and discussion, exclusion of future/unavailable records and invalid intervals. Actual shared server evidence and user acceptance separate.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "blob": "f19dc2459a7113455cd2b31861d33b7ef8e7d19c"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "ci": {
+        "runId": 49533130712,
+        "jobId": 152502376034,
+        "test": "25-25 weekly monthly custom period and KST candidate boundaries; offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared records, authenticated member server and operational device acceptance not verified."
+      ]
     }
   ],
   "pending": [
@@ -1298,11 +1340,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 31,
+    "developmentCompletionVerified": 32,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 31,
-      "B": 240,
+      "A": 32,
+      "B": 239,
       "C": 206,
       "D": 58
     }

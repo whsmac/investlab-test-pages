@@ -1,0 +1,3 @@
+# D10 residual 436 — report period local completion (candidate)
+
+25-25 B→A development-only criterion: weekly/monthly/custom period and in-period registration/discussion candidate selection; exact candidate 421 cb6f648f327e017b39a034c05416c21901b290c0, CI run 49533130712, four exact candidate jobs successful; explicit period boundary and browser regressions passed. The separate 411 retry also passed. Five pinned files match current candidate. No duplicate implementation. Actual shared members/server, live evidence and operational acceptance pending. Candidate A32 B239 C206 D58, canonical 587/535/51/1/0 unchanged. No collection, DB, deployment, model or operations. Exact cumulative CI pending.
