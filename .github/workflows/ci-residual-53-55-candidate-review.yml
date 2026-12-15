@@ -1,4 +1,4 @@
-name: Residual 451-452 exact report discussion summary and cumulative checks (NO DEPLOY)
+name: Residual 451-453 corrected discussion fixture and cumulative checks (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 452
-            sha: c4863b8505ea75c61e088fc5a3e1a110dd4aac28
+          - stage: 453
+            sha: efbbc8bef58f89ece2c2b497b427182cce537809
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -206,8 +206,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 452
-            sha: c4863b8505ea75c61e088fc5a3e1a110dd4aac28
+          - stage: 453
+            sha: efbbc8bef58f89ece2c2b497b427182cce537809
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -227,8 +227,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 452
-            sha: c4863b8505ea75c61e088fc5a3e1a110dd4aac28
+          - stage: 453
+            sha: efbbc8bef58f89ece2c2b497b427182cce537809
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -276,8 +276,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 452
-            sha: c4863b8505ea75c61e088fc5a3e1a110dd4aac28
+          - stage: 453
+            sha: efbbc8bef58f89ece2c2b497b427182cce537809
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
