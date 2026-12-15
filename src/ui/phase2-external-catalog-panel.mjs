@@ -4,11 +4,13 @@ import {seedBloomberg2027Catalog,reviewExternalScenarioCatalog} from '../analysi
 import {reviewExternalAcquisition} from '../analysis/phase2-external-acquisition.mjs';
 import {parseResearchInstant as instant} from '../analysis/phase2-common-contracts.mjs';
 const $=id=>document.getElementById(id),consent=$('ecConsent'),cut=$('ecAsOf'),file=$('ecFile'),root=$('ecResults'),status=$('ecStatus'),seed=$('ecSeed');
+const section=$('institutionExternalCatalog'),panel=section.querySelector(':scope > details');
+const active=()=>!section.hidden&&panel.open;
 let epoch=0;
 function add(parent,tag,text){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;}
-function valid(){const t=instant(cut.value);return consent.checked&&t!==null&&t<=Date.now()}
+function valid(){const t=instant(cut.value);return active()&&consent.checked&&t!==null&&t<=Date.now()}
 function clear(message='자료 미연결'){++epoch;file.value='';root.replaceChildren();status.textContent=message;}
-function controls(){cut.disabled=!consent.checked;file.disabled=!valid();seed.disabled=!valid();}
+function controls(){cut.disabled=!active()||!consent.checked;file.disabled=!valid();seed.disabled=!valid();}
 function reset(){consent.checked=false;cut.value='';clear();controls();}
 const classification={'discovery-metadata-only':'기존 출처 등록 기록','synthetic':'합성자료 (기능 검증용)','user-supplied-unverified':'사용자 제공 미검증 자료'};
 const labels={'world-growth':'세계 경제성장률','year-end-inflation':'연말 물가상승률'};
@@ -49,6 +51,7 @@ consent.addEventListener('change',()=>{if(!consent.checked)reset();else controls
 cut.addEventListener('input',()=>{clear(valid()?'연구자료를 선택하세요':'유효한 과거 또는 현재 기준시각을 입력하세요');controls()});
 $('ecClear').addEventListener('click',reset);
 seed.addEventListener('click',()=>{clear();try{if(!valid())throw Error();render(seedBloomberg2027Catalog(),cut.value)}catch{fail()}});
-file.addEventListener('change',async()=>{const id=++epoch,f=file.files[0],asOf=cut.value;root.replaceChildren();status.textContent='자료 검토 중';try{if(!valid()||!f||!f.size||f.size>2000000)throw Error();const raw=JSON.parse(await f.text());if(id!==epoch||!valid()||asOf!==cut.value)return;render(raw,asOf)}catch{if(id===epoch)fail()}});
-function tab(){const hidden=!['comparison','collection'].includes($('institutionTab').value);$('institutionExternalCatalog').hidden=hidden;if(hidden)reset()}
-$('institutionTab').addEventListener('change',()=>{reset();tab()});window.addEventListener('pagehide',reset);reset();tab();
+file.addEventListener('change',async()=>{const id=++epoch,f=file.files[0],asOf=cut.value;root.replaceChildren();status.textContent='자료 검토 중';try{if(!valid()||!f||!f.size||f.size>2000000)throw Error();const bytes=await f.arrayBuffer();if(id!==epoch||!valid()||asOf!==cut.value)return;const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));render(raw,asOf)}catch{if(id===epoch)fail()}});
+function tab(){const hidden=!['comparison','collection'].includes($('institutionTab').value);section.hidden=hidden;if(hidden)reset()}
+$('institutionTab').addEventListener('change',()=>{reset();tab()});new MutationObserver(records=>{if(!panel.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
+window.addEventListener('pagehide',reset);reset();tab();
