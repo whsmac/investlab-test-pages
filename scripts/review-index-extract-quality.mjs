@@ -2,9 +2,9 @@
 // A readable extract is not original bytes, an authenticated index, a verified calendar or training data.
 import {createHash} from 'node:crypto';
 const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
-export function reviewIndexExtractQuality(text,{ticker,start='1990-01-01',end,localDiagnosticConfirmed=false}={}){
+export function reviewIndexExtractQuality(text,{ticker,start='2000-01-01',end,localDiagnosticConfirmed=false}={}){
  if(localDiagnosticConfirmed!==true)throw Error('explicit local diagnostic permission required');
- if(!['NDX','SPX'].includes(ticker)||!day(start)||!day(end)||start>end||start<'1990-01-01')throw Error('scope');
+ if(!['NDX','SPX'].includes(ticker)||!day(start)||!day(end)||start>end||start<'2000-01-01')throw Error('scope');
  if(typeof text!=='string'||!text.length||Buffer.byteLength(text)>4000000)throw Error('extract size');
  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/),nonblank=lines.map((line,i)=>({line,i:i+1})).filter(x=>x.line.trim()!=='');
  const header=nonblank.shift()?.line??'',headerExact=header==='DATE,'+ticker;

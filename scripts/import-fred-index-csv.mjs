@@ -11,7 +11,7 @@ const req=(ok,msg)=>{if(!ok)throw Error(msg);};
 export function importFredIndex(raw,config,{personalResearchConfirmed=false}={}){
  req(personalResearchConfirmed===true,'explicit personal research confirmation required');
  req(raw instanceof Uint8Array&&raw.byteLength>0&&raw.byteLength<=MAX_BYTES,'source byte limit');
- req(config&&Object.keys(config).sort().join('|')==='acquiredDate|endDate|rightsEvidenceRef|startDate|ticker'&&Object.hasOwn(series,config.ticker)&&[config.startDate,config.endDate,config.acquiredDate].every(day)&&config.startDate>='1990-01-01'&&config.startDate<=config.endDate&&config.endDate<=config.acquiredDate&&typeof config.rightsEvidenceRef==='string'&&config.rightsEvidenceRef.trim().length>0&&config.rightsEvidenceRef.length<=300,'source scope/permission declaration');
+ req(config&&Object.keys(config).sort().join('|')==='acquiredDate|endDate|rightsEvidenceRef|startDate|ticker'&&Object.hasOwn(series,config.ticker)&&[config.startDate,config.endDate,config.acquiredDate].every(day)&&config.startDate>='2000-01-01'&&config.startDate<=config.endDate&&config.endDate<=config.acquiredDate&&typeof config.rightsEvidenceRef==='string'&&config.rightsEvidenceRef.trim().length>0&&config.rightsEvidenceRef.length<=300,'source scope/permission declaration');
  const text=new TextDecoder('utf-8',{fatal:true}).decode(raw),lines=text.trimEnd().split(/\r?\n/);
  const header=lines.shift();
  req(header==='observation_date,'+series[config.ticker]||header==='DATE,'+series[config.ticker],'FRED series header mismatch');
