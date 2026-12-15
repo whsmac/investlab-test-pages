@@ -1,3 +1,4 @@
+import {forecastComposeLink,forecastComposeText} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
 import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
@@ -27,7 +28,7 @@ const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:
 const line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
-function clear(){++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+function clear(){$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function resetDates(resetBase=true,resetEvaluation=true){
  const a=subset();
@@ -111,7 +112,9 @@ function syncDateCursor(){
  const from=Date.parse($('fvFrom').value),to=Date.parse($('fvTo').value),x=from===to?177:51+278*(Date.parse(d)-from)/(to-from);
  c.setAttribute('x1',x);c.setAttribute('x2',x);c.setAttribute('visibility','visible');c.setAttribute('data-selected-date',d);
 }
-function details(){
+function updateForecastCompose(){const link=$('fvComposeLink'),preview=$('fvComposePreview');link.removeAttribute('href');link.hidden=true;preview.textContent='';if(!view||!$('fvComposeConsent').checked)return;const e=eventView?.events.find(x=>x.key===$('feSelected').value);const x={ticker:$('fvTicker').value,mode:$('fvMode').value,base:$('fvBase').value,target:$('fvTarget').value,from:$('fvFrom').value,to:$('fvTo').value,version:$('fvVersion').value,models:[...chosen],date:view.dates.includes($('fvDate').value)?$('fvDate').value:'',event:e?.id??''};const href=forecastComposeLink(x);if(!href){preview.textContent='공유 가능한 조회 조건 확인 필요 (미등록 모델 등)';return;}preview.textContent=forecastComposeText(x);link.href=href;link.hidden=false;}
+$('fvComposeConsent').onchange=updateForecastCompose;
+function details(){updateForecastCompose();
  const root=$('fvDetail');root.replaceChildren();syncDateCursor();if(!view||!view.dates.includes($('fvDate').value))return;
  const d=forecastDateDetail(view,$('fvDate').value);line(root,'p',d.date+' · 입력 관측지수 '+fmt(d.observed));
  for(const r of d.forecasts)line(root,'p',model(r.modelId)+' · v'+r.version+' · 예측 '+fmt(r.predicted)+' · 오차 '+fmt(r.errorPoints)+' 포인트 / '+fmt(r.errorReturnPctPoints)+' %p');
@@ -126,7 +129,7 @@ function clearEvents(){
 }
 function syncEventMarkers(){for(const g of $('fvChart').querySelectorAll('[data-fe-marker]')){const active=JSON.parse(g.getAttribute('data-fe-keys')).includes($('feSelected').value);g.setAttribute('aria-pressed',String(active));g.querySelector('circle').setAttribute('stroke',active?'#edf2ff':'transparent');}}
 function eventDetail(){
- const root=$('feDetail');root.replaceChildren();syncEventMarkers();
+ const root=$('feDetail');root.replaceChildren();syncEventMarkers();updateForecastCompose();
  const e=eventView?.events.find(x=>x.key===$('feSelected').value);if(!e)return;
  line(root,'p',e.number+'. '+eventNames[e.kind]+' · '+e.id);
  line(root,'p','관측일 '+e.date+' · 확인일 '+e.confirmationDate+' · 해당일 입력 지수 '+fmt(e.observed));
@@ -162,7 +165,7 @@ function events(v){
   if(r.errors.length>50)line($('feErrors'),'p','최대 50건 표시 · 범위를 좁혀 조회');
  }catch(e){eventView=null;$('feStatus').textContent='이벤트 연결 보류: '+e.message;}
 }
-function refreshEvents(){if(view){events(view);chart(view);}}
+function refreshEvents(){if(view){events(view);chart(view);updateForecastCompose();}}
 $('feFile').onchange=async()=>{
  const files=[...$('feFile').files];clearEvents();const token=eventEpoch;
  try{
@@ -311,6 +314,7 @@ function paired(){
 }
 
 function render(){
+ $('fvComposeConsent').checked=false;updateForecastCompose();
  $('fkcConsent').checked=false;$('fkcStatus').textContent='';
  $('fvChart').replaceChildren();$('fvLegend').replaceChildren();$('fvRows').replaceChildren();$('fvDetail').replaceChildren();view=null;eventView=null;$('feDetail').replaceChildren();$('feErrors').replaceChildren();$('feStatus').textContent=anchors.length?'예측 조회 범위 선택 필요':eventWarning||'이벤트 자료 미연결';
  paired();institutionCompare();

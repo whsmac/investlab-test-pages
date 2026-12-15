@@ -12,10 +12,25 @@ export function sharedComposeLink(module,ticker=''){
  return 'knowledge-center.html#'+p.toString();
 }
 export function parseSharedCompose(hash){
- if(typeof hash!=='string'||!hash.startsWith('#')||hash.length>60)return null;
+ if(typeof hash!=='string'||!hash.startsWith('#')||hash.length>320)return null;
  const p=new URLSearchParams(hash.slice(1)),keys=[...p.keys()];
- if(!keys.includes('compose')||keys.some(k=>!['compose','ticker'].includes(k))||new Set(keys).size!==keys.length)return null;
+ if(!keys.includes('compose')||new Set(keys).size!==keys.length)return null;
+ if(p.get('compose')==='12'&&p.has('mode')){if(keys.some(k=>!['compose','ticker','mode','base','target','from','to','version','models','date','event'].includes(k))||!p.has('models'))return null;const x=normalizeForecastCompose({...Object.fromEntries([...p].filter(([k])=>k!=='compose'&&k!=='models')),models:p.get('models')?p.get('models').split(','):[]});return x?{module:'12',ticker:x.ticker,forecast:x}:null;}
+ if(keys.some(k=>!['compose','ticker'].includes(k)))return null;
  const module=p.get('compose'),ticker=p.get('ticker')??'';
  if(!validModule(module)||(p.has('ticker')&&(!Object.hasOwn(PUBLIC_INDEX_SELECTORS,module)||!validIndex(ticker))))return null;
  return {module,ticker};
 }
+
+// Explicitly selected public research coordinates only; never record IDs, hashes, values or account data.
+const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>='2000-01-01'&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString().slice(0,10)===v;
+export function normalizeForecastCompose(x){
+ if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!['ticker','mode','base','target','from','to','version','models','date','event'].includes(k)))return null;
+ const {ticker,mode,base,target,from,to,version,models}=x,d=x.date??'',e=x.event??'';
+ if(!validIndex(ticker)||!['declared-issued','historical-simulation'].includes(mode)||!['first','latest','all'].includes(version)||![base,target,from,to].every(date)||!(base<target&&base<=from&&from<=to&&to<=target)||!Array.isArray(models)||models.length>6||models.some(m=>!['A','B','C','D','E','F'].includes(m))||new Set(models).size!==models.length)return null;
+ if(d&&(!date(d)||d<from||d>to))return null;
+ if(e&&(typeof e!=='string'||!/^(DD|UP|MA)-/.test(e)||!date(e.slice(3))||e.slice(3)<from||e.slice(3)>to))return null;
+ return {ticker,mode,base,target,from,to,version,models:[...models].sort(),date:d,event:e};
+}
+export function forecastComposeLink(input){const x=normalizeForecastCompose(input);if(!x)return null;const p=new URLSearchParams({compose:'12',ticker:x.ticker,mode:x.mode,base:x.base,target:x.target,from:x.from,to:x.to,version:x.version,models:x.models.join(',')});if(x.date)p.set('date',x.date);if(x.event)p.set('event',x.event);return 'knowledge-center.html#'+p.toString();}
+export function forecastComposeText(input){const x=normalizeForecastCompose(input);if(!x)return '';return ['[예측 조회 조건 · 입력 연구자료, 독립 검증 전]',x.ticker+' · '+(x.mode==='declared-issued'?'발행 입력자료':'과거 모의예측')+' · '+({first:'최초',latest:'최신',all:'전체'}[x.version])+' 버전','예측 기준 '+x.base+' ~ '+x.target,'조회 '+x.from+' ~ '+x.to,'선택 모델 '+(x.models.join(', ')||'없음'),...(x.date?['선택 날짜 '+x.date]:[]),...(x.event?['이벤트 후보 '+x.event]:[])].join('\n');}
