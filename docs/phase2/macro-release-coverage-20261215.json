@@ -1,0 +1,48 @@
+{
+  "format": "INVESTLAB_MACRO_RELEASE_COVERAGE_V1",
+  "classification": "current-snapshot-and-reviewed-release-metadata-only",
+  "reviewDate": "2026-12-15",
+  "counts": {
+    "months": 35,
+    "numeric": 34,
+    "missing": 1,
+    "releaseMetadataMatched": 1,
+    "verifiedFirstReleaseValues": 0,
+    "eligibleHistoricalValues": 0,
+    "dailyYieldDatesWithoutVerifiedFirstAvailability": 238
+  },
+  "missingMonths": [
+    "2025-10"
+  ],
+  "revisionFootnoteMonths": [
+    "2026-01"
+  ],
+  "matchedRelease": {
+    "referenceMonth": "2024-08",
+    "reviewedPublishedAt": "2024-09-06T08:30:00-04:00",
+    "sourceUrl": "https://www.bls.gov/news.release/archives/empsit_09062024.htm",
+    "priorIndexDate": "2024-09-05",
+    "sameDateIndexObservation": true,
+    "nextIndexDateAfterReleaseDate": "2024-09-09",
+    "indexDateCandidatesThroughNextFive": [
+      "2024-09-06",
+      "2024-09-09",
+      "2024-09-10",
+      "2024-09-11",
+      "2024-09-12",
+      "2024-09-13"
+    ],
+    "yieldObservationOnReleaseDate": false,
+    "currentSnapshotNumeric": true,
+    "firstAvailableAt": null,
+    "historicalValueEligible": false
+  },
+  "actualMarketReturns": null,
+  "actualPredictionResults": null,
+  "officialCalendarVerified": false,
+  "sourceRightsVerified": false,
+  "firstAvailableVerified": false,
+  "modelEligible": false,
+  "newProviderRequests": 0,
+  "databaseWrites": 0
+}
