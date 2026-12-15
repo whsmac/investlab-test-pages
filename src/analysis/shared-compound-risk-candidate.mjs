@@ -33,16 +33,24 @@ function reviewDomainOverlap(risk,timeline){
   const left=domains[i],right=domains[j];
   if(!rules.some(r=>r.domainId===left.id)||!rules.some(r=>r.domainId===right.id))continue;
   let comparable=0,joint=0,oneActive=0,neitherActive=0,bothFresh=0,bothFreshDistinctGroups=0,bothFreshDisjointGroups=0,streak=0,start=null;
+  const episodes=[];let episode=null;
+  function closeEpisode(next,reason){
+   if(!episode)return;
+   episodes.push({...episode,observedSpanDays:(instant(episode.lastObservedAt)-instant(episode.firstObservedAt))/86400000,nextCheckAt:next,closureReason:reason,continuousDurationVerified:false});
+   episode=null;
+  }
   for(const c of checkpoints){
    const a=c.domains[i],b=c.domains[j],both=a.state==='active'&&b.state==='active';
    // Pair denominator requires all declared rules in both domains to be reviewable.
    if(a.complete&&b.complete){comparable++;if(!both){if(a.state==='active'||b.state==='active')oneActive++;else neitherActive++;}}
    if(a.complete&&b.complete&&both){
     joint++;if(streak===0)start=c.asOf;streak++;
+    if(!episode)episode={firstObservedAt:c.asOf,lastObservedAt:c.asOf,checks:0};episode.lastObservedAt=c.asOf;episode.checks++;
     if(a.freshGroupIds.length&&b.freshGroupIds.length){bothFresh++;if(a.freshGroupIds.some(x=>b.freshGroupIds.some(y=>x!==y)))bothFreshDistinctGroups++;if(a.freshGroupIds.every(x=>!b.freshGroupIds.includes(x)))bothFreshDisjointGroups++;}
-   }else{streak=0;start=null;}
+   }else{closeEpisode(c.asOf,a.complete&&b.complete?'non-joint-observed':'incomplete-check');streak=0;start=null;}
   }
-  pairs.push({leftId:left.id,rightId:right.id,leftLabel:left.label,rightLabel:right.label,plannedChecks:checkpoints.length,comparableChecks:comparable,incompleteChecks:checkpoints.length-comparable,jointActiveChecks:joint,oneActiveChecks:oneActive,neitherActiveChecks:neitherActive,jointActiveShare:comparable?joint/comparable:null,bothFreshChecks:bothFresh,bothFreshDistinctGroupChecks:bothFreshDistinctGroups,bothFreshDisjointGroupChecks:bothFreshDisjointGroups,currentConsecutiveJointChecks:streak,currentObservedSpanDays:start?(instant(checkpoints.at(-1).asOf)-instant(start))/86400000:null});
+  closeEpisode(null,'open-at-last-check');
+  pairs.push({leftId:left.id,rightId:right.id,leftLabel:left.label,rightLabel:right.label,plannedChecks:checkpoints.length,comparableChecks:comparable,incompleteChecks:checkpoints.length-comparable,jointActiveChecks:joint,oneActiveChecks:oneActive,neitherActiveChecks:neitherActive,jointActiveShare:comparable?joint/comparable:null,bothFreshChecks:bothFresh,bothFreshDistinctGroupChecks:bothFreshDistinctGroups,bothFreshDisjointGroupChecks:bothFreshDisjointGroups,jointEpisodes:episodes,jointEpisodeCount:episodes.length,longestObservedJointSpanDays:episodes.length?Math.max(...episodes.map(e=>e.observedSpanDays)):null,currentConsecutiveJointChecks:streak,currentObservedSpanDays:start?(instant(checkpoints.at(-1).asOf)-instant(start))/86400000:null});
  }
  const clean=checkpoints.map(c=>({...c,domains:c.domains.map(({groupIds,freshGroupIds,...d})=>d)}));
  return {...empty,status:'research-only',checkpoints:clean,pairs,current:clean.at(-1)};

@@ -57,3 +57,13 @@ test('437-438 pair denominator partition and source-group distinctions, no infer
  const p=reviewCompoundRiskCandidate(input,overlapOpts).overlap.pairs[0];
  assert.equal(p.comparableChecks,0);assert.equal(p.incompleteChecks,p.plannedChecks);assert.equal(p.jointActiveShare,null);
 });
+
+test('439-440 sampled joint episodes retain history, distinguish incomplete closure and never certify duration',()=>{
+ const open=reviewCompoundRiskCandidate(overlapFixture(),overlapOpts).overlap.pairs[0];
+ assert.equal(open.jointEpisodeCount,1);assert.equal(open.longestObservedJointSpanDays,2);
+ assert.deepEqual(open.jointEpisodes,[{firstObservedAt:'2024-01-22T22:00:00Z',lastObservedAt:'2024-01-24T22:00:00Z',checks:3,observedSpanDays:2,nextCheckAt:null,closureReason:'open-at-last-check',continuousDurationVerified:false}]);
+ const closed=reviewCompoundRiskCandidate(overlapFixture({missing:true}),overlapOpts).overlap.pairs[0];
+ assert.equal(closed.jointEpisodeCount,1);assert.equal(closed.currentConsecutiveJointChecks,0);assert.equal(closed.jointEpisodes[0].closureReason,'incomplete-check');assert.equal(closed.jointEpisodes[0].nextCheckAt,'2024-01-25T22:00:00Z');assert.equal(closed.jointEpisodes[0].lastObservedAt,'2024-01-24T22:00:00Z');assert.equal(closed.longestObservedJointSpanDays,2);
+ assert.equal(closed.jointEpisodes.reduce((n,e)=>n+e.checks,0),closed.jointActiveChecks);
+ const p=overlapFixture();p.records=[];const none=reviewCompoundRiskCandidate(p,overlapOpts).overlap.pairs[0];assert.deepEqual(none.jointEpisodes,[]);assert.equal(none.longestObservedJointSpanDays,null);
+});

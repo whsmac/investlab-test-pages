@@ -27,6 +27,10 @@ function render(r,sample,compound){
  else{
   const c=overlap.current;
   overlapSection.append(el('p','최근 표본: 활성 가설 분야 '+c.activeDomainCount+'/16 · 미확인 '+c.unknownDomainCount+'/16 · 중복 통합 원본 그룹 '+c.sourceGroupCount+'개'),table(['분야 A','분야 B','비교 가능 표본','동시 활성','양쪽 새 관측','새 관측·다른 / 비중첩 그룹','최근 연속 표본','관측 시점 간격 (일)'],overlap.pairs.map(x=>[x.leftLabel,x.rightLabel,x.comparableChecks+' / '+x.plannedChecks+' (미확인 '+x.incompleteChecks+')',x.jointActiveChecks+' ('+(x.jointActiveShare===null?'미확인':num(100*x.jointActiveShare)+'%')+')',x.bothFreshChecks,x.bothFreshDistinctGroupChecks+' / '+x.bothFreshDisjointGroupChecks,x.currentConsecutiveJointChecks,num(x.currentObservedSpanDays)])),el('p','비교 가능은 두 분야의 모든 선언 가설이 확인된 표본만 의미합니다. 반복 관측과 공통 출처는 독립 사건으로 계산하지 않습니다. 동시 활성 비율은 비교 가능 표본 내 기술통계이며 확률이 아닙니다. 다른 그룹이 일부 있어도 공통 그룹이 남을 수 있어 비중첩 그룹 건수를 구분합니다. 표본 사이의 연속 상태 및 실제 금융충격은 미검증입니다.'));
+  const episodeDetails=el('details');episodeDetails.append(el('summary','과거 동시 활성 관측구간'),el('p','비교 불가 또는 동시 활성 미관측 표본에서 구간을 나눕니다. 관측 사이 실제 지속기간이나 위험 해소 시점은 확인되지 않습니다.'));
+  const reasonLabels={'non-joint-observed':'다음 표본에서 동시 활성 미관측','incomplete-check':'다음 표본 자료 부족','open-at-last-check':'마지막 표본까지 관측'};
+  for(const p of overlap.pairs){if(!p.jointEpisodeCount)continue;episodeDetails.append(el('h4',p.leftLabel+' · '+p.rightLabel),el('p','관측구간 '+p.jointEpisodeCount+'개 · 최장 관측 간격 '+num(p.longestObservedJointSpanDays)+'일'));for(const e of p.jointEpisodes)episodeDetails.append(el('p',e.firstObservedAt+' ~ '+e.lastObservedAt+' · '+e.checks+'개 표본 · '+num(e.observedSpanDays)+'일 · '+reasonLabels[e.closureReason]+(e.nextCheckAt?' ('+e.nextCheckAt+')':'')));}
+  if(!overlap.pairs.some(p=>p.jointEpisodeCount))episodeDetails.append(el('p','동시 활성 관측구간 없음'));overlapSection.append(episodeDetails);
  }
  review.append(overlapSection);
  out.append(review);
