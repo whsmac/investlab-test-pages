@@ -1,4 +1,4 @@
-name: Residual 522 event opinion local registration regression (NO DEPLOY)
+name: Residual 524-525 local registration and dense marker regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0f58b9162da5b5419f3552af4e9602c40b7620d2
+          ref: 1211d06b89afef9de99e2b176b1c5c098d4ae5ab
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "0f58b9162da5b5419f3552af4e9602c40b7620d2"
+        run: test "$(git rev-parse HEAD)" = "1211d06b89afef9de99e2b176b1c5c098d4ae5ab"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
