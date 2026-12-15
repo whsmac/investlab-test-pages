@@ -80,3 +80,25 @@ export function reviewFrozenPatternPath(baseline,prices,{asOf,ticker,priceBasis,
  }
  return {...common,status:observations.length===a.config.horizon?'complete':observations.length?'partial':'awaiting-observations',observedCount:observations.length,observations};
 }
+
+// Explicit private file archive only; not an authenticated or point-in-time verified record.
+export const PATTERN_ARCHIVE_MAX_BYTES=12000000;
+const archiveFormat='INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V1';
+const fixedKeys=['start','end','baselineRank','baselineDistance','currentDistance','distanceChange','status','currentRank'];
+export function validatePatternArchive(packet){
+ req(exact(packet,['format','baseline','checkpoints','fixedHistory','privateOnly','modelEligible','firstAvailableVerified'])&&packet.format===archiveFormat&&packet.privateOnly===true&&packet.modelEligible===false&&packet.firstAvailableVerified===false,'개인 연구기록 파일 형식 오류');
+ const baseline=validatePatternSnapshot(packet.baseline);
+ req(Array.isArray(packet.checkpoints)&&packet.checkpoints.length<=PATTERN_CHECKPOINT_LIMIT&&Array.isArray(packet.fixedHistory)&&packet.fixedHistory.length===packet.checkpoints.length,'비교 이력 건수 불일치');
+ const checkpoints=[];let fixedHistory=[],previous=baseline;
+ for(const [i,s] of packet.checkpoints.entries()){
+  const next=validatePatternSnapshot(s);comparePatternSnapshots(previous,next);checkpoints.push(next);previous=next;
+  const entry=packet.fixedHistory[i];req(exact(entry,['queryEnd','rows'])&&entry.queryEnd===next.queryEnd&&Array.isArray(entry.rows)&&entry.rows.length===baseline.cases.length&&entry.rows.every(r=>exact(r,fixedKeys)),'최초 사례 이력 형식 오류');
+  fixedHistory=appendFixedPatternObservation(baseline,checkpoints,fixedHistory,entry.rows);
+  req(stableSnapshot(fixedHistory.at(-1))===stableSnapshot(entry),'저장된 순위 또는 거리 불일치');
+ }
+ const result={format:archiveFormat,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false};
+ req(JSON.stringify(result).length<=PATTERN_ARCHIVE_MAX_BYTES,'연구기록 파일 크기 초과');return result;
+}
+export function makePatternArchive(baseline,checkpoints,fixedHistory){
+ return validatePatternArchive({format:archiveFormat,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false});
+}
