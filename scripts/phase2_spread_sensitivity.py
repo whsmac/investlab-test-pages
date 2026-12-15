@@ -97,3 +97,26 @@ def review_exit_yield_paths(rows,*,consent=False,start=SCOPE_START,end=None):
             segments.append({'exitDayType':kind,'candidateCount':sum(e['exitDayType']==kind for e in candidates),'includedCount':len(cohort),'horizons':summarize(cohort)})
         results.append({'minimumObservedDays':minimum,'candidateCount':len(candidates),'includedCount':len(included),'overlapCount':sum(x['status']=='overlap' for x in audit),'incompleteCount':sum(x['status']=='incomplete' for x in audit),'audit':audit,'horizons':summarize([i for i,_ in included]),'exitDaySegments':segments})
     return {'format':'INVESTLAB_EXIT_YIELD_PATHS_LOCAL_V1','start':start,'first':values[0][0],'last':values[-1][0],'dates':len(values),'leftBoundaryInverted':left,'completedEligibleRuns':len(completed),'results':results,'selectionRule':'reserve-60-observed-intervals-before-completeness','officialCalendarVerified':False,'historicalAvailabilityVerified':False,'independentSampleCount':None,'actualMarketReturns':None,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
+
+def review_exit_policy_proximity(rows,policy,*,consent=False,start=SCOPE_START,end=None):
+    """Date proximity of incomplete stored policy samples, not causal or as-of evidence."""
+    require(consent is True,'consent')
+    rows=scoped_rows(rows,start=start,end=end)
+    require(isinstance(policy,dict) and policy.get('historyComplete') is False and isinstance(policy.get('rows'),list),'incomplete stored policy samples only')
+    samples=[];seen=set()
+    for x in policy['rows']:
+        d=x['date'];require(day(d)==d and d>=SCOPE_START and d not in seen,'policy date identity');seen.add(d)
+        require(x['action'] in ('cut','hold','hike') and isinstance(x['changeBp'],int) and not isinstance(x['changeBp'],bool),'policy action')
+        require((x['changeBp']<0 if x['action']=='cut' else x['changeBp']>0 if x['action']=='hike' else x['changeBp']==0),'policy direction')
+        if d>=start and d<=rows[-1][0]:samples.append((d,x['action'],x['changeBp']))
+    values=[(d,bp(s),bp(l)) for d,s,l in rows]
+    left=values[0][2]<values[0][1]
+    events=[e for e in runs(values,0) if e['exit'] is not None and not (left and e['first']==values[0][0])]
+    results=[]
+    for e in events:
+        d=dt.date.fromisoformat(e['exit']);near=[]
+        for date,action,change in sorted(samples):
+            delta=(dt.date.fromisoformat(date)-d).days
+            if abs(delta)<=60:near.append({'date':date,'action':action,'changeBp':change,'calendarDayOffset':delta})
+        results.append({'exit':e['exit'],'observedInversionRows':e['n'],'matches':near,'status':'stored-sample-nearby' if near else 'no-stored-sample'})
+    return {'format':'INVESTLAB_EXIT_POLICY_PROXIMITY_LOCAL_V1','scopeStart':start,'last':rows[-1][0],'leftBoundaryInverted':left,'exitCount':len(results),'storedSampleCount':len(samples),'matchedExitCount':sum(bool(x['matches']) for x in results),'unmatchedExitCount':sum(not x['matches'] for x in results),'distinctMatchedPolicyDates':len({m['date'] for x in results for m in x['matches']}),'results':results,'historyComplete':False,'noMatchImpliesHold':False,'officialCalendarVerified':False,'historicalAvailabilityVerified':False,'causalInference':False,'actualMarketReturns':None,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
