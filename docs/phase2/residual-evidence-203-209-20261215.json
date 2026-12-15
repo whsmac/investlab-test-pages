@@ -1,0 +1,79 @@
+{
+  "format": "INVESTLAB_RESIDUAL_EVIDENCE_SNAPSHOT_V1",
+  "recordedDate": "2026-12-15",
+  "verifiedHead": "173c47ef5fd4c491883c602aeb487c683ddb1f66",
+  "scope": "203-209",
+  "actualAcceptanceVerified": false,
+  "items": [
+    {
+      "round": 203,
+      "requirementId": "23-178",
+      "commit": "575d4caf1f340783f0b24a97a70e563e33a377fd",
+      "implementation": "src/analysis/phase2-event-rereview-queue.mjs",
+      "test": "tests/phase2-event-rereview-queue.test.mjs",
+      "evidence": "docs/phase2-d10-residual-203-event-rereview-queue-20261215.md",
+      "runId": 49440318512,
+      "status": "verified-development-linked"
+    },
+    {
+      "round": 204,
+      "requirementId": "23-236",
+      "commit": "813ede4125dd93812b83fb3fb3526f3f79c64fc9",
+      "implementation": "src/analysis/phase2-private-case-history.mjs",
+      "test": "tests/phase2-private-case-history.test.mjs",
+      "evidence": "docs/phase2-d10-residual-204-private-case-history-20261215.md",
+      "runId": 49440945272,
+      "status": "verified-development-linked"
+    },
+    {
+      "round": 205,
+      "requirementId": "23-240",
+      "commit": "bd8fa50501076d866fb7d4b9f6ba626f9c01e115",
+      "implementation": "src/analysis/phase2-external-outlook-history.mjs",
+      "test": "tests/phase2-external-outlook-history.test.mjs",
+      "evidence": "docs/phase2-d10-residual-205-external-outlook-history-20261215.md",
+      "runId": 49441394515,
+      "status": "verified-development-linked"
+    },
+    {
+      "round": 206,
+      "requirementId": "23-237",
+      "commit": "87436abf21d903bee77456b7e9ff78ce4a3aaa0a",
+      "implementation": "src/analysis/phase2-external-scenario-catalog.mjs",
+      "test": "tests/phase2-external-scenario-catalog.test.mjs",
+      "evidence": "docs/phase2-d10-residual-206-external-scenario-catalog-20261215.md",
+      "runId": 49441800506,
+      "status": "verified-development-linked"
+    },
+    {
+      "round": 207,
+      "requirementId": "23-238",
+      "commit": "173c47ef5fd4c491883c602aeb487c683ddb1f66",
+      "implementation": "src/analysis/phase2-external-risk-link.mjs",
+      "test": "tests/phase2-external-risk-link.test.mjs",
+      "evidence": "docs/phase2-d10-residual-207-external-risk-link-20261215.md",
+      "runId": 49442229627,
+      "status": "verified-development-linked"
+    },
+    {
+      "round": 208,
+      "requirementId": "23-239",
+      "commit": "213b23c30ce89ec1a938e80ba48bd1fb8f1f2f27",
+      "implementation": "src/analysis/phase2-external-acquisition.mjs",
+      "test": "tests/phase2-external-acquisition.test.mjs",
+      "evidence": "docs/phase2-d10-residual-208-external-acquisition-20261215.md",
+      "runId": 49442567802,
+      "status": "ci-pending"
+    },
+    {
+      "round": 209,
+      "requirementId": "23-240",
+      "commit": "93cbe6a943d1beb2292b18ffab1725496b7e3e89",
+      "implementation": "src/analysis/phase2-external-report-reference.mjs",
+      "test": "tests/phase2-external-report-reference.test.mjs",
+      "evidence": "docs/phase2-d10-residual-209-external-report-reference-20261215.md",
+      "runId": null,
+      "status": "candidate-only"
+    }
+  ]
+}
