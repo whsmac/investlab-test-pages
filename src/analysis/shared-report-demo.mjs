@@ -59,8 +59,8 @@ export function readReportContributions(raw,{start,end,asOf,consent=false,worksp
  }
  return {archives:structuredClone(raw),items,modelEligible:false,actualDelivery:false,synthetic:true};
 }
-export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,selectedIds,stances={},references=[],notices=[],agenda='',overview=null,marketContext=null,contributions=null,...unexpected},{consent=false}={}){
- req(Reflect.ownKeys(unexpected).length===0,'공동 보고서 허용 필드 이외 자료 연결 금지');
+export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,selectedIds,stances={},references=[],notices=[],agenda='',overview=null,marketContext=null,contributions=null,includeDiscussion=false,...unexpected},{consent=false}={}){
+ req(typeof includeDiscussion==='boolean'&&Reflect.ownKeys(unexpected).length===0,'공동 보고서 허용 필드 이외 자료 연결 금지');
  req(consent===true&&typeof id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(id)&&Number.isSafeInteger(version)&&version>=1,'합성 보고서 확인 필요');
  const period=reportPeriod({kind,end,start,asOf}),clean=readSharedDemoPacket({format:SHARED_DEMO_FORMAT,records},{consent:true}),eligible=eligibleRecords(clean,asOf,end);
  const candidates=reportCandidates(clean,{kind,end,start,asOf}),allowed=new Set(candidates.map(x=>x.id));
@@ -74,18 +74,24 @@ export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,s
  const by=new Map(eligible.map(r=>[r.id,r])),needed=new Set(),roots=new Set();
  function visit(r){if(needed.has(r.id))return;needed.add(r.id);r.parent_ids.forEach(x=>visit(by.get(x)));}
  for(const x of selectedIds){visit(by.get(x));demoLineage(eligible,x).rootIds.forEach(z=>roots.add(z));}
+ // Capture only feedback/AI descendants of selected entries within the frozen cutoff.
+ // They are context, not additional selected or independent evidence.
+ if(includeDiscussion){
+  const linked=new Set(selectedIds);
+  for(const r of eligible)if(['feedback','ai_answer'].includes(r.entry_kind)&&r.parent_ids.some(id=>linked.has(id))){linked.add(r.id);visit(r);}
+ }
  const evidence=eligible.filter(r=>needed.has(r.id));
  const overviewRef=overview===null?null:readReportOverviewReference(overview,{asOf,end,consent:true}).packet;
  const marketRef=marketContext===null?null:readReportMarketContext(marketContext,{...period,asOf,consent:true}).context;
  const contributionRef=contributions===null?null:readReportContributions(contributions,{...period,asOf,consent:true,overlapRecords:clean});
- const report={format:REPORT_FORMAT,id,version,kind,label:labels[kind],...period,asOf,selectedIds:[...selectedIds],stances:Object.fromEntries(selectedIds.map(x=>[x,stances[x]??'uncertain'])),records:evidence,references:refs,notices:alerts,agenda:agenda.trim(),rootCount:roots.size,latestMarketReview:'insufficient',missingSections:sections,actualDelivery:false,modelEligible:false,synthetic:true,...(overviewRef?{overview:overviewRef}:{}),...(marketRef?{marketContext:marketRef}:{}),...(contributionRef?.archives.length?{contributions:contributionRef.archives}:{})};
+ const report={format:REPORT_FORMAT,id,version,kind,label:labels[kind],...period,asOf,selectedIds:[...selectedIds],stances:Object.fromEntries(selectedIds.map(x=>[x,stances[x]??'uncertain'])),records:evidence,references:refs,notices:alerts,agenda:agenda.trim(),rootCount:roots.size,latestMarketReview:'insufficient',missingSections:sections,actualDelivery:false,modelEligible:false,synthetic:true,...(includeDiscussion?{includeDiscussion:true}:{}),...(overviewRef?{overview:overviewRef}:{}),...(marketRef?{marketContext:marketRef}:{}),...(contributionRef?.archives.length?{contributions:contributionRef.archives}:{})};
  req(new TextEncoder().encode(JSON.stringify(report)).length<=MAX_REPORT_BYTES,'보고서 파일 크기 한도');
  return report;
 }
 // Rebuild exact snapshot rather than trusting derived fields on import.
 export function readSharedReport(raw,{consent=false}={}){
  req(raw?.format===REPORT_FORMAT,'보고서 형식');
- const r=assembleSharedReport({records:raw.records,kind:raw.kind,end:raw.end,start:raw.start,asOf:raw.asOf,id:raw.id,version:raw.version,selectedIds:raw.selectedIds,stances:raw.stances,references:raw.references,notices:raw.notices,agenda:raw.agenda,overview:raw.overview??null,marketContext:raw.marketContext??null,contributions:raw.contributions??null},{consent});
+ const r=assembleSharedReport({records:raw.records,kind:raw.kind,end:raw.end,start:raw.start,asOf:raw.asOf,id:raw.id,version:raw.version,selectedIds:raw.selectedIds,stances:raw.stances,references:raw.references,notices:raw.notices,agenda:raw.agenda,overview:raw.overview??null,marketContext:raw.marketContext??null,contributions:raw.contributions??null,includeDiscussion:raw.includeDiscussion??false},{consent});
  req(JSON.stringify(r)===JSON.stringify(raw),'보고서 내용 또는 버전 불일치');return r;
 }
 export function appendReportVersion(archive,raw){
