@@ -1,4 +1,4 @@
-name: Residual 454-455 exact synthesis task suggestions and cumulative checks (NO DEPLOY)
+name: Residual 456-457 exact report draft composition and cumulative checks (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 455
-            sha: c4095947f6cb693a0fc726d43ba7d4b7c9821717
+          - stage: 457
+            sha: c980245f0bf5fa646b1ccb297f340011f6e5f8d1
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,8 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 456-457 weekly monthly draft composition
+        run: node --test tests/shared-report-demo.test.mjs tests/shared-report-copy.test.mjs tests/shared-report-demo.browser.test.mjs
       - name: Explicit residual 454-455 contextual synthesis task suggestions
         run: node --test tests/shared-synthesis-review.test.mjs tests/shared-knowledge-demo.browser.test.mjs
       - name: Explicit residual 451-452 frozen discussion summary
@@ -208,8 +210,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 455
-            sha: c4095947f6cb693a0fc726d43ba7d4b7c9821717
+          - stage: 457
+            sha: c980245f0bf5fa646b1ccb297f340011f6e5f8d1
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -229,8 +231,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 455
-            sha: c4095947f6cb693a0fc726d43ba7d4b7c9821717
+          - stage: 457
+            sha: c980245f0bf5fa646b1ccb297f340011f6e5f8d1
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -278,8 +280,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 455
-            sha: c4095947f6cb693a0fc726d43ba7d4b7c9821717
+          - stage: 457
+            sha: c980245f0bf5fa646b1ccb297f340011f6e5f8d1
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
