@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "31d262ce3aaea1d3b1acbe7749b69467f37de0e4",
+  "verifiedDevHead": "94f5e0ae5ff9b02737c4897834f99c3ff760bb81",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -676,6 +676,72 @@
       "remaining": [
         "Physical device acceptance and independent real event material separate"
       ]
+    },
+    {
+      "id": "26-8",
+      "stage": "D2",
+      "original": "전체 시장예측 메뉴 8개에서 7개로 조정",
+      "scope": "Exact seven ordered navigation routes 08–14; old 15 displayed as 14; legacy briefing transfer notice; approved requirement numbering unchanged. Three-width navigation tests verified.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "index.html",
+          "blob": "9d0f60d6f98d9fedac320c10e8522eca4bce1f1e"
+        },
+        {
+          "path": "market-research-overview.html",
+          "blob": "84028aff3f4165825870d4d3655f0ed3a859a65a"
+        },
+        {
+          "path": "pattern-research.html",
+          "blob": "7e4a79fd1bf4b27eb5a32e1c33a63ec19c0f33a4"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "e06bdd9eb611ebb9b334d925ae1cb9380e06d9dc"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "1a0fe84f3446157215da6339c457706dc8fe9572"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "34e38edf825dca289259580f66044a20bd4e1ee4"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "f299e5f56a91a632c986b00cf46cb094df4ac5da"
+        },
+        {
+          "path": "institution-outlook.html",
+          "blob": "8d1391f7419d0ed7144269978348fb7064fd62df"
+        },
+        {
+          "path": "news-briefing.html",
+          "blob": "2d93824d8705e482d92e2627fbd9927921b93ecf"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188"
+        }
+      ],
+      "ci": {
+        "runId": 49512541953,
+        "jobId": 152430738457,
+        "test": "Offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual deployment and user acceptance separate"
+      ]
     }
   ],
   "pending": [
@@ -708,12 +774,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 18,
+    "developmentCompletionVerified": 19,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 18,
+      "A": 19,
       "B": 249,
-      "C": 209,
+      "C": 208,
       "D": 59
     }
   },
@@ -1304,6 +1370,72 @@
       },
       "remaining": [
         "Actual shared persistence, authenticated source and version identity, full common module acceptance"
+      ]
+    },
+    {
+      "ids": [
+        "26-1",
+        "26-9"
+      ],
+      "stage": "D2",
+      "scope": "Seven final menu routes and legacy briefing transfer link; common requirements audit excludes retired notice page",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "index.html",
+          "blob": "9d0f60d6f98d9fedac320c10e8522eca4bce1f1e"
+        },
+        {
+          "path": "market-research-overview.html",
+          "blob": "84028aff3f4165825870d4d3655f0ed3a859a65a"
+        },
+        {
+          "path": "pattern-research.html",
+          "blob": "7e4a79fd1bf4b27eb5a32e1c33a63ec19c0f33a4"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "e06bdd9eb611ebb9b334d925ae1cb9380e06d9dc"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "1a0fe84f3446157215da6339c457706dc8fe9572"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "34e38edf825dca289259580f66044a20bd4e1ee4"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "f299e5f56a91a632c986b00cf46cb094df4ac5da"
+        },
+        {
+          "path": "institution-outlook.html",
+          "blob": "8d1391f7419d0ed7144269978348fb7064fd62df"
+        },
+        {
+          "path": "news-briefing.html",
+          "blob": "2d93824d8705e482d92e2627fbd9927921b93ecf"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188"
+        }
+      ],
+      "ci": {
+        "runId": 49512541953,
+        "jobId": 152430738457,
+        "test": "Offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual historical archive availability and complete old-function transfer coverage"
       ]
     }
   ]
