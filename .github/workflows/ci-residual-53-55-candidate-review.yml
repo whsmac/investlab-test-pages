@@ -1,4 +1,4 @@
-name: Residual 344-345 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 342-345 retry exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - stage: 345
-            sha: 415a155c141581b8b80f4ac2db8675f54957dff5
+            sha: ee18746df6417a981c75ef427358480fa82c43be
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -139,7 +139,7 @@ jobs:
       matrix:
         include:
           - stage: 345
-            sha: 415a155c141581b8b80f4ac2db8675f54957dff5
+            sha: ee18746df6417a981c75ef427358480fa82c43be
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -160,7 +160,7 @@ jobs:
       matrix:
         include:
           - stage: 345
-            sha: 415a155c141581b8b80f4ac2db8675f54957dff5
+            sha: ee18746df6417a981c75ef427358480fa82c43be
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -209,7 +209,7 @@ jobs:
       matrix:
         include:
           - stage: 345
-            sha: 415a155c141581b8b80f4ac2db8675f54957dff5
+            sha: ee18746df6417a981c75ef427358480fa82c43be
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
