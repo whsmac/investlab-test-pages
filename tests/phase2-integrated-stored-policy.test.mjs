@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
+import {reviewIntegratedStoredPolicy as review} from '../src/analysis/phase2-integrated-stored-policy.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url));
+const expected=JSON.parse(read('docs/phase2/integrated-stored-policy-review-20261215.json'));
+const manifest=expected.manifest;
+const load=k=>JSON.parse(read(manifest[k].path));
+const p=Object.fromEntries(Object.keys({"fomc":"fomc-source-samples","macro":"macro-release-samples","sep":"sep-policy-samples","institution":"institution-evidence-samples","tff":"cftc-tff-source-sample","index":"recovered-index-scope","packages":"acceptance-workpackages","calendar":"bls-bounded-calendar-rights-review"}).map(k=>[k,load(k)]));
+const s=Object.fromEntries([284,285,286,287,288].map(k=>[k,load('study'+k)]));
+test('all source and study files match recorded Git blob identities',()=>{assert.equal(Object.keys(manifest).length,13);for(const x of Object.values(manifest)){const bytes=read(x.path);assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),x.blobSha);}});
+test('five study results recompute and repeated primary record memberships deduplicate',()=>{const before=JSON.stringify([p,s]),r=review(p,s);assert.deepEqual(r,expected.result);assert.deepEqual(r.counts,{uniquePrimaryRecords:19,studyRecordMemberships:24,repeatedMemberships:5,distinctOutcomeMetadata:1,matchedPolicyWindows:0,eligibleForecastActionPairs:0,weeklyPositionPairs:0,actualEmpiricalStudies:0});assert.equal(r.independentStatisticalSampleCount,null);assert.equal(r.records.filter(x=>x.stages.length===2).length,5);assert.deepEqual(r.priorityCandidateDates,['2024-09-18']);assert.equal(JSON.stringify([p,s]),before);});
+test('changed results, source data, requirement mapping and gate escalation fail closed',()=>{for(const mutate of [(p,s)=>s[284].result.pairs[0].changePoints++, (p,s)=>s[287].result.modelEligible=true,(p,s)=>delete s[288],(p,s)=>p.institution.forecasts[0].value++,(p,s)=>p.sep.firstAvailableVerified=true,(p,s)=>p.packages.packages.find(x=>x.id==='C').requirements=[]]){const a=structuredClone(p),b=structuredClone(s);mutate(a,b);assert.throws(()=>review(a,b));}});

@@ -1,0 +1,257 @@
+{
+  "format": "INVESTLAB_STORED_POLICY_INSTITUTION_INTEGRATED_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "sourceCommit": "a8b2cd4514f60acef5fed7b5ce945c365a386063",
+  "classification": "offline retrospective record lineage and exact recomputation only; not an empirical sample or verified prediction",
+  "manifest": {
+    "fomc": {
+      "path": "docs/phase2/fomc-source-samples-20261215.json",
+      "blobSha": "8f4168eabd764e35246371141b9d6b3436e02a38"
+    },
+    "macro": {
+      "path": "docs/phase2/macro-release-samples-20261215.json",
+      "blobSha": "692cc8f117723d094306f5c3f0ec3a4a9089f67f"
+    },
+    "sep": {
+      "path": "docs/phase2/sep-policy-samples-20261215.json",
+      "blobSha": "5246f876128f8444fffd40bb0c709894e619fb10"
+    },
+    "institution": {
+      "path": "docs/phase2/institution-evidence-samples-20261215.json",
+      "blobSha": "0b759cfcf45589cdbc0e91544a564a1aa0183209"
+    },
+    "tff": {
+      "path": "docs/phase2/cftc-tff-source-sample-20261215.json",
+      "blobSha": "0b3b20a6124ae1a875a400d363d260bdfe4bafbb"
+    },
+    "index": {
+      "path": "docs/phase2/recovered-index-scope-20261215.json",
+      "blobSha": "cedff294479a0d79350b182e69e168c23da8012c"
+    },
+    "packages": {
+      "path": "docs/phase2/acceptance-workpackages-20261215.json",
+      "blobSha": "d5bd71a8d440c2cde786017bf655e7b4bf800e78"
+    },
+    "calendar": {
+      "path": "docs/phase2/bls-bounded-calendar-rights-review-20261215.json",
+      "blobSha": "06b32ad3516febc9a8f2668866090ff72d4b3154"
+    },
+    "study284": {
+      "path": "docs/phase2/stored-institution-revision-review-20261215.json",
+      "blobSha": "d8486ec7d6b00cf624b22515bf10aa937bd5b3aa"
+    },
+    "study285": {
+      "path": "docs/phase2/stored-sep-distribution-review-20261215.json",
+      "blobSha": "999d2b2dfeeabda73e3bf22ad4428084850f9c0e"
+    },
+    "study286": {
+      "path": "docs/phase2/stored-policy-window-review-20261215.json",
+      "blobSha": "d81a4c3dbdfe59b5ecf84a696161e14d3d329590"
+    },
+    "study287": {
+      "path": "docs/phase2/stored-tff-quality-review-20261215.json",
+      "blobSha": "f6a24ddc1408716a42c1a079cfad2744f0c54f22"
+    },
+    "study288": {
+      "path": "docs/phase2/stored-institution-filing-pair-review-20261215.json",
+      "blobSha": "872ce8f5c96a241eaada853f116a764bea7beacd"
+    }
+  },
+  "result": {
+    "asOf": "2026-12-15",
+    "records": [
+      {
+        "type": "filing-metadata",
+        "id": "0001193125-26-352200",
+        "stages": [
+          288
+        ]
+      },
+      {
+        "type": "filing-metadata",
+        "id": "0001193125-26-463399",
+        "stages": [
+          288
+        ]
+      },
+      {
+        "type": "institution-forecast",
+        "id": "GS-SPX-20260429",
+        "stages": [
+          284,
+          288
+        ]
+      },
+      {
+        "type": "institution-forecast",
+        "id": "GS-SPX-20260528",
+        "stages": [
+          284,
+          288
+        ]
+      },
+      {
+        "type": "policy-decision",
+        "id": "2018-12-19",
+        "stages": [
+          286
+        ]
+      },
+      {
+        "type": "policy-decision",
+        "id": "2019-01-30",
+        "stages": [
+          286
+        ]
+      },
+      {
+        "type": "policy-decision",
+        "id": "2019-07-31",
+        "stages": [
+          286
+        ]
+      },
+      {
+        "type": "policy-decision",
+        "id": "2020-03-03",
+        "stages": [
+          286
+        ]
+      },
+      {
+        "type": "policy-decision",
+        "id": "2022-03-16",
+        "stages": [
+          286
+        ]
+      },
+      {
+        "type": "policy-decision",
+        "id": "2022-12-14",
+        "stages": [
+          286
+        ]
+      },
+      {
+        "type": "policy-decision",
+        "id": "2023-07-26",
+        "stages": [
+          286
+        ]
+      },
+      {
+        "type": "policy-decision",
+        "id": "2023-09-20",
+        "stages": [
+          286
+        ]
+      },
+      {
+        "type": "policy-decision",
+        "id": "2024-09-18",
+        "stages": [
+          286
+        ]
+      },
+      {
+        "type": "sep-projection",
+        "id": "2023-09-20:2024",
+        "stages": [
+          285,
+          286
+        ]
+      },
+      {
+        "type": "sep-projection",
+        "id": "2023-12-13:2024",
+        "stages": [
+          285,
+          286
+        ]
+      },
+      {
+        "type": "sep-projection",
+        "id": "2024-06-12:2024",
+        "stages": [
+          285,
+          286
+        ]
+      },
+      {
+        "type": "tff-position",
+        "id": "097741:futures-only:2026-12-08",
+        "stages": [
+          287
+        ]
+      },
+      {
+        "type": "tff-position",
+        "id": "13874A:futures-only:2026-12-08",
+        "stages": [
+          287
+        ]
+      },
+      {
+        "type": "tff-position",
+        "id": "209742:futures-only:2026-12-08",
+        "stages": [
+          287
+        ]
+      }
+    ],
+    "counts": {
+      "uniquePrimaryRecords": 19,
+      "studyRecordMemberships": 24,
+      "repeatedMemberships": 5,
+      "distinctOutcomeMetadata": 1,
+      "matchedPolicyWindows": 0,
+      "eligibleForecastActionPairs": 0,
+      "weeklyPositionPairs": 0,
+      "actualEmpiricalStudies": 0
+    },
+    "byType": {
+      "filing-metadata": 2,
+      "institution-forecast": 2,
+      "policy-decision": 9,
+      "sep-projection": 3,
+      "tff-position": 3
+    },
+    "priorityCandidateDates": [
+      "2024-09-18"
+    ],
+    "requirements": [
+      "17-7",
+      "23-29",
+      "23-159",
+      "23-163",
+      "23-164",
+      "23-165",
+      "23-170",
+      "23-171",
+      "23-173",
+      "23-199",
+      "23-203",
+      "23-240",
+      "16-11",
+      "23-158"
+    ],
+    "limitations": [
+      "incomplete-history",
+      "first-availability-unverified",
+      "source-rights-unverified",
+      "meeting-expectations-missing",
+      "holdings-and-decision-authority-unverified",
+      "single-position-date",
+      "price-returns-blocked"
+    ],
+    "independentStatisticalSampleCount": null,
+    "actualForecastSkill": null,
+    "actualMarketReturns": null,
+    "actualTradeVerified": false,
+    "modelEligible": false,
+    "sharedPublicationAllowed": false,
+    "newProviderRequests": 0,
+    "databaseWrites": 0,
+    "requirementsPromoted": 0
+  }
+}
