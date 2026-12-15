@@ -1,0 +1,66 @@
+// Read-only external outlook history; local declarations, never actual signals.
+import {reviewInstitutionMacro} from './phase2-institution-macro-review.mjs';
+import {validateSource,automaticGate} from './phase2-institution-collection.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+const req=(v,m)=>{if(!v)throw Error(m)};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const tok=x=>typeof x==='string'&&/^[A-Za-z0-9._-]{1,100}$/.test(x);
+const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&instant(x+'T00:00:00Z')!==null;
+const utc=t=>new Date(t).toISOString().slice(0,10);
+const indices=['NDX','SPX'];
+export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
+ const now=instant(asOf);
+ req(consent===true&&now!==null&&exact(p,['format','macro','sources','metadata','market'])&&p.format==='INVESTLAB_EXTERNAL_OUTLOOK_LOCAL_V1','local consent/schema');
+ req(Array.isArray(p.sources)&&p.sources.length<=500&&Array.isArray(p.metadata)&&p.metadata.length<=10000&&Array.isArray(p.market)&&p.market.length<=20000&&new TextEncoder().encode(JSON.stringify(p)).length<=16000000,'packet bounds');
+ const macro=reviewInstitutionMacro(p.macro,{consent,asOf}),sources=new Map(),meta=new Map(),forecasts=new Map(p.macro.forecasts.map(f=>[f.id,f]));
+ for(const raw of p.sources){const s=validateSource(raw);req(!sources.has(s.id),'source duplicate');sources.set(s.id,s)}
+ const docKeys=new Set();
+ for(const m of p.metadata){
+  req(exact(m,['forecastId','sourceId','assumptionCodes'])&&tok(m.forecastId)&&tok(m.sourceId)&&forecasts.has(m.forecastId)&&sources.has(m.sourceId)&&!meta.has(m.forecastId)&&Array.isArray(m.assumptionCodes)&&m.assumptionCodes.length<=20&&m.assumptionCodes.every(tok)&&new Set(m.assumptionCodes).size===m.assumptionCodes.length,'forecast metadata');
+  const f=forecasts.get(m.forecastId),s=sources.get(m.sourceId),key=JSON.stringify([m.sourceId,f.seriesId,f.period,f.scenario,f.sourceUrl,f.sourceVersion]);
+  req(s.name===f.institution&&new URL(s.sourceUrl).origin===new URL(f.sourceUrl).origin&&!docKeys.has(key),'source mismatch or duplicate declaration');docKeys.add(key);meta.set(m.forecastId,m);
+ }
+ req(meta.size===forecasts.size,'missing forecast source metadata');
+ const market=new Map(indices.map(t=>[t,[]])),seen=new Set();
+ for(const m of p.market){
+  req(exact(m,['ticker','date','closeAt','availableAt','close','sourceRef'])&&indices.includes(m.ticker)&&day(m.date)&&instant(m.closeAt)!==null&&utc(instant(m.closeAt))===m.date&&(m.close===null||typeof m.close==='number'&&Number.isFinite(m.close)&&m.close>0&&m.close<=1e12)&&(m.availableAt===null||instant(m.availableAt)!==null&&instant(m.availableAt)>=instant(m.closeAt))&&tok(m.sourceRef)&&!seen.has(m.ticker+'|'+m.date),'market declaration');
+  seen.add(m.ticker+'|'+m.date);market.get(m.ticker).push(m);
+ }
+ for(const a of market.values())a.sort((x,y)=>instant(x.closeAt)-instant(y.closeAt));
+ function reaction(t,ticker){
+  const a=market.get(ticker).filter(x=>instant(x.closeAt)<=now);
+  const before=a.filter(x=>instant(x.closeAt)<t).at(-1),after=a.find(x=>instant(x.closeAt)>t);
+  const result={ticker,status:'missing-or-unavailable-session',beforeDate:before?.date??null,afterDate:after?.date??null,returnPct:null};
+  if(!before||!after||a.some(x=>instant(x.closeAt)===t)||before.close===null||after.close===null||instant(before.availableAt)===null||instant(after.availableAt)===null||instant(before.availableAt)>t||instant(after.availableAt)>now||before.sourceRef!==after.sourceRef||t-instant(before.closeAt)>7*86400000||instant(after.closeAt)-t>7*86400000)return result;
+  return {...result,status:'local-adjacent-observation',returnPct:100*(after.close/before.close-1)};
+ }
+ const groups=new Map(),visible=new Map();
+ for(const f of forecasts.values()){
+  if(instant(f.publishedAt)>now)continue;
+  const m=meta.get(f.id),s=sources.get(m.sourceId),available=instant(f.availableAt),rights=s.rights==='authorized'&&!!s.permissionRef&&(!s.paid||s.paidApproved);
+  const k=JSON.stringify([m.sourceId,f.institution,f.seriesId,f.period,f.scenario]),a=groups.get(k)??[];
+  a.push({f,m,s,rights,available});groups.set(k,a);
+ }
+ const histories=[];
+ for(const a of groups.values()){
+  a.sort((x,y)=>instant(x.f.publishedAt)-instant(y.f.publishedAt)||x.f.id.localeCompare(y.f.id));
+  const entries=a.map((x,i)=>{
+   const {f,m,s,rights,available}=x,prior=a[i-1],t=instant(f.publishedAt);
+   const ambiguous=a.some(y=>y!==x&&instant(y.f.publishedAt)===t);
+   const priorAmbiguous=prior&&a.some(y=>y!==prior&&instant(y.f.publishedAt)===instant(prior.f.publishedAt));
+   const usable=rights&&available!==null&&available<=now&&!ambiguous;
+   const comparable=usable&&prior&&prior.rights&&prior.available!==null&&prior.available<=available&&!priorAmbiguous&&instant(prior.f.publishedAt)<t;
+   const row={forecastId:f.id,sourceId:m.sourceId,publishedAt:f.publishedAt,availableAt:f.availableAt,role:i===0?'first-supplied':'revision-supplied',status:!rights?'rights-review':available===null||available>now?'availability-review':ambiguous?'ambiguous-publication':'local-declaration',value:usable?f.value:null,change:comparable?f.value-prior.f.value:null,assumptionCodes:usable?[...m.assumptionCodes]:[],addedAssumptions:comparable?m.assumptionCodes.filter(c=>!prior.m.assumptionCodes.includes(c)):[],removedAssumptions:comparable?prior.m.assumptionCodes.filter(c=>!m.assumptionCodes.includes(c)):[],sourceUrl:f.sourceUrl,automaticGate:automaticGate(s),marketReaction:usable?indices.map(ticker=>reaction(available,ticker)):[],sourceVerified:false,causalityVerified:false,kind:'external-outlook'};
+   visible.set(f.id,row);return row;
+  });
+  const f=a[0].f;histories.push({sourceId:a[0].m.sourceId,institution:f.institution,seriesId:f.seriesId,period:f.period,scenario:f.scenario,unit:p.macro.series.find(s=>s.id===f.seriesId).unit,entries});
+ }
+ const comparisons=macro.audit.map(a=>{
+  const f=visible.get(a.forecastId);
+  if(a.status!=='paired-first')return {windowId:a.id,status:a.status,forecastId:a.forecastId,first:null,latest:null};
+  if(f?.status!=='local-declaration')return {windowId:a.id,status:'forecast-rights-or-availability-review',forecastId:a.forecastId,first:null,latest:null};
+  return {windowId:a.id,status:'local-comparison-only',forecastId:a.forecastId,first:a.first,latest:a.latest,latestStatus:a.latestStatus,actualSourceVerified:false};
+ });
+ const reportReferences=histories.flatMap(h=>h.entries.map(e=>({forecastId:e.forecastId,sourceId:e.sourceId,sourceUrl:e.sourceUrl,publishedAt:e.publishedAt,status:e.status,kind:'external-outlook-reference',confirmedSignal:false,publicationAllowed:false})));
+ return {format:'INVESTLAB_EXTERNAL_OUTLOOK_REVIEW_V1',classification:macro.classification,visibility:'private-local-only',asOf,histories,comparisons,reportReferences,firstAvailabilityVerified:false,calendarVerified:false,rightsVerified:false,sourceVerified:false,actualEvaluatedPairs:0,marketCausalityVerified:false,automaticCollectionEnabled:false,actualAlertsEnabled:false,sendEmail:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+}
