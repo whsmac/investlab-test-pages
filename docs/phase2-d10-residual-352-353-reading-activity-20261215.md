@@ -1,0 +1,3 @@
+# D10 residual 352–353 — synthetic reading state and activity (conditional)
+
+25-7/26/27: reuse the existing aggregate contract. Separate synthetic reader from writer, track current-tab per-reader saved/read sets, filter before search limit, explicit detail open with request ID and retry dedup. Direct feedback and unique authors distinct from views/unique readers; no popularity or importance inference. Current tab only, reset removes all state, no real user telemetry or persistence. Actual account authorization, database storage and device sync remain approval gates. Dedicated tests, no modification of pinned files. Exact CI pending.
