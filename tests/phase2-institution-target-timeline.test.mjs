@@ -34,3 +34,14 @@ test('597 retains exact original numeric values and day/month/year identities on
  assert.equal(r.forecastPath,null);
  assert.equal(buildInstitutionTargetTimeline(rows,{...opts,target:'2024-06'}).points[0].id,'month');
 });
+
+
+test('600 distinct institutions retain individual target dates and original publication instants',()=>{
+ const rows=[{...a,id:'a',publishedAt:'2024-01-01T23:30:00-05:00',target:'2024-06-28'},{...a,id:'b',groupId:'g2',institution:'fixture B',publishedAt:'2024-01-20T09:15:00+09:00',target:'2024-09',precision:'month',value:120},{...a,id:'c',groupId:'g3',institution:'fixture C',publishedAt:'2024-01-31T12:00:00Z',target:'2025',precision:'year',value:150}];
+ const r=buildInstitutionTargetTimeline(rows,opts);
+ assert.deepEqual(r.points.map(x=>[x.id,x.groupId,x.target,x.publishedAt]),rows.map(x=>[x.id,x.groupId,x.target,x.publishedAt]));
+ assert.deepEqual(r.points.map(x=>[x.start,x.end]),[['2024-06-28','2024-06-28'],['2024-09-01','2024-09-30'],['2025-01-01','2025-12-31']]);
+ assert.deepEqual(buildInstitutionTargetTimeline(rows,{...opts,target:'2024-09'}).points.map(x=>x.id),['b']);
+ assert.deepEqual(buildInstitutionTargetTimeline(rows,{...opts,selectedGroups:['g3']}).points.map(x=>x.id),['c']);
+ assert.equal(r.forecastPath,null);
+});
