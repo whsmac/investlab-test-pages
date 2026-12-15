@@ -133,6 +133,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await far.getAttribute('aria-pressed'),'true');
    assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'false');
    await p.locator('#feFile').setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 1건'));
+   await p.locator('#feRelatedOnly').check();assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);assert.equal(await p.locator('#feSelected').isDisabled(),true);assert.match(await p.locator('#feStatus').textContent(),/오차 관련만/);
+   await p.locator('#feRelatedOnly').uncheck();assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);
    await p.locator('#feKind').selectOption('none');assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);
    await p.locator('#feKind').selectOption('all');assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);
    await p.locator('#feClear').click();assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);

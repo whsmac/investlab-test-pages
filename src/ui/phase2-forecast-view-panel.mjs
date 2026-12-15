@@ -147,14 +147,16 @@ function events(v){
  const prev=$('feSelected').value;$('feSelected').replaceChildren();$('feSelected').disabled=true;
  if(!anchors.length){$('feStatus').textContent=eventWarning||'이벤트 자료 미연결';return;}
  try{
-  eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value)});
-  const r=eventView;$('feStatus').textContent='연결 후보 '+r.events.length+'건 · '+r.through+'까지 · 원인/독립 검증 없음'+(r.coverage.length?' · 자료범위 '+r.coverage.map(x=>x.mode+' '+x.from+'~'+x.to).join(' / '):' · 선택 유형 자료 미연결 또는 숨김');
+  eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),relatedOnly:$('feRelatedOnly').checked});
+  const r=eventView;$('feStatus').textContent='연결 후보 '+r.events.length+'건'+(r.relatedOnly?' / 전체 '+r.totalEventCount+'건 (오차 관련만)':'')+' · '+r.through+'까지 · 원인/독립 검증 없음'+(r.coverage.length?' · 자료범위 '+r.coverage.map(x=>x.mode+' '+x.from+'~'+x.to).join(' / '):' · 선택 유형 자료 미연결 또는 숨김');
   for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind],e.key));
   if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
   for(const e of r.errors.slice(0,50)){
    const d=line($('feErrors'),'details','');line(d,'summary',model(e.modelId)+' v'+e.version+' · '+e.date+' · +'+fmt(e.increasePctPoints)+' %p');
    line(d,'p',e.previousDate+' → '+e.date+' · 절대오차 '+fmt(e.previousAbsPctPoints)+' → '+fmt(e.absPctPoints)+' %p');
+   line(d,'p',e.elapsedCalendarDays+' 달력일 간격 · 중간 오차 미확보 '+e.missingBetween+'개 (거래일 및 연속 경로 미검증)');
+   line(d,'p','직전 비교 관측 '+fmt(e.previousObserved)+' / 예측 '+fmt(e.previousPredicted)+' · 현재 비교 관측 '+fmt(e.observed)+' / 예측 '+fmt(e.predicted));
    line(d,'p',e.related.length?'관련 시점 후보 '+e.related.map(x=>'#'+x.number+(x.confirmationAfterError?' (오차 이후 확인)':'')).join(', '):'선택 자료에서 관련 시점 후보 없음 (사건 부재를 의미하지 않음)');
   }
   if(r.errors.length>50)line($('feErrors'),'p','최대 50건 표시 · 범위를 좁혀 조회');
@@ -173,7 +175,7 @@ $('feFile').onchange=async()=>{
  }catch(e){if(token===eventEpoch){eventWarning='이벤트 등록 보류: '+e.message;$('feStatus').textContent=eventWarning;refreshEvents();}}
 };
 $('feClear').onclick=()=>{clearEvents();refreshEvents();};
-$('feKind').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
+$('feKind').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
 
 
 let institutionPacket=null,institutionEpoch=0,institutionWarning='';
