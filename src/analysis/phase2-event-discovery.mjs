@@ -67,6 +67,20 @@ export function discoverMoves(rows,{ticker,from,to,asOf,windows=[1,3,5,10,20],th
  return {hits:hits.map(({baseIndex,endIndex,...h})=>h),events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),coverage,calendarVerified:false,modelEligible:false};
 }
 // Distinguish condition hits, price intervals, dates and temporal groups from causal independence.
+// Compare two rolling research cutoffs on the SAME supplied series; not a historical source snapshot.
+export function replayRollingMoveUpdate(rows,{ticker,previousThrough,through,windows=[1,3,5,10,20],thresholds=[3,5],direction='both'}={}){
+ req(day(previousThrough)&&day(through)&&previousThrough>=RESEARCH_START&&previousThrough<through,'이동 연구 기준일 오류');
+ const valid=new Set(splitEventRows(rows).flatMap(g=>g.map(r=>r.date)));
+ req(valid.has(previousThrough)&&valid.has(through),'기준 관측일 미확보');
+ const run=to=>discoverMoves(rows,{ticker,from:eventPeriodStart(to,36),to,asOf:to,windows,thresholds,direction});
+ const previous=run(previousThrough),current=run(through),key=h=>[h.ticker,h.direction,h.baseDate,h.date,h.window,h.threshold].join('|');
+ const prior=new Set(previous.hits.map(key)),now=new Set(current.hits.map(key));
+ const added=current.hits.filter(h=>!prior.has(key(h))),removed=previous.hits.filter(h=>!now.has(key(h)));
+ const continued=current.events.filter(e=>e.hits.some(h=>prior.has(key(h))));
+ const newOnly=current.events.filter(e=>!e.hits.some(h=>prior.has(key(h))));
+ const ended=previous.events.filter(e=>!e.hits.some(h=>now.has(key(h))));
+ return {previousThrough,through,previousFrom:eventPeriodStart(previousThrough,36),currentFrom:eventPeriodStart(through,36),previousCount:previous.events.length,currentCount:current.events.length,newHitCount:added.length,expiredHitCount:removed.length,newOnlyCandidates:newOnly.map(e=>e.id),continuedCandidates:continued.map(e=>e.id),priorOnlyCandidates:ended.map(e=>e.id),actualPriorSnapshotVerified:false,automaticRegistration:false,modelEligible:false};
+}
 export function describeMoveCounts(result){
  const {hits,events}=result;
  req(Array.isArray(hits)&&Array.isArray(events),'변동 집계 자료 오류');
