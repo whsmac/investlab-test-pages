@@ -1,0 +1,3 @@
+# D10 residual 306 — 20-1 requested and actual case-count consistency
+
+305 0fb7c341073702b63324485c11f5b0949967ec7a exact run 49491225185 succeeded 4/4; linked and HEAD reread confirmed. Record 20-8 local development completion in separate ledger; 5 verified, operational 0, canonical unchanged. Use reviewed conditional draft 75393a698498cf563fb719de53f53a1b434f169b to verify 3/5/10/20 default 5, exact match/button/overlay/three chart/follow-up counts and under-three no-padding/withheld statistics. Existing engine and UI unchanged. Real market sample and actual device acceptance remain separate. No promotion before exact CI. No new external retrieval, DB, email, private portfolio, TEST, main, model, OP57 or recurring collection.

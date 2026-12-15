@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "ddd9b69f06352359c8a5bb075424897e6874353b",
+  "verifiedDevHead": "0fb7c341073702b63324485c11f5b0949967ec7a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -157,12 +157,44 @@
       "remaining": [
         "Actual device/user acceptance separate; empirical market research remains separate"
       ]
+    },
+    {
+      "id": "20-8",
+      "stage": "D3",
+      "original": "슬라이딩 바를 통한 분석구간 좌우 이동",
+      "scope": "Pilot local fixed-length movement, exact observed dates, previous/next interval, commit reanalysis and date synchronization",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+          "result": "syncRange and moveRange, previous/next and slider handlers"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "89e14519b6ddbccb90b745108cec0d6880ffeb38",
+          "result": "Exact start/end indices, retained length, previous/next, reanalysis and custom date synchronization at 1280/390/320"
+        }
+      ],
+      "ci": {
+        "runId": 49491225185,
+        "jobId": 152358120136,
+        "test": "Explicit residual 305 requirement 20-8 fixed-length slider",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device touch and user acceptance separate"
+      ]
     }
   ],
   "pending": [
     {
-      "id": "20-8",
-      "reason": "Fixed-length slide, exact previous/next interval, reanalysis and custom date synchronization require exact candidate CI"
+      "id": "20-1",
+      "reason": "Exact count choices and shortfall display/overlay/follow-up consistency need candidate CI; actual market sample separate"
     }
   ],
   "counts": {
@@ -173,11 +205,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 4,
+    "developmentCompletionVerified": 5,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 4,
-      "B": 255,
+      "A": 5,
+      "B": 254,
       "C": 215,
       "D": 61
     }
