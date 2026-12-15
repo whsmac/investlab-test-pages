@@ -61,3 +61,33 @@ def review_rows(rows,idx,*,consent=False,start=SCOPE_START,end=None):
 def review(raw_snapshots,nominal_raw,index_raw,*,consent=False):
     require(consent is True,'consent')
     return review_rows(load_rows(raw_snapshots,nominal_raw,consent=True),index_dates(index_raw,consent=True),consent=True)
+
+def review_exit_yield_paths(rows,*,consent=False,start=SCOPE_START,end=None):
+    """Fixed 20/60 observed-interval cohort; no market outcome or forecast."""
+    require(consent is True,'consent')
+    rows=scoped_rows(rows,start=start,end=end)
+    values=[(d,bp(s),bp(l)) for d,s,l in rows]
+    index={r[0]:i for i,r in enumerate(values)}
+    left=values[0][2]<values[0][1]
+    completed=[e for e in runs(values,0) if e['exit'] is not None and not (left and e['first']==values[0][0])]
+    def mean(a):return sum(a)/len(a) if a else None
+    results=[]
+    for minimum in DURATIONS:
+        candidates=[e for e in completed if e['n']>=minimum]
+        included=[];audit=[];reserved=-1
+        for e in candidates:
+            i=index[e['exit']]
+            if i<reserved:status='overlap'
+            else:
+                reserved=i+60
+                if reserved>=len(values):status='incomplete'
+                else:status='included';included.append(i)
+            audit.append({'exit':e['exit'],'observedInversionRows':e['n'],'status':status})
+        horizons=[]
+        for n in (20,60):
+            ds=[values[i+n][1]-values[i][1] for i in included]
+            dl=[values[i+n][2]-values[i][2] for i in included]
+            spread=[b-a for a,b in zip(ds,dl)]
+            horizons.append({'observedIntervals':n,'n':len(included),'shortMeanBp':mean(ds),'longMeanBp':mean(dl),'spreadMeanBp':mean(spread),'shortDown':sum(x<0 for x in ds),'longDown':sum(x<0 for x in dl),'spreadWiden':sum(x>0 for x in spread)})
+        results.append({'minimumObservedDays':minimum,'candidateCount':len(candidates),'includedCount':len(included),'overlapCount':sum(x['status']=='overlap' for x in audit),'incompleteCount':sum(x['status']=='incomplete' for x in audit),'audit':audit,'horizons':horizons})
+    return {'format':'INVESTLAB_EXIT_YIELD_PATHS_LOCAL_V1','start':start,'first':values[0][0],'last':values[-1][0],'dates':len(values),'leftBoundaryInverted':left,'completedEligibleRuns':len(completed),'results':results,'selectionRule':'reserve-60-observed-intervals-before-completeness','officialCalendarVerified':False,'historicalAvailabilityVerified':False,'independentSampleCount':None,'actualMarketReturns':None,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
