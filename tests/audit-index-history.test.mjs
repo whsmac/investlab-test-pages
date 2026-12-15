@@ -46,3 +46,14 @@ test('reject pre-2000 calendar or study range without discarding archived origin
  assert.equal(auditIndexHistory(boundary,inputs,opts).requestedStart,'2000-01-01');
  assert.equal(parseIndexCsv('date,close\n1999-12-31,100').size,1); // parser still reads original bytes for intake validation
 });
+
+test('428-429 shock windows exclude pre-2000 events and warmup observations without mutating archive',()=>{
+ const p=recoveredFixture();
+ for(const s of Object.values(p.series)){s.rows=[{date:'1999-12-31',close:10},{date:'2000-01-03',close:11},{date:'2000-01-04',close:12}];s.first=s.rows[0].date;s.last=s.rows.at(-1).date;s.count=s.rows.length;}
+ const original=JSON.stringify(p),c={id:'boundary',periodStart:'2000-01-01',periodEnd:'2000-01-31',anchor:{kind:'official-announcement-candidate',date:'2000-01-03',publicationDate:'2000-01-03',sourceUrl:'https://example.invalid/a'}};
+ const r=reviewShockAnchorWindows(p,[c]);assert.equal(r.rows[0].windows.NDX.previousObservedDate,null);assert.equal(r.rows[0].windows.SPX.anchorObservedDate,'2000-01-03');assert.equal(r.rows[0].windows.NDX.nextObservedDate,'2000-01-04');assert.equal(JSON.stringify(p),original);assert.equal(r.modelEligible,false);
+ assert.throws(()=>reviewShockAnchorWindows(p,[{...c,periodStart:'1999-12-31'}]),/case identity or period/);
+ assert.throws(()=>reviewShockAnchorWindows(p,[{...c,periodStart:'1999-01-01',periodEnd:'1999-12-31',anchor:null}]),/case identity or period/);
+ const earlier=structuredClone(p);for(const s of Object.values(earlier.series)){s.rows=s.rows.slice(0,1);s.count=1;s.last=s.first;}
+ const empty=reviewShockAnchorWindows(earlier,[c]);assert.equal(empty.rows[0].windows.NDX.status,'outside-history');assert.equal(empty.rows[0].windows.NDX.previousObservedDate,null);assert.equal(empty.rows[0].windows.SPX.afterAnchorObservedDates[5],null);
+});
