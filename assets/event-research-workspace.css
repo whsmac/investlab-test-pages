@@ -68,3 +68,9 @@
  #mcOutput .wave-scroll table{font-size:16px;line-height:1.5}
  #mcOutput details>summary{min-height:44px;box-sizing:border-box;padding:10px 0;overflow-wrap:anywhere;font-size:16px}
 }
+
+/* 584: mobile picker is a bottom sheet; desktop keeps native centered dialog. */
+@media(max-width:650px){
+ #edMarkerPicker{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:none!important;max-height:80vh;max-height:min(80vh,80dvh);border-radius:14px 14px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
+ #edMarkerPicker .event-marker-picker-footer{bottom:calc(-16px - env(safe-area-inset-bottom,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+}
