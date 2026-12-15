@@ -1,4 +1,4 @@
-name: Residual 594 institution published path and range regression (NO DEPLOY)
+name: Residual 595 institution availability distinction regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,16 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 13db7be17a1ca809b61efa21b9ee03d333b81382
+          ref: 16a812a77c5f49340fd593e7efa26a20637585e9
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "13db7be17a1ca809b61efa21b9ee03d333b81382"
+        run: test "$(git rev-parse HEAD)" = "16a812a77c5f49340fd593e7efa26a20637585e9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Unit regression and approved requirement audit
         run: |
-          node --test tests/phase2-evidence-crosschecks.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs
+          node --test tests/phase2-institution-collection.test.mjs tests/phase2-evidence-crosschecks.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
