@@ -1,0 +1,5 @@
+# D10 residual 424–425 — index calendar and study window scope (candidate)
+
+424: correct remaining 1990 minimum in existing library-derived XNYS proxy generator and supplied calendar validator to approved 2000-01-01 inclusive. Retain the internal padded calendar query but filter all returned candidate sessions to the requested range. Library proxy remains unverified; historical source files and prior records unchanged. Synthetic calendar module mock checks rejection before query and boundary filtering, no external data.
+
+425: apply the same floor to the index study readiness requested window; existing coverage, missing-run and extra-date safeguards unchanged. Move synthetic 1990/1991 test dates to calendar-equivalent 2001/2002, add rejection and inclusive-boundary tests. Raw CSV parser remains able to inspect older original rows for intake integrity but does not authorize a pre-2000 research window. Requirements 14-2/5, 20-10, 22-29, 23-3/38 remain partial. No promotion, external collection, actual model, DB, deployment, OP, or empirical result. Canonical 587; candidate A30 B241 C206 D58 unchanged. Exact cumulative CI pending.

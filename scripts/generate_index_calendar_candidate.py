@@ -16,7 +16,7 @@ def generate(start, end):
     if xc.__version__ != VERSION:
         raise ValueError("pinned exchange_calendars version required")
     a, b = parse_day(start), parse_day(end)
-    if a < date(1990, 1, 1) or b < a or (b-a).days > 48*366:
+    if a < date(2000, 1, 1) or b < a or (b-a).days > 48*366:
         raise ValueError("calendar scope")
     cal = xc.get_calendar("XNYS", start=(a-timedelta(days=7)).isoformat(), end=(b+timedelta(days=7)).isoformat())
     sessions = [s.date().isoformat() for s in cal.sessions if a <= s.date() <= b]

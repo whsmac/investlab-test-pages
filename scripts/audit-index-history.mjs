@@ -24,7 +24,7 @@ export function parseIndexCsv(csv){
 }
 export function validateCalendar(c){
  req(exact(c,['format','start','end','timezone','calendar','sourceRef','sessions','calendarVerified'])&&c.format==='INVESTLAB_INDEX_CALENDAR_CANDIDATE_V1'&&c.timezone==='America/New_York'&&c.calendar==='XNYS_PROXY'&&typeof c.sourceRef==='string'&&c.sourceRef.trim().length>0&&c.sourceRef.length<=200&&c.calendarVerified===false,'calendar candidate format');
- req(day(c.start)&&day(c.end)&&c.start>='1990-01-01'&&c.end>=c.start&&dateList(c.sessions,c.start,c.end),'calendar scope');
+ req(day(c.start)&&day(c.end)&&c.start>='2000-01-01'&&c.end>=c.start&&dateList(c.sessions,c.start,c.end),'calendar scope');
  req(c.sessions.every(d=>![0,6].includes(new Date(d).getUTCDay())),'weekend session candidate');return c;
 }
 function validateInput(x,c,ticker){
@@ -59,7 +59,7 @@ export function auditIndexStudyReadiness(calendar,inputs,{localResearchConfirmed
  const missing=Object.fromEntries(['NDX','SPX'].map(t=>[t,new Set(a.series[t].missing)]));
  const extras=Object.fromEntries(['NDX','SPX'].map(t=>[t,new Set(a.series[t].extra)]));
  for(const study of studies){
-  req(exact(study,['id','start','end','lookback','horizon'])&&typeof study.id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(study.id)&&!seen.has(study.id)&&day(study.start)&&day(study.end)&&study.start>='1990-01-01'&&study.end>=study.start&&Number.isInteger(study.lookback)&&study.lookback>=1&&study.lookback<=2520&&Number.isInteger(study.horizon)&&study.horizon>=1&&study.horizon<=1260,'study scope');seen.add(study.id);
+  req(exact(study,['id','start','end','lookback','horizon'])&&typeof study.id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(study.id)&&!seen.has(study.id)&&day(study.start)&&day(study.end)&&study.start>='2000-01-01'&&study.end>=study.start&&Number.isInteger(study.lookback)&&study.lookback>=1&&study.lookback<=2520&&Number.isInteger(study.horizon)&&study.horizon>=1&&study.horizon<=1260,'study scope');seen.add(study.id);
   const {id,start,end,lookback,horizon}=study,inside=d=>d>=start&&d<=end;
   const sessions=c.sessions.filter(inside),scopeCovered=start>=c.start&&end<=c.end,needed=lookback+horizon;
   const lanes={};
