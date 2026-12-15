@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "520b273941c9c356ce3ad14eb1e727ac842280dc",
+  "verifiedDevHead": "d9eab435421391253ad39768024f6bb018a69133",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2365,6 +2365,132 @@
       "remaining": [
         "Independent original source and direction quotation verification, actual historical availability, physical device and user acceptance. Initial run 49599078511 failed due to test variable collision; corrected candidate passed."
       ]
+    },
+    {
+      "id": "27-4",
+      "stage": "D6",
+      "original": "기관별 전망 수정 추이 그래프 전환 기능",
+      "scope": "Target-date graph and publication-date revision graph toggle; chosen target remains; exact same target/scenario history; existing browser regression.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "0c555166cd27f3b494a697d8d5efe3463a1a54a1"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "621ab44b91291b508620b18050a908810f886d19"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "ba2b1b2e2b61a45a59d3ce993ade308db46c6e96"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "d43171e34d6ea2794da1f4006b4c89f8e0ffbe81"
+        }
+      ],
+      "ci": {
+        "runId": 49600117566,
+        "jobId": 152740781641,
+        "test": "Corrected exact candidate SHA; 57 unit tests; 587-row audit; 6 browser tests, 320/768/1280 scope tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent actual institution report verification and physical/user acceptance; initial run 49599716530 exposed group selection state lost during target filtering, corrected."
+      ]
+    },
+    {
+      "id": "27-12",
+      "stage": "D6",
+      "original": "고정된 3개월·6개월·1년·2년·3년 예측기간 선택 기능 삭제",
+      "scope": "Institution page has actual target choice and publication window but no fixed model horizon; module 10 retains approved 3/6/12/24/36 month options, tested cross-page.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "0c555166cd27f3b494a697d8d5efe3463a1a54a1"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "621ab44b91291b508620b18050a908810f886d19"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "ba2b1b2e2b61a45a59d3ce993ade308db46c6e96"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "d43171e34d6ea2794da1f4006b4c89f8e0ffbe81"
+        }
+      ],
+      "ci": {
+        "runId": 49600117566,
+        "jobId": 152740781641,
+        "test": "Corrected exact candidate SHA; 57 unit tests; 587-row audit; 6 browser tests, 320/768/1280 scope tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent actual institution report verification and physical/user acceptance; initial run 49599716530 exposed group selection state lost during target filtering, corrected."
+      ]
+    },
+    {
+      "id": "27-14",
+      "stage": "D6",
+      "original": "실제 발표자료에 존재하는 전망 목표시점 선택 기능",
+      "scope": "Actual supplied day/month/year target options and all, excludes future publications and other ticker; target graph and revision mode retain selected target; corrected default group selection after filtering.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "0c555166cd27f3b494a697d8d5efe3463a1a54a1"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "621ab44b91291b508620b18050a908810f886d19"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "ba2b1b2e2b61a45a59d3ce993ade308db46c6e96"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "d43171e34d6ea2794da1f4006b4c89f8e0ffbe81"
+        }
+      ],
+      "ci": {
+        "runId": 49600117566,
+        "jobId": 152740781641,
+        "test": "Corrected exact candidate SHA; 57 unit tests; 587-row audit; 6 browser tests, 320/768/1280 scope tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent actual institution report verification and physical/user acceptance; initial run 49599716530 exposed group selection state lost during target filtering, corrected."
+      ]
     }
   ],
   "pending": [
@@ -2397,13 +2523,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 57,
+    "developmentCompletionVerified": 60,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 57,
-      "B": 220,
+      "A": 60,
+      "B": 218,
       "C": 204,
-      "D": 54
+      "D": 53
     }
   },
   "authorization": {
