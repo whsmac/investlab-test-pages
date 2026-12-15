@@ -25,3 +25,12 @@ test('27-17 27-23 no invented targets or future path across target, publication 
  assert.equal(buildInstitutionHistory(rows,{...scope,target:'2025-09-30'}).histories.length,0);
  assert.equal(reviewInstitutionUnitConversion(rows,{...scope,target:'2025-09-30',referenceDate:'2023-12-28',consent:true}).rows.length,0);
 });
+
+
+test('597 retains exact original numeric values and day/month/year identities on the same timeline',()=>{
+ const rows=[{...a,id:'day',target:'2024-06-28',value:101.234567},{...a,id:'month',target:'2024-06',precision:'month',value:202.123456},{...a,id:'year',target:'2025',precision:'year',value:303.987654}];
+ const r=buildInstitutionTargetTimeline(rows,opts);
+ assert.deepEqual(r.points.map(x=>[x.id,x.target,x.precision,x.value,x.start,x.end]),[['month','2024-06','month',202.123456,'2024-06-01','2024-06-30'],['day','2024-06-28','day',101.234567,'2024-06-28','2024-06-28'],['year','2025','year',303.987654,'2025-01-01','2025-12-31']]);
+ assert.equal(r.forecastPath,null);
+ assert.equal(buildInstitutionTargetTimeline(rows,{...opts,target:'2024-06'}).points[0].id,'month');
+});
