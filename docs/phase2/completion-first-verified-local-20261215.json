@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "5a502c70e0ff2d2e1373962c0deffd8740a1d94a",
+  "verifiedDevHead": "1c3e6c0194e4ddf73c9e7067f6568a647474958b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6869,6 +6869,75 @@
       },
       "remaining": [
         "Actual automatic recovery after involuntary exit is not established (beforeunload can be suppressed by browsers); real upload failure preservation and retry require approved server operation; physical device and user acceptance separate. Retain B, no count promotion."
+      ]
+    },
+    {
+      "ids": [
+        "17-28"
+      ],
+      "stage": "D2",
+      "scope": "640 explicit local UTF-8 .txt transcript input in existing quick entry; title/category not mandatory; no overwrite, consent, strict UTF-8/control characters/byte and text length checks; textarea line endings normalized; input is preview only and never auto-registered, transmitted, saved, executed or promoted. Actual candidate CI verifies no consent, malformed text, existing draft preservation and valid transcript at 1280/390/320.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "knowledge-center.html",
+          "blob": "2aaf64942f01ad83c25894deb19fab05d3886bed"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "6ce17f50d7c3de4c054a37398c67a8d186875389"
+        },
+        {
+          "path": "src/analysis/knowledge-drafts.mjs",
+          "blob": "a522e7d6d7f930ba24b28d7734d6a7024f81e1cc"
+        },
+        {
+          "path": "tests/knowledge-drafts.test.mjs",
+          "blob": "171ec7a9a911251fcfc828d4ef7e7052190fddb1"
+        },
+        {
+          "path": "tests/knowledge-center.browser.test.mjs",
+          "blob": "153f6584a85f38f26295779ac563066bda2de4b1"
+        }
+      ],
+      "ci": {
+        "runId": 49627046696,
+        "jobId": 152837595732,
+        "test": "Exact candidate SHA, 17 private draft/backup/vault unit tests, 587-row structural audit, 2 three-width isolated browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Audio transcription/actual share-link and capture-file workflow, automatic integration deferred per approved scope, and physical-device/user acceptance separate. Retain B pending full requirement assessment."
+      ]
+    },
+    {
+      "ids": [
+        "14-2",
+        "14-3",
+        "23-11",
+        "23-221"
+      ],
+      "stage": "D1/D4",
+      "scope": "640 A-01 offline descriptive study of existing user-uploaded Treasury-labelled real yield files and BLS unemployment, 487 supplied daily rows, 22 matched months, 20 adjoining month changes without bridging missing October 2025. Prior official table transcription comparison surfaced 6/49 mismatching 10-year real-yield dates (maximum 4bp); BLS comparison 35/35 exact including missing. Provisional observed data only; no raw source publication, index return, forecast or risk weight validation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "docs/phase2/a01-real-yield-labor-descriptive-640-20261216.json",
+          "blob": "b55280d9d8197aa7da2b8b088d966fa8cd40ee4d"
+        }
+      ],
+      "ci": {
+        "runId": 49627046696,
+        "jobId": 152837595732,
+        "test": "Exact candidate SHA, 17 private draft/backup/vault unit tests, 587-row structural audit, 2 three-width isolated browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Reconcile Treasury source discrepancies before broader empirical use; actual market index/licence and independent event/control inputs, real first-availability if needed for predictive evaluation, and user acceptance separate. CI validates requirements structure and application regressions; it does not independently reproduce the offline data study. Counts remain unchanged."
       ]
     }
   ]
