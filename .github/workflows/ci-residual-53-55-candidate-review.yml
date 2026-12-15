@@ -1,4 +1,4 @@
-name: Residual 418-419 exact candidate completion evidence and preservation (NO DEPLOY)
+name: Residual 420-421 exact candidate meeting periods and 411 unfinished browser retry (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,9 +11,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 419
-            sha: 2feed10056c5181ddcadd90084e91a34c5838348
-    timeout-minutes: 15
+          - stage: 421
+            sha: cb6f648f327e017b39a034c05416c21901b290c0
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,6 +38,8 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 421 report period boundaries
+        run: node --test tests/shared-report-demo.test.mjs
       - name: Explicit residual 410-417 observed exit yields and policy proximity
         run: python -m unittest discover -s tests -p test_phase2_spread_sensitivity.py
       - name: Explicit residual 404-409 growth benchmark sample selection and market regimes
@@ -176,8 +178,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 419
-            sha: 2feed10056c5181ddcadd90084e91a34c5838348
+          - stage: 421
+            sha: cb6f648f327e017b39a034c05416c21901b290c0
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -197,8 +199,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 419
-            sha: 2feed10056c5181ddcadd90084e91a34c5838348
+          - stage: 421
+            sha: cb6f648f327e017b39a034c05416c21901b290c0
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -246,8 +248,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 419
-            sha: 2feed10056c5181ddcadd90084e91a34c5838348
+          - stage: 421
+            sha: cb6f648f327e017b39a034c05416c21901b290c0
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -495,3 +497,50 @@ jobs:
           node scripts/audit-phase2-requirements.mjs
           node scripts/build-phase2-residual-queue.mjs
           node scripts/audit-phase2-integration-coverage.mjs
+  retry-411-browser-tail:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e2588ef2c75bd6b1a88b6c8c3e409794de8ec212
+          persist-credentials: false
+      - name: Verify exact candidate SHA 411
+        run: test "$(git rev-parse HEAD)" = "e2588ef2c75bd6b1a88b6c8c3e409794de8ec212"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+      - name: Explicit residual 240 local event workflow browser regression
+        run: node --test tests/phase2-local-workflow-review.browser.test.mjs
+      - name: Explicit residual 241 private case browser regression
+        run: node --test tests/phase2-private-case-review.browser.test.mjs
+      - name: Explicit residual 248 observed macro study browser regression
+        run: node --test tests/phase2-observed-macro-study.browser.test.mjs
+      - name: Explicit residual 275 private collection lifecycle
+        run: node --test tests/phase2-institution-collection-privacy.browser.test.mjs
+      - name: Explicit residual 269 institution Fed browser regression
+        run: node --test tests/phase2-institution-fed-panel.browser.test.mjs
+      - name: Explicit residual 268 institution policy forecast browser regression
+        run: node --test tests/phase2-policy-forecast-panel.browser.test.mjs
+      - name: Explicit residual 267 local navigator browser regression
+        run: node --test tests/phase2-local-research-navigator.browser.test.mjs
+      - name: Explicit residual 266 private policy and scenario browser regression
+        run: node --test tests/phase2-policy-scenario-review-panel.browser.test.mjs
+      - name: Explicit residual 265 private AI labor browser regression
+        run: node --test tests/phase2-ai-labor-panel.browser.test.mjs
+      - name: Explicit residual 264 private AI inflation browser regression
+        run: node --test tests/phase2-ai-inflation-panel.browser.test.mjs
+      - name: Explicit residual 263 private AI economy browser regression
+        run: node --test tests/phase2-ai-economy-panel.browser.test.mjs
+      - name: Explicit residual 262 private credit issuer browser regression
+        run: node --test tests/phase2-credit-issuer-panel.browser.test.mjs
+      - name: Explicit residual 261 dated source status browser regression
+        run: node --test tests/phase2-source-status-panel.browser.test.mjs
+      - name: Explicit residual 258 mobile quick text browser regression
+        run: node --test tests/phase2-mobile-quick-text.browser.test.mjs
+      - name: Exact candidate external UI browser regression
+        run: node --test tests/phase2-external-catalog.browser.test.mjs tests/phase2-external-history-risk.browser.test.mjs tests/phase2-external-report.browser.test.mjs
