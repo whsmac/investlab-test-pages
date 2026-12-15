@@ -1,4 +1,4 @@
-name: Residual 576 long risk persistence regression (NO DEPLOY)
+name: Residual 576 corrected persistence regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fb4deac8be139b8090453c6b6c88ba25d766719e
+          ref: ba51ef659722206b9f1d08f148ca253fd8a91df9
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "fb4deac8be139b8090453c6b6c88ba25d766719e"
+        run: test "$(git rev-parse HEAD)" = "ba51ef659722206b9f1d08f148ca253fd8a91df9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
