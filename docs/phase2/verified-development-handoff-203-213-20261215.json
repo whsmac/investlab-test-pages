@@ -1,0 +1,247 @@
+{
+  "format": "INVESTLAB_VERIFIED_DEVELOPMENT_HANDOFF_V1",
+  "recordedDate": "2026-12-15",
+  "verifiedHead": "9353887960dc7c8784a18780b70636dfa834b4ca",
+  "canonicalTraceBlob": "817958045150e323a4303b26e82b0be1845cb682",
+  "operationsBlob": "0a850610ff37b19bba6c23ec217148595aa9f2e3",
+  "scope": "203-213",
+  "rounds": [
+    {
+      "round": 203,
+      "commit": "575d4caf1f340783f0b24a97a70e563e33a377fd",
+      "runId": 49440318512,
+      "paths": [
+        "src/analysis/phase2-event-rereview-queue.mjs",
+        "tests/phase2-event-rereview-queue.test.mjs",
+        "docs/phase2-d10-residual-203-event-rereview-queue-20261215.md"
+      ],
+      "requirementIds": [
+        "23-178"
+      ]
+    },
+    {
+      "round": 204,
+      "commit": "813ede4125dd93812b83fb3fb3526f3f79c64fc9",
+      "runId": 49440945272,
+      "paths": [
+        "src/analysis/phase2-private-case-history.mjs",
+        "tests/phase2-private-case-history.test.mjs",
+        "docs/phase2-d10-residual-204-private-case-history-20261215.md"
+      ],
+      "requirementIds": [
+        "23-236"
+      ]
+    },
+    {
+      "round": 205,
+      "commit": "bd8fa50501076d866fb7d4b9f6ba626f9c01e115",
+      "runId": 49441394515,
+      "paths": [
+        "src/analysis/phase2-external-outlook-history.mjs",
+        "tests/phase2-external-outlook-history.test.mjs",
+        "docs/phase2-d10-residual-205-external-outlook-history-20261215.md"
+      ],
+      "requirementIds": [
+        "23-240"
+      ]
+    },
+    {
+      "round": 206,
+      "commit": "87436abf21d903bee77456b7e9ff78ce4a3aaa0a",
+      "runId": 49441800506,
+      "paths": [
+        "src/analysis/phase2-external-scenario-catalog.mjs",
+        "tests/phase2-external-scenario-catalog.test.mjs",
+        "docs/phase2-d10-residual-206-external-scenario-catalog-20261215.md"
+      ],
+      "requirementIds": [
+        "23-237"
+      ]
+    },
+    {
+      "round": 207,
+      "commit": "173c47ef5fd4c491883c602aeb487c683ddb1f66",
+      "runId": 49442229627,
+      "paths": [
+        "src/analysis/phase2-external-risk-link.mjs",
+        "tests/phase2-external-risk-link.test.mjs",
+        "docs/phase2-d10-residual-207-external-risk-link-20261215.md"
+      ],
+      "requirementIds": [
+        "23-238"
+      ]
+    },
+    {
+      "round": 208,
+      "commit": "213b23c30ce89ec1a938e80ba48bd1fb8f1f2f27",
+      "runId": 49442567802,
+      "paths": [
+        "src/analysis/phase2-external-acquisition.mjs",
+        "tests/phase2-external-acquisition.test.mjs",
+        "docs/phase2-d10-residual-208-external-acquisition-20261215.md"
+      ],
+      "requirementIds": [
+        "23-239"
+      ]
+    },
+    {
+      "round": 209,
+      "commit": "93cbe6a943d1beb2292b18ffab1725496b7e3e89",
+      "runId": 49442990617,
+      "paths": [
+        "src/analysis/phase2-external-report-reference.mjs",
+        "tests/phase2-external-report-reference.test.mjs",
+        "docs/phase2-d10-residual-209-external-report-reference-20261215.md"
+      ],
+      "requirementIds": [
+        "23-240"
+      ]
+    },
+    {
+      "round": 210,
+      "commit": "2e117f47607aebcc2646bc5fc2ed0d7569e31be4",
+      "runId": 49443409907,
+      "paths": [
+        "scripts/audit-phase2-residual-evidence.mjs",
+        "tests/phase2-residual-evidence.test.mjs",
+        "docs/phase2/residual-evidence-203-209-20261215.json",
+        "docs/phase2-d10-residual-210-evidence-reconciliation-20261215.md"
+      ],
+      "requirementIds": []
+    },
+    {
+      "round": 211,
+      "commit": "ef43be7968c9a7c90302a99593da1c346f218e5a",
+      "runId": 49443790997,
+      "paths": [
+        "institution-outlook.html",
+        "src/ui/phase2-external-catalog-panel.mjs",
+        "tests/phase2-external-catalog.browser.test.mjs",
+        "docs/phase2-d10-residual-211-external-catalog-ui-20261215.md"
+      ],
+      "requirementIds": [
+        "23-237",
+        "23-239"
+      ]
+    },
+    {
+      "round": 212,
+      "commit": "bd0d2ba714e30844b0a5683f31d44b24ce93f079",
+      "runId": 49443790997,
+      "paths": [
+        "src/ui/phase2-external-catalog-panel.mjs",
+        "tests/phase2-external-history-risk.browser.test.mjs",
+        "docs/phase2-d10-residual-212-external-history-risk-ui-20261215.md"
+      ],
+      "requirementIds": [
+        "23-238",
+        "23-240"
+      ]
+    },
+    {
+      "round": 213,
+      "commit": "9353887960dc7c8784a18780b70636dfa834b4ca",
+      "runId": 49443790997,
+      "paths": [
+        "knowledge-center.html",
+        "src/ui/phase2-external-report-panel.mjs",
+        "tests/phase2-external-report.browser.test.mjs",
+        "docs/phase2-d10-residual-213-external-report-ui-20261215.md"
+      ],
+      "requirementIds": [
+        "23-240"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "23-178",
+      "canonicalStatus": "미확인",
+      "packageId": "F",
+      "rounds": [
+        203
+      ],
+      "localEvidence": "기존 사건 신규 근거에 대한 재검토 후보의 로컬 생성 및 버전 보존",
+      "remaining": "실제 신규 자료 식별과 자동 재검토 연결, 이전 버전 불변 및 운영 이력 검증",
+      "nextGate": "승인된 수집·서버 검증 이후 실제 신규 이벤트 재처리",
+      "accepted": false
+    },
+    {
+      "id": "23-236",
+      "canonicalStatus": "미확인",
+      "packageId": "G",
+      "rounds": [
+        204
+      ],
+      "localEvidence": "개인 연구 사례 이력, 정확한 버전 및 시점 연결",
+      "remaining": "사용자 제공 원본 대조, 비공개 보호, 실제 경보/해제 이력, 계정 격리",
+      "nextGate": "개인 기기에서 원본 대조 및 승인된 별도 TEST 환경 인수",
+      "accepted": false
+    },
+    {
+      "id": "23-237",
+      "canonicalStatus": "부분 구현",
+      "packageId": null,
+      "rounds": [
+        206,
+        211
+      ],
+      "localEvidence": "외부 전망 출처 등록 및 4개 보류 기본전망·8개 연구 위험 표시",
+      "remaining": "원문/재게재 동일성, 발표시각·단위·정의·버전·가정·권리 검증",
+      "nextGate": "적법한 원문 확보 시 검토, 수치 보류 유지",
+      "accepted": false
+    },
+    {
+      "id": "23-238",
+      "canonicalStatus": "부분 구현",
+      "packageId": null,
+      "rounds": [
+        207,
+        212
+      ],
+      "localEvidence": "등록 위험·관측지표·가설·반대 근거 연결 및 중복 제외 화면",
+      "remaining": "실제 공식 관측자료·빈티지·가용시각·반대 사례 및 대조군 검증",
+      "nextGate": "권리 확인된 관측자료와 시장 기준시계열로 실증 설계",
+      "accepted": false
+    },
+    {
+      "id": "23-239",
+      "canonicalStatus": "부분 구현",
+      "packageId": null,
+      "rounds": [
+        208,
+        211
+      ],
+      "localEvidence": "출처별 선언 권한, 접근/보존/분석/재배포 구분, 로컬 수동 요청",
+      "remaining": "실제 이용허락·라이선스·허용 경로, 수집 실패/재시도 및 통지 운영 확인",
+      "nextGate": "권리 확인 후 별도 승인 범위에서 수집·통지 인수",
+      "accepted": false
+    },
+    {
+      "id": "23-240",
+      "canonicalStatus": "미확인",
+      "packageId": "C",
+      "rounds": [
+        205,
+        209,
+        212,
+        213
+      ],
+      "localEvidence": "최초·수정 전망 이력 및 로컬 실측 비교, 일간·주간 보고서 비공개 참조",
+      "remaining": "실제 전망 원본·공식 실측·가용시각·거래일·동일 비교, 운영 경보와 모델 승인",
+      "nextGate": "원본 권리 확인 및 독립 실증 후 승인된 경보 연결 검증",
+      "accepted": false
+    }
+  ],
+  "allRecordedRunsSuccessful": true,
+  "actualAcceptanceVerified": false,
+  "operationalApprovals": {
+    "database": false,
+    "email": false,
+    "testDeploy": false,
+    "mainMerge": false,
+    "model": false,
+    "op57": false,
+    "scheduledCollection": false
+  }
+}
