@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - stage: 294
-            sha: f6a5a35780a0e77a669d5a25a588023f0ef57f6e
+            sha: 45e4596d1c378b9d70f3a0cf7bb0cdd609779702
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +83,7 @@ jobs:
       matrix:
         include:
           - stage: 294
-            sha: f6a5a35780a0e77a669d5a25a588023f0ef57f6e
+            sha: 45e4596d1c378b9d70f3a0cf7bb0cdd609779702
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -104,7 +104,7 @@ jobs:
       matrix:
         include:
           - stage: 294
-            sha: f6a5a35780a0e77a669d5a25a588023f0ef57f6e
+            sha: 45e4596d1c378b9d70f3a0cf7bb0cdd609779702
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -153,7 +153,7 @@ jobs:
       matrix:
         include:
           - stage: 294
-            sha: f6a5a35780a0e77a669d5a25a588023f0ef57f6e
+            sha: 45e4596d1c378b9d70f3a0cf7bb0cdd609779702
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
