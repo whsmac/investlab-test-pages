@@ -5,19 +5,28 @@ const DAY=86400000;
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(Date.parse(s)).toISOString().slice(0,10)===s;
 const req=(ok,msg)=>{if(!ok)throw Error(msg);};
 const kstDay=t=>new Date(t+9*3600000).toISOString().slice(0,10);
+// Shared import guard. Do not choose a newer source or combine divergent versions silently.
+const canonicalPacket=p=>JSON.stringify([p.format,p.ticker,p.mode,p.source,p.calendar,p.data_as_of,p.first_observation,p.last_observation,p.observation_count,p.calendar_verified,p.first_available_verified,p.backtest_eligible,p.actual_alerts_enabled,p.events.map(e=>[e.id,e.observation_date,e.context_cutoff_date,e.kind])]);
+export function validateEventAnchorSet(packets,{latestDate}={}){
+ req(Array.isArray(packets)&&packets.length<=6&&day(latestDate),'이벤트 파일 최대 6개 및 기준일 확인');
+ const seen=new Map();
+ for(const p of packets){validateAnchors(p);req(p.data_as_of<=latestDate,'검토 기준일 이후 이벤트 자료');const key=p.ticker+'|'+p.mode,value=canonicalPacket(p);
+  if(seen.has(key))throw Error((seen.get(key)===value?'동일 이벤트 파일 중복':'동일 지수·이벤트 유형의 서로 다른 자료 버전')+' · '+key+' · 한 파일만 선택하세요');
+  seen.set(key,value);
+ }
+ return packets;
+}
 export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all',windowDays=3,relatedOnly=false}={}){
  const t=parseResearchInstant(asOf);
  req(t!==null&&['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&['all','decline','surge','weekly','none'].includes(kind)&&[1,3,7].includes(windowDays)&&typeof relatedOnly==='boolean','이벤트 조회 조건 오류');
  req(Array.isArray(packets)&&packets.length<=6,'이벤트 파일 최대 6개');
  const today=kstDay(t),yesterday=new Date(Date.parse(today)-DAY).toISOString().slice(0,10);
- const through=to<yesterday?to:yesterday,seen=new Set(),events=[],coverage=[];
+ const through=to<yesterday?to:yesterday,events=[],coverage=[];
+ validateEventAnchorSet(packets,{latestDate:today});
  // Only supplied observations inside the current chart range, never a fabricated previous session.
  const observedRows=view.observed.filter(o=>o.date>=from&&o.date<=through&&Number.isFinite(o.value)&&o.value>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
  const observedByDate=new Map(observedRows.map((o,i)=>[o.date,{value:o.value,prior:observedRows[i-1]??null}]));
  for(const p of packets){
-  validateAnchors(p);
-  const key=p.ticker+'|'+p.mode;req(!seen.has(key),'동일 지수·이벤트 유형 중복 파일');seen.add(key);
-  req(p.data_as_of<=today,'미래 기준 이벤트 자료');
   if(p.ticker!==ticker||kind==='none'||(kind!=='all'&&p.mode!==kind))continue;
   coverage.push({mode:p.mode,from:p.first_observation,to:p.last_observation,source:p.source,calendar:p.calendar});
   for(const e of p.events){
