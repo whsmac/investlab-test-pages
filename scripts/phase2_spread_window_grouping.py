@@ -2,7 +2,7 @@
 from bisect import bisect_left
 from itertools import combinations
 from phase2_spread_sensitivity import add_months,runs,DURATIONS,HORIZONS,coverage
-from phase2_nominal_spread_observed import load_rows,bp,describe
+from phase2_nominal_spread_observed import load_rows,bp,describe,scoped_rows,SCOPE_START
 from phase2_macro_index_alignment import index_dates,day
 from phase2_macro_upload_review import require
 def group_windows(windows):
@@ -36,8 +36,13 @@ def review_events(events,idx,*,consent=False):
             require(r['candidateCount']==prior['candidateHorizonCounts'][str(m)] and r['overlapPairs']==prior['overlappingWindowPairs'][str(m)],'coverage mismatch')
             results.append({'minimumObservedDays':n,'horizonMonths':m,**r})
     return {'format':'INVESTLAB_SPREAD_WINDOW_GROUPING_V1','classification':'date-window-feasibility-only','method':'closed date intervals; greedy earliest endpoint with deterministic exit-date tie break; no selection on outcomes','results':results,'officialCalendarVerified':False,'firstAvailableVerified':False,'sourceRightsVerified':False,'actualMarketReturns':None,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
+def review_rows(rows,idx,*,consent=False,start=SCOPE_START,end=None):
+    require(consent is True,'consent')
+    rows=scoped_rows(rows,start=start,end=end)
+    baseline=describe(rows,consent=True,start=start,end=end)
+    e=runs([(d,bp(s),bp(l)) for d,s,l in rows],0)
+    eligible=[x for x in e if not (baseline['leftBoundaryInverted'] and x['first']==rows[0][0])]
+    return {**review_events(eligible,idx,consent=True),'scope':baseline['scope'],'leftBoundaryInverted':baseline['leftBoundaryInverted'],'excludedLeftBoundaryRunCount':len(e)-len(eligible)}
 def review(raw_snapshots,nominal_raw,index_raw,*,consent=False):
     require(consent is True,'consent')
-    rows=load_rows(raw_snapshots,nominal_raw,consent=True);describe(rows,consent=True)
-    e=runs([(d,bp(s),bp(l)) for d,s,l in rows],0)
-    return review_events(e,index_dates(index_raw,consent=True),consent=True)
+    return review_rows(load_rows(raw_snapshots,nominal_raw,consent=True),index_dates(index_raw,consent=True),consent=True)
