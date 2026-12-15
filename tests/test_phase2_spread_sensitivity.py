@@ -109,3 +109,35 @@ class TestSensitivity(unittest.TestCase):
         with self.assertRaises(ValueError):review_exit_policy_proximity(rows,{**policy,'historyComplete':True},consent=True)
         with self.assertRaises(ValueError):review_exit_policy_proximity(rows,{**policy,'rows':policy['rows']+[policy['rows'][0]]},consent=True)
         with self.assertRaises(ValueError):review_exit_policy_proximity(rows,{**policy,'rows':[{'date':'2024-01-02','action':'cut','changeBp':25}]},consent=True)
+
+    def test_exit_policy_proximity_pair_counts_and_boundary_flags(self):
+        from phase2_spread_sensitivity import review_exit_policy_proximity
+        rows=[('2024-01-02',4,4),('2024-01-03',4,3),('2024-01-04',4,4),('2024-01-05',4,3),('2024-01-08',4,4),('2024-04-01',4,4)]
+        policy={'historyComplete':False,'rows':[{'date':'2024-01-04','action':'hold','changeBp':0},{'date':'2024-01-05','action':'cut','changeBp':-25},{'date':'2024-03-04','action':'hike','changeBp':25}]}
+        r=review_exit_policy_proximity(rows,policy,consent=True,start='2024-01-01')
+        self.assertEqual(r['matchedPairCount'],6)
+        self.assertEqual(r['distinctMatchedPolicyDates'],3)
+        self.assertEqual(r['distinctMatchedPolicyDatesByAction'],{'cut':1,'hold':1,'hike':1})
+        self.assertEqual(r['matchedPairTiming'],{'beforeExit':2,'onExit':1,'afterExit':3})
+        self.assertEqual(r['clippedWindowCount'],2)
+        self.assertTrue(all(x['comparisonWindowClipped']['beforeScope'] for x in r['results']))
+        self.assertFalse(any(x['comparisonWindowClipped']['afterLastObservation'] for x in r['results']))
+        self.assertIsNone(r['independentSampleCount'])
+        self.assertFalse(r['historyComplete'])
+
+    def test_stored_policy_artifact_adapter(self):
+        from phase2_spread_sensitivity import review_stored_exit_policy_proximity
+        p=Path(__file__).resolve().parents[1]/'docs/phase2/stored-policy-window-review-20261215.json'
+        stored=json.loads(p.read_text())
+        # Synthetic yields only; existing policy metadata is not empirical market evidence.
+        rows=[('2024-09-16',4,4),('2024-09-17',4,3),('2024-09-18',4,4),('2024-11-18',4,4)]
+        r=review_stored_exit_policy_proximity(rows,stored,consent=True,start='2024-08-01')
+        self.assertEqual(r['storedSampleCount'],1)
+        self.assertEqual(r['matchedPairTiming'],{'beforeExit':0,'onExit':1,'afterExit':0})
+        self.assertEqual(r['distinctMatchedPolicyDatesByAction'],{'cut':1,'hold':0,'hike':0})
+        self.assertTrue(r['results'][0]['comparisonWindowClipped']['beforeScope'])
+        self.assertFalse(r['modelEligible'])
+        self.assertIsNone(r['actualMarketReturns'])
+        with self.assertRaises(ValueError):review_stored_exit_policy_proximity(rows,stored)
+        with self.assertRaises(ValueError):review_stored_exit_policy_proximity(rows,{**stored,'result':{**stored['result'],'historyComplete':True}},consent=True)
+        with self.assertRaises(ValueError):review_stored_exit_policy_proximity(rows,{**stored,'result':{**stored['result'],'counts':{'events':0}}},consent=True)

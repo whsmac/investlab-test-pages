@@ -118,5 +118,24 @@ def review_exit_policy_proximity(rows,policy,*,consent=False,start=SCOPE_START,e
         for date,action,change in sorted(samples):
             delta=(dt.date.fromisoformat(date)-d).days
             if abs(delta)<=60:near.append({'date':date,'action':action,'changeBp':change,'calendarDayOffset':delta})
-        results.append({'exit':e['exit'],'observedInversionRows':e['n'],'matches':near,'status':'stored-sample-nearby' if near else 'no-stored-sample'})
-    return {'format':'INVESTLAB_EXIT_POLICY_PROXIMITY_LOCAL_V1','scopeStart':start,'last':rows[-1][0],'leftBoundaryInverted':left,'exitCount':len(results),'storedSampleCount':len(samples),'matchedExitCount':sum(bool(x['matches']) for x in results),'unmatchedExitCount':sum(not x['matches'] for x in results),'distinctMatchedPolicyDates':len({m['date'] for x in results for m in x['matches']}),'results':results,'historyComplete':False,'noMatchImpliesHold':False,'officialCalendarVerified':False,'historicalAvailabilityVerified':False,'causalInference':False,'actualMarketReturns':None,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
+        lower=d-dt.timedelta(days=60);upper=d+dt.timedelta(days=60)
+        clipped={'beforeScope':lower<dt.date.fromisoformat(start),'afterLastObservation':upper>dt.date.fromisoformat(rows[-1][0])}
+        results.append({'exit':e['exit'],'observedInversionRows':e['n'],'matches':near,'status':'stored-sample-nearby' if near else 'no-stored-sample','comparisonWindowClipped':clipped})
+    pairs=[m for x in results for m in x['matches']]
+    by_action={a:len({m['date'] for m in pairs if m['action']==a}) for a in ('cut','hold','hike')}
+    timing={'beforeExit':sum(m['calendarDayOffset']<0 for m in pairs),'onExit':sum(m['calendarDayOffset']==0 for m in pairs),'afterExit':sum(m['calendarDayOffset']>0 for m in pairs)}
+    return {'format':'INVESTLAB_EXIT_POLICY_PROXIMITY_LOCAL_V1','scopeStart':start,'last':rows[-1][0],'leftBoundaryInverted':left,'exitCount':len(results),'storedSampleCount':len(samples),'matchedExitCount':sum(bool(x['matches']) for x in results),'unmatchedExitCount':sum(not x['matches'] for x in results),'distinctMatchedPolicyDates':len({m['date'] for m in pairs}),'distinctMatchedPolicyDatesByAction':by_action,'matchedPairCount':len(pairs),'matchedPairTiming':timing,'clippedWindowCount':sum(any(x['comparisonWindowClipped'].values()) for x in results),'independentSampleCount':None,'results':results,'historyComplete':False,'noMatchImpliesHold':False,'officialCalendarVerified':False,'historicalAvailabilityVerified':False,'causalInference':False,'actualMarketReturns':None,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
+
+
+def review_stored_exit_policy_proximity(rows,stored,*,consent=False,start=SCOPE_START,end=None):
+    """Use the existing stored retrospective policy-window audit without widening its evidence."""
+    require(consent is True,'consent')
+    require(isinstance(stored,dict) and stored.get('format')=='INVESTLAB_STORED_POLICY_WINDOW_REVIEW_V1','stored policy review format')
+    p=stored.get('result')
+    require(isinstance(p,dict) and p.get('historyComplete') is False and p.get('firstAvailableVerified') is False and p.get('modelEligible') is False,'stored evidence limits')
+    require(isinstance(p.get('rows'),list) and all(isinstance(x,dict) and x.get('source') in ('fomc','macro') for x in p['rows']),'stored announcement source')
+    counts=p.get('counts')
+    require(isinstance(counts,dict) and counts.get('events')==len(p['rows']),'stored event count')
+    for a in ('cut','hold','hike'):
+        require(counts.get(a+'s')==sum(x.get('action')==a for x in p['rows']),'stored action count')
+    return review_exit_policy_proximity(rows,p,consent=True,start=start,end=end)
