@@ -46,7 +46,7 @@ function renderCharts(){
  for(const t of INDEXES){
   const s=indexObservation(activeData,t),h=marketHistoryView(activeData,t,{months,maPeriods});if(!s||!h)continue;
   const changeText=n=>{const v=s.changes[n];const label=n===1?'1관측일':researchPeriodLabel(n)+' ('+n+'관측일)';return label+' '+(v?fmt(v.pct)+' · '+v.from+' ~ '+v.to:'자료 부족');};
-  $('obs'+t).textContent=s.date+' · '+points(s.close)+' 지수 포인트 · '+[1,5,20].map(changeText).join(' / ');
+  $('obs'+t).textContent='관측 기준일 '+s.date+' · '+points(s.close)+' 지수 포인트 · '+[1,5,20].map(changeText).join(' / ');
   $('peak'+t).textContent='최근 1년 관측 최고 종가 '+points(h.peak.close)+' ('+h.peak.date+') · 대비 '+fmt(h.peak.pct)+' · '+h.peak.elapsedCalendarDays+'일 경과 (달력일) · 관측 '+h.peak.observedFrom+' ~ '+h.peak.through+(h.peak.partialStart?' · 시작 자료 부족':'');
   $('range'+t).textContent='조회 '+h.requestedFrom+' ~ '+h.through+' · 입력 관측 '+h.observedFrom+' ~ '+h.through+' · '+h.observedCount+'건'+(h.partialStart?' · 시작 자료 부족':'')+' · 최고 '+points(h.high.close)+' ('+h.high.date+') · 최저 '+points(h.low.close)+' ('+h.low.date+')';
   mountEventRange($('chart'+t),h.allRows,[{key:'close',label:MARKET_INDEX_NAMES[t]+' 종가 (지수 포인트)',changeUnit:'포인트'},...maPeriods.map(n=>({key:'ma'+n,label:n+' 관측일 이동평균',changeUnit:'포인트'}))],{title:MARKET_INDEX_NAMES[t]+(activeOrigin==='local'?' 로컬 입력 흐름 (실제·가상 미확인)':' 게시 후보 흐름 (독립 검증 전)'),researchDates:true,markers:[]},{initialStart:h.observedFrom,initialEnd:h.through,renderChart:(surface,rows,series,options)=>renderEventChart(t,surface,rows,series,options),description:(activeOrigin==='local'?'로컬 입력 흐름 · 실제·가상 여부 미확인. ':'게시 후보 흐름 · 원자료 독립 검증 전. ')+'그래프 고점·저점은 현재 표시 범위 기준입니다. 위 요약은 기본 조회기간 기준을 유지합니다.'});
