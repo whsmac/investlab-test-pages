@@ -31,7 +31,20 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,compos
  const text=(parent,tag,value)=>{const e=document.createElement(tag);e.textContent=value;parent.append(e);return e;};
  function options(id,rows){const s=$(id),old=s.value;s.replaceChildren(...rows.map(([v,l])=>new Option(l,v)));if(rows.some(([v])=>v===old))s.value=old;}
  const reportKey=r=>JSON.stringify([r.id,r.version]);
+ const meetingSelectors=['smReport','smMeeting','smSource','smContribution','smEvent','smSelect','smEvidence'];
+ const meetingInputs=[...meetingSelectors,'smSummary','smTitle','smPlan','smState','smNote','smArchiveFile'];
+ const meetingActions=['smRecord','smTask','smDraft','smProgress','smArchiveExport','smArchiveImport'];
  function refresh(){
+  const allowed=$('srConsent').checked;
+  for(const id of meetingInputs)$(id).disabled=!allowed;
+  if(!allowed){
+   for(const id of meetingSelectors)$(id).replaceChildren();
+   for(const id of meetingActions)$(id).disabled=true;
+   $('smHistory').replaceChildren();$('smContributionInfo').textContent='';$('smEventInfo').textContent='';
+   status.textContent='합성 자료 이용 확인 필요 · 기존 회의이력은 현재 탭에 보존';
+   refreshBriefing();return;
+  }
+  if(status.textContent.startsWith('합성 자료 이용 확인 필요 ·'))status.textContent='합성 회의이력 열람 가능 · 미검증';
   const {meetings,tasks}=journal.list(),reports=getArchive().filter(r=>r.kind!=='daily'),records=getRecords(),by=new Map(records.map(r=>[r.id,r]));
   options('smReport',reports.map(r=>[reportKey(r),r.label+' · '+r.end+' · v'+r.version]));
   options('smMeeting',meetings.map(m=>[m.id,m.period+' · v'+m.reportVersion+' · '+m.summary.slice(0,60)]));
