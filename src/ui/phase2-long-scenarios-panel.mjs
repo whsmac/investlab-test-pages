@@ -1,6 +1,6 @@
 import {setForecastScenario} from './phase2-forecast-references-panel.mjs';
 import {setLongHistoryScenario} from './phase2-long-history-panel.mjs';
-import {buildLongScenario,compareCashStress,LONG_HORIZONS,SCENARIOS,reviewLongScenarioRisk} from '../analysis/phase2-long-scenarios.mjs';
+import {buildLongScenario,compareCashStress,LONG_HORIZONS,SCENARIOS,reviewLongScenarioRisk,reviewLongCompoundRisk} from '../analysis/phase2-long-scenarios.mjs';
 const $=id=>document.getElementById(id);
 const labels={optimistic:'낙관',base:'기준',pessimistic:'비관'};
 const fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:d}):'미입력';
@@ -69,7 +69,7 @@ const riskOutput=riskAdd(riskDetails,'div','');riskOutput.id='lsRiskOutput';
 $('longScenario').append(riskDetails);
 let riskContext=null,riskGeneration=0;
 function clearRiskData(){riskGeneration++;riskFile.value='';riskOutput.replaceChildren();riskFile.disabled=!riskContext||!riskConsent.checked;riskStatus.textContent=riskContext?'위험 연구자료 미연결 · 실제 시장 판단 보류':'먼저 위 가정 비교 계산을 실행하세요.';}
-function setRiskContext(context){riskContext=context;clearRiskData();}
+function setRiskContext(context){riskContext=context;clearRiskData();clearCompoundData();}
 riskConsent.onchange=clearRiskData;riskClear.onclick=clearRiskData;
 riskFile.onchange=async()=>{
  const file=riskFile.files?.[0];const token=++riskGeneration;const ctx=riskContext;
@@ -100,4 +100,29 @@ riskFile.onchange=async()=>{
  }catch(e){if(token!==riskGeneration)return;riskOutput.replaceChildren();riskStatus.textContent='연결 보류: 자료 형식·지수·기준일·출처 조건을 확인하세요.';}
 };
 
+
+ // Explicit local reuse of the overview research packet; no transport or forecast changes.
+const compoundDetails=document.createElement('details');compoundDetails.id='lsCompoundReview';$('longScenario').append(compoundDetails);
+riskAdd(compoundDetails,'summary','복수 위험분야 동시 발생 연구');
+riskAdd(compoundDetails,'p','시장 종합현황과 동일한 연구자료 형식(INVESTLAB_RISK_REVIEW_LOCAL_V1)을 사용합니다. 위 전망의 지수·UTC 기준일과 일치해야 합니다. 위험 악화·인과·독립 증거 또는 전망 조정이 아닙니다.');
+const compoundLabel=riskAdd(compoundDetails,'label',' 자료 이용조건 확인 · 개인자료 입력 금지');
+const compoundConsent=document.createElement('input');compoundConsent.type='checkbox';compoundConsent.id='lsCompoundConsent';compoundLabel.prepend(compoundConsent);
+const compoundFileLabel=riskAdd(compoundDetails,'label','동시 발생 연구 JSON');const compoundFile=document.createElement('input');compoundFile.type='file';compoundFile.id='lsCompoundFile';compoundFile.accept='.json,application/json';compoundFileLabel.append(compoundFile);
+const compoundClear=riskAdd(compoundDetails,'button','자료 지우기');compoundClear.type='button';
+const compoundStatus=riskAdd(compoundDetails,'p','');compoundStatus.id='lsCompoundStatus';compoundStatus.setAttribute('role','status');
+const compoundOutput=riskAdd(compoundDetails,'div','');compoundOutput.id='lsCompoundOutput';
+let compoundGeneration=0;
+function clearCompoundData(){compoundGeneration++;compoundFile.value='';compoundOutput.replaceChildren();compoundFile.disabled=!riskContext||!compoundConsent.checked;compoundStatus.textContent=riskContext?'동시 발생 연구자료 미연결':'먼저 위 가정 비교 계산을 실행하세요.';}
+compoundConsent.onchange=clearCompoundData;compoundClear.onclick=clearCompoundData;
+compoundFile.onchange=async()=>{const file=compoundFile.files?.[0],token=++compoundGeneration,ctx=riskContext;compoundOutput.replaceChildren();compoundStatus.textContent='자료 검토 중';
+ if(!file||!ctx||!compoundConsent.checked){clearCompoundData();return;}
+ try{if(file.size>2000000)throw Error();const raw=await file.text();if(token!==compoundGeneration||!compoundConsent.checked)return;
+ const v=reviewLongCompoundRisk(ctx,globalThis.INVESTLAB_RESEARCH.strictParse(raw),{consent:true});
+ compoundStatus.textContent='로컬 연구자료 · '+v.asOf+' · 실제 위험·전망 미확정';
+ if(!v.coverage){riskAdd(compoundOutput,'p','방향 가설 미제공 · 동시 발생 판단 보류');return;}
+ const c=v.coverage;riskAdd(compoundOutput,'p','전체 가설 확인·활성 '+c.completeActive+'/16 · 전체 확인·활성 없음 '+c.completeNoActive+'/16 · 일부 활성 '+c.partialActive+'/16 · 자료 부족 '+c.incompleteNoActive+'/16 · 미선언 '+c.undeclared+'/16');
+ for(const p of v.pairs){const line=riskAdd(compoundOutput,'p',p.leftLabel+' / '+p.rightLabel+' · 비교 가능 '+p.comparableChecks+'/'+p.plannedChecks+' · 미확인 '+p.incompleteChecks+' · 동시 활성 '+p.jointActiveChecks+' · 양쪽 새 관측 '+p.bothFreshChecks+' · 비중첩 원본 그룹 '+p.bothFreshDisjointGroupChecks+' · 최근 관측 간격 '+fmt(p.currentObservedSpanDays)+'일');line.dataset.compoundPair=p.leftId+'-'+p.rightId;}
+ if(!v.pairs.length)riskAdd(compoundOutput,'p','비교 가능한 선언 분야 쌍 없음');
+ riskAdd(compoundOutput,'p','표본 내 동시 활성 횟수이며 확률이 아닙니다. 실제 자료·인과·독립성 미검증. 기존 전망값 유지.');
+ }catch{if(token===compoundGeneration){compoundOutput.replaceChildren();compoundStatus.textContent='연결 보류: 자료 형식·지수·기준일·이용조건 확인';}}};
 reset();
