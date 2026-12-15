@@ -1,0 +1,146 @@
+{
+  "format": "INVESTLAB_PRIVATE_DATED_EDITION_REAUDIT_V1",
+  "recordedDate": "2026-12-15",
+  "method": "Pinned existing private archive read-only; independently recomputed SHA-256 on exact retrieved UTF-8 text; numeric period comparison only, no original source-value export.",
+  "groups": [
+    {
+      "id": "bea-latest",
+      "files": 1,
+      "rows": 416,
+      "numericCells": 416,
+      "annualRows": 97,
+      "quarterlyRows": 319,
+      "annualFrom1990": 36,
+      "quarterlyFrom1990": 147,
+      "annualRange": [
+        "1929",
+        "2025"
+      ],
+      "quarterlyRange": [
+        "1947Q1",
+        "2026Q3"
+      ],
+      "unit": "USD_millions",
+      "annualBasis": "calendar_year",
+      "quarterlyBasis": "SAAR",
+      "releaseDates": [
+        "2026-11-25"
+      ],
+      "comparisons": [],
+      "manifestPointerChainVerified": null,
+      "storedSnapshotSha256Matches": 1,
+      "releaseMetadataMatches": true,
+      "invalidNumericOrPeriodRows": 0,
+      "duplicateOrReversePeriods": 0,
+      "internalPeriodGaps": 0
+    },
+    {
+      "id": "bea-dated",
+      "files": 2,
+      "rows": 2,
+      "numericCells": 2,
+      "unit": "USD_billions",
+      "basis": "SAAR",
+      "period": "2024Q3",
+      "releaseDates": [
+        "2024-11-27",
+        "2024-12-19"
+      ],
+      "comparisons": [
+        {
+          "common": 1,
+          "changed": 1,
+          "newPeriods": 0,
+          "notRepeated": 0
+        }
+      ],
+      "manifestPointerChainVerified": true,
+      "storedSnapshotSha256Matches": 2,
+      "releaseMetadataMatches": true,
+      "invalidNumericOrPeriodRows": 0,
+      "duplicateOrReversePeriods": 0,
+      "internalPeriodGaps": 0
+    },
+    {
+      "id": "h6-dated",
+      "files": 2,
+      "rows": 34,
+      "numericCells": 34,
+      "unit": "USD_billions",
+      "releaseDates": [
+        "2024-11-26",
+        "2025-09-23"
+      ],
+      "comparisons": [
+        {
+          "common": 7,
+          "changed": 7,
+          "newPeriods": 10,
+          "notRepeated": 10
+        }
+      ],
+      "manifestPointerChainVerified": true,
+      "storedSnapshotSha256Matches": 2,
+      "releaseMetadataMatches": true,
+      "invalidNumericOrPeriodRows": 0,
+      "duplicateOrReversePeriods": 0,
+      "internalPeriodGaps": 0
+    },
+    {
+      "id": "mpr-dated",
+      "files": 3,
+      "rows": 150,
+      "numericCells": 300,
+      "unit": "percent",
+      "releaseDates": [
+        "2008-02-27",
+        "2008-07-15",
+        "2009-07-21"
+      ],
+      "comparisons": [
+        {
+          "common": 48,
+          "changed": 48,
+          "newPeriods": 1,
+          "notRepeated": 0
+        },
+        {
+          "common": 49,
+          "changed": 23,
+          "newPeriods": 4,
+          "notRepeated": 0
+        }
+      ],
+      "manifestPointerChainVerified": true,
+      "storedSnapshotSha256Matches": 3,
+      "releaseMetadataMatches": true,
+      "invalidNumericOrPeriodRows": 0,
+      "duplicateOrReversePeriods": 0,
+      "internalPeriodGaps": 0
+    }
+  ],
+  "totals": {
+    "files": 8,
+    "latestHistoryRows": 416,
+    "datedEditionRows": 186,
+    "datedSelectedNumericCells": 336,
+    "comparisons": 4,
+    "priorMacroCreditFiles": 7,
+    "priorMacroCreditPrimaryRows": 22136,
+    "allStoredFilesReaudited": 15,
+    "latestHistoryAndPriorPrimaryRows": 22552
+  },
+  "manifestCanonicalHashesVerified": false,
+  "originalResponseVerified": false,
+  "publicationTimeVerified": false,
+  "firstAvailableVerified": false,
+  "currentSeriesEquivalenceVerified": false,
+  "rightsVerified": false,
+  "independentBackupVerified": false,
+  "actualEmpiricalResults": null,
+  "modelEligible": false,
+  "actualAlertsEnabled": false,
+  "newProviderRequests": 0,
+  "privateArchiveWrites": 0,
+  "databaseWrites": 0
+}
