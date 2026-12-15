@@ -1,0 +1,3 @@
+# D10 residual 350–351 — report archive navigation (conditional)
+
+26-11/12/13, 25-44: reuse existing immutable report archive and search; distinguish report identities vs versions, optional latest-only before keyword match, generation or covered-period order, previous/next exact same report version and descriptive changes in selected IDs, stances, sequence and agenda. Preserve default all versions and existing private/shared boundary; no new archive engine, no fabricated historical reports, no actual send or DB write. Exact CI and actual shared persistence/previous real reports/receipt matching pending. Separate tests preserve pinned shared-report-demo.mjs.
