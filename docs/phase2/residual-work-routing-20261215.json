@@ -618,7 +618,14 @@
       "group": "P3-institution-policy-derivative",
       "route": "local-integration-review",
       "status": "미확인",
-      "recordedCodeRefs": [],
+      "recordedCodeRefs": [
+        "src/analysis/phase2-external-outlook-history.mjs",
+        "src/analysis/phase2-external-report-reference.mjs",
+        "src/ui/phase2-external-report-panel.mjs",
+        "tests/phase2-external-outlook-history.test.mjs",
+        "tests/phase2-external-report-reference.test.mjs",
+        "tests/phase2-external-report.browser.test.mjs"
+      ],
       "locatedRefs": [],
       "remaining": "원문·권리·실제 구현·실증 검증 필요; 특정 외부 전망의 원본 권리·최초/수정 조건 및 실제 반응/경보 연계 직접 확인 없음",
       "actualComplete": false
@@ -638,7 +645,10 @@
         "tests/phase2-structural-risk.browser.test.mjs",
         "src/analysis/phase2-structural-research-identity.mjs",
         "tests/phase2-structural-research-identity.test.mjs",
-        "tests/phase2-structural-notebook-lineage.test.mjs"
+        "tests/phase2-structural-notebook-lineage.test.mjs",
+        "src/analysis/phase2-structural-vintage-replay.mjs",
+        "src/ui/phase2-local-workflow-review-panel.mjs",
+        "tests/phase2-local-workflow-review.browser.test.mjs"
       ],
       "locatedRefs": [
         "src/analysis/phase2-structural-research-identity.mjs"
@@ -664,7 +674,11 @@
         "tests/phase2-structural-risk.browser.test.mjs",
         "src/analysis/phase2-structural-research-identity.mjs",
         "tests/phase2-structural-research-identity.test.mjs",
-        "tests/phase2-structural-notebook-lineage.test.mjs"
+        "tests/phase2-structural-notebook-lineage.test.mjs",
+        "src/analysis/phase2-structural-workflow-review.mjs",
+        "src/ui/phase2-local-workflow-review-panel.mjs",
+        "tests/phase2-structural-workflow-review.test.mjs",
+        "tests/phase2-local-workflow-review.browser.test.mjs"
       ],
       "locatedRefs": [
         "src/analysis/phase2-structural-research-identity.mjs"
@@ -687,7 +701,12 @@
         "tests/phase2-event-notebook.test.mjs",
         "src/analysis/phase2-structural-research-identity.mjs",
         "tests/phase2-structural-research-identity.test.mjs",
-        "tests/phase2-structural-notebook-lineage.test.mjs"
+        "tests/phase2-structural-notebook-lineage.test.mjs",
+        "src/analysis/phase2-event-rereview-queue.mjs",
+        "src/analysis/phase2-structural-workflow-review.mjs",
+        "src/ui/phase2-local-workflow-review-panel.mjs",
+        "tests/phase2-event-rereview-queue.test.mjs",
+        "tests/phase2-local-workflow-review.browser.test.mjs"
       ],
       "locatedRefs": [
         "src/analysis/phase2-structural-research-identity.mjs"
@@ -703,7 +722,12 @@
       "recordedCodeRefs": [
         "src/analysis/phase2-event-notebook.mjs",
         "src/ui/phase2-event-notebook-panel.mjs",
-        "tests/phase2-event-notebook.test.mjs"
+        "tests/phase2-event-notebook.test.mjs",
+        "src/analysis/phase2-private-case-history.mjs",
+        "src/analysis/shared-report-demo.mjs",
+        "src/ui/phase2-private-case-review-panel.mjs",
+        "tests/phase2-private-case-history.test.mjs",
+        "tests/phase2-private-case-review.browser.test.mjs"
       ],
       "locatedRefs": [],
       "remaining": "실제 구현·자료 검증·실증 필요; 사용자 제공 동료 의견과 화면 날짜/가격의 특정 메타데이터 직접 대조 및 통합 이력 미확인; 원본 공개 저장 금지",
