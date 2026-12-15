@@ -2734,6 +2734,35 @@
       "remaining": [
         "Actual lawful index series and calendar reconciliation, real device acceptance and operational verification."
       ]
+    },
+    {
+      "ids": [
+        "14"
+      ],
+      "stage": "D8",
+      "scope": "A-01 offline descriptive VIX OHLC comparison of intraday threshold hits, closing hits and completed consecutive observation episodes. Developer-selected 20/25/30 research thresholds only. Local existing user upload analyzed over the last three years of the file, with earlier post-2000 comparison withheld due to OHLC bound violations. Local exact script and synthetic tests matched GitHub blobs; actual source and numeric output not uploaded. CI verifies synthetic cases and approved requirements only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/review_vix_intraday_persistence.py",
+          "blob": "4877fe1ebbdadd3252536c1160ec37bc174eb740"
+        },
+        {
+          "path": "tests/test_review_vix_intraday_persistence.py",
+          "blob": "c95ad72e0cba2298a81e72f0c07862708695082b"
+        }
+      ],
+      "ci": {
+        "runId": 49560691526,
+        "jobId": 152599257024,
+        "test": "Synthetic local review tests only; no source file upload; Approved requirement audit",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Index-return linkage and independent exchange session completeness, source rights and historical OHLC reconciliation, out-of-sample incremental predictive contribution and actual alert/model approval. No risk ranking or model activation."
+      ]
     }
   ]
 }
