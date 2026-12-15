@@ -55,3 +55,16 @@
 #edMarkerPicker .event-marker-picker-footer{position:sticky;bottom:-16px;background:#101b30;padding:8px 0 12px;border-top:1px solid #50617d;z-index:1}
 #edMarkerPicker .event-marker-picker-footer button{width:100%;min-height:48px}
 #edMarkerPicker [data-marker-notebook]{margin:0 0 12px;padding:0 8px;border-left:2px solid #50617d}
+
+/* 582: mobile case overview, full original tables remain available. */
+#mcMobileSummary{display:none}
+#mcOutput,#mcOutput details,#mcOutput .wave-scroll{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:650px){
+ #mcMobileSummary{display:grid;gap:8px;margin:12px 0}
+ #mcMobileSummary article{min-width:0;border:1px solid #536785;border-radius:8px;padding:10px}
+ #mcMobileSummary h4,#mcMobileSummary p{margin:6px 0;font-size:16px;line-height:1.5}
+ #mcMobileSummary button{min-height:48px;width:100%;font-size:16px;white-space:normal}
+ #mcOutput .wave-scroll{overflow-x:auto;overscroll-behavior-x:contain}
+ #mcOutput .wave-scroll table{font-size:16px;line-height:1.5}
+ #mcOutput details>summary{min-height:44px;box-sizing:border-box;padding:10px 0;overflow-wrap:anywhere;font-size:16px}
+}
