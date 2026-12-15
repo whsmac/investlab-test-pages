@@ -50,7 +50,7 @@ $('quickRecoverySave').onclick=()=>{try{
  }catch(e){$('quickRecoveryStatus').textContent=e.message;}};
 $('quickRecoveryFile').onchange=async()=>{const f=$('quickRecoveryFile').files[0],token=++quickEpoch;try{
  if(vaultBusy||!$('quickRecoveryConsent').checked||$('quickDraftBody').value!==''||!f||f.size>MAX_QUICK_RECOVERY_BYTES)throw Error('빈 입력란·본인 파일·저장/복원 확인 필요');
- const raw=await f.text();if(token!==quickEpoch||vaultBusy||!$('quickRecoveryConsent').checked)return;
+ let raw;try{raw=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());}catch{throw Error('작성내용 파일을 읽을 수 없습니다. UTF-8 JSON 파일을 확인하고 다시 선택하세요.');}if(token!==quickEpoch||vaultBusy||!$('quickRecoveryConsent').checked)return;
  $('quickDraftBody').value=restoreQuickRecovery(raw,$('quickDraftBody').value,{consent:true});
  $('quickRecoveryStatus').textContent='작성내용 복원 · 아직 등록하지 않음 · 직접 검토 후 등록';
  }catch(e){if(token===quickEpoch)$('quickRecoveryStatus').textContent=e.message;}finally{if(token===quickEpoch)$('quickRecoveryFile').value='';}};
