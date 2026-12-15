@@ -16,8 +16,9 @@ export function auditStoredPolicyConsensus({fomc,sep,institution,tff,macro,index
  need(requirements.every(id=>packageIds.has(id)),'requirement scope');
  const statementDates=fomc.records.map(r=>r.publishedAt.slice(0,10));
  const macroPolicyDates=macro.records.filter(r=>r.kind==='fomc').map(r=>r.publishedAt.slice(0,10));
- const decisions=[...new Set([...statementDates,...macroPolicyDates])].sort();
- need(decisions.every(day)&&unique(fomc.records,r=>r.publishedAt)&&unique(macro.records,r=>r.id),'decision dates');
+ const catalogDecisionDates=[...new Set([...statementDates,...macroPolicyDates])].sort();
+ const decisions=catalogDecisionDates.filter(d=>d<asOf);
+ need(catalogDecisionDates.every(day)&&unique(fomc.records,r=>r.publishedAt)&&unique(macro.records,r=>r.id),'decision dates');
  need(unique(sep.projections,r=>r.releaseDate+':'+r.targetYear)&&sep.projections.every(r=>day(r.releaseDate)&&Number.isInteger(r.targetYear)&&r.releaseDate.slice(0,4)<=String(r.targetYear)),'SEP keys');
  need(unique(sep.outcomes,r=>r.targetYear)&&sep.outcomes.every(r=>day(r.effectiveDate)&&day(r.reviewedOn)),'SEP outcomes');
  const projections=sep.projections.filter(r=>r.releaseDate<asOf).map(r=>{
@@ -33,7 +34,7 @@ export function auditStoredPolicyConsensus({fomc,sep,institution,tff,macro,index
   const dateCandidate=r.scheduledReleaseDate<asOf&&r.reviewedDate<=asOf;
   return {root:r.root,marketCode:r.marketCode,scope:r.scope,observationDate:r.observationDate,scheduledReleaseDate:r.scheduledReleaseDate,reviewedDate:r.reviewedDate,dateCandidate,observationInIndexRange:r.observationDate>=index.first&&r.observationDate<=index.last,reviewInIndexRange:r.reviewedDate>=index.first&&r.reviewedDate<=index.last,firstAvailabilityVerified:false,marketPolicyProbability:false,studyEligible:false};
  });
- return {format:'INVESTLAB_STORED_POLICY_CONSENSUS_COVERAGE_V1',classification:'stored-source-metadata-only',asOf,requirements,decisions:{statementSampleCount:statementDates.length,macroPolicySampleCount:macroPolicyDates.length,distinctDates:decisions},projections,forecast,filings,positions,indexRange:{first:index.first,last:index.last,officialCalendarVerified:false},blockers:{sameMeetingInstitutionPolicyForecasts:0,verifiedMarketPolicyExpectations:0,matchedThreeSourcePolicyWindows:0,verifiedIndexReactionWindows:0,verifiedForecastActionPairs:0,completeTffHistory:false},actualEmpiricalResults:null,firstAvailableVerified:false,modelEligible:false,rightsVerified:false,newProviderRequests:0,databaseWrites:0};
+ return {format:'INVESTLAB_STORED_POLICY_CONSENSUS_COVERAGE_V1',classification:'stored-source-metadata-only',asOf,availabilityBasis:'published-date-screen-only-not-historical-availability',requirements,decisions:{statementSampleCount:statementDates.filter(d=>d<asOf).length,macroPolicySampleCount:macroPolicyDates.filter(d=>d<asOf).length,distinctDates:decisions,catalogTotalDates:catalogDecisionDates.length,excludedByDate:catalogDecisionDates.length-decisions.length},projections,forecast,filings,positions,indexRange:{first:index.first,last:index.last,officialCalendarVerified:false},blockers:{sameMeetingInstitutionPolicyForecasts:0,verifiedMarketPolicyExpectations:0,matchedThreeSourcePolicyWindows:0,verifiedIndexReactionWindows:0,verifiedForecastActionPairs:0,completeTffHistory:false},actualEmpiricalResults:null,firstAvailableVerified:false,modelEligible:false,rightsVerified:false,newProviderRequests:0,databaseWrites:0};
 }
 export function auditExisting(asOf='2026-12-15'){
  const dir=new URL('../docs/phase2/',import.meta.url),load=n=>JSON.parse(readFileSync(new URL(n,dir),'utf8'));

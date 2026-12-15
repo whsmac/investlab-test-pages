@@ -15,3 +15,9 @@ test('historical cutoff excludes later observed evidence rather than backdating 
  assert.equal(r.forecast.length,0);assert.equal(r.filings.length,0);assert.ok(r.positions.every(x=>!x.dateCandidate));
  assert.throws(()=>auditExisting('2026-02-30'));
 });
+
+test('decision catalog is date-screened without claiming historical availability',()=>{
+ const early=auditExisting('2019-01-30');assert.deepEqual(early.decisions.distinctDates,['2018-12-19']);assert.equal(early.decisions.statementSampleCount,1);assert.equal(early.decisions.macroPolicySampleCount,0);assert.equal(early.decisions.catalogTotalDates,9);assert.equal(early.decisions.excludedByDate,8);
+ const cutoff=auditExisting('2024-09-18');assert.ok(cutoff.decisions.distinctDates.every(d=>d<'2024-09-18'));assert.equal(cutoff.decisions.excludedByDate,1);
+ assert.equal(cutoff.firstAvailableVerified,false);assert.equal(cutoff.availabilityBasis,'published-date-screen-only-not-historical-availability');
+});
