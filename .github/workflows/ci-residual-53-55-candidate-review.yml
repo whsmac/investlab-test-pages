@@ -1,4 +1,4 @@
-name: Residual 392-393 exact candidate report completion review (NO DEPLOY)
+name: Residual 394-395 exact candidate cash stress sliders (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 393
-            sha: 87fc72d3b8ef46f689d65a611e2e9746fa4612e1
+          - stage: 395
+            sha: 707d7123a3f87320e5e757e56dfd86e3868577c9
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,8 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 394-395 cash stress sliders
+        run: node --test tests/phase2-long-scenarios.test.mjs tests/phase2-cash-deployment.browser.test.mjs
       - name: Explicit residual 384-389 strategy turnover and fee-adjusted paths
         run: node --test tests/phase2-allocation-strategies.test.mjs tests/phase2-cash-deployment.browser.test.mjs
       - name: Explicit residual 382-383 calendar reference floor
@@ -168,8 +170,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 393
-            sha: 87fc72d3b8ef46f689d65a611e2e9746fa4612e1
+          - stage: 395
+            sha: 707d7123a3f87320e5e757e56dfd86e3868577c9
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -189,8 +191,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 393
-            sha: 87fc72d3b8ef46f689d65a611e2e9746fa4612e1
+          - stage: 395
+            sha: 707d7123a3f87320e5e757e56dfd86e3868577c9
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -238,8 +240,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 393
-            sha: 87fc72d3b8ef46f689d65a611e2e9746fa4612e1
+          - stage: 395
+            sha: 707d7123a3f87320e5e757e56dfd86e3868577c9
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
