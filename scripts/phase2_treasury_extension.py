@@ -20,6 +20,9 @@ def parse_treasury_candidate(raw, kind, start, end):
     rows = list(csv.reader(io.StringIO(raw.decode('utf-8-sig'), newline=''), strict=True))
     need(2 <= len(rows) <= 30006, 'row count')
     header = [x.strip().lower() for x in rows[0]]
+    # Official annual export can spell the 1.5-month tenor in full.
+    if kind == 'nominal' and header == NOMINAL[:2] + ['1.5 month'] + NOMINAL[2:]:
+        header = NOMINAL_NEW
     need(header in ([NOMINAL, NOMINAL_NEW] if kind == 'nominal' else [REAL]), 'unrecognized candidate header')
     targets = ['2 yr', '10 yr'] if kind == 'nominal' else ['10 yr']
     out, prev = {}, None

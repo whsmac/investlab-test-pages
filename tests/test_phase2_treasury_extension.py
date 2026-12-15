@@ -17,6 +17,14 @@ class TreasuryExtensionTests(unittest.TestCase):
         self.assertEqual(r['uniqueRows'],2);self.assertEqual(r['identicalOverlapRows'],1)
         self.assertEqual(r['years']['2025']['missingBySeries'],[1,0]);self.assertNotIn('3.123',json.dumps(r))
         self.assertFalse(r['modelEligible']);self.assertFalse(r['firstAvailableVerified'])
+    def test_official_annual_full_month_header(self):
+        full=NOMINAL[:2]+['1.5 month']+NOMINAL[2:]
+        raw=make(full,'01/02/2026',{'2 yr':'3.47','10 yr':'4.19'})
+        r=review_treasury_candidates([raw],'nominal','2026-01-01','2026-12-14',local_review_confirmed=True)
+        self.assertEqual(r['uniqueRows'],1)
+        self.assertEqual(r['years']['2026']['missingBySeries'],[0,0])
+        with self.assertRaises(ValueError):
+            review_treasury_candidates([make(NOMINAL[:2]+['1.5 year']+NOMINAL[2:],'01/02/2026',{'2 yr':'3.47','10 yr':'4.19'})],'nominal','2026-01-01','2026-12-14',local_review_confirmed=True)
     def test_fail_conflicts_scope_and_curve_mismatch(self):
         a=make(NOMINAL,'01/02/2024',{'2 yr':'3','10 yr':'4'})
         b=make(NOMINAL_NEW,'01/02/2024',{'2 yr':'2','10 yr':'4'})

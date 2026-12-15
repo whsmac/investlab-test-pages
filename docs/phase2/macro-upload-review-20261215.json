@@ -1,0 +1,110 @@
+{
+  "format": "INVESTLAB_MACRO_UPLOAD_REVIEW_V1",
+  "classification": "user-supplied-observations-descriptive-only",
+  "reviewDate": "2026-12-15",
+  "files": [
+    {
+      "kind": "nominal",
+      "sha256": "d10dcad8361b4e366c9c6a4d1d146c2377254b92bc64fcdfcaaab197c1795d3c",
+      "bytes": 19361,
+      "rows": 238,
+      "first": "2026-01-02",
+      "last": "2026-12-14"
+    },
+    {
+      "kind": "real",
+      "sha256": "7e42edfada8327246b3933792dcd0da864b4c9fc5b0d2e716fa3c36ec3eeb6c1",
+      "bytes": 8601,
+      "rows": 238,
+      "first": "2026-01-02",
+      "last": "2026-12-14"
+    },
+    {
+      "kind": "unemployment",
+      "sha256": "c127bf87e70cb7303bbbff6e9f861ff9d05a3fa5f00dd966e5755dee5070358c",
+      "bytes": 3302,
+      "rows": 35,
+      "first": "2024-01",
+      "last": "2026-11"
+    }
+  ],
+  "pairedYieldDates": 238,
+  "unmatchedYieldDates": 0,
+  "nominalOverlapDigest": "2debb5dbab98a67faa07112a4e834ecddeb2d93fc0274a7541a4193c00abf9aa",
+  "nominalOverlapDates": 234,
+  "nominalExtensionDates": 4,
+  "unemploymentNumericMonths": 34,
+  "unemploymentMissingMonths": [
+    "2025-10"
+  ],
+  "unemploymentFootnoteCodes": {
+    "2026-01": [
+      "12"
+    ],
+    "2025-10": [
+      "9"
+    ]
+  },
+  "paired2026MonthsWithUnemployment": 11,
+  "descriptive": {
+    "nominal2": {
+      "first": "3.47",
+      "last": "4.72",
+      "min": "3.38",
+      "max": "4.92",
+      "mean": "4.1340",
+      "change": "1.25"
+    },
+    "nominal10": {
+      "first": "4.19",
+      "last": "4.86",
+      "min": "3.97",
+      "max": "5.31",
+      "mean": "4.5837",
+      "change": "0.67"
+    },
+    "real10": {
+      "first": "1.94",
+      "last": "2.78",
+      "min": "1.72",
+      "max": "2.95",
+      "mean": "2.2734",
+      "change": "0.84"
+    },
+    "nominalSlope": {
+      "first": "0.72",
+      "last": "0.14",
+      "min": "0.14",
+      "max": "0.74",
+      "mean": "0.4497",
+      "change": "-0.58"
+    },
+    "inflationCompensationProxy": {
+      "first": "2.25",
+      "last": "2.08",
+      "min": "2.08",
+      "max": "2.50",
+      "mean": "2.3104",
+      "change": "-0.17"
+    }
+  },
+  "crosschecks": {
+    "realExactPriorFileHash": true,
+    "nominalNormalizedPriorDigestMatch": true,
+    "nominalPriorRows": 9239,
+    "nominalCandidateCombinedRows": 9243,
+    "blsOfficialWebMonthsCompared": 35,
+    "blsOfficialWebMismatches": 0,
+    "treasuryOfficialWebAllRowsCompared": false,
+    "rawTransportAuthenticated": false
+  },
+  "sourceAuthenticityVerified": false,
+  "firstAvailableVerified": false,
+  "officialCalendarVerified": false,
+  "predictiveStudyResults": null,
+  "modelEligible": false,
+  "databaseWrites": 0,
+  "rawFilesPublished": false,
+  "persistentBackupVerified": false,
+  "actualRequirementsPromoted": 0
+}
