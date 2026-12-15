@@ -1,3 +1,4 @@
+import {EVENT_MARKER_STYLES} from '../analysis/phase2-display-range.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {forecastEventContext} from '../analysis/phase2-forecast-events.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
@@ -28,13 +29,13 @@ function renderEventChart(t,surface,rows,series,options){
   const nodes=new Map();
   for(const e of events.slice(0,100)){const a=document.createElement('details');a.dataset.oeEvent=e.id;const s=document.createElement('summary');s.textContent=e.number+'. '+e.date+' · '+eventNames[e.kind];a.append(s);const p=document.createElement('p');p.textContent='확인일 '+e.confirmationDate+' · 입력지수 '+(e.observed===null?'미확보 (그래프 가격점 없음)':points(e.observed))+' · 자료 기준 '+e.sourceAsOf+' · 원인/최초 가용성 미확인';a.append(p);const l=document.createElement('a');l.textContent='11번 동일 사건 후보 조회';l.href='market-inflection-research.html#'+new URLSearchParams({ticker:t,mode:e.kind.startsWith('weekly_')?'weekly':e.kind,event:e.id});l.target='_blank';l.rel='noopener noreferrer';l.referrerPolicy='no-referrer';a.append(l);d.append(a);nodes.set(e.id,a);}
   if(events.length>100){const p=document.createElement('p');p.textContent='최초 100건 표시 · 그래프 조회범위를 좁혀 확인';d.append(p);}
-  const markers=events.slice(0,100).filter(e=>e.observed!==null).map(e=>({date:e.date,label:e.number+'. '+eventNames[e.kind],eventId:e.id,color:'#e9b66e'}));
+  const markers=events.slice(0,100).filter(e=>e.observed!==null).map(e=>({date:e.date,label:e.number+'. '+eventNames[e.kind],eventId:e.id,...(e.kind.startsWith('weekly_')?{family:'structure',...EVENT_MARKER_STYLES.structure}:{family:'move',...EVENT_MARKER_STYLES.move})}));
   drawTrackerChart(surface,rows,series,{...options,markers:[...options.markers,...markers],onMarkerSelect:m=>{if(m.eventId&&nodes.has(m.eventId)){d.open=true;const a=nodes.get(m.eventId);a.open=true;a.querySelector('summary').focus({preventScroll:true});}}});return;
  }
  drawTrackerChart(surface,rows,series,options);
 }
 function resetEventInput(){eventEpoch++;eventPackets=[];eventAsOf=null;$('oeFile').value='';$('oeFile').disabled=!$('oeConsent').checked;$('oeStatus').textContent='이벤트 자료 미연결 · 기존 연구자료만 사용';renderCharts();}
-$('oeConsent').onchange=resetEventInput;$('oeClear').onclick=()=>{$('oeConsent').checked=false;resetEventInput();};$('oeKind').onchange=renderCharts;
+$('oeConsent').onchange=resetEventInput;$('oeClear').onclick=()=>{$('oeConsent').checked=false;resetEventInput();};$('oeKind').onchange=renderCharts;$('oeShowMarkers').onchange=()=>{for(const t of INDEXES)$('chart'+t).classList.toggle('oe-markers-hidden',!$('oeShowMarkers').checked);};
 $('oeFile').onchange=async()=>{const files=[...$('oeFile').files],token=++eventEpoch;eventPackets=[];eventAsOf=null;renderCharts();try{if(!$('oeConsent').checked||!files.length||files.length>6||files.some(f=>f.size>2000000)||files.reduce((n,f)=>n+f.size,0)>6000000)throw Error('파일 개수·용량 및 이용조건 확인');const p=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(token!==eventEpoch||!$('oeConsent').checked)return;const asOf=new Date().toISOString();forecastEventContext(p,{observed:[],series:[]},{ticker:'NDX',from:'2000-01-01',to:'2000-01-01',asOf,kind:'none'});eventPackets=p;eventAsOf=asOf;$('oeStatus').textContent='이벤트 자료 '+p.length+'개 연결 · 독립 검증 전 · 자동 수집 없음';renderCharts();}catch(e){if(token===eventEpoch)$('oeStatus').textContent='이벤트 등록 보류: '+e.message;}};
 
 function render(data,origin){const label=origin==='local'?'로컬 입력자료 (실제·가상 여부 미확인)':'게시 후보자료 (원자료 독립 검증 전)';clear(label+' · 자료 기준 '+data.asOf+' · 실시간 시세 아님 · 거래일 달력 및 원자료 권리 별도 확인 필요');activeData=data;activeOrigin=origin;renderCharts();}
