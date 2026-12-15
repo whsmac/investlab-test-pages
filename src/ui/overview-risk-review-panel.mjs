@@ -1,4 +1,5 @@
 import {reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains} from '../analysis/overview-risk-review.mjs';
+import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {reviewCompoundRiskCandidate} from '../analysis/shared-compound-risk-candidate.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
@@ -76,6 +77,7 @@ function render(r,sample,compound){
  const inds=latest.indicators.filter(i=>i.domainId===d.id);
  section.append(table(['지표','자료 상태','관측값','관측일 / 공개일','변화 / 일평균 변화','가속도 (단위/일²)','같은 변화 지속','출처'],inds.map(i=>[i.label,indicatorStatus[i.status]??i.status,num(i.latest?.value)+(i.unit?' '+i.unit:''),(i.latestObservationDate??'미확인')+' / '+(i.latest?.availableAt??'미확인'),num(i.change)+' / '+num(i.changePerCalendarDay),num(i.accelerationPerCalendarDaySquared),i.streakCalendarDays===null?'미확인':i.streakCalendarDays+'달력일 · '+i.streakObservations+'관측',i.sourceId??i.source])));
  section.append(indicatorChart(d,r.indicatorHistory.filter(i=>i.domainId===d.id),sample));
+ const related=el('p','공동 연구 관련 자료 (합성 체험, 실제 서버 미연결)');section.append(related);attachSharedLookup(related,'08',{ticker:r.ticker,riskDomainId:d.id,riskAsOf:r.asOf,triggerId:'orShared-'+d.id});
  section.append(el('h4','과거 관측 분포 비교 (현재 관측값 제외)'),el('p','2000년 이후 해당 기준시점 가용 원자료 · 동일 출처/단위 · 등록 발표주기 기준. 백분위는 위험확률이 아닙니다. 자료 달력 및 계절조정 미검증.'));
  const distributionRows=[];
  for(const i of inds){const h=i.historicalDistribution;
