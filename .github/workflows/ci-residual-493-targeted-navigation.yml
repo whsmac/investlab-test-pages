@@ -1,30 +1,30 @@
-name: Residual 579 approved history periods completion regression (NO DEPLOY)
+name: Residual 580 event default period completion regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
 permissions:
   contents: read
 jobs:
-  coverage:
+  period:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1bae4de2742d3171364868a4df1d13876c63ddd7
+          ref: edfe4f6772b4fd6bad3f9d25c2b6e0320ea13234
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "1bae4de2742d3171364868a4df1d13876c63ddd7"
+        run: test "$(git rev-parse HEAD)" = "edfe4f6772b4fd6bad3f9d25c2b6e0320ea13234"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Unit regression and approved requirement audit
         run: |
-          node --test tests/phase2-market-case-compare.test.mjs tests/phase2-long-history.test.mjs tests/shared-compound-risk-candidate.test.mjs tests/phase2-risk-timeline.test.mjs tests/phase2-long-scenarios.test.mjs tests/phase2-regime-review.test.mjs tests/phase2-menu-integration.test.mjs
+          node --test tests/phase2-event-discovery.test.mjs tests/phase2-menu-integration.test.mjs tests/phase2-market-case-compare.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline long risk browser regression
-        run: node --test tests/overview-risk-review.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/phase2-regime-direction.browser.test.mjs
+      - name: Offline event graph regression
+        run: node --test tests/market-inflection.browser.test.mjs
