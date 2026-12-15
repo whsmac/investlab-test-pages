@@ -9,3 +9,13 @@
 /* Shared current-quote presentation, independent of valuation precision. */
 .compact-quote-meta{display:block;font-size:11px;line-height:1.25;color:#a9bdd5;font-weight:400;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){.compact-quote-meta{font-size:10px}}
+
+/* 492: keep existing investment content/layout; provide the other navigation group on demand. */
+.pilot-navigation-groups{min-width:0;max-width:100%}
+.pilot-navigation-heading{font-size:18px;margin:8px 0 6px;color:inherit}
+.pilot-market-navigation{box-sizing:border-box;margin:0 0 18px;padding:4px 10px;background:#141f34;border:1px solid #354867;border-radius:10px;min-width:0;max-width:100%;color:#e4edff}
+.pilot-market-navigation summary{cursor:pointer;font-size:17px;line-height:1.4;min-height:48px;padding:12px 0;box-sizing:border-box}
+.pilot-market-navigation nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:5px;padding:0 0 6px}
+.pilot-market-navigation a{display:flex;align-items:center;min-height:48px;padding:8px;box-sizing:border-box;min-width:0;overflow-wrap:anywhere;color:#e4edff;font-size:16px;line-height:1.45;text-decoration:none;border-radius:7px}
+.pilot-market-navigation a:hover,.pilot-market-navigation a:focus-visible,.pilot-market-navigation summary:focus-visible{background:#2a4870;outline:2px solid #89b8ff;outline-offset:1px}
+@media(max-width:720px){.pilot-market-navigation a{font-size:17px}}

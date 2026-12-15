@@ -97,6 +97,17 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
      await link.click();
      await page.waitForURL(ROOT+target,{timeout:10000});
      assert.ok((await page.locator('body').innerText()).length>20,device+': '+label+' visible');
+     if(["my-portfolio.html","investment-performance.html","virtual-trade-simulator.html","investment-strategy-tracker.html","company-investment-analysis.html","market-trends.html","pilot-ledger.html","data-management.html"].includes(target)){
+      const group=page.locator('.pilot-navigation-groups'),market=group.locator('.pilot-market-navigation');
+      assert.equal(await group.locator('.pilot-navigation-heading').innerText(),'투자관리');
+      assert.equal(await market.locator('summary').innerText(),'시장예측');
+      assert.equal(await market.getAttribute('open'),null);
+      await market.locator('summary').click();
+      assert.deepEqual(await market.locator('nav a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),["./market-research-overview.html","./pattern-research.html","./long-risk-research.html","./market-inflection-research.html","./model-review.html","./knowledge-center.html","./institution-outlook.html"]);
+      assert.ok(await market.locator('nav a').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44)));
+      assert.ok(await market.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'market navigation overflow '+target);
+      await market.locator('nav a[href="./market-research-overview.html"]').click();await page.waitForURL(ROOT+'market-research-overview.html');
+     }
      console.log('PASS',device,'menu',label);
     }
 

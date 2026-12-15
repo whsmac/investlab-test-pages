@@ -34,3 +34,8 @@ test('01/02 seven research pages retain exact investment and market navigation g
  assert.match(h,/<div class="phase2-content">/);assert.equal((h.match(/aria-current="page"/g)||[]).length,1);
  }
 });
+
+test('01/02 investment interior pages expose the market navigation without replacing their existing Pilot menu',async()=>{
+ const pages=["my-portfolio.html","investment-performance.html","virtual-trade-simulator.html","investment-strategy-tracker.html","company-investment-analysis.html","market-trends.html","pilot-ledger.html","data-management.html"];
+ for(const file of pages){const h=await readFile(file,'utf8');const group=h.match(/<div class="pilot-navigation-groups">[\s\S]*?<\/details><\/div>/)?.[0];assert.ok(group,file);assert.match(group,/<h2 class="pilot-navigation-heading">투자관리<\/h2>/);assert.match(group,/<nav class="pilot-nav" aria-label="투자관리 메뉴">/);assert.match(group,/<details class="pilot-market-navigation"><summary>시장예측<\/summary>/);const market=group.match(/<nav aria-label="시장예측 메뉴">[\s\S]*?<\/nav>/)?.[0];assert.ok(market,file);assert.deepEqual([...market.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]),modules.map(x=>'./'+x));}
+});

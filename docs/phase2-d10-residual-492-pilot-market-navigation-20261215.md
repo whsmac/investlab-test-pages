@@ -1,0 +1,3 @@
+# D10 residual 492 — investment interior navigation continuity
+
+01/02: add approved investment label and collapsed market navigation group to eight existing investment/settings pages. Preserve original Pilot links, active page markers, body structure outside navigation and application logic; no forced sidebar re-layout on existing investment workflow pages. Common CSS and static/Pilot browser regression check exact market destinations, touch targets, overflow and actual cross-module navigation. Actual user device/left-sidebar acceptance and all exact CI remain pending; no requirement promotion or operational changes. No new external collection or deployment.
