@@ -27,6 +27,18 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgFile').setInputFiles({name:'synthetic-gap.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:gap}))});
  await page.waitForFunction(()=>document.querySelector('[data-regime-speed]')?.textContent.includes('현재 변화 속도 미확인'));
  assert.equal(await speed.innerText(),'현재 변화 속도 미확인 · 직전 변화 속도 미확인 · 속도 차이 미확인');assert.match(await span.innerText(),/미확인/);
+ const ev=(ground,direction,day,source='synthetic fixture')=>({ground,direction,publishedAt:'2024-01-01T12:00:00Z',availableAt:'2024-01-'+String(day).padStart(2,'0')+'T12:00:00Z',source,note:'synthetic opinion'});
+ const evidenceRows=[{...row('e1',6,25),evidence:[ev('earnings','improving',2),ev('credit','worsening',3),ev('flows','mixed',4)]},{...row('e2',11,65),candidate:'slowing',evidence:[ev('earnings','worsening',2,'other synthetic fixture'),ev('credit','worsening',9),ev('technical','improving',10)]}];
+ await page.locator('#rgFile').setInputFiles({name:'synthetic-evidence.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:evidenceRows}))});
+ const es=page.locator('[data-regime-evidence-summary]');await page.waitForFunction(()=>document.querySelector('[data-regime-evidence-summary]')?.textContent.includes('판단 근거 3/8'));
+ assert.match(await es.innerText(),/개선 1 · 악화 2 · 보합 0 · 상충 0 · 미확보 5 · 서로 상충하는 입력 근거 있음/);
+ const comparison=page.locator('[data-regime-evidence-comparison]');await comparison.locator('summary').click();assert.match(await comparison.innerText(),/비교 가능 2\/8 · 방향 변경 1 · 신규 입력 1 · 이번 미입력 1/);
+ assert.match(await comparison.locator('[data-regime-ground-change="earnings"]').innerText(),/방향 변경 · 개선 → 악화.*입력 출처 변경.*가용시점 갱신 미확인/);
+ assert.match(await comparison.locator('[data-regime-ground-change="credit"]').innerText(),/동일 방향 · 악화 → 악화/);
+ assert.match(await comparison.locator('[data-regime-ground-change="technical"]').innerText(),/신규 입력 · 미확보 → 개선/);
+ assert.match(await comparison.locator('[data-regime-ground-change="flows"]').innerText(),/이번 미입력 · 상충 → 미확보/);
+ assert.match(await comparison.locator('[data-regime-ground-change="economy"]').innerText(),/양쪽 미확보/);
+ assert.match(await candidateSpan.innerText(),/후보 변경 관측.*미검증/);
  await page.locator('#rgClear').click();assert.equal(await line.count(),0);assert.equal(await page.locator('#rgFile').isDisabled(),true);assert.match(await page.locator('#rgStatus').innerText(),/판단 보류/);
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await c.close();}}
