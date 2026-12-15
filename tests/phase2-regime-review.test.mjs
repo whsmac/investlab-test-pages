@@ -18,3 +18,17 @@ test('latest assessment age and comparison span are distinct from observed regim
  assert.equal(b.latestAgeDays,19);assert.equal(b.comparisonSpanDays,null);
  assert.equal(view([]).latestAgeDays,null);
 });
+
+test('22-47/49 adjacent same-method evidence comparison preserves missing, source change and dates',()=>{
+ const ev=(ground,direction,available,source='fixture')=>({ground,direction,publishedAt:date(1),availableAt:date(available),source,note:'synthetic opinion'});
+ const a=row(6,25,'growth',{evidence:[ev('earnings','improving',2),ev('credit','worsening',3),ev('flows','mixed',4)]});
+ const b=row(11,65,'slowing',{evidence:[ev('earnings','worsening',2,'other fixture'),ev('credit','worsening',9),ev('technical','unchanged',10)]});
+ const result=view([a,row(10,10,'growth',{methodVersion:'other'}),b,row(25,99,'recession')],{asOf:date(20)});
+ const c=result.evidenceComparison,g=Object.fromEntries(c.grounds.map(x=>[x.id,x]));
+ assert.equal(c.previousAsOf,date(6));assert.equal(c.currentAsOf,date(11));assert.equal(c.comparable,2);assert.equal(c.changed,1);assert.equal(c.newlySupplied,1);assert.equal(c.noLongerSupplied,1);
+ assert.equal(g.earnings.status,'changed-direction');assert.equal(g.earnings.sourceChanged,true);assert.equal(g.earnings.availabilityAdvanced,false);assert.equal(g.earnings.currentEvidenceAgeDays,9);assert.equal(g.earnings.previousEvidenceAgeDays,4);
+ assert.equal(g.credit.status,'same-direction');assert.equal(g.credit.availabilityAdvanced,true);assert.equal(g.credit.currentEvidenceAgeDays,2);
+ assert.equal(g.flows.status,'no-longer-supplied');assert.equal(g.flows.currentDirection,null);assert.equal(g.technical.status,'newly-supplied');assert.equal(g.economy.status,'missing-both');
+ assert.equal(c.independentSourcesVerified,false);assert.equal(c.transitionSignalVerified,false);assert.equal(result.transitionForecast,null);assert.equal(result.modelEligible,false);
+ assert.equal(view([b]).evidenceComparison.grounds[0].status,'no-prior-assessment');assert.equal(view([]).evidenceComparison.grounds[0].status,'no-data');
+});

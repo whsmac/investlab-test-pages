@@ -23,6 +23,12 @@ function render(){
  const table=add(root,'table',''),hr=add(add(table,'thead',''),'tr','');for(const h of ['판단 근거','입력 방향','발표·가용시점 및 출처'])add(hr,'th',h);
  const body=add(table,'tbody','');for(const g of r.evidence){const tr=add(body,'tr','');add(tr,'td',g.label);add(tr,'td',labels[g.record?.direction??'missing']);add(tr,'td',g.record?g.record.publishedAt+' / '+g.record.availableAt+' · '+g.record.source+' · '+g.record.note:'미확보');}
  const scroll=document.createElement('div');scroll.className='regime-scroll';table.before(scroll);scroll.append(table);
+ const comparison=r.evidenceComparison;
+ const changes=add(root,'details','');changes.dataset.regimeEvidenceComparison='true';add(changes,'summary','직전 판단 근거와 비교');
+ add(changes,'p',comparison.previousAsOf?'직전 '+comparison.previousAsOf+' · 비교 가능 '+comparison.comparable+'/8 · 방향 변경 '+comparison.changed+' · 신규 입력 '+comparison.newlySupplied+' · 이번 미입력 '+comparison.noLongerSupplied:'동일 방법의 직전 판단 기록 없음');
+ add(changes,'p','입력 의견의 변화이며 독립적인 근거 검증·국면 전환 신호가 아닙니다. 자료 경과일은 해당 판단 시점 기준입니다.');
+ const changeLabels={'no-data':'자료 없음','no-prior-assessment':'직전 기록 없음','missing-both':'양쪽 미확보','newly-supplied':'신규 입력','no-longer-supplied':'이번 미입력','same-direction':'동일 방향','changed-direction':'방향 변경'};
+ for(const g of comparison.grounds){const item=add(changes,'p',g.label+' · '+changeLabels[g.status]+' · '+(labels[g.previousDirection]??'미확보')+' → '+(labels[g.currentDirection]??'미확보')+' · 가용시점 기준 경과 '+fmt(g.previousEvidenceAgeDays)+' → '+fmt(g.currentEvidenceAgeDays)+'일'+(g.sourceChanged===true?' · 입력 출처 변경':'')+(g.availabilityAdvanced===false&&g.currentAvailableAt!==null&&g.previousAvailableAt!==null?' · 가용시점 갱신 미확인':''));item.dataset.regimeGroundChange=g.id;}
  const start=new Date(r.latest.asOf);start.setUTCFullYear(start.getUTCFullYear()-2);
  const recent=r.records.filter(x=>Date.parse(x.asOf)>=start.getTime());
  add(root,'h3','최근 2년 입력 위험점수 변화');
