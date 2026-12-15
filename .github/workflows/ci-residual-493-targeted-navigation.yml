@@ -1,4 +1,4 @@
-name: Residual 645 risk direction episodes and release tracking (NO DEPLOY)
+name: Residual 646 explicit rapid score research comparison (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,14 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 380a86a81fbb55268f5d5966c15a95d833ac58cf
+          ref: 98dc47c3ec0dac0b9f6d6fb5c16386f90abac05d
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "380a86a81fbb55268f5d5966c15a95d833ac58cf"
+        run: test "$(git rev-parse HEAD)" = "98dc47c3ec0dac0b9f6d6fb5c16386f90abac05d"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Risk direction, compound and event cohort regression and audit
+      - name: Rapid declared rule, direction and cohort regression and audit
         run: |
           node --test tests/overview-risk-review.test.mjs tests/shared-compound-risk-candidate.test.mjs tests/phase2-market-case-compare.test.mjs
           node scripts/audit-phase2-requirements.mjs
