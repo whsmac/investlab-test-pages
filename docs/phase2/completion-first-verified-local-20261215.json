@@ -2763,6 +2763,35 @@
       "remaining": [
         "Index-return linkage and independent exchange session completeness, source rights and historical OHLC reconciliation, out-of-sample incremental predictive contribution and actual alert/model approval. No risk ranking or model activation."
       ]
+    },
+    {
+      "ids": [
+        "14"
+      ],
+      "stage": "D8",
+      "scope": "505 exact candidate 7f98674: local VIX onset speed cohorts and three-observation persistence, raw versus supplied XNYS calendar alignment, explicit right-censoring and aligned result withheld when expected dates are missing. 25 and 3 points are research-only thresholds. Synthetic CI passed; no raw data or numeric output uploaded. Prior local analysis reported in conversation, not independent session or predictive validation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/review_vix_onset_speed.py",
+          "blob": "4bae064e69b2e9aa435a4ec0a11a6a0d463ff0b7"
+        },
+        {
+          "path": "tests/test_review_vix_onset_speed.py",
+          "blob": "82ed9d39b1c9147912b16f5768e6e52e84fae9fb"
+        }
+      ],
+      "ci": {
+        "runId": 49561443779,
+        "jobId": 152601961023,
+        "test": "Synthetic local review tests only; Approved requirement audit",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Verify actual index data access and rights, independent exchange calendar and source completeness, sufficiently powered out-of-sample incremental predictive contribution. No operational risk rating or model activation."
+      ]
     }
   ]
 }
