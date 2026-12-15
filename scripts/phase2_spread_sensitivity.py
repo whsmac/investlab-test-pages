@@ -2,7 +2,7 @@
 import calendar,datetime as dt
 from bisect import bisect_left
 from itertools import combinations
-from phase2_nominal_spread_observed import bp,describe,load_rows
+from phase2_nominal_spread_observed import bp,describe,load_rows,scoped_rows,SCOPE_START
 from phase2_macro_upload_review import require
 from phase2_macro_index_alignment import index_dates,day
 THRESHOLDS=(0,-5,-10,-25,-50)
@@ -43,19 +43,21 @@ def coverage(events,idx):
             overlaps[str(m)]=sum(b<=z for (a,z),(b,w) in combinations(windows,2))
         result.append({'minimumObservedDays':n,'completedRuns':len(e),'exactExitDateMatches':len(matched),'candidateHorizonCounts':bounds,'overlappingWindowPairs':overlaps})
     return result
-def review_rows(rows,idx,*,consent=False):
+def review_rows(rows,idx,*,consent=False,start=SCOPE_START,end=None):
     require(consent is True,'consent')
-    baseline=describe(rows,consent=True)
+    rows=scoped_rows(rows,start=start,end=end)
+    baseline=describe(rows,consent=True,start=start,end=end)
     values=[(d,bp(s),bp(l)) for d,s,l in rows]
     events=runs(values,0)
     require(len(events)==baseline['episodeCount'],'base consistency')
+    eligible=[e for e in events if not (baseline['leftBoundaryInverted'] and e['first']==rows[0][0])]
     def count_types(key):
         return {k:sum(r[key]==k for r in events) for k in TYPES}
     sensitivities=[]
     for t in THRESHOLDS:
         rr=runs(values,t)
         sensitivities.append({'strictBelowBp':t,'runs':len(rr),'days':sum(x['n'] for x in rr),'longest':max((x['n'] for x in rr),default=0),'min5':sum(x['n']>=5 for x in rr),'min20':sum(x['n']>=20 for x in rr),'min60':sum(x['n']>=60 for x in rr)})
-    return {'format':'INVESTLAB_SPREAD_SENSITIVITY_V1','classification':'observed-row-and-date-coverage-only','dates':len(rows),'first':rows[0][0],'last':rows[-1][0],'sensitivity':sensitivities,'exits':{'completed':sum(x['exit'] is not None for x in events),'day':count_types('exitDayType'),'whole':count_types('episodeType')},'dateCoverage':coverage(events,idx),'officialCalendarVerified':False,'firstAvailableVerified':False,'sourceRightsVerified':False,'actualMarketReturns':None,'independentSampleCount':None,'predictiveResults':None,'modelEligible':False,'newProviderRequests':0,'databaseWrites':0}
+    return {'format':'INVESTLAB_SPREAD_SENSITIVITY_V1','classification':'observed-row-and-date-coverage-only','scope':baseline['scope'],'leftBoundaryInverted':baseline['leftBoundaryInverted'],'excludedLeftBoundaryRunCount':len(events)-len(eligible),'dates':len(rows),'first':rows[0][0],'last':rows[-1][0],'sensitivity':sensitivities,'exits':{'completed':sum(x['exit'] is not None for x in events),'day':count_types('exitDayType'),'whole':count_types('episodeType')},'dateCoverage':coverage(eligible,idx),'officialCalendarVerified':False,'firstAvailableVerified':False,'sourceRightsVerified':False,'actualMarketReturns':None,'independentSampleCount':None,'predictiveResults':None,'modelEligible':False,'newProviderRequests':0,'databaseWrites':0}
 def review(raw_snapshots,nominal_raw,index_raw,*,consent=False):
     require(consent is True,'consent')
     return review_rows(load_rows(raw_snapshots,nominal_raw,consent=True),index_dates(index_raw,consent=True),consent=True)
