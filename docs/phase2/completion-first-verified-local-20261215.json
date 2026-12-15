@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "2b101d6ab75d972a4b58ec046cf8fea16d8fc191",
+  "verifiedDevHead": "1c21eac5c7be27cb759f1ae5e01e2b19153f6e51",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3203,6 +3203,44 @@
       "remaining": [
         "Physical device and user operational acceptance; no TEST deployment."
       ]
+    },
+    {
+      "id": "03",
+      "stage": "D8",
+      "original": "최근 지수·20일 등락률·최고점 대비 항목에 기준일, 기간, 최고점 발생일 및 지수 표시",
+      "scope": "628 exact independent index observation date, last close, 20-observation start/end and return, observed one-year high date/level, drawdown and calendar elapsed days; partial coverage and missing data explicit. NDX and SPX unequal dates and negative return checked at 1280/390/320, with prior 498 observation display evidence. Scope limited to display and calculation on supplied inputs, not actual latest quotes or official session completeness.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "f243bf4bdce23145e58b00aecf051563b6a41936"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "5f3c70e840ecaee146affa0cfd81b5be1bbb07db"
+        },
+        {
+          "path": "src/analysis/market-overview.mjs",
+          "blob": "e3ec02391f5436a219e29b61385956aef1ea39fa"
+        },
+        {
+          "path": "tests/market-overview.test.mjs",
+          "blob": "e5f5d0c12ab44988166cc95433f38ef70fc5f5e2"
+        }
+      ],
+      "ci": {
+        "runId": 49620115574,
+        "jobId": 152812778313,
+        "test": "Exact 628 candidate; 16 unit tests, 587-row audit, one three-width browser suite",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual licensed latest price inputs, independently verified official sessions and physical-device operational acceptance; other common period displays remain separate."
+      ]
     }
   ],
   "pending": [
@@ -3235,11 +3273,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 75,
+    "developmentCompletionVerified": 76,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 75,
-      "B": 206,
+      "A": 76,
+      "B": 205,
       "C": 201,
       "D": 53
     }
