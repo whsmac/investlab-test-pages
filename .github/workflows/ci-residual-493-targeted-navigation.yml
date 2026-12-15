@@ -1,4 +1,4 @@
-name: Residual 599 institution chart table selection regression (NO DEPLOY)
+name: Residual 600 institution distinct target dates regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2a2bff89f3d1e39a927fffcaeda9069021e0ff3d
+          ref: c1ec0424c73012025c5e49991bf118ac4b2b2cb7
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "2a2bff89f3d1e39a927fffcaeda9069021e0ff3d"
+        run: test "$(git rev-parse HEAD)" = "c1ec0424c73012025c5e49991bf118ac4b2b2cb7"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
