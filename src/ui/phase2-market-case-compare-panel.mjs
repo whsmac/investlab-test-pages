@@ -12,6 +12,9 @@ function render(r){
  add(root,'p',r.ticker+' · 비교 기준 '+r.comparisonDate+' · 이후 '+r.horizon+' 입력 관측일 · 기준 종가 대비 -'+r.thresholdPct+'%');
  add(root,'p','하락 기준 충족 '+counts.event+'건 · 하락 기준 미충족 (대조) '+counts.control+'건 · 미확인 '+counts.unknown+'건');
  add(root,'p','비교 기준일 종가 '+(r.current.anchorPresent?'입력자료 있음':'미확보')+' · 실시간/실제 현재 시장 미검증');
+ const priority=add(root,'section');priority.id='mcMobileSummary';add(priority,'h3','사례별 주요 결과');
+ const detailButtons=new Map();
+ for(const c of r.cases){const card=add(priority,'article');card.dataset.mcPriorityCase=c.id;add(card,'h4',c.id+' · '+c.date);add(card,'p',labels[c.outcome]+' · 최저 종가 기준 변화 '+(c.minReturnPct===null?'미확인':fmt(c.minReturnPct)+'%'));add(card,'p','관측 '+c.observed+'/'+r.horizon+'개 · '+(c.overlap?'기간 중첩 있음':'기간 중첩 없음')+' · 방향 일치율 '+(c.pathComparison.descriptiveAgreementPct===null?'미확인':fmt(c.pathComparison.descriptiveAgreementPct)+'%'));const btn=add(card,'button','세부 연구 펼쳐보기');btn.type='button';detailButtons.set(c.id,btn);}
  const s=table(root,['지표','원수치 조건','하락군 일치/불일치/미확인','대조군 일치/불일치/미확인','선택 사건 분류','비교 기준일 D-1']);
  for(const x of r.summary)row(s,[x.label,labels[x.direction],...['event','control'].map(k=>['match','different','unknown'].map(v=>x[k][v]).join('/')),labels[x.pattern],labels[x.current]]);
  const dc=r.directionCohort;const cr=add(root,'section');cr.id='mcDirectionCohort';add(cr,'h3','선행징후 탐지성과 · 선택 사례 연구');
@@ -49,7 +52,7 @@ function render(r){
  for(const c of r.cases){const d=add(pathSection,'details');add(d,'summary',c.id+' · 지표별 관측 경로');const t=table(d,['지표','체크포인트','방향 비교','과거/현재 변화·일','변화 차이 (현재-과거)','과거/현재 같은 방향 관측일수','과거/현재 관측일']);for(const i of c.pathComparison.indicators)for(const p of i.points)row(t,[i.label,'D-'+p.days,labels[p.relation],fmt(p.historicalRate)+' / '+fmt(p.currentRate)+(p.unit?' '+p.unit:''),fmt(p.rateDifference),fmt(p.historicalStreakDays)+' / '+fmt(p.currentStreakDays),(p.historicalObservationDate??'미확인')+' / '+(p.currentObservationDate??'미확인')]);}
  const b=table(root,['사례','기준일','결과','확보 관측점','최저 기준 대비 %','종료일','기간 중첩']);
  for(const c of r.cases)row(b,[c.id,c.date,labels[c.outcome],c.observed,fmt(c.minReturnPct),c.endDate??'미확인',c.overlap?'있음':'없음']);
- for(const c of [...r.cases,r.current]){const d=add(root,'details');add(d,'summary',(c.id??'비교 기준일')+' · '+c.date);const t=table(d,['지표','조건','가장 이른 일치 체크포인트','D-90','D-60','D-30','D-14','D-7','D-1']);
+ for(const c of [...r.cases,r.current]){const d=add(root,'details');d.dataset.mcCaseDetail=c.id??'current';const summary=add(d,'summary',(c.id??'비교 기준일')+' · '+c.date);const btn=detailButtons.get(c.id);if(btn)btn.onclick=()=>{d.open=true;summary.focus();d.scrollIntoView({block:'start'});};const t=table(d,['지표','조건','가장 이른 일치 체크포인트','D-90','D-60','D-30','D-14','D-7','D-1']);
  for(const x of c.rules)row(t,[x.label,labels[x.direction],x.earliestMatchingOffset===null?'미확인':'D-'+x.earliestMatchingOffset,...x.points.map(p=>labels[p.state])]);
  const h=table(d,['체크포인트','일치','불일치','미확인','모든 조건']);for(const p of c.simultaneous)row(h,['D-'+p.days,p.matched,p.different,p.unknown,labels[p.all]]);
  const e=table(d,['지표','체크포인트','관측일','가용시각','출처 ID','단위','근거 참조']);for(const x of c.rules)for(const p of x.points)row(e,[x.label,'D-'+p.days,p.observationDate??'미확인',p.availableAt??'미확인',p.sourceId??'미확인',p.unit??'미확인',p.evidenceRef??'미확인']);}
