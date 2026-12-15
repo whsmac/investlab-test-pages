@@ -1,4 +1,4 @@
-name: Residual 631 overview path coverage regression (NO DEPLOY)
+name: Residual 632 overview statistics consistency regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,20 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5d89dc43729499c163e1887bc12d29752496009f
+          ref: aa16bca0cadbf043713d900468ab80c484d4357a
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "5d89dc43729499c163e1887bc12d29752496009f"
+        run: test "$(git rev-parse HEAD)" = "aa16bca0cadbf043713d900468ab80c484d4357a"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Model definitions and comparison regression
         run: |
-          node --test tests/overview-continuous-path.test.mjs tests/local-market-snapshot.test.mjs tests/shared-report-overview-reference.test.mjs
+          node --test tests/overview-case-statistics.test.mjs tests/overview-continuous-path.test.mjs tests/local-market-snapshot.test.mjs tests/shared-report-overview-reference.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline overview multi-model coverage regression
+      - name: Offline synchronized graph and distribution regression
         run: node --test tests/overview-continuous-path.browser.test.mjs
