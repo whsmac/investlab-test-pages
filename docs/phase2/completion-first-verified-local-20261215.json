@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "1a27a55590a495598d2ec1f7ffa7f3799cf45d54",
+  "verifiedDevHead": "13db7be17a1ca809b61efa21b9ee03d333b81382",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2617,6 +2617,56 @@
       "remaining": [
         "Independent financial group ownership, original report and historical availability verification; physical/user acceptance."
       ]
+    },
+    {
+      "id": "27-23",
+      "stage": "D6",
+      "original": "기관에서 발표하지 않은 미래 중간 주가지수 경로 표시 금지",
+      "scope": "592 and 594: actual observations alone form historical line segments; future scalar targets displayed as original points/periods; explicitly supplied index-point paths and ranges separately shown as dated points and range rectangles, no connecting line or interpolation. Exact statement and source URL, publication availability, target bounds and day target value checked; invalid evidence withheld; consent reset. Synthetic unit and browser fixtures.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "6602f734a739dbb916105f5a20b27c0381806afa"
+        },
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "9fa2f81f216e99742c903579f636beecd748212e"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "016c1802c017721091d27916e92bb1da64793f05"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "80d50ec32792e93b25aad93dc2fe404cfb9b0820"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "b6346b1cbcab2d0d274f3c36502aede07a8e9bb8"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "ba2b1b2e2b61a45a59d3ce993ade308db46c6e96"
+        }
+      ],
+      "ci": {
+        "runId": 49602517781,
+        "jobId": 152749426835,
+        "test": "Exact candidate SHA; 60 unit tests; 587-row audit; 7 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent original report verification and physical/user acceptance. No actual source collection or model application."
+      ]
     }
   ],
   "pending": [
@@ -2649,11 +2699,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 63,
+    "developmentCompletionVerified": 64,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 63,
-      "B": 216,
+      "A": 64,
+      "B": 215,
       "C": 203,
       "D": 53
     }
