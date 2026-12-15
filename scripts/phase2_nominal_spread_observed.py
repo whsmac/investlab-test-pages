@@ -8,8 +8,20 @@ def bp(v):
     d=Decimal(str(v))*100
     require(d.is_finite() and 0<=d<=10000 and d==d.to_integral_value(),'rate basis points')
     return int(d)
-def describe(rows,*,consent=False):
+SCOPE_START='2000-01-01'
+def scoped_rows(rows,*,start=SCOPE_START,end=None):
+    require(isinstance(start,str) and dt.date.fromisoformat(start).isoformat()==start and start>=SCOPE_START,'2000+ research scope')
+    require(end is None or (isinstance(end,str) and dt.date.fromisoformat(end).isoformat()==end and end>=start),'research end')
+    selected=[];prev=''
+    for day,a,b in rows:
+        d=dt.date.fromisoformat(day)
+        require(day==d.isoformat() and day>prev and d.weekday()<5,'date order');prev=day
+        if day>=start and (end is None or day<=end):selected.append((day,a,b))
+    require(bool(selected),'no in-scope rows')
+    return selected
+def describe(rows,*,consent=False,start=SCOPE_START,end=None):
     require(consent is True and bool(rows),'consent and rows')
+    rows=scoped_rows(rows,start=start,end=end)
     counts={'positive':0,'zero':0,'negative':0};episodes=[];e=None;spreads=[];current=[];prev=''
     for day,a,b in rows:
         d=dt.date.fromisoformat(day)
@@ -23,7 +35,7 @@ def describe(rows,*,consent=False):
         elif e is not None:
             episodes.append({**e,'firstNonnegative':day});e=None
     if e is not None:episodes.append({**e,'firstNonnegative':None})
-    return {'format':'INVESTLAB_NOMINAL_SPREAD_OBSERVED_REVIEW_V1','classification':'observed-row-descriptive-only','dates':len(rows),'first':rows[0][0],'last':rows[-1][0],'counts':counts,'episodeCount':len(episodes),'longest':sorted(episodes,key=lambda x:-x['n'])[:5],'minBp':min(spreads),'maxBp':max(spreads),'lastBp':spreads[-1],'year2026':{'dates':len(current),'negative':sum(s<0 for s in current),'zero':sum(s==0 for s in current),'minBp':min(current) if current else None,'maxBp':max(current) if current else None},'officialCalendarVerified':False,'historicalAvailabilityVerified':False,'sourceAuthenticityVerified':False,'marketReturnsUsed':False,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
+    return {'format':'INVESTLAB_NOMINAL_SPREAD_OBSERVED_REVIEW_V1','classification':'observed-row-descriptive-only','scope':{'start':start,'end':end,'pre2000Used':False},'leftBoundaryInverted':bp(rows[0][2])-bp(rows[0][1])<0,'dates':len(rows),'first':rows[0][0],'last':rows[-1][0],'counts':counts,'episodeCount':len(episodes),'longest':sorted(episodes,key=lambda x:-x['n'])[:5],'minBp':min(spreads),'maxBp':max(spreads),'lastBp':spreads[-1],'year2026':{'dates':len(current),'negative':sum(s<0 for s in current),'zero':sum(s==0 for s in current),'minBp':min(current) if current else None,'maxBp':max(current) if current else None},'officialCalendarVerified':False,'historicalAvailabilityVerified':False,'sourceAuthenticityVerified':False,'marketReturnsUsed':False,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
 def load_rows(raw_snapshots,nominal_raw,*,consent=False):
     require(consent is True and len(raw_snapshots)==3,'local consent and inputs')
     allrows=[]
@@ -41,5 +53,13 @@ def load_rows(raw_snapshots,nominal_raw,*,consent=False):
     require([d for d,_,_ in extra]==['2026-12-09','2026-12-10','2026-12-11','2026-12-14'],'extension')
     return allrows+extra
 
+def describe_windows(rows,*,consent=False):
+    full=describe(rows,consent=consent)
+    last=dt.date.fromisoformat(full['last'])
+    try:anchor=last.replace(year=last.year-3)
+    except ValueError:anchor=last.replace(year=last.year-3,day=28)
+    start=max(SCOPE_START,(anchor+dt.timedelta(days=1)).isoformat())
+    recent=describe(rows,consent=True,start=start,end=last.isoformat())
+    return {'format':'INVESTLAB_NOMINAL_SPREAD_SCOPED_WINDOWS_V1','full':full,'recent':recent,'recentEndBasis':'last supplied common yield observation','predictiveResults':None,'modelEligible':False,'databaseWrites':0}
 def review(raw_snapshots,nominal_raw,*,consent=False):
     return describe(load_rows(raw_snapshots,nominal_raw,consent=consent),consent=True)
