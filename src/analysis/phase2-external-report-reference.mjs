@@ -32,9 +32,10 @@ export function reviewExternalReportReferences(p,{consent=false,asOf}={}){
   const known=instant(e.availableAt)!==null&&instant(e.availableAt)<=instant(cutoff);
   const anchor=known?kstAlertDay(e.availableAt):publishedDay;
   req(anchor>=report.start&&anchor<=report.end,'outside report period');
-  const status=known?e.status:'availability-review';
+  const reviewReasons=[...e.reviewReasons];
+  const status=e.status;
   const comparisons=h.comparisons.filter(c=>c.forecastId===id&&c.status==='local-comparison-only');
-  return {forecastId:id,sourceId:g.sourceId,seriesId:g.seriesId,period:g.period,scenario:g.scenario,unit:g.unit,publishedDay,availableDay:known?anchor:null,role:e.role,status,kind:'external-outlook-reference',researchComparisonCount:status==='local-declaration'?comparisons.length:0,sourceVerified:false,confirmedSignal:false,publicationAllowed:false};
+  return {forecastId:id,sourceId:g.sourceId,seriesId:g.seriesId,period:g.period,scenario:g.scenario,unit:g.unit,publishedDay,availableDay:known?anchor:null,role:e.role,status,reviewReasons,kind:'external-outlook-reference',researchComparisonCount:status==='local-declaration'?comparisons.length:0,sourceVerified:false,confirmedSignal:false,publicationAllowed:false};
  });
  return {format:'INVESTLAB_EXTERNAL_REPORT_REFERENCE_REVIEW_V1',visibility:'private-local-only',classification:h.classification,reportRef:{id:report.id,version:report.version,kind:report.kind,start:report.start,end:report.end,asOf:report.asOf},cutoff,references,referenceCount:references.length,confirmedSignalCount:0,reportUnchanged:true,actualDelivery:false,actualAlertsEnabled:false,sendEmail:false,sharedPublicationAllowed:false,modelEligible:false,requests:0,databaseWrites:0};
 }

@@ -10,7 +10,7 @@ function render(r){
  add(root,'h3',(p.kind==='daily'?'일간':'주간')+' 합성 보고서 · '+p.id+' · v'+p.version);
  add(root,'p',p.start+' ~ '+p.end+' (한국시간) · 기준 '+r.cutoff);
  add(root,'p','참조 '+r.referenceCount+'건 · 실제 공유 및 발송 없음');
- for(const x of r.references){const a=add(root,'article','');add(a,'h4',x.forecastId+' · '+x.sourceId);add(a,'p',x.seriesId+' · '+x.period+' · '+x.scenario+' · '+x.unit);add(a,'p',(x.role==='first-supplied'?'입력 최초':'입력 수정')+' · '+(states[x.status]??'검토 필요'));add(a,'p','발표일 '+x.publishedDay+' · 가용일 '+(x.availableDay??'미확인')+' · 로컬 비교 '+x.researchComparisonCount+'건');}
+ for(const x of r.references){const a=add(root,'article','');add(a,'h4',x.forecastId+' · '+x.sourceId);add(a,'p',x.seriesId+' · '+x.period+' · '+x.scenario+' · '+x.unit);add(a,'p',(x.role==='first-supplied'?'입력 최초':'입력 수정')+' · '+(x.reviewReasons.length?x.reviewReasons.map(k=>states[k]??'검토 필요').join(' · '):(states[x.status]??'검토 필요')));add(a,'p','발표일 '+x.publishedDay+' · 가용일 '+(x.availableDay??'미확인')+' · 로컬 비교 '+x.researchComparisonCount+'건');}
  add(root,'p','참조 식별정보만 표시 · 원문·전망값·실측값 미포함 · 모델 및 경보 반영 금지');
 }
 consent.addEventListener('change',()=>{if(!consent.checked)reset();else file.disabled=false});
