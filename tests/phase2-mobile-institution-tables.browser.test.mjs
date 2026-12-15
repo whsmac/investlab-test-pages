@@ -35,12 +35,15 @@ test('27-6 revision chart displays comparable changes and units, not first or am
  await p.locator('#institutionGroupSummary').waitFor({state:'visible'});await p.locator('#institutionGraphMode').selectOption('revision');
  const chart=p.locator('#institutionHistoryRows .institution-revision-chart');await chart.waitFor({state:'visible'});
  assert.equal(await chart.locator('[data-revision-point]').count(),8);
+ assert.deepEqual(await chart.locator('[data-revision-value]').evaluateAll(ns=>ns.map(n=>[n.dataset.revisionValue,n.textContent])),sample.map(x=>[x.id,x.value+' 포인트']));
+ assert.equal(await chart.locator('[data-revision-value="amb-a"]').getAttribute('fill'),'#f38b9e');
  assert.deepEqual(await chart.locator('[data-revision-change]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.revisionChange,n.textContent])),[['up','+10 포인트'],['down','-5 포인트'],['same','0 포인트'],['again','+5 포인트']]);
  assert.equal(await chart.locator('[data-revision-point="amb-a"]').getAttribute('cx'),await chart.locator('[data-revision-point="amb-b"]').getAttribute('cx'));
  assert.equal(await chart.getAttribute('tabindex'),'0');
  if(width<=390){assert.ok(await chart.evaluate(x=>x.scrollWidth>x.clientWidth));await chart.evaluate(x=>x.scrollLeft=x.scrollWidth);assert.ok(await chart.evaluate(x=>x.scrollLeft>0));}
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  await p.locator('#institutionUnit').selectOption('return_pct');assert.deepEqual(await chart.locator('[data-revision-change]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.revisionChange,n.textContent])),[['pct-up','+2.5%p'],['pct-down','-3.5%p']]);
+ assert.deepEqual(await chart.locator('[data-revision-value]').evaluateAll(ns=>ns.map(n=>[n.dataset.revisionValue,n.textContent])),[['pct-first','10%'],['pct-up','12.5%'],['pct-down','9%']]);assert.match(await p.locator('#institutionHistoryRows').innerText(),/원발표 수익률 기준: 2023-12-29 · 100 포인트 · 독립 검증 전/);
  await p.locator('#institutionConsent').uncheck();assert.equal(await chart.count(),0);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{await context.close();}}}finally{await browser.close();}
 });
