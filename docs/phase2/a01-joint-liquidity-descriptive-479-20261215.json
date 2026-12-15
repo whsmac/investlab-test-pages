@@ -1,0 +1,86 @@
+{
+  "format": "INVESTLAB_A01_JOINT_LIQUIDITY_DESCRIPTIVE_V1",
+  "reviewDate": "2026-12-15",
+  "authorization": "A-01 existing uploads; offline descriptive only",
+  "requirementIds": [
+    "23-221"
+  ],
+  "sourceEvidence": [
+    "a01-local-liquidity-comparison-476-20261215.json",
+    "a01-local-bank-credit-comparison-477-20261215.json"
+  ],
+  "series": [
+    "M2",
+    "FED_ASSETS",
+    "B1001NCBA"
+  ],
+  "method": "Matched exact months and prior-year months after 2000-01-01, final supplied Wednesday for weekly series; direction = negative year-on-year growth; slowdown = lower year-on-year growth than preceding common month, not necessarily contraction. Episode = contiguous months with at least two series negative. Recent window may clip episodes. All three series observed retrospectively, not independent or causal signals.",
+  "full": {
+    "n": 275,
+    "first": "2003-12",
+    "last": "2026-10",
+    "negativeCountHistogram": [
+      170,
+      89,
+      8,
+      8
+    ],
+    "episodes": [
+      {
+        "first": "2009-12",
+        "last": "2009-12",
+        "months": 1,
+        "touchesWindowStart": false,
+        "touchesWindowEnd": false
+      },
+      {
+        "first": "2022-12",
+        "last": "2024-02",
+        "months": 15,
+        "touchesWindowStart": false,
+        "touchesWindowEnd": false
+      }
+    ],
+    "changePairs": 274,
+    "allThreeGrowthRatesSlowed": 50,
+    "atLeastTwoGrowthRatesSlowed": 133
+  },
+  "recent": {
+    "n": 36,
+    "first": "2023-11",
+    "last": "2026-10",
+    "negativeCountHistogram": [
+      6,
+      26,
+      0,
+      4
+    ],
+    "episodes": [
+      {
+        "first": "2023-11",
+        "last": "2024-02",
+        "months": 4,
+        "touchesWindowStart": true,
+        "touchesWindowEnd": false
+      }
+    ],
+    "changePairs": 35,
+    "allThreeGrowthRatesSlowed": 0,
+    "atLeastTwoGrowthRatesSlowed": 3
+  },
+  "latest": {
+    "month": "2026-10",
+    "m2YoYPct": 5.893417210020213,
+    "assetsYoYPct": 2.4077756392330674,
+    "bankCreditYoYPct": 6.278762083294898
+  },
+  "firstAvailableVerified": false,
+  "marketReturnsUsed": false,
+  "predictiveResults": null,
+  "riskScore": null,
+  "modelEligible": false,
+  "rawPublished": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "requirementPromoted": false
+}
