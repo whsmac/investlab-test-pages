@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "bb9f69b6ebd8225595e089f74ae6a53167141657",
+  "verifiedDevHead": "6ff9129ca8b7a359e7cb538c48f17933c82fbf91",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -411,11 +411,15 @@
   "pending": [
     {
       "id": "20-5",
-      "reason": "310 local checkpoint subcriterion verified; 311 fixed original case distance and UI exact CI pending; actual persistent/automatic tracking separate"
+      "reason": "310/311 manual local tracking subcriteria verified; persistent/automatic tracking and source vintages remain pending"
     },
     {
       "id": "20-6",
-      "reason": "310 rank history subcriterion verified; actual deviation detection and cause research, persistent history remain pending"
+      "reason": "310 rank history and 311 fixed case distance evidence; 312 observed frozen path comparison pending exact CI; actual causes and persistence remain pending"
+    },
+    {
+      "id": "19-15",
+      "reason": "312 frozen original path comparison through selected as-of date pending exact CI; actual deviation cause/alert validation remains pending"
     }
   ],
   "counts": {
@@ -476,6 +480,48 @@
       "remaining": [
         "Fixed original case rescoring and per-date history (311)",
         "Persistent/automatic tracking and actual deviation cause research remain separate"
+      ]
+    },
+    {
+      "ids": [
+        "20-5"
+      ],
+      "stage": "D3",
+      "scope": "Manual local fixed original-case distance rescoring even outside current selection, chronological immutable per-date history, same-config and source-path checks, conflict and missing-data guards",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/technical-patterns.mjs",
+          "blob": "e1c9b48d5dd0c4efb41608f108b90ccb05381606"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-tracking.mjs",
+          "blob": "71b78013a6afe1b78c1bc50b21b51d51830e6ac2"
+        },
+        {
+          "path": "tests/technical-patterns.test.mjs",
+          "blob": "f2d02c8a49945c244112d538cd0aeaa4bc3476f8"
+        },
+        {
+          "path": "tests/phase2-pattern-tracking.test.mjs",
+          "blob": "92a97d851de97b6976c646b93c97a04b2c8ee83c"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "51f007a34c67e95a3a896b524da2e6d961ec2137"
+        }
+      ],
+      "ci": {
+        "runId": 49498350322,
+        "jobId": 152382115291,
+        "test": "Explicit residual 311 requirement 20-5 fixed original case distance history",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Persistent/server tracking and approved automation remain separate",
+        "Actual source vintages and historical technical-feature revisions beyond normalized price path remain unverified"
       ]
     }
   ]

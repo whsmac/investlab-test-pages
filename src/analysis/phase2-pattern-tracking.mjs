@@ -60,3 +60,23 @@ export function appendFixedPatternObservation(baseline,checkpoints,history,rows)
  const fixed=rows.map((r,i)=>{const m=a.cases[i],selected=latest.cases.find(x=>x.start===m.start&&x.end===m.end);req(r.start===m.start&&r.end===m.end&&r.baselineRank===m.rank&&r.baselineDistance===m.distancePct,'최초 사례 불일치');req(['rescored','missing-or-ineligible','missing-features','source-path-changed'].includes(r.status),'거리 검증 상태 오류');req(r.status==='rescored'?finite(r.currentDistance)&&r.currentDistance>=0&&r.distanceChange===r.currentDistance-m.distancePct:r.currentDistance===null&&r.distanceChange===null,'거리 검증 오류');if(selected&&r.status==='rescored')req(Math.abs(selected.distancePct-r.currentDistance)<1e-7,'현재 검색 거리 불일치');return {...r,currentRank:selected?.rank??null};});
  const entry={queryEnd:latest.queryEnd,rows:fixed};if(history.length===checkpoints.length){req(stableSnapshot(history.at(-1))===stableSnapshot(entry),'같은 기준일의 다른 추적 기록은 덮어쓰지 않습니다.');return history.slice();}return [...history,entry];
 }
+
+// Compare the observed prefix only against the frozen descriptive envelope. No crash alert or causal claim.
+export function reviewFrozenPatternPath(baseline,prices,{asOf,ticker,priceBasis,source}={}){
+ const a=validatePatternSnapshot(baseline);req(day(asOf)&&asOf>=a.queryEnd&&ticker===a.config.ticker&&priceBasis===a.config.priceBasis&&source===a.config.source&&Array.isArray(prices)&&prices.length<=12000,'기준일 또는 입력 출처 불일치');
+ const rows=prices.filter(x=>x.date<=asOf);let prev='';for(const row of rows){req(day(row.date)&&row.date>prev&&finite(row.close)&&row.close>0,'관측일/종가 오류');prev=row.date;}
+ const i=rows.findIndex(x=>x.date===a.queryEnd),start=rows.findIndex(x=>x.date===a.queryStart);
+ const common={baselineEnd:a.queryEnd,asOf,horizon:a.config.horizon,modelEligible:false,firstAvailableVerified:false,calendarVerified:false,causality:null,alertEnabled:false};
+ const empty=status=>({...common,status,observedCount:0,observations:[]});
+ if(i<0||start<0||i-start+1!==a.config.window)return empty('baseline-unavailable');
+ const price=rows[i].close,continuous=(x,y)=>Date.parse(y.date)-Date.parse(x.date)<=7*86400000;
+ if(rows.slice(start,i+1).some((r,j)=>j>0&&!continuous(rows[start+j-1],r)||Math.abs(100*Math.expm1(Math.log(r.close)-Math.log(price))-a.queryPath[j])>1e-7))return empty('baseline-path-changed');
+ if(!a.summaryPath)return empty('insufficient-frozen-cases');
+ const after=rows.slice(i+1,i+1+a.config.horizon),observations=[];
+ for(const [j,r] of after.entries()){
+  if(!continuous(rows[i+j],r))return {...common,status:'observed-gap',observedCount:observations.length,observations};
+  const p=a.summaryPath[j+1],actual=100*(r.close/price-1),position=actual<p.p10?'below':actual>p.p90?'above':'within';
+  observations.push({step:j+1,date:r.date,actual,median:p.median,p10:p.p10,p90:p.p90,medianDifferencePctPoints:actual-p.median,position});
+ }
+ return {...common,status:observations.length===a.config.horizon?'complete':observations.length?'partial':'awaiting-observations',observedCount:observations.length,observations};
+}
