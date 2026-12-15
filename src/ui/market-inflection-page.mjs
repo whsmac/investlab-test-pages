@@ -1,3 +1,4 @@
+import {eventAnchorKey} from '../analysis/phase2-forecast-events.mjs';
 import {EVENT_MARKER_STYLES} from '../analysis/phase2-display-range.mjs';
 import {setEventDiscoveryData} from './phase2-event-discovery-panel.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
@@ -28,7 +29,7 @@ function selectLinked(items,show,normal){
  if(data?.local||$('ticker').value!==e.ticker||$('mode').value!==e.mode){$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 자료 유형 또는 지수 불일치 · 자동 선택 보류';return;}
  const item=items.find(x=>x.event.id===e.id);
  if(!item){$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 입력 자료에서 미확보 · 다른 사건으로 대체하지 않습니다';return;}
- show(item);$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 동일 식별자 후보 표시 (원본 버전 및 독립 검증 별도)';
+ show(item);$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 동일 식별자 후보 표시 (원본 버전 및 독립 검증 별도) · 사건 참조 '+eventAnchorKey(e.ticker,e.id);
 }
 $('linkedEventClear').onclick=()=>{clearEventLink();if(data)render();};
 readEventLink();
