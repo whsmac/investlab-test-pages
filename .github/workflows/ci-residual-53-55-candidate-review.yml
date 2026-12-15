@@ -1,4 +1,4 @@
-name: Residual 240 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 241 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 240
-            sha: ff6914a51031d7c681bfae60ed27f360b7845c5c
+          - stage: 241
+            sha: 5adff8e3024f45fe451ecede9cab1979a0aeac1f
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +42,8 @@ jobs:
         run: node --test tests/phase2-stored-policy-consensus.browser.test.mjs
       - name: Explicit residual 240 local event workflow browser regression
         run: node --test tests/phase2-local-workflow-review.browser.test.mjs
+      - name: Explicit residual 241 private case browser regression
+        run: node --test tests/phase2-private-case-review.browser.test.mjs
       - name: Exact candidate external UI browser regression
         run: node --test tests/phase2-external-catalog.browser.test.mjs tests/phase2-external-history-risk.browser.test.mjs tests/phase2-external-report.browser.test.mjs
   cross-module:
@@ -50,8 +52,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 240
-            sha: ff6914a51031d7c681bfae60ed27f360b7845c5c
+          - stage: 241
+            sha: 5adff8e3024f45fe451ecede9cab1979a0aeac1f
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -71,8 +73,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 240
-            sha: ff6914a51031d7c681bfae60ed27f360b7845c5c
+          - stage: 241
+            sha: 5adff8e3024f45fe451ecede9cab1979a0aeac1f
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -114,14 +116,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-240:
+  residual-241:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 240
-            sha: ff6914a51031d7c681bfae60ed27f360b7845c5c
+          - stage: 241
+            sha: 5adff8e3024f45fe451ecede9cab1979a0aeac1f
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
