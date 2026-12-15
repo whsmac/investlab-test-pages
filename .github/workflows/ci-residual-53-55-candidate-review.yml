@@ -1,4 +1,4 @@
-name: Residual 368-369 exact candidate credit-yield comparison and Pilot regression (NO DEPLOY)
+name: Residual 370-371 exact candidate credit-yield lag comparison and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 369
-            sha: d8b36e830d5518fb5206a7cee7e82ba42a5f4e5f
+          - stage: 371
+            sha: 6f55212a772b404517bb3c2d513fe35ada1bbf78
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -158,8 +158,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 369
-            sha: d8b36e830d5518fb5206a7cee7e82ba42a5f4e5f
+          - stage: 371
+            sha: 6f55212a772b404517bb3c2d513fe35ada1bbf78
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -179,8 +179,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 369
-            sha: d8b36e830d5518fb5206a7cee7e82ba42a5f4e5f
+          - stage: 371
+            sha: 6f55212a772b404517bb3c2d513fe35ada1bbf78
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -228,8 +228,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 369
-            sha: d8b36e830d5518fb5206a7cee7e82ba42a5f4e5f
+          - stage: 371
+            sha: 6f55212a772b404517bb3c2d513fe35ada1bbf78
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -431,7 +431,7 @@ jobs:
         run: python -m unittest discover -s tests -p test_phase2_spread_sensitivity.py
       - name: Explicit residual 251 overlap grouping and sample feasibility
         run: python -m unittest discover -s tests -p test_phase2_spread_window_grouping.py
-      - name: Explicit residual 252 365 and 369 bank credit descriptive scope and yield comparison
+      - name: Explicit residual 252 365 369 and 371 bank credit descriptive scope and fixed lag comparison
         run: python -m unittest discover -s tests -p test_phase2_bank_credit_descriptive.py
       - name: Explicit residual 253 issuer credit candidate coverage
         run: node --test tests/phase2-credit-issuer-coverage.test.mjs
