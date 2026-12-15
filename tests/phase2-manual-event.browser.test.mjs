@@ -1,0 +1,23 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+const origin='https://research.invalid',root=path.resolve('.');
+const rows=Array.from({length:120},(_,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close:100+i}));
+const data={format:'INVESTLAB_PATTERN_RESEARCH_V1',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',asOf:rows.at(-1).date,requestedFrom:rows[0].date,database_writes:0,series:{NDX:{status:'ok',ticker:'NDX',source_symbol:'^NDX',priceBasis:'index_close',count:rows.length,first:rows[0].date,last:rows.at(-1).date,rows},SPX:{status:'unavailable'}}};
+test('user designated event uses exact range and existing local notebook export/import, not auto discovery',async()=>{
+ const browser=await chromium.launch();try{for(const width of [1280,390,320]){
+ const c=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const external=[];await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){external.push(u.href);return q.abort();}const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/market-inflection-research.html');
+ assert.equal(await p.locator('#edManualEventOpen').isDisabled(),true);
+ await p.locator('#file').setInputFiles({name:'synthetic-history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await p.locator('#results').waitFor({state:'visible'});
+ const count=await p.locator('#edRows button').count();await p.locator('#edManualEvent summary').click();assert.equal(await p.locator('#edManualEventTicker option').count(),1);
+ const from=rows[1].date,date=rows[4].date,to=rows[7].date,id='MANUAL-NDX-'+from+'-'+date+'-'+to;
+ for(const [key,v] of Object.entries({edManualEventFrom:from,edManualEventDate:date,edManualEventTo:'2025-01-01'}))await p.locator('#'+key).fill(v);
+ await p.locator('#edManualEventOpen').click();assert.match(await p.locator('#edManualEventStatus').innerText(),/열기 보류/);assert.equal(await p.locator('#edDetail').isHidden(),true);
+ await p.locator('#edManualEventTo').fill(to);await p.locator('#edManualEventOpen').click();assert.match(await p.locator('#edDetailTitle').innerText(),new RegExp(id));assert.match(await p.locator('#edDetailNote').innerText(),/사용자 지정 사건.*기간 종가 변화/);assert.equal(await p.locator('#edHits tr').count(),3);assert.equal(await p.locator('#edDetailChart input[type=date]').first().inputValue(),from);assert.equal(await p.locator('#edDetailChart input[type=date]').last().inputValue(),to);assert.equal(await p.locator('#edRows button').count(),count);
+ await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();for(const [key,v] of Object.entries({nbId:'synthetic-manual',nbTitle:'synthetic local manual study',nbReason:'synthetic period'}))await p.locator('#'+key).fill(v);await p.locator('#nbApply').click();assert.match(await p.locator('#nbOutput').innerText(),/사용자 지정 연구기간: 2024-01-02 ~ 2024-01-08/);
+ const pending=p.waitForEvent('download');await p.locator('#nbExport').click();const saved=JSON.parse(await readFile(await (await pending).path(),'utf8'));assert.equal(saved.entries.length,1);assert.deepEqual(saved.entries[0].event,{id,ticker:'NDX',date});
+ await p.locator('#nbClear').click();await p.locator('#nbConsent').check();await p.locator('#nbFile').setInputFiles({name:'synthetic-notebook.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});await p.waitForFunction(()=>document.querySelector('#nbSummary').textContent.includes('연구 1건'));await p.locator('#nbRecord').selectOption('synthetic-manual');assert.match(await p.locator('#nbOutput').innerText(),/사용자 지정 연구기간: 2024-01-02 ~ 2024-01-08/);
+ await p.locator('#evtTab1').click();assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
+ }finally{await c.close();}}
+ }finally{await browser.close();}
+});

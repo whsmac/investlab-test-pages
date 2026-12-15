@@ -33,6 +33,22 @@ export function splitEventRows(rows){
  if(r.close!==null)run.push(r);prev=r.date;}
  if(run.length)groups.push(run);return groups;
 }
+// A user's exact observed anchor and period, not a discovered event or verified cause.
+export function createManualEventCandidate(rows,{ticker,from,date,to}={}){
+ req(['NDX','SPX'].includes(ticker)&&[from,date,to].every(day)&&from>=RESEARCH_START&&from<=date&&date<=to,'사용자 사건일·시작일·종료일 조건 오류');
+ const g=splitEventRows(rows).find(group=>group.some(r=>r.date===date));
+ const first=g?.findIndex(r=>r.date===from)??-1,last=g?.findIndex(r=>r.date===to)??-1;
+ req(g&&first>=0&&last>=first,'세 날짜 모두 동일 연속 입력구간의 관측일이어야 합니다. 미확보 날짜를 이동하지 않습니다.');
+ const i=g.findIndex(r=>r.date===date);
+ return {id:'MANUAL-'+ticker+'-'+from+'-'+date+'-'+to,ticker,kind:'manual-event',from,date,to,observedCount:last-first+1,periodReturnPct:pct(g[last].close,g[first].close),close:g[i].close,follow:followEvent(g,i),direction:null,calendarVerified:false,sourceVerified:false,modelEligible:false,operationalAlert:false};
+}
+// Decode the local deterministic key without treating a supplied ID as verified evidence.
+export function manualEventPeriod(event){
+ const m=typeof event?.id==='string'?/^MANUAL-(NDX|SPX)-(\d{4}-\d{2}-\d{2})-(\d{4}-\d{2}-\d{2})-(\d{4}-\d{2}-\d{2})$/.exec(event.id):null;
+ if(!m)return null;const [,ticker,from,date,to]=m;
+ if(event.ticker!==ticker||event.date!==date||![from,date,to].every(day)||from<RESEARCH_START||from>date||date>to)return null;
+ return {from,date,to};
+}
 // `to` filters event dates; optional `asOf` bounds the observations used for retrospective follow-up and confirmation.
 // Omitting asOf preserves the full supplied-history descriptive mode, not an as-of simulation.
 function eventObservationRows(rows,to,asOf){if(asOf===undefined)return rows;req(day(asOf)&&asOf>=to&&Array.isArray(rows)&&rows.length<=12000,'관측 기준일 오류');return rows.filter(r=>{req(day(r?.date),'관측일 오류');return r.date<=asOf;});}
