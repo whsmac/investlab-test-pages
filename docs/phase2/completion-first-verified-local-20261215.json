@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "c551371b5bcdb497c1e0bbedde6f3d816105e6f1",
+  "verifiedDevHead": "7ab80928c3df6e4fa5870b9a232f943f7790b1dc",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2805,6 +2805,52 @@
       "remaining": [
         "Independent original statement values, date precision and physical/user acceptance."
       ]
+    },
+    {
+      "id": "27-1",
+      "stage": "D6",
+      "original": "기존 가로 막대그래프를 시계열 그래프로 변경",
+      "scope": "Existing target-date time axis compares supplied historic index observations and original future targets, with separate publication-date revision graph. 598 adds explicit UTC observation cutoff, actual input coverage/last close, forecast-region shading and regression geometry proving historical observations precede cutoff and future target follows, plus mode separation. Synthetic fixtures only; no invented price path.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "25be71580336a5c7cbdec3c0ecbc0f35840d29ec"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "7523bd056b9faedc80f9742e0a66ee40d3a39426"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "5e3f6eac67c5e5e9d501e1a45821a37190a33569"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.test.mjs",
+          "blob": "53baf62f67ec72e9c268d88504a80371a12cfebe"
+        },
+        {
+          "path": "institution-outlook.html",
+          "blob": "6602f734a739dbb916105f5a20b27c0381806afa"
+        }
+      ],
+      "ci": {
+        "runId": 49604686039,
+        "jobId": 152757238683,
+        "test": "Exact candidate SHA; 72 unit tests; 587-row audit; 9 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent index and institutional original-source verification, actual data and physical/user acceptance."
+      ]
     }
   ],
   "pending": [
@@ -2837,11 +2883,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 67,
+    "developmentCompletionVerified": 68,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 67,
-      "B": 212,
+      "A": 68,
+      "B": 211,
       "C": 203,
       "D": 53
     }
