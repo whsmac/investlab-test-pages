@@ -1,4 +1,4 @@
-name: Residual 565 scoped event anchor reference (NO DEPLOY)
+name: Residual 568 mobile event popup touch regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 292ca60aa3968ffbbd8531061fc68d688b9e5d1c
+          ref: d27a3c677ed2759bcb8113fff0037f2125de9b8b
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "292ca60aa3968ffbbd8531061fc68d688b9e5d1c"
+        run: test "$(git rev-parse HEAD)" = "d27a3c677ed2759bcb8113fff0037f2125de9b8b"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
