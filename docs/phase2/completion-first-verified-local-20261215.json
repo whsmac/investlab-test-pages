@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "e61a3455a411cc396d18a7fb43796fb7772b15e3",
+  "verifiedDevHead": "acdde6d19b542daa2fdd96dc6a4dc4a9d21e6756",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6758,6 +6758,35 @@
       },
       "remaining": [
         "Other primary controls, all applicable mobile body text, physical device acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "17-33"
+      ],
+      "stage": "D2",
+      "scope": "637 explicit confirmation before replacing modified detailed draft, baseline fingerprint includes classifications/tickers and edit identity, vault open and backup restore guards, async vault input change protection. Synthetic browser verified cancellation preserves draft and acceptance resets it.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "1eed760ff2dead9d615740a4b5350cd33648fd51"
+        },
+        {
+          "path": "tests/knowledge-center.browser.test.mjs",
+          "blob": "ad85bcf47338191e3e8e897fac873c576666fc6d"
+        }
+      ],
+      "ci": {
+        "runId": 49624586633,
+        "jobId": 152828773418,
+        "test": "Exact 637 private editor, draft/backup/vault unit and browser regression; 587-row audit",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Detailed draft file recovery, page-exit recovery and actual upload retry; no implicit private storage or server changes."
       ]
     }
   ]
