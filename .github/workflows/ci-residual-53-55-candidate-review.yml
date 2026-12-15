@@ -1,4 +1,4 @@
-name: Residual 372-373 exact candidate report discussion and Pilot regression (NO DEPLOY)
+name: Residual 374-375 exact candidate report repair and completion review (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 373
-            sha: 777979a753b7b38854f6fa586671c37394cb01d2
+          - stage: 375
+            sha: 71e58449574d030805685e99d9b73bf634a0edb9
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -158,8 +158,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 373
-            sha: 777979a753b7b38854f6fa586671c37394cb01d2
+          - stage: 375
+            sha: 71e58449574d030805685e99d9b73bf634a0edb9
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -179,8 +179,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 373
-            sha: 777979a753b7b38854f6fa586671c37394cb01d2
+          - stage: 375
+            sha: 71e58449574d030805685e99d9b73bf634a0edb9
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -228,8 +228,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 373
-            sha: 777979a753b7b38854f6fa586671c37394cb01d2
+          - stage: 375
+            sha: 71e58449574d030805685e99d9b73bf634a0edb9
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
