@@ -33,3 +33,26 @@ export function groupVisibleMarkers(markers,rows,position,minGap=44){
  const groups=[];for(const item of visible){const previous=groups.at(-1);if(previous&&item.x-previous.x<minGap){previous.members.push(item.m);}else groups.push({x:item.x,members:[item.m]});}
  return groups.map(({members})=>members.length===1?members[0]:{date:members[0].date,label:members.length+'개 관측일 묶음',groupedMarkers:members});
 }
+
+// Display categories, not risk ratings. Symbols remain distinguishable without color.
+export const EVENT_MARKER_STYLES=Object.freeze({
+ move:Object.freeze({symbol:'◆',color:'#f4bf70',label:'변동폭'}),
+ 'daily-ma':Object.freeze({symbol:'▲',color:'#81c7ff',label:'일봉 이평 교차'}),
+ 'monthly-ma':Object.freeze({symbol:'■',color:'#c5a5ff',label:'월봉 이평 교차'}),
+ structure:Object.freeze({symbol:'＋',color:'#80e1c1',label:'이평 구조'}),
+ peak:Object.freeze({symbol:'▼',color:'#f6a5bb',label:'고점·반등'}),
+ compound:Object.freeze({symbol:'✦',color:'#f1e298',label:'복합 후보'}),
+ mixed:Object.freeze({symbol:'◎',color:'#d5dbe5',label:'복수 유형·표시 묶음'}),
+ unknown:Object.freeze({symbol:'?',color:'#c1c9d5',label:'미분류'})
+});
+export function eventMarkerFamily(kind){
+ if(['move','daily-ma','monthly-ma','compound'].includes(kind))return kind;
+ if(['ma-pair','ma-sequence','ma-failure','ma-slope','ma-order','ma-gap'].includes(kind))return 'structure';
+ if(['first-decline','rebound-observed','near-peak-deceleration','rebound-failure-candidate','prior-low-broken','peak-recovered','rolling-breakout','observation-expired'].includes(kind))return 'peak';
+ return 'unknown';
+}
+export function eventMarkerStyle(events){
+ const families=new Set(events.map(e=>eventMarkerFamily(e.kind)));
+ const family=families.size>1?'mixed':([...families][0]??'unknown');
+ return {family,...EVENT_MARKER_STYLES[family]};
+}
