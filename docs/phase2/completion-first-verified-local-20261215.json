@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "3187452abd6ffd32d2d854583dfdd05e9a73b8b4",
+  "verifiedDevHead": "ce14d40b97124cfb29ed09cabd2f72284348e4b1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -310,12 +310,53 @@
       "remaining": [
         "Actual market trading-day evidence and physical device/user acceptance separate"
       ]
+    },
+    {
+      "id": "20-9",
+      "stage": "D3",
+      "original": "그래프 내 분석구간 선택 및 크기 조절",
+      "scope": "Pilot independent start/end handles, 3–240 observations, keyboard/mouse/emulated touch, exact preview and commit, cancellation, date/slider synchronization, no future prices before commit",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-pattern-range-editor.mjs",
+          "blob": "349064f07e99a1d4ff554e51f67f2d3b74abfd87",
+          "result": "Pointer cancellation scoped to active pointer; preview/commit separation"
+        },
+        {
+          "path": "tests/phase2-pattern-range-touch.browser.test.mjs",
+          "blob": "a254360ce59f12927c4e068e1d8a3e7767845a2d",
+          "result": "CDP touch at 390/320, both edges and unrelated cancellation, actual cancellation, date and slider synchronization"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "blob": "d147f051ad2c03168257bf5a57a0a3c8d2362934",
+          "result": "3–240 observation bounds and opposite edge retention"
+        }
+      ],
+      "ci": {
+        "runId": 49494484114,
+        "jobId": 152368945039,
+        "test": "Explicit residual 308 requirement 20-9 mobile range touch",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical mobile device and multi-touch acceptance; any additional direct manipulation of the full long-history chart remains separate"
+      ]
     }
   ],
   "pending": [
     {
-      "id": "20-9",
-      "reason": "Emulated touch range handles and pointer cancellation candidate require exact CI; full long-chart interaction and physical multi-touch remain separate"
+      "id": "19-4",
+      "reason": "Default five and actual zero match handling with matching dates/distances require exact candidate verification"
+    },
+    {
+      "id": "19-6",
+      "reason": "Long chart plotted positions, selected case detail and responsive selection require exact candidate verification"
     }
   ],
   "counts": {
@@ -326,13 +367,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 8,
+    "developmentCompletionVerified": 9,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 8,
+      "A": 9,
       "B": 251,
       "C": 215,
-      "D": 61
+      "D": 60
     }
   },
   "authorization": {
