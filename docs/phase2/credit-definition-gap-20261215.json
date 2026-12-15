@@ -1,0 +1,82 @@
+{
+  "format": "INVESTLAB_CREDIT_DEFINITION_GAP_V1",
+  "recordedDate": "2026-12-15",
+  "parentCandidate": "85a98a1067909d796ceefcf46f70e105386e6ab5",
+  "scope": "read-only existing private credit manifest, previous 217 aggregate checksum review and existing public development source catalog; not a comprehensive source search",
+  "sources": [
+    {
+      "kind": "bank-loan-delinquency",
+      "series": 5,
+      "rows": 723,
+      "definition": "bank-loan delinquency percentage; not corporate bond default",
+      "actualStudyEligible": false
+    },
+    {
+      "kind": "bank-lending-survey",
+      "series": 6,
+      "rows": 870,
+      "definition": "bank-reported standards, demand and loan spreads; not bond OAS",
+      "actualStudyEligible": false
+    },
+    {
+      "kind": "nominal-treasury-yields",
+      "series": 2,
+      "rows": 18478,
+      "definition": "government benchmark 2Y/10Y; not corporate spread",
+      "actualStudyEligible": false
+    },
+    {
+      "kind": "corporate-bond-OAS-IG",
+      "series": 0,
+      "rows": 0,
+      "definition": "no matching series in inspected manifest",
+      "actualStudyEligible": false
+    },
+    {
+      "kind": "corporate-bond-OAS-HY",
+      "series": 0,
+      "rows": 0,
+      "definition": "no matching series in inspected manifest",
+      "actualStudyEligible": false
+    },
+    {
+      "kind": "corporate-bond-OAS-CCC",
+      "series": 0,
+      "rows": 0,
+      "definition": "no matching series in inspected manifest",
+      "actualStudyEligible": false
+    },
+    {
+      "kind": "observed-corporate-default-rate",
+      "series": 0,
+      "rows": 0,
+      "definition": "no matching series in inspected manifest",
+      "actualStudyEligible": false
+    },
+    {
+      "kind": "issuer-debt-maturity-schedule",
+      "series": 0,
+      "rows": 0,
+      "definition": "no matching series in inspected manifest",
+      "actualStudyEligible": false
+    }
+  ],
+  "distinctTreasuryDates": 9239,
+  "primaryRows": 20071,
+  "derivedSpreadCount": 9239,
+  "derivedSpreadIsCorporateOAS": false,
+  "requirements": [
+    "23-212",
+    "23-213",
+    "23-155"
+  ],
+  "actualEmpiricalResults": null,
+  "actualCorporateDefaultObservations": 0,
+  "originalProviderVerified": false,
+  "firstAvailableVerified": false,
+  "rightsVerified": false,
+  "modelEligible": false,
+  "automaticCollectionEnabled": false,
+  "newProviderRequests": 0,
+  "databaseWrites": 0
+}
