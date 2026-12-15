@@ -1,4 +1,4 @@
-name: Residual 388-389 exact candidate fee-adjusted strategy path (NO DEPLOY)
+name: Residual 390-391 exact candidate meeting completion review (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 389
-            sha: e728d28866fbe301f74fc91ca478678beb2c5cac
+          - stage: 391
+            sha: 7de5648333653c705e02c23aa70f4adf034c0886
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -168,8 +168,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 389
-            sha: e728d28866fbe301f74fc91ca478678beb2c5cac
+          - stage: 391
+            sha: 7de5648333653c705e02c23aa70f4adf034c0886
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -189,8 +189,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 389
-            sha: e728d28866fbe301f74fc91ca478678beb2c5cac
+          - stage: 391
+            sha: 7de5648333653c705e02c23aa70f4adf034c0886
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -238,8 +238,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 389
-            sha: e728d28866fbe301f74fc91ca478678beb2c5cac
+          - stage: 391
+            sha: 7de5648333653c705e02c23aa70f4adf034c0886
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
