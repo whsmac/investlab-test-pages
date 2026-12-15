@@ -1,4 +1,4 @@
-name: Residual 586 institution original publication values regression (NO DEPLOY)
+name: Residual 587 institution exact common baseline conversion regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 78f88cb7875454f8bf12952b8dda7d66aea4ec8e
+          ref: e4b0e0080a4c9cd3664f7b036f3acc66e94c34b5
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "78f88cb7875454f8bf12952b8dda7d66aea4ec8e"
+        run: test "$(git rev-parse HEAD)" = "e4b0e0080a4c9cd3664f7b036f3acc66e94c34b5"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
