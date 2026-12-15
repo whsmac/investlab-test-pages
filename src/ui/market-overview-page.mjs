@@ -15,6 +15,12 @@ const points=v=>v.toLocaleString('en-US',{maximumFractionDigits:1});
 const eventNames={decline:'급락 후보',surge:'급등 후보',weekly_below:'주봉 하향 교차',weekly_above:'주봉 상향 교차'};
 function renderEventChart(t,surface,rows,series,options){
  const list=$('oeList'+t);list.replaceChildren();let events=[];
+ // Keep the fixed summary intact; chart extrema follow the actual displayed range.
+ const valid=rows.filter(r=>Number.isFinite(r.close)&&r.close>0);
+ if(valid.length){
+  let high=valid[0],low=valid[0];for(const row of valid){if(row.close>=high.close)high=row;if(row.close<=low.close)low=row;}
+  options={...options,markers:[{date:high.date,label:'그래프 표시구간 최고 종가'},{date:low.date,label:'그래프 표시구간 최저 종가'}]};
+ }else options={...options,markers:[]};
  if(eventPackets.length&&rows.length){
   const r=forecastEventContext(eventPackets,{observed:rows.map(x=>({date:x.date,value:x.close})),series:[]},{ticker:t,from:rows[0].date,to:rows.at(-1).date,asOf:eventAsOf,kind:$('oeKind').value});
   events=r.events;const title=document.createElement('summary');title.textContent='시장 이벤트 후보 '+events.length+'건 · 날짜 일치 기준';const d=document.createElement('details');d.append(title);list.append(d);
@@ -41,7 +47,7 @@ function renderCharts(){
   $('obs'+t).textContent=s.date+' · '+points(s.close)+' 지수 포인트 · '+[1,5,20].map(changeText).join(' / ');
   $('peak'+t).textContent='최근 1년 관측 최고 종가 '+points(h.peak.close)+' ('+h.peak.date+') · 대비 '+fmt(h.peak.pct)+' · '+h.peak.elapsedCalendarDays+'일 경과 (달력일) · 관측 '+h.peak.observedFrom+' ~ '+h.peak.through+(h.peak.partialStart?' · 시작 자료 부족':'');
   $('range'+t).textContent='조회 '+h.requestedFrom+' ~ '+h.through+' · 입력 관측 '+h.observedFrom+' ~ '+h.through+' · '+h.observedCount+'건'+(h.partialStart?' · 시작 자료 부족':'')+' · 최고 '+points(h.high.close)+' ('+h.high.date+') · 최저 '+points(h.low.close)+' ('+h.low.date+')';
-  mountEventRange($('chart'+t),h.allRows,[{key:'close',label:MARKET_INDEX_NAMES[t]+' 종가 (지수 포인트)',changeUnit:'포인트'},...maPeriods.map(n=>({key:'ma'+n,label:n+' 관측일 이동평균',changeUnit:'포인트'}))],{title:MARKET_INDEX_NAMES[t]+(activeOrigin==='local'?' 로컬 입력 흐름 (실제·가상 미확인)':' 게시 후보 흐름 (독립 검증 전)'),researchDates:true,markers:[{date:h.high.date,label:'조회기간 최고 종가'},{date:h.low.date,label:'조회기간 최저 종가'}]},{initialStart:h.observedFrom,initialEnd:h.through,renderChart:(surface,rows,series,options)=>renderEventChart(t,surface,rows,series,options),description:(activeOrigin==='local'?'로컬 입력 흐름 · 실제·가상 여부 미확인. ':'게시 후보 흐름 · 원자료 독립 검증 전. ')+'그래프 표시 범위만 변경합니다. 위 요약·고점/저점 표시는 선택한 기본 조회기간 기준을 유지합니다.'});
+  mountEventRange($('chart'+t),h.allRows,[{key:'close',label:MARKET_INDEX_NAMES[t]+' 종가 (지수 포인트)',changeUnit:'포인트'},...maPeriods.map(n=>({key:'ma'+n,label:n+' 관측일 이동평균',changeUnit:'포인트'}))],{title:MARKET_INDEX_NAMES[t]+(activeOrigin==='local'?' 로컬 입력 흐름 (실제·가상 미확인)':' 게시 후보 흐름 (독립 검증 전)'),researchDates:true,markers:[]},{initialStart:h.observedFrom,initialEnd:h.through,renderChart:(surface,rows,series,options)=>renderEventChart(t,surface,rows,series,options),description:(activeOrigin==='local'?'로컬 입력 흐름 · 실제·가상 여부 미확인. ':'게시 후보 흐름 · 원자료 독립 검증 전. ')+'그래프 고점·저점은 현재 표시 범위 기준입니다. 위 요약은 기본 조회기간 기준을 유지합니다.'});
  }
 }
 $('overviewPeriod').onchange=renderCharts;
