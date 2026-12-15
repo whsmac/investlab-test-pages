@@ -10,6 +10,10 @@ test('source status is dated, read-only, consistent with reviewed evidence and i
  assert.equal(await s.locator('#riLatestMacro').innerText(),'사용자 제공 파일 '+r.macro.userSuppliedFiles+'개 · 직접 자동 다운로드 원본 '+r.macro.directOriginalFiles+'개 · 명목·실질금리 공통 '+r.macro.pairedYieldDates+'일 · 실업률 유효 '+r.macro.numericUnemploymentMonths+'개월 · '+r.macro.missingMonths.join(', ')+' 결측.');
  assert.match(await s.locator('#riLatestRelease').innerText(),new RegExp('과거 예측 검증 사용 가능 '+r.macro.verifiedHistoricalReleaseValues+'개월'));
  assert.match(await s.locator('#riLatestIndex').innerText(),new RegExp(r.index.observedCommonDates.toLocaleString('en-US')+'일.*'+r.index.macroAlignedDates+'일'));
+ const b=JSON.parse(await readFile('docs/phase2/bls-archive-vintage-review-20261215.json','utf8')),cal=JSON.parse(await readFile('docs/phase2/bls-bounded-calendar-rights-review-20261215.json','utf8'));
+ assert.match(await s.locator('#riLatestRelease').innerText(),new RegExp(`발표문 ${b.counts.published}개 대조.*차이 ${b.counts.snapshotDifferences}개.*예정일·시각 ${b.counts.embargoHeadersReviewed}개 확인.*실제 최초 가용시점 검증 ${b.counts.verifiedFirstAvailable}개월`));
+ assert.ok((await s.locator('#riLatestIndex').innerText()).includes(`${cal.scope.start}~${cal.scope.end} 공식 예정 거래일 각각 ${cal.calendar.expected}일 일치`));
+ assert.equal(cal.rights.exactArchiveLicenseVerified,false);assert.match(await s.locator('#riLatestGate').innerText(),/개인 이용권한 확인 전 보류/);
  assert.match(await s.locator('#riLatestSec').innerText(),new RegExp('검토 '+r.sec.reviewedAccessions+'개.*비교 '+r.sec.statementComparisons+'개.*원본 '+r.sec.rawOriginals+'개'));
  assert.match(await s.locator('#riLatestGate').innerText(),/모델 반영 보류.*일회성 수집 승인 종료/);
  const before=await s.innerText();await p.locator('#riRecent').click();await p.locator('#riFilter').selectOption('prior-audit');assert.equal(await s.innerText(),before);
