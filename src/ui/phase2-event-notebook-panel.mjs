@@ -1,4 +1,4 @@
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -46,7 +46,7 @@ function refresh(){
  clearContribution();
  view=reviewNotebook(packet,opts());const old=$('nbRecord').value,sel=$('nbRecord');sel.replaceChildren();option(sel,'','연구 선택');for(const r of view.records)option(sel,r.id,r.id+' · '+r.event.date+' · '+labels[r.status]);if(view.records.some(r=>r.id===old))sel.value=old;
  $('nbSummary').textContent='연구 '+view.records.length+'건 · 연구 중 '+view.records.filter(r=>r.status==='active').length+'건 · 완료 선언 '+view.records.filter(r=>r.status==='completed').length+'건 · 변경 '+packet.entries.length+'개';
- $('nbExport').disabled=!packet.entries.length;showRecord();
+ $('nbExport').disabled=!packet.entries.length;showRecord();syncExistingEvent();
 }
 function showRecord(){
  const r=view?.records.find(x=>x.id===$('nbRecord').value),root=$('nbOutput');root.replaceChildren();$('nbDiff').replaceChildren();const related=$('nbRelated');related.replaceChildren();option(related,'','연결 없음');for(const x of view?.records??[])if(x.id!==r?.id&&!r?.relatedIds.includes(x.id))option(related,x.id,x.id+' · '+x.event.date);
@@ -64,7 +64,17 @@ function followRef(r){const p=r?.versions.filter(v=>v.processRef).at(-1);if(!p||
 function drawFollowup(root,f){add(root,'p','심층연구 연결 노트 v'+f.processNotebookVersion+' (심층연구 v'+f.processVersion+') · 입력 '+f.processAsOf+' · 관측 기준일 '+f.through+' · 마지막 관측 '+f.lastObservation);add(root,'p','선언 출처: '+f.source+' · 사건 이후 '+f.observedCount+'개 관측 · 거래일/출처 독립 검증 전 · 예측 적중률 아님');add(root,'p','경로 분류 '+f.classificationRule.version+' · ±'+f.classificationRule.thresholdPct+'% 임시 연구 기준 · 종가 경로 설명이며 예측 신호 아님');const direction={up:'상승','down':'하락','within-band':'±3% 범위'};const types={'lower-low-after-rebound':'반등 후 저점 재이탈','rebound-retreat':'반등 후 재하락','rebound-observed':'반등 관측','up-side-only':'사건일 이상 상승 경로','down-side-only':'사건일 이하 하락 경로','within-band':'±3% 내 등락','mixed':'혼조 경로'};const t=add(root,'table'),head=add(t,'thead'),hr=add(head,'tr');for(const s of ['관측일','날짜','수익률','최대낙폭','종료 방향','관측 경로'])add(hr,'th',s);const b=add(t,'tbody');for(const x of f.outcomes){const tr=add(b,'tr');for(const s of [x.sessions+'일',x.date??'미확보',x.returnPct===null?'미확보':x.returnPct.toFixed(2)+'%',x.maxDrawdownPct===null?'미확보':x.maxDrawdownPct.toFixed(2)+'%',x.path?direction[x.path.direction]:'미확보',x.path?types[x.path.pathType]:'미확보'])add(tr,'td',s);}}
 function refreshFollowup(r){const root=$('nbFollowOutput');root.replaceChildren();$('nbFollowKeep').disabled=true;$('nbFollowStatus').textContent='동일 사건의 연구 중 노트 및 연결된 심층연구·관측자료 필요';if(!$('nbConsent').checked||r?.status!=='active')return;const ref=followRef(r);if(!ref)return;try{const f=reviewNotebookFollowup(r,ref,opts());drawFollowup(root,f);$('nbFollowKeep').disabled=false;$('nbFollowStatus').textContent='현재 입력의 후속 관측 미리보기 · 직접 기록 추가 필요';}catch(e){$('nbFollowStatus').textContent=e.message;}}
 function eventKey(e){return e?JSON.stringify([e.id,e.ticker,e.date]):null;}
-function syncDraftScope(){const p=$('nbDraftScope'),isNew=$('nbAction').value==='create';const mismatch=isNew&&manualDraftPending()&&draftEventKey!==undefined&&draftEventKey!==eventKey(event);p.textContent=mismatch?'작성 중인 초안의 사건이 변경되었습니다. 기존 사건을 다시 선택하거나 초안만 지운 뒤 새로 작성하세요. 저장 보류.':isNew&&event?'신규 기록 대상: '+event.ticker+' · '+event.date:'';}
+function syncExistingEvent(){
+ const root=$('nbExistingEvent');root.replaceChildren();if(!$('nbConsent').checked||!view||!event)return;
+ const found=notebookExistingEvent(view.records,event);
+ add(root,'p',found.exact.length?'동일 사건 기존 연구 '+found.exact.length+'건 · 신규 중복 등록 대신 기존 기록을 확인하세요.':'현재 연결된 노트에 동일 사건 연구 없음');
+ for(const r of [...found.exact,...found.nearby]){
+  const exact=r.eventId===event.id,b=add(root,'button',(exact?'동일 사건: ':'같은 지수·날짜 다른 후보: ')+r.title+' · '+labels[r.status]+' · v'+r.version);b.type='button';b.dataset.existingResearch=r.id;
+  b.onclick=()=>{if(manualDraftPending()){$('nbStatus').textContent='기존 기록 열기 보류: 작성 중인 초안을 먼저 처리하세요.';return;}selRecord(r.id);$('nbAction').value=r.status==='completed'?'reopen':'append';syncDraftScope();$('nbStatus').textContent='기존 기록 선택 · 자동 변경 없음';};
+ }
+ if(found.nearby.length)add(root,'p','같은 지수·날짜의 다른 사건 후보는 실제 동일 원인이나 중복으로 확정하지 않습니다.');
+}
+function syncDraftScope(){syncExistingEvent();const p=$('nbDraftScope'),isNew=$('nbAction').value==='create';const mismatch=isNew&&manualDraftPending()&&draftEventKey!==undefined&&draftEventKey!==eventKey(event);p.textContent=mismatch?'작성 중인 초안의 사건이 변경되었습니다. 기존 사건을 다시 선택하거나 초안만 지운 뒤 새로 작성하세요. 저장 보류.':isNew&&event?'신규 기록 대상: '+event.ticker+' · '+event.date:'';}
 function bindDraftScope(){if($('nbAction').value==='create'&&manualDraftPending()&&draftEventKey===undefined)draftEventKey=eventKey(event);syncDraftScope();}
 for(const id of ['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVersion','nbPublished','nbAvailable','nbClaim','nbRelated'])$(id).addEventListener('input',bindDraftScope);
 $('nbAction').addEventListener('change',bindDraftScope);
