@@ -15,8 +15,10 @@ export function summarizeOverviewCases(matches,{horizon,thresholdPct}={}){
 }
 // Reject summary inconsistent with plotted cohort. Missing summaries never inferred from a median path.
 export function checkedOverviewSummary(s,{count,horizon,thresholdPct,terminal,frequency}={}){
- if(!s)return null;
+ if(!s||!Number.isInteger(count)||count<FACTORIAL_POLICY.minMatches||count>FACTORIAL_POLICY.maxMatches||!Number.isInteger(horizon)||horizon<1||horizon>252||!finite(thresholdPct)||thresholdPct<=0||thresholdPct>=100||!finite(terminal)||terminal<=-100||!finite(frequency)||frequency<0||frequency>1)return null;
  const nums=['median','mean','p10','p90','minEnd','maxEnd','maxRise','maxDrop','worstDrawdown','medianDrawdown'];
  if(s.count!==count||s.horizon!==horizon||s.thresholdPct!==thresholdPct||s.modelEligible!==false||!nums.every(k=>finite(s[k]))||![s.up,s.down,s.flat,s.events].every(n=>Number.isInteger(n)&&n>=0&&n<=count)||s.up+s.down+s.flat!==count||Math.abs(s.median-terminal)>1e-8||Math.abs(s.events/count-frequency)>1e-8||Math.abs(s.frequency-frequency)>1e-8||!finite(s.frequency)||s.minEnd>s.p10||s.p10>s.median||s.median>s.p90||s.p90>s.maxEnd||s.mean<s.minEnd-1e-8||s.mean>s.maxEnd+1e-8||s.maxRise<Math.max(0,s.maxEnd)||s.maxDrop>Math.min(0,s.minEnd)||s.worstDrawdown>s.medianDrawdown||s.medianDrawdown>0||s.worstDrawdown<=-100||s.maxDrop<=-100)return null;
+ // Necessary internal consistency conditions; not proof of source authenticity.
+ if(s.minEnd<=-100||s.maxRise<0||s.maxDrop>0||s.worstDrawdown>s.maxDrop+1e-8||((s.up>0)!==(s.maxEnd>0))||((s.down>0)!==(s.minEnd<0))||(s.flat>0&&(s.minEnd>0||s.maxEnd<0))||(s.up>count/2&&s.median<=0)||(s.down>count/2&&s.median>=0)||((s.events>0)!==(s.maxDrop<=-thresholdPct)))return null;
  return s;
 }
