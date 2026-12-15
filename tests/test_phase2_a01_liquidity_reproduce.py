@@ -2,7 +2,7 @@ import datetime as dt
 import io
 import csv
 import unittest
-from phase2_a01_liquidity_reproduce import monthly, growth, compare, review, credit_profile
+from phase2_a01_liquidity_reproduce import monthly, growth, compare, review, credit_profile, joint_liquidity
 from phase2_direct_csv import PROFILES
 
 def fixture(profile, observations):
@@ -37,4 +37,19 @@ class TestReproduce(unittest.TestCase):
         self.assertEqual(r['latest']['otherLagDate'],'2003-12-05')
         with self.assertRaises(ValueError):compare(dict(list(a.items())[:12]),b)
         with self.assertRaises(ValueError):review(None,'2026-12-15')
+    def test_joint_window_and_slowdown(self):
+        months=[f'{2000+i//12}-{1+i%12:02d}' for i in range(60)]
+        positive={m:(m+'-01',100+i) for i,m in enumerate(months)}
+        negative={m:(m+'-01',1000-i) for i,m in enumerate(months)}
+        data={'M2':positive,'FED_ASSETS':negative,'B1001NCBA':negative}
+        r=joint_liquidity(data)
+        self.assertEqual(r['full']['negativeCountHistogram'],[0,0,48,0])
+        self.assertEqual(r['recent']['negativeCountHistogram'],[0,0,36,0])
+        self.assertEqual(r['recent']['episodes'],[{'first':'2002-01','last':'2004-12','months':36,'touchesWindowStart':True,'touchesWindowEnd':True}])
+        self.assertEqual(r['recent']['allThreeGrowthRatesSlowed'],35)
+        self.assertEqual(r['recent']['changePairs'],35)
+        self.assertIsNone(r['riskScore'])
+        self.assertFalse(r['modelEligible'])
+        gap=dict(negative);del gap['2003-02']
+        with self.assertRaises(ValueError):joint_liquidity({**data,'FED_ASSETS':gap})
 if __name__=='__main__':unittest.main()
