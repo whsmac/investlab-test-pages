@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "b2ed89b01b367e4ecacf37e52acbe56288fd7eb7",
+  "verifiedDevHead": "0ac25976034b598742bab9b9fb26a6081d0079c9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5971,6 +5971,43 @@
       },
       "remaining": [
         "Persistent authorized archive, real source and chronological verification, automated research, actual user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-48"
+      ],
+      "stage": "D4",
+      "scope": "618 same exact linked process notebook version: local follow-up preview distinguishes first record, unchanged observations, true append-only observation extension, and conflicting source/cutoff/prefix; duplicate and conflicting records blocked, previous version retained; unit and actual-page synthetic regression. No source verification or prediction evaluation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "3a2fcba53a43ec998ae26b86841321454c09d99a"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "019ec595f54367fdce3cd9a49b5ee2f9d1effe5b"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "276b1ddd464874fe6ac477130e6cfe82c25ccfde"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "ad52a93c4f3a37bcb47788ebdf0d45f3cb09968a"
+        }
+      ],
+      "ci": {
+        "runId": 49615307907,
+        "jobId": 152795498798,
+        "test": "Exact candidate SHA; 65 unit tests; 587-row audit; 9 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Automatic recurring follow-up, permanent authorized storage, actual source/calendar and empirical validation, user acceptance."
       ]
     }
   ]
