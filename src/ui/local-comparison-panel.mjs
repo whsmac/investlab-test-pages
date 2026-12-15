@@ -1,3 +1,5 @@
+import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
+const displayModel=id=>{const d=researchModelDefinition(id);return d?d.label+' ('+d.id+')':id+' (명칭 확인 필요)';};
 import {prepareLocalComparison,runLocalComparison,sampleComparisonInput} from '../analysis/local-comparison.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {readResearchBundle,MAX_BUNDLE_BYTES} from '../analysis/local-research-bundle.mjs';
@@ -24,7 +26,7 @@ $('lcRun').onclick=()=>{if(!prepared)return;const out=$('lcOutput');out.replaceC
  const r=runLocalComparison(prepared,{window,horizon,thresholdPct}),f=r.factorial;
  out.append(node('p',(mode==='sample'?'가상 연구 · ':'로컬 연구 · ')+'공통 후보 '+f.candidateCount+'건 / 비중복 최대 '+f.maxNonoverlapCandidates+'건 / '+f.status+' · 실제 예측 및 경보 아님'));
  const t=document.createElement('table');const header=document.createElement('tr');for(const v of ['모델','사례 수','종료 중앙값 (%)','하락 관측 빈도 (%)'])header.append(node('th',v));t.append(header);
- for(const id of ['A','B','C','D']){const m=f.models?.[id],tr=document.createElement('tr');for(const v of [id,m?.matchCount??'미확인',num(m?.medianPath?.at(-1)),num(m?.observedEventFrequency==null?null:100*m.observedEventFrequency)])tr.append(node('td',String(v)));t.append(tr);}
+ for(const id of ['A','B','C','D']){const m=f.models?.[id],tr=document.createElement('tr');for(const v of [displayModel(id),m?.matchCount??'미확인',num(m?.medianPath?.at(-1)),num(m?.observedEventFrequency==null?null:100*m.observedEventFrequency)])tr.append(node('td',String(v)));t.append(tr);}
  out.append(t);
  const ids=['A','B','C','D'].filter(id=>Array.isArray(f.models?.[id]?.medianPath));
  if(ids.length){
@@ -32,9 +34,9 @@ $('lcRun').onclick=()=>{if(!prepared)return;const out=$('lcOutput');out.replaceC
   const rows=[{date:'기준',...Object.fromEntries(ids.map(id=>[id,0]))},...Array.from({length:horizon},(_,i)=>({date:'D+'+(i+1),...Object.fromEntries(ids.map(id=>[id,f.models[id].medianPath[i]]))}))];
   const chart=document.createElement('div');chart.id='lcPathChart';out.append(chart);
   const colors={A:'#80b6ff',B:'#61d7a8',C:'#e9b66e',D:'#c5a2f5'};
-  drawTrackerChart(chart,rows,ids.map(id=>({key:id,label:'모델 '+id+' (%)',color:colors[id]})),{title:'과거 사례 중앙 경로 비교',digits:1});
+  drawTrackerChart(chart,rows,ids.map(id=>({key:id,label:displayModel(id)+' (%)',color:colors[id]})),{title:'과거 사례 중앙 경로 비교',digits:1});
   out.append(node('p','0%는 각 과거 사례의 기준 종가입니다. 표시된 경로는 역사적 중앙값이지 미래 수익률 예측이 아닙니다.'));
  }
- if(r.short)out.append(node('p','별도 단기 기술/거시 비교: '+r.short.status+' (공통 파동 조건 없는 별도 표본, A/B/C/D와 직접 비교 금지)'));
+ if(r.short)out.append(node('p','별도 단기 기술/거시 비교: '+r.short.status+' (공통 파동 조건 없는 별도 표본, 위 4개 연구모델과 직접 비교 금지)'));
  out.append(node('p','과거 사례 통계만 표시 · 충분한 사례가 없으면 수치를 제공하지 않습니다.'));
  }catch{out.append(node('p','분석 실패 — 자료 또는 조건 확인'));}};
