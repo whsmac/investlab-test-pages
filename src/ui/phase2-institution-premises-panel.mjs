@@ -1,4 +1,4 @@
-import {reviewInstitutionPremises,reviewInstitutionDirections,DIRECTION_FORMAT} from '../analysis/phase2-evidence-crosschecks.mjs';
+import {reviewInstitutionPremises,reviewInstitutionDirections,DIRECTION_FORMAT,reviewInstitutionPublishedPaths,PUBLISHED_PATH_FORMAT} from '../analysis/phase2-evidence-crosschecks.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={rates:'금리',inflation:'물가',growth:'경기',earnings:'실적',credit:'신용',liquidity:'유동성',valuation:'밸류에이션',other:'기타',same:'동일 문구',changed:'문구 변경',unknown:'미확인'};
 let records=null,epoch=0;
@@ -11,7 +11,7 @@ function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리
 function reset(){clear();$('ipConsent').checked=false;$('ipFile').disabled=true;}
 $('ipConsent').onchange=()=>{clear();$('ipFile').disabled=!active()||!records||!$('ipConsent').checked;};
 $('ipClear').onclick=reset;
-$('ipFile').onchange=async()=>{const f=$('ipFile').files[0];clear();const n=epoch;try{if(!active()||!f||!f.size||f.size>1000000||!records||!$('ipConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!active()||!records||!$('ipConsent').checked)return;const opts={consent:true,asOf:new Date().toISOString()};if(p.format===DIRECTION_FORMAT)drawDirections(reviewInstitutionDirections(p,records,opts));else draw(reviewInstitutionPremises(p,records,opts));}catch(e){if(n===epoch&&active())$('ipStatus').textContent='검토 보류: '+e.message;}finally{if(n===epoch)$('ipFile').value='';}};
+$('ipFile').onchange=async()=>{const f=$('ipFile').files[0];clear();const n=epoch;try{if(!active()||!f||!f.size||f.size>1000000||!records||!$('ipConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!active()||!records||!$('ipConsent').checked)return;const opts={consent:true,asOf:new Date().toISOString()};if(p.format===DIRECTION_FORMAT)drawDirections(reviewInstitutionDirections(p,records,opts));else if(p.format===PUBLISHED_PATH_FORMAT)drawPublishedPaths(reviewInstitutionPublishedPaths(p,records,opts));else draw(reviewInstitutionPremises(p,records,opts));}catch(e){if(n===epoch&&active())$('ipStatus').textContent='검토 보류: '+e.message;}finally{if(n===epoch)$('ipFile').value='';}};
 new MutationObserver(changes=>{if(!disclosure.open||changes.some(x=>x.oldValue!==null))reset();}).observe(disclosure,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);
 setPremiseStatements(null);
@@ -29,4 +29,26 @@ function drawDirections(r){
   const link=add(a,'a','발표 원문: '+d.sourceTitle);link.href=d.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
  }
  $('ipStatus').textContent='입력 방향·근거 조회 · 원문 독립 검증 전 · 자동 전망 변경 없음';
+}
+
+function drawPublishedPaths(r){
+ const root=$('ipOutput'),svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
+ const reasons={'unlinked':'연결 발표 없음','future-publication':'미래 발표 제외','unit-mismatch':'원발표 단위 불일치','source-mismatch':'원문 주소 불일치','late-evidence':'발표 이후 가용 근거','outside-target':'발표일~목표기간 밖','target-value-mismatch':'원발표 목표 수치 불일치'};
+ add(root,'h3','기관 원문 발표 경로 및 수치 범위');add(root,'p','원문에 명시된 날짜별 점과 수치 범위만 별도 표시합니다. 점 사이의 가격 경로를 보간하지 않습니다. 원문 독립 검증 전이며 기존 통계와 모델에 반영하지 않습니다.');
+ for(const x of r.rows){
+ const a=add(root,'article');a.className='claim';a.dataset.publishedPathId=x.statementId;const d=x.record,e=x.evidence;
+ add(a,'h4',d?d.institution+' · '+d.ticker+' · '+d.target+' · '+d.scenario:x.statementId);
+ if(!e){add(a,'p','표시 보류 · '+reasons[x.status]);continue;}
+ add(a,'p','발표 '+d.publishedAt+' · 원문 가용 '+e.availableAt);add(a,'p','원문 발췌: '+e.sourceQuote);
+ const dates=[...e.points.map(p=>p.date),...e.ranges.flatMap(p=>[p.start,p.end])].map(t=>Date.parse(t+'T00:00:00Z')),vs=[...e.points.map(p=>p.value),...e.ranges.flatMap(p=>[p.low,p.high])],loT=Math.min(...dates),hiT=Math.max(...dates),lo=Math.min(...vs),hi=Math.max(...vs);
+ const xx=t=>loT===hiT?240:55+365*(Date.parse(t+'T00:00:00Z')-loT)/(hiT-loT),yy=v=>lo===hi?100:165-125*((v-lo)/(hi-lo));
+ const chart=add(a,'div');chart.className='institution-history-chart institution-revision-chart';chart.tabIndex=0;chart.setAttribute('role','region');chart.setAttribute('aria-label','원문 발표 점 및 수치 범위 그래프');
+ const g=svg('svg',{viewBox:'0 0 480 205',role:'img','aria-label':'원문 발표 수치만 표시, 연결선 없음'});
+ for(const [v,i] of [[lo,0],[hi,1]]){if(i&&lo===hi)continue;g.append(svg('text',{x:50,y:yy(v)+4,'text-anchor':'end',fill:'#bac8df','font-size':12},v));}
+ for(const p of e.ranges){const x1=xx(p.start),x2=xx(p.end),y1=yy(p.high),y2=yy(p.low),node=svg('g',{'data-published-range':p.start});node.append(svg('rect',{x:x1,y:y1,width:Math.max(2,x2-x1),height:Math.max(2,y2-y1),fill:'#74d5b4','fill-opacity':.24,stroke:'#74d5b4'}),svg('title',{},p.start+' ~ '+p.end+' · '+p.low+' ~ '+p.high+' 포인트'));g.append(node);add(a,'p','원문 범위 '+p.start+' ~ '+p.end+' · '+p.low+' ~ '+p.high+' 포인트');}
+ for(const p of e.points){const node=svg('circle',{cx:xx(p.date),cy:yy(p.value),r:5,fill:'#80b6ff','data-published-point':p.date});node.append(svg('title',{},p.date+' · '+p.value+' 포인트'));g.append(node);add(a,'p','원문 점 '+p.date+' · '+p.value+' 포인트');}
+ for(const [t,anchor,xv] of [[loT,'start',55],[hiT,'end',420]]){if(loT===hiT&&anchor==='end')continue;g.append(svg('text',{x:xv,y:190,'text-anchor':anchor,fill:'#bac8df','font-size':12},new Date(t).toISOString().slice(0,10)));}
+ chart.append(g);const link=add(a,'a','발표 원문: '+d.sourceTitle);link.href=e.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
+ }
+ $('ipStatus').textContent='입력 원문 경로·범위 조회 · 독립 검증 전 · 자동 전망 변경 없음';
 }
