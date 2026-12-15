@@ -1,0 +1,3 @@
+# D10 residual 342–343 — historical event overlays (conditional)
+
+Reuse existing forecastEventContext anchor validator, common local event overlay for pattern actual-date history map and long observed history chart. Filter confirmation date to selected research cutoff; no marker on relative past analogue/future assumptions; no inference of original availability, missing price not substituted. Dense markers grouped, full list remains individually selectable, cap 100 with notice. Existing models unchanged. Pattern synthetic regression added; long history browser integration still needs targeted test, exact CI pending. Actual archives, data rights, risk domain mappings and DB approval remain pending.
