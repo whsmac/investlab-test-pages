@@ -1,7 +1,7 @@
 import sys,json,unittest,datetime as dt
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from phase2_bank_credit_descriptive import PINS,describe,describe_windows,review,summarize
+from phase2_bank_credit_descriptive import PINS,describe,describe_windows,review,summarize,compare_treasury_credit
 class TestCredit(unittest.TestCase):
     def test_missing_quarter_not_imputed(self):
         a={'unit':'percent','period_type':'quarter_label','rows':[['2025-01-01',1],['2025-07-01',2],['2026-01-01',3]]}
@@ -41,6 +41,24 @@ class TestCredit(unittest.TestCase):
         self.assertIsNone(r['predictiveResults']);self.assertFalse(r['modelEligible'])
         with self.assertRaises(ValueError):describe_windows(s)
     # Legacy persisted summary is preserved as historical evidence; it is not a 2000+ result.
+    def test_treasury_credit_common_quarter_comparison(self):
+        dates=['1999-12-31','2000-01-03','2000-04-03','2000-07-03','2000-10-02','2001-01-02']
+        rows=[(d,4,l) for d,l in zip(dates,[10,1,2,3,4,5])]
+        a={'unit':'percent','period_type':'quarter_label','definition':'all_bank_sa_delinquency_v1',
+           'rows':[['1999-10-01',90],['2000-01-01',1],['2000-04-01',2],['2000-07-01',3],['2000-10-01',4],['2001-01-01',5]]}
+        s={'FED_DEL_CI_SA':a}
+        r=compare_treasury_credit(rows,s,consent=True)
+        self.assertEqual(r['full']['commonQuarters'],4)
+        self.assertEqual(r['full']['changePairs'],3)
+        self.assertEqual(r['full']['end'],'2000-10-01')
+        self.assertEqual(r['full']['meanSlopeVsDelinquency'],1.0)
+        self.assertIsNone(r['full']['changeCorrelation'])
+        self.assertEqual(r['recent'],r['full'])
+        self.assertFalse(r['quarterCoverageVerified']);self.assertFalse(r['modelEligible'])
+        self.assertIsNone(r['predictiveResults'])
+        with self.assertRaises(ValueError):compare_treasury_credit(rows,s)
+        with self.assertRaises(ValueError):compare_treasury_credit(rows,{'FED_DEL_CARD_SA':a},consent=True)
+        with self.assertRaises(ValueError):compare_treasury_credit(rows,{'FED_DEL_CI_SA':{**a,'unit':'net_percent'}},consent=True)
     def test_recorded_summary(self):
         p=Path(__file__).resolve().parents[1]/'docs/phase2'
         r=json.loads((p/'bank-credit-descriptive-20261215.json').read_text())
