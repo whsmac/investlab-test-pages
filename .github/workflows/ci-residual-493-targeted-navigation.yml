@@ -1,4 +1,4 @@
-name: Residual 560 strict event link regression (NO DEPLOY)
+name: Residual 562 cross-module actual event navigation (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 708323ff8abc34f318254336c7a162c95f751cd9
+          ref: d386aa8bbb81bbd5c9ccb174d8ee34ba26de7593
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "708323ff8abc34f318254336c7a162c95f751cd9"
+        run: test "$(git rev-parse HEAD)" = "d386aa8bbb81bbd5c9ccb174d8ee34ba26de7593"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
