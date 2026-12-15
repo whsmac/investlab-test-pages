@@ -60,15 +60,26 @@ export function createMeetingFollowup(){
   const t={id,meetingId,title:title.trim(),plan:plan.trim(),sourceIds:linked.sort(),...(ref?{contributionRef:structuredClone(ref)}:{}),...(eventRef?{eventRef:structuredClone(eventRef)}:{}),recordedAt,history:[{version:1,status:'open',note:'연구과제 등록',recordedAt,evidenceId:null}],modelEligible:false};
   tasks.set(id,t);return structuredClone(t);
  }
+ function checkSelectedOrigins(t,clean){
+  const r=meetingReports.get(t.meetingId),by=new Map(clean.map(x=>[x.id,x])),saved=new Map(r.records.map(x=>[x.id,x])),seen=new Set();
+  function visit(id){
+   if(seen.has(id))return;
+   seen.add(id);const row=saved.get(id);
+   req(row&&by.has(id)&&canonical(by.get(id))===canonical(row),'회의 선택 원본·계보 내용 불일치');
+   row.parent_ids.forEach(visit);
+  }
+  for(const id of t.sourceIds)if(r.selectedIds.includes(id))visit(id);
+ }
  function progress(id,{status,note:message,evidenceId=null,recordedAt,records=[],consent=false}={}){
   const t=tasks.get(id),prior=t?.history.at(-1);
   req(consent===true&&t&&t.history.length<50&&['open','in-progress','review-requested'].includes(status)&&note(message,2000)&&instant(recordedAt)!==null&&instant(recordedAt)>=instant(prior.recordedAt),'진행 기록 조건 오류');
   if(evidenceId!==null||status==='review-requested'){
    const clean=readSharedDemoPacket({format:SHARED_DEMO_FORMAT,records},{consent:true}),e=clean.find(r=>r.id===evidenceId);
    req(e&&instant(e.created_at)>=instant(t.recordedAt)&&instant(e.created_at)<=instant(recordedAt),'과제 등록 이후 공동 연구자료 필요');
+   checkSelectedOrigins(t,clean);
    if(t.contributionRef)checkOrigins(t.meetingId,t.contributionRef.entryId,clean);
    const ancestors=new Set();function visit(r){for(const p of r.parent_ids){if(!ancestors.has(p)){ancestors.add(p);visit(clean.find(x=>x.id===p));}}}visit(e);
-   req(t.sourceIds.every(x=>ancestors.has(x))&&e.body.includes('연구과제 ID: '+t.id),'과제와 원본 계보가 연결된 자료 필요');
+   req(t.sourceIds.every(x=>ancestors.has(x))&&e.body.split(/\r?\n/).includes('연구과제 ID: '+t.id),'과제와 원본 계보가 연결된 자료 필요');
    if(t.eventRef)req(e.ticker===t.eventRef.ticker&&e.body.split('\n').includes(eventMarker(t.eventRef)),'이벤트 참조 및 지수가 일치하는 연구자료 필요');
    const relevant=clean.filter(x=>x.id===e.id||ancestors.has(x.id));
    for(const row of relevant)req(!evidenceOrigins.has(row.id)||canonical(evidenceOrigins.get(row.id))===canonical(row),'이전 진행 원본 내용 불일치');
