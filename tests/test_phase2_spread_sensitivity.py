@@ -51,7 +51,7 @@ class TestSensitivity(unittest.TestCase):
         while len(days)<145:
             if d.weekday()<5:days.append(d.isoformat())
             d+=dt.timedelta(days=1)
-        rows=[(day,4,3 if i in (0,1,3,4,9,10,79,80,139,140) else 4+i/100) for i,day in enumerate(days)]
+        rows=[(day,4,3 if i in (0,1,3,4,9,10,79,80,139,140) else (400+i)/100) for i,day in enumerate(days)]
         r=review_exit_yield_paths(rows,consent=True);g=r['results'][0]
         self.assertTrue(r['leftBoundaryInverted'])
         self.assertEqual(g['candidateCount'],4)
