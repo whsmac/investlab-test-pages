@@ -1,4 +1,4 @@
-name: Residual 573 regime speed and observed span regression (NO DEPLOY)
+name: Residual 574 regime evidence comparison regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 75e0fad10355fae20928b4b0f15eef16db19dd30
+          ref: 1bf8d86d80d9e3e9819e5e304893fe5743aa46fe
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "75e0fad10355fae20928b4b0f15eef16db19dd30"
+        run: test "$(git rev-parse HEAD)" = "1bf8d86d80d9e3e9819e5e304893fe5743aa46fe"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
