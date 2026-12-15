@@ -1,0 +1,76 @@
+{
+  "format": "INVESTLAB_A01_LOCAL_DESCRIPTIVE_M2_V1",
+  "reviewDate": "2026-12-15",
+  "requirementIds": [
+    "14-2"
+  ],
+  "authorization": "A-01; existing user upload; no new collection",
+  "source": {
+    "file": "FRB_H6.csv",
+    "bytes": 138576,
+    "sha256": "b2a01ee9f6b87d8607d9acafc0a67baa09e868bee7f481170586d8f791741d6d",
+    "publisher": "Federal Reserve Board H.6",
+    "series": "H6/H6_M2/M2.M",
+    "description": "M2; Seasonally adjusted",
+    "unit": "USD billions",
+    "rightsBasis": "Existing Board disclaimer review; Board-created public-domain statistics conditional on no contrary notice; original header identifies H.6 series; local descriptive use only.",
+    "originalSourceIndependentlyAuthenticated": false,
+    "firstAvailableVerified": false
+  },
+  "scope": {
+    "start": "2000-01",
+    "end": "2026-10",
+    "recentStart": "2023-11",
+    "historicalVintage": "as supplied; not point-in-time",
+    "pre2000Used": false
+  },
+  "quality": {
+    "monthlyObservations": 322,
+    "missingMonths": 0,
+    "yearOnYearEligible": 310,
+    "latestExcludedFromReference": true,
+    "referenceCount": 309
+  },
+  "results": {
+    "latestMonth": "2026-10",
+    "latestYearOnYearPct": 5.893417210020213,
+    "referenceMeanPct": 6.33291827504236,
+    "referenceSampleSdPct": 4.6349018537242745,
+    "latestMidrankPercentile": 50.16181229773463,
+    "latestZ": -0.09482424415718645,
+    "fullMin": {
+      "month": "2023-04",
+      "pct": -4.657299961380734
+    },
+    "fullMax": {
+      "month": "2021-02",
+      "pct": 26.777599917381
+    },
+    "negativeMonths": 15,
+    "recent": {
+      "count": 36,
+      "negativeMonths": 4,
+      "min": {
+        "month": "2023-11",
+        "pct": -3.1068097342029644
+      },
+      "max": {
+        "month": "2026-10",
+        "pct": 5.893417210020213
+      }
+    }
+  },
+  "method": "Read CSV metadata rows, select exact SA M2 identifier, retain monthly observations 2000 onward; growth=100*(M2[t]/M2[t-12]-1); compare latest growth to earlier growth observations using midrank percentile and sample SD; no calendar backfill or pre-2000 denominator.",
+  "limitations": [
+    "Historical revised/as-supplied data only, not actual prior-date forecasting evidence.",
+    "M2 alone is not market return or predictive evidence.",
+    "Other three requested files visible in Library but raw materialization unavailable; do not re-request until needed."
+  ],
+  "rawPublished": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "modelEligible": false,
+  "actualPredictiveResults": null,
+  "sharedPublicationAllowed": false,
+  "requirementPromoted": false
+}

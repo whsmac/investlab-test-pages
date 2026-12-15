@@ -1,0 +1,89 @@
+{
+  "format": "INVESTLAB_COMPLETION_FIRST_INITIAL_TRIAGE_V1",
+  "sourceCommit": "e1bffe6c4a249ee7ec0dfef69c629478c35baf24",
+  "sourceTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
+  "total": 587,
+  "partial": 535,
+  "unconfirmed": 51,
+  "superseded": 1,
+  "accepted": 0,
+  "provisional": true,
+  "counts": {
+    "A": 0,
+    "B": 257,
+    "C": 215,
+    "D": 63
+  },
+  "stageCounts": {
+    "D2": {
+      "A": 0,
+      "B": 31,
+      "C": 20,
+      "D": 28
+    },
+    "D8": {
+      "A": 0,
+      "B": 5,
+      "C": 5,
+      "D": 0
+    },
+    "D1": {
+      "A": 0,
+      "B": 9,
+      "C": 2,
+      "D": 0
+    },
+    "D3": {
+      "A": 0,
+      "B": 20,
+      "C": 25,
+      "D": 4
+    },
+    "D6": {
+      "A": 0,
+      "B": 28,
+      "C": 27,
+      "D": 6
+    },
+    "D5": {
+      "A": 0,
+      "B": 22,
+      "C": 29,
+      "D": 2
+    },
+    "D4": {
+      "A": 0,
+      "B": 99,
+      "C": 70,
+      "D": 15
+    },
+    "D7": {
+      "A": 0,
+      "B": 15,
+      "C": 17,
+      "D": 2
+    },
+    "D9": {
+      "A": 0,
+      "B": 28,
+      "C": 20,
+      "D": 6
+    }
+  },
+  "signals": {
+    "generic": 150,
+    "testOnly": 44,
+    "data": 263,
+    "operation": 204,
+    "local": 61
+  },
+  "signalsNonExclusive": true,
+  "developmentCompletionVerified": 0,
+  "operationalAcceptanceVerified": 0,
+  "notes": [
+    "Metadata/remaining-text routing only; not a functional audit or completion decision.",
+    "Priority explicit local gap > data > operation > generic/missing source/test > narrow evidence-only A > B fallback. Mixed flags retained.",
+    "A candidates require individual criterion and exact passing evidence; no automatic status promotion. B includes review-only cases, not necessarily new code.",
+    "Existing source/rights and separate approvals remain; A-01 permits only already-held rights-permitted offline research."
+  ]
+}

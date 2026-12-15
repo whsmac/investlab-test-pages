@@ -14,3 +14,5 @@ test('each research nav contains exactly the approved seven ordered routes and o
  assert.deepEqual(links.map(m=>m[3].slice(0,3)),['08.','09.','10.','11.','12.','13.','14.']);
  }
 });
+
+test('19-1 exact approved research title, purpose and hypothesis distinction',async()=>{for(const name of ['index.html',...modules]){const h=await readFile(name,'utf8');assert.doesNotMatch(h,/단기 유사패턴 연구/);assert.match(h,/09\. 과거 유사패턴 연구/);}const h=await readFile('pattern-research.html','utf8');assert.match(h,/<title>INVESTLAB \| 과거 유사패턴 연구<\/title>/);assert.match(h,/<h1>과거 유사패턴 연구<\/h1>/);assert.ok(h.includes('과거와 현재의 시장 흐름을 비교하고 패턴이 반복되는 원인과 이후 주가 움직임을 연구합니다.'));assert.ok(h.includes('반복 여부와 원인은 검증할 연구가설이며, 미래 주가의 반복을 전제하지 않습니다.'));});
