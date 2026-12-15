@@ -2,6 +2,7 @@
 // No interpolated forecast paths; no inference of publication availability.
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 import {scenarioTargetDate,SCENARIOS,LONG_HORIZONS} from './phase2-long-scenarios.mjs';
+import {readForecastReview} from './phase2-forecast-review.mjs';
 import {splitEventRows} from './phase2-event-discovery.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const time=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?parseResearchInstant(d+'T00:00:00Z'):null;
@@ -12,7 +13,7 @@ function yearsBefore(date,years){
 export function buildLongHistoryView({ticker,baseDate,rows=[],pastYears=1,futureYears=3,scenario=null,showHistory=true,showScenario=true}={}){
  req(['NDX','SPX'].includes(ticker)&&day(baseDate)&&baseDate>='2000-01-01'&&[1,2].includes(pastYears)&&[1,2,3].includes(futureYears),'지수·조회기간 오류');
  req(Array.isArray(rows)&&rows.length<=12000&&typeof showHistory==='boolean'&&typeof showScenario==='boolean','관측자료 범위 오류');
- const start=yearsBefore(baseDate,pastYears),end=scenarioTargetDate(baseDate,futureYears*12);
+ const requestedStart=yearsBefore(baseDate,pastYears),start=requestedStart<'2000-01-01'?'2000-01-01':requestedStart,end=scenarioTargetDate(baseDate,futureYears*12);
  const prefix=rows.filter(r=>r.date<=baseDate);splitEventRows(rows);
  const segments=splitEventRows(prefix).map(g=>g.filter(r=>r.date>=start)).filter(g=>g.length).map(g=>g.map(r=>({date:r.date,value:r.close})));
  const flat=segments.flat(),anchor=flat.find(r=>r.date===baseDate)??null;
@@ -24,5 +25,23 @@ export function buildLongHistoryView({ticker,baseDate,rows=[],pastYears=1,future
   else if(scenario.targetDate>end)scenarioStatus='outside-view';
   else {endpoints=scenario.rows.filter(r=>Number.isFinite(r.indexReturnPct)).map(r=>({scenario:r.scenario,date:scenario.targetDate,value:anchor.value*(1+r.indexReturnPct/100),basis:'user-assumption'}));scenarioStatus=endpoints.length?'assumption-endpoints':'assumptions-missing';}
  }
- return {ticker,baseDate,start,end,pastYears,futureYears,segments:showHistory?segments:[],endpoints:showScenario?endpoints:[],anchor,scenarioStatus,observedCount:flat.length,first:flat[0]?.date??null,last:flat.at(-1)?.date??null,calendarVerified:false,sourceVerified:false,modelEligible:false,forecastPath:null};
+ return {ticker,baseDate,start,end,requestedStart,historyFloorApplied:start!==requestedStart,pastYears,futureYears,segments:showHistory?segments:[],endpoints:showScenario?endpoints:[],anchor,scenarioStatus,observedCount:flat.length,first:flat[0]?.date??null,last:flat.at(-1)?.date??null,calendarVerified:false,sourceVerified:false,modelEligible:false,forecastPath:null};
+}
+
+ // Only supplied forecast points; no reconstruction, interpolation to the
+ // base close, or assertion that a declared issue was actually published.
+export function reviewLongHistoryForecasts(packet,{ticker,baseDate,rows,pastYears=1,asOf,consent=false}={}){
+ const v=buildLongHistoryView({ticker,baseDate,rows,pastYears});
+ req(consent===true&&parseResearchInstant(asOf)!==null&&time(baseDate)<=parseResearchInstant(asOf),'로컬 전망 자료 이용조건 또는 기준일 오류');
+ const data=readForecastReview(packet,{consent,asOf}),obs=new Map(rows.filter(x=>x.date>='2000-01-01'&&x.date<baseDate&&Number.isFinite(x.close)).map(x=>[x.date,x.close]));
+ const declared=new Map(data.observations.filter(x=>x.ticker===ticker).map(x=>[x.date,x]));
+ const candidates=[];
+ for(const series of data.series)for(const r of series){
+  if(r.ticker!==ticker||r.mode!=='declared-issued'||r.baseDate<'2000-01-01'||parseResearchInstant(r.recordedAt)>=time(baseDate)||parseResearchInstant(r.issuedAt)>=time(baseDate))continue;
+  const o=declared.get(r.baseDate),close=obs.get(r.baseDate);
+  if(!o||close!==r.baseClose||o.close!==r.baseClose||parseResearchInstant(o.availableAt)>parseResearchInstant(r.inputAvailableThrough))continue;
+  const points=r.points.filter(p=>p.date>=v.start&&p.date<=baseDate);
+  if(points.length)candidates.push({id:JSON.stringify([r.seriesId,r.version]),seriesId:r.seriesId,version:r.version,modelId:r.modelId,modelVersion:r.modelVersion,issuedAt:r.issuedAt,recordedAt:r.recordedAt,targetDate:r.targetDate,points});
+ }
+ return {candidates,independentlyVerified:false,actualForecastCount:0,modelEligible:false};
 }
