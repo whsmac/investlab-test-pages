@@ -360,6 +360,7 @@ function render(){
    line(a,'p','모델 버전 '+s.modelVersion+' · 입력 해시 '+s.inputHash+' · 설정 해시 '+s.parametersHash);
    line(a,'p','당시 실제 지표 목록·가중치 원문 미확보 · 기록 해시만으로 내용 일치 판정 불가');
    const profile=researchModelDefinition(s.modelId);line(a,'p',profile?profileText(profile)+' · 당시 실제 적용 설정과의 일치 미확인':'등록된 초기 연구 설정 없음 · 당시 설정 원문 확인 필요');
+   if(profile){const topics=researchModelTopics(s.modelId),panel=line(a,'details','');panel.dataset.fvRecordProfile=s.seriesId+'|'+s.version;line(panel,'summary','초기 분석방법·대표 활용지표 보기');line(panel,'p','정의 버전 '+topics.definitionVersion+' · 당시 실제 적용 지표 목록·가중치 미확인');for(const c of topics.components)line(panel,'p',c.label+' '+c.weight+'% · 대표 연구대상: '+c.examples);line(panel,'p','초기 연구 설정 설명이며 실제 발행 당시 지표 또는 검증된 성과가 아닙니다.');}
    if(s.targetInView&&s.status==='local-target-comparison'){
     const b=line(a,'button','연구 사례 JSON 저장');b.type='button';b.setAttribute('data-fkc-case',s.seriesId+'|'+s.version);
     b.onclick=()=>{try{const r=makeForecastCase(packet,{consent:$('fkcConsent').checked,asOf,seriesId:s.seriesId,version:s.version});const u=URL.createObjectURL(new Blob([JSON.stringify(r.packet,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=u;link.download='INVESTLAB-forecast-case.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('fkcStatus').textContent='개인 사례 파일 생성 · 공동 투자 지식센터에서 등록 · 미검증';}catch(e){$('fkcStatus').textContent='저장 보류: '+e.message;}};

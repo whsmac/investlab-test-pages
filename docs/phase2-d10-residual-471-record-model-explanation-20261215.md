@@ -1,0 +1,3 @@
+# D10 residual 471 — 24-2 selected record model explanation
+
+Reuse approved researchModelDefinition/researchModelTopics for a collapsed explanation inside each displayed forecast record. Show only nonzero research components, initial weights, representative indicators and explicit distinction from actual issued model manifest. No change to model definitions, weights, predictions, comparison or approval. Unknown IDs retain existing unavailable message. Four-width existing browser regression opens A and B record-specific explanations and verifies scope and weight labels. Actual historical feature manifest and independent verification remain missing, no completion promotion. Candidate pending exact CI.
