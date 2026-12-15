@@ -1,0 +1,3 @@
+# D10 residual 453 — valid discussion fixture ancestry
+
+452 exact CI run 49540232893 job 152527199837 failed because synthetic feedback had two parents; existing shared-knowledge contract requires exactly one parent for feedback. Replace that fixture with an allowed multi-parent manual AI answer, followed by one-parent feedback. Assert both unclassified items appear exactly once, no unrelated selected material, no inferred stance, no independent evidence. Do not change production or loosen parent constraints. 25-35 remains B pending exact cumulative CI. Existing approval gates and completion counts unchanged.

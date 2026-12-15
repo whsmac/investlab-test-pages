@@ -13,8 +13,9 @@ test('consent and exact validated snapshot required',()=>{assert.throws(()=>repo
 
 import {reportDiscussionSummary} from '../src/analysis/shared-report-discussion-summary.mjs';
 test('451-452 discussion summary counts only explicit selected classifications and deduplicates unclassified linked discussion',()=>{
- let rr=records;rr=appendDemoShared(rr,{...base,request_id:id(14),entry_kind:'feedback',parent_ids:[id(1),id(2)],title:'합성 연결 의견',body:'분류하지 않은 의견'},{id:id(4),author:'B',now:'2024-01-02T02:00:00Z',consent:true}).records;
+ let rr=records;rr=appendDemoShared(rr,{...base,request_id:id(14),entry_kind:'ai_answer',parent_ids:[id(1),id(2)],title:'합성 연결 의견',body:'분류하지 않은 의견'},{id:id(4),author:'B',now:'2024-01-02T02:00:00Z',consent:true}).records;
+ rr=appendDemoShared(rr,{...base,request_id:id(15),entry_kind:'feedback',parent_ids:[id(4)],title:'합성 단일 원본 의견',body:'후속 의견 원문'},{id:id(5),author:'A',now:'2024-01-02T03:00:00Z',consent:true}).records;
  const q=assembleSharedReport({records:rr,kind:'weekly',end:'2024-01-02',asOf:'2024-01-03T00:00:00Z',id:'summary-test',selectedIds:[id(1),id(2)],stances:{[id(1)]:'support',[id(2)]:'counter'},includeDiscussion:true,agenda:'반증 확인'},{consent:true});
- const s=reportDiscussionSummary(q);assert.deepEqual(s.groups.map(g=>g.rows.map(x=>x.id)),[[id(1)],[id(2)],[]]);assert.deepEqual(s.unclassified.map(x=>x.id),[id(4)]);assert.equal(s.independentEvidenceCount,null);assert.equal(s.modelEligible,false);
- const t=reportCopyText(q,{consent:true});assert.match(t,/지지 근거 1건/);assert.match(t,/반대 근거 1건/);assert.match(t,/미분류 연결 의견·AI 답변 1건/);assert.ok(!t.includes('미선택 본문'));assert.match(t,/반증 확인/);
+ const s=reportDiscussionSummary(q);assert.deepEqual(s.groups.map(g=>g.rows.map(x=>x.id)),[[id(1)],[id(2)],[]]);assert.deepEqual(s.unclassified.map(x=>x.id),[id(4),id(5)]);assert.equal(s.independentEvidenceCount,null);assert.equal(s.modelEligible,false);
+ const t=reportCopyText(q,{consent:true});assert.match(t,/지지 근거 1건/);assert.match(t,/반대 근거 1건/);assert.match(t,/미분류 연결 의견·AI 답변 2건/);assert.ok(!t.includes('미선택 본문'));assert.match(t,/반증 확인/);
 });
