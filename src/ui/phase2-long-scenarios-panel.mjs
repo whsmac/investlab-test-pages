@@ -89,6 +89,10 @@ riskFile.onchange=async()=>{
   for(const h of ['위험분야','검토 가능','오래된 자료','미확보'])riskAdd(hr,'th',h);
   const body=riskAdd(table,'tbody','');
   for(const d of r.domains){const tr=riskAdd(body,'tr','');for(const v of [d.label,d.availableForReview,d.stale,d.unavailable])riskAdd(tr,'td',String(v));}
+  const persistence=riskAdd(riskOutput,'details','');persistence.dataset.longRiskPersistence='true';riskAdd(persistence,'summary','동일 원시 변화 방향의 관측기간 비교');
+  riskAdd(persistence,'p','관측기간이 긴 순서로 검토합니다. 상승·하락 자체가 위험 악화를 뜻하지 않으며, 지표별 관측 주기가 달라 위험 순위로 사용할 수 없습니다.');
+  if(!r.persistence.length)riskAdd(persistence,'p','비교 가능한 방향 관측 없음');
+  for(const i of r.persistence){const item=riskAdd(persistence,'p',i.domainLabel+' · '+i.label+' · '+(i.direction==='increasing'?'상승':'하락')+' · '+i.startDate+' ~ '+i.endDate+' · '+i.days+'일 · '+i.observations+'개 관측');item.dataset.persistenceIndicator=i.indicatorId;}
   const details=riskAdd(riskOutput,'details','');riskAdd(details,'summary','40개 핵심지표 관측 상태');
   const statusLabels={'available-for-review':'검토 가능','stale-observation':'오래된 자료','unbound-source':'출처 미지정','no-eligible-vintage':'당시 이용 가능 자료 없음','latest-unusable':'최신 관측 사용 불가'};
   for(const d of r.domains){riskAdd(details,'h4',d.label);const ul=riskAdd(details,'ul','');for(const i of d.indicators){riskAdd(ul,'li',i.label+' · '+(statusLabels[i.status]??'미확인')+(i.observationDate?' · '+i.observationDate:'')+(i.value!==null?' · '+fmt(i.value)+' '+i.unit+' · 원시 변화/일 '+fmt(i.changePerCalendarDay)+' · 동일 원시 방향 관측 기간 '+fmt(i.streakCalendarDays,0)+'일'+(i.streakStartDate?' ('+i.streakStartDate+'부터 '+fmt(i.streakObservations,0)+'개 관측)':'')+(i.priorObservationDate?' · 직전 관측 '+i.priorObservationDate:'')+' · 직전 원시 변화/일 '+fmt(i.previousChangePerCalendarDay)+' · 원시 변화 가속도 '+fmt(i.accelerationPerCalendarDaySquared)+' /일²'+(i.accelerationSpanDays!==null?' (구간 중점 간 '+fmt(i.accelerationSpanDays)+'일)':''):''));}}
