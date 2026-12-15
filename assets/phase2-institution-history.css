@@ -11,3 +11,15 @@
 #institutionMacroReview { min-width: 0; overflow-wrap: anywhere; }
 #institutionMacroReview input { max-width: 100%; box-sizing: border-box; }
 #institutionMacroReview article { margin-block: .75rem; }
+
+/* Residual 295: accessible horizontal scroll; preserve table cells and chart scales. */
+.institution-scroll-hint{display:none}
+.institution-summary-scroll:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
+@media(max-width:650px){
+ .institution-scroll-hint{display:block;font-size:16px;line-height:1.5}
+ .institution-summary-scroll{overscroll-behavior-x:contain}
+ .institution-summary-scroll table{font-size:16px;line-height:1.5}
+ .institution-summary-scroll th,.institution-summary-scroll td{padding:10px}
+ .it-detail-button{font-size:17px;min-height:48px;line-height:1.5}
+ #itDetail{font-size:17px;line-height:1.55}
+}
