@@ -1,6 +1,7 @@
 // Local-only detail of exact selected cases. No new selection, no actual forecast.
 const finite=Number.isFinite,req=(ok,m)=>{if(!ok)throw Error(m);},pct=(a,b)=>100*(a/b-1);
 export const CASE_MA_PERIODS=Object.freeze([20,60,120,240]);
+const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
 const macro=e=>e?{dailyDate:e.dailyDate,vix:e.vix,yieldPct:e.yieldPct,m2DocumentDate:e.m2DocumentDate,m2PeriodEnd:e.m2PeriodEnd,m2YoyPct:e.m2YoyPct,sourceVerified:false}:null;
 export function createOverviewCaseCollector(features,rawRows){
  const dates=new Map(features.map((r,i)=>[r.date,i])),rawIndex=new Map(rawRows.map((r,i)=>[r.date,i])),needed=new Set();
@@ -40,8 +41,9 @@ export function readOverviewCase(snapshot,periodId,modelId,rank){
  const source=snapshot.caseEvidence;
  req(Array.isArray(source)&&source.length<=12000&&new Set(source.map(r=>r.index)).size===source.length,'사례 관측자료 오류');
  const by=new Map(source.map(r=>[r.index,r]));
- const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>{const r=by.get(a+i);req(r&&finite(r.close)&&r.close>0&&typeof r.date==='string','사례 관측 누락');return r;});
+ const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>{const r=by.get(a+i);req(r&&finite(r.close)&&r.close>0&&validDay(r.date),'사례 관측 누락');return r;});
  const historical=range(c.startIndex,c.outIndex),current=range(q.queryStartIndex,q.queryEndIndex),anchor=historical[p.window-1],last=current.at(-1);
+ req([historical,current].every(rows=>rows.every((r,i)=>!i||r.date>rows[i-1].date)),'사례 관측일 순서 오류');
  req(historical[0].date===c.start&&anchor.date===c.end&&historical.at(-1).date===c.outcomeEnd&&c.outcomeEnd<current[0].date&&last.date===snapshot.asOf&&last.close===snapshot.close,'사례 기준 불일치');
  req(c.futurePathPct.length===p.horizon&&c.futurePathPct.every((x,i)=>Math.abs(x-pct(historical[p.window+i].close,anchor.close))<1e-8),'선택 사례 경로 불일치');
  const actual=historical.map(r=>({date:r.date,close:r.close,...Object.fromEntries(CASE_MA_PERIODS.map(n=>['ma'+n,r.ma?.[n]??null]))}));
