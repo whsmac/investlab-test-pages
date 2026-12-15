@@ -1,4 +1,4 @@
-name: Residual 614 rolling event replay regression (NO DEPLOY)
+name: Residual 615 existing notebook event regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cd731b647def90b08534c3828309580d60ff72d6
+          ref: 6784fdc2553f6d2f86dd60d9e09d3cd66e99df13
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "cd731b647def90b08534c3828309580d60ff72d6"
+        run: test "$(git rev-parse HEAD)" = "6784fdc2553f6d2f86dd60d9e09d3cd66e99df13"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
