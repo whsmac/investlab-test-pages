@@ -818,6 +818,44 @@
       "remaining": [
         "Real member authorization, server persistence, attachments and cross-device acceptance remain separate"
       ]
+    },
+    {
+      "id": "25-11",
+      "stage": "D9",
+      "original": "최초 자료와 추가 정보의 종합 연구자료 생성",
+      "scope": "Existing local user-reviewed synthesis worksheet with multiple original/feedback sources, editable common points, differences, open issues, hypothesis and follow-up verification plan; draft changes invalidate registration preview, selected references preserved. Not AI auto-synthesis or independent evidence.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-synthesis-review.mjs",
+          "blob": "edfdca1a0062f0cda708ab316d73d39423b2784e"
+        },
+        {
+          "path": "src/ui/shared-synthesis-demo-panel.mjs",
+          "blob": "169334638486017a9abf82b107c1fbe5d6667f43"
+        },
+        {
+          "path": "tests/shared-synthesis-review.test.mjs",
+          "blob": "94f7cf573a3c248cc4f740783deb0c7ff3cdaf19"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "afba8833955ac981b26853ef71cdb6db3b752741"
+        }
+      ],
+      "ci": {
+        "runId": 49517035821,
+        "jobId": 152446288259,
+        "test": "draft preserves all selected references and requires human hypothesis, plan and consent; synthetic shared workspace register search reply copy combine and privacy at four widths",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real member/server storage, actual AI automatic synthesis, independent evidence and user acceptance remain separate"
+      ]
     }
   ],
   "pending": [
@@ -850,12 +888,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 21,
+    "developmentCompletionVerified": 22,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 21,
+      "A": 22,
       "B": 249,
-      "C": 207,
+      "C": 206,
       "D": 58
     }
   },
