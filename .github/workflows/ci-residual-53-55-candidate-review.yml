@@ -1,4 +1,4 @@
-name: Residual 307 retry exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 308 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 307
-            sha: 3187452abd6ffd32d2d854583dfdd05e9a73b8b4
+          - stage: 308
+            sha: ce14d40b97124cfb29ed09cabd2f72284348e4b1
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,8 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 308 requirement 20-9 mobile range touch
+        run: node --check src/ui/phase2-pattern-range-editor.mjs && node --test tests/phase2-pattern-window.test.mjs tests/phase2-pattern-range-touch.browser.test.mjs
       - name: Explicit residual 307 requirements 19-2 19-3 four research tabs
         run: node --check src/ui/pattern-research-tabs.mjs && node --test tests/pattern-research.browser.test.mjs tests/phase2-navigation.browser.test.mjs tests/phase2-mobile-primary-controls.browser.test.mjs
       - name: Explicit residual 306 requirement 20-1 case-count consistency
@@ -104,8 +106,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 307
-            sha: 3187452abd6ffd32d2d854583dfdd05e9a73b8b4
+          - stage: 308
+            sha: ce14d40b97124cfb29ed09cabd2f72284348e4b1
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -125,8 +127,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 307
-            sha: 3187452abd6ffd32d2d854583dfdd05e9a73b8b4
+          - stage: 308
+            sha: ce14d40b97124cfb29ed09cabd2f72284348e4b1
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -168,14 +170,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-307:
+  residual-308:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 307
-            sha: 3187452abd6ffd32d2d854583dfdd05e9a73b8b4
+          - stage: 308
+            sha: ce14d40b97124cfb29ed09cabd2f72284348e4b1
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
