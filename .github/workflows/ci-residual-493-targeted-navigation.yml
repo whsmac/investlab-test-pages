@@ -1,4 +1,4 @@
-name: Residual 610 daily importance evidence regression (NO DEPLOY)
+name: Residual 611 independent move cluster oracle (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,24 +7,18 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 51f74ffe404aa00b991d3463079cacd978c628b1
+          ref: 033daba90c9b0f44baf72f79eac7326aab7af59a
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "51f74ffe404aa00b991d3463079cacd978c628b1"
+        run: test "$(git rev-parse HEAD)" = "033daba90c9b0f44baf72f79eac7326aab7af59a"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Event engine and notebook regression and approved requirement audit
+      - name: Independent overlap graph oracle and existing event regression
         run: |
-          node --test tests/phase2-display-range.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-index-contribution.test.mjs
+          node --test tests/phase2-move-cluster-audit.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-compound-events.test.mjs
           node scripts/audit-phase2-requirements.mjs
-      - name: Install browser test dependency
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
-      - name: Offline event detail and follow-up regression
-        run: node --test tests/market-inflection.browser.test.mjs
