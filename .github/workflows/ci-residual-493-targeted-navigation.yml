@@ -1,4 +1,4 @@
-name: Residual 581 tablet responsive completion regression (NO DEPLOY)
+name: Residual 582 mobile case comparison regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e01c8ed51c1cffbcedba97c867e3673f88386fbd
+          ref: fb594f4e21510830e0114dfb94a46ea720fc2f0b
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "e01c8ed51c1cffbcedba97c867e3673f88386fbd"
+        run: test "$(git rev-parse HEAD)" = "fb594f4e21510830e0114dfb94a46ea720fc2f0b"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
