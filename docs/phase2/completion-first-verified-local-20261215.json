@@ -3505,6 +3505,49 @@
       "remaining": [
         "All linked scopes and actual device/server acceptance."
       ]
+    },
+    {
+      "ids": [
+        "23-115",
+        "23-111",
+        "23-109"
+      ],
+      "stage": "D4",
+      "scope": "548 exact candidate 103d48c: independent arithmetic confirms 20/60 observation moving averages match across full and cropped ranges, invalid date range preserves prior chart; browser wheel zoom-out directly verified at three widths. Actual exchange calendar and input-source completeness remain unverified.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "fe0b607c70f0b84f5fca5ea96b39bfdf59b46a04"
+        },
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "94fdb620df2875d0d7a83cd0265ade524b6ad989"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "c545934dc24bfd1d6345e9da3ae6453a3b63b539"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "1f9925c01711d7ae4e6a816d664f231a63dfe1ea"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "a4e4e45e8c8e604d6561649043bc0f4961dd55fe"
+        }
+      ],
+      "ci": {
+        "runId": 49570954638,
+        "jobId": 152636040619,
+        "test": "Unit regression and approved requirement audit; offline event research, overview and forecast browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "23-115 actual trading-calendar completeness and original-source validation; physical devices."
+      ]
     }
   ]
 }
