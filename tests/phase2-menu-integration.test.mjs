@@ -39,3 +39,9 @@ test('01/02 investment interior pages expose the market navigation without repla
  const pages=["my-portfolio.html","investment-performance.html","virtual-trade-simulator.html","investment-strategy-tracker.html","company-investment-analysis.html","market-trends.html","pilot-ledger.html","data-management.html"];
  for(const file of pages){const h=await readFile(file,'utf8');const group=h.match(/<div class="pilot-navigation-groups">[\s\S]*?<\/details><\/div>/)?.[0];assert.ok(group,file);assert.match(group,/<h2 class="pilot-navigation-heading">투자관리<\/h2>/);assert.match(group,/<nav class="pilot-nav" aria-label="투자관리 메뉴">/);assert.match(group,/<details class="pilot-market-navigation"><summary>시장예측<\/summary>/);const market=group.match(/<nav aria-label="시장예측 메뉴">[\s\S]*?<\/nav>/)?.[0];assert.ok(market,file);assert.deepEqual([...market.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]),modules.map(x=>'./'+x));}
 });
+
+test('all eight investment interior navigation groups retain the complete nine Pilot destinations',async()=>{
+ const pages=['my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','data-management.html'];
+ const routes=['./index.html',...pages.map(x=>'./'+x)];
+ for(const file of pages){const h=await readFile(file,'utf8');const nav=h.match(/<nav class="pilot-nav" aria-label="투자관리 메뉴">[\s\S]*?<\/nav>/)?.[0];assert.ok(nav,file);assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]),routes,file);assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"[^>]*aria-current="page"/g)].map(m=>m[1]),['./'+file]);}
+});
