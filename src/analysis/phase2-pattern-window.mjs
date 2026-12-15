@@ -50,7 +50,7 @@ const gapDays=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
 const calendarMean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const calendarMedian=a=>{if(!a.length)return null;const s=[...a].sort((a,b)=>a-b),i=Math.floor(s.length/2);return s.length%2?s[i]:(s[i-1]+s[i])/2;};
 export function reviewPatternCalendar(rows,{ticker,start,end,searchFrom}={}){
- req(['NDX','SPX'].includes(ticker)&&[start,end,searchFrom].every(calendarDay)&&searchFrom<=start&&start<=end&&Array.isArray(rows)&&rows.length<=12000,'경영주기 연구 기준 오류');
+ req(['NDX','SPX'].includes(ticker)&&[start,end,searchFrom].every(calendarDay)&&searchFrom>='2000-01-01'&&searchFrom<=start&&start<=end&&Array.isArray(rows)&&rows.length<=12000,'경영주기 연구 기준 오류');
  const history=rows.filter(r=>r.date<=end);
  let prev='';for(const r of history){req(calendarDay(r.date)&&r.date>prev&&Number.isFinite(r.close)&&r.close>0,'관측 날짜/종가 오류');prev=r.date;}
  req(history.some(r=>r.date===start)&&history.at(-1)?.date===end,'선택 구간 자료 미확보');
@@ -72,7 +72,8 @@ export function reviewPatternCalendar(rows,{ticker,start,end,searchFrom}={}){
   return {a,excluded};
  };
  // Reference data stops strictly before current window, including boundary confirmation.
- const past=history.filter(r=>r.date<start),ref=classify(past,searchFrom,start),cur=classify(history,start,end);
+ // A reference return must not consume a closing price before the selected research floor.
+ const past=history.filter(r=>r.date>=searchFrom&&r.date<start),ref=classify(past,searchFrom,start),cur=classify(history.filter(r=>r.date>=searchFrom),start,end);
  const ordinary=ref.a.filter(x=>!x.flags.length),stats=a=>({count:a.length,meanPct:calendarMean(a.map(x=>x.returnPct)),medianPct:calendarMedian(a.map(x=>x.returnPct)),upCount:a.filter(x=>x.returnPct>0).length});
  const base=stats(ordinary);
  return {ticker,start,end,searchFrom,referenceEnd:past.at(-1)?.date??null,referenceCount:ref.a.length,referenceExcluded:ref.excluded,currentCount:cur.a.length,currentExcluded:cur.excluded,ordinary:base,groups:groups.map(([id,label])=>{const s=stats(ref.a.filter(x=>x.flags.includes(id))),c=stats(cur.a.filter(x=>x.flags.includes(id)));return {id,label,reference:s,current:c,medianDifferencePctPoints:s.count>=10&&base.count>=10?s.medianPct-base.medianPct:null};}),currentBoundaries:cur.a.filter(x=>x.flags.length),overlappingGroups:true,calendarVerified:false,firstAvailableVerified:false,institutionalIntentVerified:false,causality:null,modelEligible:false};
