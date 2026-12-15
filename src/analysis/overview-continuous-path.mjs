@@ -28,5 +28,5 @@ export function buildOverviewPath(snapshot,{period='short',modelIds=['A','B','C'
  for(const m of active)anchor[m.id]=snapshot.close;
  const rows=[...observed];
  if(active.length)for(let i=0;i<p.horizon;i++)rows.push({date:'D+'+(i+1),observed:null,phase:'scenario',...Object.fromEntries(active.map(m=>[m.id,convert(m.path[i])]))});
- return {ticker:snapshot.ticker,asOf:snapshot.asOf,baseClose:snapshot.close,period,horizon:p.horizon,thresholdPct:p.thresholdPct,status:p.status,profiles,active,rows,anchorIndex:observed.length-1,historyFrom:observed[0].date,historyCount:observed.length,scenarioAvailable:active.length>0,calendarVerified:false,modelEligible:false,actualAlertsEnabled:false};
+ return {ticker:snapshot.ticker,asOf:snapshot.asOf,baseClose:snapshot.close,period,horizon:p.horizon,thresholdPct:p.thresholdPct,status:p.status,profiles,active,rows,anchorIndex:observed.length-1,historyFrom:observed[0].date,historyCount:observed.length,observedValueCount:observed.filter(r=>finite(r.observed)).length,missingObservationCount:observed.filter(r=>r.observed===null).length,scenarioAvailable:active.length>0,calendarVerified:false,modelEligible:false,actualAlertsEnabled:false};
 }
