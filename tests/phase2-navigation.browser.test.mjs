@@ -25,6 +25,18 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  if(file==='market-research-overview.html')assert.equal(await p.locator('a[href="market-inflection-research.html"]').filter({hasText:/^시장 주요 이벤트 연구$/}).count(),1);
  if(file==='pattern-research.html'){const purpose=p.locator('#patternResearchPurpose');assert.equal(await p.title(),'INVESTLAB | 과거 유사패턴 연구');assert.equal(await purpose.isVisible(),true);assert.equal(await purpose.innerText(),'과거와 현재의 시장 흐름을 비교하고 패턴이 반복되는 원인과 이후 주가 움직임을 연구합니다. 반복 여부와 원인은 검증할 연구가설이며, 미래 주가의 반복을 전제하지 않습니다.');assert.match(await p.locator('#patternFormation > p').first().innerText(),/검증할 연구가설/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);}
  const menu=p.locator('.phase2-menu'),content=p.locator('.phase2-content'),investment=menu.locator('.phase2-investment-menu');
+ if(file==='market-inflection-research.html'){
+ const toggle=p.locator('#eventMarketMenuToggle');if(width<=650){
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.equal(await nav.isHidden(),true);assert.ok((await toggle.boundingBox()).height>=48);
+ await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');assert.equal(await nav.isVisible(),true);
+ const links=await nav.locator('a').evaluateAll(nodes=>nodes.map(n=>({x:n.getBoundingClientRect().x,y:n.getBoundingClientRect().y,w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
+ assert.equal(links.length,7);assert.ok(links.every((a,i)=>a.w>=44&&a.h>=44&&Math.abs(a.x-links[0].x)<2&&(!i||a.y>links[i-1].y)));
+ await toggle.click();assert.equal(await nav.isHidden(),true);await toggle.click();
+ assert.equal(await p.locator('#edIndex').evaluate(el=>getComputedStyle(el.closest('.ed-controls')).gridTemplateColumns.split(' ').length),1);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ }else{assert.equal(await toggle.isHidden(),true);assert.equal(await nav.isVisible(),true);}
+ }
+
  assert.equal(await menu.locator('.phase2-menu-title').innerText(),'시장예측');
  assert.equal(await nav.getAttribute('aria-label'),'시장예측 메뉴');
  assert.equal(await investment.locator('summary').innerText(),'투자관리');
