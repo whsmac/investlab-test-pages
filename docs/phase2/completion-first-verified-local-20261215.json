@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "1f0e9f08071b5a7db92e54f7e2b70cf49016e399",
+  "verifiedDevHead": "14b3b7fbf4c99d1f0db6fd74fdc51cdb9581a392",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7320,6 +7320,41 @@
       },
       "remaining": [
         "Arbitrary non-observation event dates with independently verified announcement/session mapping, actual durable shared/private application and operational/user acceptance remain pending; no automatic date shift; retain B."
+      ]
+    },
+    {
+      "ids": [
+        "14-2",
+        "14-3",
+        "23-11"
+      ],
+      "stage": "D1/D4",
+      "scope": "651 A-01 retrospective study of existing previously acquired Treasury-labelled nominal 2026 and two real 2026 Library CSVs, exact complete rendered contents; 238 common numeric dates (Jan 2–Dec 14), 237 adjacent supplied comparisons, no missing/gap bridge. Existing Treasury parser reused. Nominal 10Y +67bp = real 10Y +84bp + simple nominal-real difference -17bp, nominal 10Y−2Y -58bp. Nominal/real daily change Pearson 0.89815388, sign partition 186/11/40. Duplicate real 10Y 238/238 match, rendered text identical; not independent verification and earlier 640 partial table discrepancies unresolved. Local Python and independent JS reproduction, raw bytes not rehashed or published. No inflation forecast, model/alert, actual return or risk validation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_nominal_real.py",
+          "blob": "13902310d6201a243c30b1ce9345726ad9c0540b"
+        },
+        {
+          "path": "tests/test_phase2_a01_nominal_real.py",
+          "blob": "53dd11e0866ef5d492b67f4369dff11750269abf"
+        },
+        {
+          "path": "docs/phase2/a01-nominal-real-par-yield-descriptive-651-20261216.json",
+          "blob": "20d5fc0ef814ed736623d8224d8571f9f2c69fcf"
+        }
+      ],
+      "ci": {
+        "runId": 49635239749,
+        "jobId": 152866967416,
+        "test": "Exact candidate SHA; 2 synthetic comparison tests, 7 Treasury extension tests, 40 direct CSV tests, report JSON parse and 587-row audit. Actual Library rendered source study executed locally separately.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent source authentication/rights, earlier transcription discrepancy reconciliation, broader recent-three-year actual overlap, genuine index return/event/control and forecast-performance validation, operational acceptance. No B/C promotion."
       ]
     }
   ]
