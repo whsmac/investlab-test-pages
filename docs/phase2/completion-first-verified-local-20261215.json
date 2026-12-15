@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
-  "asOf": "2026-12-15",
-  "verifiedDevHead": "292ca60aa3968ffbbd8531061fc68d688b9e5d1c",
+  "asOf": "2026-12-16",
+  "verifiedDevHead": "d27a3c677ed2759bcb8113fff0037f2125de9b8b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3851,6 +3851,41 @@
       },
       "remaining": [
         "Permanent ID and source/version lineage across all research modules; operational acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-91",
+        "23-121",
+        "23-122"
+      ],
+      "stage": "D4",
+      "scope": "568 exact candidate d27a3c6: candidate picker opens and closes via emulated touch at 320/390 widths, remains inside 850px viewport, buttons at least 44px and footer computed sticky. Desktop keyboard and three-module regressions passed. Synthetic data only; no physical device or full dense touch coverage claim.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "e36cb739e896cb3b832848038530cb9d80e0ceac"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "094e18e7a3028c1a0ca5a8ea822149df5c1ce162"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "fc71180ede215f2f2736ffd1960768ce0ba58b8e"
+        }
+      ],
+      "ci": {
+        "runId": 49575572469,
+        "jobId": 152652538269,
+        "test": "Exact candidate SHA; 54 unit tests; approved requirement audit 587 rows; 6 offline browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical iPhone/Android acceptance; dense-marker target selection and short viewport/scroll behavior; full applicable graph coverage and actual research records."
       ]
     }
   ]
