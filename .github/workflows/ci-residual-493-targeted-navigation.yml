@@ -1,4 +1,4 @@
-name: Residual 591 institution publication window consistency regression (NO DEPLOY)
+name: Residual 592 institution no invented target or future path regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 39eacffcb723799451cb9923d7b1608816e3df7b
+          ref: dada9bf0f35d34ac332ad31845d7dc05f7bf86c9
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "39eacffcb723799451cb9923d7b1608816e3df7b"
+        run: test "$(git rev-parse HEAD)" = "dada9bf0f35d34ac332ad31845d7dc05f7bf86c9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
