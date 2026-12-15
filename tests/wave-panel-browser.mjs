@@ -64,7 +64,7 @@ await page.locator('#ls-optimistic-index').fill('20');
 await page.locator('#ls-base-index').fill('5');
 await page.locator('#ls-pessimistic-index').fill('-20');
 await page.locator('#lsRun').click();
-await page.locator('#longHistory details summary').click();
+await page.locator('#longHistory summary').filter({hasText:/^로컬 지수 CSV 선택$/}).click();
 await page.locator('#lhConsent').check();
 await page.locator('#lhSource').fill('synthetic history fixture');
 await page.locator('#lhFile').setInputFiles({name:'history.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close\n2023-01-30,80\n2023-01-31,82\n2024-01-26,98\n2024-01-29,\n2024-01-30,99\n2024-01-31,100\n2024-02-01,123')});
