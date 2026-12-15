@@ -1,0 +1,5 @@
+# D10 residual 370–371 — fixed-cohort lag comparison (candidate)
+
+370: Existing read-only yield and C&I bank delinquency observations were compared with fixed 0–4 quarter lags, using identical base quarters for every lag. Full period starts in 2000; recent period uses 12 common quarter labels. Require all intervening quarters and the preceding quarter within scope. Actual values remain private; no provider request, private repository write or public data publication.
+
+371: Extend existing descriptive comparison rather than a new engine. Exact rational observed slope means and decimal delinquency changes; counts of same/opposite/zero direction, correlation null for constant or insufficient sample. No best-lag selection, independent sample claim, first-availability or causal claim. This is not forecast validation or stock return evidence. Synthetic tests cover fixed cohorts, missing periods, short windows and count reconciliation. No requirement promotion or actual DB/model/deployment action. Exact CI pending.
