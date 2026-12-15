@@ -1,0 +1,59 @@
+{
+  "format": "INVESTLAB_SLOOS_SEC_REVIEW_V1",
+  "recordedDate": "2026-12-15",
+  "sloos": {
+    "classification": "previously-manually-transcribed-official-table",
+    "editions": 3,
+    "statedPageDates": [
+      "2007-11-05",
+      "2008-02-04",
+      "2008-05-05"
+    ],
+    "countCells": 60,
+    "derivedNetValues": 12,
+    "independentCalculationReferenceMismatches": 0,
+    "invalidCounts": 0,
+    "chronologyMismatches": 0,
+    "netSigns": [
+      [
+        1,
+        1,
+        -1,
+        -1
+      ],
+      [
+        1,
+        1,
+        -1,
+        -1
+      ],
+      [
+        1,
+        1,
+        0,
+        -1
+      ]
+    ],
+    "sourceByteHash": null,
+    "originalResponseVerified": false,
+    "firstAvailableVerified": false,
+    "publicationTimeVerified": false,
+    "completeHistory": false
+  },
+  "sec": {
+    "archiveUploadCommitObserved": true,
+    "archiveFileName": "SEC-companyfacts-2026-12-09.zip",
+    "archiveContentsInspected": false,
+    "archiveHashVerified": false,
+    "issuerCoverageVerified": false,
+    "accessionAndFilingTimeVerified": false,
+    "modelEligible": false
+  },
+  "actualEmpiricalResults": null,
+  "modelEligible": false,
+  "actualAlertsEnabled": false,
+  "rightsVerified": false,
+  "newProviderRequests": 0,
+  "privateArchiveWrites": 0,
+  "databaseWrites": 0
+}
