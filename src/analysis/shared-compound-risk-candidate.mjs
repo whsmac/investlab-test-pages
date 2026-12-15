@@ -22,11 +22,13 @@ function reviewDomainOverlap(risk,timeline){
   for(const [i,x] of active.entries())for(const key of [x.source?'source:'+x.source:null,x.ref?'evidence:'+x.ref:null].filter(Boolean)){if(tokens.has(key))parent[root(i)]=root(tokens.get(key));else tokens.set(key,i);}
   const states=domains.map(d=>{
    const rs=rules.filter(r=>r.domainId===d.id),xs=active.filter(x=>x.domainId===d.id);
-   const complete=rs.length>0&&rs.every(r=>r.points[k]?.state!=='unknown');
+   const reviewableRules=rs.filter(r=>['candidate','active','released','not-met'].includes(r.points[k]?.state)).length;
+   const complete=rs.length>0&&reviewableRules===rs.length;
    const groupIds=xs.map(x=>root(active.indexOf(x))),freshGroupIds=xs.filter(x=>x.fresh).map(x=>root(active.indexOf(x)));
-   return {id:d.id,declaredRules:rs.length,complete,state:xs.length?'active':complete?'no-active':'unknown',activeIndicators:xs.map(x=>x.id),freshIndicators:xs.filter(x=>x.fresh).map(x=>x.id),groupIds:[...new Set(groupIds)],freshGroupIds:[...new Set(freshGroupIds)]};
+   return {id:d.id,declaredRules:rs.length,reviewableRules,unreviewableRules:rs.length-reviewableRules,complete,state:xs.length?'active':complete?'no-active':'unknown',activeIndicators:xs.map(x=>x.id),freshIndicators:xs.filter(x=>x.fresh).map(x=>x.id),groupIds:[...new Set(groupIds)],freshGroupIds:[...new Set(freshGroupIds)]};
   });
-  return {asOf:s.asOf,domains:states,activeDomainCount:states.filter(d=>d.state==='active').length,unknownDomainCount:states.filter(d=>d.state==='unknown').length,sourceGroupCount:new Set(active.map((_,i)=>root(i))).size};
+  const coverage={completeActive:states.filter(d=>d.complete&&d.state==='active').length,completeNoActive:states.filter(d=>d.complete&&d.state==='no-active').length,partialActive:states.filter(d=>!d.complete&&d.state==='active').length,incompleteNoActive:states.filter(d=>d.declaredRules>0&&!d.complete&&d.state!=='active').length,undeclared:states.filter(d=>d.declaredRules===0).length};
+  return {asOf:s.asOf,domains:states,coverage,activeDomainCount:coverage.completeActive+coverage.partialActive,unknownDomainCount:coverage.incompleteNoActive+coverage.undeclared,sourceGroupCount:new Set(active.map((_,i)=>root(i))).size};
  });
  const pairs=[];
  for(let i=0;i<domains.length;i++)for(let j=i+1;j<domains.length;j++){

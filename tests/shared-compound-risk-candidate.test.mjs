@@ -67,3 +67,14 @@ test('439-440 sampled joint episodes retain history, distinguish incomplete clos
  assert.equal(closed.jointEpisodes.reduce((n,e)=>n+e.checks,0),closed.jointActiveChecks);
  const p=overlapFixture();p.records=[];const none=reviewCompoundRiskCandidate(p,overlapOpts).overlap.pairs[0];assert.deepEqual(none.jointEpisodes,[]);assert.equal(none.longestObservedJointSpanDays,null);
 });
+
+
+test('441-442 partial active domain is not complete or pair comparable; coverage partitions all domains',()=>{
+ const input=overlapFixture();input.directionReview.rules.push({...input.directionReview.rules[0],indicatorId:'I11',sourceId:'demo-missing'});
+ const r=reviewCompoundRiskCandidate(input,overlapOpts).overlap,c=r.current,d=c.domains.find(d=>d.id==='R03'),p=r.pairs[0];
+ assert.deepEqual(c.coverage,{completeActive:1,completeNoActive:0,partialActive:1,incompleteNoActive:0,undeclared:14});
+ assert.equal(Object.values(c.coverage).reduce((a,b)=>a+b,0),16);assert.equal(d.declaredRules,2);assert.equal(d.reviewableRules,1);assert.equal(d.unreviewableRules,1);assert.equal(d.complete,false);assert.equal(d.state,'active');assert.equal(p.comparableChecks,0);assert.equal(p.jointActiveShare,null);assert.equal(p.jointEpisodeCount,0);assert.equal(r.actualAlertsEnabled,false);
+ for(const s of r.checkpoints)assert.equal(Object.values(s.coverage).reduce((a,b)=>a+b,0),16);
+ const full=reviewCompoundRiskCandidate(overlapFixture(),overlapOpts).overlap.current;assert.deepEqual(full.coverage,{completeActive:2,completeNoActive:0,partialActive:0,incompleteNoActive:0,undeclared:14});
+ const missing=overlapFixture();missing.records=[];const empty=reviewCompoundRiskCandidate(missing,overlapOpts).overlap.current;assert.deepEqual(empty.coverage,{completeActive:0,completeNoActive:0,partialActive:0,incompleteNoActive:2,undeclared:14});
+});
