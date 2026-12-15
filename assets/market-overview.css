@@ -8,3 +8,14 @@
 #moCaseDialog{width:min(94vw,820px);box-sizing:border-box;overflow-wrap:anywhere}#moCaseDialog svg{max-width:100%}#moCaseDialog button{min-height:44px}#moCaseChooser select{max-width:100%;min-width:0;overflow:hidden}#moCaseChooser button{min-height:44px}#moCaseDialog .overview-scroll{max-width:100%}
 
 #overviewRiskReview,#orOutput{min-width:0;overflow-wrap:anywhere}#orFile{max-width:100%}#orHistory svg{max-width:100%}#orDomains details{padding:8px 0;border-bottom:1px solid #536785}#overviewRiskReview button{min-height:44px}
+
+/* Residual 296: bounded table readability, retaining original data and chart scales. */
+.research-table-scroll-hint{display:none}
+.research-table-scroll:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
+@media(max-width:650px){
+ .research-table-scroll-hint{display:block;font-size:16px;line-height:1.5}
+ .research-table-scroll{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+ .research-table-scroll table{font-size:16px;line-height:1.5}
+ .research-table-scroll th,.research-table-scroll td{padding:9px;white-space:nowrap}
+ 
+}

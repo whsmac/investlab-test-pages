@@ -30,3 +30,14 @@
 
 #patternClaims .wave-scroll{display:block;width:100%;max-width:100%;overflow-x:auto;margin:8px 0}
 #patternClaims input[type=checkbox]{width:auto}
+
+/* Residual 296: bounded table readability, retaining original data and chart scales. */
+.research-table-scroll-hint{display:none}
+.research-table-scroll:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
+@media(max-width:650px){
+ .research-table-scroll-hint{display:block;font-size:16px;line-height:1.5}
+ .research-table-scroll{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+ .research-table-scroll table,#eventDiscovery .research-table-scroll table,#edDetail .research-table-scroll table{font-size:16px;line-height:1.5}
+ .research-table-scroll th,.research-table-scroll td,#eventDiscovery .research-table-scroll th,#eventDiscovery .research-table-scroll td,#edDetail .research-table-scroll th,#edDetail .research-table-scroll td{padding:9px;white-space:nowrap}
+ #edRows button,#edHistoricalRows button{font-size:17px;min-height:48px;line-height:1.45}
+}
