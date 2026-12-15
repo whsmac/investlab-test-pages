@@ -1,4 +1,4 @@
-name: Residual 248 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 249 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 248
-            sha: 920c3dee872b5dcd33098bdf92c36657003aea85
+          - stage: 249
+            sha: 8aa97b669a5e7dffacf255cf48ee08658ad382d3
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -54,8 +54,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 248
-            sha: 920c3dee872b5dcd33098bdf92c36657003aea85
+          - stage: 249
+            sha: 8aa97b669a5e7dffacf255cf48ee08658ad382d3
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -75,8 +75,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 248
-            sha: 920c3dee872b5dcd33098bdf92c36657003aea85
+          - stage: 249
+            sha: 8aa97b669a5e7dffacf255cf48ee08658ad382d3
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -118,14 +118,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-248:
+  residual-249:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 248
-            sha: 920c3dee872b5dcd33098bdf92c36657003aea85
+          - stage: 249
+            sha: 8aa97b669a5e7dffacf255cf48ee08658ad382d3
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -321,6 +321,8 @@ jobs:
         run: python -m unittest discover -s tests -p test_phase2_macro_release_coverage.py
       - name: Explicit residual 247 monthly descriptive macro research
         run: python -m unittest discover -s tests -p test_phase2_macro_monthly_descriptive.py
+      - name: Explicit residual 249 observed nominal spread
+        run: python -m unittest discover -s tests -p test_phase2_nominal_spread_observed.py
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
