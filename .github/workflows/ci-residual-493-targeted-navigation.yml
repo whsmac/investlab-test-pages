@@ -1,4 +1,4 @@
-name: Residual 562 cross-module actual event navigation (NO DEPLOY)
+name: Residual 564 corrected event navigation fixture (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d386aa8bbb81bbd5c9ccb174d8ee34ba26de7593
+          ref: 147d5873ca9afeb90b6817bb712e290c6c9e4564
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "d386aa8bbb81bbd5c9ccb174d8ee34ba26de7593"
+        run: test "$(git rev-parse HEAD)" = "147d5873ca9afeb90b6817bb712e290c6c9e4564"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
