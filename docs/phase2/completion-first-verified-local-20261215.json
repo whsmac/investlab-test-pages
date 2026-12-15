@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "53a83755ffe2b600fac84dfc82504c108fe46046",
+  "verifiedDevHead": "f545c25f270035a81199ab7468d1a00987624094",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -406,6 +406,86 @@
       "remaining": [
         "Actual market data and physical device acceptance"
       ]
+    },
+    {
+      "id": "24-8",
+      "stage": "D7",
+      "original": "모델별 그래프 표시·숨기기 기능",
+      "scope": "Local multi-model selection, individual/all off and restore, invariant observation paths and date range, four viewport widths; actual device acceptance separate",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "blob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "7b6f0a62835b1d3462cf75edf3d076c89ac82491"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "824941dc4a841a32d8471eb21150f69742043b98"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "blob": "6d3befd49e6986ae4c467e2a8e24c5a6056222b2"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "6ff9871185381671e685120a2b304915d0e455b4"
+        }
+      ],
+      "ci": {
+        "runId": 49506583490,
+        "jobId": 152410212313,
+        "test": "Explicit residual 317 requirement 24-8 model visibility",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device/user acceptance; authenticated real forecast records and actual model validation separate"
+      ]
+    },
+    {
+      "id": "24-1",
+      "stage": "D7",
+      "original": "모델별 직관적인 한글 명칭 사용",
+      "scope": "Six existing A–F approved research names, version labels and unknown-ID disclaimer; actual engines and performance explicitly unverified",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-model-definitions.mjs",
+          "blob": "87246eb5bc6b78b4aacc8a4f14a7fbe88081b457"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "7b6f0a62835b1d3462cf75edf3d076c89ac82491"
+        },
+        {
+          "path": "tests/phase2-core-indicators.test.mjs",
+          "blob": "afb3f39135b0d7b99b581e64821458d9d8f1f8b4"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "6ff9871185381671e685120a2b304915d0e455b4"
+        }
+      ],
+      "ci": {
+        "runId": 49506583490,
+        "jobId": 152410212313,
+        "test": "Explicit residual 318 requirement 24-1 model labels",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device/user acceptance; authenticated real forecast records and actual model validation separate"
+      ]
     }
   ],
   "pending": [
@@ -434,12 +514,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 11,
+    "developmentCompletionVerified": 13,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 11,
+      "A": 13,
       "B": 250,
-      "C": 215,
+      "C": 213,
       "D": 59
     }
   },
