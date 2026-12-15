@@ -1,4 +1,4 @@
-name: Residual 647 A-01 H10 offline FX reproducibility (NO DEPLOY)
+name: Residual 648 confidence evidence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,21 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e27f1a347c483315b305ea2fab6bd310f520c9e2
+          ref: 8acc6f628c8bc1237682331365256d1dd37b6539
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "e27f1a347c483315b305ea2fab6bd310f520c9e2"
+        run: test "$(git rev-parse HEAD)" = "8acc6f628c8bc1237682331365256d1dd37b6539"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Offline FX reproduction and source adapter tests and requirements audit
+      - name: Direction, compound, evidence separation and requirement audit
         run: |
-          python3 -m unittest discover -s tests -p 'test_phase2_a01_fx_comparison.py'
-          python3 -m unittest discover -s tests -p 'test_phase2_market_source.py'
-          python3 -m unittest discover -s tests -p 'test_phase2_direct_csv.py'
-          python3 -m json.tool docs/phase2/a01-fx-direction-descriptive-647-20261216.json > /dev/null
+          node --test tests/overview-risk-review.test.mjs tests/shared-compound-risk-candidate.test.mjs tests/phase2-market-case-compare.test.mjs
           node scripts/audit-phase2-requirements.mjs
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Isolated overview mobile regressions
+        run: node --test tests/overview-risk-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs
