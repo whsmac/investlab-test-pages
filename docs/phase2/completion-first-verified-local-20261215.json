@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "82f2ea1674834cbcbe24b132879e87d0b6a1f885",
+  "verifiedDevHead": "5d89dc43729499c163e1887bc12d29752496009f",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6489,6 +6489,43 @@
       },
       "remaining": [
         "Remaining full-size status and detail surfaces, actual-device acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "07"
+      ],
+      "stage": "D8",
+      "scope": "631 continuous observed and historical median candidate paths: exact observed date span and count of present/missing closes, explicit no interpolation, relative future observation index and anchor date with no issued-forecast claim, two distinct model paths and independent visibility, three-width browser and report handoff tests. Synthetic fixtures; no actual model or issued forecast.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/overview-continuous-path.mjs",
+          "blob": "48215456f22350c6320c8c2b9b757a2bc889b013"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "7e27721fd30e6ccf4bd2a84f4f44ddf66e2513b4"
+        },
+        {
+          "path": "tests/overview-continuous-path.test.mjs",
+          "blob": "e6710a7dd7e329a37b0b1f5e518694f8e5a58c93"
+        },
+        {
+          "path": "tests/overview-continuous-path.browser.test.mjs",
+          "blob": "0d06acc06aa9005635ebd32f8f144045535ae80a"
+        }
+      ],
+      "ci": {
+        "runId": 49621610534,
+        "jobId": 152818161605,
+        "test": "Exact 631 candidate; 11 unit tests, 587-row audit, 1 three-width browser test",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual approved observation and issued model forecasts, independent calendar, E/F connection and operational acceptance."
       ]
     }
   ]
