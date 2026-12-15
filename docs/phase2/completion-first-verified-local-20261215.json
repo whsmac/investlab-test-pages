@@ -856,6 +856,44 @@
       "remaining": [
         "Real member/server storage, actual AI automatic synthesis, independent evidence and user acceptance remain separate"
       ]
+    },
+    {
+      "id": "25-33",
+      "stage": "D9",
+      "original": "사용자의 회의자료 후보 추가·제외 및 순서 변경",
+      "scope": "Local synthetic weekly/monthly report candidate include/exclude/reinclude/reorder, manual choice, stable order on reload and in generated report; existing automatic candidate list not auto selected.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-selection.mjs",
+          "blob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "c7146db628c829f7f5e533f6b2a9564378ff5500"
+        },
+        {
+          "path": "tests/shared-report-selection.test.mjs",
+          "blob": "232d446bf1394fef6f5fa3c562ad0eddd841f804"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "f85cdb7e9ca568c3b655bf9a844657efc9c5ba0f"
+        }
+      ],
+      "ci": {
+        "runId": 49519694066,
+        "jobId": 152455604492,
+        "test": "Explicit residual 362-363 synthesis and meeting selection",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual research data/server and operational acceptance remain separate; later report changes need cumulative regression"
+      ]
     }
   ],
   "pending": [
@@ -888,11 +926,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 22,
+    "developmentCompletionVerified": 23,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 22,
-      "B": 249,
+      "A": 23,
+      "B": 248,
       "C": 206,
       "D": 58
     }
