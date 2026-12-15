@@ -1,0 +1,60 @@
+{
+  "format": "INVESTLAB_SEC_FILING_TIMING_COVERAGE_V1",
+  "classification": "recorded-official-index-labels-only",
+  "reviewDate": "2026-12-15",
+  "total": 27,
+  "sameDayAcceptance": 7,
+  "priorDayAcceptance": 20,
+  "displayedAtOrAfter1600": 27,
+  "displayedAtOrAfter1730": 20,
+  "filingDelayDays": {
+    "min": 22,
+    "max": 37
+  },
+  "byIssuer": [
+    {
+      "ticker": "MSFT",
+      "indexReviewed": 5,
+      "statementCompared": 0,
+      "priorDayAcceptance": 0
+    },
+    {
+      "ticker": "GOOGL",
+      "indexReviewed": 5,
+      "statementCompared": 0,
+      "priorDayAcceptance": 5
+    },
+    {
+      "ticker": "AMZN",
+      "indexReviewed": 5,
+      "statementCompared": 0,
+      "priorDayAcceptance": 5
+    },
+    {
+      "ticker": "META",
+      "indexReviewed": 5,
+      "statementCompared": 2,
+      "priorDayAcceptance": 5
+    },
+    {
+      "ticker": "TSLA",
+      "indexReviewed": 5,
+      "statementCompared": 0,
+      "priorDayAcceptance": 5
+    },
+    {
+      "ticker": "SPCX",
+      "indexReviewed": 2,
+      "statementCompared": 0,
+      "priorDayAcceptance": 0
+    }
+  ],
+  "statementCompared": 2,
+  "rawFilesSaved": 0,
+  "firstAvailableVerifiedCount": 0,
+  "modelEligible": false,
+  "selectionAuthorized": false,
+  "actualMarketReturns": null,
+  "providerRequests": 0,
+  "databaseWrites": 0
+}
