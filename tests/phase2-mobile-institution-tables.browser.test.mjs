@@ -119,3 +119,20 @@ test('597 original target precision and numeric value remain identical in graph,
  await p.locator('#institutionConsent').uncheck();assert.equal(await p.locator('[data-it-target]').count(),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await b.close();}
 });
+
+
+test('600 different institutions share one date axis and retain original publication times',async()=>{
+ const b=await chromium.launch();try{for(const width of [390,1280]){const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const root=path.resolve('.'),origin='https://research.invalid',outside=[],errors=[];
+ await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');
+ const fixture=[{...a,id:'first',target:'2098-06-28',publishedAt:'2024-01-01T23:30:00-05:00'},{...a,id:'second',groupId:'g2',institution:'fixture B',target:'2098-09',precision:'month',publishedAt:'2024-01-20T09:15:00+09:00',value:120},{...a,id:'third',groupId:'g3',institution:'fixture C',target:'2099',precision:'year',publishedAt:'2024-01-31T12:00:00Z',value:150}];
+ await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'synthetic-targets.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:fixture}))});
+ await p.locator('#itTimeline').waitFor({state:'visible'});assert.equal(await p.locator('#itChart svg').count(),1);assert.equal(await p.locator('[data-it-target]').count(),3);assert.equal(await p.locator('[data-it-row]').count(),3);
+ const geometry=await p.locator('#itChart svg').evaluate(g=>{const x=(id,attr)=>Number(g.querySelector('[data-it-target="'+id+'"] '+(id==='first'?'circle':'line')).getAttribute(attr));return [x('first','cx'),x('second','x1'),x('second','x2'),x('third','x1'),x('third','x2')];});assert.ok(geometry.every(Number.isFinite));assert.ok(geometry.every((v,i)=>i===0||v>geometry[i-1]));
+ for(const item of fixture){const row=p.locator('[data-it-row="'+item.id+'"]');assert.equal(await row.locator('time').getAttribute('datetime'),item.publishedAt);assert.equal(await row.locator('time').innerText(),item.publishedAt);await row.locator('button').click();assert.ok((await p.locator('#itDetail').innerText()).includes(item.publishedAt));}
+ await p.locator('#institutionTarget').selectOption('2098-09');assert.equal(await p.locator('[data-it-target]').count(),1);assert.equal(await p.locator('[data-it-target="second"]').count(),1);assert.equal(await p.locator('[data-it-row="second"]').count(),1);
+ await p.locator('#institutionTarget').selectOption('');assert.equal(await p.locator('[data-it-target]').count(),3);assert.equal(await p.locator('#itChart polyline').count(),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#institutionConsent').uncheck();assert.equal(await p.locator('[data-it-target]').count(),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}}finally{await b.close();}
+});
