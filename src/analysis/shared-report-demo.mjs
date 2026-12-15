@@ -59,7 +59,8 @@ export function readReportContributions(raw,{start,end,asOf,consent=false,worksp
  }
  return {archives:structuredClone(raw),items,modelEligible:false,actualDelivery:false,synthetic:true};
 }
-export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,selectedIds,stances={},references=[],notices=[],agenda='',overview=null,marketContext=null,contributions=null},{consent=false}={}){
+export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,selectedIds,stances={},references=[],notices=[],agenda='',overview=null,marketContext=null,contributions=null,...unexpected},{consent=false}={}){
+ req(Reflect.ownKeys(unexpected).length===0,'공동 보고서 허용 필드 이외 자료 연결 금지');
  req(consent===true&&typeof id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(id)&&Number.isSafeInteger(version)&&version>=1,'합성 보고서 확인 필요');
  const period=reportPeriod({kind,end,start,asOf}),clean=readSharedDemoPacket({format:SHARED_DEMO_FORMAT,records},{consent:true}),eligible=eligibleRecords(clean,asOf,end);
  const candidates=reportCandidates(clean,{kind,end,start,asOf}),allowed=new Set(candidates.map(x=>x.id));
