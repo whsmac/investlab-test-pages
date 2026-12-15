@@ -16,6 +16,8 @@ export function validateEventAnchorSet(packets,{latestDate}={}){
  }
  return packets;
 }
+// Scoped research candidate reference, not a permanent identifier or source-version proof.
+export function eventAnchorKey(ticker,id){req(['NDX','SPX'].includes(ticker)&&typeof id==='string'&&/^(DD|UP|MA)-/.test(id)&&day(id.slice(3)),'사건 참조 범위 오류');return ticker+'|'+id;}
 export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all',windowDays=3,relatedOnly=false}={}){
  const t=parseResearchInstant(asOf);
  req(t!==null&&['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&['all','decline','surge','weekly','none'].includes(kind)&&[1,3,7].includes(windowDays)&&typeof relatedOnly==='boolean','이벤트 조회 조건 오류');
@@ -32,7 +34,7 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
   for(const e of p.events){
    if(e.observation_date<researchFrom||e.observation_date>through||e.context_cutoff_date>yesterday)continue;
    const observed=observedByDate.get(e.observation_date),prior=observed?.prior;
-   events.push({key:p.ticker+'|'+e.id,id:e.id,date:e.observation_date,confirmationDate:e.context_cutoff_date,kind:e.kind,source:p.source,calendar:p.calendar,sourceAsOf:p.data_as_of,sourceFirstDate:p.first_observation,sourceLastDate:p.last_observation,observed:observed?.value??null,priorObservedDate:prior?.date??null,priorObservedValue:prior?.value??null,observedChangePct:prior?(observed.value/prior.value-1)*100:null,causalImpactVerified:false});
+   events.push({key:eventAnchorKey(p.ticker,e.id),id:e.id,date:e.observation_date,confirmationDate:e.context_cutoff_date,kind:e.kind,source:p.source,calendar:p.calendar,sourceAsOf:p.data_as_of,sourceFirstDate:p.first_observation,sourceLastDate:p.last_observation,observed:observed?.value??null,priorObservedDate:prior?.date??null,priorObservedValue:prior?.value??null,observedChangePct:prior?(observed.value/prior.value-1)*100:null,causalImpactVerified:false});
   }
  }
  events.sort((a,b)=>a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
