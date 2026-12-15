@@ -75,6 +75,13 @@ test('27-8 convert the same statement on an exact common prior close, keep origi
  assert.equal(await chart.locator('[data-conversion-chart-point]').count(),0);assert.equal(await chart.locator('[data-conversion-chart-withheld]').count(),5);
 
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+
+ const expanded=[...sample,...Array.from({length:10},(_,i)=>({...a,id:'page-'+i,publishedAt:'2024-01-'+String(i+2).padStart(2,'0')+'T12:00:00Z',value:130+i}))];
+ await p.locator('#institutionFile').setInputFiles({name:'synthetic-many-conversions.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:expanded}))});
+ await p.waitForFunction(()=>document.querySelector('#institutionReviewStatus')?.textContent.includes('사용자 입력 자료'));if(!await section.isVisible()){if(!await p.locator('#institutionActualConsent').isChecked())await p.locator('#institutionActualConsent').check();await p.locator('#institutionActualSource').fill('synthetic fixture');await p.locator('#institutionActualFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close\n2023-12-28,80\n2023-12-29,100\n2024-01-01,100\n')});}
+ await section.waitFor({state:'visible'});await p.locator('#institutionConversionDate').fill('2023-12-28');
+ assert.equal(await section.locator('[data-conversion-id]').count(),15);const firstIds=await chart.locator('[data-conversion-chart-id]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-conversion-chart-id')));assert.equal(firstIds.length,12);
+ await chart.getByRole('button',{name:'다음 발표'}).click();const secondIds=await chart.locator('[data-conversion-chart-id]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-conversion-chart-id')));assert.equal(secondIds.length,3);assert.equal(new Set([...firstIds,...secondIds]).size,15);assert.equal(await chart.getByRole('button',{name:'다음 발표'}).isDisabled(),true);await chart.getByRole('button',{name:'이전 발표'}).click();assert.deepEqual(await chart.locator('[data-conversion-chart-id]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-conversion-chart-id'))),firstIds);
  await p.locator('#institutionActualConsent').uncheck();assert.equal(await section.isHidden(),true);assert.equal(await section.locator('[data-conversion-id]').count(),0);assert.equal(await p.locator('#institutionConversionDate').inputValue(),'');
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{await context.close();}}}finally{await browser.close();}
