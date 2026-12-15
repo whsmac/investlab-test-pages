@@ -1,4 +1,4 @@
-name: Residual 502 local VIX review tests (NO DEPLOY)
+name: Residual 505 VIX onset and calendar comparison tests (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 30714b5a84b8fd02d0dfba981cdd8ec0eb03176a
+          ref: 7f986740367237aa5c86134db10ca6e861e8c27d
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "30714b5a84b8fd02d0dfba981cdd8ec0eb03176a"
+        run: test "$(git rev-parse HEAD)" = "7f986740367237aa5c86134db10ca6e861e8c27d"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -22,6 +22,6 @@ jobs:
         with:
           node-version: '22'
       - name: Synthetic local review tests only; no source file upload
-        run: python -m unittest discover -s tests -p 'test_review_vix_intraday_persistence.py' -v
+        run: python -m unittest discover -s tests -p 'test_review_vix*.py' -v
       - name: Approved requirement audit
         run: node scripts/audit-phase2-requirements.mjs
