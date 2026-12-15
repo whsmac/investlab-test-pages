@@ -1,0 +1,40 @@
+{
+  "format": "INVESTLAB_STORED_INSTITUTION_REVISION_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "sourceCommit": "cd2d79f951536eaaafc9b49e72546f09816fb0e7",
+  "sourcePath": "docs/phase2/institution-evidence-samples-20261215.json",
+  "classification": "stored publisher-summary descriptive comparison; public dates are not independently verified first availability",
+  "result": {
+    "observedRecords": 2,
+    "comparableRevisionPairs": 1,
+    "pairs": [
+      {
+        "fromId": "GS-SPX-20260429",
+        "toId": "GS-SPX-20260528",
+        "providerId": "goldman-sachs",
+        "ticker": "SPX",
+        "targetYear": 2026,
+        "fromPoints": 7600,
+        "toPoints": 8000,
+        "changePoints": 400,
+        "publicationGapDays": 29,
+        "quotedReferenceGapDays": 32,
+        "fromReferenceLagDays": 5,
+        "toReferenceLagDays": 2,
+        "targetStatus": "pending-year-end",
+        "actualOutcome": null,
+        "forecastSkill": null
+      }
+    ],
+    "policyRateComparablePairs": 0,
+    "firstAvailableVerified": false,
+    "rightsVerified": false,
+    "marketReaction": null,
+    "actualForecastSkill": null,
+    "sharedPublicationAllowed": false,
+    "modelEligible": false,
+    "newProviderRequests": 0,
+    "databaseWrites": 0,
+    "requirementsPromoted": 0
+  }
+}

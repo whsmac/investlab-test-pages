@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {reviewStoredInstitutionRevisions as review} from '../src/analysis/phase2-stored-institution-revisions.mjs';
+const load=n=>JSON.parse(readFileSync(new URL('../docs/phase2/'+n+'-20261215.json',import.meta.url),'utf8'));
+const p=load('institution-evidence-samples'), expected=load('stored-institution-revision-review');
+test('recorded publisher summaries give a descriptive revision only',()=>{const before=JSON.stringify(p),r=review(p);assert.deepEqual(r,expected.result);assert.equal(r.pairs[0].changePoints,400);assert.equal(r.pairs[0].publicationGapDays,29);assert.equal(r.pairs[0].quotedReferenceGapDays,32);assert.equal(r.actualForecastSkill,null);assert.equal(r.modelEligible,false);assert.equal(JSON.stringify(p),before);});
+test('date cutoff excludes same day and later records and never invents outcome',()=>{assert.equal(review(p,{asOf:'2026-04-29'}).observedRecords,0);assert.equal(review(p,{asOf:'2026-05-28'}).comparableRevisionPairs,0);assert.equal(review(p,{asOf:'2026-05-29'}).comparableRevisionPairs,1);const r=review(p,{asOf:'2027-01-01'});assert.equal(r.pairs[0].targetStatus,'outcome-unverified');assert.equal(r.pairs[0].actualOutcome,null);});
+test('duplicate, mismatched series, scenario, dates and elevated gates rejected',()=>{for(const mutate of [x=>x.forecasts[1].id=x.forecasts[0].id,x=>x.forecasts[1].ticker='NDX',x=>x.forecasts[1].scenario='risk',x=>x.forecasts[1].quotedReferenceDate='2026-05-30',x=>x.forecasts[1].publicArticleDate=x.forecasts[0].publicArticleDate,x=>x.forecasts[1].value=NaN,x=>x.rightsVerified=true,x=>x.forecasts[1].sourceUrl=x.forecasts[0].sourceUrl]){const x=structuredClone(p);mutate(x);assert.throws(()=>review(x));}assert.throws(()=>review(p,{asOf:'2026-02-30'}));});
