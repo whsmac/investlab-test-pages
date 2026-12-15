@@ -1,4 +1,4 @@
-name: Residual 434-435 exact candidate long risk evidence reuse (NO DEPLOY)
+name: Residual 436 exact candidate report period completion evidence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 435
-            sha: 45e7efcc8d00755b296ee63a2813fa314fb46ef1
+          - stage: 436
+            sha: ad910cce68352d95b5e8363e5f8a86f94d427f77
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -190,8 +190,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 435
-            sha: 45e7efcc8d00755b296ee63a2813fa314fb46ef1
+          - stage: 436
+            sha: ad910cce68352d95b5e8363e5f8a86f94d427f77
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -211,8 +211,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 435
-            sha: 45e7efcc8d00755b296ee63a2813fa314fb46ef1
+          - stage: 436
+            sha: ad910cce68352d95b5e8363e5f8a86f94d427f77
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -260,8 +260,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 435
-            sha: 45e7efcc8d00755b296ee63a2813fa314fb46ef1
+          - stage: 436
+            sha: ad910cce68352d95b5e8363e5f8a86f94d427f77
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
