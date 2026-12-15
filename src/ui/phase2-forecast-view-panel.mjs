@@ -1,4 +1,4 @@
-import {forecastComposeLink,forecastComposeText} from '../analysis/shared-compose-context.mjs';
+import {forecastComposeLink,forecastComposeText,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
 import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
@@ -13,6 +13,7 @@ import {forecastEventContext} from '../analysis/phase2-forecast-events.mjs';
 import {pairedForecastReview} from '../analysis/phase2-forecast-paired.mjs';
 import {forecastView,forecastDateDetail} from '../analysis/phase2-forecast-view.mjs';
 const $=id=>document.getElementById(id);
+const reopenForecast=parseSharedCompose(location.hash)?.forecast??null;
 let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[],eventView=null,eventEpoch=0,eventWarning='';
 // Fixed colors for the existing six research model IDs; unknown profiles are not assigned an approved identity.
 const colors=Object.freeze({A:'#7cb8ff',B:'#f1b866',C:'#74d5b4',D:'#d6a0ff',E:'#ff8e98',F:'#a6d66e'});
@@ -28,8 +29,25 @@ const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:
 const line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
-function clear(){$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+function clear(){$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
+function applyReopenForecast(){
+ const x=reopenForecast,status=$('fvReopenStatus');if(!x||!data||!packet)return;
+ const candidates=data.series.filter(a=>a[0].ticker===x.ticker&&a[0].mode===x.mode&&a[0].baseDate===x.base&&a[0].targetDate===x.target);
+ const ids=new Set(candidates.map(a=>a[0].modelId));
+ if(!candidates.length||x.models.some(m=>!ids.has(m))){status.textContent='연결 조건과 일치하는 입력 예측 미확보 · 자동 대체하지 않았습니다';return;}
+ $('fvTicker').value=x.ticker;$('fvMode').value=x.mode;resetDates(true,true);
+ $('fvBase').value=x.base;resetDates(false,true);$('fvTarget').value=x.target;resetModels(true);
+ $('fvVersion').value=x.version;$('fvFrom').value=x.from;$('fvTo').value=x.to;chosen=new Set(x.models);
+ for(const c of $('fvModels').querySelectorAll('input[type=checkbox]'))c.checked=chosen.has(c.dataset.modelId);
+ render();
+ const missing=[];
+ if(x.date){if(view?.dates.includes(x.date)){$('fvDate').value=x.date;details();}else{ $('fvDate').selectedIndex=-1;details();missing.push('선택 날짜 미확보');}}
+ if(x.event){const e=eventView?.events.find(e=>e.id===x.event);if(e){$('feSelected').value=e.key;eventDetail();}else{$('feSelected').selectedIndex=-1;eventDetail();missing.push('이벤트 원본 미확보 · 직접 불러온 뒤 다시 적용');}}
+ status.textContent='조회 조건 적용 · 원본/버전 일치 독립 검증 전'+(missing.length?' · '+missing.join(' / '):'');
+}
+$('fvReopenApply').onclick=applyReopenForecast;
+if(reopenForecast){$('fvReopen').hidden=false;$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvReopenText').textContent=forecastComposeText(reopenForecast);}
 function resetDates(resetBase=true,resetEvaluation=true){
  const a=subset();
  if(resetBase)options('fvBase',[...new Set(a.map(x=>x[0].baseDate))].sort().reverse(),$('fvBase').value);
@@ -41,7 +59,7 @@ function resetModels(resetEvaluation=false){
  const a=subset().filter(x=>x[0].baseDate===$('fvBase').value&&x[0].targetDate===$('fvTarget').value);
  const ids=[...new Set(a.map(x=>x[0].modelId))].sort();chosen=new Set(ids.slice(0,6));
  const root=$('fvModels');root.replaceChildren();
- for(const id of ids){const l=line(root,'label','');const c=document.createElement('input');c.type='checkbox';c.checked=chosen.has(id);c.onchange=()=>{if(c.checked){if(chosen.size>=6){c.checked=false;return;}chosen.add(id);}else chosen.delete(id);render();};l.append(c,document.createTextNode(' '+model(id)));}
+ for(const id of ids){const l=line(root,'label','');const c=document.createElement('input');c.type='checkbox';c.dataset.modelId=id;c.checked=chosen.has(id);c.onchange=()=>{if(c.checked){if(chosen.size>=6){c.checked=false;return;}chosen.add(id);}else chosen.delete(id);render();};l.append(c,document.createTextNode(' '+model(id)));}
  $('fvFrom').value=$('fvBase').value;$('fvTo').value=$('fvTarget').value;
  for(const k of ['fvFrom','fvTo']){$(k).min=$('fvBase').value;$(k).max=$('fvTarget').value;}
  const targets=subset().map(x=>x[0].targetDate).sort();
@@ -340,7 +358,7 @@ function render(){
 }
 $('fvConsent').onchange=()=>{clear();$('fvFile').disabled=!$('fvConsent').checked;};
 $('fvClear').onclick=()=>{$('fvConsent').checked=false;$('fvFile').disabled=true;clear();};
-$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;$('ixcFile').disabled=false;$('pfrFile').disabled=false;$('fvControls').hidden=false;resetDates();}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
+$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;$('ixcFile').disabled=false;$('pfrFile').disabled=false;$('fvControls').hidden=false;resetDates();$('fvReopenApply').disabled=!reopenForecast;}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
 for(const k of ['fvTicker','fvMode','fvBase'])$(k).onchange=()=>resetDates(k!=='fvBase',k!=='fvBase');
 $('fvTarget').onchange=()=>resetModels(false);for(const k of ['fvFrom','fvTo','fvVersion'])$(k).onchange=render;$('fvDate').onchange=details;for(const k of ['fpFrom','fpTo'])$(k).onchange=paired;
 

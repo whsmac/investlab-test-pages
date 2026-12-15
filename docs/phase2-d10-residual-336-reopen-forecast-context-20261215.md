@@ -1,0 +1,3 @@
+# D10 residual 336 — reopen declared forecast coordinates (conditional)
+
+24-28 local subcriterion: explicit append preserves canonical allowlisted fragment in shared body. Existing synthetic entry detail creates only a validated fixed return link; multiple or invalid refs fail closed. Destination requires manual local input and explicit apply, checks ticker/mode/base/target and every selected model, restores range/version/date and event only if available; no substitute selection for missing date/event. Source identity and version independently unverified; no real DB or new contract, no automatic upload. Tests pending exact CI. Failed 334 and 335 retry ancestor not yet promoted.

@@ -34,3 +34,7 @@ export function normalizeForecastCompose(x){
 }
 export function forecastComposeLink(input){const x=normalizeForecastCompose(input);if(!x)return null;const p=new URLSearchParams({compose:'12',ticker:x.ticker,mode:x.mode,base:x.base,target:x.target,from:x.from,to:x.to,version:x.version,models:x.models.join(',')});if(x.date)p.set('date',x.date);if(x.event)p.set('event',x.event);return 'knowledge-center.html#'+p.toString();}
 export function forecastComposeText(input){const x=normalizeForecastCompose(input);if(!x)return '';return ['[예측 조회 조건 · 입력 연구자료, 독립 검증 전]',x.ticker+' · '+(x.mode==='declared-issued'?'발행 입력자료':'과거 모의예측')+' · '+({first:'최초',latest:'최신',all:'전체'}[x.version])+' 버전','예측 기준 '+x.base+' ~ '+x.target,'조회 '+x.from+' ~ '+x.to,'선택 모델 '+(x.models.join(', ')||'없음'),...(x.date?['선택 날짜 '+x.date]:[]),...(x.event?['이벤트 후보 '+x.event]:[])].join('\n');}
+
+// Reopen only a strict canonical context reference. Text is a research declaration, not authenticated provenance.
+export function forecastContextReference(x){const link=forecastComposeLink(x);return link?'조회 조건 참조: '+link.slice(link.indexOf('#')):'';}
+export function forecastReopenLink(body){if(typeof body!=='string'||body.length>30000)return null;const refs=body.split('\n').filter(l=>l.startsWith('조회 조건 참조: '));if(refs.length!==1)return null;const hash=refs[0].slice('조회 조건 참조: '.length),x=parseSharedCompose(hash)?.forecast;if(!x||forecastContextReference(x)!==refs[0])return null;return 'model-review.html'+hash;}

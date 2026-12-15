@@ -1,7 +1,7 @@
 import {attachSharedReportWorkspace} from './shared-report-demo-panel.mjs';
 import {exportSharedDemoPacket} from '../analysis/shared-knowledge-lookup.mjs';
 import {contextCounterCandidates,appendContextReview,exportContextReview,restoreContextReview} from '../analysis/shared-knowledge-context-review.mjs';
-import {SHARED_MODULES,parseSharedCompose,forecastComposeText} from '../analysis/shared-compose-context.mjs';
+import {SHARED_MODULES,parseSharedCompose,forecastComposeText,forecastContextReference,forecastReopenLink} from '../analysis/shared-compose-context.mjs';
 import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
 import {appendDemoShared,searchDemoShared,demoLineage} from '../analysis/shared-knowledge-demo.mjs';
 import {createSharedComposeReview} from '../analysis/shared-compose-review.mjs';
@@ -29,7 +29,7 @@ const button=(root,label,fn)=>{const b=add(root,'button',label);b.type='button';
 const name=r=>r.title||Array.from(r.body).slice(0,70).join('');
 for(const t of TOPICS){$('skTopic').append(new Option(labels[t],t));$('skFilterTopic').append(new Option(labels[t],t));}
 for(const t of TICKERS){$('skTicker').append(new Option(t,t));$('skFilterTicker').append(new Option(t,t));}
-const linkedForecastText=originContext?.forecast?forecastComposeText(originContext.forecast):'';
+const linkedForecastText=originContext?.forecast?forecastComposeText(originContext.forecast)+'\n'+forecastContextReference(originContext.forecast):'';
 $('skForecastContext').hidden=!linkedForecastText;$('skForecastContextText').textContent=linkedForecastText;
 $('skForecastApply').onclick=()=>{const field=$('skBody');if(linkedForecastText&&!field.value.includes(linkedForecastText)){if(field.value.length+linkedForecastText.length+2>30000){$('skStatus').textContent='본문 길이 초과 · 조회 조건 추가 보류';return;}field.value+=(field.value?'\n\n':'')+linkedForecastText;invalidate();}};
 function invalidate(){composeReview.invalidate();preview=null;$('skConsent').checked=false;$('skPublish').disabled=true;$('skPreviewBox').hidden=true;$('skPreviewText').textContent='';}
@@ -89,7 +89,7 @@ $('skCrExport').onclick=()=>{try{
 function detail(id){
  const r=records.find(x=>x.id===id);if(!r)return;selected=id;showContextReview();hypothesisReview.open(r);contributionReview.open(r);const l=demoLineage(records,id);
  $('skDetail').hidden=false;$('skDetailTitle').textContent=name(r);$('skDetailBody').textContent=r.body;$('skDetailMeta').textContent=labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+r.created_at+' · 미검증 합성 자료\n고유 원본 계보 '+l.rootIds.length+'개 (독립 증거 아님)';
- const root=$('skLinks');root.replaceChildren();const attachments=evidenceByEntry.get(id)||[];if(attachments.length){add(root,'p','추가 근거 '+attachments.length+'건 · 현재 탭 메타데이터만 · 실제 파일 없음');for(const x of attachments)add(root,'p',x.kind==='file'?x.name+' · 미저장':x.kind==='url'?x.url:'AI 질문: '+x.question+'\nAI 답변: '+x.answer);}for(const [title,items] of [['직접 원본',l.parents],['후속 의견·파생자료',l.children]]){add(root,'p',title+' '+items.length+'건');for(const x of items)button(root,name(x),()=>detail(x.id));}
+ const root=$('skLinks');root.replaceChildren();const reopen=forecastReopenLink(r.body);if(reopen&&r.source_module==='12'){const a=add(root,'a','선언된 예측 조회 조건 다시 열기');a.href=reopen;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';add(root,'p','동일 원본·버전의 독립 확인은 별도이며 자료는 직접 불러와야 합니다.');}const attachments=evidenceByEntry.get(id)||[];if(attachments.length){add(root,'p','추가 근거 '+attachments.length+'건 · 현재 탭 메타데이터만 · 실제 파일 없음');for(const x of attachments)add(root,'p',x.kind==='file'?x.name+' · 미저장':x.kind==='url'?x.url:'AI 질문: '+x.question+'\nAI 답변: '+x.answer);}for(const [title,items] of [['직접 원본',l.parents],['후속 의견·파생자료',l.children]]){add(root,'p',title+' '+items.length+'건');for(const x of items)button(root,name(x),()=>detail(x.id));}
 }
 const reportWorkspace=attachSharedReportWorkspace({getRecords:()=>records,getPriorityTransfer:()=>priorityReview.transfer(),composeDraft:d=>{compose(d.entry_kind,d.parent_ids,d.body,d.title);$('skTopic').value=d.topic;$('skTicker').value=d.ticker??'';$('skModule').value='13';$('skPublished').value='';invalidate();},openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
 function resetRestore(){
