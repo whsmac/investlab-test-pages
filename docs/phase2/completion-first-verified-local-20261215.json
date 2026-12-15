@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "0c48a56633b14b79321ec5ed761f0036581e4a34",
+  "verifiedDevHead": "6f85b49b06f824d871bf8caea6afa990f9a1d24a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1777,6 +1777,52 @@
       "remaining": [
         "Actual input data, physical devices and user acceptance; other module common range adoption under 23-116, separate."
       ]
+    },
+    {
+      "id": "23-114",
+      "stage": "D4",
+      "original": "밀집된 이벤트 표시 통합 및 확대 시 개별 표시",
+      "scope": "Daily event discovery graph display-only clustering by anchor spacing and zoom-dependent individual marker restoration, with original event data/list preserved. Synthetic narrow viewport and unit tests verified; other module common application separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "fcc765a8ef3d74fd106bb73c1bc6eb9ac45194fb"
+        },
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "94fdb620df2875d0d7a83cd0265ade524b6ad989"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "c545934dc24bfd1d6345e9da3ae6453a3b63b539"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "1ee4a8a9bd38c7bc6d877bd1e46fca30ae1a0d7d"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "b40d3fd2e08f0138b5352d1ed04aa38cda804542"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "a4e4e45e8c8e604d6561649043bc0f4961dd55fe"
+        }
+      ],
+      "ci": {
+        "runId": 49571500091,
+        "jobId": 152637975782,
+        "test": "Unit regression and approved requirement audit; offline event research, overview and forecast browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device and user acceptance; applicable linked graph common coverage separately audited."
+      ]
     }
   ],
   "pending": [
@@ -1809,11 +1855,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 43,
+    "developmentCompletionVerified": 44,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 43,
-      "B": 230,
+      "A": 44,
+      "B": 229,
       "C": 204,
       "D": 58
     }
@@ -3547,6 +3593,51 @@
       },
       "remaining": [
         "23-115 actual trading-calendar completeness and original-source validation; physical devices."
+      ]
+    },
+    {
+      "ids": [
+        "23-112"
+      ],
+      "stage": "D4",
+      "scope": "550 exact candidate 6f85b49: event-centered default +/-60 observations within one contiguous input segment, explicit date range and reset, cursor anchored to selected event when visible; followup statistics preserved. Movement event browser test at three widths passed. Other event types and boundary cases need specific evidence.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "fcc765a8ef3d74fd106bb73c1bc6eb9ac45194fb"
+        },
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "94fdb620df2875d0d7a83cd0265ade524b6ad989"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "c545934dc24bfd1d6345e9da3ae6453a3b63b539"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "1ee4a8a9bd38c7bc6d877bd1e46fca30ae1a0d7d"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "b40d3fd2e08f0138b5352d1ed04aa38cda804542"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "a4e4e45e8c8e604d6561649043bc0f4961dd55fe"
+        }
+      ],
+      "ci": {
+        "runId": 49571500091,
+        "jobId": 152637975782,
+        "test": "Unit regression and approved requirement audit; offline event research, overview and forecast browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other event families, real device acceptance and source completeness."
       ]
     }
   ]
