@@ -54,14 +54,15 @@ function chart(v){
  const root=$('fvChart'),legend=$('fvLegend');root.replaceChildren();legend.replaceChildren();
  const series=v.series.filter(s=>s.visiblePoints.length);
  const all=[...v.observed.map(p=>p.value),...series.flatMap(s=>s.visiblePoints.map(p=>p.predicted))];
- if(!all.length){line(root,'p','선택한 날짜 범위의 자료 없음');return;}
+ if(!all.length&&!eventView?.events.length){line(root,'p','선택한 날짜 범위의 자료 없음');return;}
+ if(!all.length)line(root,'p','지수·예측값 미확보 · 사건 날짜만 표시 (가격축 없음)');
  // Do not invent intermediate forecast points. Connecting supplied points is only a visual guide.
  const minT=Date.parse($('fvFrom').value),maxT=Date.parse($('fvTo').value);
- const lo=Math.min(...all),hi=Math.max(...all),pad=Math.max((hi-lo)*.08,hi*.001);
+ const lo=all.length?Math.min(...all):null,hi=all.length?Math.max(...all):null,pad=all.length?Math.max((hi-lo)*.08,hi*.001):null;
  const x=d=>minT===maxT?177:51+278*(Date.parse(d)-minT)/(maxT-minT),y=n=>170-145*(n-(lo-pad))/(hi-lo+2*pad);
- const g=svg('svg',{viewBox:'0 0 350 205',role:'img','aria-label':'입력 지수 실선 및 예측 점선·목표점'});
- for(let i=0;i<4;i++){const value=lo-pad+(hi-lo+2*pad)*i/3,yy=y(value);g.append(svg('line',{x1:51,x2:329,y1:yy,y2:yy,stroke:'#526784',opacity:.6}),svg('text',{x:46,y:yy+3,'text-anchor':'end','font-size':10,fill:'#b2bfd5'},fmt(value)));}
- const axisDates=v.dates.map(date=>({date}));
+ const g=svg('svg',{viewBox:'0 0 350 205',role:'img','aria-label':all.length?'입력 지수 실선 및 예측 점선·목표점':'사건 날짜만 표시 · 가격자료 미확보'});
+ if(all.length)for(let i=0;i<4;i++){const value=lo-pad+(hi-lo+2*pad)*i/3,yy=y(value);g.append(svg('line',{x1:51,x2:329,y1:yy,y2:yy,stroke:'#526784',opacity:.6}),svg('text',{x:46,y:yy+3,'text-anchor':'end','font-size':10,fill:'#b2bfd5'},fmt(value)));}
+ const axisDates=[...new Set([...v.dates,...(eventView?.events??[]).map(e=>e.date)])].sort().map(date=>({date}));
  for(const t of researchDateTicks(axisDates,350,51,21,{fontSize:9,position:r=>x(r.date)})){
   const xx=x(axisDates[t.i].date);g.append(svg('line',{x1:xx,x2:xx,y1:170,y2:175,stroke:'#526784'}),svg('text',{x:xx,y:188+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fv-date-tick':t.label},t.label));
  }

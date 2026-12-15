@@ -1,0 +1,3 @@
+# D10 residual 334 retry — event-only date range
+
+CI run 49510533453 job 152423802137 failed broad browser regression at line 139: event list retained one event for Jan 6–8 but no graph marker because chart returned early with no observed or predicted values. Fix runtime: render an event-only date axis and marker, no numeric axis or fabricated price/forecast points, explicitly label missing prices. Include event dates in date-axis labels. Regression checks no price points/path and exact event date. 335 common composer candidate included; no promotion of failed candidate. Exact candidate CI pending.
