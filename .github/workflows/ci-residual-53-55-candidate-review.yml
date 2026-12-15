@@ -1,4 +1,4 @@
-name: Residual 227 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 228 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 227
-            sha: d1c09e2492de30db39afeffde5c3e68ddaffd914
+          - stage: 228
+            sha: dab804455b73096326cd38683149b46272b4266c
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -46,8 +46,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 227
-            sha: d1c09e2492de30db39afeffde5c3e68ddaffd914
+          - stage: 228
+            sha: dab804455b73096326cd38683149b46272b4266c
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -67,8 +67,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 227
-            sha: d1c09e2492de30db39afeffde5c3e68ddaffd914
+          - stage: 228
+            sha: dab804455b73096326cd38683149b46272b4266c
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -110,14 +110,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-227:
+  residual-228:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 227
-            sha: d1c09e2492de30db39afeffde5c3e68ddaffd914
+          - stage: 228
+            sha: dab804455b73096326cd38683149b46272b4266c
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -273,6 +273,10 @@ jobs:
         run: node --test tests/phase2-sec-reference-mismatch-classification.test.mjs
       - name: Explicit residual 227 local SEC accession audit synthetic tests
         run: python -m unittest discover -s tests -p 'test_phase2_sec_accession_review.py' -v
+      - name: Explicit residual 228 stored policy consensus evidence audit
+        run: |
+          node --test tests/phase2-stored-policy-consensus.test.mjs
+          node scripts/audit-phase2-stored-policy-consensus.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
