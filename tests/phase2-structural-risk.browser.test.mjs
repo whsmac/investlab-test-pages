@@ -3,7 +3,8 @@ import {readFile} from 'node:fs/promises';import path from 'node:path';import {c
 import {discoverStructuralRisk} from '../src/analysis/phase2-structural-risk-discovery.mjs';
 const root='https://research.invalid/',site=path.resolve('.');
 const rows=[];for(let i=0;rows.length<300;i++){const d=new Date(Date.UTC(2024,0,1+i));if(d.getUTCDay()===0||d.getUTCDay()===6)continue;const n=rows.length;rows.push({date:d.toISOString().slice(0,10),close:n<250?100:80-(n-250)*0.1});}
-const data={format:'INVESTLAB_PATTERN_RESEARCH_V1',source:'synthetic browser fixture',calendar:'synthetic observation dates',asOf:rows.at(-1).date,requestedFrom:rows[0].date,database_writes:0,series:{NDX:{status:'ok',ticker:'NDX',source_symbol:'^NDX',priceBasis:'index_close',count:rows.length,first:rows[0].date,last:rows.at(-1).date,rows},SPX:{status:'unavailable'}}};
+// Synthetic prices in the existing public-history schema; not actual Yahoo data.
+const data={format:'INVESTLAB_PATTERN_RESEARCH_V1',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',asOf:rows.at(-1).date,requestedFrom:rows[0].date,database_writes:0,series:{NDX:{status:'ok',ticker:'NDX',source_symbol:'^NDX',priceBasis:'index_close',count:rows.length,first:rows[0].date,last:rows.at(-1).date,rows},SPX:{status:'unavailable'}}};
 test('structural risk read-only lookup, qualification-date outcome and reset on mobile/desktop',async()=>{
  const expected=discoverStructuralRisk(rows,{ticker:'NDX',from:'2022-02-21',to:rows.at(-1).date}).candidates.sort((a,b)=>b.qualificationDate.localeCompare(a.qualificationDate)||a.id.localeCompare(b.id));
  assert.ok(expected.length>0);
@@ -13,7 +14,7 @@ test('structural risk read-only lookup, qualification-date outcome and reset on 
  const page=await c.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(root+'market-inflection-research.html');
  await page.locator('#structRiskStudy summary').click();assert.equal(await page.locator('#structRiskRun').isDisabled(),true);
  await page.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
- await page.locator('#results').waitFor({state:'visible'});await page.locator('#structRiskRun').click();
+ await page.waitForFunction(()=>!document.getElementById('structRiskRun').disabled, null, {timeout:10000}).catch(async e=>{throw Error('Fixture rejected: '+await page.locator('#status').textContent()+' / '+e.message);});assert.equal(await page.locator('#results').isVisible(),true);await page.locator('#structRiskRun').click();
  assert.match(await page.locator('#structRiskStatus').innerText(),/S&P500 자료 미확보/);
  assert.match(await page.locator('#structRiskStatus').innerText(),/실제 경보 아님/);
  const first=page.locator('#structRiskOutput button').first();assert.equal(await first.innerText(),expected[0].qualificationDate);
