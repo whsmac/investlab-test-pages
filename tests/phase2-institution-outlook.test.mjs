@@ -16,3 +16,16 @@ test('post-target publication retained in raw history but not counted as prospec
  assert.equal(readInstitutionPacket(packet([a,late]),{consent:true}).length,2);
  const m=view([{...base,target:'2026-11',precision:'month',publishedAt:'2026-12-01T00:00:00Z'}]);assert.equal(m.latest.length,0);assert.equal(m.afterTargetCount,1);
 });
+
+import {reviewInstitutionUnitConversion} from '../src/analysis/phase2-institution-outlook.mjs';
+test('587 exact common prior close conversion preserves original unit, missing and incompatible bases',()=>{
+ const pct={...base,id:'pct',unit:'return_pct',value:20,baseDate:'2026-10-29',baseValue:100};
+ const rows=[{...base,value:120},pct,{...pct,id:'missing',baseDate:null,baseValue:null},{...pct,id:'mismatch',baseValue:99},{...pct,id:'same-day',baseDate:'2026-11-01'},{...pct,id:'zero',value:-100},{...base,id:'other',ticker:'NDX'},{...base,id:'qual',unit:'qualitative',value:'synthetic'},{...base,id:'future',publishedAt:'2027-01-01T00:00:00Z'},{...base,id:'late',target:'2026-10',precision:'month'}];
+ const opts={asOf:'2026-12-14T00:00:00Z',ticker:'SPX',referenceDate:'2026-10-30',observations:[{date:'2026-10-29',close:100},{date:'2026-10-30',close:80},{date:'2026-11-01',close:100}],consent:true};
+ const before=JSON.stringify(rows),r=reviewInstitutionUnitConversion(rows,opts),at=id=>r.rows.find(x=>x.record.id===id);
+ assert.equal(r.rows.length,7);assert.equal(at('a').impliedTarget,120);assert.equal(at('pct').impliedTarget,120);assert.equal(at('a').commonReturn,50);assert.equal(at('pct').commonReturn,50);assert.equal(at('pct').record.value,20);assert.equal(at('pct').record.baseValue,100);assert.equal(at('zero').commonReturn,-100);assert.equal(at('missing').targetStatus,'original-base-missing');assert.equal(at('mismatch').targetStatus,'original-base-unmatched');assert.equal(at('same-day').targetStatus,'original-base-not-prior');assert.equal(at('late').targetStatus,'post-target');
+ assert.equal(r.sourceVerified,false);assert.equal(r.modelEligible,false);assert.equal(JSON.stringify(rows),before);
+ assert.equal(reviewInstitutionUnitConversion(rows,{...opts,referenceDate:'2026-11-01'}).rows.find(x=>x.record.id==='a').returnStatus,'reference-not-prior');
+ assert.equal(reviewInstitutionUnitConversion(rows,{...opts,referenceDate:'2026-10-28'}).rows.find(x=>x.record.id==='a').returnStatus,'reference-missing');
+ assert.throws(()=>reviewInstitutionUnitConversion(rows,{...opts,referenceDate:'2026-12-14'}));assert.throws(()=>reviewInstitutionUnitConversion(rows,{...opts,consent:false}));
+});
