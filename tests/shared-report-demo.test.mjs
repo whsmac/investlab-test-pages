@@ -58,3 +58,25 @@ test('25-25 weekly monthly custom period and KST candidate boundaries',()=>{
  assert.throws(()=>reportPeriod({...custom,start:'2025-12-12'}));
  assert.throws(()=>reportPeriod({...custom,start:'2026-02-30'}));
 });
+
+test('443-444 older original alone round trips without expanded discussion and keeps only deterministic eligibility context',()=>{
+ let rr=records.slice(0,1);
+ for(const [n,date,extra] of [
+  [40,'2026-12-12T00:00:00Z',{entry_kind:'derived',parent_ids:[id(1)]}],
+  [41,'2026-12-13T15:00:00Z',{entry_kind:'derived',parent_ids:[id(40)]}],
+  [42,'2026-12-14T01:00:00Z',{entry_kind:'feedback',parent_ids:[id(1)]}],
+  [43,'2026-12-14T02:00:00Z',{}],
+  [44,'2026-12-14T04:00:00Z',{entry_kind:'feedback',parent_ids:[id(1)]}]
+ ])rr=appendDemoShared(rr,{...base,...extra,request_id:id(n+100)},{author:'A',id:id(n),now:date,consent:true}).records;
+ const input={...opts,records:rr,selectedIds:[id(1)],stances:{}};
+ const r=assembleSharedReport(input,{consent:true});
+ assert.deepEqual(r.records.map(x=>x.id),[id(1),id(40),id(41)]);
+ assert.deepEqual(r.selectedIds,[id(1)]);assert.equal(r.rootCount,1);assert.equal(Object.hasOwn(r,'includeDiscussion'),false);
+ assert.deepEqual(readSharedReport(r,{consent:true}),r);
+ assert.deepEqual(appendReportVersion([],r),[r]);
+ assert.throws(()=>readSharedReport({...r,records:r.records.slice(0,2)},{consent:true}));
+ const v2=assembleSharedReport({...input,version:2,includeDiscussion:true},{consent:true});
+ assert.deepEqual(v2.records.map(x=>x.id),[id(1),id(42)]);
+ assert.deepEqual(v2.selectedIds,r.selectedIds);assert.deepEqual(readSharedReport(v2,{consent:true}),v2);
+ const history=appendReportVersion(appendReportVersion([],r),v2);assert.deepEqual(history[0],r);assert.deepEqual(history[1],v2);
+});
