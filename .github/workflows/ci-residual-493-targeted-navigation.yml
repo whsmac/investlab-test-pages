@@ -1,4 +1,4 @@
-name: Residual 608 custom event research period regression (NO DEPLOY)
+name: Residual 609 index-specific event threshold regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 66e10c30216fcf53a1cd2cae420958700a7713cf
+          ref: 7e560ea1ec1d3fcffc7e5a575a5ea2a0e8ab1297
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "66e10c30216fcf53a1cd2cae420958700a7713cf"
+        run: test "$(git rev-parse HEAD)" = "7e560ea1ec1d3fcffc7e5a575a5ea2a0e8ab1297"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
