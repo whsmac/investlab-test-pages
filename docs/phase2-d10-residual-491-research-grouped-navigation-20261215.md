@@ -1,0 +1,3 @@
+# D10 residual 491 — 01/02 grouped research navigation
+
+Extend 490 home navigation to all seven market research pages using existing exact routes and shared CSS. Desktop >=1100px left sticky menu; mobile top menu with investment links collapsed by default to reduce initial height. Market research remains visible; existing current-page marker, content, scripts and main element preserved. Static and existing offline three-width navigation browser regression extended. Pilot interior pages unchanged; user device/layout acceptance and full CI remain pending. No operation, deployment, live data or new analysis engine. No requirement promotion.
