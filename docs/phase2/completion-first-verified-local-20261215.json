@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "d7d26474b7b752f94c86c66ab7d474c8d13fec57",
+  "verifiedDevHead": "5a502c70e0ff2d2e1373962c0deffd8740a1d94a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6828,6 +6828,47 @@
       },
       "remaining": [
         "Automatic page-exit recovery and real upload retry separate; unencrypted explicit personal file only."
+      ]
+    },
+    {
+      "ids": [
+        "17-33"
+      ],
+      "stage": "D2",
+      "scope": "639 exact final candidate adds a dirty-input beforeunload guard for detailed and quick drafts, preserves existing explicit personal JSON export/import and Korean guidance, and checks clean, dirty, restored and registered conditions at 1280/390/320 widths. No automatic persistence, no actual server upload. Development judgement closed as partial only: the approved full requirement is not met by a browser guard and manual recovery alone.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "knowledge-center.html",
+          "blob": "deaef0992fbeb8516f50e478eae9971e382a290e"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "0b367eb27a3e302eb3f0f3c2cf01e2cbfd8dce5d"
+        },
+        {
+          "path": "tests/knowledge-center.browser.test.mjs",
+          "blob": "d619fad3de1b93ff6fa789d2845122094fd3cdcc"
+        },
+        {
+          "path": "src/analysis/knowledge-backup.mjs",
+          "blob": "baed9c456f51f2b55596a42416cefc2e8a2a7a8e"
+        },
+        {
+          "path": "tests/knowledge-backup.test.mjs",
+          "blob": "798776f1f4d9d0cd3abdee95d81013cda6a6f937"
+        }
+      ],
+      "ci": {
+        "runId": 49625713383,
+        "jobId": 152832805991,
+        "test": "Exact candidate SHA checkout; knowledge drafts, backup, vault unit tests; 587-row audit; knowledge-center and shared-knowledge-lookup browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual automatic recovery after involuntary exit is not established (beforeunload can be suppressed by browsers); real upload failure preservation and retry require approved server operation; physical device and user acceptance separate. Retain B, no count promotion."
       ]
     }
   ]
