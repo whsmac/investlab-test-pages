@@ -1,4 +1,4 @@
-name: Residual 534 three module event marker regression (NO DEPLOY)
+name: Residual 537 event scope counts and three module regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f83fa528393e3fdb9d1d802d0c9208ee809b7bf7
+          ref: 404055cfbb42207cd0691e0554415b139f6394cf
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "f83fa528393e3fdb9d1d802d0c9208ee809b7bf7"
+        run: test "$(git rev-parse HEAD)" = "404055cfbb42207cd0691e0554415b139f6394cf"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
