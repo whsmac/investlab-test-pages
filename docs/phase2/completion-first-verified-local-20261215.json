@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "78881a2ff2bc444b2f5ee131a4387c5466b8d51c",
+  "verifiedDevHead": "9e1b3e06a31c52df267c0d0a912ac50cbd043962",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -46,15 +46,46 @@
       "remaining": [
         "Actual device/operational acceptance; actual forecasts and other requirements remain separate"
       ]
+    },
+    {
+      "id": "19-1",
+      "stage": "D3",
+      "original": "단기 유사패턴 연구 → 과거 유사패턴 연구로 명칭 변경",
+      "scope": "Approved title, explanatory sentence and hypothesis distinction in local UI and navigation",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "pattern-research.html",
+          "blob": "b50b8ee13c2d39b5a6014881e26b9c8efe58edf8",
+          "result": "Exact approved title and purpose, explicit research hypothesis; old label removed"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+          "result": "Exact title, purpose, hypothesis and seven menu labels"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+          "result": "Actual seven menu routes and visible purpose at 320/390/1280; no overflow"
+        }
+      ],
+      "ci": {
+        "runId": 49488750940,
+        "jobId": 152349874959,
+        "test": "19-1 exact approved research title, purpose and hypothesis distinction; seven actual navigation destinations, active label, touch size and legacy briefing link",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device/user acceptance separate"
+      ]
     }
   ],
   "pending": [
-    {
-      "id": "19-1",
-      "reason": "302 exact candidate CI not complete",
-      "candidate": "9e1b3e06a31c52df267c0d0a912ac50cbd043962",
-      "runId": 49488750940
-    },
     {
       "id": "19-5",
       "reason": "Existing individual checkbox handler and whole-selection fixed-axis test confirmed; individual checkbox change and statistics invariance require direct evidence before completion"
@@ -68,11 +99,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 1,
+    "developmentCompletionVerified": 2,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 1,
-      "B": 256,
+      "A": 2,
+      "B": 255,
       "C": 215,
       "D": 63
     }
