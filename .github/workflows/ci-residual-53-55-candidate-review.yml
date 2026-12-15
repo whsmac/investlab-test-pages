@@ -1,4 +1,4 @@
-name: Residual 310 retry exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 311 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 310
-            sha: bb9f69b6ebd8225595e089f74ae6a53167141657
+          - stage: 311
+            sha: 6ff9129ca8b7a359e7cb538c48f17933c82fbf91
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,8 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 311 requirement 20-5 fixed original case distance history
+        run: node --check src/analysis/technical-patterns.mjs && node --check src/analysis/phase2-pattern-tracking.mjs && node --check src/ui/pattern-research-page.mjs && node --test tests/technical-patterns.test.mjs tests/phase2-pattern-tracking.test.mjs tests/pattern-research.browser.test.mjs
       - name: Explicit residual 310 requirements 20-5 20-6 local checkpoint history
         run: node --check src/analysis/phase2-pattern-tracking.mjs && node --check src/ui/pattern-research-page.mjs && node --test tests/phase2-pattern-tracking.test.mjs tests/pattern-research.browser.test.mjs
       - name: Explicit residual 309-302 grouped requirement regression (same exact candidate)
@@ -96,8 +98,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 310
-            sha: bb9f69b6ebd8225595e089f74ae6a53167141657
+          - stage: 311
+            sha: 6ff9129ca8b7a359e7cb538c48f17933c82fbf91
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -117,8 +119,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 310
-            sha: bb9f69b6ebd8225595e089f74ae6a53167141657
+          - stage: 311
+            sha: 6ff9129ca8b7a359e7cb538c48f17933c82fbf91
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -160,14 +162,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-310:
+  residual-311:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 310
-            sha: bb9f69b6ebd8225595e089f74ae6a53167141657
+          - stage: 311
+            sha: 6ff9129ca8b7a359e7cb538c48f17933c82fbf91
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
