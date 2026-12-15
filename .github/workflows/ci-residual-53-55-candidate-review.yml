@@ -1,4 +1,4 @@
-name: Residual 266 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 267 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 266
-            sha: 36f4693797cc1e1997155f44acac5983c2624d4c
+          - stage: 267
+            sha: 0b1bc12f3ab323d185e594f22be41827982cfcf6
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +46,8 @@ jobs:
         run: node --test tests/phase2-private-case-review.browser.test.mjs
       - name: Explicit residual 248 observed macro study browser regression
         run: node --test tests/phase2-observed-macro-study.browser.test.mjs
+      - name: Explicit residual 267 local navigator browser regression
+        run: node --test tests/phase2-local-research-navigator.browser.test.mjs
       - name: Explicit residual 266 private policy and scenario browser regression
         run: node --test tests/phase2-policy-scenario-review-panel.browser.test.mjs
       - name: Explicit residual 265 private AI labor browser regression
@@ -68,8 +70,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 266
-            sha: 36f4693797cc1e1997155f44acac5983c2624d4c
+          - stage: 267
+            sha: 0b1bc12f3ab323d185e594f22be41827982cfcf6
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -89,8 +91,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 266
-            sha: 36f4693797cc1e1997155f44acac5983c2624d4c
+          - stage: 267
+            sha: 0b1bc12f3ab323d185e594f22be41827982cfcf6
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -132,14 +134,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-266:
+  residual-267:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 266
-            sha: 36f4693797cc1e1997155f44acac5983c2624d4c
+          - stage: 267
+            sha: 0b1bc12f3ab323d185e594f22be41827982cfcf6
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
