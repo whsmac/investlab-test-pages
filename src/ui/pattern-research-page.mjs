@@ -17,7 +17,7 @@ import {drawTrackerChart} from './pilot-tracker-chart.mjs?v=20261207-workspace';
 const $=id=>document.getElementById(id),fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 let data=null,dataOrigin=null,generation=0,cases=[],features=[],full=null,range=null,selectedCases=new Set(),partialOptions=null,baseline=null,trackingEpoch=0,selectedDetailId=null,trackingHistory=[],fixedTrackingHistory=[];
 const historicalEvents=mountHistoricalEventOverlay($('patternEventOverlay'),()=>{if(data&&range)charts();});
-function drawHistoryEvents(rows,cases,opts){const events=historicalEvents.review($('symbol').value,rows,range?.end);drawMappedHistory($('longChart'),rows,cases,{...opts,events,onEventSelect:e=>historicalEvents.select(e)});}
+function drawHistoryEvents(rows,cases,opts){const events=historicalEvents.review($('symbol').value,rows,range?.end);drawMappedHistory($('longChart'),rows,cases,{...opts,events,onEventSelect:(e,group)=>historicalEvents.select(e,group)});}
 const preset=new URLSearchParams(location.search).get('ticker');const excludedPreset=!!preset&&!isPredictionTicker(preset);if(isPredictionTicker(preset))$('symbol').value=preset;
 function cutoff(){return range?patternSearchFrom(range.end,Number($('lookback').value)):'2000-01-01';}
 function series(){if(!isPredictionTicker($('symbol').value))return null;const s=data?.series[$('symbol').value];return s?.status==='ok'?s:null;}
