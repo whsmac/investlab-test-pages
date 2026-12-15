@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: fe33d32bb76de6e047c90f55d4eb9daf61080369
+          fetch-depth: 2
           persist-credentials: false
       - name: Verify exact candidate SHA
         run: test "$(git rev-parse HEAD)" = "fe33d32bb76de6e047c90f55d4eb9daf61080369"
