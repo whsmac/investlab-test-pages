@@ -1,0 +1,138 @@
+{
+  "format": "INVESTLAB_A01_NOMINAL_REAL_PAR_YIELD_DESCRIPTIVE_V1",
+  "asOf": "2026-12-16",
+  "authorization": "A-01",
+  "requirementIds": [
+    "14-2",
+    "14-3",
+    "23-11"
+  ],
+  "classification": "existing-official-government-labelled-library-contents-retrospective-descriptive",
+  "sourceFiles": [
+    {
+      "file": "us_treasury_nominal_yield_curve_2026.csv",
+      "sizeBytes": 19361,
+      "renderedLines": 239
+    },
+    {
+      "file": "us_treasury_real_yield_curve_2026.csv",
+      "sizeBytes": 8601,
+      "renderedLines": 239
+    },
+    {
+      "file": "daily-treasury-rates_2026).csv",
+      "sizeBytes": 8601,
+      "renderedLines": 239
+    }
+  ],
+  "sourceRights": {
+    "basis": "Previously acquired/approved US Treasury-labelled government data, offline descriptive scope only; current publisher authenticity and independent historical availability not established; no third-party rights inferred.",
+    "rawBytesRehashed": false,
+    "renderedContentsReviewed": true,
+    "rawRedistribution": false
+  },
+  "method": {
+    "scope": "Exact common 2026-01-02 through 2026-12-14 file coverage; current recent-three-year priority, only comparable nominal/real annual files currently located. No pre-2000 research.",
+    "definitions": [
+      "2y/10y nominal par yield and 10y real par yield in percent converted to integer basis points",
+      "10y nominal minus 10y real is simple arithmetic par-yield difference, not independently validated inflation expectation, bond return or risk forecast",
+      "10y nominal minus 2y nominal is separate nominal curve slope"
+    ],
+    "reuse": "Existing phase2_treasury_extension.parse_treasury_candidate strict header/ordered dates/known tenor definitions",
+    "adjacent": "Compare strictly adjacent supplied dates with numeric observations on both files; max four calendar days; no interpolation, no official session-calendar assertion.",
+    "duplicate": "Compare two existing real-yield rendered inputs; normalized text equality, not original-byte hash. Earlier 640 partial table transcription disagreement remains unresolved; do not assert independent verification.",
+    "independentCalculation": "JavaScript integer-bp calculation independently reproduced Python common-date counts, duplicate 10y equality, direction partition, correlation and endpoint changes from the same rendered source contents."
+  },
+  "results": {
+    "scope": {
+      "start": "2026-01-01",
+      "end": "2026-12-14",
+      "firstCommon": "2026-01-02",
+      "lastCommon": "2026-12-14"
+    },
+    "coverage": {
+      "nominalRows": 238,
+      "realRows": 238,
+      "duplicateRealRows": 238,
+      "unionDates": 238,
+      "commonNumericDates": 238,
+      "weekendDates": 0,
+      "adjacentChangePairs": 237,
+      "excludedAdjacentPairs": 0
+    },
+    "duplicateReview": {
+      "exact10yOverlap": 238,
+      "matching10yValues": 238,
+      "mismatching10yValues": 0,
+      "sameDateSet": true,
+      "renderedTextIdentical": true
+    },
+    "levels": {
+      "nominal2y": {
+        "firstBp": 347,
+        "lastBp": 472,
+        "changeBp": 125,
+        "minBp": 338,
+        "maxBp": 492,
+        "meanBp": 413.39916
+      },
+      "nominal10y": {
+        "firstBp": 419,
+        "lastBp": 486,
+        "changeBp": 67,
+        "minBp": 397,
+        "maxBp": 531,
+        "meanBp": 458.37395
+      },
+      "real10y": {
+        "firstBp": 194,
+        "lastBp": 278,
+        "changeBp": 84,
+        "minBp": 172,
+        "maxBp": 295,
+        "meanBp": 227.336134
+      },
+      "nominalMinusReal10y": {
+        "firstBp": 225,
+        "lastBp": 208,
+        "changeBp": -17,
+        "minBp": 208,
+        "maxBp": 250,
+        "meanBp": 231.037815
+      },
+      "nominal10yMinus2y": {
+        "firstBp": 72,
+        "lastBp": 14,
+        "changeBp": -58,
+        "minBp": 14,
+        "maxBp": 74,
+        "meanBp": 44.97479
+      }
+    },
+    "dailyChangeDescription": {
+      "nominal10yReal10yPearson": 0.89815388,
+      "sameNonzeroDirection": 186,
+      "oppositeNonzeroDirection": 11,
+      "zeroEither": 40,
+      "nominalRealGapChangedOppositeToReal10y": 72
+    },
+    "arithmeticIdentityVerified": true,
+    "actualInflationExpectation": null,
+    "actualReturns": null,
+    "riskScore": null,
+    "sourceVerified": false,
+    "calendarVerified": false,
+    "firstAvailableVerified": false,
+    "modelEligible": false,
+    "databaseWrites": 0,
+    "newExternalRequests": 0,
+    "rawPublished": false
+  },
+  "limitations": [
+    "Prior 640 table extract overlap discrepancies not reconciled by identical duplicate copies.",
+    "Correlation is descriptive within 237 supplied adjacent differences, not forecast validation, causal determination, independent market events or probability.",
+    "No actual market-price, return/drawdown, investor portfolio or historical forecast data used; calendar and original publication vintage unverified."
+  ],
+  "requirementPromoted": false,
+  "actualAlertsEnabled": false
+}
