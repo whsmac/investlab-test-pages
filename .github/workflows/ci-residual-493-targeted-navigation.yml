@@ -1,4 +1,4 @@
-name: Residual 650 manual event research (NO DEPLOY)
+name: Residual 651 A-01 nominal real yield (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,26 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1f0e9f08071b5a7db92e54f7e2b70cf49016e399
+          ref: 14b3b7fbf4c99d1f0db6fd74fdc51cdb9581a392
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "1f0e9f08071b5a7db92e54f7e2b70cf49016e399"
+        run: test "$(git rev-parse HEAD)" = "14b3b7fbf4c99d1f0db6fd74fdc51cdb9581a392"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Event discovery and notebook regression plus requirement audit
+      - name: Synthetic comparison and existing source-adapter regression
         run: |
-          node --test tests/phase2-event-discovery.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-manual-event-csv.test.mjs
+          python -m unittest discover -s tests -p test_phase2_a01_nominal_real.py
+          python -m unittest discover -s tests -p test_phase2_treasury_extension.py
+          python -m unittest discover -s tests -p test_phase2_direct_csv.py
+          python -m json.tool docs/phase2/a01-nominal-real-par-yield-descriptive-651-20261216.json > /dev/null
           node scripts/audit-phase2-requirements.mjs
-      - name: Install browser test dependency
-        run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
-          npx playwright install chromium
-      - name: Isolated manual event and existing research notebook checks
-        run: |
-          node --test tests/phase2-manual-event.browser.test.mjs
-          node --test --test-name-pattern='608 custom event period|23-113 new notebook draft' tests/market-inflection.browser.test.mjs
