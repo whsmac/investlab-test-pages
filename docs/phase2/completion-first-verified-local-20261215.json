@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "c980245f0bf5fa646b1ccb297f340011f6e5f8d1",
+  "verifiedDevHead": "eded91d7ecd11feb99a76b6c1bb90dad3256462e",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1550,6 +1550,48 @@
       "remaining": [
         "Existing actual server archive inventory/preservation, actual deployment, member access and operational acceptance separate. Other briefing automation and sharing requirements remain unpromoted."
       ]
+    },
+    {
+      "id": "23-87",
+      "stage": "D4",
+      "original": "화면 명칭을 '시장 주요 이벤트 연구'로 변경",
+      "scope": "Exact approved title and navigation label across sixteen primary pages and overview detail link; existing route unchanged.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "5d44bb11d2e6342ae93b1abc177f176468f27904",
+          "result": "Exact H1 and browser title"
+        },
+        {
+          "path": "market-research-overview.html",
+          "blob": "9f9535ef362f36cb6a16d6cfdf7379e611fa51bd",
+          "result": "Old detail link label replaced"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "1645473f70e50695cc2af7806923d8db47574666",
+          "result": "Exact approved label all sixteen primary pages"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "a3c8109c647f7b48236623ae388e3188f18ce50d",
+          "result": "Actual navigation and title at three widths"
+        }
+      ],
+      "ci": {
+        "runId": 49563422485,
+        "jobId": 152609081370,
+        "test": "Unit regression and approved requirement audit; Offline three-width navigation and event research title regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device and operational acceptance separate."
+      ]
     }
   ],
   "pending": [
@@ -1582,11 +1624,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 37,
+    "developmentCompletionVerified": 38,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 37,
-      "B": 236,
+      "A": 38,
+      "B": 235,
       "C": 204,
       "D": 58
     }
@@ -2849,6 +2891,37 @@
       },
       "remaining": [
         "Raw S&P500 source reconciliation, source rights, NDX access, independent session calendar, larger non-overlapping out-of-sample samples and predictive performance."
+      ]
+    },
+    {
+      "ids": [
+        "05",
+        "09",
+        "18"
+      ],
+      "stage": "D8",
+      "scope": "511 exact candidate 9089c06: local overview and research handoff use approved index, observation-period and model labels, exact available return dates and missing-state display; synthetic snapshot/report browser regression passed at 1280/390/320px.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/local-market-snapshot-panel.mjs",
+          "blob": "0e3c1ef6adc98e45932d9c75200f35267daca10b"
+        },
+        {
+          "path": "tests/overview-continuous-path.browser.test.mjs",
+          "blob": "8c29e96bb0dcc7c64b3a5c1c63a58104fcc5e010"
+        }
+      ],
+      "ci": {
+        "runId": 49562972264,
+        "jobId": 152607448885,
+        "test": "Unit regression and approved requirement audit; Offline synthetic snapshot and report three-width browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "All modules and E/F research connections, actual data and user-device acceptance."
       ]
     }
   ]
