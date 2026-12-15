@@ -14,3 +14,17 @@ test('optional overview path is preserved per version; legacy snapshots remain c
  const b=assembleSharedReport({...opts,version:2},{consent:true});assert.equal(Object.hasOwn(b,'overview'),false);const history=appendReportVersion(appendReportVersion([],a),b);assert.equal(history[0].overview.snapshot.close,100);
  assert.throws(()=>assembleSharedReport({...opts,overview:{...overview,recordedAt:'2026-12-15T00:00:00Z'}},{consent:true}));assert.throws(()=>readSharedReport({...a,overview:{...overview,modelEligible:true}},{consent:true}));
 });
+
+test('frozen selected discussion keeps feedback and AI reply, not future or unrelated records; legacy unchanged',()=>{
+ let rr=records.slice(0,2);
+ for(const [n,date,extra] of [[4,'2026-12-14T01:00:00Z',{entry_kind:'ai_answer',parent_ids:[id(2)],body:'합성 AI 답변'}],[5,'2026-12-14T02:00:00Z',{entry_kind:'research',body:'별개 원본'}],[6,'2026-12-14T02:30:00Z',{entry_kind:'feedback',parent_ids:[id(5)],body:'별개 의견'}],[7,'2026-12-14T04:00:00Z',{entry_kind:'feedback',parent_ids:[id(1)],body:'미래 의견'}]])rr=appendDemoShared(rr,{...base,...extra,request_id:id(n+10)},{author:'A',id:id(n),now:date,consent:true}).records;
+ const legacy=assembleSharedReport({...opts,records:rr,selectedIds:[id(1)],stances:{}},{consent:true});
+ assert.deepEqual(legacy.records.map(x=>x.id),[id(1)]);assert.equal(Object.hasOwn(legacy,'includeDiscussion'),false);
+ const report=assembleSharedReport({...opts,records:rr,selectedIds:[id(1)],stances:{},includeDiscussion:true},{consent:true});
+ assert.deepEqual(report.records.map(x=>x.id),[id(1),id(2),id(4)]);
+ assert.deepEqual(report.selectedIds,[id(1)]);assert.equal(report.rootCount,1);
+ assert.deepEqual(readSharedReport(report,{consent:true}),report);
+ assert.deepEqual(readSharedReport(legacy,{consent:true}),legacy);
+ assert.throws(()=>readSharedReport({...report,records:[...report.records,rr[3]]},{consent:true}));
+ assert.throws(()=>readSharedReport({...report,includeDiscussion:'true'},{consent:true}));
+});
