@@ -1,3 +1,4 @@
+import {EVENT_MARKER_STYLES} from '../analysis/phase2-display-range.mjs';
 import {forecastComposeLink,forecastComposeText,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
 import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition,researchModelTopics} from '../analysis/phase2-model-definitions.mjs';
@@ -97,19 +98,20 @@ function chart(v){
   const l=line(legend,'p','┄ '+model(s.modelId)+' · '+s.seriesId+' · v'+s.version);l.style.color=c;l.setAttribute('data-fv-model-legend',s.modelId);
  });
 
- if(eventView&&eventView.events.length){
+ if($('feShowMarkers').checked&&eventView&&eventView.events.length){
   // Group close marker positions on the normalized plot, without changing event dates or numbering.
   const groups=[];
   for(const e of eventView.events){const xx=x(e.date),last=groups.at(-1);if(last&&xx-last.x<28)last.events.push(e);else groups.push({x:xx,events:[e]});}
   for(const group of groups.slice(0,30)){
-   const xx=group.x,yy=14,items=group.events,first=items[0];
-   const dot=svg('g',{'data-fe-marker':first.date,'data-fe-keys':JSON.stringify(items.map(e=>e.key)),role:'button',tabindex:0,'aria-label':items.map(e=>e.number+'번 '+e.date).join(', '),'aria-pressed':'false'});
-   dot.append(svg('rect',{x:xx-14,y:0,width:28,height:28,fill:'transparent'}),svg('circle',{cx:xx,cy:yy,r:10,fill:'#e9c78d',stroke:'transparent','stroke-width':2}),svg('text',{x:xx,y:yy+3,'font-size':9,'text-anchor':'middle',fill:'#111827','pointer-events':'none'},String(first.number)+(items.length>1?'+':'')));
+   const xx=group.x,yy=14,items=group.events,first=items[0];const families=new Set(items.map(e=>e.kind.startsWith('weekly_')?'structure':'move')),family=families.size>1?'mixed':[...families][0],style=EVENT_MARKER_STYLES[family];
+   const dot=svg('g',{'data-fe-marker':first.date,'data-marker-family':family,'data-fe-keys':JSON.stringify(items.map(e=>e.key)),role:'button',tabindex:0,'aria-label':items.map(e=>e.number+'번 '+e.date).join(', '),'aria-pressed':'false'});
+   dot.append(svg('rect',{x:xx-14,y:0,width:28,height:28,fill:'transparent'}),svg('circle',{cx:xx,cy:yy,r:10,fill:style.color,stroke:'transparent','stroke-width':2}),svg('text',{x:xx,y:yy+3,'font-size':9,'text-anchor':'middle',fill:'#111827','pointer-events':'none'},style.symbol+String(first.number)+(items.length>1?'+':'')));
    dot.append(svg('title',{},items.map(e=>e.number+' · '+e.id).join(', ')));
    const activate=()=>{if(!items.some(e=>e.key===$('feSelected').value))$('feSelected').value=first.key;$('fvEvents').open=true;$('feSelected').focus({preventScroll:true});eventDetail();};
    dot.addEventListener('click',activate);dot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
    g.append(dot);
   }
+  line(legend,'p','◆ 변동폭 · ＋ 이평 구조 · ◎ 복수 유형 (연구 유형이며 위험등급 아님)');
   if(groups.length>30)line(legend,'p','이벤트 표시 최초 30개 묶음 · 전체 사건은 번호 목록에서 확인');
   if(groups.some(group=>group.events.length>1))line(legend,'p','+ 표시: 가까운 사건 묶음 · 개별 사건은 번호 목록에서 선택');
  }
@@ -197,7 +199,7 @@ $('feFile').onchange=async()=>{
  }catch(e){if(token===eventEpoch){eventWarning='이벤트 등록 보류: '+e.message;$('feStatus').textContent=eventWarning;refreshEvents();}}
 };
 $('feClear').onclick=()=>{clearEvents();refreshEvents();};
-$('feKind').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
+$('feShowMarkers').onchange=()=>{if(view)chart(view);};$('feKind').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
 
 
 let institutionPacket=null,institutionEpoch=0,institutionWarning='';
