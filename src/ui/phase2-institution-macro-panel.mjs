@@ -4,6 +4,8 @@ import {reviewInstitutionMacro} from '../analysis/phase2-institution-macro-revie
 import {parseResearchInstant} from '../analysis/phase2-common-contracts.mjs';
 const $=id=>document.getElementById(id);
 const consent=$('imConsent'),asOf=$('imAsOf'),file=$('imFile'),status=$('imStatus'),root=$('imResult');
+const section=$('institutionMacroReview'),panel=section.querySelector(':scope > details');
+const active=()=>!section.hidden&&panel.open;
 let epoch=0;
 const labels={'no-release':'발표본 없음','first-edition-missing':'최초 발표본 누락','ambiguous-or-incomplete-editions':'발표본 중복·누락·순서 오류','cutoff-not-before-first-release':'최초 발표 이전 비교창 아님','first-release-unavailable':'최초 발표값 또는 가용시각 미확인','forecast-availability-unknown':'전망 가용시각 미확인','no-prior-forecast':'기준시각 이전 적격 전망 없음','ambiguous-forecast':'동일 시각 전망 상충','paired-first':'최초 발표 비교 가능'};
 const units={'percent':'%','index-points':'지수 포인트','count':'개수','currency':'통화 단위(입력 정의)','annualized-percent':'연율 %'};
@@ -11,7 +13,7 @@ const fmt=x=>x===null?'비교 불가':new Intl.NumberFormat('ko-KR',{maximumFrac
 function add(parent,tag,text){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;}
 function validCut(){const t=parseResearchInstant(asOf.value);return t!==null&&t<=Date.now();}
 function clear(message='자료 미연결'){++epoch;root.replaceChildren();file.value='';status.textContent=message;}
-function controls(){asOf.disabled=!consent.checked;file.disabled=!consent.checked||!validCut();}
+function controls(){asOf.disabled=!active()||!consent.checked;file.disabled=!active()||!consent.checked||!validCut();}
 function reset(){consent.checked=false;asOf.value='';clear();controls();}
 const blsLabels={'definition-mismatch':'지표 정의 불일치','revision-not-established':'수정 발표 계보 미확인','no-reviewed-release-sample':'기존 검토 표본 없음','release-metadata-mismatch':'발표 메타데이터 불일치','release-metadata-match':'발표 메타데이터 일치','not-reviewed':'대조 미실시'};
 function renderBls(raw,cut){
@@ -63,15 +65,17 @@ $('imClear').addEventListener('click',reset);
 file.addEventListener('change',async()=>{
  const token=++epoch,f=file.files[0],cut=asOf.value;root.replaceChildren();status.textContent='자료 검토 중';
  try{
-  if(!consent.checked||!validCut()||!f||!f.size||f.size>2000000)throw Error('invalid');
+  if(!active()||!consent.checked||!validCut()||!f||!f.size||f.size>2000000)throw Error('invalid');
   const bytes=await f.arrayBuffer();
   const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
-  if(token!==epoch||!consent.checked||cut!==asOf.value)return;
+  if(token!==epoch||!active()||!consent.checked||cut!==asOf.value)return;
   const result=reviewInstitutionMacro(raw,{consent:true,asOf:cut});
   render(result,raw.series,digest);
   renderBls(raw,cut);
  }catch{if(token===epoch){root.replaceChildren();file.value='';status.textContent='자료 읽기 실패 · 형식, 이용 확인, 비교 기준시각 또는 파일 크기를 확인하세요.';}}
 });
-function tab(){const hidden=!['comparison','monetary','performance'].includes($('institutionTab').value);$('institutionMacroReview').hidden=hidden;if(hidden)reset();}
-$('institutionTab').addEventListener('change',tab);window.addEventListener('pagehide',reset);reset();tab();
+function tab(){const hidden=!['comparison','monetary','performance'].includes($('institutionTab').value);section.hidden=hidden;reset();}
+$('institutionTab').addEventListener('change',tab);
+new MutationObserver(records=>{if(!panel.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
+window.addEventListener('pagehide',reset);reset();tab();
