@@ -56,3 +56,14 @@ export function reviewLongScenarioRisk(context,packet,{consent=false}={}){
  const persistence=domains.flatMap(d=>d.indicators.filter(i=>i.status==='available-for-review'&&['increasing','decreasing'].includes(i.rawDirection)&&Number.isFinite(i.streakCalendarDays)&&i.streakCalendarDays>0&&i.streakObservations>=2).map(i=>({domainId:d.id,domainLabel:d.label,indicatorId:i.id,label:i.label,direction:i.rawDirection,startDate:i.streakStartDate,endDate:i.observationDate,days:i.streakCalendarDays,observations:i.streakObservations}))).sort((a,b)=>b.days-a.days||b.observations-a.observations||a.indicatorId.localeCompare(b.indicatorId));
  return {format:'INVESTLAB_LONG_RISK_REVIEW_V1',persistence,kind:packet.kind,ticker:context.ticker,baseDate:context.baseDate,months:context.months,targetDate,asOf:packet.asOf,domains,unboundRecords:result.unboundRecords,otherSourceRecords:result.otherSourceRecords,sourceVerified:false,calendarVerified:false,riskScore:null,forecastAdjustment:null,marketRegime:null,modelEligible:false,operationalAlert:false};
 }
+
+ // Reuse the existing overview engine at the exact scenario cutoff, not at today's date.
+import {reviewCompoundRiskCandidate} from './shared-compound-risk-candidate.mjs';
+export function reviewLongCompoundRisk(context,packet,{consent=false}={}){
+ req(consent===true&&exactRiskFields(context,['ticker','baseDate','months'])&&['NDX','SPX'].includes(context.ticker),'시나리오 기준 및 이용조건 확인 필요');
+ scenarioTargetDate(context.baseDate,context.months);
+ const asOf=packet?.checkpoints?.at?.(-1)?.asOf,t=parseResearchInstant(asOf);
+ req(packet?.ticker===context.ticker&&t!==null&&new Date(t).toISOString().slice(0,10)===context.baseDate&&t<=Date.now(),'동일 지수·UTC 기준일 연구자료 필요');
+ const result=reviewCompoundRiskCandidate(packet,{asOf,consent:true}),o=result.overlap;
+ return {ticker:context.ticker,baseDate:context.baseDate,months:context.months,asOf,status:o.status,coverage:o.current?.coverage??null,pairs:o.pairs.map(p=>({leftId:p.leftId,rightId:p.rightId,leftLabel:p.leftLabel,rightLabel:p.rightLabel,plannedChecks:p.plannedChecks,comparableChecks:p.comparableChecks,incompleteChecks:p.incompleteChecks,jointActiveChecks:p.jointActiveChecks,bothFreshChecks:p.bothFreshChecks,bothFreshDisjointGroupChecks:p.bothFreshDisjointGroupChecks,currentObservedSpanDays:p.currentObservedSpanDays})),sourceVerified:false,causality:null,riskScore:null,forecastAdjustment:null,modelEligible:false,operationalAlert:false};
+}
