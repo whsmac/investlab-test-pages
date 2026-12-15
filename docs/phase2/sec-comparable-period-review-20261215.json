@@ -1,0 +1,160 @@
+{
+  "format": "INVESTLAB_SEC_COMPARABLE_PERIOD_REVIEW_V1",
+  "recordedDate": "2026-12-15",
+  "targetPeriodEnd": "2026-09-30",
+  "cutoffDateExclusive": "2026-12-09",
+  "classification": "user-manual-capture-unverified",
+  "issuerCount": 6,
+  "metricCount": 8,
+  "counts": {
+    "direct-quarter": 14,
+    "ytd-difference": 8,
+    "instant": 14,
+    "unavailable": 12
+  },
+  "issuers": [
+    {
+      "ticker": "MSFT",
+      "fiscalStartMonth": 7,
+      "metrics": {
+        "revenue": "direct-quarter",
+        "operatingIncome": "direct-quarter",
+        "capex": "direct-quarter",
+        "ocf": "direct-quarter",
+        "interest": "unavailable",
+        "cash": "instant",
+        "debtCurrent": "instant",
+        "debtNoncurrent": "instant"
+      }
+    },
+    {
+      "ticker": "GOOGL",
+      "fiscalStartMonth": 1,
+      "metrics": {
+        "revenue": "unavailable",
+        "operatingIncome": "direct-quarter",
+        "capex": "ytd-difference",
+        "ocf": "ytd-difference",
+        "interest": "unavailable",
+        "cash": "instant",
+        "debtCurrent": "instant",
+        "debtNoncurrent": "instant"
+      }
+    },
+    {
+      "ticker": "AMZN",
+      "fiscalStartMonth": 1,
+      "metrics": {
+        "revenue": "direct-quarter",
+        "operatingIncome": "direct-quarter",
+        "capex": "unavailable",
+        "ocf": "direct-quarter",
+        "interest": "unavailable",
+        "cash": "instant",
+        "debtCurrent": "instant",
+        "debtNoncurrent": "instant"
+      }
+    },
+    {
+      "ticker": "META",
+      "fiscalStartMonth": 1,
+      "metrics": {
+        "revenue": "direct-quarter",
+        "operatingIncome": "direct-quarter",
+        "capex": "ytd-difference",
+        "ocf": "ytd-difference",
+        "interest": "unavailable",
+        "cash": "instant",
+        "debtCurrent": "instant",
+        "debtNoncurrent": "instant"
+      }
+    },
+    {
+      "ticker": "TSLA",
+      "fiscalStartMonth": 1,
+      "metrics": {
+        "revenue": "direct-quarter",
+        "operatingIncome": "direct-quarter",
+        "capex": "ytd-difference",
+        "ocf": "ytd-difference",
+        "interest": "unavailable",
+        "cash": "instant",
+        "debtCurrent": "unavailable",
+        "debtNoncurrent": "unavailable"
+      }
+    },
+    {
+      "ticker": "SPCX",
+      "fiscalStartMonth": 1,
+      "metrics": {
+        "revenue": "direct-quarter",
+        "operatingIncome": "direct-quarter",
+        "capex": "ytd-difference",
+        "ocf": "ytd-difference",
+        "interest": "unavailable",
+        "cash": "instant",
+        "debtCurrent": "unavailable",
+        "debtNoncurrent": "unavailable"
+      }
+    }
+  ],
+  "metricDefinitions": {
+    "revenue": [
+      "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "SalesRevenueNet"
+    ],
+    "operatingIncome": [
+      "OperatingIncomeLoss"
+    ],
+    "capex": [
+      "PaymentsToAcquirePropertyPlantAndEquipment"
+    ],
+    "ocf": [
+      "NetCashProvidedByUsedInOperatingActivities"
+    ],
+    "interest": [
+      "InterestExpense"
+    ],
+    "cash": [
+      "CashAndCashEquivalentsAtCarryingValue"
+    ],
+    "debtCurrent": [
+      "LongTermDebtCurrent"
+    ],
+    "debtNoncurrent": [
+      "LongTermDebtNoncurrent"
+    ]
+  },
+  "reviewCandidates": [
+    {
+      "ticker": "TSLA",
+      "namespace": "us-gaap",
+      "tag": "LineOfCreditFacilityInterestRateDuringPeriod",
+      "unit": "pure",
+      "form": "10-Q"
+    },
+    {
+      "ticker": "TSLA",
+      "namespace": "us-gaap",
+      "tag": "ProceedsFromIssuanceOfLongTermDebt",
+      "unit": "USD",
+      "form": "10-Q"
+    },
+    {
+      "ticker": "TSLA",
+      "namespace": "us-gaap",
+      "tag": "ProceedsFromIssuanceOfWarrants",
+      "unit": "USD",
+      "form": "10-K"
+    }
+  ],
+  "originalFilingsReconciled": false,
+  "firstAvailableVerified": false,
+  "aiSpecificCapexVerified": false,
+  "totalDebtVerified": false,
+  "actualEmpiricalResults": null,
+  "modelEligible": false,
+  "newProviderRequests": 0,
+  "databaseWrites": 0,
+  "privateArchiveWrites": 0
+}
