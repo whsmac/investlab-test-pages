@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildLongHistoryView} from '../src/analysis/phase2-long-history.mjs';
+import {buildLongHistoryView,reviewLongHistoryForecasts} from '../src/analysis/phase2-long-history.mjs';
 import {buildLongScenario} from '../src/analysis/phase2-long-scenarios.mjs';
 const rows=[{date:'2023-01-30',close:80},{date:'2023-01-31',close:82},{date:'2024-01-26',close:98},{date:'2024-01-29',close:null},{date:'2024-01-30',close:99},{date:'2024-01-31',close:100},{date:'2024-02-01',close:123}];
 const opts={ticker:'NDX',baseDate:'2024-01-31',rows};
@@ -8,3 +8,15 @@ test('default one past year and three future years; cutoff and gaps preserved',(
 test('no scenario endpoint without matching observed base; no silent anchoring to prior close',()=>{const a=buildLongHistoryView({...opts,scenario:{...scenario,indexLevel:101}});assert.equal(a.scenarioStatus,'base-level-mismatch');assert.deepEqual(a.endpoints,[]);const b=buildLongHistoryView({...opts,rows:rows.filter(r=>r.date!=='2024-01-31'),scenario});assert.equal(b.scenarioStatus,'base-observation-missing');assert.deepEqual(b.endpoints,[]);});
 test('past/future ranges and display switches independent of assumptions',()=>{const a=buildLongHistoryView({...opts,scenario,pastYears:2,futureYears:1});assert.equal(a.first,'2023-01-30');assert.equal(a.scenarioStatus,'outside-view');assert.equal(a.endpoints.length,0);const b=buildLongHistoryView({...opts,scenario,showHistory:false,showScenario:false});assert.equal(b.observedCount,4);assert.deepEqual(b.segments,[]);assert.deepEqual(b.endpoints,[]);});
 test('reject unsorted data and wrong scenario scope; empty input not a forecast',()=>{assert.throws(()=>buildLongHistoryView({...opts,rows:rows.slice().reverse()}));assert.throws(()=>buildLongHistoryView({...opts,scenario:{...scenario,ticker:'SPX'}}));assert.equal(buildLongHistoryView({...opts,rows:[]}).anchor,null);});
+
+test('398 history range never crosses the 2000 research floor',()=>{
+ const r=buildLongHistoryView({ticker:'NDX',baseDate:'2000-01-03',pastYears:2,rows:[{date:'1999-12-31',close:90},{date:'2000-01-03',close:100}]});
+ assert.equal(r.requestedStart,'1998-01-03');assert.equal(r.start,'2000-01-01');assert.equal(r.historyFloorApplied,true);assert.equal(r.observedCount,1);
+});
+test('399 historical model overlay retains supplied points only, verifies local base and excludes late/simulated records',()=>{
+ const h='a'.repeat(64),a={seriesId:'local',version:1,revisionOf:null,ticker:'NDX',modelId:'A',modelVersion:'v1',parametersHash:h,inputHash:h,mode:'declared-issued',baseDate:'2024-01-26',baseClose:98,targetDate:'2024-02-02',issuedAt:'2024-01-26T22:00:00Z',recordedAt:'2024-01-26T22:00:00Z',inputAvailableThrough:'2024-01-26T21:00:00Z',points:[{date:'2024-01-30',value:101},{date:'2024-01-31',value:102},{date:'2024-02-02',value:103}]};
+ const packet={format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts:[a,{...a,seriesId:'late',recordedAt:'2024-01-31T00:00:00Z'},{...a,seriesId:'sim',mode:'historical-simulation'},{...a,seriesId:'mismatch',baseClose:99}],observations:[{ticker:'NDX',date:'2024-01-26',close:98,availableAt:'2024-01-26T20:00:00Z',sourceRef:'fixture'}]};
+ const o={...opts,asOf:'2024-02-03T00:00:00Z',consent:true};
+ const r=reviewLongHistoryForecasts(packet,o);assert.equal(r.candidates.length,1);assert.equal(r.candidates[0].seriesId,'local');assert.deepEqual(r.candidates[0].points,a.points.slice(0,2));assert.equal(r.actualForecastCount,0);assert.equal(r.modelEligible,false);
+ assert.equal(reviewLongHistoryForecasts(packet,{...o,rows:rows.filter(x=>x.date!=='2024-01-26')}).candidates.length,0);assert.throws(()=>reviewLongHistoryForecasts(packet,{...o,consent:false}));
+});
