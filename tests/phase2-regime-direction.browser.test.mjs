@@ -50,6 +50,17 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await upload(packet);const pair=page.locator('[data-compound-pair="R03-R04"]');await pair.waitFor({state:'visible'});assert.match(await pair.innerText(),/비교 가능 4\/4 · 미확인 0 · 동시 활성 3 · 양쪽 새 관측 2 · 비중첩 원본 그룹 0/);assert.equal(await page.locator('#lsOutput').innerText(),before);
  await upload({...packet,ticker:'SPX'});await page.waitForFunction(()=>document.querySelector('#lsCompoundStatus').textContent.includes('연결 보류'));assert.equal(await pair.count(),0);
  await upload(packet);await pair.waitFor({state:'visible'});await page.locator('#ls-base-index').fill('4');assert.equal(await pair.count(),0);assert.equal(await page.locator('#lsCompoundFile').isDisabled(),true);
+ await page.locator('#lsDate').fill('2024-01-31');await page.locator('#longHistory details').first().locator('summary').click();await page.locator('#lhConsent').check();await page.locator('#lhSource').fill('synthetic fixture');
+ const priceDate=i=>new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10);
+ const csv=['Date,Close',...Array.from({length:31},(_,i)=>priceDate(i)+','+([6,16].includes(i)?80:100))].join('\n');
+ await page.locator('#lhFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+ await page.waitForFunction(()=>document.querySelector('#lhStatus').textContent.includes('synthetic fixture'));
+ await page.locator('#lhCaseReview summary').click();assert.equal(await page.locator('#lhCaseFile').isDisabled(),true);await page.locator('#lhCaseConsent').check();
+ const study={format:'INVESTLAB_CASE_COMPARE_LOCAL_V1',ticker:'NDX',comparisonDate:'2024-01-31',horizon:5,thresholdPct:10,anchors:[{id:'drop',date:'2024-01-06'},{id:'control',date:'2024-01-23'}],rules:[{indicatorId:'I10',direction:'increasing'}],risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[],records:[]}};
+ const caseUpload=v=>page.locator('#lhCaseFile').setInputFiles({name:'synthetic-case.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(v))});
+ await caseUpload(study);const drop=page.locator('[data-long-case-id="drop"]');await drop.waitFor({state:'visible'});assert.match(await drop.innerText(),/하락 기준 충족 · 방향 일치율 미확인/);assert.match(await page.locator('[data-long-case-id="control"]').innerText(),/대조/);
+ await caseUpload({...study,comparisonDate:'2024-01-30'});await page.waitForFunction(()=>document.querySelector('#lhCaseStatus').textContent.includes('비교 보류'));assert.equal(await drop.count(),0);
+ await caseUpload(study);await drop.waitFor({state:'visible'});await page.locator('#lhConsent').uncheck();assert.equal(await drop.count(),0);assert.equal(await page.locator('#lhCaseFile').isDisabled(),true);
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await c.close();}}
  }finally{await browser.close();}
