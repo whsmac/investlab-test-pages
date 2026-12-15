@@ -1,0 +1,181 @@
+{
+  "format": "INVESTLAB_UNCONFIRMED_REVIEW_V1",
+  "sourceCommit": "a9f913bc3a1ecb42d4d035aa5b4a39fef238868e",
+  "totalRequirements": 587,
+  "unconfirmedCount": 51,
+  "groups": [
+    {
+      "id": "P1-index-pattern",
+      "items": [
+        "22-29",
+        "23-194",
+        "23-198"
+      ]
+    },
+    {
+      "id": "P2-macro-credit-sector",
+      "items": [
+        "23-152",
+        "23-153",
+        "23-154",
+        "23-155",
+        "23-158",
+        "23-206",
+        "23-207",
+        "23-208",
+        "23-209",
+        "23-210",
+        "23-211",
+        "23-212",
+        "23-213",
+        "23-214",
+        "23-215"
+      ]
+    },
+    {
+      "id": "P3-institution-policy-derivative",
+      "items": [
+        "16-11",
+        "23-29",
+        "23-159",
+        "23-163",
+        "23-164",
+        "23-165",
+        "23-170",
+        "23-171",
+        "23-173",
+        "23-199",
+        "23-201",
+        "23-202",
+        "23-203",
+        "23-205",
+        "23-240"
+      ]
+    },
+    {
+      "id": "P4-event-workflow",
+      "items": [
+        "23-67",
+        "23-176",
+        "23-178",
+        "23-236"
+      ]
+    },
+    {
+      "id": "P5-model-gate",
+      "items": [
+        "23-27",
+        "23-83",
+        "23-97",
+        "23-144",
+        "23-162"
+      ]
+    },
+    {
+      "id": "P6-storage-approval",
+      "items": [
+        "17-13",
+        "23-36",
+        "23-47",
+        "23-126",
+        "23-148"
+      ]
+    },
+    {
+      "id": "P7-private-portfolio",
+      "items": [
+        "22-21"
+      ]
+    },
+    {
+      "id": "P8-mobile-later",
+      "items": [
+        "17-26",
+        "17-27",
+        "17-32"
+      ]
+    }
+  ],
+  "emptyImplementationLocationCount": 30,
+  "emptyImplementationLocations": [
+    "16-11",
+    "17-13",
+    "17-26",
+    "17-27",
+    "17-32",
+    "22-21",
+    "23-27",
+    "23-29",
+    "23-36",
+    "23-83",
+    "23-97",
+    "23-144",
+    "23-158",
+    "23-162",
+    "23-163",
+    "23-164",
+    "23-165",
+    "23-201",
+    "23-202",
+    "23-203",
+    "23-205",
+    "23-206",
+    "23-207",
+    "23-208",
+    "23-209",
+    "23-211",
+    "23-212",
+    "23-213",
+    "23-215",
+    "23-240"
+  ],
+  "notes": "Empty location is a documentation gap, not conclusive absence of code. Existing paths do not imply acceptance. No status promotion.",
+  "priorities": [
+    {
+      "ids": [
+        "23-201",
+        "23-202",
+        "23-203",
+        "23-164",
+        "23-165"
+      ],
+      "next": "member evidence, lead-lag and policy expectation studies; reuse existing SEP review"
+    },
+    {
+      "ids": [
+        "23-212",
+        "23-213",
+        "23-206",
+        "23-207",
+        "23-208",
+        "23-209",
+        "23-211",
+        "23-215"
+      ],
+      "next": "credit and AI productivity research, actual sources separate"
+    },
+    {
+      "ids": [
+        "22-21",
+        "22-29",
+        "23-194",
+        "23-198"
+      ],
+      "next": "read-only portfolio and historical validation"
+    }
+  ],
+  "deferredApprovals": [
+    "DB changes",
+    "operational recurring collection",
+    "email",
+    "actual model use",
+    "TEST",
+    "main",
+    "OP57"
+  ],
+  "mobileLater": [
+    "17-26",
+    "17-27",
+    "17-32"
+  ]
+}
