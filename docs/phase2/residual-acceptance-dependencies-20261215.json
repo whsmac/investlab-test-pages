@@ -1,0 +1,145 @@
+{
+  "format": "INVESTLAB_RESIDUAL_ACCEPTANCE_DEPENDENCIES_V1",
+  "reviewDate": "2026-12-15",
+  "sourceCommit": "7e721fb97b7e89b7f99f00d46fc688b0a9cd10e2",
+  "sourcePath": "docs/phase2/residual-work-routing-20261215.json",
+  "groups": [
+    {
+      "id": "source-evidence",
+      "route": "source-and-empirical",
+      "condition": "existing permitted source recovery, exact definition and vintage, rights, preregistered independent empirical evaluation",
+      "approval": "new collection only by separate bounded authorization",
+      "kind": "evidence",
+      "ids": [
+        "22-29",
+        "23-194",
+        "23-198",
+        "23-152",
+        "23-153",
+        "23-154",
+        "23-155",
+        "23-206",
+        "23-207",
+        "23-208",
+        "23-209",
+        "23-210",
+        "23-211",
+        "23-212",
+        "23-213",
+        "23-214",
+        "23-215",
+        "23-159",
+        "23-164",
+        "23-165",
+        "23-170",
+        "23-171",
+        "23-173",
+        "23-199",
+        "23-201",
+        "23-202",
+        "23-203"
+      ]
+    },
+    {
+      "id": "collection",
+      "route": "collection-approval-blocked",
+      "condition": "source-specific rights, collection scope, actual success/failure and manual fallback",
+      "approval": "separate collection execution approval; recurring excluded",
+      "kind": "execution",
+      "ids": [
+        "23-158",
+        "16-11",
+        "23-29",
+        "23-163",
+        "23-205"
+      ]
+    },
+    {
+      "id": "local-acceptance",
+      "route": "local-integration-review",
+      "condition": "current code checkpoint, actual source and acceptance evidence for each requirement",
+      "approval": "separate approval for actual processing, delivery or private access",
+      "kind": "evidence",
+      "ids": [
+        "23-240",
+        "23-67",
+        "23-176",
+        "23-178",
+        "23-236"
+      ]
+    },
+    {
+      "id": "model",
+      "route": "approval-blocked",
+      "group": "P5-model-gate",
+      "condition": "independent empirical validation, comparison with baseline, explicit model release gate",
+      "approval": "model application approval",
+      "kind": "execution",
+      "ids": [
+        "23-27",
+        "23-83",
+        "23-97",
+        "23-144",
+        "23-162"
+      ]
+    },
+    {
+      "id": "storage",
+      "route": "approval-blocked",
+      "group": "P6-storage-approval",
+      "condition": "schema and permissions review, backup/restore, isolation and device acceptance",
+      "approval": "actual DB/server changes approval",
+      "kind": "execution",
+      "ids": [
+        "17-13",
+        "23-36",
+        "23-47",
+        "23-126",
+        "23-148"
+      ]
+    },
+    {
+      "id": "portfolio",
+      "route": "approval-blocked",
+      "group": "P7-private-portfolio",
+      "condition": "authorized private read-only holdings and cash, isolated scenario validation",
+      "approval": "private portfolio access approval; no trade or ledger mutation",
+      "kind": "execution",
+      "ids": [
+        "22-21"
+      ]
+    },
+    {
+      "id": "device",
+      "route": "device-followup",
+      "condition": "17-26 native share menu later; 17-27 keyboard dictation Pilot, audio later; 17-32 real-time AI voice later",
+      "approval": "actual device testing and any new integration, permissions or cost separately approved",
+      "kind": "device",
+      "ids": [
+        "17-26",
+        "17-27",
+        "17-32"
+      ]
+    }
+  ],
+  "counts": {
+    "source-evidence": 27,
+    "collection": 5,
+    "local-acceptance": 5,
+    "model": 5,
+    "storage": 5,
+    "portfolio": 1,
+    "device": 3
+  },
+  "canonical": {
+    "total": 587,
+    "partial": 535,
+    "unconfirmed": 51,
+    "superseded": 1,
+    "accepted": 0,
+    "operationalDeferred": 57
+  },
+  "actualAcceptanceVerified": false,
+  "executionAuthorized": false,
+  "modelEligible": false
+}
