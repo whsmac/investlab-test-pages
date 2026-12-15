@@ -1,4 +1,4 @@
-name: Residual 582 corrected mobile case comparison regression (NO DEPLOY)
+name: Residual 583 mobile menu completion regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5a8dba9733f38fd89f52be7a748aa3ac7641a1a3
+          ref: 00a87212a9a389fc66296bb6f95d920921976ae5
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "5a8dba9733f38fd89f52be7a748aa3ac7641a1a3"
+        run: test "$(git rev-parse HEAD)" = "00a87212a9a389fc66296bb6f95d920921976ae5"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -27,4 +27,4 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Offline event graph regression
-        run: node --test tests/market-inflection.browser.test.mjs
+        run: node --test tests/market-inflection.browser.test.mjs tests/phase2-navigation.browser.test.mjs
