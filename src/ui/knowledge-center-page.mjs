@@ -21,6 +21,9 @@ if(waveContext){$('waveKeywordFilter').hidden=false;$('waveKeywordOnly').checked
 const editorFingerprint=()=>JSON.stringify([editId,...keys.map(k=>$(k).value),Array.from($('tickers').selectedOptions,o=>o.value)]);
 let editorBaseline=editorFingerprint();
 const editorDirty=()=>editorFingerprint()!==editorBaseline;
+// Browser-native warning, not implicit persistence; mobile process termination may bypass it.
+const hasUnfinishedEntry=()=>editorDirty()||$('quickDraftBody').value!=='';
+window.addEventListener('beforeunload',e=>{if(hasUnfinishedEntry()){e.preventDefault();e.returnValue='';}});
 const confirmEditorReplacement=()=>!editorDirty()||confirm('등록하지 않은 상세 작성내용이 있습니다. 내용을 지우고 계속할까요?');
 $('waveKeywordOnly').onchange=()=>display();
 $('clearContext').onclick=()=>{waveContext=false;$('waveKeywordFilter').hidden=true;$('waveKeywordOnly').checked=false;$('filterTopic').value='';$('filterTicker').value='';$('query').value='';$('contextPanel').hidden=true;display();};
