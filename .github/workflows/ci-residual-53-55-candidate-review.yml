@@ -1,4 +1,4 @@
-name: Residual 491 exact grouped research navigation (NO DEPLOY)
+name: Residual 492 exact investment and market navigation (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 491
-            sha: 67ecbf6cf313dd3284092d774d16aaa33862605d
+          - stage: 492
+            sha: d1df3991e06f6954859b331ba30e296ea51940de
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -204,8 +204,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 491
-            sha: 67ecbf6cf313dd3284092d774d16aaa33862605d
+          - stage: 492
+            sha: d1df3991e06f6954859b331ba30e296ea51940de
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -225,8 +225,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 491
-            sha: 67ecbf6cf313dd3284092d774d16aaa33862605d
+          - stage: 492
+            sha: d1df3991e06f6954859b331ba30e296ea51940de
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -274,8 +274,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 491
-            sha: 67ecbf6cf313dd3284092d774d16aaa33862605d
+          - stage: 492
+            sha: d1df3991e06f6954859b331ba30e296ea51940de
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
