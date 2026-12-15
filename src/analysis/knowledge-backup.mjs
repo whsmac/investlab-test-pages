@@ -1,4 +1,4 @@
-import {MAX_RECORDS,saveDraft} from './knowledge-drafts.mjs';
+import {MAX_RECORDS,saveDraft,KINDS,TOPICS,TICKERS} from './knowledge-drafts.mjs';
 export const MAX_BACKUP_BYTES=4_000_000;
 const FIELDS=['kind','topic','tickers','title','body','sourceUrl','author','publishedDate','observedDate','expiresDate','evidence','counterargument'];
 const META=['id','version','previousVersion','related','createdAt','visibility','reviewStatus','modelEligible'];
@@ -47,4 +47,25 @@ export function restoreQuickRecovery(raw,currentBody,{consent=false}={}){
  require(typeof raw==='string'&&new TextEncoder().encode(raw).length<=MAX_QUICK_RECOVERY_BYTES,'작성내용 파일 용량 초과');
  let p;try{p=JSON.parse(raw);}catch{throw Error('작성내용 JSON 오류');}
  require(exact(p,['format','body'])&&p.format===QUICK_RECOVERY_FORMAT,'작성내용 파일 형식 오류');return quickBody(p.body);
+}
+
+// User-controlled unfinished detailed draft, not a registered record or a revision authority.
+export const MAX_DETAIL_RECOVERY_BYTES=80000;
+const DETAIL_FORMAT='INVESTLAB_DETAIL_ENTRY_LOCAL_V1';
+const limits={title:160,body:5000,sourceUrl:2048,author:120,publishedDate:10,observedDate:10,expiresDate:10,evidence:2000,counterargument:2000};
+function detailFields(d){
+ require(exact(d,FIELDS)&&KINDS.includes(d.kind)&&TOPICS.includes(d.topic),'상세 작성내용 형식 또는 분류 오류');
+ require(Array.isArray(d.tickers)&&d.tickers.length<=TICKERS.length&&new Set(d.tickers).size===d.tickers.length&&d.tickers.every(t=>TICKERS.includes(t)),'종목 분류 오류');
+ for(const [k,n] of Object.entries(limits))require(typeof d[k]==='string'&&d[k].length<=n,'작성 항목 형식 또는 길이 오류');
+ for(const k of ['publishedDate','observedDate','expiresDate'])require(d[k]===''||(/^\\d{4}-\\d{2}-\\d{2}$/.test(d[k])&&Number.isFinite(Date.parse(d[k]))&&new Date(d[k]).toISOString().slice(0,10)===d[k]),'작성 날짜 오류');
+ return Object.fromEntries(FIELDS.map(k=>[k,k==='tickers'?[...d[k]]:d[k]]));
+}
+export function exportDetailRecovery(d,{consent=false}={}){
+ require(consent===true,'개인 상세 작성내용 파일 저장 확인 필요');const raw=JSON.stringify({format:DETAIL_FORMAT,draft:detailFields(d)});
+ require(new TextEncoder().encode(raw).length<=MAX_DETAIL_RECOVERY_BYTES,'상세 작성내용 파일 용량 초과');return raw;
+}
+export function restoreDetailRecovery(raw,{consent=false,empty=false}={}){
+ require(consent===true&&empty===true,'비어 있는 새 초안에서 본인 파일 복원 확인 필요');
+ require(typeof raw==='string'&&new TextEncoder().encode(raw).length<=MAX_DETAIL_RECOVERY_BYTES,'상세 작성내용 파일 용량 초과');let p;try{p=JSON.parse(raw);}catch{throw Error('상세 작성내용 JSON 오류');}
+ require(exact(p,['format','draft'])&&p.format===DETAIL_FORMAT,'상세 작성내용 파일 형식 오류');return detailFields(p.draft);
 }
