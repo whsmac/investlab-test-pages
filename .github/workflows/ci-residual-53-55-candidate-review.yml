@@ -1,4 +1,4 @@
-name: Residual 481 exact asset and TGA descriptive evidence (NO DEPLOY)
+name: Residual 482-483 exact descriptive evidence crosswalk (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 481
-            sha: c13aff070c1417649116e55c69f37a1344cc1d45
+          - stage: 483
+            sha: 86911fdc37c0cc627da1b6e2feff0400e3ecdd7b
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -214,8 +214,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 481
-            sha: c13aff070c1417649116e55c69f37a1344cc1d45
+          - stage: 483
+            sha: 86911fdc37c0cc627da1b6e2feff0400e3ecdd7b
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -235,8 +235,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 481
-            sha: c13aff070c1417649116e55c69f37a1344cc1d45
+          - stage: 483
+            sha: 86911fdc37c0cc627da1b6e2feff0400e3ecdd7b
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -284,8 +284,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 481
-            sha: c13aff070c1417649116e55c69f37a1344cc1d45
+          - stage: 483
+            sha: 86911fdc37c0cc627da1b6e2feff0400e3ecdd7b
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -537,6 +537,8 @@ jobs:
         run: node --test tests/phase2-a01-bank-deposit-credit.test.mjs
       - name: Explicit residual 481 asset and TGA descriptive evidence
         run: node --test tests/phase2-a01-asset-tga.test.mjs
+      - name: Explicit residual 482-483 source evidence crosswalk
+        run: node --test tests/phase2-a01-research-crosswalk.test.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
