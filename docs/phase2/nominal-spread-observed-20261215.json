@@ -1,0 +1,68 @@
+{
+  "format": "INVESTLAB_NOMINAL_SPREAD_OBSERVED_REVIEW_V1",
+  "classification": "observed-row-descriptive-only",
+  "reviewDate": "2026-12-15",
+  "dates": 9243,
+  "first": "1990-01-02",
+  "last": "2026-12-14",
+  "counts": {
+    "positive": 8166,
+    "zero": 25,
+    "negative": 1052
+  },
+  "episodeCount": 25,
+  "longest": [
+    {
+      "first": "2022-07-06",
+      "last": "2024-08-26",
+      "n": 537,
+      "min": -108,
+      "firstNonnegative": "2024-08-27"
+    },
+    {
+      "first": "2000-02-11",
+      "last": "2000-12-26",
+      "n": 220,
+      "min": -52,
+      "firstNonnegative": "2000-12-27"
+    },
+    {
+      "first": "2006-08-17",
+      "last": "2007-03-20",
+      "n": 147,
+      "min": -19,
+      "firstNonnegative": "2007-03-21"
+    },
+    {
+      "first": "2006-01-31",
+      "last": "2006-03-07",
+      "n": 25,
+      "min": -16,
+      "firstNonnegative": "2006-03-08"
+    },
+    {
+      "first": "1998-06-15",
+      "last": "1998-07-09",
+      "n": 18,
+      "min": -7,
+      "firstNonnegative": "1998-07-10"
+    }
+  ],
+  "minBp": -108,
+  "maxBp": 291,
+  "lastBp": 14,
+  "year2026": {
+    "dates": 238,
+    "negative": 0,
+    "zero": 0,
+    "minBp": 14,
+    "maxBp": 74
+  },
+  "officialCalendarVerified": false,
+  "historicalAvailabilityVerified": false,
+  "sourceAuthenticityVerified": false,
+  "marketReturnsUsed": false,
+  "predictiveResults": null,
+  "modelEligible": false,
+  "databaseWrites": 0
+}
