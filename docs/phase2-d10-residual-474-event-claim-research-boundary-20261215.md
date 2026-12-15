@@ -1,0 +1,3 @@
+# D10 residual 474 — 23-3/23-38 event claim context research boundary
+
+A-01 / research-period-correction 20261215: keep original anchor validation and archive unchanged; reject selection of pre-2000 event by observation date even if confirmed in 2000. Clamp the claim lookback to 2000-01-01 and exclude entries with known earlier publication, observation or registration date under either date basis. Exact boundary and original preservation covered by synthetic tests. Existing macro batch preservation/other consumers are separate. No external data, no actual empirical result, no completion promotion or operational action. Candidate pending exact cumulative CI.
