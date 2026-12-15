@@ -1,0 +1,194 @@
+{
+  "format": "INVESTLAB_BANK_CREDIT_DESCRIPTIVE_V1",
+  "classification": "stored-quarter-label-descriptive-only",
+  "reviewDate": "2026-12-15",
+  "series": [
+    {
+      "id": "FED_DEL_CARD_SA",
+      "unit": "percent",
+      "periodType": "quarter_label",
+      "rows": 143,
+      "last": "2026-07-01",
+      "value": 2.83,
+      "qoq": -0.02,
+      "yoy": -0.15,
+      "peak": 6.77
+    },
+    {
+      "id": "FED_DEL_CI_SA",
+      "unit": "percent",
+      "periodType": "quarter_label",
+      "rows": 147,
+      "last": "2026-07-01",
+      "value": 1.27,
+      "qoq": -0.01,
+      "yoy": -0.06,
+      "peak": 6.41
+    },
+    {
+      "id": "FED_DEL_CRE_SA",
+      "unit": "percent",
+      "periodType": "quarter_label",
+      "rows": 143,
+      "last": "2026-07-01",
+      "value": 1.48,
+      "qoq": -0.04,
+      "yoy": -0.09,
+      "peak": 11.99
+    },
+    {
+      "id": "FED_DEL_RES_SA",
+      "unit": "percent",
+      "periodType": "quarter_label",
+      "rows": 143,
+      "last": "2026-07-01",
+      "value": 1.81,
+      "qoq": -0.04,
+      "yoy": 0.02,
+      "peak": 11.48
+    },
+    {
+      "id": "FED_DEL_TOTAL_SA",
+      "unit": "percent",
+      "periodType": "quarter_label",
+      "rows": 147,
+      "last": "2026-07-01",
+      "value": 1.39,
+      "qoq": -0.03,
+      "yoy": -0.07,
+      "peak": 7.35
+    },
+    {
+      "id": "FED_SLOOS_CI_LARGE_DEMAND",
+      "unit": "net_percent",
+      "periodType": "survey_quarter_label",
+      "rows": 141,
+      "last": "2026-10-01",
+      "value": -11.7,
+      "qoq": -27.8,
+      "yoy": -23.2,
+      "peak": 45.8
+    },
+    {
+      "id": "FED_SLOOS_CI_LARGE_SPREAD",
+      "unit": "net_percent",
+      "periodType": "survey_quarter_label",
+      "rows": 147,
+      "last": "2026-10-01",
+      "value": -15,
+      "qoq": 11.8,
+      "yoy": 1.4,
+      "peak": 98.2
+    },
+    {
+      "id": "FED_SLOOS_CI_LARGE_TIGHTEN",
+      "unit": "net_percent",
+      "periodType": "survey_quarter_label",
+      "rows": 147,
+      "last": "2026-10-01",
+      "value": 1.7,
+      "qoq": 1.7,
+      "yoy": -4.8,
+      "peak": 83.6
+    },
+    {
+      "id": "FED_SLOOS_CI_SMALL_DEMAND",
+      "unit": "net_percent",
+      "periodType": "survey_quarter_label",
+      "rows": 141,
+      "last": "2026-10-01",
+      "value": -11.9,
+      "qoq": -15.5,
+      "yoy": -10.2,
+      "peak": 38.9
+    },
+    {
+      "id": "FED_SLOOS_CI_SMALL_SPREAD",
+      "unit": "net_percent",
+      "periodType": "survey_quarter_label",
+      "rows": 147,
+      "last": "2026-10-01",
+      "value": -6.8,
+      "qoq": 7.7,
+      "yoy": 0,
+      "peak": 92.7
+    },
+    {
+      "id": "FED_SLOOS_CI_SMALL_TIGHTEN",
+      "unit": "net_percent",
+      "periodType": "survey_quarter_label",
+      "rows": 147,
+      "last": "2026-10-01",
+      "value": 5.1,
+      "qoq": 3.3,
+      "yoy": -3.2,
+      "peak": 74.5
+    }
+  ],
+  "pairs": [
+    {
+      "id": "FED_SLOOS_CI_LARGE_DEMAND",
+      "n": 140,
+      "first": "1991-10-01",
+      "last": "2026-07-01",
+      "changes": 139,
+      "level": -0.271517,
+      "change": -0.180909
+    },
+    {
+      "id": "FED_SLOOS_CI_LARGE_SPREAD",
+      "n": 146,
+      "first": "1990-04-01",
+      "last": "2026-07-01",
+      "changes": 145,
+      "level": 0.420065,
+      "change": 0.295232
+    },
+    {
+      "id": "FED_SLOOS_CI_LARGE_TIGHTEN",
+      "n": 146,
+      "first": "1990-04-01",
+      "last": "2026-07-01",
+      "changes": 145,
+      "level": 0.296401,
+      "change": 0.129696
+    },
+    {
+      "id": "FED_SLOOS_CI_SMALL_DEMAND",
+      "n": 140,
+      "first": "1991-10-01",
+      "last": "2026-07-01",
+      "changes": 139,
+      "level": -0.192011,
+      "change": -0.192534
+    },
+    {
+      "id": "FED_SLOOS_CI_SMALL_SPREAD",
+      "n": 146,
+      "first": "1990-04-01",
+      "last": "2026-07-01",
+      "changes": 145,
+      "level": 0.384459,
+      "change": 0.293728
+    },
+    {
+      "id": "FED_SLOOS_CI_SMALL_TIGHTEN",
+      "n": 146,
+      "first": "1990-04-01",
+      "last": "2026-07-01",
+      "changes": 145,
+      "level": 0.216706,
+      "change": 0.092195
+    }
+  ],
+  "comparisonTarget": "FED_DEL_CI_SA",
+  "firstAvailableVerified": false,
+  "originalResponseVerified": false,
+  "surveyReferenceWindowMatched": false,
+  "corporateDefaultRateUsed": false,
+  "actualBorrowingSpreadUsed": false,
+  "independentSampleCount": null,
+  "predictiveResults": null,
+  "modelEligible": false,
+  "databaseWrites": 0
+}
