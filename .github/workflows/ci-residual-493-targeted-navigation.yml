@@ -1,4 +1,4 @@
-name: Residual 611 independent move cluster oracle (NO DEPLOY)
+name: Residual 612 existing SPX cluster research record (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 033daba90c9b0f44baf72f79eac7326aab7af59a
+          ref: 82da6f1b94890cb91939e1fa5a8219127378b99d
+          fetch-depth: 2
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "033daba90c9b0f44baf72f79eac7326aab7af59a"
+        run: test "$(git rev-parse HEAD)" = "82da6f1b94890cb91939e1fa5a8219127378b99d"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -22,3 +23,6 @@ jobs:
         run: |
           node --test tests/phase2-move-cluster-audit.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-compound-events.test.mjs
           node scripts/audit-phase2-requirements.mjs
+      - name: Verify research record only
+        run: |
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "docs/phase2/research/residual-612-existing-spx-cluster-study-20261216.md"
