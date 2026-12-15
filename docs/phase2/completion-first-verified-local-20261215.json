@@ -3161,6 +3161,47 @@
       "remaining": [
         "Other linked graphs, actual mobile devices, accessibility and performance acceptance."
       ]
+    },
+    {
+      "ids": [
+        "23-89"
+      ],
+      "stage": "D4",
+      "scope": "527 exact candidate 0ef9502: common event category color and distinct symbols, daily/monthly discovery graph and legend, mixed or clustered labels, existing untyped charts unchanged; synthetic category and three-width event regression passed. Other linked research graphs remain pending.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "c545934dc24bfd1d6345e9da3ae6453a3b63b539"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "7c24c7ce0674b81c2a2951fbdc9663d6391cdcbe"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "2e1569df4a2396eea4e22b1a4b3e2e42fab9bc6b"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "e044cb3df10767743f56246d25af7ed08f7d1e08"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "a4e4e45e8c8e604d6561649043bc0f4961dd55fe"
+        }
+      ],
+      "ci": {
+        "runId": 49566294795,
+        "jobId": 152619318770,
+        "test": "Unit regression and approved requirement audit; Offline market event research browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Linked graphs, accessibility and actual mobile device acceptance; no risk-level implication."
+      ]
     }
   ]
 }
