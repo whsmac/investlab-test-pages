@@ -1,0 +1,6 @@
+# D10 residual 300 — external outlook local reaction quality
+Parent a0b83546d8951f0503f90e6e801bfced4f1cad50; sequential CI required. Requirements 21-14 and 23-240. Existing reaction uses nearest supplied close around declared forecast availability, not verified sessions or causal effect. Add anchor, close/availability timestamps, gap hours and explicit exclusion reasons. Preserve existing seven-day ceiling, no fallback, source mismatch/time-tie checks, add finite return guard. State no verified consecutive sessions or price rights, and do not use stored index prices or bounded calendar to certify actual reaction. UI explains missing and withheld observations; synthetic tests cover valid and ten invalid cases. Actual market returns, original sources, license, calendar, first availability, model, shared publication, actual alerts, DB, TEST, main, OP57 and automatic collection remain unapproved. No actual requirement promotion.
+
+Preserve prior checkpoints and update the two changed tracked Git blob IDs using source snapshot f70da2eee81e351cbf887ebcccfd16be5326bbb0; exact CI still required.
+
+Rebased on reconstructed 299 b0780b0cd5d197a185576722f586b2c00d1e1ed1 (pending exact CI). All modified base blobs matched; corrected 298 browser assertions retained. Exact sequential CI required.

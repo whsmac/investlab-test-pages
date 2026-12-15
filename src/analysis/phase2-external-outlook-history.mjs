@@ -30,9 +30,21 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
  function reaction(t,ticker){
   const a=market.get(ticker).filter(x=>instant(x.closeAt)<=now);
   const before=a.filter(x=>instant(x.closeAt)<t).at(-1),after=a.find(x=>instant(x.closeAt)>t);
-  const result={ticker,status:'missing-or-unavailable-session',beforeDate:before?.date??null,afterDate:after?.date??null,returnPct:null};
-  if(!before||!after||a.some(x=>instant(x.closeAt)===t)||before.close===null||after.close===null||instant(before.availableAt)===null||instant(after.availableAt)===null||instant(before.availableAt)>t||instant(after.availableAt)>now||before.sourceRef!==after.sourceRef||t-instant(before.closeAt)>7*86400000||instant(after.closeAt)-t>7*86400000)return result;
-  return {...result,status:'local-adjacent-observation',returnPct:100*(after.close/before.close-1)};
+  const result={ticker,status:'missing-or-unavailable-session',anchorAt:new Date(t).toISOString(),anchorKind:'declared-forecast-availability',beforeDate:before?.date??null,afterDate:after?.date??null,beforeCloseAt:before?.closeAt??null,afterCloseAt:after?.closeAt??null,beforeAvailableAt:before?.availableAt??null,afterAvailableAt:after?.availableAt??null,beforeGapHours:before?(t-instant(before.closeAt))/3600000:null,afterGapHours:after?(instant(after.closeAt)-t)/3600000:null,calendarVerified:false,consecutiveTradingSessionsVerified:false,priceRightsVerified:false,sourceVerified:false,returnPct:null,reviewReasons:[]};
+  const reasons=result.reviewReasons;
+  if(!before)reasons.push('before-observation-missing');
+  if(!after)reasons.push('after-observation-missing');
+  if(a.some(x=>instant(x.closeAt)===t))reasons.push('anchor-close-time-tie');
+  if(before?.close===null||after?.close===null)reasons.push('close-value-missing');
+  if(before&&instant(before.availableAt)===null||after&&instant(after.availableAt)===null)reasons.push('close-availability-unknown');
+  if(before&&instant(before.availableAt)!==null&&instant(before.availableAt)>t)reasons.push('before-close-not-available-at-anchor');
+  if(after&&instant(after.availableAt)!==null&&instant(after.availableAt)>now)reasons.push('after-close-not-available-at-review');
+  if(before&&after&&before.sourceRef!==after.sourceRef)reasons.push('source-mismatch');
+  if(result.beforeGapHours>168||result.afterGapHours>168)reasons.push('observation-gap-exceeds-seven-days');
+  if(reasons.length)return result;
+  const returnPct=100*(after.close/before.close-1);
+  if(!Number.isFinite(returnPct))return {...result,reviewReasons:['non-finite-return']};
+  return {...result,status:'local-adjacent-observation',returnPct};
  }
  const groups=new Map(),visible=new Map();
  for(const f of forecasts.values()){
