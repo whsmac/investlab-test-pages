@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "42b8dde533c116ebc4ca78b915c2a31cd8011a1f",
+  "verifiedDevHead": "1211d06b89afef9de99e2b176b1c5c098d4ae5ab",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1629,6 +1629,40 @@
       "remaining": [
         "Actual device and operational acceptance; independent real source coverage."
       ]
+    },
+    {
+      "id": "23-124",
+      "stage": "D4",
+      "original": "사용자 연구의견 간편 작성 기능",
+      "scope": "Selected event detail to knowledge compose, user-controlled context insertion, preview, consent, synthetic local registration and stored index/date display, verified at three widths. No server publishing or permanent event identity claim.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "5c2484caaecd193d88aa5904dd737a59b01931c6"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "9a3d2e1b30f8b2083a41422a575a11b12e98ce43"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "945799c7db1bd7d8693271d5e89de52701268e4d"
+        }
+      ],
+      "ci": {
+        "runId": 49565808578,
+        "jobId": 152617574089,
+        "test": "Unit regression and approved requirement audit; Offline market event research browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared server activation, device acceptance, permanent event reference are separate and unapproved."
+      ]
     }
   ],
   "pending": [
@@ -1661,11 +1695,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 39,
+    "developmentCompletionVerified": 40,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 39,
-      "B": 234,
+      "A": 40,
+      "B": 233,
       "C": 204,
       "D": 58
     }
@@ -3084,6 +3118,48 @@
       },
       "remaining": [
         "End-to-end synthetic registration verification, actual shared server and device acceptance separate; permanent event identity not established."
+      ]
+    },
+    {
+      "ids": [
+        "23-114",
+        "23-121"
+      ],
+      "stage": "D4",
+      "scope": "525 exact candidate 1211d06: opt-in daily discovery display-only clustering by 44 SVG unit anchor gap, individual dates and research events preserved; narrow viewport grouping and explicit zoom split verified. Actual physical touch and other graph coverage remain pending.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "adb7fe138c8eabd0ede82176d14685303453ea68"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "b24afe4a9a07407534fc8be3066f7fe471330f82"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "5c2484caaecd193d88aa5904dd737a59b01931c6"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "945799c7db1bd7d8693271d5e89de52701268e4d"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "7658401b5390c6aa723dda0513bc4740a130b120"
+        }
+      ],
+      "ci": {
+        "runId": 49565808578,
+        "jobId": 152617574089,
+        "test": "Unit regression and approved requirement audit; Offline market event research browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other linked graphs, actual mobile devices, accessibility and performance acceptance."
       ]
     }
   ]
