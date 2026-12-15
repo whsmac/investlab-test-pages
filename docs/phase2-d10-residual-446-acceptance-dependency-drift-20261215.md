@@ -1,0 +1,3 @@
+# D10 residual 446 — propagate actual checkpoint drift through acceptance dependency tests
+
+CI 49538669260 job 152521683619: the checkpoint audit now passed, but its downstream acceptance-dependencies test assumed no pre-existing local recheck. Runtime already correctly routes 23-236. Preserve the 51 unresolved IDs, all seven group counts, historical checkpoint and approval gates; assert the specific existing recheck and a second injected recheck. No production or operational change, no completion promotion. Exact cumulative CI pending. Do not link failed 445; use corrected 446 candidate after 440 passes.
