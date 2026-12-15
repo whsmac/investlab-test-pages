@@ -1,0 +1,61 @@
+"""Descriptive observed Treasury runs and candidate date coverage; no market returns."""
+import calendar,datetime as dt
+from bisect import bisect_left
+from itertools import combinations
+from phase2_nominal_spread_observed import bp,describe,load_rows
+from phase2_macro_upload_review import require
+from phase2_macro_index_alignment import index_dates,day
+THRESHOLDS=(0,-5,-10,-25,-50)
+DURATIONS=(1,5,20,60)
+HORIZONS=(1,3,6,12)
+TYPES=('short-fall','long-rise','both','other')
+def direction(ds,dl):
+    return 'both' if ds<0 and dl>0 else 'short-fall' if ds<0 and dl<=0 else 'long-rise' if dl>0 and ds>=0 else 'other'
+def runs(rows,threshold):
+    out=[];start=None
+    for i,(d,s,l) in enumerate(rows):
+        if l-s<threshold:
+            if start is None:start=i
+        elif start is not None:
+            a,ps,pl=rows[start];b,es,el=rows[i-1]
+            out.append({'first':a,'last':b,'exit':d,'n':i-start,'exitDayType':direction(s-es,l-el),'episodeType':direction(s-ps,l-pl)})
+            start=None
+    if start is not None:
+        out.append({'first':rows[start][0],'last':rows[-1][0],'exit':None,'n':len(rows)-start,'exitDayType':None,'episodeType':None})
+    return out
+def add_months(s,n):
+    d=dt.date.fromisoformat(s);y,m=divmod(d.year*12+d.month-1+n,12);m+=1
+    return dt.date(y,m,min(d.day,calendar.monthrange(y,m)[1])).isoformat()
+def coverage(events,idx):
+    dates=sorted(set(idx['NDX'])&set(idx['SPX']))
+    require(bool(dates) and all(day(d)==d for d in dates),'index coverage')
+    result=[]
+    for n in DURATIONS:
+        e=[r for r in events if r['n']>=n and r['exit'] is not None]
+        matched=[r['exit'] for r in e if r['exit'] in dates]
+        bounds={};overlaps={}
+        for m in HORIZONS:
+            windows=[]
+            for d in matched:
+                i=bisect_left(dates,add_months(d,m))
+                if i<len(dates):windows.append((d,dates[i]))
+            bounds[str(m)]=len(windows)
+            overlaps[str(m)]=sum(b<=z for (a,z),(b,w) in combinations(windows,2))
+        result.append({'minimumObservedDays':n,'completedRuns':len(e),'exactExitDateMatches':len(matched),'candidateHorizonCounts':bounds,'overlappingWindowPairs':overlaps})
+    return result
+def review_rows(rows,idx,*,consent=False):
+    require(consent is True,'consent')
+    baseline=describe(rows,consent=True)
+    values=[(d,bp(s),bp(l)) for d,s,l in rows]
+    events=runs(values,0)
+    require(len(events)==baseline['episodeCount'],'base consistency')
+    def count_types(key):
+        return {k:sum(r[key]==k for r in events) for k in TYPES}
+    sensitivities=[]
+    for t in THRESHOLDS:
+        rr=runs(values,t)
+        sensitivities.append({'strictBelowBp':t,'runs':len(rr),'days':sum(x['n'] for x in rr),'longest':max((x['n'] for x in rr),default=0),'min5':sum(x['n']>=5 for x in rr),'min20':sum(x['n']>=20 for x in rr),'min60':sum(x['n']>=60 for x in rr)})
+    return {'format':'INVESTLAB_SPREAD_SENSITIVITY_V1','classification':'observed-row-and-date-coverage-only','dates':len(rows),'first':rows[0][0],'last':rows[-1][0],'sensitivity':sensitivities,'exits':{'completed':sum(x['exit'] is not None for x in events),'day':count_types('exitDayType'),'whole':count_types('episodeType')},'dateCoverage':coverage(events,idx),'officialCalendarVerified':False,'firstAvailableVerified':False,'sourceRightsVerified':False,'actualMarketReturns':None,'independentSampleCount':None,'predictiveResults':None,'modelEligible':False,'newProviderRequests':0,'databaseWrites':0}
+def review(raw_snapshots,nominal_raw,index_raw,*,consent=False):
+    require(consent is True,'consent')
+    return review_rows(load_rows(raw_snapshots,nominal_raw,consent=True),index_dates(index_raw,consent=True),consent=True)

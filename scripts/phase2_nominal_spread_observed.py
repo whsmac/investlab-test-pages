@@ -24,7 +24,7 @@ def describe(rows,*,consent=False):
             episodes.append({**e,'firstNonnegative':day});e=None
     if e is not None:episodes.append({**e,'firstNonnegative':None})
     return {'format':'INVESTLAB_NOMINAL_SPREAD_OBSERVED_REVIEW_V1','classification':'observed-row-descriptive-only','dates':len(rows),'first':rows[0][0],'last':rows[-1][0],'counts':counts,'episodeCount':len(episodes),'longest':sorted(episodes,key=lambda x:-x['n'])[:5],'minBp':min(spreads),'maxBp':max(spreads),'lastBp':spreads[-1],'year2026':{'dates':len(current),'negative':sum(s<0 for s in current),'zero':sum(s==0 for s in current),'minBp':min(current) if current else None,'maxBp':max(current) if current else None},'officialCalendarVerified':False,'historicalAvailabilityVerified':False,'sourceAuthenticityVerified':False,'marketReturnsUsed':False,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
-def review(raw_snapshots,nominal_raw,*,consent=False):
+def load_rows(raw_snapshots,nominal_raw,*,consent=False):
     require(consent is True and len(raw_snapshots)==3,'local consent and inputs')
     allrows=[]
     for raw,(source,digest,n,first,last) in zip(raw_snapshots,PINS):
@@ -39,4 +39,7 @@ def review(raw_snapshots,nominal_raw,*,consent=False):
     require(len(old)==234 and len(upload)==238 and all(d in upload and old[d]==(bp(upload[d]['2 yr']),bp(upload[d]['10 yr'])) for d in old),'overlap')
     extra=[(d,v['2 yr'],v['10 yr']) for d,v in upload.items() if d not in old]
     require([d for d,_,_ in extra]==['2026-12-09','2026-12-10','2026-12-11','2026-12-14'],'extension')
-    return describe(allrows+extra,consent=True)
+    return allrows+extra
+
+def review(raw_snapshots,nominal_raw,*,consent=False):
+    return describe(load_rows(raw_snapshots,nominal_raw,consent=consent),consent=True)

@@ -1,0 +1,149 @@
+{
+  "format": "INVESTLAB_SPREAD_SENSITIVITY_V1",
+  "classification": "observed-row-and-date-coverage-only",
+  "reviewDate": "2026-12-15",
+  "dates": 9243,
+  "first": "1990-01-02",
+  "last": "2026-12-14",
+  "sensitivity": [
+    {
+      "strictBelowBp": 0,
+      "runs": 25,
+      "days": 1052,
+      "longest": 537,
+      "min5": 13,
+      "min20": 4,
+      "min60": 3
+    },
+    {
+      "strictBelowBp": -5,
+      "runs": 22,
+      "days": 904,
+      "longest": 520,
+      "min5": 9,
+      "min20": 3,
+      "min60": 3
+    },
+    {
+      "strictBelowBp": -10,
+      "runs": 20,
+      "days": 808,
+      "longest": 508,
+      "min5": 13,
+      "min20": 2,
+      "min60": 2
+    },
+    {
+      "strictBelowBp": -25,
+      "runs": 15,
+      "days": 580,
+      "longest": 246,
+      "min5": 10,
+      "min20": 7,
+      "min60": 2
+    },
+    {
+      "strictBelowBp": -50,
+      "runs": 17,
+      "days": 205,
+      "longest": 91,
+      "min5": 5,
+      "min20": 3,
+      "min60": 1
+    }
+  ],
+  "exits": {
+    "completed": 25,
+    "day": {
+      "short-fall": 14,
+      "long-rise": 7,
+      "both": 4,
+      "other": 0
+    },
+    "whole": {
+      "short-fall": 12,
+      "long-rise": 11,
+      "both": 2,
+      "other": 0
+    }
+  },
+  "dateCoverage": [
+    {
+      "minimumObservedDays": 1,
+      "completedRuns": 25,
+      "exactExitDateMatches": 8,
+      "candidateHorizonCounts": {
+        "1": 8,
+        "3": 8,
+        "6": 8,
+        "12": 8
+      },
+      "overlappingWindowPairs": {
+        "1": 4,
+        "3": 6,
+        "6": 6,
+        "12": 6
+      }
+    },
+    {
+      "minimumObservedDays": 5,
+      "completedRuns": 13,
+      "exactExitDateMatches": 4,
+      "candidateHorizonCounts": {
+        "1": 4,
+        "3": 4,
+        "6": 4,
+        "12": 4
+      },
+      "overlappingWindowPairs": {
+        "1": 1,
+        "3": 3,
+        "6": 3,
+        "12": 3
+      }
+    },
+    {
+      "minimumObservedDays": 20,
+      "completedRuns": 4,
+      "exactExitDateMatches": 2,
+      "candidateHorizonCounts": {
+        "1": 2,
+        "3": 2,
+        "6": 2,
+        "12": 2
+      },
+      "overlappingWindowPairs": {
+        "1": 0,
+        "3": 0,
+        "6": 0,
+        "12": 0
+      }
+    },
+    {
+      "minimumObservedDays": 60,
+      "completedRuns": 3,
+      "exactExitDateMatches": 2,
+      "candidateHorizonCounts": {
+        "1": 2,
+        "3": 2,
+        "6": 2,
+        "12": 2
+      },
+      "overlappingWindowPairs": {
+        "1": 0,
+        "3": 0,
+        "6": 0,
+        "12": 0
+      }
+    }
+  ],
+  "officialCalendarVerified": false,
+  "firstAvailableVerified": false,
+  "sourceRightsVerified": false,
+  "actualMarketReturns": null,
+  "independentSampleCount": null,
+  "predictiveResults": null,
+  "modelEligible": false,
+  "newProviderRequests": 0,
+  "databaseWrites": 0
+}
