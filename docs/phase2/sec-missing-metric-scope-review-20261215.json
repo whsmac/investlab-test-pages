@@ -1,0 +1,329 @@
+{
+  "format": "INVESTLAB_SEC_MISSING_METRIC_SCOPE_REVIEW_V1",
+  "recordedDate": "2026-12-15",
+  "parentCandidate": "409fc7f5050d4c337b721e5ac6a920f5141138bd",
+  "targetPeriodEnd": "2026-09-30",
+  "cutoffDateExclusive": "2026-12-09",
+  "classification": "user-manual-capture-unverified",
+  "method": "Prior connector read-only ZIP CRC recheck (8/8); USD us-gaap tag inventory, target end, 10-K/Q and amendments, period end < filed < cutoff. Counts are matching target rows, not unique filings or selected values. Direct/instant labels indicate candidate period shape only; ytd-candidate requires compatible prior period.",
+  "archiveBytes": 1254267,
+  "crcPassed": 8,
+  "issuerCount": 6,
+  "metricCount": 8,
+  "availableCandidateSlots": 36,
+  "missingSlots": 12,
+  "rows": [
+    {
+      "ticker": "MSFT",
+      "metric": "interest",
+      "exactTagPresence": "present-no-target",
+      "alternatives": [
+        {
+          "tag": "InterestExpenseNonoperating",
+          "basis": "direct-quarter",
+          "targetRows": 1,
+          "scopeVerified": false
+        },
+        {
+          "tag": "FinanceLeaseInterestExpense",
+          "basis": "direct-quarter",
+          "targetRows": 1,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "nonoperating and lease expense differ in scope",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "GOOGL",
+      "metric": "interest",
+      "exactTagPresence": "present-no-target",
+      "alternatives": [
+        {
+          "tag": "InterestExpenseNonoperating",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        },
+        {
+          "tag": "FinanceLeaseInterestExpense",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        },
+        {
+          "tag": "InterestCostsCapitalized",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "capitalized costs and lease expense are not total period expense",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "AMZN",
+      "metric": "interest",
+      "exactTagPresence": "present-no-target",
+      "alternatives": [
+        {
+          "tag": "InterestExpenseNonoperating",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        },
+        {
+          "tag": "FinanceLeaseInterestExpense",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "scope and lease inclusion need filing reconciliation",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "META",
+      "metric": "interest",
+      "exactTagPresence": "present-no-target",
+      "alternatives": [
+        {
+          "tag": "InterestExpenseDebt",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        },
+        {
+          "tag": "InterestPaidNet",
+          "basis": "ytd-candidate",
+          "targetRows": 1,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "debt expense and cash interest paid are not interchangeable",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "TSLA",
+      "metric": "interest",
+      "exactTagPresence": "present-no-target",
+      "alternatives": [
+        {
+          "tag": "InterestExpenseNonoperating",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "nonoperating expense scope not reconciled",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "SPCX",
+      "metric": "interest",
+      "exactTagPresence": "absent",
+      "alternatives": [
+        {
+          "tag": "InterestExpenseNonoperating",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        },
+        {
+          "tag": "FinanceLeaseInterestExpense",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        },
+        {
+          "tag": "InterestCostsCapitalized",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        },
+        {
+          "tag": "InterestPaidNet",
+          "basis": "ytd-candidate",
+          "targetRows": 1,
+          "scopeVerified": false
+        },
+        {
+          "tag": "InterestPaidCapitalized",
+          "basis": "ytd-candidate",
+          "targetRows": 1,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "cash paid, capitalized and lease costs cannot substitute for expense",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "GOOGL",
+      "metric": "revenue",
+      "exactTagPresence": "mixed-present-no-target-and-absent",
+      "alternatives": [
+        {
+          "tag": "Revenues",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        },
+        {
+          "tag": "RevenueNotFromContractWithCustomer",
+          "basis": "direct-quarter",
+          "targetRows": 2,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "confirm consolidated revenue scope; no sum of overlapping tags",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "AMZN",
+      "metric": "capex",
+      "exactTagPresence": "present-no-target",
+      "alternatives": [
+        {
+          "tag": "PaymentsToAcquireProductiveAssets",
+          "basis": "direct-quarter",
+          "targetRows": 3,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "productive assets scope may differ from cash PP&E; not AI-only capex",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "TSLA",
+      "metric": "debtCurrent",
+      "exactTagPresence": "present-no-target",
+      "alternatives": [
+        {
+          "tag": "DebtCurrent",
+          "basis": "instant",
+          "targetRows": 1,
+          "scopeVerified": false
+        },
+        {
+          "tag": "FinanceLeaseLiabilityCurrent",
+          "basis": "instant",
+          "targetRows": 1,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "current debt and lease scope differ from current maturities of long-term debt",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "TSLA",
+      "metric": "debtNoncurrent",
+      "exactTagPresence": "present-no-target",
+      "alternatives": [
+        {
+          "tag": "LongTermDebt",
+          "basis": "instant",
+          "targetRows": 1,
+          "scopeVerified": false
+        },
+        {
+          "tag": "FinanceLeaseLiabilityNoncurrent",
+          "basis": "instant",
+          "targetRows": 1,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "confirm whether current maturities and leases are included",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "SPCX",
+      "metric": "debtCurrent",
+      "exactTagPresence": "absent",
+      "alternatives": [
+        {
+          "tag": "LongTermDebtAndCapitalLeaseObligationsCurrent",
+          "basis": "instant",
+          "targetRows": 1,
+          "scopeVerified": false
+        },
+        {
+          "tag": "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths",
+          "basis": "instant",
+          "targetRows": 1,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "carrying value versus contractual principal and lease inclusion differ",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "SPCX",
+      "metric": "debtNoncurrent",
+      "exactTagPresence": "absent",
+      "alternatives": [
+        {
+          "tag": "LongTermDebt",
+          "basis": "instant",
+          "targetRows": 1,
+          "scopeVerified": false
+        },
+        {
+          "tag": "LongTermDebtAndCapitalLeaseObligations",
+          "basis": "instant",
+          "targetRows": 1,
+          "scopeVerified": false
+        },
+        {
+          "tag": "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+          "basis": "instant",
+          "targetRows": 1,
+          "scopeVerified": false
+        }
+      ],
+      "reason": "total and noncurrent definitions not reconciled; avoid double counting",
+      "status": "unavailable",
+      "substitutionAuthorized": false
+    }
+  ],
+  "requiredBeforeResearchUse": [
+    "original-filing-accession-and-consolidation-reconciliation",
+    "issuer-and-tag-definition-unit-and-sign-reconciliation",
+    "same-fiscal-period-and-compatible-accounting-scope",
+    "first-public-availability-and-revision-control",
+    "lease-and-debt-overlap-check",
+    "explicit-research-scope-review"
+  ],
+  "restrictions": {
+    "missingValuesRemainNull": true,
+    "aiSpecificCapexVerified": false,
+    "totalDebtVerified": false,
+    "originalFilingsReconciled": false,
+    "firstAvailableVerified": false,
+    "descriptiveMetricAdoptionAuthorized": false,
+    "modelEligible": false,
+    "actualAlertsEnabled": false,
+    "actualEmpiricalResults": null,
+    "newProviderRequests": 0,
+    "databaseWrites": 0,
+    "privateArchiveWrites": 0
+  },
+  "requirementRegister": {
+    "total": 587,
+    "partial": 535,
+    "unconfirmed": 51,
+    "superseded": 1,
+    "accepted": 0,
+    "change": "none; evidence only"
+  }
+}
