@@ -1,4 +1,4 @@
-name: Residual 622 wave regression alignment (NO DEPLOY)
+name: Residual 623 historical group reference regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 168122ddb2d91b40ca2e928f8e92fa76d192546e
+          ref: fb8d417761fd856055a848cdb113ff1564a2b42e
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "168122ddb2d91b40ca2e928f8e92fa76d192546e"
+        run: test "$(git rev-parse HEAD)" = "fb8d417761fd856055a848cdb113ff1564a2b42e"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -27,7 +27,4 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Offline event detail and count context regression
-        run: node tests/wave-panel-browser.mjs
-        shell: bash
-      - name: Exact regime direction browser contract
-        run: node --test tests/phase2-regime-direction.browser.test.mjs
+        run: node --test tests/historical-event-overlay.browser.test.mjs tests/pattern-research.browser.test.mjs
