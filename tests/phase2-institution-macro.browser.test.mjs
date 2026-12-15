@@ -17,6 +17,14 @@ test('private macro crosscheck on actual institution page, explicit time, classi
  assert.match(await p.locator('#imResult').innerText(),/최초 평균절대오차 0.2 · 동일 표본 최초 오차 0.2 · 최신 오차 0.1/);
  await p.locator('#imResult details summary').click();assert.match(await p.locator('#imResult').innerText(),/최초 발표 1판/);assert.match(await p.locator('#imResult').innerText(),/최신 발표 2판/);assert.match(await p.locator('#imResult').innerText(),/전망 출처 선언 1 · https:\/\/example\.org\/f/);assert.match(await p.locator('#imResult').innerText(),/최신 출처 선언 2 · https:\/\/example\.org\/r/);assert.match(await p.locator('#imResult').innerText(),/발표본 없음/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ assert.equal(await p.locator('#imBlsMetadata').count(),0);
+ const bs={id:'LNS14000000',provider:'BLS',metric:'unemployment rate',frequency:'monthly',unit:'percent',basis:'civilian U-3',seasonalAdjustment:'SA'};
+ const bf={...f,seriesId:bs.id,period:'2020-02',publishedAt:'2020-03-05T00:00:00Z',availableAt:'2020-03-05T00:00:00Z'};
+ const br={...r,seriesId:bs.id,period:bf.period,publishedAt:'2020-03-06T13:30:00Z',availableAt:'2020-03-06T13:30:00Z',sourceUrl:'https://www.bls.gov/news.release/archives/empsit_03062020.htm'};
+ const bp={...fixture,series:[bs],forecasts:[bf],releases:[br,{...br,id:'r2',edition:2,publishedAt:'2020-09-23T13:30:00Z',availableAt:'2020-09-23T13:30:00Z'}],windows:[{...w,seriesId:bs.id,period:bf.period,cutoffAt:'2020-03-05T12:00:00Z'}]};
+ await load(bp);await p.locator('#imBlsMetadata').waitFor({state:'visible'});assert.match(await p.locator('#imBlsMetadata').innerText(),/발표 메타데이터 일치 1건/);assert.match(await p.locator('#imBlsMetadata').innerText(),/수정 발표 계보 미확인 1건/);assert.match(await p.locator('#imBlsMetadata').innerText(),/독립 실증 0건/);
+ await p.locator('#imBlsMetadata summary').click();assert.match(await p.locator('#imBlsMetadata').innerText(),/2020-09-23/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#imAsOf').fill('2020-03-07T00:00:00Z');await load(bp);await p.locator('#imBlsMetadata').waitFor({state:'visible'});await p.locator('#imBlsMetadata summary').click();assert.doesNotMatch(await p.locator('#imBlsMetadata').innerText(),/2020-09-23|2024-01-10/);
  await p.locator('#imAsOf').fill('2024-02-20T00:00:00Z');assert.equal(await p.locator('#imResult').innerText(),'');
  await load({...fixture,classification:'user-supplied-unverified'});await p.waitForFunction(()=>document.querySelector('#imStatus').textContent.includes('사용자 제공 미검증'));
  await load({});await p.waitForFunction(()=>document.querySelector('#imStatus').textContent.includes('자료 읽기 실패'));assert.equal(await p.locator('#imResult').innerText(),'');

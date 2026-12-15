@@ -32,7 +32,7 @@ export function reconcileBlsReleaseMetadata(raw,{consent=false,asOf,releaseSampl
   else if(!known)status='no-reviewed-release-sample';
   else if(r.sourceUrl!==known.sourceUrl||instant(r.publishedAt)!==instant(known.publishedAt))status='release-metadata-mismatch';
   else status='release-metadata-match';
-  rows.push({releaseId:r.id,seriesId:r.seriesId,period:r.period,edition:r.edition,status,metadataId:known?.metadataId??null,declaredPublishedAt:r.publishedAt,reviewedEmbargoAt:known?.publishedAt??null,reviewedSourceUrl:known?.sourceUrl??null,archiveReissuedDate:known?.reissuedDate??null,declaredAvailabilityAt:r.availableAt,valuesVerified:false,firstAvailableVerified:false,originalBytesVerified:false});
+  rows.push({releaseId:r.id,seriesId:r.seriesId,period:r.period,edition:r.edition,status,metadataId:known?.metadataId??null,declaredPublishedAt:r.publishedAt,reviewedEmbargoAt:known?.publishedAt??null,reviewedSourceUrl:known?.sourceUrl??null,archiveReissuedDate:known?.reissuedDate&&instant(known.reissuedDate+'T23:59:59Z')!==null&&instant(known.reissuedDate+'T23:59:59Z')<=now?known.reissuedDate:null,declaredAvailabilityAt:r.availableAt,valuesVerified:false,firstAvailableVerified:false,originalBytesVerified:false});
  }
  const counts={};for(const x of rows)counts[x.status]=(counts[x.status]??0)+1;
  const byId=new Map(rows.map(x=>[x.releaseId,x]));

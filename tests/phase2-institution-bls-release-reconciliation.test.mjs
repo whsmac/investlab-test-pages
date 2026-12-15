@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {BLS_LOCAL_METADATA} from '../src/analysis/phase2-institution-bls-local-catalog.mjs';
 import {reconcileBlsReleaseMetadata,BLS_UNEMPLOYMENT_DEFINITION as s} from '../src/analysis/phase2-institution-bls-release-reconciliation.mjs';
 const load=p=>JSON.parse(readFileSync(new URL('../docs/phase2/'+p,import.meta.url),'utf8'));
 const opts={consent:true,asOf:'2024-10-01T00:00:00Z',releaseSamples:load('macro-release-samples-20261215.json'),alfredEvidence:load('alfred-source-release-evidence-20261215.json'),laborSources:load('labor-price-productivity-sources-20261215.json')};
@@ -22,4 +23,10 @@ test('wrong time, URL, definition, absent period and later revision do not get p
 test('cutoff prevents later release and correction evidence; consent and ambiguous catalog rejected',()=>{
  const a=fixture(),x=reconcileBlsReleaseMetadata(a,{...opts,asOf:'2020-03-05T12:00:00Z'});assert.equal(x.declaredReleases,0);assert.equal(x.correctionNotice,null);assert.deepEqual(x.reviewedCatalogPeriods,[]);
  assert.throws(()=>reconcileBlsReleaseMetadata(a,{...opts,consent:false}));const e=structuredClone(opts.alfredEvidence);e.releases.push(e.releases[0]);assert.throws(()=>reconcileBlsReleaseMetadata(a,{...opts,alfredEvidence:e}));
+});
+
+test('static browser catalog equals the reviewed repository subset; reissue not shown before date boundary',()=>{
+ const {releaseSamples:a,alfredEvidence:b,laborSources:c}=opts;
+ assert.deepEqual(BLS_LOCAL_METADATA,{releaseSamples:{format:a.format,historyComplete:a.historyComplete,firstAvailableVerified:a.firstAvailableVerified,records:a.records.filter(x=>x.kind==='employment')},alfredEvidence:{format:b.format,releases:b.releases.filter(x=>x.indicatorId==='I18'&&x.seriesId==='UNRATE'),gates:{actualTimelineEligible:b.gates.actualTimelineEligible}},laborSources:{format:c.format,sources:c.sources.filter(x=>x.id==='UNEMP'),knownCorrection:c.knownCorrection}});
+ const x=reconcileBlsReleaseMetadata(fixture(),{...opts,asOf:'2020-03-07T00:00:00Z'});assert.equal(x.rows[0].archiveReissuedDate,null);assert.equal(x.rows[0].status,'release-metadata-match');
 });

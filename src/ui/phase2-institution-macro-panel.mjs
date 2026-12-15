@@ -1,3 +1,5 @@
+import {reconcileBlsReleaseMetadata} from '../analysis/phase2-institution-bls-release-reconciliation.mjs';
+import {BLS_LOCAL_METADATA} from '../analysis/phase2-institution-bls-local-catalog.mjs';
 import {reviewInstitutionMacro} from '../analysis/phase2-institution-macro-review.mjs';
 import {parseResearchInstant} from '../analysis/phase2-common-contracts.mjs';
 const $=id=>document.getElementById(id);
@@ -11,6 +13,25 @@ function validCut(){const t=parseResearchInstant(asOf.value);return t!==null&&t<
 function clear(message='자료 미연결'){++epoch;root.replaceChildren();file.value='';status.textContent=message;}
 function controls(){asOf.disabled=!consent.checked;file.disabled=!consent.checked||!validCut();}
 function reset(){consent.checked=false;asOf.value='';clear();controls();}
+const blsLabels={'definition-mismatch':'지표 정의 불일치','revision-not-established':'수정 발표 계보 미확인','no-reviewed-release-sample':'기존 검토 표본 없음','release-metadata-mismatch':'발표 메타데이터 불일치','release-metadata-match':'발표 메타데이터 일치','not-reviewed':'대조 미실시'};
+function renderBls(raw,cut){
+ if(!raw.series.some(s=>s.id==='LNS14000000'))return;
+ const x=reconcileBlsReleaseMetadata(raw,{consent:true,asOf:cut,...BLS_LOCAL_METADATA});
+ const section=add(root,'section','');section.id='imBlsMetadata';
+ add(section,'h3','BLS 실업률 발표 메타데이터 대조');
+ add(section,'p','기존 검토 기록만 대조 · 원본 수치 인증 및 최초 가용시점 검증 아님 · 독립 실증 0건');
+ add(section,'p','기준시각까지의 검토 대상 월: '+(x.reviewedCatalogPeriods.join(' · ')||'없음')+' · 입력 발표본 '+x.declaredReleases+'건');
+ add(section,'p',Object.entries(blsLabels).filter(([k])=>k!=='not-reviewed').map(([k,v])=>v+' '+(x.counts[k]??0)+'건').join(' · '));
+ const d=add(section,'details','');add(d,'summary','발표본별 대조 근거');
+ for(const row of x.rows){const item=add(d,'article','');add(item,'h4',row.period+' · '+row.releaseId+' · '+row.edition+'판 · '+blsLabels[row.status]);
+  add(item,'p','입력 발표 '+row.declaredPublishedAt+' · 기존 발표 제한 해제 시각 '+(row.reviewedEmbargoAt??'미확인'));
+  add(item,'p','기존 출처 '+(row.reviewedSourceUrl??'미확인')+' · 자료 ID '+(row.metadataId??'미확인'));
+  if(row.archiveReissuedDate)add(item,'p','기존 아카이브 재발행일 '+row.archiveReissuedDate+' · 수정판 계보 인증 아님');
+  add(item,'p','입력 가용시각 '+(row.declaredAvailabilityAt??'미확인')+' · 실제 최초 가용시점 미검증');
+ }
+ for(const row of x.paired)add(d,'p','비교창 '+row.windowId+' · 최초 '+blsLabels[row.firstMetadataStatus]+' · 최신 '+(row.latestMetadataStatus?blsLabels[row.latestMetadataStatus]:'비교 불가'));
+ if(x.correctionNotice)add(section,'p','정정 공지 '+x.correctionNotice.dateLabel+' · '+x.correctionNotice.sourceUrl+' · 영향 기간 및 정확한 발표시각 미검증');
+}
 function render(result,series,digest){
  const label=result.classification==='synthetic'?'합성자료 (기능 검증용)':'사용자 제공 미검증 자료';
  status.textContent=label+' · 독립 검증 0건 · 자동 모델 반영 없음';
@@ -49,6 +70,7 @@ file.addEventListener('change',async()=>{
   if(token!==epoch||!consent.checked||cut!==asOf.value)return;
   const result=reviewInstitutionMacro(raw,{consent:true,asOf:cut});
   render(result,raw.series,digest);
+  renderBls(raw,cut);
  }catch{if(token===epoch){root.replaceChildren();file.value='';status.textContent='자료 읽기 실패 · 형식, 이용 확인, 비교 기준시각 또는 파일 크기를 확인하세요.';}}
 });
 function tab(){const hidden=!['comparison','monetary','performance'].includes($('institutionTab').value);$('institutionMacroReview').hidden=hidden;if(hidden)reset();}
