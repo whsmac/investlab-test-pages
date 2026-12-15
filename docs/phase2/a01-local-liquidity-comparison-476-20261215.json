@@ -1,0 +1,71 @@
+{
+  "format": "INVESTLAB_A01_LOCAL_LIQUIDITY_COMPARISON_V1",
+  "reviewDate": "2026-12-15",
+  "authorization": "A-01 existing uploads; local descriptive study only",
+  "requirementIds": [
+    "14-2",
+    "23-11"
+  ],
+  "classification": "actual-existing-upload-retrospective-descriptive",
+  "sources": [
+    {
+      "file": "FRB_H6.csv",
+      "sha256": "b2a01ee9f6b87d8607d9acafc0a67baa09e868bee7f481170586d8f791741d6d",
+      "series": "H6/H6_M2/M2.M",
+      "unit": "USD billions, seasonally adjusted",
+      "rows": 322,
+      "first": "2000-01",
+      "last": "2026-10"
+    },
+    {
+      "file": "FRB_H41.csv",
+      "sha256": "a9caaa80ce7925f0a277eda67bdbd1781a842d01d8e2a4cf53ab5809c95c3816",
+      "series": "H41/H41/RESPPMA_N.WW",
+      "unit": "USD millions, Wednesday level",
+      "rows": 1252,
+      "first": "2002-12-18",
+      "last": "2026-12-09"
+    }
+  ],
+  "rights": "Existing Board-created statistical data conditional public-domain review; local descriptive analysis only; no raw republication or inference of third-party rights.",
+  "method": "Retain 2000 onward. Verify exact series identifier and unit multiplier, positive finite values, unique ordered observations, complete monthly M2 and seven-day Wednesday assets. Take last supplied Wednesday in each calendar month; join by exact month; compute 12-month percentage change on each series using exact same month previous year. Use latest 36 matched months and all matched months. No imputation, no pre-2000 input, no future forecast claim; month alignment is not same timestamp or identical release availability.",
+  "full": {
+    "n": 275,
+    "first": "2003-12",
+    "last": "2026-10",
+    "pearson": 0.5823801121355073,
+    "bothPositive": 183,
+    "bothNegative": 15,
+    "m2PositiveAssetsNegative": 77,
+    "m2NegativeAssetsPositive": 0,
+    "zeroEither": 0
+  },
+  "recent": {
+    "n": 36,
+    "first": "2023-11",
+    "last": "2026-10",
+    "pearson": 0.6620123057333978,
+    "bothPositive": 6,
+    "bothNegative": 4,
+    "m2PositiveAssetsNegative": 26,
+    "m2NegativeAssetsPositive": 0,
+    "zeroEither": 0
+  },
+  "latest": {
+    "month": "2026-10",
+    "m2YoYPct": 5.893417210020213,
+    "assetsYoYPct": 2.4077756392330674,
+    "assetsDate": "2026-10-28",
+    "assetsLagDate": "2025-10-29"
+  },
+  "interpretation": "Even with positive correlation of year-over-year growth rates, directions differ in 26 of 36 recent months; not interchangeable signals. Overlapping year-over-year observations are not independent. No return series, causality or predictive performance established.",
+  "firstAvailableVerified": false,
+  "actualPredictiveResults": null,
+  "causalInference": false,
+  "modelEligible": false,
+  "rawPublished": false,
+  "sharedPublicationAllowed": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "requirementPromoted": false
+}
