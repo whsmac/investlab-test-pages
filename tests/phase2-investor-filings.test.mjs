@@ -38,3 +38,5 @@ test('58 retains month precision and qualitative statement without fabricated nu
  const r=reviewStatementHoldings(a(),b(),linked58({...statement58,precision:'month',target:'2024-06',unit:'qualitative',value:'Synthetic cautious view',baseDate:null,baseValue:null}),opt);
  assert.equal(r.statement.target,'2024-06');assert.equal(r.statement.precision,'month');assert.equal(r.agreementScore,null);
 });
+
+test('exact SEC index .html and .htm accepted, altered path still rejected',()=>{const q=b();q.sourceIndexUrl+='l';assert.equal(readInvestorPacket(q,opt).sourceIndexUrl,q.sourceIndexUrl);assert.equal(compareInvestorQuarters(a(),q,opt).modelEligible,false);for(const url of [q.sourceIndexUrl+'?x=1',q.sourceIndexUrl.replace('/data/1/','/data/2/'),q.sourceIndexUrl.replace('-index.html','-index.htmll')])assert.throws(()=>readInvestorPacket({...q,sourceIndexUrl:url},opt));});

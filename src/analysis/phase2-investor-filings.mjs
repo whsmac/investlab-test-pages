@@ -16,7 +16,7 @@ export function readInvestorPacket(p,{consent=false,asOf}={}){
  req(typeof p.cik==='string'&&/^\d{10}$/.test(p.cik)&&Number(p.cik)>0&&typeof p.accession==='string'&&/^\d{10}-\d{2}-\d{6}$/.test(p.accession),'공시 식별 오류');
  req(day(p.period)&&instant(p.acceptedAt)!==null&&instant(p.period+'T00:00:00Z')<=instant(p.acceptedAt)&&instant(p.acceptedAt)<=instant(asOf),'공시 시점 오류');
  const expected='https://www.sec.gov/Archives/edgar/data/'+Number(p.cik)+'/'+p.accession.replaceAll('-','')+'/'+p.accession+'-index.htm';
- req(p.sourceIndexUrl===expected&&p.identityVerified===false&&p.firstAvailableVerified===false&&p.modelEligible===false,'원문 확인 상태 오류');
+ req([expected,expected+'l'].includes(p.sourceIndexUrl)&&p.identityVerified===false&&p.firstAvailableVerified===false&&p.modelEligible===false,'원문 확인 상태 오류');
  req(Array.isArray(p.limitations)&&p.limitations.length<=10&&p.limitations.every(x=>str(x)),'공시 한계 정보 오류');
  if(is13){
   req(['13F-HR','13F-HR/A'].includes(p.form)&&['03-31','06-30','09-30','12-31'].includes(p.period.slice(5))&&['USD','USD_THOUSANDS'].includes(p.valueUnitDeclared)&&typeof p.coverageDeclared==='boolean'&&Array.isArray(p.holdings)&&p.holdings.length<=20000,'13F 형식 오류');

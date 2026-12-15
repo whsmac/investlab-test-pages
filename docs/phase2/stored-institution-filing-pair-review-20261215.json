@@ -1,0 +1,137 @@
+{
+  "format": "INVESTLAB_STORED_INSTITUTION_FILING_PAIR_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "sourceCommit": "101b7cd73d37cf637b0ce23cfc965f8c65723ee7",
+  "sourcePath": "docs/phase2/institution-evidence-samples-20261215.json",
+  "classification": "stored public metadata eligibility screen only; no holdings, trades or source-byte re-verification",
+  "result": {
+    "asOf": "2026-12-15",
+    "visibleForecastIds": [
+      "GS-SPX-20260429",
+      "GS-SPX-20260528"
+    ],
+    "filings": [
+      {
+        "id": "BRK-2026Q2",
+        "filer": "Berkshire Hathaway Inc",
+        "cik": "0001067983",
+        "accession": "0001193125-26-352200",
+        "periodEnd": "2026-06-30",
+        "previousQuarterEnd": "2026-03-31",
+        "filingDate": "2026-08-14",
+        "reportLagCalendarDays": 45,
+        "indexExtension": "htm",
+        "holdingsRead": false
+      },
+      {
+        "id": "BRK-2026Q3",
+        "filer": "Berkshire Hathaway Inc",
+        "cik": "0001067983",
+        "accession": "0001193125-26-463399",
+        "periodEnd": "2026-09-30",
+        "previousQuarterEnd": "2026-06-30",
+        "filingDate": "2026-11-16",
+        "reportLagCalendarDays": 47,
+        "indexExtension": "html",
+        "holdingsRead": false
+      }
+    ],
+    "pairs": [
+      {
+        "forecastId": "GS-SPX-20260429",
+        "filingId": "BRK-2026Q2",
+        "forecastBeforeQuarterStart": false,
+        "forecastBeforePeriodEnd": true,
+        "targetMatchesPeriodEnd": false,
+        "daysToPeriodEnd": 62,
+        "daysToFiling": 107,
+        "eligible": false,
+        "reasons": [
+          "different-recorded-organizations",
+          "decision-authority-unverified",
+          "holdings-not-read",
+          "target-period-mismatch",
+          "not-before-quarter-start",
+          "first-availability-unverified",
+          "rights-unverified"
+        ]
+      },
+      {
+        "forecastId": "GS-SPX-20260429",
+        "filingId": "BRK-2026Q3",
+        "forecastBeforeQuarterStart": true,
+        "forecastBeforePeriodEnd": true,
+        "targetMatchesPeriodEnd": false,
+        "daysToPeriodEnd": 154,
+        "daysToFiling": 201,
+        "eligible": false,
+        "reasons": [
+          "different-recorded-organizations",
+          "decision-authority-unverified",
+          "holdings-not-read",
+          "target-period-mismatch",
+          "first-availability-unverified",
+          "rights-unverified"
+        ]
+      },
+      {
+        "forecastId": "GS-SPX-20260528",
+        "filingId": "BRK-2026Q2",
+        "forecastBeforeQuarterStart": false,
+        "forecastBeforePeriodEnd": true,
+        "targetMatchesPeriodEnd": false,
+        "daysToPeriodEnd": 33,
+        "daysToFiling": 78,
+        "eligible": false,
+        "reasons": [
+          "different-recorded-organizations",
+          "decision-authority-unverified",
+          "holdings-not-read",
+          "target-period-mismatch",
+          "not-before-quarter-start",
+          "first-availability-unverified",
+          "rights-unverified"
+        ]
+      },
+      {
+        "forecastId": "GS-SPX-20260528",
+        "filingId": "BRK-2026Q3",
+        "forecastBeforeQuarterStart": true,
+        "forecastBeforePeriodEnd": true,
+        "targetMatchesPeriodEnd": false,
+        "daysToPeriodEnd": 125,
+        "daysToFiling": 172,
+        "eligible": false,
+        "reasons": [
+          "different-recorded-organizations",
+          "decision-authority-unverified",
+          "holdings-not-read",
+          "target-period-mismatch",
+          "first-availability-unverified",
+          "rights-unverified"
+        ]
+      }
+    ],
+    "counts": {
+      "forecasts": 2,
+      "filings": 2,
+      "pairCandidates": 4,
+      "eligiblePairs": 0,
+      "beforeQuarterStart": 2,
+      "matchingTargets": 0,
+      "holdingsComparablePairs": 0
+    },
+    "consecutiveFilingMetadataPair": true,
+    "firstAvailableVerified": false,
+    "decisionAuthorityVerified": false,
+    "rightsVerified": false,
+    "actualTradeVerified": false,
+    "holdingsComparison": null,
+    "agreementScore": null,
+    "modelEligible": false,
+    "sharedPublicationAllowed": false,
+    "newProviderRequests": 0,
+    "databaseWrites": 0,
+    "requirementsPromoted": 0
+  }
+}
