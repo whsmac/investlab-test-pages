@@ -16,3 +16,13 @@ test('each research nav contains exactly the approved seven ordered routes and o
 });
 
 test('19-1 exact approved research title, purpose and hypothesis distinction',async()=>{for(const name of ['index.html',...modules]){const h=await readFile(name,'utf8');assert.doesNotMatch(h,/단기 유사패턴 연구/);assert.match(h,/09\. 과거 유사패턴 연구/);}const h=await readFile('pattern-research.html','utf8');assert.match(h,/<title>INVESTLAB \| 과거 유사패턴 연구<\/title>/);assert.match(h,/<h1>과거 유사패턴 연구<\/h1>/);assert.ok(h.includes('과거와 현재의 시장 흐름을 비교하고 패턴이 반복되는 원인과 이후 주가 움직임을 연구합니다.'));assert.ok(h.includes('반복 여부와 원인은 검증할 연구가설이며, 미래 주가의 반복을 전제하지 않습니다.'));});
+
+test('01/02 home grouped navigation preserves investment destinations and all seven market routes',async()=>{
+ const h=await readFile('index.html','utf8');
+ const sidebar=h.match(/<aside class="home-menu" aria-label="통합 메뉴">[\s\S]*?<\/aside>/)?.[0];assert.ok(sidebar);
+ assert.deepEqual([...sidebar.matchAll(/<h2 class="home-menu-title">([^<]+)<\/h2>/g)].map(m=>m[1]),['투자관리','시장예측']);
+ const pilot=sidebar.match(/<nav class="pilot-nav"[^>]*>[\s\S]*?<\/nav>/)?.[0],market=sidebar.match(/<nav class="home-market-nav"[^>]*>[\s\S]*?<\/nav>/)?.[0];assert.ok(pilot&&market);
+ assert.deepEqual([...pilot.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]),['./index.html','./my-portfolio.html','./investment-performance.html','./virtual-trade-simulator.html','./investment-strategy-tracker.html','./company-investment-analysis.html','./market-trends.html','./pilot-ledger.html','./data-management.html']);
+ assert.deepEqual([...market.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]),modules.map(x=>'./'+x));
+ assert.match(h,/<div class="home-content">/);assert.ok(h.includes('id="homeLoginForm"'));
+});
