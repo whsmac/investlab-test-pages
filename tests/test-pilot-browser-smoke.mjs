@@ -99,6 +99,13 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
      assert.ok((await page.locator('body').innerText()).length>20,device+': '+label+' visible');
      if(["my-portfolio.html","investment-performance.html","virtual-trade-simulator.html","investment-strategy-tracker.html","company-investment-analysis.html","market-trends.html","pilot-ledger.html","data-management.html"].includes(target)){
       const group=page.locator('.pilot-navigation-groups'),market=group.locator('.pilot-market-navigation');
+      const layout=page.locator('.pilot-layout'),content=layout.locator(':scope > .pilot-content');
+      assert.equal(await layout.count(),1);assert.equal(await content.count(),1);
+      const menuBox=await group.boundingBox(),contentBox=await content.boundingBox();assert.ok(menuBox&&contentBox);
+      if(device==='desktop')assert.ok(menuBox.x+menuBox.width<=contentBox.x+1,'investment desktop left menu '+page.url());
+      else assert.ok(menuBox.y+menuBox.height<=contentBox.y+1,'investment mobile above content '+page.url());
+      assert.ok(await group.locator('.pilot-nav a').evaluateAll(ns=>ns.every(n=>n.getBoundingClientRect().height>=44)));
+      assert.ok(await group.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'investment menu overflow '+page.url());
       assert.equal(await group.locator('.pilot-navigation-heading').innerText(),'투자관리');
       assert.equal(await market.locator('summary').innerText(),'시장예측');
       assert.equal(await market.getAttribute('open'),null);
@@ -187,6 +194,13 @@ test('all eight investment and settings menus at 320/390/1280px retain readable 
    for(const file of pages){
     await page.goto(ROOT+file,{waitUntil:'domcontentloaded'});
     const group=page.locator('.pilot-navigation-groups'),market=group.locator('.pilot-market-navigation');
+      const layout=page.locator('.pilot-layout'),content=layout.locator(':scope > .pilot-content');
+      assert.equal(await layout.count(),1);assert.equal(await content.count(),1);
+      const menuBox=await group.boundingBox(),contentBox=await content.boundingBox();assert.ok(menuBox&&contentBox);
+      if(device==='desktop')assert.ok(menuBox.x+menuBox.width<=contentBox.x+1,'investment desktop left menu '+page.url());
+      else assert.ok(menuBox.y+menuBox.height<=contentBox.y+1,'investment mobile above content '+page.url());
+      assert.ok(await group.locator('.pilot-nav a').evaluateAll(ns=>ns.every(n=>n.getBoundingClientRect().height>=44)));
+      assert.ok(await group.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'investment menu overflow '+page.url());
     assert.equal(await group.locator('.pilot-navigation-heading').innerText(),'투자관리');
     assert.equal(await group.locator('.pilot-nav a[aria-current="page"]').getAttribute('href'),'./'+file);
     const links=group.locator('.pilot-nav a');
