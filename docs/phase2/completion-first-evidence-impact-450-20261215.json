@@ -1,0 +1,2268 @@
+{
+  "format": "INVESTLAB_COMPLETION_EVIDENCE_IMPACT_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "historicalManifest": "docs/phase2/completion-first-verified-local-20261215.json",
+  "historicalManifestBlob": "a7f9b971d195bd02fb03bee7b9fe951cf83f6a75",
+  "scope": "existing 32 local completion decisions only; no reclassification or authorization",
+  "snapshots": [
+    {
+      "commit": "3114b0653c7dc8dc1c3f16be1ce21c0141175f19",
+      "identicalRequirements": 5,
+      "changedRequirements": 27,
+      "missingFiles": [],
+      "requirements": [
+        {
+          "id": "22-3",
+          "historicalRunId": 49488047961,
+          "files": [
+            {
+              "path": "src/analysis/phase2-long-scenarios.mjs",
+              "historicalBlob": "66ce109dfb0531d190be46bf0fe252e6b1c64705",
+              "currentBlob": "3b36269eba09fc8fd99a82868a55e3bc689e7049",
+              "identical": false
+            },
+            {
+              "path": "long-risk-research.html",
+              "historicalBlob": "e06bdd9eb611ebb9b334d925ae1cb9380e06d9dc",
+              "currentBlob": "12550618c8c5a1c760f6a5fc258417ead807301c",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-long-scenarios-panel.mjs",
+              "historicalBlob": "2866f559ccebd980194b0a4676eebe111681a6a7",
+              "currentBlob": "b4e92c2d87aa85bf76214268b6acfe837ac543e3",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-long-scenarios.test.mjs",
+              "historicalBlob": "551c81734593115212a7e6b0f3334b26a4e5cc2d",
+              "currentBlob": "01e8e97e547538592ffbd72e0619ef0a941f56f3",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-1",
+          "historicalRunId": 49488750940,
+          "files": [
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "b50b8ee13c2d39b5a6014881e26b9c8efe58edf8",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-menu-integration.test.mjs",
+              "historicalBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+              "currentBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-navigation.browser.test.mjs",
+              "historicalBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+              "currentBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-5",
+          "historicalRunId": 49489542272,
+          "files": [
+            {
+              "path": "src/ui/pattern-research-page.mjs",
+              "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+              "currentBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4",
+              "identical": false
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "e14a3ad733cd59a53340be41e443a3f21cc5f23a",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "20-3",
+          "historicalRunId": 49490372962,
+          "files": [
+            {
+              "path": "src/ui/pattern-research-page.mjs",
+              "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+              "currentBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4",
+              "identical": false
+            },
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "b50b8ee13c2d39b5a6014881e26b9c8efe58edf8",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "3f7de45b7361c151fc3334a3f042416d5024c08f",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-pattern-window.test.mjs",
+              "historicalBlob": "4e3e29c6b92eae07b177997cf1a229d7cc4917f8",
+              "currentBlob": "072e745a725d74c6a8b3e84650a490f59bf411dc",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "20-8",
+          "historicalRunId": 49491225185,
+          "files": [
+            {
+              "path": "src/ui/pattern-research-page.mjs",
+              "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+              "currentBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4",
+              "identical": false
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "89e14519b6ddbccb90b745108cec0d6880ffeb38",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "20-1",
+          "historicalRunId": 49491982237,
+          "files": [
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "7e9e622812c02c7cec588513a3a28a98d8e1b628",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-pattern-window.test.mjs",
+              "historicalBlob": "d147f051ad2c03168257bf5a57a0a3c8d2362934",
+              "currentBlob": "072e745a725d74c6a8b3e84650a490f59bf411dc",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/technical-patterns.mjs",
+              "historicalBlob": "ddd1e2a147904511182f0f475c033308965a3a28",
+              "currentBlob": "e1c9b48d5dd0c4efb41608f108b90ccb05381606",
+              "identical": false
+            },
+            {
+              "path": "src/ui/pattern-research-page.mjs",
+              "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+              "currentBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-2",
+          "historicalRunId": 49493396229,
+          "files": [
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "a3b52502b1acfb72b5623b87885ef384131ade73",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "src/ui/pattern-research-tabs.mjs",
+              "historicalBlob": "a47412f37735b345b3e4cc99a3e0cd5b421013b8",
+              "currentBlob": "a47412f37735b345b3e4cc99a3e0cd5b421013b8",
+              "identical": true
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "3a8ec4db5ed4456a2d27702b743539be0a0b6a9c",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-3",
+          "historicalRunId": 49493396229,
+          "files": [
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "a3b52502b1acfb72b5623b87885ef384131ade73",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "src/ui/pattern-correspondence.mjs",
+              "historicalBlob": "a5938c1d41db668bc9c6ed69dd15406376fa5be3",
+              "currentBlob": "4b29f8a2f5459bcb32b6a0a30b2566d8576d7e43",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-price-chart.mjs",
+              "historicalBlob": "fca3f02c468cc100fd0edb0a600dec6a325665d9",
+              "currentBlob": "fca3f02c468cc100fd0edb0a600dec6a325665d9",
+              "identical": true
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "3a8ec4db5ed4456a2d27702b743539be0a0b6a9c",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "20-9",
+          "historicalRunId": 49494484114,
+          "files": [
+            {
+              "path": "src/ui/phase2-pattern-range-editor.mjs",
+              "historicalBlob": "349064f07e99a1d4ff554e51f67f2d3b74abfd87",
+              "currentBlob": "349064f07e99a1d4ff554e51f67f2d3b74abfd87",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-pattern-range-touch.browser.test.mjs",
+              "historicalBlob": "a254360ce59f12927c4e068e1d8a3e7767845a2d",
+              "currentBlob": "a254360ce59f12927c4e068e1d8a3e7767845a2d",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-pattern-window.test.mjs",
+              "historicalBlob": "d147f051ad2c03168257bf5a57a0a3c8d2362934",
+              "currentBlob": "072e745a725d74c6a8b3e84650a490f59bf411dc",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-4",
+          "historicalRunId": 49495702402,
+          "files": [
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "131bbb8d067e71376f09b3501175a2eb01963d23",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-6",
+          "historicalRunId": 49495702402,
+          "files": [
+            {
+              "path": "src/ui/pattern-correspondence.mjs",
+              "historicalBlob": "4565c17a52f4394c555e9820f7de4fdd791879c6",
+              "currentBlob": "4b29f8a2f5459bcb32b6a0a30b2566d8576d7e43",
+              "identical": false
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "131bbb8d067e71376f09b3501175a2eb01963d23",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-8",
+          "historicalRunId": 49506583490,
+          "files": [
+            {
+              "path": "src/analysis/phase2-forecast-view.mjs",
+              "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+              "currentBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "7b6f0a62835b1d3462cf75edf3d076c89ac82491",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "824941dc4a841a32d8471eb21150f69742043b98",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-forecast-view.test.mjs",
+              "historicalBlob": "6d3befd49e6986ae4c467e2a8e24c5a6056222b2",
+              "currentBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "6ff9871185381671e685120a2b304915d0e455b4",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-1",
+          "historicalRunId": 49506583490,
+          "files": [
+            {
+              "path": "src/analysis/phase2-model-definitions.mjs",
+              "historicalBlob": "87246eb5bc6b78b4aacc8a4f14a7fbe88081b457",
+              "currentBlob": "bfd96153640930dd3646e21b9520110edb9aaca3",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "7b6f0a62835b1d3462cf75edf3d076c89ac82491",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-core-indicators.test.mjs",
+              "historicalBlob": "afb3f39135b0d7b99b581e64821458d9d8f1f8b4",
+              "currentBlob": "1bd6cd66a7f4e04631639c83373069890e57e23a",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "6ff9871185381671e685120a2b304915d0e455b4",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-4",
+          "historicalRunId": 49507296663,
+          "files": [
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "23d5c8d743e83a6cb804678256aee4ab706ee696",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "3877a38d2359efe6224a840450d4a69b1bfd07bd",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "824941dc4a841a32d8471eb21150f69742043b98",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-6",
+          "historicalRunId": 49507296663,
+          "files": [
+            {
+              "path": "src/analysis/phase2-forecast-view.mjs",
+              "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+              "currentBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "23d5c8d743e83a6cb804678256aee4ab706ee696",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-forecast-view.test.mjs",
+              "historicalBlob": "724c73a37f85bd5f35f4ba513c8f71b4a61120a9",
+              "currentBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "3877a38d2359efe6224a840450d4a69b1bfd07bd",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-3",
+          "historicalRunId": 49508297619,
+          "files": [
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "de1f02fe989e9f9dbae07e25d0070e225d8dd7dc",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/phase2-forecast-view.mjs",
+              "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+              "currentBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "d1569bc504760a4a459c1fdd8d58b8e74a7d2acd",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "128cbfb49a807eba40a7d1f904afa075ab0e7cbf",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-forecast-view.test.mjs",
+              "historicalBlob": "889a2d5c67bea118052c5b3b5961f2c3bd67ef24",
+              "currentBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-9",
+          "historicalRunId": 49508297619,
+          "files": [
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "de1f02fe989e9f9dbae07e25d0070e225d8dd7dc",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/phase2-forecast-view.mjs",
+              "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+              "currentBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "d1569bc504760a4a459c1fdd8d58b8e74a7d2acd",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "128cbfb49a807eba40a7d1f904afa075ab0e7cbf",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-forecast-view.test.mjs",
+              "historicalBlob": "889a2d5c67bea118052c5b3b5961f2c3bd67ef24",
+              "currentBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-23",
+          "historicalRunId": 49508925512,
+          "files": [
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "b0abd38564431ef00bcb775a2590c4b09dedfc71",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "2d0dc32f19cd792345d9f1f3758b8dbebff2d012",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "3631928b6b45c2d6e85625a6dc8fd0827febba51",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "26-8",
+          "historicalRunId": 49512541953,
+          "files": [
+            {
+              "path": "index.html",
+              "historicalBlob": "9d0f60d6f98d9fedac320c10e8522eca4bce1f1e",
+              "currentBlob": "9d0f60d6f98d9fedac320c10e8522eca4bce1f1e",
+              "identical": true
+            },
+            {
+              "path": "market-research-overview.html",
+              "historicalBlob": "84028aff3f4165825870d4d3655f0ed3a859a65a",
+              "currentBlob": "84028aff3f4165825870d4d3655f0ed3a859a65a",
+              "identical": true
+            },
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "7e4a79fd1bf4b27eb5a32e1c33a63ec19c0f33a4",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "long-risk-research.html",
+              "historicalBlob": "e06bdd9eb611ebb9b334d925ae1cb9380e06d9dc",
+              "currentBlob": "12550618c8c5a1c760f6a5fc258417ead807301c",
+              "identical": false
+            },
+            {
+              "path": "market-inflection-research.html",
+              "historicalBlob": "1a0fe84f3446157215da6339c457706dc8fe9572",
+              "currentBlob": "eeb68af7b890771ca6bcf1289fc4fee052f979e9",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": true
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "f299e5f56a91a632c986b00cf46cb094df4ac5da",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": false
+            },
+            {
+              "path": "institution-outlook.html",
+              "historicalBlob": "8d1391f7419d0ed7144269978348fb7064fd62df",
+              "currentBlob": "8d1391f7419d0ed7144269978348fb7064fd62df",
+              "identical": true
+            },
+            {
+              "path": "news-briefing.html",
+              "historicalBlob": "2d93824d8705e482d92e2627fbd9927921b93ecf",
+              "currentBlob": "2d93824d8705e482d92e2627fbd9927921b93ecf",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-menu-integration.test.mjs",
+              "historicalBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+              "currentBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-navigation.browser.test.mjs",
+              "historicalBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+              "currentBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-10",
+          "historicalRunId": 49514444703,
+          "files": [
+            {
+              "path": "src/analysis/shared-knowledge-demo.mjs",
+              "historicalBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+              "currentBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-knowledge-demo-panel.mjs",
+              "historicalBlob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61",
+              "currentBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-knowledge-demo.test.mjs",
+              "historicalBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+              "currentBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "afba8833955ac981b26853ef71cdb6db3b752741",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-18",
+          "historicalRunId": 49514444703,
+          "files": [
+            {
+              "path": "src/analysis/shared-knowledge-demo.mjs",
+              "historicalBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+              "currentBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-knowledge-demo-panel.mjs",
+              "historicalBlob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61",
+              "currentBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-knowledge-demo.test.mjs",
+              "historicalBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+              "currentBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "afba8833955ac981b26853ef71cdb6db3b752741",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-11",
+          "historicalRunId": 49517035821,
+          "files": [
+            {
+              "path": "src/analysis/shared-synthesis-review.mjs",
+              "historicalBlob": "edfdca1a0062f0cda708ab316d73d39423b2784e",
+              "currentBlob": "edfdca1a0062f0cda708ab316d73d39423b2784e",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-synthesis-demo-panel.mjs",
+              "historicalBlob": "169334638486017a9abf82b107c1fbe5d6667f43",
+              "currentBlob": "169334638486017a9abf82b107c1fbe5d6667f43",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-synthesis-review.test.mjs",
+              "historicalBlob": "94f7cf573a3c248cc4f740783deb0c7ff3cdaf19",
+              "currentBlob": "94f7cf573a3c248cc4f740783deb0c7ff3cdaf19",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "afba8833955ac981b26853ef71cdb6db3b752741",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-33",
+          "historicalRunId": 49519694066,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-selection.mjs",
+              "historicalBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "currentBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "c7146db628c829f7f5e533f6b2a9564378ff5500",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-report-selection.test.mjs",
+              "historicalBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "currentBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "f85cdb7e9ca568c3b655bf9a844657efc9c5ba0f",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-39",
+          "historicalRunId": 49522381678,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "8781015ee6544f240816c68cf76a3890b4638a35",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/shared-report-copy.mjs",
+              "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "currentBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.test.mjs",
+              "historicalBlob": "67f09618c770741758fe832378c71530e9321cfb",
+              "currentBlob": "f19dc2459a7113455cd2b31861d33b7ef8e7d19c",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "8663e88358371790041b86950958139654210822",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-42",
+          "historicalRunId": 49522700945,
+          "files": [
+            {
+              "path": "src/analysis/shared-meeting-followup.mjs",
+              "historicalBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "currentBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-meeting-followup-panel.mjs",
+              "historicalBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "currentBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-knowledge-demo-panel.mjs",
+              "historicalBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "currentBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-meeting-followup.test.mjs",
+              "historicalBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "currentBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "8663e88358371790041b86950958139654210822",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-43",
+          "historicalRunId": 49522700945,
+          "files": [
+            {
+              "path": "src/analysis/shared-meeting-followup.mjs",
+              "historicalBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "currentBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-meeting-followup-panel.mjs",
+              "historicalBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "currentBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-meeting-followup.test.mjs",
+              "historicalBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "currentBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "8663e88358371790041b86950958139654210822",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-44",
+          "historicalRunId": 49523372860,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "identical": true
+            },
+            {
+              "path": "src/analysis/report-archive-view.mjs",
+              "historicalBlob": "700fa517150e1949a31bd49a03abc56a2a2fefe5",
+              "currentBlob": "700fa517150e1949a31bd49a03abc56a2a2fefe5",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "src/analysis/shared-meeting-followup.mjs",
+              "historicalBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "currentBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-meeting-followup-panel.mjs",
+              "historicalBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "currentBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.test.mjs",
+              "historicalBlob": "67f09618c770741758fe832378c71530e9321cfb",
+              "currentBlob": "f19dc2459a7113455cd2b31861d33b7ef8e7d19c",
+              "identical": false
+            },
+            {
+              "path": "tests/report-archive-view.test.mjs",
+              "historicalBlob": "83465df56e4b601e6efc66f29c0bedc921780a62",
+              "currentBlob": "83465df56e4b601e6efc66f29c0bedc921780a62",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-meeting-followup.test.mjs",
+              "historicalBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "currentBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-45",
+          "historicalRunId": 49523372860,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-followup.mjs",
+              "historicalBlob": "4c769be51685a0378a3a07b87590d24720725426",
+              "currentBlob": "4c769be51685a0378a3a07b87590d24720725426",
+              "identical": true
+            },
+            {
+              "path": "src/analysis/shared-report-copy.mjs",
+              "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "currentBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-knowledge-demo-panel.mjs",
+              "historicalBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "currentBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-followup.test.mjs",
+              "historicalBlob": "c87a07f76323ac650a766c6db87db33fc9f89be0",
+              "currentBlob": "c87a07f76323ac650a766c6db87db33fc9f89be0",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "identical-recorded-blobs"
+        },
+        {
+          "id": "25-92",
+          "historicalRunId": 49529851364,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-copy.mjs",
+              "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "currentBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "assets/knowledge-center.css",
+              "historicalBlob": "b5ca3b51524de035bf62254fc03381c74c47256f",
+              "currentBlob": "b5ca3b51524de035bf62254fc03381c74c47256f",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-copy.test.mjs",
+              "historicalBlob": "5d0d0e21a2768e52aea9faa023ea679ce2bab643",
+              "currentBlob": "5d0d0e21a2768e52aea9faa023ea679ce2bab643",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": true
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "identical-recorded-blobs"
+        },
+        {
+          "id": "25-86",
+          "historicalRunId": 49529851364,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "identical": true
+            },
+            {
+              "path": "src/analysis/shared-report-selection.mjs",
+              "historicalBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "currentBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-selection.test.mjs",
+              "historicalBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "currentBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": true
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "identical-recorded-blobs"
+        },
+        {
+          "id": "25-24",
+          "historicalRunId": 49529851364,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "identical": true
+            },
+            {
+              "path": "src/analysis/shared-report-selection.mjs",
+              "historicalBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "currentBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-selection.test.mjs",
+              "historicalBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "currentBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": true
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "identical-recorded-blobs"
+        },
+        {
+          "id": "25-25",
+          "historicalRunId": 49533130712,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.test.mjs",
+              "historicalBlob": "f19dc2459a7113455cd2b31861d33b7ef8e7d19c",
+              "currentBlob": "f19dc2459a7113455cd2b31861d33b7ef8e7d19c",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "identical": true
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "identical-recorded-blobs"
+        }
+      ]
+    },
+    {
+      "commit": "5509b4974c0635eb0e257e42897248eef89086d6",
+      "identicalRequirements": 0,
+      "changedRequirements": 32,
+      "missingFiles": [],
+      "requirements": [
+        {
+          "id": "22-3",
+          "historicalRunId": 49488047961,
+          "files": [
+            {
+              "path": "src/analysis/phase2-long-scenarios.mjs",
+              "historicalBlob": "66ce109dfb0531d190be46bf0fe252e6b1c64705",
+              "currentBlob": "3b36269eba09fc8fd99a82868a55e3bc689e7049",
+              "identical": false
+            },
+            {
+              "path": "long-risk-research.html",
+              "historicalBlob": "e06bdd9eb611ebb9b334d925ae1cb9380e06d9dc",
+              "currentBlob": "12550618c8c5a1c760f6a5fc258417ead807301c",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-long-scenarios-panel.mjs",
+              "historicalBlob": "2866f559ccebd980194b0a4676eebe111681a6a7",
+              "currentBlob": "b4e92c2d87aa85bf76214268b6acfe837ac543e3",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-long-scenarios.test.mjs",
+              "historicalBlob": "551c81734593115212a7e6b0f3334b26a4e5cc2d",
+              "currentBlob": "01e8e97e547538592ffbd72e0619ef0a941f56f3",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-1",
+          "historicalRunId": 49488750940,
+          "files": [
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "b50b8ee13c2d39b5a6014881e26b9c8efe58edf8",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-menu-integration.test.mjs",
+              "historicalBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+              "currentBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-navigation.browser.test.mjs",
+              "historicalBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+              "currentBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-5",
+          "historicalRunId": 49489542272,
+          "files": [
+            {
+              "path": "src/ui/pattern-research-page.mjs",
+              "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+              "currentBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4",
+              "identical": false
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "e14a3ad733cd59a53340be41e443a3f21cc5f23a",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "20-3",
+          "historicalRunId": 49490372962,
+          "files": [
+            {
+              "path": "src/ui/pattern-research-page.mjs",
+              "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+              "currentBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4",
+              "identical": false
+            },
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "b50b8ee13c2d39b5a6014881e26b9c8efe58edf8",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "3f7de45b7361c151fc3334a3f042416d5024c08f",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-pattern-window.test.mjs",
+              "historicalBlob": "4e3e29c6b92eae07b177997cf1a229d7cc4917f8",
+              "currentBlob": "072e745a725d74c6a8b3e84650a490f59bf411dc",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "20-8",
+          "historicalRunId": 49491225185,
+          "files": [
+            {
+              "path": "src/ui/pattern-research-page.mjs",
+              "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+              "currentBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4",
+              "identical": false
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "89e14519b6ddbccb90b745108cec0d6880ffeb38",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "20-1",
+          "historicalRunId": 49491982237,
+          "files": [
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "7e9e622812c02c7cec588513a3a28a98d8e1b628",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-pattern-window.test.mjs",
+              "historicalBlob": "d147f051ad2c03168257bf5a57a0a3c8d2362934",
+              "currentBlob": "072e745a725d74c6a8b3e84650a490f59bf411dc",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/technical-patterns.mjs",
+              "historicalBlob": "ddd1e2a147904511182f0f475c033308965a3a28",
+              "currentBlob": "e1c9b48d5dd0c4efb41608f108b90ccb05381606",
+              "identical": false
+            },
+            {
+              "path": "src/ui/pattern-research-page.mjs",
+              "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+              "currentBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-2",
+          "historicalRunId": 49493396229,
+          "files": [
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "a3b52502b1acfb72b5623b87885ef384131ade73",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "src/ui/pattern-research-tabs.mjs",
+              "historicalBlob": "a47412f37735b345b3e4cc99a3e0cd5b421013b8",
+              "currentBlob": "a47412f37735b345b3e4cc99a3e0cd5b421013b8",
+              "identical": true
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "3a8ec4db5ed4456a2d27702b743539be0a0b6a9c",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-3",
+          "historicalRunId": 49493396229,
+          "files": [
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "a3b52502b1acfb72b5623b87885ef384131ade73",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "src/ui/pattern-correspondence.mjs",
+              "historicalBlob": "a5938c1d41db668bc9c6ed69dd15406376fa5be3",
+              "currentBlob": "4b29f8a2f5459bcb32b6a0a30b2566d8576d7e43",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-price-chart.mjs",
+              "historicalBlob": "fca3f02c468cc100fd0edb0a600dec6a325665d9",
+              "currentBlob": "fca3f02c468cc100fd0edb0a600dec6a325665d9",
+              "identical": true
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "3a8ec4db5ed4456a2d27702b743539be0a0b6a9c",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "20-9",
+          "historicalRunId": 49494484114,
+          "files": [
+            {
+              "path": "src/ui/phase2-pattern-range-editor.mjs",
+              "historicalBlob": "349064f07e99a1d4ff554e51f67f2d3b74abfd87",
+              "currentBlob": "349064f07e99a1d4ff554e51f67f2d3b74abfd87",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-pattern-range-touch.browser.test.mjs",
+              "historicalBlob": "a254360ce59f12927c4e068e1d8a3e7767845a2d",
+              "currentBlob": "a254360ce59f12927c4e068e1d8a3e7767845a2d",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-pattern-window.test.mjs",
+              "historicalBlob": "d147f051ad2c03168257bf5a57a0a3c8d2362934",
+              "currentBlob": "072e745a725d74c6a8b3e84650a490f59bf411dc",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-4",
+          "historicalRunId": 49495702402,
+          "files": [
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "131bbb8d067e71376f09b3501175a2eb01963d23",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "19-6",
+          "historicalRunId": 49495702402,
+          "files": [
+            {
+              "path": "src/ui/pattern-correspondence.mjs",
+              "historicalBlob": "4565c17a52f4394c555e9820f7de4fdd791879c6",
+              "currentBlob": "4b29f8a2f5459bcb32b6a0a30b2566d8576d7e43",
+              "identical": false
+            },
+            {
+              "path": "tests/pattern-research.browser.test.mjs",
+              "historicalBlob": "131bbb8d067e71376f09b3501175a2eb01963d23",
+              "currentBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-8",
+          "historicalRunId": 49506583490,
+          "files": [
+            {
+              "path": "src/analysis/phase2-forecast-view.mjs",
+              "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+              "currentBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "7b6f0a62835b1d3462cf75edf3d076c89ac82491",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "824941dc4a841a32d8471eb21150f69742043b98",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-forecast-view.test.mjs",
+              "historicalBlob": "6d3befd49e6986ae4c467e2a8e24c5a6056222b2",
+              "currentBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "6ff9871185381671e685120a2b304915d0e455b4",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-1",
+          "historicalRunId": 49506583490,
+          "files": [
+            {
+              "path": "src/analysis/phase2-model-definitions.mjs",
+              "historicalBlob": "87246eb5bc6b78b4aacc8a4f14a7fbe88081b457",
+              "currentBlob": "bfd96153640930dd3646e21b9520110edb9aaca3",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "7b6f0a62835b1d3462cf75edf3d076c89ac82491",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-core-indicators.test.mjs",
+              "historicalBlob": "afb3f39135b0d7b99b581e64821458d9d8f1f8b4",
+              "currentBlob": "1bd6cd66a7f4e04631639c83373069890e57e23a",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "6ff9871185381671e685120a2b304915d0e455b4",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-4",
+          "historicalRunId": 49507296663,
+          "files": [
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "23d5c8d743e83a6cb804678256aee4ab706ee696",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "3877a38d2359efe6224a840450d4a69b1bfd07bd",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "824941dc4a841a32d8471eb21150f69742043b98",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-6",
+          "historicalRunId": 49507296663,
+          "files": [
+            {
+              "path": "src/analysis/phase2-forecast-view.mjs",
+              "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+              "currentBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6",
+              "identical": false
+            },
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "23d5c8d743e83a6cb804678256aee4ab706ee696",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-forecast-view.test.mjs",
+              "historicalBlob": "724c73a37f85bd5f35f4ba513c8f71b4a61120a9",
+              "currentBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "3877a38d2359efe6224a840450d4a69b1bfd07bd",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-3",
+          "historicalRunId": 49508297619,
+          "files": [
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "de1f02fe989e9f9dbae07e25d0070e225d8dd7dc",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/phase2-forecast-view.mjs",
+              "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+              "currentBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "d1569bc504760a4a459c1fdd8d58b8e74a7d2acd",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "128cbfb49a807eba40a7d1f904afa075ab0e7cbf",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-forecast-view.test.mjs",
+              "historicalBlob": "889a2d5c67bea118052c5b3b5961f2c3bd67ef24",
+              "currentBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-9",
+          "historicalRunId": 49508297619,
+          "files": [
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "de1f02fe989e9f9dbae07e25d0070e225d8dd7dc",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/phase2-forecast-view.mjs",
+              "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+              "currentBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "d1569bc504760a4a459c1fdd8d58b8e74a7d2acd",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "128cbfb49a807eba40a7d1f904afa075ab0e7cbf",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            },
+            {
+              "path": "tests/phase2-forecast-view.test.mjs",
+              "historicalBlob": "889a2d5c67bea118052c5b3b5961f2c3bd67ef24",
+              "currentBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "24-23",
+          "historicalRunId": 49508925512,
+          "files": [
+            {
+              "path": "src/ui/phase2-forecast-view-panel.mjs",
+              "historicalBlob": "b0abd38564431ef00bcb775a2590c4b09dedfc71",
+              "currentBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "2d0dc32f19cd792345d9f1f3758b8dbebff2d012",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": false
+            },
+            {
+              "path": "tests/forecast-view.browser.test.mjs",
+              "historicalBlob": "3631928b6b45c2d6e85625a6dc8fd0827febba51",
+              "currentBlob": "cb57871c753d160dc69a4983fc231ad05251abd9",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "26-8",
+          "historicalRunId": 49512541953,
+          "files": [
+            {
+              "path": "index.html",
+              "historicalBlob": "9d0f60d6f98d9fedac320c10e8522eca4bce1f1e",
+              "currentBlob": "9d0f60d6f98d9fedac320c10e8522eca4bce1f1e",
+              "identical": true
+            },
+            {
+              "path": "market-research-overview.html",
+              "historicalBlob": "84028aff3f4165825870d4d3655f0ed3a859a65a",
+              "currentBlob": "84028aff3f4165825870d4d3655f0ed3a859a65a",
+              "identical": true
+            },
+            {
+              "path": "pattern-research.html",
+              "historicalBlob": "7e4a79fd1bf4b27eb5a32e1c33a63ec19c0f33a4",
+              "currentBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05",
+              "identical": false
+            },
+            {
+              "path": "long-risk-research.html",
+              "historicalBlob": "e06bdd9eb611ebb9b334d925ae1cb9380e06d9dc",
+              "currentBlob": "12550618c8c5a1c760f6a5fc258417ead807301c",
+              "identical": false
+            },
+            {
+              "path": "market-inflection-research.html",
+              "historicalBlob": "1a0fe84f3446157215da6339c457706dc8fe9572",
+              "currentBlob": "eeb68af7b890771ca6bcf1289fc4fee052f979e9",
+              "identical": false
+            },
+            {
+              "path": "model-review.html",
+              "historicalBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "currentBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+              "identical": true
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "f299e5f56a91a632c986b00cf46cb094df4ac5da",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": false
+            },
+            {
+              "path": "institution-outlook.html",
+              "historicalBlob": "8d1391f7419d0ed7144269978348fb7064fd62df",
+              "currentBlob": "8d1391f7419d0ed7144269978348fb7064fd62df",
+              "identical": true
+            },
+            {
+              "path": "news-briefing.html",
+              "historicalBlob": "2d93824d8705e482d92e2627fbd9927921b93ecf",
+              "currentBlob": "2d93824d8705e482d92e2627fbd9927921b93ecf",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-menu-integration.test.mjs",
+              "historicalBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+              "currentBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+              "identical": true
+            },
+            {
+              "path": "tests/phase2-navigation.browser.test.mjs",
+              "historicalBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+              "currentBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-10",
+          "historicalRunId": 49514444703,
+          "files": [
+            {
+              "path": "src/analysis/shared-knowledge-demo.mjs",
+              "historicalBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+              "currentBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-knowledge-demo-panel.mjs",
+              "historicalBlob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61",
+              "currentBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-knowledge-demo.test.mjs",
+              "historicalBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+              "currentBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "afba8833955ac981b26853ef71cdb6db3b752741",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-18",
+          "historicalRunId": 49514444703,
+          "files": [
+            {
+              "path": "src/analysis/shared-knowledge-demo.mjs",
+              "historicalBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+              "currentBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-knowledge-demo-panel.mjs",
+              "historicalBlob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61",
+              "currentBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-knowledge-demo.test.mjs",
+              "historicalBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+              "currentBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "afba8833955ac981b26853ef71cdb6db3b752741",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-11",
+          "historicalRunId": 49517035821,
+          "files": [
+            {
+              "path": "src/analysis/shared-synthesis-review.mjs",
+              "historicalBlob": "edfdca1a0062f0cda708ab316d73d39423b2784e",
+              "currentBlob": "edfdca1a0062f0cda708ab316d73d39423b2784e",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-synthesis-demo-panel.mjs",
+              "historicalBlob": "169334638486017a9abf82b107c1fbe5d6667f43",
+              "currentBlob": "169334638486017a9abf82b107c1fbe5d6667f43",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-synthesis-review.test.mjs",
+              "historicalBlob": "94f7cf573a3c248cc4f740783deb0c7ff3cdaf19",
+              "currentBlob": "94f7cf573a3c248cc4f740783deb0c7ff3cdaf19",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "afba8833955ac981b26853ef71cdb6db3b752741",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-33",
+          "historicalRunId": 49519694066,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-selection.mjs",
+              "historicalBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "currentBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "c7146db628c829f7f5e533f6b2a9564378ff5500",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-report-selection.test.mjs",
+              "historicalBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "currentBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "f85cdb7e9ca568c3b655bf9a844657efc9c5ba0f",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-39",
+          "historicalRunId": 49522381678,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c",
+              "identical": false
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "8781015ee6544f240816c68cf76a3890b4638a35",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/shared-report-copy.mjs",
+              "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "currentBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.test.mjs",
+              "historicalBlob": "67f09618c770741758fe832378c71530e9321cfb",
+              "currentBlob": "334015c15853229b388f13b25d42296b6d9a0aba",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "8663e88358371790041b86950958139654210822",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-42",
+          "historicalRunId": 49522700945,
+          "files": [
+            {
+              "path": "src/analysis/shared-meeting-followup.mjs",
+              "historicalBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "currentBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-meeting-followup-panel.mjs",
+              "historicalBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "currentBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-knowledge-demo-panel.mjs",
+              "historicalBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "currentBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-meeting-followup.test.mjs",
+              "historicalBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "currentBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "8663e88358371790041b86950958139654210822",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-43",
+          "historicalRunId": 49522700945,
+          "files": [
+            {
+              "path": "src/analysis/shared-meeting-followup.mjs",
+              "historicalBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "currentBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-meeting-followup-panel.mjs",
+              "historicalBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "currentBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-meeting-followup.test.mjs",
+              "historicalBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "currentBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "8663e88358371790041b86950958139654210822",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-44",
+          "historicalRunId": 49523372860,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/report-archive-view.mjs",
+              "historicalBlob": "700fa517150e1949a31bd49a03abc56a2a2fefe5",
+              "currentBlob": "700fa517150e1949a31bd49a03abc56a2a2fefe5",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "src/analysis/shared-meeting-followup.mjs",
+              "historicalBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "currentBlob": "d007df43e0b5c04388469043142db7752803efa6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-meeting-followup-panel.mjs",
+              "historicalBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "currentBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.test.mjs",
+              "historicalBlob": "67f09618c770741758fe832378c71530e9321cfb",
+              "currentBlob": "334015c15853229b388f13b25d42296b6d9a0aba",
+              "identical": false
+            },
+            {
+              "path": "tests/report-archive-view.test.mjs",
+              "historicalBlob": "83465df56e4b601e6efc66f29c0bedc921780a62",
+              "currentBlob": "83465df56e4b601e6efc66f29c0bedc921780a62",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-meeting-followup.test.mjs",
+              "historicalBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "currentBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-45",
+          "historicalRunId": 49523372860,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-followup.mjs",
+              "historicalBlob": "4c769be51685a0378a3a07b87590d24720725426",
+              "currentBlob": "4c769be51685a0378a3a07b87590d24720725426",
+              "identical": true
+            },
+            {
+              "path": "src/analysis/shared-report-copy.mjs",
+              "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "currentBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-knowledge-demo-panel.mjs",
+              "historicalBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "currentBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-followup.test.mjs",
+              "historicalBlob": "c87a07f76323ac650a766c6db87db33fc9f89be0",
+              "currentBlob": "c87a07f76323ac650a766c6db87db33fc9f89be0",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-knowledge-demo.browser.test.mjs",
+              "historicalBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "currentBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-92",
+          "historicalRunId": 49529851364,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-copy.mjs",
+              "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "currentBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "assets/knowledge-center.css",
+              "historicalBlob": "b5ca3b51524de035bf62254fc03381c74c47256f",
+              "currentBlob": "b5ca3b51524de035bf62254fc03381c74c47256f",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-copy.test.mjs",
+              "historicalBlob": "5d0d0e21a2768e52aea9faa023ea679ce2bab643",
+              "currentBlob": "5d0d0e21a2768e52aea9faa023ea679ce2bab643",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-86",
+          "historicalRunId": 49529851364,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/shared-report-selection.mjs",
+              "historicalBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "currentBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-selection.test.mjs",
+              "historicalBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "currentBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-24",
+          "historicalRunId": 49529851364,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c",
+              "identical": false
+            },
+            {
+              "path": "src/analysis/shared-report-selection.mjs",
+              "historicalBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "currentBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+              "identical": true
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-selection.test.mjs",
+              "historicalBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "currentBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        },
+        {
+          "id": "25-25",
+          "historicalRunId": 49533130712,
+          "files": [
+            {
+              "path": "src/analysis/shared-report-demo.mjs",
+              "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+              "currentBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c",
+              "identical": false
+            },
+            {
+              "path": "src/ui/shared-report-demo-panel.mjs",
+              "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "currentBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+              "identical": true
+            },
+            {
+              "path": "tests/shared-report-demo.test.mjs",
+              "historicalBlob": "f19dc2459a7113455cd2b31861d33b7ef8e7d19c",
+              "currentBlob": "334015c15853229b388f13b25d42296b6d9a0aba",
+              "identical": false
+            },
+            {
+              "path": "tests/shared-report-demo.browser.test.mjs",
+              "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+              "currentBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+              "identical": false
+            },
+            {
+              "path": "knowledge-center.html",
+              "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "currentBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+              "identical": true
+            }
+          ],
+          "status": "historical-local-pass",
+          "currentEvidenceStatus": "changed-requires-exact-regression-review"
+        }
+      ]
+    }
+  ],
+  "canonical": {
+    "total": 587,
+    "partial": 535,
+    "unconfirmed": 51,
+    "superseded": 1,
+    "accepted": 0
+  },
+  "countsUnchanged": {
+    "canonical": {
+      "total": 587,
+      "partial": 535,
+      "unconfirmed": 51,
+      "superseded": 1,
+      "accepted": 0
+    },
+    "developmentCompletionVerified": 32,
+    "operationalAcceptanceVerified": 0,
+    "adjustedTriage": {
+      "A": 32,
+      "B": 239,
+      "C": 206,
+      "D": 58
+    }
+  },
+  "actualAcceptanceVerified": false,
+  "executionAuthorized": false,
+  "modelEligible": false
+}
