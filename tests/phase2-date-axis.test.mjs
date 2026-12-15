@@ -22,3 +22,5 @@ test('residual 92: actual calendar positions avoid crowded date ticks without in
 test('residual 92: a single actual date near an edge anchors inward',()=>{
  const r=[{date:'2024-01-12'}];assert.equal(researchDateTicks(r,350,51,21,{fontSize:9,position:()=>329})[0].anchor,'end');assert.equal(researchDateTicks(r,350,51,21,{fontSize:9,position:()=>10})[0].anchor,'start');
 });
+
+test('24-5 cross-year calendar positions preserve full supplied dates and adapt to the visible range',()=>{const r=['2023-12-29','2024-01-02','2024-01-05','2024-01-12'].map(date=>({date}));for(const w of [180,320,350,800]){const x=z=>30+(w-60)*(Date.parse(z.date)-Date.parse(r[0].date))/(Date.parse(r.at(-1).date)-Date.parse(r[0].date));const ticks=researchDateTicks(r,w,30,30,{fontSize:9,position:x});assert.equal(ticks[0].label,r[0].date);assert.equal(ticks.at(-1).label,r.at(-1).date);assert.ok(ticks.every(t=>t.label===r[t.i].date));}const cropped=r.slice(1,3);assert.deepEqual(researchDateTicks(cropped,350,51,21).map(t=>t.label),['2024-01-02','2024-01-05']);});
