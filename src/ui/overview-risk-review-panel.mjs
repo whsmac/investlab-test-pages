@@ -26,7 +26,7 @@ function render(r,sample,compound){
  if(overlap.status==='not-declared')overlapSection.append(el('p','방향 가설 미제공 · 동시 발생 판단 보류'));
  else{
   const c=overlap.current;
-  overlapSection.append(el('p','최근 표본: 활성 가설 분야 '+c.activeDomainCount+'/16 · 미확인 '+c.unknownDomainCount+'/16 · 중복 통합 원본 그룹 '+c.sourceGroupCount+'개'),table(['분야 A','분야 B','비교 가능 표본','동시 활성','양쪽 새 관측','양쪽 새 관측·다른 그룹','최근 연속 표본','관측 시점 간격 (일)'],overlap.pairs.map(x=>[x.leftLabel,x.rightLabel,x.comparableChecks,x.jointActiveChecks,x.bothFreshChecks,x.bothFreshDistinctGroupChecks,x.currentConsecutiveJointChecks,num(x.currentObservedSpanDays)])),el('p','비교 가능은 두 분야의 모든 선언 가설이 확인된 표본만 의미합니다. 반복 관측과 공통 출처는 독립 사건으로 계산하지 않습니다. 표본 사이의 연속 상태 및 실제 금융충격은 미검증입니다.'));
+  overlapSection.append(el('p','최근 표본: 활성 가설 분야 '+c.activeDomainCount+'/16 · 미확인 '+c.unknownDomainCount+'/16 · 중복 통합 원본 그룹 '+c.sourceGroupCount+'개'),table(['분야 A','분야 B','비교 가능 표본','동시 활성','양쪽 새 관측','새 관측·다른 / 비중첩 그룹','최근 연속 표본','관측 시점 간격 (일)'],overlap.pairs.map(x=>[x.leftLabel,x.rightLabel,x.comparableChecks+' / '+x.plannedChecks+' (미확인 '+x.incompleteChecks+')',x.jointActiveChecks+' ('+(x.jointActiveShare===null?'미확인':num(100*x.jointActiveShare)+'%')+')',x.bothFreshChecks,x.bothFreshDistinctGroupChecks+' / '+x.bothFreshDisjointGroupChecks,x.currentConsecutiveJointChecks,num(x.currentObservedSpanDays)])),el('p','비교 가능은 두 분야의 모든 선언 가설이 확인된 표본만 의미합니다. 반복 관측과 공통 출처는 독립 사건으로 계산하지 않습니다. 동시 활성 비율은 비교 가능 표본 내 기술통계이며 확률이 아닙니다. 다른 그룹이 일부 있어도 공통 그룹이 남을 수 있어 비중첩 그룹 건수를 구분합니다. 표본 사이의 연속 상태 및 실제 금융충격은 미검증입니다.'));
  }
  review.append(overlapSection);
  out.append(review);

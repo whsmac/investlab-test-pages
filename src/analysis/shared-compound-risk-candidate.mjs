@@ -32,17 +32,17 @@ function reviewDomainOverlap(risk,timeline){
  for(let i=0;i<domains.length;i++)for(let j=i+1;j<domains.length;j++){
   const left=domains[i],right=domains[j];
   if(!rules.some(r=>r.domainId===left.id)||!rules.some(r=>r.domainId===right.id))continue;
-  let comparable=0,joint=0,bothFresh=0,bothFreshDistinctGroups=0,streak=0,start=null;
+  let comparable=0,joint=0,oneActive=0,neitherActive=0,bothFresh=0,bothFreshDistinctGroups=0,bothFreshDisjointGroups=0,streak=0,start=null;
   for(const c of checkpoints){
    const a=c.domains[i],b=c.domains[j],both=a.state==='active'&&b.state==='active';
    // Pair denominator requires all declared rules in both domains to be reviewable.
-   if(a.complete&&b.complete)comparable++;
+   if(a.complete&&b.complete){comparable++;if(!both){if(a.state==='active'||b.state==='active')oneActive++;else neitherActive++;}}
    if(a.complete&&b.complete&&both){
     joint++;if(streak===0)start=c.asOf;streak++;
-    if(a.freshGroupIds.length&&b.freshGroupIds.length){bothFresh++;if(a.freshGroupIds.some(x=>b.freshGroupIds.some(y=>x!==y)))bothFreshDistinctGroups++;}
+    if(a.freshGroupIds.length&&b.freshGroupIds.length){bothFresh++;if(a.freshGroupIds.some(x=>b.freshGroupIds.some(y=>x!==y)))bothFreshDistinctGroups++;if(a.freshGroupIds.every(x=>!b.freshGroupIds.includes(x)))bothFreshDisjointGroups++;}
    }else{streak=0;start=null;}
   }
-  pairs.push({leftId:left.id,rightId:right.id,leftLabel:left.label,rightLabel:right.label,comparableChecks:comparable,jointActiveChecks:joint,bothFreshChecks:bothFresh,bothFreshDistinctGroupChecks:bothFreshDistinctGroups,currentConsecutiveJointChecks:streak,currentObservedSpanDays:start?(instant(checkpoints.at(-1).asOf)-instant(start))/86400000:null});
+  pairs.push({leftId:left.id,rightId:right.id,leftLabel:left.label,rightLabel:right.label,plannedChecks:checkpoints.length,comparableChecks:comparable,incompleteChecks:checkpoints.length-comparable,jointActiveChecks:joint,oneActiveChecks:oneActive,neitherActiveChecks:neitherActive,jointActiveShare:comparable?joint/comparable:null,bothFreshChecks:bothFresh,bothFreshDistinctGroupChecks:bothFreshDistinctGroups,bothFreshDisjointGroupChecks:bothFreshDisjointGroups,currentConsecutiveJointChecks:streak,currentObservedSpanDays:start?(instant(checkpoints.at(-1).asOf)-instant(start))/86400000:null});
  }
  const clean=checkpoints.map(c=>({...c,domains:c.domains.map(({groupIds,freshGroupIds,...d})=>d)}));
  return {...empty,status:'research-only',checkpoints:clean,pairs,current:clean.at(-1)};

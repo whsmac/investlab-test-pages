@@ -43,3 +43,17 @@ test('residual 81: common source lineage is grouped and missing newest observati
  assert.equal(r.checkpoints[3].sourceGroupCount,1);assert.equal(r.current.unknownDomainCount,15);assert.equal(r.actualAlertsEnabled,false);
  assert.equal(reviewCompoundRiskCandidate(sampleOverviewRisk(),opts).overlap.status,'not-declared');
 });
+
+test('437-438 pair denominator partition and source-group distinctions, no inferred probability',()=>{
+ for(const shared of [false,true]){
+  const r=reviewCompoundRiskCandidate(overlapFixture({shared,missing:true}),overlapOpts).overlap,p=r.pairs[0];
+  assert.equal(p.plannedChecks,5);assert.equal(p.comparableChecks,4);assert.equal(p.incompleteChecks,1);
+  assert.equal(p.jointActiveChecks+p.oneActiveChecks+p.neitherActiveChecks,p.comparableChecks);
+  assert.equal(p.neitherActiveChecks,1);assert.equal(p.oneActiveChecks,0);assert.equal(p.jointActiveShare,0.75);
+  assert.equal(p.bothFreshDisjointGroupChecks,shared?0:2);assert.ok(p.bothFreshDisjointGroupChecks<=p.bothFreshDistinctGroupChecks);
+  assert.equal(r.independenceVerified,false);assert.equal(r.modelEligible,false);
+ }
+ const input=overlapFixture();input.records=[];
+ const p=reviewCompoundRiskCandidate(input,overlapOpts).overlap.pairs[0];
+ assert.equal(p.comparableChecks,0);assert.equal(p.incompleteChecks,p.plannedChecks);assert.equal(p.jointActiveShare,null);
+});
