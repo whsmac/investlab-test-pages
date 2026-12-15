@@ -1,4 +1,4 @@
-name: Residual 484-485 exact evidence register and macro research boundary (NO DEPLOY)
+name: Residual 486 exact browser A4 PDF regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 485
-            sha: 21c2e9df023381e9e557fc639be7a89a80f5a929
+          - stage: 486
+            sha: 5fedd9125e593a6690bd6943195d153a25db24ab
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -214,8 +214,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 485
-            sha: 21c2e9df023381e9e557fc639be7a89a80f5a929
+          - stage: 486
+            sha: 5fedd9125e593a6690bd6943195d153a25db24ab
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -235,8 +235,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 485
-            sha: 21c2e9df023381e9e557fc639be7a89a80f5a929
+          - stage: 486
+            sha: 5fedd9125e593a6690bd6943195d153a25db24ab
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -284,8 +284,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 485
-            sha: 21c2e9df023381e9e557fc639be7a89a80f5a929
+          - stage: 486
+            sha: 5fedd9125e593a6690bd6943195d153a25db24ab
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
