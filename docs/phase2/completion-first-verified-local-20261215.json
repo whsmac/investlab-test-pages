@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "db37698cbb6a7234f61f02e452ce18f66ba3723b",
+  "verifiedDevHead": "650cfe4f6079cd6228b6bbb5b81c4d0f58547c4a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2935,6 +2935,52 @@
       "remaining": [
         "Actual original reports, multi-institution source coverage and physical/user acceptance."
       ]
+    },
+    {
+      "id": "27-7",
+      "stage": "D6",
+      "original": "전망 발표일·비교 기준일·전망 목표일 명확히 구분",
+      "scope": "601-602: local UI distinguishes original publication instant, target precision, query UTC cutoff, original return basis, exact common index close and declared archive time; existing evidence panel accepts separately linked first public availability declarations and checks statement ID, original URL, equivalent publication instant, public availability not before publication and not after cutoff, duplicate rejection, unknown and mismatched evidence labels, consent reset. No independent verification or model use; synthetic tests only.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "b7d5cdd19390e3fcb316629b32e5c3f25ec55e86"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "c6457d8feb9e819540a6e7b398b7e657d21dfe18"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "77770e2db1d6521d695554872d4f33662e409e0e"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "9507e0f52016ba9ced71b877ca266a44bbfb6f16"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "61f191bdb681663930b82ce341e8f87930154087"
+        },
+        {
+          "path": "tests/phase2-mobile-institution-tables.browser.test.mjs",
+          "blob": "5488ba193469eef830f328fdc850a26a623a2ef3"
+        }
+      ],
+      "ci": {
+        "runId": 49606521685,
+        "jobId": 152763849636,
+        "test": "Exact candidate SHA; 74 unit tests; 587-row audit; 12 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent actual first public availability and index close verification, real data and physical/user acceptance. Availability declarations are separate from forecast eligibility; no real historical backtest or model application authorized."
+      ]
     }
   ],
   "pending": [
@@ -2967,11 +3013,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 70,
+    "developmentCompletionVerified": 71,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 70,
-      "B": 211,
+      "A": 71,
+      "B": 210,
       "C": 201,
       "D": 53
     }
