@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "6784fdc2553f6d2f86dd60d9e09d3cd66e99df13",
+  "verifiedDevHead": "9205d6543ff77bbc081a1b01d7b2deae086fbaa9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5903,6 +5903,44 @@
       },
       "remaining": [
         "Durable archive and authorization, automatic discovery/review, real source and related-event verification, physical/user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-82",
+        "23-178"
+      ],
+      "stage": "D4",
+      "scope": "616 existing rereview queue reasons, base/current versions, declared chronology, counterevidence and next actions rendered for local proposals; blocked/no-change proposals do not request reopening; retroactive evidence explicitly not original forecast evidence. No engine change or automatic research mutation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-rereview-queue.mjs",
+          "blob": "ca8875cdf13d3f7c7b101d42b8511dfd47446cd4"
+        },
+        {
+          "path": "src/ui/phase2-local-workflow-review-panel.mjs",
+          "blob": "a933b26a717be671d513e06978f0f22538f7ea02"
+        },
+        {
+          "path": "tests/phase2-event-rereview-queue.test.mjs",
+          "blob": "abb154e1f0282977f40907188cc9ef5037918251"
+        },
+        {
+          "path": "tests/phase2-local-workflow-review.browser.test.mjs",
+          "blob": "8ab73a52ba1fed65fdf8fddbda6f615f1888ebd6"
+        }
+      ],
+      "ci": {
+        "runId": 49614261505,
+        "jobId": 152791700884,
+        "test": "Exact candidate SHA; 64 unit tests; 587-row audit; 8 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source acquisition/authentication, recurring automatic discovery/reanalysis, permanent history and acceptance."
       ]
     }
   ]
