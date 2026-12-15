@@ -65,3 +65,11 @@ test('follow-up evidence must preserve the selected report original and exact ta
  const restored=createMeetingFollowup();assert.equal(restored.restoreArchive(j.exportArchive(opts),opts).taskCount,1);
  assert.deepEqual(restored.list(),j.list());
 });
+
+test('467 daily reports remain screen only and cannot enter meeting journal or restore',()=>{
+ const daily=assembleSharedReport({records,kind:'daily',end:'2024-01-01',asOf:'2024-01-01T03:00:00Z',id:'daily-report',selectedIds:[id(1)]},{consent:true});
+ const j=createMeetingFollowup();assert.throws(()=>j.record(daily,mt),/일간 자료는 화면 열람 전용/);assert.deepEqual(j.list(),{meetings:[],tasks:[]});
+ for(const kind of ['weekly','monthly','custom']){const r=assembleSharedReport({records,kind,end:'2024-01-01',...(kind==='custom'?{start:'2024-01-01'}:{}),asOf:'2024-01-01T03:00:00Z',id:'meeting-'+kind,selectedIds:[id(1)]},{consent:true});const journal=createMeetingFollowup();journal.record(r,mt);assert.equal(journal.list().meetings.length,1);}
+ const raw={format:'INVESTLAB_MEETING_FOLLOWUP_LOCAL_V1',reports:[daily],researchPacket:{format:'INVESTLAB_SHARED_DEMO_LOOKUP_V1',records},meetings:[{id:mt.id,reportId:daily.id,reportVersion:daily.version,reportAsOf:daily.asOf,period:daily.start+' ~ '+daily.end,summary:mt.summary,recordedAt:mt.recordedAt,sourceIds:[id(1)]}],tasks:[]};
+ assert.throws(()=>j.restoreArchive(raw,{reports:[daily],records,asOf:'2024-02-04T00:00:00Z',consent:true}),/일간 자료는 화면 열람 전용/);assert.deepEqual(j.list(),{meetings:[],tasks:[]});
+});

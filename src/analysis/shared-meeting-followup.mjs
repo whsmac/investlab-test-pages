@@ -21,6 +21,7 @@ export function createMeetingFollowup(){
  }
  function record(report,{id,summary,recordedAt,consent=false}={}){
   const r=readSharedReport(report,{consent});
+  req(['weekly','monthly','custom'].includes(r.kind),'일간 자료는 화면 열람 전용 · 회의결과 등록 불가');
   req(uuid(id)&&!meetings.has(id)&&meetings.size<100&&note(summary,4000)&&instant(recordedAt)!==null&&instant(recordedAt)>=instant(r.asOf),'회의결과 등록 조건 오류');
   const refs=r.contributions?readReportContributions(r.contributions,{start:r.start,end:r.end,asOf:r.asOf,consent:true}).items.map(x=>({entryId:x.entryId,title:x.title,status:x.review.status,reviewVersion:x.review.latest.version,reviewAsOf:x.review.latest.asOf,ticker:x.review.latest.ticker,mode:x.review.latest.mode,horizonDays:x.review.latest.horizonDays,n:x.review.latest.n,plannedCount:x.review.latest.plannedCount})):[];
   const m={id,reportId:r.id,reportVersion:r.version,reportAsOf:r.asOf,period:r.start+' ~ '+r.end,summary:summary.trim(),recordedAt,sourceIds:[...r.selectedIds],...(refs.length?{contributionRefs:refs}:{})};
