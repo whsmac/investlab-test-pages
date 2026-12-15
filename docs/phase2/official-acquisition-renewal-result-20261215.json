@@ -1,0 +1,116 @@
+{
+  "format": "INVESTLAB_OFFICIAL_ACQUISITION_RENEWAL_RESULT_V1",
+  "reviewDate": "2026-12-15",
+  "parent": "b687a93469a7f29d98651c8ba681ef0a95954914",
+  "authorization": {
+    "scope": "user-approved one-time free direct Treasury real/nominal yields and BLS unemployment only; minimize overlap",
+    "oneTime": true,
+    "executed": true,
+    "renewalAutomaticallyAuthorized": false,
+    "freeOnly": true,
+    "officialOnly": true,
+    "recurring": false,
+    "credentialsCreated": false
+  },
+  "items": [
+    {
+      "id": "T1",
+      "kind": "real",
+      "indicatorIds": [
+        "I09"
+      ],
+      "priorLast": "2026-12-14",
+      "priorRows": 5991,
+      "requestUrl": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_real_yield_curve&field_tdr_date_value_month=202612",
+      "requestRange": "2026-12",
+      "reason": "retain uploaded historical file audit, recent original confirmation only",
+      "manualPage": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve&field_tdr_date_value=2026",
+      "manualFormat": "csv",
+      "attemptStatus": "dns-resolution-failed",
+      "httpStatus": null,
+      "responseBytes": 0,
+      "sha256": null,
+      "webEndpointStatus": "not-accessible-via-web-reader",
+      "originalAcquired": false,
+      "newValidatedRows": 0
+    },
+    {
+      "id": "T2",
+      "kind": "nominal",
+      "indicatorIds": [
+        "I07",
+        "I08"
+      ],
+      "priorLast": "2026-12-08",
+      "priorRows": 9239,
+      "requestUrl": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612",
+      "requestRange": "2026-12",
+      "reason": "one monthly request for overlap and extension; do not reacquire full history",
+      "manualPage": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026",
+      "manualFormat": "csv",
+      "attemptStatus": "dns-resolution-failed",
+      "httpStatus": null,
+      "responseBytes": 0,
+      "sha256": null,
+      "webEndpointStatus": "not-accessible-via-web-reader",
+      "originalAcquired": false,
+      "newValidatedRows": 0
+    },
+    {
+      "id": "T3",
+      "kind": "unemployment",
+      "indicatorIds": [
+        "I18"
+      ],
+      "priorLast": "2026-11",
+      "priorRows": 34,
+      "requestUrl": "https://api.bls.gov/publicAPI/v1/timeseries/data/LNS14000000?startyear=2024&endyear=2026",
+      "requestRange": "2024-01..2026-11 published months",
+      "reason": "original API response missing; retrieve recent three years only",
+      "manualPage": "https://api.bls.gov/publicAPI/v1/timeseries/data/LNS14000000?startyear=2024&endyear=2026",
+      "manualFormat": "json",
+      "attemptStatus": "dns-resolution-failed",
+      "httpStatus": null,
+      "responseBytes": 0,
+      "sha256": null,
+      "webEndpointStatus": "not-accessible-via-web-reader",
+      "originalAcquired": false,
+      "newValidatedRows": 0
+    }
+  ],
+  "totals": {
+    "directRequestsAttempted": 3,
+    "originalFilesAcquired": 0,
+    "originalBytes": 0,
+    "newValidatedRows": 0
+  },
+  "officialDocumentation": [
+    "https://home.treasury.gov/treasury-daily-interest-rate-xml-feed",
+    "https://www.bls.gov/developers/"
+  ],
+  "previousEvidenceRetained": true,
+  "manualFallback": {
+    "requiredForOriginalRecovery": true,
+    "existingValidators": [
+      "scripts/phase2_treasury_extension.py",
+      "scripts/phase2_bls_response_review.py"
+    ],
+    "doNotOverwritePrior": true,
+    "publicationAllowed": false
+  },
+  "sourceIdentityVerified": false,
+  "firstAvailableVerified": false,
+  "calendarVerified": false,
+  "rightsFullyVerified": false,
+  "actualEmpiricalResults": null,
+  "modelEligible": false,
+  "operational": {
+    "databaseWrites": 0,
+    "emailSent": 0,
+    "testDeploy": false,
+    "mainMerge": false,
+    "op57": false,
+    "supabaseOperatingDataChanged": false,
+    "automaticRecurringCollection": false
+  }
+}
