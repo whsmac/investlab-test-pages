@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "1bae4de2742d3171364868a4df1d13876c63ddd7",
+  "verifiedDevHead": "edfe4f6772b4fd6bad3f9d25c2b6e0320ea13234",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1957,6 +1957,48 @@
       "remaining": [
         "Actual device and user acceptance; actual financial source provenance separate."
       ]
+    },
+    {
+      "id": "23-136",
+      "stage": "D4",
+      "original": "기본 그래프 조회기간 최근 3개월로 변경 제안",
+      "scope": "Actual initial chart interval 2020-01-29 through 2020-04-29 inclusive 92 synthetic observations; all eight period choices retained and independent from 36-month research and one-month list; 23-107 superseded history preserved.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "36342888c3af3e3b3f784691014eba1641d347db"
+        },
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "83e60f50583626a04c897301d0ddeaf61a08e815"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "1f026c734fd4af082c18246c7c7f781d8a336c1a"
+        },
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "94fdb620df2875d0d7a83cd0265ade524b6ad989"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "a7f92f652837550029d582ce48bc740bc5a5ded4"
+        }
+      ],
+      "ci": {
+        "runId": 49592540887,
+        "jobId": 152713596580,
+        "test": "Exact candidate SHA; 33 unit tests; 587-row audit; 4 browser tests including actual initial chart dates and count",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual user/device acceptance and actual financial source provenance separate."
+      ]
     }
   ],
   "pending": [
@@ -1989,13 +2031,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 47,
+    "developmentCompletionVerified": 48,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 47,
+      "A": 48,
       "B": 227,
       "C": 204,
-      "D": 57
+      "D": 56
     }
   },
   "authorization": {
