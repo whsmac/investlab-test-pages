@@ -4,7 +4,7 @@ import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-insti
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
 import {buildInstitutionHistory,buildInstitutionPerformanceSummary,buildInstitutionEventResearch,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
-import {readInstitutionPacket,inspectInstitutionStatements} from '../analysis/phase2-institution-outlook.mjs';
+import {readInstitutionPacket,inspectInstitutionStatements,reviewInstitutionUnitConversion} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
 const messages={
  comparison:'확보된 검증 기관 전망 없음 · 목표일 및 수치 비교 준비 중. 미확보는 미발표를 의미하지 않습니다.',
@@ -27,7 +27,7 @@ function show(resetTarget=false){
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
  $('contributionReview').hidden=select.value!=='performance'||!loaded;$('contributionResult').replaceChildren();if(loaded&&select.value==='performance')renderContribution();
  $('externalAnalystResult').replaceChildren();renderExternalEditor();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
- $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';
+ $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';renderUnitConversion();
  if(!loaded){clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
  const opts={asOf:new Date().toISOString(),ticker:$('institutionTicker').value,unit:$('institutionUnit').value};
  const all=inspectInstitutionStatements(records,opts),prior=resetTarget?'':$('institutionTarget').value;
@@ -496,3 +496,25 @@ function renderInstitutionEventResearch(root,result,scope){
 function resetReview(){ $('institutionConsent').checked=false;$('institutionConsent').dispatchEvent(new Event('change')); }
 new MutationObserver(records=>{if(reviewSection.hidden||records.some(r=>r.oldValue===null))resetReview();}).observe(reviewSection,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
 window.addEventListener('pagehide',resetReview);
+
+function renderUnitConversion(){
+ const section=$('institutionUnitConversion'),root=$('institutionConversionOutput'),status=$('institutionConversionStatus'),date=$('institutionConversionDate');
+ root.replaceChildren();section.hidden=!loaded||!activeReview()||!$('institutionActualConsent').checked||!actualRows.length;
+ if(section.hidden){date.value='';status.textContent='비교용 종가 미연결';return;}
+ if(!date.value){status.textContent='공통 기준일을 선택하세요.';return;}
+ const mode=$('institutionConversionUnit').value;
+ try{
+ const r=reviewInstitutionUnitConversion(records,{asOf:new Date().toISOString(),ticker:$('institutionTicker').value,target:$('institutionTarget').value,since:publicationSince(new Date().toISOString()),observations:actualRows,referenceDate:date.value,consent:true});
+ status.textContent='공통 기준 '+r.referenceDate+' · '+(r.referenceValue===null?'종가 미확보':fmt(r.referenceValue)+' 포인트')+' · 입력 자료 '+r.rows.length+'건 · 독립 검증 전';
+ const reasons={'original-base-missing':'원발표 기준 미제공','original-base-not-prior':'발표일 당일·이후 원발표 기준','original-base-unmatched':'원발표 기준 종가 불일치 또는 미확보','reference-missing':'공통 기준 종가 미확보','reference-not-prior':'공통 기준일이 발표일 이전이 아님','post-target':'목표 종료 후 발표','nonfinite':'환산 범위 초과'};
+ for(const x of r.rows){const d=x.record,article=line(root,'article','');article.className='claim';article.dataset.conversionId=d.id;
+ line(article,'h4',d.institution+' · '+d.target+' · '+d.scenario);line(article,'p','발표 '+d.publishedAt+' · 원발표 '+fmt(d.value)+(d.unit==='return_pct'?'%':' 포인트'));
+ if(d.unit==='return_pct')line(article,'p','원발표 기준 '+(d.baseDate===null?'미제공':d.baseDate+' · '+fmt(d.baseValue)+' 포인트'));
+ const v=mode==='return_pct'?x.commonReturn:x.impliedTarget,reason=mode==='return_pct'?x.returnStatus:x.targetStatus;
+ const label=line(article,'p',v===null?'환산 보류 · '+(reasons[reason]??'조건 확인 필요'):(reason==='original-index'?'원발표 목표지수 ':'로컬 환산 ')+fmt(v)+(mode==='return_pct'?'%':' 포인트'));label.dataset.conversionValue='true';
+ line(article,'p','원본: '+d.sourceTitle+' · '+d.sourceUrl);
+ }
+ if(!r.rows.length)line(root,'p','선택 조건의 수치 전망 없음');
+ }catch(e){status.textContent='환산 보류 · '+e.message;}
+}
+$('institutionConversionDate').onchange=renderUnitConversion;$('institutionConversionUnit').onchange=renderUnitConversion;
