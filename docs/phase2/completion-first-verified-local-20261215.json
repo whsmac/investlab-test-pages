@@ -1,0 +1,87 @@
+{
+  "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
+  "asOf": "2026-12-15",
+  "verifiedDevHead": "78881a2ff2bc444b2f5ee131a4387c5466b8d51c",
+  "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
+  "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
+  "verified": [
+    {
+      "id": "22-3",
+      "stage": "D5",
+      "original": "1주·1개월 전망 제외, 최소 3개월부터 전망",
+      "scope": "Specific local long-term forecast duration restriction, not actual forecast release or other research periods",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-long-scenarios.mjs",
+          "blob": "66ce109dfb0531d190be46bf0fe252e6b1c64705",
+          "result": "LONG_HORIZONS exactly [3,6,12,24,36]; both scenarioTargetDate and buildLongScenario reject outside list"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "e06bdd9eb611ebb9b334d925ae1cb9380e06d9dc",
+          "result": "Only forecast duration select lsHorizon has 3,6,12,24,36; qpMonths is separate research planning cadence, not forecast duration"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "2866f559ccebd980194b0a4676eebe111681a6a7",
+          "result": "Selected value passed to validated engine; default reset to 3; changes clear results/assumptions"
+        },
+        {
+          "path": "tests/phase2-long-scenarios.test.mjs",
+          "blob": "551c81734593115212a7e6b0f3334b26a4e5cc2d",
+          "result": "Five approved horizons and clamped target dates: exact list, 1-month rejection"
+        }
+      ],
+      "ci": {
+        "runId": 49488047961,
+        "jobId": 152347545595,
+        "test": "five approved horizons and clamped target dates",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device/operational acceptance; actual forecasts and other requirements remain separate"
+      ]
+    }
+  ],
+  "pending": [
+    {
+      "id": "19-1",
+      "reason": "302 exact candidate CI not complete",
+      "candidate": "9e1b3e06a31c52df267c0d0a912ac50cbd043962",
+      "runId": 49488750940
+    },
+    {
+      "id": "19-5",
+      "reason": "Existing individual checkbox handler and whole-selection fixed-axis test confirmed; individual checkbox change and statistics invariance require direct evidence before completion"
+    }
+  ],
+  "counts": {
+    "canonical": {
+      "total": 587,
+      "partial": 535,
+      "unconfirmed": 51,
+      "superseded": 1,
+      "accepted": 0
+    },
+    "developmentCompletionVerified": 1,
+    "operationalAcceptanceVerified": 0,
+    "adjustedTriage": {
+      "A": 1,
+      "B": 256,
+      "C": 215,
+      "D": 63
+    }
+  },
+  "authorization": {
+    "model": false,
+    "db": false,
+    "actualOperations": false,
+    "newCollection": false,
+    "op57": false
+  }
+}
