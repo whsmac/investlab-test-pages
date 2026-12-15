@@ -1,4 +1,4 @@
-name: Residual 641 research risk domain sorting (NO DEPLOY)
+name: Residual 642 risk indicator history and evidence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 098b1ef6558ca51fb990b00fc2e99e940aee2bca
+          ref: e916affd9a3c1bef436420f01802d14e5ee7de03
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "098b1ef6558ca51fb990b00fc2e99e940aee2bca"
+        run: test "$(git rev-parse HEAD)" = "e916affd9a3c1bef436420f01802d14e5ee7de03"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -26,5 +26,5 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline overview and domain sorting regression
+      - name: Offline overview and indicator detail regression
         run: node --test tests/overview-risk-review.browser.test.mjs tests/market-overview.browser.test.mjs
