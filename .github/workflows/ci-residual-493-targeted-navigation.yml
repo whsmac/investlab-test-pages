@@ -1,4 +1,4 @@
-name: Residual 583 mobile menu completion regression (NO DEPLOY)
+name: Residual 584 mobile bottom sheet regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 00a87212a9a389fc66296bb6f95d920921976ae5
+          ref: 0e0f8c25f0f5f13ebd60cb17101825b5d62fdeec
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "00a87212a9a389fc66296bb6f95d920921976ae5"
+        run: test "$(git rev-parse HEAD)" = "0e0f8c25f0f5f13ebd60cb17101825b5d62fdeec"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
