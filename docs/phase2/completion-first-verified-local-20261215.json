@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "098b1ef6558ca51fb990b00fc2e99e940aee2bca",
+  "verifiedDevHead": "e916affd9a3c1bef436420f01802d14e5ee7de03",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6975,6 +6975,47 @@
       },
       "remaining": [
         "Actual dynamically validated risk scores, rapid deterioration thresholds and indicator chart/popup/source acceptance, physical devices and user acceptance separate. No actual signal/model eligibility; retain B."
+      ]
+    },
+    {
+      "ids": [
+        "14-8"
+      ],
+      "stage": "D1/D8",
+      "scope": "642 all 40 registered indicators selectable within their 16 domain details; one selected checkpoint chart per domain, no default charts; recent three months of as-of snapshots, explicit stale/unavailable gaps, no invented interpolation, equal checkpoint spacing disclosed, duplicate observation not new. Selected point dialog provides exact checkpoint, observation, declared publication and availability, source/evidence/version, quality status; missing-only indicators retain selectable point detail. Synthetic and user supplied research remain separate from actual risk/alerts. Exact 1280/390/320 browser checks include selection, dialog/close, missing-only, sorting and reset.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/overview-risk-review.mjs",
+          "blob": "4455678e45738c0e1ed15eecf08f2061841c2576"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "cbb42c1cf8f8f7354cd02ee4609536b2d0bd962a"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "c08b0d705ffb854270b1b91bb940fe4621f06ab8"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "abceb70966f1255728e252c4553c865ce0f7b9a6"
+        },
+        {
+          "path": "assets/market-overview.css",
+          "blob": "c618f6fec22e4bf6d23a3dbcb0fb286884934402"
+        }
+      ],
+      "ci": {
+        "runId": 49628865050,
+        "jobId": 152844094485,
+        "test": "Exact candidate SHA; 21 risk/compound unit tests, 587-row audit; 2 overview browser suites including 1280/390/320 risk review",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual dynamic risk score/rank, independent source/date/quality validation, separate actual high risk/rapid deterioration criteria and physical device/user acceptance still pending. Keep B; actual model and alert activation not authorized."
       ]
     }
   ]
