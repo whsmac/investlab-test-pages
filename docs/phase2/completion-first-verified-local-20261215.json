@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "e27f1a347c483315b305ea2fab6bd310f520c9e2",
+  "verifiedDevHead": "8acc6f628c8bc1237682331365256d1dd37b6539",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7201,6 +7201,43 @@
       },
       "remaining": [
         "Historic first-availability, per-source rights confirmation/independent authentication, index-close rights and actual event/return/control analysis, calibrated risk evidence, and user operational acceptance remain pending. Retain B/C routes, no promotion."
+      ]
+    },
+    {
+      "ids": [
+        "14-6"
+      ],
+      "stage": "D1/D8",
+      "scope": "648 per-index, exact cutoff evidence completeness separated from declared risk score and priority. All 40 indicators partitioned as reviewable/stale/unbound/latest unusable/no eligible vintage; all 16 domains full/partial/none; historical assessment and raw rate/acceleration availability, support/counter unique and overlap counts, existing common source groups, direction and component availability. Missing assessment remains unknown. Full synthetic availability and high declared score never establish confidence; independent provenance, calibration and actual confidence all explicitly withheld. Scoped isolated local UI, no source/alert/model activation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/overview-risk-review.mjs",
+          "blob": "0430c1edecaf64a0029afb72e69d3a9af47d781e"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "3c0312027dcbd02b47d38d68607b1e697694d19f"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "49219f354a4088d2829b2fd1467b891235f19069"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "4cd4b92cc517c85f6b1ed7c75ff074ea8ddc743a"
+        }
+      ],
+      "ci": {
+        "runId": 49632899473,
+        "jobId": 152858554283,
+        "test": "Exact candidate SHA; 40 unit tests, 587-row audit; 3 isolated browser suites including 1280/390/320 evidence status and complete synthetic case",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independently validated NDX/SPX composite risk, risk spread, empirical calibration of confidence, authentic source verification and operational acceptance remain pending. B status retained."
       ]
     }
   ]
