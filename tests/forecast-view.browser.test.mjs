@@ -103,6 +103,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fpFrom').fill('2024-01-12');await p.locator('#fpTo').fill('2024-01-12');
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
    assert.match(await p.locator('#fpMetrics').textContent(),/평균 절대오차 5 %p/);
+   assert.equal(await p.locator('#fpGrowthResult').count(),0);await p.locator('#fpGrowth').fill('10');assert.match(await p.locator('#fpGrowthResult').textContent(),/가상 연간 상승률 10%.*동일 표본 1건/);assert.equal(await p.locator('#fpGrowthResult [data-fp-growth-model]').count(),2);assert.deepEqual(await p.locator('#fpMetrics [data-fp-sample-count]').evaluateAll(a=>a.map(e=>e.dataset.fpSampleCount)),['1','1']);await p.locator('#fpGrowth').fill('101');assert.match(await p.locator('#fpStatus').textContent(),/비교 보류/);assert.equal(await p.locator('#fpGrowthResult').count(),0);await p.locator('#fpGrowth').fill('');assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);assert.equal(await p.locator('#fpGrowthResult').count(),0);
+
    assert.equal(await p.locator('#fpTrend [data-fp-model="A"]').getAttribute('fill'),aColor);
    assert.equal(await p.locator('#fpTrend [data-fp-model="B"]').getAttribute('fill'),bColor);
    assert.match(await p.locator('#fvPaired > summary').textContent(),/평균오차 추이/);
