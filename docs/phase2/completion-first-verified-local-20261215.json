@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "fb8d417761fd856055a848cdb113ff1564a2b42e",
+  "verifiedDevHead": "d290e298b8d7a9d75cb98127bb8e9a02c73de8c9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6165,6 +6165,38 @@
       },
       "remaining": [
         "Actual persisted records, full applicable graph coverage, permanent event ID and source-version proof, physical/user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-88",
+        "23-91",
+        "23-92",
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "624 market overview same-date local anchor grouping: single marker for multiple candidate IDs, exact index-scoped keys, all corresponding research records open, keyboard selection, existing individual module 11 links, extrema and date range preserved. No permanent ID or factual event attribution.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "4b18e817ef733afd7a7fcf8a036d7992881dc428"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "a60934028af55a95690eadcd6433b00280164fa6"
+        }
+      ],
+      "ci": {
+        "runId": 49618319781,
+        "jobId": 152806328820,
+        "test": "Exact 624 candidate, 75 unit tests, 587-row audit and 2 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual event originals, durable cross-module identity, all applicable chart coverage and operational acceptance. Stop repetitive local marker refinements absent a concrete defect."
       ]
     }
   ]
