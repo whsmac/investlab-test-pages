@@ -1,30 +1,30 @@
-name: Residual 574 regime evidence comparison regression (NO DEPLOY)
+name: Residual 575 long risk coverage regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
 permissions:
   contents: read
 jobs:
-  regime:
+  coverage:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1bf8d86d80d9e3e9819e5e304893fe5743aa46fe
+          ref: 4c31e811589767530fee29a224366b1de58e6df7
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "1bf8d86d80d9e3e9819e5e304893fe5743aa46fe"
+        run: test "$(git rev-parse HEAD)" = "4c31e811589767530fee29a224366b1de58e6df7"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Unit regression and approved requirement audit
         run: |
-          node --test tests/phase2-regime-review.test.mjs tests/phase2-long-scenarios.test.mjs tests/phase2-risk-timeline.test.mjs tests/phase2-menu-integration.test.mjs
+          node --test tests/phase2-risk-timeline.test.mjs tests/phase2-long-scenarios.test.mjs tests/phase2-regime-review.test.mjs tests/phase2-menu-integration.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline regime direction browser regression
-        run: node --test tests/phase2-regime-direction.browser.test.mjs
+      - name: Offline long risk browser regression
+        run: node --test tests/phase2-cash-deployment.browser.test.mjs tests/phase2-regime-direction.browser.test.mjs
