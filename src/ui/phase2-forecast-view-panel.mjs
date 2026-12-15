@@ -27,7 +27,7 @@ const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:
 const line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
-function clear(){++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+function clear(){++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function resetDates(resetBase=true,resetEvaluation=true){
  const a=subset();
@@ -251,6 +251,12 @@ $('fiAge').onchange=institutionCompare;$('fiScenario').onchange=institutionCompa
 function paired(){
  const root=$('fpMetrics'),trend=$('fpTrend'),audit=$('fpAudit');
  for(const n of [root,trend,audit])n.replaceChildren();
+ const scope=$('fpScope');scope.textContent='';
+ if(packet&&$('fvBase').value&&$('fvTarget').value){
+  const base=$('fvBase').value,target=$('fvTarget').value,days=(Date.parse(target)-Date.parse(base))/86400000;
+  const version={'first':'최초','latest':'최신','all':'전체'}[$('fvVersion').value];
+  scope.textContent=($('fvTicker').value==='NDX'?'나스닥100':'S&P500')+' · '+($('fvMode').value==='declared-issued'?'발행 입력 기록 (미검증)':'과거 모의예측')+' · '+version+' 버전 · 선택 기준 '+base+' ~ '+target+' ('+days+' 달력일) · 평가 목표일 '+($('fpFrom').value||'미선택')+' ~ '+($('fpTo').value||'미선택')+' · 모델 '+([...chosen].sort().map(model).join(', ')||'없음');
+ }
  if(!packet||!$('fvBase').value||!$('fvTarget').value||chosen.size<2||$('fvVersion').value==='all'){
   $('fpStatus').textContent='비교 모델 2개 이상 및 최초 또는 최신 버전 선택 필요';return;
  }
@@ -258,8 +264,9 @@ function paired(){
   const r=pairedForecastReview(packet,{consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value,version:$('fvVersion').value,models:[...chosen],horizonDays:(Date.parse($('fvTarget').value)-Date.parse($('fvBase').value))/86400000,from:$('fpFrom').value,to:$('fpTo').value});
   $('fpStatus').textContent='동일 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 기준 50건)')+' · 독립 검증 0건';
   for(const m of r.metrics){
-   line(root,'h4',model(m.modelId)+' · '+(m.modelVersion??'버전 비교 보류'));
-   line(root,'p',m.stableConfiguration?'평균 절대오차 '+fmt(m.maePctPoints)+' %p · 평균 편향 '+fmt(m.meanSignedErrorPctPoints)+' %p · 방향 일치 '+fmt(m.directionRate===null?null:m.directionRate*100)+'% · 보합 대비 오차 감소 '+fmt(m.improvementPctPoints)+' %p':'모델 설정 변경 혼재 · 합산 보류');
+   const card=line(root,'article','');card.dataset.fpMetricModel=m.modelId;card.dataset.fpSampleCount=String(m.n);
+   line(card,'h4',model(m.modelId)+' · '+(m.modelVersion??'버전 비교 보류')+' · 공통 표본 '+m.n+'건');
+   line(card,'p',m.stableConfiguration?'평균 절대오차 '+fmt(m.maePctPoints)+' %p · 평균 편향 '+fmt(m.meanSignedErrorPctPoints)+' %p · 방향 일치 '+fmt(m.directionRate===null?null:m.directionRate*100)+'% · 보합 대비 오차 감소 '+fmt(m.improvementPctPoints)+' %p':'모델 설정 변경 혼재 · 합산 보류');
   }
   if(r.n)line(root,'p','동일 표본 단순 보합 평균 절대오차 '+fmt(r.metrics.find(m=>m.stableConfiguration)?.flatMaePctPoints??null)+' %p');
   const stable=r.metrics.filter(m=>m.stableConfiguration);

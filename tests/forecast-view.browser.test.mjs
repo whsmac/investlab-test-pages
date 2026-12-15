@@ -83,6 +83,20 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);assert.equal(await p.locator('#fcMetrics article').count(),0);assert.equal(await p.locator('#irvMetrics article').count(),0);assert.equal(await p.locator('#irvFile').isDisabled(),true);
 
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
+   assert.match(await p.locator('#fpScope').textContent(),/나스닥100.*최초 버전.*2024-01-02 ~ 2024-01-12.*10 달력일.*평가 목표일 2024-01-12 ~ 2024-01-12/);
+   assert.deepEqual(await p.locator('#fpMetrics [data-fp-metric-model]').evaluateAll(a=>a.map(e=>[e.dataset.fpMetricModel,e.dataset.fpSampleCount])),[['A','1'],['B','1']]);
+   if(!await p.locator('#fvPaired').evaluate(e=>e.open))await p.locator('#fvPaired > summary').click();
+   await p.locator('#fpFrom').fill('2024-01-13');
+   assert.match(await p.locator('#fpStatus').textContent(),/비교 보류/);
+   assert.equal(await p.locator('#fpMetrics [data-fp-metric-model]').count(),0);
+   assert.equal(await p.locator('#fpTrend svg').count(),0);
+   await p.locator('#fpTo').fill('2024-01-15');
+   assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 0\/0건/);
+   assert.deepEqual(await p.locator('#fpMetrics [data-fp-sample-count]').evaluateAll(a=>a.map(e=>e.dataset.fpSampleCount)),['0','0']);
+   assert.equal(await p.locator('#fpTrend svg').count(),0);
+   assert.equal(await p.locator('#fvChart [data-fv-point]').count(),3);
+   await p.locator('#fpFrom').fill('2024-01-12');await p.locator('#fpTo').fill('2024-01-12');
+   assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
    assert.match(await p.locator('#fpMetrics').textContent(),/평균 절대오차 5 %p/);
    assert.equal(await p.locator('#fpTrend [data-fp-model="A"]').getAttribute('fill'),aColor);
    assert.equal(await p.locator('#fpTrend [data-fp-model="B"]').getAttribute('fill'),bColor);
@@ -105,6 +119,9 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 0\/1건/);
    await p.locator('#fvVersion').selectOption('all');
    assert.match(await p.locator('#fpStatus').textContent(),/최초 또는 최신/);
+   assert.match(await p.locator('#fpScope').textContent(),/전체 버전/);
+   assert.equal(await p.locator('#fpMetrics [data-fp-metric-model]').count(),0);
+   assert.equal(await p.locator('#fpTrend svg').count(),0);
    assert.equal(await p.locator('#fvRows > details').count(),3);
    // 24-8: individual, all-off and restored multi-model display; observations and selected range remain unchanged.
    const modelLabels=p.locator('#fvModels label');

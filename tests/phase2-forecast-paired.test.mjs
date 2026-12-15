@@ -22,3 +22,5 @@ test('baseline available after input cutoff cannot enter paired sample',()=>{
  const q=packet();q.observations[0].availableAt='2024-01-02T21:30:00Z';
  const a=pairedForecastReview(q,opt);assert.equal(a.n,1);assert.equal(a.audit[0].status,'incomplete');
 });
+
+test('24-10 exact evaluation window updates common sample counts and metrics, including empty and reversed range',()=>{const p=packet();const full=pairedForecastReview(p,opt),one=pairedForecastReview(p,{...opt,from:'2024-01-20'}),empty=pairedForecastReview(p,{...opt,from:'2024-01-26'});assert.deepEqual(full.metrics.map(m=>m.n),[2,2]);assert.deepEqual(one.metrics.map(m=>m.n),[1,1]);assert.deepEqual(one.metrics.map(m=>m.maePctPoints),[6,1]);assert.deepEqual(empty.metrics.map(m=>[m.n,m.maePctPoints,m.directionRate]),[[0,null,null],[0,null,null]]);assert.equal(empty.paired.length,0);assert.throws(()=>pairedForecastReview(p,{...opt,from:'2024-02-01'}));assert.equal(full.independentlyVerified,false);assert.equal(full.calendarVerified,false);});
