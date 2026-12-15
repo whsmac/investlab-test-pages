@@ -2,6 +2,8 @@
 // No interpolated forecast paths; no inference of publication availability.
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 import {scenarioTargetDate,SCENARIOS,LONG_HORIZONS} from './phase2-long-scenarios.mjs';
+import {buildInstitutionHistory} from './phase2-institution-history.mjs';
+import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
 import {readForecastReview} from './phase2-forecast-review.mjs';
 import {splitEventRows} from './phase2-event-discovery.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
@@ -44,4 +46,19 @@ export function reviewLongHistoryForecasts(packet,{ticker,baseDate,rows,pastYear
   if(points.length)candidates.push({id:JSON.stringify([r.seriesId,r.version]),seriesId:r.seriesId,version:r.version,modelId:r.modelId,modelVersion:r.modelVersion,issuedAt:r.issuedAt,recordedAt:r.recordedAt,targetDate:r.targetDate,points});
  }
  return {candidates,independentlyVerified:false,actualForecastCount:0,modelEligible:false};
+}
+
+ // A target is a statement about a date, not a monthly forecast path.
+export function reviewLongHistoryInstitutions(packet,{ticker,baseDate,rows,pastYears=1,asOf,consent=false}={}){
+ const v=buildLongHistoryView({ticker,baseDate,rows,pastYears});
+ const cutoff=parseResearchInstant(asOf);
+ req(consent===true&&cutoff!==null&&time(baseDate)<=cutoff,'로컬 기관 자료 이용조건 또는 기준일 오류');
+ const records=readInstitutionPacket(packet,{consent}).filter(r=>r.ticker===ticker&&r.unit==='index_points'&&r.precision==='day'&&r.target>=v.start&&r.target<=baseDate&&r.value<=1e12&&parseResearchInstant(r.publishedAt)<time(baseDate)&&new Date(parseResearchInstant(r.publishedAt)).toISOString().slice(0,10)>= '2000-01-01'&&new Date(parseResearchInstant(r.publishedAt)).toISOString().slice(0,10)<r.target);
+ const h=buildInstitutionHistory(records,{ticker,asOf:baseDate+'T00:00:00Z',observations:rows.filter(r=>r.date>=v.start&&r.date<baseDate)});
+ const candidates=h.histories.map(g=>{
+  const first=g.entries[0],last=g.entries.at(-1);
+  const point=(e,role)=>e.ambiguous?null:{id:e.record.id,date:g.target,value:e.record.value,publishedAt:e.record.publishedAt,role,actualValue:e.actualValue,error:e.error,outcomeStatus:e.outcomeStatus};
+  return {id:g.id,institution:g.institution,groupId:g.groupId,scenario:g.scenario,target:g.target,first:point(first,'first-supplied'),latest:first===last?null:point(last,'latest-supplied'),ambiguousFirst:first.ambiguous,ambiguousLatest:last.ambiguous,revisionCount:g.entries.length,forecastPath:null};
+ });
+ return {candidates,sourceVerified:false,modelEligible:false,actualEvaluatedPairs:0};
 }
