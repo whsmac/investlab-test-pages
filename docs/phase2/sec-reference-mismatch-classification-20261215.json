@@ -1,0 +1,140 @@
+{
+  "format": "INVESTLAB_SEC_REFERENCE_MISMATCH_CLASSIFICATION_V1",
+  "recordedDate": "2026-12-15",
+  "parentCandidate": "6dddf360a1c313fe4cc4748f3c2d5bb69a531960",
+  "classification": "stored-artifact-metadata-crosscheck-only",
+  "snapshotDate": "2026-11-24",
+  "method": "Existing private ZIP, CRC all eight; same 225 exact-tag criteria. For 38 mismatched referenced slots, test named alternate USD us-gaap tags for all referenced accession IDs and at least one matching period end, eligible 10-K/Q and amendments filed on/before snapshot day. No amounts or original filing bodies examined; overlap does not establish accounting scope or correct arithmetic.",
+  "groups": [
+    {
+      "ticker": "GOOGL",
+      "metric": "revenue",
+      "periods": [
+        "2024-06-30",
+        "2024-09-30",
+        "2024-12-31",
+        "2025-03-31",
+        "2025-06-30",
+        "2025-09-30",
+        "2025-12-31",
+        "2026-03-31",
+        "2026-06-30",
+        "2026-09-30"
+      ],
+      "priorStatusCounts": {
+        "A": 8,
+        "Z": 2
+      },
+      "alternativeTagCounts": {
+        "Revenues": 10,
+        "RevenueNotFromContractWithCustomer": 10
+      },
+      "scopeIssue": "Consolidated revenue versus non-contract revenue; no combination or equivalence inferred.",
+      "count": 10,
+      "withAlternative": 10,
+      "exactTagPartialRef": 0,
+      "scopeVerified": false,
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "AMZN",
+      "metric": "capex",
+      "periods": [
+        "2021-03-31",
+        "2021-06-30",
+        "2021-09-30",
+        "2021-12-31",
+        "2022-03-31",
+        "2022-06-30",
+        "2022-09-30",
+        "2022-12-31",
+        "2023-03-31",
+        "2023-06-30",
+        "2023-09-30",
+        "2023-12-31",
+        "2024-03-31",
+        "2024-06-30",
+        "2024-09-30",
+        "2024-12-31",
+        "2025-03-31",
+        "2025-06-30",
+        "2025-09-30",
+        "2025-12-31",
+        "2026-03-31",
+        "2026-06-30",
+        "2026-09-30"
+      ],
+      "priorStatusCounts": {
+        "D": 21,
+        "Z": 2
+      },
+      "alternativeTagCounts": {
+        "PaymentsToAcquireProductiveAssets": 23
+      },
+      "scopeIssue": "Productive asset payments versus cash PP&E; AI-specific scope not established.",
+      "count": 23,
+      "withAlternative": 23,
+      "exactTagPartialRef": 0,
+      "scopeVerified": false,
+      "substitutionAuthorized": false
+    },
+    {
+      "ticker": "TSLA",
+      "metric": "revenue",
+      "periods": [
+        "2021-03-31",
+        "2021-06-30",
+        "2021-09-30",
+        "2022-03-31",
+        "2022-06-30"
+      ],
+      "priorStatusCounts": {
+        "A": 5
+      },
+      "alternativeTagCounts": {
+        "Revenues": 5
+      },
+      "scopeIssue": "Revenue taxonomy change candidate; original period and consolidation definition unverified.",
+      "count": 5,
+      "withAlternative": 5,
+      "exactTagPartialRef": 0,
+      "scopeVerified": false,
+      "substitutionAuthorized": false
+    }
+  ],
+  "missingReferences": [
+    {
+      "ticker": "SPCX",
+      "metric": "capex",
+      "periodEnd": "2025-06-30",
+      "priorStatus": "M"
+    },
+    {
+      "ticker": "SPCX",
+      "metric": "capex",
+      "periodEnd": "2026-06-30",
+      "priorStatus": "M"
+    }
+  ],
+  "totals": {
+    "exactTagMismatchSlots": 38,
+    "alternativeMetadataOverlapSlots": 38,
+    "partialExactTagReferenceSlots": 0,
+    "missingReferenceSlots": 2,
+    "scopeVerifiedSlots": 0
+  },
+  "priorStatusLegend": {
+    "A": "source_arithmetic_checked",
+    "Z": "zip_match",
+    "D": "definition_review",
+    "M": "missing"
+  },
+  "originalFilingsReconciled": false,
+  "valuesReconciled": false,
+  "firstAvailableVerified": false,
+  "modelEligible": false,
+  "actualEmpiricalResults": null,
+  "newProviderRequests": 0,
+  "databaseWrites": 0,
+  "privateArchiveWrites": 0
+}
