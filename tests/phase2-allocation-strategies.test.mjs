@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareAllocationStrategies,compareAllocationFeeSensitivity,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
+import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
 const p=(growth,defensive=0,leveraged=0)=>({growth,defensive,leveraged});
 const input={ticker:'NDX',baseDate:'2024-01-31',months:3,assets:p(600,100,100),cash:200,reserveFloor:100,goalPct:5,lossLimitPct:30,buyAsset:'growth',plan:[0,0,0],scenarios:{optimistic:[p(20),p(30),p(40)],base:[p(-20),p(-50),p(0)],pessimistic:[p(-20),p(-50),p(-60)]}};
 const config={fixedCashPct:20,riskCashPct:{low:10,neutral:20,high:50},riskStates:{optimistic:['unknown','unknown','unknown'],base:['low','unknown','high'],pessimistic:['high','high','high']},dipThresholds:[15,40],mixWeights:{growth:40,defensive:30,leveraged:10,cash:20},rebalanceEvery:1};
@@ -61,4 +61,27 @@ test('386-387 static fee sensitivity deducts gross trading cost but does not cla
  assert.equal(r.actualFees,false);assert.equal(r.actualOrders,false);assert.equal(r.modelEligible,false);
  for(const feePct of [-1,5.01,NaN,null])assert.throws(()=>compareAllocationFeeSensitivity(input,config,{feePct,consent:true}));
  assert.throws(()=>compareAllocationFeeSensitivity(input,config,{feePct:1}));
+});
+
+test('388-389 cost-aware path conserves funds at every trade and agrees at zero fee',()=>{
+ const gross=compareAllocationStrategies(input,config),z=compareAllocationFeePaths(input,config,{feePct:0,consent:true}),r=compareAllocationFeePaths(input,config,{feePct:2,consent:true});
+ for(const path of r.results)for(const s of path.strategies){
+  const g=get(gross,path.scenario,s.strategy),zero=get(z,path.scenario,s.strategy);
+  for(const k of ['finalValue','maxDrawdownPct','remainingCash','totalTurnover'])eq(zero[k],g[k]);
+  eq(s.initialValue+s.initialFee,r.total);eq(s.totalFee,s.totalTurnover*.02);
+  eq(s.totalFee,s.initialFee+s.rows.reduce((a,x)=>a+x.fee,0));
+  eq(s.subsequentFee,s.rows.reduce((a,x)=>a+x.fee,0));
+  for(const x of s.rows){eq(x.value,x.cash+Object.values(x.values).reduce((a,b)=>a+b,0));eq(x.fee,x.turnover*.02);assert.ok(x.cash>=-1e-8);assert.ok(x.availableToBuy>=0);}
+ }
+ const d=get(r,'base','dip-staged');
+ eq(d.rows[1].purchase,50);eq(d.rows[2].purchase,49/1.02);eq(d.remainingCash,100);eq(d.finalValue,1000+49/1.02);
+ eq(get(r,'base','hold').totalFee,0);
+ const m=get(r,'base','mixed');assert.ok(m.initialFee>0);eq(m.initialCash,m.initialValue*.2);
+ assert.equal(r.transactionCostsIncluded,true);assert.equal(r.actualOrders,false);assert.equal(r.intraperiodDrawdownKnown,false);
+ assert.throws(()=>compareAllocationFeePaths(input,config,{feePct:1}));assert.throws(()=>compareAllocationFeePaths(input,config,{feePct:6,consent:true}));
+});
+test('388-389 fee-aware zero-price and unattainable cash floor do not borrow',()=>{
+ const z={...input,assets:p(800),reserveFloor:200,scenarios:{...input.scenarios,base:[p(-100,-100,-100),p(-100,-100,-100),p(-100,-100,-100)]}};
+ const r=compareAllocationFeePaths(z,config,{feePct:5,consent:true});
+ for(const s of r.results.find(x=>x.scenario==='base').strategies)for(const x of s.rows){assert.ok(Number.isFinite(x.value)&&x.cash>=-1e-8);assert.ok(x.floorShortfall>=0);}
 });
