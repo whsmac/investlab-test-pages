@@ -11,6 +11,9 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
  req(Array.isArray(packets)&&packets.length<=6,'이벤트 파일 최대 6개');
  const today=kstDay(t),yesterday=new Date(Date.parse(today)-DAY).toISOString().slice(0,10);
  const through=to<yesterday?to:yesterday,seen=new Set(),events=[],coverage=[];
+ // Only supplied observations inside the current chart range, never a fabricated previous session.
+ const observedRows=view.observed.filter(o=>o.date>=from&&o.date<=through&&Number.isFinite(o.value)&&o.value>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const observedByDate=new Map(observedRows.map((o,i)=>[o.date,{value:o.value,prior:observedRows[i-1]??null}]));
  for(const p of packets){
   validateAnchors(p);
   const key=p.ticker+'|'+p.mode;req(!seen.has(key),'동일 지수·이벤트 유형 중복 파일');seen.add(key);
@@ -19,8 +22,8 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
   coverage.push({mode:p.mode,from:p.first_observation,to:p.last_observation,source:p.source,calendar:p.calendar});
   for(const e of p.events){
    if(e.observation_date<from||e.observation_date>through||e.context_cutoff_date>yesterday)continue;
-   const observed=view.observed.find(o=>o.date===e.observation_date);
-   events.push({key:p.ticker+'|'+e.id,id:e.id,date:e.observation_date,confirmationDate:e.context_cutoff_date,kind:e.kind,source:p.source,calendar:p.calendar,observed:observed?.value??null});
+   const observed=observedByDate.get(e.observation_date),prior=observed?.prior;
+   events.push({key:p.ticker+'|'+e.id,id:e.id,date:e.observation_date,confirmationDate:e.context_cutoff_date,kind:e.kind,source:p.source,calendar:p.calendar,sourceAsOf:p.data_as_of,sourceFirstDate:p.first_observation,sourceLastDate:p.last_observation,observed:observed?.value??null,priorObservedDate:prior?.date??null,priorObservedValue:prior?.value??null,observedChangePct:prior?(observed.value/prior.value-1)*100:null,causalImpactVerified:false});
   }
  }
  events.sort((a,b)=>a.date.localeCompare(b.date)||a.key.localeCompare(b.key));

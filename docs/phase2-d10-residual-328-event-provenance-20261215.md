@@ -1,0 +1,3 @@
+# D10 residual 328 — event provenance and observed change (conditional)
+
+24-19 local subcriterion: selected event details include exact anchor ID, confirmation date, source coverage/as-of, previous displayed input observation and percentage change (not verified session-to-session return), explicit missing values, and expandable related forecast error increases with later confirmation labels. No causal estimate manufactured. Existing module 11 link only, not a direct event deep link: destination currently has no query resolver. Actual source document, event narratives, causal research and permanent event linkage remain pending. Tests synthetic only; exact CI pending. No new collection, deployment or database changes.

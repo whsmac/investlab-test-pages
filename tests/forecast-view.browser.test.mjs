@@ -110,6 +110,11 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#feFile').setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 1건'));
    assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-05/);
+   assert.match(await p.locator('#feDetail').textContent(),/직전 표시 관측일 2024-01-02 · 지수 100 · 해당일 변화율 -1%/);
+   assert.match(await p.locator('#feDetail').textContent(),/자료 기준일 2024-01-15/);
+   assert.match(await p.locator('#feDetail').textContent(),/인과효과가 아닙니다/);
+   assert.equal(await p.locator('#feDetail a').getAttribute('href'),'market-inflection-research.html');
+   assert.equal(await p.locator('#feDetail details').evaluate(e=>e.open),false);
    // 24-23: numbered marker opens detail, dense dates group; list selection highlights the matching marker.
    const nearby={...anchor,events:[...anchor.events,{id:'DD-2024-01-06',observation_date:'2024-01-06',context_cutoff_date:'2024-01-06',kind:'decline'},{id:'DD-2024-01-12',observation_date:'2024-01-12',context_cutoff_date:'2024-01-12',kind:'decline'}]};
    await p.locator('#feFile').setInputFiles(file(nearby));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 3건'));
@@ -117,6 +122,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').textContent(),/1\+/);
    await p.locator('#feSelected').selectOption('NDX|DD-2024-01-06');
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-06/);
+   assert.match(await p.locator('#feDetail').textContent(),/직전 표시 관측값 미확보 · 변화율 산출 보류/);
    assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'true');
    await p.locator('#fvEvents > summary').click();
    const far=p.locator('#fvChart [data-fe-marker="2024-01-12"]');
