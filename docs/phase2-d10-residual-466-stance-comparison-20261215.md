@@ -1,0 +1,3 @@
+# D10 residual 466 — 25-88/89 user-classified evidence comparison
+
+Original 25-88 requests support/counter/neutral evidence side by side; previous summary only displayed text lines. Reuse validated frozen report and existing stance groups, place three groups in responsive grid with inline original text/date/id on demand, explicit empty groups, no forced balance or inferred stance. Mobile stacks, print stacks, daily short mode unchanged. No new analysis engine or current forecast claim. Browser assertions cover exact group membership, no invented rows, original read and responsive widths. Actual current forecast linkage and real shared evidence remain open; no promotion. Existing approval gates unchanged. Candidate pending exact CI.

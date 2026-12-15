@@ -41,3 +41,6 @@ input:not([type=checkbox]),select{font:inherit;width:100%;min-width:0;background
  #quickResearchEntry input[type=file]::file-selector-button{font:inherit;min-height:44px;max-width:100%}
  #quickResearchEntry button:focus-visible,#quickResearchEntry summary:focus-visible,#quickResearchEntry input:focus-visible,#quickResearchEntry textarea:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
 }
+
+/* D10 466: compare user-classified frozen evidence without ranking or new analysis. */
+.sr-stance-compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;align-items:start}.sr-stance-compare>section{min-width:0;border:1px solid #aeb8c5;border-radius:.5rem;padding:.75rem;overflow-wrap:anywhere}.sr-stance-compare>section h4{margin:.15rem 0 .6rem}.sr-stance-compare>section details{min-width:0;overflow-wrap:anywhere}@media(max-width:700px){.sr-stance-compare{grid-template-columns:minmax(0,1fr)}}@media print{.sr-stance-compare{grid-template-columns:minmax(0,1fr)}}
