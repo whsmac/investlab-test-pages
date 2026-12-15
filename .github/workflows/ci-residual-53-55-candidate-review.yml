@@ -1,4 +1,4 @@
-name: Residual 456-457 exact report draft composition and cumulative checks (NO DEPLOY)
+name: Residual 458 exact daily screen-only report and cumulative checks (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 457
-            sha: c980245f0bf5fa646b1ccb297f340011f6e5f8d1
+          - stage: 458
+            sha: 03fb2520b9c4db90df2e07db27cb28f4404cf829
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -210,8 +210,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 457
-            sha: c980245f0bf5fa646b1ccb297f340011f6e5f8d1
+          - stage: 458
+            sha: 03fb2520b9c4db90df2e07db27cb28f4404cf829
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -231,8 +231,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 457
-            sha: c980245f0bf5fa646b1ccb297f340011f6e5f8d1
+          - stage: 458
+            sha: 03fb2520b9c4db90df2e07db27cb28f4404cf829
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -280,8 +280,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 457
-            sha: c980245f0bf5fa646b1ccb297f340011f6e5f8d1
+          - stage: 458
+            sha: 03fb2520b9c4db90df2e07db27cb28f4404cf829
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
