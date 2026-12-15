@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "450dee42fecd9e7fac7926d34b236a90e13fd845",
+  "verifiedDevHead": "ddd9b69f06352359c8a5bb075424897e6874353b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -115,12 +115,54 @@
       "remaining": [
         "Actual device/user acceptance separate"
       ]
+    },
+    {
+      "id": "20-3",
+      "stage": "D3",
+      "original": "패턴 비교기간과 이후 분석기간 분리",
+      "scope": "Local independent comparison and outcome horizon controls, observed dates and path lengths; preserve extended and custom choices",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+          "result": "Independent range/horizon change handlers, invalidate prior result"
+        },
+        {
+          "path": "pattern-research.html",
+          "blob": "b50b8ee13c2d39b5a6014881e26b9c8efe58edf8",
+          "result": "Approved comparison and outcome options retained"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "3f7de45b7361c151fc3334a3f042416d5024c08f",
+          "result": "1280/390/320 browser test verifies independent settings and dates"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "blob": "4e3e29c6b92eae07b177997cf1a229d7cc4917f8",
+          "result": "Independent comparison and outcome windows, exact dates, complete paths, no future leakage"
+        }
+      ],
+      "ci": {
+        "runId": 49490372962,
+        "jobId": 152355307020,
+        "test": "Explicit residual 304 requirement 20-3 independent periods",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device/user acceptance separate; empirical market research remains separate"
+      ]
     }
   ],
   "pending": [
     {
-      "id": "20-3",
-      "reason": "Approved high-priority independent comparison and follow-up periods; existing implementation, explicit independent control and exact outcome dates/path-length checks needed"
+      "id": "20-8",
+      "reason": "Fixed-length slide, exact previous/next interval, reanalysis and custom date synchronization require exact candidate CI"
     }
   ],
   "counts": {
@@ -131,13 +173,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 3,
+    "developmentCompletionVerified": 4,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 3,
+      "A": 4,
       "B": 255,
       "C": 215,
-      "D": 62
+      "D": 61
     }
   },
   "authorization": {
