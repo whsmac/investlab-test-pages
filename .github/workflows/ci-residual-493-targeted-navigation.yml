@@ -1,4 +1,4 @@
-name: Residual 585 institution revision chart labels regression (NO DEPLOY)
+name: Residual 586 institution original publication values regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 419de59113bf17c7666a9a7c601fdd1ce495056f
+          ref: 78f88cb7875454f8bf12952b8dda7d66aea4ec8e
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "419de59113bf17c7666a9a7c601fdd1ce495056f"
+        run: test "$(git rev-parse HEAD)" = "78f88cb7875454f8bf12952b8dda7d66aea4ec8e"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
