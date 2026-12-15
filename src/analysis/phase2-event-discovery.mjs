@@ -66,6 +66,12 @@ export function discoverMoves(rows,{ticker,from,to,asOf,windows=[1,3,5,10,20],th
  }
  return {hits:hits.map(({baseIndex,endIndex,...h})=>h),events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),coverage,calendarVerified:false,modelEligible:false};
 }
+// Distinguish condition hits, price intervals, dates and temporal groups from causal independence.
+export function describeMoveCounts(result){
+ const {hits,events}=result;
+ req(Array.isArray(hits)&&Array.isArray(events),'변동 집계 자료 오류');
+ return {conditionHits:hits.length,uniqueIntervals:new Set(hits.map(h=>[h.ticker,h.direction,h.baseDate,h.date].join('|'))).size,uniqueDates:new Set(hits.map(h=>h.date)).size,temporalClusters:events.length,upClusters:events.filter(e=>e.direction==='up').length,downClusters:events.filter(e=>e.direction==='down').length,independentEvents:null,causalityVerified:false};
+}
 export function followEvent(group,index){
  const base=group[index]?.close;req(Number.isFinite(base)&&base>0,'사건 기준값 오류');
  return FOLLOW_WINDOWS.map(n=>{if(index+n>=group.length)return {sessions:n,date:null,returnPct:null,maxDrawdownPct:null,status:'not-observed'};
