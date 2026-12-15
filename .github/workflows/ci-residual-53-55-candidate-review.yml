@@ -1,4 +1,4 @@
-name: Residual 243 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 244 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 243
-            sha: d7bf02413a4b7c692e7ebd985db0bb274d5e5c59
+          - stage: 244
+            sha: 32814c3789f8b3afc6abf9d4d6a6ba80becac352
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -52,8 +52,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 243
-            sha: d7bf02413a4b7c692e7ebd985db0bb274d5e5c59
+          - stage: 244
+            sha: 32814c3789f8b3afc6abf9d4d6a6ba80becac352
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -73,8 +73,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 243
-            sha: d7bf02413a4b7c692e7ebd985db0bb274d5e5c59
+          - stage: 244
+            sha: 32814c3789f8b3afc6abf9d4d6a6ba80becac352
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -116,14 +116,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-243:
+  residual-244:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 243
-            sha: d7bf02413a4b7c692e7ebd985db0bb274d5e5c59
+          - stage: 244
+            sha: 32814c3789f8b3afc6abf9d4d6a6ba80becac352
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -309,6 +309,10 @@ jobs:
           python -m unittest discover -s tests -p test_phase2_sec_accession_review.py
       - name: Explicit residual 243 renewed official acquisition audit
         run: node --test tests/phase2-official-acquisition-renewal.test.mjs
+      - name: Explicit residual 244 macro upload parser and Treasury compatibility
+        run: |
+          python -m unittest discover -s tests -p test_phase2_macro_upload_review.py
+          python -m unittest discover -s tests -p test_phase2_treasury_extension.py
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
