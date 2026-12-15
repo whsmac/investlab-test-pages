@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "e12bd9131af4b1e7cf6e37e2d888e2262f96c2c9",
+  "verifiedDevHead": "4cdc4b6fa84381cdbf5ea0b357a1fbe50bf1345a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -415,11 +415,15 @@
     },
     {
       "id": "20-6",
-      "reason": "310–314 local tracking, archive, observed excursion detail verified; 315 episode context pending; actual causes and continuing deviation records pending"
+      "reason": "310–315 local tracking, archive, observed excursion detail and dated context verified; actual causes and continuing deviation records pending"
     },
     {
       "id": "19-15",
-      "reason": "312/314 frozen observed path and episode grouping verified; 315 dated context comparison pending; actual causes/alert validation pending"
+      "reason": "312/314 frozen path and excursion grouping, 315 dated episode context verified locally; actual causes/alert validation pending"
+    },
+    {
+      "id": "19-16",
+      "reason": "316 indicator-level provenance, vintage and missing/stale state candidate pending exact CI; actual original-source linkage and empirical validation pending"
     }
   ],
   "counts": {
@@ -648,6 +652,48 @@
       },
       "remaining": [
         "Actual causes and empirical results, persistent episode history and alert validation remain separate"
+      ]
+    },
+    {
+      "ids": [
+        "19-15",
+        "20-6"
+      ],
+      "stage": "D3",
+      "scope": "Five dated excursion-context roles, local consent, declared availability cutoffs, institutional records and risk domain summaries; populated and empty synthetic browser cases; later-release exclusion, switch and clear",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "pattern-research.html",
+          "blob": "7e4a79fd1bf4b27eb5a32e1c33a63ec19c0f33a4"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-window.mjs",
+          "blob": "5d2d6a353d51321fae2b92c17ed305be617a97bf"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "6d98938817aae6f8d4c35e5fbcc74d81ea8f57af"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "3f2291e5be9c96f93bde1e8b6f7a7cf462b47938"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "blob": "3fd952c0574b66433538521d47e0d466a3b0d45a"
+        }
+      ],
+      "ci": {
+        "runId": 49503812821,
+        "jobId": 152400705176,
+        "test": "Explicit residual 315 requirements 19-15 20-6 dated episode context",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source validity, causes, empirical results, persistent history and alert validation remain separate"
       ]
     }
   ]
