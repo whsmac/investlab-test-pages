@@ -1,0 +1,884 @@
+{
+  "format": "INVESTLAB_RESIDUAL_WORK_ROUTING_V1",
+  "baseline": "af3fa4ed9b5b3e59b168e36414a4b13fd9408cd8",
+  "asOf": "2026-12-15",
+  "total": 587,
+  "unconfirmed": 51,
+  "partial": 535,
+  "superseded": 1,
+  "accepted": 0,
+  "operationalDeferred": 57,
+  "routeCounts": {
+    "source-and-empirical": 27,
+    "collection-approval-blocked": 5,
+    "local-integration-review": 5,
+    "approval-blocked": 11,
+    "device-followup": 3
+  },
+  "locatedBlobRefs": {
+    "src/analysis/phase2-ai-productivity-association.mjs": "d55f3ed8c7c68f560ed40e655de5f62b8c736ebc",
+    "src/analysis/phase2-ai-unit-cost-review.mjs": "3d868a7cd794c82bd891d567c3ce39696dc2fa63",
+    "src/analysis/phase2-ai-demand-cost-inflation.mjs": "8da69b3733d69166a3b4f1058a2f66cd6dff6650",
+    "src/analysis/phase2-ai-inflation-pressure-review.mjs": "260eea9c70ce9f09bc1d0a4893cf23b876b3199d",
+    "src/analysis/phase2-ai-labor-structure.mjs": "87d559f755088ba9c45785f2fb2884f51360dc79",
+    "src/analysis/phase2-ai-inflation-expectations.mjs": "b45dd520eaaedb8acb9258229a426b9d2653e12e",
+    "src/analysis/phase2-credit-refinancing-review.mjs": "fec97a14099b293501225dfe209e3d87a21c2c5a",
+    "src/analysis/phase2-corporate-default-lead.mjs": "40f23c64554635a09a20c1fc2fa1b8b3b398adfc",
+    "src/analysis/phase2-policy-cut-cause-review.mjs": "459a3e3dedfbc42293a6f7fb93c3932ba342d65c",
+    "src/analysis/phase2-compound-macro-scenarios.mjs": "2a3c791f3fb72add01e6c599f7fe264c3c36cb0f",
+    "src/analysis/phase2-fed-member-history.mjs": "931149eea759921edad76fac4ae40eb962f48748",
+    "src/analysis/phase2-fed-member-policy-lead.mjs": "e78f32cd1935547b7b9f4d418a2a2498117b3b18",
+    "src/analysis/phase2-fed-cohort-policy-lead.mjs": "bcb298eb0b42a858312fee9addedccc22ac2253d",
+    "src/analysis/phase2-fed-cohort-sensitivity.mjs": "32da028e3b57af0ade2bfbe345da199958eb00eb",
+    "src/analysis/phase2-fed-policy-review-transfer.mjs": "105c707b11b4c52d2558bff127552bb738cce6f6",
+    "src/analysis/phase2-policy-rate-source-comparison.mjs": "86f476761ba1dc0360184c88ff170a4d94677d01",
+    "src/analysis/phase2-policy-transition-timing.mjs": "c28ca84d38765b2c53dbca99a025a23963fba273",
+    "src/analysis/phase2-policy-transition-revision.mjs": "c4375391bce888fe3a592dcfe874695728e99cb5",
+    "src/analysis/phase2-institution-macro-review.mjs": "37e9a53070d6f7c1656be7bea2380a97ef550ea4",
+    "src/analysis/phase2-structural-research-identity.mjs": "5b93ed1b6b5b5f9f9fbbc474753dee33b7437e67"
+  },
+  "items": [
+    {
+      "id": "22-29",
+      "group": "P1-index-pattern",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "scripts/phase2_sector_artifact_audit.py",
+        "tests/test_phase2_sector_artifact_audit.py"
+      ],
+      "locatedRefs": [],
+      "remaining": "번호별 원문 확보 완료; 실제 구현 및 검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여156 공급자 원본/이용조건/최초 가용일/공식 거래일 미확인; 잔여157 2000-01-01 through 2006-12-03; verified strategy costs and distributions; publisher and historical availability",
+      "actualComplete": false
+    },
+    {
+      "id": "23-194",
+      "group": "P1-index-pattern",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "scripts/phase2_sector_artifact_audit.py",
+        "tests/test_phase2_sector_artifact_audit.py"
+      ],
+      "locatedRefs": [],
+      "remaining": "영상 전체·대상 지수·시간 단위 확인 및 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여156 공급자 원본/이용조건/최초 가용일/공식 거래일 미확인; 잔여157 official dates and publisher rights; point-in-time signal inputs and frozen empirical protocol",
+      "actualComplete": false
+    },
+    {
+      "id": "23-198",
+      "group": "P1-index-pattern",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "scripts/phase2_sector_artifact_audit.py",
+        "tests/test_phase2_sector_artifact_audit.py"
+      ],
+      "locatedRefs": [],
+      "remaining": "영상 전체·대상 지수·시간 단위 확인 및 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여156 공급자 원본/이용조건/최초 가용일/공식 거래일 미확인; 잔여157 volume and 16 risk domains; availability and frozen independent protocol",
+      "actualComplete": false
+    },
+    {
+      "id": "23-152",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "scripts/phase2_sector_recovery_review.py",
+        "tests/test_phase2_sector_recovery_review.py",
+        "scripts/phase2_sector_recovery_local.py",
+        "tests/test_phase2_sector_recovery_local.py",
+        "scripts/phase2_sector_source_declarations.py",
+        "tests/test_phase2_sector_source_declarations.py",
+        "scripts/phase2_sector_recovery_replay.py",
+        "tests/test_phase2_sector_recovery_replay.py",
+        "scripts/phase2_sector_event_link.py",
+        "tests/test_phase2_sector_event_link.py",
+        "scripts/phase2_sector_event_compare.py",
+        "tests/test_phase2_sector_event_compare.py",
+        "src/analysis/phase2-sector-event-compare-review.mjs",
+        "src/ui/phase2-sector-event-compare-panel.mjs",
+        "tests/phase2-sector-event-compare-review.test.mjs",
+        "tests/phase2-sector-event-compare.browser.test.mjs",
+        "tests/test_phase2_sector_comparison_transfer.py",
+        "tests/phase2-sector-comparison-transfer.test.mjs",
+        "tests/phase2-sector-event-cross-module.test.mjs",
+        "tests/test_phase2_sector_requirement_audit.py"
+      ],
+      "locatedRefs": [],
+      "remaining": "기관 원자료 및 데이터 검증, 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여152: Select and identify exact dollar series without treating broad dollar index as DXY; emerging-market total-return or price history and common benchmark not verified",
+      "actualComplete": false
+    },
+    {
+      "id": "23-153",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "scripts/phase2_sector_recovery_review.py",
+        "tests/test_phase2_sector_recovery_review.py",
+        "scripts/phase2_sector_recovery_local.py",
+        "tests/test_phase2_sector_recovery_local.py",
+        "scripts/phase2_sector_source_declarations.py",
+        "tests/test_phase2_sector_source_declarations.py",
+        "scripts/phase2_sector_recovery_replay.py",
+        "tests/test_phase2_sector_recovery_replay.py",
+        "scripts/phase2_sector_event_link.py",
+        "tests/test_phase2_sector_event_link.py",
+        "scripts/phase2_sector_event_compare.py",
+        "tests/test_phase2_sector_event_compare.py",
+        "src/analysis/phase2-sector-event-compare-review.mjs",
+        "src/ui/phase2-sector-event-compare-panel.mjs",
+        "tests/phase2-sector-event-compare-review.test.mjs",
+        "tests/phase2-sector-event-compare.browser.test.mjs",
+        "tests/test_phase2_sector_comparison_transfer.py",
+        "tests/phase2-sector-comparison-transfer.test.mjs",
+        "tests/phase2-sector-event-cross-module.test.mjs",
+        "tests/test_phase2_sector_requirement_audit.py",
+        "scripts/phase2_sector_joint_rates.py",
+        "tests/test_phase2_sector_joint_rates.py",
+        "scripts/phase2_sector_joint_rate_sources.py",
+        "tests/test_phase2_sector_joint_rate_sources.py",
+        "scripts/phase2_sector_joint_equity_sources.py",
+        "tests/test_phase2_sector_joint_equity_sources.py",
+        "scripts/phase2_sector_artifact_audit.py",
+        "tests/test_phase2_sector_artifact_audit.py",
+        "scripts/phase2_sector_joint_labor_rates.py",
+        "tests/test_phase2_sector_joint_labor_rates.py",
+        "scripts/phase2_sector_joint_labor_comparison.py",
+        "tests/test_phase2_sector_joint_labor_comparison.py",
+        "scripts/phase2_sector_joint_labor_sources.py",
+        "tests/test_phase2_sector_joint_labor_sources.py",
+        "scripts/phase2_sector_joint_labor_readiness.py",
+        "tests/test_phase2_sector_joint_labor_readiness.py",
+        "src/analysis/phase2-labor-sector-readiness-review.mjs",
+        "tests/phase2-labor-sector-readiness-transfer.test.mjs",
+        "src/ui/phase2-labor-sector-readiness-panel.mjs"
+      ],
+      "locatedRefs": [],
+      "remaining": "기관 원자료 및 데이터 검증, 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여152: Choose nominal tenor before study; recover exact originals, housebuilder series, return basis, publication times; 잔여153 명목/실질 원본 및 업종/비교지수의 동일 관측·가용시점·권리와 실제 표본 검증 필요; 잔여154 실제 로컬 원본 재대조·발표시점·권리 및 업종/비교지수 실증 필요; 잔여155 공급자 원본과 정규화 자료 계보·실제 최초 가용시점·거래일·권리 및 실증 검증 필요; 잔여156 공급자 원본/이용조건/최초 가용일/공식 거래일 미확인 및 주택건설주 자료 미포함; 잔여157 ITB/XHB; nominal and real raw source reaccess; matched availability and return basis; 잔여168 실제 BLS 최초/수정 원본·국채/업종/지수 권리·가용시점·거래일·독립 실증 및 다른 업종/고용 원인 연구 필요; 잔여169 실제 업종 원본·동일 수익 기준·권리·공식 달력·가용시점 및 독립 표본 실증 필요; 업종 우열·AI 인과·정책 전환 효과 미검증; 잔여170 입력 바이트/정규화 행 일치만 확인; 공급자 원본 진위·실제 최초 발표판/가용시점·이용권리·공식 거래일·독립 실증 및 로컬 파일 연결 필요; 잔여171 실제 역사 구간 원본/권리/공식 달력/최초 이용 가능 시점·독립 표본 및 실증 별도, 입력 자료 충족도 화면 연결 필요; 잔여172 로컬 화면 연결·실제 원본/권리/가용시점/실증·사용자 인수 필요, 전달 파일의 자체 선언을 인증으로 해석 금지; 잔여173 정확한 CI 및 실제 원본·권리·가용시점·독립 실증·사용자 인수 필요, 전달 집계의 자체 선언 인증 아님; 잔여174 정확한 자동검증 및 사용자 인수 전, 실제 원본/권리/공식 가용시점/독립 실증 미확인",
+      "actualComplete": false
+    },
+    {
+      "id": "23-154",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "scripts/phase2_sector_recovery_review.py",
+        "tests/test_phase2_sector_recovery_review.py",
+        "scripts/phase2_sector_recovery_local.py",
+        "tests/test_phase2_sector_recovery_local.py",
+        "scripts/phase2_sector_source_declarations.py",
+        "tests/test_phase2_sector_source_declarations.py",
+        "scripts/phase2_sector_recovery_replay.py",
+        "tests/test_phase2_sector_recovery_replay.py",
+        "scripts/phase2_sector_event_link.py",
+        "tests/test_phase2_sector_event_link.py",
+        "scripts/phase2_sector_event_compare.py",
+        "tests/test_phase2_sector_event_compare.py",
+        "src/analysis/phase2-sector-event-compare-review.mjs",
+        "src/ui/phase2-sector-event-compare-panel.mjs",
+        "tests/phase2-sector-event-compare-review.test.mjs",
+        "tests/phase2-sector-event-compare.browser.test.mjs",
+        "tests/test_phase2_sector_comparison_transfer.py",
+        "tests/phase2-sector-comparison-transfer.test.mjs",
+        "tests/phase2-sector-event-cross-module.test.mjs",
+        "tests/test_phase2_sector_requirement_audit.py"
+      ],
+      "locatedRefs": [],
+      "remaining": "기관 원자료 및 데이터 검증, 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여152: WTI original and negative-price handling; Brent not interchangeable; separate discretionary and staples outcomes, common benchmarks and first availability",
+      "actualComplete": false
+    },
+    {
+      "id": "23-155",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "scripts/phase2_sector_recovery_review.py",
+        "tests/test_phase2_sector_recovery_review.py",
+        "scripts/phase2_sector_recovery_local.py",
+        "tests/test_phase2_sector_recovery_local.py",
+        "scripts/phase2_sector_source_declarations.py",
+        "tests/test_phase2_sector_source_declarations.py",
+        "scripts/phase2_sector_recovery_replay.py",
+        "tests/test_phase2_sector_recovery_replay.py",
+        "scripts/phase2_sector_event_link.py",
+        "tests/test_phase2_sector_event_link.py",
+        "scripts/phase2_sector_event_compare.py",
+        "tests/test_phase2_sector_event_compare.py",
+        "src/analysis/phase2-sector-event-compare-review.mjs",
+        "src/ui/phase2-sector-event-compare-panel.mjs",
+        "tests/phase2-sector-event-compare-review.test.mjs",
+        "tests/phase2-sector-event-compare.browser.test.mjs",
+        "tests/test_phase2_sector_comparison_transfer.py",
+        "tests/phase2-sector-comparison-transfer.test.mjs",
+        "tests/phase2-sector-event-cross-module.test.mjs",
+        "tests/test_phase2_sector_requirement_audit.py"
+      ],
+      "locatedRefs": [],
+      "remaining": "기관 원자료 및 데이터 검증, 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여152: No OAS/CDX substitution; define breadth constituents, historical membership, observation units and frequency; positive index recovery is not itself proof of breadth improvement",
+      "actualComplete": false
+    },
+    {
+      "id": "23-158",
+      "group": "P2-macro-credit-sector",
+      "route": "collection-approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "기관 원자료 및 데이터 검증, 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-206",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-ai-productivity-association.mjs",
+        "tests/phase2-ai-productivity-association.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-ai-productivity-association.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여184 실제 BLS/BEA 및 AI 도입률 원본·범위/계절조정/최초 가용성·자본/노동시간/산업구성 등 대안 설명과 독립 실증·화면 검증 필요; 상관은 인과 아님",
+      "actualComplete": false
+    },
+    {
+      "id": "23-207",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-ai-unit-cost-review.mjs",
+        "tests/phase2-ai-unit-cost-review.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-ai-unit-cost-review.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여185 실제 동일 성능 벤치마크·원가 회계 범위·가격/할인/수량·BLS 원본·최초 가용성·물가 조정 및 독립 실증/화면 검증 필요; 공급가격을 원가 또는 AI 단독 비용절감으로 간주 금지",
+      "actualComplete": false
+    },
+    {
+      "id": "23-208",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-ai-demand-cost-inflation.mjs",
+        "tests/phase2-ai-demand-cost-inflation.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-ai-demand-cost-inflation.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여186 실제 데이터센터 투자/수량/전력/가격/조달비용 원본·동일 범위/품질·가용성·물가 가중치와 대안 원인/독립 실증 및 화면 검증 필요; 명목 CAPEX를 실물량 또는 AI 물가 기여로 간주 금지",
+      "actualComplete": false
+    },
+    {
+      "id": "23-209",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-ai-inflation-pressure-review.mjs",
+        "tests/phase2-ai-inflation-pressure-review.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-ai-inflation-pressure-review.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여187 실제 핵심 CPI/PCE 원본·분기평균 산식/가용성·AI 가격/수량/생산성 정의·공급제약/대안 원인·물가 가중치 및 독립 실증/화면 검증 필요; 패턴은 물가 압력의 인과 입증 아님",
+      "actualComplete": false
+    },
+    {
+      "id": "23-210",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "scripts/phase2_sector_joint_labor_rates.py",
+        "tests/test_phase2_sector_joint_labor_rates.py",
+        "scripts/phase2_sector_joint_labor_comparison.py",
+        "tests/test_phase2_sector_joint_labor_comparison.py",
+        "scripts/phase2_sector_joint_labor_sources.py",
+        "tests/test_phase2_sector_joint_labor_sources.py",
+        "scripts/phase2_sector_joint_labor_readiness.py",
+        "tests/test_phase2_sector_joint_labor_readiness.py",
+        "src/analysis/phase2-labor-sector-readiness-review.mjs",
+        "tests/phase2-labor-sector-readiness-transfer.test.mjs",
+        "src/ui/phase2-labor-sector-readiness-panel.mjs",
+        "tests/phase2-sector-event-compare.browser.test.mjs",
+        "src/analysis/phase2-ai-labor-structure.mjs",
+        "tests/phase2-ai-labor-structure.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-ai-labor-structure.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여168 실제 BLS 최초/수정 원본·국채/업종/지수 권리·가용시점·거래일·독립 실증 및 다른 업종/고용 원인 연구 필요; 잔여169 실제 업종 원본·동일 수익 기준·권리·공식 달력·가용시점 및 독립 표본 실증 필요; 업종 우열·AI 인과·정책 전환 효과 미검증; 잔여170 입력 바이트/정규화 행 일치만 확인; 공급자 원본 진위·실제 최초 발표판/가용시점·이용권리·공식 거래일·독립 실증 및 로컬 파일 연결 필요; 잔여171 실제 역사 구간 원본/권리/공식 달력/최초 이용 가능 시점·독립 표본 및 실증 별도, 입력 자료 충족도 화면 연결 필요; 잔여172 로컬 화면 연결·실제 원본/권리/가용시점/실증·사용자 인수 필요, 전달 파일의 자체 선언을 인증으로 해석 금지; 잔여173 정확한 CI 및 실제 원본·권리·가용시점·독립 실증·사용자 인수 필요, 전달 집계의 자체 선언 인증 아님; 잔여174 정확한 자동검증 및 사용자 인수 전, 실제 원본/권리/공식 가용시점/독립 실증 미확인; 잔여188 실제 업종 AI 도입·고용/구인/임금/생산성 및 전국 원본/분기집계·가용성·정의 일치와 대안 원인·실증/화면 검증 필요; 순고용 변화를 신규 창출/소멸 총량 또는 AI 인과로 간주 금지",
+      "actualComplete": false
+    },
+    {
+      "id": "23-211",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-ai-inflation-expectations.mjs",
+        "tests/phase2-ai-inflation-expectations.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-ai-inflation-expectations.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여189 실제 동일 목표기간/측정 정의·시장 위험/유동성 프리미엄·설문 원본/물가 최초판·정책 발언 맥락·독립 실증/화면 필요; 중첩 목표 독립성·정책 영향/예측력 미입증",
+      "actualComplete": false
+    },
+    {
+      "id": "23-212",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-credit-refinancing-review.mjs",
+        "tests/phase2-credit-refinancing-review.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-credit-refinancing-review.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여190 실제 회사채/대출/설문 원본 및 권리·기업 만기/AI CAPEX 원본·회계 정의/가용성·실제 차환조건/신용 위험·독립 실증 및 화면 검증 필요; 1000bp는 승인 경보기준 아님",
+      "actualComplete": false
+    },
+    {
+      "id": "23-213",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-corporate-default-lead.mjs",
+        "tests/phase2-corporate-default-lead.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-corporate-default-lead.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여191 실제 기업부도율 원본·분모/등급·가용시점·공식 거래일·지수 권리·독립 실증 및 화면 검증 필요; 인용 전망 5~6%는 실제치/경보 아님",
+      "actualComplete": false
+    },
+    {
+      "id": "23-214",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "scripts/phase2_sector_joint_labor_rates.py",
+        "tests/test_phase2_sector_joint_labor_rates.py",
+        "scripts/phase2_sector_joint_labor_comparison.py",
+        "tests/test_phase2_sector_joint_labor_comparison.py",
+        "scripts/phase2_sector_joint_labor_sources.py",
+        "tests/test_phase2_sector_joint_labor_sources.py",
+        "scripts/phase2_sector_joint_labor_readiness.py",
+        "tests/test_phase2_sector_joint_labor_readiness.py",
+        "src/analysis/phase2-labor-sector-readiness-review.mjs",
+        "tests/phase2-labor-sector-readiness-transfer.test.mjs",
+        "src/ui/phase2-labor-sector-readiness-panel.mjs",
+        "tests/phase2-sector-event-compare.browser.test.mjs",
+        "src/analysis/phase2-policy-cut-cause-review.mjs",
+        "tests/phase2-policy-cut-cause-review.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-policy-cut-cause-review.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여168 실제 BLS 최초/수정 원본·국채/업종/지수 권리·가용시점·거래일·독립 실증 및 다른 업종/고용 원인 연구 필요; 잔여169 실제 업종 원본·동일 수익 기준·권리·공식 달력·가용시점 및 독립 표본 실증 필요; 업종 우열·AI 인과·정책 전환 효과 미검증; 잔여170 입력 바이트/정규화 행 일치만 확인; 공급자 원본 진위·실제 최초 발표판/가용시점·이용권리·공식 거래일·독립 실증 및 로컬 파일 연결 필요; 잔여171 실제 역사 구간 원본/권리/공식 달력/최초 이용 가능 시점·독립 표본 및 실증 별도, 입력 자료 충족도 화면 연결 필요; 잔여172 로컬 화면 연결·실제 원본/권리/가용시점/실증·사용자 인수 필요, 전달 파일의 자체 선언을 인증으로 해석 금지; 잔여173 정확한 CI 및 실제 원본·권리·가용시점·독립 실증·사용자 인수 필요, 전달 집계의 자체 선언 인증 아님; 잔여174 정확한 자동검증 및 사용자 인수 전, 실제 원본/권리/공식 가용시점/독립 실증 미확인; 잔여192 실제 연준 결정·원인 근거·경제지표 최초 가용성/정의·공식 거래일·지수 권리 및 독립 비교실증/화면 검증 필요; 선언 원인과 지표 패턴은 인과 증명 아님",
+      "actualComplete": false
+    },
+    {
+      "id": "23-215",
+      "group": "P2-macro-credit-sector",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-compound-macro-scenarios.mjs",
+        "tests/phase2-compound-macro-scenarios.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-compound-macro-scenarios.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여193 실제 원본·기대치 고정기간/정의·가용시각·지속성/붕괴 정의·독립 실증 및 화면 연계 필요; 조건패턴은 원인/전망 아님",
+      "actualComplete": false
+    },
+    {
+      "id": "16-11",
+      "group": "P3-institution-policy-derivative",
+      "route": "collection-approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "원문 확보 완료; 데이터 수집 테스트 및 실제 구현·예측성능 검증 필요; 파생 자료 자동 축적/실제 검증 미확인",
+      "actualComplete": false
+    },
+    {
+      "id": "23-29",
+      "group": "P3-institution-policy-derivative",
+      "route": "collection-approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "최초 제안 원문 확보; 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-159",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-institution-history.mjs",
+        "src/ui/institution-outlook-page.mjs",
+        "tests/phase2-institution-history.test.mjs",
+        "tests/phase2-institution-target-timeline.browser.test.mjs"
+      ],
+      "locatedRefs": [],
+      "remaining": "기관 원자료 및 데이터 검증, 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-163",
+      "group": "P3-institution-policy-derivative",
+      "route": "collection-approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "번호별 상세 제안 및 그룹 승인 답변 확보; 기관 원자료·시장 주장 검증 및 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-164",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-policy-rate-source-comparison.mjs",
+        "tests/phase2-policy-rate-source-comparison.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-policy-rate-source-comparison.mjs"
+      ],
+      "remaining": "번호별 상세 제안 및 그룹 승인 답변 확보; 기관 원자료·시장 주장 검증 및 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여181 실제 기관/시장 원본·변환 방식/권리·SEP 분포 원본 및 최초 가용성/독립 실증·화면 검증 필요; 선물가격/회의 확률 임의 변환 금지",
+      "actualComplete": false
+    },
+    {
+      "id": "23-165",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-policy-transition-timing.mjs",
+        "tests/phase2-policy-transition-timing.test.mjs",
+        "src/analysis/phase2-policy-transition-revision.mjs",
+        "tests/phase2-policy-transition-revision.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-policy-transition-timing.mjs",
+        "src/analysis/phase2-policy-transition-revision.mjs"
+      ],
+      "remaining": "번호별 상세 제안 및 그룹 승인 답변 확보; 기관 원자료·시장 주장 검증 및 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여182 공식 결정 전수·실제 최초 가용성·기관 원문/권리·독립 실증 및 화면 검증 필요; 인상 후 동결을 확정 인상 종료로 간주 금지; 잔여183 실제 원문과 전체 정책결정·최초 가용성·독립 실증 및 화면 검증 필요; 구간 확대에 따른 적중 개선과 예측력 구분, 기관 간 순위 산출 금지",
+      "actualComplete": false
+    },
+    {
+      "id": "23-170",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-institution-history.mjs",
+        "src/ui/institution-outlook-page.mjs",
+        "tests/phase2-institution-history.test.mjs",
+        "tests/phase2-institution-target-timeline.browser.test.mjs"
+      ],
+      "locatedRefs": [],
+      "remaining": "번호별 상세 제안 및 그룹 승인 답변 확보; 기관 원자료·시장 주장 검증 및 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-171",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-institution-macro-review.mjs",
+        "tests/phase2-institution-macro-review.test.mjs",
+        "src/ui/phase2-institution-macro-panel.mjs",
+        "tests/phase2-institution-macro.browser.test.mjs",
+        "src/analysis/phase2-institution-bls-release-reconciliation.mjs",
+        "tests/phase2-institution-bls-release-reconciliation.test.mjs",
+        "src/analysis/phase2-institution-bls-local-catalog.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-institution-macro-review.mjs"
+      ],
+      "remaining": "번호별 상세 제안 및 그룹 승인 답변 확보; 기관 원자료·시장 주장 검증 및 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여163 읽기전용 화면, 기관 전망 원문·정의·공식 최초/수정 발표본·가용시점·실증 검증 필요; 잔여164 실제 기관 원문·정의·공식 최초/수정 발표본·가용시점·독립 실증 및 사용자 인수 검증 필요; 잔여165 해시는 입력 동일성 확인용, 공식 출처 인증·발표 이력 완전성·최초 가용시점·실제 실증 미확인; 잔여166 기존 카탈로그 메타데이터 일치만 확인; BLS 원본 바이트·수치·공식 최초/수정 발표 계보·가용시점·기관 원문·권리·독립 실증 및 UI 연결 필요; 잔여167 실제 원본 수치·최초 가용·수정판 계보·권리·독립 실증 및 사용자 인수 별도",
+      "actualComplete": false
+    },
+    {
+      "id": "23-173",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-institution-history.mjs",
+        "src/ui/institution-outlook-page.mjs",
+        "tests/phase2-institution-history.test.mjs",
+        "tests/phase2-institution-target-timeline.browser.test.mjs"
+      ],
+      "locatedRefs": [],
+      "remaining": "번호별 상세 제안 및 그룹 승인 답변 확보; 기관 원자료·시장 주장 검증 및 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-199",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-institution-history.mjs",
+        "src/ui/institution-outlook-page.mjs",
+        "tests/phase2-institution-history.test.mjs",
+        "tests/phase2-institution-target-timeline.browser.test.mjs"
+      ],
+      "locatedRefs": [],
+      "remaining": "영상 전체·대상 지수·시간 단위 확인 및 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-201",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-fed-member-history.mjs",
+        "tests/phase2-fed-member-history.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-fed-member-history.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여175 연준 공식 원본·위원 재직/투표권·성향 분류의 독립 검증, 실제 정책 선행성·자료수집·화면 연계 및 사용자 인수 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-202",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-fed-member-policy-lead.mjs",
+        "tests/phase2-fed-member-policy-lead.test.mjs",
+        "src/analysis/phase2-fed-cohort-policy-lead.mjs",
+        "tests/phase2-fed-cohort-policy-lead.test.mjs",
+        "src/analysis/phase2-fed-cohort-sensitivity.mjs",
+        "tests/phase2-fed-cohort-sensitivity.test.mjs",
+        "src/analysis/phase2-fed-policy-review-transfer.mjs",
+        "tests/phase2-fed-policy-review-transfer.test.mjs",
+        "src/ui/phase2-fed-policy-review-panel.mjs",
+        "tests/phase2-fed-policy-review.browser.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-fed-member-policy-lead.mjs",
+        "src/analysis/phase2-fed-cohort-policy-lead.mjs",
+        "src/analysis/phase2-fed-cohort-sensitivity.mjs",
+        "src/analysis/phase2-fed-policy-review-transfer.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여176 실제 위원/성향 분류·정책 결정 원본/전수/최초 가용시점·독립 실증 및 복수 위원 동시성/지속성 연구 필요; 잔여177 실제 위원/정책 원본과 최초 가용시점·재직/투표권·분류·독립 실증/민감도/화면 검증 필요; 잔여178 실제 자료/독립표본/사전등록 입증 및 기준 민감도 실증·화면 연계 필요; 최적값 선정 및 모델 반영 금지; 잔여179 전송 형식 검사와 원본 인증 구분; 실제 자료·독립 실증·개인 로컬 화면 및 기기 검증 필요; 잔여180 실제 자료·기기·사용자 인수 및 독립 실증 미완료, 기관 전망 화면 연결 별도 검토",
+      "actualComplete": false
+    },
+    {
+      "id": "23-203",
+      "group": "P3-institution-policy-derivative",
+      "route": "source-and-empirical",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-policy-rate-source-comparison.mjs",
+        "tests/phase2-policy-rate-source-comparison.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-policy-rate-source-comparison.mjs"
+      ],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여181 실제 기관/시장 원본·변환 방식/권리·SEP 분포 원본 및 최초 가용성/독립 실증·화면 검증 필요; 선물가격/회의 확률 임의 변환 금지",
+      "actualComplete": false
+    },
+    {
+      "id": "23-205",
+      "group": "P3-institution-policy-derivative",
+      "route": "collection-approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "종합계획 승인 및 실제 구현·검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-240",
+      "group": "P3-institution-policy-derivative",
+      "route": "local-integration-review",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "원문·권리·실제 구현·실증 검증 필요; 특정 외부 전망의 원본 권리·최초/수정 조건 및 실제 반응/경보 연계 직접 확인 없음",
+      "actualComplete": false
+    },
+    {
+      "id": "23-67",
+      "group": "P4-event-workflow",
+      "route": "local-integration-review",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-ma-structure-events.mjs",
+        "tests/phase2-ma-structure-events.test.mjs",
+        "src/ui/phase2-event-discovery-panel.mjs",
+        "src/analysis/phase2-structural-risk-discovery.mjs",
+        "tests/phase2-structural-risk-discovery.test.mjs",
+        "src/ui/phase2-structural-risk-panel.mjs",
+        "tests/phase2-structural-risk.browser.test.mjs",
+        "src/analysis/phase2-structural-research-identity.mjs",
+        "tests/phase2-structural-research-identity.test.mjs",
+        "tests/phase2-structural-notebook-lineage.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-structural-research-identity.mjs"
+      ],
+      "remaining": "추가 제안 원문 확보; 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요; 잔여158 읽기전용 화면 연결, 공식 원자료/가용시점·독립 실증 및 실제 자동 발굴 검증 필요; 잔여159 실제 원본·가용시점·독립 실증 및 사용자 인수 필요; 잔여160 실제 원자료·가용시점·실증 및 승인된 자동 처리 검증 필요; 잔여161 실제 원본 검증·가용시점·독립 실증 필요; 잔여162 공식 원본·실제 가용시점·자동 수집/처리 및 독립 실증 별도",
+      "actualComplete": false
+    },
+    {
+      "id": "23-176",
+      "group": "P4-event-workflow",
+      "route": "local-integration-review",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-event-process.mjs",
+        "tests/phase2-event-process.test.mjs",
+        "src/ui/phase2-event-process-panel.mjs",
+        "tests/market-inflection.browser.test.mjs",
+        "src/analysis/phase2-event-notebook.mjs",
+        "src/ui/phase2-event-notebook-panel.mjs",
+        "tests/phase2-event-notebook.test.mjs",
+        "src/ui/phase2-structural-risk-panel.mjs",
+        "src/ui/phase2-event-discovery-panel.mjs",
+        "tests/phase2-structural-risk.browser.test.mjs",
+        "src/analysis/phase2-structural-research-identity.mjs",
+        "tests/phase2-structural-research-identity.test.mjs",
+        "tests/phase2-structural-notebook-lineage.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-structural-research-identity.mjs"
+      ],
+      "remaining": "실제 구현 및 검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여160 실제 원자료·가용시점·실증 및 승인된 자동 처리 검증 필요; 잔여161 실제 원본 검증·가용시점·독립 실증 필요; 잔여162 공식 원본·실제 가용시점·자동 수집/처리 및 독립 실증 별도",
+      "actualComplete": false
+    },
+    {
+      "id": "23-178",
+      "group": "P4-event-workflow",
+      "route": "local-integration-review",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-event-process.mjs",
+        "tests/phase2-event-process.test.mjs",
+        "src/ui/phase2-event-process-panel.mjs",
+        "tests/market-inflection.browser.test.mjs",
+        "src/analysis/phase2-event-notebook.mjs",
+        "src/ui/phase2-event-notebook-panel.mjs",
+        "tests/phase2-event-notebook.test.mjs",
+        "src/analysis/phase2-structural-research-identity.mjs",
+        "tests/phase2-structural-research-identity.test.mjs",
+        "tests/phase2-structural-notebook-lineage.test.mjs"
+      ],
+      "locatedRefs": [
+        "src/analysis/phase2-structural-research-identity.mjs"
+      ],
+      "remaining": "실제 구현 및 검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요; 잔여161 실제 원본 검증·가용시점·독립 실증 필요; 잔여162 공식 원본·실제 가용시점·자동 수집/처리 및 독립 실증 별도",
+      "actualComplete": false
+    },
+    {
+      "id": "23-236",
+      "group": "P4-event-workflow",
+      "route": "local-integration-review",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-event-notebook.mjs",
+        "src/ui/phase2-event-notebook-panel.mjs",
+        "tests/phase2-event-notebook.test.mjs"
+      ],
+      "locatedRefs": [],
+      "remaining": "실제 구현·자료 검증·실증 필요; 사용자 제공 동료 의견과 화면 날짜/가격의 특정 메타데이터 직접 대조 및 통합 이력 미확인; 원본 공개 저장 금지",
+      "actualComplete": false
+    },
+    {
+      "id": "23-27",
+      "group": "P5-model-gate",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "최초 제안 원문 확보; 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-83",
+      "group": "P5-model-gate",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "추가 제안 원문 확보; 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-97",
+      "group": "P5-model-gate",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "추가 제안 원문 확보; 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-144",
+      "group": "P5-model-gate",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "추가 제안 원문 확보; 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-162",
+      "group": "P5-model-gate",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "기관 원자료 및 데이터 검증, 실제 구현/검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "17-13",
+      "group": "P6-storage-approval",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "번호별 원문 확보 완료; 구현 및 성능 검증 필요; 원문별 직접 구현 및 검증 필요; 로컬 보존 자료형 구현 후보, 실제 서버 저장·동시성·권한·화면 연계 미확인; 로컬 JSON 파일 보존/조회/내보내기 화면 후보, 서버 연계 미완료",
+      "actualComplete": false
+    },
+    {
+      "id": "23-36",
+      "group": "P6-storage-approval",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "최초 제안 원문 확보; 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-47",
+      "group": "P6-storage-approval",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-event-process.mjs",
+        "src/ui/phase2-event-process-panel.mjs",
+        "tests/phase2-event-process.test.mjs",
+        "tests/market-inflection.browser.test.mjs"
+      ],
+      "locatedRefs": [],
+      "remaining": "추가 제안 원문 확보; 후속 기준 확정 및 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-126",
+      "group": "P6-storage-approval",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-event-process.mjs",
+        "src/ui/phase2-event-process-panel.mjs",
+        "tests/phase2-event-process.test.mjs",
+        "tests/market-inflection.browser.test.mjs"
+      ],
+      "locatedRefs": [],
+      "remaining": "추가 제안 원문 확보; 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "23-148",
+      "group": "P6-storage-approval",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [
+        "src/analysis/phase2-event-process.mjs",
+        "src/ui/phase2-event-process-panel.mjs",
+        "tests/phase2-event-process.test.mjs",
+        "tests/market-inflection.browser.test.mjs"
+      ],
+      "locatedRefs": [],
+      "remaining": "추가 제안 원문 확보; 실제 구현/검증 필요; 해당 요구사항별 직접 구현/검증 근거 추가 확인 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "22-21",
+      "group": "P7-private-portfolio",
+      "route": "approval-blocked",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "번호별 원문 확보 완료; 실제 구현 및 검증 필요; 원문별 실제 소스/자료/검증 또는 신규 구현 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "17-26",
+      "group": "P8-mobile-later",
+      "route": "device-followup",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "번호별 원문 확보 완료; 구현 및 성능 검증 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "17-27",
+      "group": "P8-mobile-later",
+      "route": "device-followup",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "번호별 원문 확보 완료; 구현 및 성능 검증 필요",
+      "actualComplete": false
+    },
+    {
+      "id": "17-32",
+      "group": "P8-mobile-later",
+      "route": "device-followup",
+      "status": "미확인",
+      "recordedCodeRefs": [],
+      "locatedRefs": [],
+      "remaining": "번호별 원문 확보 완료; 구현 및 성능 검증 필요",
+      "actualComplete": false
+    }
+  ],
+  "sourceGates": {
+    "indexCommonDates": 5032,
+    "indexFrom": "2006-12-04",
+    "indexTo": "2026-12-04",
+    "indexOriginalVerified": false,
+    "indexRightsVerified": false,
+    "indexFirstAvailableVerified": false,
+    "indexOfficialCalendarVerified": false,
+    "officialOriginalFilesAcquired": 0,
+    "officialAcquisitionEvidence": "docs/phase2/official-acquisition-result-20261215.json",
+    "indexEvidence": "docs/phase2/recovered-index-scope-20261215.json"
+  },
+  "scope": "reference inventory, not source authentication, actual performance, or approval; only 20 paths directly rechecked; other refs recorded only",
+  "actualCompletionVerified": false,
+  "modelEligible": false,
+  "operationsAuthorized": false
+}
