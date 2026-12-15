@@ -1,0 +1,3 @@
+# D10 residual 485 — event-linked macro research date boundary
+
+23-3/23-38: validated source packet remains intact including historical entries and hash; research display hides numerical observations with period, document or edition dates before 2000-01-01, labels exclusion explicitly, and retains exact 2000 boundary. All-old conflict excluded, mixed conflict remains unresolved with no selected value. Unit and existing three-width briefing browser fixture added. No new data or actual analysis/forecast, no completion promotion. 484 evidence register changes included in candidate. Exact CI pending.
