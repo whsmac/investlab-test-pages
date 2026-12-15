@@ -87,3 +87,14 @@ test('residual 84: unavailable and excluded are not misses; diagnostics do not m
  const y=compareMarketCases(compoundFixture({missing:true}),data,opt).directionCohort.diagnostics;
  const control=y.rows.find(r=>r.id==='control');assert.equal(control.indicators.find(i=>i.indicatorId==='I13').classification,'unavailable');assert.equal(control.paired.change,'unavailable');
 });
+
+import {reviewLongHistoryCases} from '../src/analysis/phase2-long-history.mjs';
+test('578 reuse the local history with matching case cutoff and preserve input gaps',()=>{
+ const p=pathFixture(),ctx={ticker:'NDX',baseDate:p.comparisonDate,rows,consent:true,asOf:'2024-03-01T00:00:00Z'},before=JSON.stringify({p,rows});
+ const expected=compareMarketCases(p,data,{consent:true,asOf:p.comparisonDate+'T00:00:00Z'}),r=reviewLongHistoryCases(p,ctx);
+ assert.deepEqual(r.summary,expected.pathComparisonSummary);assert.deepEqual(r.cases.map(c=>[c.id,c.outcome,c.agreementPct]),expected.cases.map(c=>[c.id,c.outcome,c.pathComparison.descriptiveAgreementPct]));
+ assert.equal(r.forecastAdjustment,null);assert.equal(r.probability,null);assert.equal(r.modelEligible,false);assert.equal(JSON.stringify({p,rows}),before);
+ assert.throws(()=>reviewLongHistoryCases(p,{...ctx,ticker:'SPX'}));assert.throws(()=>reviewLongHistoryCases(p,{...ctx,baseDate:date(29)}));assert.throws(()=>reviewLongHistoryCases(p,{...ctx,consent:false}));assert.throws(()=>reviewLongHistoryCases(p,{...ctx,asOf:'2024-01-01T00:00:00Z'}));
+ const changed=rows.map(x=>x.date>p.comparisonDate?{...x,close:1}:x);assert.deepEqual(reviewLongHistoryCases(p,{...ctx,rows:changed}),r);
+ const gap=rows.map((x,i)=>i===7?{...x,close:null}:x);assert.equal(reviewLongHistoryCases(p,{...ctx,rows:gap}).cases[0].outcome,'unknown');
+});
