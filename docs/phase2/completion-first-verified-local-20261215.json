@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "e916affd9a3c1bef436420f01802d14e5ee7de03",
+  "verifiedDevHead": "7e2aa2ab8b8b582b1a14b7d16ee775bd9520c16d",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7016,6 +7016,39 @@
       },
       "remaining": [
         "Actual dynamic risk score/rank, independent source/date/quality validation, separate actual high risk/rapid deterioration criteria and physical device/user acceptance still pending. Keep B; actual model and alert activation not authorized."
+      ]
+    },
+    {
+      "ids": [
+        "14-7"
+      ],
+      "stage": "D1/D9",
+      "scope": "643 reuse existing shared synthetic lookup popup in each of all 16 risk domain details, fixed risk ticker and exact checkpoint maximum (including same-day later registrations exclusion), editable broad topic/keyword filter, explicit preview-only consent, no network, no persistence, no private vault access or automatic promotion. Existing seven-topic classification is a broad preset, not a direct domain correspondence or independent risk evidence. Past entries included and later/other-index entries excluded in exact synthetic three-width browser tests. Existing general shared lookup regression also passes.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/shared-knowledge-lookup-panel.mjs",
+          "blob": "3b723372abc569608cc376d738f79abd6d4fa897"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "ac3b9f9735c5632478459a568ae86963dfc5b8c6"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "f77dbffe493fdb027c0f1427cabe61be40ba9bd3"
+        }
+      ],
+      "ci": {
+        "runId": 49629519710,
+        "jobId": 152846452770,
+        "test": "Exact candidate SHA; 20 unit tests, 587-row requirements audit, 3 offline UI regression suites incl 1280/390/320 risk and shared lookup",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared server retrieval and domain-specific source evidence verification, actual daily/weekly/monthly workflow, actual user acceptance and model propagation prohibition remain; retain B. No approvals inferred."
       ]
     }
   ]
