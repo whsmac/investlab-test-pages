@@ -102,7 +102,7 @@ function patternContextSnapshots(packet,ticker,roles){
   const asOf=date+'T00:00:00Z',cutoff=parseResearchInstant(asOf),s=t.snapshots.find(x=>x.label===date);
   const rows=statements.filter(r=>parseResearchInstant(available.get(r.id).availableAt)<=cutoff);
   const latest=['index_points','return_pct','qualitative'].flatMap(unit=>inspectInstitutionStatements(rows,{asOf,ticker,unit}).latest).map(x=>({...x,availability:available.get(x.record.id)}));
-  return {role,date,asOf,statementCount:rows.length,latest,domains:s.domains,indicators:s.indicators.map(i=>({id:i.id,domainId:i.domainId,label:i.label,status:i.status,sourceId:i.sourceId,unit:i.unit,value:i.status==='available-for-review'?i.latest.value:null,rawDirection:i.status==='available-for-review'?i.rawDirection:null,observationDate:i.latest?.observationDate??null,evidenceRef:i.latest?.evidenceRef??null}))};
+  return {role,date,asOf,statementCount:rows.length,latest,domains:s.domains,indicators:s.indicators.map(i=>({id:i.id,domainId:i.domainId,label:i.label,status:i.status,sourceId:i.sourceId,unit:i.unit,value:i.status==='available-for-review'?i.latest.value:null,rawDirection:i.status==='available-for-review'?i.rawDirection:null,observationDate:i.latest?.observationDate??i.latestObservationDate??null,evidenceRef:i.latest?.evidenceRef??null,publishedAt:i.latest?.publishedAt??null,availableAt:i.latest?.availableAt??null,versionId:i.latest?.versionId??null,ageDays:i.ageDays??null}))};
  });
  return snapshots;
 }

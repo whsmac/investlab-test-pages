@@ -1,0 +1,5 @@
+# D10 residual 316 — per-indicator episode provenance (conditional draft)
+
+315 candidate 4cdc4b6fa84381cdbf5ea0b357a1fbe50bf1345a not yet linked; exact CI must pass first. Requirement 19-16 specifically asks to connect date, original reference, availability and missing states across 16 domains. Reuse existing risk timeline snapshot values and declared vintage metadata; show 40 indicator rows in folded details at each selected episode date, including unavailable/stale, never treat stale as current value. No duplicate risk scoring, auto alert, source authentication or new retrieval. Add unit checks and populated browser risk fixture with future record excluded. Draft tests not executed; actual source/empirical validation remains pending. No operational changes.
+
+Independent fixture test detected a future-record-count leak in the initially projected excluded counts, changing the existing historical-prefix equality test. Removed excluded counts (not needed for UI); actual missing/stale status retained. No future evidence counts or values are projected. Re-run fixture-only tests required. Browser actual URL validation remains pending.
