@@ -1,4 +1,4 @@
-name: Residual 272 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 273 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 272
-            sha: 50045e13c4c447e0f0712afa30f0bceac7b1a5a5
+          - stage: 273
+            sha: 69849d8c057149717607448c9054bdeb2863ef70
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -74,8 +74,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 272
-            sha: 50045e13c4c447e0f0712afa30f0bceac7b1a5a5
+          - stage: 273
+            sha: 69849d8c057149717607448c9054bdeb2863ef70
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -95,8 +95,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 272
-            sha: 50045e13c4c447e0f0712afa30f0bceac7b1a5a5
+          - stage: 273
+            sha: 69849d8c057149717607448c9054bdeb2863ef70
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -138,14 +138,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-272:
+  residual-273:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 272
-            sha: 50045e13c4c447e0f0712afa30f0bceac7b1a5a5
+          - stage: 273
+            sha: 69849d8c057149717607448c9054bdeb2863ef70
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
