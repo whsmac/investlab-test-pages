@@ -21,3 +21,13 @@
  #forecastView label,#forecastView legend{font-size:17px;overflow-wrap:anywhere}
  #overviewPeriod:focus-visible,#symbol:focus-visible,#window:focus-visible,#horizon:focus-visible,#caseCount:focus-visible,#lsTicker:focus-visible,#lsHorizon:focus-visible,#ticker:focus-visible,#mode:focus-visible,#institutionTab:focus-visible,#eventTabs button:focus-visible,#forecastView select:focus-visible,#forecastView summary:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
 }
+
+/* 491: same existing routes in a responsive two-group research navigation. */
+.phase2-menu,.phase2-content{min-width:0}
+.phase2-menu-title{font-size:18px;margin:10px 0 4px}
+.phase2-investment-menu{border:1px solid #536785;border-radius:8px;padding:6px 10px;margin:0 0 10px}
+.phase2-investment-menu summary{min-height:44px;box-sizing:border-box;padding:10px 0;font-size:17px;cursor:pointer}
+.phase2-investment-menu nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.phase2-investment-menu a{display:flex;align-items:center;min-height:48px;color:#9dbbff;text-decoration:none;padding:8px;overflow-wrap:anywhere;font-size:17px;min-width:0;box-sizing:border-box}
+.phase2-investment-menu a:focus-visible,.phase2-investment-menu summary:focus-visible{outline:2px solid #9dbbff;outline-offset:1px}
+@media(min-width:1100px){main.phase2-layout{max-width:1360px;display:grid;grid-template-columns:248px minmax(0,1fr);gap:24px;align-items:start}.phase2-menu{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;padding:0 4px 8px}.phase2-menu .phase2-nav,.phase2-investment-menu nav{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}.phase2-menu .phase2-nav a,.phase2-investment-menu a{font-size:15px;min-height:44px;margin:0}.phase2-menu .phase2-nav{margin:6px 0 12px}}
