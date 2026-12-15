@@ -1,0 +1,3 @@
+# D10 residual 463 — 25-26/27 existing activity evidence review
+
+Original requirements and existing 352–353 implementation checked. Exact integrated 453 run 49540474301 (4/4) test job 152527997949 explicit 352–353 step passed. Reuse existing aggregate and current-tab synthetic view; no duplicate implementation, no DB or account reads. Record partial subcriteria only because actual cross-device concurrency, privacy and recursive discussion remain open. Preserve all prior 34 local decisions and canonical 587/535/51/1/0, candidate A34/B238/C205/D58, operation acceptance 0. New candidate only documents evidence, no redundant full CI yet.

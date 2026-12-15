@@ -2208,6 +2208,56 @@
       "remaining": [
         "Authenticated event source mapping, independent first availability, physical device and common DB acceptance"
       ]
+    },
+    {
+      "ids": [
+        "25-26",
+        "25-27"
+      ],
+      "stage": "D9",
+      "scope": "Current-tab synthetic read/unique-reader totals, idempotent same-request retry, direct feedback and unique direct authors, three-width UI, reset without persistent storage. Separate voluntary repeat views from unique readers; no popularity weighting or model eligibility.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/research-activity-metrics.mjs",
+          "blob": "b6108cae37c9b8f0531bade976acde5c13391e91"
+        },
+        {
+          "path": "src/analysis/demo-reading-session.mjs",
+          "blob": "58ce3868eecae1adb7d0749f8510d32b4073a478"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "5d59121aceb88e0d5a807b38462ca8385dd2536f"
+        },
+        {
+          "path": "tests/research-activity-metrics.test.mjs",
+          "blob": "aad861079598f0011c9e7fe0edd7eef28c4cb87b"
+        },
+        {
+          "path": "tests/demo-reading-session.test.mjs",
+          "blob": "ddb1127d7ce1eb19dbfae231d3696ba3e49ad3d0"
+        },
+        {
+          "path": "tests/demo-reading-session.browser.test.mjs",
+          "blob": "16e8a4b819ab4ae6e8d7a167448de156f187e89e"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "ci": {
+        "runId": 49540474301,
+        "jobId": 152527997949,
+        "test": "Explicit residual 352-353 requirements 25-7 25-26 25-27 synthetic reading activity",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated reading/feedback records, multiple-device concurrency and privacy/indirect identification review; recursive discussion scope and meaningful source deduplication not established."
+      ]
     }
   ]
 }
