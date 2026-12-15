@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "acdde6d19b542daa2fdd96dc6a4dc4a9d21e6756",
+  "verifiedDevHead": "d7d26474b7b752f94c86c66ab7d474c8d13fec57",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6787,6 +6787,47 @@
       },
       "remaining": [
         "Detailed draft file recovery, page-exit recovery and actual upload retry; no implicit private storage or server changes."
+      ]
+    },
+    {
+      "ids": [
+        "17-33"
+      ],
+      "stage": "D2",
+      "scope": "638 explicit user-controlled local detailed draft JSON recovery, partial fields and valid dates preserved, no revision identity or privilege metadata, empty new editor only, consent and async cancellation guards, no registration or automatic persistence. Exact candidate unit and three-width browser checks.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/knowledge-backup.mjs",
+          "blob": "baed9c456f51f2b55596a42416cefc2e8a2a7a8e"
+        },
+        {
+          "path": "tests/knowledge-backup.test.mjs",
+          "blob": "798776f1f4d9d0cd3abdee95d81013cda6a6f937"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "695f7e5efc5f842d483f032dfc2afe890bb3fc61"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "d63578fcb07f69b561a6d30d46197e08e2108dc3"
+        },
+        {
+          "path": "tests/knowledge-center.browser.test.mjs",
+          "blob": "251b51b8bd61d62ebe66238476ba707ffd503091"
+        }
+      ],
+      "ci": {
+        "runId": 49625203389,
+        "jobId": 152830966873,
+        "test": "Exact final candidate; knowledge draft, backup and vault unit tests, 587-row audit and two browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Automatic page-exit recovery and real upload retry separate; unencrypted explicit personal file only."
       ]
     }
   ]
