@@ -1,0 +1,3 @@
+# D10 residual 324 — two-index integrated forecast chart (conditional)
+
+24-3 source: canonical requirements branch detailed blob d383f666c951a3058d74856597f05599d1e2e4eb. Add explicit multi-index fixture with distinct numerical levels, target-only forecast, missing target observation, no invented intermediate points, switching back to NDX, and independent evaluation period preservation when target changes (24-7). Browser mobile contexts emulate touch and explicitly tap plot for 24-9; desktop clicks. No new runtime feature beyond prior 322–323; source and tests only. Exact candidate tests pending. Actual data, independent market calendar/source and user device acceptance remain separate.

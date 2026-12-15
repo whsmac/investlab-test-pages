@@ -6,7 +6,7 @@ const packet={format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts:[r,{...r,version:2,
 const file=x=>({name:'forecast.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(x))});
 test('D7 chart local import, filters, revision, date detail and privacy across four screen widths',async()=>{
  const b=await chromium.launch();try{for(const width of [1280,768,390,320]){
-  const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+  const c=await b.newContext({viewport:{width,height:850},hasTouch:width<=390,serviceWorkers:'block'});try{
    const requests=[],errors=[];
    await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
    const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');
@@ -33,7 +33,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.deepEqual(await p.locator('#fvLegend [data-fv-model-legend]').evaluateAll(a=>a.map(x=>x.getAttribute('data-fv-model-legend')).sort()),['A','B']);
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트/);
    // 24-9: select an existing observed date directly from the plot, and back via the keyboard-accessible select.
-   await p.locator('#fvChart [data-fv-observation-date="2024-01-05"]').click();
+   const observedDate=p.locator('#fvChart [data-fv-observation-date="2024-01-05"]');if(width<=390)await observedDate.tap();else await observedDate.click();
    assert.equal(await p.locator('#fvDate').inputValue(),'2024-01-05');
    assert.match(await p.locator('#fvDetail').textContent(),/입력 관측지수 99/);
    assert.match(await p.locator('#fvDetail').textContent(),/예측 미확보/);
@@ -167,7 +167,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fvFile').setInputFiles(file(crossYear));
    await p.waitForFunction(()=>Array.from(document.querySelector('#fvBase').options).some(o=>o.value==='2023-12-29'));
    assert.deepEqual(await p.locator('#fvBase option').evaluateAll(a=>a.map(x=>x.value)),['2024-01-02','2023-12-29']);
-   await p.locator('#fvPaired > summary').click();
+   if(!await p.locator('#fvPaired').evaluate(e=>e.open))await p.locator('#fvPaired > summary').click();
    await p.locator('#fpFrom').fill('2024-01-10');await p.locator('#fpTo').fill('2024-01-15');
    await p.locator('#fvBase').selectOption('2023-12-29');
    assert.equal(await p.locator('#fpFrom').inputValue(),'2024-01-10');
@@ -206,6 +206,35 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvBase').isDisabled(),true);
    assert.equal(await p.locator('#fvChart svg').count(),0);
    assert.match(await p.locator('#fvStatus').textContent(),/입력 예측 없음/);
+   // 24-3: both index selections with different index units, target-only and absent observed outcomes.
+   const sp={...r,seriesId:'spx-only',ticker:'SPX',baseClose:4000,points:[{date:'2024-01-12',value:4120}]};
+   const longer={...r,seriesId:'ndx-longer',targetDate:'2024-01-19',points:[{date:'2024-01-19',value:115}]};
+   const both={...packet,forecasts:[...packet.forecasts,sp,longer],observations:[...packet.observations,{ticker:'SPX',date:'2024-01-02',close:4000,availableAt:'2024-01-02T21:00:00Z',sourceRef:'fixture'},{ticker:'SPX',date:'2024-01-05',close:4050,availableAt:'2024-01-05T21:00:00Z',sourceRef:'fixture'}]};
+   await p.locator('#fvFile').setInputFiles(file(both));
+   await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('개 버전')&&!document.querySelector('#fvBase').disabled);
+   await p.locator('#fvTicker').selectOption('NDX');await p.locator('#fvMode').selectOption('declared-issued');
+   await p.locator('#fvTarget').selectOption('2024-01-12');await p.locator('#fvVersion').selectOption('first');
+   await p.locator('#fpFrom').fill('2024-01-10');await p.locator('#fpTo').fill('2024-01-20');
+   await p.locator('#fvTarget').selectOption('2024-01-19');
+   assert.equal(await p.locator('#fpFrom').inputValue(),'2024-01-10');assert.equal(await p.locator('#fpTo').inputValue(),'2024-01-20');
+   assert.match(await p.locator('#fvHorizonInfo').textContent(),/17 달력일/);
+   assert.equal(await p.locator('#fvChart [data-fv-point]').count(),1);
+   await p.locator('#fvDate').selectOption('2024-01-19');
+   assert.match(await p.locator('#fvDetail').textContent(),/입력 관측지수 미확보/);
+   assert.match(await p.locator('#fvDetail').textContent(),/예측 115 · 오차 미확보/);
+   await p.locator('#fvTicker').selectOption('SPX');
+   assert.equal(await p.locator('#fvTarget').inputValue(),'2024-01-12');
+   assert.deepEqual(await p.locator('#fvChart [data-fv-observation-date]').evaluateAll(a=>a.map(x=>x.getAttribute('data-fv-observation-date'))),['2024-01-02','2024-01-05']);
+   assert.equal(await p.locator('#fvChart [data-fv-forecast]').count(),0);
+   assert.equal(await p.locator('#fvChart [data-fv-point]').count(),1);
+   assert.match(await p.locator('#fvLegend').textContent(),/spx-only/);
+   assert.doesNotMatch(await p.locator('#fvLegend').textContent(),/ndx-longer/);
+   await p.locator('#fvDate').selectOption('2024-01-05');assert.match(await p.locator('#fvDetail').textContent(),/입력 관측지수 4,050/);
+   await p.locator('#fvDate').selectOption('2024-01-12');assert.match(await p.locator('#fvDetail').textContent(),/예측 4,120 · 오차 미확보/);
+   assert.match(await p.locator('#fvRows').textContent(),/목표일 관측 미확보/);
+   await p.locator('#fvTicker').selectOption('NDX');await p.locator('#fvTarget').selectOption('2024-01-12');
+   assert.equal(await p.locator('#fvChart [data-fv-point]').count(),3);
+   assert.doesNotMatch(await p.locator('#fvLegend').textContent(),/spx-only/);
    await p.locator('#fvConsent').uncheck();
    assert.equal(await p.locator('#fvControls').isHidden(),true);
    assert.equal(await p.locator('#fvChart svg').count(),0);
