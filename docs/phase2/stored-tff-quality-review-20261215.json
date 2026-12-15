@@ -1,0 +1,125 @@
+{
+  "format": "INVESTLAB_STORED_TFF_QUALITY_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "sourceCommit": "b09b3f417c8d9c3d1833196b588a15fe42b44ea1",
+  "sourcePath": "docs/phase2/cftc-tff-source-sample-20261215.json",
+  "classification": "retrospective arithmetic of existing manually reviewed sample only; not source byte verification, first availability or empirical skill",
+  "result": {
+    "asOf": "2026-12-15",
+    "rows": [
+      {
+        "marketCode": "209742",
+        "root": "NQ",
+        "scope": "futures-only",
+        "observationDate": "2026-12-08",
+        "scheduledReleaseDate": "2026-12-11",
+        "reviewedDate": "2026-12-15",
+        "openInterest": 293296,
+        "longTotal": 293296,
+        "shortTotal": 293296,
+        "netPositions": {
+          "dealer": -89622,
+          "asset-manager": 81644,
+          "leveraged-funds": -830,
+          "other-reportables": -10988,
+          "nonreportable": 19796
+        },
+        "netShareBp": {
+          "dealer": -3056,
+          "asset-manager": 2784,
+          "leveraged-funds": -28,
+          "other-reportables": -375,
+          "nonreportable": 675
+        },
+        "spreading": 24839,
+        "spreadingShareBp": 847,
+        "reportableNet": -19796,
+        "nonreportableNet": 19796,
+        "openInterestReconciled": true,
+        "weeklyNetChange": null
+      },
+      {
+        "marketCode": "13874A",
+        "root": "ES",
+        "scope": "futures-only",
+        "observationDate": "2026-12-08",
+        "scheduledReleaseDate": "2026-12-11",
+        "reviewedDate": "2026-12-15",
+        "openInterest": 2156509,
+        "longTotal": 2156509,
+        "shortTotal": 2156509,
+        "netPositions": {
+          "dealer": -840626,
+          "asset-manager": 929881,
+          "leveraged-funds": -228878,
+          "other-reportables": -654,
+          "nonreportable": 140277
+        },
+        "netShareBp": {
+          "dealer": -3898,
+          "asset-manager": 4312,
+          "leveraged-funds": -1061,
+          "other-reportables": -3,
+          "nonreportable": 650
+        },
+        "spreading": 298432,
+        "spreadingShareBp": 1384,
+        "reportableNet": -140277,
+        "nonreportableNet": 140277,
+        "openInterestReconciled": true,
+        "weeklyNetChange": null
+      },
+      {
+        "marketCode": "097741",
+        "root": "6J",
+        "scope": "futures-only",
+        "observationDate": "2026-12-08",
+        "scheduledReleaseDate": "2026-12-11",
+        "reviewedDate": "2026-12-15",
+        "openInterest": 459519,
+        "longTotal": 459519,
+        "shortTotal": 459519,
+        "netPositions": {
+          "dealer": -18604,
+          "asset-manager": -28857,
+          "leveraged-funds": -644,
+          "other-reportables": 54436,
+          "nonreportable": -6331
+        },
+        "netShareBp": {
+          "dealer": -405,
+          "asset-manager": -628,
+          "leveraged-funds": -14,
+          "other-reportables": 1185,
+          "nonreportable": -138
+        },
+        "spreading": 93540,
+        "spreadingShareBp": 2036,
+        "reportableNet": 6331,
+        "nonreportableNet": -6331,
+        "openInterestReconciled": true,
+        "weeklyNetChange": null
+      }
+    ],
+    "counts": {
+      "reviewedRows": 3,
+      "reconciledRows": 3,
+      "excludedByDate": 0,
+      "weeklyComparablePairs": 0,
+      "eligibleDerivativeRows": 0
+    },
+    "firstAvailableVerified": false,
+    "sourceIndependentlyVerified": false,
+    "rightsVerified": false,
+    "historyComplete": false,
+    "directionInferred": false,
+    "marketPolicyProbability": null,
+    "derivativePacket": null,
+    "actualMarketReturns": null,
+    "modelEligible": false,
+    "sharedPublicationAllowed": false,
+    "newProviderRequests": 0,
+    "databaseWrites": 0,
+    "requirementsPromoted": 0
+  }
+}
