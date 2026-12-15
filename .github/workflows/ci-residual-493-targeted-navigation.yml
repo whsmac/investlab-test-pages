@@ -1,4 +1,4 @@
-name: Residual 637 unsaved draft protection (NO DEPLOY)
+name: Residual 638 detailed draft recovery (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: acdde6d19b542daa2fdd96dc6a4dc4a9d21e6756
+          ref: d88b1a9a0df06812bbdf0e187bcfc368791306b3
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "acdde6d19b542daa2fdd96dc6a4dc4a9d21e6756"
+        run: test "$(git rev-parse HEAD)" = "d88b1a9a0df06812bbdf0e187bcfc368791306b3"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
