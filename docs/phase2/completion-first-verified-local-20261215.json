@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "4787663c067e7ef375a717c175602781527241cc",
+  "verifiedDevHead": "fe33d32bb76de6e047c90f55d4eb9daf61080369",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5508,6 +5508,44 @@
       },
       "remaining": [
         "Explicit linked availability evidence handling and independent verification of original publication, first availability and common index close; no actual data acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-37",
+        "23-39",
+        "23-43",
+        "23-45",
+        "23-48",
+        "23-134"
+      ],
+      "stage": "D4",
+      "scope": "604 actual isolated offline execution of existing user-supplied SPX extracted text, recent 36 months with warm-up; all ten window-threshold count and cluster profiles and four moving-average crossing counts independently matched existing exact engine. Previously known Sunday observation excluded in memory; sensitivity checked. No raw source or derived price/return series persisted. Metadata-only development record and regression, not complete requirement acceptance.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "docs/phase2/research/residual-604-existing-spx-event-research-20261216.md",
+          "blob": "5624f6bd88d0cd0cd70343d97e0981302ea3b17e"
+        },
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "83e60f50583626a04c897301d0ddeaf61a08e815"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "755b8e71aeca7ee385f9753f0b0db224b608dafb"
+        }
+      ],
+      "ci": {
+        "runId": 49608020979,
+        "jobId": 152769271058,
+        "test": "Exact documentation candidate SHA; 11 event unit tests; 587-row audit; documentation-only diff check",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "NDX and full independent original-source, exchange-calendar completeness and rights verification; event cause classification; physical/user acceptance. No model application."
       ]
     }
   ]
