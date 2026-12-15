@@ -40,15 +40,17 @@ function draw(r){
 function refresh(){
  if(!last)return;
  const {records,opts}=last;
- const r=buildInstitutionTargetTimeline(records,{...opts,selectedGroups:selected});selected=r.selectedGroups;
+ const r=buildInstitutionTargetTimeline(records,{...opts,selectedGroups:selected});
+ // Keep the default policy or explicit selections separate from the currently filtered groups.
+ const outside=()=>selected===null?[]:selected.filter(g=>!r.groups.includes(g));
  const root=$('itGroups');root.replaceChildren();
- for(const group of r.groups){const l=line(root,'label');const c=document.createElement('input');c.type='checkbox';c.checked=selected.includes(group);c.dataset.itGroup=group;
+ for(const group of r.groups){const l=line(root,'label');const c=document.createElement('input');c.type='checkbox';c.checked=r.selectedGroups.includes(group);c.dataset.itGroup=group;
   const names=[...new Set(records.filter(p=>p.groupId===group&&p.ticker===opts.ticker).map(p=>p.institution))];
   l.append(c,document.createTextNode(' '+(names.length===1?names[0]:group)));
-  c.onchange=()=>{selected=c.checked?[...selected,group]:selected.filter(x=>x!==group);refresh();[...root.querySelectorAll('input')].find(x=>x.dataset.itGroup===group)?.focus();};
+  c.onchange=()=>{selected=[...outside(),...(c.checked?[...r.selectedGroups,group]:r.selectedGroups.filter(x=>x!==group))];refresh();[...root.querySelectorAll('input')].find(x=>x.dataset.itGroup===group)?.focus();};
  }
  $('itAll').disabled=!r.groups.length;$('itNone').disabled=!r.groups.length;
- $('itAll').onclick=()=>{selected=[...r.groups];refresh();};$('itNone').onclick=()=>{selected=[];refresh();};draw(r);
+ $('itAll').onclick=()=>{selected=[...outside(),...r.groups];refresh();};$('itNone').onclick=()=>{selected=outside();refresh();};draw(r);
 }
 export function renderInstitutionTimeline(records,opts,{reset=false}={}){
  if(reset)selected=null;
