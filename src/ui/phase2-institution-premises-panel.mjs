@@ -1,4 +1,4 @@
-import {reviewInstitutionPremises,reviewInstitutionDirections,DIRECTION_FORMAT,reviewInstitutionPublishedPaths,PUBLISHED_PATH_FORMAT} from '../analysis/phase2-evidence-crosschecks.mjs';
+import {reviewInstitutionPremises,reviewInstitutionDirections,DIRECTION_FORMAT,reviewInstitutionPublishedPaths,PUBLISHED_PATH_FORMAT,reviewInstitutionAvailability,AVAILABILITY_FORMAT} from '../analysis/phase2-evidence-crosschecks.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={rates:'금리',inflation:'물가',growth:'경기',earnings:'실적',credit:'신용',liquidity:'유동성',valuation:'밸류에이션',other:'기타',same:'동일 문구',changed:'문구 변경',unknown:'미확인'};
 let records=null,epoch=0;
@@ -11,7 +11,7 @@ function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리
 function reset(){clear();$('ipConsent').checked=false;$('ipFile').disabled=true;}
 $('ipConsent').onchange=()=>{clear();$('ipFile').disabled=!active()||!records||!$('ipConsent').checked;};
 $('ipClear').onclick=reset;
-$('ipFile').onchange=async()=>{const f=$('ipFile').files[0];clear();const n=epoch;try{if(!active()||!f||!f.size||f.size>1000000||!records||!$('ipConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!active()||!records||!$('ipConsent').checked)return;const opts={consent:true,asOf:new Date().toISOString()};if(p.format===DIRECTION_FORMAT)drawDirections(reviewInstitutionDirections(p,records,opts));else if(p.format===PUBLISHED_PATH_FORMAT)drawPublishedPaths(reviewInstitutionPublishedPaths(p,records,opts));else draw(reviewInstitutionPremises(p,records,opts));}catch(e){if(n===epoch&&active())$('ipStatus').textContent='검토 보류: '+e.message;}finally{if(n===epoch)$('ipFile').value='';}};
+$('ipFile').onchange=async()=>{const f=$('ipFile').files[0];clear();const n=epoch;try{if(!active()||!f||!f.size||f.size>1000000||!records||!$('ipConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!active()||!records||!$('ipConsent').checked)return;const opts={consent:true,asOf:new Date().toISOString()};if(p.format===DIRECTION_FORMAT)drawDirections(reviewInstitutionDirections(p,records,opts));else if(p.format===PUBLISHED_PATH_FORMAT)drawPublishedPaths(reviewInstitutionPublishedPaths(p,records,opts));else if(p.format===AVAILABILITY_FORMAT)drawAvailability(reviewInstitutionAvailability(p,records,opts));else draw(reviewInstitutionPremises(p,records,opts));}catch(e){if(n===epoch&&active())$('ipStatus').textContent='검토 보류: '+e.message;}finally{if(n===epoch)$('ipFile').value='';}};
 new MutationObserver(changes=>{if(!disclosure.open||changes.some(x=>x.oldValue!==null))reset();}).observe(disclosure,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);
 setPremiseStatements(null);
@@ -51,4 +51,11 @@ function drawPublishedPaths(r){
  chart.append(g);const link=add(a,'a','발표 원문: '+d.sourceTitle);link.href=e.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
  }
  $('ipStatus').textContent='입력 원문 경로·범위 조회 · 독립 검증 전 · 자동 전망 변경 없음';
+}
+
+function drawAvailability(r){
+ const root=$('ipOutput'),labels={missing:'가용시각 근거 미확보','source-mismatch':'발표 원문 주소 불일치','publication-mismatch':'발표 시각 불일치','before-publication':'공개 발표 이전 가용 선언 보류','after-cutoff':'조회 기준시각 이후 가용 선언 제외','declared-local':'입력 선언 · 독립 검증 전'};
+ add(root,'h3','발표별 최초 이용가능 시각 검토');add(root,'p','발표 시각과 최초 공개 이용가능 시각은 별개입니다. 선언된 근거만 표시하며 실제 과거 가용성·예측성과·모델 반영을 입증하지 않습니다. 연결되지 않은 근거 '+r.unlinkedNotes+'건 · 미래 발표 제외 '+r.futureStatements+'건');
+ for(const x of r.rows){const d=x.record,a=add(root,'article');a.className='claim';a.dataset.availabilityStatement=d.id;add(a,'h4',d.institution+' · '+d.ticker+' · '+d.target+' ('+d.precision+')');add(a,'p','발표 '+d.publishedAt);add(a,'p','최초 이용가능 시각 '+(x.evidence?x.evidence.availableAt:'미확인')+' · '+labels[x.status]);if(x.evidence)add(a,'p','입력 근거 '+x.evidence.evidenceRef);const link=add(a,'a','발표 원문: '+d.sourceTitle);link.href=d.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';}
+ $('ipStatus').textContent='가용시각 입력 근거 검토 · 실제 최초 가용성 독립 검증 0건 · 모델 반영 없음';
 }
