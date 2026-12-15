@@ -1,4 +1,4 @@
-name: Residual 505 VIX onset and calendar comparison tests (NO DEPLOY)
+name: Residual 507 VIX and index outcome comparison tests (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7f986740367237aa5c86134db10ca6e861e8c27d
+          ref: 0daac3f105d1af17189bcf39b5461cb9a56f5632
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "7f986740367237aa5c86134db10ca6e861e8c27d"
+        run: test "$(git rev-parse HEAD)" = "0daac3f105d1af17189bcf39b5461cb9a56f5632"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
