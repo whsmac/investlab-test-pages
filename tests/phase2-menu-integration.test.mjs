@@ -49,6 +49,6 @@ test('all eight investment interior navigation groups retain the complete nine P
 
 test('23-87 approved event research title and navigation across all sixteen primary pages',async()=>{
  const pages=['index.html','my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','data-management.html',...modules];
- for(const file of pages){const h=await readFile(file,'utf8');const links=[...h.matchAll(/<a\\b[^>]*href="(?:\\.\\/)?market-inflection-research\\.html"[^>]*>([^<]*)<\\/a>/g)].map(m=>m[1]);assert.ok(links.includes('11. 시장 주요 이벤트 연구'),file);assert.ok(!links.includes('변곡점 연구'),file);}
- const event=await readFile('market-inflection-research.html','utf8');assert.match(event,/<title>INVESTLAB \\| 시장 주요 이벤트 연구<\\/title>/);assert.match(event,/<h1>시장 주요 이벤트 연구<\\/h1>/);
+ for(const file of pages){const h=await readFile(file,'utf8');const links=[...h.matchAll(/<a\b[^>]*href="(?:\.\/)?market-inflection-research\.html"[^>]*>([^<]*)<\/a>/g)].map(m=>m[1]);assert.ok(links.includes('11. 시장 주요 이벤트 연구'),file);assert.ok(!links.includes('변곡점 연구'),file);}
+ const event=await readFile('market-inflection-research.html','utf8');assert.match(event,/<title>INVESTLAB \| 시장 주요 이벤트 연구<\/title>/);assert.match(event,/<h1>시장 주요 이벤트 연구<\/h1>/);
 });
