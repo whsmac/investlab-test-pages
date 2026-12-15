@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "d6442e5fe0944fa29495dde02575406451a1b7ff",
+  "verifiedDevHead": "5bdede9a6ba587d498656809c21f9197aee569a1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1121,6 +1121,52 @@
       },
       "remaining": [
         "Authentic historic model configuration, rationale, error cause and research data"
+      ]
+    },
+    {
+      "ids": [
+        "24-19",
+        "23-92"
+      ],
+      "stage": "D7",
+      "scope": "Exact selected event source coverage and declared observed change; local date-only event ID link to module 11, explicit import and exact match, no substitution, no causal attribution",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "776c3665d4da452f13dc6162ffa3711134315afc"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "137941cf5f909d720e7b022d901d2fd78e4adf3c"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "2acb70f336bba836d15bf18fcae7c849dac4a644"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "44395aaa618145c135eeb6c4fb2c6e86f85b0a37"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "509dd027047a54032a7be19a391064a5a918ab06"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "5b01dec84d7ea3ab8adc855398c85b71e9877f08"
+        }
+      ],
+      "ci": {
+        "runId": 49509404621,
+        "jobId": 152419900554,
+        "test": "Explicit residual 328-329 event source provenance and exact candidate link",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Authentic original event source/version, factual narrative, independent causal evidence, permanent archive and cross-module coverage"
       ]
     }
   ]
