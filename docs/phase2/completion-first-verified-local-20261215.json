@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "a9c99b48cf0f948d6863b324b9857683443d6284",
+  "verifiedDevHead": "380a86a81fbb55268f5d5966c15a95d833ac58cf",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7086,6 +7086,43 @@
       },
       "remaining": [
         "Original source authentication and time availability not independently repeated; genuine index rights, event/control sample, market returns/drawdown, predictive performance, risk weights and actual operational acceptance remain pending. No count promotion."
+      ]
+    },
+    {
+      "ids": [
+        "14-4"
+      ],
+      "stage": "D1/D4",
+      "scope": "645 existing predeclared direction rule now records sampled candidate/active episodes, explicit newly observed exit, reentry after uninterrupted observed exit, nonconfirmed entry, interrupted or open episode. Same observation repeat counts as sampled checkpoint only; stale/missing, revised/nonadvancing and checkpoint/observation gaps terminate continuity without certifying release. After a gap following exit do not count reentry continuity. Display counts, dates, source-rule state, sample span, and closure reasons; actual risk release, recurrence and duration unverified. Existing compound overlap, event cohort and shared lookup regression pass. No new actual risk threshold, model, or alert.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-indicator-direction-review.mjs",
+          "blob": "b8de7882faaf1070773b26033d96a03a1adcbb4c"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "5110f1e4e81fd200c321550bc98b5a61df0b0448"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "cc50a8f4d8beb9585e64b8fd8e429fb54e229a74"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "3918453f7c7f1b30f7f2983f05fb8e36b6cbacfb"
+        }
+      ],
+      "ci": {
+        "runId": 49630867611,
+        "jobId": 152851274818,
+        "test": "Exact candidate SHA; 37 direction/compound/event cohort unit tests, 587-row requirements audit; 3 offline UI regression suites incl 1280/390/320 direction episode, shared lookup and overview",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual validated direction/threshold, real surprise event linkage, independently verified event/control outcome, empirical false alarm and operational/user acceptance remain pending. Retain B, no actual alert or model activation."
       ]
     }
   ]
