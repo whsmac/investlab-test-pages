@@ -47,6 +47,35 @@ def compare(a,b):
     return {'full':summary(months),'recent':summary(months[-36:]),
             'latest':{'month':k,'m2YoYPct':x[k],'otherYoYPct':y[k],
                       'otherDate':b[k][0],'otherLagDate':b[previous_year(k)][0]}}
+def joint_liquidity(data):
+    """Window-bounded direction, month-to-month growth slowdown and persistence, not risk scores."""
+    keys=('M2','FED_ASSETS','B1001NCBA')
+    series={k:growth(data[k]) for k in keys}
+    months=sorted(set.intersection(*(set(v) for v in series.values())))
+    need(len(months)>=36,'insufficient common months')
+    def index(m): return int(m[:4])*12+int(m[5:7])
+    need(all(index(b)-index(a)==1 for a,b in zip(months,months[1:])), 'common month gap')
+    def summary(ks):
+        rows=[(k,[series[s][k] for s in keys]) for k in ks]
+        histogram=[0]*4; episodes=[]; run=[]
+        def close_run():
+            if run:
+                episodes.append({'first':run[0],'last':run[-1],'months':len(run),
+                                 'touchesWindowStart':run[0]==ks[0],'touchesWindowEnd':run[-1]==ks[-1]})
+                run.clear()
+        for k,values in rows:
+            n=sum(v<0 for v in values);histogram[n]+=1
+            if n>=2:run.append(k)
+            else:close_run()
+        close_run()
+        counts=[sum(y<x for x,y in zip(a[1],b[1])) for a,b in zip(rows,rows[1:])]
+        return {'n':len(ks),'first':ks[0],'last':ks[-1],
+                'negativeCountHistogram':histogram,'episodes':episodes,
+                'changePairs':len(counts),'allThreeGrowthRatesSlowed':counts.count(3),
+                'atLeastTwoGrowthRatesSlowed':sum(n>=2 for n in counts)}
+    return {'full':summary(months),'recent':summary(months[-36:]),
+            'series':list(keys),'classification':'descriptive-only','riskScore':None,
+            'firstAvailableVerified':False,'predictiveResults':None,'modelEligible':False}
 def review(root,through,*,consent=False):
     need(consent is True,'explicit local consent required')
     need(dt.date.fromisoformat(through).isoformat()==through and through>='2000-01-01','invalid cutoff')
@@ -59,6 +88,7 @@ def review(root,through,*,consent=False):
         data[key]=monthly(raw,profile,through)
     return {'classification':'retrospective-descriptive-only','sha256':hashes,
             'results':{k:compare(data['M2'],v) for k,v in data.items() if k!='M2'},
+            'jointLiquidity':joint_liquidity(data),
             'firstAvailableVerified':False,'modelEligible':False,'predictiveResults':None,
             'rawPublished':False,'requests':0,'databaseWrites':0}
 if __name__=='__main__':
