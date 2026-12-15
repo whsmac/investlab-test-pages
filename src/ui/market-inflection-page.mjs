@@ -84,3 +84,10 @@ $('edCsvFile').onchange=async()=>{const token=++generation;const file=$('edCsvFi
  }catch(e){if(token===generation)$('edCsvStatus').textContent='등록 중단: '+e.message;}finally{if(token===generation)$('edCsvFile').value='';}};
 
 $('specialistShowMarkers').onchange=()=>{$('chart').classList.toggle('event-detail-markers-hidden',!$('specialistShowMarkers').checked);};
+
+ // Mobile-only disclosure of existing routes. No persistence or data changes.
+const marketMenuToggle=$('eventMarketMenuToggle'),marketMenu=$('eventMarketMenu'),compactMarketMenu=matchMedia('(max-width:650px)');
+function setMarketMenu(open){marketMenu.hidden=!open;marketMenuToggle.setAttribute('aria-expanded',String(open));marketMenuToggle.textContent=open?'시장예측 메뉴 접기':'시장예측 메뉴 펼치기';}
+function syncMarketMenu(){setMarketMenu(!compactMarketMenu.matches);}
+marketMenuToggle.onclick=()=>setMarketMenu(marketMenu.hidden);
+compactMarketMenu.addEventListener('change',syncMarketMenu);syncMarketMenu();
