@@ -69,7 +69,15 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
     assert.deepEqual(await page.locator('a.card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),MENUS.map(([,target])=>'./'+target),device+': seven Pilot modules and one research entry, in expected order');
     assert.equal(await page.locator('a.pilot-nav-settings[href="./data-management.html"]').count(),1,device+': backup accessible in settings');
     assert.deepEqual(await page.locator('#phase2PilotEntry a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),['./market-research-overview.html','./pattern-research.html','./long-risk-research.html','./market-inflection-research.html','./model-review.html','./knowledge-center.html','./institution-outlook.html'],device+': final seven phase-two routes');
-    await page.locator('#phase2PilotEntry a[href="./institution-outlook.html"]').click();await page.waitForURL(ROOT+'institution-outlook.html');
+    const homeMenu=page.locator('.home-menu'),homeContent=page.locator('.home-content');
+    assert.deepEqual(await homeMenu.locator('.home-menu-title').allTextContents(),['투자관리','시장예측']);
+    assert.deepEqual(await homeMenu.locator('.home-market-nav a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),await page.locator('#phase2PilotEntry a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))));
+    const mb=await homeMenu.boundingBox(),cb=await homeContent.boundingBox();assert.ok(mb&&cb);
+    if(device==='desktop')assert.ok(mb.x+mb.width<=cb.x+1,'desktop left navigation');
+    else assert.ok(mb.y+mb.height<=cb.y+1,'mobile menu above content');
+    assert.ok(await homeMenu.locator('nav a').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44)));
+    assert.ok(await homeMenu.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'home menu horizontal overflow');
+    await homeMenu.locator('.home-market-nav a[href="./institution-outlook.html"]').click();await page.waitForURL(ROOT+'institution-outlook.html');
     assert.equal(await page.locator('#institutionTab option').count(),5);assert.equal(await page.locator('#institutionFile').isDisabled(),true);assert.match(await page.locator('#institutionReviewStatus').innerText(),/자료 미연결/);assert.match(await page.locator('#institutionPanel').innerText(),/미확보/);
     await page.locator('#institutionTab').selectOption('performance');assert.match(await page.locator('#institutionPanel').innerText(),/독립 검증된 기관 전망 및 실제 결과 비교자료 없음/);assert.equal(await page.locator('#institutionPerformanceSummary').count(),0);assert.equal(await page.locator('#institutionEvidenceReadiness').count(),0);
     const stmt={id:'fixture-a',groupId:'fixture-group',institution:'가상 검증용 기관',ticker:'SPX',publishedAt:'2026-10-01T00:00:00Z',target:'2027',precision:'year',scenario:'base',unit:'return_pct',value:7,baseDate:'2026-09-30',baseValue:100,sourceUrl:'https://example.org/fixture',sourceTitle:'synthetic test only'};
