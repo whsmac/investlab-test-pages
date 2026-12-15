@@ -32,6 +32,21 @@ export function buildSynthesisWorksheet(records,selectedIds,{annotations=[]}={})
   reviewStatus:'unverified',modelEligible:false,requiresUserReview:true
  };
 }
+// Short deterministic review prompts from selected lineage and user-entered text only.
+export function suggestSynthesisTasks(worksheet,{differences='',openIssues='',hypothesis=''}={}){
+ req(worksheet?.requiresUserReview===true&&worksheet.modelEligible===false&&Array.isArray(worksheet.sources)&&Array.isArray(worksheet.rootGroups),'종합 연구 검토 필요');
+ req([differences,openIssues,hypothesis].every(v=>typeof v==='string'),'검토 입력 오류');
+ const excerpt=v=>{const s=v.trim().replace(/\s+/g,' ');return s.length>64?s.slice(0,64)+'…':s;};
+ const common=worksheet.rootGroups.find(g=>g.sharedOrigin);
+ const feedback=worksheet.sources.find(s=>s.kind==='feedback');
+ const candidate=worksheet.sources.find(s=>s.kind==='derived');
+ const issue=excerpt(openIssues)||excerpt(differences),idea=excerpt(hypothesis);
+ return [
+  common?'공유 원본에 연결된 '+common.sourceIds.length+'개 자료의 중복 근거 확인':'원본별 외부 출처와 중복 근거 확인',
+  issue?'입력 쟁점 「'+issue+'」의 반증 조건 비교':feedback?'선택 의견 「'+(excerpt(feedback.title)||'제목 미지정')+'」의 반증 근거 확인':'상반된 주장과 반증 조건 비교',
+  idea?'입력 가설 「'+idea+'」의 검증 기간·데이터·판정 기준 설정':candidate?'파생 연구 「'+(excerpt(candidate.title)||'제목 미지정')+'」의 검증 기간·데이터·판정 기준 설정':'가설의 검증 기간·데이터·판정 기준 설정'
+ ];
+}
 export function prepareSynthesisDraft(worksheet,{requestId,title='',topic='other',ticker=null,commonPoints='',differences='',openIssues='',hypothesis='',verificationPlan='',consent=false}={}){
  req(worksheet?.requiresUserReview===true&&worksheet.modelEligible===false&&Array.isArray(worksheet.sources)&&worksheet.sources.length>=2&&worksheet.sources.length<=10,'종합 연구 검토 필요');
  const sections=[['공통점',commonPoints],['차이점·반론',differences],['미해결 쟁점',openIssues],['연구가설',hypothesis],['검증 계획',verificationPlan]];

@@ -1,5 +1,5 @@
 // D9-A4 synthetic worksheet: existing common compose remains the only publish path.
-import {buildSynthesisWorksheet,prepareSynthesisDraft} from '../analysis/shared-synthesis-review.mjs';
+import {buildSynthesisWorksheet,prepareSynthesisDraft,suggestSynthesisTasks} from '../analysis/shared-synthesis-review.mjs';
 export function attachSynthesisWorksheet({get,onChange,onApply}){
  const root=get('skSynthesis'),sources=get('skSynthesisSources'),status=get('skSynStatus');
  const fields=['skSynCommon','skSynDifferences','skSynIssues','skSynHypothesis','skSynPlan'];
@@ -15,9 +15,16 @@ export function attachSynthesisWorksheet({get,onChange,onApply}){
    const groups=s.rootIds.map(id=>worksheet.rootGroups.findIndex(g=>g.rootId===id)+1);
    text(item,'p','원본 그룹 '+groups.join(', ')+' · 미검증');
   }
-  for(const task of worksheet.nextTasks)text(sources,'p','후속 연구: '+task);
+  const tasks=text(sources,'div','');tasks.dataset.synthesisTasks='true';refreshTasks();
+
  }
- for(const id of fields)get(id).addEventListener('input',()=>{dirty=true;onChange();status.textContent='변경된 작업 초안을 본문에 반영해 주세요.';});
+ function refreshTasks(){
+  const target=sources.querySelector('[data-synthesis-tasks]');if(!worksheet||!target)return;
+  target.replaceChildren();text(target,'p','검토 과제 제안 · 입력과 원본 관계 기준 · 자동 판단 아님');
+  const tasks=suggestSynthesisTasks(worksheet,{differences:get('skSynDifferences').value,openIssues:get('skSynIssues').value,hypothesis:get('skSynHypothesis').value});
+  for(const task of tasks)text(target,'p','후속 연구: '+task);
+ }
+ for(const id of fields)get(id).addEventListener('input',()=>{dirty=true;refreshTasks();onChange();status.textContent='변경된 작업 초안을 본문에 반영해 주세요.';});
  get('skSynApply').onclick=()=>{
   try{
    if(!worksheet)throw Error('선택 원본을 먼저 확인해 주세요');

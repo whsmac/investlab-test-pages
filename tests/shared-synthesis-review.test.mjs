@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildSynthesisWorksheet,prepareSynthesisDraft} from '../src/analysis/shared-synthesis-review.mjs';
+import {buildSynthesisWorksheet,prepareSynthesisDraft,suggestSynthesisTasks} from '../src/analysis/shared-synthesis-review.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 const record=(n,kind='research',parents=[])=>({id:id(n),request_id:id(n+100),entry_kind:kind,title:'합성 자료 '+n,body:'합성 근거 '+n,topic:'other',ticker:null,source_module:'13',published_date:null,parent_ids:parents.map(id),author_id:'A',created_at:new Date(Date.UTC(2026,0,n)).toISOString()});
 const records=[record(1),record(2),record(3,'feedback',[1]),record(4,'ai_answer',[3]),record(5,'derived',[1,2])];
@@ -29,4 +29,14 @@ test('draft preserves all selected references and requires human hypothesis, pla
  assert.equal(d.entry_kind,'derived');assert.deepEqual(d.parent_ids,selection);assert.match(d.body,/미검증 연구가설/);assert.match(d.body,/상반된 주장/);
  assert.throws(()=>prepareSynthesisDraft(w,{...options,consent:false}));assert.throws(()=>prepareSynthesisDraft(w,{...options,hypothesis:''}));assert.throws(()=>prepareSynthesisDraft(w,{...options,verificationPlan:''}));
  assert.throws(()=>prepareSynthesisDraft({...w,modelEligible:true},options));
+});
+
+test('454-455 task suggestions use only selected lineage and editable issue or hypothesis, without inferred results',()=>{
+ const w=buildSynthesisWorksheet(records,selection),before=structuredClone(w);
+ const defaults=suggestSynthesisTasks(w);assert.equal(defaults.length,3);assert.match(defaults[0],/공유 원본에 연결된 4개/);assert.match(defaults[1],/합성 자료 3/);assert.match(defaults[2],/합성 자료 5/);
+ const changed=suggestSynthesisTasks(w,{differences:'다른 쟁점',openIssues:' 물가  영향 ',hypothesis:'합성 가설'});
+ assert.match(changed[1],/입력 쟁점 「물가 영향」/);assert.ok(!changed[1].includes('다른 쟁점'));assert.match(changed[2],/입력 가설 「합성 가설」/);
+ assert.equal(suggestSynthesisTasks(w,{openIssues:'가'.repeat(100)})[1].includes('가'.repeat(65)),false);
+ assert.deepEqual(w,before);assert.equal(w.modelEligible,false);assert.equal(w.independentEvidenceCount,null);assert.throws(()=>suggestSynthesisTasks({...w,modelEligible:true}));
+ const distinct=buildSynthesisWorksheet(records,[id(1),id(2)]);assert.match(suggestSynthesisTasks(distinct)[0],/원본별 외부 출처/);
 });

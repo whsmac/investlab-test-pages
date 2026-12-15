@@ -1,0 +1,3 @@
+# D10 residual 454–455 — 25-40 short editable research task suggestions
+
+Existing synthesis worksheet displayed three generic tasks regardless of selected sources. Add deterministic review prompts using shared root membership, selected feedback/derived titles and explicit user-entered differences/issues/hypothesis. Cap excerpts, never infer a stance or outcome, preserve existing draft/consent path and do not modify worksheet or publish. Existing panel refreshes prompts as inputs change; unit and browser tests cover ancestry, input priority, clearing, length and unchanged draft gate. 25-40 remains B pending exact cumulative CI; no external AI, actual data, model, DB or deployment. Candidate prepared without duplicating full CI while 446/449/453 still running.
