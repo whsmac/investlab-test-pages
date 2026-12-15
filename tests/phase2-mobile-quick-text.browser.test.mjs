@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+test('quick entry manual link and text review, composition guard, no automatic submission',async()=>{
+ const browser=await chromium.launch();try{for(const width of [320,390,1280]){const c=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const outside=[],errors=[];await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!=='https://research.invalid'||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const root=path.resolve('.'),f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('https://research.invalid/knowledge-center.html');
+ const b=p.locator('#quickDraftBody'),guide=p.locator('#quickInputGuide');assert.match(await guide.innerText(),/링크 복사.*받아쓰기.*확인·수정/);assert.match(await guide.innerText(),/연결되지 않았습니다/);assert.equal(await b.getAttribute('aria-describedby'),'quickInputGuide');
+ await b.fill('https://example.org/synthetic');assert.equal(await p.locator('#results article').count(),0);
+ await b.fill('합성 받아쓰기 텍스트');await b.dispatchEvent('compositionstart');await p.locator('#quickDraftForm button[type=submit]').click();assert.match(await p.locator('#quickDraftStatus').innerText(),/입력 조합/);assert.equal(await b.inputValue(),'합성 받아쓰기 텍스트');assert.equal(await p.locator('#results article').count(),0);
+ await b.dispatchEvent('compositionend');await b.fill('합성 받아쓰기 수정 완료\nhttps://example.org/synthetic');await p.locator('#quickDraftForm button[type=submit]').click();assert.equal(await p.locator('#results article').count(),1);assert.match(await p.locator('#selectedBody').innerText(),/합성 받아쓰기 수정 완료.*https:\/\/example.org\/synthetic/s);assert.equal(await b.inputValue(),'');
+ assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}}finally{await browser.close();}
+});
