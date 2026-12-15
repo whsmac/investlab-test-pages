@@ -8,6 +8,7 @@ import {parseResearchInstant,researchAvailability} from './phase2-common-contrac
 const req=(v,m)=>{if(!v)throw Error(m);};
 const text=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=500;
 const dateOK=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&parseResearchInstant(d+'T00:00:00Z')!==null;
+const RESEARCH_START='2000-01-01',RESEARCH_START_MS=Date.parse(RESEARCH_START+'T00:00:00Z');
 const dayms=86400000,days=(a,b)=>(Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/dayms;
 const dir=v=>v>0?'increasing':v<0?'decreasing':'unchanged';
 const ids=new Set(CORE_INDICATORS.map(r=>r.id));
@@ -16,7 +17,7 @@ export function buildRiskTimeline(records,{checkpoints,bindings=[]}={}){
  req(Array.isArray(records)&&records.length<=250000,'관측자료 범위 오류');
  req(Array.isArray(checkpoints)&&checkpoints.length>=1&&checkpoints.length<=61,'시점 범위 오류');
  let previous=-Infinity;
- for(const c of checkpoints){const instant=parseResearchInstant(c?.asOf);req(instant!==null&&instant>previous&&text(c.label),'시점은 시간대가 포함된 오름차순 발표 기준이어야 합니다.');previous=instant;}
+ for(const c of checkpoints){const instant=parseResearchInstant(c?.asOf);req(instant!==null&&instant>=RESEARCH_START_MS&&instant>previous&&text(c.label),'시점은 2000년 이후 시간대가 포함된 오름차순 발표 기준이어야 합니다.');previous=instant;}
  req(Array.isArray(bindings)&&bindings.length<=40&&new Set(bindings.map(b=>b?.seriesId)).size===bindings.length,'출처 바인딩 오류');
  for(const b of bindings)req(ids.has(b?.seriesId)&&text(b.sourceId)&&text(b.unit)&&(b.maxAgeDays===undefined||Number.isInteger(b.maxAgeDays)&&b.maxAgeDays>=0&&b.maxAgeDays<=1000),'출처·단위·자료기간 정의 오류');
  const bound=new Map(bindings.map(b=>[b.seriesId,b])),byId=new Map(bindings.map(b=>[b.seriesId,[]]));
@@ -32,6 +33,7 @@ export function buildRiskTimeline(records,{checkpoints,bindings=[]}={}){
    function reject(reason){excluded[reason]=(excluded[reason]??0)+1;}
    for(const r of rows){
     if(!dateOK(r.observationDate)){reject('invalid-observation-date');continue;}
+    if(r.observationDate<RESEARCH_START){reject('before-research-floor');continue;}
     if(r.firstAvailableVerified!==true){reject('unverified-availability');continue;}
     const gate=researchAvailability(r,c.asOf);
     if(!gate.eligible){reject(gate.reason);continue;}

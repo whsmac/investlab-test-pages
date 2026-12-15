@@ -81,3 +81,17 @@ test('residual 80: stale and missing observations remain missing, not zero; scen
   assert.equal(r.targetDate,before.targetDate);assert.deepEqual(buildLongScenario(input),before);
  }
 });
+
+test('432-433 research floor prevents pre-2000 risk direction, acceleration and streak leakage',()=>{
+ const old=row('1999-12-31',100),a=row('2000-01-03',10),b=row('2000-01-05',14),c=row('2000-01-07',22);
+ const rows=[old,a,b,c],original=JSON.stringify(rows);
+ const r=buildRiskTimeline(rows,config('2000-01-03','2000-01-05','2000-01-07'));
+ const first=v(r),second=v(r,1),third=v(r,2);
+ assert.equal(first.latest.value,10);assert.equal(first.prior,null);assert.equal(first.rawDirection,null);assert.equal(first.excluded['before-research-floor'],1);
+ assert.equal(second.changePerCalendarDay,2);assert.equal(second.accelerationPerCalendarDaySquared,null);assert.equal(second.streakStartDate,'2000-01-03');assert.equal(second.streakObservations,2);
+ assert.equal(third.changePerCalendarDay,4);assert.equal(third.accelerationPerCalendarDaySquared,1);assert.equal(third.streakCalendarDays,4);assert.equal(third.riskDirection,null);
+ assert.equal(JSON.stringify(rows),original);
+ const only=v(buildRiskTimeline([old],config('2000-01-01')));assert.equal(only.status,'no-eligible-vintage');assert.equal(only.latest,null);
+ assert.throws(()=>buildRiskTimeline(rows,config('1999-12-31')),/2000년/);
+ assert.equal(v(buildRiskTimeline(rows,config('2000-01-07'))).modelEligible,false);
+});
