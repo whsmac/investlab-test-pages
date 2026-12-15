@@ -1,4 +1,4 @@
-name: Residual 609 index-specific event threshold regression (NO DEPLOY)
+name: Residual 610 daily importance evidence regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,16 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7e560ea1ec1d3fcffc7e5a575a5ea2a0e8ab1297
+          ref: 51f74ffe404aa00b991d3463079cacd978c628b1
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "7e560ea1ec1d3fcffc7e5a575a5ea2a0e8ab1297"
+        run: test "$(git rev-parse HEAD)" = "51f74ffe404aa00b991d3463079cacd978c628b1"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Event engine and notebook regression and approved requirement audit
         run: |
-          node --test tests/phase2-event-discovery.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-index-contribution.test.mjs
+          node --test tests/phase2-display-range.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-index-contribution.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
