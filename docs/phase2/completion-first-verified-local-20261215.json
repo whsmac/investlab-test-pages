@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "a447d4c0387438b96d224b9c39ff416d0d09c32c",
+  "verifiedDevHead": "e61a3455a411cc396d18a7fb43796fb7772b15e3",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6728,6 +6728,36 @@
       },
       "remaining": [
         "All remaining applicable index label surfaces and shared layout principles; device acceptance. Avoid repetitive one-off label revisions without consolidated audit."
+      ]
+    },
+    {
+      "ids": [
+        "10",
+        "17-23"
+      ],
+      "stage": "D2",
+      "scope": "636 corrected shared lookup mobile CSS, including legacy ID specificity conflict found in failed 635 CI. Actual 320/390px dialog controls 17px/48px, consent label and overflow checked; seven research navigation routes regression. No data logic changes.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "assets/phase2-navigation.css",
+          "blob": "24cc7a2315bd82e5fd78e6f9f1de826b084a960c"
+        },
+        {
+          "path": "tests/shared-knowledge-lookup.browser.test.mjs",
+          "blob": "17c5b0821c0d85b1c7c35f55e65fbaab256f6fe4"
+        }
+      ],
+      "ci": {
+        "runId": 49624025890,
+        "jobId": 152826777826,
+        "test": "Exact corrected candidate; 14 unit tests, 587-row audit, 2 three-width browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other primary controls, all applicable mobile body text, physical device acceptance."
       ]
     }
   ]
