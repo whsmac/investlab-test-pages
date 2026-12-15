@@ -2675,6 +2675,36 @@
       "remaining": [
         "Desktop left sidebar across existing Pilot interior screens, actual physical devices, other common UI/accessibility requirements and operational acceptance remain unverified. No requirement promotion."
       ]
+    },
+    {
+      "ids": [
+        "03",
+        "18"
+      ],
+      "stage": "D8",
+      "scope": "498 exact candidate a32634e: overview return display uses approved week/month labels, explicitly identifies observed-row periods and shows actual input start/end dates for each available 1/5/20 observation return. Missing returns remain unreported. Three-width offline browser fixture and requirement audit passed; no claim of current market values or independently verified sessions.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "0ccd66330b26fb6bdcbe75d2a0677b76e83de89d"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "c76ba26197a489de511e5e8f0cc63d266ebb34bb"
+        }
+      ],
+      "ci": {
+        "runId": 49559579385,
+        "jobId": 152595291705,
+        "test": "Unit regression and approved requirement audit; Offline market overview three-width browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual approved market data, exchange session calendar, and consistent period display throughout all research modules; actual device and operational acceptance."
+      ]
     }
   ]
 }
