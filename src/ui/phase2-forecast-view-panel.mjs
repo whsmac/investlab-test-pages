@@ -140,7 +140,7 @@ function eventDetail(){
  if(!linked.length)line(d,'p','현재 선택 자료에서 연결 후보 없음 · 사건 영향 부재를 뜻하지 않음');
  for(const r of linked.slice(0,50)){const relation=r.related.find(x=>x.key===e.key);line(d,'p',model(r.modelId)+' v'+r.version+' · '+r.previousDate+' → '+r.date+' · 절대오차 증가 '+fmt(r.increasePctPoints)+' %p'+(relation.confirmationAfterError?' · 오차 발생 이후 사건 확인':''));}
  if(linked.length>50)line(d,'p','최초 50건 표시 · 조회 범위를 좁혀 확인');
- const link=line(root,'a','11번 이벤트 연구 열기 (원본 식별자로 조회)');link.href='market-inflection-research.html';link.target='_blank';link.rel='noopener noreferrer';
+ const link=line(root,'a','11번 이벤트 연구에서 동일 식별자 조회');const mode=e.kind.startsWith('weekly_')?'weekly':e.kind;link.href='market-inflection-research.html#'+new URLSearchParams({ticker:$('fvTicker').value,mode,event:e.id}).toString();link.target='_blank';link.rel='noopener noreferrer';
 }
 function events(v){
  eventView=null;$('feDetail').replaceChildren();$('feErrors').replaceChildren();

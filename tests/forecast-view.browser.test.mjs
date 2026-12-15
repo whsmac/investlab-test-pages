@@ -113,7 +113,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#feDetail').textContent(),/직전 표시 관측일 2024-01-02 · 지수 100 · 해당일 변화율 -1%/);
    assert.match(await p.locator('#feDetail').textContent(),/자료 기준일 2024-01-15/);
    assert.match(await p.locator('#feDetail').textContent(),/인과효과가 아닙니다/);
-   assert.equal(await p.locator('#feDetail a').getAttribute('href'),'market-inflection-research.html');
+   assert.equal(await p.locator('#feDetail a').getAttribute('href'),'market-inflection-research.html#ticker=NDX&mode=decline&event=DD-2024-01-05');
    assert.equal(await p.locator('#feDetail details').evaluate(e=>e.open),false);
    // 24-23: numbered marker opens detail, dense dates group; list selection highlights the matching marker.
    const nearby={...anchor,events:[...anchor.events,{id:'DD-2024-01-06',observation_date:'2024-01-06',context_cutoff_date:'2024-01-06',kind:'decline'},{id:'DD-2024-01-12',observation_date:'2024-01-12',context_cutoff_date:'2024-01-12',kind:'decline'}]};

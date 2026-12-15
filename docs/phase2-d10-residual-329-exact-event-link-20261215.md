@@ -1,0 +1,3 @@
+# D10 residual 329 — exact event candidate link (conditional)
+
+24-19 / 23-92 local subcriterion. Hash-only ticker/mode/anchor ID from forecast event detail; destination validates prefix, dates and index, does not automatically collect or upload data. Explicit import/load uses existing validated research history and exact event ID only, no substitution. Local/private or wrong scope cannot auto-match a public anchor. Missing candidate leaves detail hidden until user cancels link or explicitly selects a different case. Same ID does not authenticate source version; displayed disclaimer. Regression for exact older match and absent match on three widths; no CI yet. Actual original materials and causal research remain pending.
