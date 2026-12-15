@@ -19,6 +19,18 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvChart [data-fv-observed]').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-forecast]').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-point]').count(),3);
+   // 24-4: observations use a thick solid path; model paths use distinct fixed colors and dashes.
+   const observedLine=p.locator('#fvChart [data-fv-observed]');
+   const bPath=p.locator('#fvChart [data-fv-forecast="b|1"]');
+   assert.equal(await observedLine.getAttribute('stroke-width'),'3');
+   assert.equal(await observedLine.getAttribute('stroke-dasharray'),null);
+   assert.equal(await bPath.getAttribute('stroke-dasharray'),'5 4');
+   assert.equal(await bPath.getAttribute('stroke-width'),'1.7');
+   const aColor=await p.locator('#fvChart [data-fv-model="A"]').first().getAttribute('fill');
+   const bColor=await bPath.getAttribute('stroke');
+   assert.notEqual(aColor,bColor);
+   assert.equal(await p.locator('#fvChart [data-fv-model="B"]').first().getAttribute('fill'),bColor);
+   assert.deepEqual(await p.locator('#fvLegend [data-fv-model-legend]').evaluateAll(a=>a.map(x=>x.getAttribute('data-fv-model-legend')).sort()),['A','B']);
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트/);
    const caseButton=p.locator('[data-fkc-case="a|1"]');await caseButton.locator('..').locator('summary').click();assert.match(await caseButton.locator('..').innerText(),/당시 실제 적용 설정과의 일치 미확인/);
    await caseButton.click();assert.match(await p.locator('#fkcStatus').textContent(),/저장 보류/);
@@ -63,6 +75,10 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
 
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
    assert.match(await p.locator('#fpMetrics').textContent(),/평균 절대오차 5 %p/);
+   assert.equal(await p.locator('#fpTrend [data-fp-model="A"]').getAttribute('fill'),aColor);
+   assert.equal(await p.locator('#fpTrend [data-fp-model="B"]').getAttribute('fill'),bColor);
+   assert.match(await p.locator('#fvPaired > summary').textContent(),/평균오차 추이/);
+   assert.deepEqual(await p.locator('#fpTrend [data-fp-model-legend]').evaluateAll(a=>a.map(x=>x.getAttribute('data-fp-model-legend')).sort()),['A','B']);
    assert.equal(await p.locator('#fpTrend [data-fp-point]').count(),2);assert.deepEqual(await p.locator('#fpTrend [data-fp-date-tick]').allTextContents(),['2024-01-12']);
    await p.locator('#fvEvents > summary').click();
    const anchor={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'decline',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2024-01-15',first_observation:'2020-01-01',last_observation:'2024-01-15',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'DD-2024-01-05',observation_date:'2024-01-05',context_cutoff_date:'2024-01-05',kind:'decline'}]};
@@ -97,6 +113,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvRows > details').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-observed]').count(),1);
    assert.equal(await p.locator('#fvChart [data-fv-point]').count(),2);
+   assert.equal(await bPath.getAttribute('stroke'),bColor);
+   assert.deepEqual(await p.locator('#fvLegend [data-fv-model-legend]').evaluateAll(a=>a.map(x=>x.getAttribute('data-fv-model-legend'))),['B']);
    await modelLabels.nth(1).click();
    assert.equal(await bModel.isChecked(),false);
    assert.equal(await p.locator('#fvRows > details').count(),0);
@@ -110,6 +128,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await aModel.isChecked(),true);assert.equal(await bModel.isChecked(),true);
    assert.equal(await p.locator('#fvRows > details').count(),3);
    assert.equal(await p.locator('#fvChart [data-fv-point]').count(),4);
+   assert.equal(await bPath.getAttribute('stroke'),bColor);
+   assert.deepEqual(await p.locator('#fvChart [data-fv-model="A"]').evaluateAll(a=>a.map(x=>x.getAttribute('fill'))),[aColor,aColor]);
    assert.deepEqual(await selections(),originalSelection);
    await modelLabels.nth(0).click();
    assert.equal(await p.locator('#fvRows > details').count(),1);

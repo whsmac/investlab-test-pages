@@ -13,7 +13,9 @@ import {pairedForecastReview} from '../analysis/phase2-forecast-paired.mjs';
 import {forecastView,forecastDateDetail} from '../analysis/phase2-forecast-view.mjs';
 const $=id=>document.getElementById(id);
 let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[],eventView=null,eventEpoch=0,eventWarning='';
-const colors=['#7cb8ff','#f1b866','#74d5b4','#d6a0ff','#ff8e98','#a6d66e'];
+// Fixed colors for the existing six research model IDs; unknown profiles are not assigned an approved identity.
+const colors=Object.freeze({A:'#7cb8ff',B:'#f1b866',C:'#74d5b4',D:'#d6a0ff',E:'#ff8e98',F:'#a6d66e'});
+const modelColor=id=>Object.hasOwn(colors,id)?colors[id]:'#b2bfd5';
 const model=id=>{const d=researchModelDefinition(id);return d?d.label+' ('+d.id+')':id+' (명칭 확인 필요)';};
 function profileText(d){return '초기 연구 설정: 기술적 분석 '+d.weights.technical+'% · 거시경제 '+d.weights.macro+'% · 파동 '+d.weights.wave+'% · 파생상품 수급 '+d.weights.derivatives+'%';}
 function showModelProfiles(){
@@ -65,11 +67,11 @@ function chart(v){
   for(const r of p)g.append(svg('circle',{cx:x(r.date),cy:y(r.value),r:p.length===1?4:2,fill:'#edf2ff','data-fv-observation-date':r.date}));
   line(legend,'p','━ 입력 관측지수 (독립 검증 전)');
  }
- series.forEach((s,i)=>{
-  const c=colors[i%colors.length],p=s.visiblePoints;
+ series.forEach(s=>{
+  const c=modelColor(s.modelId),p=s.visiblePoints;
   if(p.length>1)g.append(svg('polyline',{points:p.map(r=>x(r.date)+','+y(r.predicted)).join(' '),stroke:c,'stroke-width':1.7,'stroke-dasharray':'5 4',fill:'none','data-fv-forecast':s.seriesId+'|'+s.version}));
-  for(const r of p){const dot=svg('circle',{cx:x(r.date),cy:y(r.predicted),r:3.5,fill:c,'data-fv-point':r.date});dot.append(svg('title',{},r.date+' · '+fmt(r.predicted)));g.append(dot);}
-  const l=line(legend,'p','┄ '+model(s.modelId)+' · '+s.seriesId+' · v'+s.version);l.style.color=c;
+  for(const r of p){const dot=svg('circle',{cx:x(r.date),cy:y(r.predicted),r:3.5,fill:c,'data-fv-point':r.date,'data-fv-model':s.modelId});dot.append(svg('title',{},r.date+' · '+fmt(r.predicted)));g.append(dot);}
+  const l=line(legend,'p','┄ '+model(s.modelId)+' · '+s.seriesId+' · v'+s.version);l.style.color=c;l.setAttribute('data-fv-model-legend',s.modelId);
  });
 
  if(eventView&&eventView.events.length){
@@ -248,12 +250,12 @@ function paired(){
    const start=Date.parse(dates[0]),end=Date.parse(dates.at(-1)),x=d=>start===end?180:43+286*(Date.parse(d)-start)/(end-start),y=v=>145-120*v/max;
    const g=svg('svg',{viewBox:'0 0 350 180',role:'img','aria-label':'공통 표본 누적 평균 절대오차 추이'});
    for(let i=0;i<3;i++){const n=max*i/2;g.append(svg('line',{x1:43,x2:329,y1:y(n),y2:y(n),stroke:'#526784'}),svg('text',{x:39,y:y(n)+3,'text-anchor':'end','font-size':10,fill:'#b2bfd5'},fmt(n)));}
-   stable.forEach((m,i)=>{
+   stable.forEach(m=>{
     let sum=0;const pts=r.paired.map((p,j)=>{sum+=Math.abs(p.errors.find(e=>e.modelId===m.modelId).errorPctPoints);return {date:p.targetDate,value:sum/(j+1)};});
-    const color=colors[i%colors.length];
+    const color=modelColor(m.modelId);
     if(pts.length>1)g.append(svg('polyline',{points:pts.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:color,'stroke-width':2}));
-    for(const p of pts)g.append(svg('circle',{cx:x(p.date),cy:y(p.value),r:3,fill:color,'data-fp-point':p.date}));
-    const l=line(trend,'p',model(m.modelId)+' · 누적 평균 절대오차');l.style.color=color;
+    for(const p of pts)g.append(svg('circle',{cx:x(p.date),cy:y(p.value),r:3,fill:color,'data-fp-point':p.date,'data-fp-model':m.modelId}));
+    const l=line(trend,'p',model(m.modelId)+' · 누적 평균 절대오차');l.style.color=color;l.setAttribute('data-fp-model-legend',m.modelId);
    });
    const axisDates=[...new Set(dates)].map(date=>({date}));
    for(const t of researchDateTicks(axisDates,350,43,21,{fontSize:9,position:r=>x(r.date)}))g.append(svg('text',{x:x(axisDates[t.i].date),y:162+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fp-date-tick':t.label},t.label));
