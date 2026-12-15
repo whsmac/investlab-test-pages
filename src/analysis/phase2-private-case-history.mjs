@@ -26,13 +26,19 @@ export function reviewPrivateCaseHistory(p,{consent=false,asOf,localScopeId}={})
   const points=new Set();for(const o of c.observations){
    req(exact(o,['date','price','kind'])&&day(o.date)&&instant(o.date+'T00:00:00Z')<=instant(c.recordedAt)&&typeof o.price==='number'&&Number.isFinite(o.price)&&o.price>0&&o.price<=1e12&&['screen-high','screen-low','screen-close'].includes(o.kind)&&!points.has(o.date+'|'+o.kind),'screen metadata only');points.add(o.date+'|'+o.kind);
   }
-  let f=null;
+  let f=null,forecastAtRegistration=null;
   if(c.forecastRef!==null){
    const z=c.forecastRef;req(exact(z,['seriesId','version'])&&tok(z.seriesId)&&Number.isSafeInteger(z.version)&&c.caseTicker!=='TQQQ','core forecast linkage only');
    const a=series.get(z.seriesId),issue=a?.find(x=>x.version===z.version);
    req(issue&&issue.ticker===r.event.ticker&&issue.baseDate===r.event.date&&instant(issue.recordedAt)<=instant(c.recordedAt),'exact forecast identity and chronology');
    const reviewed=reviewForecasts(p.forecast,{consent,asOf,ticker:issue.ticker,mode:issue.mode,baseDate:issue.baseDate,version:'all'}).rows;
    f=reviewed.find(x=>x.seriesId===z.seriesId&&x.version===z.version);
+   // Reconstruct only the declared information visible at registration; full packet
+   // was already validated at current asOf. Retain the exact linked forecast version.
+   const registration=instant(c.recordedAt);
+   const historical={format:p.forecast.format,forecasts:a.filter(x=>instant(x.recordedAt)<=registration),observations:forecasts.observations.filter(x=>x.ticker===issue.ticker&&instant(x.availableAt)<=registration)};
+   forecastAtRegistration=reviewForecasts(historical,{consent,asOf:c.recordedAt,ticker:issue.ticker,mode:issue.mode,baseDate:issue.baseDate,version:'all'}).rows.find(x=>x.seriesId===z.seriesId&&x.version===z.version);
+   req(f&&forecastAtRegistration,'exact forecast review linkage');
   }
   req(Array.isArray(c.noticeIds)&&c.noticeIds.length<=20&&c.noticeIds.every(tok),'notice references');
   const history=[];for(const id of c.noticeIds){
@@ -43,7 +49,7 @@ export function reviewPrivateCaseHistory(p,{consent=false,asOf,localScopeId}={})
   const laterNoticeHistory=history.filter(n=>instant(n.publishedAt)>caseCutoff);
   const noticeStateAtRegistration=alertView({userId:localScopeId,now:c.recordedAt,notices:noticeHistoryAtRegistration});
   const noticeState=alertView({userId:localScopeId,now:asOf,notices:history});
-  rows.push({id:c.id,researchId:r.id,eventId:r.event.id,notebookVersion:v.version,currentNotebookVersion:r.versions.at(-1).version,recordedAt:c.recordedAt,caseTicker:c.caseTicker,sourceKind:c.sourceKind,observations:structuredClone(c.observations),forecast:f,noticeHistory:history,noticeHistoryAtRegistration,laterNoticeHistory,noticeStatesAtRegistration:noticeStateAtRegistration.latest,latestNoticeStates:noticeState.latest,screenPricesVerified:false,forecastVerified:false,actualAlertHistoryVerified:false,auxiliaryOnly:c.caseTicker==='TQQQ'});
+  rows.push({id:c.id,researchId:r.id,eventId:r.event.id,notebookVersion:v.version,currentNotebookVersion:r.versions.at(-1).version,recordedAt:c.recordedAt,caseTicker:c.caseTicker,sourceKind:c.sourceKind,observations:structuredClone(c.observations),forecast:f,forecastAtRegistration,forecastCurrentReviewAsOf:f?asOf:null,forecastRegistrationReviewAsOf:f?c.recordedAt:null,forecastFirstAvailabilityVerified:false,noticeHistory:history,noticeHistoryAtRegistration,laterNoticeHistory,noticeStatesAtRegistration:noticeStateAtRegistration.latest,latestNoticeStates:noticeState.latest,screenPricesVerified:false,forecastVerified:false,actualAlertHistoryVerified:false,auxiliaryOnly:c.caseTicker==='TQQQ'});
  }
  req(usedNotices.size===notices.size,'unlinked notice history');
  return {format:'INVESTLAB_PRIVATE_CASE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,rows,localScopeAuthenticated:false,originalSourceVerified:false,actualForecastCount:0,actualAlertsEnabled:false,sharedPublicationAllowed:false,modelEligible:false,alertEligible:false,requests:0,databaseWrites:0};
