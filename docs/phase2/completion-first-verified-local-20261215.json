@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "59f92b2cd71cc2b2c3b7d72964c359d9aaa50e78",
+  "verifiedDevHead": "82f2ea1674834cbcbe24b132879e87d0b6a1f885",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3241,6 +3241,44 @@
       "remaining": [
         "Actual licensed latest price inputs, independently verified official sessions and physical-device operational acceptance; other common period displays remain separate."
       ]
+    },
+    {
+      "id": "06",
+      "stage": "D8",
+      "original": "최근 시장 흐름 그래프에 실제 지수 표시, 1·3·6개월·1·3·5년 조회, 이동평균선 선택, 최고점·최저점 및 날짜별 상세정보",
+      "scope": "630 supplied index observations and six calendar-month range presets, four selectable moving averages (20/60/120/240 observations), range extrema and date detail, missing MA explicit, marker activation with and without event data, PC/mobile browser checks. Existing chart consumers regression passed. Scope is rendering/calculation of supplied inputs, not live or independently verified market data.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "2278379285b20b9157b468696250e24c63a92b05"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "1a89912dc657f9c8079a10262faf44f2d67b12d5"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "f3af5aa852ceca862aee0eb24b3a3e765d19b407"
+        },
+        {
+          "path": "src/analysis/market-overview.mjs",
+          "blob": "e3ec02391f5436a219e29b61385956aef1ea39fa"
+        }
+      ],
+      "ci": {
+        "runId": 49621152619,
+        "jobId": 152816485110,
+        "test": "Exact 630 candidate; 19 unit tests, 587-row audit, 17 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual licensed current index data, official calendar/session coverage and user physical-device operational acceptance."
+      ]
     }
   ],
   "pending": [
@@ -3273,11 +3311,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 76,
+    "developmentCompletionVerified": 77,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 76,
-      "B": 205,
+      "A": 77,
+      "B": 204,
       "C": 201,
       "D": 53
     }
