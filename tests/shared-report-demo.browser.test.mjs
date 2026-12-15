@@ -5,6 +5,30 @@ const today=new Date().toISOString().slice(0,10), risk=sampleOverviewRisk();cons
 risk.checkpoints=risk.checkpoints.map(x=>({...x,asOf:shift(x.asOf)}));risk.assessments=risk.assessments.map(x=>({...x,asOf:shift(x.asOf),recordedAt:shift(x.recordedAt)}));risk.records=risk.records.map(x=>({...x,observationDate:day(x.observationDate),publishedAt:shift(x.publishedAt),availableAt:shift(x.availableAt)}));
 await p.locator('#skPriorityReview summary').click();await p.locator('#skPrAsOf').fill(today);await p.locator('#skPrRiskFile').setInputFiles({name:'risk.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(risk))});await p.locator('#skPrConsent').check();await p.locator('#skPrLoad').click();await p.waitForFunction(()=>document.getElementById('skPrStatus').textContent.includes('합성 시장 분석자료 확인 완료'));await p.locator('#skPrEntry').selectOption({label:'현재 합성 금리 검토'});await p.locator('#skPrDomain').selectOption('R02');await p.locator('#skPrQuality').selectOption('high');await p.locator('#skPrRationale').fill('합성 반대 근거');await p.locator('#skPrAdd').click();assert.match(await p.locator('#skPrResults').innerText(),/우선 검토/);
 await p.locator('#sharedReportWorkspace > summary').click();await p.locator('#srKind').selectOption('weekly');await p.locator('#srEnd').fill(kstAlertDay(new Date().toISOString()));await p.locator('#srPriorityCandidates').click();assert.match(await p.locator('#srStatus').innerText(),/우선 검토 후보 1건/);assert.match(await p.locator('#srCandidates').innerText(),/현재 합성 금리 검토.*검토 후보/);assert.equal(await p.locator('#srCandidates input:checked').count(),0);
+// D10 363: use the same selection controls for weekly and monthly meetings.
+for(const kind of ['weekly','monthly']){
+ await p.locator('#srKind').selectOption(kind);
+ await p.locator('#srEnd').fill('2024-01-01');
+ await p.locator('#srLoadCandidates').click();
+ assert.equal(await p.locator('#srCandidates input').count(),2);
+ assert.equal(await p.locator('#srCandidates input:checked').count(),0);
+ await p.locator('#srCandidates input').first().check();
+ await p.locator('#srCandidates input').nth(1).check();
+ const original=await p.locator('#srSelected article').evaluateAll(nodes=>nodes.map(n=>n.dataset.srSelectedId));
+ assert.equal(original.length,2);
+ await p.locator('#srSelected article').nth(1).getByRole('button',{name:/위로 이동/}).click();
+ assert.deepEqual(await p.locator('#srSelected article').evaluateAll(nodes=>nodes.map(n=>n.dataset.srSelectedId)),original.slice().reverse());
+ await p.locator('#srSelected article').nth(1).getByRole('button',{name:/제외/}).click();
+ assert.equal(await p.locator('#srCandidates input:checked').count(),1);
+ await p.locator('#srCandidates input').first().check();
+ assert.deepEqual(await p.locator('#srSelected article').evaluateAll(nodes=>nodes.map(n=>n.dataset.srSelectedId)),original.slice().reverse());
+ await p.locator('#srLoadCandidates').click();
+ assert.deepEqual(await p.locator('#srSelected article').evaluateAll(nodes=>nodes.map(n=>n.dataset.srSelectedId)),original.slice().reverse());
+ await p.locator('#srConsent').check();await p.locator('#srBuild').click();
+ assert.deepEqual(await p.locator('#srDetail [data-report-selected-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.reportSelectedId)),original.slice().reverse());
+ await p.locator('#srConsent').uncheck();
+}
+await p.locator('#srKind').selectOption('weekly');
 await p.locator('#srEnd').fill('2024-01-01');await p.locator('#srPriorityCandidates').click();assert.match(await p.locator('#srStatus').innerText(),/종료일 이후/);assert.equal(await p.locator('#srCandidates input').count(),0);await p.locator('#srKind').selectOption('daily');await p.locator('#srEnd').fill('2024-01-01');await p.locator('#srKind').selectOption('custom');await p.locator('#srStart').fill('2024-01-02');await p.locator('#srEnd').fill('2024-01-15');await p.locator('#srEventFiles').locator('xpath=ancestor::details[1]/summary').click();
 const event={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'weekly',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2024-01-15',first_observation:'2020-01-01',last_observation:'2024-01-15',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'MA-2024-01-12',observation_date:'2024-01-12',context_cutoff_date:'2024-01-15',kind:'weekly_above'}]};
 const forecast={format:'INVESTLAB_FORECAST_CASE_LOCAL_V1',case:{ticker:'NDX',mode:'declared-issued',seriesId:'case-a',version:1,modelId:'A',modelVersion:'v1',parametersHash:'a'.repeat(64),inputHash:'b'.repeat(64),baseDate:'2024-01-02',targetDate:'2024-01-12',issuedAt:'2024-01-02T22:00:00Z',recordedAt:'2024-01-02T22:00:00Z',inputAvailableThrough:'2024-01-02T21:00:00Z',baseClose:100,predictedClose:110,observedClose:105,baseAvailableAt:'2024-01-02T21:00:00Z',targetAvailableAt:'2024-01-12T21:00:00Z',baseSourceRef:'fixture',targetSourceRef:'fixture'}};
