@@ -1,0 +1,31 @@
+// Local synthetic workspace only. Search results and relationships are not validated evidence.
+import {eligibleSharedDemoRecords} from './shared-knowledge-lookup.mjs';
+import {demoLineage} from './shared-knowledge-demo.mjs';
+import {forecastReopenLink,parseSharedCompose} from './shared-compose-context.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+const req=(ok,m)=>{if(!ok)throw Error(m);};
+const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(Date.parse(s)).toISOString().slice(0,10)===s;
+const kst=s=>new Date(instant(s)+9*3600000).toISOString().slice(0,10);
+const text=r=>(r.title+' '+r.body).toLowerCase();
+function descendantMap(rows){const map=new Map(rows.map(r=>[r.id,[]]));for(const r of rows)for(const p of r.parent_ids)map.get(p)?.push(r);return map;}
+function descendants(map,id){const seen=new Set(),out=[],stack=[...(map.get(id)??[])];while(stack.length){const r=stack.pop();if(seen.has(r.id))continue;seen.add(r.id);out.push(r);stack.push(...(map.get(r.id)??[]));}return out;}
+export function searchSharedWorkspace(records,{query='',topic=null,ticker=null,author=null,from='',to='',dateField='created',sort='newest',includeDiscussion=false,asOf,limit=50}={}){
+ req(typeof query==='string'&&query.length<=200&&['created','published'].includes(dateField)&&['newest','discussion'].includes(sort)&&typeof includeDiscussion==='boolean'&&Number.isInteger(limit)&&limit>=1&&limit<=100,'검색 조건 오류');
+ req((!from||day(from))&&(!to||day(to))&&(!from||!to||from<=to),'검색 기간 오류');
+ const eligible=eligibleSharedDemoRecords(records,{asOf}),map=descendantMap(eligible),q=query.trim().toLowerCase(),hits=[];
+ for(const r of eligible){const date=dateField==='created'?kst(r.created_at):r.published_date;if((topic&&r.topic!==topic)||(ticker&&r.ticker!==ticker)||(author&&r.author_id!==author)||((from||to)&&(!date||(from&&date<from)||(to&&date>to))))continue;
+  const discussion=descendants(map,r.id).filter(x=>['feedback','ai_answer'].includes(x.entry_kind)),linked=q&&includeDiscussion?discussion.filter(x=>text(x).includes(q)):[],direct=!q||text(r).includes(q);
+  if(!direct&&!linked.length)continue;
+  const activity=Math.max(instant(r.created_at),...discussion.map(x=>instant(x.created_at)));
+  hits.push({record:r,direct,linked,activityAt:new Date(activity).toISOString()});
+ }
+ hits.sort((a,b)=>(sort==='discussion'?instant(b.activityAt)-instant(a.activityAt):0)||instant(b.record.created_at)-instant(a.record.created_at)||b.record.id.localeCompare(a.record.id));
+ return {hits:hits.slice(0,limit),matched:hits.length,eligible:eligible.length,excluded:records.length-eligible.length,modelEligible:false};
+}
+function eventKey(r){if(r.source_module!=='12')return null;const link=forecastReopenLink(r.body);const x=link?parseSharedCompose(link.slice(link.indexOf('#')))?.forecast:null;return x?.event?x.ticker+'|'+x.event:null;}
+export function relatedSharedWorkspace(records,id,{asOf,limit=10}={}){
+ req(Number.isInteger(limit)&&limit>=1&&limit<=30,'관련자료 한도 오류');const rows=eligibleSharedDemoRecords(records,{asOf}),r=rows.find(x=>x.id===id);if(!r)return {hits:[],matched:0,modelEligible:false};
+ const roots=new Set(demoLineage(rows,id).rootIds),event=eventKey(r),direct=new Set([...r.parent_ids,...rows.filter(x=>x.parent_ids.includes(id)).map(x=>x.id)]),hits=[];
+ for(const x of rows){if(x.id===id||direct.has(x.id))continue;const sharedRoot=demoLineage(rows,x.id).rootIds.some(v=>roots.has(v)),sameEvent=!!event&&event===eventKey(x),topic=x.topic===r.topic&&(!r.ticker||!x.ticker||r.ticker===x.ticker);const reasons=[...(sharedRoot?['공통 원본 계보']:[]),...(sameEvent?['동일 선언 사건 ID']:[]),...(topic?['동일 분야·지수 조건']:[])];if(reasons.length)hits.push({record:x,reasons,sharedRoot,sameEvent,topic,independentEvidenceVerified:false});}
+ hits.sort((a,b)=>Number(b.sharedRoot)-Number(a.sharedRoot)||Number(b.sameEvent)-Number(a.sameEvent)||Number(b.topic)-Number(a.topic)||instant(b.record.created_at)-instant(a.record.created_at)||a.record.id.localeCompare(b.record.id));return {hits:hits.slice(0,limit),matched:hits.length,modelEligible:false};
+}

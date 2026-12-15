@@ -1,3 +1,4 @@
+import {searchSharedWorkspace,relatedSharedWorkspace} from '../analysis/shared-workspace-search.mjs';
 import {attachSharedReportWorkspace} from './shared-report-demo-panel.mjs';
 import {exportSharedDemoPacket} from '../analysis/shared-knowledge-lookup.mjs';
 import {contextCounterCandidates,appendContextReview,exportContextReview,restoreContextReview} from '../analysis/shared-knowledge-context-review.mjs';
@@ -43,10 +44,10 @@ function seed(){
  records=appendDemoShared(records,{...base,request_id:crypto.randomUUID(),title:'기업부채 연구 (합성)',body:'기업 현금흐름과 부채에 대한 검증 가설입니다.',topic:'credit',ticker:'SPX',source_module:'12'},{author:'B',id:crypto.randomUUID(),now:'2024-01-01T00:00:01Z',consent:true}).records;
 }
 function refresh(){
- const date=$('skFilterDate').value,from=date?new Date(date+'T00:00:00+09:00').toISOString():null,to=from?new Date(Date.parse(from)+86400000).toISOString():null;
- const matches=searchDemoShared(records,{query:$('skQuery').value,topic:$('skFilterTopic').value||null,ticker:$('skFilterTicker').value||null,author:$('skFilterAuthor').value||null,from,to});
- const root=$('skResults');root.replaceChildren();$('skCount').textContent='체험 자료 '+matches.length+'건 표시 · 전체 '+records.length+'건 · 최대 50건';
- for(const r of matches){const a=add(root,'article','');a.className='claim';add(a,'h4',name(r));add(a,'p',labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+labels[r.topic]+' · '+(r.ticker??'미지정'));button(a,'상세 열람',()=>detail(r.id));const l=add(a,'label',' 원본 선택');l.className='check';const c=document.createElement('input');c.type='checkbox';c.checked=checked.has(r.id);c.onchange=()=>{if(c.checked){if(checked.size>=10){c.checked=false;return;}checked.add(r.id);}else checked.delete(r.id);selection();};l.prepend(c); }
+ const from=$('skFilterDate').value,to=$('skFilterEnd').value||from;
+ const root=$('skResults');root.replaceChildren();let result;try{result=searchSharedWorkspace(records,{query:$('skQuery').value,topic:$('skFilterTopic').value||null,ticker:$('skFilterTicker').value||null,author:$('skFilterAuthor').value||null,from,to,dateField:$('skDateField').value,sort:$('skSort').value,includeDiscussion:$('skIncludeDiscussion').checked,asOf:new Date().toISOString()});}catch(e){$('skCount').textContent='검색 보류: '+e.message;return;}
+ $('skCount').textContent='체험 자료 '+result.hits.length+'건 표시 · 검색 일치 '+result.matched+'건 · 전체 '+records.length+'건 · 최대 50건';
+ for(const hit of result.hits){const r=hit.record;const a=add(root,'article','');a.className='claim';add(a,'h4',name(r));add(a,'p',labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+labels[r.topic]+' · '+(r.ticker??'미지정'));add(a,'p','등록 '+r.created_at+' · 발표일 '+(r.published_date??'미확보')+($('skSort').value==='discussion'?' · 최근 토론/등록 '+hit.activityAt:''));if(hit.linked.length)add(a,'p','연결 의견·AI 답변 '+hit.linked.length+'건 일치'+(hit.direct?'':' · 본문 직접 일치 없음'));button(a,'상세 열람',()=>detail(r.id));for(const x of hit.linked.slice(0,5))button(a,'연결 검색 결과: '+name(x),()=>detail(x.id));const l=add(a,'label',' 원본 선택');l.className='check';const c=document.createElement('input');c.type='checkbox';c.checked=checked.has(r.id);c.onchange=()=>{if(c.checked){if(checked.size>=10){c.checked=false;return;}checked.add(r.id);}else checked.delete(r.id);selection();};l.prepend(c); }
  selection();priorityReview.refresh();reportWorkspace.refreshMeeting();contributionReview.refresh();
 }
 function selection(){$('skSelectedParents').textContent='종합 연구 원본 '+checked.size+'개 선택';$('skCombine').disabled=checked.size<2;}
@@ -90,6 +91,7 @@ function detail(id){
  const r=records.find(x=>x.id===id);if(!r)return;selected=id;showContextReview();hypothesisReview.open(r);contributionReview.open(r);const l=demoLineage(records,id);
  $('skDetail').hidden=false;$('skDetailTitle').textContent=name(r);$('skDetailBody').textContent=r.body;$('skDetailMeta').textContent=labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+r.created_at+' · 미검증 합성 자료\n고유 원본 계보 '+l.rootIds.length+'개 (독립 증거 아님)';
  const root=$('skLinks');root.replaceChildren();const reopen=forecastReopenLink(r.body);if(reopen&&r.source_module==='12'){const a=add(root,'a','선언된 예측 조회 조건 다시 열기');a.href=reopen;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';add(root,'p','동일 원본·버전의 독립 확인은 별도이며 자료는 직접 불러와야 합니다.');}const attachments=evidenceByEntry.get(id)||[];if(attachments.length){add(root,'p','추가 근거 '+attachments.length+'건 · 현재 탭 메타데이터만 · 실제 파일 없음');for(const x of attachments)add(root,'p',x.kind==='file'?x.name+' · 미저장':x.kind==='url'?x.url:'AI 질문: '+x.question+'\nAI 답변: '+x.answer);}for(const [title,items] of [['직접 원본',l.parents],['후속 의견·파생자료',l.children]]){add(root,'p',title+' '+items.length+'건');for(const x of items)button(root,name(x),()=>detail(x.id));}
+ const related=relatedSharedWorkspace(records,id,{asOf:new Date().toISOString()});const d=add(root,'details','');add(d,'summary','관련 연구 후보 '+related.matched+'건');add(d,'p','선언된 관계 및 분류 일치만 비교 · 독립 증거·원인·모델 반영 아님');for(const hit of related.hits){const a=add(d,'div','');add(a,'p',hit.reasons.join(' · '));button(a,name(hit.record),()=>detail(hit.record.id));}
 }
 const reportWorkspace=attachSharedReportWorkspace({getRecords:()=>records,getPriorityTransfer:()=>priorityReview.transfer(),composeDraft:d=>{compose(d.entry_kind,d.parent_ids,d.body,d.title);$('skTopic').value=d.topic;$('skTicker').value=d.ticker??'';$('skModule').value='13';$('skPublished').value='';invalidate();},openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
 function resetRestore(){
@@ -112,14 +114,14 @@ $('skCrRestoreFile').onchange=async()=>{
 };
 function reset(){resetRestore();
  reportWorkspace.reset();priorityReview.reset();hypothesisReview.reset();contributionReview.reset();synthesis.reset();evidence.reset();evidenceByEntry.clear();records=[];contextReviews=[];selected=null;clearContextEditor();$('skContextReview').open=false;checked.clear();kind='research';parents=[];invalidate();$('skExportConsent').checked=false;$('skExport').disabled=true;updateContextExport();
- for(const id of ['skBody','skTitle','skPublished','skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterDate','skDetailTitle','skDetailBody','skDetailMeta','skSelectedParents','skStatus','skComposeMode','skCount']){const e=$(id);if(['INPUT','TEXTAREA','SELECT'].includes(e.tagName))e.value='';else e.textContent='';}
- $('skTopic').value='other';$('skTicker').value='';$('skModule').value='13';$('skAuthor').value='A';$('skResults').replaceChildren();$('skLinks').replaceChildren();$('skDetail').hidden=true;$('skWorkspace').hidden=true;$('skStart').hidden=false;
+ for(const id of ['skBody','skTitle','skPublished','skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterDate','skFilterEnd','skDetailTitle','skDetailBody','skDetailMeta','skSelectedParents','skStatus','skComposeMode','skCount']){const e=$(id);if(['INPUT','TEXTAREA','SELECT'].includes(e.tagName))e.value='';else e.textContent='';}
+ $('skDateField').value='created';$('skSort').value='newest';$('skIncludeDiscussion').checked=false;$('skTopic').value='other';$('skTicker').value='';$('skModule').value='13';$('skAuthor').value='A';$('skResults').replaceChildren();$('skLinks').replaceChildren();$('skDetail').hidden=true;$('skWorkspace').hidden=true;$('skStart').hidden=false;
 }
 $('skStart').onclick=()=>{reset();seed();$('skCrRestorePanel').hidden=true;$('skWorkspace').hidden=false;$('skStart').hidden=true;compose();if(originContext){$('skModule').value=originContext.module;$('skTicker').value=originContext.ticker;if(originContext.ticker)$('skTopic').value='market';}refresh();};
 $('skClose').onclick=reset;
 for(const id of ['skBody','skTitle','skTopic','skTicker','skModule','skPublished','skAuthor'])$(id).addEventListener('input',invalidate);
 for(const id of ['skTopic','skTicker','skModule','skPublished','skAuthor'])$(id).addEventListener('change',invalidate);
-for(const id of ['skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterDate'])$(id).addEventListener(id==='skQuery'?'input':'change',()=>{try{refresh();}catch(e){$('skStatus').textContent=e.message;}});
+for(const id of ['skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterDate','skFilterEnd','skDateField','skSort','skIncludeDiscussion'])$(id).addEventListener(id==='skQuery'?'input':'change',()=>{try{refresh();}catch(e){$('skStatus').textContent=e.message;}});
 $('skNew').onclick=()=>compose();
 $('skReply').onclick=()=>{if(selected)compose('feedback',[selected]);};
 $('skCopy').onclick=()=>{const r=records.find(x=>x.id===selected);if(r)compose('derived',[r.id],r.body,r.title);};
