@@ -32,7 +32,7 @@ test('unified inventory preserves 40 IDs and 16 risk domains, prior metadata and
  assert.deepEqual(PRIOR_GROUPS,manifest.groups.map(({id,scope,candidates,gap})=>({id,scope,candidates,gap})));
  assert.equal(r.indices[0].recovered.count,5032);assert.equal(r.indices[0].recoveredSpan,'partial-overlap');
  const q=reviewResearchSourceInventory({from:'2024-01-01',to:'2026-12-04'});assert.equal(q.indicators.find(i=>i.id==='I07').period,'outside');assert.equal(q.indices[0].recoveredSpan,'bounds-cover');assert.equal(q.actualVerifiedCount,0);
- assert.throws(()=>reviewResearchSourceInventory({from:'1989-01-01'}));assert.throws(()=>reviewResearchSourceInventory({to:'2027-01-01'}));assert.throws(()=>reviewResearchSourceInventory({from:'2024-02-31'}));
+ assert.throws(()=>reviewResearchSourceInventory({from:'1989-01-01'}));assert.throws(()=>reviewResearchSourceInventory({from:'1999-12-31'}),/2000년 이후/);assert.equal(reviewResearchSourceInventory({from:'2000-01-01'}).from,'2000-01-01');assert.throws(()=>reviewResearchSourceInventory({to:'2027-01-01'}));assert.throws(()=>reviewResearchSourceInventory({from:'2024-02-31'}));
 });
 test('grouped original observation coverage is aggregate, not first window',()=>{
  const a={baseDate:'2024-01-02',targetDate:'2024-01-12',role:'observation',sourceRef:'fixture',expectedSha256:'a'.repeat(64),classification:'research-original-unverified',rights:'local-use-declared',status:'declared-byte-match',linkStatus:'linked-local',byteMatch:true,filename:'x.txt'};

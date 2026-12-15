@@ -1,6 +1,6 @@
 // D4 descriptive structure candidates (23-49~64). All thresholds are research settings.
 // Never infer market direction, actual exchange sessions, or model eligibility.
-import {splitEventRows,followEvent,EVENT_MAS} from './phase2-event-discovery.mjs';
+import {splitEventRows,followEvent,EVENT_MAS,RESEARCH_START} from './phase2-event-discovery.mjs';
 const pct=(a,b)=>100*(a/b-1);
 const dateOK=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const require=(v,m)=>{if(!v)throw Error(m);};
@@ -9,7 +9,7 @@ const defaults=Object.freeze({20:[3,5],50:[5,10],120:[10,15],200:[10,15,20]});
 const side=(v,eps=0)=>v>eps?'up':v< -eps?'down':'flat';
 const flip=(a,b)=>a!=='up'&&b==='up'?'up':a!=='down'&&b==='down'?'down':null;
 export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200],pairs=[[20,50],[50,200]],kinds=MA_STRUCTURE_KINDS,slopeSessions=5,slopeFlatPct=0.05,sequenceSessions=5,failureSessions=5,gapThresholds=defaults}={}){
- require(['NDX','SPX'].includes(ticker)&&dateOK(from)&&dateOK(to)&&from<=to,'이평 구조 탐색 기간/지수 오류');
+ require(['NDX','SPX'].includes(ticker)&&dateOK(from)&&dateOK(to)&&from>=RESEARCH_START&&from<=to,'이평 구조 탐색 기간/지수 오류');
  require(Array.isArray(periods)&&periods.length>=1&&periods.length<=8&&new Set(periods).size===periods.length&&periods.every(p=>EVENT_MAS.includes(p)),'이평 기간 오류');
  require(Array.isArray(pairs)&&pairs.length<=28&&pairs.every(p=>Array.isArray(p)&&p.length===2&&EVENT_MAS.includes(p[0])&&EVENT_MAS.includes(p[1])&&p[0]<p[1])&&new Set(pairs.map(p=>p.join('/'))).size===pairs.length,'이평 교차 조합 오류');
  require(Array.isArray(kinds)&&kinds.length&&new Set(kinds).size===kinds.length&&kinds.every(k=>MA_STRUCTURE_KINDS.includes(k)),'이벤트 유형 오류');

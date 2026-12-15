@@ -1,4 +1,5 @@
 // D4 descriptive event discovery. Sessions are supplied observations, not verified calendars.
+export const RESEARCH_START='2000-01-01';
 export const EVENT_WINDOWS=Object.freeze([1,3,5,10,20]);
 export const FOLLOW_WINDOWS=Object.freeze([1,3,5,10,20,60]);
 export const EVENT_MAS=Object.freeze([5,10,20,50,60,120,200,240]);
@@ -7,13 +8,14 @@ const req=(ok,m)=>{if(!ok)throw Error(m);};
 const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const pct=(a,b)=>100*(a/b-1);
 export function eventPeriodStart(end,months){
- req(day(end)&&Number.isInteger(months)&&months>=1&&months<=600,'기간 오류');
+ req(day(end)&&end>=RESEARCH_START&&Number.isInteger(months)&&months>=1&&months<=600,'기간 오류');
  const d=new Date(end+'T00:00:00Z'),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);
- const max=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(n,max));return d.toISOString().slice(0,10);
+ const max=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(n,max));return [d.toISOString().slice(0,10),RESEARCH_START].sort().at(-1);
 }
 export function splitEventRows(rows){
  req(Array.isArray(rows)&&rows.length<=12000,'시세 범위 오류');let prev='',run=[],groups=[];
  for(const r of rows){req(day(r?.date)&&r.date>prev&&(r.close===null||Number.isFinite(r.close)&&r.close>0),'관측자료 오류');
+ if(r.date<RESEARCH_START){prev=r.date;continue;} // retain input validation, exclude older observations from every research window
  if(r.close===null||prev&&Date.parse(r.date)-Date.parse(prev)>7*86400000){if(run.length)groups.push(run);run=[];}
  if(r.close!==null)run.push(r);prev=r.date;}
  if(run.length)groups.push(run);return groups;
@@ -22,7 +24,7 @@ export function splitEventRows(rows){
 // Omitting asOf preserves the full supplied-history descriptive mode, not an as-of simulation.
 function eventObservationRows(rows,to,asOf){if(asOf===undefined)return rows;req(day(asOf)&&asOf>=to&&Array.isArray(rows)&&rows.length<=12000,'관측 기준일 오류');return rows.filter(r=>{req(day(r?.date),'관측일 오류');return r.date<=asOf;});}
 export function discoverMoves(rows,{ticker,from,to,asOf,windows=[1,3,5,10,20],thresholds=[3,5],direction='both'}={}){
- req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&Array.isArray(windows)&&windows.length&&new Set(windows).size===windows.length&&windows.every(n=>EVENT_WINDOWS.includes(n))&&Array.isArray(thresholds)&&thresholds.length&&new Set(thresholds).size===thresholds.length&&thresholds.every(n=>Number.isFinite(n)&&n>=1&&n<=15)&&['both','up','down'].includes(direction),'변동 탐색 조건 오류');
+ req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&Array.isArray(windows)&&windows.length&&new Set(windows).size===windows.length&&windows.every(n=>EVENT_WINDOWS.includes(n))&&Array.isArray(thresholds)&&thresholds.length&&new Set(thresholds).size===thresholds.length&&thresholds.every(n=>Number.isFinite(n)&&n>=1&&n<=15)&&['both','up','down'].includes(direction),'변동 탐색 조건 오류');
  const hits=[],events=[],coverage={observations:0,completeWindowCounts:Object.fromEntries(windows.map(n=>[n,0]))};
  for(const group of splitEventRows(eventObservationRows(rows,to,asOf))){
   const byDirection={up:[],down:[]};
@@ -64,7 +66,7 @@ export function eventCountMatrix(rows,{ticker,through,months=[12,36,60,120]}){
  }));
 }
 export function movingAverageEvents(rows,{ticker,from,to,asOf,periods=[20,60,120,240]}){
- req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&Array.isArray(periods)&&periods.length&&new Set(periods).size===periods.length&&periods.every(n=>EVENT_MAS.includes(n)),'이평 조건 오류');
+ req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&Array.isArray(periods)&&periods.length&&new Set(periods).size===periods.length&&periods.every(n=>EVENT_MAS.includes(n)),'이평 조건 오류');
  const events=[],series=[];let eligible=0;
  for(const g of splitEventRows(eventObservationRows(rows,to,asOf))){
   const sums=[0];g.forEach(r=>sums.push(sums.at(-1)+r.close));
@@ -84,7 +86,7 @@ export function movingAverageEvents(rows,{ticker,from,to,asOf,periods=[20,60,120
 // Completed observed months only; the next observed adjacent month confirms the prior bucket.
 // Missing daily sessions and true exchange month-end remain independently unverified.
 export function monthlyFiveMA(rows,{ticker,from,to,asOf}){
- req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to,'월봉 조건 오류');
+ req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from>=RESEARCH_START&&from<=to,'월봉 조건 오류');
  const series=[],events=[],pending=[];
  const monthIndex=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1;
  for(const g of splitEventRows(eventObservationRows(rows,to,asOf))){
