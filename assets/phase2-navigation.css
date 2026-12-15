@@ -8,3 +8,16 @@
 
 /* Common research navigation: improve readability without removing existing current-page semantics. */
 @media(max-width:650px){.phase2-nav a{font-size:17px;line-height:1.45;min-height:48px}}
+
+/* Residual 294: selected primary controls; not a global form reset. */
+@media(max-width:650px){
+ #overviewPeriod,#symbol,#window,#horizon,#caseCount,#lsTicker,#lsHorizon,#ticker,#mode,#edIndex,#edScopeMonths,#edChartMonths,#edListMonths,#institutionTab,#forecastView select,#forecastView input[type=date]{
+  font-family:inherit;font-size:17px;line-height:1.45;min-height:48px;max-width:100%;box-sizing:border-box;
+ }
+ #overviewPeriod,#ticker,#mode,#institutionTab{border:1px solid #536785;border-radius:8px;background:#0f192b;color:inherit;padding:9px;min-width:0}
+ #eventTabs button[role=tab]{font-size:17px;line-height:1.45;min-height:48px;white-space:normal;overflow-wrap:anywhere}
+ #forecastView summary,#forecastView #fvClear{font-size:17px;line-height:1.45;min-height:48px;box-sizing:border-box}
+ #forecastView summary{padding-block:11px}
+ #forecastView label,#forecastView legend{font-size:17px;overflow-wrap:anywhere}
+ #overviewPeriod:focus-visible,#symbol:focus-visible,#window:focus-visible,#horizon:focus-visible,#caseCount:focus-visible,#lsTicker:focus-visible,#lsHorizon:focus-visible,#ticker:focus-visible,#mode:focus-visible,#institutionTab:focus-visible,#eventTabs button:focus-visible,#forecastView select:focus-visible,#forecastView summary:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
+}
