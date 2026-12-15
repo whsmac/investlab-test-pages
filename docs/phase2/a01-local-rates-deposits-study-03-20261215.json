@@ -1,0 +1,155 @@
+{
+  "format": "INVESTLAB_A01_LOCAL_RATES_DEPOSITS_DESCRIPTIVE_V1",
+  "reviewDate": "2026-12-15",
+  "authorization": "A-01 existing upload only",
+  "classification": "actual-existing-upload-retrospective-descriptive",
+  "requirements": [
+    "14-2",
+    "23-11"
+  ],
+  "sources": [
+    {
+      "file": "par-yield-curve-rates-1990-2023.csv",
+      "sha256": "004461bcf87ec7b34daf035f05fc191d7cf2cd84986533df3e39d5dcdb0d62a4",
+      "publisher": "US Treasury",
+      "series": [
+        "2 yr",
+        "10 yr"
+      ],
+      "unit": "percent",
+      "scopeFrom": "2000-01-03",
+      "scopeTo": "2023-12-29",
+      "rows": 6004,
+      "pairedNumeric": 6003
+    },
+    {
+      "file": "par-real-yield-curve-rates-2003-2023.csv",
+      "sha256": "68def62bf3c32a32e874ca33d6ffa60bc29c6a5a52c7cf8595e102f0d2cd6e0e",
+      "publisher": "US Treasury",
+      "series": [
+        "10 yr"
+      ],
+      "unit": "percent",
+      "scopeFrom": "2003-01-02",
+      "scopeTo": "2023-12-29",
+      "pairedWithNominal": 5254
+    },
+    {
+      "file": "FRB_H8 (1).csv",
+      "sha256": "9059513dc45c77e76bc8f53949b73c14f07d3e5c5e9c1e3c6ce53c2b835020d6",
+      "publisher": "Federal Reserve Board H.8",
+      "series": "H8/H8/B1058NCBA",
+      "description": "Deposits, all commercial banks, seasonally adjusted",
+      "unit": "USD millions",
+      "scopeFrom": "2000-01-05",
+      "scopeTo": "2026-12-02",
+      "rows": 1405,
+      "numeric": 1405
+    }
+  ],
+  "rights": {
+    "basis": "Previously reviewed Treasury government-work and Board public-domain conditional rules; use publisher-created statistical series only, no third-party right inferred; original provider identity not independently authenticated",
+    "firstAvailableVerified": false,
+    "sharedPublicationAllowed": false
+  },
+  "method": "Exclude before 2000; unique date, complete pair only; 10y minus 2y percentage-point spread; nominal minus real 10y par yield proxy, not precise breakeven inflation; exact 364-day same-week deposit growth; no filling gaps; recent 156 observations not calendar-completeness claim.",
+  "results": {
+    "nominal": {
+      "observations": 6003,
+      "missingPair": 1,
+      "negativeSpread": 843,
+      "zeroSpread": 17,
+      "min": {
+        "date": "2023-07-03",
+        "spreadPp": -1.08
+      },
+      "max": {
+        "date": "2011-02-04",
+        "spreadPp": 2.91
+      },
+      "annual": [
+        {
+          "year": 2000,
+          "n": 251,
+          "negative": 227,
+          "meanPp": -0.230637
+        },
+        {
+          "year": 2006,
+          "n": 250,
+          "negative": 163,
+          "meanPp": -0.02348
+        },
+        {
+          "year": 2007,
+          "n": 251,
+          "negative": 72,
+          "meanPp": 0.269841
+        },
+        {
+          "year": 2008,
+          "n": 251,
+          "negative": 0,
+          "meanPp": 1.652948
+        },
+        {
+          "year": 2019,
+          "n": 250,
+          "negative": 3,
+          "meanPp": 0.1726
+        },
+        {
+          "year": 2020,
+          "n": 251,
+          "negative": 0,
+          "meanPp": 0.500558
+        },
+        {
+          "year": 2022,
+          "n": 249,
+          "negative": 125,
+          "meanPp": -0.035622
+        },
+        {
+          "year": 2023,
+          "n": 250,
+          "negative": 250,
+          "meanPp": -0.62396
+        }
+      ],
+      "last": {
+        "date": "2023-12-29",
+        "twoYear": 4.23,
+        "tenYear": 3.88,
+        "spreadPp": -0.35,
+        "realTenYear": 1.72,
+        "nominalRealProxyPp": 2.16
+      }
+    },
+    "deposits": {
+      "observations": 1405,
+      "valid52WeekGrowth": 1353,
+      "lastDate": "2026-12-02",
+      "lastUsdMillions": 19929192,
+      "last52WeekPct": 7.577117986087667,
+      "recent156": {
+        "count": 156,
+        "negativeGrowth": 13,
+        "minPct": -2.2642020409448516,
+        "maxPct": 7.814327087288331,
+        "meanPct": 3.4530016084327997
+      }
+    }
+  },
+  "limitations": [
+    "Yield files stop in 2023; no inference about current yield curve or exact 2024+ missing coverage.",
+    "Deposits not bank credit, default rate, or commercial loan balance; do not relabel as those. I32 approved label matches deposit concept; configured FRED series equivalence not independently established.",
+    "No actual forecast performance, lead/lag proof, recession classification, or causal inference."
+  ],
+  "rawPublished": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "modelEligible": false,
+  "actualPredictiveResults": null,
+  "requirementPromoted": false
+}
