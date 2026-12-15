@@ -1,0 +1,106 @@
+{
+  "format": "INVESTLAB_A01_LOCAL_MACRO_DESCRIPTIVE_V1",
+  "reviewDate": "2026-12-15",
+  "authorization": "A-01",
+  "requirementIds": [
+    "14-2",
+    "23-11"
+  ],
+  "classification": "actual-existing-upload-retrospective-descriptive",
+  "sources": [
+    {
+      "file": "FRB_G17.csv",
+      "bytes": 49576,
+      "sha256": "79c1d18dbd6711a4a410960e50cef36c6150400ec76dee4f6bb3a6fc731f8b94",
+      "series": "G17/IP_MARKET_GROUPS/IP.B50001.S",
+      "description": "Total index; s.a. IP",
+      "unit": "2022=100",
+      "count": 322,
+      "first": "2000-01",
+      "last": "2026-10",
+      "missing": 0
+    },
+    {
+      "file": "FRB_H41.csv",
+      "bytes": 787228,
+      "sha256": "a9caaa80ce7925f0a277eda67bdbd1781a842d01d8e2a4cf53ab5809c95c3816",
+      "series": "H41/H41/RESPPMA_N.WW",
+      "description": "Total assets (Less eliminations from consolidation): Wednesday level",
+      "unit": "USD millions",
+      "count": 1252,
+      "first": "2002-12-18",
+      "last": "2026-12-09",
+      "weeklySpacingDays": 7
+    },
+    {
+      "file": "FRB_H6.csv",
+      "bytes": 138576,
+      "sha256": "b2a01ee9f6b87d8607d9acafc0a67baa09e868bee7f481170586d8f791741d6d",
+      "series": "H6/H6_M2/M2.M",
+      "unit": "USD billions",
+      "count": 322,
+      "first": "2000-01",
+      "last": "2026-10"
+    }
+  ],
+  "rights": {
+    "basis": "Existing FRB Board disclaimer evidence in phase2-source-rights-evidence.mjs; direct Board statistical series as labeled; conditional public-domain scope, local descriptive use only",
+    "publisherAuthenticationIndependent": false,
+    "firstAvailableVerified": false,
+    "otherProviderRightsInferred": false
+  },
+  "method": {
+    "monthly": "Exact monthly joins after filtering 2000 onward; growth=100*(value[t]/value[t-12]-1); Pearson correlation over full and latest 36 paired observations; no pre-2000 inputs or imputation.",
+    "weekly": "52-week same Wednesday lag; peak over observed supplied dates; 36-month reference nearest preceding observed date, not interpolation",
+    "vintage": "as supplied; no point-in-time predictive inference"
+  },
+  "results": {
+    "industrialProduction": {
+      "latest": 102.2421,
+      "latestYoYPct": 1.6593883857727532,
+      "minYoY": {
+        "month": "2020-04",
+        "pct": -17.330589474891134
+      },
+      "maxYoY": {
+        "month": "2021-04",
+        "pct": 16.553400495948
+      }
+    },
+    "paired": {
+      "observations": 310,
+      "first": "2001-01",
+      "last": "2026-10",
+      "pearson": -0.28265264569660997,
+      "recent": {
+        "observations": 36,
+        "first": "2023-11",
+        "last": "2026-10",
+        "pearson": 0.2431252455554516,
+        "ipNegative": 8,
+        "m2Negative": 4,
+        "bothNegative": 1
+      }
+    },
+    "fedAssets": {
+      "latestDate": "2026-12-09",
+      "latestUsdMillions": 6743107,
+      "lag52WeeksUsdMillions": 6539303,
+      "change52WeeksPct": 3.1166012646913543,
+      "peakDate": "2022-04-13",
+      "peakUsdMillions": 8965487,
+      "drawdownFromPeakPct": -24.788168227782826,
+      "reference36MonthsDate": "2023-12-06",
+      "reference36MonthsUsdMillions": 7737385,
+      "change36MonthsPct": -12.850310537733357
+    }
+  },
+  "actualPredictiveResults": null,
+  "causalInference": false,
+  "rawPublished": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "modelEligible": false,
+  "sharedPublicationAllowed": false,
+  "requirementPromoted": false
+}
