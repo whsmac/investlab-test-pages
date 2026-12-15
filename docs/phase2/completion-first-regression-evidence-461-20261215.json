@@ -1,0 +1,2646 @@
+{
+  "format": "INVESTLAB_LOCAL_COMPLETION_REGRESSION_EVIDENCE_V1",
+  "asOf": "2026-12-15",
+  "sourceCommit": "5509b4974c0635eb0e257e42897248eef89086d6",
+  "runId": 49539464773,
+  "workflowCommit": "7b6ba47c6b423ade1baaa9fd779467362e569050",
+  "allJobsSuccess": true,
+  "scope": "Successful workflow step commands explicitly name all historical test paths; this does not assert every old individual assertion is unchanged or current operational acceptance.",
+  "requirements": [
+    {
+      "id": "22-3",
+      "historicalRunId": 49488047961,
+      "files": [
+        {
+          "path": "src/analysis/phase2-long-scenarios.mjs",
+          "historicalBlob": "66ce109dfb0531d190be46bf0fe252e6b1c64705",
+          "verifiedHeadBlob": "3b36269eba09fc8fd99a82868a55e3bc689e7049"
+        },
+        {
+          "path": "long-risk-research.html",
+          "historicalBlob": "e06bdd9eb611ebb9b334d925ae1cb9380e06d9dc",
+          "verifiedHeadBlob": "12550618c8c5a1c760f6a5fc258417ead807301c"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "historicalBlob": "2866f559ccebd980194b0a4676eebe111681a6a7",
+          "verifiedHeadBlob": "b4e92c2d87aa85bf76214268b6acfe837ac543e3"
+        },
+        {
+          "path": "tests/phase2-long-scenarios.test.mjs",
+          "historicalBlob": "551c81734593115212a7e6b0f3334b26a4e5cc2d",
+          "verifiedHeadBlob": "01e8e97e547538592ffbd72e0619ef0a941f56f3"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/phase2-long-scenarios.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D10 D1 point-in-time risk regression (offline fixtures)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 394-397 cash stress and deployment quantity comparison"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "19-1",
+      "historicalRunId": 49488750940,
+      "files": [
+        {
+          "path": "pattern-research.html",
+          "historicalBlob": "b50b8ee13c2d39b5a6014881e26b9c8efe58edf8",
+          "verifiedHeadBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "historicalBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+          "verifiedHeadBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "historicalBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+          "verifiedHeadBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 347-349 requirements 26-8 25-3 25-4 25-5 25-6 shared search"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "19-5",
+      "historicalRunId": 49489542272,
+      "files": [
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+          "verifiedHeadBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "historicalBlob": "e14a3ad733cd59a53340be41e443a3f21cc5f23a",
+          "verifiedHeadBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 342-343 requirement 24-16 historical event overlays"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 314 requirements 19-15 20-6 excursion episodes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 313 requirements 20-5 20-6 private manual archive"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 311 requirement 20-5 fixed original case distance history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 310 requirements 20-5 20-6 local checkpoint history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "20-3",
+      "historicalRunId": 49490372962,
+      "files": [
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+          "verifiedHeadBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4"
+        },
+        {
+          "path": "pattern-research.html",
+          "historicalBlob": "b50b8ee13c2d39b5a6014881e26b9c8efe58edf8",
+          "verifiedHeadBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "historicalBlob": "3f7de45b7361c151fc3334a3f042416d5024c08f",
+          "verifiedHeadBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "historicalBlob": "4e3e29c6b92eae07b177997cf1a229d7cc4917f8",
+          "verifiedHeadBlob": "072e745a725d74c6a8b3e84650a490f59bf411dc"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 342-343 requirement 24-16 historical event overlays"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 314 requirements 19-15 20-6 excursion episodes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 313 requirements 20-5 20-6 private manual archive"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 311 requirement 20-5 fixed original case distance history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 310 requirements 20-5 20-6 local checkpoint history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 382-383 calendar reference floor"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "20-8",
+      "historicalRunId": 49491225185,
+      "files": [
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+          "verifiedHeadBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "historicalBlob": "89e14519b6ddbccb90b745108cec0d6880ffeb38",
+          "verifiedHeadBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 342-343 requirement 24-16 historical event overlays"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 314 requirements 19-15 20-6 excursion episodes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 313 requirements 20-5 20-6 private manual archive"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 311 requirement 20-5 fixed original case distance history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 310 requirements 20-5 20-6 local checkpoint history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "20-1",
+      "historicalRunId": 49491982237,
+      "files": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "historicalBlob": "7e9e622812c02c7cec588513a3a28a98d8e1b628",
+          "verifiedHeadBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "historicalBlob": "d147f051ad2c03168257bf5a57a0a3c8d2362934",
+          "verifiedHeadBlob": "072e745a725d74c6a8b3e84650a490f59bf411dc"
+        },
+        {
+          "path": "src/analysis/technical-patterns.mjs",
+          "historicalBlob": "ddd1e2a147904511182f0f475c033308965a3a28",
+          "verifiedHeadBlob": "e1c9b48d5dd0c4efb41608f108b90ccb05381606"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "historicalBlob": "94d132ddfcc45b41102ad27d266e0b0076489b34",
+          "verifiedHeadBlob": "f0fb4f065c066d72f312f34b9f8831c90100bda4"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 342-343 requirement 24-16 historical event overlays"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 314 requirements 19-15 20-6 excursion episodes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 313 requirements 20-5 20-6 private manual archive"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 311 requirement 20-5 fixed original case distance history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 310 requirements 20-5 20-6 local checkpoint history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 382-383 calendar reference floor"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "19-2",
+      "historicalRunId": 49493396229,
+      "files": [
+        {
+          "path": "pattern-research.html",
+          "historicalBlob": "a3b52502b1acfb72b5623b87885ef384131ade73",
+          "verifiedHeadBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05"
+        },
+        {
+          "path": "src/ui/pattern-research-tabs.mjs",
+          "historicalBlob": "a47412f37735b345b3e4cc99a3e0cd5b421013b8",
+          "verifiedHeadBlob": "a47412f37735b345b3e4cc99a3e0cd5b421013b8"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "historicalBlob": "3a8ec4db5ed4456a2d27702b743539be0a0b6a9c",
+          "verifiedHeadBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 342-343 requirement 24-16 historical event overlays"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 314 requirements 19-15 20-6 excursion episodes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 313 requirements 20-5 20-6 private manual archive"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 311 requirement 20-5 fixed original case distance history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 310 requirements 20-5 20-6 local checkpoint history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "19-3",
+      "historicalRunId": 49493396229,
+      "files": [
+        {
+          "path": "pattern-research.html",
+          "historicalBlob": "a3b52502b1acfb72b5623b87885ef384131ade73",
+          "verifiedHeadBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05"
+        },
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "historicalBlob": "a5938c1d41db668bc9c6ed69dd15406376fa5be3",
+          "verifiedHeadBlob": "4b29f8a2f5459bcb32b6a0a30b2566d8576d7e43"
+        },
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "historicalBlob": "fca3f02c468cc100fd0edb0a600dec6a325665d9",
+          "verifiedHeadBlob": "fca3f02c468cc100fd0edb0a600dec6a325665d9"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "historicalBlob": "3a8ec4db5ed4456a2d27702b743539be0a0b6a9c",
+          "verifiedHeadBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 342-343 requirement 24-16 historical event overlays"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 314 requirements 19-15 20-6 excursion episodes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 313 requirements 20-5 20-6 private manual archive"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 311 requirement 20-5 fixed original case distance history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 310 requirements 20-5 20-6 local checkpoint history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "20-9",
+      "historicalRunId": 49494484114,
+      "files": [
+        {
+          "path": "src/ui/phase2-pattern-range-editor.mjs",
+          "historicalBlob": "349064f07e99a1d4ff554e51f67f2d3b74abfd87",
+          "verifiedHeadBlob": "349064f07e99a1d4ff554e51f67f2d3b74abfd87"
+        },
+        {
+          "path": "tests/phase2-pattern-range-touch.browser.test.mjs",
+          "historicalBlob": "a254360ce59f12927c4e068e1d8a3e7767845a2d",
+          "verifiedHeadBlob": "a254360ce59f12927c4e068e1d8a3e7767845a2d"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "historicalBlob": "d147f051ad2c03168257bf5a57a0a3c8d2362934",
+          "verifiedHeadBlob": "072e745a725d74c6a8b3e84650a490f59bf411dc"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/phase2-pattern-range-touch.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 382-383 calendar reference floor"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "19-4",
+      "historicalRunId": 49495702402,
+      "files": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "historicalBlob": "131bbb8d067e71376f09b3501175a2eb01963d23",
+          "verifiedHeadBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 342-343 requirement 24-16 historical event overlays"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 314 requirements 19-15 20-6 excursion episodes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 313 requirements 20-5 20-6 private manual archive"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 311 requirement 20-5 fixed original case distance history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 310 requirements 20-5 20-6 local checkpoint history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "19-6",
+      "historicalRunId": 49495702402,
+      "files": [
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "historicalBlob": "4565c17a52f4394c555e9820f7de4fdd791879c6",
+          "verifiedHeadBlob": "4b29f8a2f5459bcb32b6a0a30b2566d8576d7e43"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "historicalBlob": "131bbb8d067e71376f09b3501175a2eb01963d23",
+          "verifiedHeadBlob": "9677838850bc3970a2b923c9d7bafeb6fa19476c"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 342-343 requirement 24-16 historical event overlays"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 316 requirement 19-16 indicator provenance"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 315 requirements 19-15 20-6 dated episode context"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 314 requirements 19-15 20-6 excursion episodes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 313 requirements 20-5 20-6 private manual archive"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 311 requirement 20-5 fixed original case distance history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 310 requirements 20-5 20-6 local checkpoint history"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "24-8",
+      "historicalRunId": 49506583490,
+      "files": [
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+          "verifiedHeadBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "historicalBlob": "7b6f0a62835b1d3462cf75edf3d076c89ac82491",
+          "verifiedHeadBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f"
+        },
+        {
+          "path": "model-review.html",
+          "historicalBlob": "824941dc4a841a32d8471eb21150f69742043b98",
+          "verifiedHeadBlob": "34e38edf825dca289259580f66044a20bd4e1ee4"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "historicalBlob": "6d3befd49e6986ae4c467e2a8e24c5a6056222b2",
+          "verifiedHeadBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "historicalBlob": "6ff9871185381671e685120a2b304915d0e455b4",
+          "verifiedHeadBlob": "cb57871c753d160dc69a4983fc231ad05251abd9"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            }
+          ]
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 404-409 growth benchmark sample selection and market regimes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 335 requirements 24-26 24-28 24-31 common composer"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 333-334 requirements 24-12 24-13 24-17 mobile and event range"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 330-332 requirements 24-20 24-21 24-22 event filter error and warning audit"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 328-329 event source provenance and exact candidate link"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 325 requirement 24-10 paired evaluation scope"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 318 requirement 24-1 model labels"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "24-1",
+      "historicalRunId": 49506583490,
+      "files": [
+        {
+          "path": "src/analysis/phase2-model-definitions.mjs",
+          "historicalBlob": "87246eb5bc6b78b4aacc8a4f14a7fbe88081b457",
+          "verifiedHeadBlob": "bfd96153640930dd3646e21b9520110edb9aaca3"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "historicalBlob": "7b6f0a62835b1d3462cf75edf3d076c89ac82491",
+          "verifiedHeadBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f"
+        },
+        {
+          "path": "tests/phase2-core-indicators.test.mjs",
+          "historicalBlob": "afb3f39135b0d7b99b581e64821458d9d8f1f8b4",
+          "verifiedHeadBlob": "1bd6cd66a7f4e04631639c83373069890e57e23a"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "historicalBlob": "6ff9871185381671e685120a2b304915d0e455b4",
+          "verifiedHeadBlob": "cb57871c753d160dc69a4983fc231ad05251abd9"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/phase2-core-indicators.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 318 requirement 24-1 model labels"
+            },
+            {
+              "jobId": 152524455019,
+              "step": "Verify cross-module projection, account isolation and virtual trades"
+            }
+          ]
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 404-409 growth benchmark sample selection and market regimes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 335 requirements 24-26 24-28 24-31 common composer"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 333-334 requirements 24-12 24-13 24-17 mobile and event range"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 330-332 requirements 24-20 24-21 24-22 event filter error and warning audit"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 328-329 event source provenance and exact candidate link"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 325 requirement 24-10 paired evaluation scope"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 318 requirement 24-1 model labels"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "24-4",
+      "historicalRunId": 49507296663,
+      "files": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "historicalBlob": "23d5c8d743e83a6cb804678256aee4ab706ee696",
+          "verifiedHeadBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "historicalBlob": "3877a38d2359efe6224a840450d4a69b1bfd07bd",
+          "verifiedHeadBlob": "cb57871c753d160dc69a4983fc231ad05251abd9"
+        },
+        {
+          "path": "model-review.html",
+          "historicalBlob": "824941dc4a841a32d8471eb21150f69742043b98",
+          "verifiedHeadBlob": "34e38edf825dca289259580f66044a20bd4e1ee4"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 404-409 growth benchmark sample selection and market regimes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 335 requirements 24-26 24-28 24-31 common composer"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 333-334 requirements 24-12 24-13 24-17 mobile and event range"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 330-332 requirements 24-20 24-21 24-22 event filter error and warning audit"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 328-329 event source provenance and exact candidate link"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 325 requirement 24-10 paired evaluation scope"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 318 requirement 24-1 model labels"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "24-6",
+      "historicalRunId": 49507296663,
+      "files": [
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+          "verifiedHeadBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "historicalBlob": "23d5c8d743e83a6cb804678256aee4ab706ee696",
+          "verifiedHeadBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "historicalBlob": "724c73a37f85bd5f35f4ba513c8f71b4a61120a9",
+          "verifiedHeadBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "historicalBlob": "3877a38d2359efe6224a840450d4a69b1bfd07bd",
+          "verifiedHeadBlob": "cb57871c753d160dc69a4983fc231ad05251abd9"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            }
+          ]
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 404-409 growth benchmark sample selection and market regimes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 335 requirements 24-26 24-28 24-31 common composer"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 333-334 requirements 24-12 24-13 24-17 mobile and event range"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 330-332 requirements 24-20 24-21 24-22 event filter error and warning audit"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 328-329 event source provenance and exact candidate link"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 325 requirement 24-10 paired evaluation scope"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 318 requirement 24-1 model labels"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "24-3",
+      "historicalRunId": 49508297619,
+      "files": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "historicalBlob": "de1f02fe989e9f9dbae07e25d0070e225d8dd7dc",
+          "verifiedHeadBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+          "verifiedHeadBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6"
+        },
+        {
+          "path": "model-review.html",
+          "historicalBlob": "d1569bc504760a4a459c1fdd8d58b8e74a7d2acd",
+          "verifiedHeadBlob": "34e38edf825dca289259580f66044a20bd4e1ee4"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "historicalBlob": "128cbfb49a807eba40a7d1f904afa075ab0e7cbf",
+          "verifiedHeadBlob": "cb57871c753d160dc69a4983fc231ad05251abd9"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "historicalBlob": "889a2d5c67bea118052c5b3b5961f2c3bd67ef24",
+          "verifiedHeadBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 404-409 growth benchmark sample selection and market regimes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 335 requirements 24-26 24-28 24-31 common composer"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 333-334 requirements 24-12 24-13 24-17 mobile and event range"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 330-332 requirements 24-20 24-21 24-22 event filter error and warning audit"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 328-329 event source provenance and exact candidate link"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 325 requirement 24-10 paired evaluation scope"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 318 requirement 24-1 model labels"
+            }
+          ]
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "24-9",
+      "historicalRunId": 49508297619,
+      "files": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "historicalBlob": "de1f02fe989e9f9dbae07e25d0070e225d8dd7dc",
+          "verifiedHeadBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "historicalBlob": "0836c4fceda5d2d6f0735bedc74ab24e93c09aee",
+          "verifiedHeadBlob": "6dec16d78865249fe0215cdcc7ac72bc386e29b6"
+        },
+        {
+          "path": "model-review.html",
+          "historicalBlob": "d1569bc504760a4a459c1fdd8d58b8e74a7d2acd",
+          "verifiedHeadBlob": "34e38edf825dca289259580f66044a20bd4e1ee4"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "historicalBlob": "128cbfb49a807eba40a7d1f904afa075ab0e7cbf",
+          "verifiedHeadBlob": "cb57871c753d160dc69a4983fc231ad05251abd9"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "historicalBlob": "889a2d5c67bea118052c5b3b5961f2c3bd67ef24",
+          "verifiedHeadBlob": "3f4e1322a77584ec05a1b5842ef488386afabc25"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 404-409 growth benchmark sample selection and market regimes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 335 requirements 24-26 24-28 24-31 common composer"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 333-334 requirements 24-12 24-13 24-17 mobile and event range"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 330-332 requirements 24-20 24-21 24-22 event filter error and warning audit"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 328-329 event source provenance and exact candidate link"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 325 requirement 24-10 paired evaluation scope"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 318 requirement 24-1 model labels"
+            }
+          ]
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "24-23",
+      "historicalRunId": 49508925512,
+      "files": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "historicalBlob": "b0abd38564431ef00bcb775a2590c4b09dedfc71",
+          "verifiedHeadBlob": "46aa74fcb403b7ce03ed798cbf837632ebb3ee8f"
+        },
+        {
+          "path": "model-review.html",
+          "historicalBlob": "2d0dc32f19cd792345d9f1f3758b8dbebff2d012",
+          "verifiedHeadBlob": "34e38edf825dca289259580f66044a20bd4e1ee4"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "historicalBlob": "3631928b6b45c2d6e85625a6dc8fd0827febba51",
+          "verifiedHeadBlob": "cb57871c753d160dc69a4983fc231ad05251abd9"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 404-409 growth benchmark sample selection and market regimes"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 338-339 requirements 24-2 24-7 profiles and interim points"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 335 requirements 24-26 24-28 24-31 common composer"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 333-334 requirements 24-12 24-13 24-17 mobile and event range"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 330-332 requirements 24-20 24-21 24-22 event filter error and warning audit"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 328-329 event source provenance and exact candidate link"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 325 requirement 24-10 paired evaluation scope"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 317 requirement 24-8 model visibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 318 requirement 24-1 model labels"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "26-8",
+      "historicalRunId": 49512541953,
+      "files": [
+        {
+          "path": "index.html",
+          "historicalBlob": "9d0f60d6f98d9fedac320c10e8522eca4bce1f1e",
+          "verifiedHeadBlob": "9d0f60d6f98d9fedac320c10e8522eca4bce1f1e"
+        },
+        {
+          "path": "market-research-overview.html",
+          "historicalBlob": "84028aff3f4165825870d4d3655f0ed3a859a65a",
+          "verifiedHeadBlob": "84028aff3f4165825870d4d3655f0ed3a859a65a"
+        },
+        {
+          "path": "pattern-research.html",
+          "historicalBlob": "7e4a79fd1bf4b27eb5a32e1c33a63ec19c0f33a4",
+          "verifiedHeadBlob": "9cfae979e7c36e24eb9f9964576b31b4173b0d05"
+        },
+        {
+          "path": "long-risk-research.html",
+          "historicalBlob": "e06bdd9eb611ebb9b334d925ae1cb9380e06d9dc",
+          "verifiedHeadBlob": "12550618c8c5a1c760f6a5fc258417ead807301c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "historicalBlob": "1a0fe84f3446157215da6339c457706dc8fe9572",
+          "verifiedHeadBlob": "eeb68af7b890771ca6bcf1289fc4fee052f979e9"
+        },
+        {
+          "path": "model-review.html",
+          "historicalBlob": "34e38edf825dca289259580f66044a20bd4e1ee4",
+          "verifiedHeadBlob": "34e38edf825dca289259580f66044a20bd4e1ee4"
+        },
+        {
+          "path": "knowledge-center.html",
+          "historicalBlob": "f299e5f56a91a632c986b00cf46cb094df4ac5da",
+          "verifiedHeadBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        },
+        {
+          "path": "institution-outlook.html",
+          "historicalBlob": "8d1391f7419d0ed7144269978348fb7064fd62df",
+          "verifiedHeadBlob": "8d1391f7419d0ed7144269978348fb7064fd62df"
+        },
+        {
+          "path": "news-briefing.html",
+          "historicalBlob": "2d93824d8705e482d92e2627fbd9927921b93ecf",
+          "verifiedHeadBlob": "2d93824d8705e482d92e2627fbd9927921b93ecf"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "historicalBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67",
+          "verifiedHeadBlob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "historicalBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188",
+          "verifiedHeadBlob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 347-349 requirements 26-8 25-3 25-4 25-5 25-6 shared search"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 309-302 grouped requirement regression (same exact candidate)"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-10",
+      "historicalRunId": 49514444703,
+      "files": [
+        {
+          "path": "src/analysis/shared-knowledge-demo.mjs",
+          "historicalBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+          "verifiedHeadBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "historicalBlob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61",
+          "verifiedHeadBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.test.mjs",
+          "historicalBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+          "verifiedHeadBlob": "aef5a506b10beb59a3b133532e009374adc20e16"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "historicalBlob": "afba8833955ac981b26853ef71cdb6db3b752741",
+          "verifiedHeadBlob": "c784761dd851c8527eca241a8ccff0d0d0670713"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-knowledge-demo.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 354-355 requirements 25-10 25-12 25-18 25-20 25-23 shared lineage"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 360-361 targeted hypothesis and institution browser evidence"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 354-355 requirements 25-10 25-12 25-18 25-20 25-23 shared lineage"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-18",
+      "historicalRunId": 49514444703,
+      "files": [
+        {
+          "path": "src/analysis/shared-knowledge-demo.mjs",
+          "historicalBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90",
+          "verifiedHeadBlob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "historicalBlob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61",
+          "verifiedHeadBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.test.mjs",
+          "historicalBlob": "aef5a506b10beb59a3b133532e009374adc20e16",
+          "verifiedHeadBlob": "aef5a506b10beb59a3b133532e009374adc20e16"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "historicalBlob": "afba8833955ac981b26853ef71cdb6db3b752741",
+          "verifiedHeadBlob": "c784761dd851c8527eca241a8ccff0d0d0670713"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-knowledge-demo.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 354-355 requirements 25-10 25-12 25-18 25-20 25-23 shared lineage"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 360-361 targeted hypothesis and institution browser evidence"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 354-355 requirements 25-10 25-12 25-18 25-20 25-23 shared lineage"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-11",
+      "historicalRunId": 49517035821,
+      "files": [
+        {
+          "path": "src/analysis/shared-synthesis-review.mjs",
+          "historicalBlob": "edfdca1a0062f0cda708ab316d73d39423b2784e",
+          "verifiedHeadBlob": "edfdca1a0062f0cda708ab316d73d39423b2784e"
+        },
+        {
+          "path": "src/ui/shared-synthesis-demo-panel.mjs",
+          "historicalBlob": "169334638486017a9abf82b107c1fbe5d6667f43",
+          "verifiedHeadBlob": "169334638486017a9abf82b107c1fbe5d6667f43"
+        },
+        {
+          "path": "tests/shared-synthesis-review.test.mjs",
+          "historicalBlob": "94f7cf573a3c248cc4f740783deb0c7ff3cdaf19",
+          "verifiedHeadBlob": "94f7cf573a3c248cc4f740783deb0c7ff3cdaf19"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "historicalBlob": "afba8833955ac981b26853ef71cdb6db3b752741",
+          "verifiedHeadBlob": "c784761dd851c8527eca241a8ccff0d0d0670713"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-synthesis-review.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 360-361 targeted hypothesis and institution browser evidence"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 354-355 requirements 25-10 25-12 25-18 25-20 25-23 shared lineage"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-33",
+      "historicalRunId": 49519694066,
+      "files": [
+        {
+          "path": "src/analysis/shared-report-selection.mjs",
+          "historicalBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+          "verifiedHeadBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "historicalBlob": "c7146db628c829f7f5e533f6b2a9564378ff5500",
+          "verifiedHeadBlob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "tests/shared-report-selection.test.mjs",
+          "historicalBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+          "verifiedHeadBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "f85cdb7e9ca568c3b655bf9a844657efc9c5ba0f",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-report-selection.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-39",
+      "historicalRunId": 49522381678,
+      "files": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+          "verifiedHeadBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "historicalBlob": "8781015ee6544f240816c68cf76a3890b4638a35",
+          "verifiedHeadBlob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+          "verifiedHeadBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "historicalBlob": "67f09618c770741758fe832378c71530e9321cfb",
+          "verifiedHeadBlob": "334015c15853229b388f13b25d42296b6d9a0aba"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "8663e88358371790041b86950958139654210822",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 443-444 report snapshot eligibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 421 report period boundaries"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-42",
+      "historicalRunId": 49522700945,
+      "files": [
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "historicalBlob": "d007df43e0b5c04388469043142db7752803efa6",
+          "verifiedHeadBlob": "d007df43e0b5c04388469043142db7752803efa6"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "historicalBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+          "verifiedHeadBlob": "7f194011029b5c889dfac210c9c26d73f5489c66"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "historicalBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+          "verifiedHeadBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "historicalBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+          "verifiedHeadBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "8663e88358371790041b86950958139654210822",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 376-377 meeting follow-up source integrity"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-43",
+      "historicalRunId": 49522700945,
+      "files": [
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "historicalBlob": "d007df43e0b5c04388469043142db7752803efa6",
+          "verifiedHeadBlob": "d007df43e0b5c04388469043142db7752803efa6"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "historicalBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+          "verifiedHeadBlob": "7f194011029b5c889dfac210c9c26d73f5489c66"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "historicalBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+          "verifiedHeadBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "8663e88358371790041b86950958139654210822",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 376-377 meeting follow-up source integrity"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-44",
+      "historicalRunId": 49523372860,
+      "files": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+          "verifiedHeadBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c"
+        },
+        {
+          "path": "src/analysis/report-archive-view.mjs",
+          "historicalBlob": "700fa517150e1949a31bd49a03abc56a2a2fefe5",
+          "verifiedHeadBlob": "700fa517150e1949a31bd49a03abc56a2a2fefe5"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+          "verifiedHeadBlob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "historicalBlob": "d007df43e0b5c04388469043142db7752803efa6",
+          "verifiedHeadBlob": "d007df43e0b5c04388469043142db7752803efa6"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "historicalBlob": "7f194011029b5c889dfac210c9c26d73f5489c66",
+          "verifiedHeadBlob": "7f194011029b5c889dfac210c9c26d73f5489c66"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "historicalBlob": "67f09618c770741758fe832378c71530e9321cfb",
+          "verifiedHeadBlob": "334015c15853229b388f13b25d42296b6d9a0aba"
+        },
+        {
+          "path": "tests/report-archive-view.test.mjs",
+          "historicalBlob": "83465df56e4b601e6efc66f29c0bedc921780a62",
+          "verifiedHeadBlob": "83465df56e4b601e6efc66f29c0bedc921780a62"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "historicalBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+          "verifiedHeadBlob": "c784761dd851c8527eca241a8ccff0d0d0670713"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "historicalBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259",
+          "verifiedHeadBlob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 443-444 report snapshot eligibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 421 report period boundaries"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/report-archive-view.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 378-379 report version context comparison"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 350-351 requirements 26-11 26-12 26-13 25-44 archive history"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 360-361 targeted hypothesis and institution browser evidence"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 354-355 requirements 25-10 25-12 25-18 25-20 25-23 shared lineage"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 376-377 meeting follow-up source integrity"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-45",
+      "historicalRunId": 49523372860,
+      "files": [
+        {
+          "path": "src/analysis/shared-report-followup.mjs",
+          "historicalBlob": "4c769be51685a0378a3a07b87590d24720725426",
+          "verifiedHeadBlob": "4c769be51685a0378a3a07b87590d24720725426"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+          "verifiedHeadBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+          "verifiedHeadBlob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "historicalBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f",
+          "verifiedHeadBlob": "5d59121aceb88e0d5a807b38462ca8385dd2536f"
+        },
+        {
+          "path": "tests/shared-report-followup.test.mjs",
+          "historicalBlob": "c87a07f76323ac650a766c6db87db33fc9f89be0",
+          "verifiedHeadBlob": "c87a07f76323ac650a766c6db87db33fc9f89be0"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "historicalBlob": "c784761dd851c8527eca241a8ccff0d0d0670713",
+          "verifiedHeadBlob": "c784761dd851c8527eca241a8ccff0d0d0670713"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-report-followup.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 380-381 report follow-up lineage"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 360-361 targeted hypothesis and institution browser evidence"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 354-355 requirements 25-10 25-12 25-18 25-20 25-23 shared lineage"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-92",
+      "historicalRunId": 49529851364,
+      "files": [
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+          "verifiedHeadBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+          "verifiedHeadBlob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "assets/knowledge-center.css",
+          "historicalBlob": "b5ca3b51524de035bf62254fc03381c74c47256f",
+          "verifiedHeadBlob": "b5ca3b51524de035bf62254fc03381c74c47256f"
+        },
+        {
+          "path": "tests/shared-report-copy.test.mjs",
+          "historicalBlob": "5d0d0e21a2768e52aea9faa023ea679ce2bab643",
+          "verifiedHeadBlob": "5d0d0e21a2768e52aea9faa023ea679ce2bab643"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        },
+        {
+          "path": "knowledge-center.html",
+          "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+          "verifiedHeadBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-report-copy.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-86",
+      "historicalRunId": 49529851364,
+      "files": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+          "verifiedHeadBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c"
+        },
+        {
+          "path": "src/analysis/shared-report-selection.mjs",
+          "historicalBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+          "verifiedHeadBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+          "verifiedHeadBlob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "tests/shared-report-selection.test.mjs",
+          "historicalBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+          "verifiedHeadBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        },
+        {
+          "path": "knowledge-center.html",
+          "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+          "verifiedHeadBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-report-selection.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-24",
+      "historicalRunId": 49529851364,
+      "files": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+          "verifiedHeadBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c"
+        },
+        {
+          "path": "src/analysis/shared-report-selection.mjs",
+          "historicalBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6",
+          "verifiedHeadBlob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+          "verifiedHeadBlob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "tests/shared-report-selection.test.mjs",
+          "historicalBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804",
+          "verifiedHeadBlob": "232d446bf1394fef6f5fa3c562ad0eddd841f804"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        },
+        {
+          "path": "knowledge-center.html",
+          "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+          "verifiedHeadBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-report-selection.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-25",
+      "historicalRunId": 49533130712,
+      "files": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "historicalBlob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
+          "verifiedHeadBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+          "verifiedHeadBlob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "historicalBlob": "f19dc2459a7113455cd2b31861d33b7ef8e7d19c",
+          "verifiedHeadBlob": "334015c15853229b388f13b25d42296b6d9a0aba"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        },
+        {
+          "path": "knowledge-center.html",
+          "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+          "verifiedHeadBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 443-444 report snapshot eligibility"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 421 report period boundaries"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    },
+    {
+      "id": "25-49",
+      "historicalRunId": 49539464773,
+      "files": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "historicalBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c",
+          "verifiedHeadBlob": "8b285ef66802afc43e3db63171373b794f6c9e1c"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "historicalBlob": "5d177871fdf0539d64b831a959426c4ef394b865",
+          "verifiedHeadBlob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "historicalBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad",
+          "verifiedHeadBlob": "178c766393e1cbe8ea96a9264acd7caa19372bad"
+        },
+        {
+          "path": "src/analysis/shared-weekly-delivery-review.mjs",
+          "historicalBlob": "85cc2c03806aec3061eb45500e0d559ed8a724d9",
+          "verifiedHeadBlob": "85cc2c03806aec3061eb45500e0d559ed8a724d9"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "historicalBlob": "78d58580fb2045b28030dd9cba0a1629a5317171",
+          "verifiedHeadBlob": "78d58580fb2045b28030dd9cba0a1629a5317171"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "historicalBlob": "8c462a37e4fc952365560523a7d1354909eedaff",
+          "verifiedHeadBlob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        },
+        {
+          "path": "tests/shared-weekly-delivery-review.test.mjs",
+          "historicalBlob": "ecdfe494976935e5d2eab6af58a1d4cd9c84b769",
+          "verifiedHeadBlob": "ecdfe494976935e5d2eab6af58a1d4cd9c84b769"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "historicalBlob": "54f553922d3cf7ff4c9fa7c4d964b2c72356bd52",
+          "verifiedHeadBlob": "54f553922d3cf7ff4c9fa7c4d964b2c72356bd52"
+        },
+        {
+          "path": "knowledge-center.html",
+          "historicalBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582",
+          "verifiedHeadBlob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "testStepEvidence": [
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Offline synthetic fixture browser regression"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion"
+            }
+          ]
+        },
+        {
+          "path": "tests/shared-weekly-delivery-review.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "D9 guarded server review UI (synthetic, no deploy)"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            }
+          ]
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "successfulSteps": [
+            {
+              "jobId": 152524454789,
+              "step": "Run node --test tests/phase2-comparison-axis.test.mjs tests/phase2-date-axis.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-manual-event-csv.test.mjs tests/market-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/market-overview.test.mjs tests/overview-continuous-path.test.mjs tests/overview-case-statistics.test.mjs tests/overview-case-detail.test.mjs tests/overview-risk-review.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-paired.test.mjs tests/phase2-forecast-events.test.mjs tests/phase2-warning-review.test.mjs tests/phase2-warning-regime.test.mjs tests/phase2-signal-contribution.test.mjs tests/shared-hypothesis-contribution.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-price-regime-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/institution-knowledge-case.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs tests/phase2-institution-revision.test.mjs tests/forecast-record-prototype.test.mjs tests/forecast-cohort-review.test.mjs tests/forecast-regime-review.test.mjs tests/knowledge-drafts.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-transport.test.mjs tests/common-review-session.test.mjs tests/shared-compose-context.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-knowledge-context-review.test.mjs tests/common-alert-review.test.mjs tests/shared-report-demo.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-context.test.mjs tests/knowledge-briefing.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-investor-filings.test.mjs tests/phase2-institution-archive.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-registry.test.mjs tests/phase2-institution-collection.test.mjs tests/briefing-evidence.test.mjs tests/briefing-review-archive.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/signal-case-control-review.test.mjs tests/pattern-requested-ma.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-derivative-evidence.test.mjs tests/phase2-option-evidence.test.mjs tests/phase2-pattern-tracking.test.mjs tests/phase2-pattern-followup.test.mjs tests/short-pattern-profile-review.test.mjs tests/audit-index-history.test.mjs tests/plan-short-profile-anchors.test.mjs tests/calendar-bound-profiles.test.mjs tests/dual-index-profiles.test.mjs tests/import-fred-index-csv.test.mjs tests/short-environment-matching.test.mjs tests/review-short-environment.test.mjs"
+            },
+            {
+              "jobId": 152524454789,
+              "step": "Explicit residual 448-449 monthly report delivery isolation"
+            }
+          ]
+        }
+      ],
+      "classification": "test-file-step-coverage-only",
+      "actualAcceptanceVerified": false
+    }
+  ],
+  "requirementCount": 33,
+  "actualAcceptanceVerified": false,
+  "executionAuthorized": false,
+  "modelEligible": false
+}

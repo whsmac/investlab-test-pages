@@ -1,0 +1,3 @@
+# D10 461 — supplemental regression evidence at verified 449
+
+All recorded test paths for 33 local decisions are explicitly named by successful steps of exact 449 run 49539464773. 32 decisions have at least one changed historical evidence blob; 25-49 matches its recorded source. Preserve old manifest; separate supplemental file records actual verified HEAD file identities and successful step references, not independent confirmation of every historical assertion. No new completion promotion, actual acceptance, or authorization. Later candidates not covered by this evidence. Candidate requires integration after predecessor checks.
