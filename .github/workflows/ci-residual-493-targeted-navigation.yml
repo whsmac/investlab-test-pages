@@ -1,4 +1,4 @@
-name: Residual 498 targeted market overview period regression (NO DEPLOY)
+name: Residual 500 targeted market overview chart extrema regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a32634e44c5e7e5fadffe7144f476ce0b52862b2
+          ref: 9e71a9b0c09c8961a2cd42a8269f883dd9354bf7
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "a32634e44c5e7e5fadffe7144f476ce0b52862b2"
+        run: test "$(git rev-parse HEAD)" = "9e71a9b0c09c8961a2cd42a8269f883dd9354bf7"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
