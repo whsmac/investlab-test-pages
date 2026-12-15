@@ -59,6 +59,28 @@ class TestCredit(unittest.TestCase):
         with self.assertRaises(ValueError):compare_treasury_credit(rows,s)
         with self.assertRaises(ValueError):compare_treasury_credit(rows,{'FED_DEL_CARD_SA':a},consent=True)
         with self.assertRaises(ValueError):compare_treasury_credit(rows,{'FED_DEL_CI_SA':{**a,'unit':'net_percent'}},consent=True)
+    def test_lag_comparison_fixed_cohort_and_missing_quarter(self):
+        dates=[dt.date(y,m,1) for y in range(2023,2027) for m in (1,4,7,10)]
+        first_days=[d+dt.timedelta(days=(7-d.weekday())%7) for d in dates]
+        rows=[(d.isoformat(),4,3+(i%3)*0.2) for i,d in enumerate(first_days)]
+        a={'unit':'percent','period_type':'quarter_label','definition':'all_bank_sa_delinquency_v1',
+           'rows':[[d.isoformat(),1+(i%4)*0.1] for i,d in enumerate(dates)]}
+        # Use exact decimal text for the synthetic rates, not binary arithmetic artifacts.
+        rows=[(d,x,round(y,2)) for d,x,y in rows]
+        r=compare_treasury_credit(rows,{'FED_DEL_CI_SA':a},consent=True)
+        for name,n in [('full',10),('recent',7)]:
+            z=r[name]['lagComparison']
+            self.assertEqual(z['baseQuarterCount'],n)
+            self.assertEqual([x['lagQuarters'] for x in z['lags']],list(range(5)))
+            self.assertTrue(all(x['pairs']==n and x['sameDirection']+x['oppositeDirection']+x['zeroEither']==n for x in z['lags']))
+            self.assertFalse(z['bestLagSelected']);self.assertIsNone(z['independentSampleCount']);self.assertIsNone(z['predictiveResults'])
+        missing={**a,'rows':[x for x in a['rows'] if x[0]!='2024-07-01']}
+        z=compare_treasury_credit(rows,{'FED_DEL_CI_SA':missing},consent=True)['full']['lagComparison']
+        self.assertEqual(z['baseQuarterCount'],4)
+        self.assertTrue(all(x['pairs']==4 for x in z['lags']))
+        short=compare_treasury_credit(rows[:4],{'FED_DEL_CI_SA':a},consent=True)['full']['lagComparison']
+        self.assertEqual(short['baseQuarterCount'],0)
+        self.assertTrue(all(x['correlation'] is None for x in short['lags']))
     def test_recorded_summary(self):
         p=Path(__file__).resolve().parents[1]/'docs/phase2'
         r=json.loads((p/'bank-credit-descriptive-20261215.json').read_text())
