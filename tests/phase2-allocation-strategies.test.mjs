@@ -27,3 +27,20 @@ test('guards invalid configs and zero-price assets; impossible floor is shown no
  const c={...config,mixWeights:{growth:100,defensive:0,leveraged:0,cash:0}};
  assert.equal(get(compareAllocationStrategies(short,c),'base','mixed').rows[0].floorShortfall,0);
 });
+
+test('384-385 gross turnover separates initial allocation from later trades',()=>{
+ const r=compareAllocationStrategies(input,config);
+ for(const scenario of r.results)for(const s of scenario.strategies){
+  eq(s.subsequentTurnover,s.rows.reduce((a,x)=>a+x.turnover,0));
+  eq(s.totalTurnover,s.initialTurnover+s.subsequentTurnover);
+  assert.ok(s.initialTurnover>=0&&s.subsequentTurnover>=0);
+ }
+ eq(get(r,'base','hold').totalTurnover,0);
+ eq(get(r,'base','mixed').initialTurnover,400);
+ eq(get(r,'base','mixed').subsequentTurnover,0);
+ eq(get(r,'base','dip-staged').initialTurnover,0);
+ eq(get(r,'base','dip-staged').subsequentTurnover,100);
+ assert.equal(r.turnoverBasis,'gross-risk-asset-buy-plus-sell-not-net-cash');
+ assert.equal(r.transactionCostsIncluded,false);
+ assert.equal(r.actualOrders,false);
+});
