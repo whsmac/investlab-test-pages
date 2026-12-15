@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {sampleOverviewRisk} from '../src/analysis/overview-risk-review.mjs';
-import {reviewCompoundRiskCandidate} from '../src/analysis/shared-compound-risk-candidate.mjs';
+import {reviewCompoundRiskCandidate,reviewDeclaredRapidRule} from '../src/analysis/shared-compound-risk-candidate.mjs';
 const opts={asOf:'2024-04-03T00:00:00Z',consent:true};
 function fixture(){
  const p=sampleOverviewRisk(),a=structuredClone(p.assessments.at(-1));a.asOf=p.checkpoints[2].asOf;a.recordedAt=a.asOf;a.score=40;p.assessments.splice(2,0,a);
@@ -93,3 +93,5 @@ test('577 long scenario uses exact same compound review and rejects future or mi
  assert.throws(()=>reviewLongCompoundRisk(context,{...p,assessments:[{asOf,recordedAt:'2024-01-26T00:00:00Z'}]},{consent:true}));
  assert.throws(()=>reviewLongCompoundRisk({...context,baseDate:'9999-01-01'},{...p,checkpoints:[{label:'future',asOf:'9999-01-01T00:00:00Z'}]},{consent:true}));
 });
+
+test('declared rapid rule reusable without promoting missing, stale or window-exceeded evidence',()=>{const r=reviewCompoundRiskCandidate(fixture(),opts),rule={minIncreasePointsPerDay:1,maxElapsedDays:30};assert.equal(reviewDeclaredRapidRule(r.change).status,'not-declared');const hit=reviewDeclaredRapidRule(r.change,rule);assert.equal(hit.match,true);assert.equal(hit.actualRapidDeterioration,null);assert.equal(hit.modelEligible,false);assert.equal(hit.actualAlertsEnabled,false);assert.equal(reviewDeclaredRapidRule(r.change,{...rule,maxElapsedDays:7}).reason,'elapsed-window-exceeded');assert.equal(reviewDeclaredRapidRule(r.change,{...rule,minIncreasePointsPerDay:2}).match,false);const stale=reviewCompoundRiskCandidate(fixture(),{...opts,asOf:'2024-05-01T00:00:00Z'});assert.equal(reviewDeclaredRapidRule(stale.change,rule).reason,'stale-snapshot');for(const bad of [{minIncreasePointsPerDay:0,maxElapsedDays:1},{minIncreasePointsPerDay:1,maxElapsedDays:1.5},{minIncreasePointsPerDay:1,maxElapsedDays:31},{...rule,other:true}])assert.throws(()=>reviewDeclaredRapidRule(r.change,bad));});

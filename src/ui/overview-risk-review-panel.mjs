@@ -1,7 +1,7 @@
 import {reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains} from '../analysis/overview-risk-review.mjs';
 import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
-import {reviewCompoundRiskCandidate} from '../analysis/shared-compound-risk-candidate.mjs';
+import {reviewCompoundRiskCandidate,reviewDeclaredRapidRule} from '../analysis/shared-compound-risk-candidate.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 const $=id=>document.getElementById(id),el=(tag,s)=>{const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;};
 const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:3}):'미확인';
@@ -29,6 +29,18 @@ function indicatorChart(d,series,sample){
   info.replaceChildren(...[(sample?'가상 예제 · 실제 시장 아님':'로컬 제공 기록 · 출처 미검증'),'기준시점: '+p.asOf,'자료 상태: '+indicatorStatus[p.status],'그래프 표시값: '+num(p.value)+(active.unit?' '+active.unit:''),'선택 당시 기록값 (지연 포함): '+num(p.recordedValue)+(active.unit?' '+active.unit:''),'관측일: '+(p.observationDate??'미확인'),'발표일시: '+(p.publishedAt??'미확인'),'가용일시: '+(p.availableAt??'미확인'),'출처 식별자: '+(active.sourceId??'미확인'),'근거 참조: '+(p.evidenceRef??'미확인'),'자료 버전: '+(p.versionId??'미확인'),repeat,'독립적인 출처·발표 검증 미완료 · 실제 위험수준 및 알림 미산정'].map(x=>el('p',x)));dialog.showModal();};
  return wrap;
 }
+function rapidResearchControl(change){
+ const section=el('section');section.id='orRapidReview';section.append(el('h4','종합 연구점수 급속 변화 조건 비교'),el('p','입력한 연구 기준으로 인접한 종합 선언 점수의 일평균 상승을 비교합니다. 기본 임계값은 제공하지 않으며, 실제 급속 위험이나 개별 분야의 악화를 판정하지 않습니다.'));
+ const threshold=el('input');threshold.id='orRapidRate';threshold.type='number';threshold.min='0';threshold.step='any';threshold.inputMode='decimal';const rateLabel=el('label','최소 상승폭 (점/달력일)');rateLabel.htmlFor=threshold.id;
+ const window=el('input');window.id='orRapidDays';window.type='number';window.min='1';window.max='30';window.step='1';window.inputMode='numeric';const windowLabel=el('label','최대 비교 간격 (1~30달력일)');windowLabel.htmlFor=window.id;
+ const apply=el('button','연구 조건 비교');apply.id='orRapidApply';apply.type='button';const clear=el('button','조건 초기화');clear.id='orRapidClear';clear.type='button';const status=el('p','연구 기준 미입력 · 판단 보류');status.id='orRapidStatus';status.setAttribute('role','status');
+ const invalidated=()=>{status.textContent='연구 기준 변경 · 비교 실행 필요';apply.disabled=!threshold.value||!window.value;};threshold.oninput=window.oninput=invalidated;apply.disabled=true;
+ const reasons={'stale-snapshot':'오래된 분석자료','adjacent-assessment-missing':'인접 평가 누락','method-changed':'평가방법 변경','record-order-unconfirmed':'기록 순서 미확인','elapsed-window-exceeded':'입력한 최대 비교 간격 초과','comparison-unavailable':'비교 근거 부족'};
+ apply.onclick=()=>{try{const minIncreasePointsPerDay=threshold.valueAsNumber,maxElapsedDays=window.valueAsNumber;const r=reviewDeclaredRapidRule(change,{minIncreasePointsPerDay,maxElapsedDays});status.textContent=(r.status==='research-comparison'?(r.match?'연구 조건 충족':'연구 조건 미충족')+' · 실제 위험 판정 아님':'비교 보류 · '+(reasons[r.reason]??'비교 근거 부족'))+' · 입력 기준 '+minIncreasePointsPerDay+'점/일 이상 · '+maxElapsedDays+'일 이내';}catch{status.textContent='입력 오류 · 양수 상승폭과 1~30의 정수 일수를 입력하세요.';}};
+ clear.onclick=()=>{threshold.value='';window.value='';apply.disabled=true;status.textContent='연구 기준 미입력 · 판단 보류';};
+ const controls=el('div');controls.className='or-rapid-controls';controls.append(rateLabel,threshold,windowLabel,window,apply,clear);section.append(controls,status,el('p','현재 열린 검토 화면에서만 사용하며 저장·발령·모델 반영·이메일 전송을 하지 않습니다. 조건 미충족은 시장 정상 판정이 아닙니다.'));
+ return section;
+}
 function render(r,sample,compound){
  const out=$('orOutput');out.replaceChildren();$('orStatus').textContent=(sample?'가상 예제 · 실제 시장 아님':'로컬 사용자 제공 기록 · 출처 및 실제 발령 미검증')+' · '+MARKET_INDEX_NAMES[r.ticker]+' · '+r.asOf;
  out.append(el('h3','기록된 연구용 평가 (실제 위험수준 아님)'),el('p',r.current.assessment?r.current.level+' · '+num(r.current.score)+'점 · 동일 단계 연속 기록 '+r.consecutiveRecordedChecks+'회':'판단 보류 · 마지막 기준시점 평가 없음'),el('p','실제 발령일·지속기간·현재 위험수준은 미확인. 과거 기록 사이의 연속 상태를 가정하지 않습니다.'));
@@ -42,6 +54,7 @@ function render(r,sample,compound){
  }
  const change=compound.change,review=el('section');review.id='orCompoundReview';
  review.append(el('h3','위험 변화·복합 근거 검토 (미검증)'),el('p',change.status==='review-candidate'?'기록 점수 변화 '+num(change.declaredScoreChange)+'점 / '+num(change.elapsedDays)+'일 · 일평균 '+num(change.scoreChangePerCalendarDay)+'점 · 가속도 '+num(change.scoreAccelerationPerCalendarDaySquared)+'점/일²':'비교 보류 · '+({'stale-snapshot':'오래된 분석자료','adjacent-assessment-missing':'인접 평가 누락','method-changed':'평가방법 변경','record-order-unconfirmed':'기록 순서 미확인'}[change.reason]??change.reason)),el('p','복합 검토 후보: '+(compound.compoundReviewCandidate?'해당':'판단 보류 또는 조건 미충족')+' · 새 관측 지지 분야 '+compound.supportingDomainsWithNewObservations.length+'개 · 원본 그룹 '+compound.sourceGroups.length+'개 (독립 증거 아님)'),el('p','급속 악화 기준 및 실제 위험 해소 미검증 · 실제 알림 발행 없음'));
+ review.append(rapidResearchControl(change));
  for(const row of compound.rows)review.append(el('p',row.label+' · '+(row.supportNote?'지지 '+row.supportNote:'')+' '+(row.counterNote?'반대 '+row.counterNote:'')+' · 관측 변화 '+num(row.rawDelta)+' '+(row.unit??'')+' · 위험방향 미확인'));
  const overlap=compound.overlap,overlapSection=el('details');overlapSection.id='orDomainOverlap';
  overlapSection.append(el('summary','위험분야 동시 발생 연구'),el('p','선언된 지표 가설의 관측 시점 중첩입니다. 위험 악화 확정, 인과 또는 독립 증거가 아닙니다. 미선언·자료 부족 분야는 판단 보류합니다.'));

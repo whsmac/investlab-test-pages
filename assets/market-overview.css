@@ -24,3 +24,5 @@
 .oe-markers-hidden [data-marker-family]:not([data-marker-family=""]){display:none!important}
 
 .or-indicator-chart{min-width:0;overflow-wrap:anywhere}.or-indicator-chart select{display:block;max-width:100%;min-width:0;min-height:44px;font:inherit;margin:4px 0 8px}.or-indicator-chart svg{max-width:100%}.or-indicator-dialog p{overflow-wrap:anywhere}
+
+.or-rapid-controls{display:flex;flex-direction:column;gap:6px;max-width:420px;min-width:0}.or-rapid-controls input{width:100%;max-width:100%;box-sizing:border-box;min-height:44px;font:inherit}.or-rapid-controls button{min-height:44px}

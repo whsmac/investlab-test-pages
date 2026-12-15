@@ -58,10 +58,20 @@ function reviewDomainOverlap(risk,timeline){
  return {...empty,status:'research-only',checkpoints:clean,pairs,current:clean.at(-1)};
 }
 
+// Same existing review gate; explicit researcher-entered threshold is not calibrated or operational.
+export function reviewDeclaredRapidRule(change,rapidRule=null){
+ const base={match:null,actualRapidDeterioration:null,modelEligible:false,actualAlertsEnabled:false};
+ if(rapidRule===null)return {...base,status:'not-declared',reason:'no-rule'};
+ req(rapidRule&&typeof rapidRule==='object'&&!Array.isArray(rapidRule)&&Object.keys(rapidRule).length===2&&Object.hasOwn(rapidRule,'minIncreasePointsPerDay')&&Object.hasOwn(rapidRule,'maxElapsedDays')&&Number.isFinite(rapidRule.minIncreasePointsPerDay)&&rapidRule.minIncreasePointsPerDay>0&&Number.isInteger(rapidRule.maxElapsedDays)&&rapidRule.maxElapsedDays>=1&&rapidRule.maxElapsedDays<=30,'급속 변화 연구 기준 오류');
+ if(change?.status!=='review-candidate'||!Number.isFinite(change.elapsedDays)||change.elapsedDays<=0||!Number.isFinite(change.scoreChangePerCalendarDay))return {...base,status:'insufficient',reason:change?.reason??'comparison-unavailable'};
+ if(change.elapsedDays>rapidRule.maxElapsedDays)return {...base,status:'insufficient',reason:'elapsed-window-exceeded'};
+ return {...base,status:'research-comparison',reason:'explicit-uncalibrated-rule',match:change.scoreChangePerCalendarDay>=rapidRule.minIncreasePointsPerDay};
+}
+
 export function reviewCompoundRiskCandidate(packet,{asOf,consent=false,maxAgeDays=7,rapidRule=null}={}){
  const change=reviewRiskChangeCandidate(packet,{asOf,consent,maxAgeDays});
  const risk=reviewOverviewRisk(packet,{now:asOf,consent:true}),current=risk.current.assessment,prior=risk.history.at(-2)?.assessment;
- if(rapidRule!==null)req(rapidRule&&Object.keys(rapidRule).length===2&&Number.isFinite(rapidRule.minIncreasePointsPerDay)&&rapidRule.minIncreasePointsPerDay>0&&Number.isInteger(rapidRule.maxElapsedDays)&&rapidRule.maxElapsedDays>=1&&rapidRule.maxElapsedDays<=30,'급속 변화 연구 기준 오류');
+ const rapidReview=reviewDeclaredRapidRule(change,rapidRule);
  const timeline=buildRiskTimeline(packet.records,{checkpoints:packet.checkpoints,bindings:packet.bindings});
  const previous=timeline.snapshots.at(-2),now=risk.latest;
  const currentSupport=new Map((current?.support??[]).map(x=>[x.indicatorId,x.note])),currentCounter=new Map((current?.counter??[]).map(x=>[x.indicatorId,x.note]));
@@ -79,6 +89,6 @@ export function reviewCompoundRiskCandidate(packet,{asOf,consent=false,maxAgeDay
  const domains=now.domains.map(d=>({...d,supportIndicatorIds:rows.filter(r=>r.domainId===d.id&&r.supportNote!==null).map(r=>r.indicatorId),counterIndicatorIds:rows.filter(r=>r.domainId===d.id&&r.counterNote!==null).map(r=>r.indicatorId),newObservationSupportIds:rows.filter(r=>r.domainId===d.id&&r.supportNote!==null&&r.advancedObservation).map(r=>r.indicatorId),riskDirection:null}));
  const supportive=domains.filter(d=>d.newObservationSupportIds.length>0);
  const comparable=change.status==='review-candidate';
- const rapidReviewMatch=rapidRule&&comparable&&change.elapsedDays<=rapidRule.maxElapsedDays?change.scoreChangePerCalendarDay>=rapidRule.minIncreasePointsPerDay:null;
- return {overlap:reviewDomainOverlap(risk,timeline),change,rows,domains,sourceGroups:[...groups.values()],supportingDomainsWithNewObservations:supportive.map(d=>d.id),compoundReviewCandidate:comparable&&change.scoreDirection==='increased'&&supportive.length>=2,rapidRule:rapidRule?{...rapidRule}:null,rapidReviewMatch,rapidDeterioration:null,independentDomainRiskCount:null,independentSourcesVerified:false,riskScore:null,actualAlertsEnabled:false,popupEligible:false,modelEligible:false,notice:null};
+ const rapidReviewMatch=rapidReview.match;
+ return {overlap:reviewDomainOverlap(risk,timeline),change,rows,domains,sourceGroups:[...groups.values()],supportingDomainsWithNewObservations:supportive.map(d=>d.id),compoundReviewCandidate:comparable&&change.scoreDirection==='increased'&&supportive.length>=2,rapidRule:rapidRule?{...rapidRule}:null,rapidReviewMatch,rapidReview,rapidDeterioration:null,independentDomainRiskCount:null,independentSourcesVerified:false,riskScore:null,actualAlertsEnabled:false,popupEligible:false,modelEligible:false,notice:null};
 }
