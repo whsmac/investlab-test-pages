@@ -1,4 +1,4 @@
-name: Residual 475 exact event selection boundary and cumulative checks (NO DEPLOY)
+name: Residual 476 exact local liquidity evidence and cumulative checks (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 475
-            sha: a376b805d64523dfbbfc0f5b8b3931dff8deb95c
+          - stage: 476
+            sha: a7d32ed44d00ee89ec348914eb6415c50a34b15c
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -214,8 +214,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 475
-            sha: a376b805d64523dfbbfc0f5b8b3931dff8deb95c
+          - stage: 476
+            sha: a7d32ed44d00ee89ec348914eb6415c50a34b15c
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -235,8 +235,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 475
-            sha: a376b805d64523dfbbfc0f5b8b3931dff8deb95c
+          - stage: 476
+            sha: a7d32ed44d00ee89ec348914eb6415c50a34b15c
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -284,8 +284,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 475
-            sha: a376b805d64523dfbbfc0f5b8b3931dff8deb95c
+          - stage: 476
+            sha: a7d32ed44d00ee89ec348914eb6415c50a34b15c
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -527,6 +527,8 @@ jobs:
         run: node --test tests/phase2-remaining-evidence-actions.test.mjs
       - name: Explicit residual 292 acceptance dependencies
         run: node --test tests/phase2-acceptance-dependencies.test.mjs
+      - name: Explicit residual 476 local descriptive evidence consistency
+        run: node --test tests/phase2-a01-liquidity-comparison.test.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
