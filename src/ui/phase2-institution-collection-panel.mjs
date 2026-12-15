@@ -3,7 +3,7 @@ import {reviewCollectionPacket,reviewFedStatus} from '../analysis/phase2-institu
 const $=id=>document.getElementById(id);
 const section=$('institutionCollectionReview'),active=()=>!section.hidden&&$('institutionTab').value==='collection';
 const empty=()=>({format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[],jobs:[],events:[]});
-const labels={'not-checked':'미점검','retry-pending':'재시도 필요','repeated-failure':'반복 실패','rights-blocked':'권리 제한','no-new-release':'신규 발표 없음 (입력 기록)','review-pending':'등록자료 검토 대기','verified':'입력 검토 완료','rejected':'검토 반려'};
+const labels={'not-checked':'미점검 · 발표 여부 미확인','retry-pending':'재시도 필요','repeated-failure':'반복 실패','rights-blocked':'권리 제한','no-new-release':'신규 발표 미관측 (미발표 확인 아님)','explicit-nonpublication':'미발표 명시 근거 입력 · 독립 검증 전','review-pending':'등록자료 검토 대기','verified':'입력 검토 완료','rejected':'검토 반려'};
 const cadence={daily:'매일',weekly:'매주',monthly:'매월',quarterly:'분기',annual:'연간','on-release':'발표 시'};
 let packet=empty(),fedStatus=null,epoch=0;
 function line(root,tag,text){const n=document.createElement(tag);n.textContent=text;root.append(n);return n;}
@@ -36,7 +36,7 @@ function show(){
  line(legacy,'p','추가 연구 출처 후보: '+ADDITIONAL_RESEARCH_CANDIDATES.join(' · '));
  const d=line(root,'details','');line(d,'summary','등록 수집처 및 입력 상태 보기');
  for(const s of r.sources){line(d,'p',s.name+' · '+cadence[s.cadence]+' · '+(s.rights==='authorized'?'권리 확인 입력값 (독립 검증 전)':'자동수집 권리 미확인/제한'));}
- for(const j of r.results)line(d,'p',j.id+' · '+j.title+' · '+labels[j.state]+' · 실패 횟수 '+j.attempts+' · 버전 '+(j.versionRef??'미확인'));
+ for(const j of r.results){const item=line(d,'article','');item.dataset.collectionJob=j.id;line(item,'p',j.id+' · '+j.title+' · '+labels[j.state]+' · 실패 횟수 '+j.attempts+' · 버전 '+(j.versionRef??'미확인'));if(j.nonpublicationEvidence){const e=j.nonpublicationEvidence;line(item,'p','해당 자료 미발표 명시 원문: '+e.quote+' · 확인 입력 시점 '+e.at+' · 이후 발표 여부 미확인');const link=line(item,'a','입력 근거 원문');link.href=e.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';}else if(!j.versionRef)line(item,'p','자료 미확보 · 미발표 여부 단정 불가');}
 }
 function clear(){++epoch;packet=empty();fedStatus=null;$('icFile').value='';show();}
 function reset(){$('icConsent').checked=false;clear();}
