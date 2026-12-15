@@ -1,4 +1,4 @@
-name: Residual 634 forecast index name regression (NO DEPLOY)
+name: Residual 635 shared lookup mobile regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,20 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a447d4c0387438b96d224b9c39ff416d0d09c32c
+          ref: d74dc1b701a5620475efd44480815e3af9ab5ae9
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "a447d4c0387438b96d224b9c39ff416d0d09c32c"
+        run: test "$(git rev-parse HEAD)" = "d74dc1b701a5620475efd44480815e3af9ab5ae9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Model definitions and comparison regression
         run: |
-          node --test tests/phase2-forecast-view.test.mjs tests/market-overview.test.mjs tests/phase2-menu-integration.test.mjs
+          node --test tests/shared-knowledge-lookup.test.mjs tests/phase2-menu-integration.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline forecast and overview regression
-        run: node --test tests/forecast-view.browser.test.mjs tests/market-overview.browser.test.mjs
+      - name: Offline shared lookup and navigation regression
+        run: node --test tests/shared-knowledge-lookup.browser.test.mjs tests/phase2-navigation.browser.test.mjs
