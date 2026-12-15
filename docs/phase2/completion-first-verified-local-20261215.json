@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "8acc6f628c8bc1237682331365256d1dd37b6539",
+  "verifiedDevHead": "c4e66ccd65169998b10f4aff5a164df3c955eaac",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7238,6 +7238,43 @@
       },
       "remaining": [
         "Actual independently validated NDX/SPX composite risk, risk spread, empirical calibration of confidence, authentic source verification and operational acceptance remain pending. B status retained."
+      ]
+    },
+    {
+      "ids": [
+        "22-43"
+      ],
+      "stage": "D5",
+      "scope": "649 replaces static five-category list with dated categorical position concept in top long-horizon regime review. Uses already validated ticker/method/cutoff records, last two years points only, explicitly missing candidate lane and most recent record outlined; no interpolated cycle, ordinal numeric axes, automatic current regime, market direction or future transition. Adjacent recorded candidate change distinguished from unknown; actual index and risk score plots remain separate. Synthetic local UI at desktop and mobile, no real source/account/model/alert.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-regime-review.mjs",
+          "blob": "230f22d67bb73d6bb0550b6e5169cc9a8e2fdf41"
+        },
+        {
+          "path": "src/ui/phase2-regime-panel.mjs",
+          "blob": "1d0a5168edc2cb9fcde2cf3ab4181e0741558363"
+        },
+        {
+          "path": "tests/phase2-regime-review.test.mjs",
+          "blob": "06100cc15017c4cfb6d75c2a6c07200c8aab09cb"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "868f5b60ec71255d91a7ca8666a72e45c458287f"
+        }
+      ],
+      "ci": {
+        "runId": 49634406320,
+        "jobId": 152863971099,
+        "test": "Exact candidate SHA; 21 unit tests, 587-row audit; 2 isolated regime and policy browser suites including 1280/390/320 position chart; alternate hosted-runner dependency setup, original dependency setup delayed",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual current regime calculation, empirical risk/transition calibration, real market path confirmation and operational device/user acceptance remain pending; B retained."
       ]
     }
   ]
