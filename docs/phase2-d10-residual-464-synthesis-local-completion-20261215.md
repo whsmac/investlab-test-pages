@@ -1,0 +1,3 @@
+# D10 residual 464 — 25-40 verified local completion
+
+Exact integrated 455 c4095947f6cb693a0fc726d43ba7d4b7c9821717, run 49540925249 all four jobs success, contextual synthesis task step success. Reuse the existing synthesis worksheet and manual draft/consent flow. Selected source relationship and editable unresolved issue/hypothesis support bounded local suggestions only, not verified results or AI-generated conclusions. Initial route B, candidate A35/B237/C205/D58. Preserve all prior decisions, 463 partial subcriteria, 587 original rows and 0 operational acceptance. No external AI, real member data, DB, delivery, deployment, model or other approval. Candidate record awaits integration after preceding checks.

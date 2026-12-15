@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "efbbc8bef58f89ece2c2b497b427182cce537809",
+  "verifiedDevHead": "c4095947f6cb693a0fc726d43ba7d4b7c9821717",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1412,6 +1412,48 @@
       "remaining": [
         "Actual shared records, authenticated users/server, AI synthesis validation and operational acceptance not verified."
       ]
+    },
+    {
+      "id": "25-40",
+      "stage": "D9",
+      "original": "주요 토의 안건 및 후속 연구과제 자동 제안; 상세조건: 쟁점·미해결 가설 중심의 짧은 제안, 사용자 보완.",
+      "scope": "Local synthetic synthesis worksheet suggests three bounded research review tasks from selected lineage and user-entered differences, unresolved issues and hypothesis; refreshes suggestions after edits and retains user-controlled draft and consent. No automatic AI inference or research conclusion.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-synthesis-review.mjs",
+          "blob": "5b410c651eac3c2515cf1c7624980051327ddaff"
+        },
+        {
+          "path": "src/ui/shared-synthesis-demo-panel.mjs",
+          "blob": "89678b1a3aab9c0b13622da4d9548bcf72c540b8"
+        },
+        {
+          "path": "tests/shared-synthesis-review.test.mjs",
+          "blob": "59e8ddf72ffd6d6bc5a3cbb95d165e3f9104e09a"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "43ebaccf922632c53d4b29acc53afd76d391f160"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "ci": {
+        "runId": 49540925249,
+        "jobId": 152529583102,
+        "test": "Explicit residual 454-455 contextual synthesis task suggestions; offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated collaboration, live research evidence, AI-assisted synthesis, actual meeting and operational acceptance remain unverified."
+      ]
     }
   ],
   "pending": [
@@ -1444,11 +1486,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 34,
+    "developmentCompletionVerified": 35,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 34,
-      "B": 238,
+      "A": 35,
+      "B": 237,
       "C": 205,
       "D": 58
     }
