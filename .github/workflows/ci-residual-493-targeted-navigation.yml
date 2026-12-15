@@ -1,4 +1,4 @@
-name: Residual 604 offline event research record and regression (NO DEPLOY)
+name: Residual 605-606 offline follow-up record and regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,11 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fe33d32bb76de6e047c90f55d4eb9daf61080369
+          ref: e2878786e2e96ba254d90f32c14148b677115227
           fetch-depth: 2
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "fe33d32bb76de6e047c90f55d4eb9daf61080369"
+        run: test "$(git rev-parse HEAD)" = "e2878786e2e96ba254d90f32c14148b677115227"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -25,5 +25,5 @@ jobs:
           node scripts/audit-phase2-requirements.mjs
       - name: Check research record and documentation only change
         run: |
-          test -f docs/phase2/research/residual-604-existing-spx-event-research-20261216.md
-          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "docs/phase2/research/residual-604-existing-spx-event-research-20261216.md"
+          test -f docs/phase2/research/residual-605-606-offline-followup-20261216.md
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "docs/phase2/research/residual-605-606-offline-followup-20261216.md"
