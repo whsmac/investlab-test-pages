@@ -1,4 +1,4 @@
-name: Residual 460 exact local completion record and cumulative checks (NO DEPLOY)
+name: Residual 461-462 exact regression evidence and local completion record (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 460
-            sha: b4abd5336cc75fe92b74306121eaa5b77ef5fc10
+          - stage: 462
+            sha: f8eb71be242877bcc3811d2613b2aa6d39369416
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -210,8 +210,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 460
-            sha: b4abd5336cc75fe92b74306121eaa5b77ef5fc10
+          - stage: 462
+            sha: f8eb71be242877bcc3811d2613b2aa6d39369416
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -231,8 +231,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 460
-            sha: b4abd5336cc75fe92b74306121eaa5b77ef5fc10
+          - stage: 462
+            sha: f8eb71be242877bcc3811d2613b2aa6d39369416
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -280,8 +280,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 460
-            sha: b4abd5336cc75fe92b74306121eaa5b77ef5fc10
+          - stage: 462
+            sha: f8eb71be242877bcc3811d2613b2aa6d39369416
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
