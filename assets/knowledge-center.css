@@ -26,3 +26,18 @@ input:not([type=checkbox]),select{font:inherit;width:100%;min-width:0;background
 }
 
 #peerPatternResearch,#peerPatternResearch fieldset,#peerPatternResearch textarea{min-width:0;max-width:100%;overflow-wrap:anywhere}#peerPatternResearch textarea{width:100%}
+
+/* Residual 293: mobile quick-entry text and touch targets (17-23). Scoped to avoid changing private workflows. */
+@media(max-width:650px){
+ #quickResearchEntry{font-size:18px;line-height:1.5;overflow-wrap:anywhere}
+ #quickResearchEntry h2{font-size:20px;line-height:1.4}
+ #quickResearchEntry .muted,#quickResearchEntry .check{font-size:17px;line-height:1.55}
+ #quickResearchEntry textarea{font-size:18px;line-height:1.55;min-height:132px}
+ #quickResearchEntry button,#quickResearchEntry summary,#quickResearchEntry input[type=file]{font-size:17px;min-height:48px;max-width:100%;white-space:normal}
+ #quickResearchEntry summary{padding-block:11px;line-height:1.5}
+ #quickResearchEntry .check{min-height:48px;padding-block:8px;align-items:center}
+ #quickResearchEntry .check input{width:22px;height:22px;margin:0}
+ #quickResearchEntry input[type=file]{width:100%}
+ #quickResearchEntry input[type=file]::file-selector-button{font:inherit;min-height:44px;max-width:100%}
+ #quickResearchEntry button:focus-visible,#quickResearchEntry summary:focus-visible,#quickResearchEntry input:focus-visible,#quickResearchEntry textarea:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
+}
