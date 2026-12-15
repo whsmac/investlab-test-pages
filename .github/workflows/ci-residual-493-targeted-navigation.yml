@@ -1,30 +1,27 @@
-name: Residual 500 targeted market overview chart extrema regression (NO DEPLOY)
+name: Residual 502 local VIX review tests (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
 permissions:
   contents: read
 jobs:
-  overview:
+  local-review:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9e71a9b0c09c8961a2cd42a8269f883dd9354bf7
+          ref: 30714b5a84b8fd02d0dfba981cdd8ec0eb03176a
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "9e71a9b0c09c8961a2cd42a8269f883dd9354bf7"
+        run: test "$(git rev-parse HEAD)" = "30714b5a84b8fd02d0dfba981cdd8ec0eb03176a"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Unit regression and approved requirement audit
-        run: |
-          node --test tests/market-overview.test.mjs tests/phase2-common-contracts.test.mjs
-          node scripts/audit-phase2-requirements.mjs
-      - name: Install browser test dependency
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
-      - name: Offline market overview three-width browser regression
-        run: node --test tests/market-overview.browser.test.mjs
+      - name: Synthetic local review tests only; no source file upload
+        run: python -m unittest discover -s tests -p 'test_review_vix_intraday_persistence.py' -v
+      - name: Approved requirement audit
+        run: node scripts/audit-phase2-requirements.mjs
