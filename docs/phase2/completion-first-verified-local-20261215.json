@@ -3308,6 +3308,60 @@
       "remaining": [
         "Notebook record linkage under condition changes, monthly and specialist chart scope, actual device and operational acceptance."
       ]
+    },
+    {
+      "ids": [
+        "23-89",
+        "23-90"
+      ],
+      "stage": "D4",
+      "scope": "542 exact candidate cd227c7: daily/monthly discovery, selected event detail and specialist decline/surge/weekly event anchors use common type styles and independent marker visibility; original anchor labels preserved, non-event price milestones retained. Overview and forecast browser regressions passed. Six selected pattern, long-risk and institution UI modules inspected and no shared event-marker calls found; not exhaustive repository-wide mapping.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "7baa3d368fb09a3a700a70e9b58965200f197ff4"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "945f3f3f455478167450661b703764819bccc41f"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "fe0b607c70f0b84f5fca5ea96b39bfdf59b46a04"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "5e338e74be240a9cb2fd899978d7d1a62795068c"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "92308c1f0bee3c6b48625ab369271299852299e9"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "7ca4cdbb1565815fabd90ebcbf6081e704cf9cb8"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "c545934dc24bfd1d6345e9da3ae6453a3b63b539"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "8682cbaa759f5a4a0ee877546e5734e5c622845f"
+        }
+      ],
+      "ci": {
+        "runId": 49569266226,
+        "jobId": 152630001315,
+        "test": "Unit regression and approved requirement audit; offline event research, overview and forecast browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Exhaustive applicable graph mapping and all type-filter combinations, actual device acceptance. Do not add event functionality to unrelated price-only charts."
+      ]
     }
   ]
 }
