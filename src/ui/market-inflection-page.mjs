@@ -13,9 +13,10 @@ let linkedEvent=null;
 function readEventLink(){
  const p=new URLSearchParams(location.hash.slice(1)),ticker=p.get('ticker'),id=p.get('event'),mode=p.get('mode');
  if(!p.has('event'))return;
+ const invalidKeys=[...p.keys()].some(k=>!['ticker','mode','event'].includes(k))||['ticker','mode','event'].some(k=>p.getAll(k).length!==1);
  const prefixes={decline:'DD-',surge:'UP-',weekly:'MA-'},prefix=Object.hasOwn(prefixes,mode)?prefixes[mode]:null;
- if(!['NDX','SPX'].includes(ticker)||!prefix||!id.startsWith(prefix)||!/^\d{4}-\d{2}-\d{2}$/.test(id.slice(3))||!Number.isFinite(Date.parse(id.slice(3)))||new Date(Date.parse(id.slice(3))).toISOString().slice(0,10)!==id.slice(3)){
-  $('linkedEventStatus').textContent='사건 연결 식별자 오류 · 자동 선택하지 않습니다';return;
+ if(invalidKeys||!['NDX','SPX'].includes(ticker)||!prefix||!id.startsWith(prefix)||!/^\d{4}-\d{2}-\d{2}$/.test(id.slice(3))||!Number.isFinite(Date.parse(id.slice(3)))||new Date(Date.parse(id.slice(3))).toISOString().slice(0,10)!==id.slice(3)){
+  linkedEvent={invalid:true};$('linkedEventClear').hidden=false;$('linkedEventStatus').textContent='사건 연결 식별자 오류 · 자동 선택하지 않습니다';return;
  }
  linkedEvent={ticker,mode,id};$('ticker').value=ticker;$('mode').value=mode;$('linkedEventStatus').textContent='연결 요청 '+ticker+' · '+id+' · 동일 공개 연구자료를 직접 불러오세요 (자동 수집 없음)';$('linkedEventClear').hidden=false;
 }
@@ -23,6 +24,7 @@ function clearEventLink(){linkedEvent=null;$('linkedEventStatus').textContent=''
 function selectLinked(items,show,normal){
  if(!linkedEvent){normal();return;}
  const e=linkedEvent;
+ if(e.invalid)return;
  if(data?.local||$('ticker').value!==e.ticker||$('mode').value!==e.mode){$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 자료 유형 또는 지수 불일치 · 자동 선택 보류';return;}
  const item=items.find(x=>x.event.id===e.id);
  if(!item){$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 입력 자료에서 미확보 · 다른 사건으로 대체하지 않습니다';return;}
@@ -37,7 +39,7 @@ function sourceLabel(s){return data.local?'개인 기기 자료 · '+(data.manua
 function render(){
  const mode=$('mode').value;$('method').textContent=methods[mode];$('resultHeading').textContent=mode==='decline'?'관측된 하락 사례':mode==='surge'?'관측된 상승 사례':'200주 이동평균 교차 후보';
  reset('자료 확인 중');const ticker=$('ticker').value,s=data?.series[ticker];
- if(s?.status!=='ok'){reset(ticker+' 연구용 시세 미확보');if(linkedEvent)$('linkedEventStatus').textContent='연결 대상 '+linkedEvent.id+' · 해당 지수 자료 미확보';return;}
+ if(s?.status!=='ok'){reset(ticker+' 연구용 시세 미확보');if(linkedEvent&&!linkedEvent.invalid)$('linkedEventStatus').textContent='연결 대상 '+linkedEvent.id+' · 해당 지수 자료 미확보';return;}
  $('exportAnchors').disabled=!!data.local;
  if(mode!=='decline'){renderExtension(s,mode,ticker);return;}
  const items=segmentedEvents(s,'decline'),events=items.map(x=>x.event);$('status').textContent=ticker+' · '+s.first+' ~ '+s.last+' · '+sourceLabel(s);
