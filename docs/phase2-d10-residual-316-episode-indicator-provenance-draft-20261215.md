@@ -7,3 +7,7 @@ Independent fixture test detected a future-record-count leak in the initially pr
 ## Candidate promotion after 315 verification
 
 315 exact candidate CI 49503812821 completed successfully (4/4 jobs, 179/179 steps); development ref updated with expected prior HEAD and reread. 316 browser assertion now selects direct episode summaries only, excluding nested indicator summaries; retains 40-row empty/populated checks, historical prefix invariance and future-value exclusion. Completion ledger records 315 verified subcriteria, not full requirements. 316 exact CI pending; no new collection or operational action.
+
+## Exact CI correction
+
+Run 49505232367: three jobs succeeded; general browser regression failed at a single indicator assertion: existing fmt uses maximumFractionDigits:3, so expected text is '15', not '15.000'. Preserve display convention and all provenance, missing-state and future-exclusion assertions; correct only exact displayed-value expectation. Repeat exact full CI before integration.
