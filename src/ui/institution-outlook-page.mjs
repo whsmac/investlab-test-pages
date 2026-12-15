@@ -508,6 +508,7 @@ function renderUnitConversion(){
  const r=reviewInstitutionUnitConversion(records,{asOf:new Date().toISOString(),ticker:$('institutionTicker').value,target:$('institutionTarget').value,since:publicationSince(new Date().toISOString()),observations:actualRows,referenceDate:date.value,consent:true});
  status.textContent='공통 기준 '+r.referenceDate+' · '+(r.referenceValue===null?'종가 미확보':fmt(r.referenceValue)+' 포인트')+' · 입력 자료 '+r.rows.length+'건 · 독립 검증 전';
  const reasons={'original-base-missing':'원발표 기준 미제공','original-base-not-prior':'발표일 당일·이후 원발표 기준','original-base-unmatched':'원발표 기준 종가 불일치 또는 미확보','reference-missing':'공통 기준 종가 미확보','reference-not-prior':'공통 기준일이 발표일 이전이 아님','post-target':'목표 종료 후 발표','nonfinite':'환산 범위 초과'};
+ renderConversionChart(root,r,mode);
  for(const x of r.rows){const d=x.record,article=line(root,'article','');article.className='claim';article.dataset.conversionId=d.id;
  line(article,'h4',d.institution+' · '+d.target+' · '+d.scenario);line(article,'p','발표 '+d.publishedAt+' · 원발표 '+fmt(d.value)+(d.unit==='return_pct'?'%':' 포인트'));
  if(d.unit==='return_pct')line(article,'p','원발표 기준 '+(d.baseDate===null?'미제공':d.baseDate+' · '+fmt(d.baseValue)+' 포인트'));
@@ -519,3 +520,34 @@ function renderUnitConversion(){
  }catch(e){status.textContent='환산 보류 · '+e.message;}
 }
 $('institutionConversionDate').onchange=renderUnitConversion;$('institutionConversionUnit').onchange=renderUnitConversion;
+
+ // A dot plot of the same statement IDs, ordered by publication, not a future price path.
+ // Preserve the full original cards below; paginate only the chart to keep labels legible.
+function renderConversionChart(root,r,mode){
+ const region=line(root,'section','');region.id='institutionConversionChart';
+ line(region,'h4','동일 발표자료 환산값 비교 그래프');
+ line(region,'p','발표일 순으로 비교 · 행 간 간격은 시간 간격이 아닙니다. 원발표와 로컬 환산을 구분하며, 보류 자료는 점을 그리지 않습니다. 모든 원발표 상세는 아래에 유지됩니다.');
+ const rows=r.rows.slice().sort((a,b)=>Date.parse(a.record.publishedAt)-Date.parse(b.record.publishedAt)||a.record.id.localeCompare(b.record.id)),pageSize=12;
+ const controls=line(region,'div','');controls.className='buttons';
+ const prev=line(controls,'button','이전 발표');prev.type='button';const next=line(controls,'button','다음 발표');next.type='button';const status=line(region,'p','');status.setAttribute('aria-live','polite');
+ const chart=line(region,'div','');chart.className='institution-history-chart institution-revision-chart';chart.tabIndex=0;chart.setAttribute('role','region');chart.setAttribute('aria-label','환산값 비교 그래프 가로 스크롤');
+ const getValue=x=>mode==='return_pct'?x.commonReturn:x.impliedTarget,unit=mode==='return_pct'?'%':' 포인트',all=rows.map(getValue).filter(Number.isFinite);
+ const lo=all.length?Math.min(...all):0,hi=all.length?Math.max(...all):0;let page=0;
+ function draw(){
+ chart.replaceChildren();const start=page*pageSize,items=rows.slice(start,start+pageSize),height=68+items.length*48;
+ prev.disabled=page===0;next.disabled=start+pageSize>=rows.length;status.textContent='발표 '+(items.length?start+1:0)+'~'+(start+items.length)+' / '+rows.length+'건 · 전체 환산 가능 '+all.length+'건';
+ const g=svg('svg',{viewBox:'0 0 680 '+height,role:'img','aria-label':'발표별 '+(mode==='return_pct'?'공통 기준 예상수익률':'목표지수')+' 점 비교'});
+ const xFor=v=>lo===hi?405:270+270*((v-lo)/(hi-lo));
+ if(all.length){for(const t of lo===hi?[0]:[0,.5,1]){const v=lo*(1-t)+hi*t,x=xFor(v);g.append(svg('line',{x1:x,x2:x,y1:34,y2:height-16,stroke:'#536785','stroke-dasharray':'2 4'}),svg('text',{x,y:22,'text-anchor':'middle',fill:'#bac8df','font-size':12},fmt(v)+unit));}}
+ for(const [i,item] of items.entries()){
+ const d=item.record,v=getValue(item),y=51+i*48,group=svg('g',{'data-conversion-chart-id':d.id});
+ const short=s=>s.length>20?s.slice(0,19)+'…':s;
+ group.append(svg('text',{x:10,y,fill:'#edf3ff','font-size':14},short(d.institution)+' · '+d.target),svg('text',{x:10,y:y+17,fill:'#bac8df','font-size':12},d.publishedAt.slice(0,10)+' · '+short(d.scenario)),svg('title',{},d.institution+' · '+d.target+' · '+d.scenario+' · '+d.publishedAt+' · '+d.id));
+ if(Number.isFinite(v)){const x=xFor(v),original=mode==='index_points'&&item.targetStatus==='original-index';group.append(svg('circle',{cx:x,cy:y,r:5,fill:original?'#80b6ff':'#74d5b4','data-conversion-chart-point':d.id}),svg('text',{x:670,y,'text-anchor':'end',fill:'#edf3ff','font-size':14,'data-conversion-chart-value':d.id},fmt(v)+unit));}
+ else group.append(svg('text',{x:670,y,'text-anchor':'end',fill:'#bac8df','font-size':14,'data-conversion-chart-withheld':d.id},'환산 보류'));
+ g.append(group);
+ }
+ chart.append(g);
+ }
+ prev.onclick=()=>{if(page>0){page--;draw();}};next.onclick=()=>{if((page+1)*pageSize<rows.length){page++;draw();}};draw();
+}
