@@ -1,3 +1,4 @@
+import {reportDiscussionSummary} from './shared-report-discussion-summary.mjs';
 // Explicit local export of one validated synthetic report; no private workspace, AI call or network.
 import {readSharedReport,readReportContributions,REPORT_CONTRIBUTION_LABELS} from './shared-report-demo.mjs';
 import {readReportOverviewReference} from './shared-report-overview-reference.mjs';
@@ -32,6 +33,10 @@ export function reportCopyText(raw,{consent=false}={}){
  for(const [i,id] of r.selectedIds.entries()){const x=by.get(id);lines.push((i+1)+'. '+(x.title||'제목 미지정')+' · '+names[r.stances[id]],'원본 ID '+x.id+' · '+x.created_at+' · 작성자 '+x.author_id,'연결 원본 '+(x.parent_ids.join(', ')||'없음'),x.body,'');}
  const others=r.records.filter(x=>!selected.has(x.id));if(others.length){lines.push(r.includeDiscussion?'연결 원본·당시 의견 및 AI 답변 (선택 외 맥락)':'연결 원본 (선택 외 계보)');for(const x of others)lines.push(x.id+' · '+x.created_at+' · '+(x.title||'제목 미지정'),'연결 원본 '+(x.parent_ids.join(', ')||'없음'),x.body,'');}
  if(r.notices.length){lines.push('합성 알림 기록');for(const n of r.notices)lines.push(n.title+' · v'+n.version+' · '+n.status,n.body);}
+ const summary=reportDiscussionSummary(r);
+ lines.push('찬반·미확인 쟁점 요약 (수동 분류 · 독립 근거 수 아님)');
+ for(const g of summary.groups)lines.push(names[g.stance]+' '+g.rows.length+'건: '+(g.rows.map(x=>x.title+' ['+x.id+']').join(' / ')||'없음'));
+ lines.push('미분류 연결 의견·AI 답변 '+summary.unclassified.length+'건: '+(summary.unclassified.map(x=>x.title+' ['+x.id+']').join(' / ')||'없음'),'연결 의견의 찬반은 추정하지 않음');
  lines.push('핵심 토의 안건',r.agenda||'추가 검토 필요','실제 자료 연결 미완료 · 모델 반영·경보·자동 전송 없음');
  return lines.join('\n');
 }

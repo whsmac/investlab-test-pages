@@ -1,0 +1,3 @@
+# D10 residual 451–452 — 25-35 frozen report discussion summary
+
+Reuse frozen selected manual stances and linked feedback/AI records. Add a compact folded summary and identical copy/print information. No inferred sentiment, no automatic AI, no independent evidence count, no new report schema, no original file changes. Tests verify explicit support/counter/uncertain partition, unclassified linked discussion, deduplication and exclusion of unselected unrelated records; browser checks original source remains available. Existing 32 historical local decisions unchanged, 25-35 remains B until scope verified; actual shared member/server and AI are separate. All approval gates remain closed. Exact CI pending; preserve 450 audit.

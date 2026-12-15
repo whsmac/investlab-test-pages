@@ -10,3 +10,11 @@ records=appendDemoShared(records,{...base,request_id:id(13),title:'미선택 연
 const r=assembleSharedReport({records,kind:'daily',end:'2024-01-02',asOf:'2024-01-03T00:00:00Z',id:'copy-test',selectedIds:[id(2)],stances:{[id(2)]:'counter'},agenda:'추가 검증'},{consent:true});
 test('copy only selected report and ancestors with source IDs, stance and limitations',()=>{const t=reportCopyText(r,{consent:true});for(const v of ['합성 연구자료','후속 연구','반대 근거','합성 반론','원본 근거',id(1),id(2),'추가 검증','모델 반영·경보·자동 전송 없음'])assert.ok(t.includes(v),v);assert.ok(!t.includes('미선택 본문'));assert.ok(t.indexOf('후속 연구')<t.indexOf('연결 원본 (선택 외 계보)'));});
 test('consent and exact validated snapshot required',()=>{assert.throws(()=>reportCopyText(r));assert.throws(()=>reportCopyText({...r,rootCount:100},{consent:true}));assert.throws(()=>reportCopyText({...r,account:'private'},{consent:true}));});
+
+import {reportDiscussionSummary} from '../src/analysis/shared-report-discussion-summary.mjs';
+test('451-452 discussion summary counts only explicit selected classifications and deduplicates unclassified linked discussion',()=>{
+ let rr=records;rr=appendDemoShared(rr,{...base,request_id:id(14),entry_kind:'feedback',parent_ids:[id(1),id(2)],title:'합성 연결 의견',body:'분류하지 않은 의견'},{id:id(4),author:'B',now:'2024-01-02T02:00:00Z',consent:true}).records;
+ const q=assembleSharedReport({records:rr,kind:'weekly',end:'2024-01-02',asOf:'2024-01-03T00:00:00Z',id:'summary-test',selectedIds:[id(1),id(2)],stances:{[id(1)]:'support',[id(2)]:'counter'},includeDiscussion:true,agenda:'반증 확인'},{consent:true});
+ const s=reportDiscussionSummary(q);assert.deepEqual(s.groups.map(g=>g.rows.map(x=>x.id)),[[id(1)],[id(2)],[]]);assert.deepEqual(s.unclassified.map(x=>x.id),[id(4)]);assert.equal(s.independentEvidenceCount,null);assert.equal(s.modelEligible,false);
+ const t=reportCopyText(q,{consent:true});assert.match(t,/지지 근거 1건/);assert.match(t,/반대 근거 1건/);assert.match(t,/미분류 연결 의견·AI 답변 1건/);assert.ok(!t.includes('미선택 본문'));assert.match(t,/반증 확인/);
+});
