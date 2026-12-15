@@ -31,9 +31,9 @@ function renderEventChart(t,surface,rows,series,options){
   if(events.length>100){const p=document.createElement('p');p.textContent='최초 100건 표시 · 그래프 조회범위를 좁혀 확인';d.append(p);}
   const byDate=new Map();for(const e of events.slice(0,100).filter(e=>e.observed!==null)){const group=byDate.get(e.date)??[];group.push(e);byDate.set(e.date,group);}
   const markers=[...byDate].map(([date,group])=>{const families=new Set(group.map(e=>e.kind.startsWith('weekly_')?'structure':'move')),family=group.length>1?'mixed':[...families][0];return {family,...EVENT_MARKER_STYLES[family],date,label:group.map(e=>e.number+'. '+eventNames[e.kind]).join(' / '),eventKeys:group.map(e=>e.key)};});
-  drawTrackerChart(surface,rows,series,{...options,markers:[...options.markers,...markers],onMarkerSelect:m=>{const targets=(m.eventKeys??[]).map(key=>nodes.get(key)).filter(Boolean);if(targets.length){d.open=true;for(const a of targets)a.open=true;targets[0].querySelector('summary').focus({preventScroll:true});}}});return;
+  drawTrackerChart(surface,rows,series,{...options,markers:[...options.markers,...markers],selectMarkerDate:true,onMarkerSelect:m=>{const targets=(m.eventKeys??[]).map(key=>nodes.get(key)).filter(Boolean);if(targets.length){d.open=true;for(const a of targets)a.open=true;targets[0].querySelector('summary').focus({preventScroll:true});}}});return;
  }
- drawTrackerChart(surface,rows,series,options);
+ drawTrackerChart(surface,rows,series,{...options,selectMarkerDate:true,onMarkerSelect:()=>{}});
 }
 function resetEventInput(){eventEpoch++;eventPackets=[];eventAsOf=null;$('oeFile').value='';$('oeFile').disabled=!$('oeConsent').checked;$('oeStatus').textContent='이벤트 자료 미연결 · 기존 연구자료만 사용';renderCharts();}
 $('oeConsent').onchange=resetEventInput;$('oeClear').onclick=()=>{$('oeConsent').checked=false;resetEventInput();};$('oeKind').onchange=renderCharts;$('oeShowMarkers').onchange=()=>{for(const t of INDEXES)$('chart'+t).classList.toggle('oe-markers-hidden',!$('oeShowMarkers').checked);};
