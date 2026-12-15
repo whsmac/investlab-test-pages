@@ -1,4 +1,4 @@
-name: Residual 578 historical case reuse regression (NO DEPLOY)
+name: Residual 579 approved history periods completion regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b15966c708b124ec199367b8088f7e08bccbda63
+          ref: 1bae4de2742d3171364868a4df1d13876c63ddd7
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "b15966c708b124ec199367b8088f7e08bccbda63"
+        run: test "$(git rev-parse HEAD)" = "1bae4de2742d3171364868a4df1d13876c63ddd7"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
