@@ -1,30 +1,30 @@
-name: Residual 570 dense marker touch selection regression (NO DEPLOY)
+name: Residual 571 private quick draft recovery regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
 permissions:
   contents: read
 jobs:
-  overview:
+  knowledge:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2f60c8de1ea9641fa4a8cf989fed19c0c3d3873f
+          ref: 4c76496c979e2d8e4d495a71aa043269258cb67c
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "2f60c8de1ea9641fa4a8cf989fed19c0c3d3873f"
+        run: test "$(git rev-parse HEAD)" = "4c76496c979e2d8e4d495a71aa043269258cb67c"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Unit regression and approved requirement audit
         run: |
-          node --test tests/phase2-forecast-events.test.mjs tests/market-event-anchors.test.mjs tests/phase2-menu-integration.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-display-range.test.mjs tests/phase2-date-axis.test.mjs tests/shared-compose-context.test.mjs
+          node --test tests/knowledge-drafts.test.mjs tests/knowledge-backup.test.mjs tests/shared-compose-review.test.mjs tests/phase2-menu-integration.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline market event research browser regression
-        run: node --test tests/market-inflection.browser.test.mjs tests/market-overview.browser.test.mjs tests/forecast-view.browser.test.mjs
+      - name: Offline knowledge center browser regression
+        run: node --test tests/knowledge-center.browser.test.mjs
