@@ -1,4 +1,4 @@
-name: Residual 470 exact meeting report version reopen and cumulative checks (NO DEPLOY)
+name: Residual 471 exact record model explanation and cumulative checks (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 470
-            sha: 242c05f416be94c769272c422ac51cd44cf69764
+          - stage: 471
+            sha: 81abb8cc63c94c23fd443c0540187350ee03e13c
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -214,8 +214,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 470
-            sha: 242c05f416be94c769272c422ac51cd44cf69764
+          - stage: 471
+            sha: 81abb8cc63c94c23fd443c0540187350ee03e13c
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -235,8 +235,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 470
-            sha: 242c05f416be94c769272c422ac51cd44cf69764
+          - stage: 471
+            sha: 81abb8cc63c94c23fd443c0540187350ee03e13c
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -284,8 +284,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 470
-            sha: 242c05f416be94c769272c422ac51cd44cf69764
+          - stage: 471
+            sha: 81abb8cc63c94c23fd443c0540187350ee03e13c
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
