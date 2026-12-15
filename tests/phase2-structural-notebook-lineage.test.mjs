@@ -1,0 +1,72 @@
+// End-to-end synthetic local candidate identity -> process history -> notebook followups.
+// Real production modules, no actual market prices or external I/O.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {discoverStructuralRisk} from '../src/analysis/phase2-structural-risk-discovery.mjs';
+import {structuralResearchIdentity} from '../src/analysis/phase2-structural-research-identity.mjs';
+import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
+import {emptyNotebook,appendNotebook,attachNotebookProcess,attachNotebookFollowup,reviewNotebook,reviewNotebookLineage} from '../src/analysis/phase2-event-notebook.mjs';
+
+const rows=Array.from({length:320},(_,i)=>({date:new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10),close:i<250?100:80-(i-250)*0.1}));
+const context={sourceMode:'local-input',source:'synthetic structural lineage fixture',calendar:'synthetic observation dates',priceBasis:'declared-index-close'};
+const opts={consent:true,asOf:'2025-02-01T00:00:00Z'};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const select=async input=>{
+ const c=discoverStructuralRisk(input,{ticker:'NDX',from:input[0].date,to:input.at(-1).date}).candidates[0];
+ assert.ok(c);
+ const identity=await structuralResearchIdentity(input,c,context);
+ return {c,identity,event:{id:identity.id,ticker:c.ticker,date:c.qualificationDate}};
+};
+const processPacket=event=>({format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:event.id,ticker:event.ticker,eventDate:event.date,caseType:'unknown',evidence:[],stages:Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]))});
+const create=(researchId,event,recordedAt='2024-12-01T00:00:00Z')=>({researchId,version:1,action:'create',recordedAt,event,title:'synthetic local structural study',reason:'explicit synthetic create',evidence:[],relatedId:null});
+const proc=(p,researchId,event,processRef,recordedAt)=>attachNotebookProcess(p,{researchId,event,processRef,recordedAt},opts);
+const follow=(p,researchId,event,followRef,recordedAt)=>attachNotebookFollowup(p,{researchId,event,followRef,recordedAt},opts);
+test('structural identity, exact process history, append-only outcomes and explicit revisions',async()=>{
+ const {c,event,identity}=await select(rows);
+ const i=rows.findIndex(r=>r.date===event.date);
+ const early=rows.slice(0,i+4),selected=await select(early);
+ assert.equal(selected.identity.id,identity.id);assert.deepEqual(selected.event,event);
+ const initial=appendNotebook(emptyNotebook(),create('study',event),opts);
+ const first={version:1,asOf:'2024-12-01T01:00:00Z',packet:processPacket(event)};
+ const second={version:2,asOf:'2024-12-03T01:00:00Z',packet:{...clone(first.packet),caseType:'gradual-hypothesis'}};
+ const backup={format:PROCESS_HISTORY_FORMAT,event,versions:[first,second]};
+ const restored=readEventProcessHistory(backup,{...opts,event});
+ assert.deepEqual(exportEventProcessHistory(restored.history,{...opts,event}),backup);
+ const p=proc(initial,'study',event,first,'2024-12-01T02:00:00Z');
+ const short={processNotebookVersion:2,through:early.at(-1).date,source:context.source,rows:early.slice(i)};
+ const q=follow(p,'study',event,short,'2024-12-02T00:00:00Z');
+ const qBytes=JSON.stringify(q);
+ const more={...short,through:rows[i+10].date,rows:rows.slice(i,i+11)};
+ const extended=follow(q,'study',event,more,'2024-12-02T01:00:00Z');
+ assert.equal(JSON.stringify(q),qBytes);
+ const revised=proc(extended,'study',event,second,'2024-12-03T02:00:00Z');
+ let l=reviewNotebookLineage(revised,{...opts,researchId:'study'});
+ assert.equal(l.rows[0].latestFollowup.notebookVersion,4);
+ assert.equal(l.rows[1].latestFollowup,null);
+ assert.equal(l.rows[0].followups.length,2);
+ assert.equal(l.rows[0].latestFollowup.outcomes[2].returnPct,c.follow[2].returnPct);
+ assert.equal(l.actualEvaluatedWindows,0);assert.equal(l.modelEligible,false);assert.equal(l.alertEligible,false);
+ const final=follow(revised,'study',event,{...more,processNotebookVersion:5},'2024-12-04T00:00:00Z');
+ l=reviewNotebookLineage(clone(final),{...opts,researchId:'study'});
+ assert.equal(l.rows[0].latestFollowup.notebookVersion,4);assert.equal(l.rows[1].latestFollowup.notebookVersion,6);
+ assert.deepEqual(reviewNotebook(clone(final),opts),reviewNotebook(final,opts));
+ assert.throws(()=>follow(q,'study',event,{...more,rows:[{...more.rows[0],close:99},...more.rows.slice(1)]},'2024-12-03T00:00:00Z'));
+ assert.throws(()=>follow(q,'study',event,{...more,source:'different declaration'},'2024-12-03T00:00:00Z'));
+});
+test('same-date changed input is a separate local identity, never silently attached',async()=>{
+ const a=await select(rows),revised=rows.map((x,i)=>i===0?{...x,close:99}:x),b=await select(revised);
+ assert.equal(a.event.date,b.event.date);assert.notEqual(a.event.id,b.event.id);
+ const first={version:1,asOf:'2024-12-01T01:00:00Z',packet:processPacket(a.event)};
+ const p=appendNotebook(emptyNotebook(),create('old',a.event),opts);
+ const q=proc(p,'old',a.event,first,'2024-12-01T02:00:00Z');
+ const i=rows.findIndex(x=>x.date===a.event.date),ref={processNotebookVersion:2,through:rows[i+1].date,source:context.source,rows:rows.slice(i,i+2)};
+ assert.throws(()=>follow(q,'old',b.event,ref,'2024-12-02T00:00:00Z'));
+ assert.throws(()=>proc(q,'old',b.event,first,'2024-12-02T00:00:00Z'));
+ assert.throws(()=>readEventProcessHistory({format:PROCESS_HISTORY_FORMAT,event:a.event,versions:[first]},{...opts,event:b.event}));
+ const separate=appendNotebook(q,create('revised',b.event,'2024-12-02T00:00:00Z'),opts);
+ const before=JSON.stringify(separate);assert.throws(()=>proc(separate,'revised',b.event,first,'2024-12-03T00:00:00Z'));
+ assert.equal(JSON.stringify(separate),before);
+ const records=reviewNotebook(separate,opts).records;
+ assert.equal(records[0].versions.length,2);assert.equal(records[1].versions.length,1);
+ assert.throws(()=>reviewNotebook(separate,{...opts,consent:false}));
+});
