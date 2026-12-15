@@ -25,7 +25,7 @@ export function drawPatternRangeEditor(root,rows,range,onCommit){
  node.addEventListener('pointerdown',e=>{if(drag||e.button!==0)return;e.preventDefault();node.setPointerCapture(e.pointerId);drag={edge,id:e.pointerId};update(range);});
  node.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const matrix=g.getScreenCTM();if(!matrix)return;const point=g.createSVGPoint();point.x=e.clientX;point.y=e.clientY;const local=point.matrixTransform(matrix.inverse());const i=Math.max(lo,Math.min(hi,Math.round(lo+(local.x-l)/(w-l-r)*span)));update(resizePatternWindow(rows,range,edge,i));});
  node.addEventListener('pointerup',e=>{if(drag?.id!==e.pointerId)return;const next=preview;drag=null;update(next);if(next.start!==range.start||next.end!==range.end)onCommit(next);});
- for(const name of ['pointercancel','lostpointercapture'])node.addEventListener(name,()=>{if(drag){drag=null;update(range);}});
+ for(const name of ['pointercancel','lostpointercapture'])node.addEventListener(name,e=>{if(drag?.id===e.pointerId){drag=null;update(range);}});
  node.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const i=edge==='start'?range.startIndex:range.endIndex,idx=e.key==='Home'?lo:e.key==='End'?hi:Math.max(lo,Math.min(hi,i+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?5:1)));const next=resizePatternWindow(rows,range,edge,idx);if(next.start!==range.start||next.end!==range.end){onCommit(next);root.querySelector('[data-range-edge="'+edge+'"]')?.focus();}});
  g.append(node);
  }
