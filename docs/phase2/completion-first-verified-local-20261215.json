@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "b1c925a1ec0b05c5166566891dd3c145da240339",
+  "verifiedDevHead": "cd731b647def90b08534c3828309580d60ff72d6",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5823,6 +5823,43 @@
       },
       "remaining": [
         "Cross-module research status/persistence/automatic management, actual source and causal independence validation, physical/user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-46"
+      ],
+      "stage": "D4",
+      "scope": "614 same-input 36-month rolling cutoff replay distinguishes new condition hits, expired hits, candidates with prior members, new-only and prior-only candidates. As-of limited observations, no mutation of prior records; not a preserved historical snapshot or automatic registration. Existing selected conditions retained.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "c63d782d845d146db9a559bc398b2569c83ae84b"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "14d2e5645057c43ba6ec00aae8f071e1c4e96abb"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "6ac5af0a958bed67e1da5a319597075f1020bb39"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "c26d6c434360e2fea5f6ef0596c3ed57793a3b1b"
+        }
+      ],
+      "ci": {
+        "runId": 49613089132,
+        "jobId": 152787482514,
+        "test": "Exact candidate SHA; 49 unit tests; 587-row audit; 7 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual daily registration, persisted historical snapshot and source/rights verification; physical/user acceptance."
       ]
     }
   ]
