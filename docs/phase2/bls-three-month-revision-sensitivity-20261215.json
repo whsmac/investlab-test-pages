@@ -1,0 +1,64 @@
+{
+  "format": "INVESTLAB_BLS_THREE_MONTH_REVISION_SENSITIVITY_V1",
+  "reviewDate": "2026-12-15",
+  "sourceCommit": "938c1fc274df153c0c95a12d5f3d9a326a07ac03",
+  "sourcePath": "docs/phase2/bls-archive-vintage-review-20261215.json",
+  "classification": "descriptive adjacent archive headlines vs later snapshot; no real-time vintage reconstruction",
+  "result": {
+    "windows": 30,
+    "affectedWindows": 15,
+    "maxAbsDifferenceSumTenths": 2,
+    "excludedMonths": [
+      "2025-10",
+      "2025-11",
+      "2025-12"
+    ],
+    "pairs": 28,
+    "magnitudeDifferences": 9,
+    "directionDifferences": [
+      {
+        "month": "2024-05",
+        "archiveChangeSumTenths": 1,
+        "snapshotChangeSumTenths": 0
+      },
+      {
+        "month": "2025-02",
+        "archiveChangeSumTenths": -1,
+        "snapshotChangeSumTenths": 0
+      },
+      {
+        "month": "2025-07",
+        "archiveChangeSumTenths": 0,
+        "snapshotChangeSumTenths": 1
+      },
+      {
+        "month": "2025-08",
+        "archiveChangeSumTenths": 1,
+        "snapshotChangeSumTenths": 0
+      }
+    ],
+    "archivePeak": {
+      "sumTenths": 133,
+      "months": [
+        "2026-01"
+      ]
+    },
+    "snapshotPeak": {
+      "sumTenths": 132,
+      "months": [
+        "2026-01"
+      ]
+    },
+    "denominatorForPercent": 30
+  },
+  "gates": {
+    "firstAvailableVerified": false,
+    "originalBytesVerified": false,
+    "actualMarketReturns": null,
+    "actualPredictiveResults": null,
+    "modelEligible": false,
+    "requirementsPromoted": 0,
+    "newProviderRequests": 0,
+    "databaseWrites": 0
+  }
+}
