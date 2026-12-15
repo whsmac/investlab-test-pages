@@ -115,6 +115,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#feDetail').textContent(),/인과효과가 아닙니다/);
    assert.equal(await p.locator('#feDetail a').getAttribute('href'),'market-inflection-research.html#ticker=NDX&mode=decline&event=DD-2024-01-05');
    assert.equal(await p.locator('#feDetail details').evaluate(e=>e.open),false);
+   // 24-12/13: narrow-screen main chart, controls and selected date are readable without horizontal scrolling.
+   if(width<=390){assert.ok(await p.locator('#fvDetail p').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>=18);for(const id of ['fvTicker','fvDate','fvFrom','fvTo','feSelected']){const e=p.locator('#'+id);assert.ok(await e.evaluate(n=>parseFloat(getComputedStyle(n).fontSize))>=17);assert.ok((await e.boundingBox()).height>=44);}assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.ok(await p.locator('#fvChart svg').isVisible());}
    // 24-23: numbered marker opens detail, dense dates group; list selection highlights the matching marker.
    const nearby={...anchor,events:[...anchor.events,{id:'DD-2024-01-06',observation_date:'2024-01-06',context_cutoff_date:'2024-01-06',kind:'decline'},{id:'DD-2024-01-12',observation_date:'2024-01-12',context_cutoff_date:'2024-01-12',kind:'decline'}]};
    await p.locator('#feFile').setInputFiles(file(nearby));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 3건'));
@@ -132,6 +134,10 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-12/);
    assert.equal(await far.getAttribute('aria-pressed'),'true');
    assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'false');
+   // 24-17: automatically update all event views when the visible interval changes; preserve event's original date.
+   await p.locator('#fvFrom').fill('2024-01-06');assert.equal(await p.locator('#feSelected option').count(),2);assert.doesNotMatch(await p.locator('#feSelected').textContent(),/2024-01-05/);assert.match(await p.locator('#feSelected').textContent(),/2024-01-06/);
+   await p.locator('#fvTo').fill('2024-01-08');assert.equal(await p.locator('#feSelected option').count(),1);assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);assert.equal(await p.locator('#fvChart [data-fe-marker]').getAttribute('data-fe-marker'),'2024-01-06');assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-06/);
+   await p.locator('#fvFrom').fill('2024-01-02');await p.locator('#fvTo').fill('2024-01-12');assert.equal(await p.locator('#feSelected option').count(),3);
    await p.locator('#feFile').setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 1건'));
    await p.locator('#feRelatedOnly').check();assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);assert.equal(await p.locator('#feSelected').isDisabled(),true);assert.match(await p.locator('#feStatus').textContent(),/오차 관련만/);
    await p.locator('#feRelatedOnly').uncheck();assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);

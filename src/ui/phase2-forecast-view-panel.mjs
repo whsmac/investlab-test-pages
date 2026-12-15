@@ -148,7 +148,7 @@ function events(v){
  if(!anchors.length){$('feStatus').textContent=eventWarning||'이벤트 자료 미연결';return;}
  try{
   eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),relatedOnly:$('feRelatedOnly').checked});
-  const r=eventView;$('feStatus').textContent='연결 후보 '+r.events.length+'건'+(r.relatedOnly?' / 전체 '+r.totalEventCount+'건 (오차 관련만)':'')+' · '+r.through+'까지 · 원인/독립 검증 없음'+(r.coverage.length?' · 자료범위 '+r.coverage.map(x=>x.mode+' '+x.from+'~'+x.to).join(' / '):' · 선택 유형 자료 미연결 또는 숨김');
+  const r=eventView;$('feStatus').textContent='연결 후보 '+r.events.length+'건'+(r.relatedOnly?' / 전체 '+r.totalEventCount+'건 (오차 관련만)':'')+' · '+$('fvFrom').value+' ~ '+r.through+' (조회 종료일과 한국시간 어제 중 이른 날까지) · 원인/독립 검증 없음'+(r.coverage.length?' · 자료범위 '+r.coverage.map(x=>x.mode+' '+x.from+'~'+x.to).join(' / '):' · 선택 유형 자료 미연결 또는 숨김');
   for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind],e.key));
   if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
