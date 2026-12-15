@@ -73,6 +73,11 @@ assert.equal(await page.locator('#lhChart [data-scenario-point]').count(),3);
 assert.equal(await page.locator('#lhChart [data-observed-path]').count(),1);
 assert.equal(await page.locator('#lhChart [data-observed-point]').count(),2);
 assert.match(await page.locator('#lhStatus').textContent(),/관측 4건/);
+await page.locator('#lhModelOverlay > summary').click();assert.equal(await page.locator('#lhModelFile').isDisabled(),true);await page.locator('#lhModelConsent').check();
+const overlayHash='a'.repeat(64),overlayRecord={seriesId:'local',version:1,revisionOf:null,ticker:'NDX',modelId:'A',modelVersion:'v1',parametersHash:overlayHash,inputHash:overlayHash,mode:'declared-issued',baseDate:'2024-01-26',baseClose:98,targetDate:'2024-02-02',issuedAt:'2024-01-26T22:00:00Z',recordedAt:'2024-01-26T22:00:00Z',inputAvailableThrough:'2024-01-26T21:00:00Z',points:[{date:'2024-01-30',value:101},{date:'2024-01-31',value:102},{date:'2024-02-02',value:103}]};
+const overlayPacket={format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts:[overlayRecord,{...overlayRecord,seriesId:'sim',mode:'historical-simulation'}],observations:[{ticker:'NDX',date:'2024-01-26',close:98,availableAt:'2024-01-26T20:00:00Z',sourceRef:'fixture'}]};
+await page.locator('#lhModelFile').setInputFiles({name:'forecast.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(overlayPacket))});await page.waitForFunction(()=>document.querySelector('#lhModelStatus').textContent.includes('조회 가능 1개 버전'));assert.equal(await page.locator('#lhChart [data-model-point]').count(),0);await page.locator('#lhModelSelect').selectOption({index:1});assert.equal(await page.locator('#lhChart [data-model-point]').count(),2);assert.equal(await page.locator('#lhChart [data-model-path]').count(),1);assert.equal(await page.locator('#lhChart [data-scenario-point]').count(),3);assert.match(await page.locator('#lhDetail').innerText(),/실제 발행 미검증/);await page.locator('#lhModelConsent').uncheck();assert.equal(await page.locator('#lhChart [data-model-point]').count(),0);assert.equal(await page.locator('#lhModelFile').isDisabled(),true);
+
 await page.selectOption('#lhPast','2');
 assert.match(await page.locator('#lhStatus').textContent(),/관측 5건/);
 await page.locator('#lhShowScenario').uncheck();assert.equal(await page.locator('#lhChart [data-scenario-point]').count(),0);
