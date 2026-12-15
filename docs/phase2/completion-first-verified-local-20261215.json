@@ -894,6 +894,128 @@
       "remaining": [
         "Actual research data/server and operational acceptance remain separate; later report changes need cumulative regression"
       ]
+    },
+    {
+      "id": "25-39",
+      "stage": "D9",
+      "original": "회의자료 제목 선택 시 원문·의견·AI 답변 조회",
+      "scope": "Local synthetic saved report selected-title view opens original and frozen linked discussion; feedback and manual AI records retained, future/unrelated excluded; legacy and derived eligibility witness restore. Actual member originals and AI provider remain separate.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "8781015ee6544f240816c68cf76a3890b4638a35"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "178c766393e1cbe8ea96a9264acd7caa19372bad"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "blob": "67f09618c770741758fe832378c71530e9321cfb"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "8663e88358371790041b86950958139654210822"
+        }
+      ],
+      "ci": {
+        "runId": 49522381678,
+        "jobId": 152464992791,
+        "test": "frozen selected discussion keeps feedback and AI reply; new report retains minimal in-period derived witness; shared report generated from same workspace, archived and read in overview",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real member/server storage, real research and operational acceptance remain separate; actual AI and independent verification not claimed."
+      ]
+    },
+    {
+      "id": "25-42",
+      "stage": "D9",
+      "original": "회의결과 및 신규 연구과제 등록, 공통 입력 재사용",
+      "scope": "Local synthetic meeting result and task registration against saved report version, source selection and draft into existing knowledge-center composer; explicit manual preview, consent and publication; event-linked follow-up also exercised.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "d007df43e0b5c04388469043142db7752803efa6"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "7f194011029b5c889dfac210c9c26d73f5489c66"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "5d59121aceb88e0d5a807b38462ca8385dd2536f"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "8663e88358371790041b86950958139654210822"
+        }
+      ],
+      "ci": {
+        "runId": 49522700945,
+        "jobId": 152466111493,
+        "test": "meeting binds saved version, task source and immutable snapshots; market event task binds exact report version; shared report generated from same workspace, archived and read in overview",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real member/server storage, real research and operational acceptance remain separate; actual AI and independent verification not claimed."
+      ]
+    },
+    {
+      "id": "25-43",
+      "stage": "D9",
+      "original": "이전 회의 연구과제 진행상황 추적",
+      "scope": "Local synthetic task history, review-requested state and linked research detail, KST activity and historical status, atomic archive replay, exact task marker and selected-origin integrity. No claim of actual independent validation or permanent server tracking.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "d007df43e0b5c04388469043142db7752803efa6"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "7f194011029b5c889dfac210c9c26d73f5489c66"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "3e2cd7434b1cafc5da90ef24cf0224ae97af5259"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "8663e88358371790041b86950958139654210822"
+        }
+      ],
+      "ci": {
+        "runId": 49522700945,
+        "jobId": 152466111493,
+        "test": "meeting archive replays evidence and report versions atomically; meeting briefing uses KST activity periods and historical status; follow-up evidence must preserve selected report original and exact task marker; shared report browser",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real member/server storage, real research and operational acceptance remain separate; actual AI and independent verification not claimed."
+      ]
     }
   ],
   "pending": [
@@ -926,11 +1048,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 23,
+    "developmentCompletionVerified": 26,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 23,
-      "B": 248,
+      "A": 26,
+      "B": 245,
       "C": 206,
       "D": 58
     }
