@@ -1,0 +1,3 @@
+# D10 residual 384–385 — hypothetical allocation strategy turnover (candidate)
+
+22-24/25/26/28: The existing six-strategy simulation tracked gross risk-asset trading but initial allocation turnover was not visible in the comparison UI. Separate initial turnover, sum of subsequent observed-point trades and total gross turnover. Label as buy plus sell, not net cash transfer, and explicitly exclude costs, taxes and slippage. No cost estimate or actual account/order access. Unit tests reconcile all six strategies across three paths with known initial mixed and staged purchase values; browser checks summary labels. Actual strategies, costs, daily paths and independent validation remain incomplete. No requirement promotion, deployment, collection, DB or model operations.
