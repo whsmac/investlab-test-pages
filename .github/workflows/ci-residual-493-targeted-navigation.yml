@@ -1,4 +1,4 @@
-name: Residual 628 overview observation basis regression (NO DEPLOY)
+name: Residual 629 index display name regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,16 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1c21eac5c7be27cb759f1ae5e01e2b19153f6e51
+          ref: 59f92b2cd71cc2b2c3b7d72964c359d9aaa50e78
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "1c21eac5c7be27cb759f1ae5e01e2b19153f6e51"
+        run: test "$(git rev-parse HEAD)" = "59f92b2cd71cc2b2c3b7d72964c359d9aaa50e78"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Model definitions and comparison regression
         run: |
-          node --test tests/market-overview.test.mjs tests/market-inflection-history.test.mjs tests/phase2-display-range.test.mjs
+          node --test tests/market-overview.test.mjs tests/market-inflection-history.test.mjs tests/phase2-display-range.test.mjs tests/local-comparison.test.mjs tests/local-factorial-review.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
@@ -28,3 +28,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Offline dual-index observation browser regression
         run: node --test tests/market-overview.browser.test.mjs
+      - name: Offline comparison and evaluation browser regression
+        run: node tests/wave-panel-browser.mjs
