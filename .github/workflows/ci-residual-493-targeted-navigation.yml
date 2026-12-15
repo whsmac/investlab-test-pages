@@ -1,4 +1,4 @@
-name: Residual 542 preserve event anchor labels regression (NO DEPLOY)
+name: Residual 543 notebook draft event scope regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cd227c78b2bd01971c9222124e8cb8baf3f16d12
+          ref: 0c48a56633b14b79321ec5ed761f0036581e4a34
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "cd227c78b2bd01971c9222124e8cb8baf3f16d12"
+        run: test "$(git rev-parse HEAD)" = "0c48a56633b14b79321ec5ed761f0036581e4a34"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
