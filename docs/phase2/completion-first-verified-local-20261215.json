@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "0ac25976034b598742bab9b9fb26a6081d0079c9",
+  "verifiedDevHead": "a4ee3a9187943a367dff9266424b0ac5e08ac6d8",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3027,6 +3027,40 @@
       "remaining": [
         "Independent actual institutional originals, ranges, allocation and industry outlook extraction and acceptance."
       ]
+    },
+    {
+      "id": "23-85",
+      "stage": "D4",
+      "original": "네 번째 탭 명칭을 '연구성과 및 지식 활용'으로 변경",
+      "scope": "619 four tabs, exact fourth label, heading and navigation; single existing notebook relocated to second case-detail tab without duplicate state or code; fourth tab links to it; existing local record/restore/compare/draft/follow-up regressions retained. Scope limited to approved tab composition and placement.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "ed4b77aa3a89c837568915f2c0f436e964b075a7"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "399d59fb43510c5d5b432ab90b3a6ef5704bf3c0"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "fcf7eb628795f15e1ade0a16469f72d8d5d2d8c5"
+        }
+      ],
+      "ci": {
+        "runId": 49616419479,
+        "jobId": 152799497148,
+        "test": "Exact 619 candidate; 75 unit tests; 587-row audit; 10 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device/user acceptance and operational shared persistence/automatic research remain separate."
+      ]
     }
   ],
   "pending": [
@@ -3059,11 +3093,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 72,
+    "developmentCompletionVerified": 73,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 72,
-      "B": 209,
+      "A": 73,
+      "B": 208,
       "C": 201,
       "D": 53
     }
@@ -6008,6 +6042,55 @@
       },
       "remaining": [
         "Automatic recurring follow-up, permanent authorized storage, actual source/calendar and empirical validation, user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-84"
+      ],
+      "stage": "D4",
+      "scope": "620 existing local hypothesis evaluation, contribution, version history and reference archive keep model eligibility/promotion false even for criterion met or positive contribution; forged result rejected; UI explicitly unverified. Exact 618 integrated SHA 1ae03c11e8bb4265e58fbce65a9f194249ce6819 logs reviewed; 619 changes only event HTML and its tests, not these evidence files.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-hypothesis-verification-review.mjs",
+          "blob": "21b9e752f4fa692befa7ee0a179f81fc686c5bf8"
+        },
+        {
+          "path": "src/analysis/shared-hypothesis-history-review.mjs",
+          "blob": "2f40e4b3cf6fa9b24869b3d453385dc372586499"
+        },
+        {
+          "path": "src/analysis/shared-hypothesis-contribution.mjs",
+          "blob": "60944a10bde5d236de785bcc2dd7850ac4423421"
+        },
+        {
+          "path": "tests/shared-hypothesis-verification-review.test.mjs",
+          "blob": "968ed0c7727982435b6fed45489dc5aeea8dcee0"
+        },
+        {
+          "path": "tests/shared-hypothesis-contribution.test.mjs",
+          "blob": "a534302d1ed40469c5a380e44801d2d4cc6258f0"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "43ebaccf922632c53d4b29acc53afd76d391f160"
+        },
+        {
+          "path": "scripts/signal-case-control-review.mjs",
+          "blob": "e65e84148cecf89191079d6bb6534f258a2ae4d6"
+        }
+      ],
+      "ci": {
+        "runId": 49615792921,
+        "jobId": 152797228826,
+        "test": "Exact 618 integrated SHA; 865 unit tests across 5 suites and 37 browser tests passed; relevant hypothesis and tampering cases confirmed",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual approved promotion/version/permission workflow, independent real evidence and all model input paths coverage, operational/user acceptance. No model activation."
       ]
     }
   ]
