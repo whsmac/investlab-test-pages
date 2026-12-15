@@ -18,6 +18,14 @@ class TestAccessions(unittest.TestCase):
         self.assertEqual(missing[0]['metric'],'operatingIncome')
         self.assertNotIn('123456789',str((out,gaps,missing)))
         self.assertNotIn(ids[0],str((out,gaps,missing)))
+    def test_pinned_public_snapshot_parses(self):
+        from pathlib import Path
+        raw=(Path(__file__).resolve().parents[1]/'data/sec-financial-review-20261124.txt').read_bytes()
+        groups=parse_snapshot(raw)
+        self.assertEqual(sum(len(x['rows']) for x in groups.values()),117)
+        self.assertEqual(sum(len(x['ids']) for x in groups.values()),91)
+        self.assertEqual(sum(bool(ref) for x in groups.values() for _,_,refs in x['rows'] for ref in refs),349)
+        # No original filing body or private archive is accessed by this test.
     def test_fail_closed(self):
         with self.assertRaises(ValueError):review(b'fake',b'fake','0'*64)
         with self.assertRaises(ValueError):parse_snapshot(b'fake')

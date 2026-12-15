@@ -1,0 +1,183 @@
+{
+  "format": "INVESTLAB_LOCAL_INTEGRATION_HANDOFF_V1",
+  "reviewedDate": "2026-12-15",
+  "verifiedDevelopmentHead": "5adff8e3024f45fe451ecede9cab1979a0aeac1f",
+  "requirements": [
+    {
+      "id": "23-67",
+      "files": [
+        "src/analysis/phase2-structural-risk-discovery.mjs",
+        "src/analysis/phase2-structural-vintage-replay.mjs",
+        "src/ui/phase2-structural-risk-panel.mjs",
+        "src/ui/phase2-local-workflow-review-panel.mjs",
+        "tests/phase2-structural-risk.browser.test.mjs",
+        "tests/phase2-local-workflow-review.browser.test.mjs"
+      ],
+      "gaps": [
+        "official-source-and-calendar",
+        "first-availability",
+        "independent-false-positive-and-missed-event-review",
+        "approved-automatic-discovery"
+      ],
+      "localImplementationPresent": true,
+      "actualAcceptanceVerified": false,
+      "executionAuthorized": false
+    },
+    {
+      "id": "23-176",
+      "files": [
+        "src/analysis/phase2-event-process.mjs",
+        "src/analysis/phase2-event-notebook.mjs",
+        "src/analysis/phase2-structural-workflow-review.mjs",
+        "src/ui/phase2-local-workflow-review-panel.mjs",
+        "tests/phase2-structural-workflow-review.test.mjs",
+        "tests/phase2-local-workflow-review.browser.test.mjs"
+      ],
+      "gaps": [
+        "actual-event-evidence",
+        "actual-analysis-and-approval-lineage",
+        "authorized-forecast-candidate-transfer"
+      ],
+      "localImplementationPresent": true,
+      "actualAcceptanceVerified": false,
+      "executionAuthorized": false
+    },
+    {
+      "id": "23-178",
+      "files": [
+        "src/analysis/phase2-event-rereview-queue.mjs",
+        "src/analysis/phase2-structural-workflow-review.mjs",
+        "src/ui/phase2-local-workflow-review-panel.mjs",
+        "tests/phase2-event-rereview-queue.test.mjs",
+        "tests/phase2-local-workflow-review.browser.test.mjs"
+      ],
+      "gaps": [
+        "actual-new-evidence-and-vintage",
+        "actual-rereview-and-version-preservation",
+        "approved-automatic-processing"
+      ],
+      "localImplementationPresent": true,
+      "actualAcceptanceVerified": false,
+      "executionAuthorized": false
+    },
+    {
+      "id": "23-236",
+      "files": [
+        "src/analysis/phase2-private-case-history.mjs",
+        "src/analysis/shared-report-demo.mjs",
+        "src/ui/phase2-private-case-review-panel.mjs",
+        "tests/phase2-private-case-history.test.mjs",
+        "tests/phase2-private-case-review.browser.test.mjs"
+      ],
+      "gaps": [
+        "user-provided-original-private-evidence",
+        "authenticated-access-and-device-acceptance",
+        "actual-notice-and-forecast-history"
+      ],
+      "localImplementationPresent": true,
+      "actualAcceptanceVerified": false,
+      "executionAuthorized": false
+    },
+    {
+      "id": "23-240",
+      "files": [
+        "src/analysis/phase2-external-outlook-history.mjs",
+        "src/analysis/phase2-external-report-reference.mjs",
+        "src/ui/phase2-external-report-panel.mjs",
+        "tests/phase2-external-outlook-history.test.mjs",
+        "tests/phase2-external-report-reference.test.mjs",
+        "tests/phase2-external-report.browser.test.mjs"
+      ],
+      "gaps": [
+        "original-external-report-and-rights",
+        "first-and-revised-release-vintages",
+        "matched-actual-outcomes-and-independent-comparison",
+        "approved-actual-alert-delivery"
+      ],
+      "localImplementationPresent": true,
+      "actualAcceptanceVerified": false,
+      "executionAuthorized": false
+    }
+  ],
+  "ci": [
+    {
+      "stage": 235,
+      "sha": "47cec0c17d02e4595f2f27abeb55f972926b0ce3",
+      "run": 49450475458,
+      "successfulJobs": 4,
+      "totalJobs": 4
+    },
+    {
+      "stage": 236,
+      "sha": "1cf6b1ebbbdd0817dc99affe4dce4107dcc3e540",
+      "run": 49450762240,
+      "successfulJobs": 4,
+      "totalJobs": 4
+    },
+    {
+      "stage": 237,
+      "sha": "71f9b0ce134c28370178c3364688feab0825cf28",
+      "run": 49450900918,
+      "successfulJobs": 4,
+      "totalJobs": 4
+    },
+    {
+      "stage": 238,
+      "sha": "0a360fdd28735af6d4ef9d532706d69ae36c89ab",
+      "run": 49451051647,
+      "successfulJobs": 4,
+      "totalJobs": 4
+    },
+    {
+      "stage": 239,
+      "sha": "f2d0f937f6e8fef0794bab59d9d27adbf6b8c20f",
+      "run": 49451213655,
+      "successfulJobs": 4,
+      "totalJobs": 4
+    },
+    {
+      "stage": 240,
+      "sha": "ff6914a51031d7c681bfae60ed27f360b7845c5c",
+      "run": 49451451411,
+      "successfulJobs": 4,
+      "totalJobs": 4
+    },
+    {
+      "stage": 241,
+      "sha": "5adff8e3024f45fe451ecede9cab1979a0aeac1f",
+      "run": 49451608448,
+      "successfulJobs": 4,
+      "totalJobs": 4
+    }
+  ],
+  "failedSupersededCandidate": {
+    "stage": 236,
+    "sha": "e3fee8d4886ef100768d6bdff2b621f28e6f9ab9",
+    "run": 49450589282,
+    "linked": false
+  },
+  "canonical": {
+    "total": 587,
+    "partial": 535,
+    "unconfirmed": 51,
+    "superseded": 1,
+    "operationalDeferred": 57
+  },
+  "priorAcquisition": {
+    "oneTime": true,
+    "attempted": true,
+    "originalFilesAcquired": 0,
+    "renewalAuthorized": false
+  },
+  "nextDecision": {
+    "kind": "new-bounded-source-scope",
+    "authorized": false,
+    "priority": "recover exact originals for one-time Treasury/BLS collection before empirical use; no duplicate history unless needed for documented original reconciliation",
+    "requiresSeparateConsent": true
+  },
+  "actualEmpiricalResults": null,
+  "actualAcceptanceVerified": false,
+  "modelEligible": false,
+  "requests": 0,
+  "databaseWrites": 0
+}
