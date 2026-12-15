@@ -49,8 +49,7 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   if(Object.hasOwn(e,'followRef')){
    req(old&&e.action==='append'&&e.evidence.length===0&&e.relatedId===null,'후속 관측 연결 형식 오류');
    const f=e.followRef;reviewNotebookFollowup(old,f,{consent:true,asOf:e.recordedAt});
-   const prior=old.versions.filter(v=>v.followRef&&v.followRef.processNotebookVersion===f.processNotebookVersion).at(-1)?.followRef;
-   if(prior)req(f.through>=prior.through&&f.source===prior.source&&f.rows.length>prior.rows.length&&prior.rows.every((row,i)=>row.date===f.rows[i].date&&row.close===f.rows[i].close),'동일 관측 중복 또는 기존 자료 변경 · 별도 원본 검토 필요');
+   const extension=describeFollowupExtension(old,f);req(['new','extension'].includes(extension.status),'동일 관측 중복 또는 기존 자료 변경 · 별도 원본 검토 필요');
   }
   if(e.relatedId!==null)req(['append','reopen'].includes(e.action)&&token(e.relatedId)&&e.relatedId!==e.researchId&&records.has(e.relatedId)&&!links.get(e.researchId)?.has(e.relatedId),'관련 연구 연결 오류 또는 중복');
   const own=old?new Set(old.evidence.map(x=>x.sourceUrl+'\u0000'+x.sourceVersion+'\u0000'+x.claim+'\u0000'+x.stance)):new Set();
@@ -113,6 +112,15 @@ export function classifyEventFollowup(group,index,outcome){
  try{if(splitEventRows(window).length!==1||splitEventRows(window)[0].length!==window.length)return null;const observed=followEvent(window,0).find(f=>f.sessions===outcome.sessions);if(observed.status!=='observed'||observed.date!==outcome.date||observed.returnPct!==outcome.returnPct||observed.maxDrawdownPct!==outcome.maxDrawdownPct)return null;return classifyObservedPath(window.map(r=>r.close));}catch{return null;}
 }
 // Descriptive observed closes only; not verified exchange sessions, forecast accuracy or actual source identity.
+// Input must already pass reviewNotebookFollowup. Never overwrite an existing observation prefix.
+export function describeFollowupExtension(record,ref){
+ const version=record?.versions?.filter(v=>v.followRef&&v.followRef.processNotebookVersion===ref.processNotebookVersion).at(-1),prior=version?.followRef;
+ if(!prior)return {status:'new',previousNotebookVersion:null,previousCount:0,currentCount:ref.rows.length-1,newObservations:ref.rows.length-1};
+ const result={previousNotebookVersion:version.version,previousCount:prior.rows.length-1,currentCount:ref.rows.length-1,newObservations:0};
+ if(ref.through<prior.through||ref.source!==prior.source||ref.rows.length<prior.rows.length||!prior.rows.every((row,i)=>row.date===ref.rows[i].date&&row.close===ref.rows[i].close))return {...result,status:'conflict'};
+ if(ref.rows.length===prior.rows.length)return {...result,status:'unchanged'};
+ return {...result,status:'extension',newObservations:ref.rows.length-prior.rows.length};
+}
 export function reviewNotebookFollowup(record,ref,{consent=false,asOf}={}){
  const t=instant(asOf),p=record?.versions?.find(v=>v.version===ref?.processNotebookVersion&&v.processRef);
  req(consent===true&&t!==null&&p&&instant(p.recordedAt)<=t&&exact(ref,['processNotebookVersion','through','source','rows'])&&day(ref.through)&&Date.parse(ref.through+'T00:00:00Z')<=t&&typeof ref.source==='string'&&ref.source.trim()===ref.source&&ref.source.length>0&&ref.source.length<=1000&&Array.isArray(ref.rows)&&ref.rows.length>=1&&ref.rows.length<=61,'후속 관측 및 심층연구 버전 확인');
