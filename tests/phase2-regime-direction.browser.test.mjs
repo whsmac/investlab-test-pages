@@ -40,6 +40,16 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  assert.match(await comparison.locator('[data-regime-ground-change="economy"]').innerText(),/양쪽 미확보/);
  assert.match(await candidateSpan.innerText(),/후보 변경 관측.*미검증/);
  await page.locator('#rgClear').click();assert.equal(await line.count(),0);assert.equal(await page.locator('#rgFile').isDisabled(),true);assert.match(await page.locator('#rgStatus').innerText(),/판단 보류/);
+ await page.locator('#lsDate').fill('2024-01-24');await page.locator('#ls-base-index').fill('3');await page.locator('#lsRun').click();
+ const before=await page.locator('#lsOutput').innerText();assert.match(await page.locator('#lsStatus').innerText(),/사용자 입력 가정 계산/);
+ await page.locator('#lsCompoundReview summary').click();assert.equal(await page.locator('#lsCompoundFile').isDisabled(),true);await page.locator('#lsCompoundConsent').check();
+ const day=n=>'2024-01-'+String(n).padStart(2,'0'),at=n=>day(n)+'T22:00:00Z';
+ const bindings=[{seriesId:'I10',sourceId:'demo-vix',unit:'points',maxAgeDays:5},{seriesId:'I13',sourceId:'demo-credit',unit:'%',maxAgeDays:5}];
+ const packet={format:'INVESTLAB_RISK_REVIEW_LOCAL_V1',ticker:'NDX',checkpoints:[21,22,23,24].map(n=>({label:day(n),asOf:at(n)})),bindings,records:bindings.flatMap(b=>[...Array.from({length:22},(_,i)=>i+1),24].map(n=>({seriesId:b.seriesId,sourceId:b.sourceId,versionId:'v1',value:n,observationDate:day(n),publishedAt:at(n),availableAt:at(n),evidenceRef:'shared-synthetic',firstAvailableVerified:true}))),assessments:[],directionReview:{format:'INVESTLAB_INDICATOR_DIRECTION_REVIEW_V1',ticker:'NDX',recordedAt:at(20),rules:bindings.map(b=>({indicatorId:b.seriesId,sourceId:b.sourceId,unit:b.unit,orientation:'high',baseline:'pooled',enterPercentile:90,exitPercentile:70,minObservations:2,maxGapDays:5,rationale:'synthetic hypothesis'}))}};
+ const upload=v=>page.locator('#lsCompoundFile').setInputFiles({name:'synthetic-compound.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(v))});
+ await upload(packet);const pair=page.locator('[data-compound-pair="R03-R04"]');await pair.waitFor({state:'visible'});assert.match(await pair.innerText(),/비교 가능 4\/4 · 미확인 0 · 동시 활성 3 · 양쪽 새 관측 2 · 비중첩 원본 그룹 0/);assert.equal(await page.locator('#lsOutput').innerText(),before);
+ await upload({...packet,ticker:'SPX'});await page.waitForFunction(()=>document.querySelector('#lsCompoundStatus').textContent.includes('연결 보류'));assert.equal(await pair.count(),0);
+ await upload(packet);await pair.waitFor({state:'visible'});await page.locator('#ls-base-index').fill('4');assert.equal(await pair.count(),0);assert.equal(await page.locator('#lsCompoundFile').isDisabled(),true);
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await c.close();}}
  }finally{await browser.close();}
