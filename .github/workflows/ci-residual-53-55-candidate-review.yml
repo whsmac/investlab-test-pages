@@ -1,4 +1,4 @@
-name: Residual 241 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 242 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 241
-            sha: 5adff8e3024f45fe451ecede9cab1979a0aeac1f
+          - stage: 242
+            sha: b687a93469a7f29d98651c8ba681ef0a95954914
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -52,8 +52,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 241
-            sha: 5adff8e3024f45fe451ecede9cab1979a0aeac1f
+          - stage: 242
+            sha: b687a93469a7f29d98651c8ba681ef0a95954914
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -73,8 +73,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 241
-            sha: 5adff8e3024f45fe451ecede9cab1979a0aeac1f
+          - stage: 242
+            sha: b687a93469a7f29d98651c8ba681ef0a95954914
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -116,14 +116,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-241:
+  residual-242:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 241
-            sha: 5adff8e3024f45fe451ecede9cab1979a0aeac1f
+          - stage: 242
+            sha: b687a93469a7f29d98651c8ba681ef0a95954914
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -303,6 +303,10 @@ jobs:
         run: node --test tests/phase2-external-outlook-history.test.mjs tests/phase2-external-report-reference.test.mjs
       - name: Explicit residual 239 private case and shared report boundary
         run: node --test tests/phase2-private-case-history.test.mjs
+      - name: Explicit residual 242 local integration handoff and public SEC regression
+        run: |
+          node --test tests/phase2-local-integration-handoff.test.mjs
+          python -m unittest discover -s tests -p test_phase2_sec_accession_review.py
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
