@@ -243,7 +243,7 @@
   "groups": [
     {
       "id": "index",
-      "scope": "NDX/SPX index close and exchange sessions; 1990+, 2000+ studies, recent 3y first",
+      "scope": "NDX/SPX index close and exchange sessions; 2000-01-01 onward only; recent 3y first",
       "candidates": [
         "Nasdaq index provider",
         "S&P DJI index provider",
@@ -269,7 +269,7 @@
         "NY Fed",
         "Cboe"
       ],
-      "gap": "Treasury 2024+, missing approved indicator series, original release vintages and permission evidence; 1990–1999 not audited as a study period.",
+      "gap": "Treasury 2024+, missing approved indicator series, original release vintages and permission evidence; Pre-2000 observations and events are out of scope, not an outstanding gap.",
       "checks": [
         "official series ID and units",
         "publication vs observation date and revisions",
@@ -403,5 +403,17 @@
     "independent vintage and quality validation before empirical use",
     "frozen research acceptance before model/alert activation",
     "explicit user approval for DB application, real email, TEST deployment, production changes, paid data, credential/device actions"
-  ]
+  ],
+  "scopeCorrection": {
+    "effectiveDate": "2026-12-15",
+    "earliestObservationDate": "2000-01-01",
+    "earliestEventDate": "2000-01-01",
+    "recentThreeYearsPriority": true,
+    "pre2000NewAcquisitionAllowed": false,
+    "pre2000ResearchAllowed": false,
+    "preserveExistingOriginals": true,
+    "priorCountsHistoricalAuditOnly": true,
+    "reference": "docs/phase2/research-period-correction-20261215.md",
+    "newAcquisitionAuthorized": false
+  }
 }
