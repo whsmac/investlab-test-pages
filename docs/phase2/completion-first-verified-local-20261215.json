@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "1c21eac5c7be27cb759f1ae5e01e2b19153f6e51",
+  "verifiedDevHead": "59f92b2cd71cc2b2c3b7d72964c359d9aaa50e78",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6410,6 +6410,47 @@
       },
       "remaining": [
         "All applicable model label surfaces and narrow abbreviation explanations; E/F actual connection and operational acceptance separate."
+      ]
+    },
+    {
+      "ids": [
+        "05"
+      ],
+      "stage": "D8",
+      "scope": "629 common full index names and ticker abbreviations in overview historical performance table and local comparison/retrospective status; exact candidate browser tests on PC and mobile. Internal identifiers and calculations unchanged.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "235f1ce968bd5ec4384237b19e727f14ec4e68d7"
+        },
+        {
+          "path": "src/ui/local-comparison-panel.mjs",
+          "blob": "d78a56a59fcd8dace151b6e15e85d60959c7c451"
+        },
+        {
+          "path": "src/ui/local-factorial-review-panel.mjs",
+          "blob": "493a034b3bd88480450da77fdf1ab9d1d88fb962"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "24fa6f9ec9457cfd8b951f1bd3771edd4434e85f"
+        },
+        {
+          "path": "tests/wave-panel-browser.mjs",
+          "blob": "24b1f7d6f1879b1eb0a43611e9e92bbb904b943a"
+        }
+      ],
+      "ci": {
+        "runId": 49620708462,
+        "jobId": 152814898981,
+        "test": "Exact candidate; unit and audit; overview and wave PC/mobile browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Remaining full-size status and detail surfaces, actual-device acceptance."
       ]
     }
   ]
