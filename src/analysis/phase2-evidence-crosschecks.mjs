@@ -96,7 +96,9 @@ export function reviewInstitutionDirections(p,records,opts){
  req(optsOK(opts)&&exact(p,['format','notes'])&&p.format===DIRECTION_FORMAT&&Array.isArray(p.notes)&&p.notes.length<=1000,'방향·근거 입력 오류');
  const cutoff=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}),notes=new Map();
  for(const n of p.notes){
-  req(exact(n,['statementId','direction','directionQuote','basis','conditions','uncertainty','sourceUrl','availableAt'])&&str(n.statementId)&&[null,'up','neutral','down'].includes(n.direction)&&['directionQuote','basis','conditions','uncertainty'].every(k=>n[k]===null||str(n[k]))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'방향 근거 형식 오류');
+  const keys=['statementId','direction','directionQuote','basis','conditions','uncertainty','sourceUrl','availableAt'];
+  const extended=exact(n,[...keys,'allocationOutlook','industryOutlook']);
+  req((exact(n,keys)||extended&&['allocationOutlook','industryOutlook'].every(k=>n[k]===null||str(n[k])))&&str(n.statementId)&&[null,'up','neutral','down'].includes(n.direction)&&['directionQuote','basis','conditions','uncertainty'].every(k=>n[k]===null||str(n[k]))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'방향 근거 형식 오류');
   req(!notes.has(n.statementId),'동일 발표 방향 근거 중복');notes.set(n.statementId,n);
  }
  const visible=rows.filter(r=>instant(r.publishedAt)<=cutoff),counts={up:0,neutral:0,down:0,unclassified:0},result=[];
