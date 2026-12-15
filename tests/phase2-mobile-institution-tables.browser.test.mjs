@@ -21,3 +21,26 @@ test('institution tables retain cells and scroll locally with keyboard focus on 
  await p.locator('#institutionConsent').uncheck();assert.equal(await p.locator('#itRows tr').count(),0);assert.equal(await p.locator('#institutionGroupRows tr').count(),0);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
 });
+
+test('27-6 revision chart displays comparable changes and units, not first or ambiguous comparisons',async()=>{
+ const browser=await chromium.launch();try{for(const width of [320,390,1280]){
+ const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const root=path.resolve('.'),origin='https://research.invalid',outside=[],errors=[];
+ await context.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const file=path.resolve(root,u.pathname.slice(1));if(!file.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(file),contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');
+ const entry=(id,day,value)=>({...a,id,publishedAt:'2024-01-'+String(day).padStart(2,'0')+'T12:00:00Z',value});
+ const sample=[entry('first',1,100),entry('up',2,110),entry('down',3,105),entry('same',4,105),entry('amb-a',5,111),entry('amb-b',5,112),entry('after-amb',6,115),entry('again',7,120)];
+ const pct=[entry('pct-first',1,10),entry('pct-up',2,12.5),entry('pct-down',3,9)].map(x=>({...x,unit:'return_pct',baseDate:'2023-12-29',baseValue:100}));
+ await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'synthetic-revisions.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[...sample,...pct]}))});
+ await p.locator('#institutionGroupSummary').waitFor({state:'visible'});await p.locator('#institutionGraphMode').selectOption('revision');
+ const chart=p.locator('#institutionHistoryRows .institution-revision-chart');await chart.waitFor({state:'visible'});
+ assert.equal(await chart.locator('[data-revision-point]').count(),8);
+ assert.deepEqual(await chart.locator('[data-revision-change]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.revisionChange,n.textContent])),[['up','+10 포인트'],['down','-5 포인트'],['same','0 포인트'],['again','+5 포인트']]);
+ assert.equal(await chart.locator('[data-revision-point="amb-a"]').getAttribute('cx'),await chart.locator('[data-revision-point="amb-b"]').getAttribute('cx'));
+ assert.equal(await chart.getAttribute('tabindex'),'0');
+ if(width<=390){assert.ok(await chart.evaluate(x=>x.scrollWidth>x.clientWidth));await chart.evaluate(x=>x.scrollLeft=x.scrollWidth);assert.ok(await chart.evaluate(x=>x.scrollLeft>0));}
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#institutionUnit').selectOption('return_pct');assert.deepEqual(await chart.locator('[data-revision-change]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.revisionChange,n.textContent])),[['pct-up','+2.5%p'],['pct-down','-3.5%p']]);
+ await p.locator('#institutionConsent').uncheck();assert.equal(await chart.count(),0);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+ }finally{await context.close();}}}finally{await browser.close();}
+});
