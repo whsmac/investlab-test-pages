@@ -81,6 +81,10 @@ riskFile.onchange=async()=>{
   const packet=globalThis.INVESTLAB_RESEARCH.strictParse(raw);
   const r=reviewLongScenarioRisk(ctx,packet,{consent:true});
   riskStatus.textContent=(r.kind==='synthetic'?'가상 검증자료':'미검증 로컬 입력자료')+' · '+r.asOf+' · '+r.months+'개월 연구 · 위험점수/실제 전망 미확정';
+  const totals=r.domains.reduce((a,d)=>({expected:a.expected+d.expected,available:a.available+d.availableForReview,stale:a.stale+d.stale,missing:a.missing+d.unavailable}),{expected:0,available:0,stale:0,missing:0});
+  const covered=r.domains.filter(d=>d.availableForReview>0).length;
+  const summary=riskAdd(riskOutput,'p','검토 가능 지표 '+totals.available+'/'+totals.expected+' · 오래된 자료 '+totals.stale+' · 미확보 '+totals.missing+' · 검토 가능 지표가 있는 분야 '+covered+'/'+r.domains.length);summary.dataset.longRiskCoverage='true';
+  riskAdd(riskOutput,'p','자료 충족도이며 위험 수준이나 전망 신뢰도 점수가 아닙니다. 기존 10영역 요약과 별도로 확정 16개 위험분야·40개 핵심지표를 표시하며 두 집계를 합산하지 않습니다.');
   const table=riskAdd(riskOutput,'table',''),head=riskAdd(table,'thead',''),hr=riskAdd(head,'tr','');
   for(const h of ['위험분야','검토 가능','오래된 자료','미확보'])riskAdd(hr,'th',h);
   const body=riskAdd(table,'tbody','');
