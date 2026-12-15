@@ -32,6 +32,15 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvChart [data-fv-model="B"]').first().getAttribute('fill'),bColor);
    assert.deepEqual(await p.locator('#fvLegend [data-fv-model-legend]').evaluateAll(a=>a.map(x=>x.getAttribute('data-fv-model-legend')).sort()),['A','B']);
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트/);
+   // 24-9: select an existing observed date directly from the plot, and back via the keyboard-accessible select.
+   await p.locator('#fvChart [data-fv-observation-date="2024-01-05"]').click();
+   assert.equal(await p.locator('#fvDate').inputValue(),'2024-01-05');
+   assert.match(await p.locator('#fvDetail').textContent(),/입력 관측지수 99/);
+   assert.match(await p.locator('#fvDetail').textContent(),/예측 미확보/);
+   assert.equal(await p.locator('#fvChart [data-fv-date-cursor]').getAttribute('data-selected-date'),'2024-01-05');
+   await p.locator('#fvDate').selectOption('2024-01-12');
+   assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트 \/ 5 %p/);
+   assert.equal(await p.locator('#fvChart [data-fv-date-cursor]').getAttribute('data-selected-date'),'2024-01-12');
    const caseButton=p.locator('[data-fkc-case="a|1"]');await caseButton.locator('..').locator('summary').click();assert.match(await caseButton.locator('..').innerText(),/당시 실제 적용 설정과의 일치 미확인/);
    await caseButton.click();assert.match(await p.locator('#fkcStatus').textContent(),/저장 보류/);
    await p.locator('#fkcConsent').check();const caseDownload=p.waitForEvent('download');await caseButton.click();const caseFile=await caseDownload;const caseData=JSON.parse(await readFile(await caseFile.path(),'utf8'));assert.equal(caseData.case.observedClose,105);assert.equal(caseData.case.seriesId,'a');assert.equal(caseData.case.points,undefined);
@@ -158,7 +167,12 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fvFile').setInputFiles(file(crossYear));
    await p.waitForFunction(()=>Array.from(document.querySelector('#fvBase').options).some(o=>o.value==='2023-12-29'));
    assert.deepEqual(await p.locator('#fvBase option').evaluateAll(a=>a.map(x=>x.value)),['2024-01-02','2023-12-29']);
+   await p.locator('#fvPaired > summary').click();
+   await p.locator('#fpFrom').fill('2024-01-10');await p.locator('#fpTo').fill('2024-01-15');
    await p.locator('#fvBase').selectOption('2023-12-29');
+   assert.equal(await p.locator('#fpFrom').inputValue(),'2024-01-10');
+   assert.equal(await p.locator('#fpTo').inputValue(),'2024-01-15');
+   assert.match(await p.locator('#fvHorizonInfo').textContent(),/14 달력일 \(공식 거래일 미검증\)/);
    await p.locator('#fvVersion').selectOption('first');
    assert.equal(await p.locator('#fvFrom').inputValue(),'2023-12-29');
    assert.equal(await p.locator('#fvTo').inputValue(),'2024-01-12');
@@ -177,6 +191,9 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.deepEqual(await p.locator('#fvChart [data-fv-date-tick]').allTextContents(),['2024-01-02','2024-01-05']);
    assert.equal(await p.locator('#fvChart [data-fv-point]').count(),0);
    await p.locator('#fvBase').selectOption('2024-01-02');
+   assert.equal(await p.locator('#fpFrom').inputValue(),'2024-01-10');
+   assert.equal(await p.locator('#fpTo').inputValue(),'2024-01-15');
+   assert.match(await p.locator('#fvHorizonInfo').textContent(),/10 달력일/);
    assert.equal(await p.locator('#fvFrom').inputValue(),'2024-01-02');
    assert.equal(await p.locator('#fvTo').inputValue(),'2024-01-12');
    assert.equal(await p.locator('#fvRows > details').count(),3);

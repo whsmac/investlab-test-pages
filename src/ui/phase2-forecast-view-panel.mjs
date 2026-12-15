@@ -29,21 +29,24 @@ const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
 function clear(){++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
-function resetDates(resetBase=true){
+function resetDates(resetBase=true,resetEvaluation=true){
  const a=subset();
  if(resetBase)options('fvBase',[...new Set(a.map(x=>x[0].baseDate))].sort().reverse(),$('fvBase').value);
  const b=a.filter(x=>x[0].baseDate===$('fvBase').value);
  options('fvTarget',[...new Set(b.map(x=>x[0].targetDate))].sort(),$('fvTarget').value);
- resetModels();
+ resetModels(resetEvaluation);
 }
-function resetModels(){
+function resetModels(resetEvaluation=false){
  const a=subset().filter(x=>x[0].baseDate===$('fvBase').value&&x[0].targetDate===$('fvTarget').value);
  const ids=[...new Set(a.map(x=>x[0].modelId))].sort();chosen=new Set(ids.slice(0,6));
  const root=$('fvModels');root.replaceChildren();
  for(const id of ids){const l=line(root,'label','');const c=document.createElement('input');c.type='checkbox';c.checked=chosen.has(id);c.onchange=()=>{if(c.checked){if(chosen.size>=6){c.checked=false;return;}chosen.add(id);}else chosen.delete(id);render();};l.append(c,document.createTextNode(' '+model(id)));}
  $('fvFrom').value=$('fvBase').value;$('fvTo').value=$('fvTarget').value;
  for(const k of ['fvFrom','fvTo']){$(k).min=$('fvBase').value;$(k).max=$('fvTarget').value;}
- const targets=subset().map(x=>x[0].targetDate).sort();$('fpFrom').value=targets[0]??'';$('fpTo').value=targets.at(-1)??'';
+ const targets=subset().map(x=>x[0].targetDate).sort();
+ if(resetEvaluation||!$('fpFrom').value||!$('fpTo').value){$('fpFrom').value=targets[0]??'';$('fpTo').value=targets.at(-1)??'';}
+ const base=$('fvBase').value,target=$('fvTarget').value,days=(Date.parse(target)-Date.parse(base))/86400000;
+ $('fvHorizonInfo').textContent=Number.isInteger(days)&&days>0?'선택 예측기간: '+base+' ~ '+target+' · '+days+' 달력일 (공식 거래일 미검증)':'선택 가능한 예측기간 없음';
  render();
 }
 function chart(v){
@@ -86,10 +89,25 @@ function chart(v){
   if(byDate.size>30)line(legend,'p','이벤트 표시 최초 30일 · 전체 목록은 사건 번호 선택에서 확인');
  }
 
- root.append(g);line(root,'p','날짜 눈금은 표시된 관측·예측 날짜에서 선택합니다 (거래일 독립 검증 전). 점선·실선은 입력점 사이의 시각적 연결이며 중간 날짜 수치를 생성하지 않습니다.').className='muted';
+ const cursor=svg('line',{x1:0,x2:0,y1:25,y2:170,stroke:'#b2bfd5','stroke-dasharray':'2 3','pointer-events':'none','data-fv-date-cursor':'',visibility:'hidden'});g.append(cursor);
+ g.addEventListener('click',e=>{
+  if(view!==v||e.target.closest('[data-fe-marker]')||!v.dates.length)return;
+  const m=g.getScreenCTM();if(!m)return;const pt=g.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(m.inverse());
+  if(q.x<49||q.x>331||q.y<23||q.y>172)return;
+  const date=v.dates.reduce((best,d)=>Math.abs(x(d)-q.x)<Math.abs(x(best)-q.x)?d:best,v.dates[0]);
+  if([...$('fvDate').options].some(o=>o.value===date)){$('fvDate').value=date;details();}
+ });
+ root.append(g);line(root,'p','그래프를 누르면 가장 가까운 입력 날짜를 선택합니다. 날짜 선택 메뉴도 사용할 수 있습니다. 거래일 독립 검증 전이며 점선·실선은 입력점 사이의 시각적 연결일 뿐 중간 날짜 수치를 생성하지 않습니다.').className='muted';
+ syncDateCursor();
+}
+function syncDateCursor(){
+ const c=$('fvChart').querySelector('[data-fv-date-cursor]'),d=$('fvDate').value;if(!c)return;
+ if(!view?.dates.includes(d)){c.setAttribute('visibility','hidden');return;}
+ const from=Date.parse($('fvFrom').value),to=Date.parse($('fvTo').value),x=from===to?177:51+278*(Date.parse(d)-from)/(to-from);
+ c.setAttribute('x1',x);c.setAttribute('x2',x);c.setAttribute('visibility','visible');c.setAttribute('data-selected-date',d);
 }
 function details(){
- const root=$('fvDetail');root.replaceChildren();if(!view||!view.dates.includes($('fvDate').value))return;
+ const root=$('fvDetail');root.replaceChildren();syncDateCursor();if(!view||!view.dates.includes($('fvDate').value))return;
  const d=forecastDateDetail(view,$('fvDate').value);line(root,'p',d.date+' · 입력 관측지수 '+fmt(d.observed));
  for(const r of d.forecasts)line(root,'p',model(r.modelId)+' · v'+r.version+' · 예측 '+fmt(r.predicted)+' · 오차 '+fmt(r.errorPoints)+' 포인트 / '+fmt(r.errorReturnPctPoints)+' %p');
 }
@@ -293,8 +311,8 @@ function render(){
 $('fvConsent').onchange=()=>{clear();$('fvFile').disabled=!$('fvConsent').checked;};
 $('fvClear').onclick=()=>{$('fvConsent').checked=false;$('fvFile').disabled=true;clear();};
 $('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;$('ixcFile').disabled=false;$('pfrFile').disabled=false;$('fvControls').hidden=false;resetDates();}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
-for(const k of ['fvTicker','fvMode','fvBase'])$(k).onchange=()=>resetDates(k!=='fvBase');
-$('fvTarget').onchange=resetModels;for(const k of ['fvFrom','fvTo','fvVersion'])$(k).onchange=render;$('fvDate').onchange=details;for(const k of ['fpFrom','fpTo'])$(k).onchange=paired;
+for(const k of ['fvTicker','fvMode','fvBase'])$(k).onchange=()=>resetDates(k!=='fvBase',k!=='fvBase');
+$('fvTarget').onchange=()=>resetModels(false);for(const k of ['fvFrom','fvTo','fvVersion'])$(k).onchange=render;$('fvDate').onchange=details;for(const k of ['fpFrom','fpTo'])$(k).onchange=paired;
 
 let indexContributionEpoch=0;
 function clearIndexContribution(){
