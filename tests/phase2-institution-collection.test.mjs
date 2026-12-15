@@ -57,3 +57,16 @@ test('residual 93: acquisition cannot predate a known publication instant; rejec
  const r=view([e(1,'manual-submitted','v1'),e(2,'rejected','v1'),e(3,'manual-submitted','v2')]);
  assert.equal(r.collectionSummary.manualCount,1);assert.equal(r.collectionSummary.latest.acquiredAt,'2024-01-03T00:00:00Z');assert.equal(r.collectionSummary.manualRequestCount,0);
 });
+
+
+test('595: explicit nonpublication evidence is scoped, dated, separate from lack of acquisition and superseded by later evidence',()=>{
+ const n={...e(2,'explicit-nonpublication'),evidence:{sourceUrl:job.sourceUrl,quote:'synthetic explicit statement: report not published as of this date'}};
+ assert.equal(view().results[0].nonpublicationEvidence,null);assert.equal(view([e(1,'no-new-release')]).results[0].nonpublicationEvidence,null);
+ const r=view([n]);assert.equal(r.results[0].state,'explicit-nonpublication');assert.equal(r.results[0].nonpublicationEvidence.at,n.at);assert.equal(r.results[0].independentlyVerified,false);assert.equal(r.collectionSummary.manualCount,0);
+ assert.throws(()=>view([{...n,evidence:{...n.evidence,sourceUrl:'https://example.org/wrong'}}]));assert.throws(()=>view([{...n,evidence:{...n.evidence,quote:''}}]));
+ assert.throws(()=>view([n],{jobs:[{...job,publishedAt:e(1,'no-new-release').at}]}));assert.throws(()=>view([{...n,versionRef:'v1'}]));
+ assert.equal(view([{...n,at:'2025-01-01T00:00:00Z'}]).results[0].state,'not-checked');
+ assert.equal(view([n,e(3,'manual-submitted','v1')]).results[0].nonpublicationEvidence,null);
+ assert.equal(view([n,e(3,'no-new-release')]).results[0].nonpublicationEvidence,null);
+ assert.throws(()=>view([e(1,'manual-submitted','v1'),n]));
+});
