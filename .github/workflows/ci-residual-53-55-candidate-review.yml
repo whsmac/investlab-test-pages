@@ -1,4 +1,4 @@
-name: Residual 262 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 263 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 262
-            sha: eccb6c42f9218977bc70c53ecd89a1058088f9a2
+          - stage: 263
+            sha: 4249f67ee67cf9a2fb2adc0c3740d80b1914809a
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +46,8 @@ jobs:
         run: node --test tests/phase2-private-case-review.browser.test.mjs
       - name: Explicit residual 248 observed macro study browser regression
         run: node --test tests/phase2-observed-macro-study.browser.test.mjs
+      - name: Explicit residual 263 private AI economy browser regression
+        run: node --test tests/phase2-ai-economy-panel.browser.test.mjs
       - name: Explicit residual 262 private credit issuer browser regression
         run: node --test tests/phase2-credit-issuer-panel.browser.test.mjs
       - name: Explicit residual 261 dated source status browser regression
@@ -60,8 +62,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 262
-            sha: eccb6c42f9218977bc70c53ecd89a1058088f9a2
+          - stage: 263
+            sha: 4249f67ee67cf9a2fb2adc0c3740d80b1914809a
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -81,8 +83,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 262
-            sha: eccb6c42f9218977bc70c53ecd89a1058088f9a2
+          - stage: 263
+            sha: 4249f67ee67cf9a2fb2adc0c3740d80b1914809a
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -124,14 +126,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-262:
+  residual-263:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 262
-            sha: eccb6c42f9218977bc70c53ecd89a1058088f9a2
+          - stage: 263
+            sha: 4249f67ee67cf9a2fb2adc0c3740d80b1914809a
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
