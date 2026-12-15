@@ -62,9 +62,18 @@ test('27-8 convert the same statement on an exact common prior close, keep origi
  await section.waitFor({state:'visible'});await p.locator('#institutionConversionDate').fill('2023-12-28');
  const at=id=>section.locator('[data-conversion-id="'+id+'"]'),v=id=>at(id).locator('[data-conversion-value]');
  assert.equal(await v('point').innerText(),'원발표 목표지수 120 포인트');assert.equal(await v('pct').innerText(),'로컬 환산 120 포인트');assert.match(await at('pct').innerText(),/원발표 20%/);assert.match(await at('pct').innerText(),/원발표 기준 2023-12-29 · 100 포인트/);assert.match(await v('unmatched').innerText(),/불일치/);assert.match(await v('missing').innerText(),/미제공/);assert.match(await v('same-day').innerText(),/당일/);
+ const chart=section.locator('#institutionConversionChart'),ids=await chart.locator('[data-conversion-chart-id]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-conversion-chart-id')));
+ assert.equal(ids.length,5);assert.equal(await chart.locator('[data-conversion-chart-point]').count(),2);assert.equal(await chart.locator('[data-conversion-chart-withheld]').count(),3);
+ assert.equal(await chart.locator('[data-conversion-chart-value="point"]').textContent(),'120 포인트');assert.equal(await chart.locator('[data-conversion-chart-value="pct"]').textContent(),'120 포인트');assert.equal(await chart.locator('[data-conversion-chart-point="point"]').getAttribute('data-conversion-chart-origin'),'original');assert.equal(await chart.locator('[data-conversion-chart-point="pct"]').getAttribute('data-conversion-chart-origin'),'derived');
+ if(width<=390){const scroll=chart.locator('.institution-revision-chart');assert.ok(await scroll.evaluate(x=>x.scrollWidth>x.clientWidth));await scroll.evaluate(x=>x.scrollLeft=x.scrollWidth);assert.ok(await scroll.evaluate(x=>x.scrollLeft>0));}
+
  await p.locator('#institutionConversionUnit').selectOption('return_pct');assert.equal(await v('point').innerText(),'로컬 환산 50%');assert.equal(await v('pct').innerText(),'로컬 환산 50%');assert.match(await at('pct').innerText(),/원발표 20%/);
+ assert.deepEqual(await chart.locator('[data-conversion-chart-id]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-conversion-chart-id'))),ids);assert.equal(await chart.locator('[data-conversion-chart-value="point"]').textContent(),'50%');assert.equal(await chart.locator('[data-conversion-chart-value="pct"]').textContent(),'50%');assert.equal(await chart.locator('[data-conversion-chart-point][data-conversion-chart-origin="original"]').count(),0);
+
  await p.locator('#institutionConversionDate').fill('2024-01-01');assert.match(await v('point').innerText(),/발표일 이전이 아님/);
  await p.locator('#institutionConversionDate').fill('2023-12-27');assert.match(await v('point').innerText(),/종가 미확보/);
+ assert.equal(await chart.locator('[data-conversion-chart-point]').count(),0);assert.equal(await chart.locator('[data-conversion-chart-withheld]').count(),5);
+
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  await p.locator('#institutionActualConsent').uncheck();assert.equal(await section.isHidden(),true);assert.equal(await section.locator('[data-conversion-id]').count(),0);assert.equal(await p.locator('#institutionConversionDate').inputValue(),'');
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
