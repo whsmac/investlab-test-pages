@@ -1,0 +1,29 @@
+{
+  "format": "INVESTLAB_CI_DEDUP_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "originalRunner": "d8c8c1f6b5ee5996e49384d6053a8bd10c3874b6",
+  "candidateRunner": "9c278db565aca1e4f581b25765f0d4f95a5828a2",
+  "exactCandidate": "5fedd9125e593a6690bd6943195d153a25db24ab",
+  "namedStepsBefore": 206,
+  "namedStepsAfter": 195,
+  "aliases": [
+    "Explicit residual 439-440 sampled compound overlap episodes (see Explicit residual 441-442 compound domain coverage)",
+    "Explicit residual 437-438 compound overlap denominators (see Explicit residual 441-442 compound domain coverage)",
+    "Explicit residual 421 report period boundaries (see Explicit residual 443-444 report snapshot eligibility)",
+    "Explicit residual 376-377 meeting follow-up source integrity (see Explicit residual 467 daily meeting boundary)",
+    "Explicit residual 346 preserve pinned evidence checkpoint (see Explicit residual 445 historical checkpoint drift routing)",
+    "Explicit residual 325 requirement 24-10 paired evaluation scope (see Explicit residual 404-409 growth benchmark sample selection and market regimes)",
+    "Explicit residual 315 requirements 19-15 20-6 dated episode context (see Explicit residual 316 requirement 19-16 indicator provenance)",
+    "Explicit residual 313 requirements 20-5 20-6 private manual archive (see Explicit residual 314 requirements 19-15 20-6 excursion episodes)",
+    "Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison (see Explicit residual 314 requirements 19-15 20-6 excursion episodes)",
+    "Explicit residual 310 requirements 20-5 20-6 local checkpoint history (see Explicit residual 314 requirements 19-15 20-6 excursion episodes)",
+    "Explicit residual 239 private case and shared report boundary (see Explicit residual 204 private case history)"
+  ],
+  "historicalEvidencePreserved": true,
+  "referencedRemovedNames": 5,
+  "uniqueCommandOrderVerified": true,
+  "executionEquivalenceVerified": false,
+  "activeRunnerChanged": false,
+  "existingRunsCancelled": false,
+  "reason": "Retain old run/job/step identifiers; use the explicit alias when a future equivalent command is actually executed successfully. Static command equivalence alone does not prove runtime equivalence."
+}
