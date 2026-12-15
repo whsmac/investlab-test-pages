@@ -1,0 +1,140 @@
+{
+  "format": "INVESTLAB_A01_LOCAL_BANK_CREDIT_COMPARISON_V1",
+  "reviewDate": "2026-12-15",
+  "authorization": "A-01 existing user uploads, local descriptive only",
+  "requirementIds": [
+    "23-221"
+  ],
+  "classification": "actual-existing-upload-retrospective-descriptive",
+  "sources": [
+    {
+      "file": "FRB_H6.csv",
+      "sha256": "b2a01ee9f6b87d8607d9acafc0a67baa09e868bee7f481170586d8f791741d6d",
+      "series": "H6/H6_M2/M2.M",
+      "unit": "USD billions SA",
+      "rows": 322,
+      "first": "2000-01",
+      "last": "2026-10",
+      "missing": 0
+    },
+    {
+      "file": "FRB_H8 (1).csv",
+      "sha256": "9059513dc45c77e76bc8f53949b73c14f07d3e5c5e9c1e3c6ce53c2b835020d6",
+      "series": [
+        "H8/H8/B1001NCBA",
+        "H8/H8/B1020NCBA",
+        "H8/H8/B1023NCBA"
+      ],
+      "unit": "USD millions SA",
+      "rowsPerSeries": 1405,
+      "first": "2000-01-05",
+      "last": "2026-12-02",
+      "missingPerSeries": 0,
+      "weeklyGaps": 0
+    }
+  ],
+  "method": "Exact series identifiers, unit multiplier and currency, increasing unique dates and positive finite values. Use last supplied Wednesday in each calendar month, join M2 and each H8 series by exact month, calculate 12-month percentage growth using matching month a year earlier; recent 36 common months. No interpolation, pre-2000 observations, or look-ahead forecasting. Different observation timing, overlapping annual growth observations.",
+  "rights": "Existing FRB Board conditional public-domain evidence, direct Board H6/H8 labeled files, local descriptive scope only; no raw publication or third-party rights inference.",
+  "results": [
+    {
+      "id": "B1001NCBA",
+      "label": "bank credit",
+      "full": {
+        "n": 310,
+        "first": "2001-01",
+        "last": "2026-10",
+        "pearson": 0.3025354684842993,
+        "bothPositive": 281,
+        "bothNegative": 8,
+        "m2PositiveCreditNegative": 14,
+        "m2NegativeCreditPositive": 7,
+        "zeroEither": 0
+      },
+      "recent": {
+        "n": 36,
+        "first": "2023-11",
+        "last": "2026-10",
+        "pearson": 0.9610618008924533,
+        "bothPositive": 32,
+        "bothNegative": 4,
+        "m2PositiveCreditNegative": 0,
+        "m2NegativeCreditPositive": 0,
+        "zeroEither": 0
+      },
+      "latestYoYPct": 6.278762083294898
+    },
+    {
+      "id": "B1020NCBA",
+      "label": "loans and leases",
+      "full": {
+        "n": 310,
+        "first": "2001-01",
+        "last": "2026-10",
+        "pearson": -0.12679280368767226,
+        "bothPositive": 267,
+        "bothNegative": 0,
+        "m2PositiveCreditNegative": 28,
+        "m2NegativeCreditPositive": 15,
+        "zeroEither": 0
+      },
+      "recent": {
+        "n": 36,
+        "first": "2023-11",
+        "last": "2026-10",
+        "pearson": 0.7271033651804052,
+        "bothPositive": 32,
+        "bothNegative": 0,
+        "m2PositiveCreditNegative": 0,
+        "m2NegativeCreditPositive": 4,
+        "zeroEither": 0
+      },
+      "latestYoYPct": 7.880257272417257
+    },
+    {
+      "id": "B1023NCBA",
+      "label": "commercial and industrial loans",
+      "full": {
+        "n": 310,
+        "first": "2001-01",
+        "last": "2026-10",
+        "pearson": 0.1251574794885817,
+        "bothPositive": 204,
+        "bothNegative": 5,
+        "m2PositiveCreditNegative": 91,
+        "m2NegativeCreditPositive": 10,
+        "zeroEither": 0
+      },
+      "recent": {
+        "n": 36,
+        "first": "2023-11",
+        "last": "2026-10",
+        "pearson": 0.44028197718971535,
+        "bothPositive": 16,
+        "bothNegative": 4,
+        "m2PositiveCreditNegative": 16,
+        "m2NegativeCreditPositive": 0,
+        "zeroEither": 0
+      },
+      "latestYoYPct": 11.444258553832976
+    }
+  ],
+  "latest": {
+    "month": "2026-10",
+    "m2YoYPct": 5.893417210020213,
+    "creditDate": "2026-10-28",
+    "creditLagDate": "2025-10-29"
+  },
+  "interpretation": "Recent associations differ from long-run associations; nested bank credit/loans/C&I are not independent signals, no substitution for bank deposit indicator I32 or borrower distress, no actual crash prediction or causal assessment.",
+  "prior476Recomputed": true,
+  "prior476Agreement": true,
+  "firstAvailableVerified": false,
+  "actualPredictiveResults": null,
+  "marketReturnsUsed": false,
+  "causalInference": false,
+  "modelEligible": false,
+  "rawPublished": false,
+  "sharedPublicationAllowed": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "requirementPromoted": false
+}
