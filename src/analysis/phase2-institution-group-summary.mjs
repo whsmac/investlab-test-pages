@@ -24,14 +24,14 @@ export function summarizeInstitutionGroups(records,options){
  return [...buckets].map(([key,list])=>{
   const [ticker,target,precision,scenario,unit,baseDate,baseValue]=JSON.parse(key),groups=new Map();
   for(const x of list){const g=x.record.groupId;if(!groups.has(g))groups.set(g,[]);groups.get(g).push(x);}
-  const excluded=[],selected=[];
+  const excluded=[],selected=[],exclusionDetails=[];
   for(const [g,a] of groups){
-   if(a.length!==1||a[0].comparisonStatus==='same-time-review'||unit==='return_pct'&&baseDate===null){excluded.push(g);continue;}
-   if(since!==null&&Date.parse(a[0].record.publishedAt)<since){excluded.push(g);continue;}
+   const reason=a.length!==1?'multiple-divisions':a[0].comparisonStatus==='same-time-review'?'same-time-conflict':unit==='return_pct'&&baseDate===null?'missing-baseline':since!==null&&Date.parse(a[0].record.publishedAt)<since?'outside-window':null;
+   if(reason){excluded.push(g);exclusionDetails.push({groupId:g,reason,statementIds:a.map(x=>x.record.id)});continue;}
    selected.push(a[0]);
   }
   const values=selected.map(x=>x.record.value).sort((a,b)=>a-b),changes=selected.map(x=>x.change).filter(Number.isFinite);
   const up=changes.filter(v=>v>0).length,down=changes.filter(v=>v<0).length,unchanged=changes.filter(v=>v===0).length,pct=n=>changes.length?100*n/changes.length:null;
-  return {...descriptive(values),upPct:pct(up),downPct:pct(down),unchangedPct:pct(unchanged),ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:values.length,excludedGroups:excluded,median:values.length>=2?median(values):null,min:values.length>=2?values[0]:null,max:values.length>=2?values.at(-1):null,revisionCount:changes.length,up,down,unchanged,verifiedGroups:0,sourceVerified:false,modelEligible:false};
+  return {...descriptive(values),upPct:pct(up),downPct:pct(down),unchangedPct:pct(unchanged),ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:values.length,excludedGroups:excluded,exclusionDetails,comparedStatements:selected.map(x=>({groupId:x.record.groupId,institution:x.record.institution,statementId:x.record.id,publishedAt:x.record.publishedAt,value:x.record.value})),median:values.length>=2?median(values):null,min:values.length>=2?values[0]:null,max:values.length>=2?values.at(-1):null,revisionCount:changes.length,up,down,unchanged,verifiedGroups:0,sourceVerified:false,modelEligible:false};
  }).sort((a,b)=>a.target.localeCompare(b.target)||a.scenario.localeCompare(b.scenario));
 }
