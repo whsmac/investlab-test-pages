@@ -2821,6 +2821,35 @@
       "remaining": [
         "Local source rights and raw bytes, reproduce actual VIX onsets directly from original data and reconcile session dates, NDX access, non-overlapping and independent evaluation, actual risk/model acceptance. No promotion or raw values uploaded."
       ]
+    },
+    {
+      "ids": [
+        "14"
+      ],
+      "stage": "D8",
+      "scope": "509 exact candidate f7a03d1: descriptive VIX-onset speed cohorts and subsequent index-window trough/recovery, no-decline and unrecovered counts separated, recovery duration conditional on observed recovery. Local original VIX CSV re-derived 15 onset dates and candidate XNYS sessions; S&P500 extracted RTF lines 12354–13105 reused in isolated analysis; aggregate results only reported to user, raw bytes and official calendar/rights still not independently verified. No model promotion.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/review_vix_index_outcomes.py",
+          "blob": "4ddac56e16b27b53f2939305b854e501757667a5"
+        },
+        {
+          "path": "tests/test_review_vix_index_outcomes.py",
+          "blob": "fc8dc879973e82a3d6bbd1726a7a502b8661cf80"
+        }
+      ],
+      "ci": {
+        "runId": 49562596485,
+        "jobId": 152606090106,
+        "test": "Synthetic local review tests only; Approved requirement audit",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Raw S&P500 source reconciliation, source rights, NDX access, independent session calendar, larger non-overlapping out-of-sample samples and predictive performance."
+      ]
     }
   ]
 }
