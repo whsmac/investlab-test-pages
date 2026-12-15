@@ -50,7 +50,7 @@
 .event-detail-markers-hidden [data-marker-family]:not([data-marker-family=""]){display:none!important}
 
 /* Mobile candidate picker: keep dismiss control reachable while long candidate lists scroll. */
-#edMarkerPicker{width:min(92vw,560px);max-height:min(80vh,80dvh);overflow-wrap:anywhere;overscroll-behavior:contain;font-size:16px;line-height:1.5}
+#edMarkerPicker{width:min(92vw,560px);max-height:80vh;max-height:min(80vh,80dvh);overflow-wrap:anywhere;overscroll-behavior:contain;font-size:16px;line-height:1.5}
 #edMarkerPicker button{min-height:44px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
 #edMarkerPicker .event-marker-picker-footer{position:sticky;bottom:-16px;background:#101b30;padding:8px 0 12px;border-top:1px solid #50617d;z-index:1}
 #edMarkerPicker .event-marker-picker-footer button{width:100%;min-height:48px}
