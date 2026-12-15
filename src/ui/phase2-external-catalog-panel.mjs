@@ -1,3 +1,5 @@
+import {reviewExternalOutlookHistory} from '../analysis/phase2-external-outlook-history.mjs';
+import {reviewExternalRiskLink} from '../analysis/phase2-external-risk-link.mjs';
 import {seedBloomberg2027Catalog,reviewExternalScenarioCatalog} from '../analysis/phase2-external-scenario-catalog.mjs';
 import {reviewExternalAcquisition} from '../analysis/phase2-external-acquisition.mjs';
 import {parseResearchInstant as instant} from '../analysis/phase2-common-contracts.mjs';
@@ -23,6 +25,23 @@ function render(raw,asOf){
   const r=reviewExternalAcquisition(raw,opts);status.textContent=classification[r.classification]+' · 실제 확보 0건 · 실제 알림 미가동';
   add(root,'p','연결 요청 '+r.rows.length+'건 · 미연결 문서 '+r.unlinkedDocuments.length+'건');
   for(const x of r.rows){const a=add(root,'article','');add(a,'h3',x.sourceName+' · '+x.requestId);add(a,'p',states[x.status]+' · '+(x.manualReviewCandidate?'수동 검토 후보':'수동 검토 후보 아님'));add(a,'p','발표일 '+x.publicationDate+' · 최근 기록 '+(x.lastAttemptAt??'없음'));add(a,'p','필요 자료: '+x.needed+' · 활용 목적: '+x.purpose);add(a,'p','실제 자료 및 이용권한 미검증 · '+(x.researchMetadataUnresolved?'연구자료 미해결':'입력 검토 상태'));if(x.lastFailureReason)add(a,'p','입력 실패 사유: '+x.lastFailureReason);const link=add(a,'a','원문 링크 (외부 사이트)');link.href=x.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';}
+ }else if(raw.format==='INVESTLAB_EXTERNAL_OUTLOOK_LOCAL_V1'){
+  const r=reviewExternalOutlookHistory(raw,opts);status.textContent=classification[r.classification]+' · 독립 검증 0건 · 실제 모델 미반영';
+  add(root,'p','전망 이력 '+r.histories.length+'개 · 비교창 '+r.comparisons.length+'개 · 실제 평가 0건');
+  const fmt=x=>x===null?'비교 불가':new Intl.NumberFormat('ko-KR',{maximumFractionDigits:6}).format(x);
+  const sl={'local-declaration':'로컬 선언','rights-review':'이용권한 검토 필요','availability-review':'가용시각 검토 필요','ambiguous-publication':'동시 발표 상충'};
+  const cl={'local-comparison-only':'로컬 비교','forecast-rights-or-availability-review':'전망 권리·가용시각 검토','no-release':'발표본 없음','first-edition-missing':'최초 발표본 누락','ambiguous-or-incomplete-editions':'발표본 계보 불완전','cutoff-not-before-first-release':'비교 기준시각 오류','first-release-unavailable':'최초 발표본 이용 불가','forecast-availability-unknown':'전망 가용시각 미확인','no-prior-forecast':'선행 전망 없음','ambiguous-forecast':'전망 상충'};
+  for(const g of r.histories){const a=add(root,'article','');add(a,'h3',g.institution+' · '+g.seriesId+' · '+g.period+' · '+g.scenario);add(a,'p','원자료 단위: '+g.unit);
+   for(const e of g.entries){const d=add(a,'details','');add(d,'summary',(e.role==='first-supplied'?'입력 최초':'입력 수정')+' · '+e.forecastId+' · '+sl[e.status]);add(d,'p','발표 '+e.publishedAt+' · 가용 '+(e.availableAt??'미확인'));add(d,'p','전망 '+fmt(e.value)+' · 변경 '+fmt(e.change));if(e.assumptionCodes.length)add(d,'p','전제 '+e.assumptionCodes.join(', ')+' · 추가 '+(e.addedAssumptions.join(', ')||'없음')+' · 제외 '+(e.removedAssumptions.join(', ')||'없음'));for(const m of e.marketReaction)add(d,'p',(m.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(m.beforeDate??'미확인')+' ~ '+(m.afterDate??'미확인')+' · '+(m.returnPct===null?'비교 불가':fmt(m.returnPct)+'% (입력 종가 반응)')+' · 인과 미검증');}
+  }
+  const c=add(root,'details','');add(c,'summary','최초·수정 발표 비교 및 제외 사유');for(const x of r.comparisons){add(c,'p',x.windowId+' · '+(x.forecastId??'전망 없음')+' · '+(cl[x.status]??'검토 필요'));if(x.first)add(c,'p','최초 발표 '+fmt(x.first.value)+' · 최신 발표 '+fmt(x.latest?.value??null)+' (입력 단위)');}
+ }else if(raw.format==='INVESTLAB_EXTERNAL_RISK_LINK_LOCAL_V1'){
+  const r=reviewExternalRiskLink(raw,opts);status.textContent=classification[r.classification]+' · 공식 관측자료 독립 검증 전 · 실제 위험점수 미산출';
+  add(root,'p','등록 위험 '+r.registeredRiskCount+'개 · 연구 '+r.studiedRiskCount+'개 · 고유 관측 근거 '+r.uniqueEvidenceCount+'개 · 공유 근거 '+r.sharedEvidence.length+'개');
+  const st={'not-studied':'미연구','incomplete-local-evidence':'입력 근거 부족','declared-conditions-reviewed':'선언 조건 검토'};
+  const roles={leading:'선행',transmission:'전이',mitigation:'완화',counter:'반대'};
+  const states={match:'일치',different:'불일치',unknown:'미확인'};
+  for(const x of r.rows){const a=add(root,'details','');add(a,'summary',x.label+' · '+st[x.state]);add(a,'p','분야 '+x.domains.join(', ')+' · 지표 '+x.indicators.join(', '));if(x.hypothesis){add(a,'p','가설: '+x.hypothesis);add(a,'p','전이: '+x.transmission);add(a,'p','완화: '+x.mitigation);add(a,'p','긍정적 대안: '+x.positiveAlternative);}for(const c of x.conditions)add(a,'p',c.label+' · '+roles[c.role]+' · '+states[c.state]);if(x.untestedIndicators.length)add(a,'p','미검토 지표: '+x.untestedIndicators.join(', '));add(a,'p','지수 영향·인과 미검증');}
  }else throw Error('unsupported format');
 }
 function fail(){root.replaceChildren();file.value='';status.textContent='자료 읽기 실패 · 형식, 이용조건, 기준시각 또는 파일 크기를 확인하세요.';}
