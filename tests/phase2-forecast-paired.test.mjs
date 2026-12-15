@@ -53,3 +53,17 @@ test('406-407 earliest supplied window stays reserved even when incomplete',()=>
  assert.deepEqual(pairedForecastReview(missing,opt).audit.map(x=>x.status),['incomplete','overlap','paired']);
  assert.equal(pairedForecastReview(complete,opt).audit[1].status,'overlap');
 });
+
+test('408-409 pre-input regime groups reconcile to fixed cohort and exclude late or gapped history',()=>{
+ const p=packet();
+ const history=Array.from({length:60},(_,i)=>obs(new Date(Date.UTC(2024,0,2)-(60-i)*86400000).toISOString().slice(0,10),90+i/6));
+ p.observations.push(...history);
+ const r=pairedForecastReview(p,{...opt,annualGrowthPct:10});
+ const up=r.regimeReview.segments.find(x=>x.bucket==='UP_LOWER'),unknown=r.regimeReview.segments.find(x=>x.bucket==='UNKNOWN');
+ assert.equal(r.n,2);assert.equal(up.n,1);assert.equal(unknown.n,1);assert.equal(up.metrics[0].maePctPoints,5);assert.equal(up.metrics[1].maePctPoints,2);
+ assert.equal(r.paired[1].regime.reason,'history-gap');assert.equal(r.regimeReview.segments.reduce((n,x)=>n+x.n,0),r.n);
+ assert.equal(up.minimumSampleMet,false);assert.equal(r.regimeReview.regimePredictionAccuracy,null);assert.equal(r.regimeReview.actualEvaluatedPairs,0);
+ const late=structuredClone(p);late.observations.find(x=>x.date===history[0].date).availableAt='2024-01-03T00:00:00Z';
+ const l=pairedForecastReview(late,opt);assert.equal(l.n,2);assert.equal(l.paired[0].regime.reason,'late-history');assert.equal(l.regimeReview.unknownCount,2);
+ const mixed=structuredClone(p);mixed.forecasts[2].modelVersion='v2';assert.equal(pairedForecastReview(mixed,opt).regimeReview.segments.find(x=>x.bucket==='UP_LOWER').metrics[0].maePctPoints,null);
+});
