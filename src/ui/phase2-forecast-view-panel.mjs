@@ -309,6 +309,7 @@ function paired(){
   const annualGrowthPct=growthInput.value.trim()===''?null:Number(growthInput.value);
   const r=pairedForecastReview(packet,{annualGrowthPct,consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value,version:$('fvVersion').value,models:[...chosen],horizonDays:(Date.parse($('fvTarget').value)-Date.parse($('fvBase').value))/86400000,from:$('fpFrom').value,to:$('fpTo').value});
   $('fpStatus').textContent='동일 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 기준 50건)')+' · 독립 검증 0건';
+  line(root,'p','제공된 후보 중 시간순 최초 기간을 먼저 고정합니다. 자료 누락 시 겹치는 후속 기간으로 대체하지 않습니다. 전체 후보 확보·사전 등록은 미검증입니다.');
   for(const m of r.metrics){
    const card=line(root,'article','');card.dataset.fpMetricModel=m.modelId;card.dataset.fpSampleCount=String(m.n);
    line(card,'h4',model(m.modelId)+' · '+(m.modelVersion??'버전 비교 보류')+' · 공통 표본 '+m.n+'건');
