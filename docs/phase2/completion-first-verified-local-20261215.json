@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "ecd7f6bc173e05114a73847af3285ab2da0fa4e7",
+  "verifiedDevHead": "b15966c708b124ec199367b8088f7e08bccbda63",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4197,6 +4197,48 @@
       },
       "remaining": [
         "Actual source/causality and market shock performance; real data and other module integration; operational acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "22-8",
+        "22-19"
+      ],
+      "stage": "D5",
+      "scope": "578 exact candidate b15966c: reuse module 11 selected case comparison in module 10 with existing local index CSV, exact date and ticker, strict comparison cutoff, gaps retained, outcome/control/unknown and descriptive agreement, consent and context reset. Synthetic fixtures only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "1dff8d7abc1b4ef86c1a9bbf0c5dbfcbd5573053"
+        },
+        {
+          "path": "src/analysis/phase2-long-history.mjs",
+          "blob": "1bfc3b51ff248698d535bbade4bda422ea9171cf"
+        },
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "9fe7f52a550867009ee90487e6b506f96bb4114c"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "aa457c45403cce0c10d636427c729aec8681a4da"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "771abe9765bfb4a29dac179b80f0ee360ec0f72c"
+        }
+      ],
+      "ci": {
+        "runId": 49591660193,
+        "jobId": 152710429673,
+        "test": "Exact candidate SHA; 69 unit tests; 587-row audit; 3 browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Verified historical market and macro inputs, fixed independent cohort, empirical risk/forecast performance, operational acceptance."
       ]
     }
   ]
