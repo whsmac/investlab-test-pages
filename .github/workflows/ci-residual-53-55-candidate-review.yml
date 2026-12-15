@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '704e00eeea6fc8f0528bece7b486c00555bbd1c4'
+          ref: '8757020efd0f2d06998153f5a537103bb8b4ecb4'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "704e00eeea6fc8f0528bece7b486c00555bbd1c4"
+        run: test "$(git rev-parse HEAD)" = "8757020efd0f2d06998153f5a537103bb8b4ecb4"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,10 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '704e00eeea6fc8f0528bece7b486c00555bbd1c4'
+          ref: '8757020efd0f2d06998153f5a537103bb8b4ecb4'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "704e00eeea6fc8f0528bece7b486c00555bbd1c4"
+        run: test "$(git rev-parse HEAD)" = "8757020efd0f2d06998153f5a537103bb8b4ecb4"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -53,10 +53,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '704e00eeea6fc8f0528bece7b486c00555bbd1c4'
+          ref: '8757020efd0f2d06998153f5a537103bb8b4ecb4'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "704e00eeea6fc8f0528bece7b486c00555bbd1c4"
+        run: test "$(git rev-parse HEAD)" = "8757020efd0f2d06998153f5a537103bb8b4ecb4"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '704e00eeea6fc8f0528bece7b486c00555bbd1c4'
+          ref: '8757020efd0f2d06998153f5a537103bb8b4ecb4'
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -106,7 +106,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate and unchanged OP register
         run: |
-          test "$(git rev-parse HEAD)" = "704e00eeea6fc8f0528bece7b486c00555bbd1c4"
+          test "$(git rev-parse HEAD)" = "8757020efd0f2d06998153f5a537103bb8b4ecb4"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
       - name: Sector recovery offline unit tests
         run: python -m unittest discover -s tests -p 'test_phase2_sector*.py' -v
