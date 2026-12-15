@@ -3202,6 +3202,48 @@
       "remaining": [
         "Linked graphs, accessibility and actual mobile device acceptance; no risk-level implication."
       ]
+    },
+    {
+      "ids": [
+        "23-89",
+        "23-90"
+      ],
+      "stage": "D4",
+      "scope": "530/532 exact candidate 68a4a7e: overview imported event anchor types use common symbols and color; display-only visibility switch preserves extrema, list, selected date range and redraw settings. Three-width overview and discovery browser regression passed after corrected SVG vertical-line visibility assertion. Forecast view and remaining linked graphs separate.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "market-research-overview.html",
+          "blob": "d72a180b92a0a6ad240cf5650f9b57e89c58860a"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "eb1197fb23a8220886ddcfad189b4b84b6d9c609"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "1ee4a8a9bd38c7bc6d877bd1e46fca30ae1a0d7d"
+        },
+        {
+          "path": "assets/market-overview.css",
+          "blob": "229dc810c0aa60cb0a5c488b493f059d2ba6cccc"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "5114135f646fb0ff46bedccdeade72e08ddd13b3"
+        }
+      ],
+      "ci": {
+        "runId": 49567190184,
+        "jobId": 152622524242,
+        "test": "Unit regression and approved requirement audit; Offline market event research browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Forecast view and remaining applicable graphs; actual mobile device acceptance."
+      ]
     }
   ]
 }
