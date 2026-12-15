@@ -107,3 +107,15 @@ test('434-435 long scenario reuses timeline acceleration and streak evidence, su
  for(const x of [stale,missing]){assert.equal(x.previousChangePerCalendarDay,null);assert.equal(x.accelerationPerCalendarDaySquared,null);assert.equal(x.streakStartDate,null);assert.equal(x.streakObservations,null);}
  assert.equal(stale.status,'stale-observation');assert.equal(missing.status,'available-for-review');
 });
+
+test('576 raw persistence inspection orders only fresh non-flat comparable observations',()=>{
+ const make=(id,d,value)=>row(d,value,d,'v1',{seriesId:id,sourceId:'fixture-'+id});
+ const ids=['I10','I11','I12','I13','I14'];
+ const b=ids.map(seriesId=>({seriesId,sourceId:'fixture-'+seriesId,unit:'fixture units',maxAgeDays:seriesId==='I14'?0:5}));
+ const records=[make('I10','2020-01-01',10),make('I10','2020-01-06',20),make('I11','2020-01-03',20),make('I11','2020-01-06',10),make('I12','2020-01-01',5),make('I12','2020-01-06',5),make('I13','2020-01-06',2),make('I14','2020-01-01',10),make('I14','2020-01-03',20)];
+ const packet=lrPacket(records,{bindings:b}),before=JSON.stringify(packet),r=reviewLongScenarioRisk(lrContext,packet,{consent:true});
+ assert.deepEqual(r.persistence.map(x=>[x.indicatorId,x.direction,x.days,x.observations]),[['I10','increasing',5,2],['I11','decreasing',3,2]]);
+ assert.equal(r.persistence[0].domainId,'R03');assert.equal(r.persistence[0].startDate,'2020-01-01');assert.equal(r.persistence[0].endDate,'2020-01-06');
+ assert.equal(r.riskScore,null);assert.equal(r.forecastAdjustment,null);assert.equal(JSON.stringify(packet),before);
+ assert.deepEqual(reviewLongScenarioRisk(lrContext,lrPacket([]),{consent:true}).persistence,[]);
+});
