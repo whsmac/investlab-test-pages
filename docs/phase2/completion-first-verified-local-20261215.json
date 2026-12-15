@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "1c3e6c0194e4ddf73c9e7067f6568a647474958b",
+  "verifiedDevHead": "098b1ef6558ca51fb990b00fc2e99e940aee2bca",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6938,6 +6938,43 @@
       },
       "remaining": [
         "Reconcile Treasury source discrepancies before broader empirical use; actual market index/licence and independent event/control inputs, real first-availability if needed for predictive evaluation, and user acceptance separate. CI validates requirements structure and application regressions; it does not independently reproduce the offline data study. Counts remain unchanged."
+      ]
+    },
+    {
+      "ids": [
+        "14-8"
+      ],
+      "stage": "D1/D8",
+      "scope": "641 existing 16-domain detail list supports registry, reviewable coverage, stale-indicator count and declared research-score sorting with all domains retained and missing scores last; the existing top-five research-only table opens the exact corresponding details. Sort preserves expansion, no actual ranking, evidence or score added. Exact synthetic browser regression includes complete declared score set and unavailable-score state.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/overview-risk-review.mjs",
+          "blob": "fa6436060f41c4bb03115e8a844e449ba8660765"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "9e47eba90674221ef35132076da2c7c397e98a39"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "b632240fa15c3b6f791cf8c90f9be0b727fd99b5"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "2d88f04c21e1bb784ed71e2a16ff5cf13750e35c"
+        }
+      ],
+      "ci": {
+        "runId": 49627726944,
+        "jobId": 152840056958,
+        "test": "Exact candidate SHA; 20 risk/compound unit tests, 587-row audit; 2 overview browser suites including 1280/390/320 risk review",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual dynamically validated risk scores, rapid deterioration thresholds and indicator chart/popup/source acceptance, physical devices and user acceptance separate. No actual signal/model eligibility; retain B."
       ]
     }
   ]
