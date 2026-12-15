@@ -2,6 +2,40 @@
 import argparse, hashlib, json, re, stat, zipfile
 from pathlib import Path
 from datetime import date
+
+def valid_day(d):
+    if not isinstance(d,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}',d): return False
+    try: return date.fromisoformat(d).isoformat()==d
+    except ValueError: return False
+
+def review_fact_dates(facts,capture):
+    require(valid_day(capture),'capture date')
+    counts=dict(rows=0,invalidFiled=0,invalidAccn=0,futureFiled=0,invalidEnd=0,endAfterFiled=0,invalidStart=0,startAfterEnd=0)
+    accns=set(); periods=set(); repeated=set()
+    for namespace,tags in facts.items():
+        for tag,record in tags.items():
+            for unit,rows in record.get('units',{}).items():
+                require(isinstance(rows,list),'fact rows')
+                for row in rows:
+                    counts['rows']+=1
+                    filed=row.get('filed'); end=row.get('end'); start=row.get('start'); accn=row.get('accn')
+                    f=valid_day(filed); e=valid_day(end)
+                    if not f: counts['invalidFiled']+=1
+                    elif filed>capture: counts['futureFiled']+=1
+                    if not e: counts['invalidEnd']+=1
+                    elif f and end>filed: counts['endAfterFiled']+=1
+                    if 'start' in row:
+                        if not valid_day(start): counts['invalidStart']+=1
+                        elif e and start>end: counts['startAfterEnd']+=1
+                    if isinstance(accn,str) and re.fullmatch(r'\d{10}-\d{2}-\d{6}',accn): accns.add(accn)
+                    else: counts['invalidAccn']+=1
+                    # Count only well-formed period keys. No selection of latest/first values.
+                    if e and ('start' not in row or valid_day(start)):
+                        key=(namespace,tag,unit,start,end)
+                        if key in periods: repeated.add(key)
+                        periods.add(key)
+    return {**counts,'distinctAccessionStrings':len(accns),'distinctTagUnitPeriodKeys':len(periods),'repeatedTagUnitPeriodKeys':len(repeated)}
+
 EXPECTED={'MSFT':'789019','GOOGL':'1652044','AMZN':'1018724','META':'1326801','TSLA':'1318605','SPCX':'1181412'}
 def require(ok,msg):
     if not ok: raise ValueError(msg)
@@ -36,7 +70,9 @@ def audit(path, *, consent=False):
                             if isinstance(a,str) and a: acc+=1
             require(count==e['fact_rows'],'declared fact count')
             require(e.get('bytes')==len(raw[name]) and e.get('sha256')==hashlib.sha256(raw[name]).hexdigest(),'member SHA-256 or size mismatch')
-            out.append({'ticker':ticker,'declaredCik':cik,'tags':tags,'rows':count,'filingDateFieldCount':dates,'accessionFieldCount':acc,'firstFiled':first,'lastFiled':last,'memberSha256Verified':True,'sourceIdentityIndependentlyVerified':False})
+            timing=review_fact_dates(s['facts'],m.get('capture_date_reported'))
+            require(timing['rows']==count,'timing row count')
+            out.append({'timingReview':timing,'ticker':ticker,'declaredCik':cik,'tags':tags,'rows':count,'filingDateFieldCount':dates,'accessionFieldCount':acc,'firstFiled':first,'lastFiled':last,'memberSha256Verified':True,'sourceIdentityIndependentlyVerified':False})
         require(sum(x['rows'] for x in out)==m['total_fact_rows'],'aggregate count')
         return {'issuers':out,'zipEntries':len(info),'crc32Verified':True,'sourceServerVerified':False,'filingAccessionReconciled':False,'pointInTimeVerified':False,'modelEligible':False,'databaseWrites':0,'newProviderRequests':0}
 if __name__=='__main__':
