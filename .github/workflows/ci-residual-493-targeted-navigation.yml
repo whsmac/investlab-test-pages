@@ -1,4 +1,4 @@
-name: Residual 520 event opinion link regression (NO DEPLOY)
+name: Residual 522 event opinion local registration regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f176d31aec8efe5239ee5a0d16e909b075d0d8cc
+          ref: 0f58b9162da5b5419f3552af4e9602c40b7620d2
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "f176d31aec8efe5239ee5a0d16e909b075d0d8cc"
+        run: test "$(git rev-parse HEAD)" = "0f58b9162da5b5419f3552af4e9602c40b7620d2"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
