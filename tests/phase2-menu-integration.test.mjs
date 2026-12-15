@@ -26,3 +26,11 @@ test('01/02 home grouped navigation preserves investment destinations and all se
  assert.deepEqual([...market.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]),modules.map(x=>'./'+x));
  assert.match(h,/<div class="home-content">/);assert.ok(h.includes('id="homeLoginForm"'));
 });
+
+test('01/02 seven research pages retain exact investment and market navigation groups',async()=>{
+ for(const file of modules){const h=await readFile(file,'utf8');const sidebar=h.match(/<aside class="phase2-menu" aria-label="통합 메뉴">[\s\S]*?<\/aside>/)?.[0];assert.ok(sidebar,file);
+ assert.match(sidebar,/<summary>투자관리<\/summary>/);assert.match(sidebar,/<h2 class="phase2-menu-title">시장예측<\/h2>/);
+ assert.deepEqual([...sidebar.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]),['index.html','my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','data-management.html',...modules]);
+ assert.match(h,/<div class="phase2-content">/);assert.equal((h.match(/aria-current="page"/g)||[]).length,1);
+ }
+});
