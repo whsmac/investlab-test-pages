@@ -1,4 +1,4 @@
-name: Residual 237 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 238 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 237
-            sha: 71f9b0ce134c28370178c3364688feab0825cf28
+          - stage: 238
+            sha: 0a360fdd28735af6d4ef9d532706d69ae36c89ab
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +48,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 237
-            sha: 71f9b0ce134c28370178c3364688feab0825cf28
+          - stage: 238
+            sha: 0a360fdd28735af6d4ef9d532706d69ae36c89ab
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -69,8 +69,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 237
-            sha: 71f9b0ce134c28370178c3364688feab0825cf28
+          - stage: 238
+            sha: 0a360fdd28735af6d4ef9d532706d69ae36c89ab
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -112,14 +112,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-237:
+  residual-238:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 237
-            sha: 71f9b0ce134c28370178c3364688feab0825cf28
+          - stage: 238
+            sha: 0a360fdd28735af6d4ef9d532706d69ae36c89ab
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -297,7 +297,7 @@ jobs:
         run: node --test tests/phase2-structural-workflow-review.test.mjs tests/phase2-event-rereview-queue.test.mjs
       - name: Explicit residual 236 external report review reasons
         run: node --test tests/phase2-external-outlook-history.test.mjs tests/phase2-external-report-reference.test.mjs
-      - name: Explicit residual 237 case registration notice cutoff
+      - name: Explicit residual 238 case registration forecast and notice cutoffs
         run: node --test tests/phase2-private-case-history.test.mjs
       - name: Requirement register and integration audit
         run: |
