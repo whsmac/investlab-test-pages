@@ -1,4 +1,4 @@
-name: Residual 603 institution qualitative category regression (NO DEPLOY)
+name: Residual 604 offline event research record and regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,24 +7,22 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4787663c067e7ef375a717c175602781527241cc
+          ref: fe33d32bb76de6e047c90f55d4eb9daf61080369
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "4787663c067e7ef375a717c175602781527241cc"
+        run: test "$(git rev-parse HEAD)" = "fe33d32bb76de6e047c90f55d4eb9daf61080369"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Unit regression and approved requirement audit
+      - name: Event engine regression and approved requirement audit
         run: |
-          node --test tests/phase2-institution-collection.test.mjs tests/phase2-evidence-crosschecks.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-target-timeline.test.mjs
+          node --test tests/phase2-event-discovery.test.mjs
           node scripts/audit-phase2-requirements.mjs
-      - name: Install browser test dependency
+      - name: Check research record and documentation only change
         run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
-      - name: Offline institutional revision graph regression
-        run: node --test tests/phase2-mobile-institution-tables.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs
+          test -f docs/phase2/research/residual-604-existing-spx-event-research-20261216.md
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "docs/phase2/research/residual-604-existing-spx-event-research-20261216.md"
