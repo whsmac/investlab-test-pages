@@ -12,6 +12,13 @@ export function eventPeriodStart(end,months){
  const d=new Date(end+'T00:00:00Z'),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);
  const max=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(n,max));return [d.toISOString().slice(0,10),RESEARCH_START].sort().at(-1);
 }
+// Custom date range filters event dates, not the later descriptive observation cutoff.
+export function resolveEventResearchRange(requestedFrom,requestedTo,first,last){
+ req(day(requestedFrom)&&day(requestedTo)&&requestedFrom>=RESEARCH_START&&requestedFrom<=requestedTo,'사용자 지정 시작일·종료일 오류');
+ req(day(first)&&day(last)&&first<=last&&last>=RESEARCH_START,'입력 관측기간 오류');
+ const from=[requestedFrom,first].sort().at(-1),to=[requestedTo,last].sort()[0];
+ return from>to?null:{from,to,asOf:last,clipped:from!==requestedFrom||to!==requestedTo};
+}
 export function splitEventRows(rows){
  req(Array.isArray(rows)&&rows.length<=12000,'시세 범위 오류');let prev='',run=[],groups=[];
  for(const r of rows){req(day(r?.date)&&r.date>prev&&(r.close===null||Number.isFinite(r.close)&&r.close>0),'관측자료 오류');
