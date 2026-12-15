@@ -10,3 +10,16 @@ const opt={archive:[report],records,requestId:id(11),asOf,consent:true};
 test('saved report version and matching parent only; no auto publication',async()=>{const d=await prepareReportFollowup(report,{...opt,parentIds:[id(1)]});assert.equal(d.entry_kind,'derived');assert.deepEqual(d.parent_ids,[id(1)]);assert.match(d.body,/원본: fixture v1/);assert.match(d.body,/[a-f0-9]{64}/);assert.equal(records.length,1);const e=await prepareReportFollowup(report,{...opt,records:[]});assert.equal(e.entry_kind,'research');});
 test('case metrics reconstructed from saved report, not editable score',async()=>{const d=await prepareReportFollowup(report,{...opt,mode:'performance',caseKey:JSON.stringify(['NDX','declared-issued','case-a',1])});assert.match(d.body,/오차 5.00%p/);assert.match(d.body,/전체 성과나 원인/);assert.equal(d.ticker,'NDX');});
 test('reject unsaved, changed parent, invalid case and missing consent',async()=>{for(const patch of [{archive:[]},{parentIds:[id(1)],records:[{...records[0],body:'다른 원본'}]},{mode:'performance',caseKey:'missing'},{consent:false}])await assert.rejects(prepareReportFollowup(report,{...opt,...patch}));});
+
+test('selected derived follow-up rejects a changed ancestor even when selected record is identical',async()=>{
+ const derived=appendDemoShared(records,{request_id:id(12),entry_kind:'derived',title:'합성 파생',body:'연구 보완',topic:'market',ticker:'NDX',source_module:'13',published_date:null,parent_ids:[id(1)]},{id:id(2),author:'B',now:'2024-01-14T00:00:00Z',consent:true}).records;
+ const r=assembleSharedReport({records:derived,kind:'weekly',end:'2024-01-15',asOf,id:'lineage',selectedIds:[id(2)]},{consent:true});
+ const options={...opt,archive:[r],records:derived,parentIds:[id(2)]};
+ const d=await prepareReportFollowup(r,options);
+ assert.deepEqual(d.parent_ids,[id(2)]);
+ const changed=structuredClone(derived);changed[0].body='변경 원본';
+ assert.deepEqual(changed[1],derived[1]);
+ await assert.rejects(prepareReportFollowup(r,{...options,records:changed}),/동일 원본·계보/);
+ assert.equal(derived[0].body,'연구');
+ assert.equal(r.records[0].body,'연구');
+});
