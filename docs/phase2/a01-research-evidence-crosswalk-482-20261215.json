@@ -1,0 +1,53 @@
+{
+  "format": "INVESTLAB_A01_REQUIREMENT_EVIDENCE_CROSSWALK_V1",
+  "asOf": "2026-12-15",
+  "status": "partial-research-evidence-only",
+  "entries": [
+    {
+      "id": "14-2",
+      "evidence": [
+        "a01-local-liquidity-comparison-476-20261215.json",
+        "a01-bank-deposit-credit-descriptive-480-20261215.json",
+        "a01-asset-tga-descriptive-481-20261215.json",
+        "a01-asset-tga-total-rrp-482-20261215.json"
+      ],
+      "remaining": [
+        "40 indicators full coverage",
+        "actual authorized automatic collection and revision tracking",
+        "source-specific rights and operational DB acceptance"
+      ],
+      "completion": false
+    },
+    {
+      "id": "23-11",
+      "evidence": [
+        "a01-local-liquidity-comparison-476-20261215.json"
+      ],
+      "remaining": [
+        "event-specific 16 domains and 40 indicators",
+        "historical availability, event-source validation and actual risk judgment"
+      ],
+      "completion": false
+    },
+    {
+      "id": "23-221",
+      "evidence": [
+        "a01-local-bank-credit-comparison-477-20261215.json",
+        "a01-joint-liquidity-descriptive-479-20261215.json",
+        "a01-bank-deposit-credit-descriptive-480-20261215.json",
+        "a01-asset-tga-descriptive-481-20261215.json",
+        "a01-asset-tga-total-rrp-482-20261215.json"
+      ],
+      "remaining": [
+        "actual policy and market inputs, rights and time alignment",
+        "predefined event/control samples and independent subsequent returns/drawdowns",
+        "ON RRP and reserve balances not interchangeable with total RRP",
+        "distinguish policy shocks, anticipation and confounders"
+      ],
+      "completion": false
+    }
+  ],
+  "countsUnchanged": true,
+  "operationalAcceptance": false,
+  "modelActivation": false
+}
