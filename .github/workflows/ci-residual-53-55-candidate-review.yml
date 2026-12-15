@@ -1,4 +1,4 @@
-name: Residual 254 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 255 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 254
-            sha: 40b37fbf00904672a53116120399acefa37a6682
+          - stage: 255
+            sha: 004157b05041fbec6311086346f39d35743f9fce
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -54,8 +54,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 254
-            sha: 40b37fbf00904672a53116120399acefa37a6682
+          - stage: 255
+            sha: 004157b05041fbec6311086346f39d35743f9fce
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -75,8 +75,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 254
-            sha: 40b37fbf00904672a53116120399acefa37a6682
+          - stage: 255
+            sha: 004157b05041fbec6311086346f39d35743f9fce
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -118,14 +118,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-254:
+  residual-255:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 254
-            sha: 40b37fbf00904672a53116120399acefa37a6682
+          - stage: 255
+            sha: 004157b05041fbec6311086346f39d35743f9fce
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -333,6 +333,8 @@ jobs:
         run: node --test tests/phase2-credit-issuer-coverage.test.mjs
       - name: Explicit residual 254 SEC TTM candidate continuity
         run: python -m unittest discover -s tests -p test_phase2_sec_ttm_continuity.py
+      - name: Explicit residual 255 SEC candidate agreement
+        run: python -m unittest discover -s tests -p test_phase2_sec_candidate_agreement.py
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
