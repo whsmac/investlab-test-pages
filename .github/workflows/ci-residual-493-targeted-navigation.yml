@@ -1,4 +1,4 @@
-name: Residual 595 institution availability distinction regression (NO DEPLOY)
+name: Residual 596 institution mobile target chart regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 16a812a77c5f49340fd593e7efa26a20637585e9
+          ref: 0e9ad678bd56759d2705fc333d8b95d0fda6d61a
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "16a812a77c5f49340fd593e7efa26a20637585e9"
+        run: test "$(git rev-parse HEAD)" = "0e9ad678bd56759d2705fc333d8b95d0fda6d61a"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
