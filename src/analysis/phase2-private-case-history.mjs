@@ -36,10 +36,14 @@ export function reviewPrivateCaseHistory(p,{consent=false,asOf,localScopeId}={})
   }
   req(Array.isArray(c.noticeIds)&&c.noticeIds.length<=20&&c.noticeIds.every(tok),'notice references');
   const history=[];for(const id of c.noticeIds){
-   const a=notices.get(id);req(a&&!usedNotices.has(id)&&instant(a[0].publishedAt)>=instant(v.recordedAt),'notice linkage or duplicate');usedNotices.add(id);history.push(...a.map(x=>structuredClone(x)));
+   const a=notices.get(id);req(a&&!usedNotices.has(id)&&instant(a[0].publishedAt)>=instant(v.recordedAt)&&instant(a[0].publishedAt)<=instant(c.recordedAt),'notice linkage or duplicate');usedNotices.add(id);history.push(...a.map(x=>structuredClone(x)));
   }
+  const caseCutoff=instant(c.recordedAt);
+  const noticeHistoryAtRegistration=history.filter(n=>instant(n.publishedAt)<=caseCutoff);
+  const laterNoticeHistory=history.filter(n=>instant(n.publishedAt)>caseCutoff);
+  const noticeStateAtRegistration=alertView({userId:localScopeId,now:c.recordedAt,notices:noticeHistoryAtRegistration});
   const noticeState=alertView({userId:localScopeId,now:asOf,notices:history});
-  rows.push({id:c.id,researchId:r.id,eventId:r.event.id,notebookVersion:v.version,currentNotebookVersion:r.versions.at(-1).version,recordedAt:c.recordedAt,caseTicker:c.caseTicker,sourceKind:c.sourceKind,observations:structuredClone(c.observations),forecast:f,noticeHistory:history,latestNoticeStates:noticeState.latest,screenPricesVerified:false,forecastVerified:false,actualAlertHistoryVerified:false,auxiliaryOnly:c.caseTicker==='TQQQ'});
+  rows.push({id:c.id,researchId:r.id,eventId:r.event.id,notebookVersion:v.version,currentNotebookVersion:r.versions.at(-1).version,recordedAt:c.recordedAt,caseTicker:c.caseTicker,sourceKind:c.sourceKind,observations:structuredClone(c.observations),forecast:f,noticeHistory:history,noticeHistoryAtRegistration,laterNoticeHistory,noticeStatesAtRegistration:noticeStateAtRegistration.latest,latestNoticeStates:noticeState.latest,screenPricesVerified:false,forecastVerified:false,actualAlertHistoryVerified:false,auxiliaryOnly:c.caseTicker==='TQQQ'});
  }
  req(usedNotices.size===notices.size,'unlinked notice history');
  return {format:'INVESTLAB_PRIVATE_CASE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,rows,localScopeAuthenticated:false,originalSourceVerified:false,actualForecastCount:0,actualAlertsEnabled:false,sharedPublicationAllowed:false,modelEligible:false,alertEligible:false,requests:0,databaseWrites:0};
