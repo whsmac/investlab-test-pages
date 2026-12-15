@@ -75,7 +75,7 @@ export function reviewFrozenPatternPath(baseline,prices,{asOf,ticker,priceBasis,
  const after=rows.slice(i+1,i+1+a.config.horizon),observations=[];
  for(const [j,r] of after.entries()){
   if(!continuous(rows[i+j],r))return {...common,status:'observed-gap',observedCount:observations.length,observations};
-  const p=a.summaryPath[j+1],actual=100*(r.close/price-1),position=actual<p.p10?'below':actual>p.p90?'above':'within';
+  const p=a.summaryPath[j+1],actual=100*Math.expm1(Math.log(r.close)-Math.log(price)),epsilon=1e-9,position=actual<p.p10-epsilon?'below':actual>p.p90+epsilon?'above':'within';
   observations.push({step:j+1,date:r.date,actual,median:p.median,p10:p.p10,p90:p.p90,medianDifferencePctPoints:actual-p.median,position});
  }
  return {...common,status:observations.length===a.config.horizon?'complete':observations.length?'partial':'awaiting-observations',observedCount:observations.length,observations};
@@ -101,4 +101,19 @@ export function validatePatternArchive(packet){
 }
 export function makePatternArchive(baseline,checkpoints,fixedHistory){
  return validatePatternArchive({format:archiveFormat,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false});
+}
+
+// Descriptive excursions from the original frozen envelope, not market alerts.
+export function frozenPathEpisodes(baseline,prices,options){
+ const review=reviewFrozenPatternPath(baseline,prices,options),episodes=[];let active=null;
+ const close=(reason,nextDate=null)=>{if(!active)return;episodes.push({...active,endReason:reason,nextObservedDate:nextDate});active=null;};
+ for(const r of review.observations){
+  if(r.position==='within'){close('returned-within',r.date);continue;}
+  if(active&&active.direction!==r.position)close('opposite-side',r.date);
+  const excursion=r.position==='below'?r.p10-r.actual:r.actual-r.p90;
+  if(!active)active={direction:r.position,start:r.date,lastOutsideDate:r.date,observedSessions:0,maxExcursionPctPoints:0,maxExcursionDate:r.date};
+  active.lastOutsideDate=r.date;active.observedSessions++;if(excursion>active.maxExcursionPctPoints){active.maxExcursionPctPoints=excursion;active.maxExcursionDate=r.date;}
+ }
+ close(review.status==='observed-gap'?'data-gap':review.status==='complete'?'horizon-ended':'as-of-ended');
+ return {baselineEnd:review.baselineEnd,asOf:review.asOf,observationStatus:review.status,observedCount:review.observedCount,episodes,causality:null,modelEligible:false,alertEnabled:false,calendarVerified:false};
 }

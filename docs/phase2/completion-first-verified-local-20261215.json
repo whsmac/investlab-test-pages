@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "040066b01521848d8b49843dd4c34ab1415c22e3",
+  "verifiedDevHead": "ff6145f1b0259027636a7110c7e761578215a9fb",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -411,15 +411,15 @@
   "pending": [
     {
       "id": "20-5",
-      "reason": "310/311 local manual tracking verified; 313 full private manual archive CI pending; persistent server/automatic tracking and source vintages remain pending"
+      "reason": "310/311 manual tracking and 313 private manual archive verified; automatic/server tracking and source vintages pending"
     },
     {
       "id": "20-6",
-      "reason": "310/311 rank and fixed case tracking, 312 frozen observed path verified; 313 archive and 314 episode history pending; actual cause research remains pending"
+      "reason": "310/311 tracking, 312 frozen comparison and 313 private archive verified; 314 descriptive episode detail pending; actual causes and continuing deviation records pending"
     },
     {
       "id": "19-15",
-      "reason": "312 observed frozen path comparison verified; episode history, actual deviation causes and alert validation remain pending"
+      "reason": "312 frozen path comparison verified; 314 episode grouping and numerical precision correction pending; actual causes/alert validation pending"
     }
   ],
   "counts": {
@@ -564,6 +564,48 @@
       },
       "remaining": [
         "Chronological episode and cause research, actual calendar and vintages, predictive validity and persistent history remain separate"
+      ]
+    },
+    {
+      "ids": [
+        "20-5",
+        "20-6"
+      ],
+      "stage": "D3",
+      "scope": "Explicit private local archive and restore of baseline, checkpoints and fixed-case history; legacy baseline compatibility, strict schema, overwrite protection and maximum synthetic archive capacity",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "pattern-research.html",
+          "blob": "948ecdb81928797bbb8497d1066da634ed12e3b1"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-tracking.mjs",
+          "blob": "3ea0711b949d646eb8d9a0d1b8be71da912cad2c"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "41baa6f6b545c7f636480e461c8f19874100d51b"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "f9de19800c84a47b22bc71a6c8b926849f1d3e85"
+        },
+        {
+          "path": "tests/phase2-pattern-tracking.test.mjs",
+          "blob": "12fd0c70b51f9cc38391e2c06da8fad7159c3d18"
+        }
+      ],
+      "ci": {
+        "runId": 49501449946,
+        "jobId": 152392663915,
+        "test": "Explicit residual 313 requirements 20-5 20-6 private manual archive",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Server persistence, automatic tracking, actual source provenance and deviation cause research remain separate"
       ]
     }
   ]
