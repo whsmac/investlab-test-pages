@@ -44,3 +44,28 @@ export function inspectInstitutionStatements(rows,{asOf,ticker,target='',scenari
  latest.sort((a,b)=>parseResearchInstant(b.record.publishedAt)-parseResearchInstant(a.record.publishedAt));
  return {latest,afterTargetCount:afterTarget.length,targets:[...new Set(eligible.map(r=>r.target))].sort(),receivedGroupCount:new Set(eligible.map(r=>r.groupId)).size,verifiedGroupCount:0,modelEligible:false,sourceVerified:false,forecastPath:null};
 }
+
+ // 27-8: display-only conversions on exact supplied closes; never rewrite original statements.
+export function reviewInstitutionUnitConversion(records,{asOf,ticker,target='',since=null,observations=[],referenceDate,consent=false}={}){
+ const cutoff=parseResearchInstant(asOf),lower=since===null?null:parseResearchInstant(since);
+ req(consent===true&&cutoff!==null&&['NDX','SPX'].includes(ticker)&&typeof target==='string'&&day(referenceDate)&&referenceDate<new Date(cutoff).toISOString().slice(0,10)&&(since===null||lower!==null&&lower<=cutoff),'지수·기준일·이용조건 확인 필요');
+ req(Array.isArray(observations)&&observations.length<=100000,'관측 자료 범위 오류');
+ const observed=new Map();for(const o of observations){req(o&&day(o.date)&&!observed.has(o.date)&&(o.close===null||Number.isFinite(o.close)&&o.close>0),'종가 자료 오류');observed.set(o.date,o.close);}
+ const referenceValue=observed.get(referenceDate)??null;
+ const rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>r.ticker===ticker&&r.unit!=='qualitative'&&(!target||r.target===target)&&parseResearchInstant(r.publishedAt)<=cutoff&&(lower===null||parseResearchInstant(r.publishedAt)>=lower));
+ const result=rows.map(r=>{
+  const publishedDay=new Date(parseResearchInstant(r.publishedAt)).toISOString().slice(0,10);
+  let impliedTarget=null,commonReturn=null,targetStatus='original-index',returnStatus='reference-missing';
+  if(publishedDay>targetEnd(r))targetStatus='post-target';
+  else if(r.unit==='index_points')impliedTarget=r.value;
+  else if(r.baseDate===null)targetStatus='original-base-missing';
+  else if(r.baseDate>=publishedDay)targetStatus='original-base-not-prior';
+  else if(!Number.isFinite(observed.get(r.baseDate))||Math.abs(observed.get(r.baseDate)-r.baseValue)>1e-8*Math.max(1,r.baseValue))targetStatus='original-base-unmatched';
+  else {const v=r.baseValue*(1+r.value/100);if(Number.isFinite(v)){impliedTarget=v;targetStatus='derived-local';}else targetStatus='nonfinite';}
+  if(impliedTarget===null)returnStatus=targetStatus;
+  else if(referenceDate>=publishedDay)returnStatus='reference-not-prior';
+  else if(referenceValue!==null){const v=100*(impliedTarget/referenceValue-1);if(Number.isFinite(v)){commonReturn=v;returnStatus='derived-local';}else returnStatus='nonfinite';}
+  return {record:r,impliedTarget,commonReturn,targetStatus,returnStatus};
+ }).sort((a,b)=>parseResearchInstant(b.record.publishedAt)-parseResearchInstant(a.record.publishedAt)||a.record.id.localeCompare(b.record.id));
+ return {ticker,referenceDate,referenceValue,rows:result,sourceVerified:false,modelEligible:false,forecastAdjustment:null};
+}
