@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "1211d06b89afef9de99e2b176b1c5c098d4ae5ab",
+  "verifiedDevHead": "0c48a56633b14b79321ec5ed761f0036581e4a34",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1663,6 +1663,120 @@
       "remaining": [
         "Actual shared server activation, device acceptance, permanent event reference are separate and unapproved."
       ]
+    },
+    {
+      "id": "23-109",
+      "stage": "D4",
+      "original": "사용자 지정 시작일·종료일 조회",
+      "scope": "Existing local daily event graph custom start/end inputs; exact observation bounds and axis endpoints confirmed across three widths; research scope independent.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "94fdb620df2875d0d7a83cd0265ade524b6ad989"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "c545934dc24bfd1d6345e9da3ae6453a3b63b539"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "a4e4e45e8c8e604d6561649043bc0f4961dd55fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "d0bd6d29a81de4085cc4b23ea7d73594c6e51d7a"
+        }
+      ],
+      "ci": {
+        "runId": 49569602572,
+        "jobId": 152631219570,
+        "test": "Unit range bounds and approved requirement audit; event discovery browser tests at 1280/390/320 widths",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual input data, physical devices and user acceptance; other module common range adoption under 23-116, separate."
+      ]
+    },
+    {
+      "id": "23-110",
+      "stage": "D4",
+      "original": "장기 그래프 하단 슬라이딩 바 적용",
+      "scope": "Existing bottom range slider shifts the zoomed observation window to the last available observation; span bounds checked by unit tests and three-width browser regression.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "94fdb620df2875d0d7a83cd0265ade524b6ad989"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "c545934dc24bfd1d6345e9da3ae6453a3b63b539"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "a4e4e45e8c8e604d6561649043bc0f4961dd55fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "d0bd6d29a81de4085cc4b23ea7d73594c6e51d7a"
+        }
+      ],
+      "ci": {
+        "runId": 49569602572,
+        "jobId": 152631219570,
+        "test": "Unit range bounds and approved requirement audit; event discovery browser tests at 1280/390/320 widths",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual input data, physical devices and user acceptance; other module common range adoption under 23-116, separate."
+      ]
+    },
+    {
+      "id": "23-111",
+      "stage": "D4",
+      "original": "마우스 휠 확대·축소 및 드래그 이동",
+      "scope": "Existing explicit gesture mode supports both wheel directions and pointer drag; unit tests verify bounded zoom-in/out and shift; browser verifies wheel zoom-in and drag at three widths. Browser wheel-out additional evidence desirable.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "94fdb620df2875d0d7a83cd0265ade524b6ad989"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "c545934dc24bfd1d6345e9da3ae6453a3b63b539"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "a4e4e45e8c8e604d6561649043bc0f4961dd55fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "d0bd6d29a81de4085cc4b23ea7d73594c6e51d7a"
+        }
+      ],
+      "ci": {
+        "runId": 49569602572,
+        "jobId": 152631219570,
+        "test": "Unit range bounds and approved requirement audit; event discovery browser tests at 1280/390/320 widths",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual input data, physical devices and user acceptance; other module common range adoption under 23-116, separate."
+      ]
     }
   ],
   "pending": [
@@ -1695,11 +1809,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 40,
+    "developmentCompletionVerified": 43,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 40,
-      "B": 233,
+      "A": 43,
+      "B": 230,
       "C": 204,
       "D": 58
     }
@@ -3361,6 +3475,35 @@
       },
       "remaining": [
         "Exhaustive applicable graph mapping and all type-filter combinations, actual device acceptance. Do not add event functionality to unrelated price-only charts."
+      ]
+    },
+    {
+      "ids": [
+        "23-113"
+      ],
+      "stage": "D4",
+      "scope": "543 exact candidate 0c48a56: local new notebook draft retains original selected event; cross-event submission blocked, return to original permits save, draft-only clear preserves records. Does not establish full permanent linkage or operational persistence.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "6507d5a07f2ed784a49ac2db65fddb1c1b53f9d0"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "d0bd6d29a81de4085cc4b23ea7d73594c6e51d7a"
+        }
+      ],
+      "ci": {
+        "runId": 49569602572,
+        "jobId": 152631219570,
+        "test": "Unit range bounds and approved requirement audit; event discovery browser tests at 1280/390/320 widths",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "All linked scopes and actual device/server acceptance."
       ]
     }
   ]
