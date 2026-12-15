@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "d1c9970f3352f3b951b3ff2324d0ffaa30783ceb",
+  "verifiedDevHead": "d6442e5fe0944fa29495dde02575406451a1b7ff",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -642,6 +642,40 @@
       "remaining": [
         "Actual authenticated input data and real device/user acceptance separate"
       ]
+    },
+    {
+      "id": "24-23",
+      "stage": "D7",
+      "original": "모바일 환경에서 이벤트 번호와 상세 목록 연동",
+      "scope": "Local numbered SVG markers, nearby grouping without altering original dates, selection synchronization with native event list, detail opens, synthetic touch/click regression at four widths",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "b0abd38564431ef00bcb775a2590c4b09dedfc71"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "2d0dc32f19cd792345d9f1f3758b8dbebff2d012"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "3631928b6b45c2d6e85625a6dc8fd0827febba51"
+        }
+      ],
+      "ci": {
+        "runId": 49508925512,
+        "jobId": 152418251794,
+        "test": "Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device acceptance and independent real event material separate"
+      ]
     }
   ],
   "pending": [
@@ -674,11 +708,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 17,
+    "developmentCompletionVerified": 18,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 17,
-      "B": 250,
+      "A": 18,
+      "B": 249,
       "C": 209,
       "D": 59
     }
@@ -1054,6 +1088,39 @@
       },
       "remaining": [
         "Standard official session horizons, actual records, broader regime/alert/institution metric linkage and operational acceptance"
+      ]
+    },
+    {
+      "ids": [
+        "24-14"
+      ],
+      "stage": "D7",
+      "scope": "Initial model profile and individual forecast case details are folded; browser opening and closing verified",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "b0abd38564431ef00bcb775a2590c4b09dedfc71"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "2d0dc32f19cd792345d9f1f3758b8dbebff2d012"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "3631928b6b45c2d6e85625a6dc8fd0827febba51"
+        }
+      ],
+      "ci": {
+        "runId": 49508925512,
+        "jobId": 152418251794,
+        "test": "Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Authentic historic model configuration, rationale, error cause and research data"
       ]
     }
   ]
