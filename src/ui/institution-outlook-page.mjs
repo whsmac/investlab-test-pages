@@ -526,7 +526,7 @@ $('institutionConversionDate').onchange=renderUnitConversion;$('institutionConve
 function renderConversionChart(root,r,mode){
  const region=line(root,'section','');region.id='institutionConversionChart';
  line(region,'h4','동일 발표자료 환산값 비교 그래프');
- line(region,'p','발표일 순으로 비교 · 행 간 간격은 시간 간격이 아닙니다. 원발표와 로컬 환산을 구분하며, 보류 자료는 점을 그리지 않습니다. 모든 원발표 상세는 아래에 유지됩니다.');
+ line(region,'p','발표일 순으로 비교 · 행 간 간격은 시간 간격이 아닙니다. 파란 점은 원발표 목표지수, 녹색 점은 로컬 환산값입니다. 보류 자료는 점을 그리지 않습니다. 모든 원발표 상세는 아래에 유지됩니다.');
  const rows=r.rows.slice().sort((a,b)=>Date.parse(a.record.publishedAt)-Date.parse(b.record.publishedAt)||a.record.id.localeCompare(b.record.id)),pageSize=12;
  const controls=line(region,'div','');controls.className='buttons';
  const prev=line(controls,'button','이전 발표');prev.type='button';const next=line(controls,'button','다음 발표');next.type='button';const status=line(region,'p','');status.setAttribute('aria-live','polite');
@@ -543,7 +543,7 @@ function renderConversionChart(root,r,mode){
  const d=item.record,v=getValue(item),y=51+i*48,group=svg('g',{'data-conversion-chart-id':d.id});
  const short=s=>s.length>20?s.slice(0,19)+'…':s;
  group.append(svg('text',{x:10,y,fill:'#edf3ff','font-size':14},short(d.institution)+' · '+d.target),svg('text',{x:10,y:y+17,fill:'#bac8df','font-size':12},d.publishedAt.slice(0,10)+' · '+short(d.scenario)),svg('title',{},d.institution+' · '+d.target+' · '+d.scenario+' · '+d.publishedAt+' · '+d.id));
- if(Number.isFinite(v)){const x=xFor(v),original=mode==='index_points'&&item.targetStatus==='original-index';group.append(svg('circle',{cx:x,cy:y,r:5,fill:original?'#80b6ff':'#74d5b4','data-conversion-chart-point':d.id}),svg('text',{x:670,y,'text-anchor':'end',fill:'#edf3ff','font-size':14,'data-conversion-chart-value':d.id},fmt(v)+unit));}
+ if(Number.isFinite(v)){const x=xFor(v),original=mode==='index_points'&&item.targetStatus==='original-index';group.append(svg('circle',{cx:x,cy:y,r:5,fill:original?'#80b6ff':'#74d5b4','data-conversion-chart-point':d.id,'data-conversion-chart-origin':original?'original':'derived'}),svg('text',{x:670,y,'text-anchor':'end',fill:'#edf3ff','font-size':14,'data-conversion-chart-value':d.id},fmt(v)+unit),svg('text',{x:670,y:y+17,'text-anchor':'end',fill:'#bac8df','font-size':12},original?'원발표':'로컬 환산'));}
  else group.append(svg('text',{x:670,y,'text-anchor':'end',fill:'#bac8df','font-size':14,'data-conversion-chart-withheld':d.id},'환산 보류'));
  g.append(group);
  }
