@@ -1,0 +1,80 @@
+{
+  "format": "INVESTLAB_A01_ASSET_TGA_TOTAL_RRP_DESCRIPTIVE_V1",
+  "reviewDate": "2026-12-15",
+  "authorization": "A-01; existing original, local descriptive analysis only",
+  "requirementIds": [
+    "14-2",
+    "23-221"
+  ],
+  "classification": "actual-existing-upload-retrospective-descriptive",
+  "source": {
+    "file": "FRB_H41.csv",
+    "sha256": "a9caaa80ce7925f0a277eda67bdbd1781a842d01d8e2a4cf53ab5809c95c3816",
+    "series": [
+      "H41/H41/RESPPMA_N.WW",
+      "H41/H41/RESPPLLDT_N.WW",
+      "H41/H41/RESPPLLR_N.WW"
+    ],
+    "unit": "USD millions, Wednesday level",
+    "rows": 1252,
+    "first": "2002-12-18",
+    "last": "2026-12-09",
+    "weeklyGaps": 0
+  },
+  "method": "Exact H41 series identifiers; unique Wednesday dates separated by seven days, all selected numeric observations nonnegative and assets positive. Final supplied Wednesday per complete calendar month through November 2026; compare absolute year-on-year changes in USD millions. D2=assets minus TGA; D3=D2 minus total reverse repurchase agreements. These are arithmetic comparisons, not verified net liquidity or reserves. Total RRP includes more than overnight domestic ON RRP; do not substitute. Opposite signs means strict positive versus negative annual changes, excluding zeros.",
+  "full": {
+    "n": 276,
+    "first": "2003-12",
+    "last": "2026-11",
+    "assetDown": 92,
+    "tgaUp": 168,
+    "rrpUp": 161,
+    "bothAssetDownTgaUp": 55,
+    "threeAdverse": 18,
+    "difference2Down": 93,
+    "difference3Down": 92,
+    "oppositeSigns": 25,
+    "d2DownD3Up": 13,
+    "d2UpD3Down": 12
+  },
+  "recent": {
+    "n": 36,
+    "first": "2023-12",
+    "last": "2026-11",
+    "assetDown": 29,
+    "tgaUp": 26,
+    "rrpUp": 0,
+    "bothAssetDownTgaUp": 19,
+    "threeAdverse": 0,
+    "difference2Down": 34,
+    "difference3Down": 26,
+    "oppositeSigns": 8,
+    "d2DownD3Up": 8,
+    "d2UpD3Down": 0
+  },
+  "latest": {
+    "month": "2026-11",
+    "date": "2026-11-25",
+    "lagDate": "2025-11-26",
+    "assetChangeMillions": 179625,
+    "tgaChangeMillions": 23885,
+    "totalRrpChangeMillions": -5271,
+    "difference2ChangeMillions": 155740,
+    "difference3ChangeMillions": 161011,
+    "totalRrpMillions": 327128
+  },
+  "limitations": [
+    "Total RRP is not ON RRP; reserves and other balance-sheet items not included.",
+    "Overlapping annual differences, retrospective revised observations, no independent causal or market prediction test.",
+    "No actual first-available timestamp verification or public redistribution approval."
+  ],
+  "firstAvailableVerified": false,
+  "marketReturnsUsed": false,
+  "predictiveResults": null,
+  "modelEligible": false,
+  "rawPublished": false,
+  "sharedPublicationAllowed": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "requirementPromoted": false
+}
