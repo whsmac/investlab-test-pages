@@ -22,11 +22,28 @@ test('structural risk read-only lookup, qualification-date outcome and reset on 
  assert.ok(detail.includes(expected[0].firstObservationDate));assert.match(detail,/충족일 이후 수익률 및 최대낙폭/);
  assert.equal(await page.locator('#structRiskDetail tbody tr').count(),6);assert.equal(await page.locator('#edDetail').isHidden(),true);
  assert.equal(await page.locator('#evtTab1').getAttribute('aria-selected'),'true');
+ // Explicit handoff only; exact qualification-date identity and no automatic records.
+ await page.locator('#structRiskOpenResearch').click();
+ assert.equal(await page.locator('#evtTab2').getAttribute('aria-selected'),'true');
+ assert.equal(await page.locator('#edDetailTitle').innerText(),expected[0].id+' · 나스닥100 · '+expected[0].qualificationDate);
+ assert.match(await page.locator('#edDetailNote').innerText(),/실제 경보 아님/);
+ assert.ok((await page.locator('#edDetailNote').innerText()).includes(expected[0].firstObservationDate));
+ assert.equal(await page.locator('#edFollow tr').count(),6);
+ assert.equal(await page.locator('#epConsent').isChecked(),false);assert.equal(await page.locator('#epFile').isDisabled(),true);
+ assert.ok((await page.locator('#epStatus').textContent()).includes(expected[0].id));
+ assert.ok((await page.locator('#nbEvent').textContent()).includes(expected[0].qualificationDate));
+ assert.equal(await page.locator('#erConsent').isChecked(),false);
+ await page.locator('#evtTab1').click();
  await page.locator('#structRiskIndex').selectOption('SPX');assert.equal(await page.locator('#structRiskDetail').innerText(),'');
  await page.locator('#structRiskRun').click();assert.match(await page.locator('#structRiskStatus').innerText(),/자료 미확보/);
  assert.equal(await page.locator('#structRiskOutput button').count(),0);
  await page.locator('#structRiskIndex').selectOption('NDX');await page.locator('#structRiskRun').click();assert.ok(await page.locator('#structRiskOutput button').count());
  await page.locator('#structRiskClear').click();assert.equal(await page.locator('#structRiskOutput').innerText(),'');
- assert.equal(await page.locator('#structRiskDetail').innerText(),'');assert.deepEqual(errors,[]);
+ assert.equal(await page.locator('#structRiskDetail').innerText(),'');assert.equal(await page.locator('#structRiskOpenResearch').count(),0);
+ // Replacement invalidates old candidate and prior selected research context.
+ await page.locator('#file').setInputFiles({name:'replacement.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...data,series:{...data.series,NDX:{...data.series.NDX,rows:rows.map(x=>({...x,close:100}))}}}))});
+ await page.waitForFunction(()=>document.getElementById('structRiskStatus').textContent.includes('연결 자료'));
+ assert.equal(await page.locator('#edDetail').isHidden(),true);assert.equal(await page.locator('#epConsent').isDisabled(),true);
+ await page.locator('#structRiskRun').click();assert.equal(await page.locator('#structRiskOutput button').count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
 });

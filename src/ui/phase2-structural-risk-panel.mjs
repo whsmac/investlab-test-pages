@@ -1,4 +1,4 @@
-// Read-only structural risk research view. No downstream notebook/alert/model or storage calls.
+// Local research view; explicit selection only. No automatic notebook/alert/model or storage calls.
 import {discoverStructuralRisk} from '../analysis/phase2-structural-risk-discovery.mjs';
 import {eventPeriodStart} from '../analysis/phase2-event-discovery.mjs';
 const $=id=>document.getElementById(id);
@@ -7,14 +7,14 @@ const label=t=>t==='NDX'?'나스닥100':'S&P500';
 const families={'price-shock':'가격 급락','trend-structure':'이평 추세 약화','peak-rebound':'고점·반등'};
 const kinds={'move':'변동폭','daily-ma':'일봉 이평','monthly-ma':'월봉 이평','ma-pair':'이평 교차','ma-sequence':'연속 돌파','ma-failure':'돌파 실패','ma-slope':'기울기 전환','ma-order':'배열 전환','ma-gap':'이격 확대','first-decline':'초기 조정','near-peak-deceleration':'고점 접근 둔화','rebound-failure-candidate':'반등 실패 후보','prior-low-broken':'직전 저점 이탈'};
 const fmt=v=>Number.isFinite(v)?v.toFixed(2)+'%':'미확보';
-let data=null,join=null,items=[],offset=0,summary='';
+let data=null,join=null,openResearch=null,items=[],offset=0,summary='';
 function reset(message){
  items=[];offset=0;summary='';$('structRiskOutput').replaceChildren();$('structRiskDetail').replaceChildren();
  $('structRiskPrev').disabled=$('structRiskNext').disabled=$('structRiskClear').disabled=true;
  $('structRiskStatus').textContent=message;
 }
-export function setStructuralRiskData(next,joinRows){
- data=next;join=joinRows;reset(data?'연결 자료 · 조회를 선택하세요.':'자료 미연결');
+export function setStructuralRiskData(next,joinRows,onOpenResearch){
+ data=next;join=joinRows;openResearch=onOpenResearch;reset(data?'연결 자료 · 조회를 선택하세요.':'자료 미연결');
  for(const id of ['structRiskIndex','structRiskMonths','structRiskRun'])$(id).disabled=!data;
 }
 function table(parent,headers){
@@ -29,6 +29,9 @@ function detail(c){
  append(root,'p','최초 관측일 '+c.firstObservationDate+' · 충족일 종가 '+c.qualificationClose.toFixed(2)+' · '+c.memberCount+'개 조건 (독립 표본 수 아님)');
  append(root,'p','충족 시점까지 관측된 유형: '+c.families.map(x=>families[x]).join(' · ')+' / 세부 조건: '+c.kinds.map(x=>kinds[x]??x).join(' · '));
  append(root,'p','충족일 이후 수익률 및 최대낙폭 · 사후 관측만 표시 · 실제 예측 검증 아님');
+ const open=append(root,'button','선택 후보 심층연구 열기');open.type='button';open.id='structRiskOpenResearch';
+ open.onclick=()=>{if(!data||!items.includes(c)||typeof openResearch!=='function'||!openResearch(c,data))$('structRiskStatus').textContent='연결 보류 · 현재 자료에서 후보를 다시 조회하세요.';};
+ append(root,'p','명시적 선택 시 충족일을 기준으로 개별 사건 심층연구를 엽니다. 연구기록·경보는 자동 생성하지 않습니다.');
  const body=table(root,['관측 기간','종료일','수익률','최대낙폭']);
  for(const f of c.follow){const tr=append(body,'tr');for(const value of [f.sessions+'일',f.date??'미확보',fmt(f.returnPct),fmt(f.maxDrawdownPct)])append(tr,'td',value);}
 }
