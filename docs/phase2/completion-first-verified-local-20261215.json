@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "94f5e0ae5ff9b02737c4897834f99c3ff760bb81",
+  "verifiedDevHead": "384ab86d3352e9e4a6856a84266dc9d67590aa98",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -742,6 +742,82 @@
       "remaining": [
         "Actual deployment and user acceptance separate"
       ]
+    },
+    {
+      "id": "25-10",
+      "original": "사용자 피드백의 독립 연구자료 전환 기능",
+      "previousRoute": "D",
+      "scope": "Existing synthetic feedback copy becomes a separately registered derived research entry linked to the original feedback; explicit preview/consent, new ID, immutable original.",
+      "stage": "D9",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-knowledge-demo.mjs",
+          "blob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.test.mjs",
+          "blob": "aef5a506b10beb59a3b133532e009374adc20e16"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "afba8833955ac981b26853ef71cdb6db3b752741"
+        }
+      ],
+      "ci": {
+        "runId": 49514444703,
+        "jobId": 152437312673,
+        "test": "Offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real member authorization, server persistence, attachments and cross-device acceptance remain separate"
+      ]
+    },
+    {
+      "id": "25-18",
+      "original": "기존 자료 복사·편집 및 신규 연구자료 생성 기능",
+      "previousRoute": "C",
+      "scope": "Existing local append-only copy/edit/new entry flow, original preservation and duplicate request guard. No edit/delete of original.",
+      "stage": "D9",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-knowledge-demo.mjs",
+          "blob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.test.mjs",
+          "blob": "aef5a506b10beb59a3b133532e009374adc20e16"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "afba8833955ac981b26853ef71cdb6db3b752741"
+        }
+      ],
+      "ci": {
+        "runId": 49514444703,
+        "jobId": 152437312673,
+        "test": "Offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real member authorization, server persistence, attachments and cross-device acceptance remain separate"
+      ]
     }
   ],
   "pending": [
@@ -774,13 +850,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 19,
+    "developmentCompletionVerified": 21,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 19,
+      "A": 21,
       "B": 249,
-      "C": 208,
-      "D": 59
+      "C": 207,
+      "D": 58
     }
   },
   "authorization": {
@@ -1436,6 +1512,107 @@
       },
       "remaining": [
         "Actual historical archive availability and complete old-function transfer coverage"
+      ]
+    },
+    {
+      "ids": [
+        "25-8",
+        "25-11",
+        "25-12",
+        "25-19",
+        "25-20",
+        "25-23"
+      ],
+      "stage": "D9",
+      "scope": "Existing local feedback/reply, multi-parent synthesis and root-deduplication, original lookup, explicit registration and no model promotion",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-knowledge-demo.mjs",
+          "blob": "b553f259a4e09069c11ea8eae2a8bdc796e63b90"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.test.mjs",
+          "blob": "aef5a506b10beb59a3b133532e009374adc20e16"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "afba8833955ac981b26853ef71cdb6db3b752741"
+        }
+      ],
+      "ci": {
+        "runId": 49514444703,
+        "jobId": 152437312673,
+        "test": "Offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Authenticated multi-user persistence, full lineage timeline candidate, attachment provenance and independent evidence/AI validation"
+      ]
+    },
+    {
+      "ids": [
+        "24-16",
+        "24-18",
+        "24-25"
+      ],
+      "stage": "D7",
+      "scope": "Existing anchor validator, actual-date overlays in pattern and long history, selected event risk-domain detail and common duplicate/version conflict guard",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/historical-event-overlay.mjs",
+          "blob": "9b32448b8c5bda812d5063f59872056e956fb1fb"
+        },
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "blob": "4b29f8a2f5459bcb32b6a0a30b2566d8576d7e43"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "21f7c00fba3dabae7e3f85b610cd21a2961afb00"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "451d5df786f395fa8e466dae426ff87708952d24"
+        },
+        {
+          "path": "src/analysis/shared-market-event-review.mjs",
+          "blob": "ec8f5200aa0c0665ffa0ac7875015945a8575ed0"
+        },
+        {
+          "path": "src/ui/phase2-event-risk-study-panel.mjs",
+          "blob": "921f089ab6fb4e4fb03fa4d7db8217966dca2512"
+        },
+        {
+          "path": "tests/historical-event-overlay.browser.test.mjs",
+          "blob": "d0028195dbba1631730af48c61659a30061eff7a"
+        },
+        {
+          "path": "tests/phase2-event-risk-domain.browser.test.mjs",
+          "blob": "0792490752206bdd0f475084fa08309c2c2e2ddd"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "5c2c24ec71a84c3853fd51716069f7e5eebfea73"
+        }
+      ],
+      "ci": {
+        "runId": 49514444703,
+        "jobId": 152437312673,
+        "test": "Explicit residual 344-345 requirements 24-18 24-25 risk domain and duplicate guard; Explicit residual 342-343 requirement 24-16 historical event overlays",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Authenticated event source mapping, independent first availability, physical device and common DB acceptance"
       ]
     }
   ]
