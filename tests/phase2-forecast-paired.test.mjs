@@ -37,3 +37,19 @@ test('404-405 fixed annual growth uses identical sample and preserves zero-growt
  for(const x of [-1,101,NaN,'10'])assert.throws(()=>pairedForecastReview(p,{...opt,annualGrowthPct:x}));
  assert.equal(g.modelPromotionAllowed,false);assert.equal(g.actualForecastCount,0);
 });
+
+test('406-407 earliest supplied window stays reserved even when incomplete',()=>{
+ const q=packet();
+ q.forecasts=q.forecasts.filter(x=>!(x.modelId==='B'&&x.baseDate==='2024-01-02'));
+ q.forecasts.push(f('A','2024-01-05','2024-01-15',102),f('B','2024-01-05','2024-01-15',100));
+ q.observations.push(obs('2024-01-05',100));
+ const r=pairedForecastReview(q,{...opt,annualGrowthPct:10});
+ assert.deepEqual(r.audit.map(x=>x.status),['missing-model','overlap','paired']);
+ assert.equal(r.n,1);assert.equal(r.growthBenchmark.n,1);assert.equal(r.paired[0].baseDate,'2024-01-15');
+ assert.equal(r.selectionRule,'earliest-supplied-window-reserved-before-completeness');
+ assert.equal(r.candidateUniverse,'supplied-union-only');assert.equal(r.planPreregistrationVerified,false);
+ const complete=packet();complete.forecasts.push(f('A','2024-01-05','2024-01-15',102),f('B','2024-01-05','2024-01-15',100));complete.observations.push(obs('2024-01-05',100));
+ const missing=structuredClone(complete);missing.observations=missing.observations.filter(x=>x.date!=='2024-01-12');
+ assert.deepEqual(pairedForecastReview(missing,opt).audit.map(x=>x.status),['incomplete','overlap','paired']);
+ assert.equal(pairedForecastReview(complete,opt).audit[1].status,'overlap');
+});
