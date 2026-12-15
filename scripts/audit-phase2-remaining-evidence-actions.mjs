@@ -36,7 +36,7 @@ export function routeRemaining(queue,routing,ai,policy,credit,sector){
  return {format:'INVESTLAB_REMAINING_EVIDENCE_ACTION_QUEUE_V1',classification:'development-routing-only',totalRequirements:587,unconfirmed:51,counts,lanes:queue.lanes,items,localReviewIds:items.filter(x=>x.route==='local-integration-review').map(x=>x.id),explicitApprovalOrDeviceIds:items.filter(x=>['collection-approval-blocked','approval-blocked','device-followup'].includes(x.route)).map(x=>x.id),actualAcceptanceVerified:false,actualEmpiricalResults:null,modelEligible:false,operationalDeferred:57,newProviderRequests:0,databaseWrites:0};
 }
 export function attachLocalIntegrationCheckpoint(queue,handoff,checkpoint,readBytes){
- need(checkpoint?.format==='INVESTLAB_LOCAL_INTEGRATION_CHECKPOINT_V1'&&checkpoint.reviewDate==='2026-12-15'&&checkpoint.sourceCommit==='af922f3beb428a3c9af8d450501acb8325fe0b7e'&&checkpoint.priorHandoff==='docs/phase2/local-integration-handoff-20261215.json','local checkpoint identity');
+ need(checkpoint?.format==='INVESTLAB_LOCAL_INTEGRATION_CHECKPOINT_V1'&&checkpoint.reviewDate==='2026-12-15'&&['af922f3beb428a3c9af8d450501acb8325fe0b7e','d13d4489b87b84bdf489f12e0f847a3f8d746518'].includes(checkpoint.sourceCommit)&&checkpoint.priorHandoff==='docs/phase2/local-integration-handoff-20261215.json','local checkpoint identity');
  need(checkpoint.actualAcceptanceVerified===false&&checkpoint.executionAuthorized===false&&checkpoint.modelEligible===false&&handoff.actualAcceptanceVerified===false&&handoff.modelEligible===false,'local checkpoint gates');
  const ids=queue.localReviewIds,by=new Map(handoff.requirements.map(x=>[x.id,x])),recorded=new Map(checkpoint.requirements.map(x=>[x.id,x]));
  need(ids.length===5&&new Set(ids).size===5&&by.size===5&&recorded.size===5&&checkpoint.requirements.length===5&&handoff.requirements.length===5&&ids.every(id=>by.has(id)&&recorded.has(id)),'local requirement scope');
@@ -55,6 +55,6 @@ export function auditExistingRemaining(){
  const dir=new URL('../docs/phase2/',import.meta.url),read=n=>readFileSync(new URL(n,dir),'utf8'),load=n=>JSON.parse(read(n+'-20261215.json'));
  const q=reconcileEmpiricalQueue(read('requirements-traceability.csv'),read('integrated-execution-mapping.csv'),load('acceptance-workpackages'),load('real-data-inventory'),load('recovered-index-scope'),load('macro-edition-study-readiness-checkpoint'),load('macro-release-samples'));
  const queue=routeRemaining(q,load('residual-work-routing'),auditExistingAiStudies(),auditExisting(),load('credit-definition-gap'),load('sector-requirement-gap-audit'));
- return attachLocalIntegrationCheckpoint(queue,load('local-integration-handoff'),load('local-integration-current-checkpoint'),path=>readFileSync(new URL('../'+path,import.meta.url)));
+ return attachLocalIntegrationCheckpoint(queue,load('local-integration-handoff'),load('local-integration-checkpoint-298'),path=>readFileSync(new URL('../'+path,import.meta.url)));
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))console.log(JSON.stringify(auditExistingRemaining(),null,2));

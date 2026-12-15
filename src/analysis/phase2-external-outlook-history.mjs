@@ -57,9 +57,11 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
  }
  const comparisons=macro.audit.map(a=>{
   const f=visible.get(a.forecastId);
-  if(a.status!=='paired-first')return {windowId:a.id,status:a.status,forecastId:a.forecastId,first:null,latest:null};
-  if(f?.status!=='local-declaration')return {windowId:a.id,status:'forecast-rights-or-availability-review',forecastId:a.forecastId,first:null,latest:null};
-  return {windowId:a.id,status:'local-comparison-only',forecastId:a.forecastId,first:a.first,latest:a.latest,latestStatus:a.latestStatus,actualSourceVerified:false};
+  const context={windowId:a.id,institution:a.institution,seriesId:a.seriesId,period:a.period,scenario:a.scenario,cutoffAt:a.cutoffAt,unit:p.macro.series.find(s=>s.id===a.seriesId).unit,forecastId:a.forecastId,releaseRightsVerified:false,actualSourceVerified:false};
+  const withheld=status=>({...context,status,forecast:null,first:null,latest:null,latestStatus:null});
+  if(a.status!=='paired-first')return withheld(a.status);
+  if(f?.status!=='local-declaration')return withheld('forecast-rights-or-availability-review');
+  return {...context,status:'local-comparison-only',forecast:{id:a.forecastId,sourceId:f.sourceId,value:a.forecastValue,publishedAt:a.forecastPublishedAt,availableAt:a.forecastAvailableAt,sourceVersion:a.forecastSourceVersion,sourceUrl:a.forecastSourceUrl},first:a.first,latest:a.latest,latestStatus:a.latestStatus};
  });
  const reportReferences=histories.flatMap(h=>h.entries.map(e=>({forecastId:e.forecastId,sourceId:e.sourceId,sourceUrl:e.sourceUrl,publishedAt:e.publishedAt,status:e.status,kind:'external-outlook-reference',confirmedSignal:false,publicationAllowed:false})));
  return {format:'INVESTLAB_EXTERNAL_OUTLOOK_REVIEW_V1',classification:macro.classification,visibility:'private-local-only',asOf,histories,comparisons,reportReferences,firstAvailabilityVerified:false,calendarVerified:false,rightsVerified:false,sourceVerified:false,actualEvaluatedPairs:0,marketCausalityVerified:false,automaticCollectionEnabled:false,actualAlertsEnabled:false,sendEmail:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};

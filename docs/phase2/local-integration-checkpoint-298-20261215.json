@@ -1,0 +1,78 @@
+{
+  "format": "INVESTLAB_LOCAL_INTEGRATION_CHECKPOINT_V1",
+  "reviewDate": "2026-12-15",
+  "sourceCommit": "d13d4489b87b84bdf489f12e0f847a3f8d746518",
+  "priorHandoff": "docs/phase2/local-integration-handoff-20261215.json",
+  "files": {
+    "src/analysis/phase2-structural-risk-discovery.mjs": "45c8f78b2ea446e2517c4c463074a72fc421d0a0",
+    "src/analysis/phase2-structural-vintage-replay.mjs": "d173b960cc94e977e7751ad927cde14196f2e3fe",
+    "src/ui/phase2-structural-risk-panel.mjs": "e5a6902f3caf19b08140000d828ee4e0de01b880",
+    "src/ui/phase2-local-workflow-review-panel.mjs": "f403aa35c533429bf39e32424ecd17c133a50416",
+    "tests/phase2-structural-risk.browser.test.mjs": "6c0228412682d0daa59cfa4067572ebe13e9fb26",
+    "tests/phase2-local-workflow-review.browser.test.mjs": "371800b25d08b96091d98254d48d18c518f4da12",
+    "src/analysis/phase2-event-process.mjs": "500bc5b1d9315b402009fc460c83fc1a1b6e30be",
+    "src/analysis/phase2-event-notebook.mjs": "c35f66379631a168b37d86029445f0c061dcd7cd",
+    "src/analysis/phase2-structural-workflow-review.mjs": "c363369d760872fde5dc86b109b9f1c7a113e73d",
+    "tests/phase2-structural-workflow-review.test.mjs": "16c351b3e238db15773318d62d070cd2c647a5b0",
+    "src/analysis/phase2-event-rereview-queue.mjs": "ca8875cdf13d3f7c7b101d42b8511dfd47446cd4",
+    "tests/phase2-event-rereview-queue.test.mjs": "abb154e1f0282977f40907188cc9ef5037918251",
+    "src/analysis/phase2-private-case-history.mjs": "d71c46709f0fe2515916c6945990d96afa61053f",
+    "src/analysis/shared-report-demo.mjs": "b2a63293a3b4fc4b43bd83ce8b9fd075ab301e56",
+    "src/ui/phase2-private-case-review-panel.mjs": "f73745f43fc52c03b40a63063cf760121667b869",
+    "tests/phase2-private-case-history.test.mjs": "200156fa1b428564a5982b304573438fcd2f4e56",
+    "tests/phase2-private-case-review.browser.test.mjs": "3112f615e54f380650f11b4cce6da3f4820fd82c",
+    "src/analysis/phase2-external-outlook-history.mjs": "a8afe78cef3801c4386ae5532714934798df7131",
+    "src/analysis/phase2-external-report-reference.mjs": "d6866f9cdd32b83e53fd66297310990770577eb0",
+    "src/ui/phase2-external-report-panel.mjs": "f8b0a7a8b807f808b0033fd6ebaee65a69f7b269",
+    "tests/phase2-external-outlook-history.test.mjs": "add6e94fee1c63e7dded5d5215f0fd6e462ff17c",
+    "tests/phase2-external-report-reference.test.mjs": "74b596d08fd5bcff3224aaff62761a70ee3cfa6d",
+    "tests/phase2-external-report.browser.test.mjs": "500e5d2e4c3178460c3c4d1fd1129ceaf94f8389"
+  },
+  "requirements": [
+    {
+      "id": "23-67",
+      "remainingGaps": [
+        "official-source-and-calendar",
+        "first-availability",
+        "independent-false-positive-and-missed-event-review",
+        "approved-automatic-discovery"
+      ]
+    },
+    {
+      "id": "23-176",
+      "remainingGaps": [
+        "actual-event-evidence",
+        "actual-analysis-and-approval-lineage",
+        "authorized-forecast-candidate-transfer"
+      ]
+    },
+    {
+      "id": "23-178",
+      "remainingGaps": [
+        "actual-new-evidence-and-vintage",
+        "actual-rereview-and-version-preservation",
+        "approved-automatic-processing"
+      ]
+    },
+    {
+      "id": "23-236",
+      "remainingGaps": [
+        "user-provided-original-private-evidence",
+        "authenticated-access-and-device-acceptance",
+        "actual-notice-and-forecast-history"
+      ]
+    },
+    {
+      "id": "23-240",
+      "remainingGaps": [
+        "original-external-report-and-rights",
+        "first-and-revised-release-vintages",
+        "matched-actual-outcomes-and-independent-comparison",
+        "approved-actual-alert-delivery"
+      ]
+    }
+  ],
+  "actualAcceptanceVerified": false,
+  "executionAuthorized": false,
+  "modelEligible": false
+}
