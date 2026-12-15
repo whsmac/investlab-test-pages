@@ -49,3 +49,19 @@ test('meeting briefing uses KST activity periods and historical status, never fu
  const later=q('2024-02-04');assert.equal(later.meetings[0].meetingInPeriod,false);assert.equal(later.meetings[0].tasks[0].status,'in-progress');
  assert.throws(()=>q('2024-02-04','2024-02-03T14:59:59Z','daily'));assert.throws(()=>j.briefing({kind:'daily',end:'2024-02-02',asOf:'2024-02-05T00:00:00Z'})); const weekly=q('2024-02-04','2024-02-05T00:00:00Z','weekly');assert.equal(weekly.meetings[0].tasks[0].version,2);weekly.meetings[0].tasks[0].title='변조';assert.equal(j.list().tasks[0].title,tk.title);j.reset();assert.equal(q('2024-02-04').meetings.length,0);
 });
+
+test('follow-up evidence must preserve the selected report original and exact task marker',()=>{
+ const j=setup(),d=j.draft(id(3),{requestId:id(11),consent:true});
+ const at='2024-02-03T00:00:00Z',o={status:'review-requested',note:'검토 요청',evidenceId:id(4),recordedAt:'2024-02-03T02:00:00Z',consent:true};
+ const altered=structuredClone(records);altered[0].body+=' 변경';
+ const bad=appendDemoShared(altered,d,{author:'B',id:id(4),now:at,consent:true}).records;
+ assert.throws(()=>j.progress(id(3),{...o,records:bad}),/회의 선택 원본/);
+ const forged=appendDemoShared(records,{...d,body:d.body.replace('연구과제 ID: '+id(3),'연구과제 ID: '+id(3)+'-other')},{author:'B',id:id(4),now:at,consent:true}).records;
+ assert.throws(()=>j.progress(id(3),{...o,records:forged}),/과제와 원본 계보/);
+ assert.equal(j.list().tasks[0].history.length,1);
+ const good=appendDemoShared(records,d,{author:'B',id:id(4),now:at,consent:true}).records;
+ assert.equal(j.progress(id(3),{...o,records:good}).history.length,2);
+ const opts={reports:[report],records:good,asOf:'2024-02-04T00:00:00Z',consent:true};
+ const restored=createMeetingFollowup();assert.equal(restored.restoreArchive(j.exportArchive(opts),opts).taskCount,1);
+ assert.deepEqual(restored.list(),j.list());
+});
