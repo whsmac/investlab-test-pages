@@ -106,3 +106,6 @@ function drawLineage(root,lineage){
   add(box,'p',x.latestFollowup?'후속 관측 노트 '+x.followups.map(f=>'v'+f.notebookVersion).join(', ')+' · 최신 관측 '+x.latestFollowup.lastObservation+' · '+x.latestFollowup.observedCount+'개 관측':'후속 관측 미연결');
  }
 }
+
+// Read-only summaries of exact event matches in the user's explicitly opened local notebook.
+export function notebookEventSummaries(e){if(!$('nbConsent').checked||!view||!e)return [];return view.records.filter(r=>['id','ticker','date'].every(k=>r.event[k]===e[k])).map(r=>({id:r.id,title:r.title,status:labels[r.status],version:r.versions.length,evidenceCount:r.evidence.length}));}
