@@ -4,10 +4,14 @@ const line=(root,tag,text='')=>{const e=document.createElement(tag);e.textConten
 const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e;};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const ms=d=>Date.parse(d+'T00:00:00Z');
+// Preserve supplied numeric precision, distinct from rounded axis and change labels.
+const originalValue=p=>String(p.value);
+const targetLabel=p=>p.target+' ('+({day:'일',month:'월',year:'연'}[p.precision])+' 단위)';
 let selected=null,last=null;
 export function clearInstitutionTimeline(){selected=null;last=null;$('itTimeline').hidden=true;for(const id of ['itGroups','itChart','itRows','itDetail','itStatus'])$(id).replaceChildren();}
 function showDetail(p){
- const root=$('itDetail');root.replaceChildren();line(root,'p',p.institution+' · '+p.target+' · '+p.scenario+' · '+fmt(p.value)+' 포인트');
+ const root=$('itDetail');root.replaceChildren();line(root,'p',p.institution+' · '+targetLabel(p)+' · '+p.scenario+' · '+originalValue(p)+' 포인트');
+ if(p.precision!=='day')line(root,'p','명시 목표기간 '+p.start+' ~ '+p.end+' · 정확한 목표일 미제공');
  line(root,'p','발표 '+p.publishedAt+' · 직전 변경 '+(p.change===null?'미확인':fmt(p.change)+' 포인트')+' · 원문 독립 검증 전');
  const a=line(root,'a',p.sourceTitle+' 원문 확인');a.href=p.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
 }
@@ -27,12 +31,12 @@ function draw(r){
  let segment=[];const flush=()=>{if(segment.length>1)g.append(svg('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),stroke:'#edf3ff','stroke-width':2.4,fill:'none','data-it-observed':'true'}));else if(segment.length)g.append(svg('circle',{cx:x(segment[0].date),cy:y(segment[0].value),r:3,fill:'#edf3ff','data-it-observed':'true'}));segment=[];};
  for(const p of r.observed){if(p.value===null){flush();continue;}if(segment.length&&ms(p.date)-ms(segment.at(-1).date)>7*86400000)flush();segment.push(p);}flush();
  for(const p of r.points){
-  const c=colors[r.groups.indexOf(p.groupId)%colors.length],yy=y(p.value),node=svg('g',{'data-it-target':p.id,role:'button',tabindex:0,'aria-label':p.institution+' '+p.target+' '+fmt(p.value)});
+  const c=colors[r.groups.indexOf(p.groupId)%colors.length],yy=y(p.value),node=svg('g',{'data-it-target':p.id,role:'button',tabindex:0,'aria-label':p.institution+' '+targetLabel(p)+' '+originalValue(p)+' 포인트'});
   if(p.start===p.end){node.append(svg('circle',{cx:x(p.start),cy:yy,r:5,fill:c,stroke:'#101b30','stroke-width':1}));}
   else {node.append(svg('line',{x1:x(p.start),x2:x(p.end),y1:yy,y2:yy,stroke:c,'stroke-width':5,'stroke-linecap':'round'}));}
-  node.append(svg('title',{},p.institution+' · '+p.target+' · '+fmt(p.value)+' · '+p.scenario));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
+  node.append(svg('title',{},p.institution+' · '+targetLabel(p)+' · '+originalValue(p)+' 포인트 · '+p.scenario));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
   const tr=line($('itRows'),'tr');const name=line(tr,'td'),b=line(name,'button',p.institution);b.type='button';b.className='it-detail-button';b.onclick=()=>showDetail(p);
-  for(const v of [p.target+' · '+p.scenario,fmt(p.value),p.change===null?'—':fmt(p.change),p.publishedAt.slice(0,10)])line(tr,'td',v);
+  for(const v of [targetLabel(p)+' · '+p.scenario,originalValue(p),p.change===null?'—':fmt(p.change),p.publishedAt.slice(0,10)])line(tr,'td',v);
  }
  const viewport=line($('itChart'),'div');viewport.className='it-chart-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','기관 목표지수 그래프 · 좁은 화면에서 좌우 이동');viewport.append(g);line($('itChart'),'p','좁은 화면에서는 그래프를 좌우로 이동할 수 있습니다.').className='muted institution-scroll-hint';line($('itChart'),'p','흰 실선: 입력 관측지수 · 점: 정확한 목표일 · 가로 범위: 월/연 단위 목표기간 (가격 경로 아님) · 결측 또는 7일 초과 공백은 연결하지 않음 (거래일 미검증)').className='muted';
  if(!r.points.length){const tr=line($('itRows'),'tr');const td=line(tr,'td','선택한 목표 전망 없음');td.colSpan=5;}
