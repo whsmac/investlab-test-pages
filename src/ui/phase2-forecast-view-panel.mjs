@@ -78,15 +78,20 @@ function chart(v){
  });
 
  if(eventView&&eventView.events.length){
-  const byDate=new Map();
-  for(const e of eventView.events){const a=byDate.get(e.date)??[];a.push(e);byDate.set(e.date,a);}
-  // Display at most 30 date groups, never fabricate a price for dates without observations.
-  for(const [date,group] of [...byDate].slice(0,30)){
-   const xx=x(date),yy=14,n=group[0].number;
-   const dot=svg('g',{'data-fe-marker':date});dot.append(svg('circle',{cx:xx,cy:yy,r:8,fill:'#e9c78d'}),svg('text',{x:xx,y:yy+3,'font-size':9,'text-anchor':'middle',fill:'#111827'},String(n)+(group.length>1?'+':'')));
-   dot.append(svg('title',{},group.map(e=>e.number+' · '+e.id).join(', ')));g.append(dot);
+  // Group close marker positions on the normalized plot, without changing event dates or numbering.
+  const groups=[];
+  for(const e of eventView.events){const xx=x(e.date),last=groups.at(-1);if(last&&xx-last.x<28)last.events.push(e);else groups.push({x:xx,events:[e]});}
+  for(const group of groups.slice(0,30)){
+   const xx=group.x,yy=14,items=group.events,first=items[0];
+   const dot=svg('g',{'data-fe-marker':first.date,'data-fe-keys':JSON.stringify(items.map(e=>e.key)),role:'button',tabindex:0,'aria-label':items.map(e=>e.number+'번 '+e.date).join(', '),'aria-pressed':'false'});
+   dot.append(svg('rect',{x:xx-14,y:0,width:28,height:28,fill:'transparent'}),svg('circle',{cx:xx,cy:yy,r:10,fill:'#e9c78d',stroke:'transparent','stroke-width':2}),svg('text',{x:xx,y:yy+3,'font-size':9,'text-anchor':'middle',fill:'#111827','pointer-events':'none'},String(first.number)+(items.length>1?'+':'')));
+   dot.append(svg('title',{},items.map(e=>e.number+' · '+e.id).join(', ')));
+   const activate=()=>{if(!items.some(e=>e.key===$('feSelected').value))$('feSelected').value=first.key;$('fvEvents').open=true;$('feSelected').focus({preventScroll:true});eventDetail();};
+   dot.addEventListener('click',activate);dot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
+   g.append(dot);
   }
-  if(byDate.size>30)line(legend,'p','이벤트 표시 최초 30일 · 전체 목록은 사건 번호 선택에서 확인');
+  if(groups.length>30)line(legend,'p','이벤트 표시 최초 30개 묶음 · 전체 사건은 번호 목록에서 확인');
+  if(groups.some(group=>group.events.length>1))line(legend,'p','+ 표시: 가까운 사건 묶음 · 개별 사건은 번호 목록에서 선택');
  }
 
  const cursor=svg('line',{x1:0,x2:0,y1:25,y2:170,stroke:'#b2bfd5','stroke-dasharray':'2 3','pointer-events':'none','data-fv-date-cursor':'',visibility:'hidden'});g.append(cursor);
@@ -98,7 +103,7 @@ function chart(v){
   if([...$('fvDate').options].some(o=>o.value===date)){$('fvDate').value=date;details();}
  });
  root.append(g);line(root,'p','그래프를 누르면 가장 가까운 입력 날짜를 선택합니다. 날짜 선택 메뉴도 사용할 수 있습니다. 거래일 독립 검증 전이며 점선·실선은 입력점 사이의 시각적 연결일 뿐 중간 날짜 수치를 생성하지 않습니다.').className='muted';
- syncDateCursor();
+ syncDateCursor();syncEventMarkers();
 }
 function syncDateCursor(){
  const c=$('fvChart').querySelector('[data-fv-date-cursor]'),d=$('fvDate').value;if(!c)return;
@@ -119,8 +124,9 @@ function clearEvents(){
  $('feFile').value='';$('feStatus').textContent='이벤트 자료 미연결';$('feSelected').replaceChildren();$('feSelected').disabled=true;
  $('feDetail').replaceChildren();$('feErrors').replaceChildren();
 }
+function syncEventMarkers(){for(const g of $('fvChart').querySelectorAll('[data-fe-marker]')){const active=JSON.parse(g.getAttribute('data-fe-keys')).includes($('feSelected').value);g.setAttribute('aria-pressed',String(active));g.querySelector('circle').setAttribute('stroke',active?'#edf2ff':'transparent');}}
 function eventDetail(){
- const root=$('feDetail');root.replaceChildren();
+ const root=$('feDetail');root.replaceChildren();syncEventMarkers();
  const e=eventView?.events.find(x=>x.key===$('feSelected').value);if(!e)return;
  line(root,'p',e.number+'. '+eventNames[e.kind]+' · '+e.id);
  line(root,'p','관측일 '+e.date+' · 확인일 '+e.confirmationDate+' · 해당일 입력 지수 '+fmt(e.observed));
@@ -294,9 +300,9 @@ function paired(){
 
 function render(){
  $('fkcConsent').checked=false;$('fkcStatus').textContent='';
- $('fvChart').replaceChildren();$('fvLegend').replaceChildren();$('fvRows').replaceChildren();$('fvDetail').replaceChildren();view=null;eventView=null;$('feSelected').replaceChildren();$('feDetail').replaceChildren();$('feErrors').replaceChildren();$('feStatus').textContent=anchors.length?'예측 조회 범위 선택 필요':eventWarning||'이벤트 자료 미연결';
+ $('fvChart').replaceChildren();$('fvLegend').replaceChildren();$('fvRows').replaceChildren();$('fvDetail').replaceChildren();view=null;eventView=null;$('feDetail').replaceChildren();$('feErrors').replaceChildren();$('feStatus').textContent=anchors.length?'예측 조회 범위 선택 필요':eventWarning||'이벤트 자료 미연결';
  paired();institutionCompare();
- if(!packet||!$('fvBase').value||!$('fvTarget').value){$('fvStatus').textContent='선택 조건의 입력 예측 없음 · 실제 검증 0건';options('fvDate',[]);return;}
+ if(!packet||!$('fvBase').value||!$('fvTarget').value){$('fvStatus').textContent='선택 조건의 입력 예측 없음 · 실제 검증 0건';options('fvDate',[]);options('feSelected',[]);return;}
  try{
   const opts={consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value,baseDate:$('fvBase').value,targetDate:$('fvTarget').value,version:$('fvVersion').value,from:$('fvFrom').value,to:$('fvTo').value,models:[...chosen]};
   const v=forecastView(packet,opts);

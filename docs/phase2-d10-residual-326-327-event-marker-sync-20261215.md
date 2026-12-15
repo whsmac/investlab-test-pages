@@ -1,0 +1,3 @@
+# D10 residual 326–327 conditional: folded model detail and synchronized numbered event markers
+
+24-14 existing model summary and case detail initially folded, explicit browser checks. Actual historical rationale/error causes remain partial. 24-23 marker and list sync: nearby event positions grouped without changing original dates or numbering, click/tap/keyboard opens event detail, selection highlights group, list preserves individual records; real device and actual event-source validation remain separate. Fixed 28 SVG-unit proximity, not a physical 44 px target; native select remains accessible. Existing event/forecast algorithms unchanged. Synthetic browser test pending, no operating changes.

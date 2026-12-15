@@ -41,6 +41,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fvDate').selectOption('2024-01-12');
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트 \/ 5 %p/);
    assert.equal(await p.locator('#fvChart [data-fv-date-cursor]').getAttribute('data-selected-date'),'2024-01-12');
+   assert.equal(await p.locator('#fvProfileInfo').evaluate(e=>e.open),false);
+   assert.equal(await p.locator('#fvRows > details').first().evaluate(e=>e.open),false);
    const caseButton=p.locator('[data-fkc-case="a|1"]');await caseButton.locator('..').locator('summary').click();assert.match(await caseButton.locator('..').innerText(),/당시 실제 적용 설정과의 일치 미확인/);
    await caseButton.click();assert.match(await p.locator('#fkcStatus').textContent(),/저장 보류/);
    await p.locator('#fkcConsent').check();const caseDownload=p.waitForEvent('download');await caseButton.click();const caseFile=await caseDownload;const caseData=JSON.parse(await readFile(await caseFile.path(),'utf8'));assert.equal(caseData.case.observedClose,105);assert.equal(caseData.case.seriesId,'a');assert.equal(caseData.case.points,undefined);
@@ -108,6 +110,23 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#feFile').setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 1건'));
    assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-05/);
+   // 24-23: numbered marker opens detail, dense dates group; list selection highlights the matching marker.
+   const nearby={...anchor,events:[...anchor.events,{id:'DD-2024-01-06',observation_date:'2024-01-06',context_cutoff_date:'2024-01-06',kind:'decline'},{id:'DD-2024-01-12',observation_date:'2024-01-12',context_cutoff_date:'2024-01-12',kind:'decline'}]};
+   await p.locator('#feFile').setInputFiles(file(nearby));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 3건'));
+   assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),2);
+   assert.match(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').textContent(),/1\+/);
+   await p.locator('#feSelected').selectOption('NDX|DD-2024-01-06');
+   assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-06/);
+   assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'true');
+   await p.locator('#fvEvents > summary').click();
+   const far=p.locator('#fvChart [data-fe-marker="2024-01-12"]');
+   if(width<=390)await far.tap();else await far.click();
+   assert.equal(await p.locator('#fvEvents').evaluate(e=>e.open),true);
+   assert.equal(await p.locator('#feSelected').inputValue(),'NDX|DD-2024-01-12');
+   assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-12/);
+   assert.equal(await far.getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'false');
+   await p.locator('#feFile').setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 1건'));
    await p.locator('#feKind').selectOption('none');assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);
    await p.locator('#feKind').selectOption('all');assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);
    await p.locator('#feClear').click();assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);
