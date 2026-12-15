@@ -24,9 +24,19 @@ for(const kind of ['weekly','monthly']){
  assert.deepEqual(await p.locator('#srSelected article').evaluateAll(nodes=>nodes.map(n=>n.dataset.srSelectedId)),original.slice().reverse());
  await p.locator('#srLoadCandidates').click();
  assert.deepEqual(await p.locator('#srSelected article').evaluateAll(nodes=>nodes.map(n=>n.dataset.srSelectedId)),original.slice().reverse());
+ await p.locator('#srAgenda').fill('합성 주간·월간 초안 검토 안건');
  await p.locator('#srConsent').check();await p.locator('#srBuild').click();
  assert.deepEqual(await p.locator('#srDetail [data-report-selected-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.reportSelectedId)),original.slice().reverse());
+ assert.match(await p.locator('#srDetail h3').innerText(),kind==='weekly'?/주간 종합 연구자료/:/월간 토의자료/);
+ assert.match(await p.locator('#srDetail').innerText(),/핵심 토의 안건/);
+ assert.match(await p.locator('#srDetail').innerText(),/합성 주간·월간 초안 검토 안건/);
+ assert.match(await p.locator('#srDetail').innerText(),/실제 발송 없음/);
+ const draftSummary=p.locator('#srDetail [data-report-stance-summary]');await draftSummary.locator(':scope > summary').click();
+ assert.match(await draftSummary.innerText(),/중립·미확인 2건/);
+ await p.locator('#srDetail [data-report-selected-id]').first().locator(':scope > summary').click();
+ assert.match(await p.locator('#srDetail [data-report-selected-id]').first().innerText(),/합성 원본/);
  await p.locator('#srConsent').uncheck();
+ await p.locator('#srAgenda').fill('');
 }
 await p.locator('#srKind').selectOption('weekly');
 // Selected original opens its frozen discussion separately from selected order.

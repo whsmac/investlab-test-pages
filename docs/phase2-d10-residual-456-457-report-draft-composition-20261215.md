@@ -1,0 +1,3 @@
+# D10 residual 456–457 — requirement 25-38 draft composition evidence
+
+Existing explicit report build already assembles a simple weekly/monthly draft, selected evidence and user agenda. Reuse 451–453 discussion summary, existing copy and archive; no duplicate report engine or production change. Add focused unit and browser coverage for both periods, manual order, exact source, manual agenda, summary, frozen round trip, missing-data disclosure, empty selection without invented findings, no auto delivery/model. Keep 25-38 B pending exact cumulative test, actual shared server and real collection excluded. Candidate saved without new full CI while prior tests run. Existing approvals and counts unchanged.
