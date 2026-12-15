@@ -1,3 +1,4 @@
+import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {overviewCaseList,readOverviewCase,CASE_MA_PERIODS} from '../analysis/overview-case-detail.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
@@ -26,12 +27,12 @@ export function renderOverviewCaseChooser(root,snapshot,overview,{sample=false}=
    const dialog=el('dialog');dialog.id='moCaseDialog';dialog.className='kc-context-popup';dialog.setAttribute('aria-label','과거 유사사례 상세');
    const close=el('button','닫기');close.type='button';close.id='moCaseClose';
    dialog.append(el('h2',MARKET_INDEX_NAMES[d.ticker]+' · 과거 유사사례 '+d.rank+'위'),close,
-    el('p',(sample?'가상 예제 · 실제 시장 아님':'로컬 관측 · 출처 및 공개시점 미검증')+' · 모델 '+d.modelId+' · '+d.caseCount+'개 중 '+d.rank+'위 · '+(d.aggregated?'집계 포함':'최소 표본 미달 · 집계 제외')),
+    el('p',(sample?'가상 예제 · 실제 시장 아님':'로컬 관측 · 출처 및 공개시점 미검증')+' · '+(researchModelDefinition(d.modelId)?.label??d.modelId)+' ('+d.modelId+') · '+d.caseCount+'개 중 '+d.rank+'위 · '+(d.aggregated?'집계 포함':'최소 표본 미달 · 집계 제외')),
     el('p','현재 비교 '+d.currentStart+' ~ '+d.currentEnd+' / 과거 비교 '+r.start+' ~ '+r.end+' / 과거 이후 관측 ~ '+r.outcomeEnd),
     el('p','종합 거리 '+num(r.score)+' · 기술 '+num(r.components[0])+' / 거시 '+num(r.components[1])+' / 파동 '+num(r.components[2])+' (낮을수록 유사, 확률 아님)'),
     el('h3','현재와 과거 비교 · 각 기준 종가 100'));
    const comparison=el('div');comparison.id='moCaseComparison';const point=el('p');point.id='moCasePoint';dialog.append(comparison,point);
-   dialog.append(el('p','D0은 과거 사례 종료일과 현재 기준일을 대응시킨 위치입니다. D+는 과거 사례의 실제 이후 결과이며 현재 이후 예측은 표시하지 않습니다.'),el('h3','당시 실제 관측 종가 및 이동평균'));
+   dialog.append(el('p','D0은 과거 사례 종료일과 현재 기준일을 대응시킨 위치입니다. D+는 과거 사례의 '+(sample?'가상 이후 관측':'입력된 이후 관측')+'이며 현재 이후 예측은 표시하지 않습니다.'),el('h3',sample?'가상 사례 종가 및 이동평균':'입력 사례 관측 종가 및 이동평균'));
    const actual=el('div');actual.id='moCaseActual';dialog.append(actual);
    dialog.append(el('p','과거 기준 종가 '+num(d.anchorClose)+' · 현재 기준 종가 '+num(d.currentClose)+' · 과거 이후 종료 '+fmt(d.terminal)+' · 기간 중 최대 상승 '+fmt(d.maxRise)+' / 하락 '+fmt(d.maxDrop)+' · 고점 대비 최대 낙폭 '+fmt(d.mdd)));
    const wrap=el('div');wrap.className='overview-scroll';const t=el('table'),rows=[['비교 항목','과거 기준','현재 기준'],['종가',num(d.anchorClose),num(d.currentClose)],...CASE_MA_PERIODS.map(n=>[n+'일 이동평균',num(d.caseMA?.[n]),num(d.currentMA?.[n])]),['거래량','미확인 (입력 규격 미포함)','미확인 (입력 규격 미포함)'],['VIX',num(d.caseEnvironment?.vix),num(d.currentEnvironment?.vix)],['미국 10년물 금리',fmt(d.caseEnvironment?.yieldPct),fmt(d.currentEnvironment?.yieldPct)],['VIX·금리 관측일',d.caseEnvironment?.dailyDate??'미확인',d.currentEnvironment?.dailyDate??'미확인'],['M2 전년 동월 증가율',fmt(d.caseEnvironment?.m2YoyPct),fmt(d.currentEnvironment?.m2YoyPct)],['M2 문서 발표일',d.caseEnvironment?.m2DocumentDate??'미확인',d.currentEnvironment?.m2DocumentDate??'미확인'],['M2 관측기간 종료일',d.caseEnvironment?.m2PeriodEnd??'미확인',d.currentEnvironment?.m2PeriodEnd??'미확인']];
