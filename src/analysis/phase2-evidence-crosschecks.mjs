@@ -131,3 +131,16 @@ export function reviewInstitutionPublishedPaths(p,records,opts){
  }
  return {rows:result,sourceVerified:false,modelEligible:false,generatedPath:null};
 }
+
+// Explicit first-public-availability declaration, distinct from publication and archive time.
+export const AVAILABILITY_FORMAT='INVESTLAB_INSTITUTION_AVAILABILITY_LOCAL_V1';
+export function reviewInstitutionAvailability(p,records,opts){
+ req(optsOK(opts)&&exact(p,['format','notes'])&&p.format===AVAILABILITY_FORMAT&&Array.isArray(p.notes)&&p.notes.length<=1000,'자료 가용시각 형식 오류');
+ const cutoff=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}),notes=new Map();
+ for(const n of p.notes){req(exact(n,['statementId','sourceUrl','publishedAt','availableAt','evidenceRef'])&&str(n.statementId)&&https(n.sourceUrl)&&instant(n.publishedAt)!==null&&instant(n.availableAt)!==null&&str(n.evidenceRef),'가용시각 근거 오류');req(!notes.has(n.statementId),'동일 발표 가용시각 중복');notes.set(n.statementId,n);}
+ const visible=rows.filter(r=>instant(r.publishedAt)<=cutoff),result=visible.map(record=>{
+  const n=notes.get(record.id),status=!n?'missing':n.sourceUrl!==record.sourceUrl?'source-mismatch':instant(n.publishedAt)!==instant(record.publishedAt)?'publication-mismatch':instant(n.availableAt)<instant(record.publishedAt)?'before-publication':instant(n.availableAt)>cutoff?'after-cutoff':'declared-local';
+  return {record,status,evidence:status==='declared-local'?{...n}:null,firstAvailabilityVerified:false,modelEligible:false};
+ });
+ return {rows:result,unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,futureStatements:rows.length-visible.length,sourceVerified:false,firstAvailabilityVerified:false,modelEligible:false};
+}
