@@ -1,4 +1,4 @@
-name: Residual 597 institution original target precision regression (NO DEPLOY)
+name: Residual 598 institution observation cutoff and forecast region regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c551371b5bcdb497c1e0bbedde6f3d816105e6f1
+          ref: 7ab80928c3df6e4fa5870b9a232f943f7790b1dc
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "c551371b5bcdb497c1e0bbedde6f3d816105e6f1"
+        run: test "$(git rev-parse HEAD)" = "7ab80928c3df6e4fa5870b9a232f943f7790b1dc"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
