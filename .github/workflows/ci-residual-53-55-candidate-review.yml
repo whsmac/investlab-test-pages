@@ -1,4 +1,4 @@
-name: Residual 244 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 245 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 244
-            sha: 32814c3789f8b3afc6abf9d4d6a6ba80becac352
+          - stage: 245
+            sha: 42947dbc744567f54ff953da64a0cb1454cf6738
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -52,8 +52,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 244
-            sha: 32814c3789f8b3afc6abf9d4d6a6ba80becac352
+          - stage: 245
+            sha: 42947dbc744567f54ff953da64a0cb1454cf6738
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -73,8 +73,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 244
-            sha: 32814c3789f8b3afc6abf9d4d6a6ba80becac352
+          - stage: 245
+            sha: 42947dbc744567f54ff953da64a0cb1454cf6738
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -116,14 +116,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-244:
+  residual-245:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 244
-            sha: 32814c3789f8b3afc6abf9d4d6a6ba80becac352
+          - stage: 245
+            sha: 42947dbc744567f54ff953da64a0cb1454cf6738
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -313,6 +313,8 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_phase2_macro_upload_review.py
           python -m unittest discover -s tests -p test_phase2_treasury_extension.py
+      - name: Explicit residual 245 macro index date alignment
+        run: python -m unittest discover -s tests -p test_phase2_macro_index_alignment.py
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
