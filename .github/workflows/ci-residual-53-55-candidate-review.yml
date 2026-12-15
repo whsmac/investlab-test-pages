@@ -1,4 +1,4 @@
-name: Residual 479 exact joint liquidity descriptive research (NO DEPLOY)
+name: Residual 480 exact bank deposit and credit descriptive evidence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 479
-            sha: c3abc1fce8339c05615aacafabcff3e795227976
+          - stage: 480
+            sha: 2389e3e4ec254e1ebbf92d964c245a783bf8870f
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -214,8 +214,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 479
-            sha: c3abc1fce8339c05615aacafabcff3e795227976
+          - stage: 480
+            sha: 2389e3e4ec254e1ebbf92d964c245a783bf8870f
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -235,8 +235,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 479
-            sha: c3abc1fce8339c05615aacafabcff3e795227976
+          - stage: 480
+            sha: 2389e3e4ec254e1ebbf92d964c245a783bf8870f
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -284,8 +284,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 479
-            sha: c3abc1fce8339c05615aacafabcff3e795227976
+          - stage: 480
+            sha: 2389e3e4ec254e1ebbf92d964c245a783bf8870f
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -533,6 +533,8 @@ jobs:
         run: node --test tests/phase2-a01-bank-credit-comparison.test.mjs
       - name: Explicit residual 478 local reproducibility regression
         run: PYTHONPATH=scripts python -m unittest discover -s tests -p test_phase2_a01_liquidity_reproduce.py
+      - name: Explicit residual 480 bank deposit and credit descriptive evidence
+        run: node --test tests/phase2-a01-bank-deposit-credit.test.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
