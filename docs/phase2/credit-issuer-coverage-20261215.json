@@ -1,0 +1,102 @@
+{
+  "format": "INVESTLAB_CREDIT_ISSUER_COVERAGE_V1",
+  "classification": "recorded-candidate-coverage-only",
+  "targetPeriodEnd": "2026-09-30",
+  "latestCandidates": 36,
+  "latestMissing": 12,
+  "combinations": {
+    "cashflow": [
+      "MSFT",
+      "GOOGL",
+      "META",
+      "TSLA",
+      "SPCX"
+    ],
+    "cashflowAndDebt": [
+      "MSFT",
+      "GOOGL",
+      "META"
+    ],
+    "interestAndDebt": [],
+    "full": []
+  },
+  "byIssuer": [
+    {
+      "ticker": "MSFT",
+      "periods": 12,
+      "anyAtCapture": 12,
+      "anyWithin90": 12,
+      "allAtCapture": 3,
+      "allWithin90": 3
+    },
+    {
+      "ticker": "GOOGL",
+      "periods": 12,
+      "anyAtCapture": 12,
+      "anyWithin90": 12,
+      "allAtCapture": 1,
+      "allWithin90": 0
+    },
+    {
+      "ticker": "AMZN",
+      "periods": 12,
+      "anyAtCapture": 12,
+      "anyWithin90": 12,
+      "allAtCapture": 0,
+      "allWithin90": 0
+    },
+    {
+      "ticker": "META",
+      "periods": 12,
+      "anyAtCapture": 12,
+      "anyWithin90": 12,
+      "allAtCapture": 0,
+      "allWithin90": 0
+    },
+    {
+      "ticker": "TSLA",
+      "periods": 12,
+      "anyAtCapture": 12,
+      "anyWithin90": 12,
+      "allAtCapture": 0,
+      "allWithin90": 0
+    },
+    {
+      "ticker": "SPCX",
+      "periods": 12,
+      "anyAtCapture": 5,
+      "anyWithin90": 2,
+      "allAtCapture": 0,
+      "allWithin90": 0
+    }
+  ],
+  "totals": {
+    "periods": 72,
+    "anyAtCapture": 65,
+    "anyWithin90": 62,
+    "allAtCapture": 4,
+    "allWithin90": 3
+  },
+  "creditLabels": {
+    "delinquencyLast": "2026-07-01",
+    "surveyLast": "2026-10-01",
+    "latestCommonQuarterLabel": "2026-Q3",
+    "sameReferenceWindowVerified": false
+  },
+  "missingCredit": [
+    "corporate-bond-OAS-IG",
+    "corporate-bond-OAS-HY",
+    "corporate-bond-OAS-CCC",
+    "observed-corporate-default-rate",
+    "issuer-debt-maturity-schedule"
+  ],
+  "actualIssuerInputsVerified": 0,
+  "actualRefinancingEligible": 0,
+  "actualDefaultEligible": 0,
+  "aiSpecificCapexVerified": false,
+  "ttmValuesSelected": false,
+  "firstAvailableVerified": false,
+  "predictiveResults": null,
+  "modelEligible": false,
+  "databaseWrites": 0
+}
