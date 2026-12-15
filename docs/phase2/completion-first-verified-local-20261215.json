@@ -2354,6 +2354,213 @@
       "remaining": [
         "Actual authenticated reading/feedback records, multiple-device concurrency and privacy/indirect identification review; recursive discussion scope and meaningful source deduplication not established."
       ]
+    },
+    {
+      "ids": [
+        "25-88",
+        "25-89"
+      ],
+      "stage": "D9",
+      "scope": "Responsive user-classified support/counter/neutral evidence in frozen report, original text, empty groups, no inferred stance.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "41b2da10cc562e9410126e63031641314b0e8e21"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "b0cef61fe9490bfd5994ffd837b427b5766e18b9"
+        }
+      ],
+      "ci": {
+        "runId": 49548891263,
+        "jobId": 152557446054,
+        "test": "Explicit residual 466 responsive stance comparison",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual current forecast linkage, authenticated shared evidence and independent validation."
+      ]
+    },
+    {
+      "ids": [
+        "25-47",
+        "25-42",
+        "25-44"
+      ],
+      "stage": "D9",
+      "scope": "Daily report screen-only; journal rejects daily meeting records and restore rejects daily meeting history.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "41b2da10cc562e9410126e63031641314b0e8e21"
+        },
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "fecd4e150c635e8ed01ba60f466788d7cd86402c"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "0dee42980fb2b580c98509f04766e05a63921c03"
+        }
+      ],
+      "ci": {
+        "runId": 49548891263,
+        "jobId": 152557446054,
+        "test": "Explicit residual 467 daily meeting boundary",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual daily headline acquisition, overview linkage and operational acceptance; previously verified local requirements not counted again."
+      ]
+    },
+    {
+      "ids": [
+        "25-42",
+        "25-43",
+        "25-44",
+        "25-49"
+      ],
+      "stage": "D9",
+      "scope": "Consent withdrawal hides saved meeting/report archive and disables controls; renewal restores controlled access.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "41b2da10cc562e9410126e63031641314b0e8e21"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "7f28060ec89f73f80151fec90553957f640b0cee"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "b0cef61fe9490bfd5994ffd837b427b5766e18b9"
+        }
+      ],
+      "ci": {
+        "runId": 49548891263,
+        "jobId": 152557446054,
+        "test": "Offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Authenticated access and persistent server/device acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "25-44",
+        "25-90",
+        "25-91"
+      ],
+      "stage": "D9",
+      "scope": "Meeting history opens exact saved report ID/version/as-of; missing version disabled, no latest substitution.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "41b2da10cc562e9410126e63031641314b0e8e21"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "7f28060ec89f73f80151fec90553957f640b0cee"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "b0cef61fe9490bfd5994ffd837b427b5766e18b9"
+        }
+      ],
+      "ci": {
+        "runId": 49548891263,
+        "jobId": 152557446054,
+        "test": "Offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source/feedback and current forecast linkage, full meeting workflow acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "24-2"
+      ],
+      "stage": "D7",
+      "scope": "Record-specific initial model method, representative indicators and weights; distinguish actual issue-time manifest.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "0ccd8f512e44efd58912ff128ef0ce77e467aa38"
+        },
+        {
+          "path": "src/analysis/phase2-model-definitions.mjs",
+          "blob": "bfd96153640930dd3646e21b9520110edb9aaca3"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "5e06be6f1b930d1fda27b9b26ae4a2e70ec7ce6e"
+        }
+      ],
+      "ci": {
+        "runId": 49548891263,
+        "jobId": 152557446054,
+        "test": "Offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual historical issue-time manifest and independent verification."
+      ]
+    },
+    {
+      "ids": [
+        "23-3",
+        "23-38"
+      ],
+      "stage": "D4",
+      "scope": "Event selection and claim context exclude pre-2000 observations, clamp lookback and preserve original anchor packet; old-only analysis disabled.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/event-claim-context.mjs",
+          "blob": "59c27ad9fdc26175e47c06fd30b6e9ceb73d3960"
+        },
+        {
+          "path": "src/ui/event-claim-context-panel.mjs",
+          "blob": "a476a5250b4bbb7e883d666c18105acd0a4407fb"
+        },
+        {
+          "path": "tests/event-claim-context.test.mjs",
+          "blob": "7cca8515ecb0004bb9f085499fb1e77680f93d8f"
+        },
+        {
+          "path": "tests/knowledge-briefing.browser.test.mjs",
+          "blob": "5e4aacb9796cba5f7d27479140c963adce8af3b2"
+        }
+      ],
+      "ci": {
+        "runId": 49548891263,
+        "jobId": 152557446054,
+        "test": "Core unit regression; Offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual lawful historical sources, complete archive, macro context and other research consumers, operational acceptance."
+      ]
     }
   ]
 }
