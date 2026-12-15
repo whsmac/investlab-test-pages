@@ -47,3 +47,26 @@ test('27-6 revision chart displays comparable changes and units, not first or am
  await p.locator('#institutionConsent').uncheck();assert.equal(await chart.count(),0);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{await context.close();}}}finally{await browser.close();}
 });
+
+test('27-8 convert the same statement on an exact common prior close, keep original and block unavailable bases',async()=>{
+ const browser=await chromium.launch();try{for(const width of [320,390,1280]){
+ const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const root=path.resolve('.'),origin='https://research.invalid',outside=[],errors=[];
+ await context.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const file=path.resolve(root,u.pathname.slice(1));if(!file.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(file),contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');
+ const pct={...a,id:'pct',unit:'return_pct',value:20,baseDate:'2023-12-29',baseValue:100};
+ const sample=[{...a,id:'point',value:120},pct,{...pct,id:'unmatched',baseValue:99},{...pct,id:'missing',baseDate:null,baseValue:null},{...pct,id:'same-day',baseDate:'2024-01-01'}];
+ await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'synthetic-conversions.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:sample}))});
+ await p.locator('#institutionGroupSummary').waitFor({state:'visible'});const section=p.locator('#institutionUnitConversion');assert.equal(await section.isHidden(),true);
+ await p.locator('#institutionActualDetails summary').click();await p.locator('#institutionActualConsent').check();await p.locator('#institutionActualSource').fill('synthetic fixture');await p.locator('#institutionActualFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close\n2023-12-28,80\n2023-12-29,100\n2024-01-01,100\n')});
+ await section.waitFor({state:'visible'});await p.locator('#institutionConversionDate').fill('2023-12-28');
+ const at=id=>section.locator('[data-conversion-id="'+id+'"]'),v=id=>at(id).locator('[data-conversion-value]');
+ assert.equal(await v('point').innerText(),'원발표 목표지수 120 포인트');assert.equal(await v('pct').innerText(),'로컬 환산 120 포인트');assert.match(await at('pct').innerText(),/원발표 20%/);assert.match(await at('pct').innerText(),/원발표 기준 2023-12-29 · 100 포인트/);assert.match(await v('unmatched').innerText(),/불일치/);assert.match(await v('missing').innerText(),/미제공/);assert.match(await v('same-day').innerText(),/당일/);
+ await p.locator('#institutionConversionUnit').selectOption('return_pct');assert.equal(await v('point').innerText(),'로컬 환산 50%');assert.equal(await v('pct').innerText(),'로컬 환산 50%');assert.match(await at('pct').innerText(),/원발표 20%/);
+ await p.locator('#institutionConversionDate').fill('2024-01-01');assert.match(await v('point').innerText(),/발표일 이전이 아님/);
+ await p.locator('#institutionConversionDate').fill('2023-12-27');assert.match(await v('point').innerText(),/종가 미확보/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#institutionActualConsent').uncheck();assert.equal(await section.isHidden(),true);assert.equal(await section.locator('[data-conversion-id]').count(),0);assert.equal(await p.locator('#institutionConversionDate').inputValue(),'');
+ assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+ }finally{await context.close();}}}finally{await browser.close();}
+});
