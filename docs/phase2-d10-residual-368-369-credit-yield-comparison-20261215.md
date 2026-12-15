@@ -1,0 +1,5 @@
+# D10 residual 368–369 — existing yield and C&I credit comparison (candidate)
+
+368: A-01 offline descriptive comparison of previously stored US Treasury 2Y/10Y and Federal Reserve C&I bank-loan delinquency observations. Compare identical quarter labels from 2000 onward and latest 12 common quarters, excluding the final observed Treasury quarter conservatively. Use mean of observed daily nominal slope and fraction of observed negative slopes; changes require adjacent common quarter within window. Results and raw observations are not published in this public development repository. No new provider acquisition or private archive writes.
+
+369: Reuse existing bank-credit and nominal-spread helper functions. Synthetic tests verify the floor, identity and unit guard, final-quarter exclusion, adjacent-change counts, constant-series null result and no model eligibility. This is not a verified full-calendar quarter, contemporaneous information set, actual bond OAS, corporate default, market return, causal or lead-lag study. No requirement promotion, actual DB change, deployment or model operation. Exact cumulative CI pending.
