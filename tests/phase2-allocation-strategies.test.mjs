@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareAllocationStrategies,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
+import {compareAllocationStrategies,compareAllocationFeeSensitivity,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
 const p=(growth,defensive=0,leveraged=0)=>({growth,defensive,leveraged});
 const input={ticker:'NDX',baseDate:'2024-01-31',months:3,assets:p(600,100,100),cash:200,reserveFloor:100,goalPct:5,lossLimitPct:30,buyAsset:'growth',plan:[0,0,0],scenarios:{optimistic:[p(20),p(30),p(40)],base:[p(-20),p(-50),p(0)],pessimistic:[p(-20),p(-50),p(-60)]}};
 const config={fixedCashPct:20,riskCashPct:{low:10,neutral:20,high:50},riskStates:{optimistic:['unknown','unknown','unknown'],base:['low','unknown','high'],pessimistic:['high','high','high']},dipThresholds:[15,40],mixWeights:{growth:40,defensive:30,leveraged:10,cash:20},rebalanceEvery:1};
@@ -43,4 +43,22 @@ test('384-385 gross turnover separates initial allocation from later trades',()=
  assert.equal(r.turnoverBasis,'gross-risk-asset-buy-plus-sell-not-net-cash');
  assert.equal(r.transactionCostsIncluded,false);
  assert.equal(r.actualOrders,false);
+});
+
+test('386-387 static fee sensitivity deducts gross trading cost but does not claim adjusted path or drawdown',()=>{
+ const gross=compareAllocationStrategies(input,config);
+ const z=compareAllocationFeeSensitivity(input,config,{feePct:0,consent:true});
+ const r=compareAllocationFeeSensitivity(input,config,{feePct:2,consent:true});
+ for(const path of r.results)for(const x of path.strategies){
+  const g=get(gross,path.scenario,x.strategy);
+  eq(x.estimatedFee,g.totalTurnover*.02);eq(x.terminalAfterFee,g.finalValue-x.estimatedFee);
+  eq(x.initialFee+x.laterFee,x.estimatedFee);eq(x.terminalReturnPct,100*(x.terminalAfterFee/gross.total-1));
+  eq(get(z,path.scenario,x.strategy).terminalAfterFee,g.finalValue);
+ }
+ eq(get(r,'base','mixed').initialFee,8);eq(get(r,'base','dip-staged').laterFee,2);
+ eq(get(r,'base','hold').estimatedFee,0);
+ assert.equal(r.feeAdjustedPath,null);assert.equal(r.feeAdjustedDrawdown,null);assert.equal(r.feeAdjustedCash,null);
+ assert.equal(r.actualFees,false);assert.equal(r.actualOrders,false);assert.equal(r.modelEligible,false);
+ for(const feePct of [-1,5.01,NaN,null])assert.throws(()=>compareAllocationFeeSensitivity(input,config,{feePct,consent:true}));
+ assert.throws(()=>compareAllocationFeeSensitivity(input,config,{feePct:1}));
 });
