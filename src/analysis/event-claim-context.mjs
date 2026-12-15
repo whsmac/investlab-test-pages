@@ -15,6 +15,10 @@ export function validateAnchors(p){
  let prev='';for(const e of p.events){req(exact(e,['id','observation_date','context_cutoff_date','kind'])&&kinds[p.mode].includes(e.kind)&&day(e.observation_date)&&day(e.context_cutoff_date)&&p.first_observation<=e.observation_date&&e.observation_date<=e.context_cutoff_date&&e.context_cutoff_date<=p.last_observation&&e.observation_date>prev&&e.id===prefix[p.mode]+e.observation_date&&(p.mode==='weekly'?e.context_cutoff_date>e.observation_date:e.context_cutoff_date===e.observation_date),'변곡점 날짜/순서 오류');prev=e.observation_date;}
  return p;
 }
+// Keep source packets intact for archive/hash checks; only expose approved research candidates.
+export function researchEventChoices(packet){
+ return validateAnchors(packet).events.filter(e=>e.observation_date>=RESEARCH_START).map(e=>({...e}));
+}
 const key=e=>e.id+'|'+e.version;
 export async function eventClaims(packet,eventId,archive,records,{days=30,basis='published'}={}){
  const p=validateAnchors(packet),event=p.events.find(e=>e.id===eventId);
