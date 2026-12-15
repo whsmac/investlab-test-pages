@@ -31,7 +31,7 @@ export function compareAllocationStrategies(input,config){
    const startPrices=Object.fromEntries(PATH_ASSETS.map(k=>[k,1]));
    if(strategy==='fixed-cash')cashTarget(startPrices,config.fixedCashPct);
    if(strategy==='mixed'||strategy==='periodic')allocate(startPrices,config.mixWeights.cash,config.mixWeights);
-   const initialCash=cash;
+   const initialCash=cash,initialTurnover=turnover;
    const rows=path.map((s,i)=>{
     const prices=Object.fromEntries(PATH_ASSETS.map(k=>[k,1+s[k]/100])),before=net(prices),priorTurnover=turnover;let action='hold',purchase=0,signal=null;
     if(strategy==='fixed-cash'){cashTarget(prices,config.fixedCashPct);action='fixed-cash';}
@@ -49,9 +49,9 @@ export function compareAllocationStrategies(input,config){
     return {month:months[i],values,value,cash,availableToBuy:Math.max(0,cash-floor),floorShortfall:Math.max(0,floor-cash),cashPct:value>0?100*cash/value:null,returnPct:100*(value/total-1),drawdownPct,action,signal,priorDrawdownPct,purchase,turnover:turnover-priorTurnover};
    });
    const end=rows.at(-1);
-   return {strategy,initialCash,rows,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,availableToBuy:end.availableToBuy,totalTurnover:turnover,goalMet:end.returnPct+1e-9>=input.goalPct,lossLimitExceeded:-mdd>input.lossLimitPct+1e-9};
+   return {strategy,initialCash,rows,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,availableToBuy:end.availableToBuy,initialTurnover,subsequentTurnover:sum(rows.map(r=>r.turnover)),totalTurnover:turnover,goalMet:end.returnPct+1e-9>=input.goalPct,lossLimitExceeded:-mdd>input.lossLimitPct+1e-9};
   });
   return {scenario,strategies:strategies.map(s=>({...s,differenceVsHold:s.finalValue-strategies[0].finalValue}))};
  });
- return {ticker:input.ticker,baseDate:input.baseDate,months:input.months,targetDate:base.targetDate,total,reserveFloor:floor,results,assumptionOnly:true,riskSource:'user-declared-prior-hypothesis',actualRiskLinked:false,actualHoldings:false,actualOrders:false,modelEligible:false,intraperiodDrawdownKnown:false};
+ return {ticker:input.ticker,baseDate:input.baseDate,months:input.months,targetDate:base.targetDate,total,reserveFloor:floor,results,assumptionOnly:true,riskSource:'user-declared-prior-hypothesis',actualRiskLinked:false,actualHoldings:false,actualOrders:false,modelEligible:false,intraperiodDrawdownKnown:false,turnoverBasis:'gross-risk-asset-buy-plus-sell-not-net-cash',transactionCostsIncluded:false};
 }
