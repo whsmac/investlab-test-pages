@@ -52,3 +52,6 @@ test('23-87 approved event research title and navigation across all sixteen prim
  for(const file of pages){const h=await readFile(file,'utf8');const links=[...h.matchAll(/<a\b[^>]*href="(?:\.\/)?market-inflection-research\.html"[^>]*>([^<]*)<\/a>/g)].map(m=>m[1]);assert.ok(links.includes('11. 시장 주요 이벤트 연구'),file);assert.ok(!links.includes('변곡점 연구'),file);}
  const event=await readFile('market-inflection-research.html','utf8');assert.match(event,/<title>INVESTLAB \| 시장 주요 이벤트 연구<\/title>/);assert.match(event,/<h1>시장 주요 이벤트 연구<\/h1>/);
 });
+
+
+test('23-85 four tabs retain single notebook in case detail and results tab navigation',async()=>{const h=await readFile('market-inflection-research.html','utf8');const tabs=[...h.matchAll(/<button\b[^>]*id="evtTab([1-9])"[^>]*>([^<]+)<\/button>/g)];assert.deepEqual(tabs.map(x=>x[1]),['1','2','3','4']);assert.equal(tabs[3][2],'연구성과 및 지식 활용');const p2=h.indexOf('id="evtPanel2"'),p3=h.indexOf('id="evtPanel3"'),p4=h.indexOf('id="evtPanel4"'),nb=h.indexOf('id="nbStudy"');assert.ok(p2<nb&&nb<p3&&p3<p4);assert.equal((h.match(/id="nbStudy"/g)||[]).length,1);assert.ok(h.indexOf('id="nbGoDetail" data-event-tab="2"')>p4);});
