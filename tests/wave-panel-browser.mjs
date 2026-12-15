@@ -24,8 +24,8 @@ const rg={id:'rg1',ticker:'NDX',asOf:'2024-01-01T12:00:00Z',methodVersion:'fixtu
 const evidence=(ground,direction)=>({ground,direction,publishedAt:'2024-01-02T12:00:00Z',availableAt:'2024-01-03T12:00:00Z',source:'synthetic',note:'fixture'});
 await page.locator('#rgFile').setInputFiles({name:'regime.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:[rg,{...rg,id:'rg2',asOf:'2024-01-11T12:00:00Z',riskScore:65,candidate:'slowing',evidence:[evidence('earnings','improving'),evidence('credit','worsening')]}]}))});
 await page.waitForFunction(()=>document.getElementById('rgResult').textContent.includes('입력 국면 후보: 둔화'));
-assert.match(await page.locator('#rgResult').textContent(),/직전 대비 40점 · 악화/);
-assert.match(await page.locator('#rgResult').textContent(),/변화 속도 4점\/일/);assert.match(await page.locator('#rgResult').textContent(),/점수 비교 간격 10일/);assert.match(await page.locator('#rgResult').textContent(),/마지막 입력 판단 이후/);
+const directionLine=page.locator('#rgResult [data-regime-risk-direction]');assert.equal(await directionLine.getAttribute('data-regime-risk-direction'),'worsening');assert.match(await directionLine.textContent(),/25 → 65점 · \+40점 · 악화/);
+assert.equal(await page.locator('#rgResult [data-regime-speed]').textContent(),'현재 변화 속도 +4점/일 · 직전 변화 속도 미확인 · 속도 차이 미확인');assert.match(await page.locator('#rgResult').textContent(),/점수 비교 간격 10일/);assert.match(await page.locator('#rgResult').textContent(),/마지막 입력 판단 이후/);
 assert.match(await page.locator('#rgResult').textContent(),/판단 근거 2\/8/);
 assert.match(await page.locator('#rgResult').textContent(),/서로 상충/);
 assert.equal(await page.locator('#rgResult > .regime-scroll tbody tr').count(),8);
