@@ -1,0 +1,5 @@
+# D10 residual 304 — completion-first continuation and requirement 20-3
+
+303 exact candidate 450dee42fecd9e7fac7926d34b236a90e13fd845 passed CI 49489542272 (4/4) via CI-only commit 77fb4c40e255b8967bb3e4cfbe5074ed2e60d76f; verified development ref updated and reread. Previous short CI SHA d7f7faa was not retrievable. 19-5 development completion is now independently recorded, device acceptance pending; initial routing D moved to A for local development only. Canonical 587 rows and OP gates unchanged.
+
+Next 20-3 is expressly high priority in the preserved requirement, same D3 existing implementation and tests; reuse existing controls instead of adding a new feature. Check approved options, independent range/horizon updates, result invalidation, exact observed comparison and outcome dates and path lengths using synthetic fixtures only. Existing added period choices/custom range preserved. Do not promote 20-3 until exact candidate CI succeeds. Actual device acceptance separate. C research continues only with existing rights-permitted data; no external acquisition, DB/private records, mail, TEST, main, OP57, model or scheduled collection.

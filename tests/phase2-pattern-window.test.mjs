@@ -78,3 +78,6 @@ test('residual 91: pattern summary uses selected case and omits raw institutiona
  assert.throws(()=>readPatternCase({...p,approved:true},opt));assert.throws(()=>readPatternCase({...p,case:{...p.case,account:'private'}},opt));
  assert.throws(()=>readPatternCase(p,{...opt,consent:false}));assert.throws(()=>readPatternCase(p,{...opt,asOf:'2010-01-01T00:00:00Z'}));
 });
+
+// Requirement 20-3: distinct window and outcome horizons, exact observed dates, never pad.
+test('20-3 independent comparison and follow-up periods',()=>{const features=buildTechnicalFeatures(rows),at=rows[1800].date,index=new Map(rows.map((r,i)=>[r.date,i]));for(const [window,horizon] of [[10,20],[20,5],[20,60],[60,20],[120,240]]){const r=compareTechnicalPatterns(features,{asOf:at,queryEnd:at,priceBasis:'index_close',window,horizon,method:'price',maxMatches:5,minMatches:3});assert.equal(r.queryStart,rows[1801-window].date);assert.equal(r.queryEnd,at);assert.equal(r.horizon,horizon);assert.ok(r.matches.length>0);for(const m of r.matches){assert.equal(index.get(m.end)-index.get(m.start)+1,window);assert.equal(index.get(m.outcomeEnd)-index.get(m.end),horizon);assert.equal(m.futurePathPct.length,horizon);assert.ok(m.outcomeEnd<r.queryStart);}}});
