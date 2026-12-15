@@ -1,4 +1,4 @@
-name: Residual 582 mobile case comparison regression (NO DEPLOY)
+name: Residual 582 corrected mobile case comparison regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fb594f4e21510830e0114dfb94a46ea720fc2f0b
+          ref: 5a8dba9733f38fd89f52be7a748aa3ac7641a1a3
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "fb594f4e21510830e0114dfb94a46ea720fc2f0b"
+        run: test "$(git rev-parse HEAD)" = "5a8dba9733f38fd89f52be7a748aa3ac7641a1a3"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
