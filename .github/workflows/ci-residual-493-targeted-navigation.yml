@@ -1,4 +1,4 @@
-name: Residual 530 overview and event research marker regression (NO DEPLOY)
+name: Residual 532 overview and event research marker regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 380d72992c5178dd405828a223b54aefe1335fca
+          ref: 68a4a7e203056cbf849b71940febb774ebf71139
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "380d72992c5178dd405828a223b54aefe1335fca"
+        run: test "$(git rev-parse HEAD)" = "68a4a7e203056cbf849b71940febb774ebf71139"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
