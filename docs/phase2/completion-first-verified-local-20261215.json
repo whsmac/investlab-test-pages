@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "d290e298b8d7a9d75cb98127bb8e9a02c73de8c9",
+  "verifiedDevHead": "eb5fd224326e60a8e983ddb78be1994f2c6a5849",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3061,6 +3061,148 @@
       "remaining": [
         "Physical device/user acceptance and operational shared persistence/automatic research remain separate."
       ]
+    },
+    {
+      "id": "01",
+      "stage": "D2",
+      "original": "왼쪽 메뉴에서 1단계 명칭 삭제 → 투자관리",
+      "scope": "626 approved group labels and links on home, seven research modules and eight investment interior pages; desktop left sidebar, mobile top stacked navigation, existing routes/active state and touch sizing preserved. All eight interior layouts tested at 320/390/1280; full isolated Pilot regression. Existing 14th institution route and briefing link retained. No account or calculation changes.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/pilot-navigation.css",
+          "blob": "9dc62a8dbf5e1f6b6819a36548be0454c0cb839f"
+        },
+        {
+          "path": "tests/test-pilot-browser-smoke.mjs",
+          "blob": "03a5b6595c1169ac5f03f19e67962c2b4cb75510"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "fcf7eb628795f15e1ade0a16469f72d8d5d2d8c5"
+        },
+        {
+          "path": "index.html",
+          "blob": "859dcd3de00c29680e3a1c484c4e4eae8a6912ae"
+        },
+        {
+          "path": "my-portfolio.html",
+          "blob": "0333e08e6602c0a342f97207099b5898ab0865b4"
+        },
+        {
+          "path": "investment-performance.html",
+          "blob": "f58d3a54551be354179c799cf249ec6c0082394e"
+        },
+        {
+          "path": "investment-strategy-tracker.html",
+          "blob": "e745aa5c13af817d2895e6db7b47c705326ba31f"
+        },
+        {
+          "path": "company-investment-analysis.html",
+          "blob": "4ddfb0c4f0b75cb4dd82305ef7eeaa658fa49362"
+        },
+        {
+          "path": "market-trends.html",
+          "blob": "6311aa64dde6422f744878eab13d8d596fdf9347"
+        },
+        {
+          "path": "pilot-ledger.html",
+          "blob": "bbcec4dab65374ec5f1b0cc64f06547ffd48f773"
+        },
+        {
+          "path": "data-management.html",
+          "blob": "58c0d1692bcf8ce0332cedfe7b35a8e99fa76559"
+        },
+        {
+          "path": "virtual-trade-simulator.html",
+          "blob": "1a756c94d3d019bc9dde328dff6e8fafafc6e71c"
+        }
+      ],
+      "ci": {
+        "runId": 49619295985,
+        "jobId": 152809857762,
+        "browserJobId": 152809857135,
+        "test": "Exact 626 candidate; 119 unit/cross-module tests, 587-row audit, 2 browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device and user operational acceptance; no TEST deployment."
+      ]
+    },
+    {
+      "id": "02",
+      "stage": "D2",
+      "original": "왼쪽 메뉴에서 2단계 명칭 삭제 → 시장예측",
+      "scope": "626 approved group labels and links on home, seven research modules and eight investment interior pages; desktop left sidebar, mobile top stacked navigation, existing routes/active state and touch sizing preserved. All eight interior layouts tested at 320/390/1280; full isolated Pilot regression. Existing 14th institution route and briefing link retained. No account or calculation changes.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/pilot-navigation.css",
+          "blob": "9dc62a8dbf5e1f6b6819a36548be0454c0cb839f"
+        },
+        {
+          "path": "tests/test-pilot-browser-smoke.mjs",
+          "blob": "03a5b6595c1169ac5f03f19e67962c2b4cb75510"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "fcf7eb628795f15e1ade0a16469f72d8d5d2d8c5"
+        },
+        {
+          "path": "index.html",
+          "blob": "859dcd3de00c29680e3a1c484c4e4eae8a6912ae"
+        },
+        {
+          "path": "my-portfolio.html",
+          "blob": "0333e08e6602c0a342f97207099b5898ab0865b4"
+        },
+        {
+          "path": "investment-performance.html",
+          "blob": "f58d3a54551be354179c799cf249ec6c0082394e"
+        },
+        {
+          "path": "investment-strategy-tracker.html",
+          "blob": "e745aa5c13af817d2895e6db7b47c705326ba31f"
+        },
+        {
+          "path": "company-investment-analysis.html",
+          "blob": "4ddfb0c4f0b75cb4dd82305ef7eeaa658fa49362"
+        },
+        {
+          "path": "market-trends.html",
+          "blob": "6311aa64dde6422f744878eab13d8d596fdf9347"
+        },
+        {
+          "path": "pilot-ledger.html",
+          "blob": "bbcec4dab65374ec5f1b0cc64f06547ffd48f773"
+        },
+        {
+          "path": "data-management.html",
+          "blob": "58c0d1692bcf8ce0332cedfe7b35a8e99fa76559"
+        },
+        {
+          "path": "virtual-trade-simulator.html",
+          "blob": "1a756c94d3d019bc9dde328dff6e8fafafc6e71c"
+        }
+      ],
+      "ci": {
+        "runId": 49619295985,
+        "jobId": 152809857762,
+        "browserJobId": 152809857135,
+        "test": "Exact 626 candidate; 119 unit/cross-module tests, 587-row audit, 2 browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device and user operational acceptance; no TEST deployment."
+      ]
     }
   ],
   "pending": [
@@ -3093,11 +3235,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 73,
+    "developmentCompletionVerified": 75,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 73,
-      "B": 208,
+      "A": 75,
+      "B": 206,
       "C": 201,
       "D": 53
     }
