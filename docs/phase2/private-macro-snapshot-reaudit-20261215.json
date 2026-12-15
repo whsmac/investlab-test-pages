@@ -1,0 +1,53 @@
+{
+  "format": "INVESTLAB_PRIVATE_MACRO_SNAPSHOT_REAUDIT_V1",
+  "recordedDate": "2026-12-15",
+  "method": "Read-only pinned private archive connector; exact retrieved UTF-8 snapshot text SHA-256 independently recomputed; no source-value or private path publication.",
+  "summaries": [
+    {
+      "source": "FED_H6_DDP_MONTHLY",
+      "frequency": "monthly",
+      "unit": "USD_billions",
+      "rows": 814,
+      "from1990": 442,
+      "from2010": 202,
+      "first": "1959-01-01",
+      "last": "2026-10-01",
+      "missingPeriods": 0,
+      "invalid": 0,
+      "duplicates": 0,
+      "nonascending": 0,
+      "storedSnapshotSha256Verified": true,
+      "responseHashDeclarationMatches": true,
+      "manifestCoverageMatches": true
+    },
+    {
+      "source": "FED_H41_OFFICIAL_XML",
+      "frequency": "weekly",
+      "unit": "USD_millions",
+      "rows": 1251,
+      "from1990": 1251,
+      "from2010": 883,
+      "first": "2002-12-18",
+      "last": "2026-12-02",
+      "missingPeriods": 0,
+      "invalid": 0,
+      "duplicates": 0,
+      "nonascending": 0,
+      "storedSnapshotSha256Verified": true,
+      "responseHashDeclarationMatches": true,
+      "manifestCoverageMatches": true
+    }
+  ],
+  "manifestPointerChainVerified": true,
+  "manifestCanonicalHashesVerified": false,
+  "originalResponseVerified": false,
+  "rightsVerified": false,
+  "firstAvailableVerified": false,
+  "independentBackupVerified": false,
+  "actualEmpiricalResults": null,
+  "modelEligible": false,
+  "actualAlertsEnabled": false,
+  "databaseWrites": 0,
+  "newProviderRequests": 0,
+  "privateArchiveWrites": 0
+}
