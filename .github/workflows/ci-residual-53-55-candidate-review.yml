@@ -58,10 +58,8 @@ jobs:
         run: node --test tests/shared-report-demo.test.mjs
       - name: Explicit residual 441-442 compound domain coverage
         run: node --check src/ui/overview-risk-review-panel.mjs && node --test tests/shared-compound-risk-candidate.test.mjs
-      - name: Explicit residual 439-440 sampled compound overlap episodes
-        run: node --check src/ui/overview-risk-review-panel.mjs && node --test tests/shared-compound-risk-candidate.test.mjs
-      - name: Explicit residual 437-438 compound overlap denominators
-        run: node --check src/ui/overview-risk-review-panel.mjs && node --test tests/shared-compound-risk-candidate.test.mjs
+      # Equivalent command already executed in this job: Explicit residual 439-440 sampled compound overlap episodes (see Explicit residual 441-442 compound domain coverage)
+      # Equivalent command already executed in this job: Explicit residual 437-438 compound overlap denominators (see Explicit residual 441-442 compound domain coverage)
       - name: Explicit residual 434-435 long risk evidence reuse
         run: node --check src/ui/phase2-long-scenarios-panel.mjs && node --test tests/phase2-risk-timeline.test.mjs
       - name: Explicit residual 432-433 risk timeline research floor
@@ -74,8 +72,7 @@ jobs:
           python -m unittest discover -s tests -p test_generate_index_calendar_candidate.py
       - name: Explicit residual 422-423 index intake research floor
         run: node --test tests/review-index-extract-quality.test.mjs tests/import-fred-index-csv.test.mjs
-      - name: Explicit residual 421 report period boundaries
-        run: node --test tests/shared-report-demo.test.mjs
+      # Equivalent command already executed in this job: Explicit residual 421 report period boundaries (see Explicit residual 443-444 report snapshot eligibility)
       - name: Explicit residual 410-417 observed exit yields and policy proximity
         run: python -m unittest discover -s tests -p test_phase2_spread_sensitivity.py
       - name: Explicit residual 404-409 growth benchmark sample selection and market regimes
@@ -92,8 +89,7 @@ jobs:
         run: node --test tests/shared-report-followup.test.mjs
       - name: Explicit residual 378-379 report version context comparison
         run: node --test tests/report-archive-view.test.mjs
-      - name: Explicit residual 376-377 meeting follow-up source integrity
-        run: node --test tests/shared-meeting-followup.test.mjs
+      # Equivalent command already executed in this job: Explicit residual 376-377 meeting follow-up source integrity (see Explicit residual 467 daily meeting boundary)
       - name: Explicit residual 362-363 and 372-373 synthesis, meeting selection and report discussion
         run: node --test tests/shared-synthesis-review.test.mjs tests/shared-report-selection.test.mjs tests/shared-report-demo.test.mjs tests/shared-report-demo.browser.test.mjs
       - name: Explicit residual 360-361 targeted hypothesis and institution browser evidence
@@ -112,8 +108,7 @@ jobs:
         run: node --test tests/report-archive-view.test.mjs tests/report-archive-view.browser.test.mjs tests/shared-report-archive-local.test.mjs
       - name: Explicit residual 347-349 requirements 26-8 25-3 25-4 25-5 25-6 shared search
         run: node --test tests/phase2-menu-integration.test.mjs tests/shared-workspace-search.test.mjs tests/shared-workspace-search.browser.test.mjs
-      - name: Explicit residual 346 preserve pinned evidence checkpoint
-        run: node --test tests/phase2-remaining-evidence-actions.test.mjs
+      # Equivalent command already executed in this job: Explicit residual 346 preserve pinned evidence checkpoint (see Explicit residual 445 historical checkpoint drift routing)
       - name: Explicit residual 344-345 requirements 24-18 24-25 risk domain and duplicate guard
         run: node --test tests/phase2-forecast-events.test.mjs tests/shared-market-event-review.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-event-risk-domain.browser.test.mjs
       - name: Explicit residual 342-343 requirement 24-16 historical event overlays
@@ -134,8 +129,7 @@ jobs:
         run: node --check src/ui/market-inflection-page.mjs && node --test tests/phase2-forecast-events.test.mjs tests/forecast-view.browser.test.mjs tests/market-inflection.browser.test.mjs
       - name: Explicit residual 326-327 requirements 24-14 24-23 folded detail and marker sync
         run: node --check src/ui/phase2-forecast-view-panel.mjs && node --test tests/forecast-view.browser.test.mjs
-      - name: Explicit residual 325 requirement 24-10 paired evaluation scope
-        run: node --test tests/phase2-forecast-paired.test.mjs tests/forecast-view.browser.test.mjs
+      # Equivalent command already executed in this job: Explicit residual 325 requirement 24-10 paired evaluation scope (see Explicit residual 404-409 growth benchmark sample selection and market regimes)
       - name: Explicit residual 322-324 requirements 24-9 24-7 24-3 plot date and dual index
         run: node --check src/ui/phase2-forecast-view-panel.mjs && node --test tests/phase2-forecast-view.test.mjs tests/forecast-view.browser.test.mjs
       - name: Explicit residual 319-321 requirements 24-4 24-5 24-6 chart color dates and base selection
@@ -146,18 +140,14 @@ jobs:
         run: node --test tests/phase2-core-indicators.test.mjs tests/forecast-view.browser.test.mjs
       - name: Explicit residual 316 requirement 19-16 indicator provenance
         run: node --check src/analysis/phase2-pattern-window.mjs && node --check src/ui/pattern-research-page.mjs && node --test tests/phase2-pattern-window.test.mjs tests/pattern-research.browser.test.mjs
-      - name: Explicit residual 315 requirements 19-15 20-6 dated episode context
-        run: node --check src/analysis/phase2-pattern-window.mjs && node --check src/ui/pattern-research-page.mjs && node --test tests/phase2-pattern-window.test.mjs tests/pattern-research.browser.test.mjs
+      # Equivalent command already executed in this job: Explicit residual 315 requirements 19-15 20-6 dated episode context (see Explicit residual 316 requirement 19-16 indicator provenance)
       - name: Explicit residual 314 requirements 19-15 20-6 excursion episodes
         run: node --check src/analysis/phase2-pattern-tracking.mjs && node --check src/ui/pattern-research-page.mjs && node --test tests/phase2-pattern-tracking.test.mjs tests/pattern-research.browser.test.mjs
-      - name: Explicit residual 313 requirements 20-5 20-6 private manual archive
-        run: node --check src/analysis/phase2-pattern-tracking.mjs && node --check src/ui/pattern-research-page.mjs && node --test tests/phase2-pattern-tracking.test.mjs tests/pattern-research.browser.test.mjs
-      - name: Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison
-        run: node --check src/analysis/phase2-pattern-tracking.mjs && node --check src/ui/pattern-research-page.mjs && node --test tests/phase2-pattern-tracking.test.mjs tests/pattern-research.browser.test.mjs
+      # Equivalent command already executed in this job: Explicit residual 313 requirements 20-5 20-6 private manual archive (see Explicit residual 314 requirements 19-15 20-6 excursion episodes)
+      # Equivalent command already executed in this job: Explicit residual 312 requirements 19-15 20-6 frozen observed path comparison (see Explicit residual 314 requirements 19-15 20-6 excursion episodes)
       - name: Explicit residual 311 requirement 20-5 fixed original case distance history
         run: node --check src/analysis/technical-patterns.mjs && node --check src/analysis/phase2-pattern-tracking.mjs && node --check src/ui/pattern-research-page.mjs && node --test tests/technical-patterns.test.mjs tests/phase2-pattern-tracking.test.mjs tests/pattern-research.browser.test.mjs
-      - name: Explicit residual 310 requirements 20-5 20-6 local checkpoint history
-        run: node --check src/analysis/phase2-pattern-tracking.mjs && node --check src/ui/pattern-research-page.mjs && node --test tests/phase2-pattern-tracking.test.mjs tests/pattern-research.browser.test.mjs
+      # Equivalent command already executed in this job: Explicit residual 310 requirements 20-5 20-6 local checkpoint history (see Explicit residual 314 requirements 19-15 20-6 excursion episodes)
       - name: Explicit residual 309-302 grouped requirement regression (same exact candidate)
         run: node --check src/ui/pattern-correspondence.mjs && node --check src/ui/phase2-pattern-range-editor.mjs && node --check src/ui/pattern-research-tabs.mjs && node --test tests/pattern-research.browser.test.mjs tests/phase2-pattern-window.test.mjs tests/phase2-pattern-range-touch.browser.test.mjs tests/phase2-navigation.browser.test.mjs tests/phase2-mobile-primary-controls.browser.test.mjs tests/phase2-menu-integration.test.mjs
       - name: Explicit residual 301 research period boundary
@@ -463,8 +453,7 @@ jobs:
         run: node --test tests/phase2-structural-workflow-review.test.mjs tests/phase2-event-rereview-queue.test.mjs
       - name: Explicit residual 236 external report review reasons
         run: node --test tests/phase2-external-outlook-history.test.mjs tests/phase2-external-report-reference.test.mjs
-      - name: Explicit residual 239 private case and shared report boundary
-        run: node --test tests/phase2-private-case-history.test.mjs
+      # Equivalent command already executed in this job: Explicit residual 239 private case and shared report boundary (see Explicit residual 204 private case history)
       - name: Explicit residual 242 local integration handoff and public SEC regression
         run: |
           node --test tests/phase2-local-integration-handoff.test.mjs
