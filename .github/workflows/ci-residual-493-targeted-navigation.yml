@@ -1,4 +1,4 @@
-name: Residual 580 event default period completion regression (NO DEPLOY)
+name: Residual 581 tablet responsive completion regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: edfe4f6772b4fd6bad3f9d25c2b6e0320ea13234
+          ref: e01c8ed51c1cffbcedba97c867e3673f88386fbd
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "edfe4f6772b4fd6bad3f9d25c2b6e0320ea13234"
+        run: test "$(git rev-parse HEAD)" = "e01c8ed51c1cffbcedba97c867e3673f88386fbd"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
