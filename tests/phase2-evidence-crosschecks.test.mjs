@@ -34,3 +34,11 @@ test('594 source-published dated points and ranges preserve original values and 
  for(const [change,reason] of [[{statementId:'missing'},'unlinked'],[{sourceUrl:'https://example.org/other'},'source-mismatch'],[{availableAt:'2024-01-01T13:00:00Z'},'late-evidence'],[{points:[{date:'2025-01-01',value:100}]} ,'outside-target'],[{points:[{date:'2024-12-31',value:101}]},'target-value-mismatch'],[{ranges:[{start:'2024-12-01',end:'2024-12-31',low:101,high:120}]},'target-value-mismatch']]){const row=run([{...n,...change}]).rows[0];assert.equal(row.status,reason);assert.equal(row.evidence,null);}
  assert.throws(()=>run([n,n]));assert.throws(()=>run([{...n,points:[...n.points].reverse()}]));assert.throws(()=>run([{...n,ranges:[{start:'2024-06-01',end:'2024-06-30',low:110,high:90}]}]));
 });
+
+import {reviewInstitutionAvailability,AVAILABILITY_FORMAT} from '../src/analysis/phase2-evidence-crosschecks.mjs';
+test('602 linked availability declarations never imply verified first access',()=>{
+ const n={statementId:'a',sourceUrl:url,publishedAt:a.publishedAt,availableAt:'2024-01-01T13:00:00Z',evidenceRef:'synthetic acquisition evidence'};
+ const run=(notes,rows=[a,b],options=opts)=>reviewInstitutionAvailability({format:AVAILABILITY_FORMAT,notes},rows,options),x=run([n]);assert.equal(x.rows[0].status,'declared-local');assert.equal(x.rows[0].evidence.availableAt,n.availableAt);assert.equal(x.rows[1].status,'missing');assert.equal(x.firstAvailabilityVerified,false);assert.equal(x.modelEligible,false);
+ for(const [patch,status] of [[{sourceUrl:'https://example.org/other'},'source-mismatch'],[{publishedAt:'2024-01-01T11:00:00Z'},'publication-mismatch'],[{availableAt:'2024-01-01T11:59:59Z'},'before-publication'],[{availableAt:'2024-04-02T00:00:00Z'},'after-cutoff']]){const y=run([{...n,...patch}]).rows[0];assert.equal(y.status,status);assert.equal(y.evidence,null);}
+ assert.equal(run([{...n,publishedAt:'2024-01-01T21:00:00+09:00'}]).rows[0].status,'declared-local');assert.equal(run([{...n,statementId:'other'}]).unlinkedNotes,1);assert.equal(run([n],[a,b,{...a,id:'future',publishedAt:'2024-05-01T12:00:00Z'}]).futureStatements,1);assert.throws(()=>run([n,n]));assert.throws(()=>run([n],[a,b],{...opts,consent:false}));
+});
