@@ -1,4 +1,4 @@
-name: Residual 493 targeted navigation regression (NO DEPLOY)
+name: Residual 496 targeted navigation regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 493
-            sha: 9d79a66ae51da0bf44eea230b64748fc429fe742
+          - stage: 496
+            sha: f5841b2e73055ef51e8814d0238cce37cc5be6d5
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
