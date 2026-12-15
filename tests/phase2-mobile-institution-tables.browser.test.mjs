@@ -101,3 +101,21 @@ test('595 collection status on actual page distinguishes explicit input and miss
  await p.locator('#icConsent').uncheck();assert.equal(await p.locator('[data-collection-job]').count(),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await b.close();}
 });
+
+
+test('597 original target precision and numeric value remain identical in graph, table and detail',async()=>{
+ const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+ const root=path.resolve('.'),origin='https://research.invalid',outside=[],errors=[];
+ await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');
+ const fixture=[{...a,id:'day',target:'2098-06-28',value:101.234567},{...a,id:'month',target:'2098-06',precision:'month',value:202.123456},{...a,id:'year',target:'2099',precision:'year',value:303.987654}];
+ await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'synthetic-original.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:fixture}))});
+ await p.locator('#itTimeline').waitFor({state:'visible'});assert.equal(await p.locator('#itRows tr').count(),3);
+ for(const [id,label,value,span] of [['day','2098-06-28 (일 단위)','101.234567',null],['month','2098-06 (월 단위)','202.123456','2098-06-01 ~ 2098-06-30'],['year','2099 (연 단위)','303.987654','2099-01-01 ~ 2099-12-31']]){
+  const node=p.locator('[data-it-target="'+id+'"]');assert.ok((await node.getAttribute('aria-label')).includes(label+' '+value));assert.ok((await node.locator('title').textContent()).includes(label+' · '+value));assert.equal(await node.locator(span?'line':'circle').count(),1);
+  const tr=p.locator('#itRows tr').filter({hasText:label});assert.equal(await tr.count(),1);assert.equal(await tr.locator('td').nth(2).innerText(),value);await tr.locator('button').click();const detail=await p.locator('#itDetail').innerText();assert.ok(detail.includes(label));assert.ok(detail.includes(value));if(span){assert.ok(detail.includes(span));assert.ok(detail.includes('정확한 목표일 미제공'));}else assert.ok(!detail.includes('정확한 목표일 미제공'));
+ }
+ assert.equal(await p.locator('#itChart polyline').count(),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#institutionConsent').uncheck();assert.equal(await p.locator('[data-it-target]').count(),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await b.close();}
+});
