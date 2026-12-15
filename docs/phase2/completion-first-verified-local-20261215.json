@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "033daba90c9b0f44baf72f79eac7326aab7af59a",
+  "verifiedDevHead": "82da6f1b94890cb91939e1fa5a8219127378b99d",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5739,6 +5739,40 @@
       },
       "remaining": [
         "Independent actual event cause and independence validation, actual source and calendar verification, physical/user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-43",
+        "23-45"
+      ],
+      "stage": "D4",
+      "scope": "612 actual offline existing SPX supplied input; joint ten profiles and separate profile hit totals reconcile; exact temporal component membership matched independent pairwise oracle; opposite-direction overlaps and distinct dates/intervals counted; no independent causal count, source rights upgrade or price/return data persistence. Metadata-only record.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "docs/phase2/research/residual-612-existing-spx-cluster-study-20261216.md",
+          "blob": "0624e81198b60ff168cf22deae9ba9c178ed8feb"
+        },
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "357289d41140d50976d92bd68f28e49d975a836e"
+        },
+        {
+          "path": "tests/phase2-move-cluster-audit.test.mjs",
+          "blob": "698412c3ff12849a60df7d4f3a25591e8678ba1b"
+        }
+      ],
+      "ci": {
+        "runId": 49611856567,
+        "jobId": 152783042679,
+        "test": "Exact documentation candidate SHA; 22 unit tests; 587-row audit; docs-only diff check",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent event evidence and causality, NDX original bytes, official calendar and source verification, physical/user acceptance."
       ]
     }
   ]
