@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "c1ec0424c73012025c5e49991bf118ac4b2b2cb7",
+  "verifiedDevHead": "db37698cbb6a7234f61f02e452ce18f66ba3723b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5379,6 +5379,43 @@
       },
       "remaining": [
         "Preserve and separately display explicit source-published price range/path if supplied, without interpolating missing values; independent source verification."
+      ]
+    },
+    {
+      "ids": [
+        "27-7"
+      ],
+      "stage": "D6",
+      "scope": "601: distinguish original publication timestamp, unknown first availability, archive declared record time, UTC query cutoff, original return basis and common comparison basis. Existing conversion guards and consent reset retained; actual-page synthetic regression.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "77770e2db1d6521d695554872d4f33662e409e0e"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "9507e0f52016ba9ced71b877ca266a44bbfb6f16"
+        },
+        {
+          "path": "src/ui/phase2-institution-archive-panel.mjs",
+          "blob": "304c512611a11b746071bed1020a0b83d0797c24"
+        },
+        {
+          "path": "tests/phase2-mobile-institution-tables.browser.test.mjs",
+          "blob": "9c41d4d93b1a949820f91a75d5d65d7e898e0eed"
+        }
+      ],
+      "ci": {
+        "runId": 49606068427,
+        "jobId": 152762224170,
+        "test": "Exact candidate SHA; 73 unit tests; 587-row audit; 11 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Explicit linked availability evidence handling and independent verification of original publication, first availability and common index close; no actual data acceptance."
       ]
     }
   ]
