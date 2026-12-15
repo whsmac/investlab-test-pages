@@ -3707,6 +3707,36 @@
       "remaining": [
         "All linked event graph popups and actual persisted records, physical device acceptance."
       ]
+    },
+    {
+      "ids": [
+        "23-92",
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "560 exact candidate 708323f: malformed date, duplicate event identifier and unexpected link parameter block automatic selection; explicit clear restores normal research. Valid exact and missing anchor cases remain verified at three widths. No permanent event ID or source-version identity claim.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "4e81b02cd7190daa3094ea0d7e6b8606753388d6"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "2df6ca4a8d8b05bf1b078ad57f9a9e3d21ed612e"
+        }
+      ],
+      "ci": {
+        "runId": 49573474323,
+        "jobId": 152645028392,
+        "test": "Unit regression and approved requirement audit; offline three-module browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "End-to-end linked module navigation, source/version lineage and permanent event ID, actual device acceptance."
+      ]
     }
   ]
 }
