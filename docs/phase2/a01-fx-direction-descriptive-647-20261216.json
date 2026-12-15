@@ -1,0 +1,192 @@
+{
+  "format": "INVESTLAB_A01_FX_DIRECTION_DESCRIPTIVE_V1",
+  "asOf": "2026-12-16",
+  "authorization": "A-01",
+  "requirementIds": [
+    "14-2",
+    "14-4",
+    "14-6",
+    "23-11"
+  ],
+  "classification": "existing-user-upload-actual-offline-retrospective-descriptive",
+  "source": {
+    "file": "FRB_H10.zip",
+    "originalZipBytes": 1780695,
+    "sha256": "bafde07391d1f2837030bc9d7a501be69851fabf94739c67b2c9b8a3e50090ee",
+    "zipCrcPassed": true,
+    "packagePrepared": "2026-12-08T15:31:26",
+    "publisherLabel": "Federal Reserve Board H.10",
+    "priorAudit": "docs/phase2-market-source-audit-checkpoint-20261214.md",
+    "originalAdapter": "scripts/phase2_market_source.py",
+    "rightsBasis": "Existing official FRB Board release label and prior Board general conditional public-domain evidence; no separate original-publisher authentication or specific release/third-party rights confirmation this turn. A-01 local descriptive use only; no raw data redistributed.",
+    "sourceMetadataMatchesPriorAudit": true,
+    "originalPublisherAuthenticated": false,
+    "firstAvailableVerified": false,
+    "declaredSeries": [
+      {
+        "sourceSeries": "JRXWTFB_N.B",
+        "unit": "index",
+        "first": "2006-01-02",
+        "last": "2026-12-04",
+        "rows": 5460,
+        "missing": 215,
+        "flagged": 0
+      },
+      {
+        "sourceSeries": "RXI$US_N.B.EU",
+        "unit": "USD/EUR",
+        "first": "2000-01-03",
+        "last": "2026-12-04",
+        "rows": 7025,
+        "missing": 275,
+        "flagged": 0
+      },
+      {
+        "sourceSeries": "RXI_N.B.JA",
+        "unit": "JPY/USD",
+        "first": "2000-01-03",
+        "last": "2026-12-04",
+        "rows": 7025,
+        "missing": 275,
+        "flagged": 0
+      },
+      {
+        "sourceSeries": "RXI_N.B.KO",
+        "unit": "KRW/USD",
+        "first": "2000-01-03",
+        "last": "2026-12-04",
+        "rows": 7025,
+        "missing": 275,
+        "flagged": 0
+      }
+    ]
+  },
+  "method": {
+    "observationWindow": "Latest common observation 2026-12-04, trailing approximately 3 years 2023-12-05 through 2026-12-04 inclusive. No observations before 2000 used in analysis; no extrapolation after package's latest date.",
+    "basis": "Nominal broad-dollar index (not DXY), EUR/USD reciprocal of supplied USD/EUR, JPY/USD and KRW/USD as supplied. Positive normalized change denotes stronger USD against each currency; no FX investment return assumption.",
+    "joins": "Use exact dates, all four series numeric for comparison. Retain supplied missing codes and union dates; adjacent supplied observation log changes only if both endpoints all numeric and calendar gap <=3 days; not an exchange-session calendar or daily return series; never bridge a missing row.",
+    "months": "Last common numeric observation in each completed calendar month; compare only adjacent months; omit partial Dec 2026 and do not substitute an absent month.",
+    "correlation": "Pearson of 100*log normalized changes on identical pair dates. Sign counts same/opposite/zero; simple signed USD-normalized endpoint percent changes separately. Broad index constituents overlap with bilateral rates; correlations are descriptive, not independent evidence.",
+    "purpose": "Test whether a broad dollar move and bilateral moves should be treated as identical FX evidence; document diversity and dependence for risk-domain review instead of adding all as separate independent risk signals."
+  },
+  "results": {
+    "window": {
+      "start": "2023-12-05",
+      "end": "2026-12-04",
+      "firstCommon": "2023-12-05",
+      "lastCommon": "2026-12-04",
+      "plannedUnionDates": 784,
+      "commonNumericDates": 751,
+      "notJointNumeric": 33
+    },
+    "seriesCoverage": {
+      "JRXWTFB_N.B": {
+        "suppliedRows": 784,
+        "numeric": 751,
+        "missing": 33,
+        "absentUnionDates": 0
+      },
+      "RXI$US_N.B.EU": {
+        "suppliedRows": 784,
+        "numeric": 751,
+        "missing": 33,
+        "absentUnionDates": 0
+      },
+      "RXI_N.B.JA": {
+        "suppliedRows": 784,
+        "numeric": 751,
+        "missing": 33,
+        "absentUnionDates": 0
+      },
+      "RXI_N.B.KO": {
+        "suppliedRows": 784,
+        "numeric": 751,
+        "missing": 33,
+        "absentUnionDates": 0
+      }
+    },
+    "endpointUsdDirectionChangePct": {
+      "JRXWTFB_N.B": 3.144183,
+      "RXI$US_N.B.EU": -0.498109,
+      "RXI_N.B.JA": 9.024854,
+      "RXI_N.B.KO": 0.456739
+    },
+    "adjacentSuppliedObservations": {
+      "pairs": 717,
+      "excludedAdjacentPairs": 66,
+      "broadVsBilateral": {
+        "RXI$US_N.B.EU": {
+          "pairs": 717,
+          "pearson": 0.875926,
+          "sameNonzeroDirection": 596,
+          "oppositeNonzeroDirection": 108,
+          "zeroEither": 13
+        },
+        "RXI_N.B.JA": {
+          "pairs": 717,
+          "pearson": 0.558206,
+          "sameNonzeroDirection": 483,
+          "oppositeNonzeroDirection": 225,
+          "zeroEither": 9
+        },
+        "RXI_N.B.KO": {
+          "pairs": 717,
+          "pearson": 0.604877,
+          "sameNonzeroDirection": 497,
+          "oppositeNonzeroDirection": 213,
+          "zeroEither": 7
+        }
+      }
+    },
+    "completedMonthEndCommonObservations": {
+      "months": 36,
+      "firstMonth": "2023-12",
+      "lastMonth": "2026-11",
+      "firstAnchorDate": "2023-12-29",
+      "lastAnchorDate": "2026-11-30",
+      "maxCalendarDaysFromMonthEnd": 2,
+      "adjacentMonthPairs": 35,
+      "broadVsBilateral": {
+        "RXI$US_N.B.EU": {
+          "pairs": 35,
+          "pearson": 0.934797,
+          "sameNonzeroDirection": 32,
+          "oppositeNonzeroDirection": 3,
+          "zeroEither": 0
+        },
+        "RXI_N.B.JA": {
+          "pairs": 35,
+          "pearson": 0.691596,
+          "sameNonzeroDirection": 26,
+          "oppositeNonzeroDirection": 9,
+          "zeroEither": 0
+        },
+        "RXI_N.B.KO": {
+          "pairs": 35,
+          "pearson": 0.689399,
+          "sameNonzeroDirection": 25,
+          "oppositeNonzeroDirection": 10,
+          "zeroEither": 0
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Prior original metadata/coverage matched. FRB Prepared date is archive-level metadata, not historical availability or publication timing.",
+    "Currency weights, constituent overlap and changing exposures may influence the correlations. No carry trade positioning, FX trading-return, equity market return/drawdown, risk cause, lead/lag, or out-of-sample predictive inference.",
+    "Missing and nonconsecutive observations are excluded, not filled; supplied date grid is not verified trading calendar. Completed-month observations are sampled latest common dates, not necessarily calendar-end fixings.",
+    "Particular release use conditions, independent origin authentication, and historic vintage evidence remain separate."
+  ],
+  "checks": {
+    "actualLocalReproduction": "Reused exact existing H.10 adapter; raw ZIP CRC and SHA256, four source definitions/metadata/status and date validation checked; actual local script executed; no raw rows committed.",
+    "reproduceScript": "scripts/phase2_a01_fx_comparison.py",
+    "syntheticTest": "tests/test_phase2_a01_fx_comparison.py"
+  },
+  "newExternalRequests": 0,
+  "rawPublished": false,
+  "privatePortfolioAccess": false,
+  "databaseWrites": 0,
+  "modelEligible": false,
+  "operationalAcceptance": false,
+  "requirementPromoted": false
+}
