@@ -1,4 +1,4 @@
-name: Residual 288 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 289 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 288
-            sha: a8b2cd4514f60acef5fed7b5ce945c365a386063
+          - stage: 289
+            sha: 0cb6c27d75e96b0989eb19503f33ab45dae01ef6
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -76,8 +76,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 288
-            sha: a8b2cd4514f60acef5fed7b5ce945c365a386063
+          - stage: 289
+            sha: 0cb6c27d75e96b0989eb19503f33ab45dae01ef6
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -97,8 +97,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 288
-            sha: a8b2cd4514f60acef5fed7b5ce945c365a386063
+          - stage: 289
+            sha: 0cb6c27d75e96b0989eb19503f33ab45dae01ef6
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -140,14 +140,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-288:
+  residual-289:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 288
-            sha: a8b2cd4514f60acef5fed7b5ce945c365a386063
+          - stage: 289
+            sha: 0cb6c27d75e96b0989eb19503f33ab45dae01ef6
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -383,6 +383,8 @@ jobs:
         run: node --test tests/phase2-stored-tff-quality.test.mjs
       - name: Explicit residual 288 stored institution filing pair review
         run: node --test tests/phase2-stored-institution-filing-pairs.test.mjs tests/phase2-investor-filings.test.mjs
+      - name: Explicit residual 289 integrated stored policy review
+        run: node --test tests/phase2-integrated-stored-policy.test.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
