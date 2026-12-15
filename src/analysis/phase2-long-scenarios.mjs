@@ -18,6 +18,13 @@ export function compareCashAllocation({total,cash,targetCashPct,assetReturnPct})
  const originalProfit=originalRisk*assetReturnPct/100,newProfit=newRisk*assetReturnPct/100;
  return {total,originalCash:cash,targetCash,cashChange:targetCash-cash,originalCashPct:100*cash/total,targetCashPct,assetReturnPct,originalProfit,newProfit,originalEnd:total+originalProfit,newEnd:total+newProfit,profitDifference:newProfit-originalProfit,originalReturnPct:100*originalProfit/total,newReturnPct:100*newProfit/total,assumptionOnly:true,modelEligible:false};
 }
+// Symmetric stress is a user-declared magnitude, not an expected return or probability.
+export function compareCashStress({total,cash,targetCashPct,magnitudePct}={}){
+ req(Number.isFinite(magnitudePct)&&magnitudePct>=0&&magnitudePct<=100,'가상 등락폭 0~100% 확인');
+ const up=compareCashAllocation({total,cash,targetCashPct,assetReturnPct:magnitudePct});
+ const down=compareCashAllocation({total,cash,targetCashPct,assetReturnPct:-magnitudePct});
+ return {up,down,magnitudePct,assumptionOnly:true,modelEligible:false,actualOrders:false,probability:null};
+}
 export function buildLongScenario({ticker,baseDate,months,indexLevel=null,assumptions,portfolio=null}={}){
  req(['NDX','SPX'].includes(ticker)&&day(baseDate)&&LONG_HORIZONS.includes(months),'지수 또는 전망기간 오류');
  req(indexLevel===null||Number.isFinite(indexLevel)&&indexLevel>0&&indexLevel<=1e9,'기준 지수 오류');
