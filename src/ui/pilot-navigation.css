@@ -32,6 +32,6 @@
  .pilot-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:start}
  .pilot-layout>.pilot-navigation-groups{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;padding:0 4px 8px;box-sizing:border-box}
  .pilot-layout .pilot-nav,.pilot-layout .pilot-market-navigation nav{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
- .pilot-layout .pilot-nav a,.pilot-layout .pilot-market-navigation a{justify-content:flex-start;text-align:left;font-size:15px;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ .pilot-layout .pilot-nav a,.pilot-layout .pilot-market-navigation a{justify-content:flex-start;text-align:left;font-size:16px;min-height:48px;white-space:normal;overflow-wrap:anywhere}
  .pilot-layout .pilot-nav-settings{margin-left:0}
 }
