@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {forecastEventContext,validateEventAnchorSet} from '../src/analysis/phase2-forecast-events.mjs';
+import {forecastEventContext,validateEventAnchorSet,eventAnchorKey} from '../src/analysis/phase2-forecast-events.mjs';
 const packet={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'weekly',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2024-01-15',first_observation:'2020-01-01',last_observation:'2024-01-15',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'MA-2024-01-05',observation_date:'2024-01-05',context_cutoff_date:'2024-01-08',kind:'weekly_below'},{id:'MA-2024-01-12',observation_date:'2024-01-12',context_cutoff_date:'2024-01-15',kind:'weekly_above'}]};
 const view={observed:[{date:'2024-01-05',value:100}],series:[{seriesId:'a',modelId:'A',version:1,visiblePoints:[{date:'2024-01-04',errorReturnPctPoints:1},{date:'2024-01-06',errorReturnPctPoints:-3},{date:'2024-01-10',errorReturnPctPoints:2}]}]};
 const opt={ticker:'NDX',from:'2024-01-02',to:'2024-01-15',asOf:'2024-01-16T00:00:00Z'};
@@ -27,3 +27,5 @@ test('472 research cutoff preserves older anchor originals but excludes pre-2000
  const oldOnly={...historical,last_observation:'1999-12-31',data_as_of:'1999-12-31',events:historical.events.slice(0,1)};
  assert.deepEqual(forecastEventContext([oldOnly],v,opts).coverage,[]);
 });
+
+ test('23-93 candidate references distinguish ticker and kind while source revisions remain separate',()=>{const date='2024-01-05',ids=['DD-','UP-','MA-'].map(prefix=>prefix+date),keys=['NDX','SPX'].flatMap(ticker=>ids.map(id=>eventAnchorKey(ticker,id)));assert.equal(new Set(keys).size,6);assert.equal(eventAnchorKey('NDX',ids[0]),'NDX|DD-'+date);assert.throws(()=>eventAnchorKey('TQQQ',ids[0]));assert.throws(()=>eventAnchorKey('NDX','DD-2024-02-30'));assert.throws(()=>eventAnchorKey('NDX','bad-'+date));const spx={...packet,ticker:'SPX'};assert.equal(forecastEventContext([packet,spx],view,opt).events[0].key,'NDX|MA-'+date);assert.equal(forecastEventContext([packet,spx],view,{...opt,ticker:'SPX'}).events[0].key,'SPX|MA-'+date);assert.throws(()=>validateEventAnchorSet([packet,{...packet,events:packet.events.slice(0,1)}],{latestDate:'2024-01-16'}),/서로 다른 자료 버전/);});
