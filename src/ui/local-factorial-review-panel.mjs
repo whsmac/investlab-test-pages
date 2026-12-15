@@ -1,3 +1,5 @@
+import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
+const displayModel=id=>{const d=researchModelDefinition(id);return d?d.label+' ('+d.id+')':id+' (명칭 확인 필요)';};
 import {sampleComparisonInput} from '../analysis/local-comparison.mjs';
 import {BUNDLE_FORMAT,MAX_BUNDLE_BYTES} from '../analysis/local-research-bundle.mjs';
 const $=id=>document.getElementById(id),out=$('frOutput');
@@ -13,7 +15,7 @@ function render(r,sample){
  const t=document.createElement('table');
  function tr(values,tag){const row=document.createElement('tr');for(const value of values)row.append(node(tag,String(value)));t.append(row);}
  tr(['모델','공통 표본','경로 오차 %p','종료 오차 %p','방향 적중','포착/미탐','오경보 수','오경보율','Brier'],'th');
- for(const m of r.metrics)tr([m.id,m.n,num(m.pathMAE),num(m.terminalMAE),pct(m.directionAccuracy),m.tp+' / '+m.fn,m.fp,pct(m.falsePositiveRate),num(m.brier)],'td');
+ for(const m of r.metrics)tr([displayModel(m.id),m.n,num(m.pathMAE),num(m.terminalMAE),pct(m.directionAccuracy),m.tp+' / '+m.fn,m.fp,pct(m.falsePositiveRate),num(m.brier)],'td');
  out.append(t);
  const labels={PAIRED:'공통 평가 완료',MISSING_ANCHOR:'기준일 종가 누락',MISSING_QUERY_SESSIONS:'비교 구간 결측',PENDING_CALENDAR_TAIL:'결과 기간 미완료',MISSING_OUTCOME_SESSIONS:'결과 구간 결측',MISSING_QUERY:'비교 자료 부족',MISSING_QUERY_TECHNICAL:'기술 지표 부족',MISSING_QUERY_ENVIRONMENT:'거시환경 부족',MISSING_QUERY_WAVE:'파동 자료 부족',INSUFFICIENT_NONOVERLAP_CAPACITY:'비중복 표본 부족',UNPAIRED_INSUFFICIENT_MATCHES:'4개 모델 공통 비교 불가'};
  out.append(node('p','평가 상태: '+(Object.entries(r.reasons).map(([k,v])=>(labels[k]??k)+' '+v+'회').join(' · ')||'평가일 없음')));
