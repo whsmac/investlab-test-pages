@@ -86,3 +86,18 @@ test('27-8 convert the same statement on an exact common prior close, keep origi
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{await context.close();}}}finally{await browser.close();}
 });
+
+
+test('595 collection status on actual page distinguishes explicit input and missing acquisition',async()=>{
+ const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+ const root=path.resolve('.'),origin='https://research.invalid',outside=[],errors=[];
+ await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');await p.locator('#institutionTab').selectOption('collection');await p.locator('#institutionCollectionReview > details > summary').click();await p.locator('#icConsent').check();
+ const source={id:'fixture',groupId:'fixture-group',name:'synthetic',sourceUrl:'https://example.org/',cadence:'weekly',rights:'authorized',route:'official-feed',permissionRef:'synthetic permission',paid:false,paidApproved:false};
+ const job={id:'one',sourceId:'fixture',documentKey:'r1',title:'fixture report one',publishedAt:null,sourceUrl:'https://example.org/report',needed:'PDF',purpose:'research',priority:'high'};
+ const packet={format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[source],jobs:[job,{...job,id:'two',documentKey:'r2'},{...job,id:'three',documentKey:'r3'}],events:[{id:'e1',jobId:'one',at:'2024-01-02T00:00:00Z',kind:'explicit-nonpublication',reason:'synthetic',versionRef:null,evidence:{sourceUrl:job.sourceUrl,quote:'synthetic not published'}},{id:'e2',jobId:'two',at:'2024-01-02T00:00:00Z',kind:'no-new-release',reason:'synthetic',versionRef:null}]};
+ await p.locator('#icFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});await p.waitForFunction(()=>document.querySelector('[data-collection-job="one"]'));const status=p.locator('#icResults details').last();await status.locator('summary').click();
+ const one=p.locator('[data-collection-job="one"]'),two=p.locator('[data-collection-job="two"]'),three=p.locator('[data-collection-job="three"]');assert.match(await one.innerText(),/미발표 명시 근거 입력 · 독립 검증 전/);assert.match(await one.innerText(),/synthetic not published/);assert.equal(await one.locator('a').getAttribute('href'),job.sourceUrl);assert.match(await two.innerText(),/미발표 확인 아님/);assert.match(await three.innerText(),/미발표 여부 단정 불가/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#icConsent').uncheck();assert.equal(await p.locator('[data-collection-job]').count(),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await b.close();}
+});
