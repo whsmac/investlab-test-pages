@@ -54,7 +54,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    const iv=(id,features)=>({id,version:'v1',parametersHash:h,recipeHash:h,trainingDataHash:h,trainingAvailableThrough:'2023-12-01T00:00:00Z',features});
    const ix={format:'INVESTLAB_INDEX_ABLATION_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',version:'first',horizonDays:10},signal:{id:'vix',label:'VIX',definitionHash:h},baseline:iv('A',['price']),augmented:iv('B',['price','vix']),windows:[{baseDate:r.baseDate,targetDate:r.targetDate,issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough,pathDates:['2024-01-05',r.targetDate],evidence:{definitionHash:h,availableAt:r.inputAvailableThrough,evidenceHash:h,sourceRef:'fixture',baselineInputHash:h,augmentedInputHash:h,commonInputHash:h,state:true}}]};
    await p.locator('#ixcFile').setInputFiles(file(ix));
-   await p.waitForFunction(()=>document.querySelector('#ixcStatus').textContent.includes('목표일 1/1건'));
+   await p.waitForFunction(()=>document.querySelector('#ixcStatus').textContent.includes('목표일 1/1건'));assert.match(await p.locator('#ixcStatus').innerText(),/나스닥100|S&P500/);
    assert.match(await p.locator('#ixcMetrics').textContent(),/목표일 MAE 5 → 2 %p · 감소 3 %p/);
    assert.match(await p.locator('#ixcAudit').textContent(),/경로 누락/);
    await p.locator('#ixcClear').click();assert.equal(await p.locator('#ixcMetrics').textContent(),'');
@@ -62,7 +62,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#pfrLocal > summary').click();
    const pr={format:'INVESTLAB_PRICE_REGIME_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',policyId:'endpoint-return-5pct-v1',horizonDays:10,models:[{id:'A',version:'v1',parametersHash:h}]},windows:[{baseDate:r.baseDate,targetDate:r.targetDate,issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough,predictions:[{modelId:'A',seriesId:r.seriesId,inputHash:r.inputHash,issuedAt:r.issuedAt,recordedAt:r.recordedAt,regime:'UP'}]}]};
    await p.locator('#pfrFile').setInputFiles(file(pr));
-   await p.waitForFunction(()=>document.querySelector('#pfrStatus').textContent.includes('공통 표본 1/1건'));
+   await p.waitForFunction(()=>document.querySelector('#pfrStatus').textContent.includes('공통 표본 1/1건'));assert.match(await p.locator('#pfrStatus').innerText(),/나스닥100|S&P500/);
    assert.match(await p.locator('#pfrMetrics').textContent(),/적중 1\/1/);
    await p.locator('#pfrClear').click();assert.equal(await p.locator('#pfrMetrics').textContent(),'');
 
@@ -84,7 +84,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.waitForFunction(()=>!document.querySelector('#irvFile').disabled);
    const revision={format:'INVESTLAB_REVISION_LOCAL_V1',plan:{ticker:'NDX',groupId:'g',institution:'Fixture institution',scenario:'base',horizonDays:7,models:[{id:'A',version:'v1',parametersHash:h}],windows:[{id:'w1',referenceId:'i1',issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough}]},predictions:[{windowId:'w1',modelId:'A',seriesId:'a',version:1,direction:'up',recordedAt:r.recordedAt}]};
    await p.locator('#irvFile').setInputFiles(file(revision));
-   await p.waitForFunction(()=>document.querySelector('#irvStatus').textContent.includes('비교 1/1건'));
+   await p.waitForFunction(()=>document.querySelector('#irvStatus').textContent.includes('비교 1/1건'));assert.match(await p.locator('#irvStatus').innerText(),/나스닥100|S&P500/);
    assert.match(await p.locator('#irvMetrics').textContent(),/방향 일치 1\/1건/);
    await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);assert.equal(await p.locator('#fcMetrics article').count(),0);assert.equal(await p.locator('#irvMetrics article').count(),0);assert.equal(await p.locator('#irvFile').isDisabled(),true);
 
