@@ -1,0 +1,5 @@
+# D10 residual 317 — existing forecast visibility acceptance candidate
+
+Requirement 24-8 (confirmed trace: multiple models may be shown/hidden, observed index retained; mobile ease of use). Reuse existing engine, UI and CSS; no new feature or runtime data. Add explicit isolated unit and existing four-width browser assertions for individual/none/restored multiple selection, exact observation dates and detail, unchanged selected ticker/mode/base/target/range/version/detail date, 44px minimum label touch target. Existing initial selection and first/latest/all regression retained. Conditional on 316 exact CI success and integration. Candidate tests not yet executed; full development completion only after exact CI success; actual forecast provenance, real-device and operational acceptance separate. No new data, model, DB or deployment action. Preserve all 587 rows and approval holds.
+
+Rebased as conditional candidate on corrected 316 SHA 53a83755ffe2b600fac84dfc82504c108fe46046. 316 failed run 49505232367 corrected; no integration until retry passes.
