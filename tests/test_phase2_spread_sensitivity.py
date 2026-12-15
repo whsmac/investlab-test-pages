@@ -17,6 +17,22 @@ class TestSensitivity(unittest.TestCase):
         self.assertEqual(x[0]['completedRuns'],3);self.assertEqual(x[0]['exactExitDateMatches'],2)
         self.assertEqual(x[0]['candidateHorizonCounts']['12'],2);self.assertEqual(x[0]['overlappingWindowPairs']['1'],1)
         self.assertEqual(x[-1]['completedRuns'],0)
+    def test_scoped_left_boundary_not_new_candidate(self):
+        from phase2_spread_window_grouping import review_rows as group_rows
+        rows=[('1999-12-31',4,3),('2000-01-03',4,3),('2000-01-04',4,4),('2000-01-05',4,3),('2000-01-06',4,4)]
+        dates=['2000-01-04','2000-01-06','2000-02-07']
+        idx={'NDX':dates,'SPX':dates}
+        r=review_rows(rows,idx,consent=True)
+        self.assertEqual(r['dates'],4);self.assertEqual(r['sensitivity'][0]['runs'],2)
+        self.assertEqual(r['excludedLeftBoundaryRunCount'],1)
+        self.assertEqual(r['dateCoverage'][0]['completedRuns'],1)
+        self.assertEqual(r['dateCoverage'][0]['exactExitDateMatches'],1)
+        g=group_rows(rows,idx,consent=True)
+        self.assertEqual(g['excludedLeftBoundaryRunCount'],1)
+        self.assertEqual(g['results'][0]['candidateCount'],1)
+        self.assertEqual(g['results'][0]['selectedExitDates'],['2000-01-06'])
+        self.assertIsNone(g['actualMarketReturns'])
+        self.assertFalse(g['modelEligible'])
     def test_recorded_aggregate(self):
         p=Path(__file__).resolve().parents[1]/'docs/phase2'
         r=json.loads((p/'spread-sensitivity-20261215.json').read_text())
