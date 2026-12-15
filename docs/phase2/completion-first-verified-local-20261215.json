@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "2a2bff89f3d1e39a927fffcaeda9069021e0ff3d",
+  "verifiedDevHead": "c1ec0424c73012025c5e49991bf118ac4b2b2cb7",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2897,6 +2897,44 @@
       "remaining": [
         "Actual source data and physical/mobile user acceptance remain separate."
       ]
+    },
+    {
+      "id": "27-16",
+      "stage": "D6",
+      "original": "기관별로 서로 다른 전망 목표시점 표시 허용",
+      "scope": "600 exact input publication timestamps and individual day/month/year target periods, one common axis, increasing SVG coordinate regression across distinct groups, target/group filters, original offset preserved, synthetic actual-page tests at mobile and desktop; no generated path.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "20d9ebb216873064b6226824f674299165fc39e6"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.test.mjs",
+          "blob": "e6963f51c36bfd0ecda702392f89ed1e48105dac"
+        },
+        {
+          "path": "tests/phase2-mobile-institution-tables.browser.test.mjs",
+          "blob": "b9cc357330a8ee1e9171a037f20ba6999ea62265"
+        }
+      ],
+      "ci": {
+        "runId": 49605608102,
+        "jobId": 152760561323,
+        "test": "Exact candidate SHA; 73 unit tests; 587-row audit; 10 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual original reports, multi-institution source coverage and physical/user acceptance."
+      ]
     }
   ],
   "pending": [
@@ -2929,12 +2967,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 69,
+    "developmentCompletionVerified": 70,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 69,
+      "A": 70,
       "B": 211,
-      "C": 202,
+      "C": 201,
       "D": 53
     }
   },
