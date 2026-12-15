@@ -1,4 +1,4 @@
-name: Residual 443-444 exact candidate report snapshot eligibility (NO DEPLOY)
+name: Residual 441-444 corrected exact cumulative candidate (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - stage: 444
-            sha: 76ee2a6b23879759f26231604beedd6ecd69d9de
+            sha: 809b9a4995fc30984d27e3d4c43ca65cb6a64144
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -199,7 +199,7 @@ jobs:
       matrix:
         include:
           - stage: 444
-            sha: 76ee2a6b23879759f26231604beedd6ecd69d9de
+            sha: 809b9a4995fc30984d27e3d4c43ca65cb6a64144
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -220,7 +220,7 @@ jobs:
       matrix:
         include:
           - stage: 444
-            sha: 76ee2a6b23879759f26231604beedd6ecd69d9de
+            sha: 809b9a4995fc30984d27e3d4c43ca65cb6a64144
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -269,7 +269,7 @@ jobs:
       matrix:
         include:
           - stage: 444
-            sha: 76ee2a6b23879759f26231604beedd6ecd69d9de
+            sha: 809b9a4995fc30984d27e3d4c43ca65cb6a64144
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
