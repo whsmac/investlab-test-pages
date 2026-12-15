@@ -70,3 +70,12 @@ export async function validateMacroBatch(m,packet){
  }
  return m;
 }
+
+// Project a validated context for display only; do not change the original packet/hash.
+export function researchMacroSeries(context){
+ const before=o=>[o.period_end,o.document_date,o.edition_date].some(d=>d<RESEARCH_START);
+ return Object.fromEntries(Object.entries(context.series).map(([s,v])=>{
+  const excluded=v.observation?before(v.observation):v.status==='conflicting_documents'&&v.evidence.every(before);
+  return [s,excluded?{status:'outside_research_period',observation:null,model_input:null}:structuredClone(v)];
+ }));
+}
