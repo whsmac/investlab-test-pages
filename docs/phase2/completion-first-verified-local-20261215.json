@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "c4095947f6cb693a0fc726d43ba7d4b7c9821717",
+  "verifiedDevHead": "c980245f0bf5fa646b1ccb297f340011f6e5f8d1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1454,6 +1454,60 @@
       "remaining": [
         "Actual authenticated collaboration, live research evidence, AI-assisted synthesis, actual meeting and operational acceptance remain unverified."
       ]
+    },
+    {
+      "id": "25-38",
+      "stage": "D9",
+      "original": "주간·월간 회의자료 초안 자동 생성; 상세조건: 간단 목록/요약/근거/토의 안건 구성; 월간 고급 문서 생성 제외(25-86~93).",
+      "scope": "Local synthetic weekly/monthly draft assembly with selected records in explicit order, frozen original evidence, manual stance summary and user-entered agenda; exact snapshot restore, copy, no fabricated findings when empty, and no automatic delivery. Existing common report engine reused; no advanced monthly document generation.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "8b285ef66802afc43e3db63171373b794f6c9e1c"
+        },
+        {
+          "path": "src/analysis/shared-report-discussion-summary.mjs",
+          "blob": "152e61daccd495263740a6f9431788632e76dea8"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "1158e2290d009f19badba99b3b2ea0ba1690978a"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "4209e1d4a313070a7114162859a8aa2305731b30"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "blob": "4d7d0e38255e8a62e8487169ce674edf1e691470"
+        },
+        {
+          "path": "tests/shared-report-copy.test.mjs",
+          "blob": "efb89f00a778bb596148a6403908cbedacc229ba"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "7e5aab99bb67b18004848c05982e86e4db06e353"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "ci": {
+        "runId": 49541454272,
+        "jobId": 152531440179,
+        "test": "Explicit residual 456-457 weekly monthly draft composition; offline synthetic fixture browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated shared data, automatic live research linkage, server persistence, real meeting and operational acceptance remain unverified."
+      ]
     }
   ],
   "pending": [
@@ -1486,11 +1540,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 35,
+    "developmentCompletionVerified": 36,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 35,
-      "B": 237,
+      "A": 36,
+      "B": 236,
       "C": 205,
       "D": 58
     }
