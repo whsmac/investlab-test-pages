@@ -1,4 +1,4 @@
-name: Residual 259 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 260 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 259
-            sha: d17a33d4275596de74efe847787d0e8f17fba2b3
+          - stage: 260
+            sha: dd8779381204c9fad2a59e057b43fcdc1620a2e5
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -56,8 +56,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 259
-            sha: d17a33d4275596de74efe847787d0e8f17fba2b3
+          - stage: 260
+            sha: dd8779381204c9fad2a59e057b43fcdc1620a2e5
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -77,8 +77,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 259
-            sha: d17a33d4275596de74efe847787d0e8f17fba2b3
+          - stage: 260
+            sha: dd8779381204c9fad2a59e057b43fcdc1620a2e5
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -120,14 +120,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-259:
+  residual-260:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 259
-            sha: d17a33d4275596de74efe847787d0e8f17fba2b3
+          - stage: 260
+            sha: dd8779381204c9fad2a59e057b43fcdc1620a2e5
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -343,6 +343,8 @@ jobs:
         run: node --test tests/phase2-sec-filing-timing.test.mjs
       - name: Explicit residual 259 canonical evidence refresh
         run: node --test tests/phase2-requirement-evidence-refresh.test.mjs
+      - name: Explicit residual 260 source evidence boundary audit
+        run: node --test tests/phase2-source-boundaries.test.mjs && node scripts/audit-phase2-source-boundaries.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
