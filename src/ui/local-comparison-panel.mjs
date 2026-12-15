@@ -1,3 +1,4 @@
+import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 const displayModel=id=>{const d=researchModelDefinition(id);return d?d.label+' ('+d.id+')':id+' (명칭 확인 필요)';};
 import {prepareLocalComparison,runLocalComparison,sampleComparisonInput} from '../analysis/local-comparison.mjs';
@@ -10,7 +11,7 @@ const node=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return 
 function clear(message='자료 없음 — 연구 결과 없음'){generation++;prepared=null;mode=null;$('lcOutput').replaceChildren();$('lcRun').disabled=true;status(message);}
 function show(p,kind){
  prepared=p;mode=kind;$('lcRun').disabled=false;
- status((kind==='sample'?'가상 예제 · 실제 시장 아님':'개인 기기 연구자료 · 출처·권한·최초 공개시점 미검증')+' / '+p.ticker+' / '+p.asOf+' / M2 '+p.regime+' / 결측 종가 '+p.missingPrices+'일 / 공통 거시자료 후보 '+p.coverage.total.bothAvailable+'일');
+ status((kind==='sample'?'가상 예제 · 실제 시장 아님':'개인 기기 연구자료 · 출처·권한·최초 공개시점 미검증')+' / '+(MARKET_INDEX_NAMES[p.ticker]??p.ticker)+' ('+p.ticker+') / '+p.asOf+' / M2 '+p.regime+' / 결측 종가 '+p.missingPrices+'일 / 공통 거시자료 후보 '+p.coverage.total.bothAvailable+'일');
 }
 const files=['lcPrice','lcDaily','lcM2','lcBundle'];
 for(const id of files)$(id).onchange=()=>clear('자료 선택 변경 · 다시 불러오기');
