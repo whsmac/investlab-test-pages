@@ -25,3 +25,12 @@ test('589 explicit direction evidence bound to exact original, cutoff and unknow
  assert.equal(at('a').evidence.conditions,'synthetic condition');assert.equal(at('b').direction,'unclassified');assert.equal(at('late').status,'late');assert.equal(at('late').evidence,null);assert.equal(at('wrong').status,'source-mismatch');assert.equal(at('noquote').direction,'unclassified');assert.equal(at('missing').status,'missing');assert.equal(r.modelEligible,false);assert.equal(r.sourceVerified,false);
  assert.throws(()=>reviewInstitutionDirections({...p,notes:[...p.notes,p.notes[0]]},records,opts));assert.throws(()=>reviewInstitutionDirections(p,records,{...opts,consent:false}));
 });
+
+import {reviewInstitutionPublishedPaths,PUBLISHED_PATH_FORMAT} from '../src/analysis/phase2-evidence-crosschecks.mjs';
+test('594 source-published dated points and ranges preserve original values and refuse unrelated evidence',()=>{
+ const n={statementId:'a',sourceUrl:url,availableAt:'2024-01-01T11:00:00Z',unit:'index_points',sourceQuote:'synthetic original',points:[{date:'2024-03-31',value:92},{date:'2024-12-31',value:100}],ranges:[{start:'2024-06-01',end:'2024-06-30',low:90,high:110}]};
+ const packet=notes=>({format:PUBLISHED_PATH_FORMAT,notes}),run=(notes,rows=[a,b])=>reviewInstitutionPublishedPaths(packet(notes),rows,opts);
+ const v=run([n]);assert.equal(v.rows[0].status,'declared-local');assert.deepEqual(v.rows[0].evidence.points,n.points);assert.deepEqual(v.rows[0].evidence.ranges,n.ranges);assert.equal(v.generatedPath,null);assert.equal(v.modelEligible,false);
+ for(const [change,reason] of [[{statementId:'missing'},'unlinked'],[{sourceUrl:'https://example.org/other'},'source-mismatch'],[{availableAt:'2024-01-01T13:00:00Z'},'late-evidence'],[{points:[{date:'2025-01-01',value:100}]} ,'outside-target'],[{points:[{date:'2024-12-31',value:101}]},'target-value-mismatch'],[{ranges:[{start:'2024-12-01',end:'2024-12-31',low:101,high:120}]},'target-value-mismatch']]){const row=run([{...n,...change}]).rows[0];assert.equal(row.status,reason);assert.equal(row.evidence,null);}
+ assert.throws(()=>run([n,n]));assert.throws(()=>run([{...n,points:[...n.points].reverse()}]));assert.throws(()=>run([{...n,ranges:[{start:'2024-06-01',end:'2024-06-30',low:110,high:90}]}]));
+});
