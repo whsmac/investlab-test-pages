@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "5a8dba9733f38fd89f52be7a748aa3ac7641a1a3",
+  "verifiedDevHead": "00a87212a9a389fc66296bb6f95d920921976ae5",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2071,6 +2071,52 @@
       "remaining": [
         "Physical device/user acceptance and actual research source verification; initial run 49593819309 selector mismatch corrected, first retry browser installation blocked by external 403."
       ]
+    },
+    {
+      "id": "23-118",
+      "stage": "D4",
+      "original": "휴대폰 전용 화면 배치 및 메뉴 최적화",
+      "scope": "Module 11 mobile layout: collapsed market navigation with all seven routes retained, single-column discovery controls, readable labels, 48px primary menu targets, existing detail disclosures and tablet/desktop regression; synthetic browser widths 320/390/1280, tablet regression. Not global all-module or physical device acceptance.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "7da6582d92498f3dd4ed58071c4a7393809b5d12"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "f461ded3f1f85419a6385838c2358ebdcca6d7c9"
+        },
+        {
+          "path": "assets/phase2-navigation.css",
+          "blob": "64cc2ba3b642a82727900572da9f7678003a2876"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "ea131ebb0ea5d389a9d174a8faaf04b9aa822cb9"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "70c897a8767bcddcccca4199eca64fe36beeaca9"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "73ad7ae5bd970cc29ac490f84c8fb1d048807677"
+        }
+      ],
+      "ci": {
+        "runId": 49595081832,
+        "jobId": 152722730683,
+        "test": "Exact candidate SHA; 33 unit tests; 587-row audit; 6 browser tests including all seven navigation destinations",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device/user acceptance and other modules under their respective requirements."
+      ]
     }
   ],
   "pending": [
@@ -2103,11 +2149,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 50,
+    "developmentCompletionVerified": 51,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 50,
-      "B": 227,
+      "A": 51,
+      "B": 226,
       "C": 204,
       "D": 54
     }
