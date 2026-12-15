@@ -24,3 +24,12 @@ export function dailyMoveImportance(ticker,values){
  const i=limits.filter(v=>magnitude+1e-9>=v).length;
  return {label:['일반 기준 미만','일반 연구','주요 연구','심층 연구','특별 연구'][i],magnitude};
 }
+
+// Display-only grouping, never merges underlying research events or dates.
+export function groupVisibleMarkers(markers,rows,position,minGap=44){
+ if(!Number.isFinite(minGap)||minGap<=0)throw Error('표시 간격 오류');
+ const index=new Map(rows.map((r,i)=>[r.date,i]));
+ const visible=markers.filter(m=>index.has(m.date)).map(m=>({m,x:position(index.get(m.date))})).sort((a,b)=>a.x-b.x);
+ const groups=[];for(const item of visible){const previous=groups.at(-1);if(previous&&item.x-previous.x<minGap){previous.members.push(item.m);}else groups.push({x:item.x,members:[item.m]});}
+ return groups.map(({members})=>members.length===1?members[0]:{date:members[0].date,label:members.length+'개 관측일 묶음',groupedMarkers:members});
+}
