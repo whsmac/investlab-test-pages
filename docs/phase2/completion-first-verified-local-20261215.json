@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "4581239cce6de8780b7cc9f1ad9d8713055ae584",
+  "verifiedDevHead": "bb9f69b6ebd8225595e089f74ae6a53167141657",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -411,11 +411,11 @@
   "pending": [
     {
       "id": "20-5",
-      "reason": "Local checkpoint history exact CI pending; continuous tracking and server remain separate"
+      "reason": "310 local checkpoint subcriterion verified; 311 fixed original case distance and UI exact CI pending; actual persistent/automatic tracking separate"
     },
     {
       "id": "20-6",
-      "reason": "Local chronological rank and distance history exact CI pending; actual cause and persistent history remain separate"
+      "reason": "310 rank history subcriterion verified; actual deviation detection and cause research, persistent history remain pending"
     }
   ],
   "counts": {
@@ -441,5 +441,42 @@
     "actualOperations": false,
     "newCollection": false,
     "op57": false
-  }
+  },
+  "verifiedSubcriteria": [
+    {
+      "ids": [
+        "20-5",
+        "20-6"
+      ],
+      "stage": "D3",
+      "scope": "Manual local chronological checkpoint history, immutable baseline, same-config comparison, duplicate/conflict/cap guards, adjacent rank and distance table",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-pattern-tracking.mjs",
+          "blob": "59dd6c1f9dfaea3b4cb3d74acf2adb5a067e660c"
+        },
+        {
+          "path": "tests/phase2-pattern-tracking.test.mjs",
+          "blob": "5e1f7384fa7e1c7d432dd70f4a4f9ce94ac9f7cb"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "7ce0fe94449ebe074f167431dc2a01ee7469b18a"
+        }
+      ],
+      "ci": {
+        "runId": 49497329063,
+        "jobId": 152378571434,
+        "test": "Explicit residual 310 requirements 20-5 20-6 local checkpoint history",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Fixed original case rescoring and per-date history (311)",
+        "Persistent/automatic tracking and actual deviation cause research remain separate"
+      ]
+    }
+  ]
 }

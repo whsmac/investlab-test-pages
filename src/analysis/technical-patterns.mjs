@@ -26,6 +26,16 @@ export function buildTechnicalFeatures(rows,{includeVolume=true,maPeriods=MA_PER
  }
  return result;
 }
+function patternDistance(history,query,periods,volumeUsed,weights){
+ const window=query.length;
+  let p=0,d=0;for(let k=1;k<window;k++){p+=((history[k].log-history[0].log)-(query[k].log-query[0].log))**2;d+=((history[k].log-history[k-1].log)-(query[k].log-query[k-1].log))**2;}
+  const components={price:100*(.7*Math.sqrt(p/(window-1))+.3*Math.sqrt(d/(window-1))),gap:null,slope:null,order:null,volume:null};
+  if(periods.length){components.gap=rms(history.flatMap((r,k)=>periods.map(n=>r.gap[n]-query[k].gap[n])));components.slope=rms(history.flatMap((r,k)=>periods.map(n=>r.slope[n]-query[k].slope[n])));}
+  if(periods.length>=2){const order=[];history.forEach((r,k)=>{for(let i=0;i<periods.length;i++)for(let j=i+1;j<periods.length;j++){const x=periods[i],y=periods[j];order.push(Number(Math.sign(r.ma[x]-r.ma[y])!==Math.sign(query[k].ma[x]-query[k].ma[y])));}});components.order=4*mean(order);}
+  if(volumeUsed)components.volume=5*rms(history.map((r,k)=>Math.log(r.relativeVolume/query[k].relativeVolume)));
+  const distancePct=Math.round(1e9*Object.entries(weights).reduce((s,[k,w])=>s+w*(components[k]??0),0))/1e9;
+ return {distancePct,components};
+}
 export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,horizon=20,queryEnd,excludeFrom,searchFrom,method='technical',maPeriods=MA_PERIODS,maxMatches=30,minMatches=20,maxDistancePct=8,crashThresholdPct=10}={}){
  if(!['index_close','split_adjusted_close'].includes(priceBasis)||!['technical','price'].includes(method)||!day(asOf)||!Number.isInteger(window)||window<3||window>240||!Number.isInteger(horizon)||horizon<1||horizon>240||!Number.isInteger(maxMatches)||!Number.isInteger(minMatches)||minMatches<1||maxMatches<minMatches||maxMatches>100||!positive(maxDistancePct)||!positive(crashThresholdPct)||crashThresholdPct>=100)throw Error('복합 연구 조건 오류');
  if(!Array.isArray(maPeriods)||!maPeriods.length||new Set(maPeriods).size!==maPeriods.length||maPeriods.some(n=>!RESEARCH_MA_PERIODS.includes(n)))throw Error('이평선 연구 기간 오류');
@@ -46,12 +56,7 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
   const history=features.slice(a,b+1);
   if(periods.some(n=>history.some(r=>!finite(r.gap[n])||!finite(r.slope[n])))||volumeUsed&&history.some(r=>!positive(r.relativeVolume)))continue;
   candidateCount++;
-  let p=0,d=0;for(let k=1;k<window;k++){p+=((history[k].log-history[0].log)-(query[k].log-query[0].log))**2;d+=((history[k].log-history[k-1].log)-(query[k].log-query[k-1].log))**2;}
-  const components={price:100*(.7*Math.sqrt(p/(window-1))+.3*Math.sqrt(d/(window-1))),gap:null,slope:null,order:null,volume:null};
-  if(periods.length){components.gap=rms(history.flatMap((r,k)=>periods.map(n=>r.gap[n]-query[k].gap[n])));components.slope=rms(history.flatMap((r,k)=>periods.map(n=>r.slope[n]-query[k].slope[n])));}
-  if(periods.length>=2){const order=[];history.forEach((r,k)=>{for(let i=0;i<periods.length;i++)for(let j=i+1;j<periods.length;j++){const x=periods[i],y=periods[j];order.push(Number(Math.sign(r.ma[x]-r.ma[y])!==Math.sign(query[k].ma[x]-query[k].ma[y])));}});components.order=4*mean(order);}
-  if(volumeUsed)components.volume=5*rms(history.map((r,k)=>Math.log(r.relativeVolume/query[k].relativeVolume)));
-  const distancePct=Math.round(1e9*Object.entries(weights).reduce((s,[k,w])=>s+w*(components[k]??0),0))/1e9;
+  const {distancePct,components}=patternDistance(history,query,periods,volumeUsed,weights);
   if(distancePct<=maxDistancePct)candidates.push({a,b,out,distancePct,components});
  }
  candidates.sort((a,b)=>a.distancePct-b.distancePct||b.b-a.b);const chosen=[];
@@ -69,4 +74,23 @@ export function partialPatternMatches(features,options,full,partLength=5){
  // remainder is explicitly reported by the UI, not silently matched.
  const ranges=[];for(let end=b;end-partLength+1>=a;end-=partLength)ranges.unshift(end);
  return ranges.map((end,i)=>{const r=compareTechnicalPatterns(features,{...options,window:partLength,queryEnd:features[end].date,excludeFrom:full.queryStart,minMatches:1,maxMatches:3});return {id:'P'+(i+1),queryStart:features[end-partLength+1].date,queryEnd:features[end].date,window:partLength,volumeUsed:r.volumeUsed,periods:r.periods,matches:r.matches};});
+}
+
+// Re-score an original case even if absent from the latest top-N search. Descriptive only.
+export function fixedPatternDistances(features,result,originalCases){
+ if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(result?.status)||!Array.isArray(originalCases))throw Error('완료된 분석과 최초 사례 필요');
+ const start=features.findIndex(x=>x.date===result.queryStart),end=features.findIndex(x=>x.date===result.queryEnd),{window,horizon,periods,volumeUsed,weights}=result;
+ if(start<0||end-start+1!==window||features[start].segment!==features[end].segment)throw Error('현재 관측 구간 불일치');
+ const query=features.slice(start,end+1),valid=xs=>xs.every(r=>finite(r.log)&&periods.every(n=>finite(r.gap[n])&&finite(r.slope[n]))&&(!volumeUsed||positive(r.relativeVolume)));
+ if(!valid(query))throw Error('현재 분석 특징 누락');
+ return originalCases.map(m=>{
+  const missing=reason=>({start:m.start,end:m.end,baselineRank:m.rank,baselineDistance:m.distancePct,currentDistance:null,distanceChange:null,status:reason});
+  const a=features.findIndex(x=>x.date===m.start),b=features.findIndex(x=>x.date===m.end),out=b+horizon;
+  if(a<0||b-a+1!==window||out>=start||features[out]?.date!==m.outcomeEnd||features[a].segment!==features[out].segment)return missing('missing-or-ineligible');
+  const history=features.slice(a,b+1);
+  if(!valid(history))return missing('missing-features');
+  if(!Array.isArray(m.historyPathPct)||m.historyPathPct.length!==window||history.some((x,i)=>!finite(m.historyPathPct[i])||Math.abs(pct(x.log-history.at(-1).log)-m.historyPathPct[i])>1e-7))return missing('source-path-changed');
+  const {distancePct}=patternDistance(history,query,periods,volumeUsed,weights);
+  return {start:m.start,end:m.end,baselineRank:m.rank,baselineDistance:m.distancePct,currentDistance:distancePct,distanceChange:distancePct-m.distancePct,status:'rescored'};
+ });
 }

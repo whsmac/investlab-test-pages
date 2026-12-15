@@ -51,3 +51,12 @@ export function patternCheckpointRows(baseline,history){
  const a=validatePatternSnapshot(baseline);req(Array.isArray(history)&&history.length<=PATTERN_CHECKPOINT_LIMIT,'연구 이력 형식 오류');
  let last=a;const rows=[];for(const snapshot of history){const b=validatePatternSnapshot(snapshot),changes=comparePatternSnapshots(last,b),initial=comparePatternSnapshots(a,b),baseRanks=new Map(initial.map(x=>[x.start+'|'+x.end,x.priorRank]));for(const m of changes)rows.push({...m,queryEnd:b.queryEnd,previousQueryEnd:last.queryEnd,baselineRank:baseRanks.get(m.start+'|'+m.end)??null});last=b;}return rows;
 }
+
+export function appendFixedPatternObservation(baseline,checkpoints,history,rows){
+ const a=validatePatternSnapshot(baseline);req(Array.isArray(checkpoints)&&checkpoints.length>0&&checkpoints.length<=PATTERN_CHECKPOINT_LIMIT&&Array.isArray(history)&&Array.isArray(rows)&&rows.length===a.cases.length,'최초 사례 추적 기록 오류');
+ const latest=validatePatternSnapshot(checkpoints.at(-1));comparePatternSnapshots(a,latest);
+ req(history.length===checkpoints.length-1||history.length===checkpoints.length,'비교 이력 불일치');
+ for(let i=0;i<history.length;i++)req(history[i].queryEnd===checkpoints[i].queryEnd,'비교 기준일 불일치');
+ const fixed=rows.map((r,i)=>{const m=a.cases[i],selected=latest.cases.find(x=>x.start===m.start&&x.end===m.end);req(r.start===m.start&&r.end===m.end&&r.baselineRank===m.rank&&r.baselineDistance===m.distancePct,'최초 사례 불일치');req(['rescored','missing-or-ineligible','missing-features','source-path-changed'].includes(r.status),'거리 검증 상태 오류');req(r.status==='rescored'?finite(r.currentDistance)&&r.currentDistance>=0&&r.distanceChange===r.currentDistance-m.distancePct:r.currentDistance===null&&r.distanceChange===null,'거리 검증 오류');if(selected&&r.status==='rescored')req(Math.abs(selected.distancePct-r.currentDistance)<1e-7,'현재 검색 거리 불일치');return {...r,currentRank:selected?.rank??null};});
+ const entry={queryEnd:latest.queryEnd,rows:fixed};if(history.length===checkpoints.length){req(stableSnapshot(history.at(-1))===stableSnapshot(entry),'같은 기준일의 다른 추적 기록은 덮어쓰지 않습니다.');return history.slice();}return [...history,entry];
+}
