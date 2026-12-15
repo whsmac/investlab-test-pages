@@ -1,0 +1,3 @@
+# D10 residual 324 retry with 325 — browser fixture retained selection
+
+Run 49507881140 job 152414673972 failed the broad offline browser step at tests/forecast-view.browser.test.mjs:214 (30-second wait). Preceding fixture had SPX + historical-simulation selected, and import retains these selectors. New fixture has SPX declared-issued only, so waiting for populated forecast rows before selecting NDX deadlocked the test. Replace wait with visible controls, verify the correct empty state, then switch index/mode. No change to runtime behavior to conceal the failure. Prior three jobs succeeded (114+8+12 procedures). Retry includes 325 and ledger with verified 317–318 only; 319–321 still pending full CI. Do not promote failed candidate.

@@ -228,7 +228,9 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    const longer={...r,seriesId:'ndx-longer',targetDate:'2024-01-19',points:[{date:'2024-01-19',value:115}]};
    const both={...packet,forecasts:[...packet.forecasts,sp,longer],observations:[...packet.observations,{ticker:'SPX',date:'2024-01-02',close:4000,availableAt:'2024-01-02T21:00:00Z',sourceRef:'fixture'},{ticker:'SPX',date:'2024-01-05',close:4050,availableAt:'2024-01-05T21:00:00Z',sourceRef:'fixture'}]};
    await p.locator('#fvFile').setInputFiles(file(both));
-   await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('개 버전')&&!document.querySelector('#fvBase').disabled);
+   // Import completes even when the retained SPX/simulation selection has no matching record.
+   await p.locator('#fvControls').waitFor({state:'visible'});
+   assert.match(await p.locator('#fvStatus').textContent(),/입력 예측 없음/);
    await p.locator('#fvTicker').selectOption('NDX');await p.locator('#fvMode').selectOption('declared-issued');
    await p.locator('#fvTarget').selectOption('2024-01-12');await p.locator('#fvVersion').selectOption('first');
    await p.locator('#fpFrom').fill('2024-01-10');await p.locator('#fpTo').fill('2024-01-20');
