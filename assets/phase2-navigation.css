@@ -47,7 +47,7 @@
 
 /* 635: shared research lookup is a primary control, not a compact decorative label. */
 @media(max-width:650px){
- .phase2-content .kc-popup-trigger,.kc-context-popup .kc-popup-trigger{font-size:17px;line-height:1.45;min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:9px 12px}
+ #sharedLookupOpen.kc-popup-trigger,#moCaseKnowledge.kc-popup-trigger,.phase2-content .kc-popup-trigger,.kc-context-popup .kc-popup-trigger{font-size:17px;line-height:1.45;min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:9px 12px}
  #sharedLookupDialog{font-size:17px;line-height:1.5;padding:12px}
  #sharedLookupDialog input:not([type=checkbox]),#sharedLookupDialog select,#sharedLookupDialog button{font-size:17px;min-height:48px;max-width:100%;box-sizing:border-box}
  #sharedLookupDialog label:has(#slConsent){display:flex;align-items:center;gap:8px;min-height:48px}
