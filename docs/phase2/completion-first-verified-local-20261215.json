@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "eded91d7ecd11feb99a76b6c1bb90dad3256462e",
+  "verifiedDevHead": "42b8dde533c116ebc4ca78b915c2a31cd8011a1f",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1592,6 +1592,43 @@
       "remaining": [
         "Actual device and operational acceptance separate."
       ]
+    },
+    {
+      "id": "23-108",
+      "stage": "D4",
+      "original": "1·3·6개월 및 1·3·5·10년·전체 기간 선택",
+      "scope": "Market major event research chart period selector, exact approved eight options and full available scope; no actual external market data or device acceptance claim.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "901efffdaedfc90130954c89843dedcc7975549c",
+          "result": "Exact eight presets including all available data since 2000"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "1d2d5f08892bcc3b97d26d1c614f9a323454a908",
+          "result": "Full range starts at first available observation, capped at 2000; separate research/list scope"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "aa46afd10eed7e04b012ed659575360fd7694328",
+          "result": "All eight options exercised at three widths; start/end and research/list selections verified"
+        }
+      ],
+      "ci": {
+        "runId": 49564224339,
+        "jobId": 152612966074,
+        "test": "Unit regression and approved requirement audit; Offline market event research browser regression (successful retry)",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device and operational acceptance; independent real source coverage."
+      ]
     }
   ],
   "pending": [
@@ -1624,11 +1661,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 38,
+    "developmentCompletionVerified": 39,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 38,
-      "B": 235,
+      "A": 39,
+      "B": 234,
       "C": 204,
       "D": 58
     }
@@ -2959,6 +2996,48 @@
       },
       "remaining": [
         "Linked/detail graphs, complete type-filter coverage and actual device acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-105",
+        "23-106"
+      ],
+      "stage": "D4",
+      "scope": "517 exact candidate 42b8dde: actual visible chart X endpoints and numeric Y-axis bounds tested on cropped fixture, existing zoom and independent research/list scope retained. Retry passed after initial external apt 403; all linked graphs not covered.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "901efffdaedfc90130954c89843dedcc7975549c",
+          "result": "Exact eight presets including all available data since 2000"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "1d2d5f08892bcc3b97d26d1c614f9a323454a908",
+          "result": "Full range starts at first available observation, capped at 2000; separate research/list scope"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "aa46afd10eed7e04b012ed659575360fd7694328",
+          "result": "All eight options exercised at three widths; start/end and research/list selections verified"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "8f117df2ce238a20106a07e3efcfacb1f14dfa4d",
+          "result": "Numeric axis attributes for exact assertions"
+        }
+      ],
+      "ci": {
+        "runId": 49564224339,
+        "jobId": 152612966074,
+        "test": "Unit regression and approved requirement audit; Offline market event research browser regression (successful retry)",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other linked charts, actual device and source verification."
       ]
     }
   ]
