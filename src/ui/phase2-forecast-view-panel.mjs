@@ -157,7 +157,7 @@ function eventDetail(){
  if(e.priorObservedDate)line(root,'p','직전 표시 관측일 '+e.priorObservedDate+' · 지수 '+fmt(e.priorObservedValue)+' · 해당일 변화율 '+fmt(e.observedChangePct)+'% (거래일 독립 검증 전)');
  else line(root,'p','직전 표시 관측값 미확보 · 변화율 산출 보류');
  line(root,'p','출처 '+e.source+' · '+e.calendar+' · 최초 가용성/원인 미확인');
- line(root,'p','사건 원본 식별자 '+e.id+' · 자료 기준일 '+e.sourceAsOf+' · 원본 관측 범위 '+e.sourceFirstDate+' ~ '+e.sourceLastDate);
+ line(root,'p','사건 참조 '+e.key+' · 사건 원본 식별자 '+e.id+' · 자료 기준일 '+e.sourceAsOf+' · 원본 관측 범위 '+e.sourceFirstDate+' ~ '+e.sourceLastDate);
  line(root,'p','시장 영향 추정 및 실제 사건 원인 미확인 · 위 변화율은 입력 관측값 비교이며 인과효과가 아닙니다.');
  const linked=eventView.errors.filter(r=>r.related.some(x=>x.key===e.key));
  const d=line(root,'details','');line(d,'summary','관련 오차 증가 기록 '+linked.length+'건 (시점 후보)');
