@@ -1,0 +1,3 @@
+# D10 residual 356–357 — module search and read-only common lineage (conditional)
+
+25-14/15/21: allowlisted 01–14 declared source-module filter before result limit, source label shown, preserve source-module registration, no account data. Reuse shared timeline in existing six research-page local read-only popups (08–12,14) for text/context/priority inputs; contribution archive retains its existing distinct view. Do not add duplicate composer or transfer private data. Shared file must be manually imported; real common DB and persistent cross-page write access remain unimplemented and unapproved. Dedicated synthetic unit and multi-width browser tests; exact CI pending.

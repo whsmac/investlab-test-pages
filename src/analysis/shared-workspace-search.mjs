@@ -1,7 +1,7 @@
 // Local synthetic workspace only. Search results and relationships are not validated evidence.
 import {eligibleSharedDemoRecords} from './shared-knowledge-lookup.mjs';
 import {demoLineage} from './shared-knowledge-demo.mjs';
-import {forecastReopenLink,parseSharedCompose} from './shared-compose-context.mjs';
+import {forecastReopenLink,parseSharedCompose,SHARED_MODULES} from './shared-compose-context.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(ok,m)=>{if(!ok)throw Error(m);};
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(Date.parse(s)).toISOString().slice(0,10)===s;
@@ -9,12 +9,13 @@ const kst=s=>new Date(instant(s)+9*3600000).toISOString().slice(0,10);
 const text=r=>(r.title+' '+r.body).toLowerCase();
 function descendantMap(rows){const map=new Map(rows.map(r=>[r.id,[]]));for(const r of rows)for(const p of r.parent_ids)map.get(p)?.push(r);return map;}
 function descendants(map,id){const seen=new Set(),out=[],stack=[...(map.get(id)??[])];while(stack.length){const r=stack.pop();if(seen.has(r.id))continue;seen.add(r.id);out.push(r);stack.push(...(map.get(r.id)??[]));}return out;}
-export function searchSharedWorkspace(records,{query='',topic=null,ticker=null,author=null,from='',to='',dateField='created',sort='newest',includeDiscussion=false,asOf,limit=50,allowedIds=null}={}){
+export function searchSharedWorkspace(records,{query='',topic=null,ticker=null,author=null,module=null,from='',to='',dateField='created',sort='newest',includeDiscussion=false,asOf,limit=50,allowedIds=null}={}){
  req(typeof query==='string'&&query.length<=200&&['created','published'].includes(dateField)&&['newest','discussion'].includes(sort)&&typeof includeDiscussion==='boolean'&&Number.isInteger(limit)&&limit>=1&&limit<=100,'검색 조건 오류');
  req((!from||day(from))&&(!to||day(to))&&(!from||!to||from<=to),'검색 기간 오류');
  req(allowedIds===null||allowedIds instanceof Set,'열람 필터 오류');
+ req(module===null||Object.hasOwn(SHARED_MODULES,module),'등록 화면 필터 오류');
  const eligible=eligibleSharedDemoRecords(records,{asOf}),map=descendantMap(eligible),q=query.trim().toLowerCase(),hits=[];
- for(const r of eligible){if(allowedIds&&!allowedIds.has(r.id))continue;const date=dateField==='created'?kst(r.created_at):r.published_date;if((topic&&r.topic!==topic)||(ticker&&r.ticker!==ticker)||(author&&r.author_id!==author)||((from||to)&&(!date||(from&&date<from)||(to&&date>to))))continue;
+ for(const r of eligible){if(allowedIds&&!allowedIds.has(r.id))continue;const date=dateField==='created'?kst(r.created_at):r.published_date;if((topic&&r.topic!==topic)||(ticker&&r.ticker!==ticker)||(author&&r.author_id!==author)||(module&&r.source_module!==module)||((from||to)&&(!date||(from&&date<from)||(to&&date>to))))continue;
   const discussion=descendants(map,r.id).filter(x=>['feedback','ai_answer'].includes(x.entry_kind)),linked=q&&includeDiscussion?discussion.filter(x=>text(x).includes(q)):[],direct=!q||text(r).includes(q);
   if(!direct&&!linked.length)continue;
   const activity=Math.max(instant(r.created_at),...discussion.map(x=>instant(x.created_at)));
