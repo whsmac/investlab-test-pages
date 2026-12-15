@@ -1,0 +1,23 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+const t=d=>d+'T12:00:00Z';
+const s={id:'CPI-YOY-NSA',provider:'synthetic fixture',metric:'CPI year-on-year',frequency:'monthly',unit:'percent',basis:'year-on-year',seasonalAdjustment:'NSA'};
+const f={id:'f1',institution:'Fixture A',seriesId:s.id,period:'2024-01',scenario:'base',value:3,publishedAt:t('2024-02-01'),availableAt:t('2024-02-01'),sourceUrl:'https://example.org/f',sourceVersion:'1'};
+const r={id:'r1',seriesId:s.id,period:f.period,edition:1,value:3.2,publishedAt:t('2024-02-13'),availableAt:t('2024-02-13'),sourceUrl:'https://example.org/r',sourceVersion:'1'};
+const w={id:'w1',institution:f.institution,seriesId:s.id,period:f.period,scenario:f.scenario,cutoffAt:t('2024-02-12')};
+const fixture={format:'INVESTLAB_INSTITUTION_MACRO_LOCAL_V1',classification:'synthetic',series:[s],windows:[w,{...w,id:'w2',period:'2024-02'}],forecasts:[f],releases:[r,{...r,id:'r2',edition:2,value:2.9,publishedAt:t('2024-03-13'),availableAt:t('2024-03-13'),sourceVersion:'2'}]};
+test('private macro crosscheck on actual institution page, explicit time, classification and reset',async()=>{const b=await chromium.launch();try{for(const width of [1280,390,320]){const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const origin='https://research.invalid',root=path.resolve('.'),requests=[],errors=[];await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const p=path.resolve(root,u.pathname.slice(1));if(!p.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(p),contentType:p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');await p.locator('#institutionMacroReview summary').click();assert.equal(await p.locator('#imFile').isDisabled(),true);
+ await p.locator('#imConsent').check();await p.locator('#imAsOf').fill('2099-01-01T00:00:00Z');assert.equal(await p.locator('#imFile').isDisabled(),true);await p.locator('#imAsOf').fill('2024-04-01T00:00:00Z');
+ const load=raw=>p.locator('#imFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
+ await load(fixture);await p.waitForFunction(()=>document.querySelector('#imStatus').textContent.includes('합성자료'));
+ assert.match(await p.locator('#imResult').innerText(),/계획 2건 · 최초 비교 1건 · 최초·최신 비교 1건 · 제외 1건/);
+ assert.match(await p.locator('#imResult').innerText(),/최초 평균절대오차 0.2 · 동일 표본 최초 오차 0.2 · 최신 오차 0.1/);
+ await p.locator('#imResult details summary').click();assert.match(await p.locator('#imResult').innerText(),/최초 발표 1판/);assert.match(await p.locator('#imResult').innerText(),/최신 발표 2판/);assert.match(await p.locator('#imResult').innerText(),/발표본 없음/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#imAsOf').fill('2024-02-20T00:00:00Z');assert.equal(await p.locator('#imResult').innerText(),'');
+ await load({...fixture,classification:'user-supplied-unverified'});await p.waitForFunction(()=>document.querySelector('#imStatus').textContent.includes('사용자 제공 미검증'));
+ await load({});await p.waitForFunction(()=>document.querySelector('#imStatus').textContent.includes('자료 읽기 실패'));assert.equal(await p.locator('#imResult').innerText(),'');
+ await load(fixture);await p.waitForFunction(()=>document.querySelector('#imStatus').textContent.includes('합성자료'));await p.locator('#imConsent').uncheck();assert.equal(await p.locator('#imResult').innerText(),'');assert.equal(await p.locator('#imFile').isDisabled(),true);
+ await p.locator('#institutionTab').selectOption('collection');assert.equal(await p.locator('#institutionMacroReview').isHidden(),true);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.ok(requests.every(x=>x.startsWith(origin+'/')));assert.deepEqual(errors,[]);
+ }finally{await c.close();}}}finally{await b.close();}});
