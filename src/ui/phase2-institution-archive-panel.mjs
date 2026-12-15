@@ -29,6 +29,7 @@ function show(){
    const e=map.get(id),p=e.payload,d=line(a,'details','');
    line(d,'summary',labels[e.revisionType]+' · '+e.id);
    line(d,'p','선행 ID '+(e.previousId??'없음')+' · 기록 '+e.recordedAt+' · 연결 근거 '+e.reference);
+   const preview=line(d,'details','');line(preview,'summary','비공개 연구 사례 내보내기 범위 확인');const c=makeInstitutionCase(packet,{...opts(),entryId:e.id}).packet.case;line(preview,'p','선택 ID '+c.archiveId+' · 최초 확보 ID '+c.rootId+' · 선행 ID '+(c.previousId??'없음')+' · 독립 원본 및 이용권한 미검증');line(preview,'p',c.kind==='statement'?'기관·지수·발표일·목표기간·수치 메타데이터만 포함 · 정성 원문, 원제목 및 자유텍스트 연결근거 제외':'CIK·공시번호·기준일·접수일·보고항목 수만 포함 · 개별 보유항목, 수량 및 평가액 제외');line(preview,'p','안전한 출처 주소 '+(c.sourceUrl?'포함':'제외')+' · 실제 공동 서버 전송 없음');
    const button=line(d,'button','비공개 연구 사례 파일 내보내기');button.type='button';button.dataset.caseEntry=e.id;button.disabled=busy;
    button.onclick=()=>{try{
     if(busy||!opts().consent)throw Error('자료 이용권한 확인 필요');
