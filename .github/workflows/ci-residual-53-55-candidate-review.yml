@@ -1,4 +1,4 @@
-name: Residual 233 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 234 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 233
-            sha: f297b419f22dc86cd3011b26d631262dcca046a3
+          - stage: 234
+            sha: 5064aeded7a9bfe7885840551eae93d8539ddc25
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +48,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 233
-            sha: f297b419f22dc86cd3011b26d631262dcca046a3
+          - stage: 234
+            sha: 5064aeded7a9bfe7885840551eae93d8539ddc25
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -69,8 +69,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 233
-            sha: f297b419f22dc86cd3011b26d631262dcca046a3
+          - stage: 234
+            sha: 5064aeded7a9bfe7885840551eae93d8539ddc25
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -112,14 +112,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-233:
+  residual-234:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 233
-            sha: f297b419f22dc86cd3011b26d631262dcca046a3
+          - stage: 234
+            sha: 5064aeded7a9bfe7885840551eae93d8539ddc25
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -289,6 +289,10 @@ jobs:
         run: |
           node --test tests/phase2-ai-study-dependencies.test.mjs
           node scripts/audit-phase2-ai-study-dependencies.mjs
+      - name: Explicit residual 234 remaining evidence action queue
+        run: |
+          node --test tests/phase2-remaining-evidence-actions.test.mjs
+          node scripts/audit-phase2-remaining-evidence-actions.mjs > /tmp/phase2-remaining-evidence-actions.json
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
