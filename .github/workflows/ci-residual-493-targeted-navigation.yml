@@ -1,4 +1,4 @@
-name: Residual 550 event-centered detail range regression (NO DEPLOY)
+name: Residual 553 consent-gated notebook preview regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6f85b49b06f824d871bf8caea6afa990f9a1d24a
+          ref: 816720625ccfc29963152d7f52bf15a4ff431671
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "6f85b49b06f824d871bf8caea6afa990f9a1d24a"
+        run: test "$(git rev-parse HEAD)" = "816720625ccfc29963152d7f52bf15a4ff431671"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
