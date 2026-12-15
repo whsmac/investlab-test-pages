@@ -1,5 +1,5 @@
 import {mountHistoricalEventOverlay,drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
-import {buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitutions} from '../analysis/phase2-long-history.mjs';
+import {buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitutions,reviewLongHistoryCases} from '../analysis/phase2-long-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
 const labels={optimistic:'낙관',base:'기준',pessimistic:'비관'},colors={optimistic:'#61d7a8',base:'#e9b66e',pessimistic:'#f38b9e'};
@@ -66,20 +66,43 @@ function render(){
  $('lhDetail').textContent=(r.first?'공급 관측범위 '+r.first+' ~ '+r.last+' · ':'')+'파랑 실선: 관측값 · '+r.endpoints.map(p=>labels[p.scenario]+' '+p.date+' '+fmt(p.value)).join(' / ')+(r.endpoints.length?' · 미래 점은 가정이며 중간 경로 없음':'')+(model?' · 보라 점선/점: '+model.seriesId+' v'+model.version+' 제공 전망점 연결(중간 일별 수치 없음) · 실제 발행 미검증':'');
  }catch(e){$('lhStatus').textContent='표시 보류: '+e.message;}
 }
-function forget(){loadId++;history=null;clearModel();clearInstitution();$('lhFile').value='';render();}
-$('lhFile').addEventListener('change',async()=>{const f=$('lhFile').files[0],id=++loadId;history=null;clearModel();clearInstitution();render();if(!f)return;
+function forget(){loadId++;history=null;clearModel();clearInstitution();clearCaseStudy();$('lhFile').value='';render();}
+$('lhFile').addEventListener('change',async()=>{const f=$('lhFile').files[0],id=++loadId;history=null;clearModel();clearInstitution();clearCaseStudy();render();if(!f)return;
  try{if(!$('lhConsent').checked||f.size>4000000)throw Error('이용조건 확인 또는 파일 크기 오류');
  const ticker=$('lsTicker').value,source=$('lhSource').value,raw=await f.text();if(id!==loadId||!$('lhConsent').checked||ticker!==$('lsTicker').value)return;
  const p=parseManualEventCsv(raw,{ticker,source,consent:true});
  // Retain original gaps without inventing dates: parse source rows after validated format.
  const original=raw.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/).slice(1).map(l=>{const [date,value]=l.split(',').map(s=>s.trim());return {date,close:['','.'].includes(value)?null:Number(value)};});
- history={ticker,source:p.source,rows:original};modelFile.disabled=!consent.checked;ifile.disabled=!ic.checked;render();
+ history={ticker,source:p.source,rows:original};modelFile.disabled=!consent.checked;ifile.disabled=!ic.checked;clearCaseStudy();render();
  }catch(e){if(id===loadId)$('lhStatus').textContent='자료 등록 보류: '+e.message;}});
 $('lhConsent').onchange=()=>{if(!$('lhConsent').checked)forget();};
 $('lhSource').oninput=forget;$('lhClear').onclick=()=>{$('lhConsent').checked=false;$('lhSource').value='';forget();};
 $('lsTicker').addEventListener('change',forget);
 for(const id of ['lhFuture','lhShowHistory','lhShowScenario'])$(id).addEventListener('change',render);
 $('lhPast').addEventListener('change',()=>{refreshModels();refreshInstitutions();render();});
-$('lsDate').addEventListener('input',()=>{clearModel();clearInstitution();render();});$('lsDate').addEventListener('change',()=>{clearModel();clearInstitution();render();});
-clearModel();clearInstitution();
+$('lsDate').addEventListener('input',()=>{clearModel();clearInstitution();clearCaseStudy();render();});$('lsDate').addEventListener('change',()=>{clearModel();clearInstitution();clearCaseStudy();render();});
+
+ // Historical case comparison uses the already validated local CSV; no second upload of prices.
+const casePanel=document.createElement('details');casePanel.id='lhCaseReview';
+add(casePanel,'summary','과거 금융충격 당시 위험지표 경로 비교');
+add(casePanel,'p','위 지수 CSV를 재사용합니다. 시장 주요 이벤트 연구와 같은 사례 비교 JSON을 선택하세요. 지수와 비교 기준일이 일치해야 하며, 실제 위기 확률이나 전망 조정이 아닙니다.');
+const caseLabel=add(casePanel,'label',' 사례 연구자료 이용조건 확인');const caseConsent=add(caseLabel,'input');caseConsent.type='checkbox';caseConsent.id='lhCaseConsent';caseLabel.prepend(caseConsent);
+const caseFileLabel=add(casePanel,'label','사례 비교 JSON');const caseFile=add(caseFileLabel,'input');caseFile.type='file';caseFile.id='lhCaseFile';caseFile.accept='.json,application/json';
+const caseClear=add(casePanel,'button','자료 지우기');caseClear.type='button';
+const caseStatus=add(casePanel,'p');caseStatus.id='lhCaseStatus';caseStatus.setAttribute('role','status');
+const caseOutput=add(casePanel,'div');caseOutput.id='lhCaseOutput';caseOutput.style.overflowWrap='anywhere';
+$('lhChart').before(casePanel);
+let caseGeneration=0;
+function clearCaseStudy(){caseGeneration++;caseFile.value='';caseOutput.replaceChildren();caseFile.disabled=!history||!caseConsent.checked;caseStatus.textContent=history?'사례 연구자료 미연결':'먼저 위 지수 CSV를 등록하세요.';}
+caseConsent.onchange=clearCaseStudy;caseClear.onclick=clearCaseStudy;
+caseFile.onchange=async()=>{const f=caseFile.files[0],token=++caseGeneration,ctx=history,baseDate=$('lsDate').value;caseOutput.replaceChildren();caseStatus.textContent='자료 검토 중';
+ if(!f||!ctx||!caseConsent.checked){clearCaseStudy();return;}
+ try{if(f.size>4000000)throw Error();const raw=await f.text();if(token!==caseGeneration||!caseConsent.checked||history!==ctx)return;
+ const r=reviewLongHistoryCases(globalThis.INVESTLAB_RESEARCH.strictParse(raw),{ticker:ctx.ticker,baseDate,rows:ctx.rows,consent:true,asOf:new Date().toISOString()});
+ const q=r.summary;caseStatus.textContent='로컬 선택 사례 연구 · '+r.baseDate+' · 실제 출처·거래일 미검증';
+ add(caseOutput,'p','하락군 '+q.event+'건 / 대조군 '+q.control+'건 완전 비교 · 자료 부족 '+q.incomplete+'건 · 기간 중첩 '+q.overlapExcluded+'건 · 결과 미확인 '+q.unknownOutcome+'건 (항목 중복 가능)');
+ for(const c of r.cases){const line=add(caseOutput,'p',c.id+' · '+c.date+' · '+({event:'하락 기준 충족',control:'대조',unknown:'결과 미확인'})[c.outcome]+' · 방향 일치율 '+(c.agreementPct===null?'미확인':fmt(c.agreementPct)+'%')+' · 미확인 관측점 '+c.unknownChecks+'/'+c.expectedChecks+(c.overlap?' · 기간 중첩':'') );line.dataset.longCaseId=c.id;}
+ add(caseOutput,'p','D-90·60·30·14·7·1의 기술적 비교이며 실제 금융위기 발생확률, 인과 또는 전망 조정값이 아닙니다.');
+ }catch{if(token===caseGeneration){caseOutput.replaceChildren();caseStatus.textContent='비교 보류: 지수·기준일·파일 형식·이용조건 확인';}}};
+clearModel();clearInstitution();clearCaseStudy();
 render();
