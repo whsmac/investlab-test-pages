@@ -1,0 +1,148 @@
+{
+  "format": "INVESTLAB_RECOVERED_INDEX_SCOPE_V1",
+  "asOf": "2026-12-15",
+  "artifactId": 15969464563,
+  "artifactSha256": "baf385fd4253c26d60c35a82e79cd7c52074c9146a62fdeb05329707a46b099f",
+  "source": "Yahoo Finance unofficial chart endpoint",
+  "first": "2006-12-04",
+  "last": "2026-12-04",
+  "commonDates": 5032,
+  "yearCounts": {
+    "2006": 19,
+    "2007": 251,
+    "2008": 253,
+    "2009": 252,
+    "2010": 252,
+    "2011": 252,
+    "2012": 250,
+    "2013": 252,
+    "2014": 252,
+    "2015": 252,
+    "2016": 252,
+    "2017": 251,
+    "2018": 251,
+    "2019": 252,
+    "2020": 253,
+    "2021": 252,
+    "2022": 251,
+    "2023": 250,
+    "2024": 252,
+    "2025": 250,
+    "2026": 233
+  },
+  "recent3Years": {
+    "start": "2023-12-04",
+    "end": "2026-12-04",
+    "commonDates": 754
+  },
+  "maxGapCalendarDays": 5,
+  "calendarComparison": {
+    "name": "XNYS",
+    "originalVersion": "4.11.1",
+    "comparisonVersion": "4.13.1",
+    "expectedSessions": 5032,
+    "missing": 0,
+    "extra": 0,
+    "officialExchangeVerified": false,
+    "independentOfficialSource": false
+  },
+  "series": [
+    {
+      "id": "NDX",
+      "priceBasis": "index_close",
+      "first": "2006-12-04",
+      "last": "2026-12-04",
+      "rows": 5032
+    },
+    {
+      "id": "SPX",
+      "priceBasis": "index_close",
+      "first": "2006-12-04",
+      "last": "2026-12-04",
+      "rows": 5032
+    },
+    {
+      "id": "TSLA",
+      "priceBasis": "split_adjusted_close",
+      "first": "2010-06-29",
+      "last": "2026-12-04",
+      "rows": 4135
+    },
+    {
+      "id": "TQQQ",
+      "priceBasis": "split_adjusted_close",
+      "first": "2010-02-11",
+      "last": "2026-12-04",
+      "rows": 4230
+    },
+    {
+      "id": "QLD",
+      "priceBasis": "split_adjusted_close",
+      "first": "2006-12-04",
+      "last": "2026-12-04",
+      "rows": 5032
+    },
+    {
+      "id": "USD",
+      "priceBasis": "split_adjusted_close",
+      "first": "2007-02-01",
+      "last": "2026-12-04",
+      "rows": 4993
+    },
+    {
+      "id": "BITU",
+      "priceBasis": "split_adjusted_close",
+      "first": "2024-04-02",
+      "last": "2026-12-04",
+      "rows": 673
+    }
+  ],
+  "requirements": [
+    {
+      "id": "22-29",
+      "available": "NDX/SPX price close after 2006-12-04; ETF split-adjusted close only",
+      "missing": [
+        "2000-01-01 through 2006-12-03",
+        "verified strategy costs and distributions",
+        "publisher and historical availability"
+      ]
+    },
+    {
+      "id": "23-194",
+      "available": "daily close path, including recent three-year window",
+      "missing": [
+        "official dates and publisher rights",
+        "point-in-time signal inputs and frozen empirical protocol"
+      ]
+    },
+    {
+      "id": "23-198",
+      "available": "daily close only",
+      "missing": [
+        "volume and 16 risk domains",
+        "availability and frozen independent protocol"
+      ]
+    },
+    {
+      "id": "23-153",
+      "available": "candidate comparison index close only",
+      "missing": [
+        "ITB/XHB",
+        "nominal and real raw source reaccess",
+        "matched availability and return basis"
+      ]
+    }
+  ],
+  "gates": {
+    "officialCalendarVerified": false,
+    "publisherOriginalVerified": false,
+    "rightsVerified": false,
+    "firstAvailableVerified": false,
+    "actualBacktestPerformed": false,
+    "actualStudyResults": null,
+    "modelEligible": false,
+    "sharedPublicationAllowed": false
+  },
+  "newProviderRequests": 0,
+  "databaseWrites": 0
+}

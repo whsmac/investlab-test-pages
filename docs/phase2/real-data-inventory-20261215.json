@@ -230,7 +230,9 @@
     "conclusion": "success",
     "artifactName": "phase2-public-pattern-research",
     "expired": false,
-    "contentsInspected": false
+    "contentsInspected": true,
+    "contentsInspectionScope": "existing ZIP integrity and price history metadata; not original publisher rights or first availability",
+    "scopeEvidence": "docs/phase2/recovered-index-scope-20261215.json"
   },
   "fixturePolicy": {
     "classification": "synthetic",

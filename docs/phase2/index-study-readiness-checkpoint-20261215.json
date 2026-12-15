@@ -41,8 +41,10 @@
     "sizeBytes": 320531,
     "expiresAt": "2026-12-20T04:17:32Z",
     "expiredAtCheck": false,
-    "downloaded": false,
-    "contentsVerified": false
+    "downloaded": true,
+    "contentsVerified": true,
+    "contentsVerificationScope": "ZIP integrity and NDX/SPX close structure only; not publisher authentication",
+    "scopeEvidence": "docs/phase2/recovered-index-scope-20261215.json"
   },
   "sourceRoutes": [
     {
