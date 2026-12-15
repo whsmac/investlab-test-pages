@@ -1,4 +1,4 @@
-name: Residual 642 risk indicator history and evidence (NO DEPLOY)
+name: Residual 643 scoped shared risk research lookup (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,20 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e916affd9a3c1bef436420f01802d14e5ee7de03
+          ref: 7e2aa2ab8b8b582b1a14b7d16ee775bd9520c16d
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "e916affd9a3c1bef436420f01802d14e5ee7de03"
+        run: test "$(git rev-parse HEAD)" = "7e2aa2ab8b8b582b1a14b7d16ee775bd9520c16d"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Risk research unit and requirements audit
         run: |
-          node --test tests/overview-risk-review.test.mjs tests/shared-compound-risk-candidate.test.mjs
+          node --test tests/overview-risk-review.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-market-risk-link-review.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline overview and indicator detail regression
-        run: node --test tests/overview-risk-review.browser.test.mjs tests/market-overview.browser.test.mjs
+      - name: Offline overview and shared lookup regression
+        run: node --test tests/overview-risk-review.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/market-overview.browser.test.mjs
