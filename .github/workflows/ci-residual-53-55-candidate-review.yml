@@ -1,4 +1,4 @@
-name: Residual 221-222 exact candidates UI and Pilot regression (NO DEPLOY)
+name: Residual 223 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,10 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 221
-            sha: a92973f58ac07ab613713d3656fada373bd3a4e0
-          - stage: 222
-            sha: 409fc7f5050d4c337b721e5ac6a920f5141138bd
+          - stage: 223
+            sha: 7cc600bd359eb4c799cc601bcc0364a14874f700
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -48,10 +46,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 221
-            sha: a92973f58ac07ab613713d3656fada373bd3a4e0
-          - stage: 222
-            sha: 409fc7f5050d4c337b721e5ac6a920f5141138bd
+          - stage: 223
+            sha: 7cc600bd359eb4c799cc601bcc0364a14874f700
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -71,10 +67,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 221
-            sha: a92973f58ac07ab613713d3656fada373bd3a4e0
-          - stage: 222
-            sha: 409fc7f5050d4c337b721e5ac6a920f5141138bd
+          - stage: 223
+            sha: 7cc600bd359eb4c799cc601bcc0364a14874f700
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -116,16 +110,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-221-222:
+  residual-223:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 221
-            sha: a92973f58ac07ab613713d3656fada373bd3a4e0
-          - stage: 222
-            sha: 409fc7f5050d4c337b721e5ac6a920f5141138bd
+          - stage: 223
+            sha: 7cc600bd359eb4c799cc601bcc0364a14874f700
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -270,8 +262,9 @@ jobs:
           node --test tests/phase2-sec-preserved-member-audit.test.mjs
           python -m unittest discover -s tests -p 'test_phase2_sec_preserved_zip.py' -v
       - name: Explicit residual 222 comparable financial periods
-        if: matrix.stage == 222
         run: node --test tests/phase2-sec-comparable-period-review.test.mjs
+      - name: Explicit residual 223 SEC missing metric scope and research gates
+        run: node --test tests/phase2-sec-missing-metric-scope-review.test.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
