@@ -22,6 +22,19 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  assert.equal(new URL(p.url()).pathname,'/'+file);
  assert.equal(await p.locator('h1').innerText(),label);
  if(file==='pattern-research.html'){const purpose=p.locator('#patternResearchPurpose');assert.equal(await p.title(),'INVESTLAB | 과거 유사패턴 연구');assert.equal(await purpose.isVisible(),true);assert.equal(await purpose.innerText(),'과거와 현재의 시장 흐름을 비교하고 패턴이 반복되는 원인과 이후 주가 움직임을 연구합니다. 반복 여부와 원인은 검증할 연구가설이며, 미래 주가의 반복을 전제하지 않습니다.');assert.match(await p.locator('#patternFormation > p').first().innerText(),/검증할 연구가설/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);}
+ const menu=p.locator('.phase2-menu'),content=p.locator('.phase2-content'),investment=menu.locator('.phase2-investment-menu');
+ assert.equal(await menu.locator('.phase2-menu-title').innerText(),'시장예측');
+ assert.equal(await nav.getAttribute('aria-label'),'시장예측 메뉴');
+ assert.equal(await investment.locator('summary').innerText(),'투자관리');
+ assert.equal(await investment.getAttribute('open'),null);
+ await investment.locator('summary').click();
+ assert.deepEqual(await investment.locator('nav a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),['index.html','my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','data-management.html']);
+ assert.ok(await investment.locator('nav a').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44)));
+ await investment.locator('summary').click();
+ const mb=await menu.boundingBox(),cb=await content.boundingBox();assert.ok(mb&&cb);
+ if(width>=1100)assert.ok(mb.x+mb.width<=cb.x+1,'desktop left menu '+file);
+ else assert.ok(mb.y+mb.height<=cb.y+1,'mobile menu above content '+file);
+ assert.ok(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'menu overflow '+file);
  assert.equal(await nav.locator('a').count(),7);
  assert.equal(await nav.locator('a[aria-current="page"]').count(),1);
  assert.equal(await nav.locator('a[aria-current="page"]').getAttribute('href'),file);
