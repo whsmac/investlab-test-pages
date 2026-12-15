@@ -1,0 +1,3 @@
+# D10 residual 380–381 — report follow-up lineage (candidate)
+
+25-45 and related report follow-up: existing version-bound draft checked the selected record but not its ancestors. Reuse frozen report and validated workspace records; recursively verify each selected parent's ancestors against the saved report before composing a local draft. No automatic publication, actual AI call or new storage. Unit regression uses an identical selected child with changed ancestor; rejects mismatch and preserves both original snapshots. Existing no-parent discussion and performance cases remain supported. Pending exact cumulative CI; no requirement promotion or operational acceptance.
