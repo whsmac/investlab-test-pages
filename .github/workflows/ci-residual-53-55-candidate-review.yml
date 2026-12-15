@@ -1,4 +1,4 @@
-name: Residual 260 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 261 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 260
-            sha: dd8779381204c9fad2a59e057b43fcdc1620a2e5
+          - stage: 261
+            sha: c71a43345d1a8489107607b5fcce38b284d201d8
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +46,8 @@ jobs:
         run: node --test tests/phase2-private-case-review.browser.test.mjs
       - name: Explicit residual 248 observed macro study browser regression
         run: node --test tests/phase2-observed-macro-study.browser.test.mjs
+      - name: Explicit residual 261 dated source status browser regression
+        run: node --test tests/phase2-source-status-panel.browser.test.mjs
       - name: Explicit residual 258 mobile quick text browser regression
         run: node --test tests/phase2-mobile-quick-text.browser.test.mjs
       - name: Exact candidate external UI browser regression
@@ -56,8 +58,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 260
-            sha: dd8779381204c9fad2a59e057b43fcdc1620a2e5
+          - stage: 261
+            sha: c71a43345d1a8489107607b5fcce38b284d201d8
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -77,8 +79,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 260
-            sha: dd8779381204c9fad2a59e057b43fcdc1620a2e5
+          - stage: 261
+            sha: c71a43345d1a8489107607b5fcce38b284d201d8
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -120,14 +122,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-260:
+  residual-261:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 260
-            sha: dd8779381204c9fad2a59e057b43fcdc1620a2e5
+          - stage: 261
+            sha: c71a43345d1a8489107607b5fcce38b284d201d8
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
