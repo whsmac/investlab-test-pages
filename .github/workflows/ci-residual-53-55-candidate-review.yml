@@ -1,4 +1,4 @@
-name: Residual 424-425 exact candidate index calendar and study scope (NO DEPLOY)
+name: Residual 426-427 exact candidate report creation completion evidence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 425
-            sha: e4c4a1dcfc7fe7c5e88dce089cd252e3730ea477
+          - stage: 427
+            sha: 41e79dae9d9b9c9ccd79b274b7c894a4bd95f6e4
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -184,8 +184,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 425
-            sha: e4c4a1dcfc7fe7c5e88dce089cd252e3730ea477
+          - stage: 427
+            sha: 41e79dae9d9b9c9ccd79b274b7c894a4bd95f6e4
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -205,8 +205,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 425
-            sha: e4c4a1dcfc7fe7c5e88dce089cd252e3730ea477
+          - stage: 427
+            sha: 41e79dae9d9b9c9ccd79b274b7c894a4bd95f6e4
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -254,8 +254,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 425
-            sha: e4c4a1dcfc7fe7c5e88dce089cd252e3730ea477
+          - stage: 427
+            sha: 41e79dae9d9b9c9ccd79b274b7c894a4bd95f6e4
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
