@@ -98,6 +98,12 @@ export function classifyObservedPath(closes){
  const pathType=lowerLowIndex!==null?'lower-low-after-rebound':retreatIndex!==null?'rebound-retreat':reboundIndex!==null?'rebound-observed':direction==='up'&&min>=-eps?'up-side-only':direction==='down'&&max<=eps?'down-side-only':min>-threshold+eps&&max<threshold-eps?'within-band':'mixed';
  return {ruleVersion:FOLLOWUP_PATH_RULE_V1.version,thresholdPct:threshold,direction,pathType,declineIndex,reboundIndex,lowerLowIndex,retreatIndex,minReturnPct:min,maxReturnPct:max,empiricallyValidated:false,forecastEligible:false};
 }
+// Reuse the notebook rule in live event detail, only for an exactly matching daily follow-up window.
+export function classifyEventFollowup(group,index,outcome){
+ if(!Array.isArray(group)||!Number.isInteger(index)||index<0||!outcome||outcome.status!=='observed'||![1,3,5,10,20,60].includes(outcome.sessions)||index+outcome.sessions>=group.length)return null;
+ const window=group.slice(index,index+outcome.sessions+1);
+ try{if(splitEventRows(window).length!==1||splitEventRows(window)[0].length!==window.length)return null;const observed=followEvent(window,0).find(f=>f.sessions===outcome.sessions);if(observed.status!=='observed'||observed.date!==outcome.date||observed.returnPct!==outcome.returnPct||observed.maxDrawdownPct!==outcome.maxDrawdownPct)return null;return classifyObservedPath(window.map(r=>r.close));}catch{return null;}
+}
 // Descriptive observed closes only; not verified exchange sessions, forecast accuracy or actual source identity.
 export function reviewNotebookFollowup(record,ref,{consent=false,asOf}={}){
  const t=instant(asOf),p=record?.versions?.find(v=>v.version===ref?.processNotebookVersion&&v.processRef);
