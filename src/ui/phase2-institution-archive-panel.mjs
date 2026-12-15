@@ -1,17 +1,20 @@
 import {ARCHIVE_FORMAT,reviewInstitutionArchive,appendInstitutionArchive} from '../analysis/phase2-institution-archive.mjs';
 import {makeInstitutionCase} from '../analysis/institution-knowledge-case.mjs';
 const $=id=>document.getElementById(id);
+const section=$('institutionArchivePanel'),panel=section.querySelector(':scope > details');
+const active=()=>!section.hidden&&panel.open;
+const readJson=async f=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));
 const empty=()=>({format:ARCHIVE_FORMAT,entries:[]});
-const opts=()=>({consent:$('iaConsent').checked,asOf:new Date().toISOString()});
+const opts=()=>({consent:active()&&$('iaConsent').checked,asOf:new Date().toISOString()});
 let packet=empty(),epoch=0,busy=false,notice='';
 const labels={'initial-supplied':'최초 확보 전망','declared-revision':'수정 전망 (입력 선언)','original-supplied':'최초 확보 13F','restatement-declared':'대체 개정 (입력 선언)','additional-declared':'추가 개정 (입력 선언)','unknown-amendment':'개정 유형 미확인'};
 const line=(root,tag,text)=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
 const sizeLimit=8000000;
 function show(){
  const root=$('iaResults');root.replaceChildren();
- $('iaFile').disabled=busy||!$('iaConsent').checked;$('iaExport').disabled=busy||!$('iaConsent').checked||!packet.entries.length;
+ $('iaFile').disabled=busy||!opts().consent;$('iaExport').disabled=busy||!opts().consent||!packet.entries.length;
  $('iaStatus').textContent=(packet.entries.length?'보존 이력 '+packet.entries.length+'건 · 서버 저장 없음 · 독립 검증 없음':'보존자료 미연결')+notice;
- if(!packet.entries.length)return;
+ if(!opts().consent||!packet.entries.length)return;
  const r=reviewInstitutionArchive(packet,opts()),map=new Map(r.packet.entries.map(e=>[e.id,e]));
  const q=$('iaSearch').value.trim().toLowerCase(),kind=$('iaKind').value;
  const matches=e=>!q||[e.id,e.payload.id,e.payload.institution,e.payload.groupId,e.payload.cik,e.payload.accession].some(v=>String(v??'').toLowerCase().includes(q));
@@ -49,13 +52,14 @@ function show(){
 }
 function clear(){++epoch;packet=empty();busy=false;notice='';$('iaFile').value='';$('iaSearch').value='';$('iaKind').value='';show();}
 $('iaConsent').onchange=clear;
-$('iaClear').onclick=()=>{$('iaConsent').checked=false;clear();};
+function reset(){$('iaConsent').checked=false;clear();}
+$('iaClear').onclick=reset;
 $('iaSearch').oninput=show;$('iaKind').onchange=show;
 $('iaFile').onchange=async()=>{
  const token=++epoch;busy=true;notice='';show();
  try{
-  const files=[...$('iaFile').files];if(!opts().consent||files.length!==1||files[0].size>sizeLimit)throw Error('동의 및 8MB 이하 JSON 1개 필요');
-  const raw=JSON.parse(await files[0].text());if(token!==epoch||!opts().consent)return;
+  const files=[...$('iaFile').files];if(!opts().consent||files.length!==1||!files[0].size||files[0].size>sizeLimit)throw Error('동의 및 8MB 이하 JSON 1개 필요');
+  const raw=await readJson(files[0]);if(token!==epoch||!opts().consent)return;
   if(!raw||Object.keys(raw).length!==2||raw.format!==ARCHIVE_FORMAT||!Array.isArray(raw.entries))throw Error('보존 JSON 형식 오류');
   const candidate=appendInstitutionArchive(packet,raw.entries,opts());
   if(new Blob([JSON.stringify(candidate.packet)]).size>sizeLimit)throw Error('합친 자료 8MB 초과');
@@ -70,5 +74,8 @@ $('iaExport').onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(url),1000);
  notice=' · 내보내기 요청 (실제 파일 보관 여부는 PC에서 확인)';show();
 };
-function tab(){$('institutionArchivePanel').hidden=!['comparison','flows','collection'].includes($('institutionTab').value);}
-$('institutionTab').addEventListener('change',tab);tab();show();
+function tab(){section.hidden=!['comparison','flows','collection'].includes($('institutionTab').value);if(section.hidden)reset();else show();}
+$('institutionTab').addEventListener('change',tab);
+new MutationObserver(records=>{if(!panel.open||records.some(r=>r.oldValue!==null))reset();else show();}).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
+new MutationObserver(records=>{if(section.hidden||records.some(r=>r.oldValue===null))reset();else show();}).observe(section,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
+window.addEventListener('pagehide',reset);tab();
