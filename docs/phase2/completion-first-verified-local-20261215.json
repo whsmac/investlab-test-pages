@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "5d89dc43729499c163e1887bc12d29752496009f",
+  "verifiedDevHead": "aa16bca0cadbf043713d900468ab80c484d4357a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3279,6 +3279,90 @@
       "remaining": [
         "Actual licensed current index data, official calendar/session coverage and user physical-device operational acceptance."
       ]
+    },
+    {
+      "id": "11",
+      "stage": "D8",
+      "original": "시장전망 그래프와 기간별 시장전망 표를 하나의 영역으로 통합. 분석 대상·모델·기준일 연동",
+      "scope": "One snapshot/anchor and period/model state controls chart and summary/distribution tables, explicit model visibility, unavailable paths and statistics, index/date/period caption synchronization. 631 and 632 three-width local browser tests including two model paths and period switch. Local calculation and presentation only, not actual issued forecasts or validated market performance.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/overview-case-statistics.mjs",
+          "blob": "9e5ecddbb55a74ee1eacfa96c3e62ab3232cee87"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "ac0c683ea143578fa76ee98a15bbbac09e313da5"
+        },
+        {
+          "path": "tests/overview-case-statistics.test.mjs",
+          "blob": "a9371fb59db6c71dd8dd8379327a051fb65cae8c"
+        },
+        {
+          "path": "tests/overview-continuous-path.browser.test.mjs",
+          "blob": "3752aa42fabe573f07d8fd6d7bb6261a8b750ed9"
+        },
+        {
+          "path": "src/analysis/overview-continuous-path.mjs",
+          "blob": "48215456f22350c6320c8c2b9b757a2bc889b013"
+        }
+      ],
+      "ci": {
+        "runId": 49622249825,
+        "jobId": 152820415057,
+        "test": "Exact 632 candidate; 16 unit tests, 587-row audit, one three-width browser suite",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual licensed data and issued forecast linkage, empirical performance and physical-device operational acceptance separate."
+      ]
+    },
+    {
+      "id": "12",
+      "stage": "D8",
+      "original": "중앙값·평균값·과거 사례 분포 범위·최대 상승 및 하락폭·상승 및 하락 비율·급락 빈도·표본 수 제공. 기간 종료 수익률과 기간 중 하락폭 구분",
+      "scope": "Exact selected historical case paths produce endpoint mean/median/quantiles/range, up/flat/down counts and percentages, baseline-relative extremes, peak-to-trough drawdown and threshold-hit frequency; minimum sample and malformed summary guards, separate missing statistics state; unit and synthetic browser coverage. Local calculation and presentation only, not actual issued forecasts or validated market performance.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/overview-case-statistics.mjs",
+          "blob": "9e5ecddbb55a74ee1eacfa96c3e62ab3232cee87"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "ac0c683ea143578fa76ee98a15bbbac09e313da5"
+        },
+        {
+          "path": "tests/overview-case-statistics.test.mjs",
+          "blob": "a9371fb59db6c71dd8dd8379327a051fb65cae8c"
+        },
+        {
+          "path": "tests/overview-continuous-path.browser.test.mjs",
+          "blob": "3752aa42fabe573f07d8fd6d7bb6261a8b750ed9"
+        },
+        {
+          "path": "src/analysis/overview-continuous-path.mjs",
+          "blob": "48215456f22350c6320c8c2b9b757a2bc889b013"
+        }
+      ],
+      "ci": {
+        "runId": 49622249825,
+        "jobId": 152820415057,
+        "test": "Exact 632 candidate; 16 unit tests, 587-row audit, one three-width browser suite",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual licensed data and issued forecast linkage, empirical performance and physical-device operational acceptance separate."
+      ]
     }
   ],
   "pending": [
@@ -3311,11 +3395,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 77,
+    "developmentCompletionVerified": 79,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 77,
-      "B": 204,
+      "A": 79,
+      "B": 202,
       "C": 201,
       "D": 53
     }
