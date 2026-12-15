@@ -1,5 +1,6 @@
 import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
+import {manualEventPeriod} from '../analysis/phase2-event-discovery.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={create:'신규',append:'근거/연결 추가',complete:'연구 완료 선언',reopen:'연구 재개',active:'연구 중',completed:'완료 선언',supports:'지지',contradicts:'반대',context:'맥락'};
@@ -53,6 +54,7 @@ function showRecord(){
  for(const id of ['nbFrom','nbTo']){$(id).replaceChildren();$(id).disabled=!r;for(const v of r?.versions??[])option($(id),String(v.version),'v'+v.version);}
  $('nbCompare').disabled=!r;refreshFollowup(r);if(!r)return;$('nbTo').value=String(r.versions.length);
  add(root,'h3',r.title);add(root,'p',r.id+' · '+r.event.ticker+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · 근거 '+r.evidence.length+'건');
+ const manualPeriod=manualEventPeriod(r.event);if(manualPeriod)add(root,'p','사용자 지정 연구기간: '+manualPeriod.from+' ~ '+manualPeriod.to+' · 사건일 '+manualPeriod.date+' · 기록 식별자 기준, 관측자료 미인증');
  drawLineage(root,reviewNotebookLineage(packet,{...opts(),researchId:r.id}));
  for(const id of r.relatedIds){const b=add(root,'button','관련 연구 열기: '+id);b.type='button';b.onclick=()=>{selRecord(id);};}
  for(const v of r.versions){const d=add(root,'details');add(d,'summary','v'+v.version+' · '+labels[v.action]+' · '+v.recordedAt);add(d,'p',v.reason);if(v.relatedId)add(d,'p','연결: '+v.relatedId);if(v.followRef){const f=reviewNotebookFollowup(r,v.followRef,{consent:true,asOf:v.recordedAt});drawFollowup(d,f);}if(v.processRef){const p=v.processRef;add(d,'p','심층연구 기록 v'+p.version+' · 입력 '+p.asOf+' · 근거 '+p.packet.evidence.length+'건 · 독립 검증 전');for(const [stage,s] of Object.entries(p.packet.stages))if(s.note)add(d,'p',stage+' · '+s.note);for(const e of p.packet.evidence){add(d,'p',e.id+' · '+labels[e.stance]+' · '+e.claim);add(d,'p','관측 '+e.observedDate+' · 공개 '+e.publishedAt+' · 가용 '+(e.availableAt??'미확인')+' · 버전 '+e.sourceVersion);const a=add(d,'a','심층연구 선언 출처');a.href=e.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}for(const e of v.evidence){add(d,'p',e.id+' · '+e.domainId+' · '+labels[e.stance]+' · '+e.claim);add(d,'p','공개 '+e.publishedAt+' · 가용 '+(e.availableAt??'미확인')+' · 버전 '+e.sourceVersion);const a=add(d,'a','사용자 선언 출처');a.href=e.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}
