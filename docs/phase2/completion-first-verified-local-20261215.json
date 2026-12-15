@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "b9d55d79c846d9afab9301590e1a6e8071b86899",
+  "verifiedDevHead": "fb8d417761fd856055a848cdb113ff1564a2b42e",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6126,6 +6126,45 @@
       },
       "remaining": [
         "All applicable linked graphs and event types, actual original source and permanent event identity, physical device/user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-91",
+        "23-92",
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "623 exact scoped reference and grouped historical markers in 09/10: all group members open in existing research list, keyboard and click selection, same-date decline/surge distinguished, per-member module 11 candidate link preserved. Local candidate key, not permanent ID. Synthetic browser regression only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/historical-event-overlay.mjs",
+          "blob": "99af7a91ea87cdd883468871b3624d784f43a21e"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "ce047b9755fa953514c779dc7defa5ea12792786"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "aadad810faf645b397d456b1ce4d8294f6ec0be4"
+        },
+        {
+          "path": "tests/historical-event-overlay.browser.test.mjs",
+          "blob": "d8e24396d89ad34bcf7f6c9ef013386332a1e056"
+        }
+      ],
+      "ci": {
+        "runId": 49617990542,
+        "jobId": 152805142577,
+        "test": "Exact candidate; integrated unit and requirement audit, historical overlay and pattern browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual persisted records, full applicable graph coverage, permanent event ID and source-version proof, physical/user acceptance."
       ]
     }
   ]
