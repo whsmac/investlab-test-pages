@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "b15966c708b124ec199367b8088f7e08bccbda63",
+  "verifiedDevHead": "1bae4de2742d3171364868a4df1d13876c63ddd7",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1915,6 +1915,48 @@
       "remaining": [
         "Permanent event identity and version proof under 23-93; actual data/device acceptance; other applicable modules as identified."
       ]
+    },
+    {
+      "id": "22-34",
+      "stage": "D5",
+      "original": "기본 과거 1년 실적 표시 및 조회기간 변경",
+      "scope": "Default past 1 year and future 3 years; past 1/2 and future 1/2/3 years; independent approved forecast horizon 3/6/12/24/36 months, target point visibility and assumption unchanged on range changes; synthetic local browser at 1280/390/320 widths.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "long-risk-research.html",
+          "blob": "621ab44b91291b508620b18050a908810f886d19"
+        },
+        {
+          "path": "src/analysis/phase2-long-history.mjs",
+          "blob": "1bfc3b51ff248698d535bbade4bda422ea9171cf"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "1dff8d7abc1b4ef86c1a9bbf0c5dbfcbd5573053"
+        },
+        {
+          "path": "tests/phase2-long-history.test.mjs",
+          "blob": "d89cb20fd013a602ead10d83f2c872626e327086"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "76081f9ee1d3b8a8859231b38234c466f8b25438"
+        }
+      ],
+      "ci": {
+        "runId": 49592042311,
+        "jobId": 152711821935,
+        "test": "Exact candidate SHA; 69 unit tests; 587-row audit; 3 browser suites including all approved range choices",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device and user acceptance; actual financial source provenance separate."
+      ]
     }
   ],
   "pending": [
@@ -1947,13 +1989,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 46,
+    "developmentCompletionVerified": 47,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 46,
+      "A": 47,
       "B": 227,
       "C": 204,
-      "D": 58
+      "D": 57
     }
   },
   "authorization": {
