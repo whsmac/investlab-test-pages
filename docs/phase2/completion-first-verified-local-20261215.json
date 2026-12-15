@@ -3279,6 +3279,35 @@
       "remaining": [
         "Audit other applicable event charts and all type filters; actual devices; research record synchronization in discovery separate."
       ]
+    },
+    {
+      "ids": [
+        "23-113"
+      ],
+      "stage": "D4",
+      "scope": "537 exact candidate 404055c: chart range reports unique candidate count and overlap with independently selected list scope, while research summary, full count matrix and list remain unchanged on zoom. Three-module isolated browser regression passed. Persistent notebook and monthly/detail scope synchronization not claimed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "4d067e64b5b22127f6cf5122a77a31deff92541e"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "dfed49ffaef575d105d70c9f23d6374f609aa73c"
+        }
+      ],
+      "ci": {
+        "runId": 49568141536,
+        "jobId": 152625943372,
+        "test": "Unit regression and approved requirement audit; offline event research, overview and forecast browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Notebook record linkage under condition changes, monthly and specialist chart scope, actual device and operational acceptance."
+      ]
     }
   ]
 }
