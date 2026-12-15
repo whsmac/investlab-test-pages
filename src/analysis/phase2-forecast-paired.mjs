@@ -6,9 +6,12 @@ const span=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
 const identity=r=>JSON.stringify([r.modelVersion,r.parametersHash]);
 const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
 export function pairedForecastReview(packet,opts){
- const {models,horizonDays,from,to,version}=opts;
+ const {models,horizonDays,from,to,version,annualGrowthPct=null}=opts;
+ req(annualGrowthPct===null||Number.isFinite(annualGrowthPct)&&annualGrowthPct>=0&&annualGrowthPct<=100,'가상 연간 상승률 0~100% 확인');
  req(Array.isArray(models)&&models.length>=2&&models.length<=6&&new Set(models).size===models.length&&models.every(x=>typeof x==='string'),'비교 모델 2~6개 선택');
  req(Number.isInteger(horizonDays)&&horizonDays>0&&horizonDays<=3660&&day(from)&&day(to)&&from<=to&&['first','latest'].includes(version),'동일 기간 및 버전 선택 필요');
+ // Fixed exogenous assumption, never fitted to the evaluated sample.
+ const growthReturnPct=annualGrowthPct===null?null:100*Math.expm1(Math.log1p(annualGrowthPct/100)*horizonDays/365);
  const data=readForecastReview(packet,opts);
  const result=reviewForecasts(packet,{...opts,baseDate:null});
  const raw=new Map(data.series.flatMap(a=>a.map(r=>[r.seriesId+'|'+r.version,r])));
@@ -40,13 +43,15 @@ export function pairedForecastReview(packet,opts){
       errorPctPoints:r.finalErrorReturnPctPoints,errorPoints:r.finalErrorPoints,directionMatch:r.directionMatch,
       flatErrorPctPoints:100*r.flatBaselineErrorPoints/first.baseClose};
     });
-    paired.push({baseDate,targetDate,errors});
+    const flat=errors[0].flatErrorPctPoints,actualReturnPct=-flat;
+    paired.push({baseDate,targetDate,errors,...(growthReturnPct===null?{}:{growthBenchmark:{predictedReturnPct:growthReturnPct,actualReturnPct,errorPctPoints:growthReturnPct-actualReturnPct,directionMatch:Math.sign(growthReturnPct)===Math.sign(actualReturnPct)}})});
    }
   }
   audit.push(item);
  }
  const mixed=[...configs].filter(([,s])=>s.size>1).map(([m])=>m);
  const n=paired.length;
+ const growthBenchmark=growthReturnPct===null?null:{annualGrowthPct,horizonReturnPct:growthReturnPct,dayBasis:365,n,maePctPoints:mean(paired.map(p=>Math.abs(p.growthBenchmark.errorPctPoints))),directionRate:mean(paired.map(p=>Number(p.growthBenchmark.directionMatch))),assumptionOnly:true};
  // Never pool multiple model configurations into a single claimed model performance.
  const metrics=models.map(modelId=>{
   const a=paired.map(p=>p.errors.find(e=>e.modelId===modelId)),stable=!mixed.includes(modelId);
@@ -55,10 +60,11 @@ export function pairedForecastReview(packet,opts){
    maePctPoints:stable?mean(errors):null,meanSignedErrorPctPoints:stable?mean(a.map(x=>x.errorPctPoints)):null,
    directionRate:stable?mean(a.map(x=>Number(x.directionMatch))):null,
    flatMaePctPoints:stable?mean(a.map(x=>Math.abs(x.flatErrorPctPoints))):null,
-   improvementPctPoints:stable&&n?mean(a.map(x=>Math.abs(x.flatErrorPctPoints)))-mean(errors):null};
+   improvementPctPoints:stable&&n?mean(a.map(x=>Math.abs(x.flatErrorPctPoints)))-mean(errors):null,
+   ...(growthBenchmark?{growthImprovementPctPoints:stable&&n?growthBenchmark.maePctPoints-mean(errors):null}:{})};
  });
  // Provisional threshold for descriptive review only; not proof of statistical sufficiency.
- return {n,candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,
+ return {n,...(growthBenchmark?{growthBenchmark}:{}),candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,
   horizonDays,horizonBasis:'calendar-days',version,mode:opts.mode,ticker:opts.ticker,
   independentlyVerified:false,calendarVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
 }
