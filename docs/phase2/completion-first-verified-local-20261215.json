@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "7e560ea1ec1d3fcffc7e5a575a5ea2a0e8ab1297",
+  "verifiedDevHead": "033daba90c9b0f44baf72f79eac7326aab7af59a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5705,6 +5705,40 @@
       },
       "remaining": [
         "Actual NDX/SPX source access and rights, index-specific empirical volatility calibration and actual user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-43",
+        "23-45"
+      ],
+      "stage": "D4",
+      "scope": "611 independent pairwise strict-overlap graph connected component oracle agrees with existing production sweep on 40 deterministic synthetic segmented series. Exact hit conservation, unique keys, candidate dates, strongest magnitude, boundary-only contact, opposing direction and missing segments verified. No production algorithm change; temporal candidate count not causal independent count.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "357289d41140d50976d92bd68f28e49d975a836e"
+        },
+        {
+          "path": "src/analysis/phase2-compound-events.mjs",
+          "blob": "190a69f33ad979aeebb87065189e59b33b526fbc"
+        },
+        {
+          "path": "tests/phase2-move-cluster-audit.test.mjs",
+          "blob": "698412c3ff12849a60df7d4f3a25591e8678ba1b"
+        }
+      ],
+      "ci": {
+        "runId": 49611289823,
+        "jobId": 152781006101,
+        "test": "Exact candidate SHA; 22 unit tests; 587-row audit; test-only change",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent actual event cause and independence validation, actual source and calendar verification, physical/user acceptance."
       ]
     }
   ]
