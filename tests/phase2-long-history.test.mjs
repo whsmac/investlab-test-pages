@@ -30,3 +30,15 @@ test('400-401 institution target overlay preserves first and latest exact-date s
  const conflict=reviewLongHistoryInstitutions({...packet,records:[...packet.records,{...b,id:'conflict',value:102}]},o).candidates[0];assert.equal(conflict.latest,null);assert.equal(conflict.ambiguousLatest,true);assert.equal(conflict.first.id,'i1');
  assert.throws(()=>reviewLongHistoryInstitutions(packet,{...o,consent:false}));
 });
+
+test('402-403 model point error requires matching local and packet observations before cutoff',()=>{
+ const h='a'.repeat(64),a={seriesId:'local',version:1,revisionOf:null,ticker:'NDX',modelId:'A',modelVersion:'v1',parametersHash:h,inputHash:h,mode:'declared-issued',baseDate:'2024-01-26',baseClose:98,targetDate:'2024-01-31',issuedAt:'2024-01-26T22:00:00Z',recordedAt:'2024-01-26T22:00:00Z',inputAvailableThrough:'2024-01-26T21:00:00Z',points:[{date:'2024-01-29',value:101},{date:'2024-01-30',value:102},{date:'2024-01-31',value:103}]};
+ const ob=(date,close,availableAt)=>({ticker:'NDX',date,close,availableAt,sourceRef:'fixture'});
+ const packet={format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts:[a],observations:[ob('2024-01-26',98,'2024-01-26T20:00:00Z'),ob('2024-01-30',99,'2024-01-30T20:00:00Z'),ob('2024-01-31',100,'2024-01-31T20:00:00Z')]};
+ const o={...opts,asOf:'2024-02-03T00:00:00Z',consent:true},check=q=>reviewLongHistoryForecasts(q,o).candidates[0];
+ const g=check(packet);assert.equal(g.pairedCount,1);assert.deepEqual(g.comparisons.map(x=>x.status),['local-close-missing','paired-local','target-day-not-completed']);
+ assert.equal(g.comparisons[1].errorPoints,3);assert.equal(g.comparisons[1].errorReturnPctPoints,300/98);
+ for(const [observations,status] of [[packet.observations.filter(x=>x.date!=='2024-01-30'),'packet-close-missing'],[packet.observations.map(x=>x.date==='2024-01-30'?{...x,close:98}:x),'close-conflict'],[packet.observations.map(x=>x.date==='2024-01-30'?{...x,availableAt:'2024-01-31T01:00:00Z'}:x),'availability-after-cutoff']]){
+ const c=check({...packet,observations});assert.equal(c.pairedCount,0);assert.equal(c.comparisons[1].status,status);assert.equal(c.comparisons[1].errorPoints,null);
+ }
+});
