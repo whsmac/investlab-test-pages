@@ -1,4 +1,4 @@
-name: Residual 347-349 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 350-351 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 349
-            sha: 6e277dfb5d4c2aff1e6766d3c13ed13d9546cb9f
+          - stage: 351
+            sha: 95c6c0ec3f3f78e83b7b732bbb366850497cfe52
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,8 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 350-351 requirements 26-11 26-12 26-13 25-44 archive history
+        run: node --test tests/report-archive-view.test.mjs tests/report-archive-view.browser.test.mjs tests/shared-report-archive-local.test.mjs
       - name: Explicit residual 347-349 requirements 26-8 25-3 25-4 25-5 25-6 shared search
         run: node --test tests/phase2-menu-integration.test.mjs tests/shared-workspace-search.test.mjs tests/shared-workspace-search.browser.test.mjs
       - name: Explicit residual 346 preserve pinned evidence checkpoint
@@ -142,8 +144,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 349
-            sha: 6e277dfb5d4c2aff1e6766d3c13ed13d9546cb9f
+          - stage: 351
+            sha: 95c6c0ec3f3f78e83b7b732bbb366850497cfe52
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -163,8 +165,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 349
-            sha: 6e277dfb5d4c2aff1e6766d3c13ed13d9546cb9f
+          - stage: 351
+            sha: 95c6c0ec3f3f78e83b7b732bbb366850497cfe52
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -206,14 +208,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-349:
+  residual-351:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 349
-            sha: 6e277dfb5d4c2aff1e6766d3c13ed13d9546cb9f
+          - stage: 351
+            sha: 95c6c0ec3f3f78e83b7b732bbb366850497cfe52
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
