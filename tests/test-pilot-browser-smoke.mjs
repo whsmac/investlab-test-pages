@@ -176,3 +176,27 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
   }
  }finally{await browser.close();}
 });
+
+// 493: settings is not a dashboard card; explicitly cover it and the narrow mobile menu.
+test('all eight investment and settings menus at 320px, plus settings at desktop/mobile, retain market routes',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{for(const width of [320,390,1280]){
+  const {context,page}=await setup(browser,{width,height:850});
+  try{
+   const pages=width===320?['my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','data-management.html']:['data-management.html'];
+   for(const file of pages){
+    await page.goto(ROOT+file,{waitUntil:'domcontentloaded'});
+    const group=page.locator('.pilot-navigation-groups'),market=group.locator('.pilot-market-navigation');
+    assert.equal(await group.locator('.pilot-navigation-heading').innerText(),'투자관리');
+    assert.equal(await group.locator('.pilot-nav a[aria-current="page"]').getAttribute('href'),'./'+file);
+    assert.equal(await market.locator('summary').innerText(),'시장예측');
+    assert.equal(await market.getAttribute('open'),null);
+    await market.locator('summary').click();
+    assert.deepEqual(await market.locator('nav a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),['./market-research-overview.html','./pattern-research.html','./long-risk-research.html','./market-inflection-research.html','./model-review.html','./knowledge-center.html','./institution-outlook.html']);
+    assert.ok(await market.locator('nav a').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44)));
+    assert.ok(await group.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'navigation overflow '+file+' '+width);
+    await market.locator('a[href="./market-research-overview.html"]').click();await page.waitForURL(ROOT+'market-research-overview.html');
+   }
+  }finally{await context.close();}
+ }}finally{await browser.close();}
+});
