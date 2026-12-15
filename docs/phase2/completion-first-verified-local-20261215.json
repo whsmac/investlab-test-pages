@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "c4e66ccd65169998b10f4aff5a164df3c955eaac",
+  "verifiedDevHead": "1f0e9f08071b5a7db92e54f7e2b70cf49016e399",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7275,6 +7275,51 @@
       },
       "remaining": [
         "Actual current regime calculation, empirical risk/transition calibration, real market path confirmation and operational device/user acceptance remain pending; B retained."
+      ]
+    },
+    {
+      "ids": [
+        "23-7"
+      ],
+      "stage": "D4",
+      "scope": "650 user-designated index, exact start/date/end observed dates in one contiguous input segment since 2000, with explicit no shift/gap bridging. Separate from automated candidate enumeration and count, uses existing event detail chart with initial specified range, observed period return and separate existing anchor follow-up. Reuses existing notebook registration, stable local key encodes ticker/range/date, validated display on export/import. No notebook write until user chooses existing create action; no automatic registration, local storage, shared record, actual event causality, source or session validation. Synthetic desktop/mobile exact scope, invalid date, same count, notebook export/import and existing draft safeguards pass.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "76722e68a04ea97912d177759dc3e78024edd370"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "4e4a027fdd343890f09c1314160db9d1353227e9"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "2047a32f3877addcd9968ba7bf5b72c15294497b"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "1976af74dbb0d589a56596f827a4fd71c7b03f20"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "2e407d99f64ab4a1c79143acafdffb1430ccd759"
+        },
+        {
+          "path": "tests/phase2-manual-event.browser.test.mjs",
+          "blob": "e62be2479295e1e2382ed6d4ffeae049ba103fb0"
+        }
+      ],
+      "ci": {
+        "runId": 49634660820,
+        "jobId": 152864899536,
+        "test": "Exact candidate SHA; 29 event discovery/notebook/CSV units, 587-row audit, user-designated event UI at 1280/390/320 and 2 targeted existing custom-period/notebook draft browser regressions",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Arbitrary non-observation event dates with independently verified announcement/session mapping, actual durable shared/private application and operational/user acceptance remain pending; no automatic date shift; retain B."
       ]
     }
   ]
