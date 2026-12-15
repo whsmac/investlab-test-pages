@@ -22,24 +22,36 @@ def read_snapshot(raw,pin):
     for k,a in p['series'].items():
         require(a['definition']==definition and a['unit']==unit and a['period_type']==period and len(a['rows'])==counts[k],'series metadata')
     return p['series']
-def summarize(a):
+SCOPE_START='2000-01-01'
+def scope_bounds(start,end):
+    lo=quarter(start);hi=quarter(end) if end is not None else None
+    require(lo>=quarter(SCOPE_START) and (hi is None or hi>=lo),'2000+ research scope')
+    return lo,hi
+def quarter_label(q):
+    year,idx=divmod(q,4)
+    return dt.date(year,1+idx*3,1).isoformat()
+def summarize(a,*,start=SCOPE_START,end=None):
+    lo,hi=scope_bounds(start,end)
     require(a['unit'] in ('percent','net_percent') and a['period_type']==('quarter_label' if a['unit']=='percent' else 'survey_quarter_label'),'period or unit')
     r={};prev=None
     for d,v in a['rows']:
-        q=quarter(d);x=val(v);require((prev is None or q>prev) and (-100 if a['unit']=='net_percent' else 0)<=x<=100,'ordered observations and range')
+        q=quarter(d)
+        if q<lo or (hi is not None and q>hi):continue
+        x=val(v);require((prev is None or q>prev) and (-100 if a['unit']=='net_percent' else 0)<=x<=100,'ordered observations and range')
         r[q]=(d,x);prev=q
     require(bool(r),'empty series')
     k=max(r);v=r[k][1]
     def delta(n):return float(v-r[k-n][1]) if k-n in r else None
     return r,{'unit':a['unit'],'periodType':a['period_type'],'rows':len(r),'last':r[k][0],'value':float(v),'qoq':delta(1),'yoy':delta(4),'peak':float(max(x for _,x in r.values()))}
-def describe(series,*,consent=False):
+def describe(series,*,consent=False,start=SCOPE_START,end=None):
+    scope_bounds(start,end)
     require(consent is True,'explicit consent')
     expected={k for p in PINS for k in p[-1]}
     require(set(series)==expected,'series identities')
     data={};stats=[]
     for id,a in sorted(series.items()):
         require(a['unit']==('percent' if id.startswith('FED_DEL_') else 'net_percent'),'id-unit mismatch')
-        data[id],r=summarize(a);stats.append({'id':id,**r})
+        data[id],r=summarize(a,start=start,end=end);stats.append({'id':id,**r})
     ci=data['FED_DEL_CI_SA'];pairs=[]
     def corr(x,y):
         try:return round(correlation(x,y),6)
@@ -49,9 +61,19 @@ def describe(series,*,consent=False):
         q=sorted(set(ci)&set(a));x=[float(a[k][1]) for k in q];y=[float(ci[k][1]) for k in q]
         changes=[(float(a[k][1]-a[k-1][1]),float(ci[k][1]-ci[k-1][1])) for k in q if k-1 in a and k-1 in ci]
         pairs.append({'id':id,'n':len(q),'first':a[q[0]][0] if q else None,'last':a[q[-1]][0] if q else None,'changes':len(changes),'level':corr(x,y),'change':corr([x for x,y in changes],[y for x,y in changes])})
-    return {'format':'INVESTLAB_BANK_CREDIT_DESCRIPTIVE_V1','classification':'stored-quarter-label-descriptive-only','series':stats,'pairs':pairs,'comparisonTarget':'FED_DEL_CI_SA','firstAvailableVerified':False,'originalResponseVerified':False,'surveyReferenceWindowMatched':False,'corporateDefaultRateUsed':False,'actualBorrowingSpreadUsed':False,'independentSampleCount':None,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
-def review(raws,*,consent=False):
+    return {'format':'INVESTLAB_BANK_CREDIT_DESCRIPTIVE_V1','classification':'stored-quarter-label-descriptive-only','scope':{'start':start,'end':end,'pre2000Used':False},'series':stats,'pairs':pairs,'comparisonTarget':'FED_DEL_CI_SA','firstAvailableVerified':False,'originalResponseVerified':False,'surveyReferenceWindowMatched':False,'corporateDefaultRateUsed':False,'actualBorrowingSpreadUsed':False,'independentSampleCount':None,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
+def describe_windows(series,*,consent=False):
+    full=describe(series,consent=consent)
+    common_end=min(quarter(row['last']) for row in full['series'])
+    recent_start=max(quarter(SCOPE_START),common_end-11)
+    recent=describe(series,consent=True,start=quarter_label(recent_start),end=quarter_label(common_end))
+    return {'format':'INVESTLAB_BANK_CREDIT_SCOPED_WINDOWS_V1','full':full,'recent':recent,'recentQuarterSpan':common_end-recent_start+1,'recentEndBasis':'latest common series coverage end, not publication date','predictiveResults':None,'modelEligible':False,'databaseWrites':0}
+def load_series(raws,*,consent=False):
     require(consent is True and len(raws)==len(PINS),'consent and snapshots')
     series={}
     for raw,p in zip(raws,PINS):series.update(read_snapshot(raw,p))
-    return describe(series,consent=True)
+    return series
+def review(raws,*,consent=False):
+    return describe(load_series(raws,consent=consent),consent=True)
+def review_windows(raws,*,consent=False):
+    return describe_windows(load_series(raws,consent=consent),consent=True)
