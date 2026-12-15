@@ -1,4 +1,4 @@
-name: Residual 640 private text transcript and A-01 evidence (NO DEPLOY)
+name: Residual 641 research risk domain sorting (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,21 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1c3e6c0194e4ddf73c9e7067f6568a647474958b
+          ref: 098b1ef6558ca51fb990b00fc2e99e940aee2bca
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "1c3e6c0194e4ddf73c9e7067f6568a647474958b"
+        run: test "$(git rev-parse HEAD)" = "098b1ef6558ca51fb990b00fc2e99e940aee2bca"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Private draft unit and requirements audit
+      - name: Risk research unit and requirements audit
         run: |
-          node --test tests/knowledge-drafts.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-vault.test.mjs
+          node --test tests/overview-risk-review.test.mjs tests/shared-compound-risk-candidate.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Offline private editor and backup regression
-        run: node --test tests/knowledge-center.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs
-
+      - name: Offline overview and domain sorting regression
+        run: node --test tests/overview-risk-review.browser.test.mjs tests/market-overview.browser.test.mjs
