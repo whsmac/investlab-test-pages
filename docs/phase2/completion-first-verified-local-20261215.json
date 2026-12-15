@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "39eacffcb723799451cb9923d7b1608816e3df7b",
+  "verifiedDevHead": "dada9bf0f35d34ac332ad31845d7dc05f7bf86c9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2529,6 +2529,56 @@
       "remaining": [
         "Actual report provenance, historical availability and physical/user acceptance remain separate."
       ]
+    },
+    {
+      "id": "27-17",
+      "stage": "D6",
+      "original": "미발표 전망기간의 임의 환산·보간·예측값 생성 금지",
+      "scope": "Cross-engine and actual page offline tests: only supplied target identities and precision; unknown target gives no result; common-reference conversion retains original date and unit; no period scaling/interpolation or synthetic price path; future publications excluded.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "a5f08f1309eabdaedc9c9e732a829b866191eee1"
+        },
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "14da177b3fd1f0eab5e3b974d06b8d3f83c98add"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "ba2b1b2e2b61a45a59d3ce993ade308db46c6e96"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "8cd01534bce2ec8be0c0dcf36d27fd6fce02dcc1"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.test.mjs",
+          "blob": "09ba79c8c68b81e98f25f29b9ec99d381b1a6f67"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "a46423789634dba341f1b18d73089f1d7eb5ca96"
+        }
+      ],
+      "ci": {
+        "runId": 49601231885,
+        "jobId": 152744810606,
+        "test": "Exact candidate SHA; 58 unit tests; 587-row audit; 7 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent source verification and physical/user acceptance."
+      ]
     }
   ],
   "pending": [
@@ -2561,11 +2611,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 61,
+    "developmentCompletionVerified": 62,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 61,
-      "B": 218,
+      "A": 62,
+      "B": 217,
       "C": 203,
       "D": 53
     }
@@ -4924,6 +4974,55 @@
       },
       "remaining": [
         "Direct converted value graph labels for the same statements, no misleading overlap or implied forecast paths; independent source verification and physical user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "27-23"
+      ],
+      "stage": "D6",
+      "scope": "592: actual observations only form line segments; original target day dots and month/year period bars; publication and conversion graphs have no future paths. Current scalar statement contract has no explicit published numerical ranges or supplied future paths.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "a5f08f1309eabdaedc9c9e732a829b866191eee1"
+        },
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "14da177b3fd1f0eab5e3b974d06b8d3f83c98add"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "ba2b1b2e2b61a45a59d3ce993ade308db46c6e96"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "8cd01534bce2ec8be0c0dcf36d27fd6fce02dcc1"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.test.mjs",
+          "blob": "09ba79c8c68b81e98f25f29b9ec99d381b1a6f67"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "a46423789634dba341f1b18d73089f1d7eb5ca96"
+        }
+      ],
+      "ci": {
+        "runId": 49601231885,
+        "jobId": 152744810606,
+        "test": "Exact candidate SHA; 58 unit tests; 587-row audit; 7 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Preserve and separately display explicit source-published price range/path if supplied, without interpolating missing values; independent source verification."
       ]
     }
   ]
