@@ -69,3 +69,14 @@ export function reviewLongHistoryInstitutions(packet,{ticker,baseDate,rows,pastY
  });
  return {candidates,sourceVerified:false,modelEligible:false,actualEvaluatedPairs:0};
 }
+
+ // Reuse the event research engine on the already loaded index history.
+import {compareMarketCases} from './phase2-market-case-compare.mjs';
+export function reviewLongHistoryCases(packet,{ticker,baseDate,rows,consent=false,asOf}={}){
+ const cutoff=time(baseDate),now=parseResearchInstant(asOf);
+ req(consent===true&&['NDX','SPX'].includes(ticker)&&cutoff!==null&&baseDate>='2000-01-01'&&now!==null&&cutoff<=now&&packet?.ticker===ticker&&packet?.comparisonDate===baseDate,'동일 지수·비교 기준일 및 이용조건 확인 필요');
+ splitEventRows(rows);
+ const data={series:{[ticker]:{status:'ok',rows:rows.filter(r=>r.date<=baseDate)}}};
+ const result=compareMarketCases(packet,data,{consent:true,asOf:baseDate+'T00:00:00Z'});
+ return {ticker,baseDate,horizon:result.horizon,thresholdPct:result.thresholdPct,summary:result.pathComparisonSummary,cases:result.cases.map(c=>({id:c.id,date:c.date,outcome:c.outcome,observed:c.observed,minReturnPct:c.minReturnPct,overlap:c.overlap,agreementPct:c.pathComparison.descriptiveAgreementPct,domainCount:c.pathComparison.domainCount,sourceGroupCount:c.pathComparison.sourceGroupCount,unknownChecks:c.pathComparison.unknownChecks,expectedChecks:c.pathComparison.expectedChecks})),sourceVerified:false,calendarVerified:false,modelEligible:false,forecastAdjustment:null,probability:null};
+}
