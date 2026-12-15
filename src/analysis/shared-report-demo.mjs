@@ -79,6 +79,18 @@ export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,s
  if(includeDiscussion){
   const linked=new Set(selectedIds);
   for(const r of eligible)if(['feedback','ai_answer'].includes(r.entry_kind)&&r.parent_ids.some(id=>linked.has(id))){linked.add(r.id);visit(r);}
+  // Older selected originals can be candidates only through in-period descendants.
+  // Retain one deterministic eligibility witness per such original when the
+  // selected/feedback snapshot itself is insufficient (e.g. derived research).
+  const snapshot=()=>eligible.filter(r=>needed.has(r.id));
+  let retainedCandidates=new Set(reportCandidates(snapshot(),{kind,end,start,asOf}).map(x=>x.id));
+  for(const id of selectedIds)if(!retainedCandidates.has(id)){
+   const descendants=new Set([id]);
+   for(const r of eligible)if(r.parent_ids.some(p=>descendants.has(p)))descendants.add(r.id);
+   const found=eligible.find(r=>descendants.has(r.id)&&kstAlertDay(r.created_at)>=period.start);
+   req(found,'선택 근거 보존 실패');visit(found);
+   retainedCandidates=new Set(reportCandidates(snapshot(),{kind,end,start,asOf}).map(x=>x.id));
+  }
  }
  const evidence=eligible.filter(r=>needed.has(r.id));
  const overviewRef=overview===null?null:readReportOverviewReference(overview,{asOf,end,consent:true}).packet;
