@@ -27,7 +27,7 @@ test('current local checkpoint confirms 23 Git blobs without promoting the five 
 });
 test('changed or missing local bytes are routed for recheck rather than falsely certified',()=>{
  const load=n=>JSON.parse(readFileSync(new URL('../docs/phase2/'+n+'-20261215.json',import.meta.url)));
- const h=load('local-integration-handoff'),c=load('local-integration-checkpoint-298'),q=auditExistingRemaining();
+ const h=load('local-integration-handoff'),c=load('local-integration-checkpoint-299'),q=auditExistingRemaining();
  const path=h.requirements[0].files[0],r=attachLocalIntegrationCheckpoint(q,h,c,p=>p===path?Buffer.from('changed'):readFileSync(new URL('../'+p,import.meta.url))).localIntegrationCheckpoint;
  assert.deepEqual(r.driftedFiles,[path]);assert.equal(r.matchingFiles,22);assert.equal(r.requirements.find(x=>x.id==='23-67').nextStep,'recheck-changed-local-files');assert.equal(r.actualAcceptanceVerified,false);
  for(const fn of [x=>x.executionAuthorized=true,x=>x.requirements[0].remainingGaps=[],x=>delete x.files[path]]){const bad=structuredClone(c);fn(bad);assert.throws(()=>attachLocalIntegrationCheckpoint(q,h,bad,()=>Buffer.from('')));}

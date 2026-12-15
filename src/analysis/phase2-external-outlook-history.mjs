@@ -55,11 +55,22 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
   });
   const f=a[0].f;histories.push({sourceId:a[0].m.sourceId,institution:f.institution,seriesId:f.seriesId,period:f.period,scenario:f.scenario,unit:p.macro.series.find(s=>s.id===f.seriesId).unit,entries});
  }
+ // The macro matcher uses the institution display name, not a verified source identity.
+ // Keep cross-source declarations separate; only candidates available at the window cutoff count.
+ const windowIdentity=new Map();
+ for(const f of forecasts.values()){
+  const k=JSON.stringify([f.institution,f.seriesId,f.period,f.scenario]),list=windowIdentity.get(k)??[];
+  list.push({published:instant(f.publishedAt),available:instant(f.availableAt),sourceId:meta.get(f.id).sourceId});windowIdentity.set(k,list);
+ }
  const comparisons=macro.audit.map(a=>{
   const f=visible.get(a.forecastId);
   const context={windowId:a.id,institution:a.institution,seriesId:a.seriesId,period:a.period,scenario:a.scenario,cutoffAt:a.cutoffAt,unit:p.macro.series.find(s=>s.id===a.seriesId).unit,forecastId:a.forecastId,releaseRightsVerified:false,actualSourceVerified:false};
   const withheld=status=>({...context,status,forecast:null,first:null,latest:null,latestStatus:null});
   if(a.status!=='paired-first')return withheld(a.status);
+  const cutoff=instant(a.cutoffAt),candidates=windowIdentity.get(JSON.stringify([a.institution,a.seriesId,a.period,a.scenario]))??[];
+  const candidateSourceIds=[...new Set(candidates.filter(x=>x.published<=cutoff&&x.available!==null&&x.available<=cutoff).map(x=>x.sourceId))].sort();
+  // Neither matching names nor matching group IDs independently prove the declarations belong to one forecast lineage.
+  if(candidateSourceIds.length>1)return {...withheld('forecast-source-identity-review'),candidateSourceCount:candidateSourceIds.length};
   if(f?.status!=='local-declaration')return withheld('forecast-rights-or-availability-review');
   return {...context,status:'local-comparison-only',forecast:{id:a.forecastId,sourceId:f.sourceId,value:a.forecastValue,publishedAt:a.forecastPublishedAt,availableAt:a.forecastAvailableAt,sourceVersion:a.forecastSourceVersion,sourceUrl:a.forecastSourceUrl},first:a.first,latest:a.latest,latestStatus:a.latestStatus};
  });
