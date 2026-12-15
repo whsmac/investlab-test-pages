@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "8f37f3ef72eb4c8686f681bb045c13d8ce19883c",
+  "verifiedDevHead": "66e10c30216fcf53a1cd2cae420958700a7713cf",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5623,6 +5623,47 @@
       },
       "remaining": [
         "Automatic recurring observation tracking requires separate approval; independent calendar/source and path-rule validation; physical/user acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-44"
+      ],
+      "stage": "D4",
+      "scope": "608 explicit inclusive custom event dates from 2000, intersection with each supplied index date coverage, invalid dates and no overlap guarded, independent later descriptive observation cutoff, existing direction/window/threshold controls and recent-three-year default retained. Current-screen settings only; persistent per-user settings remain unimplemented.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "28b89c5f06dc6e62e5612406697f03be123dad86"
+        },
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "b949f91616287ff7a7d1bfb4bf993ce3b473badd"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "059c54174f904cbbe69d14ed6fc8966aaf04fd2b"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "77e3aa7f3e56e435f1812d6552edc117766025bb"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "b8811cbf5f74e3aa13fc408db00aed81e2d2c53a"
+        }
+      ],
+      "ci": {
+        "runId": 49609674324,
+        "jobId": 152775201679,
+        "test": "Exact candidate SHA; 31 unit tests; 587-row audit; 6 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Persistent per-user settings and independent actual data/physical user acceptance."
       ]
     }
   ]
