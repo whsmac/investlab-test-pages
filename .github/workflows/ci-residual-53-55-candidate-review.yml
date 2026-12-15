@@ -1,4 +1,4 @@
-name: Residual 356-357 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 358-359 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 357
-            sha: f0b07048a7b45cbf1b6fe642ded955cb087731fd
+          - stage: 359
+            sha: 87b3499b549ce75877ccaf3d1f19e18f7382e4e1
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,8 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 358-359 hypothesis criteria and institution case review
+        run: node --test tests/hypothesis-institution-case-ui.test.mjs tests/shared-hypothesis-verification-review.test.mjs tests/shared-hypothesis-history-review.test.mjs tests/institution-knowledge-case.test.mjs
       - name: Explicit residual 356-357 requirements 25-14 25-15 25-21 common module search
         run: node --test tests/shared-module-search.test.mjs tests/shared-module-search.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs
       - name: Explicit residual 354-355 requirements 25-10 25-12 25-18 25-20 25-23 shared lineage
@@ -150,8 +152,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 357
-            sha: f0b07048a7b45cbf1b6fe642ded955cb087731fd
+          - stage: 359
+            sha: 87b3499b549ce75877ccaf3d1f19e18f7382e4e1
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -171,8 +173,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 357
-            sha: f0b07048a7b45cbf1b6fe642ded955cb087731fd
+          - stage: 359
+            sha: 87b3499b549ce75877ccaf3d1f19e18f7382e4e1
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -214,14 +216,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-357:
+  residual-359:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 357
-            sha: f0b07048a7b45cbf1b6fe642ded955cb087731fd
+          - stage: 359
+            sha: 87b3499b549ce75877ccaf3d1f19e18f7382e4e1
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
