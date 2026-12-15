@@ -77,3 +77,41 @@ def review(raws,*,consent=False):
     return describe(load_series(raws,consent=consent),consent=True)
 def review_windows(raws,*,consent=False):
     return describe_windows(load_series(raws,consent=consent),consent=True)
+
+
+def compare_treasury_credit(yield_rows,credit_series,*,consent=False):
+    """Same-quarter descriptive association; not a leading-indicator or forecast study."""
+    from phase2_nominal_spread_observed import scoped_rows,bp
+    require(consent is True and isinstance(credit_series,dict),'explicit consent and credit series')
+    require(credit_series.get('unit')=='percent' and credit_series.get('period_type')=='quarter_label'
+            and credit_series.get('definition')=='all_bank_sa_delinquency_v1','C&I delinquency metadata')
+    cr,_=summarize(credit_series)
+    ys={}
+    for d,a,b in scoped_rows(yield_rows):
+        date=dt.date.fromisoformat(d)
+        k=date.year*4+(date.month-1)//3
+        spread=bp(b)-bp(a)
+        x=ys.setdefault(k,[])
+        x.append(spread)
+    # Conservatively omit the last observed Treasury quarter even if its last
+    # row looks like quarter-end: official full-session coverage is unverified.
+    end=min(max(cr),max(ys)-1)
+    require(end>=quarter(SCOPE_START),'no completed common quarter')
+    def corr(x,y):
+        try:return round(correlation(x,y),6)
+        except StatisticsError:return None
+    def window(lo):
+        keys=sorted(k for k in set(cr)&set(ys) if lo<=k<=end)
+        mean=lambda k:sum(ys[k])/len(ys[k])
+        share=lambda k:100*sum(x<0 for x in ys[k])/len(ys[k])
+        changes=[k for k in keys if k-1>=lo and k-1 in keys]
+        return {'start':quarter_label(lo),'end':quarter_label(end),'commonQuarters':len(keys),
+                'changePairs':len(changes),'minObservedYieldRows':min((len(ys[k]) for k in keys),default=None),
+                'maxObservedYieldRows':max((len(ys[k]) for k in keys),default=None),
+                'meanSlopeVsDelinquency':corr([mean(k) for k in keys],[float(cr[k][1]) for k in keys]),
+                'inversionShareVsDelinquency':corr([share(k) for k in keys],[float(cr[k][1]) for k in keys]),
+                'changeCorrelation':corr([mean(k)-mean(k-1) for k in changes],[float(cr[k][1]-cr[k-1][1]) for k in changes])}
+    return {'format':'INVESTLAB_TREASURY_BANK_CREDIT_DESCRIPTIVE_V1','full':window(quarter(SCOPE_START)),
+            'recent':window(max(quarter(SCOPE_START),end-11)),'quarterCoverageVerified':False,
+            'firstAvailableVerified':False,'corporateDefaultRateUsed':False,'corporateOasUsed':False,
+            'causalInference':False,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
