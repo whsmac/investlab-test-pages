@@ -34,3 +34,20 @@ export function comparePatternSnapshots(before,after){
  return {start:(x??y).start,end:(x??y).end,priorRank:x?.rank??null,currentRank:y?.rank??null,priorDistance:x?.distancePct??null,currentDistance:y?.distancePct??null,distanceChange:x&&y?y.distancePct-x.distancePct:null,status:x&&y?'retained':x?'not-selected':'newly-selected'};
  });
 }
+
+// Local session checkpoints only. No persistent storage or automatic collection.
+export const PATTERN_CHECKPOINT_LIMIT=30;
+const stableSnapshot=x=>JSON.stringify(x,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+export function appendPatternCheckpoint(baseline,history,next){
+ const a=validatePatternSnapshot(baseline),b=validatePatternSnapshot(next);
+ req(Array.isArray(history)&&history.length<=PATTERN_CHECKPOINT_LIMIT,'연구 이력 형식 오류');
+ const previous=history.map(validatePatternSnapshot);
+ let last=a;for(const row of previous){comparePatternSnapshots(last,row);last=row;}
+ if(b.queryEnd===last.queryEnd&&previous.length){req(stableSnapshot(b)===stableSnapshot(last),'같은 기준일의 다른 기록은 덮어쓰지 않습니다.');return previous;}
+ comparePatternSnapshots(last,b);req(previous.length<PATTERN_CHECKPOINT_LIMIT,'현재 세션의 비교 이력 30건 한도에 도달했습니다.');
+ return [...previous,b];
+}
+export function patternCheckpointRows(baseline,history){
+ const a=validatePatternSnapshot(baseline);req(Array.isArray(history)&&history.length<=PATTERN_CHECKPOINT_LIMIT,'연구 이력 형식 오류');
+ let last=a;const rows=[];for(const snapshot of history){const b=validatePatternSnapshot(snapshot),changes=comparePatternSnapshots(last,b),initial=comparePatternSnapshots(a,b),baseRanks=new Map(initial.map(x=>[x.start+'|'+x.end,x.priorRank]));for(const m of changes)rows.push({...m,queryEnd:b.queryEnd,previousQueryEnd:last.queryEnd,baselineRank:baseRanks.get(m.start+'|'+m.end)??null});last=b;}return rows;
+}

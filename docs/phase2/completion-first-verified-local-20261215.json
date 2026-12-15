@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "ce14d40b97124cfb29ed09cabd2f72284348e4b1",
+  "verifiedDevHead": "4581239cce6de8780b7cc9f1ad9d8713055ae584",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -347,16 +347,75 @@
       "remaining": [
         "Physical mobile device and multi-touch acceptance; any additional direct manipulation of the full long-history chart remains separate"
       ]
+    },
+    {
+      "id": "19-4",
+      "stage": "D3",
+      "original": "현재 추세와 과거 유사사례 5건 기본 중첩 표시",
+      "scope": "Pilot default five and actual zero cases, matching current/historical dates and distances, actual counts and no fabricated statistics",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "131bbb8d067e71376f09b3501175a2eb01963d23",
+          "result": "Default five overlays and current path, exact case dates and distance, zero-match synthetic fixture with no invented statistics"
+        }
+      ],
+      "ci": {
+        "runId": 49495702402,
+        "jobId": 152373030699,
+        "test": "Explicit residual 309 requirements 19-4 19-6 overlay and long map",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual market similarity validity; actual user acceptance"
+      ]
+    },
+    {
+      "id": "19-6",
+      "stage": "D3",
+      "original": "장기 주가 그래프에 과거 유사구간 표시",
+      "scope": "Pilot map geometry and exact interval dates, matching detail, selected marker and visual style after responsive resize",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "blob": "4565c17a52f4394c555e9820f7de4fdd791879c6",
+          "result": "Plotted date metadata, selected-case retention, non-intercepting query outline"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "131bbb8d067e71376f09b3501175a2eb01963d23",
+          "result": "All mapped interval geometry, case detail and retained selected styling after viewport resize"
+        }
+      ],
+      "ci": {
+        "runId": 49495702402,
+        "jobId": 152373030699,
+        "test": "Explicit residual 309 requirements 19-4 19-6 overlay and long map",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual market data and physical device acceptance"
+      ]
     }
   ],
   "pending": [
     {
-      "id": "19-4",
-      "reason": "Default five and actual zero match handling with matching dates/distances require exact candidate verification"
+      "id": "20-5",
+      "reason": "Local checkpoint history exact CI pending; continuous tracking and server remain separate"
     },
     {
-      "id": "19-6",
-      "reason": "Long chart plotted positions, selected case detail and responsive selection require exact candidate verification"
+      "id": "20-6",
+      "reason": "Local chronological rank and distance history exact CI pending; actual cause and persistent history remain separate"
     }
   ],
   "counts": {
@@ -367,13 +426,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 9,
+    "developmentCompletionVerified": 11,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 9,
-      "B": 251,
+      "A": 11,
+      "B": 250,
       "C": 215,
-      "D": 60
+      "D": 59
     }
   },
   "authorization": {
