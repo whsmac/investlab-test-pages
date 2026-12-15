@@ -1,4 +1,4 @@
-name: Residual 416-417 exact candidate policy proximity denominator and scope (NO DEPLOY)
+name: Residual 418-419 exact candidate completion evidence and preservation (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 417
-            sha: 3b52bb81feb2d4db09079b437f8c57bdd4300454
+          - stage: 419
+            sha: 2feed10056c5181ddcadd90084e91a34c5838348
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -176,8 +176,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 417
-            sha: 3b52bb81feb2d4db09079b437f8c57bdd4300454
+          - stage: 419
+            sha: 2feed10056c5181ddcadd90084e91a34c5838348
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -197,8 +197,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 417
-            sha: 3b52bb81feb2d4db09079b437f8c57bdd4300454
+          - stage: 419
+            sha: 2feed10056c5181ddcadd90084e91a34c5838348
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -246,8 +246,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 417
-            sha: 3b52bb81feb2d4db09079b437f8c57bdd4300454
+          - stage: 419
+            sha: 2feed10056c5181ddcadd90084e91a34c5838348
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
