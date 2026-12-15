@@ -29,7 +29,7 @@ test('actual Python readiness export passes strict JS display contract; tampered
   const p=generate(dir,'normal'),r=readLaborReadiness(p,{consent:true});assert.equal(r.plannedCount,3);assert.equal(r.periods[0].uniqueLaborPairs,1);assert.equal(r.periods[0].sharedLaborPairsBetweenGroups,1);assert.equal(r.backtestEligible,false);
   const b=readLaborReadiness(generate(dir,'boundary'),{consent:true});assert.equal(b.crossBoundaryAnchors.length,2);assert.equal(b.outsidePeriodAnchors.length,1);
   assert.throws(()=>readLaborReadiness(p));
-  for(const mutate of [x=>x.actualPerformanceVerified=true,x=>x.periods[0].includedAnchors++,x=>x.periods[0].sharedLaborPairsBetweenGroups=0,x=>x.periods[0].groups.control.declaredMinimumMet=true,x=>x.periods[0].outcomes=[],x=>x.outsidePeriodAnchors=['2024-01-04'],x=>x.sectorIds.push(x.benchmarkId)]){
+  for(const mutate of [x=>x.actualPerformanceVerified=true,x=>x.periods[0].includedAnchors++,x=>x.periods[0].sharedLaborPairsBetweenGroups=0,x=>x.periods[0].groups.control.declaredMinimumMet=true,x=>x.periods[0].outcomes=[],x=>x.outsidePeriodAnchors=['2024-01-04'],x=>x.sectorIds.push(x.benchmarkId),x=>{const a=x.periods[0];a.groups['peak-signal'].uniqueLaborPairs=0;a.groups['peak-signal'].repeatedAnchors=a.groups['peak-signal'].anchors;a.sharedLaborPairsBetweenGroups=0;}]){
    const x=structuredClone(p);mutate(x);assert.throws(()=>readLaborReadiness(x,{consent:true}));
   }
  }finally{rmSync(dir,{recursive:true,force:true});}

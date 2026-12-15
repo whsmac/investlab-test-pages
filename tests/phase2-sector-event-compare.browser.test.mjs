@@ -29,12 +29,25 @@ test('private labor coverage panel rejects tampering and clears on tab change, n
  await upload(laborReadinessFixture());await p.waitForFunction(()=>document.querySelector('#lrStatus').textContent.includes('전달 형식 검사만'));
  assert.match(await p.locator('#lrOutput').innerText(),/전체 계획 5건 · 기간 내 3건 · 경계 이탈 1건 · 지정기간 외 1건/);
  assert.match(await p.locator('#lrOutput').innerText(),/고유 월간 기간쌍 1건 · 반복 기준일 1건 · 두 집단 공통 월간 기간쌍 1건/);
- assert.match(await p.locator('#lrOutput').innerText(),/통계적 충분성 아님/);
+ assert.match(await p.locator('#lrOutput').innerText(),/통계적 충분성 아님/);assert.match(await p.locator('#lrOutput').innerText(),/전체 유효 분석 사례 2건 · 기간 내 제외 1건/);
  await p.locator('#lrOutput details').first().locator('summary').click();assert.match(await p.locator('#lrOutput').innerText(),/fixture-other · 업종 자료 결측·지연 1건/);
  assert.equal(await p.locator('#laborReadinessStudy').evaluate(n=>n.scrollWidth>n.clientWidth+4),false);
+ for(const bytes of [Buffer.alloc(0),Buffer.from([0xff,0xfe]),Buffer.from('{'),Buffer.alloc(1000001,32)]){
+  await p.locator('#lrFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:bytes});
+  await p.waitForFunction(()=>document.querySelector('#lrStatus').textContent.includes('표시 보류'));assert.equal(await p.locator('#lrOutput').innerText(),'');
+ }
  await upload({...laborReadinessFixture(),backtestEligible:true});await p.waitForFunction(()=>document.querySelector('#lrStatus').textContent.includes('표시 보류'));assert.equal(await p.locator('#lrOutput').innerText(),'');
  await upload(laborReadinessFixture());await p.waitForFunction(()=>document.querySelector('#lrStatus').textContent.includes('전달 형식 검사만'));
  await p.locator(tab==='evtTab1'?'#evtTab2':'#evtTab1').click();await p.locator('#'+tab).click();assert.equal(await p.locator('#lrOutput').innerText(),'');assert.equal(await p.locator('#lrFile').isDisabled(),true);
+ await p.locator('#lrConsent').check();
+ // Hold the file read until an explicit release, then invalidate consent by
+ // hiding and showing the tab in one task. The stale bytes must not reappear.
+ await p.evaluate(()=>{const original=File.prototype.arrayBuffer;File.prototype.arrayBuffer=function(){const self=this;return new Promise(resolve=>{window.__releaseRead=()=>resolve(original.call(self));});};});
+ await upload(laborReadinessFixture());await p.waitForFunction(()=>typeof window.__releaseRead==='function');
+ await p.evaluate(()=>{const tab=document.querySelector('#laborReadinessStudy').closest('[role=tabpanel]');tab.hidden=true;tab.hidden=false;});
+ await p.waitForFunction(()=>!document.querySelector('#lrConsent').checked);
+ await p.evaluate(()=>window.__releaseRead());await p.waitForFunction(()=>document.querySelector('#lrStatus').textContent==='자료 미연결');
+ assert.equal(await p.locator('#lrOutput').innerText(),'');assert.equal(await p.locator('#lrFile').isDisabled(),true);
  assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
 });

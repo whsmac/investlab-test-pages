@@ -12,6 +12,7 @@ function render(r){
  add(root,'p','연구 기준일 '+r.cutoff+' · 비교지수 '+r.benchmarkId+' · '+(r.returnBasis==='price'?'가격 수익률':'총수익률')+' · 월간 실업률 시차 '+r.monthLag+'개월');
  add(root,'p','비교 업종 '+r.sectorIds.length+'개: '+r.sectorIds.join(' · '));
  add(root,'p','전체 계획 '+r.plannedCount+'건 · 기간 내 '+r.periods.reduce((s,p)=>s+p.plannedAnchors,0)+'건 · 경계 이탈 '+r.crossBoundaryAnchors.length+'건 · 지정기간 외 '+r.outsidePeriodAnchors.length+'건');
+ add(root,'p','전체 유효 분석 사례 '+r.periods.reduce((s,p)=>s+p.includedAnchors,0)+'건 · 기간 내 제외 '+r.periods.reduce((s,p)=>s+p.plannedAnchors-p.includedAnchors,0)+'건');
  add(root,'p','집단별 고유 월간 기간쌍 최소 '+r.minUniqueLaborPairsPerGroup+'건 (연구계획 지정값, 통계적 충분성 아님)');
  for(const p of r.periods){
   const a=add(root,'article','');add(a,'h3',p.id+' · '+p.start+' ~ '+p.end);
@@ -39,5 +40,6 @@ file.addEventListener('change',async()=>{const f=file.files[0];clear('자료 검
  render(readLaborReadiness(raw,{consent:true}));
  }catch{if(n===epoch){root.replaceChildren();status.textContent='표시 보류: 자료 형식, 분모, 이용조건 또는 파일 크기를 확인하세요.';}}
 });
-new MutationObserver(()=>{if(tab.hidden)reset();}).observe(tab,{attributes:true,attributeFilter:['hidden']});
+// A hide followed by a synchronous show still invalidates an in-flight read.
+new MutationObserver(records=>{if(tab.hidden||records.some(r=>r.oldValue===null))reset();}).observe(tab,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);reset();

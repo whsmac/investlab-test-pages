@@ -13,7 +13,7 @@ const n=x=>Number.isInteger(x)&&x>=0&&x<=10000;
 const txt=(x,max=150)=>typeof x==='string'&&x.length>0&&x.length<=max&&x.trim()===x;
 function date(x){if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x)||x<'1990-01-01')return false;const d=new Date(x+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===x;}
 function counts(x,allowed,max){req(obj(x)&&Object.entries(x).every(([k,v])=>allowed.includes(k)&&n(v)&&v<=max),'제외 집계 오류');return Object.values(x).reduce((a,b)=>a+b,0);}
-function group(g,min){req(exact(g,['anchors','uniqueLaborPairs','repeatedAnchors','declaredMinimumMet'])&&[g.anchors,g.uniqueLaborPairs,g.repeatedAnchors].every(n)&&g.uniqueLaborPairs+g.repeatedAnchors===g.anchors&&g.declaredMinimumMet===(g.uniqueLaborPairs>=min),'집단 표본 분모 오류');}
+function group(g,min){req(exact(g,['anchors','uniqueLaborPairs','repeatedAnchors','declaredMinimumMet'])&&[g.anchors,g.uniqueLaborPairs,g.repeatedAnchors].every(n)&&g.uniqueLaborPairs+g.repeatedAnchors===g.anchors&&(g.anchors===0||g.uniqueLaborPairs>0)&&g.declaredMinimumMet===(g.uniqueLaborPairs>=min),'집단 표본 분모 오류');}
 export function readLaborReadiness(p,{consent=false}={}){
  req(consent===true&&exact(p,fields)&&p.format===LABOR_READINESS_FORMAT&&p.visibility==='private-local-only'&&['synthetic','user-supplied-unverified'].includes(p.classification),'개인 로컬 자료 형식 및 동의 오류');
  req(flags.every(k=>p[k]===false)&&p.requests===0&&p.databaseWrites===0&&p.localExtractsMatched===true&&p.minimumIsUserDeclaredNotStatistical===true&&p.allPlannedAnchorsAccounted===true,'검증 상태 오류');
