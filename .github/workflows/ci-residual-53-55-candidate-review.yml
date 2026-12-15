@@ -1,4 +1,4 @@
-name: Residual 468 exact meeting consent boundary and cumulative checks (NO DEPLOY)
+name: Residual 469 exact archive consent boundary and cumulative checks (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 468
-            sha: 12aa511e914757601a282e2b92cfd16c188e91dd
+          - stage: 469
+            sha: dd99cb771f29605799cbe140c67c74bbe9cce605
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -214,8 +214,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 468
-            sha: 12aa511e914757601a282e2b92cfd16c188e91dd
+          - stage: 469
+            sha: dd99cb771f29605799cbe140c67c74bbe9cce605
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -235,8 +235,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 468
-            sha: 12aa511e914757601a282e2b92cfd16c188e91dd
+          - stage: 469
+            sha: dd99cb771f29605799cbe140c67c74bbe9cce605
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -284,8 +284,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 468
-            sha: 12aa511e914757601a282e2b92cfd16c188e91dd
+          - stage: 469
+            sha: dd99cb771f29605799cbe140c67c74bbe9cce605
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
