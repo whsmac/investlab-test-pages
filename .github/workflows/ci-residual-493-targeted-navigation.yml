@@ -1,4 +1,4 @@
-name: Residual 605-606 offline follow-up record and regression (NO DEPLOY)
+name: Residual 607 event detail path classification regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,23 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e2878786e2e96ba254d90f32c14148b677115227
-          fetch-depth: 2
+          ref: 8f37f3ef72eb4c8686f681bb045c13d8ce19883c
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "e2878786e2e96ba254d90f32c14148b677115227"
+        run: test "$(git rev-parse HEAD)" = "8f37f3ef72eb4c8686f681bb045c13d8ce19883c"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Event engine regression and approved requirement audit
+      - name: Event engine and notebook regression and approved requirement audit
         run: |
-          node --test tests/phase2-event-discovery.test.mjs
+          node --test tests/phase2-event-discovery.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-index-contribution.test.mjs
           node scripts/audit-phase2-requirements.mjs
-      - name: Check research record and documentation only change
+      - name: Install browser test dependency
         run: |
-          test -f docs/phase2/research/residual-605-606-offline-followup-20261216.md
-          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "docs/phase2/research/residual-605-606-offline-followup-20261216.md"
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Offline event detail and follow-up regression
+        run: node --test tests/market-inflection.browser.test.mjs
