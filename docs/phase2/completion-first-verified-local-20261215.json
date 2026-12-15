@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "7e2aa2ab8b8b582b1a14b7d16ee775bd9520c16d",
+  "verifiedDevHead": "a9c99b48cf0f948d6863b324b9857683443d6284",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7049,6 +7049,43 @@
       },
       "remaining": [
         "Actual shared server retrieval and domain-specific source evidence verification, actual daily/weekly/monthly workflow, actual user acceptance and model propagation prohibition remain; retain B. No approvals inferred."
+      ]
+    },
+    {
+      "ids": [
+        "14-2",
+        "14-3",
+        "14-4",
+        "14-6",
+        "23-11"
+      ],
+      "stage": "D1/D4",
+      "scope": "644 A-01 actual existing user-uploaded official-government-labelled FRB H.6 SA M2, FRB G.17 SA total industrial production, and BLS LNS14000000 unemployment descriptive comparison in exact common observation months 2024-01 to 2026-10: 34 planned, 33 joint numeric, 31 adjacent changes and 20 twelve-month changes without bridging 2025-10. Simultaneous positive M2/IP growth and annual unemployment rise 14/20; observed signs are not validated risk orientation, independent evidence or predictive score. Separate JS and Python calculations match on rendered existing Library content; exact candidate CI verifies Python synthetic reproduction tests and JSON plus requirements audit, not independently re-reading actual source bytes. Raw files not redistributed; no new external collection.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_macro_labor_reproduce.py",
+          "blob": "d2ac4b00005ace879b6481624cced0fe26e38283"
+        },
+        {
+          "path": "tests/test_phase2_a01_macro_labor_reproduce.py",
+          "blob": "a79ab0aecf1ef3148cdc42c7077bc991ef14e047"
+        },
+        {
+          "path": "docs/phase2/a01-macro-labor-direction-descriptive-644-20261216.json",
+          "blob": "bf6deb09f2a3366645c652295873dedaff64e829"
+        }
+      ],
+      "ci": {
+        "runId": 49630136507,
+        "jobId": 152848652211,
+        "test": "Exact candidate SHA; 2 synthetic Python offline reproduction tests, aggregate JSON parse, 587-row requirements audit. Actual local calculations separately matched JS and Python.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Original source authentication and time availability not independently repeated; genuine index rights, event/control sample, market returns/drawdown, predictive performance, risk weights and actual operational acceptance remain pending. No count promotion."
       ]
     }
   ]
