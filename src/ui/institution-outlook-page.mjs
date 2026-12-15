@@ -27,12 +27,13 @@ function show(resetTarget=false){
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
  $('contributionReview').hidden=select.value!=='performance'||!loaded;$('contributionResult').replaceChildren();if(loaded&&select.value==='performance')renderContribution();
  $('externalAnalystResult').replaceChildren();renderExternalEditor();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
- $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';renderUnitConversion();
- if(!loaded){clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
+ $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';
+ if(!loaded){renderUnitConversion();clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
  const opts={asOf:new Date().toISOString(),ticker:$('institutionTicker').value,unit:$('institutionUnit').value};
  const all=inspectInstitutionStatements(records,opts),prior=resetTarget?'':$('institutionTarget').value;
  $('institutionTarget').replaceChildren(new Option('전체',''),...all.targets.map(t=>new Option(t,t)));
  if(all.targets.includes(prior))$('institutionTarget').value=prior;
+ renderUnitConversion();
  const r=inspectInstitutionStatements(records,{...opts,target:$('institutionTarget').value});
  $('institutionReviewStatus').textContent='사용자 입력 자료 · 입력 금융그룹 '+r.receivedGroupCount+'개 · 독립 원문 검증 0개 · 모델 반영 없음';
  if(!r.latest.length)line(root,'p','선택 조건의 확보자료 없음 · 미발표를 의미하지 않음');
