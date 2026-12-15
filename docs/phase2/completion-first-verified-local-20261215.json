@@ -1174,6 +1174,52 @@
       "remaining": [
         "Actual printer / browser PDF save and user/device acceptance; actual shared server and data remain separate."
       ]
+    },
+    {
+      "id": "25-86",
+      "stage": "D9",
+      "original": "월간 회의자료 작성 기능의 실용적 간소화",
+      "scope": "Local simple monthly discussion sheet uses the same candidate list, manual selection, inclusion/exclusion and ordering, source review and stance classification, report build and agenda; no separate advanced report editor. Actual shared member workflow and real research evidence remain separate.",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "76a7f9b7df7044b49f542da61d0cb4c04a09d291"
+        },
+        {
+          "path": "src/analysis/shared-report-selection.mjs",
+          "blob": "40ec2c4fbdf3e9c386e09bd8d97cd91580c65bb6"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "tests/shared-report-selection.test.mjs",
+          "blob": "232d446bf1394fef6f5fa3c562ad0eddd841f804"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "59064e4bc75de4c737bb9c8e23bd5d7804d5ec8b"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "ci": {
+        "runId": 49529851364,
+        "jobId": 152491010683,
+        "test": "shared report generated from same workspace, archived and read in overview; include, exclude and reinclude preserve explicit order and source map; move both directions, keep classification, respect boundaries",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared server and real research inputs, real monthly meeting and device/user acceptance."
+      ]
     }
   ],
   "pending": [
@@ -1206,11 +1252,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 29,
+    "developmentCompletionVerified": 30,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 29,
-      "B": 242,
+      "A": 30,
+      "B": 241,
       "C": 206,
       "D": 58
     }

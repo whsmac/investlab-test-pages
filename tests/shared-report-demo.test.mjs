@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';import {assembleSharedReport,reportCandidates,appendReportVersion,readSharedReport,searchSharedReports} from '../src/analysis/shared-report-demo.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';import {assembleSharedReport,reportPeriod,reportCandidates,appendReportVersion,readSharedReport,searchSharedReports} from '../src/analysis/shared-report-demo.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),base={entry_kind:'research',title:'금리',body:'합성 가설',topic:'rates',ticker:'NDX',source_module:'08',published_date:null,parent_ids:[]};
 let records=[];for(const [n,date,extra] of [[1,'2026-12-01T00:00:00Z',{}],[2,'2026-12-13T15:00:00Z',{entry_kind:'feedback',parent_ids:[id(1)],body:'반론'}],[3,'2026-12-14T04:00:00Z',{}]])records=appendDemoShared(records,{...base,...extra,request_id:id(n+10)},{author:'A',id:id(n),now:date,consent:true}).records;
 const opts={records,kind:'daily',end:'2026-12-14',asOf:'2026-12-14T03:00:00Z',id:'r',selectedIds:[id(2),id(1)],stances:{[id(2)]:'counter'},agenda:'검증 필요'};
@@ -37,4 +37,24 @@ test('new report retains a minimal in-period derived witness for an older select
  assert.deepEqual(r.records.map(x=>x.id),[id(1),id(10)]);
  assert.deepEqual(r.selectedIds,[id(1)]);assert.equal(r.rootCount,1);
  assert.deepEqual(readSharedReport(r,{consent:true}),r);
+});
+
+test('25-25 weekly monthly custom period and KST candidate boundaries',()=>{
+ const asOf='2026-12-14T03:00:00Z',end='2026-12-14';
+ const weekly={kind:'weekly',end,asOf},monthly={kind:'monthly',end,asOf},custom={kind:'custom',start:'2026-12-14',end,asOf};
+ assert.deepEqual(reportPeriod(weekly),{start:'2026-12-08',end});
+ assert.deepEqual(reportPeriod(monthly),{start:'2026-12-01',end});
+ assert.deepEqual(reportPeriod(custom),{start:end,end});
+ let rr=[];
+ for(const [n,date,extra] of [[21,'2026-11-30T14:59:00Z',{}],[22,'2026-11-30T15:00:00Z',{}],[23,'2026-12-07T14:59:00Z',{}],[24,'2026-12-07T15:00:00Z',{}],[25,'2026-12-13T15:00:00Z',{entry_kind:'feedback',parent_ids:[id(21)]}],[26,'2026-12-14T03:01:00Z',{}]])rr=appendDemoShared(rr,{...base,...extra,request_id:id(n+100)},{author:'A',id:id(n),now:date,consent:true}).records;
+ assert.deepEqual(reportCandidates(rr,weekly).map(x=>x.id),[id(25),id(24),id(21)]);
+ assert.deepEqual(reportCandidates(rr,monthly).map(x=>x.id),[id(25),id(24),id(23),id(22),id(21)]);
+ const c=reportCandidates(rr,custom);assert.deepEqual(c.map(x=>x.id),[id(25),id(21)]);
+ assert.equal(c[0].reason,'기간 내 등록');assert.equal(c[1].reason,'기간 내 토론의 원본');
+ const snapshot=assembleSharedReport({records:rr,...custom,id:'custom-period',selectedIds:[id(21),id(25)]},{consent:true});
+ assert.equal(snapshot.start,end);assert.equal(snapshot.end,end);assert.deepEqual(readSharedReport(snapshot,{consent:true}),snapshot);
+ assert.throws(()=>reportPeriod({...custom,start:'2026-12-15'}));
+ assert.throws(()=>reportPeriod({...custom,end:'2026-12-15'}));
+ assert.throws(()=>reportPeriod({...custom,start:'2025-12-12'}));
+ assert.throws(()=>reportPeriod({...custom,start:'2026-02-30'}));
 });
