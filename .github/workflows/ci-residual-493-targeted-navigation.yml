@@ -1,4 +1,4 @@
-name: Residual 643 scoped shared risk research lookup (NO DEPLOY)
+name: Residual 644 A-01 macro labor offline reproducibility (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,24 +7,19 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7e2aa2ab8b8b582b1a14b7d16ee775bd9520c16d
+          ref: a9c99b48cf0f948d6863b324b9857683443d6284
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "7e2aa2ab8b8b582b1a14b7d16ee775bd9520c16d"
+        run: test "$(git rev-parse HEAD)" = "a9c99b48cf0f948d6863b324b9857683443d6284"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Risk research unit and requirements audit
+      - name: Offline reproduction synthetic checks and requirements audit
         run: |
-          node --test tests/overview-risk-review.test.mjs tests/shared-knowledge-lookup.test.mjs tests/shared-market-risk-link-review.test.mjs
+          python3 -m unittest discover -s tests -p 'test_phase2_a01_macro_labor_reproduce.py'
+          python3 -m json.tool docs/phase2/a01-macro-labor-direction-descriptive-644-20261216.json > /dev/null
           node scripts/audit-phase2-requirements.mjs
-      - name: Install browser test dependency
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
-      - name: Offline overview and shared lookup regression
-        run: node --test tests/overview-risk-review.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/market-overview.browser.test.mjs
