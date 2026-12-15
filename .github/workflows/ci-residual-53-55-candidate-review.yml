@@ -1,4 +1,4 @@
-name: Residual 242 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 243 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 242
-            sha: b687a93469a7f29d98651c8ba681ef0a95954914
+          - stage: 243
+            sha: d7bf02413a4b7c692e7ebd985db0bb274d5e5c59
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -52,8 +52,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 242
-            sha: b687a93469a7f29d98651c8ba681ef0a95954914
+          - stage: 243
+            sha: d7bf02413a4b7c692e7ebd985db0bb274d5e5c59
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -73,8 +73,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 242
-            sha: b687a93469a7f29d98651c8ba681ef0a95954914
+          - stage: 243
+            sha: d7bf02413a4b7c692e7ebd985db0bb274d5e5c59
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -116,14 +116,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-242:
+  residual-243:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 242
-            sha: b687a93469a7f29d98651c8ba681ef0a95954914
+          - stage: 243
+            sha: d7bf02413a4b7c692e7ebd985db0bb274d5e5c59
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -307,6 +307,8 @@ jobs:
         run: |
           node --test tests/phase2-local-integration-handoff.test.mjs
           python -m unittest discover -s tests -p test_phase2_sec_accession_review.py
+      - name: Explicit residual 243 renewed official acquisition audit
+        run: node --test tests/phase2-official-acquisition-renewal.test.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
