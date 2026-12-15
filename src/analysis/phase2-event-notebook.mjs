@@ -14,6 +14,14 @@ const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&instant(s+'T00:
 const domains=new Set(RISK_DOMAINS.map(d=>d.id));
 const clone=v=>JSON.parse(JSON.stringify(v));
 function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1000&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}}
+// Exact event identity only. Same index/date is a review hint, not a duplicate decision.
+export function notebookExistingEvent(records,event){
+ if(!event)return {exact:[],nearby:[]};
+ req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date),'선택 사건 식별 오류');
+ const same=records.filter(r=>r.event.ticker===event.ticker&&r.event.date===event.date);
+ const summary=r=>({id:r.id,title:r.title,status:r.status,version:r.versions.length,eventId:r.event.id});
+ return {exact:same.filter(r=>r.event.id===event.id).map(summary),nearby:same.filter(r=>r.event.id!==event.id).map(summary)};
+}
 export function emptyNotebook(){return {format:NOTEBOOK_FORMAT,entries:[]};}
 export function reviewNotebook(packet,{consent=false,asOf}={}){
  const now=instant(asOf);req(consent===true&&now!==null&&exact(packet,['format','entries'])&&packet.format===NOTEBOOK_FORMAT&&Array.isArray(packet.entries)&&packet.entries.length<=500,'연구기록 형식/이용조건 오류');
