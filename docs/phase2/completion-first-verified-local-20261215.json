@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "d9eab435421391253ad39768024f6bb018a69133",
+  "verifiedDevHead": "39eacffcb723799451cb9923d7b1608816e3df7b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2491,6 +2491,44 @@
       "remaining": [
         "Independent actual institution report verification and physical/user acceptance; initial run 49599716530 exposed group selection state lost during target filtering, corrected."
       ]
+    },
+    {
+      "id": "27-13",
+      "stage": "D6",
+      "original": "기관 전망 발표자료의 조회기간 선택 기능 적용",
+      "scope": "Publication windows all/1/3/6/12 months, latest cards aligned with target graph and comparable group summary; exact UTC inclusive boundary tested, preceding revision evidence preserved; full supplied counts separate from filtered displayed counts, no deletion of original statements. Synthetic browser fixtures.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "0c555166cd27f3b494a697d8d5efe3463a1a54a1"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "8cd01534bce2ec8be0c0dcf36d27fd6fce02dcc1"
+        },
+        {
+          "path": "src/analysis/phase2-institution-group-summary.mjs",
+          "blob": "a09330a02e8867d2d345ef2d2e44da738cc54dec"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "b20347b708f5f44a4d48f08da1ec7bdf7e7b6a74"
+        }
+      ],
+      "ci": {
+        "runId": 49600651500,
+        "jobId": 152742705043,
+        "test": "Exact candidate SHA; 57 unit tests; 587-row audit; 7 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual report provenance, historical availability and physical/user acceptance remain separate."
+      ]
     }
   ],
   "pending": [
@@ -2523,12 +2561,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 60,
+    "developmentCompletionVerified": 61,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 60,
+      "A": 61,
       "B": 218,
-      "C": 204,
+      "C": 203,
       "D": 53
     }
   },
