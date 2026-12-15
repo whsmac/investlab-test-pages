@@ -2,7 +2,7 @@
 import {validateArchive,fingerprint} from './briefing-review-archive.mjs';
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===keys.slice().sort().join('|');
 const req=(ok,msg)=>{if(!ok)throw Error(msg);};
-const DAY=86400000,fmt=n=>new Date(n).toISOString().slice(0,10),day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&fmt(Date.parse(x))===x;
+const DAY=86400000,RESEARCH_START='2000-01-01',fmt=n=>new Date(n).toISOString().slice(0,10),day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&fmt(Date.parse(x))===x;
 const kst=t=>fmt(Date.parse(t)+9*3600000),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const kinds={decline:['decline'],surge:['surge'],weekly:['weekly_below','weekly_above']},prefix={decline:'DD-',surge:'UP-',weekly:'MA-'};
 const flags=['calendar_verified','first_available_verified','backtest_eligible','actual_alerts_enabled'];
@@ -19,12 +19,14 @@ const key=e=>e.id+'|'+e.version;
 export async function eventClaims(packet,eventId,archive,records,{days=30,basis='published'}={}){
  const p=validateAnchors(packet),event=p.events.find(e=>e.id===eventId);
  req(event&&[7,30,90].includes(days)&&['published','registered'].includes(basis),'사례 선택 오류');
- const cutoff=event.context_cutoff_date,start=fmt(Date.parse(cutoff)-days*DAY);
+ req(event.observation_date>=RESEARCH_START,'2000년 이전 사건은 연구 대상 제외');
+ const cutoff=event.context_cutoff_date,requestedStart=fmt(Date.parse(cutoff)-days*DAY),start=requestedStart<RESEARCH_START?RESEARCH_START:requestedStart;
  const batches=await validateArchive(archive,records),groups=new Map(),undated=new Set(),outside=new Set(),sameDay=new Set();
  for(const b of batches)for(const {entry:e,annotation:a} of b.rows){
   // Untagged broad claims are allowed but identified separately. Explicit other tickers excluded.
   if(e.tickers.length&&!e.tickers.includes(p.ticker))continue;
   const k=key(e),date=basis==='published'?e.publishedDate:e.registeredDate;
+  if([e.publishedDate,e.observedDate,e.registeredDate].some(d=>d&&d<RESEARCH_START)){outside.add(k);continue;}
   if(!date){undated.add(k);continue;}
   if(date===cutoff){sameDay.add(k);continue;}
   if(date<start||date>=cutoff){outside.add(k);continue;}
