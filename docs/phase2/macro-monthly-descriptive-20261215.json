@@ -1,0 +1,97 @@
+{
+  "format": "INVESTLAB_MACRO_MONTHLY_DESCRIPTIVE_V1",
+  "classification": "observed-current-snapshot-descriptive-only",
+  "reviewDate": "2026-12-15",
+  "months": [
+    {
+      "month": "2026-01",
+      "days": 20
+    },
+    {
+      "month": "2026-02",
+      "days": 19
+    },
+    {
+      "month": "2026-03",
+      "days": 22
+    },
+    {
+      "month": "2026-04",
+      "days": 22
+    },
+    {
+      "month": "2026-05",
+      "days": 20
+    },
+    {
+      "month": "2026-06",
+      "days": 21
+    },
+    {
+      "month": "2026-07",
+      "days": 22
+    },
+    {
+      "month": "2026-08",
+      "days": 21
+    },
+    {
+      "month": "2026-09",
+      "days": 21
+    },
+    {
+      "month": "2026-10",
+      "days": 21
+    },
+    {
+      "month": "2026-11",
+      "days": 19
+    }
+  ],
+  "pairedDailyDates": 228,
+  "levelPairs": 11,
+  "changePairs": 10,
+  "correlations": {
+    "mean": {
+      "levels": {
+        "nominal2": -0.843344,
+        "nominal10": -0.813803,
+        "real10": -0.881268,
+        "nominalSlope": 0.808828,
+        "inflationCompensationProxy": 0.585284
+      },
+      "changes": {
+        "nominal2": 0.190857,
+        "nominal10": 0.231038,
+        "real10": -0.156299,
+        "nominalSlope": 0.026125,
+        "inflationCompensationProxy": 0.564256
+      }
+    },
+    "last": {
+      "levels": {
+        "nominal2": -0.827091,
+        "nominal10": -0.765168,
+        "real10": -0.834481,
+        "nominalSlope": 0.747721,
+        "inflationCompensationProxy": 0.453837
+      },
+      "changes": {
+        "nominal2": 0.108785,
+        "nominal10": 0.089464,
+        "real10": 0.024565,
+        "nominalSlope": -0.019239,
+        "inflationCompensationProxy": 0.172594
+      }
+    }
+  },
+  "partialDecemberExcluded": true,
+  "officialCalendarVerified": false,
+  "historicalAvailabilityVerified": false,
+  "causalEffectVerified": false,
+  "predictiveResults": null,
+  "marketReturnsUsed": false,
+  "modelEligible": false,
+  "requests": 0,
+  "databaseWrites": 0
+}
