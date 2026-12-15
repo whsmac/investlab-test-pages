@@ -42,3 +42,14 @@ test('602 linked availability declarations never imply verified first access',()
  for(const [patch,status] of [[{sourceUrl:'https://example.org/other'},'source-mismatch'],[{publishedAt:'2024-01-01T11:00:00Z'},'publication-mismatch'],[{availableAt:'2024-01-01T11:59:59Z'},'before-publication'],[{availableAt:'2024-04-02T00:00:00Z'},'after-cutoff']]){const y=run([{...n,...patch}]).rows[0];assert.equal(y.status,status);assert.equal(y.evidence,null);}
  assert.equal(run([{...n,publishedAt:'2024-01-01T21:00:00+09:00'}]).rows[0].status,'declared-local');assert.equal(run([{...n,statementId:'other'}]).unlinkedNotes,1);assert.equal(run([n],[a,b,{...a,id:'future',publishedAt:'2024-05-01T12:00:00Z'}]).futureStatements,1);assert.throws(()=>run([n,n]));assert.throws(()=>run([n],[a,b],{...opts,consent:false}));
 });
+
+
+test('603 explicit allocation and industry outlook text stays separate from numerical forecast and direction',()=>{
+ const n={statementId:'a',direction:null,directionQuote:null,basis:null,conditions:null,uncertainty:null,sourceUrl:url,availableAt:'2024-01-01T11:00:00Z',allocationOutlook:'synthetic equity weight 60%',industryOutlook:'synthetic semiconductor outlook'};
+ const run=(note)=>reviewInstitutionDirections({format:DIRECTION_FORMAT,notes:[note]},[a,b],opts),r=run(n),x=r.rows.find(x=>x.record.id==='a');
+ assert.equal(x.direction,'unclassified');assert.equal(x.record.value,a.value);assert.equal(x.evidence.allocationOutlook,n.allocationOutlook);assert.equal(x.evidence.industryOutlook,n.industryOutlook);assert.equal(r.modelEligible,false);assert.equal(r.sourceVerified,false);
+ assert.equal(run({...n,sourceUrl:'https://example.org/other'}).rows.find(x=>x.record.id==='a').evidence,null);
+ assert.equal(run({...n,availableAt:'2024-01-01T13:00:00Z'}).rows.find(x=>x.record.id==='a').evidence,null);
+ assert.throws(()=>run({...n,allocationOutlook:60}));assert.throws(()=>run({...n,industryOutlook:''}));
+ const {allocationOutlook,industryOutlook,...legacy}=n;assert.equal(run(legacy).rows.find(x=>x.record.id==='a').direction,'unclassified');assert.throws(()=>run({...legacy,allocationOutlook}));
+});
