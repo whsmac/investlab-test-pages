@@ -24,3 +24,16 @@ test('baseline available after input cutoff cannot enter paired sample',()=>{
 });
 
 test('24-10 exact evaluation window updates common sample counts and metrics, including empty and reversed range',()=>{const p=packet();const full=pairedForecastReview(p,opt),one=pairedForecastReview(p,{...opt,from:'2024-01-20'}),empty=pairedForecastReview(p,{...opt,from:'2024-01-26'});assert.deepEqual(full.metrics.map(m=>m.n),[2,2]);assert.deepEqual(one.metrics.map(m=>m.n),[1,1]);assert.deepEqual(one.metrics.map(m=>m.maePctPoints),[6,1]);assert.deepEqual(empty.metrics.map(m=>[m.n,m.maePctPoints,m.directionRate]),[[0,null,null],[0,null,null]]);assert.equal(empty.paired.length,0);assert.throws(()=>pairedForecastReview(p,{...opt,from:'2024-02-01'}));assert.equal(full.independentlyVerified,false);assert.equal(full.calendarVerified,false);});
+
+test('404-405 fixed annual growth uses identical sample and preserves zero-growth flat benchmark',()=>{
+ const p=packet(),flat=pairedForecastReview(p,opt),zero=pairedForecastReview(p,{...opt,annualGrowthPct:0}),g=pairedForecastReview(p,{...opt,annualGrowthPct:10});
+ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9);
+ assert.equal(flat.growthBenchmark,undefined);assert.deepEqual(g.audit,flat.audit);assert.equal(g.n,2);
+ const v=100*(Math.pow(1.1,10/365)-1);near(g.growthBenchmark.horizonReturnPct,v);
+ near(g.growthBenchmark.maePctPoints,(Math.abs(v-5)+Math.abs(v+4))/2);assert.equal(g.growthBenchmark.directionRate,.5);
+ for(let i=0;i<2;i++){near(zero.metrics[i].growthImprovementPctPoints,flat.metrics[i].improvementPctPoints);near(g.metrics[i].growthImprovementPctPoints,g.growthBenchmark.maePctPoints-flat.metrics[i].maePctPoints);}
+ const mixed=packet();mixed.forecasts[2].modelVersion='v2';assert.equal(pairedForecastReview(mixed,{...opt,annualGrowthPct:10}).metrics[0].growthImprovementPctPoints,null);
+ assert.equal(pairedForecastReview(p,{...opt,annualGrowthPct:10,from:'2024-01-26'}).growthBenchmark.maePctPoints,null);
+ for(const x of [-1,101,NaN,'10'])assert.throws(()=>pairedForecastReview(p,{...opt,annualGrowthPct:x}));
+ assert.equal(g.modelPromotionAllowed,false);assert.equal(g.actualForecastCount,0);
+});
