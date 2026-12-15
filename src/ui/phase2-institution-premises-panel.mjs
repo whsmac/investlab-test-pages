@@ -25,6 +25,9 @@ function drawDirections(r){
   add(a,'h4',d.institution+' · '+d.ticker+' · '+d.target+' · '+d.scenario);
   add(a,'p','발표 '+d.publishedAt+' · 방향 '+direction[x.direction]+' · '+reasons[x.status]);
   add(a,'p','방향 원문: '+(e?.directionQuote??'미확인'));add(a,'p','판단 근거: '+(e?.basis??'미확인'));add(a,'p','조건: '+(e?.conditions??'미확인'));add(a,'p','불확실성: '+(e?.uncertainty??'미확인'));
+  add(a,'p','투자비중 원문: '+(e?.allocationOutlook??'미확인')).dataset.qualitativeAllocation=d.id;
+  add(a,'p','산업전망 원문: '+(e?.industryOutlook??'미확인')).dataset.qualitativeIndustry=d.id;
+  add(a,'p','정성 근거는 목표지수·예상수익률·수치 범위 통계로 환산하지 않습니다.');
   if(e)add(a,'p','선언 가용 시각 '+e.availableAt+' · 독립 검증 전');
   const link=add(a,'a','발표 원문: '+d.sourceTitle);link.href=d.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
  }
