@@ -1,4 +1,4 @@
-name: Residual 589 institution direction evidence regression (NO DEPLOY)
+name: Residual 590 institution scope and forecast period separation regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 520b273941c9c356ce3ad14eb1e727ac842280dc
+          ref: bba72b032877c1a949168ed1acbb538245145ecd
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "520b273941c9c356ce3ad14eb1e727ac842280dc"
+        run: test "$(git rev-parse HEAD)" = "bba72b032877c1a949168ed1acbb538245145ecd"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
