@@ -1,4 +1,4 @@
-name: Residual 635 shared lookup mobile regression (NO DEPLOY)
+name: Residual 636 shared lookup mobile correction (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d74dc1b701a5620475efd44480815e3af9ab5ae9
+          ref: e61a3455a411cc396d18a7fb43796fb7772b15e3
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "d74dc1b701a5620475efd44480815e3af9ab5ae9"
+        run: test "$(git rev-parse HEAD)" = "e61a3455a411cc396d18a7fb43796fb7772b15e3"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
