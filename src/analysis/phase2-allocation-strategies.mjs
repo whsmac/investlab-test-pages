@@ -55,3 +55,17 @@ export function compareAllocationStrategies(input,config){
  });
  return {ticker:input.ticker,baseDate:input.baseDate,months:input.months,targetDate:base.targetDate,total,reserveFloor:floor,results,assumptionOnly:true,riskSource:'user-declared-prior-hypothesis',actualRiskLinked:false,actualHoldings:false,actualOrders:false,modelEligible:false,intraperiodDrawdownKnown:false,turnoverBasis:'gross-risk-asset-buy-plus-sell-not-net-cash',transactionCostsIncluded:false};
 }
+
+ // Static fee sensitivity on the unchanged gross trade path, not a self-financing rerun.
+export function compareAllocationFeeSensitivity(input,config,{feePct,consent=false}={}){
+ req(consent===true&&Number.isFinite(feePct)&&feePct>=0&&feePct<=5,'가상 매매비용률 0~5% 입력 및 확인 필요');
+ const gross=compareAllocationStrategies(input,config),rate=feePct/100;
+ return {feePct,total:gross.total,method:'unchanged-gross-path-terminal-deduction',results:gross.results.map(p=>{
+  const hold=p.strategies.find(s=>s.strategy==='hold');
+  return {scenario:p.scenario,strategies:p.strategies.map(s=>{
+   const initialFee=s.initialTurnover*rate,laterFee=s.subsequentTurnover*rate,estimatedFee=initialFee+laterFee;
+   const terminalAfterFee=s.finalValue-estimatedFee;
+   return {strategy:s.strategy,grossFinalValue:s.finalValue,initialFee,laterFee,estimatedFee,terminalAfterFee,terminalReturnPct:100*(terminalAfterFee/gross.total-1),differenceVsHold:terminalAfterFee-hold.finalValue,terminalFundingShortfall:Math.max(0,-terminalAfterFee)};
+  })};
+ }),feeAdjustedPath:null,feeAdjustedDrawdown:null,feeAdjustedCash:null,actualFees:false,taxesIncluded:false,modelEligible:false,actualOrders:false};
+}
