@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "ba51ef659722206b9f1d08f148ca253fd8a91df9",
+  "verifiedDevHead": "ecd7f6bc173e05114a73847af3285ab2da0fa4e7",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4155,6 +4155,48 @@
       },
       "remaining": [
         "Actual risk orientation, compound association, historical shock comparison and empirical performance; physical device acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "22-8",
+        "22-19"
+      ],
+      "stage": "D5",
+      "scope": "577 exact candidate ecd7f6b: reuse module 08 compound risk engine in module 10 using explicit local packet and matching index/UTC scenario cutoff, shared evidence grouping, incomplete denominator, no change to assumptions, context change reset and no storage/network, synthetic tests only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "2aeb29fbe140fcd5f2c659a113be4f141ab18c5d"
+        },
+        {
+          "path": "src/analysis/phase2-long-scenarios.mjs",
+          "blob": "2939441004fb13ecaada5e3fd1966f5e61bafdcd"
+        },
+        {
+          "path": "src/analysis/shared-compound-risk-candidate.mjs",
+          "blob": "29fbd322808aa9a2fc3dec85baefbaaa50f69a4f"
+        },
+        {
+          "path": "tests/shared-compound-risk-candidate.test.mjs",
+          "blob": "c98d9b99bb248f1540dfff5b0249bf198265464e"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "549bdaf8d0615319ff4d2f7d75f4c60cba917dab"
+        }
+      ],
+      "ci": {
+        "runId": 49591029256,
+        "jobId": 152708179249,
+        "test": "Exact candidate SHA; 48 unit tests; 587-row audit; 3 browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source/causality and market shock performance; real data and other module integration; operational acceptance."
       ]
     }
   ]
