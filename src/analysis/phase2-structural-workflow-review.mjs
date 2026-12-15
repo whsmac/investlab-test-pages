@@ -12,14 +12,14 @@ export async function reviewStructuralWorkflow(p,{consent=false,asOf}={}){
  const byId=new Map(view.records.map(r=>[r.event.id,r])),selected=new Map(last.selected.map(r=>[r.date,r])),tasks=[];
  for(const [id,h] of history){
   const c=h.candidate,r=byId.get(id),active=current.has(id);
-  const item={identityId:id,candidateId:c.candidateId,ticker:replay.ticker,qualificationDate:c.qualificationDate,firstSeen:h.firstSeen,lastSeen:h.lastSeen,current:active,researchId:r?.id??null,notebookVersion:r?.versions.at(-1)?.version??null,status:null,nextAction:null,observedOutcomeCount:0,forecastEvaluationStatus:'not-a-frozen-forecast'};
+  const item={identityId:id,candidateId:c.candidateId,ticker:replay.ticker,qualificationDate:c.qualificationDate,firstSeen:h.firstSeen,lastSeen:h.lastSeen,current:active,researchId:r?.id??null,notebookVersion:r?.versions.at(-1)?.version??null,notebookStatus:r?.status??null,status:null,nextAction:null,observedOutcomeCount:0,forecastEvaluationStatus:'not-a-frozen-forecast'};
   const finish=(status,nextAction)=>{item.status=status;item.nextAction=nextAction;tasks.push(item)};
   if(r&&(r.event.ticker!==replay.ticker||r.event.date!==c.qualificationDate||instant(r.versions[0].recordedAt)<instant(h.firstSeen))){finish('identity-or-chronology-mismatch','review-link');continue}
   if(!active){finish('historical-identity-only','review-revision-without-overwrite');continue}
   if(!r){finish('unregistered','offer-local-research-draft');continue}
   const lineage=reviewNotebookLineage(p.notebook,{researchId:r.id,consent,asOf}),latest=lineage.rows.at(-1);
-  if(r.status==='completed'){finish('completed-local','manual-reopen-if-needed');continue}
-  if(!latest){finish('process-missing','select-six-stage-research');continue}
+  const completed=r.status==='completed';
+  if(!latest){finish('process-missing',completed?'manual-reopen-and-review-process':'select-six-stage-research');continue}
   const entry=r.versions.find(v=>v.version===latest.notebookVersion);
   if(instant(entry.processRef.asOf)<instant(h.firstSeen)){finish('process-before-discovery','review-chronology');continue}
   const f=r.versions.filter(v=>v.followRef?.processNotebookVersion===latest.notebookVersion).at(-1);
@@ -30,9 +30,10 @@ export async function reviewStructuralWorkflow(p,{consent=false,asOf}={}){
    const atRecording=new Map(vintageAtRecording?.selected.map(x=>[x.date,x])??[]);
    if(f.followRef.source!==source||expected.length!==f.followRef.rows.length||f.followRef.rows.some((x,i)=>expected[i]?.date!==x.date||expected[i]?.status!=='included'||selected.get(x.date)?.close!==x.close||atRecording.get(x.date)?.status!=='included'||atRecording.get(x.date)?.close!==x.close)){finish('followup-source-or-vintage-mismatch','review-original-followup');continue}
    item.observedOutcomeCount=latest.latestFollowup.outcomes.filter(x=>x.status==='observed').length;
+   if(completed){finish('completed-local',item.observedOutcomeCount===6?'manual-reopen-if-needed':'manual-reopen-and-review-followup');continue}
    finish(item.observedOutcomeCount===6?'observation-window-complete':'followup-partial',item.observedOutcomeCount===6?'review-empirical-prerequisites':'offer-followup-extension');continue
   }
-  finish('followup-missing','offer-followup-draft')
+  finish('followup-missing',completed?'manual-reopen-and-review-followup':'offer-followup-draft')
  }
  for(const r of view.records.filter(r=>!history.has(r.event.id)))tasks.push({identityId:r.event.id,researchId:r.id,ticker:r.event.ticker,qualificationDate:r.event.date,current:false,status:'not-in-replay',nextAction:'retain-unlinked-research',forecastEvaluationStatus:'not-a-frozen-forecast'});
  const counts={};for(const t of tasks)counts[t.status]=(counts[t.status]??0)+1;
