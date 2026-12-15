@@ -1508,6 +1508,48 @@
       "remaining": [
         "Actual authenticated shared data, automatic live research linkage, server persistence, real meeting and operational acceptance remain unverified."
       ]
+    },
+    {
+      "id": "26-1",
+      "stage": "D2",
+      "original": "뉴스 브리핑 독립 화면 폐지; 기존 화면 14 독립 메뉴/화면 폐지, 기능·자료 삭제 아님, 이전 위치 안내 또는 연결",
+      "scope": "Local seven-menu route set excludes independent news briefing; legacy URL displays relocation notice and links to existing knowledgeBriefing; actual navigation and target presence tested at 1280/390/320 widths. Existing briefing functionality and local backup entry retained; no DB operation. Scope is route consolidation, not approval of migrated server data.",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "news-briefing.html",
+          "blob": "2d93824d8705e482d92e2627fbd9927921b93ecf"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        },
+        {
+          "path": "index.html",
+          "blob": "9d0f60d6f98d9fedac320c10e8522eca4bce1f1e"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "a51656c5cc7c3f48dfe8623607ae5bfcd1599f67"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "57a9ebb4ef0a6efd85c7d49ec2b37e0755ed9188"
+        }
+      ],
+      "ci": {
+        "runId": 49553609524,
+        "jobId": 152574163840,
+        "test": "Offline synthetic fixture browser regression; D9 guarded server review UI (synthetic, no deploy)",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Existing actual server archive inventory/preservation, actual deployment, member access and operational acceptance separate. Other briefing automation and sharing requirements remain unpromoted."
+      ]
     }
   ],
   "pending": [
@@ -1540,12 +1582,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 36,
+    "developmentCompletionVerified": 37,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 36,
+      "A": 37,
       "B": 236,
-      "C": 205,
+      "C": 204,
       "D": 58
     }
   },
@@ -2560,6 +2602,47 @@
       },
       "remaining": [
         "Actual lawful historical sources, complete archive, macro context and other research consumers, operational acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "25-41"
+      ],
+      "stage": "D9",
+      "scope": "Weekly and monthly synthetic report native Chromium A4 portrait PDF generation, file signature/size/page objects/MediaBox, copy and fallback, print-only DOM and cleanup at 1280/390/320 widths; actual app browser tests passed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "4209e1d4a313070a7114162859a8aa2305731b30"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "41b2da10cc562e9410126e63031641314b0e8e21"
+        },
+        {
+          "path": "assets/knowledge-center.css",
+          "blob": "15944c5761dcf96062cf3af2d9fce6daad8dba4a"
+        },
+        {
+          "path": "tests/shared-report-copy.test.mjs",
+          "blob": "efb89f00a778bb596148a6403908cbedacc229ba"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "dff931ee2ab6deb7a671ec959d831e82173a0545"
+        }
+      ],
+      "ci": {
+        "runId": 49553609524,
+        "jobId": 152574163840,
+        "test": "Offline synthetic fixture browser regression; D9 guarded server review UI (synthetic, no deploy)",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated member sharing, independent PDF content and pagination visual inspection, physical printer and user devices."
       ]
     }
   ]
