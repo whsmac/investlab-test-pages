@@ -1,0 +1,53 @@
+// Read-only local adoption review. No authority, application, or registry mutation.
+import {CORE_INDICATORS,RISK_DOMAINS} from './phase2-core-indicators.mjs';
+import {reviewSignalHoldoutContribution} from './phase2-signal-holdout-contribution.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+const req=(v,m)=>{if(!v)throw Error(m)};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const tok=x=>typeof x==='string'&&/^[A-Za-z0-9._-]{1,100}$/.test(x);
+const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const note=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=1000;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&instant(x+'T00:00:00Z')!==null;
+function registry(r){
+ req(exact(r,['models','coreIds','domainIds','weightsHash'])&&hash(r.weightsHash)&&Array.isArray(r.models)&&r.models.length===6&&r.models.every(m=>exact(m,['id','version','parametersHash'])&&tok(m.id)&&tok(m.version)&&hash(m.parametersHash))&&new Set(r.models.map(m=>m.id)).size===6,'declared six-model snapshot');
+ const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&new Set(a).size===a.length&&b.every(x=>a.includes(x));
+ req(same(r.coreIds,CORE_INDICATORS.map(x=>x.id))&&same(r.domainIds,RISK_DOMAINS.map(x=>x.id)),'existing registry must be preserved');
+ return clone(r)
+}
+export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
+ const now=instant(asOf);req(consent===true&&now!==null&&exact(p,['format','classification','registry','candidate','attempts','history'])&&p.format==='INVESTLAB_RESEARCH_ADOPTION_LOCAL_V1'&&['synthetic','user-supplied-unverified'].includes(p.classification),'local consent/schema');
+ const original=registry(p.registry),c=p.candidate;
+ req(exact(c,['id','signalId','definitionHash','baselineModelId','candidateModelId','proposedVersion','proposedParametersHash','registeredAt','hypothesis'])&&[c.id,c.signalId,c.baselineModelId,c.candidateModelId,c.proposedVersion].every(tok)&&hash(c.definitionHash)&&hash(c.proposedParametersHash)&&instant(c.registeredAt)!==null&&instant(c.registeredAt)<=now&&note(c.hypothesis)&&!original.coreIds.includes(c.signalId)&&original.models.some(m=>m.id===c.baselineModelId)&&!original.models.some(m=>m.id===c.candidateModelId),'candidate must remain separate from declared existing models');
+ req(Array.isArray(p.attempts)&&p.attempts.length<=10&&Array.isArray(p.history)&&p.history.length<=100&&new TextEncoder().encode(JSON.stringify(p)).length<=8000000,'bounded local ledger');
+ const baseline=original.models.find(m=>m.id===c.baselineModelId),attempts=new Map();let prev=instant(c.registeredAt);
+ for(const a of p.attempts){
+  req(exact(a,['id','reviewedAt','evidence'])&&tok(a.id)&&!attempts.has(a.id)&&instant(a.reviewedAt)!==null&&instant(a.reviewedAt)>prev&&instant(a.reviewedAt)<=now,'ordered review attempts');prev=instant(a.reviewedAt);
+  const e=a.evidence;
+  req(e?.classification===p.classification&&e.ablation?.signal?.id===c.signalId&&e.ablation.signal.definitionHash===c.definitionHash&&e.ablation.baseline.id===baseline.id&&e.ablation.baseline.version===baseline.version&&e.ablation.baseline.parametersHash===baseline.parametersHash&&e.ablation.augmented.id===c.candidateModelId&&e.ablation.augmented.version===c.proposedVersion&&e.ablation.augmented.parametersHash===c.proposedParametersHash,'research/registry version linkage');
+  const result=reviewSignalHoldoutContribution(e,{consent:true,asOf:a.reviewedAt});
+  const holdout=result.summaries.find(x=>x.split==='holdout'),development=result.summaries.find(x=>x.split==='development');
+  const deltas=[holdout.maeImprovement,holdout.directionRateImprovement,holdout.brierImprovement,holdout.recallChange,holdout.falsePositiveRateChange===null?null:-holdout.falsePositiveRateChange,holdout.missRateChange===null?null:-holdout.missRateChange];
+  // Fixed conservative descriptive floor, not statistical validation.
+  const coverage=[development,holdout].every(x=>x.declaredMinimumMet&&x.n>=50&&x.eventCount>=10&&x.nonEventCount>=10);
+  const closed=Date.parse(e.design.holdoutTo+'T23:59:59Z')<instant(a.reviewedAt);
+  const outcome=!coverage||!closed||deltas.some(x=>x===null)?'insufficient':deltas.some(x=>x< -1e-12)?'tradeoff-or-worse':deltas.some(x=>x>1e-12)?'descriptive-improvement':'no-improvement';
+  attempts.set(a.id,{id:a.id,reviewedAt:a.reviewedAt,designHash:result.designHash,mode:result.mode,development,holdout,outcome,coverage,closed,actualVerified:false})
+ }
+ const events=[],reviewed=new Set();let last=instant(c.registeredAt),latest=null,state='registered',request=null;
+ for(const e of p.history){
+  req(exact(e,['sequence','action','recordedAt','attemptId','reason','proposedEffectiveDate','reference'])&&e.sequence===events.length+1&&['review','retain-research','request-approval','withdraw-request','record-external-reference'].includes(e.action)&&instant(e.recordedAt)!==null&&instant(e.recordedAt)>last&&instant(e.recordedAt)<=now&&attempts.has(e.attemptId)&&note(e.reason),'ordered local history');
+  last=instant(e.recordedAt);const a=attempts.get(e.attemptId);req(instant(a.reviewedAt)<=last,'review must precede history');
+  if(e.action==='review'){req(!reviewed.has(a.id)&&a.id===[...attempts.keys()][reviewed.size]&&e.proposedEffectiveDate===null&&e.reference===null,'append review in order');reviewed.add(a.id);latest=a;request=null;state='reviewed'}
+  else{
+   req(latest?.id===a.id,'action must refer to latest review');
+   if(e.action==='retain-research'){req(e.proposedEffectiveDate===null&&e.reference===null,'retain research fields');request=null;state='retained-research'}
+   if(e.action==='request-approval'){req(state==='reviewed'&&a.outcome==='descriptive-improvement'&&a.mode==='declared-issued'&&p.classification==='user-supplied-unverified'&&day(e.proposedEffectiveDate)&&Date.parse(e.proposedEffectiveDate+'T00:00:00Z')>last&&e.reference===null,'approval request readiness only');request=e.sequence;state='approval-request-recorded'}
+   if(e.action==='withdraw-request'){req(request!==null&&state==='approval-request-recorded'&&e.proposedEffectiveDate===null&&e.reference===null,'withdraw pending request');request=null;state='request-withdrawn'}
+   if(e.action==='record-external-reference'){req(request!==null&&state==='approval-request-recorded'&&tok(e.reference)&&e.proposedEffectiveDate===null,'unverified approval reference only');state='external-reference-unverified';request=null}
+  }
+  events.push(clone(e))
+ }
+ req(reviewed.size===attempts.size,'every attempt must remain in history');
+ return {format:'INVESTLAB_RESEARCH_ADOPTION_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,candidate:clone(c),originalRegistry:original,retainedRegistry:clone(original),attempts:[...attempts.values()],history:events,state,unverifiedExternalRequirements:['source-authenticity','rights','calendar','preregistration','holdout-independence','model-artifact','authorized-approval','operational-application'],decision:'retain-original',actualEffectiveDate:null,approvalGranted:false,registryIdentityVerified:false,weightsHashVerified:false,historyImmutableVerified:false,modelPromotionAllowed:false,modelEligible:false,alertEligible:false,actualAlertsEnabled:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
+}
