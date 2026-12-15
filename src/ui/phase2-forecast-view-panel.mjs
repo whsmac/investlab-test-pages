@@ -29,7 +29,7 @@ const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:
 const line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
-function clear(){$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+function clear(){$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function applyReopenForecast(){
  const x=reopenForecast,status=$('fvReopenStatus');if(!x||!data||!packet)return;
@@ -288,6 +288,10 @@ $('fiFile').onchange=async()=>{
 };
 $('fiAge').onchange=institutionCompare;$('fiScenario').onchange=institutionCompare;
 
+const growthLabel=document.createElement('label');growthLabel.textContent='단순 연간 상승률 가정 % (선택, 0~100)';
+const growthInput=document.createElement('input');growthInput.id='fpGrowth';growthInput.type='number';growthInput.min='0';growthInput.max='100';growthInput.step='any';growthLabel.append(growthInput);$('fpScope').before(growthLabel);
+const growthNote=document.createElement('p');growthNote.className='muted';growthNote.textContent='직접 입력한 가상 연간 상승률을 365일 복리로 환산합니다. 결과에 맞춰 추정한 값이 아니며 사전등록·실제 성과는 검증되지 않았습니다.';$('fpScope').before(growthNote);
+growthInput.oninput=paired;
 function paired(){
  const root=$('fpMetrics'),trend=$('fpTrend'),audit=$('fpAudit');
  for(const n of [root,trend,audit])n.replaceChildren();
@@ -301,13 +305,16 @@ function paired(){
   $('fpStatus').textContent='비교 모델 2개 이상 및 최초 또는 최신 버전 선택 필요';return;
  }
  try{
-  const r=pairedForecastReview(packet,{consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value,version:$('fvVersion').value,models:[...chosen],horizonDays:(Date.parse($('fvTarget').value)-Date.parse($('fvBase').value))/86400000,from:$('fpFrom').value,to:$('fpTo').value});
+  if(growthInput.validity.badInput||!growthInput.validity.valid)throw Error('가상 연간 상승률 범위 확인');
+  const annualGrowthPct=growthInput.value.trim()===''?null:Number(growthInput.value);
+  const r=pairedForecastReview(packet,{annualGrowthPct,consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value,version:$('fvVersion').value,models:[...chosen],horizonDays:(Date.parse($('fvTarget').value)-Date.parse($('fvBase').value))/86400000,from:$('fpFrom').value,to:$('fpTo').value});
   $('fpStatus').textContent='동일 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 기준 50건)')+' · 독립 검증 0건';
   for(const m of r.metrics){
    const card=line(root,'article','');card.dataset.fpMetricModel=m.modelId;card.dataset.fpSampleCount=String(m.n);
    line(card,'h4',model(m.modelId)+' · '+(m.modelVersion??'버전 비교 보류')+' · 공통 표본 '+m.n+'건');
    line(card,'p',m.stableConfiguration?'평균 절대오차 '+fmt(m.maePctPoints)+' %p · 평균 편향 '+fmt(m.meanSignedErrorPctPoints)+' %p · 방향 일치 '+fmt(m.directionRate===null?null:m.directionRate*100)+'% · 보합 대비 오차 감소 '+fmt(m.improvementPctPoints)+' %p':'모델 설정 변경 혼재 · 합산 보류');
   }
+  if(r.growthBenchmark){const g=r.growthBenchmark,d=line(root,'div','');d.id='fpGrowthResult';line(d,'p','가상 연간 상승률 '+fmt(g.annualGrowthPct)+'% · '+r.horizonDays+'일 환산 '+fmt(g.horizonReturnPct)+'% · 동일 표본 '+g.n+'건 · MAE '+fmt(g.maePctPoints)+' %p · 방향 일치 '+fmt(g.directionRate===null?null:100*g.directionRate)+'%');for(const m of r.metrics){const x=line(d,'p',model(m.modelId)+' · 상승 가정 대비 절대오차 감소 '+fmt(m.growthImprovementPctPoints)+' %p');x.dataset.fpGrowthModel=m.modelId;}line(d,'p','사용자 가정 비교 · 사전 등록 및 실제 예측성과 미검증');}
   if(r.n)line(root,'p','동일 표본 단순 보합 평균 절대오차 '+fmt(r.metrics.find(m=>m.stableConfiguration)?.flatMaePctPoints??null)+' %p');
   const stable=r.metrics.filter(m=>m.stableConfiguration);
   if(r.n&&stable.length){
