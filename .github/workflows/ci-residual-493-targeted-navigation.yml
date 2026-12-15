@@ -1,4 +1,4 @@
-name: Residual 617 notebook transition draft regression (NO DEPLOY)
+name: Residual 618 followup extension regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b2ed89b01b367e4ecacf37e52acbe56288fd7eb7
+          ref: 0ac25976034b598742bab9b9fb26a6081d0079c9
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "b2ed89b01b367e4ecacf37e52acbe56288fd7eb7"
+        run: test "$(git rev-parse HEAD)" = "0ac25976034b598742bab9b9fb26a6081d0079c9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
