@@ -79,6 +79,18 @@ test('investor local file review, search, comparison and clearing across desktop
    assert.equal(await p.locator('#ifResults article').count(),0);
    assert.equal(await p.locator('#ifFile').isDisabled(),true);
    assert.equal(await p.locator('#ifStatementFile').isDisabled(),true);
+   // Input disclosure may be closed while reading results; leaving the actual flows view must erase both inputs.
+   await p.locator('#ifConsent').check();await p.locator('#ifFile').setInputFiles([file('old',a),file('new',b)]);await p.waitForFunction(()=>document.querySelector('#ifStatus').textContent.includes('2건'));
+   await p.locator('#investorFilingsReview > details > summary').click();assert.match(await p.locator('#ifResults').textContent(),/분기 보유량 및 평가액 비교/);await p.locator('#investorFilingsReview > details > summary').click();
+   await p.locator('#ifSearch').fill('Alpha');await p.locator('#institutionTab').selectOption('comparison');await p.locator('#institutionTab').selectOption('flows');
+   assert.equal(await p.locator('#ifResults').textContent(),'');assert.equal(await p.locator('#ifSearch').inputValue(),'');assert.equal(await p.locator('#ifConsent').isChecked(),false);assert.equal(await p.locator('#ifFile').isDisabled(),true);
+   await p.locator('#ifConsent').check();await p.locator('#ifFile').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from([0x7b,0x22,0xff,0x22,0x3a,0x31,0x7d])});await p.waitForFunction(()=>document.querySelector('#ifStatus').textContent.includes('등록 보류'));
+   await p.locator('#ifFile').setInputFiles([file('old',a),file('new',b)]);await p.waitForFunction(()=>document.querySelector('#ifStatus').textContent.includes('2건'));
+   await p.evaluate(()=>{const original=File.prototype.arrayBuffer;window.restoreFilingFixture=()=>{File.prototype.arrayBuffer=original;};File.prototype.arrayBuffer=function(){const f=this;return new Promise((resolve,reject)=>{window.releaseFilingFixture=()=>original.call(f).then(resolve,reject);});};});
+   await p.locator('#ifStatementFile').setInputFiles(file('linked',linked58()));await p.waitForFunction(()=>typeof window.releaseFilingFixture==='function');
+   await p.evaluate(()=>{const s=document.getElementById('investorFilingsReview');s.hidden=true;s.hidden=false;});await p.evaluate(async()=>{await window.releaseFilingFixture();window.restoreFilingFixture();await new Promise(r=>setTimeout(r,0));});
+   assert.equal(await p.locator('#ifResults').textContent(),'');assert.equal(await p.locator('#ifConsent').isChecked(),false);assert.equal(await p.locator('#ifStatementFile').isDisabled(),true);
+   await p.locator('#ifConsent').check();await p.locator('#ifFile').setInputFiles(file('old',a));await p.waitForFunction(()=>document.querySelector('#ifStatus').textContent.includes('1건'));await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));assert.equal(await p.locator('#ifResults').textContent(),'');assert.equal(await p.locator('#ifFile').isDisabled(),true);
    await p.locator('#institutionTab').selectOption('collection');
    assert.equal(await p.locator('#investorFilingsReview').isHidden(),true);
    assert.equal(await p.locator('#institutionCollectionReview').isVisible(),true);

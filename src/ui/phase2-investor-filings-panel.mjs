@@ -1,5 +1,7 @@
 import {readInvestorPacket,compareInvestorQuarters,reviewStatementHoldings} from '../analysis/phase2-investor-filings.mjs';
 const $=id=>document.getElementById(id);
+const section=$('investorFilingsReview'),active=()=>!section.hidden&&$('institutionTab').value==='flows';
+const readJson=async f=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));
 let packets=[],comparison=null,statementReview=null,epoch=0,statementEpoch=0,warning='',statementWarning='';
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 const fmt=v=>v===null?'미확인':String(v).replace(/\B(?=(\d{3})+(?!\d))/g,',');
@@ -9,7 +11,8 @@ function show(){
  const root=$('ifResults');root.replaceChildren();
  $('ifStatus').textContent=packets.length?'로컬 입력 공시 '+packets.length+'건 · 독립 원문 검증 0건 · 모델 반영 없음':'공시자료 미연결';
  $('ifStatus').textContent+=warning+statementWarning;
- $('ifStatementFile').disabled=!comparison||!$('ifConsent').checked;
+ $('ifFile').disabled=!active()||!$('ifConsent').checked;
+ $('ifStatementFile').disabled=!active()||!comparison||!$('ifConsent').checked;
  const q=$('ifSearch').value.trim().toLowerCase();
  const match=(...values)=>!q||values.some(v=>String(v).toLowerCase().includes(q));
  for(const p of packets){
@@ -58,16 +61,17 @@ function show(){
  }
 }
 function clear(){++epoch;++statementEpoch;packets=[];comparison=null;statementReview=null;warning='';statementWarning='';$('ifStatementFile').value='';$('ifFile').value='';$('ifSearch').value='';show();}
-$('ifConsent').onchange=()=>{clear();$('ifFile').disabled=!$('ifConsent').checked;};
-$('ifClear').onclick=()=>{$('ifConsent').checked=false;$('ifFile').disabled=true;clear();};
+function reset(){$('ifConsent').checked=false;clear();}
+$('ifConsent').onchange=clear;
+$('ifClear').onclick=reset;
 $('ifSearch').oninput=show;
 $('ifFile').onchange=async()=>{
  const token=++epoch;++statementEpoch;packets=[];comparison=null;statementReview=null;warning='';statementWarning='';$('ifStatementFile').value='';show();
  try{
-  const files=[...$('ifFile').files];if(!files.length||files.length>2||files.some(f=>f.size>8000000)||!$('ifConsent').checked)throw Error('공시 JSON 1~2개 및 이용조건 확인 필요');
+  const files=[...$('ifFile').files];if(!files.length||files.length>2||files.some(f=>!f.size||f.size>8000000)||!active()||!$('ifConsent').checked)throw Error('공시 JSON 1~2개 및 이용조건 확인 필요');
   const opts={consent:true,asOf:new Date().toISOString()};
-  const input=await Promise.all(files.map(async f=>readInvestorPacket(JSON.parse(await f.text()),opts)));
-  if(token!==epoch||!$('ifConsent').checked)return;
+  const input=await Promise.all(files.map(async f=>readInvestorPacket(await readJson(f),opts)));
+  if(token!==epoch||!active()||!$('ifConsent').checked)return;
   if(new Set(input.map(p=>p.cik+'|'+p.accession)).size!==input.length)throw Error('동일 공시 중복');
   packets=input;
   if(input.length===2){try{comparison=compareInvestorQuarters(...input,opts);}catch(e){warning=' · 분기 비교 보류: '+e.message;}}
@@ -79,12 +83,14 @@ $('ifStatementFile').onchange=async()=>{
  const token=++statementEpoch,filingEpoch=epoch;statementReview=null;statementWarning='';show();
  try{
   const files=[...$('ifStatementFile').files];
-  if(!comparison||!$('ifConsent').checked||files.length!==1||files[0].size>8000000)throw Error('두 분기 공시 및 연결 JSON 1개 필요');
-  const raw=JSON.parse(await files[0].text());
-  if(token!==statementEpoch||filingEpoch!==epoch||!$('ifConsent').checked)return;
+  if(!active()||!comparison||!$('ifConsent').checked||files.length!==1||!files[0].size||files[0].size>8000000)throw Error('두 분기 공시 및 연결 JSON 1개 필요');
+  const raw=await readJson(files[0]);
+  if(token!==statementEpoch||filingEpoch!==epoch||!active()||!$('ifConsent').checked)return;
   statementReview=reviewStatementHoldings(...packets,raw,{consent:true,asOf:new Date().toISOString()});show();
  }catch(e){if(token===statementEpoch&&filingEpoch===epoch){statementWarning=' · 전망 연결 보류: '+e.message;show();}}
  finally{if(token===statementEpoch)$('ifStatementFile').value='';}
 };
-function tab(){$('investorFilingsReview').hidden=$('institutionTab').value!=='flows';}
-$('institutionTab').addEventListener('change',tab);tab();show();
+function tab(){section.hidden=$('institutionTab').value!=='flows';if(section.hidden)reset();else show();}
+$('institutionTab').addEventListener('change',tab);
+new MutationObserver(records=>{if(section.hidden||records.some(r=>r.oldValue===null))reset();}).observe(section,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
+window.addEventListener('pagehide',reset);tab();
