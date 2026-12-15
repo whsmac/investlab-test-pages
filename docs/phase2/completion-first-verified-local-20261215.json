@@ -2792,6 +2792,35 @@
       "remaining": [
         "Verify actual index data access and rights, independent exchange calendar and source completeness, sufficiently powered out-of-sample incremental predictive contribution. No operational risk rating or model activation."
       ]
+    },
+    {
+      "ids": [
+        "14"
+      ],
+      "stage": "D8",
+      "scope": "507 exact candidate 0daac3f: retrospective VIX 25 onset versus other observations, exact supplied session horizon index return and minimum return from onset close, no forward filling; initial unknown predecessor excluded, missing VIX withholds comparison and incomplete price paths excluded. Exploratory comparison in conversation used existing extracted S&P500 RTF text, not raw-byte verified; event dates and calendar candidate require independent reconciliation. Synthetic CI only, not actual outcome replication or causal validation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/review_vix_index_outcomes.py",
+          "blob": "590931133b85733d5d18fd76a01cbd1d101c2b09"
+        },
+        {
+          "path": "tests/test_review_vix_index_outcomes.py",
+          "blob": "bff0f5c68b0bd41f1a529ec7f64b5164488f542a"
+        }
+      ],
+      "ci": {
+        "runId": 49562156006,
+        "jobId": 152604523788,
+        "test": "Synthetic local review tests only; Approved requirement audit",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Local source rights and raw bytes, reproduce actual VIX onsets directly from original data and reconcile session dates, NDX access, non-overlapping and independent evaluation, actual risk/model acceptance. No promotion or raw values uploaded."
+      ]
     }
   ]
 }
