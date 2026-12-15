@@ -3039,6 +3039,52 @@
       "remaining": [
         "Other linked charts, actual device and source verification."
       ]
+    },
+    {
+      "ids": [
+        "23-124",
+        "24-28"
+      ],
+      "stage": "D4",
+      "scope": "520 exact candidate f176d31: selected event detail opens knowledge compose with strictly allowed index and observation date only, explicitly inserts context into body on user click; no account, source record, prices, private identifiers or automatic publication. Three-width synthetic browser and strict date/field tests passed. Local publication flow extended by separate 522 candidate, actual shared server not approved.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-compose-context.mjs",
+          "blob": "89b63d032c70eabfffbd665080c9dc6e7e87fd68"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "5b5528e4762a1fb55e3df77a20221a62e82e7fe4"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "aaf19341734cc8b1b87d658087671eeb894cf285"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "1a73883557c50047ab37c568a75a9b2dbcb19908"
+        },
+        {
+          "path": "tests/shared-compose-context.test.mjs",
+          "blob": "6f6f4cbd9d6dff42587e0c52ddbec5be703510b2"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "0145242456e219333946a751556b73954466489b"
+        }
+      ],
+      "ci": {
+        "runId": 49564828399,
+        "jobId": 152614048890,
+        "test": "Unit regression and approved requirement audit; Offline market event research browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "End-to-end synthetic registration verification, actual shared server and device acceptance separate; permanent event identity not established."
+      ]
     }
   ]
 }
