@@ -25,6 +25,14 @@ export function dailyMoveImportance(ticker,values){
  return {label:['일반 기준 미만','일반 연구','주요 연구','심층 연구','특별 연구'][i],magnitude};
 }
 
+// Single source of evidence for list, marker picker and detail; selected daily hits only.
+export function eventImportanceEvidence(event){
+ if(event?.kind!=='move')return {label:'해당 없음',magnitude:null,date:null};
+ const hits=(event.hits??[]).filter(h=>h.window===1&&Number.isFinite(h.returnPct)&&typeof h.date==='string');
+ const result=dailyMoveImportance(event.ticker,hits.map(h=>h.returnPct));
+ const dates=hits.filter(h=>Math.abs(h.returnPct)===result.magnitude).map(h=>h.date).sort();
+ return {...result,date:dates[0]??null};
+}
 // Display-only grouping, never merges underlying research events or dates.
 export function groupVisibleMarkers(markers,rows,position,minGap=44){
  if(!Number.isFinite(minGap)||minGap<=0)throw Error('표시 간격 오류');
