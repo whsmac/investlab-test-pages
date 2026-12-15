@@ -1,0 +1,3 @@
+# D10 residual 434–435 — long scenario raw risk evidence reuse (candidate)
+
+434: extend existing allowlisted 16-domain/40-indicator scenario context with prior observation date, previous raw slope, midpoint acceleration, and observed streak start/count. Reuse timeline calculations; suppress stale and missing evidence. 435: display inside existing folded core-indicator details, not a new analysis screen. Explicitly raw values, no risk score, forecast adjustment or cross-domain causality. Add synthetic tests for exact interval, stale/missing, privacy and no mutation; extend existing browser fixture with earlier observation. Requirements 22-8/45 and risk timeline remain partial; no empirical or model claim, no new data or operational action. Exact cumulative CI pending.

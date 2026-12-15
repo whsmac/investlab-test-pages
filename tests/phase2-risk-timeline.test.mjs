@@ -95,3 +95,15 @@ test('432-433 research floor prevents pre-2000 risk direction, acceleration and 
  assert.throws(()=>buildRiskTimeline(rows,config('1999-12-31')),/2000년/);
  assert.equal(v(buildRiskTimeline(rows,config('2000-01-07'))).modelEligible,false);
 });
+
+test('434-435 long scenario reuses timeline acceleration and streak evidence, suppresses stale and missing',()=>{
+ const records=[row('2020-01-01',10),row('2020-01-03',14),row('2020-01-06',26)];
+ const p=lrPacket(records),before=JSON.stringify(p),r=reviewLongScenarioRisk(lrContext,p,{consent:true});
+ const a=r.domains.flatMap(d=>d.indicators).find(i=>i.id==='I10');
+ assert.equal(a.priorObservationDate,'2020-01-03');assert.equal(a.previousChangePerCalendarDay,2);assert.equal(a.changePerCalendarDay,4);assert.equal(a.accelerationPerCalendarDaySquared,0.8);assert.equal(a.accelerationSpanDays,2.5);assert.equal(a.streakStartDate,'2020-01-01');assert.equal(a.streakObservations,3);assert.equal(a.streakCalendarDays,5);
+ assert.equal(JSON.stringify(p),before);assert.equal(r.riskScore,null);assert.equal(r.forecastAdjustment,null);assert.ok(!JSON.stringify(r).includes('synthetic-vix'));
+ const stale=reviewLongScenarioRisk(lrContext,lrPacket(records,{bindings:[{...bindings[0],maxAgeDays:0}],records:records.slice(0,2)}),{consent:true}).domains.flatMap(d=>d.indicators).find(i=>i.id==='I10');
+ const missing=reviewLongScenarioRisk(lrContext,lrPacket([records[0],{...records[1],value:null},records[2]]),{consent:true}).domains.flatMap(d=>d.indicators).find(i=>i.id==='I10');
+ for(const x of [stale,missing]){assert.equal(x.previousChangePerCalendarDay,null);assert.equal(x.accelerationPerCalendarDaySquared,null);assert.equal(x.streakStartDate,null);assert.equal(x.streakObservations,null);}
+ assert.equal(stale.status,'stale-observation');assert.equal(missing.status,'available-for-review');
+});
