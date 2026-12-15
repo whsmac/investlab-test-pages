@@ -73,3 +73,24 @@ def review_study_readiness(packet, rate_manifest, equity_manifest, nominal, real
             "localExtractsMatched":True,"historicalCoverageVerified":False,"sourceIdentityVerified":False,
             "rightsVerified":False,"firstAvailableVerified":False,"calendarVerified":False,"independentSampleVerified":False,
             "actualPerformanceVerified":False,"backtestEligible":False,"modelEligible":False,"sharedPublicationAllowed":False,"requests":0,"databaseWrites":0}
+
+MAX_READINESS_EXPORT_BYTES=1000000
+
+def export_readiness(packet, rate_manifest, equity_manifest, nominal, real, equity_extracts,
+                     labor_manifest, labor_extract, extra_manifest, extra_extracts, design, destination,
+                     *,local_review_confirmed=False):
+    """Recompute from supplied local bytes; exclusive metadata-only JSON export."""
+    import json
+    import os
+    from pathlib import Path
+    need(local_review_confirmed is True,"explicit local review permission required")
+    target=Path(destination)
+    need(target.suffix.lower()==".json","JSON output required")
+    result=review_study_readiness(packet,rate_manifest,equity_manifest,nominal,real,equity_extracts,
+                                 labor_manifest,labor_extract,extra_manifest,extra_extracts,design,
+                                 local_review_confirmed=True)
+    payload=(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2,allow_nan=False)+"\n").encode("utf-8")
+    need(len(payload)<=MAX_READINESS_EXPORT_BYTES,"readiness export size")
+    fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    with os.fdopen(fd,"wb") as stream:stream.write(payload)
+    return result
