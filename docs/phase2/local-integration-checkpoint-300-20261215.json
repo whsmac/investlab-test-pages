@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_LOCAL_INTEGRATION_CHECKPOINT_V1",
   "reviewDate": "2026-12-15",
-  "sourceCommit": "f70da2eee81e351cbf887ebcccfd16be5326bbb0",
+  "sourceCommit": "1bdf0b92a18e4eafbb32e7e4531f71272b4f0834",
   "priorHandoff": "docs/phase2/local-integration-handoff-20261215.json",
   "files": {
     "src/analysis/phase2-structural-risk-discovery.mjs": "45c8f78b2ea446e2517c4c463074a72fc421d0a0",
@@ -17,7 +17,7 @@
     "src/analysis/phase2-event-rereview-queue.mjs": "ca8875cdf13d3f7c7b101d42b8511dfd47446cd4",
     "tests/phase2-event-rereview-queue.test.mjs": "abb154e1f0282977f40907188cc9ef5037918251",
     "src/analysis/phase2-private-case-history.mjs": "d71c46709f0fe2515916c6945990d96afa61053f",
-    "src/analysis/shared-report-demo.mjs": "b2a63293a3b4fc4b43bd83ce8b9fd075ab301e56",
+    "src/analysis/shared-report-demo.mjs": "76a7f9b7df7044b49f542da61d0cb4c04a09d291",
     "src/ui/phase2-private-case-review-panel.mjs": "f73745f43fc52c03b40a63063cf760121667b869",
     "tests/phase2-private-case-history.test.mjs": "200156fa1b428564a5982b304573438fcd2f4e56",
     "tests/phase2-private-case-review.browser.test.mjs": "3112f615e54f380650f11b4cce6da3f4820fd82c",
