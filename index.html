@@ -19,8 +19,27 @@ h1{font-size:clamp(25px,5vw,36px);margin:34px 0 8px}p{color:#aab8d1;line-height:
 @media(max-width:680px){.grid{grid-template-columns:1fr}.wrap{padding:20px 14px 50px}}
 [hidden]{display:none!important}
 .home-common-server-review{margin-top:14px;min-width:0;max-width:100%;overflow-wrap:anywhere;padding:13px;border:1px solid #52617b;border-radius:10px}.home-common-server-review>div{display:flex;flex-wrap:wrap;gap:8px}.home-common-server-review input,.home-common-server-review select,.home-common-server-review button{min-height:44px;max-width:100%;font-size:16px}.home-common-server-review input:not([type=checkbox]),.home-common-server-review select{flex:1 1 140px;min-width:0}.home-common-server-review article{border-top:1px solid #52617b;margin-top:12px;padding-top:8px}.home-common-server-review article p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Approved 01/02: two home navigation groups. Existing dashboard cards and auth IDs stay intact. */
+.home-menu,.home-content{min-width:0}
+.home-menu-title{font-size:18px;margin:12px 0 6px;color:#edf2ff}
+.home-market-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;border:1px solid #354867;border-radius:13px;background:#141f34;margin-bottom:18px}
+.home-market-nav a{display:flex;align-items:center;min-height:48px;padding:8px 10px;color:#e4edff;font-size:16px;line-height:1.45;text-decoration:none;border-radius:8px;overflow-wrap:anywhere;min-width:0}
+.home-market-nav a:hover,.home-market-nav a:focus-visible{background:#2a4870;outline:2px solid #89b8ff;outline-offset:1px}
+@media(min-width:1100px){
+ .home-layout{max-width:1360px;display:grid;grid-template-columns:248px minmax(0,1fr);align-items:start;gap:24px}
+ .home-menu{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;padding:0 4px 8px}
+ .home-menu .pilot-nav,.home-market-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+ .home-menu .pilot-nav a{justify-content:flex-start;min-height:44px;font-size:15px;white-space:normal;text-align:left}
+ .home-menu .pilot-nav-settings{margin-left:0}
+ .home-menu .home-market-nav a{font-size:15px;min-height:44px}
+}
+@media(max-width:720px){
+ .home-menu .pilot-nav a{font-size:16px;min-height:48px;flex:1 1 28%;overflow-wrap:anywhere}
+ .home-market-nav a{font-size:17px}
+}
 </style><link rel="stylesheet" href="./src/ui/pilot-navigation.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><link rel="stylesheet" href="assets/common-alert-review.css"></head>
-<body><main class="wrap"><nav class="pilot-nav" aria-label="투자관리 메뉴"><a href="./index.html" aria-current="page">홈</a><a href="./my-portfolio.html">내 투자현황</a><a href="./investment-performance.html">투자성과 분석</a><a href="./virtual-trade-simulator.html">가상거래 시뮬레이터</a><a href="./investment-strategy-tracker.html">실시간 투자전략 추적</a><a href="./company-investment-analysis.html">기업 투자분석</a><a href="./market-trends.html">시장 동향</a><a href="./pilot-ledger.html">계좌·매매 기록 관리</a><a href="./data-management.html" class="pilot-nav-settings">설정 · 백업</a></nav>
+<body><main class="wrap home-layout"><aside class="home-menu" aria-label="통합 메뉴"><h2 class="home-menu-title">투자관리</h2><nav class="pilot-nav" aria-label="투자관리 메뉴"><a href="./index.html" aria-current="page">홈</a><a href="./my-portfolio.html">내 투자현황</a><a href="./investment-performance.html">투자성과 분석</a><a href="./virtual-trade-simulator.html">가상거래 시뮬레이터</a><a href="./investment-strategy-tracker.html">실시간 투자전략 추적</a><a href="./company-investment-analysis.html">기업 투자분석</a><a href="./market-trends.html">시장 동향</a><a href="./pilot-ledger.html">계좌·매매 기록 관리</a><a href="./data-management.html" class="pilot-nav-settings">설정 · 백업</a></nav><h2 class="home-menu-title">시장예측</h2><nav class="home-market-nav" aria-label="시장예측 메뉴"><a href="./market-research-overview.html">08. 시장 종합현황</a><a href="./pattern-research.html">09. 과거 유사패턴 연구</a><a href="./long-risk-research.html">10. 시장 구조·중장기 전망</a><a href="./market-inflection-research.html">11. 시장 주요 이벤트 연구</a><a href="./model-review.html">12. 예측성과·자료 관리</a><a href="./knowledge-center.html">13. 공동 투자 지식센터</a><a href="./institution-outlook.html">14. 기관 전망·투자동향</a></nav></aside><div class="home-content">
 <header><div class="brand">INVEST<span>LAB</span></div><div class="tag">TEST ONLY · GitHub Pages</div></header>
 <h1>투자 분석 대시보드</h1><div class="common-alert-entry"><button type="button" id="commonAlertOpen" aria-haspopup="dialog">알림 · 미연결</button><span id="commonAlertStatus" role="status">실제 알림 미연결</span></div>
 <p>투자관리 7개 주요 기능과 시장예측 연구 모듈을 이용합니다. 주가는 자동 조회하며, 개인 계좌·거래·전략은 로그인한 TEST 계정으로 저장합니다.</p>
@@ -52,7 +71,7 @@ h1{font-size:clamp(25px,5vw,36px);margin:34px 0 8px}p{color:#aab8d1;line-height:
 <p id="quarterSourceStatus" role="status">분기 재무자료 게시 상태 확인 중…</p>
 </details>
 <div class="notice">TEST 전용입니다. 실제 주식 주문을 실행하지 않습니다. 기업 재무자료는 공식 공시 확인 전 투자판단에 유의하세요.</div>
-</main>
+</div></main>
 <script>
 (function(){
  const $=id=>document.getElementById(id);
