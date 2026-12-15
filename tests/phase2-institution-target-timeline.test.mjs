@@ -6,3 +6,22 @@ test('month and year spans do not invent exact target dates',()=>{assert.deepEqu
 test('different targets, latest publication, observation cutoff and no generated path',()=>{const r=buildInstitutionTargetTimeline([a,{...a,id:'b',publishedAt:'2024-01-20T12:00:00Z',value:110},{...a,id:'c',target:'2025',precision:'year',groupId:'g2'},{...a,id:'d',publishedAt:'2024-02-02T12:00:00Z',value:999},{...a,id:'e',target:'2024-01-20'}],opts);assert.deepEqual(r.points.map(x=>[x.id,x.start,x.end]),[['b','2024-06-28','2024-06-28'],['c','2025-01-01','2025-12-31']]);assert.deepEqual(r.observed.map(x=>x.value),[98,99]);assert.equal(r.points[0].change,10);assert.equal(r.forecastPath,null);assert.equal(r.sourceVerified,false);});
 test('defaults to no more than eight supplied groups, explicit none keeps observations',()=>{const rows=Array.from({length:10},(_,i)=>({...a,id:'x'+i,groupId:'g'+i}));const r=buildInstitutionTargetTimeline(rows,opts);assert.equal(r.selectedGroups.length,8);assert.equal(r.groups.length,10);const none=buildInstitutionTargetTimeline(rows,{...opts,selectedGroups:[]});assert.equal(none.points.length,0);assert.equal(none.observed.length,2);assert.equal(buildInstitutionTargetTimeline([a],opts).selectedGroups.length,1);});
 test('conflicts, mismatched units and stale latest excluded; invalid duplicates rejected',()=>{const b={...a,id:'b',institution:'other division'};assert.equal(buildInstitutionTargetTimeline([a,b],opts).points.length,0);assert.equal(buildInstitutionTargetTimeline([a,{...a,id:'c'}],opts).excluded[0].reason,'ambiguous');assert.equal(buildInstitutionTargetTimeline([a],{...opts,since:'2024-01-15T00:00:00Z'}).points.length,0);assert.equal(buildInstitutionTargetTimeline([{...a,unit:'return_pct'}],opts).points.length,0);assert.throws(()=>buildInstitutionTargetTimeline([a,a],opts));});
+
+import {buildInstitutionHistory} from '../src/analysis/phase2-institution-history.mjs';
+import {reviewInstitutionUnitConversion} from '../src/analysis/phase2-institution-outlook.mjs';
+test('27-17 27-23 no invented targets or future path across target, publication and conversion engines',()=>{
+ const rows=[{...a,id:'day',target:'2025-03-31',value:120},{...a,id:'month',target:'2025-06',precision:'month',value:130},{...a,id:'year',target:'2026',precision:'year',value:150},{...a,id:'pct',target:'2027',precision:'year',unit:'return_pct',value:20,baseDate:'2023-12-29',baseValue:100},{...a,id:'future',target:'2028',precision:'year',publishedAt:'2024-03-01T12:00:00Z'},{...a,id:'late',target:'2023',precision:'year'}];
+ const observations=[{date:'2023-12-28',close:80},{date:'2023-12-29',close:100},{date:'2024-01-31',close:110}];
+ const scope={ticker:'SPX',asOf:'2024-02-01T12:00:00Z',observations};
+ const t=buildInstitutionTargetTimeline(rows,scope);
+ assert.deepEqual(t.points.map(x=>[x.id,x.target,x.precision,x.value]),[['day','2025-03-31','day',120],['month','2025-06','month',130],['year','2026','year',150]]);
+ assert.deepEqual(t.observed.map(x=>x.date),observations.map(x=>x.date));assert.equal(t.forecastPath,null);
+ const h=buildInstitutionHistory(rows,scope);assert.equal(h.forecastPath,null);assert.ok(h.histories.every(x=>x.forecastPath===null));assert.deepEqual(h.histories.flatMap(x=>x.entries.map(e=>e.record.id)).sort(),['day','late','month','year']);
+ const c=reviewInstitutionUnitConversion(rows,{...scope,referenceDate:'2023-12-28',consent:true});
+ assert.deepEqual(c.rows.map(x=>x.record.id).sort(),['day','late','month','pct','year']);assert.equal(c.rows.find(x=>x.record.id==='late').impliedTarget,null);
+ const p=c.rows.find(x=>x.record.id==='pct');assert.equal(p.impliedTarget,120);assert.equal(p.commonReturn,50);assert.equal(p.record.target,'2027');assert.equal(p.record.precision,'year');assert.equal(p.record.value,20);
+ assert.equal(c.forecastAdjustment,null);assert.equal(c.modelEligible,false);
+ assert.equal(buildInstitutionTargetTimeline(rows,{...scope,target:'2025-09-30'}).points.length,0);
+ assert.equal(buildInstitutionHistory(rows,{...scope,target:'2025-09-30'}).histories.length,0);
+ assert.equal(reviewInstitutionUnitConversion(rows,{...scope,target:'2025-09-30',referenceDate:'2023-12-28',consent:true}).rows.length,0);
+});
