@@ -1,0 +1,139 @@
+{
+  "format": "INVESTLAB_A01_MACRO_LABOR_DESCRIPTIVE_V1",
+  "asOf": "2026-12-16",
+  "authorization": "A-01",
+  "requirementIds": [
+    "14-2",
+    "14-3",
+    "14-4",
+    "14-6",
+    "23-11"
+  ],
+  "classification": "actual-user-uploaded-offline-retrospective-descriptive-no-prediction",
+  "inputs": [
+    {
+      "file": "FRB_H6.csv",
+      "series": "H6/H6_M2/M2.M",
+      "unit": "USD billions, seasonally adjusted",
+      "monthsUsed": "2023-01 through 2026-10",
+      "previousAudit": "a01-local-m2-descriptive-study-20261215.json"
+    },
+    {
+      "file": "FRB_G17.csv",
+      "series": "G17/IP_MARKET_GROUPS/IP.B50001.S",
+      "unit": "2022=100, seasonally adjusted",
+      "monthsUsed": "2023-01 through 2026-10",
+      "previousAudit": "a01-local-macro-descriptive-study-02-20261215.json"
+    },
+    {
+      "file": "bls_unemployment_LNS14000000.json",
+      "series": "LNS14000000",
+      "unit": "percent, seasonally adjusted",
+      "monthsUsed": "2024-01 through 2026-10",
+      "priorStudy": "a01-real-yield-labor-descriptive-640-20261216.json",
+      "knownMissing": "2025-10",
+      "revisionNote": "January 2026 population controls noted in supplied BLS file"
+    }
+  ],
+  "rights": "Existing uploaded FRB/BLS government-labelled statistical series, prior source/rights evidence conditional; A-01 local descriptive comparison only, no raw redistribution. Independent source authentication/first availability not established.",
+  "method": {
+    "window": "Same observation month from 2024-01 through 2026-10 (last common M2/IP month); 2023 months used only for YoY denominators, no pre-2000 research",
+    "growth": "100*(level[t]/level[t-12]-1) for SA M2 and SA IP; actual unemployment percentage-point change over strictly adjacent one-month or 12-month observations, zero denotes no change; no gap bridging or imputation",
+    "signCombinations": "Order: M2 YoY / IP YoY / unemployment change. +, -, 0 are observed arithmetic signs only, not risk orientations, thresholds, independent evidence or warnings.",
+    "correlation": "Pearson on available same-month descriptive pairs; separate MoM and YoY unemployment changes; sample dependence and trends not resolved",
+    "purpose": "New comparison includes labor condition alongside existing monetary and industrial growth research, to document why simultaneous movements are not a single validated risk signal. 640 real yield / labor research is not repeated."
+  },
+  "results": {
+    "range": {
+      "first": "2024-01",
+      "last": "2026-10",
+      "months": 34,
+      "completeLevels": 33,
+      "missingUnemployment": [
+        "2025-10"
+      ]
+    },
+    "monthly": {
+      "count": 31,
+      "first": "2024-02",
+      "last": "2026-10",
+      "missingMonths": [
+        "2024-01",
+        "2025-10",
+        "2025-11"
+      ],
+      "m2YoYvsUnemploymentChangePearson": -0.33039,
+      "ipYoYvsUnemploymentChangePearson": 0.166389,
+      "signCombinations": {
+        "-++": 1,
+        "++0": 9,
+        "+-0": 2,
+        "+++": 6,
+        "+-+": 3,
+        "+--": 2,
+        "++-": 8
+      },
+      "positiveM2AndIPWithUnemploymentRise": 6,
+      "negativeIPWithUnemploymentRise": 3
+    },
+    "annual": {
+      "count": 20,
+      "first": "2025-01",
+      "last": "2026-09",
+      "missingMonths": [
+        "2024-01",
+        "2024-02",
+        "2024-03",
+        "2024-04",
+        "2024-05",
+        "2024-06",
+        "2024-07",
+        "2024-08",
+        "2024-09",
+        "2024-10",
+        "2024-11",
+        "2024-12",
+        "2025-10",
+        "2026-10"
+      ],
+      "m2YoYvsUnemploymentChangePearson": -0.854056,
+      "ipYoYvsUnemploymentChangePearson": -0.395444,
+      "signCombinations": {
+        "+++": 14,
+        "+-+": 1,
+        "++0": 2,
+        "++-": 3
+      },
+      "positiveM2AndIPWithUnemploymentRise": 14,
+      "negativeIPWithUnemploymentRise": 1
+    },
+    "last": {
+      "month": "2026-10",
+      "m2YoY": 5.893417210020213,
+      "ipYoY": 1.6593883857727532,
+      "unemployment": 4.1,
+      "unemploymentMoM": -0.1,
+      "unemploymentYoY": null
+    }
+  },
+  "checks": {
+    "sourceHeadersMatched": true,
+    "latestM2AndIPYoYMatchPriorStudy": true,
+    "verifiedBy": "Two separate implementations on rendered existing Library content: JS calculation and Python stdlib reproduction (2 synthetic tests); actual raw byte hashes not re-computed this turn.",
+    "sourceRows": "BLS 35 supplied months (34 numeric); 34 scheduled common monthly M2/IP observations, 33 numeric labor levels; no duplicate selected dates.",
+    "reproduceScript": "scripts/phase2_a01_macro_labor_reproduce.py"
+  },
+  "limitations": [
+    "34 planned common months, 31 monthly changes and 20 annual changes; annual changes overlap and samples are not independent.",
+    "Descriptive associations may reflect trends, revision, confounders and selected window. Neither signs nor correlation establish causal relationships, predict equity drawdowns, classify crisis severity, or validate risk direction/weights.",
+    "No official first availability or market index use-right confirmation; no actual market returns, forecast score, event/control inference, or model/alert activation.",
+    "Previous source identity and unit evidence used; independent original data authentication not repeated; no new data requested."
+  ],
+  "newExternalRequests": 0,
+  "rawPublished": false,
+  "privatePortfolioAccess": false,
+  "databaseWrites": 0,
+  "modelEligible": false,
+  "operationalAcceptance": false,
+  "requirementPromoted": false
+}
