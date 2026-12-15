@@ -28,3 +28,7 @@
 .institution-revision-chart{overflow-x:auto;overscroll-behavior-x:contain}
 .institution-revision-chart svg{min-width:480px}
 .institution-revision-chart:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
+
+/* 588: statement labels and value axis retain readable size on narrow screens. */
+#institutionConversionChart{min-width:0;max-width:100%}
+#institutionConversionChart .institution-revision-chart svg{min-width:680px;max-width:680px}
