@@ -108,3 +108,26 @@ export function reviewInstitutionDirections(p,records,opts){
  result.sort((a,b)=>instant(b.record.publishedAt)-instant(a.record.publishedAt)||a.record.id.localeCompare(b.record.id));
  return {rows:result,counts,unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,futureStatements:rows.length-visible.length,sourceVerified:false,directionVerified:false,modelEligible:false};
 }
+
+ // Explicit source-published numerical ranges and dated points only; no interpolation or synthetic path.
+export const PUBLISHED_PATH_FORMAT='INVESTLAB_INSTITUTION_PUBLISHED_PATH_LOCAL_V1';
+export function reviewInstitutionPublishedPaths(p,records,opts){
+ req(optsOK(opts)&&exact(p,['format','notes'])&&p.format===PUBLISHED_PATH_FORMAT&&Array.isArray(p.notes)&&p.notes.length<=1000,'발표 경로 입력 오류');
+ const cutoff=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}),byId=new Map(rows.map(r=>[r.id,r])),seen=new Set(),result=[];
+ const bound=v=>Number.isFinite(v)&&v>0;
+ for(const n of p.notes){
+  req(exact(n,['statementId','sourceUrl','availableAt','unit','sourceQuote','points','ranges'])&&str(n.statementId)&&https(n.sourceUrl)&&instant(n.availableAt)!==null&&n.unit==='index_points'&&str(n.sourceQuote)&&Array.isArray(n.points)&&n.points.length<=252&&Array.isArray(n.ranges)&&n.ranges.length<=252&&n.points.length+n.ranges.length>0,'발표 경로 형식 오류');
+  req(!seen.has(n.statementId),'동일 발표 경로 중복');seen.add(n.statementId);
+  const r=byId.get(n.statementId);let reason=!r?'unlinked':instant(r.publishedAt)>cutoff?'future-publication':r.unit!=='index_points'?'unit-mismatch':n.sourceUrl!==r.sourceUrl?'source-mismatch':instant(n.availableAt)>instant(r.publishedAt)?'late-evidence':null;
+  const targetEnd=r?r.precision==='day'?r.target:r.precision==='month'?new Date(Date.UTC(Number(r.target.slice(0,4)),Number(r.target.slice(5,7)),0)).toISOString().slice(0,10):r.target+'-12-31':null;
+  const publishedDay=r?new Date(instant(r.publishedAt)).toISOString().slice(0,10):null;
+  let last='';
+  for(const x of n.points){req(exact(x,['date','value'])&&day(x.date)&&x.date>last&&bound(x.value),'발표 경로 일자 또는 수치 오류');last=x.date;if(!reason&&(x.date<publishedDay||x.date>targetEnd))reason='outside-target';}
+  last='';
+  for(const x of n.ranges){req(exact(x,['start','end','low','high'])&&day(x.start)&&day(x.end)&&x.start<=x.end&&x.start>last&&bound(x.low)&&bound(x.high)&&x.low<=x.high,'발표 범위 일자 또는 수치 오류');last=x.start;if(!reason&&(x.start<publishedDay||x.end>targetEnd))reason='outside-target';}
+  if(!reason&&r.precision==='day'&&n.points.some(x=>x.date===r.target&&x.value!==r.value))reason='target-value-mismatch';
+  if(!reason&&r.precision==='day'&&n.ranges.some(x=>x.start<=r.target&&x.end>=r.target&&(r.value<x.low||r.value>x.high)))reason='target-value-mismatch';
+  result.push({statementId:n.statementId,record:r&&instant(r.publishedAt)<=cutoff?r:null,status:reason??'declared-local',evidence:reason?null:{sourceUrl:n.sourceUrl,availableAt:n.availableAt,sourceQuote:n.sourceQuote,unit:n.unit,points:n.points.map(x=>({...x})),ranges:n.ranges.map(x=>({...x}))}});
+ }
+ return {rows:result,sourceVerified:false,modelEligible:false,generatedPath:null};
+}
