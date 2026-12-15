@@ -35,12 +35,16 @@ export function reviewOverviewRisk(packet,{consent=false,now}={}){
  const latest=timeline.snapshots.at(-1),cut=threeMonths(instant(latest.asOf)),history=timeline.snapshots.filter(s=>instant(s.asOf)>=cut).map(s=>{
   const a=assess.get(s.asOf);return {date:new Date(instant(s.asOf)).toISOString().slice(0,10),asOf:s.asOf,score:a?.score??null,level:researchRiskLevel(a?.score),assessment:a??null};
  });
+ const indicatorHistory=latest.indicators.map(i=>({id:i.id,label:i.label,domainId:i.domainId,unit:i.unit,sourceId:i.sourceId,points:timeline.snapshots.filter(s=>instant(s.asOf)>=cut).map(s=>{
+  const v=s.indicators.find(x=>x.id===i.id),o=v.latest;
+  return {asOf:s.asOf,status:v.status,value:v.status==='available-for-review'?o.value:null,recordedValue:o?.value??null,observationDate:v.latestObservationDate??null,publishedAt:o?.publishedAt??null,availableAt:o?.availableAt??null,versionId:o?.versionId??null,evidenceRef:o?.evidenceRef??null,sourceVerified:false};
+ })}));
  const current=history.at(-1),level=current.level;
  // Do not claim continuous duration between sampled checkpoints or backdate issuance.
  let streak=0;for(let i=history.length-1;i>=0&&history[i].assessment&&history[i].level===level;i--)streak++;
  const componentReview=reviewRiskComponents(packet.componentReview,{ticker:packet.ticker,snapshot:latest,now});
  const directionReview=reviewIndicatorDirections(packet.directionReview,{ticker:packet.ticker,snapshots:timeline.snapshots,now});
- return {ticker:packet.ticker,asOf:latest.asOf,history,latest,current,componentReview,directionReview,consecutiveRecordedChecks:streak,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
+ return {ticker:packet.ticker,asOf:latest.asOf,history,indicatorHistory,latest,current,componentReview,directionReview,consecutiveRecordedChecks:streak,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
 }
 export function sampleOverviewRisk(){
  const dates=['2024-01-02','2024-02-02','2024-03-04','2024-04-02'],asOf=d=>d+'T22:00:00Z';

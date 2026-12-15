@@ -7,6 +7,27 @@ const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:
 let generation=0;
 function reset(message='연구용 위험평가 자료 미확인'){generation++;$('orOutput').replaceChildren();$('orStatus').textContent=message;}
 function table(head,rows){const wrap=el('div');wrap.className='overview-scroll';const t=el('table');for(const [i,row] of [head,...rows].entries()){const tr=el('tr');for(const x of row){const cell=el(i?'td':'th');if(x instanceof Node)cell.append(x);else cell.textContent=String(x);tr.append(cell);}t.append(tr);}wrap.append(t);return wrap;}
+const indicatorStatus={'available-for-review':'검토 가능 (출처 미검증)','stale-observation':'지연','unbound-source':'미연결','latest-unusable':'최신값 검증 불가','no-eligible-vintage':'유효 자료 없음'};
+function indicatorChart(d,series,sample){
+ const wrap=el('section');wrap.className='or-indicator-chart';wrap.append(el('h4','지표별 기록 추이 (최근 3개월 기준시점)'));
+ const label=el('label','지표 선택');label.htmlFor='orIndicator-'+d.id;const select=el('select');select.id=label.htmlFor;select.append(new Option('지표를 선택하세요',''));for(const i of series)select.append(new Option(i.label,i.id));wrap.append(label,select);
+ const view=el('div');view.hidden=true;const note=el('p'),chart=el('div');chart.dataset.indicatorChart=d.id;
+ const timeLabel=el('label','상세 기준시점');timeLabel.htmlFor='orPoint-'+d.id;const time=el('select');time.id=timeLabel.htmlFor;
+ const detail=el('button','관측·발표·출처 상세');detail.type='button';detail.setAttribute('aria-haspopup','dialog');detail.dataset.indicatorDetail=d.id;
+ const dialog=el('dialog');dialog.className='common-alert-dialog or-indicator-dialog';const heading=el('h3','지표 근거 상세');heading.id='orIndicatorHeading-'+d.id;dialog.setAttribute('aria-labelledby',heading.id);const info=el('div'),close=el('button','닫기');close.type='button';close.onclick=()=>dialog.close();dialog.append(heading,info,close);
+ view.append(note,chart,timeLabel,time,detail,dialog);wrap.append(view);
+ let active=null,rows=[];
+ function redraw(index){const s=active;if(!s)return;time.value=String(index);drawTrackerChart(chart,rows,[{key:'value',label:s.label+(s.unit?' ('+s.unit+')':''),relativePercent:false}],{title:s.label+' 기준시점별 연구용 기록',digits:3,researchDates:true,selectedIndex:index,onSelect:row=>{time.value=String(row.index);}});}
+ select.onchange=()=>{chart.replaceChildren();time.replaceChildren();active=series.find(i=>i.id===select.value)??null;view.hidden=!active;if(!active)return;
+  note.textContent=(sample?'가상 예제 · 실제 시장 아님':'로컬 제공 기록 · 출처 미검증')+' · 단위 '+(active.unit??'미확인')+' · 기준시점별 마지막 가용값 (표본 간격 동일 표시, 연속 상태 아님). 지연·결측은 공백이며 동일 관측의 반복은 새 관측이 아닙니다.';
+  const dates=active.points.map(p=>new Date(p.asOf).toISOString().slice(0,10));
+  rows=active.points.map((p,index)=>({date:dates.filter(x=>x===dates[index]).length===1?dates[index]+' 기준':dates[index]+' #'+(dates.slice(0,index+1).filter(x=>x===dates[index]).length),value:p.value,index}));for(const [index,p] of active.points.entries())time.append(new Option(p.asOf+' · '+indicatorStatus[p.status],String(index)));redraw(rows.length-1);
+ };
+ time.onchange=()=>redraw(Number(time.value));
+ detail.onclick=()=>{if(!active)return;const index=Number(time.value),p=active.points[index],prev=active.points[index-1];if(!p)return;heading.textContent=active.label+' · 지표 근거 상세';const repeat=p.observationDate&&prev?.observationDate===p.observationDate?(p.versionId&&prev.versionId===p.versionId&&prev.availableAt===p.availableAt?'동일 관측 기록 반복 (새 관측 아님)':'동일 관측일의 기록 변경 또는 검증 불가'):'직전 표본과 관측일 비교 불가 또는 다름';
+  info.replaceChildren(...[(sample?'가상 예제 · 실제 시장 아님':'로컬 제공 기록 · 출처 미검증'),'기준시점: '+p.asOf,'자료 상태: '+indicatorStatus[p.status],'그래프 표시값: '+num(p.value)+(active.unit?' '+active.unit:''),'선택 당시 기록값 (지연 포함): '+num(p.recordedValue)+(active.unit?' '+active.unit:''),'관측일: '+(p.observationDate??'미확인'),'발표일시: '+(p.publishedAt??'미확인'),'가용일시: '+(p.availableAt??'미확인'),'출처 식별자: '+(active.sourceId??'미확인'),'근거 참조: '+(p.evidenceRef??'미확인'),'자료 버전: '+(p.versionId??'미확인'),repeat,'독립적인 출처·발표 검증 미완료 · 실제 위험수준 및 알림 미산정'].map(x=>el('p',x)));dialog.showModal();};
+ return wrap;
+}
 function render(r,sample,compound){
  const out=$('orOutput');out.replaceChildren();$('orStatus').textContent=(sample?'가상 예제 · 실제 시장 아님':'로컬 사용자 제공 기록 · 출처 및 실제 발령 미검증')+' · '+MARKET_INDEX_NAMES[r.ticker]+' · '+r.asOf;
  out.append(el('h3','기록된 연구용 평가 (실제 위험수준 아님)'),el('p',r.current.assessment?r.current.level+' · '+num(r.current.score)+'점 · 동일 단계 연속 기록 '+r.consecutiveRecordedChecks+'회':'판단 보류 · 마지막 기준시점 평가 없음'),el('p','실제 발령일·지속기간·현재 위험수준은 미확인. 과거 기록 사이의 연속 상태를 가정하지 않습니다.'));
@@ -53,7 +74,8 @@ function render(r,sample,compound){
  for(const d of latest.domains){const section=el('details');section.dataset.riskDomain=d.id;section.append(el('summary',d.label+' · 검토 '+d.availableForReview+'/'+d.expected+' · 지연 '+d.stale+' · 판단 보류'));
  const cd=cr.domains.find(x=>x.id===d.id);if(cd?.components){section.append(el('p','선언 가중점수 '+num(cd.researchScore)+' · '+({ 'component-missing':'구성값 누락', 'indicator-unavailable':'지표 자료 부족', 'evidence-missing':'지지/반대 근거 부족', 'evidence-unavailable':'근거 미가용', 'history-incomplete':'변화 이력 부족' }[cd.reason]??'연구 검토 가능')),table(['수준','속도','가속도','지속기간','동시 발생'],[[...['level','speed','acceleration','duration','cooccurrence'].map(k=>num(cd.components[k]))]]));for(const [label,refs] of [['지지',cd.support],['반대',cd.counter]])for(const e of refs)section.append(el('p',label+' · '+e.indicatorId+' · '+e.note));}
  const inds=latest.indicators.filter(i=>i.domainId===d.id);
- section.append(table(['지표','자료 상태','관측값','관측일 / 공개일','변화 / 일평균 변화','가속도 (단위/일²)','같은 변화 지속','출처'],inds.map(i=>[i.label,({'available-for-review':'검토 가능 (출처 미검증)','stale-observation':'지연','unbound-source':'미연결','latest-unusable':'최신값 검증 불가','no-eligible-vintage':'유효 자료 없음'})[i.status]??i.status,num(i.latest?.value)+(i.unit?' '+i.unit:''),(i.latestObservationDate??'미확인')+' / '+(i.latest?.availableAt??'미확인'),num(i.change)+' / '+num(i.changePerCalendarDay),num(i.accelerationPerCalendarDaySquared),i.streakCalendarDays===null?'미확인':i.streakCalendarDays+'달력일 · '+i.streakObservations+'관측',i.sourceId??i.source])));
+ section.append(table(['지표','자료 상태','관측값','관측일 / 공개일','변화 / 일평균 변화','가속도 (단위/일²)','같은 변화 지속','출처'],inds.map(i=>[i.label,indicatorStatus[i.status]??i.status,num(i.latest?.value)+(i.unit?' '+i.unit:''),(i.latestObservationDate??'미확인')+' / '+(i.latest?.availableAt??'미확인'),num(i.change)+' / '+num(i.changePerCalendarDay),num(i.accelerationPerCalendarDaySquared),i.streakCalendarDays===null?'미확인':i.streakCalendarDays+'달력일 · '+i.streakObservations+'관측',i.sourceId??i.source])));
+ section.append(indicatorChart(d,r.indicatorHistory.filter(i=>i.domainId===d.id),sample));
  section.append(el('h4','과거 관측 분포 비교 (현재 관측값 제외)'),el('p','2000년 이후 해당 기준시점 가용 원자료 · 동일 출처/단위 · 등록 발표주기 기준. 백분위는 위험확률이 아닙니다. 자료 달력 및 계절조정 미검증.'));
  const distributionRows=[];
  for(const i of inds){const h=i.historicalDistribution;
