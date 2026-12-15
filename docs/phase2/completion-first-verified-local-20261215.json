@@ -3244,6 +3244,41 @@
       "remaining": [
         "Forecast view and remaining applicable graphs; actual mobile device acceptance."
       ]
+    },
+    {
+      "ids": [
+        "23-89",
+        "23-90",
+        "23-113"
+      ],
+      "stage": "D7",
+      "scope": "534 exact candidate f83fa52: forecast chart common category styles and independent display switch preserving selected event, error details, observation points and date bounds. Existing event range/list linkage regression retained. Three-module browser suite passed; other linked and specialist graphs not yet audited.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "model-review.html",
+          "blob": "90fef815715ed69e3e766286bf5b60c9d496f1c4"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "8682cbaa759f5a4a0ee877546e5734e5c622845f"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "cdd13b495bf3c8b1d78393d22d0e3bcfa3f2d5fc"
+        }
+      ],
+      "ci": {
+        "runId": 49567512010,
+        "jobId": 152623684920,
+        "test": "Unit regression and approved requirement audit; offline event research, overview and forecast browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Audit other applicable event charts and all type filters; actual devices; research record synchronization in discovery separate."
+      ]
     }
   ]
 }
