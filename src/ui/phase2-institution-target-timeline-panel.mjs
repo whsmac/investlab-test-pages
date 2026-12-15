@@ -15,6 +15,8 @@ function showDetail(p){
  const root=$('itDetail');root.replaceChildren();root.dataset.itDetailId=p.id;line(root,'p',p.institution+' · '+targetLabel(p)+' · '+p.scenario+' · '+originalValue(p)+' 포인트');
  if(p.precision!=='day')line(root,'p','명시 목표기간 '+p.start+' ~ '+p.end+' · 정확한 목표일 미제공');
  line(root,'p','발표 '+p.publishedAt+' · 직전 변경 '+(p.change===null?'미확인':fmt(p.change)+' 포인트')+' · 원문 독립 검증 전');
+ line(root,'p','자료 최초 이용가능 시각 미확인 · 발표 시각과 동일하다고 가정하지 않음').dataset.statementAvailability='unknown';
+ line(root,'p','조회 기준일 (UTC) '+(last?new Date(last.opts.asOf).toISOString().slice(0,10):'미확인')+' · 공통 수익률 비교 기준과 별개');
  const a=line(root,'a',p.sourceTitle+' 원문 확인');a.href=p.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
 }
 function draw(r){
