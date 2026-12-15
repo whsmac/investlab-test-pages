@@ -1,4 +1,4 @@
-name: Residual 623 historical group reference regression (NO DEPLOY)
+name: Residual 624 overview same-date event regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fb8d417761fd856055a848cdb113ff1564a2b42e
+          ref: d290e298b8d7a9d75cb98127bb8e9a02c73de8c9
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "fb8d417761fd856055a848cdb113ff1564a2b42e"
+        run: test "$(git rev-parse HEAD)" = "d290e298b8d7a9d75cb98127bb8e9a02c73de8c9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -27,4 +27,4 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Offline event detail and count context regression
-        run: node --test tests/historical-event-overlay.browser.test.mjs tests/pattern-research.browser.test.mjs
+        run: node --test tests/market-overview.browser.test.mjs tests/forecast-view.browser.test.mjs
