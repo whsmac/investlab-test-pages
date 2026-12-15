@@ -1,4 +1,4 @@
-name: Residual 616 rereview reasons regression (NO DEPLOY)
+name: Residual 617 notebook transition draft regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9205d6543ff77bbc081a1b01d7b2deae086fbaa9
+          ref: b2ed89b01b367e4ecacf37e52acbe56288fd7eb7
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "9205d6543ff77bbc081a1b01d7b2deae086fbaa9"
+        run: test "$(git rev-parse HEAD)" = "b2ed89b01b367e4ecacf37e52acbe56288fd7eb7"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
