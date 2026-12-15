@@ -12,7 +12,7 @@ let linkedEvent=null;
 function readEventLink(){
  const p=new URLSearchParams(location.hash.slice(1)),ticker=p.get('ticker'),id=p.get('event'),mode=p.get('mode');
  if(!p.has('event'))return;
- const prefix={decline:'DD-',surge:'UP-',weekly:'MA-'}[mode];
+ const prefixes={decline:'DD-',surge:'UP-',weekly:'MA-'},prefix=Object.hasOwn(prefixes,mode)?prefixes[mode]:null;
  if(!['NDX','SPX'].includes(ticker)||!prefix||!id.startsWith(prefix)||!/^\d{4}-\d{2}-\d{2}$/.test(id.slice(3))||!Number.isFinite(Date.parse(id.slice(3)))||new Date(Date.parse(id.slice(3))).toISOString().slice(0,10)!==id.slice(3)){
   $('linkedEventStatus').textContent='사건 연결 식별자 오류 · 자동 선택하지 않습니다';return;
  }
@@ -48,12 +48,12 @@ function render(){
   const w=eventWindow(rows,e);$('limits').textContent=(e.peakAtDataBoundary?'고점이 자료 시작 경계 · ':'')+(w.beforeTruncated?'사전 관측 일부 부족 · ':'')+(w.afterTruncated?'사후 관측 미완료 또는 부족 · ':'')+'저점·회복은 사후 관측이며 당시 예측 가능성을 의미하지 않습니다.';
   drawTrackerChart($('chart'),w.rows,[{key:'value',label:'사례 고점 대비 변화율 (%)',changeUnit:'%p',relativePercent:false}],{title:'실제 관측 경로 · T=0 '+e.trigger.date,digits:1,researchDates:true,selectedIndex:w.rows.findIndex(r=>r.sessionOffset===0),markers:[{date:e.peak.date,label:'고점',color:'#61d7a8'},{date:e.trigger.date,label:'T=0',color:'#e9b66e'},{date:e.trough.date,label:'저점',color:'#f38b9e'},...(e.recovery?[{date:e.recovery.date,label:'회복',color:'#61d7a8'}]:[])]});
  }
- for(const {event:e,rows} of [...items].reverse()){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=e.trigger.date+' · -'+e.maxDrawdownPct.toFixed(1)+'%';b.onclick=()=>show(e,rows);$('events').append(b);}
+ for(const {event:e,rows} of [...items].reverse()){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=e.trigger.date+' · -'+e.maxDrawdownPct.toFixed(1)+'%';b.onclick=()=>{clearEventLink();show(e,rows);};$('events').append(b);}
  selectLinked(items,x=>show(x.event,x.rows),()=>{if(items.length)show(items.at(-1).event,items.at(-1).rows);});
 }
 function renderExtension(s,mode,ticker){
  $('status').textContent=ticker+' · '+s.first+' ~ '+s.last+' · '+sourceLabel(s);$('results').hidden=false;
- const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=fn;$('events').append(b);};
+ const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=()=>{clearEventLink();fn();};$('events').append(b);};
  if(mode==='surge'){
   const items=segmentedEvents(s,'surge'),events=items.map(x=>x.event);$('summary').textContent='상승 후보 '+events.length+'개 · 진행 중 '+events.filter(e=>!e.end).length+'개 · 시작 경계 '+events.filter(e=>e.leftCensored).length+'개';
   const show=(e,rows)=>{showEnvironment(e.trigger.date);const w=surgeWindow(rows,e);$('detail').hidden=false;$('title').textContent=e.trigger.date+' · 최대 20 관측일 상승률 +'+e.maxRollingGainPct.toFixed(1)+'%';$('dates').textContent='T=0 '+e.trigger.date+' / 최초 기준일 '+e.base.date+' / 최대 상승률 관측 '+e.strongest.date+' / '+(e.end?'종료 '+e.end.date:'관측 종료까지 진행 중');$('stages').textContent=Object.entries(e.thresholds).map(([k,p])=>'+'+k+'% 최초 관측 '+p.date).join(' · ');$('limits').textContent=(e.leftCensored?'시작 경계 · ':'')+(w.beforeTruncated?'사전 관측 부족 · ':'')+(w.afterTruncated?'사후 관측 부족 · ':'')+'20 관측일 이동 수익률, 누적 상승률 아님. 최대값은 사후 관측.';drawTrackerChart($('chart'),w.rows,[{key:'value',label:'20 관측일 변화율 (%)',changeUnit:'%p',relativePercent:false}],{researchDates:true,title:'상승 사례',selectedIndex:w.rows.findIndex(r=>r.sessionOffset===0),markers:[{date:e.trigger.date,label:'T=0'},{date:e.strongest.date,label:'최대 상승률'},...(e.end?[{date:e.end.date,label:'종료'}]:[])]});};
