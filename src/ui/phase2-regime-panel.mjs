@@ -25,7 +25,7 @@ function render(){
  add(root,'p','속도 차이는 두 관측 구간의 평균 일별 변화량 차이이며, 일별 가속도나 매일 관측된 변화가 아닙니다.');
  const span=add(root,'p','동일 방향 관측 범위 '+spanText(r.observedDirectionStart,r.observedDirectionSpanDays));span.dataset.regimeDirectionSpan='true';
  const candidateSpan=add(root,'p','동일 후보 관측 범위 '+spanText(r.observedCandidateStart,r.observedCandidateSpanDays)+' · '+(r.transitionObserved?'직전 기록과 후보 변경 관측':'후보 전환 미확인')+' · 실제 지속기간 및 미래 전환은 미검증');candidateSpan.dataset.regimeCandidateSpan='true';
- add(root,'p','판단 근거 '+(8-r.counts.missing)+'/8 · '+(r.conflict?'서로 상충하는 입력 근거 있음':'상충 미관측 (일치 검증 아님)')+' · 독립 출처 검증 없음');
+ const evidenceSummary=add(root,'p','판단 근거 '+(8-r.counts.missing)+'/8 · 개선 '+r.counts.improving+' · 악화 '+r.counts.worsening+' · 보합 '+r.counts.unchanged+' · 상충 '+r.counts.mixed+' · 미확보 '+r.counts.missing+' · '+(r.conflict?'서로 상충하는 입력 근거 있음':'상충 미관측 (일치 검증 아님)')+' · 독립 출처 검증 없음');evidenceSummary.dataset.regimeEvidenceSummary='true';
  const table=add(root,'table',''),hr=add(add(table,'thead',''),'tr','');for(const h of ['판단 근거','입력 방향','발표·가용시점 및 출처'])add(hr,'th',h);
  const body=add(table,'tbody','');for(const g of r.evidence){const tr=add(body,'tr','');add(tr,'td',g.label);add(tr,'td',labels[g.record?.direction??'missing']);add(tr,'td',g.record?g.record.publishedAt+' / '+g.record.availableAt+' · '+g.record.source+' · '+g.record.note:'미확보');}
  const scroll=document.createElement('div');scroll.className='regime-scroll';table.before(scroll);scroll.append(table);
