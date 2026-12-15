@@ -4,7 +4,7 @@ import {searchSharedWorkspace,relatedSharedWorkspace} from '../analysis/shared-w
 import {attachSharedReportWorkspace} from './shared-report-demo-panel.mjs';
 import {exportSharedDemoPacket} from '../analysis/shared-knowledge-lookup.mjs';
 import {contextCounterCandidates,appendContextReview,exportContextReview,restoreContextReview} from '../analysis/shared-knowledge-context-review.mjs';
-import {SHARED_MODULES,parseSharedCompose,forecastComposeText,forecastContextReference,forecastReopenLink} from '../analysis/shared-compose-context.mjs';
+import {SHARED_MODULES,parseSharedCompose,forecastComposeText,forecastContextReference,forecastReopenLink,eventComposeText} from '../analysis/shared-compose-context.mjs';
 import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
 import {appendDemoShared,searchDemoShared,demoLineage} from '../analysis/shared-knowledge-demo.mjs';
 import {createSharedComposeReview} from '../analysis/shared-compose-review.mjs';
@@ -28,14 +28,14 @@ const reading=createDemoReadingSession();
 const reader=()=>$('skReader').value;
 const originContext=parseSharedCompose(location.hash);
 for(const key of Object.keys(SHARED_MODULES).sort()){const label=key+' '+SHARED_MODULES[key];$('skModule').append(new Option(label,key));$('skFilterModule').append(new Option(label,key));}
-if(originContext){$('skOrigin').hidden=false;$('skOrigin').textContent='연결 화면: '+originContext.module+' '+SHARED_MODULES[originContext.module]+(originContext.ticker?' · '+originContext.ticker:'')+' · 개인자료 자동 전달 없음';}
+if(originContext){$('skOrigin').hidden=false;$('skOrigin').textContent='연결 화면: '+originContext.module+' '+SHARED_MODULES[originContext.module]+(originContext.ticker?' · '+originContext.ticker:'')+(originContext.event?' · 선택 관측일 '+originContext.event.date:'')+' · 개인자료 자동 전달 없음';}
 const add=(root,tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;root.append(e);return e;};
 const button=(root,label,fn)=>{const b=add(root,'button',label);b.type='button';b.onclick=fn;return b;};
 const name=r=>r.title||Array.from(r.body).slice(0,70).join('');
 for(const t of TOPICS){$('skTopic').append(new Option(labels[t],t));$('skFilterTopic').append(new Option(labels[t],t));}
 for(const t of TICKERS){$('skTicker').append(new Option(t,t));$('skFilterTicker').append(new Option(t,t));}
-const linkedForecastText=originContext?.forecast?forecastComposeText(originContext.forecast)+'\n'+forecastContextReference(originContext.forecast):'';
-$('skForecastContext').hidden=!linkedForecastText;$('skForecastContextText').textContent=linkedForecastText;
+const linkedForecastText=originContext?.forecast?forecastComposeText(originContext.forecast)+'\n'+forecastContextReference(originContext.forecast):originContext?.event?eventComposeText(originContext.event):'';
+$('skForecastContext').hidden=!linkedForecastText;if(originContext?.event)$('skForecastContext').querySelector('summary').textContent='연결된 이벤트 조회 조건 (선택)';$('skForecastContextText').textContent=linkedForecastText;
 $('skForecastApply').onclick=()=>{const field=$('skBody');if(linkedForecastText&&!field.value.includes(linkedForecastText)){if(field.value.length+linkedForecastText.length+2>30000){$('skStatus').textContent='본문 길이 초과 · 조회 조건 추가 보류';return;}field.value+=(field.value?'\n\n':'')+linkedForecastText;invalidate();}};
 function invalidate(){composeReview.invalidate();preview=null;$('skConsent').checked=false;$('skPublish').disabled=true;$('skPreviewBox').hidden=true;$('skPreviewText').textContent='';}
 function compose(k='research',ids=[],body='',title=''){
