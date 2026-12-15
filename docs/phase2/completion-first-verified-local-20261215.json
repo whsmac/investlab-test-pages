@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "380a86a81fbb55268f5d5966c15a95d833ac58cf",
+  "verifiedDevHead": "98dc47c3ec0dac0b9f6d6fb5c16386f90abac05d",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7123,6 +7123,48 @@
       },
       "remaining": [
         "Actual validated direction/threshold, real surprise event linkage, independently verified event/control outcome, empirical false alarm and operational/user acceptance remain pending. Retain B, no actual alert or model activation."
+      ]
+    },
+    {
+      "ids": [
+        "14-1",
+        "14-8"
+      ],
+      "stage": "D1/D8",
+      "scope": "646 expose existing explicit uncalibrated rapid-change research rule for adjacent overall declared scores in overview. No built-in threshold; positive points/calendar-day floor and 1–30 integer day maximum must be entered explicitly. Reuses same validated score/method/age/adjacency gate, separates matches/nonmatches/insufficient/rule errors, stale or incomplete comparison never a normal or actual risk finding. Input edits invalidate previous results, clear/reset retains no record, no actual individual-domain score, threshold calibration, persistence, alert or model. Synthetic fresh and stale fixture browser at 1280/390/320; prior compound and cohort regression pass.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-compound-risk-candidate.mjs",
+          "blob": "d551586c4edc345d55041934aeddd255c3391855"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "49951739edef44b4b445ca9285e6c6c624a27910"
+        },
+        {
+          "path": "tests/shared-compound-risk-candidate.test.mjs",
+          "blob": "332d2fcac6b2a54c61b9e2c8c6960341da6e05e4"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "6361f048bb0737626a4fee4b4e3de78dc6b2abf6"
+        },
+        {
+          "path": "assets/market-overview.css",
+          "blob": "d649c20a28f29b66e50ba9a14484094ed2e4c246"
+        }
+      ],
+      "ci": {
+        "runId": 49631319788,
+        "jobId": 152852877924,
+        "test": "Exact candidate SHA; 38 direction/compound/event cohort unit tests, 587-row audit; 3 offline overview/shared lookup UI suites including 1280/390/320 rapid comparison",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real domain-specific high-risk and rapid deterioration scoring and thresholds, actual risk rank/source performance, actual alert publication, and physical device/user acceptance remain pending. Retain existing B routes."
       ]
     }
   ]
