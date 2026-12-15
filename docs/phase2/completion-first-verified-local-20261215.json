@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "4c31e811589767530fee29a224366b1de58e6df7",
+  "verifiedDevHead": "ba51ef659722206b9f1d08f148ca253fd8a91df9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4118,6 +4118,43 @@
       },
       "remaining": [
         "Legacy 10-domain aggregate cannot establish individual series identity; actual original-source verification and empirical analysis remain."
+      ]
+    },
+    {
+      "ids": [
+        "22-8"
+      ],
+      "stage": "D5",
+      "scope": "576 corrected exact candidate ba51ef6: non-flat fresh raw direction observations ordered by calendar span and sample count; stale, flat, incomparable excluded; browser display and stale removal verified. Initial CI 49590131528 failed due to ambiguous details selector, corrected with explicit locator and new assertions. Not a severity ranking or empirical risk validation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "4f9ea9a31ddd207bacf43ba9f378b0fff285309a"
+        },
+        {
+          "path": "src/analysis/phase2-long-scenarios.mjs",
+          "blob": "74c3377fb9ce4a1cf62491cead3c85f85868d9d6"
+        },
+        {
+          "path": "tests/phase2-risk-timeline.test.mjs",
+          "blob": "e79b50f2168d4b5aea51c14214395e4f9cb05932"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "379d1deaff7ec6d2801461dca3ba5f81b8ce9d14"
+        }
+      ],
+      "ci": {
+        "runId": 49590494644,
+        "jobId": 152706220538,
+        "test": "Exact corrected SHA; 39 unit tests; 587-row audit; 2 browser suites",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual risk orientation, compound association, historical shock comparison and empirical performance; physical device acceptance."
       ]
     }
   ]
