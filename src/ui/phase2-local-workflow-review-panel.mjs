@@ -41,7 +41,7 @@ run.onclick=async()=>{clear();const g=epoch,f=file.files[0],selected=mode.value;
  const rows=selected==='workflow'?r.tasks:r.queue;
  status.textContent=(r.classification==='synthetic'?'합성자료 (기능 검증용)':'사용자 제공 미검증 자료')+' · 검토 후보 '+rows.length+'건 · 실제 경보 아님';
  for(const [k,v] of Object.entries(r.counts))add(output,'p',(states[k]??'기타 검토 상태')+' '+v+'건');
- for(const x of rows.slice(0,50)){const a=add(output,'article','');add(a,'h4',x.researchId??'미등록 연구');add(a,'p',selected==='workflow'?(x.qualificationDate??'미확인')+' · '+(states[x.status]??'검토 필요')+' · 연구 상태 '+(x.notebookStatus==='completed'?'완료 선언':x.notebookStatus==='active'?'진행 중':'미확인'):(states[x.priority]??'검토 필요')+' · '+(x.reopenRequired?'명시적 연구 재개 필요':'자동 반영 없음'));if(selected==='rereview')showRereviewReason(a,x);}
+ for(const x of rows.slice(0,50)){const a=add(output,'article','');add(a,'h4',x.researchId??'미등록 연구');add(a,'p',selected==='workflow'?(x.qualificationDate??'미확인')+' · '+(states[x.status]??'검토 필요')+' · 연구 상태 '+(x.notebookStatus==='completed'?'완료 선언':x.notebookStatus==='active'?'진행 중':'미확인'):(states[x.priority]??'검토 필요')+' · '+(x.nextAction==='explicit-reopen-and-review'?'명시적 연구 재개 검토':'자동 반영 없음'));if(selected==='rereview')showRereviewReason(a,x);}
  if(rows.length>50)add(output,'p','미표시 '+(rows.length-50)+'건');
  add(output,'p','기존 연구 변경 없음 · 실제 원본·가용시점 미검증 · 자동 연구·모델·경보 반영 없음');
  }catch{if(current(g)){output.replaceChildren();status.textContent='검토 보류 · 파일 형식, 자료 시점 및 이용조건 확인';}}finally{if(current(g))sync();}};
