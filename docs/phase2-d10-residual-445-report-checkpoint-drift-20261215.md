@@ -1,0 +1,3 @@
+# D10 residual 445 — preserve historical checkpoint and route changed report for recheck
+
+CI 49538368801 job 152520642381 failed because 443 changes shared-report-demo.mjs, one of 23 historically recorded blobs. The runtime auditor correctly reported drift; old test expected no drift. Preserve original checkpoint and all five unconfirmed requirements. Assert exact old and new report blob identities, exactly 22 matching / 1 changed, 23-236 recheck, all other scopes unchanged, and an injected second drift remains detected. Do not refresh verified baseline until new exact candidate checks pass. No actual acceptance, model, data, DB, OP or authorization promotion. Candidate builds on 809b9a4; exact CI pending.
