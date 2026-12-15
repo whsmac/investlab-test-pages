@@ -3639,6 +3639,40 @@
       "remaining": [
         "Other event families, real device acceptance and source completeness."
       ]
+    },
+    {
+      "ids": [
+        "23-91",
+        "23-113"
+      ],
+      "stage": "D4",
+      "scope": "553 exact candidate 8167206: exact id/ticker/date match of explicitly consented local notebook records in event picker; read-only title/status/version/evidence count; consent withdrawal removes previews. Existing event picker and detail regression passed. No server retrieval or persistent event identity.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "d3adee82a6cc90ff5b23935ae70ff1f881422e3d"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4f9744516a3c65d7ddd0368553ec1e18a7723e94"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "bb7c62c46edb354d144cb8a31055a20e60dddf47"
+        }
+      ],
+      "ci": {
+        "runId": 49572155479,
+        "jobId": 152640315487,
+        "test": "Unit regression and approved requirement audit; offline event research, overview and forecast browser regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "All linked event graph popups and actual persisted records, physical device acceptance."
+      ]
     }
   ]
 }
