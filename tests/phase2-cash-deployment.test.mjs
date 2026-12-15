@@ -16,3 +16,15 @@ test('reject impossible prices, excessive deployment and unknown inputs',()=>{
  for(const steps of [[{returnFromStartPct:-100,reservePct:10}],[{returnFromStartPct:0,reservePct:101}],[{returnFromStartPct:0,reservePct:60},{returnFromStartPct:1,reservePct:60}],[{returnFromStartPct:null,reservePct:0}],[]])assert.throws(()=>compareCashDeployment({...base,steps}));
  assert.throws(()=>compareCashDeployment({...base,cash:1001,steps:[{returnFromStartPct:0,reservePct:0}]}));
 });
+
+test('396-397 explicit final unit and value differences across three strategies',()=>{
+ const r=compareCashDeployment({...base,steps:[{returnFromStartPct:-20,reservePct:50},{returnFromStartPct:-50,reservePct:50},{returnFromStartPct:0,reservePct:0}]});
+ assert.equal(r.recoveredInitialPrice,true);assert.deepEqual(r.comparisons.map(x=>x.strategy),['staged','cash-held','fully-invested']);
+ assert.deepEqual(r.comparisons.map(x=>x.units),[11.25,8,10]);
+ assert.deepEqual(r.comparisons.map(x=>x.value),[1125,1000,1000]);
+ near(r.comparisons[0].unitDifferenceVsFullyInvested,1.25);near(r.comparisons[0].unitDifferenceVsCashHeld,3.25);
+ near(r.comparisons[0].valueDifferenceVsFullyInvested,125);
+ const down=compareCashDeployment({...base,steps:[{returnFromStartPct:-50,reservePct:50}]});assert.equal(down.recoveredInitialPrice,false);
+ const up=compareCashDeployment({...base,steps:[{returnFromStartPct:50,reservePct:0}]});near(up.comparisons[0].valueDifferenceVsFullyInvested,-100);assert.equal(up.recoveredInitialPrice,true);
+ for(const x of [r,down,up])for(const c of x.comparisons)near(c.value,c.units*x.rows.at(-1).price+c.remainingCash);
+});
