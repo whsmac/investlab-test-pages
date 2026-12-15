@@ -20,3 +20,6 @@ export function forecastDateDetail(view,date){
   return {seriesId:s.seriesId,modelId:s.modelId,version:s.version,predicted:p?.predicted??null,errorPoints:p?.errorPoints??null,errorReturnPctPoints:p?.errorReturnPctPoints??null};
  })};
 }
+
+// Interim descriptive point comparisons only. Do not mix target maturity, versions or invent missing points.
+export function forecastInterimSummary(series,asOf){const today=new Date(asOf).toISOString().slice(0,10);const p=series.visiblePoints.filter(x=>x.date<today&&x.date<series.targetDate);const valid=p.filter(x=>Number.isFinite(x.errorReturnPctPoints));return {plannedVisiblePoints:p.length,comparedPoints:valid.length,missingPoints:p.length-valid.length,firstDate:valid[0]?.date??null,lastDate:valid.at(-1)?.date??null,maePctPoints:valid.length?valid.reduce((n,x)=>n+Math.abs(x.errorReturnPctPoints),0)/valid.length:null,independentlyVerified:false};}

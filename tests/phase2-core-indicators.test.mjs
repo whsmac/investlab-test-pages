@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RISK_DOMAINS,CORE_INDICATORS,coreIndicatorCoverage} from '../src/analysis/phase2-core-indicators.mjs';
-import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition} from '../src/analysis/phase2-model-definitions.mjs';
+import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition,researchModelTopics} from '../src/analysis/phase2-model-definitions.mjs';
 const cutoff='2026-12-13T00:00:00Z';
 const obs={seriesId:'I01',observationDate:'2026-10-31',sourceId:'fixture',versionId:'v1',value:100,publishedAt:'2026-11-10T00:00:00Z',availableAt:'2026-11-10T00:00:00Z',evidenceRef:'fixture-1',firstAvailableVerified:true};
 test('approved domain allocations and unique IDs',()=>{
@@ -58,3 +58,5 @@ test('latest known missing or conflicting observation cannot masquerade as curre
 import './phase2-core-series-quality.test.mjs';
 
 test('24-1 six existing Korean registry names and explicit initial version, without aliases or engine claims',()=>{assert.deepEqual(RESEARCH_MODEL_DEFINITIONS.map(d=>[d.id,d.label]),[["A","기술적 분석"],["B","거시경제 결합"],["C","파동 분석 결합"],["D","종합 분석"],["E","파생상품 수급 결합"],["F","종합 확장 분석"]]);for(const d of RESEARCH_MODEL_DEFINITIONS){assert.equal(researchModelDefinition(d.id),d);assert.equal(d.definitionVersion,'approved-initial-20261213');assert.equal(d.implementationVerified,false);assert.equal(d.performanceVerified,false);assert.equal(d.modelEligible,false);}for(const id of ['G','v3','a',''])assert.equal(researchModelDefinition(id),null);});
+
+test('24-2 only approved nonzero research components and representative topics, not actual feature manifest',()=>{for(const d of RESEARCH_MODEL_DEFINITIONS){const r=researchModelTopics(d.id);assert.deepEqual(r.components.map(c=>c.key),Object.keys(d.weights).filter(k=>d.weights[k]>0));assert.equal(r.components.reduce((n,c)=>n+c.weight,0),100);assert.equal(r.actualFeatureManifestVerified,false);assert.equal(r.modelEligible,false);}assert.match(researchModelTopics('E').components[1].examples,/GEX \(추정\)/);assert.equal(researchModelTopics('v3'),null);});

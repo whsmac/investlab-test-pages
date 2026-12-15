@@ -1,0 +1,3 @@
+# D10 residual 338–339 — model research scope and interim observed points (conditional)
+
+24-2: representative research topics based on confirmed requirement 16 only, nonzero components and approved initial weights; not actual historic feature manifest. Per-record version and hashes remain distinct; no historic configuration inferred. 24-7: descriptive interim visible point comparisons exclude target and current/future UTC dates, missing errors excluded and counted; no final metric substitution or session interpolation. Standard official session horizons remain pending. Existing 587 unchanged. Ledger records verified 330–332 partial evidence. Exact candidate CI pending; no deployment or model changes.

@@ -1,6 +1,6 @@
 import {forecastComposeLink,forecastComposeText,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
-import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
+import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition,researchModelTopics} from '../analysis/phase2-model-definitions.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
 import {buildHypothesisContributionPacket,listContributionPlanCandidates} from '../analysis/shared-hypothesis-contribution.mjs';
 import {reviewFuturePriceRegimes,PRICE_REGIMES} from '../analysis/phase2-price-regime-review.mjs';
@@ -11,7 +11,7 @@ import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs'
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
 import {forecastEventContext} from '../analysis/phase2-forecast-events.mjs';
 import {pairedForecastReview} from '../analysis/phase2-forecast-paired.mjs';
-import {forecastView,forecastDateDetail} from '../analysis/phase2-forecast-view.mjs';
+import {forecastView,forecastDateDetail,forecastInterimSummary} from '../analysis/phase2-forecast-view.mjs';
 const $=id=>document.getElementById(id);
 const reopenForecast=parseSharedCompose(location.hash)?.forecast??null;
 let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[],eventView=null,eventEpoch=0,eventWarning='';
@@ -22,7 +22,7 @@ const model=id=>{const d=researchModelDefinition(id);return d?d.label+' ('+d.id+
 function profileText(d){return '초기 연구 설정: 기술적 분석 '+d.weights.technical+'% · 거시경제 '+d.weights.macro+'% · 파동 '+d.weights.wave+'% · 파생상품 수급 '+d.weights.derivatives+'%';}
 function showModelProfiles(){
  const root=$('fvProfileRows');root.replaceChildren();
- for(const d of RESEARCH_MODEL_DEFINITIONS){const a=line(root,'article','');a.setAttribute('data-research-model',d.id);line(a,'h4',model(d.id));line(a,'p',profileText(d));line(a,'p','정의 버전 '+d.definitionVersion+' · 실제 구현 및 성과 검증 전');}
+ for(const d of RESEARCH_MODEL_DEFINITIONS){const a=line(root,'article','');a.setAttribute('data-research-model',d.id);line(a,'h4',model(d.id));line(a,'p',profileText(d));line(a,'p','정의 버전 '+d.definitionVersion+' · 실제 구현 및 성과 검증 전');for(const c of researchModelTopics(d.id).components)line(a,'p',c.label+' '+c.weight+'% · 대표 연구대상: '+c.examples);line(a,'p','대표 연구대상은 당시 실제 사용 지표 목록이 아닙니다.');}
 }
 const statuses={'baseline-unconfirmed':'기준 지수 미확인','local-target-comparison':'목표일 로컬 비교','pending-target':'목표일 미종료','missing-target-observation':'목표일 관측 미확보'};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확보';
@@ -347,7 +347,9 @@ function render(){
   for(const s of v.series){const a=line($('fvRows'),'details','');line(a,'summary',model(s.modelId)+' · v'+s.version+' · '+statuses[s.status]);
    line(a,'p','예측 기준 '+s.baseDate+' · 목표 '+s.targetDate+' · 발행 입력 '+s.issuedAt+' · 기록 입력 '+s.recordedAt);if(s.recordingDelayed)line(a,'p',s.mode==='declared-issued'?'발행일 이후 입력 기록 (UTC) · 공통 발행 성과 비교 제외 · 사후 입력 비교용':'과거 모의예측 사후 기록 (UTC) · 실제 발행 성과 아님');
    line(a,'p',s.targetInView?'목표 오차 '+fmt(s.finalErrorPoints)+' 포인트 / '+fmt(s.finalErrorReturnPctPoints)+' %p · 방향 '+(s.directionMatch===null?'미확인':s.directionMatch?'일치':'불일치')+' · 단순 보합 오차 '+fmt(s.flatBaselineErrorPoints)+' 포인트':'목표일이 조회범위 밖이므로 최종 성과 표시 보류');
+   const interim=forecastInterimSummary(s,asOf);const middle=line(a,'p','중간 입력점 비교 '+interim.comparedPoints+'/'+interim.plannedVisiblePoints+'건 · 미확보 '+interim.missingPoints+'건 · 평균 절대오차 '+fmt(interim.maePctPoints)+' %p'+(interim.firstDate?' · '+interim.firstDate+' ~ '+interim.lastDate:'')+' · 목표일 최종성과와 별도');middle.dataset.fvInterim=s.seriesId+'|'+s.version;
    line(a,'p','모델 버전 '+s.modelVersion+' · 입력 해시 '+s.inputHash+' · 설정 해시 '+s.parametersHash);
+   line(a,'p','당시 실제 지표 목록·가중치 원문 미확보 · 기록 해시만으로 내용 일치 판정 불가');
    const profile=researchModelDefinition(s.modelId);line(a,'p',profile?profileText(profile)+' · 당시 실제 적용 설정과의 일치 미확인':'등록된 초기 연구 설정 없음 · 당시 설정 원문 확인 필요');
    if(s.targetInView&&s.status==='local-target-comparison'){
     const b=line(a,'button','연구 사례 JSON 저장');b.type='button';b.setAttribute('data-fkc-case',s.seriesId+'|'+s.version);
