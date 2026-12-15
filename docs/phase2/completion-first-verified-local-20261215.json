@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "78f88cb7875454f8bf12952b8dda7d66aea4ec8e",
+  "verifiedDevHead": "e4b0e0080a4c9cd3664f7b036f3acc66e94c34b5",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4584,6 +4584,48 @@
       },
       "remaining": [
         "Conversion with exact comparable baseline, direct label conversion review, actual independent source verification and physical acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "27-5",
+        "27-8"
+      ],
+      "stage": "D6",
+      "scope": "587 exact candidate e4b0e00: same supplied original statement converted using exact same-index prior close, original return baseline must match observed close and precede publication, common reference date explicitly selected, missing or post-target cases withheld, original preserved, consent reset; local descriptive comparison cards, synthetic 320/390/1280 tests.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "37b624f4c81860b0fadd97ca03f99917f62ff5d2"
+        },
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "14da177b3fd1f0eab5e3b974d06b8d3f83c98add"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "673917d94fdc0850ede44caf1eb4adbc3e61836f"
+        },
+        {
+          "path": "tests/phase2-institution-outlook.test.mjs",
+          "blob": "69fe5e46db304c68c2a268ec86dd063a57ce55ae"
+        },
+        {
+          "path": "tests/phase2-mobile-institution-tables.browser.test.mjs",
+          "blob": "a9d7fb12e0d4e9501b5881aad3baaa9270ac62bf"
+        }
+      ],
+      "ci": {
+        "runId": 49597576288,
+        "jobId": 152731633136,
+        "test": "Exact candidate SHA; 52 unit tests; 587-row audit; 5 browser tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Direct converted value graph labels for the same statements, no misleading overlap or implied forecast paths; independent source verification and physical user acceptance."
       ]
     }
   ]
