@@ -1,4 +1,4 @@
-name: Residual 169 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 170 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'd48ab33a7f7616407b5332c46a4520c0265ba781'
+          ref: 'f0f753d7d4fa29540d9290a9bf9979a6cac3bdc4'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "d48ab33a7f7616407b5332c46a4520c0265ba781"
+        run: test "$(git rev-parse HEAD)" = "f0f753d7d4fa29540d9290a9bf9979a6cac3bdc4"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,10 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'd48ab33a7f7616407b5332c46a4520c0265ba781'
+          ref: 'f0f753d7d4fa29540d9290a9bf9979a6cac3bdc4'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "d48ab33a7f7616407b5332c46a4520c0265ba781"
+        run: test "$(git rev-parse HEAD)" = "f0f753d7d4fa29540d9290a9bf9979a6cac3bdc4"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -53,10 +53,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'd48ab33a7f7616407b5332c46a4520c0265ba781'
+          ref: 'f0f753d7d4fa29540d9290a9bf9979a6cac3bdc4'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "d48ab33a7f7616407b5332c46a4520c0265ba781"
+        run: test "$(git rev-parse HEAD)" = "f0f753d7d4fa29540d9290a9bf9979a6cac3bdc4"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -90,13 +90,13 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-169:
+  residual-170:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'd48ab33a7f7616407b5332c46a4520c0265ba781'
+          ref: 'f0f753d7d4fa29540d9290a9bf9979a6cac3bdc4'
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -106,7 +106,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate and unchanged OP register
         run: |
-          test "$(git rev-parse HEAD)" = "d48ab33a7f7616407b5332c46a4520c0265ba781"
+          test "$(git rev-parse HEAD)" = "f0f753d7d4fa29540d9290a9bf9979a6cac3bdc4"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
       - name: Sector recovery offline unit tests
         run: python -m unittest discover -s tests -p 'test_phase2_sector*.py' -v
@@ -118,6 +118,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_phase2_sector_joint_labor_rates.py' -v
       - name: Explicit multi-sector common window regression
         run: python -m unittest discover -s tests -p 'test_phase2_sector_joint_labor_comparison.py' -v
+      - name: Explicit labor and multi-sector source reconciliation
+        run: python -m unittest discover -s tests -p 'test_phase2_sector_joint_labor_sources.py' -v
       - name: Explicit local Treasury source reconciliation audit
         run: python -m unittest discover -s tests -p 'test_phase2_sector_joint_rate_sources.py' -v
       - name: Explicit local equity and Treasury reconciliation audit
