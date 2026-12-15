@@ -1,6 +1,7 @@
 """Read-only bank credit survey and delinquency description. No default or market prediction."""
 import json, hashlib, datetime as dt
 from decimal import Decimal
+from fractions import Fraction
 from statistics import correlation, StatisticsError
 from phase2_macro_upload_review import require, unique
 PINS=(
@@ -103,15 +104,26 @@ def compare_treasury_credit(yield_rows,credit_series_by_id,*,consent=False):
         except StatisticsError:return None
     def window(lo):
         keys=sorted(k for k in set(cr)&set(ys) if lo<=k<=end)
-        mean=lambda k:sum(ys[k])/len(ys[k])
+        mean=lambda k:Fraction(sum(ys[k]),len(ys[k]))
         share=lambda k:100*sum(x<0 for x in ys[k])/len(ys[k])
         changes=[k for k in keys if k-1>=lo and k-1 in keys]
+        # Fixed lags, same base quarters, all intervening common quarters present.
+        keyset=set(keys)
+        cohort=[k for k in keys if k-1>=lo and k+4<=end and all(t in keyset for t in range(k-1,k+5))]
+        x=[mean(k)-mean(k-1) for k in cohort]
+        lag_rows=[]
+        for lag in range(5):
+            y=[cr[k+lag][1]-cr[k+lag-1][1] for k in cohort]
+            same=sum((a>0 and b>0) or (a<0 and b<0) for a,b in zip(x,y))
+            opposite=sum((a>0 and b<0) or (a<0 and b>0) for a,b in zip(x,y))
+            lag_rows.append({'lagQuarters':lag,'pairs':len(cohort),'correlation':corr([float(a) for a in x],[float(b) for b in y]),'sameDirection':same,'oppositeDirection':opposite,'zeroEither':len(cohort)-same-opposite})
         return {'start':quarter_label(lo),'end':quarter_label(end),'commonQuarters':len(keys),
                 'changePairs':len(changes),'minObservedYieldRows':min((len(ys[k]) for k in keys),default=None),
                 'maxObservedYieldRows':max((len(ys[k]) for k in keys),default=None),
-                'meanSlopeVsDelinquency':corr([mean(k) for k in keys],[float(cr[k][1]) for k in keys]),
+                'meanSlopeVsDelinquency':corr([float(mean(k)) for k in keys],[float(cr[k][1]) for k in keys]),
                 'inversionShareVsDelinquency':corr([share(k) for k in keys],[float(cr[k][1]) for k in keys]),
-                'changeCorrelation':corr([mean(k)-mean(k-1) for k in changes],[float(cr[k][1]-cr[k-1][1]) for k in changes])}
+                'changeCorrelation':corr([float(mean(k)-mean(k-1)) for k in changes],[float(cr[k][1]-cr[k-1][1]) for k in changes]),
+                'lagComparison':{'baseQuarterCount':len(cohort),'firstBaseQuarter':quarter_label(cohort[0]) if cohort else None,'lastBaseQuarter':quarter_label(cohort[-1]) if cohort else None,'lags':lag_rows,'independentSampleCount':None,'bestLagSelected':False,'predictiveResults':None}}
     return {'format':'INVESTLAB_TREASURY_BANK_CREDIT_DESCRIPTIVE_V1','full':window(quarter(SCOPE_START)),
             'recent':window(max(quarter(SCOPE_START),end-11)),'quarterCoverageVerified':False,
             'firstAvailableVerified':False,'corporateDefaultRateUsed':False,'corporateOasUsed':False,
