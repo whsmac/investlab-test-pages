@@ -1,0 +1,3 @@
+# D10 residual 462 — 25-35 verified local completion
+
+Exact integrated 453 efbbc8bef58f89ece2c2b497b427182cce537809, run 49540474301 all four jobs success, explicit discussion summary step success. Local selected manual stances, original and linked discussion, copy and deduplication satisfy local scope. No inferred stance, verified AI synthesis, real shared server or operational acceptance. Initial route B; A34/B238/C205/D58. Preserve all 587 original rows, 535 partial, 51 unconfirmed, 1 superseded, 0 accepted. Prior decisions and supplemental evidence unchanged; 461 evidence remains explicitly scoped to 33 records at 449. New record pins 453 evidence, not later candidate. Candidate integration pending.
