@@ -152,3 +152,16 @@ test('601 publication, unknown availability, query cutoff and common comparison 
  await p.locator('#institutionConsent').uncheck();assert.equal(await p.locator('[data-statement-availability]').count(),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await b.close();}
 });
+
+
+test('602 linked first availability evidence remains distinct and clears with local consent',async()=>{
+ const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+ const root=path.resolve('.'),origin='https://research.invalid',outside=[],errors=[];
+ await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');
+ await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[a,{...a,id:'b',groupId:'g2'}]}))});await p.locator('#itTimeline').waitFor({state:'visible'});
+ await p.locator('#institutionPremises > details > summary').click();await p.locator('#ipConsent').check();const n={statementId:a.id,sourceUrl:a.sourceUrl,publishedAt:a.publishedAt,availableAt:'2024-01-01T13:00:00Z',evidenceRef:'synthetic acquisition evidence'};
+ await p.locator('#ipFile').setInputFiles({name:'synthetic-availability.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_AVAILABILITY_LOCAL_V1',notes:[n]}))});const row=p.locator('[data-availability-statement="a"]');await row.waitFor({state:'visible'});assert.match(await row.innerText(),/발표 2024-01-01T12:00:00Z/);assert.match(await row.innerText(),/최초 이용가능 시각 2024-01-01T13:00:00Z · 입력 선언 · 독립 검증 전/);assert.match(await p.locator('[data-availability-statement="b"]').innerText(),/최초 이용가능 시각 미확인/);assert.match(await p.locator('#ipStatus').innerText(),/독립 검증 0건/);
+ await p.locator('#ipConsent').uncheck();assert.equal(await p.locator('[data-availability-statement]').count(),0);await p.locator('#institutionConsent').uncheck();assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await b.close();}
+});
