@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "00a87212a9a389fc66296bb6f95d920921976ae5",
+  "verifiedDevHead": "0e0f8c25f0f5f13ebd60cb17101825b5d62fdeec",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -2117,6 +2117,82 @@
       "remaining": [
         "Physical device/user acceptance and other modules under their respective requirements."
       ]
+    },
+    {
+      "id": "23-121",
+      "stage": "D4",
+      "original": "이벤트 점의 터치 인식 영역 확대",
+      "scope": "Module 11 discovery graph: grouped and individual selectable marker targets use transparent enlarged circles, dense group ~44 CSS px measured in 320px touch emulation, actual tap and exact selected ID; prior 570 and current regression. Other graph contexts remain separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "1ee4a8a9bd38c7bc6d877bd1e46fca30ae1a0d7d"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "1f026c734fd4af082c18246c7c7f781d8a336c1a"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "b6102eb032e42b7ee51142f2693953532d966cea"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "128c55f5c0004bcdc2fdbb8075970e5475373213"
+        }
+      ],
+      "ci": {
+        "runId": 49595615149,
+        "jobId": 152724641636,
+        "test": "Exact candidate SHA; 33 unit tests; 587-row audit; 6 browser tests including cumulative dense marker and mobile sheet geometry",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical iPhone/Android user acceptance under 23-129, other applicable graphs under common integration requirements, actual persisted research records separately."
+      ]
+    },
+    {
+      "id": "23-122",
+      "stage": "D4",
+      "original": "휴대폰 이벤트 상세정보 팝업 최적화",
+      "scope": "Module 11 picker bottom sheet fills mobile viewport width, anchored bottom and capped at 80% height at 320/390 and 320x568; sticky close, touch choice and exact event detail, desktop centered dialog retained; cumulative 568–570 evidence.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "1ee4a8a9bd38c7bc6d877bd1e46fca30ae1a0d7d"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "1f026c734fd4af082c18246c7c7f781d8a336c1a"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "b6102eb032e42b7ee51142f2693953532d966cea"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "128c55f5c0004bcdc2fdbb8075970e5475373213"
+        }
+      ],
+      "ci": {
+        "runId": 49595615149,
+        "jobId": 152724641636,
+        "test": "Exact candidate SHA; 33 unit tests; 587-row audit; 6 browser tests including cumulative dense marker and mobile sheet geometry",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical iPhone/Android user acceptance under 23-129, other applicable graphs under common integration requirements, actual persisted research records separately."
+      ]
     }
   ],
   "pending": [
@@ -2149,11 +2225,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 51,
+    "developmentCompletionVerified": 53,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 51,
-      "B": 226,
+      "A": 53,
+      "B": 224,
       "C": 204,
       "D": 54
     }
