@@ -20,11 +20,14 @@ export function pairedForecastReview(packet,opts){
   if(!models.includes(r.modelId)||span(r.baseDate,r.targetDate)!==horizonDays||r.targetDate<from||r.targetDate>to)continue;
   const key=r.baseDate+'|'+r.targetDate,a=groups.get(key)??[];a.push(r);groups.set(key,a);
  }
- const audit=[],paired=[];let lastEnd=null;
+ const audit=[],paired=[];let reservedEnd=null;
  const configs=new Map(models.map(m=>[m,new Set()]));
  for(const [key,a] of [...groups].sort((x,y)=>x[0].localeCompare(y[0]))){
   const [baseDate,targetDate]=key.split('|');
   const item={baseDate,targetDate,status:null};
+  // Reserve the earliest supplied window before checking completeness or outcome.
+  if(reservedEnd!==null&&baseDate<reservedEnd){item.status='overlap';audit.push(item);continue;}
+  reservedEnd=targetDate;
   const rows=models.map(m=>a.filter(r=>r.modelId===m));
   if(rows.some(x=>x.length>1))item.status='duplicate';
   else if(rows.some(x=>!x.length))item.status='missing-model';
@@ -34,9 +37,8 @@ export function pairedForecastReview(packet,opts){
    if(original.some(r=>r.baseClose!==first.baseClose||Date.parse(r.issuedAt)!==Date.parse(first.issuedAt)||Date.parse(r.inputAvailableThrough)!==Date.parse(first.inputAvailableThrough)))item.status='different-cutoff';
    else if(opts.mode==='declared-issued'&&selected.some(r=>r.recordingDelayed))item.status='late-recording';
    else if(selected.some(r=>r.status!=='local-target-comparison'))item.status='incomplete';
-   else if(lastEnd!==null&&baseDate<lastEnd)item.status='overlap';
    else{
-    item.status='paired';lastEnd=targetDate;
+    item.status='paired';
     const errors=selected.map((r,i)=>{
      configs.get(r.modelId).add(identity(original[i]));
      return {modelId:r.modelId,modelVersion:r.modelVersion,parametersHash:r.parametersHash,seriesId:r.seriesId,version:r.version,
@@ -65,6 +67,6 @@ export function pairedForecastReview(packet,opts){
  });
  // Provisional threshold for descriptive review only; not proof of statistical sufficiency.
  return {n,...(growthBenchmark?{growthBenchmark}:{}),candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,
-  horizonDays,horizonBasis:'calendar-days',version,mode:opts.mode,ticker:opts.ticker,
+  horizonDays,horizonBasis:'calendar-days',selectionRule:'earliest-supplied-window-reserved-before-completeness',candidateUniverse:'supplied-union-only',planPreregistrationVerified:false,version,mode:opts.mode,ticker:opts.ticker,
   independentlyVerified:false,calendarVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
 }
