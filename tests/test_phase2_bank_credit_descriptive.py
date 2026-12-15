@@ -1,7 +1,7 @@
-import sys,json,unittest
+import sys,json,unittest,datetime as dt
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from phase2_bank_credit_descriptive import PINS,describe,review,summarize
+from phase2_bank_credit_descriptive import PINS,describe,describe_windows,review,summarize
 class TestCredit(unittest.TestCase):
     def test_missing_quarter_not_imputed(self):
         a={'unit':'percent','period_type':'quarter_label','rows':[['2025-01-01',1],['2025-07-01',2],['2026-01-01',3]]}
@@ -17,6 +17,30 @@ class TestCredit(unittest.TestCase):
         self.assertTrue(all(x['n']==4 and x['changes']==2 and x['level']==1.0 and x['change']==1.0 for x in r['pairs']))
         self.assertIsNone(r['predictiveResults']);self.assertFalse(r['corporateDefaultRateUsed'])
         with self.assertRaises(ValueError):describe(s)
+    def test_2000_floor_excludes_earlier_denominator_and_peak(self):
+        a={'unit':'percent','period_type':'quarter_label','rows':[['1999-01-01',90],['1999-10-01',80],['2000-01-01',1],['2000-04-01',2]]}
+        _,r=summarize(a)
+        self.assertEqual(r['rows'],2);self.assertEqual(r['peak'],2)
+        _,first=summarize(a,end='2000-01-01')
+        self.assertIsNone(first['qoq']);self.assertIsNone(first['yoy'])
+        with self.assertRaises(ValueError):summarize(a,start='1999-10-01')
+        with self.assertRaises(ValueError):summarize(a,start='2001-01-01',end='2000-01-01')
+    def test_recent_window_common_end_and_no_cross_boundary_changes(self):
+        s={}
+        dates=[dt.date(y,m,1).isoformat() for y in range(2023,2027) for m in (1,4,7,10)]
+        for _,_,_,u,p,ids in PINS:
+            for k in ids:
+                end=15 if u=='percent' else 16
+                s[k]={'unit':u,'period_type':p,'rows':[[d,i+1] for i,d in enumerate(dates[:end])]}
+        r=describe_windows(s,consent=True)
+        self.assertEqual(r['recent']['scope'],{'start':'2023-10-01','end':'2026-07-01','pre2000Used':False})
+        self.assertEqual(r['recentQuarterSpan'],12)
+        self.assertTrue(all(x['rows']==12 for x in r['recent']['series']))
+        self.assertTrue(all(x['n']==12 and x['changes']==11 for x in r['recent']['pairs']))
+        self.assertTrue(all(x['n']==15 and x['changes']==14 for x in r['full']['pairs']))
+        self.assertIsNone(r['predictiveResults']);self.assertFalse(r['modelEligible'])
+        with self.assertRaises(ValueError):describe_windows(s)
+    # Legacy persisted summary is preserved as historical evidence; it is not a 2000+ result.
     def test_recorded_summary(self):
         p=Path(__file__).resolve().parents[1]/'docs/phase2'
         r=json.loads((p/'bank-credit-descriptive-20261215.json').read_text())
