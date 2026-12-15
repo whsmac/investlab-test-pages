@@ -1,4 +1,4 @@
-name: Residual 210 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 211-213 exact candidate matrix UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -6,15 +6,26 @@ permissions:
   contents: read
 jobs:
   test:
+    name: test (${{ matrix.round }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - round: 211
+            sha: 'ef43be7968c9a7c90302a99593da1c346f218e5a'
+          - round: 212
+            sha: 'bd0d2ba714e30844b0a5683f31d44b24ce93f079'
+          - round: 213
+            sha: '9353887960dc7c8784a18780b70636dfa834b4ca'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '2e117f47607aebcc2646bc5fc2ed0d7569e31be4'
+          ref: '${{ matrix.sha }}'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "2e117f47607aebcc2646bc5fc2ed0d7569e31be4"
+        run: test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -32,31 +43,64 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Exact candidate external UI browser regression
+        env:
+          CANDIDATE_ROUND: ${{ matrix.round }}
+        run: |
+          node --test tests/phase2-external-catalog.browser.test.mjs
+          if [ "$CANDIDATE_ROUND" -ge 212 ]; then
+            node --test tests/phase2-external-history-risk.browser.test.mjs
+          fi
+          if [ "$CANDIDATE_ROUND" -ge 213 ]; then
+            node --test tests/phase2-external-report.browser.test.mjs
+          fi
   cross-module:
+    name: cross-module (${{ matrix.round }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - round: 211
+            sha: 'ef43be7968c9a7c90302a99593da1c346f218e5a'
+          - round: 212
+            sha: 'bd0d2ba714e30844b0a5683f31d44b24ce93f079'
+          - round: 213
+            sha: '9353887960dc7c8784a18780b70636dfa834b4ca'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '2e117f47607aebcc2646bc5fc2ed0d7569e31be4'
+          ref: '${{ matrix.sha }}'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "2e117f47607aebcc2646bc5fc2ed0d7569e31be4"
+        run: test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify cross-module projection, account isolation and virtual trades
         run: node --test tests/phase2-common-contracts.test.mjs tests/phase2-vintage-selection.test.mjs tests/phase2-core-indicators.test.mjs tests/phase2-source-collection.test.mjs tests/phase2-core-fred-local.test.mjs tests/phase2-alert-policy.test.mjs tests/pilot-release-integrated-acceptance.test.mjs tests/pilot-ledger-cross-module-consistency.test.mjs tests/pilot-ledger-validation.test.mjs tests/pilot-portfolio-allocation-donut.test.mjs tests/cash-conversion-comparison.test.mjs tests/pilot-cross-device-audit.test.mjs tests/test-simulator-ledger-session-safety.test.mjs tests/sec-static-snapshot.test.mjs
   browser:
+    name: browser (${{ matrix.round }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - round: 211
+            sha: 'ef43be7968c9a7c90302a99593da1c346f218e5a'
+          - round: 212
+            sha: 'bd0d2ba714e30844b0a5683f31d44b24ce93f079'
+          - round: 213
+            sha: '9353887960dc7c8784a18780b70636dfa834b4ca'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '2e117f47607aebcc2646bc5fc2ed0d7569e31be4'
+          ref: '${{ matrix.sha }}'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "2e117f47607aebcc2646bc5fc2ed0d7569e31be4"
+        run: test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -90,13 +134,25 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-210:
+  residual:
+    name: residual (${{ matrix.round }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - round: 211
+            sha: 'ef43be7968c9a7c90302a99593da1c346f218e5a'
+          - round: 212
+            sha: 'bd0d2ba714e30844b0a5683f31d44b24ce93f079'
+          - round: 213
+            sha: '9353887960dc7c8784a18780b70636dfa834b4ca'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '2e117f47607aebcc2646bc5fc2ed0d7569e31be4'
+          ref: '${{ matrix.sha }}'
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -106,7 +162,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate and unchanged OP register
         run: |
-          test "$(git rev-parse HEAD)" = "2e117f47607aebcc2646bc5fc2ed0d7569e31be4"
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
       - name: Sector recovery offline unit tests
         run: python -m unittest discover -s tests -p 'test_phase2_sector*.py' -v
@@ -212,6 +268,8 @@ jobs:
         run: node --test tests/phase2-external-report-reference.test.mjs
       - name: Explicit residual 210 evidence audit
         run: node --test tests/phase2-residual-evidence.test.mjs
+      - name: Verify actual Git ancestry and evidence snapshot
+        run: node scripts/audit-phase2-residual-evidence.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
