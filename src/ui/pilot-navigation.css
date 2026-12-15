@@ -24,3 +24,14 @@
 .pilot-navigation-groups .pilot-nav a{box-sizing:border-box;min-height:48px;min-width:0;font-size:16px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;text-align:center}
 @media(max-width:720px){.pilot-navigation-groups .pilot-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}.pilot-navigation-groups .pilot-nav a{font-size:17px}.pilot-navigation-groups .pilot-nav-settings{margin-left:0}}
 @media(max-width:480px){.pilot-navigation-groups .pilot-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 626: same left navigation arrangement as home and research modules; no account logic changes. */
+.pilot-layout,.pilot-content{min-width:0}
+@media(min-width:1100px){
+ main.wrap.pilot-layout{max-width:1600px}
+ .pilot-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:start}
+ .pilot-layout>.pilot-navigation-groups{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;padding:0 4px 8px;box-sizing:border-box}
+ .pilot-layout .pilot-nav,.pilot-layout .pilot-market-navigation nav{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+ .pilot-layout .pilot-nav a,.pilot-layout .pilot-market-navigation a{justify-content:flex-start;text-align:left;font-size:15px;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ .pilot-layout .pilot-nav-settings{margin-left:0}
+}
