@@ -83,11 +83,23 @@ function renderHistory(opts){
   if(numeric.length){
    // One point per supplied numeric publication; x is publication time, never future price path.
    const times=numeric.map(e=>Date.parse(e.record.publishedAt)),values=numeric.map(e=>e.record.value),minT=Math.min(...times),maxT=Math.max(...times),minV=Math.min(...values),maxV=Math.max(...values);
-   const g=svg('svg',{viewBox:'0 0 320 140',role:'img','aria-label':'동일 목표의 발표시점별 전망값'},undefined);
-   g.append(svg('line',{x1:34,x2:302,y1:105,y2:105,stroke:'#8497b3'}));
-   for(const e of numeric){const d=e.record,x=minT===maxT?168:34+268*(Date.parse(d.publishedAt)-minT)/(maxT-minT),y=minV===maxV?63:95-70*(d.value-minV)/(maxV-minV);const dot=svg('circle',{cx:x,cy:y,r:4.5,fill:e.ambiguous?'#f38b9e':'#80b6ff','data-revision-point':d.id});dot.append(svg('title',{},d.publishedAt+' · '+fmt(d.value)));g.append(dot);}
-   g.append(svg('text',{x:34,y:122,fill:'#bac8df','font-size':10},new Date(minT).toISOString().slice(0,10)),svg('text',{x:302,y:122,'text-anchor':'end',fill:'#bac8df','font-size':10},new Date(maxT).toISOString().slice(0,10)),svg('text',{x:34,y:13,fill:'#bac8df','font-size':10},'최저 '+fmt(minV)+' / 최고 '+fmt(maxV)));
-   const chart=document.createElement('div');chart.className='institution-history-chart';chart.append(g);a.append(chart);
+   const xFor=e=>minT===maxT?240:48+384*(Date.parse(e.record.publishedAt)-minT)/(maxT-minT);
+   // Labels are display-only; retain chronological x coordinates and engine-computed deltas.
+   const lanes=[],labels=[];
+   for(const e of numeric){
+    if(e.ambiguous||!Number.isFinite(e.change))continue;
+    const unit=e.changeUnit==='percentage-points'?'%p':e.changeUnit==='points'?' 포인트':null;if(!unit)continue;
+    const label=(e.change>0?'+':'')+fmt(e.change)+unit,w=Math.min(460,Math.max(56,label.length*12+10)),x=Math.max(w/2+4,Math.min(476-w/2,xFor(e)));
+    let lane=lanes.findIndex(items=>items.every(p=>x-w/2>=p.right+6||x+w/2<=p.left-6));if(lane<0){lane=lanes.length;lanes.push([]);}
+    lanes[lane].push({left:x-w/2,right:x+w/2});labels.push({e,label,x,lane});
+   }
+   const extra=lanes.length*24,yFor=e=>extra+(minV===maxV?83:115-80*(e.record.value-minV)/(maxV-minV));
+   const g=svg('svg',{viewBox:'0 0 480 '+(extra+160),role:'img','aria-label':'동일 목표의 발표시점별 전망값 및 직전 비교 가능 변경폭'},undefined);
+   g.append(svg('line',{x1:48,x2:432,y1:extra+125,y2:extra+125,stroke:'#8497b3'}));
+   for(const p of labels){const yy=18+p.lane*24;g.append(svg('line',{x1:p.x,y1:yy+3,x2:xFor(p.e),y2:yFor(p.e),stroke:'#8497b3','stroke-dasharray':'2 3','pointer-events':'none'}),svg('text',{x:p.x,y:yy,'text-anchor':'middle',fill:'#edf3ff','font-size':13,'data-revision-change':p.e.record.id},p.label));}
+   for(const e of numeric){const d=e.record,dot=svg('circle',{cx:xFor(e),cy:yFor(e),r:4.5,fill:e.ambiguous?'#f38b9e':'#80b6ff','data-revision-point':d.id});dot.append(svg('title',{},d.publishedAt+' · '+fmt(d.value)));g.append(dot);}
+   g.append(svg('text',{x:48,y:extra+144,fill:'#bac8df','font-size':11},new Date(minT).toISOString().slice(0,10)),svg('text',{x:432,y:extra+144,'text-anchor':'end',fill:'#bac8df','font-size':11},new Date(maxT).toISOString().slice(0,10)),svg('text',{x:48,y:extra+15,fill:'#bac8df','font-size':11},'최저 '+fmt(minV)+' / 최고 '+fmt(maxV)));
+   const chart=document.createElement('div');chart.className='institution-history-chart institution-revision-chart';chart.setAttribute('role','region');chart.setAttribute('aria-label','발표시점별 전망 변경폭 그래프');chart.tabIndex=0;chart.append(g);a.append(chart);
   }
   line(a,'p','발표일 기준 점 표시 · 미래 주가지수 경로 아님');
   for(const e of visible){const d=e.record;line(a,'p',roles[e.role]+' · '+d.publishedAt+' · '+(typeof d.value==='number'?fmt(d.value):d.value)+(d.unit==='return_pct'?'%':d.unit==='index_points'?' 포인트':'')+' · 직전 변경 '+(e.change===null?'미확인':fmt(e.change)+(e.changeUnit==='percentage-points'?'%p':' 포인트'))+(e.ambiguous?' · 동시 발표 확인 필요':''));line(a,'p',outcomeLabels[e.outcomeStatus]+(e.actualValue!==null?' · 실제 입력값 '+fmt(e.actualValue)+' · 오차(전망-관측) '+fmt(e.error)+(d.unit==='return_pct'?'%p':' 포인트'):''));line(a,'p','원본: '+d.sourceTitle+' · '+d.sourceUrl);}
