@@ -94,3 +94,13 @@ test('synthetic integrated event discovery, process restore, notebook revision a
  const tampered=structuredClone(backup);tampered.versions[1].packet.evidence[0].claim='tampered';assert.throws(()=>readEventProcessHistory(tampered,{...o,event}));
  assert.throws(()=>reviewNotebookLineage(replay,{...o,researchId:'a',consent:false}));
 });
+
+import {classifyEventFollowup} from '../src/analysis/phase2-event-notebook.mjs';
+import {followEvent} from '../src/analysis/phase2-event-discovery.mjs';
+test('607 detail classification reuses exact notebook path rule, never labels missing or mismatched outcome',()=>{
+ const g=[100,90,95,94,89,100,104].map((close,i)=>({date:'2024-01-0'+(i+1),close})),f=followEvent(g,0),o=f.find(x=>x.sessions===5);
+ assert.deepEqual(classifyEventFollowup(g,0,o),classifyObservedPath(g.slice(0,6).map(r=>r.close)));
+ assert.equal(classifyEventFollowup(g,0,o).pathType,'lower-low-after-rebound');assert.equal(classifyEventFollowup(g,0,f.find(x=>x.sessions===60)),null);
+ assert.equal(classifyEventFollowup(g,0,{...o,date:'2024-01-07'}),null);assert.equal(classifyEventFollowup(g,0,{...o,returnPct:o.returnPct+1}),null);assert.equal(classifyEventFollowup(g,0,{...o,maxDrawdownPct:o.maxDrawdownPct-1}),null);assert.equal(classifyEventFollowup(g,0,{...o,status:'not-observed'}),null);assert.equal(classifyEventFollowup(g,0,{...o,sessions:undefined,months:1}),null);
+ const gap=g.map((r,i)=>i>=3?{...r,date:'2024-02-0'+(i+1)}:r);assert.equal(classifyEventFollowup(gap,0,followEvent(gap,0).find(x=>x.sessions===5)),null);
+});
