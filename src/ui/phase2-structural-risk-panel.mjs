@@ -1,0 +1,67 @@
+// Read-only structural risk research view. No downstream notebook/alert/model or storage calls.
+import {discoverStructuralRisk} from '../analysis/phase2-structural-risk-discovery.mjs';
+import {eventPeriodStart} from '../analysis/phase2-event-discovery.mjs';
+const $=id=>document.getElementById(id);
+const append=(parent,tag,value)=>{const el=document.createElement(tag);if(value!==undefined)el.textContent=String(value);parent.append(el);return el;};
+const label=t=>t==='NDX'?'나스닥100':'S&P500';
+const families={'price-shock':'가격 급락','trend-structure':'이평 추세 약화','peak-rebound':'고점·반등'};
+const kinds={'move':'변동폭','daily-ma':'일봉 이평','monthly-ma':'월봉 이평','ma-pair':'이평 교차','ma-sequence':'연속 돌파','ma-failure':'돌파 실패','ma-slope':'기울기 전환','ma-order':'배열 전환','ma-gap':'이격 확대','first-decline':'초기 조정','near-peak-deceleration':'고점 접근 둔화','rebound-failure-candidate':'반등 실패 후보','prior-low-broken':'직전 저점 이탈'};
+const fmt=v=>Number.isFinite(v)?v.toFixed(2)+'%':'미확보';
+let data=null,join=null,items=[],offset=0,summary='';
+function reset(message){
+ items=[];offset=0;summary='';$('structRiskOutput').replaceChildren();$('structRiskDetail').replaceChildren();
+ $('structRiskPrev').disabled=$('structRiskNext').disabled=$('structRiskClear').disabled=true;
+ $('structRiskStatus').textContent=message;
+}
+export function setStructuralRiskData(next,joinRows){
+ data=next;join=joinRows;reset(data?'연결 자료 · 조회를 선택하세요.':'자료 미연결');
+ for(const id of ['structRiskIndex','structRiskMonths','structRiskRun'])$(id).disabled=!data;
+}
+function table(parent,headers){
+ const wrap=append(parent,'div');wrap.className='wave-scroll';
+ const t=append(wrap,'table'),head=append(append(t,'thead'),'tr');
+ for(const h of headers){const th=append(head,'th',h);th.scope='col';}
+ return append(t,'tbody');
+}
+function detail(c){
+ const root=$('structRiskDetail');root.replaceChildren();
+ append(root,'h3',label(c.ticker)+' · 복합 조건 충족일 '+c.qualificationDate);
+ append(root,'p','최초 관측일 '+c.firstObservationDate+' · 충족일 종가 '+c.qualificationClose.toFixed(2)+' · '+c.memberCount+'개 조건 (독립 표본 수 아님)');
+ append(root,'p','충족 시점까지 관측된 유형: '+c.families.map(x=>families[x]).join(' · ')+' / 세부 조건: '+c.kinds.map(x=>kinds[x]??x).join(' · '));
+ append(root,'p','충족일 이후 수익률 및 최대낙폭 · 사후 관측만 표시 · 실제 예측 검증 아님');
+ const body=table(root,['관측 기간','종료일','수익률','최대낙폭']);
+ for(const f of c.follow){const tr=append(body,'tr');for(const value of [f.sessions+'일',f.date??'미확보',fmt(f.returnPct),fmt(f.maxDrawdownPct)])append(tr,'td',value);}
+}
+function page(){
+ const root=$('structRiskOutput');root.replaceChildren();$('structRiskDetail').replaceChildren();
+ if(items.length){
+   const body=table(root,['충족일','최초 관측일','지수','관측 유형','조건 수']);
+   for(const c of items.slice(offset,offset+20)){
+     const row=append(body,'tr'),cell=append(row,'td'),button=append(cell,'button',c.qualificationDate);button.type='button';button.onclick=()=>detail(c);
+     for(const v of [c.firstObservationDate,label(c.ticker),c.families.map(x=>families[x]).join(' · '),c.memberCount])append(row,'td',v);
+   }
+ }
+ $('structRiskPrev').disabled=offset===0;$('structRiskNext').disabled=offset+20>=items.length;
+ $('structRiskStatus').textContent=summary+(items.length?' · 목록 '+(offset+1)+'~'+Math.min(offset+20,items.length)+' / '+items.length+'건':' · 선택 자료에서 충족 후보 없음 (위험 없음 의미 아님)');
+}
+function run(){
+ reset('조회 중');
+ if(!data)return reset('자료 미연결');
+ try{
+   const tickers=$('structRiskIndex').value==='both'?['NDX','SPX']:[$('structRiskIndex').value],months=Number($('structRiskMonths').value),status=[];
+   for(const ticker of tickers){
+     const s=data.series?.[ticker];if(s?.status!=='ok'){status.push(label(ticker)+' 자료 미확보');continue;}
+     const to=s.last,from=[eventPeriodStart(to,months),'2000-01-01'].sort().at(-1),result=discoverStructuralRisk(join(s),{ticker,from,to});
+     items.push(...result.candidates);
+     status.push(label(ticker)+' 입력 '+s.first+'~'+to+' · 연구 '+from+'~'+to+' · 충족 '+result.coverage.qualifiedGroups+' / 하락 묶음 '+result.coverage.downwardGroups+'건 · 미충족 '+result.coverage.unqualifiedGroups+'건');
+   }
+   items.sort((a,b)=>b.qualificationDate.localeCompare(a.qualificationDate)||a.id.localeCompare(b.id));
+   summary=status.join(' / ')+' · 원자료 독립 검증 전 · 실제 경보 아님';
+   $('structRiskClear').disabled=false;page();
+ }catch(e){reset('조회 보류: '+e.message);}
+}
+$('structRiskRun').onclick=run;
+$('structRiskClear').onclick=()=>reset(data?'연결 자료 · 조회를 선택하세요.':'자료 미연결');
+for(const id of ['structRiskIndex','structRiskMonths'])$(id).onchange=()=>reset(data?'조건 변경 · 다시 조회하세요.':'자료 미연결');
+$('structRiskPrev').onclick=()=>{offset=Math.max(0,offset-20);page();};
+$('structRiskNext').onclick=()=>{if(offset+20<items.length){offset+=20;page();}};
