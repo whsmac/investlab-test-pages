@@ -78,3 +78,18 @@ test('441-442 partial active domain is not complete or pair comparable; coverage
  const full=reviewCompoundRiskCandidate(overlapFixture(),overlapOpts).overlap.current;assert.deepEqual(full.coverage,{completeActive:2,completeNoActive:0,partialActive:0,incompleteNoActive:0,undeclared:14});
  const missing=overlapFixture();missing.records=[];const empty=reviewCompoundRiskCandidate(missing,overlapOpts).overlap.current;assert.deepEqual(empty.coverage,{completeActive:0,completeNoActive:0,partialActive:0,incompleteNoActive:2,undeclared:14});
 });
+
+import {reviewLongCompoundRisk} from '../src/analysis/phase2-long-scenarios.mjs';
+test('577 long scenario uses exact same compound review and rejects future or mismatched context',()=>{
+ const p=overlapFixture({shared:true,missing:true}),context={ticker:'NDX',baseDate:'2024-01-25',months:3},asOf=p.checkpoints.at(-1).asOf;
+ const original=JSON.stringify(p),expected=reviewCompoundRiskCandidate(p,{asOf,consent:true}).overlap;
+ const r=reviewLongCompoundRisk(context,p,{consent:true});
+ assert.equal(r.asOf,asOf);assert.deepEqual(r.coverage,expected.current.coverage);
+ assert.equal(r.pairs[0].jointActiveChecks,3);assert.equal(r.pairs[0].incompleteChecks,1);assert.equal(r.pairs[0].bothFreshDisjointGroupChecks,0);
+ assert.equal(r.riskScore,null);assert.equal(r.forecastAdjustment,null);assert.equal(r.modelEligible,false);assert.equal(JSON.stringify(p),original);
+ assert.throws(()=>reviewLongCompoundRisk(context,p));
+ assert.throws(()=>reviewLongCompoundRisk({...context,ticker:'SPX'},p,{consent:true}));
+ assert.throws(()=>reviewLongCompoundRisk({...context,baseDate:'2024-01-24'},p,{consent:true}));
+ assert.throws(()=>reviewLongCompoundRisk(context,{...p,assessments:[{asOf,recordedAt:'2024-01-26T00:00:00Z'}]},{consent:true}));
+ assert.throws(()=>reviewLongCompoundRisk({...context,baseDate:'9999-01-01'},{...p,checkpoints:[{label:'future',asOf:'9999-01-01T00:00:00Z'}]},{consent:true}));
+});
