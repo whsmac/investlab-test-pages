@@ -12,6 +12,15 @@ export async function prepareReportFollowup(raw,{archive,records,requestId,asOf,
  req(instant(r.asOf)<=instant(asOf)&&archive.some(x=>x.id===r.id&&x.version===r.version&&JSON.stringify(x)===JSON.stringify(r)),'저장된 동일 보고서 버전 필요');
  const clean=readSharedDemoPacket({format:SHARED_DEMO_FORMAT,records},{consent:true}),by=new Map(clean.map(x=>[x.id,x])),source=new Map(r.records.map(x=>[x.id,x]));
  req(Array.isArray(parentIds)&&parentIds.length<=10&&new Set(parentIds).size===parentIds.length&&parentIds.every(id=>r.selectedIds.includes(id)&&by.has(id)&&JSON.stringify(by.get(id))===JSON.stringify(source.get(id))&&instant(by.get(id).created_at)<instant(asOf)),'현재 지식센터의 동일 원본 확인 필요');
+ // Selected record identity alone does not establish that its ancestors are unchanged.
+ const checked=new Set();
+ function checkOrigin(id){
+  if(checked.has(id))return;
+  const saved=source.get(id),active=by.get(id);
+  req(saved&&active&&JSON.stringify(saved)===JSON.stringify(active)&&instant(active.created_at)<instant(asOf),'현재 지식센터의 동일 원본·계보 확인 필요');
+  checked.add(id);saved.parent_ids.forEach(checkOrigin);
+ }
+ parentIds.forEach(checkOrigin);
  let c=null;
  if(mode==='performance'){
   req(r.marketContext&&typeof caseKey==='string','예측성과 사례 선택 필요');
