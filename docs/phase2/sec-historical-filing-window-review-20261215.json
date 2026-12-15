@@ -1,0 +1,516 @@
+{
+  "format": "INVESTLAB_SEC_HISTORICAL_FILING_WINDOW_REVIEW_V1",
+  "recordedDate": "2026-12-15",
+  "parentCandidate": "7cc600bd359eb4c799cc601bcc0364a14874f700",
+  "classification": "user-manual-capture-unverified",
+  "method": "Connector read-only existing ZIP CRC 8/8. Exact USD us-gaap tags from 222; 10-K/Q and amendments; valid end/filed dates with end < filed < cutoff; accession syntax, finite bounded value. Instant no start; exact quarter start or same tag fiscal-YTD and prior quarter cumulative filed no later than current. Existence only; no value selection, sign gate, conflict resolution, original filing or vintage reconciliation. 90-day rule: filed <= period end + 90 calendar days and filed < reported capture cutoff. Last quarter truncated by capture.",
+  "captureCutoffExclusive": "2026-12-09",
+  "quarters": [
+    "2023-12-31",
+    "2024-03-31",
+    "2024-06-30",
+    "2024-09-30",
+    "2024-12-31",
+    "2025-03-31",
+    "2025-06-30",
+    "2025-09-30",
+    "2025-12-31",
+    "2026-03-31",
+    "2026-06-30",
+    "2026-09-30"
+  ],
+  "issuerCount": 6,
+  "metricCount": 8,
+  "possibleSlots": 576,
+  "captureSlots": 390,
+  "within90Slots": 381,
+  "lateOnlySlots": 9,
+  "unavailableAtCapture": 186,
+  "unavailableWithin90": 195,
+  "issuers": [
+    {
+      "ticker": "MSFT",
+      "captureSlots": 87,
+      "within90Slots": 87,
+      "periods": [
+        {
+          "periodEnd": "2023-12-31",
+          "captureSlots": 8,
+          "within90Slots": 8,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "captureSlots": 8,
+          "within90Slots": 8,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "captureSlots": 8,
+          "within90Slots": 8,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-09-30",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-09-30",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": true
+        }
+      ]
+    },
+    {
+      "ticker": "GOOGL",
+      "captureSlots": 77,
+      "within90Slots": 76,
+      "periods": [
+        {
+          "periodEnd": "2023-12-31",
+          "captureSlots": 8,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-09-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-09-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": true
+        }
+      ]
+    },
+    {
+      "ticker": "AMZN",
+      "captureSlots": 74,
+      "within90Slots": 74,
+      "periods": [
+        {
+          "periodEnd": "2023-12-31",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-09-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-09-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": true
+        }
+      ]
+    },
+    {
+      "ticker": "META",
+      "captureSlots": 74,
+      "within90Slots": 73,
+      "periods": [
+        {
+          "periodEnd": "2023-12-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-09-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "captureSlots": 7,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-09-30",
+          "captureSlots": 7,
+          "within90Slots": 7,
+          "cutoffLimited": true
+        }
+      ]
+    },
+    {
+      "ticker": "TSLA",
+      "captureSlots": 63,
+      "within90Slots": 63,
+      "periods": [
+        {
+          "periodEnd": "2023-12-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "captureSlots": 6,
+          "within90Slots": 6,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-09-30",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-09-30",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": true
+        }
+      ]
+    },
+    {
+      "ticker": "SPCX",
+      "captureSlots": 15,
+      "within90Slots": 8,
+      "periods": [
+        {
+          "periodEnd": "2023-12-31",
+          "captureSlots": 0,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-03-31",
+          "captureSlots": 0,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-06-30",
+          "captureSlots": 0,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-09-30",
+          "captureSlots": 0,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2024-12-31",
+          "captureSlots": 0,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-03-31",
+          "captureSlots": 0,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "captureSlots": 2,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-09-30",
+          "captureSlots": 4,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "captureSlots": 1,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "captureSlots": 0,
+          "within90Slots": 0,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "captureSlots": 3,
+          "within90Slots": 3,
+          "cutoffLimited": false
+        },
+        {
+          "periodEnd": "2026-09-30",
+          "captureSlots": 5,
+          "within90Slots": 5,
+          "cutoffLimited": true
+        }
+      ]
+    }
+  ],
+  "archiveBytes": 1254267,
+  "crcPassed": 8,
+  "actualEmpiricalResults": null,
+  "firstAvailableVerified": false,
+  "originalFilingsReconciled": false,
+  "valuesSelected": false,
+  "modelEligible": false,
+  "newProviderRequests": 0,
+  "databaseWrites": 0,
+  "privateArchiveWrites": 0
+}
