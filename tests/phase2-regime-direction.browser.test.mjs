@@ -18,6 +18,15 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgMethod').selectOption('fixture-v1');let line=page.locator('[data-regime-risk-direction]');assert.equal(await line.getAttribute('data-regime-risk-direction'),'worsening');assert.match(await line.innerText(),/25 → 65점 · \+40점 · 악화/);assert.match(await page.locator('#rgStatus').innerText(),/실제 시장 국면 미확정/);
  await page.locator('#rgTicker').selectOption('SPX');assert.equal(await line.getAttribute('data-regime-risk-direction'),'improving');assert.match(await line.innerText(),/95 → 65점 · -30점 · 개선/);
  await page.locator('#rgTicker').selectOption('NDX');await page.locator('#rgMethod').selectOption('fixture-missing');assert.equal(await line.getAttribute('data-regime-risk-direction'),'missing');assert.match(await line.innerText(),/비교 불가/);assert.doesNotMatch(await line.innerText(),/보합/);
+ const speeds=[row('s1',1,20),row('s2',6,30),{...row('s3',16,60),candidate:'slowing'}];
+ await page.locator('#rgFile').setInputFiles({name:'synthetic-speed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:speeds}))});
+ const speed=page.locator('[data-regime-speed]'),span=page.locator('[data-regime-direction-span]'),candidateSpan=page.locator('[data-regime-candidate-span]');
+ await speed.waitFor({state:'visible'});assert.equal(await speed.innerText(),'현재 변화 속도 +3점/일 · 직전 변화 속도 +2점/일 · 속도 차이 +1점/일');
+ assert.match(await span.innerText(),/2024-01-01T12:00:00Z ~ 2024-01-16T12:00:00Z · 15일/);assert.match(await candidateSpan.innerText(),/2024-01-16T12:00:00Z ~ 2024-01-16T12:00:00Z · 0일/);
+ const gap=[speeds[0],{...speeds[1],riskScore:null},speeds[2]];
+ await page.locator('#rgFile').setInputFiles({name:'synthetic-gap.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:gap}))});
+ await page.waitForFunction(()=>document.querySelector('[data-regime-speed]')?.textContent.includes('현재 변화 속도 미확인'));
+ assert.equal(await speed.innerText(),'현재 변화 속도 미확인 · 직전 변화 속도 미확인 · 속도 차이 미확인');assert.match(await span.innerText(),/미확인/);
  await page.locator('#rgClear').click();assert.equal(await line.count(),0);assert.equal(await page.locator('#rgFile').isDisabled(),true);assert.match(await page.locator('#rgStatus').innerText(),/판단 보류/);
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await c.close();}}
