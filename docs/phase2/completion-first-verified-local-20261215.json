@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "8f09f67e16385c59debf24b6532ed9a48a643b32",
+  "verifiedDevHead": "5509b4974c0635eb0e257e42897248eef89086d6",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1308,6 +1308,64 @@
       "remaining": [
         "Actual shared records, authenticated member server and operational device acceptance not verified."
       ]
+    },
+    {
+      "id": "25-49",
+      "stage": "D9",
+      "original": "월간 공동 연구 및 회의자료 화면 제공; 상세조건: 월간 회의자료는 화면 열람/인쇄/복사; 이메일 발송 없음.",
+      "scope": "Local synthetic saved monthly report reopening, browser print stub and text copy; weekly delivery preparation and explicit nonweekly reservation rejection. No actual print/PDF, member server or delivery. Legacy minimal synthetic reservation metadata without kind is not an actual delivery path.",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "8b285ef66802afc43e3db63171373b794f6c9e1c"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "5d177871fdf0539d64b831a959426c4ef394b865"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "178c766393e1cbe8ea96a9264acd7caa19372bad"
+        },
+        {
+          "path": "src/analysis/shared-weekly-delivery-review.mjs",
+          "blob": "85cc2c03806aec3061eb45500e0d559ed8a724d9"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "78d58580fb2045b28030dd9cba0a1629a5317171"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "8c462a37e4fc952365560523a7d1354909eedaff"
+        },
+        {
+          "path": "tests/shared-weekly-delivery-review.test.mjs",
+          "blob": "ecdfe494976935e5d2eab6af58a1d4cd9c84b769"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "54f553922d3cf7ff4c9fa7c4d964b2c72356bd52"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "02ad68d0f9b9bb7b4f82cff08aafef296e626582"
+        }
+      ],
+      "ci": {
+        "runId": 49539464773,
+        "jobId": 152524454789,
+        "test": "Explicit residual 448-449 monthly report delivery isolation; offline synthetic fixture browser regression at 1280/390/320",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated member screen/device, real shared records, server and operating acceptance remain unverified."
+      ]
     }
   ],
   "pending": [
@@ -1340,12 +1398,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 32,
+    "developmentCompletionVerified": 33,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 32,
+      "A": 33,
       "B": 239,
-      "C": 206,
+      "C": 205,
       "D": 58
     }
   },
