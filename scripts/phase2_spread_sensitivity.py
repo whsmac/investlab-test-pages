@@ -81,13 +81,19 @@ def review_exit_yield_paths(rows,*,consent=False,start=SCOPE_START,end=None):
             else:
                 reserved=i+60
                 if reserved>=len(values):status='incomplete'
-                else:status='included';included.append(i)
-            audit.append({'exit':e['exit'],'observedInversionRows':e['n'],'status':status})
-        horizons=[]
-        for n in (20,60):
-            ds=[values[i+n][1]-values[i][1] for i in included]
-            dl=[values[i+n][2]-values[i][2] for i in included]
-            spread=[b-a for a,b in zip(ds,dl)]
-            horizons.append({'observedIntervals':n,'n':len(included),'shortMeanBp':mean(ds),'longMeanBp':mean(dl),'spreadMeanBp':mean(spread),'shortDown':sum(x<0 for x in ds),'longDown':sum(x<0 for x in dl),'spreadWiden':sum(x>0 for x in spread)})
-        results.append({'minimumObservedDays':minimum,'candidateCount':len(candidates),'includedCount':len(included),'overlapCount':sum(x['status']=='overlap' for x in audit),'incompleteCount':sum(x['status']=='incomplete' for x in audit),'audit':audit,'horizons':horizons})
+                else:status='included';included.append((i,e['exitDayType']))
+            audit.append({'exit':e['exit'],'observedInversionRows':e['n'],'exitDayType':e['exitDayType'],'status':status})
+        def summarize(cohort):
+            horizons=[]
+            for n in (20,60):
+                ds=[values[i+n][1]-values[i][1] for i in cohort]
+                dl=[values[i+n][2]-values[i][2] for i in cohort]
+                spread=[b-a for a,b in zip(ds,dl)]
+                horizons.append({'observedIntervals':n,'n':len(cohort),'shortMeanBp':mean(ds),'longMeanBp':mean(dl),'spreadMeanBp':mean(spread),'shortDown':sum(x<0 for x in ds),'longDown':sum(x<0 for x in dl),'spreadWiden':sum(x>0 for x in spread)})
+            return horizons
+        segments=[]
+        for kind in TYPES:
+            cohort=[i for i,t in included if t==kind]
+            segments.append({'exitDayType':kind,'candidateCount':sum(e['exitDayType']==kind for e in candidates),'includedCount':len(cohort),'horizons':summarize(cohort)})
+        results.append({'minimumObservedDays':minimum,'candidateCount':len(candidates),'includedCount':len(included),'overlapCount':sum(x['status']=='overlap' for x in audit),'incompleteCount':sum(x['status']=='incomplete' for x in audit),'audit':audit,'horizons':summarize([i for i,_ in included]),'exitDaySegments':segments})
     return {'format':'INVESTLAB_EXIT_YIELD_PATHS_LOCAL_V1','start':start,'first':values[0][0],'last':values[-1][0],'dates':len(values),'leftBoundaryInverted':left,'completedEligibleRuns':len(completed),'results':results,'selectionRule':'reserve-60-observed-intervals-before-completeness','officialCalendarVerified':False,'historicalAvailabilityVerified':False,'independentSampleCount':None,'actualMarketReturns':None,'predictiveResults':None,'modelEligible':False,'databaseWrites':0}
