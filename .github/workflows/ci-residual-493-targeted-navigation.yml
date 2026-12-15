@@ -1,4 +1,4 @@
-name: Residual 639 draft exit guard (NO DEPLOY)
+name: Residual 640 private text transcript and A-01 evidence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,14 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5a502c70e0ff2d2e1373962c0deffd8740a1d94a
+          ref: 1c3e6c0194e4ddf73c9e7067f6568a647474958b
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "5a502c70e0ff2d2e1373962c0deffd8740a1d94a"
+        run: test "$(git rev-parse HEAD)" = "1c3e6c0194e4ddf73c9e7067f6568a647474958b"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Model definitions and comparison regression
+      - name: Private draft unit and requirements audit
         run: |
           node --test tests/knowledge-drafts.test.mjs tests/knowledge-backup.test.mjs tests/knowledge-vault.test.mjs
           node scripts/audit-phase2-requirements.mjs
@@ -28,3 +28,4 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Offline private editor and backup regression
         run: node --test tests/knowledge-center.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs
+
