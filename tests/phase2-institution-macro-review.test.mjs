@@ -34,3 +34,11 @@ test('repeat periods disclosed and definitions never silently substituted',()=>{
  p=fixture();p.windows.push({...w,id:'duplicate'});assert.throws(()=>run(p));
  assert.throws(()=>run(fixture(),{...opts,consent:false}));p=fixture();p.releases[0].availableAt=stamp('2024-01-01');assert.throws(()=>run(p));
 });
+
+test('equivalent cutoff instants cannot inflate denominators; declared lineage and revision coverage are explicit',()=>{
+ let p=fixture();p.windows.push({...w,id:'offset-duplicate',cutoffAt:'2024-02-12T21:00:00+09:00'});assert.throws(()=>run(p));
+ p=fixture();const a=run(p);assert.equal(a.audit[0].forecastSourceUrl,f.sourceUrl);assert.equal(a.audit[0].forecastSourceVersion,'1');assert.equal(a.audit[0].first.sourceUrl,r.sourceUrl);assert.equal(a.audit[0].latest.sourceVersion,'2');assert.equal(a.audit[0].latestStatus,'revised');assert.equal(a.summaries[0].revised,1);
+ const earlier=run(p,{...opts,asOf:stamp('2024-02-20')});assert.equal(earlier.audit[0].latestStatus,'first-only');assert.equal(earlier.summaries[0].firstOnly,1);assert.equal(earlier.summaries[0].revised,0);
+ p.releases[1].availableAt=null;const unavailable=run(p);assert.equal(unavailable.audit[0].latestStatus,'latest-unavailable');assert.equal(unavailable.summaries[0].latestUnavailable,1);assert.equal(unavailable.summaries[0].pairedBoth,0);
+ assert.equal(a.sourceVerified,false);assert.equal(a.releaseCoverageVerified,false);assert.equal(a.actualEvaluatedPairs,0);
+});

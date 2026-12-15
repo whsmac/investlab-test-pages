@@ -11,16 +11,18 @@ function validCut(){const t=parseResearchInstant(asOf.value);return t!==null&&t<
 function clear(message='자료 미연결'){++epoch;root.replaceChildren();file.value='';status.textContent=message;}
 function controls(){asOf.disabled=!consent.checked;file.disabled=!consent.checked||!validCut();}
 function reset(){consent.checked=false;asOf.value='';clear();controls();}
-function render(result,series){
+function render(result,series,digest){
  const label=result.classification==='synthetic'?'합성자료 (기능 검증용)':'사용자 제공 미검증 자료';
  status.textContent=label+' · 독립 검증 0건 · 자동 모델 반영 없음';
  add(root,'p','비교 기준 '+result.asOf+' · 계획 '+result.planned+'건 · 최초 비교 '+result.pairedFirst+'건 · 최초·최신 비교 '+result.pairedBoth+'건 · 제외 '+(result.planned-result.pairedFirst)+'건');
+ add(root,'p','입력 파일 SHA-256 (내용 동일성만 확인): '+digest);
  const defs=new Map(series.map(s=>[s.id,s]));
  for(const g of result.summaries){
   const s=defs.get(g.seriesId),a=add(root,'article','');a.className='claim';
   add(a,'h3',g.institution+' · '+s.metric+' · '+g.scenario);
   add(a,'p',s.id+' · '+s.provider+' · '+s.frequency+' · '+s.basis+' · '+s.seasonalAdjustment+' · '+units[g.unit]);
   add(a,'p','계획 '+g.planned+' · 최초 비교 '+g.pairedFirst+' · 동일 표본 '+g.pairedBoth+' · 고유 기간 '+g.uniquePeriods+' · 반복 기간 창 '+g.repeatedPeriodWindows);
+  add(a,'p','최초본만 '+g.firstOnly+' · 수정 발표 비교 '+g.revised+' · 최신 비교 불가 '+g.latestUnavailable+' (입력된 발표본 기준)');
   add(a,'p','최초 평균절대오차 '+fmt(g.firstMae)+' · 동일 표본 최초 오차 '+fmt(g.matchedFirstMae)+' · 최신 오차 '+fmt(g.matchedLatestMae)+' · 평균 수정폭 '+fmt(g.matchedMeanRevision)+' (원자료 단위)');
  }
  const detail=add(root,'details','');add(detail,'summary','개별 비교 및 제외 사유 '+result.audit.length+'건');
@@ -28,7 +30,9 @@ function render(result,series){
   const a=add(detail,'article','');add(a,'h4',x.institution+' · '+x.seriesId+' · '+x.period+' · '+x.scenario);
   add(a,'p','비교창 '+x.id+' · '+x.cutoffAt+' · '+labels[x.status]);
   if(x.first){add(a,'p','전망 '+x.forecastId+' · '+fmt(x.forecastValue)+' · 발표 '+x.forecastPublishedAt+' · 가용 '+x.forecastAvailableAt);
-   for(const [name,y] of [['최초',x.first],['최신',x.latest]])add(a,'p',y?name+' 발표 '+y.edition+'판 · '+y.releaseId+' · 값 '+fmt(y.value)+' · 오차 '+fmt(y.signedError)+' · 발표 '+y.publishedAt+' · 가용 '+y.availableAt:name+' 발표 비교 불가');
+   add(a,'p','전망 출처 선언 '+x.forecastSourceVersion+' · '+x.forecastSourceUrl);
+   for(const [name,y] of [['최초',x.first],['최신',x.latest]]){add(a,'p',y?name+' 발표 '+y.edition+'판 · '+y.releaseId+' · 값 '+fmt(y.value)+' · 오차 '+fmt(y.signedError)+' · 발표 '+y.publishedAt+' · 가용 '+y.availableAt:name+' 발표 비교 불가');if(y)add(a,'p',name+' 출처 선언 '+y.sourceVersion+' · '+y.sourceUrl);}
+   add(a,'p',x.latestStatus==='first-only'?'입력 기준 최초본만 확인됨 (수정 이력 완전성 미검증)':x.latestStatus==='revised'?'입력 기준 수정 발표 비교':'최신 선언 발표본 이용 불가');
    add(a,'p','수정폭 '+fmt(x.revisionDelta));}
  }
 }
@@ -39,10 +43,12 @@ file.addEventListener('change',async()=>{
  const token=++epoch,f=file.files[0],cut=asOf.value;root.replaceChildren();status.textContent='자료 검토 중';
  try{
   if(!consent.checked||!validCut()||!f||!f.size||f.size>2000000)throw Error('invalid');
-  const raw=JSON.parse(await f.text());
+  const bytes=await f.arrayBuffer();
+  const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
   if(token!==epoch||!consent.checked||cut!==asOf.value)return;
   const result=reviewInstitutionMacro(raw,{consent:true,asOf:cut});
-  render(result,raw.series);
+  render(result,raw.series,digest);
  }catch{if(token===epoch){root.replaceChildren();file.value='';status.textContent='자료 읽기 실패 · 형식, 이용 확인, 비교 기준시각 또는 파일 크기를 확인하세요.';}}
 });
 function tab(){const hidden=!['comparison','monetary','performance'].includes($('institutionTab').value);$('institutionMacroReview').hidden=hidden;if(hidden)reset();}

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';import {createHash} from 'node:crypto';
 const t=d=>d+'T12:00:00Z';
 const s={id:'CPI-YOY-NSA',provider:'synthetic fixture',metric:'CPI year-on-year',frequency:'monthly',unit:'percent',basis:'year-on-year',seasonalAdjustment:'NSA'};
 const f={id:'f1',institution:'Fixture A',seriesId:s.id,period:'2024-01',scenario:'base',value:3,publishedAt:t('2024-02-01'),availableAt:t('2024-02-01'),sourceUrl:'https://example.org/f',sourceVersion:'1'};
@@ -12,8 +12,10 @@ test('private macro crosscheck on actual institution page, explicit time, classi
  const load=raw=>p.locator('#imFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
  await load(fixture);await p.waitForFunction(()=>document.querySelector('#imStatus').textContent.includes('합성자료'));
  assert.match(await p.locator('#imResult').innerText(),/계획 2건 · 최초 비교 1건 · 최초·최신 비교 1건 · 제외 1건/);
+ assert.ok((await p.locator('#imResult').innerText()).includes(createHash('sha256').update(JSON.stringify(fixture)).digest('hex')));
+ assert.match(await p.locator('#imResult').innerText(),/최초본만 0 · 수정 발표 비교 1 · 최신 비교 불가 0/);
  assert.match(await p.locator('#imResult').innerText(),/최초 평균절대오차 0.2 · 동일 표본 최초 오차 0.2 · 최신 오차 0.1/);
- await p.locator('#imResult details summary').click();assert.match(await p.locator('#imResult').innerText(),/최초 발표 1판/);assert.match(await p.locator('#imResult').innerText(),/최신 발표 2판/);assert.match(await p.locator('#imResult').innerText(),/발표본 없음/);
+ await p.locator('#imResult details summary').click();assert.match(await p.locator('#imResult').innerText(),/최초 발표 1판/);assert.match(await p.locator('#imResult').innerText(),/최신 발표 2판/);assert.match(await p.locator('#imResult').innerText(),/전망 출처 선언 1 · https:\/\/example\.org\/f/);assert.match(await p.locator('#imResult').innerText(),/최신 출처 선언 2 · https:\/\/example\.org\/r/);assert.match(await p.locator('#imResult').innerText(),/발표본 없음/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  await p.locator('#imAsOf').fill('2024-02-20T00:00:00Z');assert.equal(await p.locator('#imResult').innerText(),'');
  await load({...fixture,classification:'user-supplied-unverified'});await p.waitForFunction(()=>document.querySelector('#imStatus').textContent.includes('사용자 제공 미검증'));
