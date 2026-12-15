@@ -1,0 +1,132 @@
+{
+  "format": "INVESTLAB_BOUNDED_EXCHANGE_CALENDAR_RIGHTS_REVIEW_V1",
+  "reviewDate": "2026-12-15",
+  "scope": {
+    "approved": true,
+    "oneTime": true,
+    "closed": true,
+    "start": "2024-02-01",
+    "end": "2026-12-04",
+    "newPriceRequests": 0
+  },
+  "sources": {
+    "nyse": "https://ir.theice.com/press/news-details/2023/NYSE-Group-Announces-2024-2025-and-2026-Holiday-and-Early-Closings-Calendar/default.aspx",
+    "nasdaq2024": "https://www.nasdaqtrader.com/content/technicalsupport/2024tradingcalendar.pdf",
+    "nasdaq2025": "https://www.nasdaqtrader.com/content/technicalsupport/2025tradingcalendar.pdf",
+    "nasdaq2026": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule",
+    "nyseSpecial": "https://ir.theice.com/press/news-details/2024/The-New-York-Stock-Exchange-Will-Close-Markets-on-January-9-to-Honor-the-Passing-of-Former-President-Jimmy-Carter-on-National-Day-of-Mourning/default.aspx",
+    "nasdaqSpecial": "https://ir.nasdaq.com/news-releases/news-release-details/nasdaq-announces-closure-its-us-markets-honor-national-day-0"
+  },
+  "sourceNotes": [
+    "2024 and 2025 Nasdaq Trader calendar page images visually reviewed; special Jan 9 2025 added from both official notices.",
+    "Rejected 2025 dated Nasdaq holiday-hours PDF because retrieved page image shows 2026, inconsistent with extracted text.",
+    "Web-rendered official notices only; raw source files and source-byte hashes not archived."
+  ],
+  "calendar": {
+    "closures": [
+      "2024-02-19",
+      "2024-03-29",
+      "2024-05-27",
+      "2024-06-19",
+      "2024-07-04",
+      "2024-09-02",
+      "2024-11-28",
+      "2024-12-25",
+      "2025-01-01",
+      "2025-01-09",
+      "2025-01-20",
+      "2025-02-17",
+      "2025-04-18",
+      "2025-05-26",
+      "2025-06-19",
+      "2025-07-04",
+      "2025-09-01",
+      "2025-11-27",
+      "2025-12-25",
+      "2026-01-01",
+      "2026-01-19",
+      "2026-02-16",
+      "2026-04-03",
+      "2026-05-25",
+      "2026-06-19",
+      "2026-07-03",
+      "2026-09-07",
+      "2026-11-26"
+    ],
+    "earlyCloses": [
+      "2024-07-03",
+      "2024-11-29",
+      "2024-12-24",
+      "2025-07-03",
+      "2025-11-28",
+      "2025-12-24",
+      "2026-11-27"
+    ],
+    "earlyCloseEastern": "13:00",
+    "days": 1038,
+    "weekdays": 742,
+    "weekends": 296,
+    "expected": 714,
+    "years": {
+      "2024": 231,
+      "2025": 250,
+      "2026": 233
+    },
+    "series": {
+      "NDX": {
+        "observed": 714,
+        "missing": [],
+        "extra": [],
+        "earlyPresent": 7
+      },
+      "SPX": {
+        "observed": 714,
+        "missing": [],
+        "extra": [],
+        "earlyPresent": 7
+      }
+    },
+    "archiveSha256": "baf385fd4253c26d60c35a82e79cd7c52074c9146a62fdeb05329707a46b099f",
+    "archiveBytes": 320531,
+    "crcPassed": true,
+    "classification": "bounded scheduled-session date reconciliation",
+    "boundedScheduleMatch": true,
+    "fullHistoryCalendarVerified": false,
+    "actualIntradaySessionVerified": false,
+    "actualPriceAccuracyVerified": false
+  },
+  "rights": {
+    "yahoo": {
+      "source": "https://help.yahoo.com/kb/account/SLN2310.html",
+      "finding": "Official help search extract prohibits redistribution; full page access blocked.",
+      "termsSource": "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
+      "termsFullTextAccessible": false,
+      "priorPermissionVerified": false
+    },
+    "nasdaq": {
+      "source": "https://www.nasdaqtrader.com/TraderNews.aspx?id=DN2024-5",
+      "finding": "GIDS redistribution requires prior approval and direct licensing for feed recipients; cannot infer permission for existing Yahoo archive."
+    },
+    "spdj": {
+      "source": "https://www.spglobal.com/spdji/en/disclaimers/",
+      "finding": "Written permission required for specified reuse, storage, modification and distribution of covered content; existing archive entitlement not established."
+    },
+    "exactArchiveLicenseVerified": false,
+    "privateResearchPermissionVerified": false,
+    "sharedDisplayAllowed": false,
+    "rawRedistributionAllowed": false,
+    "derivedOutputPermissionVerified": false,
+    "decision": "hold price-based empirical calculation and publication until exact permitted use verified; no deletion or alteration of existing archive"
+  },
+  "gates": {
+    "officialCalendarVerified": false,
+    "sourceRightsVerified": false,
+    "historicalFirstAvailableVerified": false,
+    "actualMarketReturns": null,
+    "actualPredictiveResults": null,
+    "modelEligible": false,
+    "rawPricesPublished": false,
+    "databaseWrites": 0,
+    "requirementsPromoted": 0
+  }
+}
