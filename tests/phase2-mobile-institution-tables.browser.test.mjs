@@ -136,3 +136,19 @@ test('600 different institutions share one date axis and retain original publica
  await p.locator('#institutionConsent').uncheck();assert.equal(await p.locator('[data-it-target]').count(),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
 });
+
+
+test('601 publication, unknown availability, query cutoff and common comparison basis stay distinct',async()=>{
+ const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+ const root=path.resolve('.'),origin='https://research.invalid',outside=[],errors=[];
+ await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');
+ const fixture=[a,{...a,id:'pct',unit:'return_pct',value:10,baseDate:'2023-12-28',baseValue:100}];
+ await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'synthetic-timing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:fixture}))});
+ await p.locator('#itTimeline').waitFor({state:'visible'});await p.locator('#itRows button').first().click();assert.match(await p.locator('#itDetail').innerText(),/발표 2024-01-01T12:00:00Z/);assert.match(await p.locator('#itDetail').innerText(),/자료 최초 이용가능 시각 미확인/);assert.match(await p.locator('#itDetail').innerText(),/공통 수익률 비교 기준과 별개/);
+ await p.locator('#institutionActualDetails summary').click();await p.locator('#institutionActualConsent').check();await p.locator('#institutionActualSource').fill('synthetic fixture');await p.locator('#institutionActualFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close\n2023-12-28,100\n2023-12-29,105\n')});
+ await p.locator('#institutionUnitConversion').waitFor({state:'visible'});await p.locator('#institutionConversionDate').fill('2023-12-29');const card=p.locator('[data-conversion-id="pct"]');await card.waitFor({state:'visible'});assert.match(await card.innerText(),/원발표 기준 2023-12-28 · 100 포인트/);assert.match(await card.locator('[data-conversion-common-basis]').innerText(),/2023-12-29 · 105 포인트/);assert.match(await card.locator('[data-statement-availability]').innerText(),/최초 이용가능 시각 미확인/);
+ await p.locator('#institutionActualConsent').uncheck();assert.equal(await p.locator('[data-conversion-common-basis]').count(),0);
+ await p.locator('#institutionConsent').uncheck();assert.equal(await p.locator('[data-statement-availability]').count(),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await b.close();}
+});
