@@ -178,17 +178,21 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
 });
 
 // 493: settings is not a dashboard card; explicitly cover it and the narrow mobile menu.
-test('all eight investment and settings menus at 320px, plus settings at desktop/mobile, retain market routes',async()=>{
+test('all eight investment and settings menus at 320/390/1280px retain readable controls and market routes',async()=>{
  const browser=await chromium.launch({headless:true});
  try{for(const width of [320,390,1280]){
   const {context,page}=await setup(browser,{width,height:850});
   try{
-   const pages=width===320?['my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','data-management.html']:['data-management.html'];
+   const pages=['my-portfolio.html','investment-performance.html','virtual-trade-simulator.html','investment-strategy-tracker.html','company-investment-analysis.html','market-trends.html','pilot-ledger.html','data-management.html'];
    for(const file of pages){
     await page.goto(ROOT+file,{waitUntil:'domcontentloaded'});
     const group=page.locator('.pilot-navigation-groups'),market=group.locator('.pilot-market-navigation');
     assert.equal(await group.locator('.pilot-navigation-heading').innerText(),'투자관리');
     assert.equal(await group.locator('.pilot-nav a[aria-current="page"]').getAttribute('href'),'./'+file);
+    const links=group.locator('.pilot-nav a');
+    assert.equal(await links.count(),9);
+    assert.ok(await links.evaluateAll((nodes,minFont)=>nodes.every(n=>{const b=n.getBoundingClientRect();return b.height>=48&&parseFloat(getComputedStyle(n).fontSize)>=minFont;}),width<=720?17:16),'investment nav touch/readability '+file+' '+width);
+    assert.ok(await group.locator('.pilot-nav').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'investment nav overflow '+file+' '+width);
     assert.equal(await market.locator('summary').innerText(),'시장예측');
     assert.equal(await market.getAttribute('open'),null);
     await market.locator('summary').click();
