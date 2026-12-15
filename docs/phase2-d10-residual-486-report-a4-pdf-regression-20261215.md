@@ -1,0 +1,3 @@
+# D10 residual 486 — 25-41 browser A4 PDF verification
+
+Extend existing 1280/390/320-width weekly and monthly report browser regression: generate PDF bytes in memory from existing print DOM using Chromium native PDF rendering, check nonempty PDF signature, page objects and A4 portrait dimensions. Existing copy fallback, print-only DOM, version selection and afterprint cleanup assertions retained. Synthetic fixture only; no production data, stored PDF, external service, new engine, actual sharing, physical printer or user device acceptance. PDF content text/pagination appearance not independently inspected; no completion promotion before test result and remaining criteria. Exact CI pending.
