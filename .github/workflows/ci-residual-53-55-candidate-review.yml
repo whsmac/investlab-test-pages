@@ -1,4 +1,4 @@
-name: Residual 163 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 164 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '446cdef8b00afb202cf5e9ac3c020fa2643f14cf'
+          ref: 'b3a20c3faef5a111232c1705bb6356f7f8591386'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "446cdef8b00afb202cf5e9ac3c020fa2643f14cf"
+        run: test "$(git rev-parse HEAD)" = "b3a20c3faef5a111232c1705bb6356f7f8591386"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -31,17 +31,17 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.56.1
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
-          node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+          node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
   cross-module:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '446cdef8b00afb202cf5e9ac3c020fa2643f14cf'
+          ref: 'b3a20c3faef5a111232c1705bb6356f7f8591386'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "446cdef8b00afb202cf5e9ac3c020fa2643f14cf"
+        run: test "$(git rev-parse HEAD)" = "b3a20c3faef5a111232c1705bb6356f7f8591386"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -53,10 +53,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '446cdef8b00afb202cf5e9ac3c020fa2643f14cf'
+          ref: 'b3a20c3faef5a111232c1705bb6356f7f8591386'
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "446cdef8b00afb202cf5e9ac3c020fa2643f14cf"
+        run: test "$(git rev-parse HEAD)" = "b3a20c3faef5a111232c1705bb6356f7f8591386"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -90,13 +90,13 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-163:
+  residual-164:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '446cdef8b00afb202cf5e9ac3c020fa2643f14cf'
+          ref: 'b3a20c3faef5a111232c1705bb6356f7f8591386'
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -106,7 +106,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate and unchanged OP register
         run: |
-          test "$(git rev-parse HEAD)" = "446cdef8b00afb202cf5e9ac3c020fa2643f14cf"
+          test "$(git rev-parse HEAD)" = "b3a20c3faef5a111232c1705bb6356f7f8591386"
           test "$(git hash-object docs/phase2/operations/operations-traceability.csv)" = "0a850610ff37b19bba6c23ec217148595aa9f2e3"
       - name: Sector recovery offline unit tests
         run: python -m unittest discover -s tests -p 'test_phase2_sector*.py' -v
