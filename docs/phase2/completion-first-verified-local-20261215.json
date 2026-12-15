@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-15",
-  "verifiedDevHead": "93305869acc77854bedac2354afe8f0497daf0df",
+  "verifiedDevHead": "31d262ce3aaea1d3b1acbe7749b69467f37de0e4",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -1222,6 +1222,88 @@
       },
       "remaining": [
         "Actual event priority/domain, authenticated evidence and real model contribution evaluation"
+      ]
+    },
+    {
+      "ids": [
+        "24-12",
+        "24-13",
+        "24-17"
+      ],
+      "stage": "D7",
+      "scope": "Narrow screen typography and touch controls; date interval and KST previous-day filtering; event-only axis without invented prices",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "model-review.html",
+          "blob": "3cb6d21df89cff7d40ad3466425700b012db38ea"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "00b73cc5eb411de1f303bb29a96cc15054620756"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "8857337118f49c98a9d5abbcaba383d2d9cb27f1"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "c4f4d73dc292b97444d05f6f668fa25ef8f8888b"
+        }
+      ],
+      "ci": {
+        "runId": 49511167529,
+        "jobId": 152425972975,
+        "test": "Explicit residual 333-334 requirements 24-12 24-13 24-17 mobile and event range",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device and all-screen verification, actual source archives and independent trading calendar"
+      ]
+    },
+    {
+      "ids": [
+        "24-26",
+        "24-28",
+        "24-31"
+      ],
+      "stage": "D7",
+      "scope": "Explicit allowlisted forecast coordinates, local composer preview, canonical declared context reference, reopen only after manual original input, no substitution",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-compose-context.mjs",
+          "blob": "86a6620273fe6928ae7ab5924e991216d0b70e36"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "17d6a6ca16b8e3097fce62a1e4c21c8675811a61"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "d0d4080eae58dff5e615143a560a667ac61c7e51"
+        },
+        {
+          "path": "tests/shared-compose-context.test.mjs",
+          "blob": "7aa6986e90162d7f09cfba47baf614fb4d208448"
+        },
+        {
+          "path": "tests/shared-compose-context.browser.test.mjs",
+          "blob": "9ef8f21c615b4d1157d5e7f4494e8548ac8d8ee7"
+        }
+      ],
+      "ci": {
+        "runId": 49511623479,
+        "jobId": 152427570634,
+        "test": "Explicit residual 336-337 requirement 24-28 reopen and reassessment",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared persistence, authenticated source and version identity, full common module acceptance"
       ]
     }
   ]
