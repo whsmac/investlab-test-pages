@@ -1,4 +1,4 @@
-name: Residual 441-442 exact candidate compound domain coverage (NO DEPLOY)
+name: Residual 443-444 exact candidate report snapshot eligibility (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 442
-            sha: f8ed6786a721dcba2d196b76d094551455be2179
+          - stage: 444
+            sha: 76ee2a6b23879759f26231604beedd6ecd69d9de
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,8 @@ jobs:
           # Use preinstalled runner OS libraries; avoid unrelated apt repository failures.
           npx playwright install chromium
           node --test tests/phase2-navigation.browser.test.mjs tests/pattern-research.browser.test.mjs tests/market-inflection.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-sector-event-compare.browser.test.mjs tests/phase2-fed-policy-review.browser.test.mjs tests/market-overview.browser.test.mjs tests/overview-risk-review.browser.test.mjs tests/cash-conversion.browser.test.mjs tests/phase2-cash-deployment.browser.test.mjs tests/overview-continuous-path.browser.test.mjs tests/model-review.browser.test.mjs tests/knowledge-center.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs tests/shared-compose-context.browser.test.mjs tests/shared-knowledge-lookup.browser.test.mjs tests/common-alert-review.browser.test.mjs tests/shared-report-demo.browser.test.mjs tests/knowledge-context.browser.test.mjs tests/knowledge-briefing.browser.test.mjs tests/investor-filings.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-macro.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs tests/forecast-view.browser.test.mjs tests/warning-review.browser.test.mjs
+      - name: Explicit residual 443-444 report snapshot eligibility
+        run: node --test tests/shared-report-demo.test.mjs
       - name: Explicit residual 441-442 compound domain coverage
         run: node --check src/ui/overview-risk-review-panel.mjs && node --test tests/shared-compound-risk-candidate.test.mjs
       - name: Explicit residual 439-440 sampled compound overlap episodes
@@ -196,8 +198,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 442
-            sha: f8ed6786a721dcba2d196b76d094551455be2179
+          - stage: 444
+            sha: 76ee2a6b23879759f26231604beedd6ecd69d9de
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -217,8 +219,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 442
-            sha: f8ed6786a721dcba2d196b76d094551455be2179
+          - stage: 444
+            sha: 76ee2a6b23879759f26231604beedd6ecd69d9de
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -266,8 +268,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 442
-            sha: f8ed6786a721dcba2d196b76d094551455be2179
+          - stage: 444
+            sha: 76ee2a6b23879759f26231604beedd6ecd69d9de
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
