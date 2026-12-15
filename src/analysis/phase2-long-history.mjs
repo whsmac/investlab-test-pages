@@ -43,7 +43,14 @@ export function reviewLongHistoryForecasts(packet,{ticker,baseDate,rows,pastYear
   const o=declared.get(r.baseDate),close=obs.get(r.baseDate);
   if(!o||close!==r.baseClose||o.close!==r.baseClose||parseResearchInstant(o.availableAt)>parseResearchInstant(r.inputAvailableThrough))continue;
   const points=r.points.filter(p=>p.date>=v.start&&p.date<=baseDate);
-  if(points.length)candidates.push({id:JSON.stringify([r.seriesId,r.version]),seriesId:r.seriesId,version:r.version,modelId:r.modelId,modelVersion:r.modelVersion,issuedAt:r.issuedAt,recordedAt:r.recordedAt,targetDate:r.targetDate,points});
+  if(points.length){
+   const comparisons=points.map(p=>{
+    const local=obs.get(p.date),o=declared.get(p.date);
+    const status=p.date>=baseDate?'target-day-not-completed':local===undefined?'local-close-missing':!o?'packet-close-missing':o.close!==local?'close-conflict':parseResearchInstant(o.availableAt)>=time(baseDate)?'availability-after-cutoff':'paired-local';
+    return {date:p.date,predicted:p.value,observed:status==='paired-local'?local:null,errorPoints:status==='paired-local'?p.value-local:null,errorReturnPctPoints:status==='paired-local'?100*(p.value-local)/r.baseClose:null,status};
+   });
+   candidates.push({id:JSON.stringify([r.seriesId,r.version]),seriesId:r.seriesId,version:r.version,modelId:r.modelId,modelVersion:r.modelVersion,issuedAt:r.issuedAt,recordedAt:r.recordedAt,targetDate:r.targetDate,points,comparisons,pairedCount:comparisons.filter(p=>p.status==='paired-local').length});
+  }
  }
  return {candidates,independentlyVerified:false,actualForecastCount:0,modelEligible:false};
 }
