@@ -1,4 +1,4 @@
-name: Residual 612 existing SPX cluster research record (NO DEPLOY)
+name: Residual 613 integrated importance and count context regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,22 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 82da6f1b94890cb91939e1fa5a8219127378b99d
-          fetch-depth: 2
+          ref: b1c925a1ec0b05c5166566891dd3c145da240339
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "82da6f1b94890cb91939e1fa5a8219127378b99d"
+        run: test "$(git rev-parse HEAD)" = "b1c925a1ec0b05c5166566891dd3c145da240339"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Independent overlap graph oracle and existing event regression
+      - name: Integrated unit regression and approved requirement audit
         run: |
-          node --test tests/phase2-move-cluster-audit.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-compound-events.test.mjs
+          node --test tests/phase2-display-range.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-index-contribution.test.mjs tests/phase2-move-cluster-audit.test.mjs tests/phase2-compound-events.test.mjs
           node scripts/audit-phase2-requirements.mjs
-      - name: Verify research record only
+      - name: Install browser test dependency
         run: |
-          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "docs/phase2/research/residual-612-existing-spx-cluster-study-20261216.md"
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Offline event detail and count context regression
+        run: node --test tests/market-inflection.browser.test.mjs
