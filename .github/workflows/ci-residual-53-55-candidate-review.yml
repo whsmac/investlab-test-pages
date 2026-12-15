@@ -1,4 +1,4 @@
-name: Residual 284 exact candidate UI and Pilot regression (NO DEPLOY)
+name: Residual 285 exact candidate UI and Pilot regression (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-residual-53-55-20261215']
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 284
-            sha: 6271f8934ba58b6d021f24264953965faeaba5bc
+          - stage: 285
+            sha: 697fbc6aecbc4df5e5b7b53529247bb80a870cbd
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -76,8 +76,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 284
-            sha: 6271f8934ba58b6d021f24264953965faeaba5bc
+          - stage: 285
+            sha: 697fbc6aecbc4df5e5b7b53529247bb80a870cbd
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -97,8 +97,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: 284
-            sha: 6271f8934ba58b6d021f24264953965faeaba5bc
+          - stage: 285
+            sha: 697fbc6aecbc4df5e5b7b53529247bb80a870cbd
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -140,14 +140,14 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
         run: node --test tests/test-pilot-browser-smoke.mjs
-  residual-284:
+  residual-285:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: 284
-            sha: 6271f8934ba58b6d021f24264953965faeaba5bc
+          - stage: 285
+            sha: 697fbc6aecbc4df5e5b7b53529247bb80a870cbd
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -375,6 +375,8 @@ jobs:
         run: node --test tests/phase2-bls-three-month-revision.test.mjs
       - name: Explicit residual 284 stored institution revision evidence
         run: node --test tests/phase2-stored-institution-revisions.test.mjs
+      - name: Explicit residual 285 stored SEP distribution review
+        run: node --test tests/phase2-stored-sep-distribution.test.mjs
       - name: Requirement register and integration audit
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-sector-event-compare-review.test.mjs tests/phase2-sector-comparison-transfer.test.mjs tests/phase2-sector-event-cross-module.test.mjs tests/build-phase2-residual-queue.test.mjs tests/phase2-acceptance-readiness.test.mjs tests/phase2-integration-coverage.test.mjs
