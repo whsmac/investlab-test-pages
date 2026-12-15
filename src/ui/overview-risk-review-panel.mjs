@@ -1,4 +1,4 @@
-import {reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES} from '../analysis/overview-risk-review.mjs';
+import {reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains} from '../analysis/overview-risk-review.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {reviewCompoundRiskCandidate} from '../analysis/shared-compound-risk-candidate.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id),el=(tag,s)=>{const e=document.createElem
 const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:3}):'미확인';
 let generation=0;
 function reset(message='연구용 위험평가 자료 미확인'){generation++;$('orOutput').replaceChildren();$('orStatus').textContent=message;}
-function table(head,rows){const wrap=el('div');wrap.className='overview-scroll';const t=el('table');for(const [i,row] of [head,...rows].entries()){const tr=el('tr');for(const x of row)tr.append(el(i?'td':'th',String(x)));t.append(tr);}wrap.append(t);return wrap;}
+function table(head,rows){const wrap=el('div');wrap.className='overview-scroll';const t=el('table');for(const [i,row] of [head,...rows].entries()){const tr=el('tr');for(const x of row){const cell=el(i?'td':'th');if(x instanceof Node)cell.append(x);else cell.textContent=String(x);tr.append(cell);}t.append(tr);}wrap.append(t);return wrap;}
 function render(r,sample,compound){
  const out=$('orOutput');out.replaceChildren();$('orStatus').textContent=(sample?'가상 예제 · 실제 시장 아님':'로컬 사용자 제공 기록 · 출처 및 실제 발령 미검증')+' · '+MARKET_INDEX_NAMES[r.ticker]+' · '+r.asOf;
  out.append(el('h3','기록된 연구용 평가 (실제 위험수준 아님)'),el('p',r.current.assessment?r.current.level+' · '+num(r.current.score)+'점 · 동일 단계 연속 기록 '+r.consecutiveRecordedChecks+'회':'판단 보류 · 마지막 기준시점 평가 없음'),el('p','실제 발령일·지속기간·현재 위험수준은 미확인. 과거 기록 사이의 연속 상태를 가정하지 않습니다.'));
@@ -41,13 +41,14 @@ function render(r,sample,compound){
  const cr=r.componentReview,component=el('section');component.id='orComponentReview';
  component.append(el('h3','분야별 구성점수 · 연구용 선언값'),el('p','현재 수준 30% · 속도 25% · 가속도 15% · 지속기간 15% · 동시 발생 15%'),el('p','비교 가능 '+cr.comparableCount+'/16 · '+({ 'not-declared':'구성점수 미제공',incomplete:'전체 비교 보류', 'boundary-tie':'5위 경계 동점 · 상위 5개 선정 보류', 'research-ranking':'선언 연구점수 상위 5개 (실제 위험 순위 아님)' }[cr.status])),el('p','실제 위험수준·독립성·표준화 기준·경보 미검증. 자료 부족을 0점으로 처리하지 않습니다.'));
  if(cr.method)component.append(el('p','선언 방법: '+cr.method+' · 기록 '+cr.recordedAt));
- if(cr.topFive.length)component.append(table(['연구 분야','선언 가중점수'],cr.topFive.map(d=>[d.label,num(d.researchScore)])));
+ if(cr.topFive.length)component.append(table(['연구 분야 (상세 열기)','선언 가중점수'],cr.topFive.map(d=>{const b=el('button',d.label);b.type='button';b.dataset.riskDetail=d.id;b.onclick=()=>{const target=$('orDomains')?.querySelector('details[data-risk-domain="'+d.id+'"]');if(target){target.open=true;target.querySelector('summary').focus();target.scrollIntoView({block:'start'});}};return [b,num(d.researchScore)];})));
  out.append(component);
  const dr=r.directionReview,direction=el('section');direction.id='orDirectionReview';
  direction.append(el('h3','지표별 방향 가설 및 지속성 연구'),el('p',dr.status==='not-declared'?'방향 가설 미제공 · 판단 보류':'사용자 선언 방향 가설 '+dr.rules.length+'개 · 실제 위험방향/경보 아님'),el('p','서로 다른 새 관측만 집계합니다. 자료 누락, 수정, 과도한 간격은 연속성 판단을 중단합니다. 실제 금융충격 검증 전입니다.'));
  const states={'unknown':'판단 보류','candidate':'연구 후보','active':'연구 조건 지속','released':'연구 조건 해제','not-met':'연구 조건 미충족'};
  for(const rule of dr.rules){const details=el('details');details.append(el('summary',rule.label+' · '+states[rule.current.state]),el('p','가설: '+(rule.orientation==='high'?'높은 값':'낮은 값')+' 위험 방향 후보 · '+rule.rationale),el('p','비교 '+(rule.baseline==='pooled'?'전체 과거':'동일 월')+' · 진입 '+rule.enterPercentile+' / 해제 '+rule.exitPercentile+' · 새 관측 '+rule.minObservations+'개 · 최대 간격 '+rule.maxGapDays+'일'),table(['기준시점','관측일','방향 백분위','새 관측 수','연구 상태'],rule.points.map(p=>[p.asOf,p.observationDate??'미확인',num(p.orientedPercentile),p.distinctObservationCount,states[p.state]])));direction.append(details);}
  out.append(direction);
+ const label=el('label','16개 분야 표시 순서');label.htmlFor='orDomainOrder';const sort=el('select');sort.id='orDomainOrder';for(const [value,title] of [['registry','기본 분야 순서'],['coverage','검토 가능 비율 높은 순'],['stale','지연 지표 많은 순'],['declared-score','선언 연구점수 높은 순 (미확인 마지막)']])sort.append(new Option(title,value));const hint=el('p','표시 순서만 변경합니다. 선언 점수가 없거나 비교 불가능한 분야는 미확인으로 유지되며 실제 위험 순위가 아닙니다.');hint.id='orDomainOrderHint';sort.setAttribute('aria-describedby',hint.id);out.append(label,sort,hint);
  const list=el('div');list.id='orDomains';
  for(const d of latest.domains){const section=el('details');section.dataset.riskDomain=d.id;section.append(el('summary',d.label+' · 검토 '+d.availableForReview+'/'+d.expected+' · 지연 '+d.stale+' · 판단 보류'));
  const cd=cr.domains.find(x=>x.id===d.id);if(cd?.components){section.append(el('p','선언 가중점수 '+num(cd.researchScore)+' · '+({ 'component-missing':'구성값 누락', 'indicator-unavailable':'지표 자료 부족', 'evidence-missing':'지지/반대 근거 부족', 'evidence-unavailable':'근거 미가용', 'history-incomplete':'변화 이력 부족' }[cd.reason]??'연구 검토 가능')),table(['수준','속도','가속도','지속기간','동시 발생'],[[...['level','speed','acceleration','duration','cooccurrence'].map(k=>num(cd.components[k]))]]));for(const [label,refs] of [['지지',cd.support],['반대',cd.counter]])for(const e of refs)section.append(el('p',label+' · '+e.indicatorId+' · '+e.note));}
@@ -64,6 +65,7 @@ function render(r,sample,compound){
  section.append(table(['지표','비교 범위','표본','과거 기간','백분위','표준편차 / z값','상태'],distributionRows));
  section.append(el('p','원자료 변화 방향·달력일 기준 속도/가속도만 표시합니다. 결측·충돌 시 비교 보류, 위험 악화·완화 방향이나 인과관계를 판정하지 않습니다.'));list.append(section);}
  out.append(list);
+ sort.onchange=()=>{const sections=new Map([...list.children].map(x=>[x.dataset.riskDomain,x]));for(const d of orderRiskDomains(latest.domains,cr.domains,sort.value))list.append(sections.get(d.id));};
 }
 $('orSample').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';try{const p=sampleOverviewRisk(),asOf=new Date().toISOString();render(reviewOverviewRisk(p,{consent:true,now:asOf}),true,reviewCompoundRiskCandidate(p,{consent:true,asOf}));}catch{reset('가상 자료 검증 실패');}};
 $('orClear').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';};

@@ -47,3 +47,16 @@ export function sampleOverviewRisk(){
  const records=dates.flatMap((d,i)=>[['I10','demo-vix',[18,24,30,22][i]],['I08','demo-yield',[4.2,4.1,4.0,3.9][i]]].map(([seriesId,sourceId,value])=>({seriesId,sourceId,versionId:'fixture-1',value,observationDate:d,publishedAt:asOf(d),availableAt:asOf(d),evidenceRef:'synthetic-fixture',firstAvailableVerified:true})));
  return {format:RISK_REVIEW_FORMAT,ticker:'NDX',checkpoints:dates.map(d=>({label:d,asOf:asOf(d)})),bindings:[{seriesId:'I10',sourceId:'demo-vix',unit:'포인트',maxAgeDays:5},{seriesId:'I08',sourceId:'demo-yield',unit:'%',maxAgeDays:5}],records,assessments:[0,1,3].map(i=>({asOf:asOf(dates[i]),recordedAt:asOf(dates[i]),score:[25,65,0,45][i],method:'가상 수동 기록 (산정 모델 아님)',support:[{indicatorId:'I10',note:'가상 변동성 검토'}],counter:[{indicatorId:'I08',note:'가상 금리 변화 비교'}],releaseCondition:'별도 검증 필요'}))};
 }
+
+// Presentation order only. Missing declarations stay unknown; never create an actual risk rank.
+export function orderRiskDomains(domains,declared,order='registry'){
+ req(['registry','coverage','stale','declared-score'].includes(order),'정렬 조건 오류');
+ const scores=new Map(declared.map(d=>[d.id,d.researchScore]));
+ const score=d=>finite(scores.get(d.id))?scores.get(d.id):null;
+ return [...domains].sort((a,b)=>{
+  if(order==='coverage')return b.availableForReview*a.expected-a.availableForReview*b.expected||a.id.localeCompare(b.id);
+  if(order==='stale')return b.stale-a.stale||a.id.localeCompare(b.id);
+  if(order==='declared-score'){const x=score(a),y=score(b);return (x===null?(y===null?0:1):y===null?-1:y-x)||a.id.localeCompare(b.id);}
+  return a.id.localeCompare(b.id);
+ });
+}
