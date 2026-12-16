@@ -1,0 +1,85 @@
+{
+  "format": "INVESTLAB_A01_H41_H10_EXACT_WEDNESDAY_V1",
+  "asOf": "2026-12-16",
+  "authorization": "A-01 reuse two existing FRB-labelled user-uploaded research files, previously investigated 647 and 663, no external collection or source redistribution",
+  "method": "Exact Wednesday dates with numeric H.4.1 levels and H.10 nominal broad dollar index; separate component comparisons, adjacent weekly anchors only, no replacement for missing Wednesdays, no composite index or actual forecast.",
+  "report": {
+    "start": "2023-12-13",
+    "end": "2026-12-02",
+    "plannedWednesdays": 156,
+    "dollarNumericWednesdays": 152,
+    "dollarMissingWednesdays": 4,
+    "comparison": {
+      "assets": {
+        "h41NumericWednesdays": 156,
+        "jointNumericWednesdays": 152,
+        "adjacentPairs": 148,
+        "excludedAdjacentPairs": 7,
+        "pearson": -0.072303,
+        "sameNonzeroDirection": 72,
+        "oppositeNonzeroDirection": 76,
+        "zeroEither": 0
+      },
+      "securities": {
+        "h41NumericWednesdays": 156,
+        "jointNumericWednesdays": 152,
+        "adjacentPairs": 148,
+        "excludedAdjacentPairs": 7,
+        "pearson": -0.079129,
+        "sameNonzeroDirection": 73,
+        "oppositeNonzeroDirection": 75,
+        "zeroEither": 0
+      },
+      "treasury_general_account": {
+        "h41NumericWednesdays": 156,
+        "jointNumericWednesdays": 152,
+        "adjacentPairs": 148,
+        "excludedAdjacentPairs": 7,
+        "pearson": -0.086743,
+        "sameNonzeroDirection": 76,
+        "oppositeNonzeroDirection": 72,
+        "zeroEither": 0
+      },
+      "reverse_repo_total": {
+        "h41NumericWednesdays": 156,
+        "jointNumericWednesdays": 152,
+        "adjacentPairs": 148,
+        "excludedAdjacentPairs": 7,
+        "pearson": -0.03689,
+        "sameNonzeroDirection": 60,
+        "oppositeNonzeroDirection": 88,
+        "zeroEither": 0
+      }
+    },
+    "unitH41": "USD millions (Wednesday level change)",
+    "unitDollar": "% change in nominal broad dollar index between exact Wednesdays",
+    "reverseRepoDefinition": "total reverse repurchase agreements (not ON RRP)",
+    "actualSourceAuthenticityVerified": false,
+    "calendarVerified": false,
+    "firstAvailabilityVerified": false,
+    "causationVerified": false,
+    "predictivePerformanceVerified": false,
+    "modelEligible": false,
+    "sourceFiles": [
+      {
+        "filename": "FRB_H41.csv",
+        "sha256": "a9caaa80ce7925f0a277eda67bdbd1781a842d01d8e2a4cf53ab5809c95c3816"
+      },
+      {
+        "filename": "FRB_H10.zip",
+        "sha256": "bafde07391d1f2837030bc9d7a501be69851fabf94739c67b2c9b8a3e50090ee"
+      }
+    ]
+  },
+  "independentRecalculation": {
+    "method": "Separate centered-sum Pearson calculation, exact 7-calendar-day matching and sign partitions, same pre-existing parsers; not independent source authentication.",
+    "allFourComponentCountsSignsAndPearsonMatched": true
+  },
+  "limitations": [
+    "Retrospective descriptive co-movement only; 148 paired weekly changes per component, no prediction, causal inference or hypothesis significance claim.",
+    "Source provenance, source release/vintage and official exchange calendar not independently verified; H.4.1 observation reference date does not equal first public availability.",
+    "Total reverse repurchase agreements not overnight reverse repo facility alone. No net-liquidity synthetic series or investment recommendation.",
+    "No index price or VIX/VXN data used; no raw data or row-level observations published."
+  ],
+  "approvalHoldsUnchanged": true
+}

@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "63cfdf0ca9e8e9d737897d820bea97997d6b5146",
+  "verifiedDevHead": "3507d10446ec93c541f9af3705e81c5af28432ad",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8862,6 +8862,47 @@
       },
       "remaining": [
         "Actual authorized index/proxy volume, source exact definition/unit/availability/calendar and combined 16-domain actual evidence not confirmed; no actual empirical or operational acceptance. B route unchanged."
+      ]
+    },
+    {
+      "ids": [
+        "23-79"
+      ],
+      "stage": "D4",
+      "scope": "683 local event notebook accepts optional explicit fact-claim, opinion, hypothesis and verification-result statement classifications while V1 legacy evidence remains unclassified and unchanged. Exact event/research/version draft binding, prior evidence immutability and duplicate rejection remain; classification alone cannot elevate source or verification status, and summary separately displays zero independently verified facts/results. Version detail shows type and direction distinctly. Existing old backups replay; older code may reject newly extended evidence schema.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "fb5b34a96937904da5b9f5b2c0a045cce831b726"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4369fab0067df92a9b28d49f271061013635c4c6"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "21e0865b58e595db45822aabf8d45f84e5b52bd5"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "5c1464f6d6c98f8ce06ff107eae86de14a1a7e2a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "f34485e62ebe93b554461e3a0fa1f62a8fb574ed"
+        }
+      ],
+      "ci": {
+        "runId": 49731741123,
+        "jobId": 153199219880,
+        "test": "Exact 683: 123 unit/ledger and 11 browser tests, 134 total; canonical approved text preserved. Synthetic declaration and reopen draft scenarios only.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated factual evidence and independent verification outcomes, permanent/shared event linkage and operational acceptance not validated; B route unchanged."
       ]
     }
   ],
