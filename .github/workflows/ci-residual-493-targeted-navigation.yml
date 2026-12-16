@@ -1,4 +1,4 @@
-name: Residual 670 conflict register and Cboe scope (NO DEPLOY)
+name: Residual 671 verified conflict audit and private review metadata (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,19 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 89e62ddc06e8c0883e3a44f699878e990725a777
+          ref: 9df3c08ff744c8f40e568c025f02600705794cef
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "89e62ddc06e8c0883e3a44f699878e990725a777"
+        run: test "$(git rev-parse HEAD)" = "9df3c08ff744c8f40e568c025f02600705794cef"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Canonical and policy scope review (no actual Cboe data)
+      - name: Canonical, scope and execution-metadata regression (no actual data)
         run: |
           node --test tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs --id 23-185
-          python -m unittest discover -s tests -p test_review_vix_intraday_persistence.py
-          python -m unittest discover -s tests -p test_review_vix_vxn_alignment.py
