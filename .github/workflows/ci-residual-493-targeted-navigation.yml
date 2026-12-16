@@ -1,4 +1,4 @@
-name: Residual 699 prior opposed claim search (NO DEPLOY)
+name: Residual 700 linked prior events and stored windows (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,17 +11,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 638b3e3b3ede24da83238a2e211b3bd1905952c4
+          ref: 19f5656867e85bb7071fce1b28051f3b9cb20dc0
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "638b3e3b3ede24da83238a2e211b3bd1905952c4"
+        run: test "$(git rev-parse HEAD)" = "19f5656867e85bb7071fce1b28051f3b9cb20dc0"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify event notebook and canonical ledger
+      - name: Verify prior event lookup and canonical ledger
         run: |
           node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-process.test.mjs tests/phase2-market-case-compare.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-143
+          node scripts/audit-phase2-requirements.mjs --id 23-26
+          node scripts/audit-phase2-requirements.mjs --id 23-140
       - name: Synthetic-only event detail browser review
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
