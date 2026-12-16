@@ -43,6 +43,39 @@ export function auditRequirements(trace,mapping,{exists=()=>true}={}){
  for(const id of by.keys())if(!ids.has(id))issues.push('extra assignment '+id);
  return {rows:rows.length,mappingRows:maps.length,status,stage,implementationPaths:implementation.size,issues,actualCompletionVerified:false};
 }
+
+ // Completion overlay: reconcile counts to individual IDs, never infer actual functional acceptance.
+export function auditCompletionLedger(trace,triage,ledger){
+ const t=parseQuotedCsv(trace),u=parseQuotedCsv(triage),issues=[],rows=t.slice(1),partial=new Set(rows.filter(r=>r[7]==='부분 구현').map(r=>r[0])),ids=new Set(rows.map(r=>r[0]));
+ if(t[0]?.[0]!=='수정번호'||u[0]?.[0]!=='requirement_id'||u[0]?.[2]!=='provisional_route'||ledger?.format!=='INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1'||!Array.isArray(ledger.verified)||!Array.isArray(ledger.verifiedSubcriteria))throw Error('completion ledger schema');
+ const canonical={total:rows.length,partial:partial.size,unconfirmed:rows.filter(r=>r[7]==='미확인').length,superseded:rows.filter(r=>r[7]==='대체됨').length,accepted:rows.filter(r=>r[13]==='완료').length};
+ const routes=new Map(),adjustedTriage={A:0,B:0,C:0,D:0};
+ for(const r of u.slice(1)){
+  const [id,,route]=r;if(r.length!==14||!partial.has(id)||routes.has(id)||!['A','B','C','D'].includes(route)){issues.push('invalid or duplicate triage '+id);continue;}
+  routes.set(id,route);adjustedTriage[route]++;
+ }
+ for(const id of partial)if(!routes.has(id))issues.push('missing triage '+id);
+ const exactEvidence=e=>Array.isArray(e.evidence)&&e.evidence.length>0&&e.evidence.every(x=>typeof x?.path==='string'&&x.path&&!x.path.startsWith('/')&&!x.path.split('/').includes('..')&&typeof x.blob==='string'&&/^[a-f0-9]{40}$/.test(x.blob))&&Number.isSafeInteger(e.ci?.runId)&&e.ci.runId>0&&Number.isSafeInteger(e.ci?.jobId)&&e.ci.jobId>0&&e.ci.result==='success'&&e.ci.allJobsSuccess===true;
+ const seen=new Set();
+ for(const e of ledger.verified){
+  const route=routes.get(e.id);
+  if(!route||seen.has(e.id)){issues.push('unknown or duplicate verified ID '+e.id);continue;}
+  seen.add(e.id);
+  if(e.previousRoute!==route)issues.push('previous route mismatch '+e.id+' (baseline '+route+', recorded '+e.previousRoute+')');
+  if(e.currentRoute!=='A'||e.developmentCompletion!=='verified'||e.operationalAcceptance!=='pending'||!exactEvidence(e))issues.push('invalid local verification evidence '+e.id);
+  adjustedTriage[route]--;adjustedTriage.A++;
+ }
+ for(const e of ledger.verifiedSubcriteria){
+  if(!Array.isArray(e.ids)||!e.ids.length||new Set(e.ids).size!==e.ids.length||!e.ids.every(id=>ids.has(id))||e.developmentCompletion!=='partial-evidence-only'||e.operationalAcceptance!=='pending'||!exactEvidence(e))issues.push('invalid partial evidence '+JSON.stringify(e.ids));
+ }
+ const counts=ledger.counts??{};
+ for(const [k,v] of Object.entries(canonical))if(counts.canonical?.[k]!==v)issues.push('canonical count mismatch '+k);
+ for(const [k,v] of Object.entries(adjustedTriage))if(counts.adjustedTriage?.[k]!==v)issues.push('adjusted triage mismatch '+k+' (derived '+v+')');
+ if(counts.developmentCompletionVerified!==seen.size)issues.push('development completion count mismatch');
+ if(counts.operationalAcceptanceVerified!==canonical.accepted||canonical.accepted!==0)issues.push('operational acceptance outside local-only scope');
+ return {canonical,adjustedTriage,developmentCompletionVerified:seen.size,partialEvidenceRecords:ledger.verifiedSubcriteria.length,operationalAcceptanceVerified:0,issues,actualCompletionVerified:false,recordedEvidenceMetadataOnly:true};
+}
+
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
  const read=p=>readFileSync(resolve(root,'docs/phase2',p),'utf8');
@@ -53,6 +86,8 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  r.approvedTextPreserved=r.requirementTextFingerprint===APPROVED_BASELINE_SHA256;
  if(!r.approvedTextPreserved)r.issues.push('approved requirement ID/text fingerprint mismatch; review required');
  if(r.rows!==587||r.mappingRows!==587)r.issues.push('approved baseline must contain exactly 587 mapped requirements');
+ r.completionOverlay=auditCompletionLedger(trace,read('completion-first-initial-triage-20261215.csv'),JSON.parse(read('completion-first-verified-local-20261215.json')));
+ r.issues.push(...r.completionOverlay.issues);
  console.log(JSON.stringify(r,null,2));if(r.issues.length)process.exitCode=1;
 }
 

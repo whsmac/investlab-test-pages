@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "1af529e62e76e22cb4a8ebbd57ac85945a330993",
+  "verifiedDevHead": "62ad35191d8fbabd3c818fe3fd7db109d4cd5520",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3287,7 +3287,7 @@
       "scope": "One snapshot/anchor and period/model state controls chart and summary/distribution tables, explicit model visibility, unavailable paths and statistics, index/date/period caption synchronization. 631 and 632 three-width local browser tests including two model paths and period switch. Local calculation and presentation only, not actual issued forecasts or validated market performance.",
       "developmentCompletion": "verified",
       "operationalAcceptance": "pending",
-      "previousRoute": "B",
+      "previousRoute": "C",
       "currentRoute": "A",
       "evidence": [
         {
@@ -3320,7 +3320,12 @@
       },
       "remaining": [
         "Actual licensed data and issued forecast linkage, empirical performance and physical-device operational acceptance separate."
-      ]
+      ],
+      "routeReconciliation": {
+        "previouslyReportedRoute": "B",
+        "baselineRoute": "C",
+        "basis": "Initial triage CSV row (immutable baseline blob b0c2d4312f69f3b75967a97d97758a79ccfba462); no change to recorded development/acceptance evidence. Recompute routes from ID-level baseline and promotions rather than reported aggregate."
+      }
     },
     {
       "id": "12",
@@ -3329,7 +3334,7 @@
       "scope": "Exact selected historical case paths produce endpoint mean/median/quantiles/range, up/flat/down counts and percentages, baseline-relative extremes, peak-to-trough drawdown and threshold-hit frequency; minimum sample and malformed summary guards, separate missing statistics state; unit and synthetic browser coverage. Local calculation and presentation only, not actual issued forecasts or validated market performance.",
       "developmentCompletion": "verified",
       "operationalAcceptance": "pending",
-      "previousRoute": "B",
+      "previousRoute": "C",
       "currentRoute": "A",
       "evidence": [
         {
@@ -3362,7 +3367,12 @@
       },
       "remaining": [
         "Actual licensed data and issued forecast linkage, empirical performance and physical-device operational acceptance separate."
-      ]
+      ],
+      "routeReconciliation": {
+        "previouslyReportedRoute": "B",
+        "baselineRoute": "C",
+        "basis": "Initial triage CSV row (immutable baseline blob b0c2d4312f69f3b75967a97d97758a79ccfba462); no change to recorded development/acceptance evidence. Recompute routes from ID-level baseline and promotions rather than reported aggregate."
+      }
     },
     {
       "id": "08",
@@ -3371,7 +3381,7 @@
       "scope": "Overview risk judgement/withheld status at top, observation and scenario summary, links to research modules; exact case selection opens separate modal with comparison, historical indicators and related knowledge, closed without replacing summary. Existing navigation and integrated overview tests plus 633 exact modal checks. Local layout and drill-down only.",
       "developmentCompletion": "verified",
       "operationalAcceptance": "pending",
-      "previousRoute": "B",
+      "previousRoute": "C",
       "currentRoute": "A",
       "evidence": [
         {
@@ -3404,7 +3414,12 @@
       },
       "remaining": [
         "Actual approved judgement inputs and persistent research records, physical device and operational acceptance separate."
-      ]
+      ],
+      "routeReconciliation": {
+        "previouslyReportedRoute": "B",
+        "baselineRoute": "C",
+        "basis": "Initial triage CSV row (immutable baseline blob b0c2d4312f69f3b75967a97d97758a79ccfba462); no change to recorded development/acceptance evidence. Recompute routes from ID-level baseline and promotions rather than reported aggregate."
+      }
     },
     {
       "id": "23-34",
@@ -3443,6 +3458,44 @@
       "remaining": [
         "Physical device and operational user acceptance, automatic evidence gathering and actual data/model/server features tracked separately."
       ]
+    },
+    {
+      "id": "23-137",
+      "stage": "D4",
+      "original": "기본 이벤트 목록 최근 1개월 설정",
+      "scope": "Approved archived original source-23-131-148-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e, blob e706175e3e1fcd1b0c67dc41022981b8029e0bfc. Default list control remains one calendar month independent of 3-month graph/36-month research. Exact local synthetic 2020-03-30 to 2020-04-30 inclusive cutoff: 3 visible candidates, preceding 2020-03-27 excluded, wider 3-month list includes it, return to 1 month restores 3, newest-first and historical list separate. Current list window explicitly displayed per index; a candidate spanning observations is included if its last observation reaches cutoff. No actual automatic external collection or permanent storage.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "a3de0af1a53358d6f93ad5ad912d0a3e8539d11a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "6cb57ae26916175154e5298953a8dcd06718f052"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "bcb588c4c6b836e4627c2b15cb8a22c251858045"
+        },
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "9e6e526dc5eda862b9a6ab7b99a77f36e5670764"
+        }
+      ],
+      "ci": {
+        "runId": 49688246646,
+        "jobId": 153055028283,
+        "test": "Exact 664 candidate; 35 unit tests, 587-row canonical audit, 8 synthetic-only event browser tests including 1280/390/320 widths and tablet.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device/operational acceptance; actual automatic source data and permanent research records remain separate."
+      ]
     }
   ],
   "pending": [
@@ -3475,12 +3528,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 81,
+    "developmentCompletionVerified": 82,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 81,
-      "B": 200,
-      "C": 201,
+      "A": 82,
+      "B": 202,
+      "C": 198,
       "D": 53
     }
   },
@@ -7833,5 +7886,32 @@
         "Exact source authenticity and revision/date evidence, actual index performance validation and approved operational application remain pending; no reclassification."
       ]
     }
-  ]
+  ],
+  "routingReconciliation": {
+    "baselineTriageBlob": "b0c2d4312f69f3b75967a97d97758a79ccfba462",
+    "correctedIds": [
+      "08",
+      "11",
+      "12"
+    ],
+    "priorReportedCounts": {
+      "A": 81,
+      "B": 200,
+      "C": 201,
+      "D": 53
+    },
+    "recomputedBefore664": {
+      "A": 81,
+      "B": 203,
+      "C": 198,
+      "D": 53
+    },
+    "after664": {
+      "A": 82,
+      "B": 202,
+      "C": 198,
+      "D": 53
+    },
+    "note": "The three originally C-routed rows had been recorded as B on promotion. Correct the baseline-route attribution, not the canonical statuses or verified completion evidence. 23-137 is the only new B→A promotion."
+  }
 }
