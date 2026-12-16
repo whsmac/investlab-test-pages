@@ -89,6 +89,140 @@ export function auditApprovedSupersessions(trace,ledger){
  for(const r of rows)if((r[7]==='대체됨'||r[13]==='대체됨')&&!oldIds.has(r[0]))issues.push('unapproved supersession '+r[0]);
  return {relations:APPROVED_SUPERSESSIONS,issues,actualCompletionVerified:false};
 }
+
+// 23-185: eight approved resolution topics in archived section 3; not eight completed underlying features.
+const APPROVED_CONFLICT_CONTROLS=Object.freeze({
+ "graph-default": {
+  "ids": [
+   "23-107",
+   "23-136"
+  ],
+  "control": {
+   "chartDefaultMonths": 3,
+   "oldId": "23-107",
+   "newId": "23-136"
+  }
+ },
+ "event-list-default": {
+  "ids": [
+   "23-131",
+   "23-135",
+   "23-137",
+   "23-147"
+  ],
+  "control": {
+   "listDefaultMonths": 1,
+   "researchImportanceIndependent": true
+  }
+ },
+ "recent-research-window": {
+  "ids": [
+   "23-38",
+   "23-46",
+   "23-134"
+  ],
+  "control": {
+   "researchDefaultMonths": 36,
+   "independentDisplayWindows": true
+  }
+ },
+ "historical-knowledge": {
+  "ids": [
+   "23-3",
+   "23-38",
+   "23-47",
+   "23-135",
+   "23-138",
+   "23-148"
+  ],
+  "control": {
+   "researchFloor": "2000-01-01",
+   "durableArchiveTarget": true,
+   "automaticRecallTarget": true,
+   "actualArchiveOrCollectionAuthorized": false
+  }
+ },
+ "module11-role": {
+  "ids": [
+   "23-1",
+   "23-2",
+   "23-21",
+   "23-65",
+   "23-66"
+  ],
+  "control": {
+   "historicalValidationOnly": true,
+   "duplicateForecastModel": false,
+   "actualModelAuthorized": false
+  }
+ },
+ "move-thresholds": {
+  "ids": [
+   "23-39",
+   "23-40",
+   "23-41",
+   "23-45"
+  ],
+  "control": {
+   "empiricalVerificationRequired": true,
+   "provisionalChoicesAreOperationalThresholds": false
+  }
+ },
+ "institution-thresholds": {
+  "ids": [
+   "23-84",
+   "23-149",
+   "23-159",
+   "23-160",
+   "23-162",
+   "23-183",
+   "23-184"
+  ],
+  "control": {
+   "hypothesisBeforeValidation": true,
+   "actualAlertOrModelAuthorized": false
+  }
+ },
+ "research-storage": {
+  "ids": [
+   "23-36",
+   "23-47",
+   "23-148",
+   "23-179"
+  ],
+  "control": {
+   "browserPermanentStorageAllowed": false,
+   "serverDbTarget": true,
+   "actualDbAuthorized": false
+  }
+ }
+});
+const sameKeys=(a,b)=>a&&b&&Object.keys(a).length===Object.keys(b).length&&Object.keys(b).every(k=>Object.hasOwn(a,k)&&a[k]===b[k]);
+export function auditApprovedConflictRegister(trace,ledger,register){
+ const issues=[],ids=new Set(parseQuotedCsv(trace).slice(1).map(r=>r[0])),seen=new Set();
+ const src=register?.source;
+ if(register?.format!=='INVESTLAB_APPROVED_REQUIREMENT_CONFLICT_REGISTER_V1'||src?.commit!==APPROVED_BASELINE_COMMIT||src?.blob!=='723a5ddaf067e0600c11cc5630949367fbcd4623'||src?.path!=='docs/phase2/requirements/source-23-175-186-prior-development-response.md'||src?.section!=='3. 기존 수정의견 간 충돌 및 조정사항'||!Array.isArray(register.decisions))throw Error('approved conflict register schema');
+ const verified=new Set(ledger.verified.map(x=>x.id)),rows=[];
+ for(const d of register.decisions){
+  const expected=APPROVED_CONFLICT_CONTROLS[d.key];
+  if(!Object.hasOwn(APPROVED_CONFLICT_CONTROLS,d.key)||seen.has(d.key)){issues.push('unknown or duplicate conflict '+d.key);continue;}
+  seen.add(d.key);
+  if(typeof d.prior!=='string'||!d.prior.trim()||typeof d.resolution!=='string'||!d.resolution.trim()||!Array.isArray(d.requirementIds)||d.requirementIds.length!==expected.ids.length||new Set(d.requirementIds).size!==expected.ids.length||!d.requirementIds.every(id=>ids.has(id)&&expected.ids.includes(id))||!sameKeys(d.control,expected.control))issues.push('approved conflict resolution mismatch '+d.key);
+  rows.push({key:d.key,linkedRequirements:expected.ids.length,locallyVerifiedLinkedRequirements:expected.ids.filter(id=>verified.has(id)).length,underlyingAcceptanceInferred:false});
+ }
+ for(const key of Object.keys(APPROVED_CONFLICT_CONTROLS))if(!seen.has(key))issues.push('missing approved conflict '+key);
+ return {topics:rows.length,rows,issues,automaticConflictResolution:false,actualCompletionVerified:false};
+}
+// Current user authorization is narrower than a provider license. Fail closed if a blocked action is relaxed.
+export function auditCboeProjectScope(review){
+ const issues=[],s=review?.currentProjectScope,blocked=['newDownloadOrCollection','automatedAccessOrExtraction','copyOrModifySourceBeyondPermittedPersonalCopy','sourceOrDerivedDataInGitHubOrOtherExternalStorage','distributionOrSharedService','commercialService','tradingPurpose','derivativeIndexProductOrService','crossSourceVerificationOrCorrection','actualModelUse','alertsOrOperationalApplication','permissionRequestWithoutApproval'],allowed={readExistingPersonalCopy:true,privateEducationalOfflineStudy:true,independentInMemoryDescriptiveInspection:true},held=['A-05','A-06','A-07','A-08','A-09','A-10','A-11','A-12','A-13','A-14','A-15'];
+ if(review?.provider!=='Cboe'||review?.decisions?.personalResearch!=='user-authorized-private-noncommercial-offline-only'||review?.historicalDecisions?.personalResearch!=='scope-review-required'||s?.asOf!=='2026-12-16'||s?.userAuthorization!=='limited-private-noncommercial-offline-study'||s?.providerConsentObtained!==false||review?.licenseObtained!==false||review?.permissionRequestSent!==false||review?.sourceBytesDownloaded!==false||review?.modelEligible!==false||review?.sourceIdentityVerified!==false||review?.firstAvailableVerified!==false||review?.calendarVerified!==false)issues.push('Cboe scope or claimed provider permission mismatch');
+ if(!sameKeys(s?.allowed,allowed)||!sameKeys(s?.blocked,Object.fromEntries(blocked.map(k=>[k,true])))||s?.escalateBeforeAnyExpandedUse!==true||s?.otherSourceRightsUnchanged!==true||s?.fredVixclsAuthorized!==false||JSON.stringify(s?.existingFilesOnly)!==JSON.stringify(['VIX_History.csv','VXN_History.csv'])||JSON.stringify(s?.heldGates)!==JSON.stringify(held)||JSON.stringify(s?.providerTermsReviewed)!==JSON.stringify(['https://www.cboe.com/terms','https://www.cboe.com/use-of-content']))issues.push('Cboe project scope widened or held gate changed');
+ for(const k of ['automatedAccess','sharedService','empiricalModelUse'])if(review?.decisions?.[k]!=='not-authorized')issues.push('Cboe operational restriction changed '+k);
+ if(s?.historicalHold?.blob!=='84d6949c06d006e576ad22b485192b40976bdf36'||!review?.projectDecisionHistory?.some(x=>x.date==='2026-12-15'&&x.decision==='scope-review-required')||!review?.projectDecisionHistory?.some(x=>x.date==='2026-12-16'&&x.decision==='user-authorized-limited-private-noncommercial-offline-study'))issues.push('Cboe previous hold or user decision history missing');
+ return {issues,privateOfflineScopeOnly:true,providerConsentEstablished:false,actualResearchOrOperationalAcceptanceInferred:false};
+}
+
 // A read-only correspondence view on the original table and recorded evidence overlay; no duplicate status store.
 export function buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger){
  const keyed=(rows,key)=>{const map=new Map();for(const r of rows){const id=key(r);if(map.has(id))throw Error('ambiguous requirement '+id);map.set(id,r);}return map;};
@@ -114,7 +248,10 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(r.rows!==587||r.mappingRows!==587)r.issues.push('approved baseline must contain exactly 587 mapped requirements');
  const triage=read('completion-first-initial-triage-20261215.csv'),ledger=JSON.parse(read('completion-first-verified-local-20261215.json'));
  r.completionOverlay=auditCompletionLedger(trace,triage,ledger);
- r.supersessions=auditApprovedSupersessions(trace,ledger);r.issues.push(...r.completionOverlay.issues,...r.supersessions.issues);
+ r.supersessions=auditApprovedSupersessions(trace,ledger);
+ r.conflictRegister=auditApprovedConflictRegister(trace,ledger,JSON.parse(read('approved-requirement-conflict-register-20261216.json')));
+ r.cboeScope=auditCboeProjectScope(JSON.parse(read('cboe-source-rights-review-20261215.json')));
+ r.issues.push(...r.completionOverlay.issues,...r.supersessions.issues,...r.conflictRegister.issues,...r.cboeScope.issues);
  // Optional exact requirement correspondence without changing either source table.
  const args=process.argv.slice(2);if(args.length){if(args.length!==2||args[0]!=='--id')throw Error('Usage: node scripts/audit-phase2-requirements.mjs [--id <requirement-id>]');r.correspondence=requirementCorrespondence(trace,read('integrated-execution-mapping.csv'),triage,ledger,args[1]);}
  console.log(JSON.stringify(r,null,2));if(r.issues.length)process.exitCode=1;

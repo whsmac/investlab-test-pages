@@ -38,7 +38,7 @@
     }
   ],
   "decisions": {
-    "personalResearch": "scope-review-required",
+    "personalResearch": "user-authorized-private-noncommercial-offline-only",
     "automatedAccess": "not-authorized",
     "sharedService": "not-authorized",
     "empiricalModelUse": "not-authorized"
@@ -49,5 +49,82 @@
   "sourceIdentityVerified": false,
   "firstAvailableVerified": false,
   "calendarVerified": false,
-  "modelEligible": false
+  "modelEligible": false,
+  "projectDecisionHistory": [
+    {
+      "date": "2026-12-15",
+      "decision": "scope-review-required",
+      "basis": "Original review preserved above; 661 withheld actual calculations."
+    },
+    {
+      "date": "2026-12-16",
+      "decision": "user-authorized-limited-private-noncommercial-offline-study",
+      "basis": "Hansuk, explicit INVESTLAB personal-learning, no future commercial plan, request 2026-12-16; limited project authorization, not Cboe written consent."
+    }
+  ],
+  "currentProjectScope": {
+    "asOf": "2026-12-16",
+    "userDecisionBy": "Hansuk",
+    "userAuthorization": "limited-private-noncommercial-offline-study",
+    "existingFilesOnly": [
+      "VIX_History.csv",
+      "VXN_History.csv"
+    ],
+    "providerTermsReviewed": [
+      "https://www.cboe.com/terms",
+      "https://www.cboe.com/use-of-content"
+    ],
+    "providerTermsVersion": "2022-11-16",
+    "providerConsentObtained": false,
+    "scope": "Existing single personal copies; read-only inspection and private noncommercial educational descriptive observation of each series independently, in memory/offline. Retain original notices; no claim that user consent confers license. If source-specific terms, processing, output or other use falls outside this narrow reading, stop and escalate before proceeding.",
+    "allowed": {
+      "readExistingPersonalCopy": true,
+      "privateEducationalOfflineStudy": true,
+      "independentInMemoryDescriptiveInspection": true
+    },
+    "blocked": {
+      "newDownloadOrCollection": true,
+      "automatedAccessOrExtraction": true,
+      "copyOrModifySourceBeyondPermittedPersonalCopy": true,
+      "sourceOrDerivedDataInGitHubOrOtherExternalStorage": true,
+      "distributionOrSharedService": true,
+      "commercialService": true,
+      "tradingPurpose": true,
+      "derivativeIndexProductOrService": true,
+      "crossSourceVerificationOrCorrection": true,
+      "actualModelUse": true,
+      "alertsOrOperationalApplication": true,
+      "permissionRequestWithoutApproval": true
+    },
+    "escalateBeforeAnyExpandedUse": true,
+    "otherSourceRightsUnchanged": true,
+    "fredVixclsAuthorized": false,
+    "heldGates": [
+      "A-05",
+      "A-06",
+      "A-07",
+      "A-08",
+      "A-09",
+      "A-10",
+      "A-11",
+      "A-12",
+      "A-13",
+      "A-14",
+      "A-15"
+    ],
+    "historicalHold": {
+      "path": "docs/phase2/a01-volatility-source-scope-hold-661-20261216.json",
+      "blob": "84d6949c06d006e576ad22b485192b40976bdf36",
+      "currentEffect": "Project hold released for the narrowly authorized personal offline single-copy review only; cross-source, automated, shared, model and other uses remain blocked. No empirical completion claimed."
+    },
+    "sourceSpecificTermsNote": "VXN dashboard has an explicit prohibition on automated delayed quote extraction; no extraction performed. Exact recovered file origin and any additional page-specific terms not independently established; general terms are not a license.",
+    "providerTermsLimit": "General personal-use wording is conditional; Cboe permission page requires signed license for uses requiring approval. No independent legal authorization for more expansive processing, redistribution, or derivative work is claimed."
+  },
+  "historicalDecisions": {
+    "personalResearch": "scope-review-required",
+    "automatedAccess": "not-authorized",
+    "sharedService": "not-authorized",
+    "empiricalModelUse": "not-authorized"
+  },
+  "decisionsScope": "Current project routing; only personalResearch changes under currentProjectScope, not provider permission. Historical 2026-12-15 decision retained in historicalDecisions and prior Git blob."
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {auditCompletionLedger,auditApprovedSupersessions,buildRequirementCorrespondenceIndex,requirementCorrespondence,parseQuotedCsv} from '../scripts/audit-phase2-requirements.mjs';
+import {auditCompletionLedger,auditApprovedSupersessions,buildRequirementCorrespondenceIndex,requirementCorrespondence,parseQuotedCsv,auditApprovedConflictRegister,auditCboeProjectScope} from '../scripts/audit-phase2-requirements.mjs';
 const read=name=>readFileSync(new URL('../docs/phase2/'+name,import.meta.url),'utf8');
 const trace=read('requirements-traceability.csv'),triage=read('completion-first-initial-triage-20261215.csv'),ledger=JSON.parse(read('completion-first-verified-local-20261215.json'));
 const audit=(l=ledger,t=triage)=>auditCompletionLedger(trace,t,l);
@@ -35,4 +35,19 @@ test('23-185 replacement history 23-107 -> 23-136 is preserved and status contra
  assert.deepEqual(auditApprovedSupersessions(trace,ledger).issues,[]);const rows=parseQuotedCsv(trace);const csv=rs=>rs.map(r=>r.map(v=>'"'+v.replaceAll('"','""')+'"').join(',')).join('\n')+'\n';
  for(const mutation of [rs=>{rs.find(r=>r[0]==='23-107')[7]='부분 구현';},rs=>{rs.find(r=>r[0]==='23-136')[11]='history removed';},rs=>{rs.find(r=>r[0]==='23-137')[7]='대체됨';}]){const bad=structuredClone(rows);mutation(bad);assert.ok(auditApprovedSupersessions(csv(bad),ledger).issues.length);}
  const l=structuredClone(ledger);l.verified.push({id:'23-107'});assert.ok(auditApprovedSupersessions(trace,l).issues.includes('superseded ID promoted 23-107'));
+});
+
+const conflictRegister=JSON.parse(read('approved-requirement-conflict-register-20261216.json')),cboe=JSON.parse(read('cboe-source-rights-review-20261215.json'));
+test('23-185 all eight archived approved conflict resolutions are linked to canonical IDs and scope only',()=>{
+ const r=auditApprovedConflictRegister(trace,ledger,conflictRegister);assert.deepEqual(r.issues,[]);assert.equal(r.topics,8);assert.equal(r.actualCompletionVerified,false);assert.equal(r.automaticConflictResolution,false);assert.ok(r.rows.every(e=>e.underlyingAcceptanceInferred===false));
+});
+test('reject missing/duplicate conflict, incorrect requirement link and changed approved control',()=>{
+ for(const mutate of [x=>x.decisions.pop(),x=>x.decisions.push(x.decisions[0]),x=>x.decisions[0].requirementIds[0]='23-137',x=>x.decisions[0].control.chartDefaultMonths=36,x=>x.decisions.find(d=>d.key==='research-storage').control.actualDbAuthorized=true,x=>x.decisions.find(d=>d.key==='institution-thresholds').control.actualAlertOrModelAuthorized=true]){const bad=structuredClone(conflictRegister);mutate(bad);assert.ok(auditApprovedConflictRegister(trace,ledger,bad).issues.length);}
+});
+test('Cboe project-only personal offline learning scope retains all held permissions and historical restriction',()=>{
+ const r=auditCboeProjectScope(cboe);assert.deepEqual(r.issues,[]);assert.equal(r.providerConsentEstablished,false);assert.equal(r.actualResearchOrOperationalAcceptanceInferred,false);
+});
+test('Cboe guard rejects sharing, trading, derivative product, cross-source validation, automatic use, FRED mix and approval-gate removal',()=>{
+ for(const k of Object.keys(cboe.currentProjectScope.blocked)){const b=structuredClone(cboe);b.currentProjectScope.blocked[k]=false;assert.ok(auditCboeProjectScope(b).issues.length,k);}
+ for(const mutate of [b=>b.licenseObtained=true,b=>b.currentProjectScope.providerConsentObtained=true,b=>b.currentProjectScope.fredVixclsAuthorized=true,b=>b.currentProjectScope.existingFilesOnly.push('VIXCLS.csv'),b=>b.currentProjectScope.heldGates.pop(),b=>b.currentProjectScope.escalateBeforeAnyExpandedUse=false,b=>b.historicalDecisions.personalResearch='authorized']){const b=structuredClone(cboe);mutate(b);assert.ok(auditCboeProjectScope(b).issues.length);}
 });

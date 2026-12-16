@@ -1,0 +1,144 @@
+{
+  "format": "INVESTLAB_APPROVED_REQUIREMENT_CONFLICT_REGISTER_V1",
+  "recordedOn": "2026-12-16",
+  "source": {
+    "commit": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+    "blob": "723a5ddaf067e0600c11cc5630949367fbcd4623",
+    "path": "docs/phase2/requirements/source-23-175-186-prior-development-response.md",
+    "section": "3. 기존 수정의견 간 충돌 및 조정사항"
+  },
+  "decisions": [
+    {
+      "key": "graph-default",
+      "prior": "최근 3년 초기 그래프",
+      "resolution": "최근 3개월 초기 그래프; 23-107 보존 및 23-136 대체",
+      "requirementIds": [
+        "23-107",
+        "23-136"
+      ],
+      "control": {
+        "chartDefaultMonths": 3,
+        "oldId": "23-107",
+        "newId": "23-136"
+      }
+    },
+    {
+      "key": "event-list-default",
+      "prior": "장기 사례 중심",
+      "resolution": "최근 1개월 목록, 오래된 사례 조회는 별도",
+      "requirementIds": [
+        "23-131",
+        "23-135",
+        "23-137",
+        "23-147"
+      ],
+      "control": {
+        "listDefaultMonths": 1,
+        "researchImportanceIndependent": true
+      }
+    },
+    {
+      "key": "recent-research-window",
+      "prior": "최근 3년",
+      "resolution": "최근 3년 집중연구 유지, 그래프와 목록의 초기 조회기간과 구별",
+      "requirementIds": [
+        "23-38",
+        "23-46",
+        "23-134"
+      ],
+      "control": {
+        "researchDefaultMonths": 36,
+        "independentDisplayWindows": true
+      }
+    },
+    {
+      "key": "historical-knowledge",
+      "prior": "2000년 이후",
+      "resolution": "2000년 이후 역사 연구의 영구 보존 및 필요 시 자동 호출 목표; 승인 없는 실제 영구 저장·수집은 보류",
+      "requirementIds": [
+        "23-3",
+        "23-38",
+        "23-47",
+        "23-135",
+        "23-138",
+        "23-148"
+      ],
+      "control": {
+        "researchFloor": "2000-01-01",
+        "durableArchiveTarget": true,
+        "automaticRecallTarget": true,
+        "actualArchiveOrCollectionAuthorized": false
+      }
+    },
+    {
+      "key": "module11-role",
+      "prior": "11번 자체 모의예측",
+      "resolution": "11번은 역사적 검증·연구 전용, 실제 전망은 기존 예측 모듈",
+      "requirementIds": [
+        "23-1",
+        "23-2",
+        "23-21",
+        "23-65",
+        "23-66"
+      ],
+      "control": {
+        "historicalValidationOnly": true,
+        "duplicateForecastModel": false,
+        "actualModelAuthorized": false
+      }
+    },
+    {
+      "key": "move-thresholds",
+      "prior": "3%·5% 등 선정 후보",
+      "resolution": "실제 자료 검증 뒤 결정; 현재 로컬 임시 후보를 검증된 기준으로 간주하지 않음",
+      "requirementIds": [
+        "23-39",
+        "23-40",
+        "23-41",
+        "23-45"
+      ],
+      "control": {
+        "empiricalVerificationRequired": true,
+        "provisionalChoicesAreOperationalThresholds": false
+      }
+    },
+    {
+      "key": "institution-thresholds",
+      "prior": "기관 제안 수치",
+      "resolution": "유효성·반증·기여도 검증 전에는 연구가설, 운영 경보나 모델에 반영 금지",
+      "requirementIds": [
+        "23-84",
+        "23-149",
+        "23-159",
+        "23-160",
+        "23-162",
+        "23-183",
+        "23-184"
+      ],
+      "control": {
+        "hypothesisBeforeValidation": true,
+        "actualAlertOrModelAuthorized": false
+      }
+    },
+    {
+      "key": "research-storage",
+      "prior": "서버 DB",
+      "resolution": "브라우저 영구 저장 금지; 서버 DB 저장 목표는 유지하되 실제 적용·변경 승인 보류",
+      "requirementIds": [
+        "23-36",
+        "23-47",
+        "23-148",
+        "23-179"
+      ],
+      "control": {
+        "browserPermanentStorageAllowed": false,
+        "serverDbTarget": true,
+        "actualDbAuthorized": false
+      }
+    }
+  ],
+  "notes": [
+    "All eight source decision topics retained; linked requirement IDs point to the immutable 587-item table. This register controls scope and history, not actual implementation/acceptance of the underlying requirements.",
+    "Future conflicts require explicit approved decision and retained history; do not automatically amend original text or authorize operations."
+  ]
+}
