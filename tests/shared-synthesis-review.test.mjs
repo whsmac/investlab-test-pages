@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildSynthesisWorksheet,prepareSynthesisDraft,suggestSynthesisTasks} from '../src/analysis/shared-synthesis-review.mjs';
+import {buildSynthesisWorksheet,prepareSynthesisDraft,suggestSynthesisTasks,summarizeSynthesisStances} from '../src/analysis/shared-synthesis-review.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 const record=(n,kind='research',parents=[])=>({id:id(n),request_id:id(n+100),entry_kind:kind,title:'합성 자료 '+n,body:'합성 근거 '+n,topic:'other',ticker:null,source_module:'13',published_date:null,parent_ids:parents.map(id),author_id:'A',created_at:new Date(Date.UTC(2026,0,n)).toISOString()});
 const records=[record(1),record(2),record(3,'feedback',[1]),record(4,'ai_answer',[3]),record(5,'derived',[1,2])];
@@ -39,4 +39,17 @@ test('454-455 task suggestions use only selected lineage and editable issue or h
  assert.equal(suggestSynthesisTasks(w,{openIssues:'가'.repeat(100)})[1].includes('가'.repeat(65)),false);
  assert.deepEqual(w,before);assert.equal(w.modelEligible,false);assert.equal(w.independentEvidenceCount,null);assert.throws(()=>suggestSynthesisTasks({...w,modelEligible:true}));
  const distinct=buildSynthesisWorksheet(records,[id(1),id(2)]);assert.match(suggestSynthesisTasks(distinct)[0],/원본별 외부 출처/);
+});
+
+test('declared stances distinguish opposed, mixed, unclassified and retain every source without inferred consensus',()=>{
+ const empty=buildSynthesisWorksheet(records,selection);assert.deepEqual(summarizeSynthesisStances(empty).counts,{support:0,challenge:0,mixed:0,unclassified:4});assert.equal(summarizeSynthesisStances(empty).opposedDeclarations,false);assert.equal(summarizeSynthesisStances(empty).unclassifiedIsNotAgreement,true);
+ const w=buildSynthesisWorksheet(records,selection,{annotations:[{entryId:id(1),stance:'support',note:'지지 근거'},{entryId:id(3),stance:'challenge',note:'반증 근거'},{entryId:id(4),stance:'mixed',note:'혼합 근거'}]});
+ const summary=summarizeSynthesisStances(w);assert.deepEqual(summary.counts,{support:1,challenge:1,mixed:1,unclassified:1});assert.equal(summary.opposedDeclarations,true);assert.equal(summary.needsCounterReview,true);assert.equal(summary.independentEvidenceCount,null);assert.equal(summary.modelEligible,false);
+ const d=prepareSynthesisDraft(w,{requestId:id(99),hypothesis:'가설',verificationPlan:'검증 계획',consent:true});for(const s of w.sources)assert.ok(d.body.includes(s.id));for(const note of ['지지 근거','반증 근거','혼합 근거','미분류는 합의 또는 반론 없음이 아님'])assert.ok(d.body.includes(note));assert.deepEqual(d.parent_ids,selection);
+ assert.throws(()=>summarizeSynthesisStances({...w,sources:[w.sources[0],w.sources[0]]}));
+ const mixed=buildSynthesisWorksheet(records,[id(1),id(2)],{annotations:[{entryId:id(1),stance:'mixed',note:''}]});assert.equal(summarizeSynthesisStances(mixed).opposedDeclarations,false);assert.equal(summarizeSynthesisStances(mixed).needsCounterReview,true);
+});
+test('overlength annotated body rejects rather than truncating counterevidence',()=>{
+ const many=Array.from({length:10},(_,i)=>record(i+1)),ids=many.map(r=>r.id),w=buildSynthesisWorksheet(many,ids,{annotations:ids.map(entryId=>({entryId,stance:'challenge',note:'가'.repeat(2000)}))});
+ assert.throws(()=>prepareSynthesisDraft(w,{requestId:id(99),hypothesis:'가'.repeat(4000),verificationPlan:'가'.repeat(4000),differences:'나'.repeat(4000),consent:true}),/제목\/본문 길이 오류/);
 });
