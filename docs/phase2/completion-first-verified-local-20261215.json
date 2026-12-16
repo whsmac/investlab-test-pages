@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "9556b11a5ef8ccc2dab51259908bab600effb758",
+  "verifiedDevHead": "4a3d0f5c56c534f317eb2a9a0728ca62c1074959",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -10038,6 +10038,48 @@
       },
       "remaining": [
         "Actual predictive evidence, authentic source/session/availability, independent evaluation and operational adoption pending. No promotion."
+      ]
+    },
+    {
+      "ids": [
+        "23-26",
+        "23-140"
+      ],
+      "stage": "D4",
+      "scope": "713 selected exact local notebook automatically lists strictly earlier same-index records with at least one shared explicitly declared notebook evidence domain, excluding directly linked records. Distinct candidate labels, deduplicated domains, latest-first stable ordering, existing read-only popup with exact record versions/period/follow-up metadata; no automatic link, consent or selection change clears list and popup. No semantic relevance, independent verification or operating acceptance inferred.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "277b57f9c02f23f8ea01f9075e2c5fd3e2fc9697"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "ef0bbf0db1d870a83fe8961015bc5e5068dfffb3"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "f5a60904547c4f8c9ee692f29085947c2a627b16"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "a225c4e411e3a3fb6dd199641998792e9f723658"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "726ad3e7826b3df4f09f07327052d1602a1c05cf"
+        }
+      ],
+      "ci": {
+        "runId": 49901434332,
+        "jobId": 153789260280,
+        "test": "Exact 713 candidate: 104 unit/ledger and 4 browser tests passed; 587 canonical audit.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source-backed relevant event retrieval and durable authorized shared records remain pending; B route unchanged."
       ]
     }
   ],

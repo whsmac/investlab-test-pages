@@ -225,3 +225,23 @@ test('713 automatically suggests strictly earlier same-index shared declared dom
  assert.equal(notebookRelatedPriorEvents(records,selected).status,'unconnected');assert.equal(notebookRelatedPriorEvents(records,null,{consent:true}).status,'event-not-selected');assert.equal(notebookRelatedPriorEvents(records,{...selected,id:'missing'},{consent:true}).status,'no-exact-record');
  assert.equal(notebookRelatedPriorEvents(records,records.find(x=>x.id==='none').event,{consent:true}).status,'no-evidence-domains');assert.equal(notebookRelatedPriorEvents(records,records.find(x=>x.id==='older').event,{consent:true}).status,'no-domain-matches');
 });
+
+test('714 event close recovery is separate from rebound, prior peak and end direction',()=>{
+ const q=closes=>classifyObservedPath(closes).eventCloseRecovery;
+ for(const [closes,status,first] of [
+ [[100,99,101],'no-threshold-decline',null],
+ [[100,90,95],'not-recovered',null],
+ [[100,97,100],'recovered-at-end',2],
+ [[100,90,99.999999999],'not-recovered',null],
+ [[100,90,100,99],'recovered-then-below',2],
+ [[100,90,100,95,103],'recovered-at-end',2],
+ [[100,103,95,100],'recovered-at-end',3],
+ [[100,90,95,89,100],'recovered-at-end',4]
+ ])assert.deepEqual(q(closes),{ruleVersion:'event-close-recovery-v1',status,firstRecoveryIndex:first});
+ const g=[100,90,95,100,99,101].map((close,i)=>({date:'2024-01-0'+(i+1),close})),follow=followEvent(g,0);
+ assert.equal(classifyEventFollowup(g,0,follow[0]).eventCloseRecovery.status,'not-recovered');
+ assert.equal(classifyEventFollowup(g,0,follow[1]).eventCloseRecovery.firstRecoveryIndex,3);
+ assert.equal(classifyEventFollowup(g,0,follow[2]).eventCloseRecovery.status,'recovered-at-end');
+ assert.equal(classifyEventFollowup(g,0,follow[3]),null);
+ assert.equal(classifyObservedPath([100,90,95,89,100]).pathType,'lower-low-after-rebound');
+});

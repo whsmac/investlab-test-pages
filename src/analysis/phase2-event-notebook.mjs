@@ -237,7 +237,11 @@ export function classifyObservedPath(closes){
  const final=returns.at(-1),min=Math.min(...returns),max=Math.max(...returns);
  const direction=final>=threshold-eps?'up':final<=-threshold+eps?'down':'within-band';
  const pathType=lowerLowIndex!==null?'lower-low-after-rebound':retreatIndex!==null?'rebound-retreat':reboundIndex!==null?'rebound-observed':direction==='up'&&min>=-eps?'up-side-only':direction==='down'&&max<=eps?'down-side-only':min>-threshold+eps&&max<threshold-eps?'within-band':'mixed';
- return {ruleVersion:FOLLOWUP_PATH_RULE_V1.version,thresholdPct:threshold,direction,pathType,declineIndex,reboundIndex,lowerLowIndex,retreatIndex,minReturnPct:min,maxReturnPct:max,empiricallyValidated:false,forecastEligible:false};
+ // Separate exact event-day-close recovery from rebound and pre-event peak recovery.
+ // Keep the existing V1 path classification unchanged; no claim of continuous holding.
+ const firstRecoveryIndex=declineIndex===null?-1:closes.findIndex((x,i)=>i>declineIndex&&x>=base);
+ const eventCloseRecovery={ruleVersion:'event-close-recovery-v1',status:declineIndex===null?'no-threshold-decline':firstRecoveryIndex<0?'not-recovered':closes.at(-1)>=base?'recovered-at-end':'recovered-then-below',firstRecoveryIndex:firstRecoveryIndex<0?null:firstRecoveryIndex};
+ return {ruleVersion:FOLLOWUP_PATH_RULE_V1.version,thresholdPct:threshold,direction,pathType,declineIndex,reboundIndex,lowerLowIndex,retreatIndex,minReturnPct:min,maxReturnPct:max,eventCloseRecovery,empiricallyValidated:false,forecastEligible:false};
 }
 // Reuse the notebook rule in live event detail, only for an exactly matching daily follow-up window.
 export function classifyEventFollowup(group,index,outcome){
