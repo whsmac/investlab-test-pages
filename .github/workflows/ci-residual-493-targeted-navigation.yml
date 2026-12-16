@@ -1,4 +1,4 @@
-name: Residual 695 local active event list prioritization (NO DEPLOY)
+name: Residual 696 explicit new event replay priority (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f2be03190d3d5a1864415636adfd8f0a761c7f93
+          ref: 4539d6c09b495e0afe876e7cbb7318b5209b0e96
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "f2be03190d3d5a1864415636adfd8f0a761c7f93"
+        run: test "$(git rev-parse HEAD)" = "4539d6c09b495e0afe876e7cbb7318b5209b0e96"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
