@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "82b94389cb32e2528e46d58d84280bfc4e6829ec",
+  "verifiedDevHead": "655366c3c31c66dd1dfcd3be195b12ddfa6e4689",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4244,6 +4244,44 @@
       "remaining": [
         "Independent official exchange calendar and month-close completeness, source rights/authentication, NDX empirical sample, forecast skill (23-189/190) and operating acceptance remain separate. No live signal/model application, deployment, or shared restricted data."
       ]
+    },
+    {
+      "id": "23-15",
+      "stage": "D4",
+      "original": "구조적 위험과 촉발 사건 및 확산 요인 구분",
+      "scope": "Archived source-23-1-36-response.txt at e9a64837146ea4385b7c68bc13b6221446610b2e, blob 9f4fa9aaee71c37cbcf07a253a22bb7982b61b83, sections 4–5 explicitly require pre-risk indicator, trigger and amplifier distinction without assuming a fixed sequence. Existing six-stage evidence and user-declared 16-domain/40-indicator identifiers, source, stance and history retained. 704 four separate declared role summaries (antecedent, trigger, spread, recovery), with original stage statuses, observed before/on/after and declared available prior/same-day-or-later/unknown, exact equivalent declarations counted once per role and union, explicit reused evidence IDs across roles. Synthetic duplicate, contrary, missing, sudden shock, history round-trip and responsive selected-version views verified. The requested local role distinction is implemented; actual causal attribution, independently verified source/availability/market data and operating persistence are separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-process.mjs",
+          "blob": "9d2e70f3af4e14d056b502a33714d48167b9b8fa"
+        },
+        {
+          "path": "src/ui/phase2-event-process-panel.mjs",
+          "blob": "aae7108d607418fc8482fac19f460fd312ce27ff"
+        },
+        {
+          "path": "tests/phase2-event-process.test.mjs",
+          "blob": "4bb5402f38ab702415311d94009dc4edba4ef5fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "ee1f23f1e812a2acb3952f0bbdb169877c61a4a5"
+        }
+      ],
+      "ci": {
+        "runId": 49842162842,
+        "jobId": 153578431303,
+        "test": "Exact 704 candidate 68 JS unit/ledger tests and 1 targeted browser regression at 1280/390/320 passed; original 587 audit.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Empirical attribution of historical events, independently verified source availability, durable authorized operational records, and actual device/user acceptance are not complete; no live causal claim, warning or model application."
+      ]
     }
   ],
   "pending": [
@@ -4276,11 +4314,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 98,
+    "developmentCompletionVerified": 99,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 98,
-      "B": 186,
+      "A": 99,
+      "B": 185,
       "C": 198,
       "D": 53
     }

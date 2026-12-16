@@ -21,7 +21,7 @@ DIRECTIONS=("up","down","flat")
 def direction(a,b):
     return "up" if b>a else "down" if b<a else "flat"
 
-def summarize(days,h41,real10,dollar):
+def aligned_rows(days,h41,real10,dollar):
     if not days or days!=dates(days[0],days[-1]):
         raise ValueError("exact consecutive Wednesday scope")
     rows=[]
@@ -31,24 +31,36 @@ def summarize(days,h41,real10,dollar):
         if any(v is not None and (isinstance(v,bool) or not math.isfinite(v) or (k in SERIES and v<0) or (k=="broadDollar" and v<=0)) for k,v in row.items()):
             raise ValueError("invalid level")
         rows.append(row)
+    return rows
+
+def classified_windows(rows,w):
+    """Same complete-window reference-date classification for all local studies."""
+    complete=[all(v is not None for v in r.values()) for r in rows]
+    for i in range(w,len(rows)):
+        if not all(complete[i-w:i+1]):
+            yield i,None,None
+            continue
+        d={k:direction(rows[i-w][k],rows[i][k]) for k in KEYS}
+        balance=d["assets"]==d["securities"]=="down"
+        funding=d["real10"]==d["broadDollar"]=="up"
+        category="both" if balance and funding else "balanceSheetOnly" if balance else "yieldDollarOnly" if funding else "neither"
+        yield i,d,category
+
+def summarize(days,h41,real10,dollar):
+    rows=aligned_rows(days,h41,real10,dollar)
     complete=[all(v is not None for v in r.values()) for r in rows]
     summaries={}
     for w in HORIZONS:
         counts=Counter();conditional={k:Counter() for k in ("treasury_general_account","reverse_repo_total")}
         signs={k:Counter() for k in KEYS}
         runs=[];run=0;eligible=0;states=[]
-        for i in range(w,len(rows)):
-            # Entire window, not just endpoints. Missing exact observations break persistence.
-            if not all(complete[i-w:i+1]):
+        for i,d,category in classified_windows(rows,w):
+            if category is None:
                 states.append(None)
                 if run:runs.append(run);run=0
                 continue
             eligible+=1
-            d={k:direction(rows[i-w][k],rows[i][k]) for k in KEYS}
             for k,v in d.items():signs[k][v]+=1
-            balance=d["assets"]==d["securities"]=="down"
-            funding=d["real10"]==d["broadDollar"]=="up"
-            category="both" if balance and funding else "balanceSheetOnly" if balance else "yieldDollarOnly" if funding else "neither"
             states.append(category);counts[category]+=1
             if category=="both":
                 run+=1
@@ -71,7 +83,7 @@ def summarize(days,h41,real10,dollar):
             "horizons":summaries,"windowOverlap":True,"calendarVerified":False,"firstAvailabilityVerified":False,
             "sourceIdentityVerified":False,"causationVerified":False,"actualPredictivePerformance":False,"modelEligible":False}
 
-def analyze(h41_path,h10_path,archive,annual2025,annual2026):
+def read_inputs(h41_path,h10_path,archive,annual2025,annual2026):
     days,h41=read_h41(h41_path,START,END)
     selected=next(p for p in parse_h10(Path(h10_path).read_bytes(),"2026-12-16") if p["sourceSeries"]=="JRXWTFB_N.B")
     dollar={date.fromisoformat(r["observationDate"]):r["value"] for r in selected["packet"]}
@@ -84,6 +96,10 @@ def analyze(h41_path,h10_path,archive,annual2025,annual2026):
                 overlap+=1
             points[d]=v
     real10={date.fromisoformat(d):v[2] for d,v in points.items()}
+    return days,h41,real10,dollar,overlap
+
+def analyze(h41_path,h10_path,archive,annual2025,annual2026):
+    days,h41,real10,dollar,overlap=read_inputs(h41_path,h10_path,archive,annual2025,annual2026)
     report=summarize(days,h41,real10,dollar)
     report["sourceFiles"]=[{"filename":Path(p).name,"sha256":hashlib.sha256(Path(p).read_bytes()).hexdigest()} for p in (h41_path,h10_path,archive,annual2025,annual2026)]
     report["identicalCurveOverlap"]=overlap
