@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "784cedf6f69505ade200b7c83b5a0523a39c0759",
+  "verifiedDevHead": "222a9c69559063cfdd298caadb3facb50aae89a3",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9252,6 +9252,36 @@
       },
       "remaining": [
         "Small, overlapping single-index supplied sample, source authenticity, official calendar, regime stratification, independent NDX and actual predictive validation unresolved. Permanent authorized source linkage and operational acceptance pending."
+      ]
+    },
+    {
+      "ids": [
+        "23-186",
+        "23-192"
+      ],
+      "stage": "D10",
+      "scope": "693 read-only historical Git path/blob correspondence audit of full reachable recorded anchor 784cedf, 1,033 references to 691 distinct path/blob combinations. All 691 located at exact file path in anchor history, none unresolved or incomplete; all six 23-192 linked evidence versions located. Strict synthetic wrong-path same-blob, history update/deletion and incomplete-history distinctions. Actual source authenticity, provider permission, CI candidate binding or operational acceptance not inferred.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/audit-phase2-evidence-history.mjs",
+          "blob": "72c287b9d78c1001e428f80e5b822e07ad5082bc"
+        },
+        {
+          "path": "tests/phase2-evidence-history-audit.test.mjs",
+          "blob": "3872231f759039a0764e2d4722761c9d68899d7c"
+        }
+      ],
+      "ci": {
+        "runId": 49780057975,
+        "jobId": 153360674750,
+        "test": "Exact 693 SHA: 40 JS structural/history tests plus full-history actual linkage audit and exact 23-192 query; original 587 preserved, zero unresolved historical path/blob pairs.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Original research source bytes, source/rights authentication, actual CI run-to-exact-commit association and authorized durable research archive remain separate. No operating acceptance."
       ]
     }
   ],

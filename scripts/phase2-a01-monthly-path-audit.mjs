@@ -2,7 +2,7 @@
 // No download, source sharing, source authentication, calendar certification, or file writes.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
-import {monthlyFiveMA} from '../src/analysis/phase2-event-discovery.mjs';
+import {monthlyFiveMA,movingAverageEvents} from '../src/analysis/phase2-event-discovery.mjs';
 const require=(ok,message)=>{if(!ok)throw Error(message);};
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const mIndex=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7))-1;
@@ -50,11 +50,8 @@ export function auditMonthlyPath(csv,opts){
 // Return/MDD start at that same observation, not the preceding month close.
 const median=a=>{const v=[...a].sort((x,y)=>x-y);return v.length?(v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2:null;};
 const mean=a=>a.length?a.reduce((sum,x)=>sum+x,0)/a.length:null;
-export function auditMonthlyPathFollowup(csv,opts){
- const {ticker,from,to,rows,independent,events,matched}=reconcileMonthlyPath(csv,opts);
+function followupCohorts(rows,groups){
  const first=new Map(),idx=new Map();rows.forEach((x,i)=>{idx.set(x.date,i);const m=mIndex(x.date);if(!first.has(m))first.set(m,i);});
- const down=new Set(events.filter(e=>e.direction==='down').map(e=>e.date)),groups={'confirmed-monthly-down':[],'provisional-down-recovered':[],'other-completed-month':[]};
- for(const m of independent)if(m.confirmationDate){const label=down.has(m.date)?'confirmed-monthly-down':m.recoveredAtLast?'provisional-down-recovered':'other-completed-month';groups[label].push(m);}
  const outcomes={};let independentDrawdownChecks=0;
  for(const [label,ms] of Object.entries(groups))outcomes[label]=[1,3,6,12].map(months=>{
   const returns=[],drawdowns=[];for(const m of ms){
@@ -67,12 +64,46 @@ export function auditMonthlyPathFollowup(csv,opts){
   }
   return {months,total:ms.length,observed:returns.length,censored:ms.length-returns.length,meanReturn:mean(returns),medianReturn:median(returns),meanMDD:mean(drawdowns),medianMDD:median(drawdowns),negative:returns.filter(x=>x<0).length};
  });
- return {ticker,from,to,cohorts:outcomes,independentDrawdownChecks,matched,calendarVerified:false,sourceVerified:false,modelEligible:false};
+ return {cohorts:outcomes,independentDrawdownChecks};
+}
+export function auditMonthlyPathFollowup(csv,opts){
+ const {ticker,from,to,rows,independent,events,matched}=reconcileMonthlyPath(csv,opts);
+ const down=new Set(events.filter(e=>e.direction==='down').map(e=>e.date)),groups={'confirmed-monthly-down':[],'provisional-down-recovered':[],'other-completed-month':[]};
+ for(const m of independent)if(m.confirmationDate){const label=down.has(m.date)?'confirmed-monthly-down':m.recoveredAtLast?'provisional-down-recovered':'other-completed-month';groups[label].push(m);}
+ return {ticker,from,to,...followupCohorts(rows,groups),matched,calendarVerified:false,sourceVerified:false,modelEligible:false};
+}
+
+
+// One approved compound subcriterion: monthly 5-MA downward crossing plus at least
+// one supplied daily 200-MA downward crossing in the SAME observed month.
+// This is a descriptive co-observation, not a forecast or calibrated rule.
+export function auditMonthlyCompound200(csv,opts){
+ const {ticker,from,to,rows,independent,events,matched}=reconcileMonthlyPath(csv,opts);
+ const completed=independent.filter(m=>m.confirmationDate),idx=new Map(rows.map((x,i)=>[x.date,i]));
+ // Previous and current 200-close windows must exist from the first day of each included month.
+ const eligible=completed.filter(m=>idx.get(m.firstDate)>=200);
+ const groups={'both-down':[],'monthly-only':[],'daily200-only':[],'neither':[]},monthDown=new Set(events.filter(e=>e.direction==='down').map(e=>e.date));
+ let daily200Crossings=0,daily200Down=0;
+ if(eligible.length){
+  const start=eligible[0].firstDate,ordered=movingAverageEvents(rows,{ticker,from:start,to,asOf:to,periods:[200]}).events.map(({date,direction})=>({date,direction})).sort((a,b)=>a.date.localeCompare(b.date));
+  let running=0n,prior=null;const independentCrosses=[];
+  for(let i=0;i<rows.length;i++){
+   const r=rows[i];running+=r.exact;if(i>=200)running-=rows[i-200].exact;if(i<199)continue;
+   const sign=200n*r.exact-running;
+   if(r.date>=start&&prior!==null){if(prior>=0n&&sign<0n)independentCrosses.push({date:r.date,direction:'down'});else if(prior<=0n&&sign>0n)independentCrosses.push({date:r.date,direction:'up'});}
+   prior=sign;
+  }
+  require(JSON.stringify(ordered)===JSON.stringify(independentCrosses),'200-observation integer oracle mismatch');
+  const dailyDown=ordered.filter(x=>x.direction==='down').map(x=>x.date);daily200Crossings=ordered.length;daily200Down=dailyDown.length;
+  for(const m of eligible){const a=monthDown.has(m.date),b=dailyDown.some(d=>d>=m.firstDate&&d<=m.date);groups[a?(b?'both-down':'monthly-only'):(b?'daily200-only':'neither')].push(m);}
+ }
+ require(Object.values(groups).reduce((sum,ms)=>sum+ms.length,0)===eligible.length,'compound cohort partition mismatch');
+ return {ticker,from,to,completedMonthlyObservations:completed.length,eligibleMonths:eligible.length,insufficientDailyWarmupMonths:completed.length-eligible.length,daily200Crossings,daily200Down,...followupCohorts(rows,groups),matched,dailyAuditPerformed:eligible.length>0,independentDailyMatch:eligible.length?true:null,dailyCrossingFrom:eligible[0]?.firstDate??null,dailyCrossingThrough:eligible.length?to:null,calendarVerified:false,sourceVerified:false,modelEligible:false};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const args=process.argv.slice(2),followup=args[0]==='--followup';if(followup)args.shift();
+ const args=process.argv.slice(2),mode=['--followup','--compound200'].includes(args[0])?args.shift():null;
  const [file,ticker,from,to,...excludeDates]=args;
- require(file&&ticker&&from&&to,'usage: node scripts/phase2-a01-monthly-path-audit.mjs [--followup] <local date-close extract> <NDX|SPX> <from> <to> [explicit exclusion dates...]');
- process.stdout.write(JSON.stringify((followup?auditMonthlyPathFollowup:auditMonthlyPath)(readFileSync(file,'utf8'),{ticker,from,to,excludeDates}),null,2)+'\n');
+ require(file&&ticker&&from&&to,'usage: node scripts/phase2-a01-monthly-path-audit.mjs [--followup|--compound200] <local date-close extract> <NDX|SPX> <from> <to> [explicit exclusion dates...]');
+ process.stdout.write(JSON.stringify((mode==='--compound200'?auditMonthlyCompound200:mode==='--followup'?auditMonthlyPathFollowup:auditMonthlyPath)(readFileSync(file,'utf8'),{ticker,from,to,excludeDates}),null,2)+'\n');
 }
