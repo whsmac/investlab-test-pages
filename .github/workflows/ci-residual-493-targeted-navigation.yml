@@ -1,4 +1,4 @@
-name: Residual 651 A-01 nominal real yield (NO DEPLOY)
+name: Residual 652 MA combinations (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,24 +7,25 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 14b3b7fbf4c99d1f0db6fd74fdc51cdb9581a392
+          ref: f28741427f9605eb577b532db6161a0aa5ec6ad2
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "14b3b7fbf4c99d1f0db6fd74fdc51cdb9581a392"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+        run: test "$(git rev-parse HEAD)" = "f28741427f9605eb577b532db6161a0aa5ec6ad2"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Synthetic comparison and existing source-adapter regression
+      - name: Unit and requirement audit
         run: |
-          python -m unittest discover -s tests -p test_phase2_a01_nominal_real.py
-          python -m unittest discover -s tests -p test_phase2_treasury_extension.py
-          python -m unittest discover -s tests -p test_phase2_direct_csv.py
-          python -m json.tool docs/phase2/a01-nominal-real-par-yield-descriptive-651-20261216.json > /dev/null
+          node --test tests/phase2-ma-structure-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-compound-events.test.mjs
           node scripts/audit-phase2-requirements.mjs
+      - name: Install isolated browser
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+      - name: Desktop and mobile isolated browser regressions
+        run: |
+          node --test tests/phase2-ma-structure-settings.browser.test.mjs tests/phase2-manual-event.browser.test.mjs
