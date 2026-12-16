@@ -8,6 +8,15 @@ export const MA_STRUCTURE_KINDS=Object.freeze(['ma-pair','ma-sequence','ma-failu
 const defaults=Object.freeze({20:[3,5],50:[5,10],120:[10,15],200:[10,15,20]});
 const side=(v,eps=0)=>v>eps?'up':v< -eps?'down':'flat';
 const flip=(a,b)=>a!=='up'&&b==='up'?'up':a!=='down'&&b==='down'?'down':null;
+// Preserve the established profile; only explicit all/custom selections expand pairs.
+export function resolveMAStructureSelection(mode='default',selected=[]){
+ if(mode==='default')return {periods:[20,50,120,200],pairs:[[20,50],[50,200]]};
+ require(mode==='all'||mode==='custom','이평 조합 선택 오류');
+ require(mode==='all'||Array.isArray(selected),'이평 기간 선택 오류');
+ const periods=mode==='all'?[...EVENT_MAS]:[...selected].sort((a,b)=>a-b);
+ require(periods.length>=2&&periods.length<=8&&new Set(periods).size===periods.length&&periods.every(p=>EVENT_MAS.includes(p)),'이평 기간을 2개 이상 선택하세요.');
+ return {periods,pairs:periods.flatMap((a,i)=>periods.slice(i+1).map(b=>[a,b]))};
+}
 export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200],pairs=[[20,50],[50,200]],kinds=MA_STRUCTURE_KINDS,slopeSessions=5,slopeFlatPct=0.05,sequenceSessions=5,failureSessions=5,gapThresholds=defaults}={}){
  require(['NDX','SPX'].includes(ticker)&&dateOK(from)&&dateOK(to)&&from>=RESEARCH_START&&from<=to,'이평 구조 탐색 기간/지수 오류');
  require(Array.isArray(periods)&&periods.length>=1&&periods.length<=8&&new Set(periods).size===periods.length&&periods.every(p=>EVENT_MAS.includes(p)),'이평 기간 오류');
@@ -17,6 +26,8 @@ export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200]
  require(gapThresholds&&typeof gapThresholds==='object'&&!Array.isArray(gapThresholds)&&Object.entries(gapThresholds).every(([p,ts])=>EVENT_MAS.includes(Number(p))&&Array.isArray(ts)&&ts.length<=10&&new Set(ts).size===ts.length&&ts.every(t=>Number.isFinite(t)&&t>0&&t<=100)),'이격률 조건 오류');
  const active=new Set(kinds),ps=[...periods].sort((a,b)=>a-b),all=[...new Set([...ps,...pairs.flat()])].sort((a,b)=>a-b);
  const events=[],coverage=Object.fromEntries(kinds.map(k=>[k,0]));
+ const pairCoverage=active.has('ma-pair')?pairs.map(([short,long])=>({short,long,eligible:0,up:0,down:0})):[];
+ const sequenceCoverage=active.has('ma-sequence')?{atLeastTwoReady:0,allSelectedReady:0,insufficient:0,up:0,down:0}:null;
  for(const g0 of splitEventRows(rows)){
   // Explicit cutoff: outcome calculations may use later observations within 'to', never beyond it.
   const g=g0.filter(r=>r.date<=to);if(!g.length)continue;
@@ -31,7 +42,7 @@ export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200]
   const s=(i,p)=>i>=slopeSessions&&m[i][p]!==null&&m[i-slopeSessions][p]!==null?pct(m[i][p],m[i-slopeSessions][p]):null;
   for(let i=1;i<g.length;i++){
    const inRange=g[i].date>=from,prev=m[i-1],cur=m[i];
-   if(active.has('ma-pair'))for(const [a,b] of pairs){if([prev[a],prev[b],cur[a],cur[b]].some(x=>x===null))continue;if(inRange)coverage['ma-pair']++;const d=flip(side(prev[a]-prev[b]),side(cur[a]-cur[b]));if(d)emit(i,'ma-pair',d,a+'/'+b,{period:a,longPeriod:b,ma:cur[a],longMA:cur[b],gapPct:pct(cur[a],cur[b])});}
+   for(const summary of pairCoverage){const {short:a,long:b}=summary;if([prev[a],prev[b],cur[a],cur[b]].some(x=>x===null))continue;const d=flip(side(prev[a]-prev[b]),side(cur[a]-cur[b]));if(inRange){coverage['ma-pair']++;summary.eligible++;if(d)summary[d]++;}if(d)emit(i,'ma-pair',d,a+'/'+b,{period:a,longPeriod:b,ma:cur[a],longMA:cur[b],gapPct:pct(cur[a],cur[b])});}
    for(const p of ps){
     if(prev[p]===null||cur[p]===null)continue;
     const oldGap=pct(g[i-1].close,prev[p]),newGap=pct(g[i].close,cur[p]),d=flip(side(oldGap),side(newGap));
@@ -45,17 +56,18 @@ export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200]
    }
    if(active.has('ma-order')){const a=order(prev),b=order(cur);if(a!==null&&b!==null){if(inRange)coverage['ma-order']++;if(a!==b)emit(i,'ma-order',b==='bullish'?'up':b==='bearish'?'down':'flat',ps.join('/'),{previousOrder:a,order:b,periods:ps});}}
    if(active.has('ma-sequence')){
-    if(inRange&&ps.length>=2&&ps.every(p=>cur[p]!==null&&prev[p]!==null))coverage['ma-sequence']++;
+    if(inRange){const ready=ps.filter(p=>cur[p]!==null&&prev[p]!==null).length;if(ready>=2)sequenceCoverage.atLeastTwoReady++;else sequenceCoverage.insufficient++;if(ready>=2&&ready===ps.length){sequenceCoverage.allSelectedReady++;coverage['ma-sequence']++;}}
     for(const dir of ['up','down']){
      recent[dir]=recent[dir].filter(x=>i-x.index<sequenceSessions);
      // Only distinct periods still on the breached side; recrossing invalidates the earlier candidate.
      const unique=[...new Map(recent[dir].filter(x=>side(g[i].close-m[i][x.period])===dir).map(x=>[x.period,x])).values()].sort((a,b)=>a.period-b.period);
      const key=unique.map(x=>x.period+':'+x.date).join('/');
      if(unique.length<2){sequenceKeys[dir]=null;continue;}
-     if(unique.some(x=>x.index===i)&&key!==sequenceKeys[dir]){emit(i,'ma-sequence',dir,unique.map(x=>x.period).join('/'),{periods:unique.map(x=>x.period),firstCrossDate:unique.map(x=>x.date).sort()[0],crosses:unique.map(({period,date})=>({period,date})),sequenceSessions});sequenceKeys[dir]=key;}
+     if(unique.some(x=>x.index===i)&&key!==sequenceKeys[dir]){emit(i,'ma-sequence',dir,unique.map(x=>x.period).join('/'),{periods:unique.map(x=>x.period),firstCrossDate:unique.map(x=>x.date).sort()[0],spanObservations:i-Math.min(...unique.map(x=>x.index))+1,crosses:unique.map(({period,date})=>({period,date})),sequenceSessions});if(inRange)sequenceCoverage[dir]++;sequenceKeys[dir]=key;}
     }
    }
   }
  }
- return {events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),coverage,settings:{periods:ps,pairs,kinds,slopeSessions,slopeFlatPct,sequenceSessions,failureSessions,gapThresholds},calendarVerified:false,modelEligible:false};
+ return {events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),coverage,pairCoverage,sequenceCoverage,settings:{periods:ps,pairs,kinds,slopeSessions,slopeFlatPct,sequenceSessions,failureSessions,gapThresholds},calendarVerified:false,modelEligible:false};
 }
+

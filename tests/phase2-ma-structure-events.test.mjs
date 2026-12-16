@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {discoverMAStructure,MA_STRUCTURE_KINDS} from '../src/analysis/phase2-ma-structure-events.mjs';
+import {discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../src/analysis/phase2-ma-structure-events.mjs';
 const rows=prices=>prices.map((close,i)=>({date:new Date(Date.UTC(2020,0,1+i)).toISOString().slice(0,10),close}));
 const opts=d=>({ticker:'NDX',from:d[0].date,to:d.at(-1).date,periods:[5,10],pairs:[[5,10]],gapThresholds:{5:[3]},slopeSessions:2,slopeFlatPct:0,sequenceSessions:5,failureSessions:5});
 test('pair, sequence, slope, order and gap candidates use observed SMA only',()=>{const d=rows([...Array(20).fill(100),110,120,125,130,135,130,90,85,80,75,70]);const r=discoverMAStructure(d,opts(d));for(const k of ['ma-pair','ma-sequence','ma-slope','ma-order','ma-gap'])assert.ok(r.events.some(e=>e.kind===k),k);assert.equal(r.modelEligible,false);assert.equal(new Set(r.events.map(e=>e.id)).size,r.events.length);assert.ok(r.events.every(e=>e.date<=d.at(-1).date));});
@@ -7,3 +7,26 @@ test('failure dated on opposite-side observation rather than original crossing',
 test('cutoff prevents future signals and future follow outcomes; prefix invariant for signals',()=>{const d=rows([...Array(20).fill(100),110,90,120,130,80,70,60,90]);const o={...opts(d),to:d[22].date};const a=discoverMAStructure(d,o),b=discoverMAStructure(d.slice(0,23),o);assert.deepEqual(a,b);assert.ok(a.events.every(e=>e.follow.every(f=>f.date===null||f.date<=o.to)));const full=discoverMAStructure(d,opts(d));const strip=e=>{const {follow,...s}=e;return s;};assert.deepEqual(full.events.filter(e=>e.date<=o.to).map(strip),a.events.map(strip));});
 test('explicit gaps reset MA warmup and pending crossings',()=>{const d=rows([...Array(20).fill(100),110,null,90,89]);const r=discoverMAStructure(d,opts(d));assert.ok(r.events.every(e=>e.date<d[21].date));});
 test('type filter and scope preserve earlier warmup; invalid settings rejected',()=>{const d=rows([...Array(20).fill(100),110,90,95,105]);const o={...opts(d),kinds:['ma-gap']};const a=discoverMAStructure(d,o);const b=discoverMAStructure(d,{...o,from:d[21].date});assert.deepEqual(b.events,a.events.filter(e=>e.date>=d[21].date));assert.throws(()=>discoverMAStructure(d,{...o,pairs:[[10,5]]}));assert.throws(()=>discoverMAStructure(d,{...o,kinds:['unknown']}));assert.throws(()=>discoverMAStructure(d,{...o,periods:[5,5]}));assert.equal(MA_STRUCTURE_KINDS.length,6);});
+
+test('default is unchanged, eight periods offer 28 unique ordered pairs, custom selection validates',()=>{
+ const base=resolveMAStructureSelection();assert.deepEqual(base,{periods:[20,50,120,200],pairs:[[20,50],[50,200]]});
+ const all=resolveMAStructureSelection('all');assert.deepEqual(all.periods,[5,10,20,50,60,120,200,240]);assert.equal(all.pairs.length,28);assert.equal(new Set(all.pairs.map(p=>p.join('/'))).size,28);assert.ok(all.pairs.every(([a,b])=>a<b));
+ assert.deepEqual(resolveMAStructureSelection('custom',[240,5]),{periods:[5,240],pairs:[[5,240]]});
+ for(const selected of [[5],[5,5],[5,15],null])assert.throws(()=>resolveMAStructureSelection('custom',selected));assert.throws(()=>resolveMAStructureSelection('unknown'));
+});
+test('pair coverage counts only ready adjacent observations in range, unavailable pairs and gaps distinct',()=>{
+ const d=rows([...Array(12).fill(100),120,80,null,...Array(12).fill(100),120,80]);const selection=resolveMAStructureSelection('custom',[5,10,240]);
+ const r=discoverMAStructure(d,{...opts(d),...selection,kinds:['ma-pair']});
+ assert.deepEqual(r.pairCoverage.map(x=>[x.short,x.long,x.eligible]),[[5,10,8],[5,240,0],[10,240,0]]);
+ assert.equal(r.coverage['ma-pair'],8);for(const v of r.pairCoverage)for(const dir of ['up','down'])assert.equal(v[dir],r.events.filter(e=>e.period===v.short&&e.longPeriod===v.long&&e.direction===dir).length);
+ const clipped=discoverMAStructure(d,{...opts(d),...selection,kinds:['ma-pair'],from:d[25].date});assert.equal(clipped.pairCoverage[0].eligible,4);
+});
+test('sequence uses inclusive observed points, same-day and separated crossings, partial warmup distinguished',()=>{
+ const d=rows([...Array(20).fill(100),90,91,92,93,94,95,96,97,98,99,100,101]);
+ const config={...opts(d),periods:[5,10,240],pairs:[],kinds:['ma-sequence']};
+ const a=discoverMAStructure(d,{...config,sequenceSessions:1}),b=discoverMAStructure(d,{...config,sequenceSessions:2}),c=discoverMAStructure(d,{...config,sequenceSessions:3});
+ assert.deepEqual(a.events,b.events.map(e=>({...e,sequenceSessions:1})));assert.equal(a.events.length,1);assert.equal(a.events[0].spanObservations,1);
+ const e=c.events.find(e=>e.direction==='up');assert.equal(e.firstCrossDate,d[24].date);assert.equal(e.date,d[26].date);assert.equal(e.spanObservations,3);
+ assert.deepEqual(c.sequenceCoverage,{atLeastTwoReady:22,allSelectedReady:0,insufficient:9,up:1,down:1});assert.equal(c.coverage['ma-sequence'],0);
+ assert.throws(()=>discoverMAStructure(d,{...config,sequenceSessions:0}));assert.throws(()=>discoverMAStructure(d,{...config,sequenceSessions:61}));
+});
