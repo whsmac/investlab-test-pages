@@ -114,8 +114,10 @@ export function eventCountMatrix(rows,{ticker,through,months=[12,36,60,120]}){
   return {months:m,window,threshold,up:r.hits.filter(x=>x.direction==='up').length,down:r.hits.filter(x=>x.direction==='down').length,clusters:r.events.length,observedWindows:r.coverage.completeWindowCounts[window],from,through};
  }));
 }
-export function movingAverageEvents(rows,{ticker,from,to,asOf,periods=[20,60,120,240]}){
+export const MA_CONFIRMATION_WINDOWS=Object.freeze([1,3,5,10,20,60]);
+export function movingAverageEvents(rows,{ticker,from,to,asOf,periods=[20,60,120,240],confirmationWindows=[1,3,5]}){
  req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&Array.isArray(periods)&&periods.length&&new Set(periods).size===periods.length&&periods.every(n=>EVENT_MAS.includes(n)),'이평 조건 오류');
+ req(Array.isArray(confirmationWindows)&&confirmationWindows.length>=1&&confirmationWindows.length<=MA_CONFIRMATION_WINDOWS.length&&new Set(confirmationWindows).size===confirmationWindows.length&&confirmationWindows.every(n=>MA_CONFIRMATION_WINDOWS.includes(n)),'이평 유지 기간 오류');
  const events=[],series=[];let eligible=0;
  for(const g of splitEventRows(eventObservationRows(rows,to,asOf))){
   const sums=[0];g.forEach(r=>sums.push(sums.at(-1)+r.close));
@@ -125,12 +127,20 @@ export function movingAverageEvents(rows,{ticker,from,to,asOf,periods=[20,60,120
    if(!p)continue;
    for(const n of periods){if(!Number.isFinite(p.ma[n])||!Number.isFinite(x.ma[n]))continue;eligible++;
     const a=p.close-p.ma[n],b=x.close-x.ma[n],dir=a>=0&&b<0?'down':a<=0&&b>0?'up':null;if(!dir)continue;
-    const confirm=[1,3,5].map(k=>{const end=i+k-1;if(end>=g.length)return {sessions:k,status:'not-observed',date:null};const stays=enriched.slice(i,end+1).every(y=>dir==='up'?y.close>y.ma[n]:y.close<y.ma[n]);return {sessions:k,status:stays?'confirmed':'failed',date:g[end].date};});
+    const confirm=confirmationWindows.map(k=>{const end=i+k-1;if(end>=g.length)return {sessions:k,status:'not-observed',date:null};const stays=enriched.slice(i,end+1).every(y=>dir==='up'?y.close>y.ma[n]:y.close<y.ma[n]);return {sessions:k,status:stays?'confirmed':'failed',date:g[end].date};});
     events.push({id:'MA-'+ticker+'-'+n+'-'+x.date+'-'+dir,ticker,kind:'daily-ma',period:n,direction:dir,date:x.date,close:x.close,ma:x.ma[n],gapPct:pct(x.close,x.ma[n]),confirm,follow:followEvent(g,i),modelEligible:false});
    }
   }
  }
  return {events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.period-b.period),series,eligible,calendarVerified:false,modelEligible:false};
+}
+// Counts use only anchor dates in the research range; missing complete windows are not failures.
+export function summarizeMAConfirmation(events,{from,to,periods,confirmationWindows,direction='both'}){
+ req(day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&Array.isArray(periods)&&periods.length&&new Set(periods).size===periods.length&&periods.every(n=>EVENT_MAS.includes(n))&&Array.isArray(confirmationWindows)&&confirmationWindows.length&&new Set(confirmationWindows).size===confirmationWindows.length&&confirmationWindows.every(n=>MA_CONFIRMATION_WINDOWS.includes(n))&&['both','up','down'].includes(direction),'이평 유지 집계 조건 오류');
+ const groups=periods.flatMap(period=>(direction==='both'?['up','down']:[direction]).map(dir=>({period,direction:dir,gaps:[],windows:confirmationWindows.map(sessions=>({sessions,confirmed:0,failed:0,notObserved:0}))})));
+ const map=new Map(groups.map(g=>[g.period+'/'+g.direction,g])),seen=new Set();
+ for(const e of events){if(e.date<from||e.date>to)continue;const g=map.get(e.period+'/'+e.direction);if(!g)continue;req(e.kind==='daily-ma'&&day(e.date)&&Number.isFinite(e.gapPct)&&!seen.has(e.id),'이평 유지 후보 오류');seen.add(e.id);g.gaps.push(Math.abs(e.gapPct));for(const w of g.windows){const c=e.confirm.find(x=>x.sessions===w.sessions);req(c&&['confirmed','failed','not-observed'].includes(c.status),'이평 유지 근거 오류');w[c.status==='not-observed'?'notObserved':c.status]++;}}
+ return groups.map(({gaps,...g})=>{const sorted=gaps.sort((a,b)=>a-b),n=sorted.length;return {...g,candidates:n,medianAbsoluteGapPct:n?(sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2:null};});
 }
 // Completed observed months only; the next observed adjacent month confirms the prior bucket.
 // Missing daily sessions and true exchange month-end remain independently unverified.
@@ -152,3 +162,4 @@ export function monthlyFiveMA(rows,{ticker,from,to,asOf}){
  }
  return {series,events,pending,calendarVerified:false,modelEligible:false};
 }
+

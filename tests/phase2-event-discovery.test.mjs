@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod} from '../src/analysis/phase2-event-discovery.mjs';
+import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../src/analysis/phase2-event-discovery.mjs';
 const rows=(prices,start='2020-01-01')=>prices.map((close,i)=>({date:new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10),close}));
 const opts={ticker:'NDX',from:'2020-01-01',to:'2020-12-31'};
 test('1-day return uses previous close, both thresholds preserved but one cluster',()=>{const r=discoverMoves(rows([100,94,95,101,100]),{...opts,windows:[1],thresholds:[3,5]});assert.equal(r.hits.length,4);assert.equal(r.events.length,2);assert.equal(r.events.find(x=>x.direction==='down').hits.length,2);assert.ok(Math.abs(r.events.find(x=>x.direction==='down').strongestReturnPct+6)<1e-8);});
@@ -53,4 +53,27 @@ test('manual event uses only exact observed anchor and boundaries in a single se
  assert.notEqual(createManualEventCandidate(rows,{...opt,ticker:'SPX'}).id,e.id);assert.deepEqual(manualEventPeriod(e),{from:opt.from,date:opt.date,to:opt.to});assert.equal(manualEventPeriod({...e,ticker:'SPX'}),null);assert.equal(manualEventPeriod({...e,date:rows[6].date}),null);
  for(const o of [{...opt,date:'1999-12-31'},{...opt,to:'2025-01-01'},{...opt,from:rows[6].date},{...opt,date:'2024-02-30'}])assert.throws(()=>createManualEventCandidate(rows,o));
  const missing=rows.map((r,i)=>i===3?{...r,close:null}:r);assert.throws(()=>createManualEventCandidate(missing,opt),/동일 연속 입력구간/);
+});
+
+test('extended daily MA persistence confirms only complete observation windows and preserves default horizons',()=>{
+ const d=rows([...Array(20).fill(100),...Array.from({length:70},(_,i)=>90-i/2)]);
+ const config={...opts,periods:[5],to:d.at(-1).date};
+ const base=movingAverageEvents(d,config),extended=movingAverageEvents(d,{...config,confirmationWindows:MA_CONFIRMATION_WINDOWS});
+ assert.equal(base.events.length,1);assert.deepEqual(base.events[0].confirm,extended.events[0].confirm.slice(0,3));assert.deepEqual(extended.events[0].confirm.map(c=>[c.sessions,c.status]),MA_CONFIRMATION_WINDOWS.map(n=>[n,'confirmed']));
+ assert.equal(extended.events[0].confirm.at(-1).date,d[79].date);
+ const cut=movingAverageEvents(d,{...config,confirmationWindows:MA_CONFIRMATION_WINDOWS,asOf:d[29].date,to:d[25].date});assert.deepEqual(cut.events[0].confirm.map(c=>c.status),['confirmed','confirmed','confirmed','confirmed','not-observed','not-observed']);
+ const gap=rows([...Array(20).fill(100),90,89,88,null,...Array(70).fill(80)]);
+ assert.deepEqual(movingAverageEvents(gap,{...config,confirmationWindows:MA_CONFIRMATION_WINDOWS}).events[0].confirm.map(c=>c.status),['confirmed','confirmed','not-observed','not-observed','not-observed','not-observed']);
+ assert.throws(()=>movingAverageEvents(d,{...config,confirmationWindows:[2]}));
+});
+test('MA strength and persistence summaries use scoped anchors and separate full-window failure from missing data',()=>{
+ const d=rows([...Array(20).fill(100),90,89,88,110,111,112]);
+ const config={...opts,to:d.at(-1).date,periods:[5,240],confirmationWindows:MA_CONFIRMATION_WINDOWS};
+ const r=movingAverageEvents(d,config),stats=summarizeMAConfirmation(r.events,config);
+ const v=stats.find(x=>x.period===5&&x.direction==='down');assert.equal(v.candidates,1);assert.equal(v.medianAbsoluteGapPct,Math.abs(r.events.find(e=>e.direction==='down').gapPct));
+ assert.deepEqual(v.windows.map(w=>[w.confirmed,w.failed,w.notObserved]),[[1,0,0],[1,0,0],[0,1,0],[0,0,1],[0,0,1],[0,0,1]]);
+ for(const s of stats)for(const w of s.windows)assert.equal(w.confirmed+w.failed+w.notObserved,s.candidates);
+ assert.ok(stats.filter(x=>x.period===240).every(x=>x.candidates===0&&x.medianAbsoluteGapPct===null));
+ const scoped=summarizeMAConfirmation(r.events,{...config,from:d[21].date,direction:'down'});assert.ok(scoped.every(x=>x.candidates===0&&x.medianAbsoluteGapPct===null));assert.equal(scoped.length,2);
+ assert.throws(()=>summarizeMAConfirmation([...r.events,...r.events],config));
 });
