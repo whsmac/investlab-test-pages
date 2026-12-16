@@ -1,4 +1,4 @@
-name: Residual 678 sequence and recross completion (NO DEPLOY)
+name: Residual 679 observed MA duration and research ranges (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,19 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d4d83d002656c79192cc493430c7bbc0b1457d6f
+          ref: dbf228f4168c734596f77a39b55ab4e92ff89861
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "d4d83d002656c79192cc493430c7bbc0b1457d6f"
+        run: test "$(git rev-parse HEAD)" = "dbf228f4168c734596f77a39b55ab4e92ff89861"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact completion and metadata evidence ledger
+      - name: Verify MA duration, all event scope types and canonical integrity
         run: |
-          node --test tests/phase2-ma-structure-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-completion-ledger-audit.test.mjs tests/audit-phase2-requirements.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-53
-          node scripts/audit-phase2-requirements.mjs --id 23-54
+          node --test tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-display-range.test.mjs tests/phase2-compound-events.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-58
+          node scripts/audit-phase2-requirements.mjs --id 23-62
+      - name: Synthetic-only local browser regressions
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+          node --test tests/phase2-ma-discovery-679.browser.test.mjs tests/phase2-ma-discovery-675.browser.test.mjs tests/phase2-ma-discovery-677.browser.test.mjs tests/market-inflection.browser.test.mjs
