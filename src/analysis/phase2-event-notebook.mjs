@@ -149,6 +149,27 @@ export function notebookRelatedPriorEvents(records,event,{consent=false}={}){
  items.sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
  return {...empty,status:items.length?'matched':'no-domain-matches',researchId:r.id,items};
 }
+// Descriptive comparison of declared notebook inputs only, never semantic/causal similarity.
+export function notebookComparePriorRecord(records,event,priorId,{consent=false,kind='direct'}={}){
+ const empty={status:'unconnected',commonDomains:[],currentOnlyDomains:[],priorOnlyDomains:[],exactClaims:[],counts:{sameDirection:0,oppositeDirection:0,mixedOrContext:0},sourceVerified:false,modelEligible:false};
+ if(consent!==true)return empty;
+ if(!['direct','domain'].includes(kind))return {...empty,status:'not-eligible'};
+ const choices=(kind==='domain'?notebookRelatedPriorEvents:notebookLinkedPriorEvents)(records,event,{consent:true});
+ if(!choices.items.some(x=>x.researchId===priorId))return {...empty,status:'not-eligible'};
+ const current=exactNotebookEventRecord(records,event),prior=records.find(r=>r.id===priorId);
+ const domains=r=>new Set(r.evidence.map(e=>e.domainId));
+ const cd=domains(current),pd=domains(prior);
+ const group=r=>{const out=new Map();for(const e of r.evidence){const k=JSON.stringify([e.domainId,e.claim]);if(!out.has(k))out.set(k,new Set());out.get(k).add(e.stance);}return out;};
+ const cc=group(current),pc=group(prior),exactClaims=[];
+ for(const [k,c] of cc){const p=pc.get(k);if(!p)continue;const [domainId,claim]=JSON.parse(k),currentStances=[...c].sort(),priorStances=[...p].sort();
+  const straightforward=currentStances.length===1&&priorStances.length===1&&[...currentStances,...priorStances].every(v=>['supports','contradicts'].includes(v));
+  const classification=straightforward?(currentStances[0]===priorStances[0]?'sameDirection':'oppositeDirection'):'mixedOrContext';
+  exactClaims.push({domainId,claim,currentStances,priorStances,classification});
+ }
+ exactClaims.sort((a,b)=>a.domainId.localeCompare(b.domainId)||a.claim.localeCompare(b.claim));
+ const counts={sameDirection:0,oppositeDirection:0,mixedOrContext:0};for(const row of exactClaims)counts[row.classification]++;
+ return {...empty,status:'matched',commonDomains:[...cd].filter(d=>pd.has(d)).sort(),currentOnlyDomains:[...cd].filter(d=>!pd.has(d)).sort(),priorOnlyDomains:[...pd].filter(d=>!cd.has(d)).sort(),exactClaims,counts};
+}
 // Latest explicitly attached process snapshot only: previous revisions remain in the notebook.
 export function notebookLinkedProcessReview(records,event,{consent=false}={}){
  const empty={status:'unconnected',stageHypotheses:[],counterEvidence:[],sourceVerified:false,modelEligible:false};

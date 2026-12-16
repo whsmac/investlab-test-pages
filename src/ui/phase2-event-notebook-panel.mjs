@@ -1,4 +1,4 @@
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
@@ -106,6 +106,19 @@ function showPriorEventDialog(id,kind='direct'){
  add(d,'p',x.event.ticker+' · 사건일 '+x.event.date+' · 사건 '+x.event.id+' · 연구 '+x.researchId+' · v'+x.version+' · '+labels[x.recordStatus]);
  if(kind==='domain')add(d,'p','자동 조회 후보 · 공통 선언 위험분야 '+x.sharedDomains.join(', ')+' · 직접 연결 아님 · 유사성·인과·당시 가용성 미검증');
  else add(d,'p',(kind==='later'?'이후 사건 역방향 조회 · 사전 근거 아님 · ':'')+'직접 연결 선언: '+x.link.researchId+' v'+x.link.version+' · '+x.link.recordedAt+' · 사후 조회, 당시 가용성 미검증');
+ if(kind!=='later'){
+  const review=notebookComparePriorRecord(view?.records??[],event,id,{consent:$('nbConsent').checked&&!!view,kind});
+  if(review.status==='matched'){
+   const group=add(d,'section');group.dataset.priorComparison=id;
+   add(group,'h4','현재 사건과 저장된 과거 기록 비교');
+   add(group,'p','공통 선언 위험분야: '+(review.commonDomains.join(', ')||'없음')+' · 현재에만: '+(review.currentOnlyDomains.join(', ')||'없음')+' · 과거에만: '+(review.priorOnlyDomains.join(', ')||'없음'));
+   add(group,'p','정확히 같은 분야·주장 문구: 동일 방향 '+review.counts.sameDirection+'건 · 반대 방향 '+review.counts.oppositeDirection+'건 · 혼합/맥락 '+review.counts.mixedOrContext+'건');
+   const labelsByClass={sameDirection:'동일 선언 방향',oppositeDirection:'반대 선언 방향',mixedOrContext:'혼합 또는 맥락'};
+   for(const row of review.exactClaims.slice(0,25)){const item=add(group,'p',row.domainId+' · '+row.claim+' · '+labelsByClass[row.classification]+' · 현재 '+row.currentStances.map(v=>labels[v]).join('/')+' · 과거 '+row.priorStances.map(v=>labels[v]).join('/'));item.dataset.comparedClaim=row.classification;}
+   if(review.exactClaims.length>25)add(group,'p','처음 25건 표시 · 전체 '+review.exactClaims.length+'건 (기록 상세에서 확인)');
+   add(group,'p','작성자 선언·문자열 비교만 수행 · 자동 원인·유사성·실제 결과 판정 아님');
+  }
+ }
  add(d,'p',x.manualPeriod?'사용자 지정 연구구간 '+x.manualPeriod.from+' ~ '+x.manualPeriod.to+' · 식별자 기준, 관측 검증 전':x.declaredPeriod?'사용자 선언 연구구간 '+x.declaredPeriod.from+' ~ '+x.declaredPeriod.to+' · v'+x.declaredPeriod.version+' · 관측 검증 전':'사용자 지정 연구구간 미등록 · 날짜 추정 없음');
  if(!x.observations.length)add(d,'p','연결 심층연구/후속 관측 미등록');
  for(const p of x.observations){
