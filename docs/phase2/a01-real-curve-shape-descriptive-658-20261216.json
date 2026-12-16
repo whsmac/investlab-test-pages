@@ -1,0 +1,480 @@
+{
+  "format": "INVESTLAB_A01_REAL_CURVE_DESCRIPTIVE_V1",
+  "scope": {
+    "start": "2024-01-01",
+    "end": "2026-12-14",
+    "units": "basis points (100 bp = 1 percentage point)",
+    "observations": "adjacent supplied rows; >4 calendar day gaps excluded; official session calendar not authenticated"
+  },
+  "sourceAttribution": "Previously obtained user-provided U.S. Treasury-labelled real par-yield CSVs; original bytes locally hashed, publisher authenticity not independently established.",
+  "qualityCaveats": [
+    "Use is limited to existing local descriptive research under prior conditional official Treasury rights review; no additional permission or redistribution claim.",
+    "Earlier 640 study found 6 of 49 compared 10-year real-yield dates mismatched prior partial web-table transcription; this study does not resolve those discrepancies.",
+    "All rates are par real yields, not bond total returns, market index returns, inflation forecasts, or policy causal effects.",
+    "Archive entries before 2024 are excluded from the calculation; year statistics are within-year first/last supplied dates, not calendar-year-end matched differences."
+  ],
+  "sources": [
+    {
+      "file": "par-real-yield-curve-rates-2003-2024.csv",
+      "sha256": "55a48bf362a072fdddede21265e5d5e4e0c4fa21128b0437540b7afe0373ca4d",
+      "bytes": 180127,
+      "sourceRows": 5504,
+      "sourceFirst": "2003-01-02",
+      "sourceLast": "2024-12-31",
+      "inScopeRows": 250,
+      "outOfScopeRows": 5254,
+      "sourceOrder": "descending"
+    },
+    {
+      "file": "daily-treasury-rates.csv",
+      "sha256": "e4c0fa66b7752b4d05df71246f56471b862935a0aa4ca103bc0f4bcebab43b87",
+      "bytes": 8997,
+      "sourceRows": 249,
+      "sourceFirst": "2025-01-02",
+      "sourceLast": "2025-12-31",
+      "inScopeRows": 249,
+      "outOfScopeRows": 0,
+      "sourceOrder": "ascending"
+    },
+    {
+      "file": "us_treasury_real_yield_curve_2026.csv",
+      "sha256": "7e42edfada8327246b3933792dcd0da864b4c9fc5b0d2e716fa3c36ec3eeb6c1",
+      "bytes": 8601,
+      "sourceRows": 238,
+      "sourceFirst": "2026-01-02",
+      "sourceLast": "2026-12-14",
+      "inScopeRows": 238,
+      "outOfScopeRows": 0,
+      "sourceOrder": "ascending"
+    }
+  ],
+  "identicalOverlapRows": 0,
+  "overall": {
+    "first": "2024-01-02",
+    "last": "2026-12-14",
+    "providedRows": 737,
+    "completeFiveTenorRows": 737,
+    "incompleteRows": 0,
+    "missingByTenor": {
+      "5y": 0,
+      "7y": 0,
+      "10y": 0,
+      "20y": 0,
+      "30y": 0
+    },
+    "weekendRows": 0,
+    "firstComplete": "2024-01-02",
+    "lastComplete": "2026-12-14",
+    "adjacentPairs": 736,
+    "excludedMissingPairs": 0,
+    "excludedGapPairs": 0,
+    "levelsBp": {
+      "5y": {
+        "firstBp": 176,
+        "lastBp": 263,
+        "changeBp": 87,
+        "minBp": 111,
+        "maxBp": 277,
+        "meanBp": 175.185889
+      },
+      "7y": {
+        "firstBp": 175,
+        "lastBp": 269,
+        "changeBp": 94,
+        "minBp": 141,
+        "maxBp": 285,
+        "meanBp": 190.255088
+      },
+      "10y": {
+        "firstBp": 174,
+        "lastBp": 278,
+        "changeBp": 104,
+        "minBp": 153,
+        "maxBp": 295,
+        "meanBp": 205.447761
+      },
+      "20y": {
+        "firstBp": 184,
+        "lastBp": 301,
+        "changeBp": 117,
+        "minBp": 172,
+        "maxBp": 322,
+        "meanBp": 234.303935
+      },
+      "30y": {
+        "firstBp": 191,
+        "lastBp": 315,
+        "changeBp": 124,
+        "minBp": 184,
+        "maxBp": 337,
+        "meanBp": 249.87517
+      },
+      "30yMinus5y": {
+        "firstBp": 15,
+        "lastBp": 52,
+        "changeBp": 37,
+        "minBp": 1,
+        "maxBp": 143,
+        "meanBp": 74.689281
+      },
+      "10yMinus5y": {
+        "firstBp": -2,
+        "lastBp": 15,
+        "changeBp": 17,
+        "minBp": -8,
+        "maxBp": 66,
+        "meanBp": 30.261872
+      },
+      "30yMinus10y": {
+        "firstBp": 17,
+        "lastBp": 37,
+        "changeBp": 20,
+        "minBp": 9,
+        "maxBp": 80,
+        "meanBp": 44.427408
+      }
+    },
+    "curveShape": {
+      "nondecreasingAllTenors": 686,
+      "endpointInverted": 0,
+      "endpointFlat": 0,
+      "endpointUpward": 737
+    },
+    "jointAdjacentDirection": {
+      "level10y_up__slope30minus5_up": 126,
+      "level10y_up__slope30minus5_down": 159,
+      "level10y_up__slope30minus5_flat": 49,
+      "level10y_down__slope30minus5_up": 171,
+      "level10y_down__slope30minus5_down": 104,
+      "level10y_down__slope30minus5_flat": 55,
+      "level10y_flat__slope30minus5_up": 33,
+      "level10y_flat__slope30minus5_down": 33,
+      "level10y_flat__slope30minus5_flat": 6
+    },
+    "arithmeticIdentity": true
+  },
+  "byYear": {
+    "2024": {
+      "first": "2024-01-02",
+      "last": "2024-12-31",
+      "providedRows": 250,
+      "completeFiveTenorRows": 250,
+      "incompleteRows": 0,
+      "missingByTenor": {
+        "5y": 0,
+        "7y": 0,
+        "10y": 0,
+        "20y": 0,
+        "30y": 0
+      },
+      "weekendRows": 0,
+      "firstComplete": "2024-01-02",
+      "lastComplete": "2024-12-31",
+      "adjacentPairs": 249,
+      "excludedMissingPairs": 0,
+      "excludedGapPairs": 0,
+      "levelsBp": {
+        "5y": {
+          "firstBp": 176,
+          "lastBp": 200,
+          "changeBp": 24,
+          "minBp": 141,
+          "maxBp": 229,
+          "meanBp": 187.436
+        },
+        "7y": {
+          "firstBp": 175,
+          "lastBp": 213,
+          "changeBp": 38,
+          "minBp": 147,
+          "maxBp": 229,
+          "meanBp": 190.232
+        },
+        "10y": {
+          "firstBp": 174,
+          "lastBp": 224,
+          "changeBp": 50,
+          "minBp": 153,
+          "maxBp": 228,
+          "meanBp": 193.712
+        },
+        "20y": {
+          "firstBp": 184,
+          "lastBp": 241,
+          "changeBp": 57,
+          "minBp": 172,
+          "maxBp": 242,
+          "meanBp": 206.444
+        },
+        "30y": {
+          "firstBp": 191,
+          "lastBp": 248,
+          "changeBp": 57,
+          "minBp": 184,
+          "maxBp": 249,
+          "meanBp": 215.044
+        },
+        "30yMinus5y": {
+          "firstBp": 15,
+          "lastBp": 48,
+          "changeBp": 33,
+          "minBp": 1,
+          "maxBp": 51,
+          "meanBp": 27.608
+        },
+        "10yMinus5y": {
+          "firstBp": -2,
+          "lastBp": 24,
+          "changeBp": 26,
+          "minBp": -8,
+          "maxBp": 24,
+          "meanBp": 6.276
+        },
+        "30yMinus10y": {
+          "firstBp": 17,
+          "lastBp": 24,
+          "changeBp": 7,
+          "minBp": 9,
+          "maxBp": 37,
+          "meanBp": 21.332
+        }
+      },
+      "curveShape": {
+        "nondecreasingAllTenors": 199,
+        "endpointInverted": 0,
+        "endpointFlat": 0,
+        "endpointUpward": 250
+      },
+      "jointAdjacentDirection": {
+        "level10y_up__slope30minus5_up": 45,
+        "level10y_up__slope30minus5_down": 49,
+        "level10y_up__slope30minus5_flat": 19,
+        "level10y_down__slope30minus5_up": 63,
+        "level10y_down__slope30minus5_down": 36,
+        "level10y_down__slope30minus5_flat": 15,
+        "level10y_flat__slope30minus5_up": 8,
+        "level10y_flat__slope30minus5_down": 13,
+        "level10y_flat__slope30minus5_flat": 1
+      },
+      "arithmeticIdentity": true
+    },
+    "2025": {
+      "first": "2025-01-02",
+      "last": "2025-12-31",
+      "providedRows": 249,
+      "completeFiveTenorRows": 249,
+      "incompleteRows": 0,
+      "missingByTenor": {
+        "5y": 0,
+        "7y": 0,
+        "10y": 0,
+        "20y": 0,
+        "30y": 0
+      },
+      "weekendRows": 0,
+      "firstComplete": "2025-01-02",
+      "lastComplete": "2025-12-31",
+      "adjacentPairs": 248,
+      "excludedMissingPairs": 0,
+      "excludedGapPairs": 0,
+      "levelsBp": {
+        "5y": {
+          "firstBp": 197,
+          "lastBp": 147,
+          "changeBp": -50,
+          "minBp": 116,
+          "maxBp": 208,
+          "meanBp": 150.654618
+        },
+        "7y": {
+          "firstBp": 211,
+          "lastBp": 169,
+          "changeBp": -42,
+          "minBp": 141,
+          "maxBp": 222,
+          "meanBp": 174.004016
+        },
+        "10y": {
+          "firstBp": 223,
+          "lastBp": 193,
+          "changeBp": -30,
+          "minBp": 167,
+          "maxBp": 234,
+          "meanBp": 196.309237
+        },
+        "20y": {
+          "firstBp": 240,
+          "lastBp": 239,
+          "changeBp": -1,
+          "minBp": 207,
+          "maxBp": 258,
+          "meanBp": 233.004016
+        },
+        "30y": {
+          "firstBp": 248,
+          "lastBp": 262,
+          "changeBp": 14,
+          "minBp": 220,
+          "maxBp": 275,
+          "meanBp": 251.2249
+        },
+        "30yMinus5y": {
+          "firstBp": 51,
+          "lastBp": 115,
+          "changeBp": 64,
+          "minBp": 50,
+          "maxBp": 142,
+          "meanBp": 100.570281
+        },
+        "10yMinus5y": {
+          "firstBp": 26,
+          "lastBp": 46,
+          "changeBp": 20,
+          "minBp": 25,
+          "maxBp": 62,
+          "meanBp": 45.654618
+        },
+        "30yMinus10y": {
+          "firstBp": 25,
+          "lastBp": 69,
+          "changeBp": 44,
+          "minBp": 25,
+          "maxBp": 80,
+          "meanBp": 54.915663
+        }
+      },
+      "curveShape": {
+        "nondecreasingAllTenors": 249,
+        "endpointInverted": 0,
+        "endpointFlat": 0,
+        "endpointUpward": 249
+      },
+      "jointAdjacentDirection": {
+        "level10y_up__slope30minus5_up": 45,
+        "level10y_up__slope30minus5_down": 53,
+        "level10y_up__slope30minus5_flat": 10,
+        "level10y_down__slope30minus5_up": 63,
+        "level10y_down__slope30minus5_down": 35,
+        "level10y_down__slope30minus5_flat": 18,
+        "level10y_flat__slope30minus5_up": 14,
+        "level10y_flat__slope30minus5_down": 7,
+        "level10y_flat__slope30minus5_flat": 3
+      },
+      "arithmeticIdentity": true
+    },
+    "2026": {
+      "first": "2026-01-02",
+      "last": "2026-12-14",
+      "providedRows": 238,
+      "completeFiveTenorRows": 238,
+      "incompleteRows": 0,
+      "missingByTenor": {
+        "5y": 0,
+        "7y": 0,
+        "10y": 0,
+        "20y": 0,
+        "30y": 0
+      },
+      "weekendRows": 0,
+      "firstComplete": "2026-01-02",
+      "lastComplete": "2026-12-14",
+      "adjacentPairs": 237,
+      "excludedMissingPairs": 0,
+      "excludedGapPairs": 0,
+      "levelsBp": {
+        "5y": {
+          "firstBp": 146,
+          "lastBp": 263,
+          "changeBp": 117,
+          "minBp": 111,
+          "maxBp": 277,
+          "meanBp": 187.983193
+        },
+        "7y": {
+          "firstBp": 169,
+          "lastBp": 269,
+          "changeBp": 100,
+          "minBp": 142,
+          "maxBp": 285,
+          "meanBp": 207.281513
+        },
+        "10y": {
+          "firstBp": 194,
+          "lastBp": 278,
+          "changeBp": 84,
+          "minBp": 172,
+          "maxBp": 295,
+          "meanBp": 227.336134
+        },
+        "20y": {
+          "firstBp": 239,
+          "lastBp": 301,
+          "changeBp": 62,
+          "minBp": 219,
+          "maxBp": 322,
+          "meanBp": 264.928571
+        },
+        "30y": {
+          "firstBp": 263,
+          "lastBp": 315,
+          "changeBp": 52,
+          "minBp": 243,
+          "maxBp": 337,
+          "meanBp": 285.05042
+        },
+        "30yMinus5y": {
+          "firstBp": 117,
+          "lastBp": 52,
+          "changeBp": -65,
+          "minBp": 49,
+          "maxBp": 143,
+          "meanBp": 97.067227
+        },
+        "10yMinus5y": {
+          "firstBp": 48,
+          "lastBp": 15,
+          "changeBp": -33,
+          "minBp": 11,
+          "maxBp": 66,
+          "meanBp": 39.352941
+        },
+        "30yMinus10y": {
+          "firstBp": 69,
+          "lastBp": 37,
+          "changeBp": -32,
+          "minBp": 35,
+          "maxBp": 77,
+          "meanBp": 57.714286
+        }
+      },
+      "curveShape": {
+        "nondecreasingAllTenors": 238,
+        "endpointInverted": 0,
+        "endpointFlat": 0,
+        "endpointUpward": 238
+      },
+      "jointAdjacentDirection": {
+        "level10y_up__slope30minus5_up": 35,
+        "level10y_up__slope30minus5_down": 57,
+        "level10y_up__slope30minus5_flat": 20,
+        "level10y_down__slope30minus5_up": 44,
+        "level10y_down__slope30minus5_down": 33,
+        "level10y_down__slope30minus5_flat": 22,
+        "level10y_flat__slope30minus5_up": 11,
+        "level10y_flat__slope30minus5_down": 13,
+        "level10y_flat__slope30minus5_flat": 2
+      },
+      "arithmeticIdentity": true
+    }
+  },
+  "actualIndexReturns": null,
+  "forecastPerformance": null,
+  "riskScore": null,
+  "sourceVerified": false,
+  "calendarVerified": false,
+  "firstAvailableVerified": false,
+  "modelEligible": false,
+  "newExternalRequests": 0,
+  "databaseWrites": 0,
+  "rawPublished": false
+}
