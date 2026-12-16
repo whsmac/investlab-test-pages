@@ -1,4 +1,4 @@
-name: Residual 697 offline calendar boundary study (NO DEPLOY)
+name: Residual 698 version-bound external analysis outcomes (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,14 +11,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cea53c9c1faa0e38eddd583e290f1d39b6cd96f4
+          ref: 68d80eb59fa5180a98da56cff80e408fac625e29
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "cea53c9c1faa0e38eddd583e290f1d39b6cd96f4"
+        run: test "$(git rev-parse HEAD)" = "68d80eb59fa5180a98da56cff80e408fac625e29"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Offline synthetic calendar and canonical ledger checks
+      - name: Verify archive compatibility and pre-event isolation
         run: |
-          node --test tests/phase2-a01-calendar-study-audit.test.mjs tests/phase2-pattern-window.test.mjs tests/calendar-bound-profiles.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 19-11
+          node --test tests/briefing-review-archive.test.mjs tests/briefing-evidence.test.mjs tests/briefing-source-lineage.test.mjs tests/briefing-compound-signals.test.mjs tests/event-claim-context.test.mjs tests/knowledge-briefing.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-200
+      - name: Synthetic-only browser review archive
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+          node --test tests/knowledge-briefing.browser.test.mjs
