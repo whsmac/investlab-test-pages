@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "9e45d6753c33fca703719a9c8c3a102d9892b7ac",
+  "verifiedDevHead": "d8b65fcb3e5eae7033508e9cf61ba9e2e1df5de9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9578,6 +9578,53 @@
       },
       "remaining": [
         "Real market price returns, independently verified thresholds and operational acceptance remain pending; no promotion."
+      ]
+    },
+    {
+      "ids": [
+        "23-69",
+        "23-80",
+        "23-124"
+      ],
+      "stage": "D4",
+      "scope": "702 declared public ticker/date reference in synthetic shared knowledge draft, explicit addition and local demo consent. Canonical singleton reference matches record ticker and module; return accepts only date and public index, never IDs/hashes/prices; opens local manual event date input only on explicitly selected available matching observation, no automatic event selection, no invented period, preserves existing entry fields. Partial date-coordinate return, not permanent same research record linkage.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-compose-context.mjs",
+          "blob": "4cb4f6bd7313cb7cb00a20d4c4b71ba6ea45f925"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "da5070ae786ab7b73bff472259b33d7ca057263a"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "9475c696dc924ed7008585a3aaa5a3e377c115f0"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "344dc4f99efe00404f0519553a99c75a2748535c"
+        },
+        {
+          "path": "tests/shared-compose-context.test.mjs",
+          "blob": "d8ba624029bfc7d6a41c582f9d5fce4705677773"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "18ae3b35f863ce6991f0a62683bac9ecec1f65a0"
+        }
+      ],
+      "ci": {
+        "runId": 49839180085,
+        "jobId": 153567784683,
+        "test": "Exact 702 candidate 60 JS checks and one browser cross-page test (390/320 widths) passed. First run 60 JS passed; npm ci setup failed due absent lockfile, corrected CI only using prior pinned Playwright.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Permanent same-record identity, actual authorized common storage and operational acceptance pending; retain B for 23-69/80."
       ]
     }
   ],

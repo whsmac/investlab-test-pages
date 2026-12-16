@@ -48,8 +48,20 @@ export function reviewEventProcess(p,{event,consent=false,asOf}={}){
   mixedStanceUrlCount:[...sources.values()].filter(g=>g.stances.has('supports')&&g.stances.has('contradicts')).length,
   independentSourcesVerified:false
  };
+ // Distinguish observed dates from declared information availability; do not backdate a signal.
+ const dayLead=d=>Math.round((cutoff-Date.parse(d+'T00:00:00Z'))/86400000);
+ const summarizeTiming=evidence=>{
+  const supporters=evidence.filter(e=>e.stance==='supports'&&e.declaredPrior);
+  const byAvailability=(a,b)=>instant(a.availableAt)-instant(b.availableAt)||a.id.localeCompare(b.id);
+  const firstAvailable=supporters.slice().sort(byAvailability)[0]??null;
+  const firstObserved=supporters.slice().sort((a,b)=>a.observedDate.localeCompare(b.observedDate)||byAvailability(a,b))[0]??null;
+  const contrary=evidence.filter(e=>e.stance==='contradicts'&&e.declaredPrior).sort(byAvailability);
+  const summarize=e=>e?{id:e.id,observedDate:e.observedDate,availableAt:e.availableAt,observedLeadDays:dayLead(e.observedDate),availableLeadDays:dayLead(new Date(instant(e.availableAt)).toISOString().slice(0,10))}:null;
+  return {firstObserved:summarize(firstObserved),firstAvailable:summarize(firstAvailable),firstContrary:summarize(contrary[0]),supportCount:supporters.length,contraryCount:contrary.length,missingAvailability:evidence.filter(e=>e.availableAt===null).length,sameDayOrLater:evidence.filter(e=>e.availableAt!==null&&!e.declaredPrior).length};
+ };
+ const priorTiming={overall:summarizeTiming(preEvidence),stages:preStages.map(s=>({id:s.id,status:s.status,...summarizeTiming(s.evidence)})),actualFirstSignalKnown:false,sourceVerified:false};
  const earliest=prior[0]??null,leadCalendarDays=earliest?Math.round((cutoff-Date.parse(new Date(instant(earliest.availableAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000):null;
- return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,evidenceQuality:describeProcessEvidence(p),sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
+ return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,priorTiming,evidenceQuality:describeProcessEvidence(p),sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
 }
 
  // Compare supplied evidence versions without treating a later discovery as a pre-event prediction.
