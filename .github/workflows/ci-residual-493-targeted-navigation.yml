@@ -1,4 +1,4 @@
-name: Residual 701 A-01 cross-domain persistence (NO DEPLOY)
+name: Residual 702 event observation return (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,21 +11,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9e45d6753c33fca703719a9c8c3a102d9892b7ac
+          ref: d8b65fcb3e5eae7033508e9cf61ba9e2e1df5de9
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "9e45d6753c33fca703719a9c8c3a102d9892b7ac"
+        run: test "$(git rev-parse HEAD)" = "d8b65fcb3e5eae7033508e9cf61ba9e2e1df5de9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Synthetic-only method and committed aggregate checks
+      - name: Synthetic unit and requirement checks
         run: |
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_cross_domain_persistence.py' -v
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_h41*.py' -v
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_real*.py' -v
-          node --test tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 14-3
-          node scripts/audit-phase2-requirements.mjs --id 23-233
+          node --test tests/shared-compose-context.test.mjs tests/shared-knowledge-demo.test.mjs tests/knowledge-drafts.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-80
+      - name: Browser dependencies
+        run: npm ci && npx playwright install chromium
+      - name: Targeted synthetic event return browser check
+        run: node --test --test-name-pattern='702 knowledge event date return' tests/market-inflection.browser.test.mjs
