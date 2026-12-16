@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "14b313c82d7f153d63b83c9e2a17de705c4428de",
+  "verifiedDevHead": "101bb1f7590e0002d68ebfdcb1c3ad7c37cff70d",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9783,6 +9783,42 @@
       },
       "remaining": [
         "Independent NDX, source and official trade dates, point-in-time and out-of-sample validation, 640 yield discrepancy, actual model and operation remain pending; no promotion."
+      ]
+    },
+    {
+      "ids": [
+        "14-3",
+        "14-6",
+        "23-11",
+        "23-233"
+      ],
+      "stage": "A-01",
+      "scope": "707 sensitivity of 705 with fixed disjoint whole lookback/outcome intervals per phase, stride 2w+1, 3/9/27 phase offsets, no shift on exclusions and no pooling across phases. Completed full counts 143/131/97, predefined zero offset 49/17/5; 765/765 independent raw-input Decimal and exhaustive ordered-pair comparisons. Insufficient 13-week category size and unstable shorter directional pattern; no adverse predictive performance proved. No price-derived numeric outcomes or source series committed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_disjoint_reference.py",
+          "blob": "7a9492c6a452cef2aa1734433ff6f50ac26a7a9c"
+        },
+        {
+          "path": "tests/test_phase2_a01_disjoint_reference.py",
+          "blob": "8761a48142312ae81bb4b786a0c5f97c0cb13f06"
+        },
+        {
+          "path": "docs/phase2/research/residual-707-disjoint-reference-sensitivity-20261217.md",
+          "blob": "53d38f2418fde505a79c32d48ae5f87c7dc7307a"
+        }
+      ],
+      "ci": {
+        "runId": 49844877307,
+        "jobId": 153588010679,
+        "test": "Exact 707 candidate: 27 Python synthetic tests and 50 JS unit/ledger tests; all 587 canonical rows reconciled; 100 local completions.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "No statistically independent observations or causal/forecast validation; source rights, official sessions, NDX, first availability, external data and operational approval remain separate."
       ]
     }
   ],
