@@ -6,7 +6,7 @@ import {monthlyFiveMA} from '../src/analysis/phase2-event-discovery.mjs';
 const require=(ok,message)=>{if(!ok)throw Error(message);};
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const mIndex=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7))-1;
-export function auditMonthlyPath(csv,{ticker,from,to,excludeDates=[]}={}){
+function reconcileMonthlyPath(csv,{ticker,from,to,excludeDates=[]}={}){
  require(typeof csv==='string'&&['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from>='2000-01-01'&&from<=to,'research scope');
  require(Array.isArray(excludeDates)&&new Set(excludeDates).size===excludeDates.length&&excludeDates.every(day),'exclusion dates');
  const lines=csv.trim().split(/\r?\n/);if(/^date,close$/i.test(lines[0]))lines.shift();
@@ -38,11 +38,41 @@ export function auditMonthlyPath(csv,{ticker,from,to,excludeDates=[]}={}){
  }
  const actual=monthlyFiveMA(rows,{ticker,from,to,asOf:to}),matched=JSON.stringify(independent)===JSON.stringify(actual.intramonth)&&JSON.stringify(events)===JSON.stringify(actual.events.map(({date,direction})=>({date,direction})));
  require(matched,'integer oracle and production monthly path mismatch');
+ return {ticker,from,to,rows,independent,events,excluded,matched};
+}
+export function auditMonthlyPath(csv,opts){
+ const {ticker,from,to,rows,independent,events,excluded,matched}=reconcileMonthlyPath(csv,opts);
  const down=independent.filter(m=>m.downDates.length>0),closed=down.filter(m=>m.confirmationDate),recovered=closed.filter(m=>m.recoveredAtLast);
  return {ticker,from,to,retainedObservations:rows.length,warmupObservations:rows.filter(r=>r.date<from).length,studyObservations:rows.filter(r=>r.date>=from).length,excludedCount:excluded.size,eligibleMonths:independent.length,nextMonthObserved:independent.filter(m=>m.confirmationDate).length,pendingMonths:independent.filter(m=>!m.confirmationDate).length,downMonths:down.length,observedDownMonths:closed.length,recoveredDownMonths:recovered.length,stillBelowDownMonths:closed.length-recovered.length,pendingDownMonths:down.length-closed.length,monthlyDownCandidates:events.filter(e=>e.direction==='down').length,monthlyUpCandidates:events.filter(e=>e.direction==='up').length,downCrossings:independent.reduce((sum,m)=>sum+m.downDates.length,0),upCrossings:independent.reduce((sum,m)=>sum+m.upDates.length,0),matched,calendarVerified:false,sourceVerified:false,modelEligible:false};
 }
+
+// Distinct pre-declared cohorts known only when next-month observation becomes available.
+// Return/MDD start at that same observation, not the preceding month close.
+const median=a=>{const v=[...a].sort((x,y)=>x-y);return v.length?(v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2:null;};
+const mean=a=>a.length?a.reduce((sum,x)=>sum+x,0)/a.length:null;
+export function auditMonthlyPathFollowup(csv,opts){
+ const {ticker,from,to,rows,independent,events,matched}=reconcileMonthlyPath(csv,opts);
+ const first=new Map(),idx=new Map();rows.forEach((x,i)=>{idx.set(x.date,i);const m=mIndex(x.date);if(!first.has(m))first.set(m,i);});
+ const down=new Set(events.filter(e=>e.direction==='down').map(e=>e.date)),groups={'confirmed-monthly-down':[],'provisional-down-recovered':[],'other-completed-month':[]};
+ for(const m of independent)if(m.confirmationDate){const label=down.has(m.date)?'confirmed-monthly-down':m.recoveredAtLast?'provisional-down-recovered':'other-completed-month';groups[label].push(m);}
+ const outcomes={};let independentDrawdownChecks=0;
+ for(const [label,ms] of Object.entries(groups))outcomes[label]=[1,3,6,12].map(months=>{
+  const returns=[],drawdowns=[];for(const m of ms){
+   const i=idx.get(m.confirmationDate),j=first.get(mIndex(m.confirmationDate)+months);if(j===undefined)continue;
+   require(Number.isInteger(i)&&j>i,'forward window order');const ret=100*(rows[j].close/rows[i].close-1);let peak=rows[i].close,mdd=0;
+   for(let k=i;k<=j;k++){peak=Math.max(peak,rows[k].close);mdd=Math.min(mdd,100*(rows[k].close/peak-1));}
+   // Independent all ordered peak/trough pairs, not the running-peak implementation.
+   let oracle=0;for(let k=i;k<=j;k++)for(let p=i;p<=k;p++)oracle=Math.min(oracle,100*(rows[k].close/rows[p].close-1));
+   require(Math.abs(mdd-oracle)<=1e-10,'drawdown oracle mismatch');independentDrawdownChecks++;returns.push(ret);drawdowns.push(mdd);
+  }
+  return {months,total:ms.length,observed:returns.length,censored:ms.length-returns.length,meanReturn:mean(returns),medianReturn:median(returns),meanMDD:mean(drawdowns),medianMDD:median(drawdowns),negative:returns.filter(x=>x<0).length};
+ });
+ return {ticker,from,to,cohorts:outcomes,independentDrawdownChecks,matched,calendarVerified:false,sourceVerified:false,modelEligible:false};
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [file,ticker,from,to,...excludeDates]=process.argv.slice(2);
- require(file&&ticker&&from&&to,'usage: node scripts/phase2-a01-monthly-path-audit.mjs <local date-close extract> <NDX|SPX> <from> <to> [explicit exclusion dates...]');
- process.stdout.write(JSON.stringify(auditMonthlyPath(readFileSync(file,'utf8'),{ticker,from,to,excludeDates}),null,2)+'\n');
+ const args=process.argv.slice(2),followup=args[0]==='--followup';if(followup)args.shift();
+ const [file,ticker,from,to,...excludeDates]=args;
+ require(file&&ticker&&from&&to,'usage: node scripts/phase2-a01-monthly-path-audit.mjs [--followup] <local date-close extract> <NDX|SPX> <from> <to> [explicit exclusion dates...]');
+ process.stdout.write(JSON.stringify((followup?auditMonthlyPathFollowup:auditMonthlyPath)(readFileSync(file,'utf8'),{ticker,from,to,excludeDates}),null,2)+'\n');
 }
