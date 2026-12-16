@@ -1,4 +1,4 @@
-name: Residual 686 exact event local evidence review (NO DEPLOY)
+name: Residual 687 H41 real yield exact Wednesdays (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,20 +11,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c886423d6c0ce23de9fb3daeec023360f9b9b73c
+          ref: 828fd5d7dd2a2ffa45f3fc5bc907372e488d5551
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "c886423d6c0ce23de9fb3daeec023360f9b9b73c"
+        run: test "$(git rev-parse HEAD)" = "828fd5d7dd2a2ffa45f3fc5bc907372e488d5551"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify notebook local event evidence and canonical ledger
+      - name: Verify canonical requirements and notebook
         run: |
-          node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-process.test.mjs tests/phase2-manual-event-csv.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-79
+          node --test tests/phase2-event-notebook.test.mjs tests/phase2-manual-event-csv.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs --id 23-98
-      - name: Synthetic-only event screen regression
+          node scripts/audit-phase2-requirements.mjs --id 14-6
+      - name: Synthetic method and aggregate only (no raw data)
         run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
-          npx playwright install chromium
-          node --test tests/market-inflection.browser.test.mjs
+          PYTHONPATH=scripts python3 -m unittest discover -s tests -p 'test_phase2_a01_h41*.py' -v
+          PYTHONPATH=scripts python3 -m unittest discover -s tests -p 'test_phase2_a01_real_yield_fx.py' -v
