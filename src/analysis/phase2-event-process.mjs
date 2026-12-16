@@ -100,6 +100,19 @@ export function compareEventProcessRevisions(previous,next,{event,consent=false,
  return {event:{id:event.id,ticker:event.ticker,date:event.date},previousAsOf,asOf,added,changedStages,caseTypeChanged:a.caseType!==b.caseType,reviewRequired:added.length>0||changedStages.length>0||a.caseType!==b.caseType,previousReview:a.priorReview,currentReview:b.priorReview,evidenceQuality,reviewCandidate:classifyProcessReview(previous,next,added,changedStages,evidenceQuality),sourceVerified:false,automaticReanalysis:false,modelEligible:false,alertEligible:false};
 }
 
+// Revise only one declared stage of the latest local packet. All original evidence,
+// other stages and event identity remain unchanged; the existing revision validator
+// enforces consent, timestamps, complete stage schema and immutable evidence.
+export function prepareProcessStageRevision(previous,stageId,change,{event,consent=false,previousAsOf,asOf}={}){
+ req(stageIds.has(stageId)&&exact(change,['status','note','evidenceIds']),'단계 및 수정 항목 확인');
+ reviewEventProcess(previous,{event,consent,asOf:previousAsOf});
+ const packet=JSON.parse(JSON.stringify(previous));
+ packet.stages[stageId]=JSON.parse(JSON.stringify(change));
+ const diff=compareEventProcessRevisions(previous,packet,{event,consent,previousAsOf,asOf});
+ const review=reviewEventProcess(packet,{event,consent,asOf});
+ return {packet,asOf,review,diff};
+}
+
 // Portable, user-controlled history. Imported timestamps are declarations,
 // not authenticated past records. Recompute every review and diff on import.
 export const PROCESS_HISTORY_FORMAT='INVESTLAB_EVENT_PROCESS_HISTORY_LOCAL_V1';

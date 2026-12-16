@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "655366c3c31c66dd1dfcd3be195b12ddfa6e4689",
+  "verifiedDevHead": "c585fb792132b5defb1256c6ebf8c884a2103a3e",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9701,6 +9701,46 @@
       },
       "remaining": [
         "Actual earliest market signal, independently verified information availability and realized predictive performance remain pending; retain B, no operation."
+      ]
+    },
+    {
+      "ids": [
+        "14-3",
+        "14-6",
+        "23-11",
+        "23-233"
+      ],
+      "stage": "A-01",
+      "scope": "705 private retrospective comparison of fixed 701 macro categories with supplied SPX-labeled observations, exact Wednesday anchor and 1/4/13-week future close outcomes respectively; 143/131/97 completed windows; excluded missing macro 7/15/33, immature 0/0/8, missing exact price endpoint 2/3/2. Existing 701 output byte-identical after sharing helpers; independent raw-input Decimal and exhaustive ordered price pair verification 87/87. No raw prices, price-derived numeric outcomes, series or source hash committed; existing prior-known weekend excluded from analytical copy only. Retrospective descriptive, overlapping, first availability/calendar/source/causality/forecast not verified.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_cross_domain_persistence.py",
+          "blob": "85c2a535bdda995198334fb80e4bb3938ae44f57"
+        },
+        {
+          "path": "scripts/phase2_a01_reference_outcomes.py",
+          "blob": "604759f49ce83df2edaa55b0381064cead842954"
+        },
+        {
+          "path": "tests/test_phase2_a01_reference_outcomes.py",
+          "blob": "d8530f218aa65f03f1ec5ff28a4ae63d856d21e9"
+        },
+        {
+          "path": "docs/phase2/research/residual-705-existing-reference-outcomes-20261217.md",
+          "blob": "02d96e4901ba89b8748f1edce2188765b24158ef"
+        }
+      ],
+      "ci": {
+        "runId": 49842968131,
+        "jobId": 153581245326,
+        "test": "Exact 705 candidate 24 Python synthetic/aggregate and 49 JS audit/ledger/process tests passed. 587 canonical records retained.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent NDX, source and official trade dates, point-in-time and out-of-sample validation, 640 yield discrepancy, actual model and operation remain pending; no promotion."
       ]
     }
   ],
