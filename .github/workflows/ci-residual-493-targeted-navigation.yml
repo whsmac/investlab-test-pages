@@ -1,4 +1,4 @@
-name: Residual 711 NDX existing reference outcomes (NO DEPLOY)
+name: Residual 712 NDX recovery reference (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,24 +11,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c75d0bdfb94eddb49248b9153d663d4a78fb278e
+          ref: 9556b11a5ef8ccc2dab51259908bab600effb758
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "c75d0bdfb94eddb49248b9153d663d4a78fb278e"
+        run: test "$(git rev-parse HEAD)" = "9556b11a5ef8ccc2dab51259908bab600effb758"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Synthetic-only source and reference outcomes regression
+      - name: Synthetic-only recovery and prior source reference regression
         run: |
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_recovery_reference.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_fred_reference_outcomes.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_reference_outcomes.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_disjoint_reference.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_cross_domain_persistence.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_h41*.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_real*.py' -v
-          node --test tests/import-fred-index-csv.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs tests/phase2-event-notebook.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-24
+          node --test tests/import-fred-index-csv.test.mjs tests/market-inflection-events.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-16
           node scripts/audit-phase2-requirements.mjs --id 23-233
