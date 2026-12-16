@@ -29,16 +29,20 @@ export function notebookExistingEvent(records,event){
  const summary=r=>({id:r.id,title:r.title,status:r.status,version:r.versions.length,eventId:r.event.id});
  return {exact:same.filter(r=>r.event.id===event.id).map(summary),nearby:same.filter(r=>r.event.id!==event.id).map(summary)};
 }
+function exactNotebookEventRecord(records,event){
+ req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&event.date>='2000-01-01','선택 사건 식별 오류');
+ const found=records.filter(r=>['id','ticker','date'].every(k=>r.event[k]===event[k]));
+ req(found.length<=1,'동일 사건 연구 중복');
+ return found[0]??null;
+}
 // Select direct notebook evidence only. A research completion declaration is not verification.
 export function notebookEventReviewItems(records,event,{consent=false}={}){
  const empty={status:'unconnected',items:[],counts:{hypotheses:0,counterEvidence:0,both:0,unique:0},sourceVerified:false,modelEligible:false};
  if(consent!==true)return empty;
  if(!event)return {...empty,status:'event-not-selected'};
- req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&event.date>='2000-01-01','선택 사건 식별 오류');
- const found=records.filter(r=>['id','ticker','date'].every(k=>r.event[k]===event[k]));
- req(found.length<=1,'동일 사건 연구 중복');
- if(!found.length)return {...empty,status:'no-exact-record'};
- const r=found[0],cutoff=Date.parse(event.date+'T00:00:00Z'),items=[];
+ const r=exactNotebookEventRecord(records,event);
+ if(!r)return {...empty,status:'no-exact-record'};
+ const cutoff=Date.parse(event.date+'T00:00:00Z'),items=[];
  for(const v of r.versions)for(const e of v.evidence){
   const hypothesis=e.claimType==='hypothesis',counterEvidence=e.stance==='contradicts';
   if(!hypothesis&&!counterEvidence)continue;
@@ -50,6 +54,21 @@ export function notebookEventReviewItems(records,event,{consent=false}={}){
  }
  const counts={hypotheses:items.filter(e=>e.hypothesis).length,counterEvidence:items.filter(e=>e.counterEvidence).length,both:items.filter(e=>e.hypothesis&&e.counterEvidence).length,unique:items.length};
  return {...empty,status:items.length?'matched':'no-review-items',items,counts,researchId:r.id,recordStatus:r.status};
+}
+// Latest explicitly attached process snapshot only: previous revisions remain in the notebook.
+export function notebookLinkedProcessReview(records,event,{consent=false}={}){
+ const empty={status:'unconnected',stageHypotheses:[],counterEvidence:[],sourceVerified:false,modelEligible:false};
+ if(consent!==true)return empty;
+ if(!event)return {...empty,status:'event-not-selected'};
+ const r=exactNotebookEventRecord(records,event);
+ if(!r)return {...empty,status:'no-exact-record'};
+ const linked=r.versions.filter(v=>v.processRef).at(-1);
+ if(!linked)return {...empty,status:'no-linked-process'};
+ const p=linked.processRef,review=reviewEventProcess(p.packet,{event:r.event,consent:true,asOf:p.asOf});
+ const stages=review.stages.map(s=>({id:s.id,label:s.label,evidenceIds:s.evidence.map(e=>e.id)}));
+ const stageHypotheses=review.stages.filter(s=>s.status==='hypothesis').map(s=>({id:s.id,label:s.label,note:s.note,evidenceIds:s.evidence.map(e=>e.id)}));
+ const counterEvidence=p.packet.evidence.filter(e=>e.stance==='contradicts').map(e=>({...clone(e),stageIds:stages.filter(s=>s.evidenceIds.includes(e.id)).map(s=>s.id)}));
+ return {...empty,status:'matched',researchId:r.id,recordStatus:r.status,notebookVersion:linked.version,recordedAt:linked.recordedAt,processVersion:p.version,processAsOf:p.asOf,caseType:review.caseType,stageHypotheses,counterEvidence};
 }
 export function emptyNotebook(){return {format:NOTEBOOK_FORMAT,entries:[]};}
 export function reviewNotebook(packet,{consent=false,asOf}={}){

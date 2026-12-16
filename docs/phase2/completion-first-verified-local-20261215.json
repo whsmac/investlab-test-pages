@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "c886423d6c0ce23de9fb3daeec023360f9b9b73c",
+  "verifiedDevHead": "828fd5d7dd2a2ffa45f3fc5bc907372e488d5551",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9019,6 +9019,44 @@
       },
       "remaining": [
         "Actual shared/related research semantic retrieval, independently authenticated source and permanence unavailable. B route unchanged."
+      ]
+    },
+    {
+      "ids": [
+        "14-2",
+        "14-3",
+        "14-4",
+        "14-6",
+        "23-11",
+        "23-233"
+      ],
+      "stage": "A-01",
+      "scope": "687 offline exact Wednesday reference-date H.4.1 component changes vs 10Y real par-yield bp changes; four existing Board-/Treasury-labelled originals only. 2024-01-03 to 2026-12-09, 154 planned, 150 valid joint dates, 146 exact adjacent weekly pairs and seven excluded pairs. Pearson assets +0.226770, held securities +0.252920, TGA -0.006279, total reverse repos -0.015291. Independent direct CSV Decimal recalculation reproduced counts, all direction cells and Pearson. Zero original overlap; previous 640 real-yield mismatch caveat retained. No individual values, Cboe, net liquidity index, market returns, forecast or model.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_h41_real_yield.py",
+          "blob": "8b58b4c40798b8d2c64a4c5958d75dc21e952cc8"
+        },
+        {
+          "path": "tests/test_phase2_a01_h41_real_yield.py",
+          "blob": "e9f3a44143bead901f4e574c4f98150edda8c1c2"
+        },
+        {
+          "path": "docs/phase2/a01-h41-real-yield-687-20261216.json",
+          "blob": "9fca0761f3b8037b4a856dcba27c5fc7cbddb1ae"
+        }
+      ],
+      "ci": {
+        "runId": 49776410924,
+        "jobId": 153348065331,
+        "test": "Exact 687: 58 JS unit/ledger plus 13 Python tests (3 new), total 71, source originals only used separately offline; CI synthetic/aggregate reconciliation not original verification.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent source provenance, release timing/vintage, 640 discrepancy, calendar and real prediction performance remain unverified; no operational acceptance or reclassification."
       ]
     }
   ],

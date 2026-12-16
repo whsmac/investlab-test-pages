@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -147,4 +147,25 @@ test('686 local review selects exact event hypotheses and counterevidence, with 
 });
 test('686 exact record with no review items remains distinct from no record, no consent or no selection',()=>{
  const p=base(),r=reviewNotebook(p,opts).records;const a=notebookEventReviewItems(r,r[0].event,{consent:true});assert.equal(a.status,'no-review-items');assert.equal(a.counts.unique,0);assert.equal(a.recordStatus,'completed');
+});
+
+test('688 latest attached exact process snapshot shows stage hypotheses and unique contrary evidence without losing earlier records',()=>{
+ const old=base(),ev0=reviewNotebook(old,opts).records.find(r=>r.id==='recent').event;
+ const names=['structure','early','compound','trigger','spread','recovery'];
+ const pe=id=>({id,domainId:'R04',indicatorId:null,observedDate:'2024-02-01',publishedAt:'2024-02-01T12:00:00Z',availableAt:null,sourceUrl:'https://example.org/'+id,sourceVersion:'v1',claim:'synthetic '+id,stance:'contradicts'});
+ const first={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:ev0.id,ticker:ev0.ticker,eventDate:ev0.date,caseType:'gradual-hypothesis',evidence:[pe('counter1')],stages:Object.fromEntries(names.map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]))};
+ first.stages.structure={status:'hypothesis',note:'old note',evidenceIds:['counter1']};
+ const second=structuredClone(first);second.stages.structure.note='revised note';second.stages.early={status:'hypothesis',note:'early note',evidenceIds:['counter1']};second.evidence.push(pe('unlinked2'));
+ const a=attachNotebookProcess(old,{researchId:'recent',event:ev0,processRef:{version:1,asOf:'2024-04-01T00:00:00Z',packet:first},recordedAt:'2024-04-02T00:00:00Z'},opts);
+ const before=JSON.stringify(a),p=attachNotebookProcess(a,{researchId:'recent',event:ev0,processRef:{version:2,asOf:'2024-04-03T00:00:00Z',packet:second},recordedAt:'2024-04-04T00:00:00Z'},opts);
+ const view=reviewNotebook(p,opts),q=notebookLinkedProcessReview(view.records,ev0,{consent:true});
+ assert.equal(q.status,'matched');assert.equal(q.processVersion,2);assert.equal(q.notebookVersion,3);
+ assert.deepEqual(q.stageHypotheses.map(s=>[s.id,s.note]),[['structure','revised note'],['early','early note']]);
+ assert.deepEqual(q.counterEvidence.map(e=>[e.id,e.stageIds]),[['counter1',['structure','early']],['unlinked2',[]]]);
+ assert.equal(q.sourceVerified,false);assert.equal(q.modelEligible,false);
+ assert.equal(notebookEventReviewItems(view.records,ev0,{consent:true}).counts.unique,0);
+ assert.equal(notebookLinkedProcessReview(view.records,ev0).counterEvidence.length,0);
+ assert.equal(notebookLinkedProcessReview(view.records,{...ev0,id:'nearby'},{consent:true}).status,'no-exact-record');
+ assert.equal(notebookLinkedProcessReview(view.records,view.records.find(r=>r.id==='old').event,{consent:true}).status,'no-linked-process');
+ assert.equal(JSON.stringify(a),before);assert.equal(view.records.find(r=>r.id==='recent').versions[1].processRef.packet.stages.structure.note,'old note');
 });
