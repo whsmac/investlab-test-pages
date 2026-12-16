@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "7117d25fbeb6e0402cb886862f40d1764ca40824",
+  "verifiedDevHead": "872e51dddc38a60b445ff91b451b37fbf3d92b3f",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4500,6 +4500,52 @@
       "remaining": [
         "Independently authenticate declared dates and actual source/calendar, authorized durable shared archive and full semantic multi-domain automatic retrieval, physical device/user operational acceptance. No promotion of 23-26, 23-47 or 23-179."
       ]
+    },
+    {
+      "id": "23-146",
+      "stage": "D4",
+      "original": "최근 이벤트와 역사적 연구자료 간 양방향 연결",
+      "scope": "Approved archived source-23-131-148-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e blob e706175e3e1fcd1b0c67dc41022981b8029e0bfc numbered 23-146 requires bidirectional linking of current events and historical research. Existing notebook validates symmetric IDs with exactly one initiating append/reopen record and unchanged event identity. 700/713 earlier direct/candidate display and 716 period display; 720 closes the selected-event reverse-view gap with a separate strictly later direct-link lane, exact initiating version and original event/date/period/follow-up history, read-only modal, mobile navigation back from the historical exact event and strict event/consent gating. Later records never prior evidence; same-day, nonlinked and indirect records excluded. No new notebook schema or storage. Local direct-link development complete; durable archive, automated relevance/research and shared-use requirements remain distinct and pending. Original source authenticity and operational acceptance not asserted.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "adc0b201462161c8b23d0fa6342197f3f7fec39c"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "5e4a8481eb4ffc67088173d7207a734d4877076a"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "f0e730fa479cc18b62ad5b13276c417bd2177c04"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "c2ac35e45ad586a8c2f1e748d56e31623dbb3715"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "5570bf554662e1832d85cec81bee31ed0ad106bb"
+        },
+        {
+          "path": "docs/phase2/research/residual-720-bidirectional-local-event-links-20261217.md",
+          "blob": "a81d1532869951eca1c1c51bc404208051f8440a"
+        }
+      ],
+      "ci": {
+        "runId": 49905967115,
+        "jobId": 153805712610,
+        "test": "Exact 720 candidate 84 unit/ledger and one targeted 390px browser test; reciprocal link, source version, popup navigation and consent/selection regression, 587 canonical audit.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual original data, source date and availability authentication, authorized durable storage, automatic related-event discovery and shared research/reopening (23-138, 23-141, 23-145, 23-148) and physical-device/user operational acceptance remain separate. No new collection or deployment."
+      ]
     }
   ],
   "pending": [
@@ -4532,13 +4578,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 104,
+    "developmentCompletionVerified": 105,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 104,
+      "A": 105,
       "B": 180,
       "C": 198,
-      "D": 53
+      "D": 52
     }
   },
   "authorization": {
