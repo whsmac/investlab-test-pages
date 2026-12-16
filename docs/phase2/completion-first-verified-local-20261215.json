@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "b113a0148600e86997a94d3402f63ec8bbd2dedc",
+  "verifiedDevHead": "ba77e4c23326ac95a8b2309f9004f5ecbda77459",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4408,6 +4408,52 @@
       "remaining": [
         "Actual authenticated sources, objectively verified fact and validation outcomes, durable event/share linkage, and actual device/user operational acceptance remain separate."
       ]
+    },
+    {
+      "id": "23-24",
+      "stage": "D4",
+      "original": "시장 변곡일·경기 변곡일·공식 발표일 구분",
+      "scope": "Approved archived source-23-1-36-response.txt at e9a64837146ea4385b7c68bc13b6221446610b2e blob 9f4fa9aaee71c37cbcf07a253a22bb7982b61b83 numbered 23-24. Exact selected market event date remains immutable; new optional explicit economic-turning date and author-declared official release classification, together with ordinary publication and independently missing availability, stored as separate evidence fields in existing append-only notebook. 2000+ valid economic day <= publication instant; no date shift, inferred official status or first-known claim, old unclassified records remain unchanged. Explicit date input, invalid chronology rejection, version comparison, linked prior review, export/restore, consent withdrawal and 320/390px bounded form regression. Existing supplied event anchor/weekly confirmation behavior retained. Local date distinction requested is complete; actual official source, macro turning date authentication, precise sessions and operating acceptance separate. New optional evidence fields may not be accepted by earlier software versions; no old backups migrated or overwritten.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "be14861326fbab94dffcf683834b92dc46d7dc20"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4dee798ef535db13d04edf945b42dafd4f740113"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "dfe25c086a2f3d67c0875ec322262001fdd19707"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "6e490fa60ab97ae81449680ca090e7cf42602d04"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "43dee78bf9a9ae006addc6da81b415c1e6bb14dc"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "e2f42234045af6513f9e52a27969046a01aba585"
+        }
+      ],
+      "ci": {
+        "runId": 49899562938,
+        "jobId": 153782411402,
+        "test": "Exact corrected 710 candidate 103 JS unit/requirement tests and 4 isolated browser tests; 587 canonical rows retained. Initial failures 49847290554 and 49847568721 exposed notebook mobile horizontal overflow; all fields corrected and both 320/390px verified.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual official-release authentication, economic-cycle date evidence, exchange-calendar and point-in-time validation, durable authorized persistence and physical device/user acceptance remain separate. No source collection, real price alert or model application."
+      ]
     }
   ],
   "pending": [
@@ -4440,11 +4486,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 102,
+    "developmentCompletionVerified": 103,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 102,
-      "B": 182,
+      "A": 103,
+      "B": 181,
       "C": 198,
       "D": 53
     }
