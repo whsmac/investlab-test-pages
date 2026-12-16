@@ -1,0 +1,51 @@
+{
+  "format": "INVESTLAB_COMPOUND_VOLUME_READINESS_V1",
+  "asOf": "2026-12-16",
+  "requirements": [
+    "23-60",
+    "23-64"
+  ],
+  "existingUploadLookup": {
+    "scope": "existing saved file title search for volume/거래량/NASDAQ/S&P500/NDX; not exhaustive proof of non-possession",
+    "files": [
+      {
+        "name": "NASDAQ100.csv",
+        "header": "observation_date,NASDAQ100",
+        "volumeColumnConfirmed": false,
+        "rightsVerified": false
+      },
+      {
+        "name": "Cboe — S&P500 Historical Data.rtf",
+        "volumeColumnConfirmed": null,
+        "rightsVerified": false
+      }
+    ],
+    "authorizedActualIndexVolumeConfirmed": false,
+    "actualVolumeResearchExecuted": false
+  },
+  "method": {
+    "manualCsvOptionalVolume": true,
+    "sourceDefinitionUnitRequired": true,
+    "baselinePriorSuppliedObservations": 20,
+    "excludeEventObservation": true,
+    "splitOnPriceMissingOrKnownGap": true,
+    "missingVolumeNotInterpolated": true,
+    "zeroVolumeDistinctFromMissing": true,
+    "volumeNeverUsedAsTrigger": true,
+    "rawVolumeRetainedOnlyInLocalModuleMemory": true,
+    "sourceCalendarAvailabilityVerified": false
+  },
+  "remaining": [
+    "Actual licensed source definition, unit and index/proxy distinction; coverage and quality verification for recent three years.",
+    "Actual combined 16-domain observations and causal evidence; no real-world risk/forecast performance or operational acceptance.",
+    "23-60 and 23-64 remain B; no additional collection or Cboe scope expansion."
+  ],
+  "approvals": {
+    "newExternalCollection": false,
+    "modelApplication": false,
+    "testDeployment": false,
+    "databaseChange": false,
+    "personalPortfolioAccess": false,
+    "rawSourceUpload": false
+  }
+}
