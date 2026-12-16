@@ -11,16 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4af1cd9c634888db7eeb002edde723c42881e8ea
+          ref: cabc8e9a360ac4c263bd85747dce7b29033956a3
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "4af1cd9c634888db7eeb002edde723c42881e8ea"
+        run: test "$(git rev-parse HEAD)" = "cabc8e9a360ac4c263bd85747dce7b29033956a3"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Role ownership, retrospective events and requirements
         run: |
-          node --test tests/phase2-menu-integration.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node --test tests/phase2-menu-integration.test.mjs tests/shared-report-overview-reference.test.mjs tests/phase2-compound-macro-scenarios.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Synthetic-only browser regression
         run: |
