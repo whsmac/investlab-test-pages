@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
-  "asOf": "2026-12-16",
-  "verifiedDevHead": "aa0e51ae34ec0d3a9f6221493d6ebcf786e8dd70",
+  "asOf": "2026-12-17",
+  "verifiedDevHead": "cea53c9c1faa0e38eddd583e290f1d39b6cd96f4",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9381,6 +9381,43 @@
       },
       "remaining": [
         "Actual saved prior-day snapshot comparison, authorized durable notebook state, automatic operation and whole-module acceptance remain unresolved. Retain B."
+      ]
+    },
+    {
+      "ids": [
+        "19-11"
+      ],
+      "stage": "A-01",
+      "scope": "697 offline existing SPX sample 2000+ / recent-3-year calendar-boundary study; 1,066 input rows, one prior-known Sunday excluded, 1,065 retained; 752 study; reference/current eligible 685/64, excluded 2/1; 619 ordinary reference dates; month-start 33/3, month-end 33/3, quarter-end 11/1, year-end 3/0. Independent boundary checks 19/19 including six current date/flag comparisons. Metadata-only record; no price rows or derived prices uploaded. Not official trading calendar or proof of institutional behavior.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2-a01-calendar-study-audit.mjs",
+          "blob": "61b2ad764b666a44c761eb8461f2afa7e2a202c1"
+        },
+        {
+          "path": "tests/phase2-a01-calendar-study-audit.test.mjs",
+          "blob": "d44cf2567ed045ecac28217dacc7a8892ab58ba0"
+        },
+        {
+          "path": "docs/phase2/research/residual-697-existing-spx-calendar-study-20261216.md",
+          "blob": "425d43c2985592fe4a9ae41c718bc83d4b11fa1a"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-window.mjs",
+          "blob": "9e68d91f8ea9d7f53c7b602614c6aae819ebd880"
+        }
+      ],
+      "ci": {
+        "runId": 49783540493,
+        "jobId": 153372651483,
+        "test": "Exact 697 SHA 63 JS tests passed, 19 independent actual sample checks passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Official session calendar equivalence, independent other instruments and research hypotheses remain unresolved; retain C."
       ]
     }
   ],

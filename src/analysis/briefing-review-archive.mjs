@@ -1,7 +1,7 @@
 // Local review history. Hashes bind content, not identity, authenticity or historical availability.
 import {buildBriefing} from './knowledge-briefing.mjs';
 import {relationship} from './briefing-source-lineage.mjs';
-import {activeEntries,annotate} from './briefing-evidence.mjs';
+import {activeEntries,annotate,kstDay} from './briefing-evidence.mjs';
 export const MAX_ARCHIVE_BYTES=2_000_000,MAX_BATCHES=100;
 const exact=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===k.slice().sort().join('|');
 const require=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -20,7 +20,7 @@ export function emptyArchive(){return {format:'INVESTLAB_LOCAL_REVIEW_ARCHIVE_V1
 export async function makeBatch(report,annotations,reviewedAt){
  require(stamp(reviewedAt),'검토 시각 오류');
  const items=[];for(const r of activeEntries(report)){const a=annotations[key(r)];if(!a)continue;
- const v=annotate(report,{},a)[key(r)];items.push({key:key(r),entryHash:await fingerprint(r),signal:v.signal,claim:v.claim,direction:v.direction,...(v.originUrl?{originUrl:v.originUrl}:{})});}
+ const v=annotate(report,{},a)[key(r)];require(!v.outcome||v.outcome.observedDate<=kstDay(reviewedAt),'검토일 이후 사후 관측일은 허용하지 않습니다.');items.push({key:key(r),entryHash:await fingerprint(r),signal:v.signal,claim:v.claim,direction:v.direction,...(v.originUrl?{originUrl:v.originUrl}:{}),...(v.outcome?{outcome:v.outcome}:{})});}
  require(items.length>0&&items.length<=100&&items.length===Object.keys(annotations).length,'저장할 검토 분류 확인 필요');
  items.sort((a,b)=>a.key.localeCompare(b.key));
  const body={scope:scope(report),reviewedAt,items};return {...body,batchHash:await fingerprint(body)};
@@ -34,9 +34,9 @@ export async function validateArchive(packet,records){
   require(await fingerprint(body)===b.batchHash&&!seen.has(b.batchHash),'검토 묶음 해시 또는 중복 오류');seen.add(b.batchHash);
   const report=buildBriefing(records,b.scope),entries=new Map(activeEntries(report).map(r=>[key(r),r])),keys=new Set(),rows=[];
   for(const item of b.items){
-   require((exact(item,itemFields)||exact(item,[...itemFields,'originUrl'])&&typeof item.originUrl==='string'&&!!item.originUrl)&&hex(item.entryHash)&&!keys.has(item.key),'검토 항목 오류');keys.add(item.key);
+   const optional=[...(Object.hasOwn(item??{},'originUrl')?['originUrl']:[]),...(Object.hasOwn(item??{},'outcome')?['outcome']:[])];require(exact(item,[...itemFields,...optional])&&(!optional.includes('originUrl')||typeof item.originUrl==='string'&&!!item.originUrl)&&hex(item.entryHash)&&!keys.has(item.key),'검토 항목 오류');keys.add(item.key);
    const r=entries.get(item.key);require(r&&await fingerprint(r)===item.entryHash,'원본 자료 또는 버전 불일치');
-   const a=annotate(report,{},item)[item.key];require((a.originUrl??'')===(item.originUrl??''),'원출처 정규화 불일치');rows.push({entry:r,annotation:a});
+   const a=annotate(report,{},item)[item.key];require((a.originUrl??'')===(item.originUrl??''),'원출처 정규화 불일치');require(!a.outcome||a.outcome.observedDate<=kstDay(b.reviewedAt)&&canon(a.outcome)===canon(item.outcome),'사후 관측일 또는 결과 정보 불일치');rows.push({entry:r,annotation:a});
   }
   verified.push({batch:b,report,rows});
  }

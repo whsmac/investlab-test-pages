@@ -24,6 +24,16 @@ export function activeEntries(report){
  if(report?.format!=='INVESTLAB_LOCAL_BRIEFING_V1'||report.modelEligible!==false)throw Error('브리핑 형식 오류');
  return [...report.sections.news,...report.sections.research];
 }
+const studyDay=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&x>='2000-01-01'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+export function kstDay(instant=new Date()){return new Date(new Date(instant).getTime()+9*3600000).toISOString().slice(0,10);}
+export function canDeclareOutcome(row){return !!row&&['news','post','video'].includes(row.kind)&&!!row.sourceUrl&&studyDay(row.publishedDate);}
+function normalizeOutcome(row,outcome){
+ if(!canDeclareOutcome(row)||!outcome||typeof outcome!=='object'||Array.isArray(outcome)||Object.keys(outcome).sort().join('|')!=='observedDate|sourceUrl|summary|verificationStatus'||outcome.verificationStatus!=='unverified'||!studyDay(outcome.observedDate)||outcome.observedDate<=row.publishedDate)throw Error('사후 관측일은 자료 발표일 이후여야 하며 외부 분석자료만 연결할 수 있습니다.');
+ if(typeof outcome.sourceUrl!=='string'||outcome.sourceUrl.length>2048||typeof outcome.summary!=='string'||!outcome.summary.trim()||outcome.summary.length>1000)throw Error('사후 관측 출처 및 결과 요약 확인 필요');
+ let url;try{url=new URL(outcome.sourceUrl.trim());}catch{throw Error('사후 관측 HTTPS 출처 확인 필요');}
+ if(url.protocol!=='https:'||url.username||url.password||url.hash)throw Error('사후 관측 HTTPS 출처 확인 필요 (인증정보·프래그먼트 제외)');
+ return {observedDate:outcome.observedDate,sourceUrl:url.href,summary:outcome.summary.trim(),verificationStatus:'unverified'};
+}
 export function annotate(report,annotations,input){
  const row=activeEntries(report).find(r=>key(r)===input.key);
  if(!row||!SIGNALS[row.topic]?.includes(input.signal)||!CLAIMS.includes(input.claim)||!DIRECTIONS.includes(input.direction))throw Error('검토 분류 오류');
@@ -32,13 +42,13 @@ export function annotate(report,annotations,input){
  const originUrl=sourceKey(input.originUrl??'');
  if(input.claim==='official_release'&&(!src.institution||!['news','post','video'].includes(row.kind)))throw Error('공식 기관 URL 후보가 필요합니다');
  // Exact version, topic and direction only. Never infer independent origin from a hostname.
- return {...annotations,[input.key]:{key:input.key,signal:input.signal,claim:input.claim,direction:input.direction,...(originUrl?{originUrl}:{}),sourceVerified:false,modelEligible:false}};
+ return {...annotations,[input.key]:{key:input.key,signal:input.signal,claim:input.claim,direction:input.direction,...(originUrl?{originUrl}:{}),...(Object.hasOwn(input,'outcome')?{outcome:normalizeOutcome(row,input.outcome)}:{}),sourceVerified:false,modelEligible:false}};
 }
 export function recurringSignals(report,annotations){
  const buckets=new Map(),rows=activeEntries(report);
  for(const row of rows){
   const a=annotations[key(row)];if(!a)continue;
-  const valid=annotate(report,{},a)[key(row)],s=sourceCandidate(row.sourceUrl),k=row.topic+'|'+valid.signal;
+  const {outcome:ignored,...valid}=annotate(report,{},a)[key(row)],s=sourceCandidate(row.sourceUrl),k=row.topic+'|'+valid.signal;
   if(!buckets.has(k))buckets.set(k,{topic:row.topic,signal:valid.signal,items:[],hosts:new Set(),institutions:new Set()});
   const b=buckets.get(k);b.items.push({id:row.id,version:row.version,title:row.title,...valid,source:s});
   if(valid.claim!=='ai_interpretation'&&s.host)b.hosts.add(s.host);
