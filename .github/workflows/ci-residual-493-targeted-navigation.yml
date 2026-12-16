@@ -1,4 +1,4 @@
-name: Residual 662 four-tab development acceptance (NO DEPLOY)
+name: Residual 663 A-01 H41 study (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,24 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 20e3fe4c7277303623fe0f23fbc878764c45081f
+          ref: 1af529e62e76e22cb4a8ebbd57ac85945a330993
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "20e3fe4c7277303623fe0f23fbc878764c45081f"
+        run: test "$(git rev-parse HEAD)" = "1af529e62e76e22cb4a8ebbd57ac85945a330993"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Existing menu, event and chart regression plus requirement audit
+      - name: Synthetic-only component, macro and original-adapter regressions
         run: |
-          node --test tests/phase2-menu-integration.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-display-range.test.mjs
+          python -m unittest discover -s tests -p test_phase2_a01_h41_components.py
+          python -m unittest discover -s tests -p test_phase2_a01_macro_labor_reproduce.py
+          python -m unittest discover -s tests -p test_phase2_original_preflight.py
+          python -m json.tool docs/phase2/a01-h41-component-descriptive-663-20261216.json > /dev/null
           node scripts/audit-phase2-requirements.mjs
-      - name: Install isolated browser
-        run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
-          npx playwright install chromium
-      - name: Existing synthetic event browser regression
-        run: node --test tests/market-inflection.browser.test.mjs tests/knowledge-context.browser.test.mjs
