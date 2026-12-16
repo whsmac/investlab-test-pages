@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "2d10ccdb2a5567b1254b519029beba536b3a8d55",
+  "verifiedDevHead": "366eae7d3f13ca8ed1e41ace8b082c6146775dc6",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7476,6 +7476,52 @@
       },
       "remaining": [
         "Actual market price usage rights, verified calendar, strength threshold and long persistence/outcome relationship empirical validation; other structure event durability and operational acceptance not certified. Retain B."
+      ]
+    },
+    {
+      "ids": [
+        "17-17",
+        "17-20"
+      ],
+      "stage": "D9",
+      "scope": "655 reuses unchanged shared-research-priority engine, local panel and synthetic transfer. Test-only gap closure: all 4 source-quality × 4 conditional-impact × 3 verification declarations (48), unlinked high-impact unverified priority even without relevance/urgency, no action/weight, display-limited candidate retained including shared-origin and popularity independence. Existing four-width synthetic workspace verifies low source-quality/high impact declaration separately, priority and original lookup, export preserves both declarations and unverified status without model weight, consent withdrawal and existing workspace regressions. No duplicated product implementation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "tests/shared-research-priority-review.test.mjs",
+          "blob": "fd8257356ba070b079be0f4b5df3e2a852ca7d8a"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "19b7a30306cb250a2cc09060cb8d46c035d8e4ce"
+        },
+        {
+          "path": "src/analysis/shared-research-priority-review.mjs",
+          "blob": "7559144588e508fdff01c1c84e5da58b8d6a652f"
+        },
+        {
+          "path": "src/ui/shared-priority-demo-panel.mjs",
+          "blob": "c0c0ae0c2b6c372d3482ad9bee3ae5d336861901"
+        },
+        {
+          "path": "src/analysis/shared-priority-transfer-review.mjs",
+          "blob": "1a5f2cc1167c92af4abc13d3c5050d0bdc87e9ea"
+        },
+        {
+          "path": "tests/shared-priority-transfer-review.test.mjs",
+          "blob": "03699a98de116003d9e79e5de141fd9d9658e131"
+        }
+      ],
+      "ci": {
+        "runId": 49684274232,
+        "jobId": 153041402119,
+        "test": "Exact candidate SHA; 13 priority/transfer units, 587-row audit, 1 existing full synthetic shared workspace browser test at four widths with added low-quality/high-impact export regression",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independently calibrated source reliability/factual likelihood and conditional impact criteria, actual validation workflow and operational shared queue, real provenance and acceptance remain pending. Retain B."
       ]
     }
   ]
