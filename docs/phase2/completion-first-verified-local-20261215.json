@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "4a3d0f5c56c534f317eb2a9a0728ca62c1074959",
+  "verifiedDevHead": "9fa5125ea9fdf2fc326dad01b4f4fc5e8008ae87",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -10080,6 +10080,55 @@
       },
       "remaining": [
         "Actual source-backed relevant event retrieval and durable authorized shared records remain pending; B route unchanged."
+      ]
+    },
+    {
+      "ids": [
+        "23-48"
+      ],
+      "stage": "D4",
+      "scope": "714 exact existing V1 path and end-direction classifications preserved; new separate event-day-close recovery descriptor after threshold decline, exact >= event close, first recovery elapsed observation and endpoint at/above vs below. No assumed continuous holding or pre-event peak recovery. Exact supplied window/date/return/MDD consistency and incomplete exclusion retained, both live detail and stored notebook replay use the same derived label. No stored input schema change or recurring task.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "e4d79f1d3af43ed9d9f1c6cb0a95e259dccc405d"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "0a02b458db12278f496068196fee170f2f6a0d4e"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "0c6ae38e19a34e92998b0e26a361bfe8ce34e742"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "49f2349f05744249c3fe1404f0525a6f74630384"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "2305965c544e90fad578a1e870a6f7718d897bae"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "56cc3509f6dcdb4d46f372124cb0fff5574f214f"
+        },
+        {
+          "path": "docs/phase2/research/residual-714-event-close-recovery-20261217.md",
+          "blob": "3060301599eefe5dcc3bd86a690c01d83590fe2b"
+        }
+      ],
+      "ci": {
+        "runId": 49902338811,
+        "jobId": 153792548303,
+        "test": "Exact 714 candidate 105 JS unit/ledger and 5 isolated browser tests; 587 canonical audit, all succeeded.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual calendar and point-in-time source verification, complete independent empirical and contribution checks, authorized recurring operation and acceptance remain separate. Retain B."
       ]
     }
   ],
