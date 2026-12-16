@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "9a3c711d53ca22a9f4336088d47290b1adca605f",
+  "verifiedDevHead": "9e45d6753c33fca703719a9c8c3a102d9892b7ac",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9542,6 +9542,42 @@
       },
       "remaining": [
         "Actual semantic/independently verified related event discovery, authorized durable shared records and real device/operational acceptance pending; retain B."
+      ]
+    },
+    {
+      "ids": [
+        "14-3",
+        "14-6",
+        "23-11",
+        "23-233"
+      ],
+      "stage": "A-01",
+      "scope": "701 existing H.4.1/H.10/Treasury nominal and real sources, six aligned series with exact Wednesday observations 2024-01-03 to 2026-12-02; 153 expected and 149 complete, full continuous-window endpoints 145/134/107 for 1/4/13 weeks; joint assets and securities decline / real yield and dollar increase 21/28/20, longest 3/8/8 endpoints. Independent direct CSV/XML Decimal grouping matched 33/33; overlapping windows dependent; no index returns, causality, alert or model claim; 640 real-yield discrepancy retained.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_cross_domain_persistence.py",
+          "blob": "781f381d78c8f3cd08c42ffb72a3333623ee744c"
+        },
+        {
+          "path": "tests/test_phase2_a01_cross_domain_persistence.py",
+          "blob": "e90e81eaf0db56c4a2f55a0feb5f834ba3c13158"
+        },
+        {
+          "path": "docs/phase2/a01-cross-domain-persistence-701-20261217.json",
+          "blob": "012b8c9c5137193731686ab19d98034a7f90b4d2"
+        }
+      ],
+      "ci": {
+        "runId": 49837610844,
+        "jobId": 153562205208,
+        "test": "Exact 701 candidate 21 Python and 38 JS passed; subsequent Pilot and UI regressions passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real market price returns, independently verified thresholds and operational acceptance remain pending; no promotion."
       ]
     }
   ],
