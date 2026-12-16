@@ -1,4 +1,4 @@
-name: Residual 702 event observation return (NO DEPLOY)
+name: Residual 703 stage prior observation and availability (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,20 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d8b65fcb3e5eae7033508e9cf61ba9e2e1df5de9
+          ref: 82b94389cb32e2528e46d58d84280bfc4e6829ec
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "d8b65fcb3e5eae7033508e9cf61ba9e2e1df5de9"
+        run: test "$(git rev-parse HEAD)" = "82b94389cb32e2528e46d58d84280bfc4e6829ec"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Synthetic unit and requirement checks
         run: |
-          node --test tests/shared-compose-context.test.mjs tests/shared-knowledge-demo.test.mjs tests/knowledge-drafts.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-80
+          node --test tests/phase2-event-process.test.mjs tests/phase2-event-notebook.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-13
       - name: Browser dependencies
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
           npx playwright install chromium
-      - name: Targeted synthetic event return browser check
-        run: node --test --test-name-pattern='702 knowledge event date return' tests/market-inflection.browser.test.mjs
+      - name: Targeted synthetic process browser regression
+        run: node --test --test-name-pattern='decline timeline loads local fixture' tests/market-inflection.browser.test.mjs
