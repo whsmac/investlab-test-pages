@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "1448fe041286027b0a4c1eff744ac8e1c762f3fd",
+  "verifiedDevHead": "1f490de3df0464c573c215634cf8f02011b40f56",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7922,6 +7922,44 @@
       },
       "remaining": [
         "Exact source authenticity and revision/date evidence, actual index performance validation and approved operational application remain pending; no reclassification."
+      ]
+    },
+    {
+      "ids": [
+        "23-131",
+        "23-135"
+      ],
+      "stage": "D4",
+      "scope": "667 local-only exploration status. Existing explicit-consent notebook state is read by exact event ID/ticker/date and only derived counts appear in recent/historical rows; current recent-list active/completed/no-exact-match counts update after draft save, import, or consent reset. Synthetic same-date wrong ID excluded; completed declaration distinguished from active; no notebook title/evidence contents on front list; no actual new-event registration, automatic research, external data, permanent storage or authenticated access. Historical candidates remain folded independently.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "2367425378d16add673facd36267a02bf8f0881a"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "43080fd4bfc9b8d73396b9ee4eff03fecca8ce03"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "c81e4a2d98c843c4b509e0e467c9644577e7a365"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "cd8e9cf00f4a217579eccbf73ccda9ee98d28201"
+        }
+      ],
+      "ci": {
+        "runId": 49688996881,
+        "jobId": 153057562981,
+        "test": "Exact 667 candidate; 51 unit/ledger tests, 587-row audit, 8 synthetic browser tests including active exact record, completed declaration and same-date unrelated rejection, consent reset",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual recent data and automatic progress/registration; durable historical records and physical-device/operation acceptance not verified."
       ]
     }
   ],

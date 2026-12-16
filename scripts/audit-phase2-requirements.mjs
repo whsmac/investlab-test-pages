@@ -76,6 +76,32 @@ export function auditCompletionLedger(trace,triage,ledger){
  return {canonical,adjustedTriage,developmentCompletionVerified:seen.size,partialEvidenceRecords:ledger.verifiedSubcriteria.length,operationalAcceptanceVerified:0,issues,actualCompletionVerified:false,recordedEvidenceMetadataOnly:true};
 }
 
+
+// Known approved replacement relation. Keep both original IDs and require explicit review for new replacements.
+export const APPROVED_SUPERSESSIONS=Object.freeze([Object.freeze({oldId:'23-107',newId:'23-136'})]);
+export function auditApprovedSupersessions(trace,ledger){
+ const rows=parseQuotedCsv(trace).slice(1),by=new Map(rows.map(r=>[r[0],r])),issues=[],oldIds=new Set(APPROVED_SUPERSESSIONS.map(x=>x.oldId));
+ for(const {oldId,newId} of APPROVED_SUPERSESSIONS){
+  const old=by.get(oldId),next=by.get(newId);
+  if(!old||!next||old[7]!=='대체됨'||old[13]!=='대체됨'||next[7]==='대체됨'||!old[11]?.includes(newId)||!next[11]?.includes(oldId))issues.push('approved supersession or history mismatch '+oldId+' -> '+newId);
+  if(ledger.verified.some(e=>e.id===oldId))issues.push('superseded ID promoted '+oldId);
+ }
+ for(const r of rows)if((r[7]==='대체됨'||r[13]==='대체됨')&&!oldIds.has(r[0]))issues.push('unapproved supersession '+r[0]);
+ return {relations:APPROVED_SUPERSESSIONS,issues,actualCompletionVerified:false};
+}
+// A read-only correspondence view on the original table and recorded evidence overlay; no duplicate status store.
+export function buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger){
+ const keyed=(rows,key)=>{const map=new Map();for(const r of rows){const id=key(r);if(map.has(id))throw Error('ambiguous requirement '+id);map.set(id,r);}return map;};
+ const originals=keyed(parseQuotedCsv(trace).slice(1),r=>r[0]),stages=keyed(parseQuotedCsv(mapping).slice(1),r=>r[0]),routes=keyed(parseQuotedCsv(triage).slice(1),r=>r[0]),verified=keyed(ledger.verified,r=>r.id),partialById=new Map();
+ for(const e of ledger.verifiedSubcriteria)for(const id of e.ids){if(!partialById.has(id))partialById.set(id,[]);partialById.get(id).push(e);}
+ return {ids:[...originals.keys()],get(id){
+  const r=originals.get(id),m=stages.get(id);if(!r||!m)throw Error('unknown or ambiguous requirement '+id);
+  const route=routes.get(id)?.[2]??null,local=verified.get(id)??null,partial=partialById.get(id)??[];
+  return {id,approvedRequirement:r[2],module:r[4],assignedStage:m[1],relatedStages:m[2],canonicalStatus:r[7],canonicalVerification:r[9],canonicalFinal:r[13],canonicalImplementationPaths:r[6].split(';').map(x=>x.trim()).filter(Boolean),canonicalEvidenceReference:r[10],canonicalRemaining:r[12],initialRoute:route,currentRoute:local?.currentRoute??route,developmentCompletion:local?'verified-local':r[7]==='대체됨'?'superseded':partial.length?'partial-evidence-only':'not-verified',operationalAcceptance:local?.operationalAcceptance??(r[13]==='대체됨'?'superseded':'pending'),verifiedLocalEvidence:local?{scope:local.scope,paths:local.evidence,ci:local.ci,remaining:local.remaining}:null,partialEvidence:partial.map(e=>({scope:e.scope,paths:e.evidence,ci:e.ci,remaining:e.remaining})),actualAcceptanceInferred:false};
+ }};
+}
+export function requirementCorrespondence(trace,mapping,triage,ledger,id){return buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger).get(id);}
+
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
  const read=p=>readFileSync(resolve(root,'docs/phase2',p),'utf8');
@@ -86,8 +112,11 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  r.approvedTextPreserved=r.requirementTextFingerprint===APPROVED_BASELINE_SHA256;
  if(!r.approvedTextPreserved)r.issues.push('approved requirement ID/text fingerprint mismatch; review required');
  if(r.rows!==587||r.mappingRows!==587)r.issues.push('approved baseline must contain exactly 587 mapped requirements');
- r.completionOverlay=auditCompletionLedger(trace,read('completion-first-initial-triage-20261215.csv'),JSON.parse(read('completion-first-verified-local-20261215.json')));
- r.issues.push(...r.completionOverlay.issues);
+ const triage=read('completion-first-initial-triage-20261215.csv'),ledger=JSON.parse(read('completion-first-verified-local-20261215.json'));
+ r.completionOverlay=auditCompletionLedger(trace,triage,ledger);
+ r.supersessions=auditApprovedSupersessions(trace,ledger);r.issues.push(...r.completionOverlay.issues,...r.supersessions.issues);
+ // Optional exact requirement correspondence without changing either source table.
+ const args=process.argv.slice(2);if(args.length){if(args.length!==2||args[0]!=='--id')throw Error('Usage: node scripts/audit-phase2-requirements.mjs [--id <requirement-id>]');r.correspondence=requirementCorrespondence(trace,read('integrated-execution-mapping.csv'),triage,ledger,args[1]);}
  console.log(JSON.stringify(r,null,2));if(r.issues.length)process.exitCode=1;
 }
 
