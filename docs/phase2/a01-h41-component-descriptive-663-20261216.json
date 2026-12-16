@@ -1,0 +1,298 @@
+{
+  "format": "INVESTLAB_A01_H41_COMPONENTS_DESCRIPTIVE_663_V1",
+  "asOf": "2026-12-16",
+  "requirementIds": [
+    "14-2",
+    "14-3",
+    "14-6",
+    "23-11",
+    "23-233"
+  ],
+  "existingSource": {
+    "fileName": "FRB_H41.csv",
+    "sourceLabel": "Federal Reserve Board H.4.1 Data Download Program (user-supplied existing copy; exact source bytes not independently authenticated)",
+    "bytes": 787228,
+    "sha256": "a9caaa80ce7925f0a277eda67bdbd1781a842d01d8e2a4cf53ab5809c95c3816",
+    "rawRows": 1252,
+    "columns": 129,
+    "first": "2002-12-18",
+    "last": "2026-12-09",
+    "scope": "Only 2023-12-13 through 2026-12-09; no older rows analyzed.",
+    "rights": {
+      "reviewPath": "docs/phase2/official-macro-rights-review-20261215.json",
+      "blob": "5f06b6c379d042b2432aa7e0970db07b087c3c7f",
+      "basis": "public-domain-conditional for Board-published data, no contrary notice in supplied series metadata; independent exact source rights not established, raw data not uploaded or shared."
+    }
+  },
+  "series": {
+    "assets": "H41/H41/RESPPMA_N.WW",
+    "securities": "H41/H41/RESPPALG_N.WW",
+    "treasury_general_account": "H41/H41/RESPPLLDT_N.WW",
+    "reverse_repo_total": "H41/H41/RESPPLLR_N.WW"
+  },
+  "method": [
+    "Validated 6-row metadata: exact series IDs, descriptions, Currency, 1000000 and USD; unique columns, exact row widths and ascending unique dates. 157 consecutive Wednesdays, all four values complete.",
+    "For 1/4/13/52-week endpoints, require actual exact weekly dates and all four numeric components for every intervening Wednesday. No gap bridging; counts overlap and are descriptive.",
+    "Annual endpoints mean first and last supplied Wednesday in each calendar year segment, not necessarily full years. 2023 and 2026 partial; year-boundary movements outside each annual segment are not implicitly attributed.",
+    "Independent integer implementation reproduced total and annual deltas and all four horizon joint sign counts."
+  ],
+  "summary": {
+    "requested_start": "2023-12-13",
+    "requested_end": "2026-12-09",
+    "planned_wednesdays": 157,
+    "supplied_dates": 157,
+    "complete_weeks": 157,
+    "numeric_count_by_series": {
+      "assets": 157,
+      "securities": 157,
+      "treasury_general_account": 157,
+      "reverse_repo_total": 157
+    },
+    "series_order": [
+      "assets",
+      "securities",
+      "treasury_general_account",
+      "reverse_repo_total"
+    ],
+    "annual": {
+      "2023": {
+        "first": "2023-12-13",
+        "last": "2023-12-27",
+        "planned_weeks": 3,
+        "complete_weeks": 3,
+        "delta_usd_millions": {
+          "assets": "-26785",
+          "securities": "-34315",
+          "treasury_general_account": "82446",
+          "reverse_repo_total": "13342"
+        }
+      },
+      "2024": {
+        "first": "2024-01-03",
+        "last": "2024-12-25",
+        "planned_weeks": 52,
+        "complete_weeks": 52,
+        "delta_usd_millions": {
+          "assets": "-795061",
+          "securities": "-630731",
+          "treasury_general_account": "-8425",
+          "reverse_repo_total": "-519648"
+        }
+      },
+      "2025": {
+        "first": "2025-01-01",
+        "last": "2025-12-31",
+        "planned_weeks": 53,
+        "complete_weeks": 53,
+        "delta_usd_millions": {
+          "assets": "-211873",
+          "securities": "-257545",
+          "treasury_general_account": "150961",
+          "reverse_repo_total": "-426197"
+        }
+      },
+      "2026": {
+        "first": "2026-01-07",
+        "last": "2026-12-09",
+        "planned_weeks": 49,
+        "complete_weeks": 49,
+        "delta_usd_millions": {
+          "assets": "169505",
+          "securities": "197326",
+          "treasury_general_account": "39454",
+          "reverse_repo_total": "1577"
+        }
+      }
+    },
+    "horizons_weeks": {
+      "1": {
+        "eligible_windows": 156,
+        "possible_windows": 156,
+        "directions": {
+          "assets": {
+            "-": 93,
+            "+": 63
+          },
+          "securities": {
+            "-": 94,
+            "+": 62
+          },
+          "treasury_general_account": {
+            "+": 75,
+            "-": 81
+          },
+          "reverse_repo_total": {
+            "-": 86,
+            "+": 70
+          }
+        },
+        "joint_sign_combinations_in_series_order": {
+          "++++": 10,
+          "+++-": 11,
+          "++-+": 13,
+          "++--": 18,
+          "+-++": 5,
+          "+-+-": 1,
+          "+--+": 1,
+          "+---": 4,
+          "-+-+": 5,
+          "-+--": 5,
+          "--++": 14,
+          "--+-": 34,
+          "---+": 22,
+          "----": 13
+        },
+        "last_endpoint_delta_usd_millions": {
+          "assets": "5334",
+          "securities": "5415",
+          "treasury_general_account": "-121640",
+          "reverse_repo_total": "-4262"
+        },
+        "last_window_start": "2026-12-02"
+      },
+      "4": {
+        "eligible_windows": 153,
+        "possible_windows": 153,
+        "directions": {
+          "assets": {
+            "-": 110,
+            "+": 43
+          },
+          "securities": {
+            "-": 109,
+            "+": 44
+          },
+          "treasury_general_account": {
+            "+": 76,
+            "-": 77
+          },
+          "reverse_repo_total": {
+            "-": 90,
+            "+": 63
+          }
+        },
+        "joint_sign_combinations_in_series_order": {
+          "++++": 7,
+          "+++-": 7,
+          "++-+": 14,
+          "++--": 7,
+          "+-++": 3,
+          "+-+-": 3,
+          "+--+": 2,
+          "-+++": 2,
+          "-++-": 2,
+          "-+-+": 2,
+          "-+--": 3,
+          "--++": 12,
+          "--+-": 40,
+          "---+": 21,
+          "----": 28
+        },
+        "last_endpoint_delta_usd_millions": {
+          "assets": "-15760",
+          "securities": "1747",
+          "treasury_general_account": "-89109",
+          "reverse_repo_total": "-6376"
+        },
+        "last_window_start": "2026-11-11"
+      },
+      "13": {
+        "eligible_windows": 144,
+        "possible_windows": 144,
+        "directions": {
+          "assets": {
+            "-": 100,
+            "+": 44
+          },
+          "securities": {
+            "-": 97,
+            "+": 47
+          },
+          "treasury_general_account": {
+            "+": 73,
+            "-": 71
+          },
+          "reverse_repo_total": {
+            "-": 102,
+            "+": 42
+          }
+        },
+        "joint_sign_combinations_in_series_order": {
+          "++++": 12,
+          "+++-": 12,
+          "++-+": 8,
+          "++--": 11,
+          "+-++": 1,
+          "-+++": 1,
+          "-+--": 3,
+          "--++": 3,
+          "--+-": 44,
+          "---+": 17,
+          "----": 32
+        },
+        "last_endpoint_delta_usd_millions": {
+          "assets": "2488",
+          "securities": "5954",
+          "treasury_general_account": "-20680",
+          "reverse_repo_total": "-19786"
+        },
+        "last_window_start": "2026-09-09"
+      },
+      "52": {
+        "eligible_windows": 105,
+        "possible_windows": 105,
+        "directions": {
+          "assets": {
+            "-": 74,
+            "+": 31
+          },
+          "securities": {
+            "-": 71,
+            "+": 34
+          },
+          "treasury_general_account": {
+            "+": 62,
+            "-": 43
+          },
+          "reverse_repo_total": {
+            "-": 104,
+            "+": 1
+          }
+        },
+        "joint_sign_combinations_in_series_order": {
+          "++++": 1,
+          "+++-": 27,
+          "++--": 3,
+          "-++-": 3,
+          "--+-": 31,
+          "----": 40
+        },
+        "last_endpoint_delta_usd_millions": {
+          "assets": "203804",
+          "securities": "229236",
+          "treasury_general_account": "17198",
+          "reverse_repo_total": "-1682"
+        },
+        "last_window_start": "2025-12-10"
+      }
+    },
+    "whole_period_delta_usd_millions": {
+      "assets": "-996459",
+      "securities": "-784759",
+      "treasury_general_account": "192407",
+      "reverse_repo_total": "-822355"
+    },
+    "unit": "USD millions, Wednesday level",
+    "reverse_repo_definition": "total reverse repurchase agreements; NOT overnight facility alone",
+    "publication_instant_verified": false,
+    "source_identity_independently_verified": false,
+    "model_eligible": false,
+    "retrospective_only": true,
+    "actual_alerts_enabled": false
+  },
+  "limitations": [
+    "This is retrospective description of Board-labelled balance-sheet components, not measured broad market liquidity, reserve level or causal effect. Total reverse repurchase agreements is not equivalent to the overnight reverse repo facility.",
+    "Publication timing, revised vintages and exact source authenticity not independently established; no equity index alignment, return or forecast validation; no risk weights or actual model applied.",
+    "No raw data or time series included. No new external collection, production DB, TEST deploy, email, actual risk assessment or operational acceptance."
+  ]
+}
