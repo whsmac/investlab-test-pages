@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 19f5656867e85bb7071fce1b28051f3b9cb20dc0
+          ref: 9a3c711d53ca22a9f4336088d47290b1adca605f
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "19f5656867e85bb7071fce1b28051f3b9cb20dc0"
+        run: test "$(git rev-parse HEAD)" = "9a3c711d53ca22a9f4336088d47290b1adca605f"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
