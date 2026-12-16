@@ -284,3 +284,22 @@ test('708 manual event period registration preserves exact bounds and invalidate
   await p.locator('#nbRecord').selectOption('manual-fixture');assert.match(await p.locator('#nbOutput').innerText(),new RegExp('사용자 지정 연구기간: '+rows[10].date+' ~ '+rows[25].date));assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
  }finally{await c.close();}}}finally{await b.close();}
 });
+
+test('709 four notebook claim types remain declared and separately visible through explicit local input and revision',async()=>{
+ const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block',acceptDownloads:true});try{
+  const requests=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push(u.href);if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
+  await p.locator('#file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#edKind').selectOption('move');await p.locator('#edWindow').selectOption('1');await p.locator('#edRows button').first().click();
+  await p.locator('#evtTab2').click();await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();await p.locator('#nbId').fill('types-fixture');await p.locator('#nbTitle').fill('synthetic classification');await p.locator('#nbReason').fill('synthetic start');await p.locator('#nbApply').click();
+  const types=['fact-claim','opinion','hypothesis','verification-result'];const labels=['객관적 사실 주장','사용자 의견','연구가설','검증결과 주장'];
+  for(const [i,type] of types.entries()){
+   await p.locator('#nbClaimType').selectOption(type);await p.locator('#nbReason').fill('synthetic revision '+i);await p.locator('#nbEvidenceId').fill('classified-'+i);await p.locator('#nbUrl').fill('https://example.org/synthetic/'+i);await p.locator('#nbSourceVersion').fill('v1');await p.locator('#nbPublished').fill('2019-12-01T00:00:00Z');await p.locator('#nbClaim').fill('synthetic declared '+type);await p.locator('#nbStance').selectOption(i===2?'contradicts':'supports');await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/로컬 변경 추가/);
+  }
+  const sum=await p.locator('[data-notebook-claim-summary]').innerText();for(const label of labels)assert.ok(sum.includes(label+' 1건'));assert.match(sum,/독립 검증 사실\/결과 0건/);
+  for(const [i,type] of types.entries())assert.match(await p.locator('[data-notebook-claim-type="'+type+'"]').textContent(),new RegExp(labels[i]+' \\(선언·미검증\\)'));
+  await p.locator('#nbFrom').selectOption('1');await p.locator('#nbTo').selectOption('5');await p.locator('#nbCompare').click();const diff=await p.locator('[data-notebook-diff-claim-summary]').innerText();for(const label of labels)assert.ok(diff.includes(label+' 1건'));assert.match(diff,/독립 검증 0건/);
+  const downloading=p.waitForEvent('download');await p.locator('#nbExport').click();const raw=await readFile(await (await downloading).path());const packet=JSON.parse(raw.toString());assert.deepEqual(packet.entries.slice(1).map(x=>x.evidence[0].claimType),types);assert.deepEqual(packet.entries[0].evidence,[]);
+  await p.locator('#nbConsent').uncheck();await p.locator('#nbConsent').check();await p.locator('#nbFile').setInputFiles({name:'classified.json',mimeType:'application/json',buffer:raw});await p.waitForFunction(()=>document.querySelector('#nbStatus').textContent.includes('로컬 기록 열기'));await p.locator('#nbRecord').selectOption('types-fixture');assert.equal(await p.locator('[data-notebook-claim-summary]').innerText(),sum);
+  assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
+ }finally{await c.close();}}finally{await b.close();}
+});
