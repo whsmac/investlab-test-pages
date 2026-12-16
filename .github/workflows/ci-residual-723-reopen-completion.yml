@@ -1,0 +1,40 @@
+name: Residual 723 requirement ledger verification (NO DEPLOY)
+on:
+  push:
+    branches: ['ci/phase2-residual-723-reopen-completion-20261217']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify canonical trace and exact completion evidence
+        run: |
+          node --test tests/audit-phase2-requirements.test.mjs
+          node scripts/audit-phase2-requirements.mjs
+          python3 - <<'PY'
+          import csv,json,subprocess
+          with open('docs/phase2/requirements-traceability.csv',encoding='utf-8-sig') as f:
+              assert len(list(csv.DictReader(f)))==587
+          with open('docs/phase2/completion-first-verified-local-20261215.json') as f:
+              x=json.load(f)
+          assert len(x['verified'])==106==x['counts']['developmentCompletionVerified']
+          assert x['counts']['operationalAcceptanceVerified']==0
+          assert x['counts']['adjustedTriage']=={'A':106,'B':180,'C':198,'D':51}
+          assert len(set(y['id'] for y in x['verified']))==106
+          v=[v for v in x['verified'] if v['id']=='23-145']
+          assert len(v)==1 and v[0]['previousRoute']=='D' and v[0]['currentRoute']=='A'
+          assert v[0]['operationalAcceptance']=='pending'
+          assert v[0]['ci']['runId']==49906624685
+          for e in v[0]['evidence']:
+              assert subprocess.check_output(['git','hash-object',e['path']],text=True).strip()==e['blob']
+          assert not any(x['authorization'].values())
+          print('587 canonical / 106 local / 0 operational')
+          PY
