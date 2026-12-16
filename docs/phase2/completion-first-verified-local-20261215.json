@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "9e4131426986bc7699365fc3f861e3545e36307a",
+  "verifiedDevHead": "c65bc2dbc60c5811315b6cbb81eaa03c3fe5547c",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7559,6 +7559,52 @@
       },
       "remaining": [
         "Actual automatic semantic conflict discovery, explicit prior conclusion revision workflow, real shared records and operational acceptance remain pending. Retain B."
+      ]
+    },
+    {
+      "ids": [
+        "17-19",
+        "17-18"
+      ],
+      "stage": "D9",
+      "scope": "657 explicit prior derived research conclusion re-review via existing local common compose. Selected previous record, all direct parents and optional explicitly checked evidence form the new derived parent set; max 10 rejects rather than omitting. Prior body shown unchanged, revision reason/counterargument, new hypothesis and plan required, previous ID and unverified new record marker in body. Old record kept unchanged and linked in existing parent/child timeline after consent; synthetic test reopens old body and new child. No automatic semantic conclusions, actual server history or real shared data access.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-synthesis-review.mjs",
+          "blob": "4745eb902f04f54191e272fd9bc2e58699bc9bdf"
+        },
+        {
+          "path": "src/ui/shared-synthesis-demo-panel.mjs",
+          "blob": "024c7af5de236f591dbcf833a9894e5ee4b4a1f5"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "efd6476258b44c68addd72025d4f6083215e13fa"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "c6a744be068cb2438c7f356a936bd0591c9d7571"
+        },
+        {
+          "path": "tests/shared-synthesis-review.test.mjs",
+          "blob": "aa37a317cc4cbb1923011a734c3d436f9ab36cd8"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "1725b93e5d967f4effafff5b7f754ffbf1801168"
+        }
+      ],
+      "ci": {
+        "runId": 49685128198,
+        "jobId": 153044350021,
+        "test": "Exact candidate SHA; 27 synthesis/shared/lookup/private draft units, 587-row audit and full existing synthetic shared workspace browser at four widths with previous body re-open and new revision",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Automatic semantic conflict detection/related information discovery beyond explicit links, real persistence, actual conclusion verification and operational acceptance. Retain B."
       ]
     }
   ]
