@@ -1,4 +1,4 @@
-name: Residual 708 manual event selection (NO DEPLOY)
+name: Residual 709 notebook claim classifications (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,20 +11,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8e48732c9cf74ebae31017d33ca6c9a6db902930
+          ref: b113a0148600e86997a94d3402f63ec8bbd2dedc
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "8e48732c9cf74ebae31017d33ca6c9a6db902930"
+        run: test "$(git rev-parse HEAD)" = "b113a0148600e86997a94d3402f63ec8bbd2dedc"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Event discovery and ledger regression
+      - name: Notebook and requirements regression
         run: |
-          node --test tests/phase2-event-discovery.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-event-process.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-event-process.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs --id 23-7
+          node scripts/audit-phase2-requirements.mjs --id 23-79
       - name: Install isolated browser
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
           npx playwright install chromium
-      - name: Browser registration and selected-event regression
-        run: node --test --test-name-pattern='708 manual event|23-113 new notebook|682 optional locally' tests/market-inflection.browser.test.mjs
+      - name: Browser explicit four-type submission and existing draft regression
+        run: node --test --test-name-pattern='709 four notebook|617 existing notebook' tests/market-inflection.browser.test.mjs
