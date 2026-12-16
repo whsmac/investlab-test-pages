@@ -55,3 +55,20 @@ test('23-87 approved event research title and navigation across all sixteen prim
 
 
 test('23-85 four tabs retain single notebook in case detail and results tab navigation',async()=>{const h=await readFile('market-inflection-research.html','utf8');const tabs=[...h.matchAll(/<button\b[^>]*id="evtTab([1-9])"[^>]*>([^<]+)<\/button>/g)];assert.deepEqual(tabs.map(x=>x[1]),['1','2','3','4']);assert.equal(tabs[3][2],'연구성과 및 지식 활용');const p2=h.indexOf('id="evtPanel2"'),p3=h.indexOf('id="evtPanel3"'),p4=h.indexOf('id="evtPanel4"'),nb=h.indexOf('id="nbStudy"');assert.ok(p2<nb&&nb<p3&&p3<p4);assert.equal((h.match(/id="nbStudy"/g)||[]).length,1);assert.ok(h.indexOf('id="nbGoDetail" data-event-tab="2"')>p4);});
+
+test('23-34 approved four core roles remain distinct with later 23-85 fourth-tab title',async()=>{
+ const h=await readFile('market-inflection-research.html','utf8');
+ const tabs=[...h.matchAll(/<button\b[^>]*id="evtTab([1-4])"[^>]*>([^<]+)<\/button>/g)];
+ assert.deepEqual(tabs.map(x=>x[2]),['시장 변곡점 탐색','개별 사건 심층연구','복수 사례 비교연구','연구성과 및 지식 활용']);
+ const p=[1,2,3,4].map(n=>h.indexOf('id="evtPanel'+n+'"'));
+ assert.ok(p[0]>=0&&p.every((x,i)=>i===0||x>p[i-1]));
+ const sections=p.map((start,i)=>h.slice(start,p[i+1]??h.length));
+ for(const [i,section] of sections.entries()){
+  assert.match(tabs[i][0],new RegExp('aria-controls="evtPanel'+(i+1)+'"'));
+  assert.match(section,new RegExp('role="tabpanel" aria-labelledby="evtTab'+(i+1)+'"'));
+ }
+ for(const [i,ids] of [['0',['eventDiscovery','edChart','edRows']],['1',['edDetail','epStudy','nbStudy']],['2',['mcStudy','svStudy','ptStudy']],['3',['riStudy','nbGoDetail']]]){
+  for(const id of ids){assert.ok(sections[Number(i)].includes('id="'+id+'"'),id);assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);}
+ }
+ for(const link of ['long-risk-research.html#policyScenarioLink','model-review.html','knowledge-center.html#compose=11'])assert.ok(sections[3].includes('href="'+link+'"'),link);
+});
