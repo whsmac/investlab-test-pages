@@ -1,4 +1,4 @@
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {manualEventPeriod} from '../analysis/phase2-event-discovery.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
@@ -70,8 +70,23 @@ function renderLinkedEventReview(limit=25){
  }
  if(r.counterEvidence.length>limit){const button=add(root,'button','반대 근거 25건 더 보기 ('+limit+' / '+r.counterEvidence.length+')');button.type='button';button.onclick=()=>renderLinkedEventReview(limit+25);}
 }
+function renderOpposedClaims(limit=25){
+ const root=$('nbOpposedItems'),status=$('nbOpposedStatus');root.replaceChildren();
+ const r=notebookOpposedPriorClaims(view?.records??[],event,{consent:$('nbConsent').checked&&!!view});
+ if(r.status!=='matched'){status.textContent=({'unconnected':'로컬 연구노트 이용 동의 및 기록 연결 필요','event-not-selected':'선택 사건 없음','no-exact-record':'동일 사건의 로컬 연구노트 없음','no-opposed-claims':'조건에 맞는 과거 반대 기록 없음'})[r.status];return;}
+ status.textContent='과거 연구 '+r.matchedResearchCount+'건 · 반대 방향 입력 '+r.items.length+'건 · 독립 검증 0건';
+ for(const x of r.items.slice(0,limit)){
+  const d=add(root,'details');d.dataset.opposedEvidence=x.researchId+'|'+x.evidenceId;
+  add(d,'summary',x.eventDate+' · '+x.title+' · '+labels[x.stance]+' · '+claimTypeLabels[x.claimType]);
+  add(d,'p',x.domainId+' · 동일 문구: '+x.claim);
+  add(d,'p','현재 사건 근거 '+x.matchedSelectedEvidence.map(y=>'v'+y.notebookVersion+' '+y.evidenceId+' ('+labels[y.stance]+')').join(' / '));
+  add(d,'p','과거 연구 '+x.researchId+' · 사건 '+x.eventId+' · 노트 v'+x.notebookVersion+' · 기록 '+x.recordedAt);
+  add(d,'p','선언 출처 '+x.sourceUrl+' · 버전 '+x.sourceVersion+' · 공개 '+x.publishedAt+' · 가용 '+(x.availableAt??'미확인'));
+ }
+ if(r.items.length>limit){const button=add(root,'button','반대 기록 25건 더 보기 ('+limit+' / '+r.items.length+')');button.type='button';button.onclick=()=>renderOpposedClaims(limit+25);}
+}
 function renderEventReviewItems(limit=25){
- renderLinkedEventReview();
+ renderLinkedEventReview();renderOpposedClaims();
  const root=$('nbEventReviewItems'),status=$('nbEventReviewStatus');root.replaceChildren();
  if(!event){status.textContent='선택 사건 없음';return;}
  if(!$('nbConsent').checked||!view){status.textContent='로컬 연구노트 이용 동의 및 기록 연결 필요';return;}

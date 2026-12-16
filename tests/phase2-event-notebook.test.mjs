@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -180,4 +180,13 @@ test('689 notebook research boundary is inclusive on 2000-01-01 and rejects earl
  assert.throws(()=>appendNotebook(p,before,opts),/2000/);
  const imported={format:p.format,entries:[first,before]},serialized=JSON.stringify(imported);
  assert.throws(()=>reviewNotebook(imported,opts),/2000/);assert.equal(JSON.stringify(imported),serialized);assert.equal(JSON.stringify(p),original);
+});
+
+test('699 local prior exact claim opposition: strict event date/index/domain/text, no inference or consent leak',()=>{
+ const claim='synthetic shared claim',ev1=(id,stance,extra={})=>({...ev(id,stance),claim,...extra});
+ const c=(id,date,ticker,evidence)=>entry(id,1,'create',{event:{id:'event-'+id,ticker,date},title:'synthetic '+id,evidence});
+ const entries=[c('selected','2024-03-01','NDX',[ev1('s','supports'),ev1('s2','supports')]),c('past','2020-03-01','NDX',[ev1('opposed','contradicts',{claimType:'verification-result'}),ev1('same','supports'),ev1('context','context'),ev1('different-text','contradicts',{claim:'different'}),ev1('different-domain','contradicts',{domainId:'R05'})]),c('same-day','2024-03-01','NDX',[ev1('same-day','contradicts')]),c('future','2024-03-02','NDX',[ev1('future','contradicts')]),c('other','2020-03-01','SPX',[ev1('other','contradicts')])];
+ const p=entries.reduce((p,e)=>appendNotebook(p,e,opts),emptyNotebook()),records=reviewNotebook(p,opts).records,selected=records[0].event,before=JSON.stringify(records);
+ const q=notebookOpposedPriorClaims(records,selected,{consent:true});assert.equal(q.status,'matched');assert.equal(q.matchedResearchCount,1);assert.equal(q.items.length,1);assert.equal(q.items[0].evidenceId,'opposed');assert.equal(q.items[0].claimType,'verification-result');assert.deepEqual(q.items[0].matchedSelectedEvidence.map(x=>x.evidenceId),['s','s2']);assert.equal(q.sourceVerified,false);assert.equal(q.modelEligible,false);assert.equal(q.independentSourcesVerified,false);assert.equal(JSON.stringify(records),before);
+ assert.equal(notebookOpposedPriorClaims(records,selected).items.length,0);assert.equal(notebookOpposedPriorClaims(records,{...selected,id:'unmatched'},{consent:true}).status,'no-exact-record');assert.equal(notebookOpposedPriorClaims(records,records[1].event,{consent:true}).status,'no-opposed-claims');
 });

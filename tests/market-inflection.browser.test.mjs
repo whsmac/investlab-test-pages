@@ -184,6 +184,7 @@ test('686 exact selected event automatically displays local hypotheses and count
   const ev=(id,stance,claimType)=>({id,domainId:'R04',sourceUrl:'https://example.org/'+id,sourceVersion:'v1',publishedAt:'2019-01-01T00:00:00Z',availableAt:null,claim:'synthetic '+id,stance,...(claimType?{claimType}:{})});
   const e=(researchId,eventId,ticker,evidence)=>({researchId,version:1,action:'create',recordedAt:'2024-04-01T00:00:00Z',event:{id:eventId,ticker,date},title:'synthetic '+researchId,reason:'synthetic',evidence,relatedId:null});
   const packet={format:'INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1',entries:[e('exact',id,'NDX',[ev('hyp','supports','hypothesis'),ev('both','contradicts','hypothesis'),ev('counter','contradicts'),ev('not-review','context','opinion')]),e('near','different-id','NDX',[ev('near-counter','contradicts')]),e('other',id,'SPX',[ev('other-counter','contradicts')])]};
+  packet.entries.push({...e('prior-opposed','earlier-manual','NDX',[{...ev('opposed','contradicts','verification-result'),claim:'synthetic hyp'}]),event:{id:'earlier-manual',ticker:'NDX',date:rows[19].date}});
   const pe=id=>({...ev(id,'contradicts'),indicatorId:null,observedDate:'2019-01-01'});
   const stages=Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]));
   stages.structure={status:'hypothesis',note:'synthetic linked hypothesis',evidenceIds:['linked-counter']};stages.early={status:'hypothesis',note:'synthetic early',evidenceIds:['linked-counter']};
@@ -191,20 +192,20 @@ test('686 exact selected event automatically displays local hypotheses and count
   packet.entries.push({researchId:'exact',version:2,action:'append',recordedAt:'2024-04-02T00:00:00Z',event:null,title:null,reason:'synthetic process attachment',evidence:[],relatedId:null,processRef:{version:1,asOf:'2024-04-01T00:00:00Z',packet:process}});
   const old=structuredClone(packet.entries[0]);old.event.date='1999-12-31';
   await p.locator('#nbFile').setInputFiles({name:'out-of-period.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:packet.format,entries:[old]}))});await p.waitForFunction(()=>document.querySelector('#nbStatus').textContent.includes('2000년 이후'));
-  assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);
+  assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);assert.equal(await p.locator('[data-opposed-evidence]').count(),0);assert.equal(await p.locator('[data-opposed-evidence]').count(),0);
   await p.locator('#nbFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});await p.waitForFunction(()=>document.querySelector('#nbEventReviewStatus').textContent.includes('중복 없는 입력 3건'));
   assert.match(await p.locator('#nbEventReviewStatus').innerText(),/미검증 가설 2건 \/ 반대 근거 2건 \/ 양쪽 해당 1건/);
   assert.deepEqual(await p.locator('[data-event-review-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.eventReviewEvidence)),['hyp','both','counter']);
   assert.match(await p.locator('#nbLinkedReviewStatus').innerText(),/노트 v2 \/ 심층연구 v1.*단계별 가설 2건 \/ 반대 근거 2건/);
-  assert.equal(await p.locator('[data-linked-stage-hypothesis]').count(),2);
+  assert.equal(await p.locator('[data-linked-stage-hypothesis]').count(),2);assert.match(await p.locator('#nbOpposedStatus').innerText(),/과거 연구 1건 · 반대 방향 입력 1건/);assert.deepEqual(await p.locator('[data-opposed-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.opposedEvidence)),['prior-opposed|opposed']);await p.locator('[data-opposed-evidence] > summary').click();assert.match(await p.locator('[data-opposed-evidence]').innerText(),/v1 hyp \(지지\)/);
   assert.deepEqual(await p.locator('[data-linked-counter-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.linkedCounterEvidence)),['linked-counter','unlinked-counter']);
   assert.match(await p.locator('[data-linked-counter-evidence="linked-counter"] > summary').innerText(),/구조적 위험 누적 \/ 초기 이상징후/);
   assert.match(await p.locator('[data-linked-counter-evidence="unlinked-counter"] > summary').innerText(),/단계 미연결/);
   await p.locator('[data-event-review-evidence="both"] > summary').click();assert.match(await p.locator('[data-event-review-evidence="both"]').innerText(),/가용시점 미확인.*실제 진위/s);
   await p.locator('#nbRecord').selectOption('near');assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
-  await p.locator('#evtTab1').click();await open(21);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/동일 사건의 로컬 연구노트 없음/);assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);
+  await p.locator('#evtTab1').click();await open(21);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/동일 사건의 로컬 연구노트 없음/);assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);assert.equal(await p.locator('[data-opposed-evidence]').count(),0);
   await p.locator('#evtTab1').click();await open(20);assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
-  await p.locator('#nbConsent').uncheck();assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/이용 동의/);
+  await p.locator('#nbConsent').uncheck();assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);assert.equal(await p.locator('[data-opposed-evidence]').count(),0);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/이용 동의/);
   assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
  }finally{await c.close();}}finally{await browser.close();}
 });

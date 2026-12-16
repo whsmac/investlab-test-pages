@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "cea53c9c1faa0e38eddd583e290f1d39b6cd96f4",
+  "verifiedDevHead": "68d80eb59fa5180a98da56cff80e408fac625e29",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9418,6 +9418,47 @@
       },
       "remaining": [
         "Official session calendar equivalence, independent other instruments and research hypotheses remain unresolved; retain C."
+      ]
+    },
+    {
+      "ids": [
+        "23-200"
+      ],
+      "stage": "D4",
+      "scope": "698 optional user-declared post-publication result stored in consented personal local review archive, with exact original version and entry hash, observation day later than declared publication and no later than KST review day/current day on UI import, HTTPS source and summary; separate unverified status, no promotion into recurring claims, compound or event pre-cutoff labels; older archives restore unchanged. Actual automatic outcome matching and independent verification not claimed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/briefing-evidence.mjs",
+          "blob": "3c62790a7adc349cd33a20f407ba9ba56f8b74ff"
+        },
+        {
+          "path": "src/analysis/briefing-review-archive.mjs",
+          "blob": "649340f58a828f4cc4849bdb5c17e7799fc120a6"
+        },
+        {
+          "path": "src/ui/briefing-evidence-panel.mjs",
+          "blob": "41f3d37e876e5e9c8223a4a0ca77e9737b43bb70"
+        },
+        {
+          "path": "tests/briefing-review-archive.test.mjs",
+          "blob": "c353a9c2f7e1289b5351560369251c5e07e3110c"
+        },
+        {
+          "path": "tests/knowledge-briefing.browser.test.mjs",
+          "blob": "24902bb739245453ab1e4732b8f49ee1fcc185c4"
+        }
+      ],
+      "ci": {
+        "runId": 49835205535,
+        "jobId": 153553628406,
+        "test": "Exact 698 candidate 74 JS and 1 synthetic browser test across three widths; all passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent source authenticity, automated subsequent-result matching and operational acceptance not verified; retain B. Older app versions may reject newly extended archive records."
       ]
     }
   ],

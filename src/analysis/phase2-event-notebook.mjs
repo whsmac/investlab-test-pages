@@ -56,6 +56,35 @@ export function notebookEventReviewItems(records,event,{consent=false}={}){
  const counts={hypotheses:items.filter(e=>e.hypothesis).length,counterEvidence:items.filter(e=>e.counterEvidence).length,both:items.filter(e=>e.hypothesis&&e.counterEvidence).length,unique:items.length};
  return {...empty,status:items.length?'matched':'no-review-items',items,counts,researchId:r.id,recordStatus:r.status};
 }
+// Retrospective exact-text comparison between independently identified local event records.
+// It identifies declared opposed stances, not semantic equivalence, evidence independence or causality.
+export function notebookOpposedPriorClaims(records,event,{consent=false}={}){
+ const empty={status:'unconnected',items:[],matchedResearchCount:0,sourceVerified:false,independentSourcesVerified:false,modelEligible:false};
+ if(consent!==true)return empty;
+ if(!event)return {...empty,status:'event-not-selected'};
+ const r=exactNotebookEventRecord(records,event);
+ if(!r)return {...empty,status:'no-exact-record'};
+ const key=(e,stance=e.stance)=>JSON.stringify([e.domainId,e.claim,stance]);
+ const anchors=new Map();
+ for(const v of r.versions)for(const e of v.evidence){
+  if(e.stance==='context')continue;
+  const k=key(e),g=anchors.get(k)??[];
+  g.push({evidenceId:e.id,notebookVersion:v.version,stance:e.stance});anchors.set(k,g);
+ }
+ const items=[],researchIds=new Set();
+ for(const other of records){
+  if(other.id===r.id||other.event.ticker!==event.ticker||other.event.date>=event.date)continue;
+  for(const v of other.versions)for(const e of v.evidence){
+   if(e.stance==='context')continue;
+   const match=anchors.get(key(e,e.stance==='supports'?'contradicts':'supports'));
+   if(!match?.length)continue;
+   researchIds.add(other.id);
+   items.push({researchId:other.id,eventId:other.event.id,eventDate:other.event.date,ticker:other.event.ticker,title:other.title,recordStatus:other.status,notebookVersion:v.version,recordedAt:v.recordedAt,evidenceId:e.id,domainId:e.domainId,claim:e.claim,claimType:e.claimType??'unclassified',stance:e.stance,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt,matchedSelectedEvidence:match});
+  }
+ }
+ items.sort((a,b)=>b.eventDate.localeCompare(a.eventDate)||a.researchId.localeCompare(b.researchId)||a.notebookVersion-b.notebookVersion||a.evidenceId.localeCompare(b.evidenceId));
+ return {...empty,status:items.length?'matched':'no-opposed-claims',researchId:r.id,items,matchedResearchCount:researchIds.size};
+}
 // Latest explicitly attached process snapshot only: previous revisions remain in the notebook.
 export function notebookLinkedProcessReview(records,event,{consent=false}={}){
  const empty={status:'unconnected',stageHypotheses:[],counterEvidence:[],sourceVerified:false,modelEligible:false};
