@@ -1,0 +1,26 @@
+name: Residual 720 bidirectional event links (NO DEPLOY)
+on:
+  push:
+    branches: ['ci/phase2-residual-720-event-backlinks-20261217']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Local notebook regressions and traceability
+        run: |
+          node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-event-process.test.mjs tests/audit-phase2-requirements.test.mjs
+          node scripts/audit-phase2-requirements.mjs
+      - name: Synthetic mobile reciprocal navigation
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+          node --test --test-name-pattern='686 exact selected event' tests/market-inflection.browser.test.mjs

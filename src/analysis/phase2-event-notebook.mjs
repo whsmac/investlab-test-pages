@@ -107,7 +107,7 @@ function priorEventSummary(other,event){
 }
 // Resolve only explicitly linked, earlier event records. Link creation and all source
 // times are declarations; this is retrospective navigation, not a similarity model.
-export function notebookLinkedPriorEvents(records,event,{consent=false}={}){
+function notebookLinkedEvents(records,event,{consent=false}={},direction){
  const empty={status:'unconnected',items:[],sourceVerified:false,calendarVerified:false,modelEligible:false};
  if(consent!==true)return empty;
  if(!event)return {...empty,status:'event-not-selected'};
@@ -115,13 +115,20 @@ export function notebookLinkedPriorEvents(records,event,{consent=false}={}){
  if(!r)return {...empty,status:'no-exact-record'};
  const items=[];
  for(const other of records){
-  if(other.id===r.id||other.event.date>=event.date||!r.relatedIds.includes(other.id))continue;
+  if(other.id===r.id||!r.relatedIds.includes(other.id)||!other.relatedIds.includes(r.id)||(direction==="prior"?other.event.date>=event.date:other.event.date<=event.date))continue;
   const link=[...r.versions.filter(v=>v.relatedId===other.id).map(v=>({researchId:r.id,version:v.version,recordedAt:v.recordedAt})),...other.versions.filter(v=>v.relatedId===r.id).map(v=>({researchId:other.id,version:v.version,recordedAt:v.recordedAt}))];
   if(link.length!==1)continue; // verified notebook has exactly one direct link declaration
   items.push({...priorEventSummary(other,event),link:link[0]});
  }
- items.sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
- return {...empty,status:items.length?'matched':'no-linked-prior-events',researchId:r.id,items};
+ items.sort((a,b)=>(direction==="prior"?b.event.date.localeCompare(a.event.date):a.event.date.localeCompare(b.event.date))||a.researchId.localeCompare(b.researchId));
+ return {...empty,status:items.length?'matched':direction==="prior"?'no-linked-prior-events':'no-linked-later-events',researchId:r.id,items};
+}
+export function notebookLinkedPriorEvents(records,event,options={}){
+ return notebookLinkedEvents(records,event,options,"prior");
+}
+// Strictly later direct records are retrospective backlinks, never prior evidence.
+export function notebookLinkedLaterEvents(records,event,options={}){
+ return notebookLinkedEvents(records,event,options,"later");
 }
 // Retrospective local discovery only: same index, earlier date and explicitly shared
 // notebook evidence domain. This is a review hint, not a semantic match or source validation.

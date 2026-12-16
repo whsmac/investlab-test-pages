@@ -1,4 +1,4 @@
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookRelatedPriorEvents,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
@@ -87,13 +87,13 @@ function renderOpposedClaims(limit=25){
 function closePriorEventDialog(){const d=$('nbPriorEventDialog');if(d){if(d.open)d.close();d.remove();}}
 function showPriorEventDialog(id,kind='direct'){
  closePriorEventDialog();
- const result=(kind==='domain'?notebookRelatedPriorEvents:notebookLinkedPriorEvents)(view?.records??[],event,{consent:$('nbConsent').checked&&!!view});
+ const result=(kind==='domain'?notebookRelatedPriorEvents:kind==='later'?notebookLinkedLaterEvents:notebookLinkedPriorEvents)(view?.records??[],event,{consent:$('nbConsent').checked&&!!view});
  const x=result.items.find(v=>v.researchId===id),r=view?.records.find(v=>v.id===id);if(!x||!r)return;
  const d=document.createElement('dialog');d.id='nbPriorEventDialog';d.setAttribute('aria-labelledby','nbPriorEventTitle');d.style.cssText='box-sizing:border-box;width:min(92vw,720px);max-width:92vw;max-height:84vh;overflow:auto;overflow-wrap:anywhere;background:#101b30;color:#edf3ff;border:1px solid #50617d;border-radius:10px;padding:16px';
  const h=add(d,'h3',x.title);h.id='nbPriorEventTitle';const close=add(d,'button','닫기');close.type='button';close.onclick=closePriorEventDialog;
  add(d,'p',x.event.ticker+' · 사건일 '+x.event.date+' · 사건 '+x.event.id+' · 연구 '+x.researchId+' · v'+x.version+' · '+labels[x.recordStatus]);
  if(kind==='domain')add(d,'p','자동 조회 후보 · 공통 선언 위험분야 '+x.sharedDomains.join(', ')+' · 직접 연결 아님 · 유사성·인과·당시 가용성 미검증');
- else add(d,'p','직접 연결 선언: '+x.link.researchId+' v'+x.link.version+' · '+x.link.recordedAt+' · 사후 조회, 당시 가용성 미검증');
+ else add(d,'p',(kind==='later'?'이후 사건 역방향 조회 · 사전 근거 아님 · ':'')+'직접 연결 선언: '+x.link.researchId+' v'+x.link.version+' · '+x.link.recordedAt+' · 사후 조회, 당시 가용성 미검증');
  add(d,'p',x.manualPeriod?'사용자 지정 연구구간 '+x.manualPeriod.from+' ~ '+x.manualPeriod.to+' · 식별자 기준, 관측 검증 전':x.declaredPeriod?'사용자 선언 연구구간 '+x.declaredPeriod.from+' ~ '+x.declaredPeriod.to+' · v'+x.declaredPeriod.version+' · 관측 검증 전':'사용자 지정 연구구간 미등록 · 날짜 추정 없음');
  if(!x.observations.length)add(d,'p','연결 심층연구/후속 관측 미등록');
  for(const p of x.observations){
@@ -105,26 +105,33 @@ function showPriorEventDialog(id,kind='direct'){
  add(d,'p','현재 탭 로컬 기록 · 당시 정보, 독립 출처, 거래일, 인과 및 모델 활용 미검증');
  d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
 }
-function renderLinkedPriorEvents(limit=25,domainLimit=25){
+function renderLinkedPriorEvents(limit=25,domainLimit=25,laterLimit=25){
  closePriorEventDialog();
  const root=$('nbPriorEventItems'),status=$('nbPriorEventStatus');root.replaceChildren();
  const records=view?.records??[],options={consent:$('nbConsent').checked&&!!view};
- const result=notebookLinkedPriorEvents(records,event,options),related=notebookRelatedPriorEvents(records,event,options);
+ const result=notebookLinkedPriorEvents(records,event,options),related=notebookRelatedPriorEvents(records,event,options),later=notebookLinkedLaterEvents(records,event,options);
  if(['unconnected','event-not-selected','no-exact-record'].includes(result.status)){status.textContent=({'unconnected':'로컬 연구노트 이용 동의 및 기록 연결 필요','event-not-selected':'선택 사건 없음','no-exact-record':'동일 사건의 로컬 연구노트 없음'})[result.status];return;}
- status.textContent='직접 연결된 이전 사건 '+result.items.length+'건 · 공통 위험분야 자동 조회 후보 '+related.items.length+'건 · 검증된 유사 사례 아님';
+ status.textContent='직접 연결된 이전 사건 '+result.items.length+'건 · 공통 위험분야 자동 조회 후보 '+related.items.length+'건 · 직접 연결된 이후 사건 '+later.items.length+'건 · 검증된 유사 사례 아님';
  if(result.items.length){
   for(const x of result.items.slice(0,limit)){
    const b=add(root,'button',x.event.date+' · '+x.event.ticker+' · '+x.title+' · v'+x.version+(x.sameTicker?'':' · 다른 지수'));b.type='button';b.dataset.priorResearch=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId);
   }
-  if(result.items.length>limit){const b=add(root,'button','직접 연결 25건 더 보기 ('+limit+' / '+result.items.length+')');b.type='button';b.onclick=()=>renderLinkedPriorEvents(limit+25,domainLimit);}
+  if(result.items.length>limit){const b=add(root,'button','직접 연결 25건 더 보기 ('+limit+' / '+result.items.length+')');b.type='button';b.onclick=()=>renderLinkedPriorEvents(limit+25,domainLimit,laterLimit);}
  }
  if(related.items.length){
   const group=add(root,'section');add(group,'h5','공통 위험분야 자동 조회 후보 (미연결)');
   for(const x of related.items.slice(0,domainLimit)){
    const b=add(group,'button',x.event.date+' · '+x.event.ticker+' · '+x.title+' · '+x.sharedDomains.join(', '));b.type='button';b.dataset.priorCandidate=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId,'domain');
   }
-  if(related.items.length>domainLimit){const b=add(group,'button','후보 25건 더 보기 ('+domainLimit+' / '+related.items.length+')');b.type='button';b.onclick=()=>renderLinkedPriorEvents(limit,domainLimit+25);}
+  if(related.items.length>domainLimit){const b=add(group,'button','후보 25건 더 보기 ('+domainLimit+' / '+related.items.length+')');b.type='button';b.onclick=()=>renderLinkedPriorEvents(limit,domainLimit+25,laterLimit);}
  }else if(related.status==='no-evidence-domains')add(root,'p','자동 조회: 현재 연구에 선언된 노트 근거 위험분야 없음');
+ if(later.items.length){
+  const group=add(root,'section');add(group,'h5','직접 연결된 이후 사건 (사후 조회 · 사전 근거 아님)');
+  for(const x of later.items.slice(0,laterLimit)){
+   const b=add(group,'button',x.event.date+' · '+x.event.ticker+' · '+x.title+' · v'+x.version+(x.sameTicker?'':' · 다른 지수'));b.type='button';b.dataset.laterResearch=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId,'later');
+  }
+  if(later.items.length>laterLimit){const b=add(group,'button','이후 연결 25건 더 보기 ('+laterLimit+' / '+later.items.length+')');b.type='button';b.onclick=()=>renderLinkedPriorEvents(limit,domainLimit,laterLimit+25);}
+ }
 }
 function renderEventReviewItems(limit=25){
  renderLinkedEventReview();renderOpposedClaims();renderLinkedPriorEvents();

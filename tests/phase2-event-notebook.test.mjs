@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookRelatedPriorEvents,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -260,4 +260,21 @@ test('716 explicit automatic-event study bounds are versioned declarations, not 
  const auto={id:'other-auto',ticker:'NDX',date:'2024-03-01'};
  const created=appendNotebook(p,entry('auto',1,'create',{event:auto,title:'auto',periodRef}),opts);
  assert.equal(notebookResearchPeriods(reviewNotebook(created,opts).records.at(-1)).latest.version,1);
+});
+
+test('720 reciprocal direct later-event navigation keeps historical evidence separate',()=>{
+ const original=base(),p=appendNotebook(original,entry('recent',2,'append',{relatedId:'old'}),opts);
+ const before=JSON.stringify(p),{records}=reviewNotebook(p,opts),[old,recent]=records;
+ const future=notebookLinkedLaterEvents(records,old.event,{consent:true});
+ const past=notebookLinkedPriorEvents(records,recent.event,{consent:true});
+ assert.deepEqual(future.items.map(x=>x.researchId),['recent']);
+ assert.deepEqual(past.items.map(x=>x.researchId),['old']);
+ assert.deepEqual(future.items[0].link,past.items[0].link);
+ assert.equal(future.items[0].link.researchId,'recent');
+ assert.equal(future.modelEligible,false);assert.equal(future.sourceVerified,false);
+ assert.equal(notebookLinkedLaterEvents(records,recent.event,{consent:true}).items.length,0);
+ assert.equal(notebookLinkedPriorEvents(records,old.event,{consent:true}).items.length,0);
+ assert.equal(notebookLinkedLaterEvents(records,old.event,{consent:false}).items.length,0);
+ assert.equal(notebookLinkedLaterEvents(records,{...old.event,id:'near'},{consent:true}).status,'no-exact-record');
+ assert.equal(JSON.stringify(p),before);
 });

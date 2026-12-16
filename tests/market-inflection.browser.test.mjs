@@ -177,7 +177,7 @@ test('686 exact selected event automatically displays local hypotheses and count
   const requests=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push(u.href);if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
   await p.locator('#edManual summary').click();await p.locator('#edCsvSource').fill('합성 시험');await p.locator('#edCsvConsent').check();await p.locator('#edCsvFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close\n'+rows.map(r=>r.date+','+r.close).join('\n'))});await p.waitForFunction(()=>document.querySelector('#edCsvStatus').textContent.includes('서버 전송 없음'));
-  const open=async i=>{if(!(await p.locator('#edManualEvent').evaluate(e=>e.open)))await p.locator('#edManualEvent summary').click();await p.locator('#edManualEventTicker').selectOption('NDX');await p.locator('#edManualEventFrom').fill(rows[i-10].date);await p.locator('#edManualEventDate').fill(rows[i].date);await p.locator('#edManualEventTo').fill(rows[i+5].date);await p.locator('#edManualEventOpen').click();};
+  const open=async (i,from=rows[i-10].date)=>{if(!(await p.locator('#edManualEvent').evaluate(e=>e.open)))await p.locator('#edManualEvent summary').click();await p.locator('#edManualEventTicker').selectOption('NDX');await p.locator('#edManualEventFrom').fill(from);await p.locator('#edManualEventDate').fill(rows[i].date);await p.locator('#edManualEventTo').fill(rows[i+5].date);await p.locator('#edManualEventOpen').click();};
   await open(20);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/동의 및 기록 연결 필요/);
   const eventText=await p.locator('#nbEvent').textContent(),id=eventText.split(' · ').at(-1),date=rows[20].date;
   await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();
@@ -205,6 +205,15 @@ test('686 exact selected event automatically displays local hypotheses and count
   assert.match(await p.locator('[data-linked-counter-evidence="linked-counter"] > summary').innerText(),/구조적 위험 누적 \/ 초기 이상징후/);
   assert.match(await p.locator('[data-linked-counter-evidence="unlinked-counter"] > summary').innerText(),/단계 미연결/);
   await p.locator('[data-event-review-evidence="both"] > summary').click();assert.match(await p.locator('[data-event-review-evidence="both"]').innerText(),/가용시점 미확인.*실제 진위/s);
+  // The earlier exact manual identity detours to the later linked record, but never treats it as prior evidence.
+  await p.locator('#evtTab1').click();await open(19,rows[10].date);
+  assert.equal(await p.locator('[data-prior-research]').count(),0);
+  assert.deepEqual(await p.locator('[data-later-research]').evaluateAll(ns=>ns.map(n=>n.dataset.laterResearch)),['exact']);
+  await p.locator('[data-later-research="exact"]').click();await p.locator('#nbPriorEventDialog').waitFor({state:'visible'});
+  assert.match(await p.locator('#nbPriorEventDialog').innerText(),/이후 사건 역방향 조회 · 사전 근거 아님.*exact v3/s);
+  await p.locator('#nbPriorEventDialog button').click();
+  await p.locator('#evtTab1').click();await open(20);
+  assert.equal(await p.locator('[data-later-research]').count(),0);
   await p.locator('#nbRecord').selectOption('near');assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
   await p.locator('[data-prior-research="prior-opposed"]').click();await p.evaluate(()=>document.querySelector('#nbPriorEventDialog').close());await p.locator('#evtTab1').click();await open(21);assert.equal(await p.locator('[data-prior-research]').count(),0);assert.equal(await p.locator('[data-prior-candidate]').count(),0);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/동일 사건의 로컬 연구노트 없음/);assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);assert.equal(await p.locator('[data-opposed-evidence]').count(),0);
   await p.locator('#evtTab1').click();await open(20);assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
