@@ -2,7 +2,7 @@
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {RISK_DOMAINS} from './phase2-core-indicators.mjs';
 import {reviewEventProcess,compareEventProcessRevisions} from './phase2-event-process.mjs';
-import {splitEventRows,followEvent} from './phase2-event-discovery.mjs';
+import {splitEventRows,followEvent,manualEventPeriod} from './phase2-event-discovery.mjs';
 import {reviewIndexContribution} from './phase2-index-contribution.mjs';
 export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
 export const ACTIONS=Object.freeze(['create','append','complete','reopen']);
@@ -84,6 +84,31 @@ export function notebookOpposedPriorClaims(records,event,{consent=false}={}){
  }
  items.sort((a,b)=>b.eventDate.localeCompare(a.eventDate)||a.researchId.localeCompare(b.researchId)||a.notebookVersion-b.notebookVersion||a.evidenceId.localeCompare(b.evidenceId));
  return {...empty,status:items.length?'matched':'no-opposed-claims',researchId:r.id,items,matchedResearchCount:researchIds.size};
+}
+// Resolve only explicitly linked, earlier event records. Link creation and all source
+// times are declarations; this is retrospective navigation, not a similarity model.
+export function notebookLinkedPriorEvents(records,event,{consent=false}={}){
+ const empty={status:'unconnected',items:[],sourceVerified:false,calendarVerified:false,modelEligible:false};
+ if(consent!==true)return empty;
+ if(!event)return {...empty,status:'event-not-selected'};
+ const r=exactNotebookEventRecord(records,event);
+ if(!r)return {...empty,status:'no-exact-record'};
+ const items=[];
+ for(const other of records){
+  if(other.id===r.id||other.event.date>=event.date||!r.relatedIds.includes(other.id))continue;
+  const link=[...r.versions.filter(v=>v.relatedId===other.id).map(v=>({researchId:r.id,version:v.version,recordedAt:v.recordedAt})),...other.versions.filter(v=>v.relatedId===r.id).map(v=>({researchId:other.id,version:v.version,recordedAt:v.recordedAt}))];
+  if(link.length!==1)continue; // verified notebook has exactly one direct link declaration
+  const manualPeriod=manualEventPeriod(other.event);
+  const latestFollow=new Map();
+  for(const v of other.versions)if(v.followRef)latestFollow.set(v.followRef.processNotebookVersion,v);
+  const observations=other.versions.filter(v=>v.processRef).map(v=>{
+   const follow=latestFollow.get(v.version);
+   return {processNotebookVersion:v.version,processVersion:v.processRef.version,processAsOf:v.processRef.asOf,follow:follow?{notebookVersion:follow.version,recordedAt:follow.recordedAt,from:follow.followRef.rows[0].date,lastObservation:follow.followRef.rows.at(-1).date,through:follow.followRef.through,observedCount:follow.followRef.rows.length-1,source:follow.followRef.source}:null};
+  });
+  items.push({researchId:other.id,title:other.title,event:clone(other.event),recordStatus:other.status,version:other.versions.length,evidenceCount:other.evidence.length,sameTicker:other.event.ticker===event.ticker,link:link[0],manualPeriod,observations});
+ }
+ items.sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
+ return {...empty,status:items.length?'matched':'no-linked-prior-events',researchId:r.id,items};
 }
 // Latest explicitly attached process snapshot only: previous revisions remain in the notebook.
 export function notebookLinkedProcessReview(records,event,{consent=false}={}){

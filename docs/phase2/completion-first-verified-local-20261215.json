@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "68d80eb59fa5180a98da56cff80e408fac625e29",
+  "verifiedDevHead": "638b3e3b3ede24da83238a2e211b3bd1905952c4",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9459,6 +9459,47 @@
       },
       "remaining": [
         "Actual independent source authenticity, automated subsequent-result matching and operational acceptance not verified; retain B. Older app versions may reject newly extended archive records."
+      ]
+    },
+    {
+      "ids": [
+        "23-143"
+      ],
+      "stage": "D4",
+      "scope": "699 consented local exact earlier-event lookup for opposed user-declared stance with same index, risk domain and exact claim text. Strict earlier event date, exact selected notebook identity, matching selected evidence versions, no cross-index, same-day, future or context matches. Not semantic equivalence, causal inference, independent sources or actual verified comparison.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "ea31fd40005d00efa03edb76ec8ad74112608e86"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "2457a90690247d2174e84a5d2f14da057a62192f"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "e313d7748026e4ee826a21ec4759766b80c55dba"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "aeb1b70b1e7a313cffc405e2ce59c00d9a127caa"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "3fb1c879d07ea5b7af3c572305cffff6d3d1675f"
+        }
+      ],
+      "ci": {
+        "runId": 49835770112,
+        "jobId": 153555654035,
+        "test": "Exact 699 candidate 78 JS and one targeted synthetic browser test, passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Authenticated opposite cases, semantic retrieval, durable server archive and operational acceptance unresolved; retain B."
       ]
     }
   ],
