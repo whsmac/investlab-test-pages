@@ -51,3 +51,12 @@ test('Cboe guard rejects sharing, trading, derivative product, cross-source vali
  for(const k of Object.keys(cboe.currentProjectScope.blocked)){const b=structuredClone(cboe);b.currentProjectScope.blocked[k]=false;assert.ok(auditCboeProjectScope(b).issues.length,k);}
  for(const mutate of [b=>b.licenseObtained=true,b=>b.currentProjectScope.providerConsentObtained=true,b=>b.currentProjectScope.fredVixclsAuthorized=true,b=>b.currentProjectScope.existingFilesOnly.push('VIXCLS.csv'),b=>b.currentProjectScope.heldGates.pop(),b=>b.currentProjectScope.escalateBeforeAnyExpandedUse=false,b=>b.historicalDecisions.personalResearch='authorized']){const b=structuredClone(cboe);mutate(b);assert.ok(auditCboeProjectScope(b).issues.length);}
 });
+
+test('private A-01 Cboe execution metadata has no source or derived financial values and cannot imply acceptance',()=>{
+ const m=JSON.parse(read('a01-cboe-private-offline-review-671-20261216.json'));
+ assert.deepEqual(Object.keys(m).sort(),['asOf','execution','existingSourceNames','format','limitations','method','notes','previousHold','requestedResearchWindow','reviewCode','scopeReference'].sort());
+ assert.equal(m.format,'INVESTLAB_A01_CBOE_PRIVATE_REVIEW_METADATA_V1');assert.deepEqual(m.existingSourceNames,['VIX_History.csv','VXN_History.csv']);assert.deepEqual(m.requestedResearchWindow,{from:'2023-12-16',to:'2026-12-16'});
+ for(const key of ['localOnly','existingFilesOnly','eachSourceIndependently','reviewExecuted','readOnly'])assert.equal(m.execution[key],true);
+ for(const key of ['sourceValuesPublished','derivedValuesPublished','resultFileCreated','rawDataUploaded','derivedDataUploaded','otherSourceUsed','downloadedNewData','automaticCollection','actualModelOrTradingUse'])assert.equal(m.execution[key],false);
+ assert.equal(Object.keys(m.execution).length,14);assert.ok(Object.values(m.limitations).every(v=>v===false));assert.equal(m.scopeReference.path,'docs/phase2/cboe-source-rights-review-20261215.json');
+});

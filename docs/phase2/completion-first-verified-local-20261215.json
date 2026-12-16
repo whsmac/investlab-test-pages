@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "2656670a853a9c4ad7c9b0ae2169bc5634112e37",
+  "verifiedDevHead": "89e62ddc06e8c0883e3a44f699878e990725a777",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3580,6 +3580,44 @@
       "remaining": [
         "Individual incomplete requirements, authenticity of external research evidence and formal operational acceptance tracked independently. Recorded historical CI metadata is not a fresh rerun of every prior test."
       ]
+    },
+    {
+      "id": "23-185",
+      "stage": "D4",
+      "original": "확정 수정의견 간 충돌 및 변경 이력 관리",
+      "scope": "Approved archived source-23-175-186-prior-development-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e, blob 723a5ddaf067e0600c11cc5630949367fbcd4623, section 3. All eight approved conflict-resolution topics recorded in linked management register: graph 3mo and replacement 23-107→23-136, list 1mo, research 3yr, historic 2000+ and archive target, module 11 retrospective role, provisional move thresholds, institutional hypotheses, browser/server storage separation. Exact canonical IDs, policy controls, previous/next history and no operational authorization widening are checked; unknown/missing/duplicate/contradictory resolutions fail. This verifies management mechanism, not underlying eight features or automatic future semantic conflict detection.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "docs/phase2/approved-requirement-conflict-register-20261216.json",
+          "blob": "5843cf28e3da1c955d07e8f3e53087b365a8b137"
+        },
+        {
+          "path": "scripts/audit-phase2-requirements.mjs",
+          "blob": "3b6c30455a53e41ae0989d6b895d254d6531e90b"
+        },
+        {
+          "path": "tests/phase2-completion-ledger-audit.test.mjs",
+          "blob": "7bfeec75c5351c2485345a351e1c94d2e3e0ce98"
+        },
+        {
+          "path": "docs/phase2/requirements-traceability.csv",
+          "blob": "c41176e221ea01c9652aaf6145fba58e603b1051"
+        }
+      ],
+      "ci": {
+        "runId": 49726880574,
+        "jobId": 153183455711,
+        "test": "Exact 670 candidate; 37 structural, correspondence, scope and conflict tests; 587 canonical row fingerprint and 8-topic register retained; 7 existing synthetic volatility fixture tests.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Future semantic conflicts require explicit approved decisions; actual underlying functionality, external data, server operation, and formal user acceptance remain individually pending."
+      ]
     }
   ],
   "pending": [
@@ -3612,11 +3650,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 84,
+    "developmentCompletionVerified": 85,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 84,
-      "B": 200,
+      "A": 85,
+      "B": 199,
       "C": 198,
       "D": 53
     }

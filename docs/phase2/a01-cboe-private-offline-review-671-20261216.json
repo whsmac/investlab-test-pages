@@ -1,0 +1,54 @@
+{
+  "format": "INVESTLAB_A01_CBOE_PRIVATE_REVIEW_METADATA_V1",
+  "asOf": "2026-12-16",
+  "scopeReference": {
+    "path": "docs/phase2/cboe-source-rights-review-20261215.json",
+    "blob": "7df77256d83b51074e9b51dc1ced037407530578",
+    "decisionCommit": "89e62ddc06e8c0883e3a44f699878e990725a777"
+  },
+  "previousHold": {
+    "path": "docs/phase2/a01-volatility-source-scope-hold-661-20261216.json",
+    "blob": "84d6949c06d006e576ad22b485192b40976bdf36"
+  },
+  "requestedResearchWindow": {
+    "from": "2023-12-16",
+    "to": "2026-12-16"
+  },
+  "existingSourceNames": [
+    "VIX_History.csv",
+    "VXN_History.csv"
+  ],
+  "method": "Single-source read-only private in-memory review of each existing file; chronological date, duplicate, schema, weekday, positive finite OHLC, bounds, gap screen, and retrospective intraday/close distinction using existing review function; no cross-source verification or new index, product, service, or trading threshold.",
+  "reviewCode": {
+    "path": "scripts/review_vix_intraday_persistence.py",
+    "blob": "4877fe1ebbdadd3252536c1160ec37bc174eb740"
+  },
+  "execution": {
+    "localOnly": true,
+    "existingFilesOnly": true,
+    "eachSourceIndependently": true,
+    "reviewExecuted": true,
+    "readOnly": true,
+    "sourceValuesPublished": false,
+    "derivedValuesPublished": false,
+    "resultFileCreated": false,
+    "rawDataUploaded": false,
+    "derivedDataUploaded": false,
+    "otherSourceUsed": false,
+    "downloadedNewData": false,
+    "automaticCollection": false,
+    "actualModelOrTradingUse": false
+  },
+  "limitations": {
+    "sourceIdentityIndependentlyVerified": false,
+    "exchangeCalendarVerified": false,
+    "providerWrittenConsentEstablished": false,
+    "actualPerformanceOrPredictionValidation": false,
+    "empiricalCompletionCredit": false,
+    "operationalAcceptance": false
+  },
+  "notes": [
+    "This repository record is execution-scope metadata only; no source rows, financial series values, derived series, descriptive statistic counts, or result payloads are stored here.",
+    "Actual review remains educational and private. VIXCLS/FRED, sharing, commercial services, trading, derivative indices/products/services, and uses beyond the recorded scope remain held. Escalate before any expanded use."
+  ]
+}
