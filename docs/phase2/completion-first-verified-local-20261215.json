@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "4d0442b6b9c7ce3557869907ac61ffe6d2168f92",
+  "verifiedDevHead": "63cfdf0ca9e8e9d737897d820bea97997d6b5146",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8821,6 +8821,47 @@
       },
       "remaining": [
         "Permanent globally reconciled event identity and same-cause evidence are unverified; B route unchanged. No actual research/operational acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-60"
+      ],
+      "stage": "D4",
+      "scope": "682 optional existing manual CSV rows with a declared provider volume definition/unit; raw volume exclusively held in module-private WeakMap keyed by parsed local series, not serialized with price rows. Detail displays event/compound signal-date raw descriptive volume versus exact prior 20 supplied observations within same price segment; missing/current zero/zero baseline distinguished; no future or pre-2000 values, no automatic trigger or risk score. Existing 16-domain/40-indicator research remains separate, actual licensed volume unconfirmed; NASDAQ100.csv header contains date/index only, S&P500 RTF volume field not confirmed. No new collection or Cboe scope expansion.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-manual-event-csv.mjs",
+          "blob": "1706322b3935d7b2f162d404b9dbab480cae486e"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "2c10d7c4c2b04bc39421814391a839775dfce35f"
+        },
+        {
+          "path": "tests/phase2-manual-event-csv.test.mjs",
+          "blob": "bde990fb5acdefabacb89da22fe16b922baaad3e"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "7f074fbf0a7615e07a0ca85c3a25428d9ff365bf"
+        },
+        {
+          "path": "docs/phase2/compound-volume-evidence-682-20261216.json",
+          "blob": "32989a441fa55bdf635c7a45aa2bcf9c4fc5073c"
+        }
+      ],
+      "ci": {
+        "runId": 49731485593,
+        "jobId": 153198382320,
+        "test": "Exact 682: 103 unit/ledger and 11 browser tests, 114 total, canonical approved text preserved; synthetic file only.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authorized index/proxy volume, source exact definition/unit/availability/calendar and combined 16-domain actual evidence not confirmed; no actual empirical or operational acceptance. B route unchanged."
       ]
     }
   ],

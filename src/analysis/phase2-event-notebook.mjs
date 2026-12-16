@@ -6,6 +6,13 @@ import {splitEventRows,followEvent} from './phase2-event-discovery.mjs';
 import {reviewIndexContribution} from './phase2-index-contribution.mjs';
 export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
 export const ACTIONS=Object.freeze(['create','append','complete','reopen']);
+// Classification is the author's declared statement type, not authentication or adjudication.
+export const NOTEBOOK_CLAIM_TYPES=Object.freeze(['fact-claim','opinion','hypothesis','verification-result']);
+export function summarizeNotebookClaimTypes(record){
+ const counts=Object.fromEntries([...NOTEBOOK_CLAIM_TYPES,'unclassified'].map(k=>[k,0]));
+ for(const e of record.evidence){const type=e.claimType??'unclassified';req(Object.hasOwn(counts,type),'주장 구분 오류');counts[type]++;}
+ return {counts,verifiedFacts:0,verifiedResults:0,sourceVerified:false};
+}
 const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,160}$/.test(s);
@@ -54,7 +61,8 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   if(e.relatedId!==null)req(['append','reopen'].includes(e.action)&&token(e.relatedId)&&e.relatedId!==e.researchId&&records.has(e.relatedId)&&!links.get(e.researchId)?.has(e.relatedId),'관련 연구 연결 오류 또는 중복');
   const own=old?new Set(old.evidence.map(x=>x.sourceUrl+'\u0000'+x.sourceVersion+'\u0000'+x.claim+'\u0000'+x.stance)):new Set();
   for(const v of e.evidence){
-   req(exact(v,['id','domainId','sourceUrl','sourceVersion','publishedAt','availableAt','claim','stance'])&&token(v.id)&&domains.has(v.domainId)&&https(v.sourceUrl)&&token(v.sourceVersion)&&note(v.claim)&&['supports','contradicts','context'].includes(v.stance),'근거 형식 오류');
+   const evidenceFields=['id','domainId','sourceUrl','sourceVersion','publishedAt','availableAt','claim','stance'];
+   req((exact(v,evidenceFields)||exact(v,[...evidenceFields,'claimType'])&&NOTEBOOK_CLAIM_TYPES.includes(v.claimType))&&token(v.id)&&domains.has(v.domainId)&&https(v.sourceUrl)&&token(v.sourceVersion)&&note(v.claim)&&['supports','contradicts','context'].includes(v.stance),'근거 형식 오류');
    const pub=instant(v.publishedAt),av=v.availableAt===null?null:instant(v.availableAt);req(pub!==null&&pub<=t&&(v.availableAt===null||av!==null&&av>=pub&&av<=t),'근거 공개/가용시각 오류');
    const id=e.researchId+'\u0000'+v.id,k=v.sourceUrl+'\u0000'+v.sourceVersion+'\u0000'+v.claim+'\u0000'+v.stance;
    req(!evidenceKeys.has(id)&&!own.has(k),'기존 근거 덮어쓰기 또는 중복');evidenceKeys.add(id);own.add(k);
