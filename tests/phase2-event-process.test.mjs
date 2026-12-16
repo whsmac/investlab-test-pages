@@ -67,3 +67,15 @@ test('review triage separates material changes from duplicate-only and unlinked 
  q=structuredClone(p);q.stages.structure.evidenceIds=q.stages.structure.evidenceIds.filter(id=>id!=='counter');v=run(q);assert.equal(v.status,'research-review-candidate');assert.deepEqual(v.removedCounterRefs,[{stageId:'structure',evidenceId:'counter'}]);assert.ok(v.reasons.includes('counterevidence-reference-removed'));
  assert.equal(v.automaticReanalysis,false);assert.equal(v.modelEligible,false);assert.equal(v.alertEligible,false);
 });
+
+test('689 process and portable history enforce the same inclusive event and observed-date research floor',()=>{
+ const make=date=>{const e={...event,date};return {e,packet:{...structuredClone(p),eventDate:date}};};
+ const b=make('2000-01-01'),old=make('1999-12-31'),o={...opt,event:b.e};
+ assert.equal(reviewEventProcess(b.packet,o).stages.length,6);
+ assert.throws(()=>reviewEventProcess(old.packet,{...opt,event:old.e}),/2000/);
+ const history={format:PROCESS_HISTORY_FORMAT,event:old.e,versions:[{version:1,asOf:opt.asOf,packet:old.packet}]},original=JSON.stringify(history);
+ assert.throws(()=>readEventProcessHistory(history,{...opt,event:old.e}),/2000/);assert.equal(JSON.stringify(history),original);
+ const before=structuredClone(b.packet);before.evidence.push(ev('out-of-period','1999-12-31','1999-12-31T13:00:00Z'));
+ assert.throws(()=>reviewEventProcess(before,o),/2000/);
+ const on=structuredClone(b.packet);on.evidence.push(ev('boundary','2000-01-01','2000-01-01T13:00:00Z'));assert.equal(reviewEventProcess(on,o).stages.length,6);
+});

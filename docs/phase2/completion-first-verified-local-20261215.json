@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "828fd5d7dd2a2ffa45f3fc5bc907372e488d5551",
+  "verifiedDevHead": "71ee2cf86af935f778cdef80ddf4ab2c68edf4a8",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9057,6 +9057,47 @@
       },
       "remaining": [
         "Actual independent source provenance, release timing/vintage, 640 discrepancy, calendar and real prediction performance remain unverified; no operational acceptance or reclassification."
+      ]
+    },
+    {
+      "ids": [
+        "23-98"
+      ],
+      "stage": "D4",
+      "scope": "688 exact selected event notebook review additionally renders the latest explicitly attached six-stage process snapshot: stage hypotheses and distinct contrary evidence (including stage-unlinked evidence) with notebook/process version and declaration time; each evidence ID appears once within linked process even when several stages reference it. Separate direct notebook review remains unchanged, no combined counts across records. Consent withdrawal and event switch clear details; older linked versions remain in notebook history.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "76aa9002fc0f0403a79045428d2907104ec7b7f3"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "cb6ec1aa3481f56a9c7c18fb79de33b906d4d927"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "f113dd5317c5ab1a1d6063405405f9ced474e870"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "a29f0afea13955d6f2a445e8532ea329f29aa1b0"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "b1e2bcfd1c436ae0eb6417c63ce55dfcb9ffb58f"
+        }
+      ],
+      "ci": {
+        "runId": 49776789088,
+        "jobId": 153349363443,
+        "test": "Exact 688 SHA: 67 JS including ledger and 10 synthetic browser tests, total 77, failures 0.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared/semantic research search, authentic independently verified source records and permanent storage remain pending. No global search or operational acceptance."
       ]
     }
   ],

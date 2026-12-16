@@ -169,3 +169,15 @@ test('688 latest attached exact process snapshot shows stage hypotheses and uniq
  assert.equal(notebookLinkedProcessReview(view.records,view.records.find(r=>r.id==='old').event,{consent:true}).status,'no-linked-process');
  assert.equal(JSON.stringify(a),before);assert.equal(view.records.find(r=>r.id==='recent').versions[1].processRef.packet.stages.structure.note,'old note');
 });
+
+test('689 notebook research boundary is inclusive on 2000-01-01 and rejects earlier anchors without mutating any packet',()=>{
+ const first=create('boundary','2000-01-01'),before=create('too-old','1999-12-31');
+ const p=appendNotebook(emptyNotebook(),first,opts),original=JSON.stringify(p),r=reviewNotebook(p,opts);
+ assert.equal(notebookExistingEvent(r.records,first.event).exact[0].id,'boundary');
+ assert.throws(()=>notebookExistingEvent(r.records,before.event),/2000/);
+ assert.throws(()=>notebookEventReviewItems(r.records,before.event,{consent:true}),/2000/);
+ assert.throws(()=>notebookLinkedProcessReview(r.records,before.event,{consent:true}),/2000/);
+ assert.throws(()=>appendNotebook(p,before,opts),/2000/);
+ const imported={format:p.format,entries:[first,before]},serialized=JSON.stringify(imported);
+ assert.throws(()=>reviewNotebook(imported,opts),/2000/);assert.equal(JSON.stringify(imported),serialized);assert.equal(JSON.stringify(p),original);
+});

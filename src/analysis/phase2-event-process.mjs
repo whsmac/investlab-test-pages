@@ -11,12 +11,12 @@ const domainIds=new Set(RISK_DOMAINS.map(x=>x.id)),indicators=new Map(CORE_INDIC
 const stageIds=new Set(PROCESS_STAGES.map(x=>x[0]));
 function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1000&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}}
 export function reviewEventProcess(p,{event,consent=false,asOf}={}){
- req(consent===true&&event&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&instant(asOf)!==null&&Date.parse(event.date+'T00:00:00Z')<=instant(asOf),'사건 및 이용조건 확인');
+ req(consent===true&&event&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&event.date>='2000-01-01'&&instant(asOf)!==null&&Date.parse(event.date+'T00:00:00Z')<=instant(asOf),'사건 및 이용조건 확인 (2000년 이후)');
  req(exact(p,['format','eventId','ticker','eventDate','caseType','evidence','stages'])&&p.format===PROCESS_FORMAT&&p.eventId===event.id&&p.ticker===event.ticker&&p.eventDate===event.date&&['gradual-hypothesis','sudden-hypothesis','unknown'].includes(p.caseType),'사건 식별자·지수·날짜 불일치');
  req(Array.isArray(p.evidence)&&p.evidence.length<=200,'근거 목록 오류');
  const cutoff=Date.parse(event.date+'T00:00:00Z'),now=instant(asOf),ids=new Map();
  for(const e of p.evidence){
-  req(exact(e,['id','domainId','indicatorId','observedDate','publishedAt','availableAt','sourceUrl','sourceVersion','claim','stance'])&&token(e.id)&&!ids.has(e.id)&&domainIds.has(e.domainId)&&(e.indicatorId===null||indicators.get(e.indicatorId)?.domainId===e.domainId)&&day(e.observedDate)&&https(e.sourceUrl)&&token(e.sourceVersion)&&note(e.claim)&&['supports','contradicts','context'].includes(e.stance),'근거 형식 오류');
+  req(exact(e,['id','domainId','indicatorId','observedDate','publishedAt','availableAt','sourceUrl','sourceVersion','claim','stance'])&&token(e.id)&&!ids.has(e.id)&&domainIds.has(e.domainId)&&(e.indicatorId===null||indicators.get(e.indicatorId)?.domainId===e.domainId)&&day(e.observedDate)&&e.observedDate>='2000-01-01'&&https(e.sourceUrl)&&token(e.sourceVersion)&&note(e.claim)&&['supports','contradicts','context'].includes(e.stance),'근거 형식/관측 연구기간 오류 (2000년 이후)');
   const published=instant(e.publishedAt),available=e.availableAt===null?null:instant(e.availableAt);
   req(published!==null&&published<=now&&Date.parse(e.observedDate+'T00:00:00Z')<=published&&(e.availableAt===null||available!==null&&available>=published&&available<=now),'근거 관측/공개/가용시각 오류');
   ids.set(e.id,{...e,declaredPrior:available!==null&&available<cutoff,availabilityVerified:false});

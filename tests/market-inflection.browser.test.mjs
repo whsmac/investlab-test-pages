@@ -189,6 +189,9 @@ test('686 exact selected event automatically displays local hypotheses and count
   stages.structure={status:'hypothesis',note:'synthetic linked hypothesis',evidenceIds:['linked-counter']};stages.early={status:'hypothesis',note:'synthetic early',evidenceIds:['linked-counter']};
   const process={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:id,ticker:'NDX',eventDate:date,caseType:'gradual-hypothesis',evidence:[pe('linked-counter'),pe('unlinked-counter')],stages};
   packet.entries.push({researchId:'exact',version:2,action:'append',recordedAt:'2024-04-02T00:00:00Z',event:null,title:null,reason:'synthetic process attachment',evidence:[],relatedId:null,processRef:{version:1,asOf:'2024-04-01T00:00:00Z',packet:process}});
+  const old=structuredClone(packet.entries[0]);old.event.date='1999-12-31';
+  await p.locator('#nbFile').setInputFiles({name:'out-of-period.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:packet.format,entries:[old]}))});await p.waitForFunction(()=>document.querySelector('#nbStatus').textContent.includes('2000년 이후'));
+  assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);
   await p.locator('#nbFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});await p.waitForFunction(()=>document.querySelector('#nbEventReviewStatus').textContent.includes('중복 없는 입력 3건'));
   assert.match(await p.locator('#nbEventReviewStatus').innerText(),/미검증 가설 2건 \/ 반대 근거 2건 \/ 양쪽 해당 1건/);
   assert.deepEqual(await p.locator('[data-event-review-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.eventReviewEvidence)),['hyp','both','counter']);

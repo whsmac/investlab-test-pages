@@ -18,19 +18,20 @@ const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).len
 const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,160}$/.test(s);
 const note=s=>typeof s==='string'&&s.trim()===s&&s.length>=1&&s.length<=1000;
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&instant(s+'T00:00:00Z')!==null;
+const researchEventDay=d=>day(d)&&d>='2000-01-01';
 const domains=new Set(RISK_DOMAINS.map(d=>d.id));
 const clone=v=>JSON.parse(JSON.stringify(v));
 function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1000&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}}
 // Exact event identity only. Same index/date is a review hint, not a duplicate decision.
 export function notebookExistingEvent(records,event){
  if(!event)return {exact:[],nearby:[]};
- req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date),'선택 사건 식별 오류');
+ req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
  const same=records.filter(r=>r.event.ticker===event.ticker&&r.event.date===event.date);
  const summary=r=>({id:r.id,title:r.title,status:r.status,version:r.versions.length,eventId:r.event.id});
  return {exact:same.filter(r=>r.event.id===event.id).map(summary),nearby:same.filter(r=>r.event.id!==event.id).map(summary)};
 }
 function exactNotebookEventRecord(records,event){
- req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&event.date>='2000-01-01','선택 사건 식별 오류');
+ req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
  const found=records.filter(r=>['id','ticker','date'].every(k=>r.event[k]===event[k]));
  req(found.length<=1,'동일 사건 연구 중복');
  return found[0]??null;
@@ -81,7 +82,7 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   const old=records.get(e.researchId);
   req(e.version===(old?.versions.length??0)+1,'연속 버전 필요');
   if(e.action==='create'){
-   req(!old&&exact(e.event,['id','ticker','date'])&&token(e.event.id)&&['NDX','SPX'].includes(e.event.ticker)&&day(e.event.date)&&Date.parse(e.event.date+'T00:00:00Z')<=t&&note(e.title)&&e.relatedId===null,'새 연구 사건/제목 오류');
+   req(!old&&exact(e.event,['id','ticker','date'])&&token(e.event.id)&&['NDX','SPX'].includes(e.event.ticker)&&researchEventDay(e.event.date)&&Date.parse(e.event.date+'T00:00:00Z')<=t&&note(e.title)&&e.relatedId===null,'새 연구 사건/제목 또는 연구기간 오류 (2000년 이후)');
    req(![...records.values()].some(x=>x.event.id===e.event.id&&x.event.ticker===e.event.ticker&&x.event.date===e.event.date),'동일 사건 연구 중복');
   }else{
    req(old&&e.event===null&&e.title===null,'기존 사건·제목 변경 불가');
