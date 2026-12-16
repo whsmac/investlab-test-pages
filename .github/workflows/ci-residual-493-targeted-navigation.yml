@@ -1,4 +1,4 @@
-name: Residual 661 synthetic volatility alignment and scope hold (NO DEPLOY)
+name: Residual 662 four-tab development acceptance (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,24 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b303b8b29b64d9bf0c2473ecf1fdf44efd53310a
+          ref: 20e3fe4c7277303623fe0f23fbc878764c45081f
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "b303b8b29b64d9bf0c2473ecf1fdf44efd53310a"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+        run: test "$(git rev-parse HEAD)" = "20e3fe4c7277303623fe0f23fbc878764c45081f"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Synthetic-only volatility and scope tests
+      - name: Existing menu, event and chart regression plus requirement audit
         run: |
-          python -m unittest discover -s tests -p test_review_vix_vxn_alignment.py
-          python -m unittest discover -s tests -p test_review_vix_intraday_persistence.py
-          python -m unittest discover -s tests -p test_review_vix_onset_speed.py
-          python -m json.tool docs/phase2/a01-volatility-source-scope-hold-661-20261216.json > /dev/null
+          node --test tests/phase2-menu-integration.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-display-range.test.mjs
           node scripts/audit-phase2-requirements.mjs
+      - name: Install isolated browser
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+      - name: Existing synthetic event browser regression
+        run: node --test tests/market-inflection.browser.test.mjs tests/knowledge-context.browser.test.mjs
