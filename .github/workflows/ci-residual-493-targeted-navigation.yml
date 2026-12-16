@@ -1,4 +1,4 @@
-name: Residual 654 MA persistence (NO DEPLOY)
+name: Residual 655 independent priority evidence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,26 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2d10ccdb2a5567b1254b519029beba536b3a8d55
+          ref: 366eae7d3f13ca8ed1e41ace8b082c6146775dc6
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "2d10ccdb2a5567b1254b519029beba536b3a8d55"
+        run: test "$(git rev-parse HEAD)" = "366eae7d3f13ca8ed1e41ace8b082c6146775dc6"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Unit and requirement audit
         run: |
-          node --test tests/phase2-ma-structure-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-compound-events.test.mjs
+          node --test tests/shared-research-priority-review.test.mjs tests/shared-priority-transfer-review.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install isolated browser
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
           npx playwright install chromium
-      - name: Desktop and mobile isolated browser regressions
-        run: |
-          node --test tests/phase2-ma-structure-settings.browser.test.mjs tests/phase2-manual-event.browser.test.mjs
-          node --test --test-name-pattern='23-112 event-family detail ranges|608 custom event period' tests/market-inflection.browser.test.mjs
+      - name: Existing synthetic knowledge workspace regression
+        run: node --test tests/shared-knowledge-demo.browser.test.mjs
