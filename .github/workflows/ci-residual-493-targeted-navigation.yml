@@ -1,4 +1,4 @@
-name: Residual 676 MA local completion and private scope metadata (NO DEPLOY)
+name: Residual 677 MA sequence and recross (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,21 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fc412061fbee76d7e7ad5c776aa60f0e7ec5d6b2
+          ref: 0bb007a322a520c21c1ab4e9768a3aa22b210f3b
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "fc412061fbee76d7e7ad5c776aa60f0e7ec5d6b2"
+        run: test "$(git rev-parse HEAD)" = "0bb007a322a520c21c1ab4e9768a3aa22b210f3b"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reconcile exact requirements and scope
+      - name: Verify sequence, failure accounting and canonical integrity
         run: |
-          node --test tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-49
-          node scripts/audit-phase2-requirements.mjs --id 23-50
-          node scripts/audit-phase2-requirements.mjs --id 23-52
-          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const d=JSON.parse(fs.readFileSync('docs/phase2/a01-cboe-private-followup-676-20261216.json'));for(const k of ['sourceValuesPublished','derivedValuesPublished','resultFileCreated','rawDataUploaded','derivedDataUploaded','otherSourceUsed','downloadedNewData','automaticCollection','actualModelOrTradingUse'])assert.equal(d.execution[k],false,k);for(const k of ['localOnly','existingFilesOnly','eachSourceIndependently','reviewExecuted','readOnly','basicChecksExecuted','partitionAccountingChecked'])assert.equal(d.execution[k],true,k);assert.equal(d.limitations.empiricalCompletionCredit,false);assert.equal(d.limitations.operationalAcceptance,false);assert.deepEqual(d.existingSourceNames,['VIX_History.csv','VXN_History.csv']);console.log('private study metadata flags verified (not actual research or provider rights)');"
+          node --test tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-completion-ledger-audit.test.mjs tests/audit-phase2-requirements.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-53
+          node scripts/audit-phase2-requirements.mjs --id 23-54
+      - name: Synthetic-only local browser tests
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+          node --test tests/phase2-ma-discovery-675.browser.test.mjs tests/phase2-ma-discovery-677.browser.test.mjs
