@@ -78,7 +78,8 @@ export function appendNotebook(packet,entry,opts){reviewNotebook(packet,opts);co
 export function compareNotebookVersions(record,from,to){
  req(record&&Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=record.versions.length,'비교 버전 오류');
  const a=record.versions[from-1],b=record.versions[to-1],changes=record.versions.slice(from,to);
- return {from,to,fromStatus:a.status,toStatus:b.status,addedEvidence:changes.flatMap(e=>clone(e.evidence)),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
+ const addedEvidence=changes.flatMap(e=>clone(e.evidence));
+ return {from,to,fromStatus:a.status,toStatus:b.status,addedEvidence,addedClaimTypes:summarizeNotebookClaimTypes({evidence:addedEvidence}),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
 }
 
  // Attach a complete selected process snapshot, not a verified source or a new forecast.

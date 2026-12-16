@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "3507d10446ec93c541f9af3705e81c5af28432ad",
+  "verifiedDevHead": "79623ee94a055a77029eccc97aa612c14f739f2e",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8903,6 +8903,44 @@
       },
       "remaining": [
         "Actual authenticated factual evidence and independent verification outcomes, permanent/shared event linkage and operational acceptance not validated; B route unchanged."
+      ]
+    },
+    {
+      "ids": [
+        "14-2",
+        "14-3",
+        "14-4",
+        "14-6",
+        "23-11",
+        "23-233"
+      ],
+      "stage": "A-01",
+      "scope": "684 retrospective exact Wednesday H.4.1 four component and H.10 broad dollar use, two existing FRB-labelled files only, 2023-12-13–2026-12-02, 156 planned Wednesdays, 152 joint numeric per component and 148 adjacent exact-week changes, no bridging seven excluded pairs. Pearson assets -0.072303, securities -0.079129, TGA -0.086743, total reverse repos -0.036890. Counts, sign partitions and correlations independently recalculated with centered sums and same parsers. No raw/row data published, no VIX/VXN, causation, vintage/model/market-return/actual prediction claim.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_h41_fx.py",
+          "blob": "0d23d2f85f0d5448db3e44cae63f6ad502dcd8bf"
+        },
+        {
+          "path": "tests/test_phase2_a01_h41_fx.py",
+          "blob": "a2b920eb552dba5b6ee2b8bb0b6c61c1a6b16d77"
+        },
+        {
+          "path": "docs/phase2/a01-h41-broad-dollar-684-20261216.json",
+          "blob": "7954f716f02ecef9d041c8029a78d823a136f9b1"
+        }
+      ],
+      "ci": {
+        "runId": 49731983986,
+        "jobId": 153200010183,
+        "test": "Exact 684: 55 unit/ledger and 10 Python method/aggregate tests, 65 total (3 new tests). Actual source analysis separately offline, not CI source or rights validation.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Source identity, exact first release/availability/vintage and calendar remain unverified; no empirical prediction or operational acceptance. No A-05/A-11 or Cboe scope expansion."
       ]
     }
   ],

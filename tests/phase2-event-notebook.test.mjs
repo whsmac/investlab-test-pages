@@ -114,9 +114,16 @@ test('683 event claim types are distinct declarations; legacy evidence stays unc
  const next=appendNotebook(original,entry('recent',2,'append',{evidence}),opts);assert.equal(JSON.stringify(original),before);
  const r=reviewNotebook(next,opts).records.find(r=>r.id==='recent');assert.equal(r.evidence[0].claimType,undefined);
  assert.deepEqual(summarizeNotebookClaimTypes(r),{counts:{'fact-claim':1,opinion:1,hypothesis:1,'verification-result':1,unclassified:1},verifiedFacts:0,verifiedResults:0,sourceVerified:false});
- assert.deepEqual(compareNotebookVersions(r,1,2).addedEvidence,evidence);
+ const diff=compareNotebookVersions(r,1,2);assert.deepEqual(diff.addedEvidence,evidence);assert.deepEqual(diff.addedClaimTypes.counts,{'fact-claim':1,opinion:1,hypothesis:1,'verification-result':1,unclassified:0});assert.equal(diff.addedClaimTypes.verifiedResults,0);
  const other=reviewNotebook(next,opts).records.find(r=>r.id==='old');assert.equal(summarizeNotebookClaimTypes(other).counts.unclassified,1);
  for(const claimType of ['verified','unclassified',null,''])assert.throws(()=>appendNotebook(next,entry('recent',3,'append',{evidence:[{...ev('bad'),claimType}]}),opts),/근거 형식/);
  assert.throws(()=>appendNotebook(next,entry('recent',3,'append',{evidence:[{...evidence[0],claimType:'opinion'}]}),opts),/중복/);
  assert.throws(()=>appendNotebook(next,entry('recent',3,'append',{evidence:[{...evidence[0],id:'different',claimType:'opinion'}]}),opts),/중복/);
+});
+
+test('685 notebook version comparison classifies only added evidence, not old or unrelated claims',()=>{
+ const old=base(),p=appendNotebook(old,entry('recent',2,'append',{evidence:[{...ev('one'),claimType:'opinion'}]}),opts),q=appendNotebook(p,entry('recent',3,'append',{evidence:[{...ev('two','contradicts'),claimType:'hypothesis'},ev('legacy')]}),opts);
+ const r=reviewNotebook(q,opts).records.find(v=>v.id==='recent'),d=compareNotebookVersions(r,2,3);
+ assert.deepEqual(d.addedClaimTypes.counts,{'fact-claim':0,opinion:0,hypothesis:1,'verification-result':0,unclassified:1});
+ assert.equal(d.addedClaimTypes.verifiedFacts,0);assert.equal(d.addedClaimTypes.sourceVerified,false);assert.deepEqual(d.addedEvidence.map(e=>e.id),['two','legacy']);
 });
