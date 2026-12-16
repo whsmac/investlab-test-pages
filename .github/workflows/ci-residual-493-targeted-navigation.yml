@@ -1,4 +1,4 @@
-name: Residual 688 latest linked process review (NO DEPLOY)
+name: Residual 689 event research period enforcement (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,18 +11,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 71ee2cf86af935f778cdef80ddf4ab2c68edf4a8
+          ref: 424c9785ea948c3f9d45f189cb61fdcf44ba74e1
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "71ee2cf86af935f778cdef80ddf4ab2c68edf4a8"
+        run: test "$(git rev-parse HEAD)" = "424c9785ea948c3f9d45f189cb61fdcf44ba74e1"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify linked process notebook and canonical ledger
+      - name: Verify local event period guards and canonical ledger
         run: |
           node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-process.test.mjs tests/phase2-manual-event-csv.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-98
-          node scripts/audit-phase2-requirements.mjs --id 14-6
+          node scripts/audit-phase2-requirements.mjs --id 23-3
+          node scripts/audit-phase2-requirements.mjs --id 23-75
       - name: Synthetic-only event screen regression
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
