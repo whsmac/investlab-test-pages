@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "62ad35191d8fbabd3c818fe3fd7db109d4cd5520",
+  "verifiedDevHead": "1448fe041286027b0a4c1eff744ac8e1c762f3fd",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3496,6 +3496,44 @@
       "remaining": [
         "Physical device/operational acceptance; actual automatic source data and permanent research records remain separate."
       ]
+    },
+    {
+      "id": "23-147",
+      "stage": "D4",
+      "original": "화면 노출 우선순위와 연구자료 중요도 분리",
+      "scope": "Approved archived original source-23-131-148-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e: date-based front-list exposure distinct from historical importance. Existing independent per-index daily price research labels preserved; synthetic newer ~4% NDX events display before older >7% special research candidates, including within same list; widening retains all labels and historical special candidates remain in collapsed separate list. Explicit label distinguishes chronological display from importance and price classification from actual risk. Local presentation criterion only, not empirical historical significance or risk-model inference.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "1fe2c8d0887f3b8a983340aea22f877d612729c3"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "adf77798e76580e52ef153ca4ad7a34200b35d0b"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "a3de0af1a53358d6f93ad5ad912d0a3e8539d11a"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "93f1d5a8c9fb72543b477eb3ca839d03c2c83085"
+        }
+      ],
+      "ci": {
+        "runId": 49688640554,
+        "jobId": 153056399806,
+        "test": "Exact 666 candidate; 40 unit and ledger tests, 587-row original audit, 8 synthetic browser tests including PC and mobile/tablet.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual historical cause/importance and physical-device operational acceptance separate."
+      ]
     }
   ],
   "pending": [
@@ -3528,11 +3566,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 82,
+    "developmentCompletionVerified": 83,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 82,
-      "B": 202,
+      "A": 83,
+      "B": 201,
       "C": 198,
       "D": 53
     }
