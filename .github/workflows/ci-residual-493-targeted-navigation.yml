@@ -1,4 +1,4 @@
-name: Residual 672 retrospective module roles (NO DEPLOY)
+name: Residual 673 event selection controls and role ledger (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,16 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cabc8e9a360ac4c263bd85747dce7b29033956a3
+          ref: 1b7cab1172b3fbfb2c821576766e89de16f1afd9
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "cabc8e9a360ac4c263bd85747dce7b29033956a3"
+        run: test "$(git rev-parse HEAD)" = "1b7cab1172b3fbfb2c821576766e89de16f1afd9"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Role ownership, retrospective events and requirements
+      - name: Event filter, importance and role ledger regressions
         run: |
-          node --test tests/phase2-menu-integration.test.mjs tests/shared-report-overview-reference.test.mjs tests/phase2-compound-macro-scenarios.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node --test tests/phase2-event-discovery.test.mjs tests/phase2-display-range.test.mjs tests/phase2-menu-integration.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Synthetic-only browser regression
         run: |
