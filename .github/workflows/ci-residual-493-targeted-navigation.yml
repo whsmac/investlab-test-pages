@@ -1,4 +1,4 @@
-name: Residual 705 private reference outcomes (NO DEPLOY)
+name: Residual 706 stage editor (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,26 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c585fb792132b5defb1256c6ebf8c884a2103a3e
+          ref: 56f7bd34612e68fb829e509792ca6b7a10416554
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "c585fb792132b5defb1256c6ebf8c884a2103a3e"
+        run: test "$(git rev-parse HEAD)" = "56f7bd34612e68fb829e509792ca6b7a10416554"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Synthetic only reference outcomes and 701 aggregate regression
+      - name: Process and requirements regression
         run: |
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_reference_outcomes.py' -v
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_cross_domain_persistence.py' -v
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_h41*.py' -v
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_real*.py' -v
-          node --test tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs tests/phase2-event-process.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-15
-          node scripts/audit-phase2-requirements.mjs --id 23-233
+          node --test tests/phase2-event-process.test.mjs tests/phase2-event-notebook.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-10
+      - name: Install isolated browser
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+      - name: Browser stage revision across 3 viewports
+        run: node --test --test-name-pattern='decline timeline loads local fixture' tests/market-inflection.browser.test.mjs
