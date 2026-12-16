@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "c7d6145179935d99392797d254714f87e065b27c",
+  "verifiedDevHead": "c886423d6c0ce23de9fb3daeec023360f9b9b73c",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8978,6 +8978,47 @@
       },
       "remaining": [
         "Authenticated facts, independent verification and operational acceptance remain unverified; B route unchanged."
+      ]
+    },
+    {
+      "ids": [
+        "23-98"
+      ],
+      "stage": "D4",
+      "scope": "686 exact selected candidate notebook review searches only consented current-tab, directly recorded evidence; requires identical candidate ID/index/event date; same date different candidate and cross-index excluded. Hypothesis declaration and contrary stance separately counted with overlap reconciliation, each record displayed once with originating notebook version, declared source and publication/availability/record times. Completion declaration is not authentication. Clears on event/data selection change and consent revocation; no network, shared retrieval, scoring or model. Linked process snapshots separate.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "5f04f08c7718b1a42b40840a49bf012b70a69ec7"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "3c8536a791882a3dbccffc09d07a71731cda9257"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "4aaaef3f88c4b57ff57b8da64bb226bebab4ebc0"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "e9573849480a954e9b0358ee660f5f913dcc8561"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "b94a4ba6c012547733d7bfb6017fef4854b4855b"
+        }
+      ],
+      "ci": {
+        "runId": 49776064057,
+        "jobId": 153346868197,
+        "test": "Exact 686: 66 unit/ledger and 10 browser tests, 76 total, synthetic records only and approved text preserved.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared/related research semantic retrieval, independently authenticated source and permanence unavailable. B route unchanged."
       ]
     }
   ],
