@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "c75d0bdfb94eddb49248b9153d663d4a78fb278e",
+  "verifiedDevHead": "9556b11a5ef8ccc2dab51259908bab600effb758",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9998,6 +9998,46 @@
       },
       "remaining": [
         "NDX source authenticity and copyright scope beyond personal study, official session calendar, first availability, out-of-sample evidence, disputed yield-data reconciliation and actual operation remain pending; not a predictive or requirement completion claim."
+      ]
+    },
+    {
+      "ids": [
+        "23-16",
+        "23-5",
+        "14-3",
+        "14-6"
+      ],
+      "stage": "A-01",
+      "scope": "712 existing private NDX recovery timing, fixed 10% prior drawdown threshold and 5% research sensitivity only, strict previous Wednesday 4-week macro observation windows before retrospective trough/recovery. Existing JS episode engine 26/26 and independent raw Decimal method 301/301 agree; no original or financial numerical outcomes published. Small samples and no leading indicator validated. Observations are not verified publication/availability.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_recovery_reference.py",
+          "blob": "6c76584212e37ed996eff7077226964f9bce9bf3"
+        },
+        {
+          "path": "tests/test_phase2_a01_recovery_reference.py",
+          "blob": "0e4f8257b18de46423df9d7b82aa27e1057fe1f7"
+        },
+        {
+          "path": "docs/phase2/research/residual-712-ndx-recovery-reference-20261217.md",
+          "blob": "8193e22eeeffd015ad5352da902d652e6ea8a389"
+        },
+        {
+          "path": "src/analysis/market-inflection-events.mjs",
+          "blob": "bf49b2cd28966e85dba9536047032477a962a699"
+        }
+      ],
+      "ci": {
+        "runId": 49900769090,
+        "jobId": 153786793759,
+        "test": "Exact 712 candidate: 32 Python method/synthetic and 49 JS unit/ledger tests; 587 canonical rows retained.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual predictive evidence, authentic source/session/availability, independent evaluation and operational adoption pending. No promotion."
       ]
     }
   ],

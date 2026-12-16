@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookEventDates} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookRelatedPriorEvents,notebookEventDates} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -213,4 +213,15 @@ test('710 distinct declared market/economic/official release dates, no inference
  assert.deepEqual(notebookEventDates(reviewNotebook(JSON.parse(JSON.stringify(q)),opts).records.find(x=>x.id==='recent')),dates);assert.deepEqual(compareNotebookVersions(record,1,2).addedEvidence,[dated,notOfficial,officialOnly,legacy]);
  for(const extra of [{economicTurningDate:'1999-12-31'},{economicTurningDate:'2024-01-02'},{economicTurningDate:'2023-02-30'},{economicTurningDate:null},{officialRelease:false},{officialRelease:'true'},{inventedDate:'2023-12-01'}])assert.throws(()=>appendNotebook(p,entry('recent',2,'append',{evidence:[{...ev('bad'),...extra}]}),opts));
  assert.throws(()=>appendNotebook(q,entry('recent',3,'append',{evidence:[{...dated,id:'duplicate',economicTurningDate:'2023-12-02'}]}),opts),/중복/);
+});
+
+test('713 automatically suggests strictly earlier same-index shared declared domains without recording links',()=>{
+ const c=(id,date,ticker,evidence)=>entry(id,1,'create',{event:{id:'event-'+id,ticker,date},title:'synthetic '+id,evidence});
+ const rows=[c('current','2024-03-01','NDX',[ev('a'),{...ev('b'),domainId:'R05'}]),c('past','2020-03-01','NDX',[ev('c'),{...ev('d'),domainId:'R05'}]),c('older','2000-01-01','NDX',[ev('e')]),c('other','2020-03-02','SPX',[ev('f')]),c('different','2020-03-03','NDX',[{...ev('g'),domainId:'R06'}]),c('linked','2020-03-04','NDX',[ev('h')]),c('same','2024-03-01','NDX',[ev('i')]),c('future','2024-03-02','NDX',[ev('j')]),c('none','2019-01-01','NDX',[])];
+ let p=rows.reduce((p,e)=>appendNotebook(p,e,opts),emptyNotebook());p=appendNotebook(p,entry('current',2,'append',{relatedId:'linked'}),opts);
+ const records=reviewNotebook(p,opts).records,selected=records[0].event,before=JSON.stringify(records),q=notebookRelatedPriorEvents(records,selected,{consent:true});
+ assert.equal(q.status,'matched');assert.deepEqual(q.items.map(x=>[x.researchId,x.sharedDomains]),[['past',['R04','R05']],['older',['R04']]]);assert.ok(q.items.every(x=>!Object.hasOwn(x,'link')&&x.sameTicker));assert.equal(q.sourceVerified,false);assert.equal(q.modelEligible,false);assert.equal(JSON.stringify(records),before);
+ assert.deepEqual(notebookLinkedPriorEvents(records,selected,{consent:true}).items.map(x=>x.researchId),['linked']);
+ assert.equal(notebookRelatedPriorEvents(records,selected).status,'unconnected');assert.equal(notebookRelatedPriorEvents(records,null,{consent:true}).status,'event-not-selected');assert.equal(notebookRelatedPriorEvents(records,{...selected,id:'missing'},{consent:true}).status,'no-exact-record');
+ assert.equal(notebookRelatedPriorEvents(records,records.find(x=>x.id==='none').event,{consent:true}).status,'no-evidence-domains');assert.equal(notebookRelatedPriorEvents(records,records.find(x=>x.id==='older').event,{consent:true}).status,'no-domain-matches');
 });

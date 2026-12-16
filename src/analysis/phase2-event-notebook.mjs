@@ -90,6 +90,16 @@ export function notebookOpposedPriorClaims(records,event,{consent=false}={}){
  items.sort((a,b)=>b.eventDate.localeCompare(a.eventDate)||a.researchId.localeCompare(b.researchId)||a.notebookVersion-b.notebookVersion||a.evidenceId.localeCompare(b.evidenceId));
  return {...empty,status:items.length?'matched':'no-opposed-claims',researchId:r.id,items,matchedResearchCount:researchIds.size};
 }
+function priorEventSummary(other,event){
+  const manualPeriod=manualEventPeriod(other.event);
+  const latestFollow=new Map();
+  for(const v of other.versions)if(v.followRef)latestFollow.set(v.followRef.processNotebookVersion,v);
+  const observations=other.versions.filter(v=>v.processRef).map(v=>{
+   const follow=latestFollow.get(v.version);
+   return {processNotebookVersion:v.version,processVersion:v.processRef.version,processAsOf:v.processRef.asOf,follow:follow?{notebookVersion:follow.version,recordedAt:follow.recordedAt,from:follow.followRef.rows[0].date,lastObservation:follow.followRef.rows.at(-1).date,through:follow.followRef.through,observedCount:follow.followRef.rows.length-1,source:follow.followRef.source}:null};
+  });
+  return {researchId:other.id,title:other.title,event:clone(other.event),recordStatus:other.status,version:other.versions.length,evidenceCount:other.evidence.length,sameTicker:other.event.ticker===event.ticker,manualPeriod,observations};
+}
 // Resolve only explicitly linked, earlier event records. Link creation and all source
 // times are declarations; this is retrospective navigation, not a similarity model.
 export function notebookLinkedPriorEvents(records,event,{consent=false}={}){
@@ -103,17 +113,29 @@ export function notebookLinkedPriorEvents(records,event,{consent=false}={}){
   if(other.id===r.id||other.event.date>=event.date||!r.relatedIds.includes(other.id))continue;
   const link=[...r.versions.filter(v=>v.relatedId===other.id).map(v=>({researchId:r.id,version:v.version,recordedAt:v.recordedAt})),...other.versions.filter(v=>v.relatedId===r.id).map(v=>({researchId:other.id,version:v.version,recordedAt:v.recordedAt}))];
   if(link.length!==1)continue; // verified notebook has exactly one direct link declaration
-  const manualPeriod=manualEventPeriod(other.event);
-  const latestFollow=new Map();
-  for(const v of other.versions)if(v.followRef)latestFollow.set(v.followRef.processNotebookVersion,v);
-  const observations=other.versions.filter(v=>v.processRef).map(v=>{
-   const follow=latestFollow.get(v.version);
-   return {processNotebookVersion:v.version,processVersion:v.processRef.version,processAsOf:v.processRef.asOf,follow:follow?{notebookVersion:follow.version,recordedAt:follow.recordedAt,from:follow.followRef.rows[0].date,lastObservation:follow.followRef.rows.at(-1).date,through:follow.followRef.through,observedCount:follow.followRef.rows.length-1,source:follow.followRef.source}:null};
-  });
-  items.push({researchId:other.id,title:other.title,event:clone(other.event),recordStatus:other.status,version:other.versions.length,evidenceCount:other.evidence.length,sameTicker:other.event.ticker===event.ticker,link:link[0],manualPeriod,observations});
+  items.push({...priorEventSummary(other,event),link:link[0]});
  }
  items.sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
  return {...empty,status:items.length?'matched':'no-linked-prior-events',researchId:r.id,items};
+}
+// Retrospective local discovery only: same index, earlier date and explicitly shared
+// notebook evidence domain. This is a review hint, not a semantic match or source validation.
+export function notebookRelatedPriorEvents(records,event,{consent=false}={}){
+ const empty={status:'unconnected',items:[],sourceVerified:false,calendarVerified:false,modelEligible:false};
+ if(consent!==true)return empty;
+ if(!event)return {...empty,status:'event-not-selected'};
+ const r=exactNotebookEventRecord(records,event);
+ if(!r)return {...empty,status:'no-exact-record'};
+ const anchor=new Set(r.evidence.map(e=>e.domainId));
+ if(!anchor.size)return {...empty,status:'no-evidence-domains',researchId:r.id};
+ const items=[];
+ for(const other of records){
+  if(other.id===r.id||other.event.ticker!==event.ticker||other.event.date>=event.date||r.relatedIds.includes(other.id))continue;
+  const sharedDomains=[...new Set(other.evidence.map(e=>e.domainId).filter(id=>anchor.has(id)))].sort();
+  if(sharedDomains.length)items.push({...priorEventSummary(other,event),sharedDomains});
+ }
+ items.sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
+ return {...empty,status:items.length?'matched':'no-domain-matches',researchId:r.id,items};
 }
 // Latest explicitly attached process snapshot only: previous revisions remain in the notebook.
 export function notebookLinkedProcessReview(records,event,{consent=false}={}){
