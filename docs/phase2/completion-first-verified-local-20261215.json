@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "c65bc2dbc60c5811315b6cbb81eaa03c3fe5547c",
+  "verifiedDevHead": "7b11cc6e8770395d8dd2eed74dd9a342a474192a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7605,6 +7605,41 @@
       },
       "remaining": [
         "Automatic semantic conflict detection/related information discovery beyond explicit links, real persistence, actual conclusion verification and operational acceptance. Retain B."
+      ]
+    },
+    {
+      "ids": [
+        "14-2",
+        "14-3",
+        "23-11"
+      ],
+      "stage": "A-01",
+      "scope": "658 offline descriptive real yield curve shape study uses 3 existing user-provided Treasury-labeled CSVs only, 2024-01-02 through 2026-12-14, 737 complete five-tenor observations and 736 adjacent input-observation pairs. 30Y minus 5Y spread annual first to last: 2024 15 to 48 bp, 2025 51 to 115 bp, 2026 117 to 52 bp. Independently reproduced aggregate slope, count and directional statistics with Decimal arithmetic. Original bytes remain local; no market price/return data, forecast, causal conclusion or independently authenticated trading calendar. Prior 640 discrepancy remains unresolved.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_real_curve_shape.py",
+          "blob": "f81746355e6e7b5db5a727c55f9af220c6bd1893"
+        },
+        {
+          "path": "tests/test_phase2_a01_real_curve_shape.py",
+          "blob": "818102ecd5ee580cc72577a9df789113f7989f6f"
+        },
+        {
+          "path": "docs/phase2/a01-real-curve-shape-descriptive-658-20261216.json",
+          "blob": "6780daa2ecdde71df47caad0d0b62356858c1747"
+        }
+      ],
+      "ci": {
+        "runId": 49685559361,
+        "jobId": 153045827577,
+        "test": "Exact candidate SHA; 4 real-curve shape, 2 nominal-real, 7 Treasury extension and 40 direct CSV unit tests, JSON report parse and 587-row audit",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Conditional provenance, prior 640 web-table discrepancy, independent calendar and equity return alignment, risk/forecast validation, actual operational application remain pending. No reclassification."
       ]
     }
   ]
