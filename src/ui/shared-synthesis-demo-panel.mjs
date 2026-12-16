@@ -3,15 +3,15 @@ import {buildSynthesisWorksheet,prepareSynthesisDraft,suggestSynthesisTasks,summ
 export function attachSynthesisWorksheet({get,onChange,onApply}){
  const root=get('skSynthesis'),sources=get('skSynthesisSources'),status=get('skSynStatus');
  const fields=['skSynCommon','skSynDifferences','skSynIssues','skSynHypothesis','skSynPlan'];
- let worksheet=null,dirty=false,recordSnapshot=null,selectedIds=[],appliedBody=null;const controls=new Map();
+ let worksheet=null,dirty=false,recordSnapshot=null,selectedIds=[],appliedBody=null,revisionOf=null;const controls=new Map();
  const text=(parent,tag,value)=>{const el=parent.ownerDocument.createElement(tag);el.textContent=value;parent.append(el);return el;};
- function reset(){worksheet=null;dirty=false;recordSnapshot=null;selectedIds=[];appliedBody=null;controls.clear();root.hidden=true;sources.replaceChildren();get('skSynthesisSummary').textContent='';status.textContent='';for(const id of fields)get(id).value='';}
- function open(records,ids){
-  reset();recordSnapshot=records;selectedIds=[...ids];worksheet=buildSynthesisWorksheet(recordSnapshot,selectedIds);root.hidden=false;
+ function reset(){worksheet=null;dirty=false;recordSnapshot=null;selectedIds=[];appliedBody=null;revisionOf=null;controls.clear();root.hidden=true;sources.replaceChildren();get('skSynthesisSummary').textContent='';status.textContent='';for(const id of fields)get(id).value='';}
+ function open(records,ids,{revisionOf:prior=null}={}){
+  reset();recordSnapshot=records;selectedIds=[...ids];revisionOf=prior;worksheet=buildSynthesisWorksheet(recordSnapshot,selectedIds,{revisionOf});root.hidden=false;
   get('skSynthesisSummary').textContent='선택 자료 '+worksheet.selectedCount+'건 · 고유 원본 '+worksheet.distinctRootCount+'건 · 독립 증거 미확인';
   for(const s of worksheet.sources){
    const item=text(sources,'article','');item.className='claim';
-   text(item,'h4',s.title||'제목 미지정');text(item,'p',s.body);
+   text(item,'h4',(s.id===revisionOf?'이전 연구기록 · ':'')+(s.title||'제목 미지정'));text(item,'p',s.body);
    const groups=s.rootIds.map(id=>worksheet.rootGroups.findIndex(g=>g.rootId===id)+1);
    text(item,'p','원본 그룹 '+groups.join(', ')+' · 미검증');
    const stanceLabel=text(item,'label','검토 의견');stanceLabel.htmlFor='skSynStance-'+s.id;
@@ -21,12 +21,12 @@ export function attachSynthesisWorksheet({get,onChange,onApply}){
    const note=text(item,'textarea','');note.id=noteLabel.htmlFor;note.dataset.synthesisNote=s.id;note.rows=2;note.maxLength=2000;controls.set(s.id,{stance,note});
    stance.addEventListener('change',annotationChanged);note.addEventListener('input',annotationChanged);
   }
-  const summary=text(sources,'p','');summary.dataset.synthesisStances='true';summary.setAttribute('aria-live','polite');const tasks=text(sources,'div','');tasks.dataset.synthesisTasks='true';refreshTasks();
+  const summary=text(sources,'p','');summary.dataset.synthesisStances='true';summary.setAttribute('aria-live','polite');const tasks=text(sources,'div','');tasks.dataset.synthesisTasks='true';refreshTasks();if(revisionOf){dirty=true;status.textContent='이전 연구기록을 보존합니다. 차이점·반론에 재검토 이유를 작성해 주세요.';}
 
  }
  function annotationChanged(){
   dirty=true;onChange();
-  try{worksheet=buildSynthesisWorksheet(recordSnapshot,selectedIds,{annotations:[...controls].map(([entryId,{stance,note}])=>({entryId,stance:stance.value,note:note.value}))});refreshTasks();status.textContent='변경된 작업 초안을 본문에 반영해 주세요.';}
+  try{worksheet=buildSynthesisWorksheet(recordSnapshot,selectedIds,{revisionOf,annotations:[...controls].map(([entryId,{stance,note}])=>({entryId,stance:stance.value,note:note.value}))});refreshTasks();status.textContent='변경된 작업 초안을 본문에 반영해 주세요.';}
   catch(e){status.textContent=e.message;}
  }
  function refreshTasks(){
@@ -42,7 +42,7 @@ export function attachSynthesisWorksheet({get,onChange,onApply}){
   try{
    if(!worksheet)throw Error('선택 원본을 먼저 확인해 주세요');
    const [commonPoints,differences,openIssues,hypothesis,verificationPlan]=fields.map(id=>get(id).value);
-   worksheet=buildSynthesisWorksheet(recordSnapshot,selectedIds,{annotations:[...controls].map(([entryId,{stance,note}])=>({entryId,stance:stance.value,note:note.value}))});
+   worksheet=buildSynthesisWorksheet(recordSnapshot,selectedIds,{revisionOf,annotations:[...controls].map(([entryId,{stance,note}])=>({entryId,stance:stance.value,note:note.value}))});
    const draft=prepareSynthesisDraft(worksheet,{requestId:crypto.randomUUID(),commonPoints,differences,openIssues,hypothesis,verificationPlan,consent:true});
    // Internal draft staging only; actual consent is still required by common compose.
    onApply(draft);appliedBody=draft.body;dirty=false;status.textContent='본문에 반영했습니다. 실제 등록 전 기존 미리보기·공개 동의가 필요합니다.';

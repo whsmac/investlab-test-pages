@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildSynthesisWorksheet,prepareSynthesisDraft,suggestSynthesisTasks,summarizeSynthesisStances} from '../src/analysis/shared-synthesis-review.mjs';
+import {buildSynthesisWorksheet,prepareSynthesisDraft,suggestSynthesisTasks,summarizeSynthesisStances,resolveSynthesisRevisionSelection} from '../src/analysis/shared-synthesis-review.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 const record=(n,kind='research',parents=[])=>({id:id(n),request_id:id(n+100),entry_kind:kind,title:'합성 자료 '+n,body:'합성 근거 '+n,topic:'other',ticker:null,source_module:'13',published_date:null,parent_ids:parents.map(id),author_id:'A',created_at:new Date(Date.UTC(2026,0,n)).toISOString()});
 const records=[record(1),record(2),record(3,'feedback',[1]),record(4,'ai_answer',[3]),record(5,'derived',[1,2])];
@@ -52,4 +52,14 @@ test('declared stances distinguish opposed, mixed, unclassified and retain every
 test('overlength annotated body rejects rather than truncating counterevidence',()=>{
  const many=Array.from({length:10},(_,i)=>record(i+1)),ids=many.map(r=>r.id),w=buildSynthesisWorksheet(many,ids,{annotations:ids.map(entryId=>({entryId,stance:'challenge',note:'가'.repeat(2000)}))});
  assert.throws(()=>prepareSynthesisDraft(w,{requestId:id(99),hypothesis:'가'.repeat(4000),verificationPlan:'가'.repeat(4000),differences:'나'.repeat(4000),consent:true}),/제목\/본문 길이 오류/);
+});
+test('revision selection preserves previous derived record, all original parents, additional declared evidence and no omissions',()=>{
+ const ids=resolveSynthesisRevisionSelection(records,id(5),[id(3),id(1)]);assert.deepEqual(ids,[id(5),id(1),id(2),id(3)]);
+ const w=buildSynthesisWorksheet(records,ids,{revisionOf:id(5)});assert.equal(w.revisionOf,id(5));assert.equal(w.sources[0].body,records[4].body);
+ const options={requestId:id(99),hypothesis:'수정 가설',verificationPlan:'후속 검증',consent:true};
+ assert.throws(()=>prepareSynthesisDraft(w,options),/재검토 이유/);
+ const d=prepareSynthesisDraft(w,{...options,differences:'반증 결과로 결론 재검토'});assert.match(d.body,new RegExp('이전 연구기록: '+id(5)));assert.match(d.body,/반증 결과로 결론 재검토/);assert.match(d.body,/이전 기록 유지/);assert.deepEqual(d.parent_ids,[id(1),id(2),id(3),id(5)]);assert.equal(records[4].body,'합성 근거 5');
+ assert.throws(()=>buildSynthesisWorksheet(records,[id(5),id(1)],{revisionOf:id(5)}),/직접 원본/);
+ assert.throws(()=>resolveSynthesisRevisionSelection(records,id(1)),/파생 연구/);assert.throws(()=>resolveSynthesisRevisionSelection(records,id(5),[id(99)]),/미확보/);
+ const many=Array.from({length:10},(_,i)=>record(i+1)),derived=record(11,'derived',many.map((_,i)=>i+1));assert.throws(()=>resolveSynthesisRevisionSelection([...many,derived],derived.id),/10개 이하/);
 });

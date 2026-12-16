@@ -10,6 +10,7 @@ import {appendDemoShared,searchDemoShared,demoLineage} from '../analysis/shared-
 import {createSharedComposeReview} from '../analysis/shared-compose-review.mjs';
 import {attachSharedEvidenceDemo} from './shared-evidence-demo-panel.mjs';
 import {normalizeEvidence} from '../analysis/shared-evidence-review.mjs';
+import {resolveSynthesisRevisionSelection} from '../analysis/shared-synthesis-review.mjs';
 import {attachSynthesisWorksheet} from './shared-synthesis-demo-panel.mjs';
 import {attachHypothesisReview} from './shared-hypothesis-demo-panel.mjs';
 import {attachHypothesisContribution} from './shared-hypothesis-contribution-panel.mjs';
@@ -99,7 +100,7 @@ function renderLineageTimeline(){const root=$('skTimelineRows');root.replaceChil
 $('skTimelineKind').onchange=renderLineageTimeline;
 function detail(id){
  const r=records.find(x=>x.id===id);if(!r)return;try{reading.open(reader(),id,crypto.randomUUID());}catch(e){$('skStatus').textContent=e.message;return;}selected=id;showContextReview();hypothesisReview.open(r);contributionReview.open(r);const l=demoLineage(records,id);
- $('skDetail').hidden=false;$('skDetailTitle').textContent=name(r);$('skDetailBody').textContent=r.body;$('skDetailMeta').textContent=labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+r.created_at+' · '+(r.ticker??'지수 미지정')+' · 연결 화면 '+r.source_module+' · 미검증 합성 자료\n고유 원본 계보 '+l.rootIds.length+'개 (독립 증거 아님)';
+ $('skDetail').hidden=false;$('skReviseResearch').hidden=r.entry_kind!=='derived';$('skDetailTitle').textContent=name(r);$('skDetailBody').textContent=r.body;$('skDetailMeta').textContent=labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+r.created_at+' · '+(r.ticker??'지수 미지정')+' · 연결 화면 '+r.source_module+' · 미검증 합성 자료\n고유 원본 계보 '+l.rootIds.length+'개 (독립 증거 아님)';
  const root=$('skLinks');root.replaceChildren();const reopen=forecastReopenLink(r.body);if(reopen&&r.source_module==='12'){const a=add(root,'a','선언된 예측 조회 조건 다시 열기');a.href=reopen;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';add(root,'p','동일 원본·버전의 독립 확인은 별도이며 자료는 직접 불러와야 합니다.');}const attachments=evidenceByEntry.get(id)||[];if(attachments.length){add(root,'p','추가 근거 '+attachments.length+'건 · 현재 탭 메타데이터만 · 실제 파일 없음');for(const x of attachments)add(root,'p',x.kind==='file'?x.name+' · 미저장':x.kind==='url'?x.url:'AI 질문: '+x.question+'\nAI 답변: '+x.answer);}for(const [title,items] of [['직접 원본',l.parents],['후속 의견·파생자료',l.children]]){add(root,'p',title+' '+items.length+'건');for(const x of items)button(root,name(x),()=>detail(x.id));}
  updateReadingDetail();refresh(true);$('skTimelineKind').value='all';renderLineageTimeline();
  const related=relatedSharedWorkspace(records,id,{asOf:new Date().toISOString()});const d=add(root,'details','');add(d,'summary','관련 연구 후보 '+related.matched+'건');add(d,'p','선언된 관계 및 분류 일치만 비교 · 독립 증거·원인·모델 반영 아님');for(const hit of related.hits){const a=add(d,'div','');add(a,'p',hit.reasons.join(' · '));button(a,name(hit.record),()=>detail(hit.record.id));}
@@ -136,6 +137,12 @@ for(const id of ['skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','sk
 $('skNew').onclick=()=>compose();
 $('skReply').onclick=()=>{if(selected)compose('feedback',[selected]);};
 $('skCopy').onclick=()=>{const r=records.find(x=>x.id===selected);if(r)compose('derived',[r.id],r.body,r.title);};
+$('skReviseResearch').onclick=()=>{try{
+ const previous=records.find(r=>r.id===selected);const ids=resolveSynthesisRevisionSelection(records,selected,[...checked]);
+ compose('derived',ids,'',('재검토: '+name(previous)).slice(0,160));$('skTopic').value=previous.topic;$('skTicker').value=previous.ticker??'';$('skModule').value='13';$('skPublished').value='';
+ synthesis.open(records,ids,{revisionOf:previous.id});$('skSynthesis').scrollIntoView({block:'start'});
+ }catch(e){$('skStatus').textContent=e.message;}
+};
 $('skCombine').onclick=()=>{if(checked.size>=2){try{const ids=[...checked];compose('derived',ids);synthesis.open(records,ids);}catch(e){$('skStatus').textContent=e.message;}}};
 $('skPreview').onclick=()=>{invalidate();try{synthesis.assertReady();const d=composeReview.stage({request_id:crypto.randomUUID(),entry_kind:kind,title:$('skTitle').value,body:$('skBody').value,topic:$('skTopic').value,ticker:$('skTicker').value||null,source_module:$('skModule').value,published_date:$('skPublished').value||null,parent_ids:parents});const attachments=evidence.snapshot();const reviewed=normalizeEvidence(attachments,{entryId:d.request_id,consent:true});preview={draft:d,author:$('skAuthor').value,attachments};$('skPreviewText').textContent=['작성자 '+preview.author,labels[d.entry_kind],d.title||'제목 미지정',d.body,'분류 '+labels[d.topic]+' · '+(d.ticker??'미지정')+' · 화면 '+d.source_module,'발표일 '+(d.published_date??'미지정'),'연결 원본 '+d.parent_ids.length+'개','추가 근거 '+reviewed.length+'건 · 미저장',...reviewed.map(x=>x.kind==='file'?x.name+' · '+x.size+'B · '+x.sha256:x.kind==='url'?x.url:'AI 질문: '+x.question+'\nAI 답변: '+x.answer)].join('\n');$('skPreviewBox').hidden=false;$('skStatus').textContent='미리보기 · 실제 서버 전송 없음';}catch(e){$('skStatus').textContent=e.message;}};
 $('skConsent').onchange=()=>{$('skPublish').disabled=!preview||!$('skConsent').checked;};
@@ -145,3 +152,4 @@ $('skExport').onclick=()=>{try{const raw=exportSharedDemoPacket(records,{consent
 reset();
 
 if(originContext){$('sharedKnowledgeDemo').scrollIntoView({block:'start'});}
+
