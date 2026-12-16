@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "f2be03190d3d5a1864415636adfd8f0a761c7f93",
+  "verifiedDevHead": "aa0e51ae34ec0d3a9f6221493d6ebcf786e8dd70",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9348,6 +9348,39 @@
       },
       "remaining": [
         "Actual prior snapshot, permanent authorized notebook storage, automatic discovery and operational acceptance unresolved. Retain B."
+      ]
+    },
+    {
+      "ids": [
+        "23-132"
+      ],
+      "stage": "D4",
+      "scope": "696 explicit 36-month same-input prior observation replay; only exact current-list individual move candidate identities gain local priority after consented active research. Existing-condition continuations, unmatched notes, cross-index, compound clusters and outside-scope candidates not marked as newly found. Re-run or input/filter changes clear replay priority; actual saved previous snapshot, automatic registration and models not inferred. 320/1280 synthetic browser assertions verify both new and continued cases and the coexistence with active notebook consent.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "5ff572ce7cbcab7e635b6b3f3c319433d2e3220c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "444b9758dcd6d9c9ad95acb9e16e8678e463e8c8"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "6e5502b98720a8817a5858e256476901d6caa9b0"
+        }
+      ],
+      "ci": {
+        "runId": 49783133958,
+        "jobId": 153371253419,
+        "test": "Exact 696 aa0e51a candidate; 87 JS and 13 synthetic browser tests all passed after preserving the existing file-format guard and adjusting the initial invalid fixture.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual saved prior-day snapshot comparison, authorized durable notebook state, automatic operation and whole-module acceptance remain unresolved. Retain B."
       ]
     }
   ],
