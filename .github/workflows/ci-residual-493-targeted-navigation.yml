@@ -1,4 +1,4 @@
-name: Residual 693 historical evidence path verification (NO DEPLOY)
+name: Residual 694 offline monthly and daily200 co-observation (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,23 +7,19 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 222a9c69559063cfdd298caadb3facb50aae89a3
-          fetch-depth: 0
+          ref: 68766b8f3d01bf924d9685188daf782b999e1a6f
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "222a9c69559063cfdd298caadb3facb50aae89a3"
+        run: test "$(git rev-parse HEAD)" = "68766b8f3d01bf924d9685188daf782b999e1a6f"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify local history matcher and canonical ledger
+      - name: Synthetic-only compound timing, history and requirement verification
         run: |
-          node --test tests/phase2-evidence-history-audit.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node --test tests/phase2-a01-monthly-path-audit.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-compound-events.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-evidence-history-audit.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-190
           node scripts/audit-phase2-requirements.mjs --id 23-192
-      - name: Read-only exact historical linkage audit
-        run: node scripts/audit-phase2-evidence-history.mjs
-      - name: Monthly research specific correspondence
-        run: node scripts/audit-phase2-evidence-history.mjs --id 23-192
