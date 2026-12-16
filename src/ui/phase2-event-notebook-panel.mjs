@@ -91,6 +91,18 @@ function showPriorEventDialog(id,kind='direct'){
  const x=result.items.find(v=>v.researchId===id),r=view?.records.find(v=>v.id===id);if(!x||!r)return;
  const d=document.createElement('dialog');d.id='nbPriorEventDialog';d.setAttribute('aria-labelledby','nbPriorEventTitle');d.style.cssText='box-sizing:border-box;width:min(92vw,720px);max-width:92vw;max-height:84vh;overflow:auto;overflow-wrap:anywhere;background:#101b30;color:#edf3ff;border:1px solid #50617d;border-radius:10px;padding:16px';
  const h=add(d,'h3',x.title);h.id='nbPriorEventTitle';const close=add(d,'button','닫기');close.type='button';close.onclick=closePriorEventDialog;
+ if(kind!=='later'&&r.status==='completed'){
+  const prepare=add(d,'button','완료된 과거 연구 재개 준비');prepare.type='button';prepare.dataset.prepareReopen=id;
+  const message=add(d,'p','새 근거가 있어야 재개할 수 있습니다. 자동 기록 변경 없음');message.setAttribute('role','status');
+  prepare.onclick=()=>{
+   const selected=(kind==='domain'?notebookRelatedPriorEvents:notebookLinkedPriorEvents)(view?.records??[],event,{consent:$('nbConsent').checked&&!!view}).items.find(v=>v.researchId===id&&v.recordStatus==='completed');
+   if(!selected){message.textContent='재개 준비 보류: 선택 사건 또는 기록 상태가 바뀌었습니다.';return;}
+   if(manualDraftPending()){message.textContent='재개 준비 보류: 작성 중인 초안을 먼저 처리하세요.';return;}
+   closePriorEventDialog();selRecord(id);$('nbAction').value='reopen';syncDraftScope();
+   $('nbStatus').textContent='과거 연구 재개 준비 · 새 근거와 변경 이유 입력 필요 · 자동 변경 없음';
+   $('nbAction').focus();
+  };
+ }
  add(d,'p',x.event.ticker+' · 사건일 '+x.event.date+' · 사건 '+x.event.id+' · 연구 '+x.researchId+' · v'+x.version+' · '+labels[x.recordStatus]);
  if(kind==='domain')add(d,'p','자동 조회 후보 · 공통 선언 위험분야 '+x.sharedDomains.join(', ')+' · 직접 연결 아님 · 유사성·인과·당시 가용성 미검증');
  else add(d,'p',(kind==='later'?'이후 사건 역방향 조회 · 사전 근거 아님 · ':'')+'직접 연결 선언: '+x.link.researchId+' v'+x.link.version+' · '+x.link.recordedAt+' · 사후 조회, 당시 가용성 미검증');
