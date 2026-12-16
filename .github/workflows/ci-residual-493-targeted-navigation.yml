@@ -1,4 +1,4 @@
-name: Residual 666 event importance separation (NO DEPLOY)
+name: Residual 667 local research status (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,16 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1448fe041286027b0a4c1eff744ac8e1c762f3fd
+          ref: 1f490de3df0464c573c215634cf8f02011b40f56
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "1448fe041286027b0a4c1eff744ac8e1c762f3fd"
+        run: test "$(git rev-parse HEAD)" = "1f490de3df0464c573c215634cf8f02011b40f56"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Event, display range, menu and completion-ledger regressions
+      - name: Event, notebook, display, menu and ledger regressions
         run: |
-          node --test tests/phase2-event-discovery.test.mjs tests/phase2-display-range.test.mjs tests/phase2-menu-integration.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node --test tests/phase2-event-discovery.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-display-range.test.mjs tests/phase2-menu-integration.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Synthetic-only browser regression
         run: |
