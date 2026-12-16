@@ -92,3 +92,26 @@ test('677: eight independent failure cohorts with observed two-point boundary an
   const gap=rows([...Array(260).fill(100),150,null,20]);const separated=discoverMAStructure(gap,{...config,to:gap.at(-1).date,failureSessions:60});assert.equal(separated.events.length,0);assert.ok(separated.failureCoverage.filter(c=>c.direction==='up').every(c=>c.incomplete===1));
  }
 });
+
+import {movingAverageEvents,monthlyFiveMA,eventPeriodStart,resolveEventResearchRange} from '../src/analysis/phase2-event-discovery.mjs';
+test('679: 3/5/10-year and 2000+ ranges expand all six structure types without changing prior anchors',()=>{
+ const prices=[...Array(260).fill(100),150,151,20,...Array(79).fill(20)];
+ const blocks=['1998-01-01','2001-01-01','2016-01-01','2020-01-01','2024-01-01'].map(start=>prices.map((close,i)=>({date:new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10),close})));
+ const d=blocks.flat(),to=d.at(-1).date,periods=[5,10,20,50,60,120,200,240],selection=resolveMAStructureSelection('all');
+ for(const ticker of ['NDX','SPX']){
+  const configs=[36,60,120,600].map(m=>({ticker,from:eventPeriodStart(to,m),to,...selection}));
+  const results=configs.map(c=>discoverMAStructure(d,c));
+  for(const kind of MA_STRUCTURE_KINDS){
+   const ids=results.map(r=>r.events.filter(e=>e.kind===kind).map(e=>e.id));assert.ok(ids[0].length>0,kind);
+   for(let i=0;i<ids.length;i++){assert.equal(ids[i].length,ids[0].length*(i+1),kind);assert.ok(ids[0].every(id=>ids[i].includes(id)),kind);}
+  }
+  const daily=configs.map(c=>movingAverageEvents(d,{...c,periods,asOf:to}));assert.ok(daily[0].events.length>0);for(let i=0;i<daily.length;i++)assert.equal(daily[i].events.length,daily[0].events.length*(i+1));
+  const monthly=configs.map(c=>monthlyFiveMA(d,{...c,asOf:to}));assert.ok(monthly[0].events.length>0);for(let i=1;i<monthly.length;i++){assert.ok(monthly[i].events.length>monthly[i-1].events.length);assert.ok(monthly[0].events.every(e=>monthly[i].events.some(k=>k.id===e.id)));}
+  assert.ok(results.at(-1).events.every(e=>e.date>='2000-01-01'));assert.ok(daily.at(-1).events.every(e=>e.date>='2000-01-01'));assert.ok(monthly.at(-1).events.every(e=>e.date>='2000-01-01'));
+  const actual=blocks[3],range=resolveEventResearchRange(actual[260].date,actual[262].date,d[0].date,to);
+  const r=discoverMAStructure(d,{ticker,...selection,...range}),full=results.at(-1).events.filter(e=>e.date>=range.from&&e.date<=range.to);
+  assert.deepEqual(r.events.map(e=>e.id),full.map(e=>e.id));assert.ok(r.events.every(e=>e.follow.every(f=>f.date===null||f.date<=range.to)));
+  assert.equal(movingAverageEvents(d,{ticker,...range,periods}).events.length,16);
+ }
+ assert.equal(eventPeriodStart(to,600),'2000-01-01');
+});

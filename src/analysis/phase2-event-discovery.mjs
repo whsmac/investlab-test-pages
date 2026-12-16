@@ -127,8 +127,12 @@ export function movingAverageEvents(rows,{ticker,from,to,asOf,periods=[20,60,120
    if(!p)continue;
    for(const n of periods){if(!Number.isFinite(p.ma[n])||!Number.isFinite(x.ma[n]))continue;eligible++;eligibleByPeriod[n]++;
     const a=p.close-p.ma[n],b=x.close-x.ma[n],dir=a>=0&&b<0?'down':a<=0&&b>0?'up':null;if(!dir)continue;
-    const confirm=confirmationWindows.map(k=>{const end=i+k-1;if(end>=g.length)return {sessions:k,status:'not-observed',date:null};const stays=enriched.slice(i,end+1).every(y=>dir==='up'?y.close>y.ma[n]:y.close<y.ma[n]);return {sessions:k,status:stays?'confirmed':'failed',date:g[end].date};});
-    events.push({id:'MA-'+ticker+'-'+n+'-'+x.date+'-'+dir,ticker,kind:'daily-ma',period:n,direction:dir,date:x.date,close:x.close,ma:x.ma[n],gapPct:pct(x.close,x.ma[n]),confirm,follow:followEvent(g,i),modelEligible:false});
+    // Contiguous strict-side duration includes the anchor. Equality ends a run; a gap/cutoff censors it.
+    const staysOnSide=y=>dir==='up'?y.close>y.ma[n]:y.close<y.ma[n];let end=i+1;while(end<enriched.length&&staysOnSide(enriched[end]))end++;
+    const persistence={observedSessions:end-i,lastMaintainedDate:enriched[end-1].date,status:end<enriched.length?'ended':'right-censored',breakDate:end<enriched.length?enriched[end].date:null,breakReason:end<enriched.length?(enriched[end].close===enriched[end].ma[n]?'equal':'opposite'):null};
+    // Keep the established complete-window confirmation semantics separate from the observed first break.
+    const confirm=confirmationWindows.map(k=>{const last=i+k-1;if(last>=g.length)return {sessions:k,status:'not-observed',date:null};return {sessions:k,status:end>last?'confirmed':'failed',date:g[last].date};});
+    events.push({id:'MA-'+ticker+'-'+n+'-'+x.date+'-'+dir,ticker,kind:'daily-ma',period:n,direction:dir,date:x.date,close:x.close,ma:x.ma[n],gapPct:pct(x.close,x.ma[n]),persistence,confirm,follow:followEvent(g,i),modelEligible:false});
    }
   }
  }
@@ -137,10 +141,11 @@ export function movingAverageEvents(rows,{ticker,from,to,asOf,periods=[20,60,120
 // Counts use only anchor dates in the research range; missing complete windows are not failures.
 export function summarizeMAConfirmation(events,{from,to,periods,confirmationWindows,direction='both'}){
  req(day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&Array.isArray(periods)&&periods.length&&new Set(periods).size===periods.length&&periods.every(n=>EVENT_MAS.includes(n))&&Array.isArray(confirmationWindows)&&confirmationWindows.length&&new Set(confirmationWindows).size===confirmationWindows.length&&confirmationWindows.every(n=>MA_CONFIRMATION_WINDOWS.includes(n))&&['both','up','down'].includes(direction),'이평 유지 집계 조건 오류');
- const groups=periods.flatMap(period=>(direction==='both'?['up','down']:[direction]).map(dir=>({period,direction:dir,gaps:[],windows:confirmationWindows.map(sessions=>({sessions,confirmed:0,failed:0,notObserved:0}))})));
+ const groups=periods.flatMap(period=>(direction==='both'?['up','down']:[direction]).map(dir=>({period,direction:dir,gaps:[],endedDurations:[],censoredDurations:[],durationUnknown:0,windows:confirmationWindows.map(sessions=>({sessions,confirmed:0,failed:0,notObserved:0}))})));
  const map=new Map(groups.map(g=>[g.period+'/'+g.direction,g])),seen=new Set();
- for(const e of events){if(e.date<from||e.date>to)continue;const g=map.get(e.period+'/'+e.direction);if(!g)continue;req(e.kind==='daily-ma'&&day(e.date)&&Number.isFinite(e.gapPct)&&!seen.has(e.id),'이평 유지 후보 오류');seen.add(e.id);g.gaps.push(Math.abs(e.gapPct));for(const w of g.windows){const c=e.confirm.find(x=>x.sessions===w.sessions);req(c&&['confirmed','failed','not-observed'].includes(c.status),'이평 유지 근거 오류');w[c.status==='not-observed'?'notObserved':c.status]++;}}
- return groups.map(({gaps,...g})=>{const sorted=gaps.sort((a,b)=>a-b),n=sorted.length;return {...g,candidates:n,medianAbsoluteGapPct:n?(sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2:null};});
+ for(const e of events){if(e.date<from||e.date>to)continue;const g=map.get(e.period+'/'+e.direction);if(!g)continue;req(e.kind==='daily-ma'&&day(e.date)&&Number.isFinite(e.gapPct)&&!seen.has(e.id),'이평 유지 후보 오류');seen.add(e.id);g.gaps.push(Math.abs(e.gapPct));const p=e.persistence;if(p===undefined){g.durationUnknown++;}else{req(Number.isInteger(p.observedSessions)&&p.observedSessions>=1&&day(p.lastMaintainedDate)&&p.lastMaintainedDate>=e.date&&((p.status==='ended'&&day(p.breakDate)&&p.breakDate>p.lastMaintainedDate&&['equal','opposite'].includes(p.breakReason))||(p.status==='right-censored'&&p.breakDate===null&&p.breakReason===null)),'이평 지속 근거 오류');(p.status==='ended'?g.endedDurations:g.censoredDurations).push(p.observedSessions);}for(const w of g.windows){const c=e.confirm.find(x=>x.sessions===w.sessions);req(c&&['confirmed','failed','not-observed'].includes(c.status),'이평 유지 근거 오류');w[c.status==='not-observed'?'notObserved':c.status]++;}}
+ const median=xs=>{const a=[...xs].sort((x,y)=>x-y),n=a.length;return n?(a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2:null;};
+ return groups.map(({gaps,endedDurations,censoredDurations,...g})=>({...g,candidates:gaps.length,medianAbsoluteGapPct:median(gaps),durationEnded:endedDurations.length,durationCensored:censoredDurations.length,medianEndedDuration:median(endedDurations),longestCensoredLowerBound:censoredDurations.length?Math.max(...censoredDurations):null}));
 }
 // Completed observed months only; the next observed adjacent month confirms the prior bucket.
 // Missing daily sessions and true exchange month-end remain independently unverified.

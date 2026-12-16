@@ -96,3 +96,31 @@ test('675: eight daily SMA periods exact directions, independent arithmetic, bou
  }
  assert.equal(JSON.stringify(d),snapshot);
 });
+
+test('679: exact contiguous persistence, equality and opposite break, cutoff and gap distinct from complete-window confirmation',()=>{
+ const periods=[5],d=rows([...Array(20).fill(100),90,89,88,110,111,112]);
+ const o={ticker:'NDX',from:d[0].date,to:d.at(-1).date,asOf:d.at(-1).date,periods,confirmationWindows:MA_CONFIRMATION_WINDOWS};
+ let r=movingAverageEvents(d,o),down=r.events.find(e=>e.direction==='down'),up=r.events.find(e=>e.direction==='up');
+ assert.deepEqual(down.persistence,{observedSessions:3,lastMaintainedDate:d[22].date,status:'ended',breakDate:d[23].date,breakReason:'opposite'});
+ assert.deepEqual(up.persistence,{observedSessions:3,lastMaintainedDate:d[25].date,status:'right-censored',breakDate:null,breakReason:null});
+ assert.equal(down.confirm.find(c=>c.sessions===10).status,'not-observed');
+ const stats=summarizeMAConfirmation(r.events,o),a=stats.find(g=>g.direction==='down'),b=stats.find(g=>g.direction==='up');
+ assert.deepEqual([a.durationEnded,a.durationCensored,a.durationUnknown,a.medianEndedDuration,a.longestCensoredLowerBound],[1,0,0,3,null]);
+ assert.deepEqual([b.durationEnded,b.durationCensored,b.durationUnknown,b.medianEndedDuration,b.longestCensoredLowerBound],[0,1,0,null,3]);
+ const cut=movingAverageEvents(d,{...o,to:d[20].date,asOf:d[21].date});assert.deepEqual(cut.events[0].persistence,{observedSessions:2,lastMaintainedDate:d[21].date,status:'right-censored',breakDate:null,breakReason:null});
+ assert.deepEqual(cut,movingAverageEvents(d.slice(0,22),{...o,to:d[20].date,asOf:d[21].date}));
+ const equal=rows([...Array(20).fill(100),110,102.5,120]);const eq=movingAverageEvents(equal,{...o,to:equal.at(-1).date,asOf:equal.at(-1).date}).events.find(e=>e.date===equal[20].date);
+ assert.deepEqual(eq.persistence,{observedSessions:1,lastMaintainedDate:equal[20].date,status:'ended',breakDate:equal[21].date,breakReason:'equal'});
+ const gap=rows([...Array(20).fill(100),90,89,null,120,125,130]);const g=movingAverageEvents(gap,{...o,to:gap.at(-1).date,asOf:gap.at(-1).date}).events[0];assert.deepEqual(g.persistence,{observedSessions:2,lastMaintainedDate:gap[21].date,status:'right-censored',breakDate:null,breakReason:null});
+ const legacy={...down};delete legacy.persistence;const l=summarizeMAConfirmation([legacy],o).find(x=>x.direction==='down');assert.equal(l.durationUnknown,1);assert.equal(l.medianEndedDuration,null);
+ assert.throws(()=>summarizeMAConfirmation([{...down,persistence:{...down.persistence,breakDate:down.date}}],o));
+});
+test('679: duration beyond sixty observations and completed-only medians, with no fabricated end or date',()=>{
+ const d=rows([...Array(250).fill(100),...Array.from({length:90},(_,i)=>95-i/2),120,121]);
+ const p=[5,10,20,50,60,120,200,240];
+ for(const ticker of ['NDX','SPX']){
+  const config={ticker,from:d[0].date,to:d.at(-1).date,asOf:d.at(-1).date,periods:p,confirmationWindows:MA_CONFIRMATION_WINDOWS},r=movingAverageEvents(d,config);
+  for(const period of p){const down=r.events.find(e=>e.period===period&&e.direction==='down'),up=r.events.find(e=>e.period===period&&e.direction==='up');assert.equal(down.persistence.observedSessions,90);assert.equal(down.persistence.breakDate,d[340].date);assert.equal(up.persistence.observedSessions,2);assert.equal(up.persistence.status,'right-censored');assert.ok(down.confirm.every(c=>c.status==='confirmed'));assert.equal(down.modelEligible,false);}
+  for(const g of summarizeMAConfirmation(r.events,config)){assert.equal(g.durationEnded+g.durationCensored+g.durationUnknown,g.candidates);assert.equal(g.medianEndedDuration,g.direction==='down'?90:null);}
+ }
+});
