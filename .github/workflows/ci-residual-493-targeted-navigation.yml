@@ -1,4 +1,4 @@
-name: Residual 691 offline monthly verification ledger (NO DEPLOY)
+name: Residual 692 confirmation-date follow-up audit (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,14 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6f932127c0fae3271814cbebe28214e585bfa5ef
+          ref: 784cedf6f69505ade200b7c83b5a0523a39c0759
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "6f932127c0fae3271814cbebe28214e585bfa5ef"
+        run: test "$(git rev-parse HEAD)" = "784cedf6f69505ade200b7c83b5a0523a39c0759"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Synthetic-only offline integer oracle and requirement verification
+      - name: Synthetic-only cohort timing, MDD and requirement verification
         run: |
           node --test tests/phase2-a01-monthly-path-audit.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-compound-events.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-event-notebook.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-189
           node scripts/audit-phase2-requirements.mjs --id 23-188
