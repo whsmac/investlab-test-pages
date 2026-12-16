@@ -59,3 +59,36 @@ test('675: all 28 ordered pairs actually cross in both directions for both indic
   const gap=discoverMAStructure(d,{...config,from:d[263].date});assert.equal(gap.events.length,0);assert.ok(gap.pairCoverage.every(c=>c.eligible===Math.max(0,10-c.long)));
  }
 });
+
+test('677: independent all-eight and custom sequence candidates use only currently breached periods and no gap bridge',()=>{
+ const periods=[5,10,20,50,60,120,200,240],d=rows([...Array(260).fill(100),150,151,20,null,...Array(15).fill(100),150,20]);
+ for(const ticker of ['NDX','SPX'])for(const chosen of [periods,[5,240]]){
+  const config={ticker,from:d[0].date,to:d[262].date,periods:chosen,pairs:[],kinds:['ma-sequence']};
+  for(const n of [1,5,60]){
+   const r=discoverMAStructure(d,{...config,sequenceSessions:n});assert.equal(r.events.length,2);
+   for(const [e,i,dir] of [[r.events[0],262,'down'],[r.events[1],260,'up']]){
+    assert.equal(e.date,d[i].date);assert.equal(e.firstCrossDate,e.date);assert.equal(e.direction,dir);assert.equal(e.spanObservations,1);assert.deepEqual(e.periods,chosen);assert.deepEqual(e.crosses,chosen.map(period=>({period,date:e.date})));assert.equal(e.modelEligible,false);
+   }
+   assert.equal(r.sequenceCoverage.up,1);assert.equal(r.sequenceCoverage.down,1);
+   assert.equal(r.sequenceCoverage.allSelectedReady,263-Math.max(...chosen)); 
+  }
+  const gap=discoverMAStructure(d,{...config,from:d[264].date,to:d.at(-1).date,sequenceSessions:60});
+  assert.ok(gap.events.every(e=>e.firstCrossDate>=d[264].date&&e.periods.every(p=>p<=17)));if(chosen.length===2)assert.equal(gap.events.length,0);
+ }
+});
+test('677: eight independent failure cohorts with observed two-point boundary and cutoff; no actual probability',()=>{
+ const periods=[5,10,20,50,60,120,200,240],d=rows([...Array(260).fill(100),150,151,20]);
+ for(const ticker of ['NDX','SPX']){
+  const config={ticker,from:d[0].date,to:d.at(-1).date,periods,pairs:[],kinds:['ma-failure']};
+  const short=discoverMAStructure(d,{...config,failureSessions:1}),exact=discoverMAStructure(d,{...config,failureSessions:2}),long=discoverMAStructure(d,{...config,failureSessions:60});
+  for(const r of [short,exact,long])for(const c of r.failureCoverage){assert.equal(c.attempts,c.failed+c.completedWithoutOpposite+c.incomplete+c.superseded);assert.equal(c.attempts,1);}
+  assert.equal(short.events.length,0);assert.equal(exact.events.length,8);assert.equal(long.events.length,8);
+  for(const p of periods){
+   const up=r=>r.failureCoverage.find(c=>c.period===p&&c.direction==='up'),down=r=>r.failureCoverage.find(c=>c.period===p&&c.direction==='down');
+   assert.equal(up(short).completedWithoutOpposite,1);assert.equal(up(exact).failed,1);assert.equal(up(long).failed,1);assert.equal(down(exact).incomplete,1);
+   const event=exact.events.find(e=>e.period===p);assert.equal(event.date,d[262].date);assert.equal(event.firstCrossDate,d[260].date);assert.equal(event.elapsedSessions,2);assert.equal(event.direction,'down');assert.equal(event.failedDirection,'up');assert.equal(event.modelEligible,false);
+  }
+  const clipped=discoverMAStructure(d,{...config,to:d[261].date,failureSessions:2});assert.equal(clipped.events.length,0);assert.ok(clipped.failureCoverage.filter(c=>c.direction==='up').every(c=>c.incomplete===1));
+  const gap=rows([...Array(260).fill(100),150,null,20]);const separated=discoverMAStructure(gap,{...config,to:gap.at(-1).date,failureSessions:60});assert.equal(separated.events.length,0);assert.ok(separated.failureCoverage.filter(c=>c.direction==='up').every(c=>c.incomplete===1));
+ }
+});
