@@ -1,4 +1,4 @@
-name: Residual 659 related research selection (NO DEPLOY)
+name: Residual 660 evidence archive (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,16 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9438b3fa741cfea19ff00edfa1926cd2fe126502
+          ref: 87b4be0199fc2e5e3bd57b72fa805adf36e7d157
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "9438b3fa741cfea19ff00edfa1926cd2fe126502"
+        run: test "$(git rev-parse HEAD)" = "87b4be0199fc2e5e3bd57b72fa805adf36e7d157"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Units and requirement audit
         run: |
-          node --test tests/shared-synthesis-review.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-knowledge-lookup.test.mjs tests/knowledge-drafts.test.mjs
+          node --test tests/shared-knowledge-context-review.test.mjs tests/shared-evidence-review.test.mjs tests/shared-synthesis-review.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-knowledge-lookup.test.mjs tests/knowledge-drafts.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install isolated browser
         run: |
