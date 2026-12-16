@@ -1,7 +1,9 @@
 // Synthetic review context only; declared validity and counterarguments are not evidence.
 import {readSharedDemoPacket,eligibleSharedDemoRecords,lookupSharedDemo,SHARED_DEMO_FORMAT} from './shared-knowledge-lookup.mjs';
+import {normalizeEvidence} from './shared-evidence-review.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 export const CONTEXT_REVIEW_FORMAT='INVESTLAB_SHARED_CONTEXT_REVIEW_LOCAL_V1';
+export const CONTEXT_EVIDENCE_ARCHIVE_FORMAT='INVESTLAB_SHARED_CONTEXT_REVIEW_LOCAL_V2';
 const req=(ok,m)=>{if(!ok)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&instant(x+'T00:00:00Z')!==null;
@@ -71,18 +73,48 @@ export function appendContextReview(records,reviews,draft,{consent=false,now}={}
  req(!last||instant(last.recordedAt)<instant(now),'검토 시점은 직전 기록 이후여야 합니다');
  return {...next,reviewCount:next.packet.reviews.length};
 }
-export function exportContextReview(records,reviews,{consent=false,asOf}={}){
- req(consent===true&&instant(asOf)!==null&&Array.isArray(reviews)&&reviews.length>0,'검토 이력 및 내보내기 확인 필요');
- const p=readSharedContextReview({format:CONTEXT_REVIEW_FORMAT,researchPacket:{format:SHARED_DEMO_FORMAT,records},reviews},{consent:true});
+// V2 is an explicit local restoration backup. The cross-module V1 reader remains unchanged.
+function readEvidenceArchive(packet,{consent=false}={}){
+ req(consent===true&&exact(packet,['format','researchPacket','reviews','evidenceGroups'])&&packet.format===CONTEXT_EVIDENCE_ARCHIVE_FORMAT&&Array.isArray(packet.evidenceGroups)&&packet.evidenceGroups.length>0&&packet.evidenceGroups.length<=500,'근거 포함 복원 파일 규격 오류');
+ req(new TextEncoder().encode(JSON.stringify(packet)).length<=2000000,'검토 파일 크기 초과');
+ const base=readSharedContextReview({format:CONTEXT_REVIEW_FORMAT,researchPacket:packet.researchPacket,reviews:packet.reviews},{consent:true}),by=new Map(base.records.map(r=>[r.id,r])),entries=new Set(),ids=new Set();
+ const evidenceGroups=packet.evidenceGroups.map(g=>{
+  req(exact(g,['entryId','items'])&&by.has(g.entryId)&&!entries.has(g.entryId)&&Array.isArray(g.items)&&g.items.length>0,'근거의 연결 연구자료 오류');entries.add(g.entryId);
+  const createdKst=new Date(instant(by.get(g.entryId).created_at)+9*3600000).toISOString().slice(0,10);
+  const items=normalizeEvidence(g.items,{entryId:g.entryId,consent:true});
+  for(const x of items){req(!ids.has(x.id)&&x.observedDate<=createdKst,'근거 중복 ID 또는 연구등록 이후 수집일');ids.add(x.id);}
+  return {entryId:g.entryId,items};
+ });
+ return {...base,evidenceGroups};
+}
+function archiveGroups(evidenceByEntry){
+ req(evidenceByEntry instanceof Map,'근거 목록 형식 오류');const groups=[];
+ for(const [entryId,items] of evidenceByEntry){req(Array.isArray(items),'근거 목록 형식 오류');if(!items.length)continue;
+  const clean=items.map(x=>{const {entryId:owner,reviewStatus,modelEligible,uploadStatus,...raw}=x;req(owner===entryId&&reviewStatus==='unverified'&&modelEligible===false&&uploadStatus==='not_uploaded','근거 검증/저장 상태 오류');return raw;});
+  groups.push({entryId,items:clean});
+ }
+ return groups;
+}
+export function exportContextReview(records,reviews,{consent=false,asOf,evidenceByEntry=null}={}){
+ req(consent===true&&instant(asOf)!==null&&Array.isArray(reviews),'검토 이력 및 내보내기 확인 필요');
+ const base={format:CONTEXT_REVIEW_FORMAT,researchPacket:{format:SHARED_DEMO_FORMAT,records},reviews};
+ if(evidenceByEntry===null){
+  req(reviews.length>0,'검토 이력 및 내보내기 확인 필요');
+  const p=readSharedContextReview(base,{consent:true});
+  req(p.records.every(r=>instant(r.created_at)<=instant(asOf))&&p.packet.reviews.every(r=>instant(r.recordedAt)<=instant(asOf)),'미래 등록/검토 기록 내보내기 보류');
+  return JSON.stringify(p.packet);
+ }
+ const archive={...base,format:CONTEXT_EVIDENCE_ARCHIVE_FORMAT,evidenceGroups:archiveGroups(evidenceByEntry)};
+ const p=readEvidenceArchive(archive,{consent:true});
  req(p.records.every(r=>instant(r.created_at)<=instant(asOf))&&p.packet.reviews.every(r=>instant(r.recordedAt)<=instant(asOf)),'미래 등록/검토 기록 내보내기 보류');
- return JSON.stringify(p.packet);
+ return JSON.stringify(archive);
 }
 
 // Restore only into an empty synthetic workspace; never merge/overwrite active records.
 export function restoreContextReview(packet,{records,reviews,consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null&&Array.isArray(records)&&records.length===0&&Array.isArray(reviews)&&reviews.length===0,'빈 체험 작업공간 및 복원 확인 필요');
- const r=readSharedContextReview(packet,{consent:true});
- req(r.records.length>0&&r.packet.reviews.length>0,'복원할 검토 이력 없음');
+ const r=packet?.format===CONTEXT_EVIDENCE_ARCHIVE_FORMAT?readEvidenceArchive(packet,{consent:true}):readSharedContextReview(packet,{consent:true});
+ req(r.records.length>0&&(r.packet.reviews.length>0||r.evidenceGroups?.length>0),'복원할 검토 이력 또는 근거 없음');
  req(r.records.every(x=>instant(x.created_at)<=instant(asOf))&&r.packet.reviews.every(x=>instant(x.recordedAt)<=instant(asOf)),'미래 등록/검토 기록 복원 보류');
- return {records:structuredClone(r.records),reviews:structuredClone(r.packet.reviews),sourceVerified:false,modelEligible:false,synthetic:true};
+ return {records:structuredClone(r.records),reviews:structuredClone(r.packet.reviews),evidenceGroups:structuredClone(r.evidenceGroups??[]),sourceVerified:false,modelEligible:false,synthetic:true};
 }

@@ -97,6 +97,16 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skPreview').click();assert.match(await p.locator('#skPreviewText').innerText(),/추가 근거 2건/);
  await p.locator('#skConsent').check();await p.locator('#skPublish').click();
  assert.match(await p.locator('#skLinks').innerText(),/추가 근거 2건 · 현재 탭 메타데이터만 · 실제 파일 없음/);assert.match(await p.locator('#skLinks').innerText(),/합성 AI 답변/);
+ assert.equal(await p.locator('#skCrExport').isDisabled(),true);
+ await p.locator('#skIncludeEvidenceArchive').check();assert.equal(await p.locator('#skCrExport').isDisabled(),true);
+ await p.locator('#skExportConsent').check();const evidenceDownload=p.waitForEvent('download');await p.locator('#skCrExport').click();
+ const evidenceBackup=JSON.parse(await readFile(await (await evidenceDownload).path(),'utf8'));assert.equal(evidenceBackup.format,'INVESTLAB_SHARED_CONTEXT_REVIEW_LOCAL_V2');assert.equal(evidenceBackup.evidenceGroups.length,1);assert.equal(evidenceBackup.evidenceGroups[0].items.length,2);assert.equal(evidenceBackup.evidenceGroups[0].items[1].question,'합성 질문');assert.equal(evidenceBackup.evidenceGroups[0].items[1].answer,'합성 AI 답변');
+ assert.equal(await p.locator('#skIncludeEvidenceArchive').isChecked(),false);
+ await p.locator('#skClose').click();await p.locator('#skCrRestorePanel > summary').click();await p.locator('#skCrRestoreConsent').check();
+ await p.locator('#skCrRestoreFile').setInputFiles({name:'evidence-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(evidenceBackup))});
+ await p.waitForFunction(()=>document.querySelector('#skStatus').textContent.includes('근거 2건'));
+ await p.locator('#skResults article').filter({hasText:'첨부 근거 합성 의견'}).getByRole('button',{name:'상세 열람'}).click();
+ assert.match(await p.locator('#skLinks').innerText(),/합성 AI 답변/);assert.match(await p.locator('#skLinks').innerText(),/현재 탭 메타데이터만 · 실제 파일 없음/);
  assert.equal(await p.locator('#skEvidenceList p').count(),0);
  assert.equal(await p.locator('#results article').count(),0);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);await p.locator('#skClose').click();assert.equal(await p.locator('#skDetailBody').innerText(),'');await p.locator('#skStart').click();assert.equal(await p.locator('#skResults article').count(),2);await p.locator('#skClose').click();
  const cp=packet(),restore={format:'INVESTLAB_SHARED_CONTEXT_REVIEW_LOCAL_V1',researchPacket:cp.researchPacket,reviews:[{entryId:id(2),recordedAt:'2023-12-05T00:00:00Z',validThrough:null,counterIds:[],note:'synthetic review'}]};
