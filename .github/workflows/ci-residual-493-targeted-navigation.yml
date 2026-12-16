@@ -1,4 +1,4 @@
-name: Residual 656 synthesis stance (NO DEPLOY)
+name: Residual 657 research revision (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9e4131426986bc7699365fc3f861e3545e36307a
+          ref: c65bc2dbc60c5811315b6cbb81eaa03c3fe5547c
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "9e4131426986bc7699365fc3f861e3545e36307a"
+        run: test "$(git rev-parse HEAD)" = "c65bc2dbc60c5811315b6cbb81eaa03c3fe5547c"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
