@@ -81,3 +81,18 @@ test('689 process and portable history enforce the same inclusive event and obse
 });
 
 test('703 stage and union timing distinguishes earliest observation from earliest availability and contrary, excludes future and later-stage references',()=>{const q=structuredClone(p);q.evidence.push(ev('older-observed','2020-01-05','2020-02-15T00:00:00Z'),ev('later-stage','2020-01-01','2020-01-02T00:00:00Z'));q.stages.early.evidenceIds.push('older-observed');q.stages.structure.evidenceIds.push('older-observed');q.stages.trigger.evidenceIds.push('later-stage');const r=reviewEventProcess(q,opt),v=r.priorTiming;assert.equal(v.overall.firstObserved.id,'older-observed');assert.equal(v.overall.firstAvailable.id,'prior');assert.equal(v.overall.firstAvailable.availableLeadDays,37);assert.equal(v.overall.firstAvailable.observedLeadDays,38);assert.equal(v.overall.firstContrary.id,'counter');assert.equal(v.overall.supportCount,2);assert.equal(v.overall.contraryCount,1);assert.equal(v.overall.missingAvailability,1);assert.equal(v.overall.sameDayOrLater,2);assert.equal(v.stages[0].supportCount,2);assert.equal(v.stages[1].supportCount,2);assert.equal(v.stages[1].firstContrary,null);assert.equal(v.stages[2].firstObserved,null);assert.equal(v.actualFirstSignalKnown,false);assert.equal(v.sourceVerified,false);});
+
+ test('704 declared factor roles preserve distinct antecedent, trigger, spread and recovery; count exact duplicates once without inferring chronology or causality',()=>{
+ const q=structuredClone(p);
+ q.evidence.push({...q.evidence[0],id:'copy-prior'},ev('post','2020-03-11','2020-03-12T00:00:00Z'),ev('spread-counter','2020-03-11',null,'contradicts'),ev('recovery-only','2020-03-20','2020-03-21T00:00:00Z','context'),ev('unlinked','2020-01-01','2020-01-02T00:00:00Z'));
+ q.stages.trigger.evidenceIds.push('copy-prior');
+ q.stages.spread={status:'hypothesis',note:'synthetic spread claim',evidenceIds:['prior','copy-prior','post','spread-counter']};
+ q.stages.recovery={status:'hypothesis',note:'synthetic recovery claim',evidenceIds:['recovery-only']};
+ const original=JSON.stringify(q),r=reviewEventProcess(q,opt),v=r.factorRoles;assert.equal(JSON.stringify(q),original);
+ assert.equal(v.distinctLinkedDeclarations,8);assert.deepEqual(v.roles.map(x=>x.id),['antecedent','trigger','spread','recovery']);
+ const [a,t,s,rec]=v.roles;assert.equal(a.evidenceCount,5);assert.deepEqual(a.stances,{supports:4,contradicts:1,context:0});assert.deepEqual(t.dateCounts,{before:1,sameDay:1,after:0});assert.deepEqual(s.dateCounts,{before:1,sameDay:0,after:2});assert.deepEqual(s.availabilityCounts,{prior:1,sameDayOrLater:1,unknown:1});assert.deepEqual(s.stances,{supports:2,contradicts:1,context:0});assert.equal(rec.stances.context,1);assert.deepEqual(s.domainIds,['R04']);
+ assert.deepEqual(v.reusedAcrossRoles,[{canonicalId:'copy-prior',linkedIds:['copy-prior','prior'],roleIds:['antecedent','trigger','spread']},{canonicalId:'same-day',linkedIds:['same-day'],roleIds:['antecedent','trigger']}]);
+ assert.equal(v.causalityVerified,false);assert.equal(v.independenceVerified,false);assert.equal(v.chronologicalSequenceAssumed,false);assert.equal(r.modelEligible,false);
+ const restored=readEventProcessHistory({format:PROCESS_HISTORY_FORMAT,event,versions:[{version:1,asOf:opt.asOf,packet:q}]},opt);assert.deepEqual(restored.history[0].review.factorRoles,v);
+ const empty=reviewEventProcess({...p,caseType:'sudden-hypothesis',stages:{...p.stages,structure:{status:'not-applicable',note:'synthetic sudden shock',evidenceIds:[]},early:{status:'unknown',note:null,evidenceIds:[]}}},opt).factorRoles.roles[0];assert.equal(empty.evidenceCount,0);assert.deepEqual(empty.stages.map(x=>x.status),['not-applicable','unknown','unknown']);
+ });

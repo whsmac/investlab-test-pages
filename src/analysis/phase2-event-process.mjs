@@ -61,9 +61,32 @@ export function reviewEventProcess(p,{event,consent=false,asOf}={}){
  };
  const priorTiming={overall:summarizeTiming(preEvidence),stages:preStages.map(s=>({id:s.id,status:s.status,...summarizeTiming(s.evidence)})),actualFirstSignalKnown:false,sourceVerified:false};
  const earliest=prior[0]??null,leadCalendarDays=earliest?Math.round((cutoff-Date.parse(new Date(instant(earliest.availableAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000):null;
- return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,priorTiming,evidenceQuality:describeProcessEvidence(p),sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
+ const evidenceQuality=describeProcessEvidence(p);
+ const factorRoles=describeFactorRoles(stages,ids,evidenceQuality,event.date);
+ return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,priorTiming,evidenceQuality,factorRoles,sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
 }
 
+ // User-declared research roles, not a causal classification or assumed sequence.
+// Group identical declarations using existing evidence-quality identifiers, preserving all originals.
+function describeFactorRoles(stages,ids,quality,eventDate){
+ const definitions=[['antecedent',['structure','early','compound']],['trigger',['trigger']],['spread',['spread']],['recovery',['recovery']]];
+ const stageMap=new Map(stages.map(s=>[s.id,s]));
+ const groups=new Map();
+ for(const row of quality.rows){
+  if(!row.stageIds.length)continue;
+  if(!groups.has(row.canonicalId))groups.set(row.canonicalId,{canonicalId:row.canonicalId,linkedIds:[],stageIds:new Set()});
+  const g=groups.get(row.canonicalId);g.linkedIds.push(row.id);for(const st of row.stageIds)g.stageIds.add(st);
+ }
+ const roles=definitions.map(([id,stageIds])=>{
+  const selected=[...groups.values()].filter(g=>stageIds.some(st=>g.stageIds.has(st)));
+  const evidence=selected.map(g=>ids.get(g.canonicalId));
+  const dateCounts={before:0,sameDay:0,after:0},availabilityCounts={prior:0,sameDayOrLater:0,unknown:0},stances={supports:0,contradicts:0,context:0};
+  for(const e of evidence){dateCounts[e.observedDate<eventDate?'before':e.observedDate===eventDate?'sameDay':'after']++;availabilityCounts[e.availableAt===null?'unknown':e.declaredPrior?'prior':'sameDayOrLater']++;stances[e.stance]++;}
+  return {id,stages:stageIds.map(k=>({id:k,status:stageMap.get(k).status})),evidenceCount:evidence.length,stances,dateCounts,availabilityCounts,domainIds:[...new Set(evidence.map(e=>e.domainId))].sort()};
+ });
+ const reused=[...groups.values()].map(g=>({canonicalId:g.canonicalId,linkedIds:g.linkedIds.slice().sort(),roleIds:definitions.filter(([,ss])=>ss.some(x=>g.stageIds.has(x))).map(([id])=>id)})).filter(g=>g.roleIds.length>1).sort((a,b)=>a.canonicalId.localeCompare(b.canonicalId));
+ return {roles,distinctLinkedDeclarations:groups.size,reusedAcrossRoles:reused,causalityVerified:false,independenceVerified:false,chronologicalSequenceAssumed:false};
+}
  // Compare supplied evidence versions without treating a later discovery as a pre-event prediction.
 export function compareEventProcessRevisions(previous,next,{event,consent=false,previousAsOf,asOf}={}){
  req(consent===true&&instant(previousAsOf)!==null&&instant(asOf)!==null&&instant(previousAsOf)<instant(asOf),'재검토 시점 순서 오류');

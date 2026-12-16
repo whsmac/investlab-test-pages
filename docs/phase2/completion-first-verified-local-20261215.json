@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "d8b65fcb3e5eae7033508e9cf61ba9e2e1df5de9",
+  "verifiedDevHead": "82b94389cb32e2528e46d58d84280bfc4e6829ec",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9625,6 +9625,44 @@
       },
       "remaining": [
         "Permanent same-record identity, actual authorized common storage and operational acceptance pending; retain B for 23-69/80."
+      ]
+    },
+    {
+      "ids": [
+        "23-13",
+        "23-10"
+      ],
+      "stage": "D4",
+      "scope": "703 separate earliest observed date and declared availability date of prior supporting evidence, prior contrary, and counts (unknown and same-day/later), for each of three pre-event stages and ID-deduplicated union; UTC calendar-day lead not inferred actual prior knowledge or first signal. Existing six stage records and original history preserved.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-process.mjs",
+          "blob": "0a04e2b20661127781db517214ff791e4d41ba20"
+        },
+        {
+          "path": "src/ui/phase2-event-process-panel.mjs",
+          "blob": "e46b1e071b0b2b6a2b944823c979cdfa109fe552"
+        },
+        {
+          "path": "tests/phase2-event-process.test.mjs",
+          "blob": "b29bc271d00ba35ef9483376ab822f63701bcaff"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "dbec671ce763ac88383f52aa7969319191985aad"
+        }
+      ],
+      "ci": {
+        "runId": 49839661694,
+        "jobId": 153569538441,
+        "test": "Exact 703 candidate 67 JS and 1 targeted synthetic browser regression passed; integrated Pilot/UI regression also passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual earliest market signal, independently verified information availability and realized predictive performance remain pending; retain B, no operation."
       ]
     }
   ],
