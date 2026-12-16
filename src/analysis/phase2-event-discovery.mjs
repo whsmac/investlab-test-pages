@@ -12,6 +12,15 @@ export function eventPeriodStart(end,months){
  const d=new Date(end+'T00:00:00Z'),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);
  const max=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(n,max));return [d.toISOString().slice(0,10),RESEARCH_START].sort().at(-1);
 }
+// Short display periods use the latest finite supplied close inside the research boundary.
+ // A week means seven inclusive calendar days, not five independently certified exchange sessions.
+export function recentEventListRange(rows,{from,to,period}={}){
+ req(day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&['day','week'].includes(period),'최근 목록 기간 오류');
+ const last=splitEventRows(rows).flat().filter(r=>r.date>=from&&r.date<=to).at(-1)?.date;
+ if(!last)return null;
+ const start=period==='day'?last:new Date(Date.parse(last+'T00:00:00Z')-6*86400000).toISOString().slice(0,10);
+ return {from:[from,start].sort().at(-1),to:last,calendarVerified:false};
+}
 // Custom date range filters event dates, not the later descriptive observation cutoff.
 export function resolveEventResearchRange(requestedFrom,requestedTo,first,last){
  req(day(requestedFrom)&&day(requestedTo)&&requestedFrom>=RESEARCH_START&&requestedFrom<=requestedTo,'사용자 지정 시작일·종료일 오류');
@@ -184,4 +193,5 @@ export function monthlyFiveMA(rows,{ticker,from,to,asOf}){
  }
  return {series,events,pending,intramonth,calendarVerified:false,modelEligible:false};
 }
+
 

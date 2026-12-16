@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../src/analysis/phase2-event-discovery.mjs';
+import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,recentEventListRange,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../src/analysis/phase2-event-discovery.mjs';
 const rows=(prices,start='2020-01-01')=>prices.map((close,i)=>({date:new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10),close}));
 const opts={ticker:'NDX',from:'2020-01-01',to:'2020-12-31'};
 test('1-day return uses previous close, both thresholds preserved but one cluster',()=>{const r=discoverMoves(rows([100,94,95,101,100]),{...opts,windows:[1],thresholds:[3,5]});assert.equal(r.hits.length,4);assert.equal(r.events.length,2);assert.equal(r.events.find(x=>x.direction==='down').hits.length,2);assert.ok(Math.abs(r.events.find(x=>x.direction==='down').strongestReturnPct+6)<1e-8);});
@@ -146,4 +146,15 @@ test('690 monthly path only uses four contiguous prior months and rejects missin
  assert.ok(!p.intramonth.some(m=>m.month==='2020-05'||m.month==='2020-06'||m.month==='2020-07'));
  const warm=monthlyFiveMA(d,{...o,from:'2020-06-01',to:'2020-06-30',asOf:'2020-07-01'});
  assert.equal(warm.intramonth.length,1);assert.equal(warm.intramonth[0].confirmationDate,'2020-07-01');
+});
+
+
+test('727 recent observed day/week uses supplied closes, seven inclusive calendar days, no future or missing-session assumption',()=>{
+ const d=[{date:'1999-12-31',close:9},{date:'2000-01-03',close:10},{date:'2000-01-07',close:11},{date:'2000-01-08',close:null},{date:'2000-01-10',close:12}];
+ const range={from:'2000-01-01',to:'2000-01-09'};
+ assert.deepEqual(recentEventListRange(d,{...range,period:'day'}),{from:'2000-01-07',to:'2000-01-07',calendarVerified:false});
+ assert.deepEqual(recentEventListRange(d,{...range,period:'week'}),{from:'2000-01-01',to:'2000-01-07',calendarVerified:false});
+ assert.deepEqual(recentEventListRange(d,{...range,from:'2000-01-04',period:'week'}),{from:'2000-01-04',to:'2000-01-07',calendarVerified:false});
+ assert.equal(recentEventListRange(d,{from:'2000-01-08',to:'2000-01-09',period:'week'}),null);
+ assert.throws(()=>recentEventListRange(d,{...range,period:'other'}));
 });
