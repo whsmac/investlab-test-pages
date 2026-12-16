@@ -10,3 +10,33 @@ test('month-end candidate counts only when next observation confirms; cutoff out
 test('gaps split episodes and future input cannot change earlier signal groups',()=>{const d=rows.map((r,i)=>i===5?{...r,close:null}:r);const a=groupCompoundEvents(d,options({events:[e(4),e(6)]}));assert.equal(a.clusters.length,2);const o=options({to:rows[4].date,events:[e(4)]});assert.deepEqual(groupCompoundEvents(d,o),groupCompoundEvents(d.slice(0,5),o));});
 test('cross-index relation requires matching direction and actual shared observation date',()=>{const a=groupCompoundEvents(rows,options({events:[e(4),e(5),e(12,'daily-ma','up')]}));const b=groupCompoundEvents(rows,options({ticker:'SPX',events:[e(5,'daily-ma','down','SPX'),e(12,'daily-ma','down','SPX'),e(13,'daily-ma','up','SPX')]}));const links=linkCompoundIndices(a,b);assert.equal(links.length,1);assert.deepEqual(links[0].sharedSignalDates,[rows[5].date]);assert.equal(links[0].causalityVerified,false);});
 test('invalid/retrospective move objects and conflicting IDs rejected',()=>{assert.throws(()=>groupCompoundEvents(rows,options({events:[e(5,'move')]})));assert.throws(()=>groupCompoundEvents(rows,options({events:[e(5),{...e(5),gapPct:3}]})));assert.throws(()=>groupCompoundEvents(rows,options({moveHits:[{...h(5),window:3}]})));});
+
+import {discoverMoves,movingAverageEvents,monthlyFiveMA} from '../src/analysis/phase2-event-discovery.mjs';
+import {discoverMAStructure,resolveMAStructureSelection} from '../src/analysis/phase2-ma-structure-events.mjs';
+test('681: duplicate pending/excluded candidates count once, conflicting IDs cannot evade scope validation',()=>{
+ const pending=e(10,'monthly-ma','down','NDX',{confirmationDate:rows[11].date}),old=e(1),within=e(5);
+ const config=options({from:rows[3].date,to:rows[10].date,events:[pending,pending,old,old,within,within]});
+ const r=groupCompoundEvents(rows,config);assert.deepEqual(r.coverage,{signalDays:1,uniqueMembers:1,pending:1,excluded:1,uniqueInputCandidates:3,duplicateInputs:3});
+ assert.equal(r.coverage.uniqueMembers+r.coverage.pending+r.coverage.excluded,r.coverage.uniqueInputCandidates);
+ assert.equal(r.clusters[0].memberCount,1);
+ for(const changed of [[pending,{...pending,gapPct:5}],[old,{...old,gapPct:3}],[within,{...within,date:rows[6].date}]]){
+  assert.throws(()=>groupCompoundEvents(rows,{...config,events:changed}),/동일 후보 ID 내용 충돌/);
+ }
+});
+test('681: actual synthetic engine candidates preserve normalized membership, distinct types, deterministic keys and separate index links',()=>{
+ const d=[...Array(260).fill(100),150,151,20,...Array(79).fill(20)].map((close,i)=>({date:new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),close})),from=d[0].date,to=d.at(-1).date,selection=resolveMAStructureSelection('all');
+ const outputs=[];
+ for(const ticker of ['NDX','SPX']){
+  const base={ticker,from,to},move=discoverMoves(d,{...base,windows:[1,3],thresholds:[3,5]}),daily=movingAverageEvents(d,{...base,periods:selection.periods}),monthly=monthlyFiveMA(d,base),structure=discoverMAStructure(d,{...base,...selection});
+  const events=[...daily.events,...monthly.events,...structure.events],moveHits=move.hits,opts={...base,events,moveHits,windowSessions:5};
+  const original=groupCompoundEvents(d,opts),dup=groupCompoundEvents(d,{...opts,events:[...events,...events].reverse(),moveHits:[...moveHits,...moveHits].reverse()});
+  assert.deepEqual(dup.clusters,original.clusters);assert.equal(dup.coverage.duplicateInputs,events.length+moveHits.length);assert.equal(original.coverage.duplicateInputs,0);
+  assert.equal(original.coverage.uniqueInputCandidates,events.length+moveHits.length);assert.equal(original.coverage.uniqueInputCandidates,original.coverage.uniqueMembers+original.coverage.pending+original.coverage.excluded);
+  const members=original.clusters.flatMap(c=>c.members);assert.equal(members.length,original.coverage.uniqueMembers);assert.equal(new Set(members.map(m=>m.id)).size,members.length);
+  for(const c of original.clusters){assert.equal(c.memberCount,c.members.length);assert.equal(c.distinctKindCount,new Set(c.members.map(m=>m.kind)).size);assert.ok(c.spanSessions<=6);assert.equal(c.permanentId,false);assert.equal(c.causalityVerified,false);assert.equal(c.modelEligible,false);}
+  assert.ok(original.clusters.some(c=>c.distinctKindCount>=2&&c.kinds.includes('move')&&c.kinds.includes('daily-ma')));
+  outputs.push(original);
+ }
+ const links=linkCompoundIndices(...outputs);assert.ok(links.length>0);assert.ok(links.every(l=>l.ndxId.startsWith('CMP-fixed-anchor-v1-NDX-')&&l.spxId.startsWith('CMP-fixed-anchor-v1-SPX-')&&!l.causalityVerified));
+ assert.equal(outputs[0].clusters.length,outputs[1].clusters.length);
+});

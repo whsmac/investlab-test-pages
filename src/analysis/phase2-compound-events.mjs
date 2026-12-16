@@ -14,17 +14,19 @@ export function groupCompoundEvents(rows,{ticker,from,to,events=[],moveHits=[],w
  splitEventRows(rows);const groups=splitEventRows(rows.filter(r=>r.date<=to));
  const dates=new Map();groups.forEach((g,seg)=>g.forEach((r,i)=>dates.set(r.date,{seg,i})));
  const seen=new Map(),buckets=new Map();
- let pending=0,excluded=0;
+ let pending=0,excluded=0,accepted=0,duplicateInputs=0;
  function add(s){
   const {id,kind,direction,observationDate,availableDate}=s;
   req(typeof id==='string'&&id.length>0&&id.length<=300&&COMPOUND_KINDS.includes(kind)&&dirs.includes(direction)&&validDate(observationDate)&&validDate(availableDate)&&observationDate<=availableDate,'후보 식별 오류');
+  // Deduplicate every normalized candidate, including withheld ones; a conflicting ID cannot be hidden by the scope filter.
+  const serialized=JSON.stringify(s);
+  if(seen.has(id)){req(seen.get(id)===serialized,'동일 후보 ID 내용 충돌');duplicateInputs++;return;}
+  seen.set(id,serialized);
   if(availableDate>to){pending++;return;}
   if(availableDate<from){excluded++;return;}
   const at=dates.get(availableDate),ob=dates.get(observationDate);
   req(at&&ob&&at.seg===ob.seg,'관측일 또는 자료 구간 불일치');
-  const serialized=JSON.stringify(s);
-  if(seen.has(id)){req(seen.get(id)===serialized,'동일 후보 ID 내용 충돌');return;}
-  seen.set(id,serialized);
+  accepted++;
   const key=[at.seg,availableDate,direction].join('|');
   if(!buckets.has(key))buckets.set(key,{...at,date:availableDate,direction,members:[]});
   buckets.get(key).members.push(s);
@@ -56,7 +58,7 @@ export function groupCompoundEvents(rows,{ticker,from,to,events=[],moveHits=[],w
   finish();
  }
  clusters.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
- return {version:COMPOUND_VERSION,ticker,windowSessions,clusters,coverage:{signalDays:buckets.size,uniqueMembers:seen.size,pending,excluded},modelEligible:false};
+ return {version:COMPOUND_VERSION,ticker,windowSessions,clusters,coverage:{signalDays:buckets.size,uniqueMembers:accepted,pending,excluded,uniqueInputCandidates:seen.size,duplicateInputs},modelEligible:false};
 }
 // Shared observed signal date and direction only. Keep both index records and show relation, never merge or infer a common cause.
 export function linkCompoundIndices(left,right){

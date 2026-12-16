@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "618563e8f4ade795dd730f39c51cd8ade07a0bbf",
+  "verifiedDevHead": "458d627672a116fcab32219c523c8fd6975097c7",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8751,6 +8751,43 @@
       },
       "remaining": [
         "No empirical completion credit, independent source or exchange calendar verification, actual forecast/model validation, licensing expansion or operational acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "14-2",
+        "14-3",
+        "14-4",
+        "14-6",
+        "23-11"
+      ],
+      "stage": "A-01",
+      "scope": "680 actual read-only research with four existing Treasury/FRB-labelled files, exact existing real-curve and H10 parsers; common date union 765, 731 valid joint values, 697 adjacent changes without bridging 67 missing pairs, zero excessive gaps among eligible endpoints, Pearson +0.265429; reusable method rerun exactly matched initial aggregate. 640 source mismatch caveat retained, no independently authenticated source/calendar/first availability, no causal or forecast claim. Only aggregate metadata and generic code in repository, no original or individual observations. Exact CI verifies synthetic method and stored aggregate reconciliation, not actual source data.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_real_yield_fx.py",
+          "blob": "54de0e51c54c9b3e53a95c4e66bda3a7088608ab"
+        },
+        {
+          "path": "tests/test_phase2_a01_real_yield_fx.py",
+          "blob": "445f48e0c3fa5f8726be2682d386221e271f6618"
+        },
+        {
+          "path": "docs/phase2/a01-real-yield-broad-dollar-680-20261216.json",
+          "blob": "351570d46337fef5af368665c3f0720f6cd6b56f"
+        }
+      ],
+      "ci": {
+        "runId": 49730298167,
+        "jobId": 153194560886,
+        "test": "Exact 680 candidate: 73 unit/canonical tests; 4 synthetic real-yield-dollar study/metadata tests, 4 prior real curve and 2 prior FX tests, approved text preserved. Local actual calculation separate, not CI source verification.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent source, calendar, provenance/vintage, source discrepancy resolution, actual prediction and operational acceptance; no empirical completion credit or expanded approval."
       ]
     }
   ],
