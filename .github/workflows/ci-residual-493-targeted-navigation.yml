@@ -1,4 +1,4 @@
-name: Residual 680 completion and real yield dollar study (NO DEPLOY)
+name: Residual 681 compound unique candidates and study evidence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,24 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 458d627672a116fcab32219c523c8fd6975097c7
+          ref: 4d0442b6b9c7ce3557869907ac61ffe6d2168f92
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "458d627672a116fcab32219c523c8fd6975097c7"
+        run: test "$(git rev-parse HEAD)" = "4d0442b6b9c7ce3557869907ac61ffe6d2168f92"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact completion and canonical requirements
+      - name: Verify compound identity, cutoff and canonical ledger
         run: |
-          node --test tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-58
-          node scripts/audit-phase2-requirements.mjs --id 23-62
-      - name: Synthetic offline method, aggregate arithmetic and prior parser regressions
+          node --test tests/phase2-compound-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-risk-timeline.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-60
+          node scripts/audit-phase2-requirements.mjs --id 23-64
+      - name: Synthetic-only event screen regression
         run: |
-          python3 -m unittest discover -s tests -p 'test_phase2_a01_real_yield_fx.py' -v
-          python3 -m unittest discover -s tests -p 'test_phase2_a01_real_curve_shape.py' -v
-          python3 -m unittest discover -s tests -p 'test_phase2_a01_fx_comparison.py' -v
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+          node --test tests/market-inflection.browser.test.mjs tests/phase2-ma-discovery-679.browser.test.mjs
