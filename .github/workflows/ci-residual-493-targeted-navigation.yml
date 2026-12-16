@@ -1,4 +1,4 @@
-name: Residual 674 event completion ledger (NO DEPLOY)
+name: Residual 675 MA eight periods and 28 pairs (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,19 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4d951b54da614a76de690e34deebac4cf0a9f91c
+          ref: c6fe5dfebafea3e25427f9389dce7cd219a81be7
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "4d951b54da614a76de690e34deebac4cf0a9f91c"
+        run: test "$(git rev-parse HEAD)" = "c6fe5dfebafea3e25427f9389dce7cd219a81be7"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reconcile exact requirements and completion records
+      - name: Verify event discovery and approved requirement integrity
         run: |
-          node --test tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs tests/phase2-display-range.test.mjs tests/phase2-event-discovery.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-41
-          node scripts/audit-phase2-requirements.mjs --id 23-44
+          node --test tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-display-range.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-49
+          node scripts/audit-phase2-requirements.mjs --id 23-50
+      - name: Local synthetic browser regression
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+          node --test tests/phase2-ma-discovery-675.browser.test.mjs tests/market-inflection.browser.test.mjs
