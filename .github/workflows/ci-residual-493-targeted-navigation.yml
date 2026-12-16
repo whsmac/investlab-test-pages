@@ -23,6 +23,8 @@ jobs:
           node --test tests/shared-compose-context.test.mjs tests/shared-knowledge-demo.test.mjs tests/knowledge-drafts.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs --id 23-80
       - name: Browser dependencies
-        run: npm ci && npx playwright install chromium
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
       - name: Targeted synthetic event return browser check
         run: node --test --test-name-pattern='702 knowledge event date return' tests/market-inflection.browser.test.mjs
