@@ -1,4 +1,4 @@
-name: Residual 703 stage prior observation and availability (NO DEPLOY)
+name: Residual 704 declared factor roles (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,17 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 82b94389cb32e2528e46d58d84280bfc4e6829ec
+          ref: 655366c3c31c66dd1dfcd3be195b12ddfa6e4689
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "82b94389cb32e2528e46d58d84280bfc4e6829ec"
+        run: test "$(git rev-parse HEAD)" = "655366c3c31c66dd1dfcd3be195b12ddfa6e4689"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Synthetic unit and requirement checks
         run: |
           node --test tests/phase2-event-process.test.mjs tests/phase2-event-notebook.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-13
+          node scripts/audit-phase2-requirements.mjs --id 23-15
       - name: Browser dependencies
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
