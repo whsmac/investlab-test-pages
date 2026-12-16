@@ -1,4 +1,4 @@
-name: Residual 685 notebook revision type continuity (NO DEPLOY)
+name: Residual 686 exact event local evidence review (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,18 +11,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c7d6145179935d99392797d254714f87e065b27c
+          ref: c886423d6c0ce23de9fb3daeec023360f9b9b73c
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "c7d6145179935d99392797d254714f87e065b27c"
+        run: test "$(git rev-parse HEAD)" = "c886423d6c0ce23de9fb3daeec023360f9b9b73c"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify notebook revision and canonical ledger
+      - name: Verify notebook local event evidence and canonical ledger
         run: |
           node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-process.test.mjs tests/phase2-manual-event-csv.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs --id 23-79
-          node scripts/audit-phase2-requirements.mjs --id 14-6
+          node scripts/audit-phase2-requirements.mjs --id 23-98
       - name: Synthetic-only event screen regression
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
