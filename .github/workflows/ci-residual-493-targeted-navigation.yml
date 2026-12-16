@@ -1,4 +1,4 @@
-name: Residual 660 evidence archive (NO DEPLOY)
+name: Residual 661 synthetic volatility alignment and scope hold (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,24 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 87b4be0199fc2e5e3bd57b72fa805adf36e7d157
+          ref: b303b8b29b64d9bf0c2473ecf1fdf44efd53310a
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "87b4be0199fc2e5e3bd57b72fa805adf36e7d157"
+        run: test "$(git rev-parse HEAD)" = "b303b8b29b64d9bf0c2473ecf1fdf44efd53310a"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Units and requirement audit
+      - name: Synthetic-only volatility and scope tests
         run: |
-          node --test tests/shared-knowledge-context-review.test.mjs tests/shared-evidence-review.test.mjs tests/shared-synthesis-review.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-knowledge-lookup.test.mjs tests/knowledge-drafts.test.mjs
+          python -m unittest discover -s tests -p test_review_vix_vxn_alignment.py
+          python -m unittest discover -s tests -p test_review_vix_intraday_persistence.py
+          python -m unittest discover -s tests -p test_review_vix_onset_speed.py
+          python -m json.tool docs/phase2/a01-volatility-source-scope-hold-661-20261216.json > /dev/null
           node scripts/audit-phase2-requirements.mjs
-      - name: Install isolated browser
-        run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
-          npx playwright install chromium
-      - name: Existing synthetic knowledge workspace regression
-        run: node --test tests/shared-knowledge-demo.browser.test.mjs
