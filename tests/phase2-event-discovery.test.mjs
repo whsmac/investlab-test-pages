@@ -77,3 +77,22 @@ test('MA strength and persistence summaries use scoped anchors and separate full
  const scoped=summarizeMAConfirmation(r.events,{...config,from:d[21].date,direction:'down'});assert.ok(scoped.every(x=>x.candidates===0&&x.medianAbsoluteGapPct===null));assert.equal(scoped.length,2);
  assert.throws(()=>summarizeMAConfirmation([...r.events,...r.events],config));
 });
+
+test('675: eight daily SMA periods exact directions, independent arithmetic, bounded coverage and missing warmup',()=>{
+ const periods=[5,10,20,50,60,120,200,240],d=rows([...Array(260).fill(100),150,20,null,...Array(10).fill(100)],'2020-01-01'),snapshot=JSON.stringify(d);
+ for(const ticker of ['NDX','SPX']){
+  const config={ticker,from:d[0].date,to:d.at(-1).date,asOf:d.at(-1).date,periods};
+  const r=movingAverageEvents(d,config);assert.equal(r.calendarVerified,false);assert.equal(r.modelEligible,false);
+  assert.deepEqual(r.eligibleByPeriod,Object.fromEntries(periods.map(p=>[p,262-p+Math.max(0,10-p)])));
+  assert.equal(r.eligible,Object.values(r.eligibleByPeriod).reduce((a,b)=>a+b,0));
+  for(const p of periods){
+   const found=r.events.filter(e=>e.period===p);assert.deepEqual(found.map(e=>[e.date,e.direction]),[[d[261].date,'down'],[d[260].date,'up']]);
+   for(const e of found){const i=d.findIndex(x=>x.date===e.date),reference=d.slice(i-p+1,i+1).reduce((sum,x)=>sum+x.close,0)/p;assert.ok(Math.abs(e.ma-reference)<1e-9);assert.equal(e.ticker,ticker);assert.equal(e.modelEligible,false);}
+   const after=r.series.find(x=>x.date===d[263].date);assert.equal(after.ma[p],null);
+   const cutoff=movingAverageEvents(d,{...config,from:d[260].date,to:d[261].date,asOf:d[261].date,periods:[p]});
+   assert.equal(cutoff.eligibleByPeriod[p],2);assert.deepEqual(cutoff.events.map(e=>[e.date,e.direction]),found.map(e=>[e.date,e.direction]));
+  }
+  const short=movingAverageEvents(d,{...config,from:d[263].date});assert.deepEqual(short.eligibleByPeriod,Object.fromEntries(periods.map(p=>[p,Math.max(0,10-p)])));assert.equal(short.events.length,0);
+ }
+ assert.equal(JSON.stringify(d),snapshot);
+});

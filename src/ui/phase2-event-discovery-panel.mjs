@@ -130,9 +130,9 @@ function renderStructureCoverage(area,structure){
 }
 function renderMAConfirmation(area,ma,{from,to,periods,direction}){
  const details=append(area,'details','');append(details,'summary','일봉 이동평균선 돌파 강도·유지 관측');
- append(details,'p','최초 돌파일의 절대 이격률 중앙값과 1·3·5·10·20·60관측점 유지 통계 (최초 포함). 각 기간 전체 관측이 있는 후보만 유지/실패로 판정합니다. 결측/종료로 전체 관측이 없으면 미확인입니다. 사건 탐색기간 및 방향 조건 기준이며 최적 강도·확률·경보 검증이 아닙니다.');
- const scroll=append(details,'div','');scroll.style.cssText='overflow:auto;max-width:100%';const table=append(scroll,'table',''),head=append(table,'thead',''),header=append(head,'tr','');for(const name of ['기간/방향','후보 수','절대 이격률 중앙값',...MA_CONFIRMATION_WINDOWS.map(n=>n+'점 유지/실패/미확인')])append(header,'th',name);
- const body=append(table,'tbody','');for(const g of summarizeMAConfirmation(ma.events,{from,to,periods,direction,confirmationWindows:MA_CONFIRMATION_WINDOWS})){tr(body,[g.period+'일 '+directionLabel(g.direction),g.candidates,g.medianAbsoluteGapPct===null?'미확인':fmt(g.medianAbsoluteGapPct)+'%',...g.windows.map(w=>[w.confirmed,w.failed,w.notObserved].join('/'))]);body.lastElementChild.dataset.maConfirmGroup=g.period+'/'+g.direction;body.lastElementChild.dataset.candidates=String(g.candidates);}
+ append(details,'p','최초 돌파일의 절대 이격률 중앙값과 1·3·5·10·20·60관측점 유지 통계 (최초 포함). 각 기간 전체 관측이 있는 후보만 유지/실패로 판정합니다. 결측/종료로 전체 관측이 없으면 미확인입니다. 사건 탐색기간 및 방향 조건 기준이며 최적 강도·확률·경보 검증이 아닙니다. 계산 가능 관측은 방향에 관계없이 연속 두 관측점의 이평 계산이 가능한 수이며, 자료 부족과 교차 0건을 구분합니다.');
+ const scroll=append(details,'div','');scroll.style.cssText='overflow:auto;max-width:100%';const table=append(scroll,'table',''),head=append(table,'thead',''),header=append(head,'tr','');for(const name of ['기간/방향','후보 수','절대 이격률 중앙값',...MA_CONFIRMATION_WINDOWS.map(n=>n+'점 유지/실패/미확인'),'계산 가능 관측'])append(header,'th',name);
+ const body=append(table,'tbody','');for(const g of summarizeMAConfirmation(ma.events,{from,to,periods,direction,confirmationWindows:MA_CONFIRMATION_WINDOWS})){tr(body,[g.period+'일 '+directionLabel(g.direction),g.candidates,g.medianAbsoluteGapPct===null?'미확인':fmt(g.medianAbsoluteGapPct)+'%',...g.windows.map(w=>[w.confirmed,w.failed,w.notObserved].join('/')),ma.eligibleByPeriod[g.period]||'자료 부족']);body.lastElementChild.dataset.maConfirmGroup=g.period+'/'+g.direction;body.lastElementChild.dataset.candidates=String(g.candidates);body.lastElementChild.dataset.eligible=String(ma.eligibleByPeriod[g.period]);}
 }
 function render(){
  syncCustomRange();syncIndividualThresholds();clear();if(!data)return;
@@ -148,7 +148,7 @@ function render(){
   const rows=joined(s),to=range.to,start=range.from,asOf=range.asOf,chartFrom=chartMonths==='all'?[s.first,'2000-01-01'].sort().at(-1):from(to,chartMonths),listFrom=from(to,listMonths);
   const windows=$('edWindow').value==='all'?[1,3,5,10,20]:[Number($('edWindow').value)],thresholds=resolveEventThresholds(ticker,$('edThreshold').value,{NDX:$('edThresholdNDX').value,SPX:$('edThresholdSPX').value}),periods=selection?selection.periods:compoundSelected?[20,50,120,200]:peakSelected?[5,20,60,120]:$('edMA').value==='core'?[20,60,120,240]:$('edMA').value==='all'?[...EVENT_MAS]:[Number($('edMA').value)];
   const move=kind==='all'||kind==='move'||compoundSelected&&chosen.has('move')?discoverMoves(rows,{ticker,from:start,to,asOf,windows,thresholds,direction:dir}):null;
-  const ma=kind==='all'||kind==='daily-ma'||compoundSelected&&chosen.has('daily-ma')?movingAverageEvents(rows,{ticker,from:[start,chartFrom].sort()[0],to,asOf,periods,confirmationWindows:compoundSelected?[1,3,5]:MA_CONFIRMATION_WINDOWS}):null;
+  const ma=kind==='all'||kind==='daily-ma'||compoundSelected&&chosen.has('daily-ma')?movingAverageEvents(rows,{ticker,from:start,to,asOf,periods,confirmationWindows:compoundSelected?[1,3,5]:MA_CONFIRMATION_WINDOWS}):null;
   const monthly=kind==='all'||kind==='monthly-ma'||compoundSelected&&chosen.has('monthly-ma')?monthlyFiveMA(rows,{ticker,from:start,to,asOf}):null;
   const structure=structureSelected||compoundSelected&&chosenStructure.length?discoverMAStructure(rows,{ticker,from:start,to,periods,pairs:selection.pairs,sequenceSessions,failureSessions,kinds:compoundSelected?chosenStructure:kind==='structure'?MA_STRUCTURE_KINDS:[kind]}):null;
   const peak=peakSelected||compoundSelected&&chosen.has('peak-rebound')?discoverPeakRebound(rows,{ticker,from:start,to}):null;

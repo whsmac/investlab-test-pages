@@ -44,3 +44,18 @@ test('failure window counts observations after anchor, exact boundary and no fut
  const cut=discoverMAStructure(d,{...config,failureSessions:2,to:d[21].date});assert.equal(cut.failureCoverage[0].incomplete,1);assert.equal(cut.events.length,0);
  const clipped=discoverMAStructure(d,{...config,failureSessions:2,from:d[21].date});assert.equal(clipped.events.length,1);assert.equal(clipped.failureCoverage[0].attempts,0);assert.equal(clipped.events[0].firstCrossDate,d[20].date);
 });
+
+test('675: all 28 ordered pairs actually cross in both directions for both indices; independent SMA reference',()=>{
+ const d=rows([...Array(260).fill(100),150,20,null,...Array(10).fill(100)]),selection=resolveMAStructureSelection('all');
+ for(const ticker of ['NDX','SPX']){
+  const config={ticker,from:d[0].date,to:d.at(-1).date,...selection,kinds:['ma-pair']};
+  const r=discoverMAStructure(d,config);assert.equal(r.pairCoverage.length,28);assert.equal(r.events.length,56);
+  for(const c of r.pairCoverage){
+   assert.equal(c.eligible,262-c.long+Math.max(0,10-c.long));assert.equal(c.up,1);assert.equal(c.down,1);
+   const events=r.events.filter(e=>e.period===c.short&&e.longPeriod===c.long);assert.deepEqual(events.map(e=>[e.date,e.direction]),[[d[261].date,'down'],[d[260].date,'up']]);
+   for(const e of events){const i=d.findIndex(x=>x.date===e.date),avg=p=>d.slice(i-p+1,i+1).reduce((sum,x)=>sum+x.close,0)/p;assert.ok(Math.abs(e.ma-avg(c.short))<1e-9);assert.ok(Math.abs(e.longMA-avg(c.long))<1e-9);assert.equal(e.modelEligible,false);}
+  }
+  const clipped=discoverMAStructure(d,{...config,to:d[260].date});assert.equal(clipped.events.length,28);assert.ok(clipped.events.every(e=>e.direction==='up'&&e.date===d[260].date));
+  const gap=discoverMAStructure(d,{...config,from:d[263].date});assert.equal(gap.events.length,0);assert.ok(gap.pairCoverage.every(c=>c.eligible===Math.max(0,10-c.long)));
+ }
+});
