@@ -29,6 +29,28 @@ export function notebookExistingEvent(records,event){
  const summary=r=>({id:r.id,title:r.title,status:r.status,version:r.versions.length,eventId:r.event.id});
  return {exact:same.filter(r=>r.event.id===event.id).map(summary),nearby:same.filter(r=>r.event.id!==event.id).map(summary)};
 }
+// Select direct notebook evidence only. A research completion declaration is not verification.
+export function notebookEventReviewItems(records,event,{consent=false}={}){
+ const empty={status:'unconnected',items:[],counts:{hypotheses:0,counterEvidence:0,both:0,unique:0},sourceVerified:false,modelEligible:false};
+ if(consent!==true)return empty;
+ if(!event)return {...empty,status:'event-not-selected'};
+ req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&event.date>='2000-01-01','선택 사건 식별 오류');
+ const found=records.filter(r=>['id','ticker','date'].every(k=>r.event[k]===event[k]));
+ req(found.length<=1,'동일 사건 연구 중복');
+ if(!found.length)return {...empty,status:'no-exact-record'};
+ const r=found[0],cutoff=Date.parse(event.date+'T00:00:00Z'),items=[];
+ for(const v of r.versions)for(const e of v.evidence){
+  const hypothesis=e.claimType==='hypothesis',counterEvidence=e.stance==='contradicts';
+  if(!hypothesis&&!counterEvidence)continue;
+  const av=e.availableAt===null?null:instant(e.availableAt);
+  items.push({researchId:r.id,recordStatus:r.status,notebookVersion:v.version,recordedAt:v.recordedAt,
+   evidenceId:e.id,domainId:e.domainId,claimType:e.claimType??'unclassified',stance:e.stance,claim:e.claim,
+   sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt,
+   timing:av===null?'unknown':av<cutoff?'declared-before-event':'declared-event-or-later',hypothesis,counterEvidence});
+ }
+ const counts={hypotheses:items.filter(e=>e.hypothesis).length,counterEvidence:items.filter(e=>e.counterEvidence).length,both:items.filter(e=>e.hypothesis&&e.counterEvidence).length,unique:items.length};
+ return {...empty,status:items.length?'matched':'no-review-items',items,counts,researchId:r.id,recordStatus:r.status};
+}
 export function emptyNotebook(){return {format:NOTEBOOK_FORMAT,entries:[]};}
 export function reviewNotebook(packet,{consent=false,asOf}={}){
  const now=instant(asOf);req(consent===true&&now!==null&&exact(packet,['format','entries'])&&packet.format===NOTEBOOK_FORMAT&&Array.isArray(packet.entries)&&packet.entries.length<=500,'연구기록 형식/이용조건 오류');

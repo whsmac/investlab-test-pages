@@ -171,3 +171,27 @@ test('682 optional locally declared volume uses the selected event date, never s
   assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
  }finally{await c.close();}}finally{await b.close();}
 });
+
+test('686 exact selected event automatically displays local hypotheses and counterevidence, switches and clears',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+  const requests=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push(u.href);if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
+  await p.locator('#edManual summary').click();await p.locator('#edCsvSource').fill('합성 시험');await p.locator('#edCsvConsent').check();await p.locator('#edCsvFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close\n'+rows.map(r=>r.date+','+r.close).join('\n'))});await p.waitForFunction(()=>document.querySelector('#edCsvStatus').textContent.includes('서버 전송 없음'));
+  const open=async i=>{if(!(await p.locator('#edManualEvent').evaluate(e=>e.open)))await p.locator('#edManualEvent summary').click();await p.locator('#edManualEventTicker').selectOption('NDX');await p.locator('#edManualEventFrom').fill(rows[i-10].date);await p.locator('#edManualEventDate').fill(rows[i].date);await p.locator('#edManualEventTo').fill(rows[i+5].date);await p.locator('#edManualEventOpen').click();};
+  await open(20);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/동의 및 기록 연결 필요/);
+  const eventText=await p.locator('#nbEvent').textContent(),id=eventText.split(' · ').at(-1),date=rows[20].date;
+  await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();
+  const ev=(id,stance,claimType)=>({id,domainId:'R04',sourceUrl:'https://example.org/'+id,sourceVersion:'v1',publishedAt:'2019-01-01T00:00:00Z',availableAt:null,claim:'synthetic '+id,stance,...(claimType?{claimType}:{})});
+  const e=(researchId,eventId,ticker,evidence)=>({researchId,version:1,action:'create',recordedAt:'2024-04-01T00:00:00Z',event:{id:eventId,ticker,date},title:'synthetic '+researchId,reason:'synthetic',evidence,relatedId:null});
+  const packet={format:'INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1',entries:[e('exact',id,'NDX',[ev('hyp','supports','hypothesis'),ev('both','contradicts','hypothesis'),ev('counter','contradicts'),ev('not-review','context','opinion')]),e('near','different-id','NDX',[ev('near-counter','contradicts')]),e('other',id,'SPX',[ev('other-counter','contradicts')])]};
+  await p.locator('#nbFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});await p.waitForFunction(()=>document.querySelector('#nbEventReviewStatus').textContent.includes('중복 없는 입력 3건'));
+  assert.match(await p.locator('#nbEventReviewStatus').innerText(),/미검증 가설 2건 \/ 반대 근거 2건 \/ 양쪽 해당 1건/);
+  assert.deepEqual(await p.locator('[data-event-review-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.eventReviewEvidence)),['hyp','both','counter']);
+  await p.locator('[data-event-review-evidence="both"] > summary').click();assert.match(await p.locator('[data-event-review-evidence="both"]').innerText(),/가용시점 미확인.*실제 진위/s);
+  await p.locator('#nbRecord').selectOption('near');assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
+  await p.locator('#evtTab1').click();await open(21);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/동일 사건의 로컬 연구노트 없음/);assert.equal(await p.locator('[data-event-review-evidence]').count(),0);
+  await p.locator('#evtTab1').click();await open(20);assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
+  await p.locator('#nbConsent').uncheck();assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/이용 동의/);
+  assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
+ }finally{await c.close();}}finally{await browser.close();}
+});

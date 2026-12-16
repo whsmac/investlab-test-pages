@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -126,4 +126,25 @@ test('685 notebook version comparison classifies only added evidence, not old or
  const r=reviewNotebook(q,opts).records.find(v=>v.id==='recent'),d=compareNotebookVersions(r,2,3);
  assert.deepEqual(d.addedClaimTypes.counts,{'fact-claim':0,opinion:0,hypothesis:1,'verification-result':0,unclassified:1});
  assert.equal(d.addedClaimTypes.verifiedFacts,0);assert.equal(d.addedClaimTypes.sourceVerified,false);assert.deepEqual(d.addedEvidence.map(e=>e.id),['two','legacy']);
+});
+
+test('686 local review selects exact event hypotheses and counterevidence, with intersection and original version timing',()=>{
+ const a=create('a','2024-03-01'),near=create('near','2024-03-01'),other={...create('other','2024-03-01'),event:{...a.event,ticker:'SPX'}};
+ a.evidence=[{...ev('hypothesis'),claimType:'hypothesis',availableAt:'2024-02-01T00:00:00Z'},{...ev('both','contradicts'),claimType:'hypothesis',availableAt:'2024-03-01T00:00:00Z'},ev('counter','contradicts'),{...ev('irrelevant'),claimType:'opinion'}];
+ near.evidence=[{...ev('near-hypothesis'),claimType:'hypothesis'}];other.evidence=[ev('other-counter','contradicts')];
+ const packet=[a,near,other,entry('a',2,'append',{evidence:[ev('later','contradicts')]}),entry('a',3,'complete')].reduce((p,e)=>appendNotebook(p,e,opts),emptyNotebook()),before=JSON.stringify(packet);
+ const view=reviewNotebook(packet,opts),r=notebookEventReviewItems(view.records,a.event,{consent:true});
+ assert.equal(r.status,'matched');assert.equal(r.recordStatus,'completed');assert.deepEqual(r.counts,{hypotheses:2,counterEvidence:3,both:1,unique:4});
+ assert.deepEqual(r.items.map(x=>[x.evidenceId,x.notebookVersion,x.timing,x.claimType]),[['hypothesis',1,'declared-before-event','hypothesis'],['both',1,'declared-event-or-later','hypothesis'],['counter',1,'unknown','unclassified'],['later',2,'unknown','unclassified']]);
+ assert.ok(r.items.every(x=>x.researchId==='a'&&x.recordStatus==='completed'));assert.equal(r.sourceVerified,false);assert.equal(r.modelEligible,false);
+ assert.equal(notebookEventReviewItems(view.records,a.event).status,'unconnected');assert.equal(notebookEventReviewItems(view.records,a.event).items.length,0);
+ assert.equal(notebookEventReviewItems(view.records,null,{consent:true}).status,'event-not-selected');
+ assert.equal(notebookEventReviewItems(view.records,{...a.event,id:'different'},{consent:true}).status,'no-exact-record');
+ assert.equal(notebookEventReviewItems(view.records,{...a.event,date:'2024-03-02'},{consent:true}).status,'no-exact-record');
+ assert.deepEqual(notebookEventReviewItems(view.records,other.event,{consent:true}).items.map(x=>x.evidenceId),['other-counter']);
+ assert.throws(()=>notebookEventReviewItems(view.records,{...a.event,date:'1999-01-01'},{consent:true}));
+ assert.equal(JSON.stringify(packet),before);
+});
+test('686 exact record with no review items remains distinct from no record, no consent or no selection',()=>{
+ const p=base(),r=reviewNotebook(p,opts).records;const a=notebookEventReviewItems(r,r[0].event,{consent:true});assert.equal(a.status,'no-review-items');assert.equal(a.counts.unique,0);assert.equal(a.recordStatus,'completed');
 });

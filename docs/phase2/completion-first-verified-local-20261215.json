@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "79623ee94a055a77029eccc97aa612c14f739f2e",
+  "verifiedDevHead": "c7d6145179935d99392797d254714f87e065b27c",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8941,6 +8941,43 @@
       },
       "remaining": [
         "Source identity, exact first release/availability/vintage and calendar remain unverified; no empirical prediction or operational acceptance. No A-05/A-11 or Cboe scope expansion."
+      ]
+    },
+    {
+      "ids": [
+        "23-79"
+      ],
+      "stage": "D4",
+      "scope": "685 exact notebook version comparison preserves author-declared claim type and stance for evidence added strictly between selected versions; reports type counts and explicit zero independently verified claims. Legacy unclassified retained, unrelated or earlier records excluded, no actual authentication.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "12dc3bcf5d757809ab9b60db267f5396d392c4c4"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "3bb3d0acf47f8c5bc30a70d4f3e28cf7a726eda5"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "544e76e913a3433d83becbbc349b460e578dbd1a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "2cca6c35c606b006e530761d6b10f4ddca08828a"
+        }
+      ],
+      "ci": {
+        "runId": 49732196566,
+        "jobId": 153200688870,
+        "test": "Exact 685: 64 unit/ledger and 9 browser tests; 73 total; 587 original approved texts preserved. Subsequent Pilot and isolated UI push regressions succeeded.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Authenticated facts, independent verification and operational acceptance remain unverified; B route unchanged."
       ]
     }
   ],
