@@ -1,4 +1,4 @@
-name: Residual 652 MA combinations (NO DEPLOY)
+name: Residual 653 MA failure cohorts (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f28741427f9605eb577b532db6161a0aa5ec6ad2
+          ref: 6d267a9739b1823d7857da85d32484460f2bbaa8
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "f28741427f9605eb577b532db6161a0aa5ec6ad2"
+        run: test "$(git rev-parse HEAD)" = "6d267a9739b1823d7857da85d32484460f2bbaa8"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
