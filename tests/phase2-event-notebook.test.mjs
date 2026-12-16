@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookRelatedPriorEvents,notebookEventDates} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookRelatedPriorEvents,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -244,4 +244,20 @@ test('714 event close recovery is separate from rebound, prior peak and end dire
  assert.equal(classifyEventFollowup(g,0,follow[2]).eventCloseRecovery.status,'recovered-at-end');
  assert.equal(classifyEventFollowup(g,0,follow[3]),null);
  assert.equal(classifyObservedPath([100,90,95,89,100]).pathType,'lower-low-after-rebound');
+});
+
+test('716 explicit automatic-event study bounds are versioned declarations, not inferred observations',()=>{
+ const p=base(),before=JSON.stringify(p),periodRef={from:'2024-02-01',to:'2024-03-05'};
+ const q=appendNotebook(p,entry('recent',2,'append',{periodRef}),opts);
+ const next=appendNotebook(q,entry('recent',3,'append',{periodRef:{from:'2024-02-02',to:'2024-03-10'}}),opts);
+ const r=reviewNotebook(JSON.parse(JSON.stringify(next)),opts).records.find(x=>x.id==='recent'),v=notebookResearchPeriods(r);
+ assert.equal(JSON.stringify(p),before);assert.equal(v.manual,null);assert.equal(v.history.length,2);assert.equal(v.latest.version,3);assert.equal(v.latest.to,'2024-03-10');assert.equal(v.sourceVerified,false);
+ assert.deepEqual(compareNotebookVersions(r,1,3).addedResearchPeriods.map(x=>[x.version,x.from,x.to]),[[2,'2024-02-01','2024-03-05'],[3,'2024-02-02','2024-03-10']]);
+ assert.equal(notebookResearchPeriods(reviewNotebook(p,opts).records.find(x=>x.id==='recent')).latest,null);
+ for(const bad of [periodRef,{from:'1999-12-31',to:'2024-03-05'},{from:'2024-03-02',to:'2024-03-05'},{from:'2024-02-01',to:'2024-02-02'},{from:'2024-02-01',to:'2024-04-02'},{from:'2024-02-01'},{...periodRef,verified:true}])assert.throws(()=>appendNotebook(q,entry('recent',3,'append',{periodRef:bad}),opts));
+ const manual={id:'MANUAL-NDX-2024-02-01-2024-03-01-2024-03-05',ticker:'NDX',date:'2024-03-01'};
+ assert.throws(()=>appendNotebook(p,entry('manual',1,'create',{event:manual,title:'manual',periodRef}),opts));
+ const auto={id:'other-auto',ticker:'NDX',date:'2024-03-01'};
+ const created=appendNotebook(p,entry('auto',1,'create',{event:auto,title:'auto',periodRef}),opts);
+ assert.equal(notebookResearchPeriods(reviewNotebook(created,opts).records.at(-1)).latest.version,1);
 });

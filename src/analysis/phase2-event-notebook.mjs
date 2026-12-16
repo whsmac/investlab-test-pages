@@ -90,6 +90,11 @@ export function notebookOpposedPriorClaims(records,event,{consent=false}={}){
  items.sort((a,b)=>b.eventDate.localeCompare(a.eventDate)||a.researchId.localeCompare(b.researchId)||a.notebookVersion-b.notebookVersion||a.evidenceId.localeCompare(b.evidenceId));
  return {...empty,status:items.length?'matched':'no-opposed-claims',researchId:r.id,items,matchedResearchCount:researchIds.size};
 }
+// Exact recorded study bounds are author declarations, never inferred from a chart or follow-up.
+export function notebookResearchPeriods(record){
+ const manual=manualEventPeriod(record.event),history=record.versions.filter(v=>v.periodRef).map(v=>({from:v.periodRef.from,to:v.periodRef.to,version:v.version,recordedAt:v.recordedAt}));
+ return {manual,history,latest:history.at(-1)??null,sourceVerified:false,calendarVerified:false};
+}
 function priorEventSummary(other,event){
   const manualPeriod=manualEventPeriod(other.event);
   const latestFollow=new Map();
@@ -98,7 +103,7 @@ function priorEventSummary(other,event){
    const follow=latestFollow.get(v.version);
    return {processNotebookVersion:v.version,processVersion:v.processRef.version,processAsOf:v.processRef.asOf,follow:follow?{notebookVersion:follow.version,recordedAt:follow.recordedAt,from:follow.followRef.rows[0].date,lastObservation:follow.followRef.rows.at(-1).date,through:follow.followRef.through,observedCount:follow.followRef.rows.length-1,source:follow.followRef.source}:null};
   });
-  return {researchId:other.id,title:other.title,event:clone(other.event),recordStatus:other.status,version:other.versions.length,evidenceCount:other.evidence.length,sameTicker:other.event.ticker===event.ticker,manualPeriod,observations};
+  return {researchId:other.id,title:other.title,event:clone(other.event),recordStatus:other.status,version:other.versions.length,evidenceCount:other.evidence.length,sameTicker:other.event.ticker===event.ticker,manualPeriod,declaredPeriod:notebookResearchPeriods(other).latest,observations};
 }
 // Resolve only explicitly linked, earlier event records. Link creation and all source
 // times are declarations; this is retrospective navigation, not a similarity model.
@@ -158,7 +163,7 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
  const records=new Map(),evidenceKeys=new Set(),links=new Map();let prior=-Infinity;
  for(const e of packet.entries){
   const fields=['researchId','version','action','recordedAt','event','title','reason','evidence','relatedId'];
-  req((exact(e,fields)||exact(e,[...fields,'processRef'])||exact(e,[...fields,'followRef']))&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
+  req((exact(e,fields)||exact(e,[...fields,'processRef'])||exact(e,[...fields,'followRef'])||exact(e,[...fields,'periodRef']))&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
   const t=instant(e.recordedAt);req(t!==null&&t>=prior&&t<=now,'선언시각 순서 오류');prior=t;
   const old=records.get(e.researchId);
   req(e.version===(old?.versions.length??0)+1,'연속 버전 필요');
@@ -168,7 +173,13 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   }else{
    req(old&&e.event===null&&e.title===null,'기존 사건·제목 변경 불가');
    req(e.action==='reopen'?old.status==='completed'&&e.evidence.length>0:old.status==='active','연구 상태 전환 오류');
-   if(e.action==='append')req(e.evidence.length>0||e.relatedId!==null||Object.hasOwn(e,'processRef')||Object.hasOwn(e,'followRef'),'새 근거 또는 연결 필요');
+   if(e.action==='append')req(e.evidence.length>0||e.relatedId!==null||Object.hasOwn(e,'processRef')||Object.hasOwn(e,'followRef')||Object.hasOwn(e,'periodRef'),'새 근거 또는 연결 필요');
+  }
+  if(Object.hasOwn(e,'periodRef')){
+   const q=e.periodRef,selected=old?.event??e.event;
+   req(['create','append'].includes(e.action)&&!manualEventPeriod(selected)&&exact(q,['from','to'])&&researchEventDay(q.from)&&researchEventDay(q.to)&&q.from<=selected.date&&selected.date<=q.to&&instant(q.to+'T00:00:00Z')<=t,'연구기간은 사건일 포함 2000년 이후 과거 날짜 · 사용자 지정 사건 기간은 기존 식별자 유지');
+   const previous=old?.versions.filter(v=>v.periodRef).at(-1)?.periodRef;
+   req(!previous||q.from!==previous.from||q.to!==previous.to,'동일 연구기간 중복');
   }
   if(Object.hasOwn(e,'processRef')){
    const p=e.processRef;req(old&&e.action==='append'&&exact(p,['version','asOf','packet'])&&Number.isInteger(p.version)&&p.version>=1&&p.version<=10&&instant(p.asOf)!==null&&instant(p.asOf)<=t&&e.evidence.length===0&&e.relatedId===null,'심층연구 연결 형식/시각 오류');
@@ -204,7 +215,7 @@ export function compareNotebookVersions(record,from,to){
  req(record&&Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=record.versions.length,'비교 버전 오류');
  const a=record.versions[from-1],b=record.versions[to-1],changes=record.versions.slice(from,to);
  const addedEvidence=changes.flatMap(e=>clone(e.evidence));
- return {from,to,fromStatus:a.status,toStatus:b.status,addedEvidence,addedClaimTypes:summarizeNotebookClaimTypes({evidence:addedEvidence}),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
+ return {from,to,fromStatus:a.status,toStatus:b.status,addedEvidence,addedClaimTypes:summarizeNotebookClaimTypes({evidence:addedEvidence}),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),addedResearchPeriods:changes.filter(e=>e.periodRef).map(e=>({...clone(e.periodRef),version:e.version,recordedAt:e.recordedAt})),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
 }
 
  // Attach a complete selected process snapshot, not a verified source or a new forecast.

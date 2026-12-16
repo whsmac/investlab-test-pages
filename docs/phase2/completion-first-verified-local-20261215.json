@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "9fa5125ea9fdf2fc326dad01b4f4fc5e8008ae87",
+  "verifiedDevHead": "b48f3e4894b213f184a4894a64f7a3cd875fea81",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -10129,6 +10129,50 @@
       },
       "remaining": [
         "Actual calendar and point-in-time source verification, complete independent empirical and contribution checks, authorized recurring operation and acceptance remain separate. Retain B."
+      ]
+    },
+    {
+      "ids": [
+        "23-48",
+        "23-37",
+        "23-42",
+        "23-134"
+      ],
+      "stage": "A-01",
+      "scope": "715 actual private existing NASDAQ100.csv 2023-12-17–2026-12-09, 776 dated rows, 747 numeric, 29 explicit missing, no duplicate/weekend rows within scope. Exact 714 modules verified by Git blob, fixed 606 5-observation ±3% same-direction overlap event anchor independently reconciled. All 4482 horizon comparisons of exact return/MDD and event-close recovery vs Decimal/exhaustive independent calculation agree; incomplete windows explicitly checked. No original records, outcome results, dates or source hash published. No new data, Cboe use, prediction or threshold optimization.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_event_followup_audit.py",
+          "blob": "88e67aff0c17c51a1692bdd654b18b6ac6318634"
+        },
+        {
+          "path": "tests/test_phase2_a01_event_followup_audit.py",
+          "blob": "19897e3f22f81bfc7cece6c90ba50f02ddde9691"
+        },
+        {
+          "path": "docs/phase2/research/residual-715-existing-ndx-event-followup-audit-20261217.md",
+          "blob": "368b3e136a0a0d7e9caa2fd724138e0784d42efa"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "e4d79f1d3af43ed9d9f1c6cb0a95e259dccc405d"
+        },
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "effeec1a2ee4bf3b46d823d0a3b6fff756a8e413"
+        }
+      ],
+      "ci": {
+        "runId": 49902880262,
+        "jobId": 153794552545,
+        "test": "Exact 715 candidate 11 Python (including 3 new synthetic independent audit tests) and 90 JS unit/ledger tests; 587 canonical audit. Actual private source audit separately, no real source used in CI.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Source, calendar, true availability, outcome/independent contribution validation, operational and recurring collection approvals separate. No promotion."
       ]
     }
   ],
