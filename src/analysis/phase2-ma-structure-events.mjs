@@ -28,6 +28,8 @@ export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200]
  const events=[],coverage=Object.fromEntries(kinds.map(k=>[k,0]));
  const pairCoverage=active.has('ma-pair')?pairs.map(([short,long])=>({short,long,eligible:0,up:0,down:0})):[];
  const sequenceCoverage=active.has('ma-sequence')?{atLeastTwoReady:0,allSelectedReady:0,insufficient:0,up:0,down:0}:null;
+ const failureCoverage=active.has('ma-failure')?ps.flatMap(period=>['up','down'].map(direction=>({period,direction,attempts:0,failed:0,completedWithoutOpposite:0,incomplete:0,superseded:0}))):[];
+ const failureByKey=new Map(failureCoverage.map(v=>[v.period+'/'+v.direction,v]));
  for(const g0 of splitEventRows(rows)){
   // Explicit cutoff: outcome calculations may use later observations within 'to', never beyond it.
   const g=g0.filter(r=>r.date<=to);if(!g.length)continue;
@@ -50,9 +52,9 @@ export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200]
     if(active.has('ma-slope')){const a=s(i-1,p),b=s(i,p);if(a!==null&&b!==null){if(inRange)coverage['ma-slope']++;const old=side(a,slopeFlatPct),now=side(b,slopeFlatPct);if(old!==now)emit(i,'ma-slope',now,p,{period:p,previousDirection:old,slopePct:b,previousSlopePct:a,slopeSessions,flatThresholdPct:slopeFlatPct});}}
     if(active.has('ma-failure')&&inRange)coverage['ma-failure']++;
     const prior=crosses.get(p);
-    if(prior&&i-prior.index<=failureSessions&&((prior.direction==='up'&&newGap<0)||(prior.direction==='down'&&newGap>0))){emit(i,'ma-failure',prior.direction==='up'?'down':'up',p,{period:p,firstCrossDate:g[prior.index].date,failedDirection:prior.direction,elapsedSessions:i-prior.index,gapPct:newGap});crosses.delete(p);}
-    else if(prior&&i-prior.index>failureSessions)crosses.delete(p);
-    if(d){crosses.set(p,{direction:d,index:i});recent[d].push({period:p,index:i,date:g[i].date});}
+    if(prior&&i-prior.index<=failureSessions&&((prior.direction==='up'&&newGap<0)||(prior.direction==='down'&&newGap>0))){emit(i,'ma-failure',prior.direction==='up'?'down':'up',p,{period:p,firstCrossDate:g[prior.index].date,failedDirection:prior.direction,elapsedSessions:i-prior.index,gapPct:newGap});if(prior.cohort)prior.cohort.failed++;crosses.delete(p);}
+    else if(prior&&i-prior.index>=failureSessions){if(prior.cohort)prior.cohort.completedWithoutOpposite++;crosses.delete(p);}
+    if(d){const replaced=crosses.get(p);if(replaced?.cohort)replaced.cohort.superseded++;const cohort=inRange?failureByKey.get(p+'/'+d):undefined;if(cohort)cohort.attempts++;crosses.set(p,{direction:d,index:i,cohort});recent[d].push({period:p,index:i,date:g[i].date});}
    }
    if(active.has('ma-order')){const a=order(prev),b=order(cur);if(a!==null&&b!==null){if(inRange)coverage['ma-order']++;if(a!==b)emit(i,'ma-order',b==='bullish'?'up':b==='bearish'?'down':'flat',ps.join('/'),{previousOrder:a,order:b,periods:ps});}}
    if(active.has('ma-sequence')){
@@ -67,7 +69,9 @@ export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200]
     }
    }
   }
+  // The last observation or an explicit gap censors every still-open cohort.
+  for(const pending of crosses.values())if(pending.cohort)pending.cohort.incomplete++;
  }
- return {events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),coverage,pairCoverage,sequenceCoverage,settings:{periods:ps,pairs,kinds,slopeSessions,slopeFlatPct,sequenceSessions,failureSessions,gapThresholds},calendarVerified:false,modelEligible:false};
+ return {events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),coverage,pairCoverage,sequenceCoverage,failureCoverage,settings:{periods:ps,pairs,kinds,slopeSessions,slopeFlatPct,sequenceSessions,failureSessions,gapThresholds},calendarVerified:false,modelEligible:false};
 }
 

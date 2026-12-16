@@ -30,3 +30,17 @@ test('sequence uses inclusive observed points, same-day and separated crossings,
  assert.deepEqual(c.sequenceCoverage,{atLeastTwoReady:22,allSelectedReady:0,insufficient:9,up:1,down:1});assert.equal(c.coverage['ma-sequence'],0);
  assert.throws(()=>discoverMAStructure(d,{...config,sequenceSessions:0}));assert.throws(()=>discoverMAStructure(d,{...config,sequenceSessions:61}));
 });
+test('failure cohorts separate resolved opposite-side, completed no opposite, right-censored and superseded',()=>{
+ const run=(tail,n=3)=>{const d=rows([...Array(20).fill(100),...tail]);return discoverMAStructure(d,{...opts(d),periods:[5],pairs:[],kinds:['ma-failure'],failureSessions:n});};
+ const a=run([110,90,91,92]);assert.deepEqual(a.failureCoverage.map(x=>[x.attempts,x.failed,x.completedWithoutOpposite,x.incomplete,x.superseded]),[[1,1,0,0,0],[1,0,0,1,0]]);
+ const b=run([110,111,112,113,114,115]);assert.equal(b.failureCoverage[0].completedWithoutOpposite,1);
+ const c=run([110,null,90,89]);assert.equal(c.failureCoverage[0].incomplete,1);assert.equal(c.events.length,0);
+ const d=run([110,102.5,110,90,91]);assert.equal(d.failureCoverage[0].attempts,2);assert.equal(d.failureCoverage[0].superseded,1);assert.equal(d.failureCoverage[0].failed,1);assert.equal(d.events[0].firstCrossDate,'2020-01-23');
+ for(const x of [a,b,c,d])for(const v of x.failureCoverage)assert.equal(v.attempts,v.failed+v.completedWithoutOpposite+v.incomplete+v.superseded);
+});
+test('failure window counts observations after anchor, exact boundary and no future cutoff',()=>{
+ const d=rows([...Array(20).fill(100),110,111,90,89]);const config={...opts(d),periods:[5],pairs:[],kinds:['ma-failure']};
+ const a=discoverMAStructure(d,{...config,failureSessions:1}),b=discoverMAStructure(d,{...config,failureSessions:2});assert.equal(a.failureCoverage[0].completedWithoutOpposite,1);assert.equal(a.events.length,0);assert.equal(b.failureCoverage[0].failed,1);assert.equal(b.events[0].elapsedSessions,2);
+ const cut=discoverMAStructure(d,{...config,failureSessions:2,to:d[21].date});assert.equal(cut.failureCoverage[0].incomplete,1);assert.equal(cut.events.length,0);
+ const clipped=discoverMAStructure(d,{...config,failureSessions:2,from:d[21].date});assert.equal(clipped.events.length,1);assert.equal(clipped.failureCoverage[0].attempts,0);assert.equal(clipped.events[0].firstCrossDate,d[20].date);
+});
