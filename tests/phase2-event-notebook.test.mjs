@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -308,4 +308,18 @@ test('725 recall explicitly declared origins without inferring legacy authorship
  assert.deepEqual(notebookPriorRecall(records,recent.event,{consent:false}).items,[]);
  assert.equal(notebookPriorRecall(records,{...recent.event,id:'other'},{consent:true}).status,'no-exact-record');
  for(const e of [{...ev('bad1'),declaredOrigin:'guess'},{...ev('bad2'),declaredOrigin:'user-opinion',claimType:'hypothesis'}])assert.throws(()=>appendNotebook(q,entry('old',4,'append',{evidence:[e]}),opts));
+});
+
+test('726 prior archive search requires no exact event record; full connected local scope, literal query and strict date',()=>{
+ let p=base();const other=create('spx','2023-02-01');other.event.ticker='SPX';other.evidence=[{...ev('unique'),claim:'금리 충격 (합성)'}];p=appendNotebook(p,other,opts);
+ const records=reviewNotebook(p,opts).records,selected={id:'unrecorded',ticker:'NDX',date:'2024-03-01'},before=JSON.stringify(records);
+ const all=notebookSearchPriorArchive(records,selected,{consent:true});
+ assert.deepEqual(all.items.map(r=>r.researchId),['old','spx']);assert.equal(all.priorCount,2);assert.equal(all.sameTickerCount,1);assert.equal(all.otherTickerCount,1);
+ assert.deepEqual(notebookSearchPriorArchive(records,selected,{consent:true,query:'  금리 '}).items.map(r=>r.researchId),['spx']);
+ assert.deepEqual(notebookSearchPriorArchive(records,selected,{consent:true,query:'SPX'}).items.map(r=>r.researchId),['spx']);
+ assert.equal(notebookSearchPriorArchive(records,selected,{consent:true,query:'.*'}).status,'no-query-matches');
+ assert.equal(notebookSearchPriorArchive(records,{...selected,date:'2020-03-01'},{consent:true}).status,'no-prior-records');
+ assert.equal(notebookSearchPriorArchive(records,selected,{consent:false}).priorCount,0);assert.equal(notebookSearchPriorArchive(records,null,{consent:true}).status,'event-not-selected');
+ assert.throws(()=>notebookSearchPriorArchive(records,selected,{consent:true,query:'x'.repeat(101)}));
+ assert.equal(all.relevanceVerified,false);assert.equal(all.modelEligible,false);assert.equal(JSON.stringify(records),before);
 });

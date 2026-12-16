@@ -1,4 +1,4 @@
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
@@ -87,11 +87,11 @@ function renderOpposedClaims(limit=25){
 function closePriorEventDialog(){const d=$('nbPriorEventDialog');if(d){if(d.open)d.close();d.remove();}}
 function showPriorEventDialog(id,kind='direct'){
  closePriorEventDialog();
- const result=(kind==='domain'?notebookRelatedPriorEvents:kind==='later'?notebookLinkedLaterEvents:notebookLinkedPriorEvents)(view?.records??[],event,{consent:$('nbConsent').checked&&!!view});
+ const result=(kind==='domain'?notebookRelatedPriorEvents:kind==='later'?notebookLinkedLaterEvents:kind==='archive'?notebookSearchPriorArchive:notebookLinkedPriorEvents)(view?.records??[],event,{consent:$('nbConsent').checked&&!!view,query:$('nbArchiveQuery').value});
  const x=result.items.find(v=>v.researchId===id),r=view?.records.find(v=>v.id===id);if(!x||!r)return;
  const d=document.createElement('dialog');d.id='nbPriorEventDialog';d.setAttribute('aria-labelledby','nbPriorEventTitle');d.style.cssText='box-sizing:border-box;width:min(92vw,720px);max-width:92vw;max-height:84vh;overflow:auto;overflow-wrap:anywhere;background:#101b30;color:#edf3ff;border:1px solid #50617d;border-radius:10px;padding:16px';
  const h=add(d,'h3',x.title);h.id='nbPriorEventTitle';const close=add(d,'button','닫기');close.type='button';close.onclick=closePriorEventDialog;
- if(kind!=='later'&&r.status==='completed'){
+ if(['direct','domain'].includes(kind)&&r.status==='completed'){
   const prepare=add(d,'button','완료된 과거 연구 재개 준비');prepare.type='button';prepare.dataset.prepareReopen=id;
   const message=add(d,'p','새 근거가 있어야 재개할 수 있습니다. 자동 기록 변경 없음');message.setAttribute('role','status');
   prepare.onclick=()=>{
@@ -105,8 +105,9 @@ function showPriorEventDialog(id,kind='direct'){
  }
  add(d,'p',x.event.ticker+' · 사건일 '+x.event.date+' · 사건 '+x.event.id+' · 연구 '+x.researchId+' · v'+x.version+' · '+labels[x.recordStatus]);
  if(kind==='domain')add(d,'p','자동 조회 후보 · 공통 선언 위험분야 '+x.sharedDomains.join(', ')+' · 직접 연결 아님 · 유사성·인과·당시 가용성 미검증');
+ else if(kind==='archive')add(d,'p','전체 로컬 기록 검색 결과 · 관련성 미판정 · 당시 가용성 미검증 · 읽기 전용');
  else add(d,'p',(kind==='later'?'이후 사건 역방향 조회 · 사전 근거 아님 · ':'')+'직접 연결 선언: '+x.link.researchId+' v'+x.link.version+' · '+x.link.recordedAt+' · 사후 조회, 당시 가용성 미검증');
- if(kind!=='later'){
+ if(['direct','domain'].includes(kind)){
   const review=notebookComparePriorRecord(view?.records??[],event,id,{consent:$('nbConsent').checked&&!!view,kind});
   if(review.status==='matched'){
    const group=add(d,'section');group.dataset.priorComparison=id;
@@ -173,8 +174,21 @@ function renderPriorRecall(limit=25){
  if(r.items.length>limit){const b=add(root,'button','다음 25건 더 보기 ('+limit+' / '+r.items.length+')');b.type='button';b.onclick=()=>renderPriorRecall(limit+25);}
  if(!r.items.length)add(root,'p','저장된 직접 근거 없음 · 연구기록은 연결 연구 조회에서 확인');
 }
+function renderPriorArchive(limit=25){
+ const root=$('nbArchiveItems'),status=$('nbArchiveStatus'),query=$('nbArchiveQuery');root.replaceChildren();
+ const consent=$('nbConsent').checked&&!!view;
+ query.disabled=!consent||!event;if(query.disabled)query.value='';
+ const r=notebookSearchPriorArchive(view?.records??[],event,{consent,query:query.value});
+ if(['unconnected','event-not-selected'].includes(r.status)){status.textContent=r.status==='unconnected'?'로컬 연구노트 이용 동의 및 기록 연결 필요':'선택 사건 없음';return;}
+ status.textContent='이전 로컬 연구기록 '+r.priorCount+'건 중 검색 결과 '+r.items.length+'건 · 동일 지수 '+r.sameTickerCount+'건 · 다른 지수 '+r.otherTickerCount+'건 · 관련성 미판정';
+ for(const x of r.items.slice(0,limit)){
+  const b=add(root,'button',x.event.date+' · '+x.event.ticker+' · '+x.title+' · v'+x.version);b.type='button';b.dataset.archivePrior=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId,'archive');
+ }
+ if(r.items.length>limit){const b=add(root,'button','다음 25건 더 보기 ('+limit+' / '+r.items.length+')');b.type='button';b.onclick=()=>renderPriorArchive(limit+25);}
+}
+$('nbArchiveQuery').oninput=()=>{closePriorEventDialog();renderPriorArchive();};
 function renderEventReviewItems(limit=25){
- renderLinkedEventReview();renderOpposedClaims();renderLinkedPriorEvents();renderPriorRecall();
+ renderLinkedEventReview();renderOpposedClaims();renderLinkedPriorEvents();renderPriorRecall();renderPriorArchive();
  const root=$('nbEventReviewItems'),status=$('nbEventReviewStatus');root.replaceChildren();
  if(!event){status.textContent='선택 사건 없음';return;}
  if(!$('nbConsent').checked||!view){status.textContent='로컬 연구노트 이용 동의 및 기록 연결 필요';return;}
@@ -216,7 +230,7 @@ function showRecord(){
 }
 function selRecord(id){$('nbRecord').value=id;showRecord();syncDraftScope();}
 function reset(){++epoch;packet=emptyNotebook();view=null;$('nbFile').value='';$('nbConsent').checked=false;$('nbFile').disabled=true;$('nbForm').disabled=true;$('nbExport').disabled=true;$('nbRecord').replaceChildren();$('nbSummary').textContent='로컬 연구기록 미연결';$('nbStatus').textContent='자료 이용조건 확인 필요';$('nbOutput').replaceChildren();$('nbDiff').replaceChildren();$('nbCompare').disabled=true;for(const id of ['nbFrom','nbTo']){$(id).replaceChildren();$(id).disabled=true;}wipeDraft();refreshFollowup(null);clearContribution();renderEventReviewItems();emitSummaryChange();}
-export function setNotebookEvent(e,input=null){event=e?{id:e.id,ticker:e.ticker,date:e.date}:null;observations=event&&input?input:null;$('nbEvent').textContent=event?event.ticker+' · '+event.date+' · '+event.id:'탐색 탭에서 사건을 먼저 선택하세요.';refreshFollowup(view?.records.find(x=>x.id===$('nbRecord').value));syncDraftScope();renderEventReviewItems();}
+export function setNotebookEvent(e,input=null){$('nbArchiveQuery').value='';event=e?{id:e.id,ticker:e.ticker,date:e.date}:null;observations=event&&input?input:null;$('nbEvent').textContent=event?event.ticker+' · '+event.date+' · '+event.id:'탐색 탭에서 사건을 먼저 선택하세요.';refreshFollowup(view?.records.find(x=>x.id===$('nbRecord').value));syncDraftScope();renderEventReviewItems();}
 function followRef(r){const p=r?.versions.filter(v=>v.processRef).at(-1);if(!p||!observations||!event||!['id','ticker','date'].every(k=>event[k]===r.event[k]))return null;return {processNotebookVersion:p.version,through:observations.through,source:observations.source,rows:observations.rows};}
 // Identical brief wording in both live event detail and saved notebook replay.
 export function eventCloseRecoveryText(path){
