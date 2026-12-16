@@ -1,4 +1,4 @@
-name: Residual 710 event dates (NO DEPLOY)
+name: Residual 711 NDX existing reference outcomes (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,25 +7,28 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ba77e4c23326ac95a8b2309f9004f5ecbda77459
+          ref: c75d0bdfb94eddb49248b9153d663d4a78fb278e
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "ba77e4c23326ac95a8b2309f9004f5ecbda77459"
+        run: test "$(git rev-parse HEAD)" = "c75d0bdfb94eddb49248b9153d663d4a78fb278e"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Event and requirements regression
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Synthetic-only source and reference outcomes regression
         run: |
-          node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-event-process.test.mjs tests/market-event-anchors.test.mjs tests/event-claim-context.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_fred_reference_outcomes.py' -v
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_reference_outcomes.py' -v
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_disjoint_reference.py' -v
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_cross_domain_persistence.py' -v
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_h41*.py' -v
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_real*.py' -v
+          node --test tests/import-fred-index-csv.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs tests/phase2-event-notebook.test.mjs
           node scripts/audit-phase2-requirements.mjs --id 23-24
-          node scripts/audit-phase2-requirements.mjs --id 23-79
-      - name: Install isolated browser
-        run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
-          npx playwright install chromium
-      - name: Browser date distinction and existing classification regression
-        run: node --test --test-name-pattern='710 market event|709 four notebook|708 manual event|617 existing notebook' tests/market-inflection.browser.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-233
