@@ -1,4 +1,4 @@
-name: Residual 681 compound unique candidates and study evidence (NO DEPLOY)
+name: Residual 682 optional manual volume and event evidence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,16 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4d0442b6b9c7ce3557869907ac61ffe6d2168f92
+          ref: 63cfdf0ca9e8e9d737897d820bea97997d6b5146
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "4d0442b6b9c7ce3557869907ac61ffe6d2168f92"
+        run: test "$(git rev-parse HEAD)" = "63cfdf0ca9e8e9d737897d820bea97997d6b5146"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify compound identity, cutoff and canonical ledger
+      - name: Verify optional manual volume, compound identity and canonical ledger
         run: |
-          node --test tests/phase2-compound-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-risk-timeline.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node --test tests/phase2-manual-event-csv.test.mjs tests/phase2-compound-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-risk-timeline.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs --id 23-60
           node scripts/audit-phase2-requirements.mjs --id 23-64
       - name: Synthetic-only event screen regression
