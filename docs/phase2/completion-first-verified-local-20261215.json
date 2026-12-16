@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "b303b8b29b64d9bf0c2473ecf1fdf44efd53310a",
+  "verifiedDevHead": "20e3fe4c7277303623fe0f23fbc878764c45081f",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3405,6 +3405,44 @@
       "remaining": [
         "Actual approved judgement inputs and persistent research records, physical device and operational acceptance separate."
       ]
+    },
+    {
+      "id": "23-34",
+      "stage": "D4",
+      "original": "4개 핵심 탭 중심으로 화면 개편",
+      "scope": "Approved archived original source-23-1-36-response.txt at e9a64837146ea4385b7c68bc13b6221446610b2e, blob 9f4fa9aaee71c37cbcf07a253a22bb7982b61b83, section 10 and numbered 23-34: exploration, individual event deep study, multiple-case comparison, future use. Later 23-85 approved fourth tab '연구성과 및 지식 활용' retained. Existing implementation (no new functional duplicate) separates all four exact tab roles, existing individual-detail notebook and comparison/control research, links to existing forecast and knowledge. New direct role/panel ownership and unique controls regression; active aria/keyboard wrap and Home/End, control retention across tabs; full event fixture browser and knowledge-context regression. Local tab composition and navigation only, not actual empirical data or automatic research/model.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "b3f0372c668ca4f0d2048803d313271a62f64525"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "8f6f5ce074597a5de680681d15a1944cb2ff40d9"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "bcb588c4c6b836e4627c2b15cb8a22c251858045"
+        },
+        {
+          "path": "src/ui/phase2-event-tabs.mjs",
+          "blob": "b0e0432f8b446efbe38f8cfc4c35e1d7899ee36f"
+        }
+      ],
+      "ci": {
+        "runId": 49687300067,
+        "jobId": 153051810684,
+        "test": "Exact candidate SHA; 31 menu/event/chart units, 587-row audit, 11 existing event and knowledge-context synthetic browser tests including 1280/390/320 widths and tablet cases",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device and operational user acceptance, automatic evidence gathering and actual data/model/server features tracked separately."
+      ]
     }
   ],
   "pending": [
@@ -3437,11 +3475,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 80,
+    "developmentCompletionVerified": 81,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 80,
-      "B": 201,
+      "A": 81,
+      "B": 200,
       "C": 201,
       "D": 53
     }
