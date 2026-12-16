@@ -13,6 +13,11 @@ export function summarizeNotebookClaimTypes(record){
  for(const e of record.evidence){const type=e.claimType??'unclassified';req(Object.hasOwn(counts,type),'주장 구분 오류');counts[type]++;}
  return {counts,verifiedFacts:0,verifiedResults:0,sourceVerified:false};
 }
+// Evidence dates are declared by the author. Never infer a market date or official timestamp
+// from another date or imply that the source was verified.
+export function notebookEventDates(record){
+ return {marketEventDate:record.event.date,items:record.evidence.filter(e=>Object.hasOwn(e,'economicTurningDate')||e.officialRelease===true).map(e=>({evidenceId:e.id,economicTurningDate:e.economicTurningDate??null,declaredPublishedAt:e.publishedAt,declaredOfficialReleaseAt:e.officialRelease===true?e.publishedAt:null,availableAt:e.availableAt,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion})),economicTurningVerified:false,officialReleaseVerified:false,calendarVerified:false,modelEligible:false};
+}
 const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,160}$/.test(s);
@@ -158,8 +163,10 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   const own=old?new Set(old.evidence.map(x=>x.sourceUrl+'\u0000'+x.sourceVersion+'\u0000'+x.claim+'\u0000'+x.stance)):new Set();
   for(const v of e.evidence){
    const evidenceFields=['id','domainId','sourceUrl','sourceVersion','publishedAt','availableAt','claim','stance'];
-   req((exact(v,evidenceFields)||exact(v,[...evidenceFields,'claimType'])&&NOTEBOOK_CLAIM_TYPES.includes(v.claimType))&&token(v.id)&&domains.has(v.domainId)&&https(v.sourceUrl)&&token(v.sourceVersion)&&note(v.claim)&&['supports','contradicts','context'].includes(v.stance),'근거 형식 오류');
+   const optionalFields=['claimType','economicTurningDate','officialRelease'].filter(k=>Object.hasOwn(v??{},k));
+   req(exact(v,[...evidenceFields,...optionalFields])&&(!Object.hasOwn(v,'claimType')||NOTEBOOK_CLAIM_TYPES.includes(v.claimType))&&(!Object.hasOwn(v,'officialRelease')||v.officialRelease===true)&&token(v.id)&&domains.has(v.domainId)&&https(v.sourceUrl)&&token(v.sourceVersion)&&note(v.claim)&&['supports','contradicts','context'].includes(v.stance),'근거 형식 오류');
    const pub=instant(v.publishedAt),av=v.availableAt===null?null:instant(v.availableAt);req(pub!==null&&pub<=t&&(v.availableAt===null||av!==null&&av>=pub&&av<=t),'근거 공개/가용시각 오류');
+   if(Object.hasOwn(v,'economicTurningDate'))req(researchEventDay(v.economicTurningDate)&&instant(v.economicTurningDate+'T00:00:00Z')<=pub,'경기 변곡일 연구기간 또는 발표 전 관측일 오류');
    const id=e.researchId+'\u0000'+v.id,k=v.sourceUrl+'\u0000'+v.sourceVersion+'\u0000'+v.claim+'\u0000'+v.stance;
    req(!evidenceKeys.has(id)&&!own.has(k),'기존 근거 덮어쓰기 또는 중복');evidenceKeys.add(id);own.add(k);
   }

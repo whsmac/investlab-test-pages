@@ -74,3 +74,15 @@
  #edMarkerPicker{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:none!important;max-height:80vh;max-height:min(80vh,80dvh);border-radius:14px 14px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
  #edMarkerPicker .event-marker-picker-footer{bottom:calc(-16px - env(safe-area-inset-bottom,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 }
+
+/* 710: keep declared event date controls usable in a narrow notebook grid. */
+#nbForm,#nbForm .ed-controls,#nbForm .ed-controls label{min-width:0;max-width:100%;box-sizing:border-box}
+#nbEconomicTurningDate{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}
+#nbForm .nb-date-control.check{display:flex;align-items:center;gap:8px;min-height:44px;overflow-wrap:anywhere}
+#nbOfficialRelease{flex:0 0 22px;width:22px;height:22px;margin:0}
+[data-notebook-event-dates]{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+@media(max-width:600px){#nbForm .nb-date-control{grid-column:1/-1}}
+
+/* Keep all existing notebook input widths inside their mobile grid track. */
+#nbForm input:not([type=checkbox]),#nbForm select,#nbForm textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}
+@media(max-width:480px){#nbForm .ed-controls{grid-template-columns:minmax(0,1fr)}}
