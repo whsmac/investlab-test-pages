@@ -8,6 +8,8 @@ export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
 export const ACTIONS=Object.freeze(['create','append','complete','reopen']);
 // Classification is the author's declared statement type, not authentication or adjudication.
 export const NOTEBOOK_CLAIM_TYPES=Object.freeze(['fact-claim','opinion','hypothesis','verification-result']);
+// Optional declared provenance. Legacy entries remain unclassified; no authorship inference.
+export const NOTEBOOK_DECLARED_ORIGINS=Object.freeze(['user-opinion','ai-analysis']);
 export function summarizeNotebookClaimTypes(record){
  const counts=Object.fromEntries([...NOTEBOOK_CLAIM_TYPES,'unclassified'].map(k=>[k,0]));
  for(const e of record.evidence){const type=e.claimType??'unclassified';req(Object.hasOwn(counts,type),'주장 구분 오류');counts[type]++;}
@@ -170,6 +172,28 @@ export function notebookComparePriorRecord(records,event,priorId,{consent=false,
  const counts={sameDirection:0,oppositeDirection:0,mixedOrContext:0};for(const row of exactClaims)counts[row.classification]++;
  return {...empty,status:'matched',commonDomains:[...cd].filter(d=>pd.has(d)).sort(),currentOnlyDomains:[...cd].filter(d=>!pd.has(d)).sort(),priorOnlyDomains:[...pd].filter(d=>!cd.has(d)).sort(),exactClaims,counts};
 }
+// Autoload prior local notebook entries only after exact selection and consent.
+ // All recalled items are retrospective; declared origin is not authentic authorship.
+export function notebookPriorRecall(records,event,{consent=false}={}){
+ const empty={status:'unconnected',records:[],items:[],counts:{userOpinion:0,aiAnalysis:0,undeclared:0},sourceVerified:false,originVerified:false,firstAvailableVerified:false,modelEligible:false};
+ if(consent!==true)return empty;
+ if(!event)return {...empty,status:'event-not-selected'};
+ const direct=notebookLinkedPriorEvents(records,event,{consent:true}),related=notebookRelatedPriorEvents(records,event,{consent:true});
+ if(direct.status==='no-exact-record')return {...empty,status:direct.status};
+ const choices=[...direct.items.map(x=>({...x,relation:'direct'})),...related.items.map(x=>({...x,relation:'domain-candidate'}))];
+ const selected=new Map(choices.map(x=>[x.researchId,x]));
+ const summaries=choices.map(x=>({researchId:x.researchId,title:x.title,event:x.event,recordStatus:x.recordStatus,version:x.version,relation:x.relation,evidenceCount:x.evidenceCount})).sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
+ const items=[],counts={...empty.counts};
+ for(const record of records){const choice=selected.get(record.id);if(!choice)continue;
+  for(const version of record.versions)for(const e of version.evidence){
+   const category=e.declaredOrigin==='user-opinion'?'userOpinion':e.declaredOrigin==='ai-analysis'?'aiAnalysis':'undeclared';
+   counts[category]++;
+   items.push({researchId:record.id,title:record.title,event:clone(record.event),relation:choice.relation,notebookVersion:version.version,recordedAt:version.recordedAt,evidenceId:e.id,domainId:e.domainId,claimType:e.claimType??'unclassified',declaredOrigin:e.declaredOrigin??null,category,stance:e.stance,claim:e.claim,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt});
+  }
+ }
+ items.sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId)||a.notebookVersion-b.notebookVersion||a.evidenceId.localeCompare(b.evidenceId));
+ return {...empty,status:summaries.length?'matched':'no-prior-records',records:summaries,items,counts};
+}
 // Latest explicitly attached process snapshot only: previous revisions remain in the notebook.
 export function notebookLinkedProcessReview(records,event,{consent=false}={}){
  const empty={status:'unconnected',stageHypotheses:[],counterEvidence:[],sourceVerified:false,modelEligible:false};
@@ -224,8 +248,8 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   const own=old?new Set(old.evidence.map(x=>x.sourceUrl+'\u0000'+x.sourceVersion+'\u0000'+x.claim+'\u0000'+x.stance)):new Set();
   for(const v of e.evidence){
    const evidenceFields=['id','domainId','sourceUrl','sourceVersion','publishedAt','availableAt','claim','stance'];
-   const optionalFields=['claimType','economicTurningDate','officialRelease'].filter(k=>Object.hasOwn(v??{},k));
-   req(exact(v,[...evidenceFields,...optionalFields])&&(!Object.hasOwn(v,'claimType')||NOTEBOOK_CLAIM_TYPES.includes(v.claimType))&&(!Object.hasOwn(v,'officialRelease')||v.officialRelease===true)&&token(v.id)&&domains.has(v.domainId)&&https(v.sourceUrl)&&token(v.sourceVersion)&&note(v.claim)&&['supports','contradicts','context'].includes(v.stance),'근거 형식 오류');
+   const optionalFields=['claimType','economicTurningDate','officialRelease','declaredOrigin'].filter(k=>Object.hasOwn(v??{},k));
+   req(exact(v,[...evidenceFields,...optionalFields])&&(!Object.hasOwn(v,'claimType')||NOTEBOOK_CLAIM_TYPES.includes(v.claimType))&&(!Object.hasOwn(v,'officialRelease')||v.officialRelease===true)&&(!Object.hasOwn(v,'declaredOrigin')||NOTEBOOK_DECLARED_ORIGINS.includes(v.declaredOrigin)&& (v.declaredOrigin!=='user-opinion'||v.claimType==='opinion'))&&token(v.id)&&domains.has(v.domainId)&&https(v.sourceUrl)&&token(v.sourceVersion)&&note(v.claim)&&['supports','contradicts','context'].includes(v.stance),'근거 형식 오류');
    const pub=instant(v.publishedAt),av=v.availableAt===null?null:instant(v.availableAt);req(pub!==null&&pub<=t&&(v.availableAt===null||av!==null&&av>=pub&&av<=t),'근거 공개/가용시각 오류');
    if(Object.hasOwn(v,'economicTurningDate'))req(researchEventDay(v.economicTurningDate)&&instant(v.economicTurningDate+'T00:00:00Z')<=pub,'경기 변곡일 연구기간 또는 발표 전 관측일 오류');
    const id=e.researchId+'\u0000'+v.id,k=v.sourceUrl+'\u0000'+v.sourceVersion+'\u0000'+v.claim+'\u0000'+v.stance;
