@@ -186,6 +186,7 @@ test('686 exact selected event automatically displays local hypotheses and count
   const packet={format:'INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1',entries:[e('exact',id,'NDX',[ev('hyp','supports','hypothesis'),ev('both','contradicts','hypothesis'),ev('counter','contradicts'),ev('not-review','context','opinion')]),e('near','different-id','NDX',[ev('near-counter','contradicts')]),e('other',id,'SPX',[ev('other-counter','contradicts')])]};
   packet.entries.push({...e('prior-opposed','earlier-manual','NDX',[{...ev('opposed','contradicts','verification-result'),claim:'synthetic hyp'}]),event:{id:'MANUAL-NDX-'+rows[10].date+'-'+rows[19].date+'-'+rows[24].date,ticker:'NDX',date:rows[19].date}});
   packet.entries.push({...e('prior-candidate','earlier-domain','NDX',[ev('different-claim','supports')]),event:{id:'earlier-domain',ticker:'NDX',date:rows[18].date},periodRef:{from:rows[15].date,to:rows[19].date}});
+  packet.entries.push({researchId:'prior-opposed',version:2,action:'complete',recordedAt:'2024-04-01T00:00:00Z',event:null,title:null,reason:'synthetic earlier completion',evidence:[],relatedId:null});
   const pe=id=>({...ev(id,'contradicts'),indicatorId:null,observedDate:'2019-01-01'});
   const stages=Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]));
   stages.structure={status:'hypothesis',note:'synthetic linked hypothesis',evidenceIds:['linked-counter']};stages.early={status:'hypothesis',note:'synthetic early',evidenceIds:['linked-counter']};
@@ -199,8 +200,8 @@ test('686 exact selected event automatically displays local hypotheses and count
   assert.match(await p.locator('#nbEventReviewStatus').innerText(),/미검증 가설 2건 \/ 반대 근거 2건 \/ 양쪽 해당 1건/);
   assert.deepEqual(await p.locator('[data-event-review-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.eventReviewEvidence)),['hyp','both','counter']);
   assert.match(await p.locator('#nbLinkedReviewStatus').innerText(),/노트 v2 \/ 심층연구 v1.*단계별 가설 2건 \/ 반대 근거 2건/);
-  assert.equal(await p.locator('[data-linked-stage-hypothesis]').count(),2);assert.match(await p.locator('#nbPriorEventStatus').innerText(),/이전 사건 1건/);await p.locator('[data-prior-research="prior-opposed"]').click();await p.locator('#nbPriorEventDialog').waitFor({state:'visible'});assert.match(await p.locator('#nbPriorEventDialog').innerText(),new RegExp('사용자 지정 연구구간 '+rows[10].date+' ~ '+rows[24].date));assert.match(await p.locator('#nbPriorEventDialog').innerText(),/exact v3.*사후 조회/);assert.match(await p.locator('#nbPriorEventDialog').innerText(),/연결 심층연구\/후속 관측 미등록/);await p.locator('#nbPriorEventDialog button').click();assert.equal(await p.locator('#nbPriorEventDialog').count(),0);assert.match(await p.locator('#nbOpposedStatus').innerText(),/과거 연구 1건 · 반대 방향 입력 1건/);assert.deepEqual(await p.locator('[data-opposed-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.opposedEvidence)),['prior-opposed|opposed']);await p.locator('[data-opposed-evidence] > summary').click();assert.match(await p.locator('[data-opposed-evidence]').innerText(),/v1 hyp \(지지\)/);
-  assert.match(await p.locator('#nbPriorEventStatus').innerText(),/자동 조회 후보 1건/);assert.deepEqual(await p.locator('[data-prior-candidate]').evaluateAll(ns=>ns.map(n=>n.dataset.priorCandidate)),['prior-candidate']);const beforeRecord=await p.locator('#nbRecord').inputValue();await p.locator('[data-prior-candidate="prior-candidate"]').click();await p.locator('#nbPriorEventDialog').waitFor({state:'visible'});assert.match(await p.locator('#nbPriorEventDialog').innerText(),/공통 선언 위험분야 R04.*직접 연결 아님/);assert.match(await p.locator('#nbPriorEventDialog').innerText(),new RegExp('사용자 선언 연구구간 '+rows[15].date+' ~ '+rows[19].date+' · v1'));await p.locator('#nbPriorEventDialog details summary').first().click();assert.match(await p.locator('#nbPriorEventDialog').innerText(),/synthetic different-claim/);await p.locator('#nbPriorEventDialog button').click();assert.equal(await p.locator('#nbRecord').inputValue(),beforeRecord);
+  assert.equal(await p.locator('[data-linked-stage-hypothesis]').count(),2);assert.match(await p.locator('#nbPriorEventStatus').innerText(),/이전 사건 1건/);await p.locator('[data-prior-research="prior-opposed"]').click();await p.locator('#nbPriorEventDialog').waitFor({state:'visible'});assert.match(await p.locator('#nbPriorEventDialog').innerText(),new RegExp('사용자 지정 연구구간 '+rows[10].date+' ~ '+rows[24].date));assert.match(await p.locator('#nbPriorEventDialog').innerText(),/exact v3.*사후 조회/);assert.match(await p.locator('#nbPriorEventDialog').innerText(),/연결 심층연구\/후속 관측 미등록/);await p.locator('#nbPriorEventDialog').getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await p.locator('#nbPriorEventDialog').count(),0);assert.match(await p.locator('#nbOpposedStatus').innerText(),/과거 연구 1건 · 반대 방향 입력 1건/);assert.deepEqual(await p.locator('[data-opposed-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.opposedEvidence)),['prior-opposed|opposed']);await p.locator('[data-opposed-evidence] > summary').click();assert.match(await p.locator('[data-opposed-evidence]').innerText(),/v1 hyp \(지지\)/);
+  assert.match(await p.locator('#nbPriorEventStatus').innerText(),/자동 조회 후보 1건/);assert.deepEqual(await p.locator('[data-prior-candidate]').evaluateAll(ns=>ns.map(n=>n.dataset.priorCandidate)),['prior-candidate']);const beforeRecord=await p.locator('#nbRecord').inputValue();await p.locator('[data-prior-candidate="prior-candidate"]').click();await p.locator('#nbPriorEventDialog').waitFor({state:'visible'});assert.match(await p.locator('#nbPriorEventDialog').innerText(),/공통 선언 위험분야 R04.*직접 연결 아님/);assert.match(await p.locator('#nbPriorEventDialog').innerText(),new RegExp('사용자 선언 연구구간 '+rows[15].date+' ~ '+rows[19].date+' · v1'));await p.locator('#nbPriorEventDialog details summary').first().click();assert.match(await p.locator('#nbPriorEventDialog').innerText(),/synthetic different-claim/);await p.locator('#nbPriorEventDialog').getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await p.locator('#nbRecord').inputValue(),beforeRecord);
   assert.deepEqual(await p.locator('[data-linked-counter-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.linkedCounterEvidence)),['linked-counter','unlinked-counter']);
   assert.match(await p.locator('[data-linked-counter-evidence="linked-counter"] > summary').innerText(),/구조적 위험 누적 \/ 초기 이상징후/);
   assert.match(await p.locator('[data-linked-counter-evidence="unlinked-counter"] > summary').innerText(),/단계 미연결/);
@@ -211,12 +212,35 @@ test('686 exact selected event automatically displays local hypotheses and count
   assert.deepEqual(await p.locator('[data-later-research]').evaluateAll(ns=>ns.map(n=>n.dataset.laterResearch)),['exact']);
   await p.locator('[data-later-research="exact"]').click();await p.locator('#nbPriorEventDialog').waitFor({state:'visible'});
   assert.match(await p.locator('#nbPriorEventDialog').innerText(),/이후 사건 역방향 조회 · 사전 근거 아님.*exact v3/s);
-  await p.locator('#nbPriorEventDialog button').click();
+  await p.locator('#nbPriorEventDialog').getByRole('button',{name:'닫기',exact:true}).click();
   await p.locator('#evtTab1').click();await open(20);
   assert.equal(await p.locator('[data-later-research]').count(),0);
   await p.locator('#nbRecord').selectOption('near');assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
   await p.locator('[data-prior-research="prior-opposed"]').click();await p.evaluate(()=>document.querySelector('#nbPriorEventDialog').close());await p.locator('#evtTab1').click();await open(21);assert.equal(await p.locator('[data-prior-research]').count(),0);assert.equal(await p.locator('[data-prior-candidate]').count(),0);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/동일 사건의 로컬 연구노트 없음/);assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);assert.equal(await p.locator('[data-opposed-evidence]').count(),0);
   await p.locator('#evtTab1').click();await open(20);assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
+  const summaryBeforeReopen=await p.locator('#nbSummary').innerText();
+  await p.locator('#nbReason').fill('synthetic pending draft');
+  await p.locator('[data-prior-research="prior-opposed"]').click();
+  await p.locator('[data-prepare-reopen="prior-opposed"]').click();
+  assert.match(await p.locator('#nbPriorEventDialog').innerText(),/작성 중인 초안을 먼저 처리/);
+  await p.locator('#nbPriorEventDialog').getByRole('button',{name:'닫기',exact:true}).click();
+  assert.equal(await p.locator('#nbReason').inputValue(),'synthetic pending draft');
+  await p.locator('#nbDraftClear').click();
+  await p.locator('[data-prior-research="prior-opposed"]').click();await p.locator('[data-prepare-reopen="prior-opposed"]').click();
+  assert.equal(await p.locator('#nbRecord').inputValue(),'prior-opposed');assert.equal(await p.locator('#nbAction').inputValue(),'reopen');
+  assert.equal(await p.locator('#nbSummary').innerText(),summaryBeforeReopen);
+  assert.match(await p.locator('#nbStatus').innerText(),/새 근거와 변경 이유.*자동 변경 없음/);
+  await p.locator('#nbReason').fill('synthetic renewed research');
+  await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/변경 보류/);
+  assert.equal(await p.locator('#nbSummary').innerText(),summaryBeforeReopen);
+  await p.locator('#nbEvidenceId').fill('renewed-claim');await p.locator('#nbUrl').fill('https://example.org/renewed');await p.locator('#nbSourceVersion').fill('v1');
+  await p.locator('#nbPublished').fill('2024-01-01T00:00:00Z');await p.locator('#nbClaim').fill('synthetic unique new observation');
+  await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/로컬 변경 추가/);
+  await p.locator('[data-prior-research="prior-opposed"]').click();
+  assert.equal(await p.locator('[data-prepare-reopen]').count(),0);
+  assert.match(await p.locator('#nbPriorEventDialog').innerText(),/v3 · 연구 중/);
+  await p.locator('#nbPriorEventDialog').getByRole('button',{name:'닫기',exact:true}).click();
+
   await p.locator('[data-prior-research="prior-opposed"]').click();await p.evaluate(()=>{const x=document.querySelector('#nbConsent');x.checked=false;x.dispatchEvent(new Event('change'));});assert.equal(await p.locator('#nbPriorEventDialog').count(),0);assert.equal(await p.locator('[data-prior-research]').count(),0);assert.equal(await p.locator('[data-prior-candidate]').count(),0);assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);assert.equal(await p.locator('[data-opposed-evidence]').count(),0);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/이용 동의/);
   assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
  }finally{await c.close();}}finally{await browser.close();}
