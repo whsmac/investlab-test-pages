@@ -1,4 +1,4 @@
-name: Residual 715 existing event follow-up audit (NO DEPLOY)
+name: Residual 716 explicit study period (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,25 +7,25 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b48f3e4894b213f184a4894a64f7a3cd875fea81
+          ref: 7117d25fbeb6e0402cb886862f40d1764ca40824
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "b48f3e4894b213f184a4894a64f7a3cd875fea81"
+        run: test "$(git rev-parse HEAD)" = "7117d25fbeb6e0402cb886862f40d1764ca40824"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Synthetic only independent event follow-up and prior regression
+      - name: Notebook period and requirements regression
         run: |
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_event_followup_audit.py' -v
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_recovery_reference.py' -v
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_fred_reference_outcomes.py' -v
-          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_reference_outcomes.py' -v
-          node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-discovery.test.mjs tests/market-inflection-events.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-event-process.test.mjs tests/market-event-anchors.test.mjs tests/event-claim-context.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 23-140
           node scripts/audit-phase2-requirements.mjs --id 23-48
+      - name: Install isolated browser
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+      - name: Exact period selection and previous mobile draft regression
+        run: node --test --test-name-pattern='686 exact selected event|710 market event|708 manual event|617 existing notebook' tests/market-inflection.browser.test.mjs
