@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "68766b8f3d01bf924d9685188daf782b999e1a6f",
+  "verifiedDevHead": "f2be03190d3d5a1864415636adfd8f0a761c7f93",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9315,6 +9315,39 @@
       },
       "remaining": [
         "Single small non-independent sample, exact official calendar/source, independent NDX, risk indicators and out-of-sample contribution unresolved. Retain C development route and operational pending."
+      ]
+    },
+    {
+      "ids": [
+        "23-132"
+      ],
+      "stage": "D4",
+      "scope": "695 exact consented local active notebook priority in selected current and historical lists. Newest observation ordering remains for other candidates, exact ticker/id/date matching, completion and consent withdrawal restore normal order, no list expansion, no new-event inference from unmatched note. 320/390/desktop existing browser regression plus exact local active state test.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "1c7e14d661d4c4ab6b11664dbe98c01e330845bb"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "363e8ac890da7d0d6085a2a8b3df4a0d2eddf7e9"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "aa5b0882f79ffd4f65520da3b4710ac090fb2e60"
+        }
+      ],
+      "ci": {
+        "runId": 49781411239,
+        "jobId": 153365330378,
+        "test": "Exact 695 f2be031 candidate: 87 JS and 12 synthetic browser tests; all passed. Post-integration 4 no-deploy regressions also passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual prior snapshot, permanent authorized notebook storage, automatic discovery and operational acceptance unresolved. Retain B."
       ]
     }
   ],
