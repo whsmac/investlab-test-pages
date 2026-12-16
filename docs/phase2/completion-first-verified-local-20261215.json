@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "6d267a9739b1823d7857da85d32484460f2bbaa8",
+  "verifiedDevHead": "2d10ccdb2a5567b1254b519029beba536b3a8d55",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7439,6 +7439,43 @@
       },
       "remaining": [
         "Actual price rights and independently verified market observations, repeated and failed crossing empirical sample/out-of-sample analysis, probability calibration, operational acceptance. Retain B."
+      ]
+    },
+    {
+      "ids": [
+        "23-58"
+      ],
+      "stage": "D4",
+      "scope": "654 extends existing daily price/MA persistence confirmation in event research screen to 1/3/5/10/20/60 supplied observation points including anchor; underlying default 1/3/5 and compound use retained. Per selected period/direction and anchor research scope, counts and median absolute anchor gap plus confirmed/failed/not-observed partition for every horizon; partial data/gap and as-of cutoff not classified as failure. Zero candidates has no median. No model or empirical probability/threshold. Synthetic market shape, desktop and mobile, existing event family detail and custom scope regressions.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "9e6e526dc5eda862b9a6ab7b99a77f36e5670764"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "cb784564d95262e4956b23a6427dbd5f8de313d2"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "33c357402c2ae4590b6065f01aab76147203a445"
+        },
+        {
+          "path": "tests/phase2-ma-structure-settings.browser.test.mjs",
+          "blob": "3b8e5923e4a84c02a4e612a4ff659c48cdefbe5a"
+        }
+      ],
+      "ci": {
+        "runId": 49683826007,
+        "jobId": 153039875571,
+        "test": "Exact candidate SHA; 34 unit tests, 587-row audit, 2 isolated browser scenario suites at 1280/390/320; targeted 23-112 event-family detail and 608 custom-period tests",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual market price usage rights, verified calendar, strength threshold and long persistence/outcome relationship empirical validation; other structure event durability and operational acceptance not certified. Retain B."
       ]
     }
   ]
