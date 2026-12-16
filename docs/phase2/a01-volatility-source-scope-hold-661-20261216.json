@@ -1,0 +1,31 @@
+{
+  "format": "INVESTLAB_A01_SOURCE_SCOPE_HOLD_V1",
+  "asOf": "2026-12-16",
+  "requirementIds": [
+    "14-2",
+    "14-3",
+    "14-6",
+    "23-11",
+    "23-233"
+  ],
+  "sources": [
+    "VIX_History.csv",
+    "VXN_History.csv",
+    "VIXCLS.csv"
+  ],
+  "previousRightsReview": {
+    "path": "docs/phase2/cboe-source-rights-review-20261215.json",
+    "blob": "8f7101ef4247f5a6a8c173ada1eb6b0ce190628a",
+    "personalResearch": "scope-review-required",
+    "automatedAccess": "not-authorized",
+    "sharedService": "not-authorized",
+    "empiricalModelUse": "not-authorized"
+  },
+  "status": "actual-volatility-source-study-withheld",
+  "notes": [
+    "Existing uploaded files were located; local calculation was attempted before the stored rights restriction was rechecked. Actual output was withheld, temporary derived aggregate removed, no source bytes or calculated values uploaded. Source rights or exchange calendar not independently verified; no empirical completion credit.",
+    "Only synthetic fixture implementation/test evidence is retained. The file-analysis CLI blocks use without explicit synthetic-fixture declaration. No license requested, new collection, publication, alert, data store or operational model use.",
+    "VIX and VXN measure distinct index-specific implied volatility; identical cutoff cells are descriptive fixture checks, not equivalent risk ratings. Never bridge missing source dates or gaps over four calendar days."
+  ],
+  "next": "Actual study remains on hold until existing terms establish permitted local quantitative and cross-source use or an appropriate license/permission is obtained; continue unrelated authorized requirements."
+}
