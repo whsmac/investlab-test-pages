@@ -1,0 +1,51 @@
+{
+  "format": "INVESTLAB_A01_CBOE_PRIVATE_REVIEW_METADATA_V1",
+  "asOf": "2026-12-16",
+  "scopeReference": {
+    "path": "docs/phase2/cboe-source-rights-review-20261215.json",
+    "blob": "7df77256d83b51074e9b51dc1ced037407530578",
+    "decisionCommit": "89e62ddc06e8c0883e3a44f699878e990725a777"
+  },
+  "priorReview": {
+    "path": "docs/phase2/a01-cboe-private-offline-review-671-20261216.json",
+    "blob": "bffb34533b1cbef9e709bb1d361255b88fbc2327"
+  },
+  "requestedResearchWindow": {
+    "from": "2023-12-16",
+    "to": "2026-12-16"
+  },
+  "existingSourceNames": [
+    "VIX_History.csv",
+    "VXN_History.csv"
+  ],
+  "method": "Private, read-only, single-source in-memory retrospective review, independently for each existing file. Check schema, chronological valid dates, duplicates, positive finite OHLC and bounds. Identify supplied adjacent close observations with absolute change >=10% (descriptive research setting only); for the next supplied observation classify continuation, reversal, unchanged or unavailable. Never bridge a gap greater than four calendar days; verify partition accounting separately for the two directions. No actual trading calendar or source identity inference, no calibrated threshold or new index/product/service.",
+  "execution": {
+    "localOnly": true,
+    "existingFilesOnly": true,
+    "eachSourceIndependently": true,
+    "reviewExecuted": true,
+    "readOnly": true,
+    "basicChecksExecuted": true,
+    "partitionAccountingChecked": true,
+    "sourceValuesPublished": false,
+    "derivedValuesPublished": false,
+    "resultFileCreated": false,
+    "rawDataUploaded": false,
+    "derivedDataUploaded": false,
+    "otherSourceUsed": false,
+    "downloadedNewData": false,
+    "automaticCollection": false,
+    "actualModelOrTradingUse": false
+  },
+  "limitations": {
+    "sourceIdentityIndependentlyVerified": false,
+    "exchangeCalendarVerified": false,
+    "providerWrittenConsentEstablished": false,
+    "actualPerformanceOrPredictionValidation": false,
+    "empiricalCompletionCredit": false,
+    "operationalAcceptance": false
+  },
+  "notes": [
+    "Metadata only. No source or derived values, observations, counts or statistics included; no result file created. No FRED cross-check or source expansion. Actual private research remains outside shared modules, publication, trading, model, or derivative product. All prior hold gates maintained."
+  ]
+}

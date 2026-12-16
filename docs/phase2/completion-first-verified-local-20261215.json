@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "1b7cab1172b3fbfb2c821576766e89de16f1afd9",
+  "verifiedDevHead": "82fceba421134eb46c5e00925af77c1e303bed8f",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3860,6 +3860,168 @@
       "remaining": [
         "Actual independent data/calendar verification, empirical threshold calibration and physical/operational acceptance remain separate. Durable settings or research records require separate authorization; no actual model or alert use."
       ]
+    },
+    {
+      "id": "23-49",
+      "stage": "D4",
+      "original": "주요 이동평균선 관련 이벤트 자동 발굴",
+      "scope": "Archived approved source-23-49-64-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e, blob e6747d8b48d85c14c49bd56d37ad0f689b55feae. Existing automatic on-input/condition-change price/MA cross, monthly and six structure candidate paths reused; new per-daily-period available-observation counts within actual research scope, distinguishing no event and insufficient data, independent from chart/list scope. Existing browser event-family detail and new exact eight-period and pair settings tests verify local discovery; actual continuing collection/automated research, historic calibration and operational use are not claimed.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "f11ae7f6b2e0ed29c75cef61698970e58f0f7691"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "4a9753eead8266f0e74b5ff765fe48b08ff1b77c"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "7d7e24cb32920e615ba8eee01d2802f5b953077a"
+        },
+        {
+          "path": "tests/phase2-ma-structure-events.test.mjs",
+          "blob": "ed7c223a062f436201493516e7f596a7dae882c2"
+        },
+        {
+          "path": "tests/phase2-ma-discovery-675.browser.test.mjs",
+          "blob": "e0fffd069e9f6436c97b7de7e6acde30c9e66a2c"
+        },
+        {
+          "path": "src/analysis/phase2-ma-structure-events.mjs",
+          "blob": "617b498d4bd4a0a76c4dd17a3edf43ddc2817334"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "35c41c93a56150b65e376b53fbd2d08990c39c04"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "6233fcf2c796bb5f9ca2fbb3a5c33d08f511816b"
+        }
+      ],
+      "ci": {
+        "runId": 49728608494,
+        "jobId": 153189062753,
+        "test": "Exact 675 corrected candidate: 74 unit/ledger/display tests, 587 canonical audit; 9 synthetic-only browser tests, all eight daily periods and 28 pairs across index and direction settings, mobile and desktop local recalc; no deployment.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual historical index price source rights and independent session validation, 23-61 subsequent observed historical performance, empirical direction/threshold validation and operational acceptance remain separate; no real price sources or models applied."
+      ]
+    },
+    {
+      "id": "23-50",
+      "stage": "D4",
+      "original": "5·10·20·50·60·120·200·240일 이동평균선 연구",
+      "scope": "Archived approved source-23-49-64-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e, blob e6747d8b48d85c14c49bd56d37ad0f689b55feae. All eight selectable daily SMA periods, with independent arithmetic at exact up/down anchor for both NDX and SPX in synthetic input; one or all selection, per-period eligible counts, missing-gap warmup reset, no post-cutoff candidate, 28 ordered combinations in structural all-profile. Browser exact group counts and long-period eligible count in both indices; preserved daily core/structure defaults.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "f11ae7f6b2e0ed29c75cef61698970e58f0f7691"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "4a9753eead8266f0e74b5ff765fe48b08ff1b77c"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "7d7e24cb32920e615ba8eee01d2802f5b953077a"
+        },
+        {
+          "path": "tests/phase2-ma-structure-events.test.mjs",
+          "blob": "ed7c223a062f436201493516e7f596a7dae882c2"
+        },
+        {
+          "path": "tests/phase2-ma-discovery-675.browser.test.mjs",
+          "blob": "e0fffd069e9f6436c97b7de7e6acde30c9e66a2c"
+        },
+        {
+          "path": "src/analysis/phase2-ma-structure-events.mjs",
+          "blob": "617b498d4bd4a0a76c4dd17a3edf43ddc2817334"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "35c41c93a56150b65e376b53fbd2d08990c39c04"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "6233fcf2c796bb5f9ca2fbb3a5c33d08f511816b"
+        }
+      ],
+      "ci": {
+        "runId": 49728608494,
+        "jobId": 153189062753,
+        "test": "Exact 675 corrected candidate: 74 unit/ledger/display tests, 587 canonical audit; 9 synthetic-only browser tests, all eight daily periods and 28 pairs across index and direction settings, mobile and desktop local recalc; no deployment.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual historical index price source rights and independent session validation, 23-61 subsequent observed historical performance, empirical direction/threshold validation and operational acceptance remain separate; no real price sources or models applied."
+      ]
+    },
+    {
+      "id": "23-52",
+      "stage": "D4",
+      "original": "골든크로스 및 데드크로스 연구",
+      "scope": "Archived approved source-23-49-64-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e, blob e6747d8b48d85c14c49bd56d37ad0f689b55feae. Existing structure pair engine, default profile and explicit all/custom selection; all 28 ordered pairs produce precisely one up and down cross each on both synthetic indices, independently calculated short/long SMA, exact eligible counts, no post-cutoff candidate, no gap bridging. Browser verifies all 28 pairs and direction-filtered 28 candidates each; no forecast implication, actual historical performance separately 23-61.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "f11ae7f6b2e0ed29c75cef61698970e58f0f7691"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "4a9753eead8266f0e74b5ff765fe48b08ff1b77c"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "7d7e24cb32920e615ba8eee01d2802f5b953077a"
+        },
+        {
+          "path": "tests/phase2-ma-structure-events.test.mjs",
+          "blob": "ed7c223a062f436201493516e7f596a7dae882c2"
+        },
+        {
+          "path": "tests/phase2-ma-discovery-675.browser.test.mjs",
+          "blob": "e0fffd069e9f6436c97b7de7e6acde30c9e66a2c"
+        },
+        {
+          "path": "src/analysis/phase2-ma-structure-events.mjs",
+          "blob": "617b498d4bd4a0a76c4dd17a3edf43ddc2817334"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "35c41c93a56150b65e376b53fbd2d08990c39c04"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "6233fcf2c796bb5f9ca2fbb3a5c33d08f511816b"
+        }
+      ],
+      "ci": {
+        "runId": 49728608494,
+        "jobId": 153189062753,
+        "test": "Exact 675 corrected candidate: 74 unit/ledger/display tests, 587 canonical audit; 9 synthetic-only browser tests, all eight daily periods and 28 pairs across index and direction settings, mobile and desktop local recalc; no deployment.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual historical index price source rights and independent session validation, 23-61 subsequent observed historical performance, empirical direction/threshold validation and operational acceptance remain separate; no real price sources or models applied."
+      ]
     }
   ],
   "pending": [
@@ -3892,11 +4054,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 90,
+    "developmentCompletionVerified": 93,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 90,
-      "B": 194,
+      "A": 93,
+      "B": 191,
       "C": 198,
       "D": 53
     }
