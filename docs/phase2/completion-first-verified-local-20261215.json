@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "1f490de3df0464c573c215634cf8f02011b40f56",
+  "verifiedDevHead": "2656670a853a9c4ad7c9b0ae2169bc5634112e37",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -3534,6 +3534,52 @@
       "remaining": [
         "Actual historical cause/importance and physical-device operational acceptance separate."
       ]
+    },
+    {
+      "id": "23-186",
+      "stage": "D4",
+      "original": "개별 수정의견과 실제 구현·검증 결과의 대응표 관리",
+      "scope": "Approved archived original source-23-175-186-prior-development-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e, blob 723a5ddaf067e0600c11cc5630949367fbcd4623, section 5: requirement number, development content, module, implementation and test results. Existing canonical 587-row trace and execution mapping plus completion overlay are joined without duplicating stored statuses; exact ID indexed query returns approved text, stage/module, recorded implementation/verification references, initial/current route, local evidence blob/CI run/job, partial evidence and remaining work. Verified, partial, unconfirmed, and superseded remain distinct from operational acceptance; unknown and ambiguous IDs fail; aggregate counts reconcile to ID-level baseline. Verification of the correspondence management mechanism, not verification of every underlying requirement or actual operation.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "scripts/audit-phase2-requirements.mjs",
+          "blob": "6b3afa174de4f649a4fa4761bf447f0f80626a1f"
+        },
+        {
+          "path": "tests/phase2-completion-ledger-audit.test.mjs",
+          "blob": "f0890659fd5e57ea2c09c09537609c9e0719e576"
+        },
+        {
+          "path": "docs/phase2/requirements-traceability.csv",
+          "blob": "c41176e221ea01c9652aaf6145fba58e603b1051"
+        },
+        {
+          "path": "docs/phase2/integrated-execution-mapping.csv",
+          "blob": "fd15a2dd5f2a4d9583165f4484a4f8fa69213836"
+        },
+        {
+          "path": "docs/phase2/completion-first-initial-triage-20261215.csv",
+          "blob": "b0c2d4312f69f3b75967a97d97758a79ccfba462"
+        },
+        {
+          "path": "docs/phase2/completion-first-verified-local-20261215.json",
+          "blob": "096798d3706fa066de85e505a54089616f1e01ca"
+        }
+      ],
+      "ci": {
+        "runId": 49689278434,
+        "jobId": 153058527445,
+        "test": "Exact 668 candidate; 33 structural, inventory, acceptance-readiness and correspondence units; lookup of all 587 exact IDs, CLI 23-137 verified-local and 23-107 superseded, unknown ID rejected, approved text fingerprint unchanged.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Individual incomplete requirements, authenticity of external research evidence and formal operational acceptance tracked independently. Recorded historical CI metadata is not a fresh rerun of every prior test."
+      ]
     }
   ],
   "pending": [
@@ -3566,11 +3612,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 83,
+    "developmentCompletionVerified": 84,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 83,
-      "B": 201,
+      "A": 84,
+      "B": 200,
       "C": 198,
       "D": 53
     }
@@ -7960,6 +8006,51 @@
       },
       "remaining": [
         "Actual recent data and automatic progress/registration; durable historical records and physical-device/operation acceptance not verified."
+      ]
+    },
+    {
+      "ids": [
+        "23-185"
+      ],
+      "stage": "D4",
+      "scope": "668 known approved 23-107 -> 23-136 supersession relation and both preserved canonical rows/history checked; false status, erased history, unapproved new supersession and promotion of replaced ID rejected. Does not assert a full automated semantic conflict detector or all future resolution decisions.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/audit-phase2-requirements.mjs",
+          "blob": "6b3afa174de4f649a4fa4761bf447f0f80626a1f"
+        },
+        {
+          "path": "tests/phase2-completion-ledger-audit.test.mjs",
+          "blob": "f0890659fd5e57ea2c09c09537609c9e0719e576"
+        },
+        {
+          "path": "docs/phase2/requirements-traceability.csv",
+          "blob": "c41176e221ea01c9652aaf6145fba58e603b1051"
+        },
+        {
+          "path": "docs/phase2/integrated-execution-mapping.csv",
+          "blob": "fd15a2dd5f2a4d9583165f4484a4f8fa69213836"
+        },
+        {
+          "path": "docs/phase2/completion-first-initial-triage-20261215.csv",
+          "blob": "b0c2d4312f69f3b75967a97d97758a79ccfba462"
+        },
+        {
+          "path": "docs/phase2/completion-first-verified-local-20261215.json",
+          "blob": "096798d3706fa066de85e505a54089616f1e01ca"
+        }
+      ],
+      "ci": {
+        "runId": 49689278434,
+        "jobId": 153058527445,
+        "test": "Exact 668 candidate; 33 structural, inventory, acceptance-readiness and correspondence units; lookup of all 587 exact IDs, CLI 23-137 verified-local and 23-107 superseded, unknown ID rejected, approved text fingerprint unchanged.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other approved conflict resolutions and future semantic requirement conflicts still require explicit review; no automatic changes to approved text."
       ]
     }
   ],
