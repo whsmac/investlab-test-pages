@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "20e3fe4c7277303623fe0f23fbc878764c45081f",
+  "verifiedDevHead": "1af529e62e76e22cb4a8ebbd57ac85945a330993",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7794,6 +7794,43 @@
       },
       "remaining": [
         "Cboe personal quantitative/cross-source use scope review or permission required; actual observed results and independent calendar unavailable for accepted research. No reclassification."
+      ]
+    },
+    {
+      "ids": [
+        "14-2",
+        "14-3",
+        "14-6",
+        "23-11",
+        "23-233"
+      ],
+      "stage": "A-01",
+      "scope": "663 retrospective offline existing Board-labelled H.4.1 file only, exact 4 Wednesday-level USD million metadata and 157 consecutive complete Wednesdays 2023-12-13 through 2026-12-09. Four distinct components (total assets, securities held outright, Treasury General Account, total reverse repurchase agreements not ON RRP); all 156/153/144/105 exact complete 1/4/13/52-week overlapping windows. Whole period total assets -996459 USD million, securities -784759, TGA +192407, total RRP -822355; annual first-last and all window joint signs independently reproduced with integer calculation. Government Board data conditional policy already reviewed, actual exact publisher identity/rights not independently verified, no raw upload, publication/vintage assurance, market return linkage, model or risk inference.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_h41_components.py",
+          "blob": "5fec1b6eae18c84284be2b5dceb8755acb20cf77"
+        },
+        {
+          "path": "tests/test_phase2_a01_h41_components.py",
+          "blob": "5a9ac23359a49c72efac2479b9b87c2e61931e52"
+        },
+        {
+          "path": "docs/phase2/a01-h41-component-descriptive-663-20261216.json",
+          "blob": "6a553773c120df1e3dc4b03d6df62e2450cc110f"
+        }
+      ],
+      "ci": {
+        "runId": 49687730923,
+        "jobId": 153053258128,
+        "test": "Exact candidate SHA; 3 new H41 fixture, 2 macro-labor, 2 original-adapter units, report JSON parse and 587-row audit; actual source local only",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Exact source authenticity and revision/date evidence, actual index performance validation and approved operational application remain pending; no reclassification."
       ]
     }
   ]
