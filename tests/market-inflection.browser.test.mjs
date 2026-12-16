@@ -16,6 +16,7 @@ test('decline timeline loads local fixture and distinguishes recovery and incomp
  await page.locator('#file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
  await page.locator('#results').waitFor({state:'visible'});
  assert.equal(await page.locator('#edScopeMonths').inputValue(),'36');assert.equal(await page.locator('#edChartMonths').inputValue(),'3');assert.equal(await page.locator('#edListMonths').inputValue(),'1');
+ assert.match(await page.locator('header').first().innerText(),/과거 사건을 출발점으로.*예측·경보 아님/);
  const initialGraph=page.locator('#edChart .event-range').first();assert.equal(await initialGraph.locator('input[type=date]').first().inputValue(),'2020-01-29');assert.equal(await initialGraph.locator('input[type=date]').last().inputValue(),'2020-04-29');assert.match(await initialGraph.getByRole('status').innerText(),/92 입력 관측점/);
  // 23-34 role separation, exact labels (23-85 later name), accessible active state and navigation.
  const tabNames=['시장 변곡점 탐색','개별 사건 심층연구','복수 사례 비교연구','연구성과 및 지식 활용'];

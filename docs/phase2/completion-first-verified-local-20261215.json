@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "89e62ddc06e8c0883e3a44f699878e990725a777",
+  "verifiedDevHead": "9df3c08ff744c8f40e568c025f02600705794cef",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8089,6 +8089,47 @@
       },
       "remaining": [
         "Other approved conflict resolutions and future semantic requirement conflicts still require explicit review; no automatic changes to approved text."
+      ]
+    },
+    {
+      "ids": [
+        "14-2",
+        "14-3",
+        "14-6",
+        "23-11",
+        "23-233"
+      ],
+      "stage": "A-01",
+      "scope": "671 user-authorized Cboe limited personal noncommercial offline educational review only, after 670 project policy committed. Existing VIX_History.csv and VXN_History.csv each independently read in memory using same original file and existing OHLC review; local 3-year window basic date, fields, positive finite OHLC, duplicate, gap and descriptive observation executed. No actual source values or derived study values in repository; record contains only execution scope metadata, no other-source verification, no FRED VIXCLS, no data collection, no trading/model/alert or derivative index/product/service. Source identity and exact exchange calendar not independently verified; no actual performance/forecast or empirical completion credit.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "docs/phase2/a01-cboe-private-offline-review-671-20261216.json",
+          "blob": "bffb34533b1cbef9e709bb1d361255b88fbc2327"
+        },
+        {
+          "path": "docs/phase2/cboe-source-rights-review-20261215.json",
+          "blob": "7df77256d83b51074e9b51dc1ced037407530578"
+        },
+        {
+          "path": "scripts/review_vix_intraday_persistence.py",
+          "blob": "4877fe1ebbdadd3252536c1160ec37bc174eb740"
+        },
+        {
+          "path": "tests/phase2-completion-ledger-audit.test.mjs",
+          "blob": "c19c0f9b76dabdc868a789c8702abb7295e37324"
+        }
+      ],
+      "ci": {
+        "runId": 49727130372,
+        "jobId": 153184229908,
+        "test": "Exact 671 candidate, 38 structural and execution-metadata tests; actual sources inspected separately offline, never read by CI; no research values uploaded.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Exact source authenticity/exchange calendar and all cross-source, sharing, commercial, derivative, trading, model and operational uses remain unverified or prohibited. Escalate before expanded scope. No reclassification."
       ]
     }
   ],

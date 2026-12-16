@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
+import {posix as path} from 'node:path';
 const modules=['market-research-overview.html','pattern-research.html','long-risk-research.html','market-inflection-research.html','model-review.html','knowledge-center.html','institution-outlook.html'];
 test('seven research menu destinations and legacy briefing route preserved',async()=>{for(const name of ['index.html',...modules]){const h=await readFile(name,'utf8');for(const dest of modules)assert.ok(h.includes(dest),name+' '+dest);assert.match(h,/14\. 기관 전망·투자동향/);assert.doesNotMatch(h,/>\s*(?:14\. 뉴스 브리핑|15\. 기관 전망·투자동향)\s*</);}
  const legacy=await readFile('news-briefing.html','utf8');assert.match(legacy,/knowledge-center\.html#knowledgeBriefing/);assert.doesNotMatch(legacy,/<script\b/);
@@ -71,4 +72,31 @@ test('23-34 approved four core roles remain distinct with later 23-85 fourth-tab
   for(const id of ids){assert.ok(sections[Number(i)].includes('id="'+id+'"'),id);assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);}
  }
  for(const link of ['long-risk-research.html#policyScenarioLink','model-review.html','knowledge-center.html#compose=11'])assert.ok(sections[3].includes('href="'+link+'"'),link);
+});
+
+// 23-1/2/66: follow static and literal dynamic local import edges, not a claim of semantic/model validation.
+async function localPageDependencies(page){
+ const seen=new Set(),edges=new Map(),h=await readFile(page,'utf8'),roots=[...h.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)].map(m=>m[1]);
+ const local=(origin,ref)=>{const p=path.normalize(path.join(path.dirname(origin),ref.split(/[?#]/)[0]));assert.ok(!p.startsWith('../')&&!p.startsWith('/'),p);return p;};
+ async function visit(file){if(seen.has(file))return;seen.add(file);const js=await readFile(file,'utf8');const refs=[...js.matchAll(/\b(?:import|export)\s+(?:[\w$*,\s{}]+?\s+from\s+)?['"](\.[^'"\n]+)['"]/g),...js.matchAll(/\bimport\s*\(\s*['"](\.[^'"\n]+)['"]\s*\)/g)];const children=[...new Set(refs.map(m=>local(file,m[1])))];edges.set(file,children);for(const child of children)await visit(child);}
+ for(const src of roots){assert.ok(!/^https?:|^\/\//.test(src),page+' remote script');await visit(local(page,src));}return {seen,edges};
+}
+test('23-1 event module owns its independent retrospective discovery, event detail, comparison and knowledge-reference surface',async()=>{
+ const h=await readFile('market-inflection-research.html','utf8'),{seen:deps}=await localPageDependencies('market-inflection-research.html');
+ assert.match(h,/과거 사건을 출발점으로 최근 시장 변동과 과거 이벤트의 원인·과정을 연구합니다. 예측·경보 아님\./);
+ for(const name of ['src/ui/market-inflection-page.mjs','src/ui/phase2-event-discovery-panel.mjs','src/ui/phase2-event-notebook-panel.mjs','src/analysis/market-inflection-events.mjs','src/analysis/phase2-event-discovery.mjs'])assert.ok(deps.has(name),name);
+ for(const id of ['edRows','edDetail','mcStudy','nbStudy','evtPanel4'])assert.ok(h.includes('id="'+id+'"'),id);
+});
+test('23-2 and 23-66 existing overview, pattern and long-horizon forecast surfaces own their engines; event research does not load duplicate forecast surfaces',async()=>{
+ const {seen:event,edges}=await localPageDependencies('market-inflection-research.html');
+ const owners=[['market-research-overview.html','src/ui/overview-continuous-panel.mjs','src/analysis/overview-continuous-path.mjs',['src/analysis/shared-report-overview-reference.mjs']],['pattern-research.html','src/ui/index-forward-panel.mjs','src/analysis/index-forward-summary.mjs',[]],['long-risk-research.html','src/ui/phase2-long-scenarios-panel.mjs','src/analysis/phase2-long-scenarios.mjs',['src/analysis/phase2-compound-macro-scenarios.mjs']]];
+ for(const [page,surface,engine,allowedImporters] of owners){const {seen:deps}=await localPageDependencies(page);assert.ok(deps.has(surface),page+' '+surface);assert.ok(deps.has(engine),page+' '+engine);assert.ok(!event.has(surface),'event duplicates '+surface);assert.deepEqual([...edges].filter(([,children])=>children.includes(engine)).map(([file])=>file).sort(),allowedImporters,'unexpected forecast dependency '+engine);}
+ // The only allowed engine dependencies are existing shared references, not duplicate forecast surfaces.
+ const report=await readFile('src/analysis/shared-report-overview-reference.mjs','utf8');assert.match(report,/import \{buildOverviewPath,OVERVIEW_PERIODS\} from '\.\/overview-continuous-path\.mjs'/);assert.match(report,/packet\.sample===true/);assert.match(report,/sourceModule:'08',sourceVerified:false,actualForecastCount:0,modelEligible:false/);
+ const macro=await readFile('src/analysis/phase2-compound-macro-scenarios.mjs','utf8');assert.match(macro,/import \{LONG_HORIZONS,scenarioTargetDate\} from '\.\/phase2-long-scenarios\.mjs'/);assert.doesNotMatch(macro,/\bbuildLongScenario\b/);assert.match(macro,/probability:null,indexTarget:null,modelEligible:false,alertEligible:false/);
+ // Shared retrospective anchor naming is not an independent forecasting model.
+ assert.ok(event.has('src/analysis/phase2-forecast-events.mjs'));
+ const h=await readFile('market-inflection-research.html','utf8'),tab4=h.slice(h.indexOf('id="evtPanel4"'));
+ for(const link of ['long-risk-research.html#policyScenarioLink','model-review.html','knowledge-center.html#compose=11'])assert.ok(tab4.includes('href="'+link+'"'),link);
+ assert.match(tab4,/검증된 근거를 기존 전망 모듈에서 검토합니다. 자동 반영·실제 저장·성과 검증은 아직 미연결/);
 });
