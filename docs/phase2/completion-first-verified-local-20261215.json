@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "c585fb792132b5defb1256c6ebf8c884a2103a3e",
+  "verifiedDevHead": "14b313c82d7f153d63b83c9e2a17de705c4428de",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4282,6 +4282,48 @@
       "remaining": [
         "Empirical attribution of historical events, independently verified source availability, durable authorized operational records, and actual device/user acceptance are not complete; no live causal claim, warning or model application."
       ]
+    },
+    {
+      "id": "23-10",
+      "stage": "D4",
+      "original": "위험 누적부터 회복까지 6개 단계 연구",
+      "scope": "Approved archived source-23-1-36-response.txt at e9a64837146ea4385b7c68bc13b6221446610b2e, blob 9f4fa9aaee71c37cbcf07a253a22bb7982b61b83 section 4: structural accumulation, early anomaly, compound expansion, trigger, spread, stability/recovery; no forced sequence, sudden-event hypothesis and explicit unknown/not-applicable. Prior review keeps evidence (support/contrary/context), observed and declared availability, historical versions and backup. Residual 706 closes the local research interaction gap: from latest selected-case packet, edit one stage status, hypothesis or non-applicability explanation and existing evidence references directly; preview exact changed stages, no new evidence; require explicit keep; draft invalidates on edits or file selection, original retained and consent withdrawal clears records; no inferred causation, real warning or new data. Initial packet and new source evidence still use existing local import; actual empirical research and operational acceptance separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-process.mjs",
+          "blob": "0f40fbc22608350a170cdf422157fc0d6b54a17f"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "4b63f433296b0dfcfc4d48e4c5ddcec219d14e45"
+        },
+        {
+          "path": "src/ui/phase2-event-process-panel.mjs",
+          "blob": "7fce4dcf6f3d98d7009fe573e3b72d8e1fbc92ce"
+        },
+        {
+          "path": "tests/phase2-event-process.test.mjs",
+          "blob": "582d56458c99ad79568457cdbd7117fbf7b3a047"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "fa5f4077b01e2cbdc41f5350af73478c2b89fa64"
+        }
+      ],
+      "ci": {
+        "runId": 49844509659,
+        "jobId": 153586711797,
+        "test": "Exact corrected 706 SHA: 69 JS process/notebook/ledger tests and one synthetic browser regression at 1280/390/320; 587 canonical audit. Initial selector ambiguity failed isolated run 49844224602; corrected candidate independently passed all jobs.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual empirical attribution, source authenticity, first availability, market-data/calendar completeness and broader comparative history remain separate. Explicit operational persistence and device/user acceptance not performed; no model, alert, deployment or operational data change."
+      ]
     }
   ],
   "pending": [
@@ -4314,11 +4356,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 99,
+    "developmentCompletionVerified": 100,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 99,
-      "B": 185,
+      "A": 100,
+      "B": 184,
       "C": 198,
       "D": 53
     }
