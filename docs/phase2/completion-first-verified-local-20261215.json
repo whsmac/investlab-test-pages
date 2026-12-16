@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "872e51dddc38a60b445ff91b451b37fbf3d92b3f",
+  "verifiedDevHead": "f6f63551b7fa62372f40d599ff0c1867d2138c8b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4546,6 +4546,48 @@
       "remaining": [
         "Actual original data, source date and availability authentication, authorized durable storage, automatic related-event discovery and shared research/reopening (23-138, 23-141, 23-145, 23-148) and physical-device/user operational acceptance remain separate. No new collection or deployment."
       ]
+    },
+    {
+      "id": "23-145",
+      "stage": "D4",
+      "original": "새로운 이벤트와 관련된 과거 연구 재개",
+      "scope": "Approved archived source-23-131-148-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e blob e706175e3e1fcd1b0c67dc41022981b8029e0bfc numbered 23-145 requires reopening historical research related to a new event. Canonical direct criteria specify bilateral references/direct reopen, identical-event active-state process linkage, and new evidence mandatory; automated relevance verification is separate. Existing notebook enforces completed-to-active append-only reopen only with new evidence, original identity and previous versions retained; existing process attachment enforces exact active record. 720 reciprocal direct event viewing, 722 explicit prepare reopening from exact selected event earlier direct/domain-candidate completed record, consent and current state recheck, draft non-overwrite; mobile test verifies no mutation until explicit valid submission, blocked empty evidence, successful new-evidence append and disabled repeat action for active record. No automatic relationship or evidence creation. Local direct reopening verified; automated semantic and operational archive/authorization unverified.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "5e4a8481eb4ffc67088173d7207a734d4877076a"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "adb1f7639cc3c7cd6d7d0626062d6dea85b83a30"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "5570bf554662e1832d85cec81bee31ed0ad106bb"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "ffbba1737e00c198210a7b3c6e537c2f3c8a0456"
+        },
+        {
+          "path": "docs/phase2/research/residual-722-prior-reopen-preparation-20261217.md",
+          "blob": "550ba74e728f70e46531ef02c8044604ea0ff682"
+        }
+      ],
+      "ci": {
+        "runId": 49906624685,
+        "jobId": 153808088761,
+        "test": "Exact 722 candidate 49 notebook/ledger unit tests and one targeted mobile browser test success, including draft preservation and actual user-triggered reopen with new evidence; 587 canonical audit.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual event and evidence authenticity, automated relevance/research initiation, durable shared storage and permission, physical device and user operational acceptance separate; 23-138/141/148 not promoted. No DB or production changes."
+      ]
     }
   ],
   "pending": [
@@ -4578,13 +4620,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 105,
+    "developmentCompletionVerified": 106,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 105,
+      "A": 106,
       "B": 180,
       "C": 198,
-      "D": 52
+      "D": 51
     }
   },
   "authorization": {
