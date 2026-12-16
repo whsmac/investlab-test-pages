@@ -46,3 +46,19 @@ test('high conditional impact and low confidence remain separate; prioritize rev
  assert.throws(()=>assessResearchPriority(item(1,{...low,potentialImpact:100})));
  assert.equal(Object.hasOwn(assessResearchPriority(item(1)).assessment,'potentialImpact'),false);
 });
+
+
+test('all declared confidence and conditional impact combinations remain separate and non-actionable',()=>{
+ const levels=['unknown','low','medium','high'];
+ for(const quality of levels)for(const impact of levels)for(const verification of ['unknown','unverified','reviewed-candidate']){
+  const p=assessResearchPriority(item(1,{sourceQuality:quality,potentialImpact:impact,verification,relevance:'unknown',urgency:'unknown',marketReference:null}));
+  assert.equal(p.assessment.sourceQuality,quality);assert.equal(p.assessment.potentialImpact,impact);assert.equal(p.assessment.verification,verification);
+  const prioritize=impact==='high'&&(['unknown','low'].includes(quality)||verification!=='reviewed-candidate');
+  assert.equal(p.priority,prioritize?'priority-review':'needs-context');assert.equal(p.reviewStatus,'unverified');assert.equal(p.modelEligible,false);assert.equal(p.modelWeight,null);assert.equal(p.alertEligible,false);
+ }
+});
+test('display-limited high-impact unverified candidate is retained independently from popularity and shared origin',()=>{
+ const low={sourceQuality:'low',potentialImpact:'high',relevance:'unknown',urgency:'unknown',marketReference:null};
+ const r=selectResearchReviewCandidates([item(1,{relevance:'low',urgency:'low'},9999),item(2,low,0,[id(9)]),item(3,{},0,[id(9)])],{limit:1});
+ assert.equal(r.candidates[0].entryId,id(3));assert.equal(r.omitted[0].entryId,id(2));assert.equal(r.omitted[0].priority,'priority-review');assert.equal(r.omitted[1].entryId,id(1));assert.equal(r.excludedCount,2);assert.deepEqual(r.rootGroups.find(g=>g.rootId===id(9)).entryIds,[id(3),id(2)]);assert.equal(r.independentEvidenceCount,null);assert.equal(r.alertEligible,false);assert.equal(r.modelEligible,false);
+});
