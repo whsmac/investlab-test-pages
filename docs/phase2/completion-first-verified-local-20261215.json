@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "b48f3e4894b213f184a4894a64f7a3cd875fea81",
+  "verifiedDevHead": "7117d25fbeb6e0402cb886862f40d1764ca40824",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4454,6 +4454,52 @@
       "remaining": [
         "Actual official-release authentication, economic-cycle date evidence, exchange-calendar and point-in-time validation, durable authorized persistence and physical device/user acceptance remain separate. No source collection, real price alert or model application."
       ]
+    },
+    {
+      "id": "23-140",
+      "stage": "D4",
+      "original": "관련 과거 사건의 정확한 날짜 및 연구구간 표시",
+      "scope": "Approved archived source-23-131-148-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e blob e706175e3e1fcd1b0c67dc41022981b8029e0bfc numbered 23-140: display exact related past event date and research interval. Exact event identity and manual identifier bounds preserved by 700/708; 713 distinct local domain-candidate retrieval uses same popup. 716 closes automatic-event research-interval display gap with explicit both-date 2000+ retrospective study bounds including exact event date, append-only version history and original records unchanged; existing direct/candidate popup shows latest declared range with version, original per-version range, and separate exact saved follow-up observations. Unknown bounds remain unregistered, no inferred session/date, chart zoom or causality; mobile form, candidate popup, backup round-trip and strict draft gates tested. Narrow local date/range display is complete. Canonical triage residual permanent relevant-event search belongs to separate 23-26/23-47/23-179 durable discovery/archive scope, remains pending; actual authentic event dates and exchange calendars not certified. Optional new period field is not forward-compatible with earlier notebook software; originals unchanged.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "2415d0578d366b683d7198e63ddea3dc316d40c4"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "67a2dac54b104a8312a8290efa6ce74928da1b55"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "d30e419252791611887bed543cf4293ba6cc7a07"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "55f5cd0eacb9a028eafe1a3cb2524677af653006"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "c69257e13e476ff9ce915a38c21c23bc629628aa"
+        },
+        {
+          "path": "docs/phase2/research/residual-716-prior-research-period-20261217.md",
+          "blob": "eca584e6aa7b8ced003f92e527ba60669d8ad5a4"
+        }
+      ],
+      "ci": {
+        "runId": 49903295977,
+        "jobId": 153796096428,
+        "test": "Exact 716 candidate 106 JS unit/ledger and 4 isolated browser tests, all success; prior 700/713 direct and candidate popup and 708 manual period regression. 587 canonical audit retained.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independently authenticate declared dates and actual source/calendar, authorized durable shared archive and full semantic multi-domain automatic retrieval, physical device/user operational acceptance. No promotion of 23-26, 23-47 or 23-179."
+      ]
     }
   ],
   "pending": [
@@ -4486,11 +4532,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 103,
+    "developmentCompletionVerified": 104,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 103,
-      "B": 181,
+      "A": 104,
+      "B": 180,
       "C": 198,
       "D": 53
     }
