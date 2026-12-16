@@ -1,0 +1,28 @@
+name: Residual 719 dual date precedence (NO DEPLOY)
+on:
+  push:
+    branches: ['ci/phase2-residual-719-dual-date-20261217']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Synthetic NDX and SPX precedence regression and canonical ledger
+        run: |
+          python3 -m unittest discover -s tests -p 'test_phase2_a01_nontrading_precedence.py' -v
+          python3 -m unittest discover -s tests -p 'test_phase2_a01_dual_date_precedence.py' -v
+          python3 - <<'PY'
+          import csv,json
+          with open('docs/phase2/requirements-traceability.csv',encoding='utf-8-sig') as f:
+              assert len(list(csv.DictReader(f)))==587
+          x=json.load(open('docs/phase2/completion-first-verified-local-20261215.json'))
+          assert len(x['verified'])==104
+          assert x['counts']['developmentCompletionVerified']==104
+          assert x['counts']['operationalAcceptanceVerified']==0
+          print('canonical 587 / local 104 / operational 0')
+          PY
