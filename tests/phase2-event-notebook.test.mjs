@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -294,4 +294,18 @@ test('724 prior comparison separates exact declared direction, mixed stance and 
  assert.equal(notebookComparePriorRecord(records,recent.event,'old',{consent:false}).exactClaims.length,0);
  assert.equal(notebookComparePriorRecord(records,recent.event,'old',{consent:true,kind:'domain'}).status,'not-eligible');
  assert.equal(a.modelEligible,false);assert.equal(JSON.stringify(q),before);
+});
+
+test('725 recall explicitly declared origins without inferring legacy authorship or later-event evidence',()=>{
+ const a=base(),p=appendNotebook(a,entry('recent',2,'append',{relatedId:'old'}),opts);
+ const q=appendNotebook(p,entry('old',3,'reopen',{evidence:[{...ev('user-note'),claimType:'opinion',declaredOrigin:'user-opinion'},{...ev('ai-note'),claimType:'hypothesis',declaredOrigin:'ai-analysis'},{...ev('legacy-opinion'),claimType:'opinion'}]}),opts);
+ const records=reviewNotebook(q,opts).records,[old,recent]=records,before=JSON.stringify(q);
+ const r=notebookPriorRecall(records,recent.event,{consent:true});
+ assert.equal(r.records.length,1);assert.deepEqual(r.counts,{userOpinion:1,aiAnalysis:1,undeclared:2});assert.equal(r.items.find(x=>x.evidenceId==='legacy-opinion').declaredOrigin,null);
+ assert.equal(r.items.find(x=>x.evidenceId==='ai-note').sourceUrl,'https://example.org/ai-note');assert.equal(r.items.find(x=>x.evidenceId==='ai-note').notebookVersion,3);
+ assert.equal(r.originVerified,false);assert.equal(r.modelEligible,false);assert.equal(JSON.stringify(q),before);
+ assert.deepEqual(notebookPriorRecall(records,old.event,{consent:true}).items,[]);
+ assert.deepEqual(notebookPriorRecall(records,recent.event,{consent:false}).items,[]);
+ assert.equal(notebookPriorRecall(records,{...recent.event,id:'other'},{consent:true}).status,'no-exact-record');
+ for(const e of [{...ev('bad1'),declaredOrigin:'guess'},{...ev('bad2'),declaredOrigin:'user-opinion',claimType:'hypothesis'}])assert.throws(()=>appendNotebook(q,entry('old',4,'append',{evidence:[e]}),opts));
 });
