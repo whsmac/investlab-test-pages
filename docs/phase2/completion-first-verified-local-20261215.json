@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "638b3e3b3ede24da83238a2e211b3bd1905952c4",
+  "verifiedDevHead": "9a3c711d53ca22a9f4336088d47290b1adca605f",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9500,6 +9500,48 @@
       },
       "remaining": [
         "Authenticated opposite cases, semantic retrieval, durable server archive and operational acceptance unresolved; retain B."
+      ]
+    },
+    {
+      "ids": [
+        "23-26",
+        "23-140"
+      ],
+      "stage": "D4",
+      "scope": "700 local selected event exact identity retrieves explicitly linked strictly earlier records only; one direct link declaration preserved with initiating research ID, version and declared time; cross-index links labelled, same-day/future/transitive excluded. Read-only popup shows exact manual period decoded from matching identifier, separately each process version's latest saved follow-up interval vs declared cutoff and missing versions; no guessed dates, no original close rows, no change to draft/selected record; selection and consent changes remove popup. No semantic or durable retrieval claimed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "d64c04c7a18ad001c9bb551cf8581b9c5e5fa117"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "8de01e463979f657a325c9a59d96231def944849"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "60f406d97ab5265d27625d3039768b32fd7abd6b"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "59722abb5eccaacb64950a7bacaed23465b0ae08"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "589d90def26e85de9d045d40564f530149217ab9"
+        }
+      ],
+      "ci": {
+        "runId": 49837075395,
+        "jobId": 153560273509,
+        "test": "Exact corrected 700 candidate 79 JS plus targeted synthetic browser test passed. First candidate synthetic process revision had equal review times; existing strict chronology kept and fixture corrected.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual semantic/independently verified related event discovery, authorized durable shared records and real device/operational acceptance pending; retain B."
       ]
     }
   ],
