@@ -1,4 +1,4 @@
-name: Residual 700 linked prior events and stored windows (NO DEPLOY)
+name: Residual 701 A-01 cross-domain persistence (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,20 +11,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9a3c711d53ca22a9f4336088d47290b1adca605f
+          ref: 9e45d6753c33fca703719a9c8c3a102d9892b7ac
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "9a3c711d53ca22a9f4336088d47290b1adca605f"
+        run: test "$(git rev-parse HEAD)" = "9e45d6753c33fca703719a9c8c3a102d9892b7ac"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify prior event lookup and canonical ledger
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Synthetic-only method and committed aggregate checks
         run: |
-          node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-process.test.mjs tests/phase2-market-case-compare.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
-          node scripts/audit-phase2-requirements.mjs --id 23-26
-          node scripts/audit-phase2-requirements.mjs --id 23-140
-      - name: Synthetic-only event detail browser review
-        run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
-          npx playwright install chromium
-          node --test --test-name-pattern='686 exact selected event' tests/market-inflection.browser.test.mjs
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_cross_domain_persistence.py' -v
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_h41*.py' -v
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_phase2_a01_real*.py' -v
+          node --test tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node scripts/audit-phase2-requirements.mjs --id 14-3
+          node scripts/audit-phase2-requirements.mjs --id 23-233
