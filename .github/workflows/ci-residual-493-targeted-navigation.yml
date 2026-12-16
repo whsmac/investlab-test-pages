@@ -1,4 +1,4 @@
-name: Residual 682 optional manual volume and event evidence (NO DEPLOY)
+name: Residual 683 event notebook claim classification (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,18 +11,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 63cfdf0ca9e8e9d737897d820bea97997d6b5146
+          ref: 3507d10446ec93c541f9af3705e81c5af28432ad
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "63cfdf0ca9e8e9d737897d820bea97997d6b5146"
+        run: test "$(git rev-parse HEAD)" = "3507d10446ec93c541f9af3705e81c5af28432ad"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify optional manual volume, compound identity and canonical ledger
+      - name: Verify event notebook, compound evidence and canonical ledger
         run: |
-          node --test tests/phase2-manual-event-csv.test.mjs tests/phase2-compound-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-risk-timeline.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
+          node --test tests/phase2-event-notebook.test.mjs tests/phase2-event-process.test.mjs tests/phase2-manual-event-csv.test.mjs tests/phase2-compound-events.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-ma-structure-events.test.mjs tests/phase2-risk-timeline.test.mjs tests/audit-phase2-requirements.test.mjs tests/phase2-completion-ledger-audit.test.mjs
           node scripts/audit-phase2-requirements.mjs --id 23-60
-          node scripts/audit-phase2-requirements.mjs --id 23-64
+          node scripts/audit-phase2-requirements.mjs --id 23-79
       - name: Synthetic-only event screen regression
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
