@@ -1,4 +1,4 @@
-name: Residual 655 independent priority evidence (NO DEPLOY)
+name: Residual 656 synthesis stance (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -11,16 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 366eae7d3f13ca8ed1e41ace8b082c6146775dc6
+          ref: 9e4131426986bc7699365fc3f861e3545e36307a
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "366eae7d3f13ca8ed1e41ace8b082c6146775dc6"
+        run: test "$(git rev-parse HEAD)" = "9e4131426986bc7699365fc3f861e3545e36307a"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Unit and requirement audit
+      - name: Units and requirement audit
         run: |
-          node --test tests/shared-research-priority-review.test.mjs tests/shared-priority-transfer-review.test.mjs
+          node --test tests/shared-synthesis-review.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-knowledge-lookup.test.mjs tests/knowledge-drafts.test.mjs
           node scripts/audit-phase2-requirements.mjs
       - name: Install isolated browser
         run: |
