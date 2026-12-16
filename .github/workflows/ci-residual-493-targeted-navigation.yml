@@ -1,4 +1,4 @@
-name: Residual 658 A-01 real curve shape (NO DEPLOY)
+name: Residual 659 related research selection (NO DEPLOY)
 on:
   push:
     branches: ['ci/phase2-navigation-493-targeted-20261215']
@@ -7,25 +7,24 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7b11cc6e8770395d8dd2eed74dd9a342a474192a
+          ref: 9438b3fa741cfea19ff00edfa1926cd2fe126502
           persist-credentials: false
       - name: Verify exact candidate SHA
-        run: test "$(git rev-parse HEAD)" = "7b11cc6e8770395d8dd2eed74dd9a342a474192a"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+        run: test "$(git rev-parse HEAD)" = "9438b3fa741cfea19ff00edfa1926cd2fe126502"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Synthetic curve and source-adapter regressions
+      - name: Units and requirement audit
         run: |
-          python -m unittest discover -s tests -p test_phase2_a01_real_curve_shape.py
-          python -m unittest discover -s tests -p test_phase2_a01_nominal_real.py
-          python -m unittest discover -s tests -p test_phase2_treasury_extension.py
-          python -m unittest discover -s tests -p test_phase2_direct_csv.py
-          python -m json.tool docs/phase2/a01-real-curve-shape-descriptive-658-20261216.json > /dev/null
+          node --test tests/shared-synthesis-review.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-knowledge-lookup.test.mjs tests/knowledge-drafts.test.mjs
           node scripts/audit-phase2-requirements.mjs
+      - name: Install isolated browser
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 playwright@1.56.1
+          npx playwright install chromium
+      - name: Existing synthetic knowledge workspace regression
+        run: node --test tests/shared-knowledge-demo.browser.test.mjs
