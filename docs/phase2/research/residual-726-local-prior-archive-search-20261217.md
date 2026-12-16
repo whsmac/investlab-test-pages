@@ -1,0 +1,5 @@
+# Residual 726 — 23-138 / 23-141: local prior archive search (partial)
+- Selected event need not already have a notebook record. Search all earlier dated records in the consented, validated connected local notebook; same index first, then other index, newest within each. Same-date/later excluded.
+- Empty query lists all eligible records; literal case-insensitive search over title, IDs, date, ticker, declared domains and claim text. Read-only exact record dialog; no completion/reopen action through broad candidates. Separate from explicit direct links/common-domain candidates; no semantic relevance or point-in-time implication.
+- Synthetic unit and browser checks: no exact current record; cross-index; literal search; consent, selection switch; read-only popup.
+- Extent: only the current local notebook file, not all historical server or AI records. No actual server or independent source/authorship verification. 23-138/141 remain partial; no requirement promotion. 587 canonical rows, operational acceptance 0, A-05~A-15 unchanged. No acquisition, upload, deployment, database, model, shared publication.

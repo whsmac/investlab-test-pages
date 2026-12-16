@@ -151,6 +151,20 @@ export function notebookRelatedPriorEvents(records,event,{consent=false}={}){
  items.sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
  return {...empty,status:items.length?'matched':'no-domain-matches',researchId:r.id,items};
 }
+// Search the entire validated connected local archive, even before the selected event has a notebook.
+// Strict event-date order only; neither relevance nor historical information availability is inferred.
+export function notebookSearchPriorArchive(records,event,{consent=false,query=''}={}){
+ const empty={status:'unconnected',items:[],priorCount:0,sameTickerCount:0,otherTickerCount:0,sourceVerified:false,relevanceVerified:false,modelEligible:false};
+ if(consent!==true)return empty;
+ if(!event)return {...empty,status:'event-not-selected'};
+ exactNotebookEventRecord(records,event); // validate selection; an existing exact record is not required
+ req(typeof query==='string'&&query.length<=100,'검색어는 100자 이하');
+ const term=query.trim().normalize('NFKC').toLowerCase(),prior=records.filter(r=>r.event.date<event.date);
+ const items=prior.filter(r=>[r.id,r.title,r.event.id,r.event.date,r.event.ticker,...r.evidence.flatMap(e=>[e.domainId,e.claim,e.id])].some(v=>v.normalize('NFKC').toLowerCase().includes(term))).map(r=>priorEventSummary(r,event));
+ items.sort((a,b)=>Number(b.sameTicker)-Number(a.sameTicker)||b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
+ const sameTickerCount=items.filter(x=>x.sameTicker).length;
+ return {...empty,status:items.length?'matched':prior.length?'no-query-matches':'no-prior-records',items,priorCount:prior.length,sameTickerCount,otherTickerCount:items.length-sameTickerCount};
+}
 // Descriptive comparison of declared notebook inputs only, never semantic/causal similarity.
 export function notebookComparePriorRecord(records,event,priorId,{consent=false,kind='direct'}={}){
  const empty={status:'unconnected',commonDomains:[],currentOnlyDomains:[],priorOnlyDomains:[],exactClaims:[],counts:{sameDirection:0,oppositeDirection:0,mixedOrContext:0},sourceVerified:false,modelEligible:false};

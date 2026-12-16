@@ -217,7 +217,16 @@ test('686 exact selected event automatically displays local hypotheses and count
   assert.equal(await p.locator('[data-later-research]').count(),0);assert.equal(await p.locator('[data-prior-recall-category]').count(),2);
   await p.locator('#nbRecord').selectOption('near');assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
   await p.locator('[data-prior-research="prior-opposed"]').click();await p.evaluate(()=>document.querySelector('#nbPriorEventDialog').close());await p.locator('#evtTab1').click();await open(21);assert.equal(await p.locator('[data-prior-research]').count(),0);assert.equal(await p.locator('[data-prior-candidate]').count(),0);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/동일 사건의 로컬 연구노트 없음/);assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);assert.equal(await p.locator('[data-opposed-evidence]').count(),0);
+  assert.match(await p.locator('#nbArchiveStatus').textContent(),/이전 로컬 연구기록 5건 중 검색 결과 5건 · 동일 지수 4건 · 다른 지수 1건/);
+  await p.locator('#nbArchiveQuery').locator('xpath=ancestor::details[1]/summary').click();
+  await p.locator('#nbArchiveQuery').fill('earlier-domain');
+  assert.deepEqual(await p.locator('[data-archive-prior]').evaluateAll(ns=>ns.map(n=>n.dataset.archivePrior)),['prior-candidate']);
+  const recordBeforeArchive=await p.locator('#nbRecord').inputValue();
+  await p.locator('[data-archive-prior="prior-candidate"]').click();await p.locator('#nbPriorEventDialog').waitFor({state:'visible'});
+  assert.match(await p.locator('#nbPriorEventDialog').innerText(),/관련성 미판정.*읽기 전용/);assert.equal(await p.locator('[data-prepare-reopen]').count(),0);
+  await p.locator('#nbPriorEventDialog').getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await p.locator('#nbRecord').inputValue(),recordBeforeArchive);
   await p.locator('#evtTab1').click();await open(20);assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
+  assert.equal(await p.locator('#nbArchiveQuery').inputValue(),'');assert.match(await p.locator('#nbArchiveStatus').textContent(),/이전 로컬 연구기록 2건 중 검색 결과 2건/);
   const summaryBeforeReopen=await p.locator('#nbSummary').innerText();
   await p.locator('#nbReason').fill('synthetic pending draft');
   await p.locator('[data-prior-research="prior-opposed"]').click();
