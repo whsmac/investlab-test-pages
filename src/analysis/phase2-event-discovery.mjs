@@ -151,10 +151,27 @@ export function summarizeMAConfirmation(events,{from,to,periods,confirmationWind
 // Missing daily sessions and true exchange month-end remain independently unverified.
 export function monthlyFiveMA(rows,{ticker,from,to,asOf}){
  req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from>=RESEARCH_START&&from<=to,'월봉 조건 오류');
- const series=[],events=[],pending=[];
+ const series=[],events=[],pending=[],intramonth=[];
  const monthIndex=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1;
  for(const g of splitEventRows(eventObservationRows(rows,to,asOf))){
-  const buckets=[];for(let i=0;i<g.length;i++){const row=g[i],m=monthIndex(row.date),b=buckets.at(-1);if(b?.month===m){b.row=row;b.index=i;}else buckets.push({month:m,row,index:i,first:row.date});}
+  const buckets=[];for(let i=0;i<g.length;i++){const row=g[i],m=monthIndex(row.date),b=buckets.at(-1);if(b?.month===m){b.row=row;b.index=i;}else buckets.push({month:m,row,index:i,firstIndex:i,first:row.date});}
+  // Daily supplied closes in the current month + four contiguous prior month-end observations.
+  // Separate from the existing monthly event set; no calendar verification or lookahead.
+  for(let i=4;i<buckets.length;i++){
+   const b=buckets[i],prior=buckets.slice(i-4,i),next=buckets[i+1];
+   if(b.row.date<from||b.row.date>to||!prior.every((p,k)=>p.month===b.month-4+k))continue;
+   const sum=prior.reduce((total,p)=>total+p.row.close,0),lastPrior=prior.at(-1),fifth=buckets[i-5];
+   let sign=fifth?.month===b.month-5?lastPrior.row.close-[fifth,...prior].reduce((total,p)=>total+p.row.close,0)/5:null;
+   const initialSignAvailable=sign!==null,downDates=[],upDates=[];
+   for(let j=b.firstIndex;j<=b.index;j++){
+    const row=g[j],z=row.close-(sum+row.close)/5;
+    if(sign!==null){if(sign>=0&&z<0)downDates.push(row.date);else if(sign<=0&&z>0)upDates.push(row.date);}
+    sign=z;
+   }
+   const confirmationDate=next?.month===b.month+1?next.first:null;
+   const lastSide=sign<0?'below':sign>0?'above':'equal';
+   intramonth.push({ticker,month:b.row.date.slice(0,7),firstDate:b.first,date:b.row.date,observations:b.index-b.firstIndex+1,confirmationDate,status:confirmationDate?'next-month-observed':'month-end-unconfirmed',initialSignAvailable,downDates,upDates,lastSide,recoveredAtLast:downDates.length>0&&lastSide!=='below',calendarVerified:false,modelEligible:false});
+  }
   let run=[],previous=null;
   for(let i=0;i<buckets.length-1;i++){const b=buckets[i],next=buckets[i+1];if(next.month!==b.month+1){run=[];previous=null;continue;}if(run.length&&b.month!==run.at(-1).month+1){run=[];previous=null;}
    run.push(b);if(run.length>5)run.shift();const ma=run.length===5?run.reduce((s,r)=>s+r.row.close,0)/5:null;
@@ -165,6 +182,6 @@ export function monthlyFiveMA(rows,{ticker,from,to,asOf}){
   }
   const last=buckets.at(-1);if(last&&last.row.date>=from&&last.row.date<=to){const prior=run.slice(-4),ma=prior.length===4&&prior.at(-1).month===last.month-1?(prior.reduce((s,b)=>s+b.row.close,0)+last.row.close)/5:null;pending.push({date:last.row.date,close:last.row.close,ma,direction:ma===null?null:last.row.close>ma?'above':last.row.close<ma?'below':'equal',status:'month-end-unconfirmed'});}
  }
- return {series,events,pending,calendarVerified:false,modelEligible:false};
+ return {series,events,pending,intramonth,calendarVerified:false,modelEligible:false};
 }
 

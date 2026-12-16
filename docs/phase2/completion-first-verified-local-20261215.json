@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-16",
-  "verifiedDevHead": "71ee2cf86af935f778cdef80ddf4ab2c68edf4a8",
+  "verifiedDevHead": "424c9785ea948c3f9d45f189cb61fdcf44ba74e1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9098,6 +9098,52 @@
       },
       "remaining": [
         "Actual shared/semantic research search, authentic independently verified source records and permanent storage remain pending. No global search or operational acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-3",
+        "23-75"
+      ],
+      "stage": "D4",
+      "scope": "689 local event notebook and deep-process packet/history review enforce the inclusive 2000-01-01 event floor; deep-process observed evidence dates also enforce 2000+. Notebook selection/review/import reject earlier anchors consistently, mixed imports rejected without mutating originals, synthetic boundary and recovery of valid import demonstrated. Declared publication metadata not substituted for observed dates.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "d21f74d73fdcf8a1fa9d1eebe41b960c93e9254c"
+        },
+        {
+          "path": "src/analysis/phase2-event-process.mjs",
+          "blob": "736b85e2399bb0fad9debd6131913c5ba2c8181a"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "3ae181bee20585621b9b15755fd300aecf08ce72"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "e5a4dfde7e32c62a89b0028732ae94defc524f09"
+        },
+        {
+          "path": "tests/phase2-event-process.test.mjs",
+          "blob": "11631bd00356652046c9e01311052688ff7efad1"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "7cf5af0beeb4d141639af5333421751db62348cd"
+        }
+      ],
+      "ci": {
+        "runId": 49777253025,
+        "jobId": 153350994244,
+        "test": "Exact 689 SHA: 69 JS unit/ledger and 10 synthetic browser tests, total 79, failure 0.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual long historical lawful data and calendar verification, permanent event identifier and authentic source linkage still unresolved. No operating acceptance."
       ]
     }
   ],

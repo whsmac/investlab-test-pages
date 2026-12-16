@@ -124,3 +124,26 @@ test('679: duration beyond sixty observations and completed-only medians, with n
   for(const g of summarizeMAConfirmation(r.events,config)){assert.equal(g.durationEnded+g.durationCensored+g.durationUnknown,g.candidates);assert.equal(g.medianEndedDuration,g.direction==='down'?90:null);}
  }
 });
+
+test('690 monthly provisional crossings preserve exact dates and never inflate monthly events',()=>{
+ const d=rows(Array(214).fill(100)).map(r=>({...r,close:r.date==='2020-06-05'?90:r.date==='2020-06-20'?110:r.date.startsWith('2020-07')?80:100}));
+ const o={ticker:'NDX',from:'2020-01-01',to:d.at(-1).date},before=JSON.stringify(d),r=monthlyFiveMA(d,o);
+ const june=r.intramonth.find(m=>m.month==='2020-06'),july=r.intramonth.find(m=>m.month==='2020-07');
+ assert.deepEqual(june.downDates,['2020-06-05']);assert.deepEqual(june.upDates,['2020-06-20']); // equality is not an up-cross
+ assert.equal(june.lastSide,'equal');assert.equal(june.recoveredAtLast,true);assert.equal(june.confirmationDate,'2020-07-01');
+ assert.deepEqual(july.downDates,['2020-07-01']);assert.equal(july.lastSide,'below');assert.equal(july.recoveredAtLast,false);assert.equal(july.confirmationDate,'2020-08-01');
+ assert.deepEqual(r.events.filter(e=>e.direction==='down').map(e=>e.date),['2020-07-31']);
+ for(const date of ['2020-06-05','2020-06-06','2020-06-30']){
+  const q=monthlyFiveMA(d,{...o,to:date,asOf:date}),p=q.intramonth.at(-1);
+  assert.equal(p.date,date);assert.equal(p.confirmationDate,null);assert.equal(p.status,'month-end-unconfirmed');assert.deepEqual(p.downDates,['2020-06-05']);assert.equal(p.recoveredAtLast,date!=='2020-06-05');assert.ok(!q.events.some(e=>e.date>= '2020-06-01'));
+ }
+ assert.equal(JSON.stringify(d),before);assert.ok(r.intramonth.every(m=>!m.calendarVerified&&!m.modelEligible));
+});
+test('690 monthly path only uses four contiguous prior months and rejects missing warmup or bridged observations',()=>{
+ const d=rows(Array(214).fill(100)),o={ticker:'SPX',from:'2020-01-01',to:d.at(-1).date},r=monthlyFiveMA(d,o);
+ assert.equal(r.intramonth[0].month,'2020-05');assert.equal(r.intramonth[0].initialSignAvailable,false);assert.equal(r.intramonth[1].initialSignAvailable,true);
+ const broken=d.filter(x=>!(x.date>='2020-04-01'&&x.date<='2020-04-15')),p=monthlyFiveMA(broken,o);
+ assert.ok(!p.intramonth.some(m=>m.month==='2020-05'||m.month==='2020-06'||m.month==='2020-07'));
+ const warm=monthlyFiveMA(d,{...o,from:'2020-06-01',to:'2020-06-30',asOf:'2020-07-01'});
+ assert.equal(warm.intramonth.length,1);assert.equal(warm.intramonth[0].confirmationDate,'2020-07-01');
+});
