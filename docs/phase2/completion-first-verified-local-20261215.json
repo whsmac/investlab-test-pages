@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "ba77e4c23326ac95a8b2309f9004f5ecbda77459",
+  "verifiedDevHead": "c75d0bdfb94eddb49248b9153d663d4a78fb278e",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9949,6 +9949,55 @@
       },
       "remaining": [
         "No statistically independent observations or causal/forecast validation; source rights, official sessions, NDX, first availability, external data and operational approval remain separate."
+      ]
+    },
+    {
+      "ids": [
+        "14-3",
+        "14-6",
+        "23-3",
+        "23-11",
+        "23-233"
+      ],
+      "stage": "A-01",
+      "scope": "711 existing user-uploaded NASDAQ100.csv source bytes recovered (605 raw-access limitation resolved for this file only). FRED NASDAQ100 label and personal offline rights boundary reviewed; Nasdaq copyright, no provider authentication or sharing permission. 776 recent date rows, 747 numeric, 29 explicit missing, zero duplicate/weekend rows; existing FRED importer and exact 705/707 macro-reference outcome code reused without tuning. 828/828 independent raw-source Decimal/exhaustive drawdown and phase comparisons agree. No financial series, numerical outcomes, price dates or source hash published. Source files not modified; no VIX/VXN use. Narrow descriptive research only; no model or new collection.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_a01_fred_reference_outcomes.py",
+          "blob": "c86781f080916cbfa66301b3ab060d0572715001"
+        },
+        {
+          "path": "tests/test_phase2_a01_fred_reference_outcomes.py",
+          "blob": "32b4561100a7a0e1479da23f38072698e1bb4b2c"
+        },
+        {
+          "path": "docs/phase2/research/residual-711-ndx-existing-reference-outcomes-20261217.md",
+          "blob": "cd24e3643a1b5f3db2099d74e7ba71b5300f5083"
+        },
+        {
+          "path": "scripts/import-fred-index-csv.mjs",
+          "blob": "0157864028593798b087fe4179ca301d3e9fcfdc"
+        },
+        {
+          "path": "scripts/phase2_a01_reference_outcomes.py",
+          "blob": "604759f49ce83df2edaa55b0381064cead842954"
+        },
+        {
+          "path": "scripts/phase2_a01_disjoint_reference.py",
+          "blob": "7a9492c6a452cef2aa1734433ff6f50ac26a7a9c"
+        }
+      ],
+      "ci": {
+        "runId": 49900298255,
+        "jobId": 153785076054,
+        "test": "Exact 711 candidate 29 synthetic Python and 62 JS source/ledger tests; 587 canonical rows preserved.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "NDX source authenticity and copyright scope beyond personal study, official session calendar, first availability, out-of-sample evidence, disputed yield-data reconciliation and actual operation remain pending; not a predictive or requirement completion claim."
       ]
     }
   ],
