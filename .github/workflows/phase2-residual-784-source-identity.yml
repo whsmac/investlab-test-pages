@@ -1,0 +1,20 @@
+name: Phase2 residual 784 related source identities
+on:
+  push:
+    branches:
+      - 'verify/phase2-residual-784-source-identity-20261218'
+permissions:
+  contents: read
+jobs:
+  local-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shared-source-identity-review.test.mjs tests/shared-evidence-review.test.mjs tests/shared-lineage-timeline.test.mjs tests/research-discussion-scope.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/shared-source-identity-review.browser.test.mjs tests/research-discussion-scope.browser.test.mjs tests/shared-lineage-timeline.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs
