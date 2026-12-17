@@ -56,6 +56,12 @@ function exactNotebookEventRecord(records,event){
  req(found.length<=1,'동일 사건 연구 중복');
  return found[0]??null;
 }
+export function notebookRecordProgress(record,{observationCount=0}={}){
+ req(record&&Array.isArray(record.versions)&&Array.isArray(record.evidence)&&['active','completed'].includes(record.status)&&Number.isInteger(observationCount)&&observationCount>=0,'연구 진행 상태 형식 오류');
+ const notes=notebookAuthorNotes(record),byKind=kind=>notes.filter(n=>n.kind===kind).length,domainsFromEvidence=new Set(record.evidence.map(e=>e.domainId)),domainsFromNotes=new Set(notes.filter(n=>n.domainId).map(n=>n.domainId));
+ const latestProcess=record.versions.filter(v=>v.processRef).at(-1)?.processRef;const stages=latestProcess?Object.values(latestProcess.packet.stages):[];
+ return {researchId:record.id,eventResearchNumber:record.eventResearchNumber,status:record.status,version:record.versions.length,observationCount,domainTotal:RISK_DOMAINS.length,declaredEvidenceDomains:domainsFromEvidence.size,declaredNoteDomains:domainsFromNotes.size,evidenceCount:record.evidence.length,authorNoteCount:notes.length,aiNoteCount:byKind('ai-analysis'),referenceCount:byKind('reference')+byKind('attachment'),hypothesisCount:byKind('hypothesis')+record.evidence.filter(e=>e.claimType==='hypothesis').length,counterClaimCount:byKind('counter-evidence-claim'),counterSourceCount:record.evidence.filter(e=>e.stance==='contradicts').length,conclusionCount:byKind('research-conclusion'),linkedProcess:latestProcess?.version??null,declaredStageCount:stages.filter(x=>x.status!=='unknown').length,completionVersions:record.versions.filter(v=>v.action==='complete').map(v=>v.version),reopenVersions:record.versions.filter(v=>v.action==='reopen').map(v=>v.version),canPrepareCompletion:record.status==='active'&&record.evidence.length>0,canPrepareReopen:record.status==='completed',sourceVerified:false,sharedPublished:false,verifiedHypotheses:0,modelEligible:false,operationalAccepted:false};
+}
 // Exact event local timeline: user-declared related dates are not market observations,
  // source publication times are not substituted for event dates, and missing market prices stay null.
 export function notebookEventTimeline(records,event,input,{consent=false,allObservations=false}={}){
@@ -71,7 +77,7 @@ export function notebookEventTimeline(records,event,input,{consent=false,allObse
  for(let i=0;i<market.length;i++){const offset=i-at;if(allObservations||[-60,-20,-5,-1,0,1,5,20,60].includes(offset)||i===0||i===market.length-1)get(market[i].date);}
  for(const n of notebookAuthorNotes(r))get(n.relatedDate??event.date).notes.push({...n,dateBasis:n.relatedDate?'declared-related-date':'event-date'});
  for(const v of r.versions)for(const e of v.evidence)get(event.date).evidence.push({version:v.version,recordedAt:v.recordedAt,id:e.id,domainId:e.domainId,claim:e.claim,stance:e.stance,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt,sourceVerified:false});
- return {...empty,status:valid?'matched':'market-unconnected',researchId:r.id,eventResearchNumber:r.eventResearchNumber,source:valid?input.source:null,observationCount:market.length,authorNoteCount:notebookAuthorNotes(r).length,evidenceCount:r.evidence.length,items:[...entries.values()].sort((x,y)=>x.date.localeCompare(y.date))};
+ return {...empty,status:valid?'matched':'market-unconnected',researchId:r.id,eventResearchNumber:r.eventResearchNumber,source:valid?input.source:null,observationCount:market.length,authorNoteCount:notebookAuthorNotes(r).length,evidenceCount:r.evidence.length,progress:notebookRecordProgress(r,{observationCount:market.length}),items:[...entries.values()].sort((x,y)=>x.date.localeCompare(y.date))};
 }
 // Select direct notebook evidence only. A research completion declaration is not verification.
 export function notebookEventReviewItems(records,event,{consent=false}={}){

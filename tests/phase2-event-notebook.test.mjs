@@ -423,3 +423,17 @@ test('749 local notebook attachment retains byte-exact PDF/image references, bou
  const large=new Uint8Array(NOTEBOOK_ATTACHMENT_MAX);large.set([37,80,68,70,45]);const big=createNotebookAttachment('synthetic.pdf','application/pdf',large),large1=appendNotebook(p,entry('recent',2,'annotate',{noteRef:{kind:'attachment',text:'big1',attachment:big}}),opts),large2=appendNotebook(large1,entry('recent',3,'annotate',{noteRef:{kind:'attachment',text:'big2',attachment:big}}),opts);
  assert.throws(()=>appendNotebook(large2,entry('recent',4,'annotate',{noteRef:{kind:'attachment',text:'over limit',attachment:att}}),opts),/2MB/);
 });
+
+test('750 research progress distinguishes connected evidence, author claims, declared lifecycle and withheld model use',()=>{
+ const p=base(),r=reviewNotebook(p,opts).records.find(x=>x.id==='recent'),e=r.event;
+ const input={event:e,through:e.date,source:'synthetic close',rows:[{date:e.date,close:100}]};
+ let n=appendNotebook(p,entry('recent',2,'annotate',{noteRef:{kind:'hypothesis',text:'synthetic hypothesis',domainId:'R04'}}),opts);
+ n=appendNotebook(n,entry('recent',3,'annotate',{noteRef:{kind:'research-conclusion',text:'declared conclusion'}}),opts);
+ n=appendNotebook(n,entry('recent',4,'complete'),opts);
+ const done=notebookEventTimeline(reviewNotebook(n,opts).records,e,input,{consent:true}).progress;
+ assert.equal(done.status,'completed');assert.equal(done.observationCount,1);assert.equal(done.declaredEvidenceDomains,1);assert.equal(done.declaredNoteDomains,1);assert.equal(done.hypothesisCount,1);assert.equal(done.conclusionCount,1);assert.equal(done.verifiedHypotheses,0);assert.deepEqual(done.completionVersions,[4]);assert.equal(done.canPrepareReopen,true);assert.equal(done.canPrepareCompletion,false);
+ assert.throws(()=>appendNotebook(n,entry('recent',5,'reopen'),opts));
+ let final=appendNotebook(n,entry('recent',5,'reopen',{evidence:[ev('newcounter','contradicts')]}),opts);
+ const active=notebookEventTimeline(reviewNotebook(JSON.parse(JSON.stringify(final)),opts).records,e,input,{consent:true}).progress;
+ assert.equal(active.status,'active');assert.deepEqual(active.completionVersions,[4]);assert.deepEqual(active.reopenVersions,[5]);assert.equal(active.counterSourceCount,1);assert.equal(active.canPrepareCompletion,true);assert.equal(active.canPrepareReopen,false);assert.equal(active.modelEligible,false);assert.equal(active.operationalAccepted,false);
+});
