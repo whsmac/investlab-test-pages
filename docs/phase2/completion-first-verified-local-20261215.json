@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "4d4c09dba2e2c0564f627740fb30d8e4688bb040",
+  "verifiedDevHead": "1a45088a6c23150cf125e7af2702422dcd3b8659",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -12072,6 +12072,57 @@
       },
       "remaining": [
         "Actual user-authenticated identity, permanent audit with authorship/modified time and same-server shared record remain unresolved; retain existing C/B routing."
+      ]
+    },
+    {
+      "ids": [
+        "27-5",
+        "27-6",
+        "27-8"
+      ],
+      "stage": "D6",
+      "scope": "754 incremental correction of already verified 27-5/6/8 (no duplicate promotion). Approved archived source-27-1-32-confirmed-review.md blob 5c3290fb35e953fe600f89826e8a5e12de1cee28 and 27-institution-outlook-review.md blob cd85940352972aab1c15743d76b22e134b71f158, e9a64837146ea4385b7c68bc13b6221446610b2e. Native chronological original numeric value label now preserves supplied precision. Same-ID conversion graph shows original value and original return basis next to chosen target/return point with UTC release date and exact common reference in status/cards; invalid conversions withheld. No fabricated forecast path. Approved archived source-27-1-32-confirmed-review.md blob 5c3290fb35e953fe600f89826e8a5e12de1cee28 and 27-institution-outlook-review.md blob cd85940352972aab1c15743d76b22e134b71f158, e9a64837146ea4385b7c68bc13b6221446610b2e. Immediate unique previous release of exact original institution/group/index/target precision/scenario/unit/return basis; native change label suppressed after declared target end or non-prior return base; common conversion graph signed changes in points or %p, both conversions valid, earlier hidden previous slot retained, no fallback across ambiguity, no first/uncomparable label. Approved archived source-27-1-32-confirmed-review.md blob 5c3290fb35e953fe600f89826e8a5e12de1cee28 and 27-institution-outlook-review.md blob cd85940352972aab1c15743d76b22e134b71f158, e9a64837146ea4385b7c68bc13b6221446610b2e. Same original supplied statement IDs switched between index target and return from explicit exact common prior-close date, original return base preserved in graph and cards, missing/same-day/mismatched source basis withheld, no period interpolation or changed original. 586/587 prior exact comparison tests retained, actual improvement in graphic context and revisions.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "f0c9b156cfa348604e31a61997bfea4990861cb5"
+        },
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "35451bb1b791d3a31a7acea2b37b0a5e865a5e66"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "a90b240cca20f8b8bc5b09f0f279b2815bfb06ad"
+        },
+        {
+          "path": "tests/phase2-institution-outlook.test.mjs",
+          "blob": "303de10387878bccbe234088fe68cd110caff1a1"
+        },
+        {
+          "path": "tests/phase2-institution-history.test.mjs",
+          "blob": "d9c3ad6508a49d2885a3714084d4825b4bd3c331"
+        },
+        {
+          "path": "tests/phase2-mobile-institution-tables.browser.test.mjs",
+          "blob": "b19b8ec981b37645ef26e72d38baa63136f6309a"
+        },
+        {
+          "path": "docs/phase2/research/residual-754-institution-publication-graph-conversion-20261217.md",
+          "blob": "2de95c62e73b7e6d50c75b0b1d10291a60c6a1b7"
+        }
+      ],
+      "ci": {
+        "runId": 50026567338,
+        "jobId": 154213225274,
+        "test": "51 unit tests and three targeted actual-page Chromium tests (27-6, 27-8 across 320/390/1280; 601 date context) passed, including direct labels, original basis, immediate prior revision outside display window, incompatible/same-time/post-target and missing-baseline withholding, mode switching, pagination, consent reset.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Previously verified entries preserved. Real institution source and historical availability verification, actual comparable index observation accuracy, physical/mobile acceptance and operational approval separate. Initial audit 50026813275 rejected duplicate promotion; no official branch change occurred. Corrected ledger retains 128 verified."
       ]
     }
   ],
