@@ -3,13 +3,13 @@ import {readCandidateReferences,matchCandidateReferenceHistory,MAX_CANDIDATE_REF
 import {filterMarkerEvents,EVENT_MARKER_STYLES,eventMarkerFamily} from '../analysis/phase2-display-range.mjs';
 import {mountMarkerTypes} from './phase2-marker-types.mjs';
 const el=(t,text)=>{const n=document.createElement(t);if(text!==undefined)n.textContent=text;return n;};
-export function mountExpandedCandidateHistoryOverlay(root,onChange){
- const panel=el('details'),summary=el('summary','확장 이벤트 후보 참조 표시 (로컬)');panel.id='lhExpandedRefs';panel.append(summary,el('p','11번 확장 후보 참조 파일과 현재 입력 지수의 전체 관측 접두부가 같은 경우만 사후 연구 후보를 표시합니다. 탐색조건 재계산·출처 인증·당시 가용성 확인이 아니며 전망과 별개입니다. 기준일 이후 종료 기록은 표시하지 않습니다.'));
- const consent=el('input');consent.type='checkbox';consent.id='lhExpandedConsent';const cl=el('label',' 로컬 후보 참조 이용조건 확인');cl.prepend(consent);
- const file=el('input');file.type='file';file.id='lhExpandedFile';file.accept='.json,application/json';file.disabled=true;const fl=el('label','확장 후보 참조 JSON');fl.append(file);
- const show=el('input');show.id='lhExpandedShow';show.type='checkbox';show.checked=true;const sl=el('label',' 확장 후보 그래프 표시');sl.prepend(show);
- const clear=el('button','확장 후보 자료 지우기');clear.type='button';const status=el('p','확장 후보 참조 미연결');status.id='lhExpandedStatus';status.setAttribute('role','status');const list=el('div');list.id='lhExpandedList';list.style.overflowWrap='anywhere';
- panel.append(cl,fl,sl);const hidden=new Set();mountMarkerTypes(panel,['move','move-down','move-up','daily-ma','monthly-ma','structure','peak','compound'],hidden,onChange);panel.append(clear,status,list);root.append(panel);
+export function mountExpandedCandidateHistoryOverlay(root,onChange,{idPrefix='lh',externalOnly=false}={}){
+ const panel=el('details'),summary=el('summary','확장 이벤트 후보 참조 표시 (로컬)');panel.id=idPrefix+'ExpandedRefs';panel.append(summary,el('p','11번 확장 후보 참조 파일과 현재 입력 지수의 전체 관측 접두부가 같은 경우만 사후 연구 후보를 표시합니다. 탐색조건 재계산·출처 인증·당시 가용성 확인이 아니며 전망과 별개입니다. 기준일 이후 종료 기록은 표시하지 않습니다.'));
+ const consent=el('input');consent.type='checkbox';consent.id=idPrefix+'ExpandedConsent';const cl=el('label',' 로컬 후보 참조 이용조건 확인');cl.prepend(consent);
+ const file=el('input');file.type='file';file.id=idPrefix+'ExpandedFile';file.accept='.json,application/json';file.disabled=true;const fl=el('label','확장 후보 참조 JSON');fl.append(file);
+ const show=el('input');show.id=idPrefix+'ExpandedShow';show.type='checkbox';show.checked=true;const sl=el('label',' 확장 후보 그래프 표시');sl.prepend(show);
+ const clear=el('button','확장 후보 자료 지우기');clear.type='button';const status=el('p','확장 후보 참조 미연결');status.id=idPrefix+'ExpandedStatus';status.setAttribute('role','status');const list=el('div');list.id=idPrefix+'ExpandedList';list.style.overflowWrap='anywhere';
+ panel.append(cl,fl,sl);const hidden=new Set();mountMarkerTypes(panel,['move','move-down','move-up','daily-ma','monthly-ma','structure','peak','compound'],hidden,onChange);panel.append(clear,status);if(!externalOnly)panel.append(list);root.append(panel);
  let packet=null,serial=0,loadSerial=0,request=null,result=null,opened=new Set();
  function resetContext(){serial++;request=null;result=null;list.replaceChildren();opened.clear();}
  function clearPacket(){loadSerial++;packet=null;resetContext();file.value='';file.disabled=!consent.checked;status.textContent='확장 후보 참조 미연결';onChange();}
@@ -47,4 +47,23 @@ export function mountExpandedCandidateHistoryOverlay(root,onChange){
   return {status:r.status,events,markers:show.checked?filterMarkerEvents(events.filter(e=>e.exactBar),hidden):[],total:eligible.length};
  }
  return {review:read,externalReview,select(e,group=[e]){panel.open=true;const keys=new Set(group.map(x=>x.id));const ds=[...list.querySelectorAll('details')].filter(n=>keys.has(n.dataset.expandedCandidate));for(const d of ds)d.open=true;ds.find(n=>n.dataset.expandedCandidate===e.id)?.querySelector('summary')?.focus({preventScroll:true});}};
+}
+
+// Shared display of independently matched reference rows, never legacy anchors.
+// The caller supplies its actual visible range and controls the marker layer.
+export function renderExternalCandidateList(root,context,{label='관측 입력'}={}){
+ const opened=new Set([...root.querySelectorAll('details[data-expanded-candidate]')].filter(n=>n.open).map(n=>n.dataset.expandedCandidate));
+ root.replaceChildren();root.hidden=context.status==='no-reference'||context.status==='stale';
+ if(root.hidden)return ()=>{};
+ const labels={'index-unavailable':'참조 지수 없음','record-after-cutoff':'참조 종료일이 현재 기준일 이후 · 표시 보류','prefix-unavailable':'전체 유효 관측 접두부 미확보','prefix-mismatch':'관측 입력 지문 불일치','observed-prefix-match':label+' 접두부 일치','error':'비교 보류'};
+ const p=el('p',(labels[context.status]??'비교 중')+' · 현재 표시범위 '+context.total+'개 확장 후보 · 탐색조건·출처·가용성 미검증');p.setAttribute('role','status');p.dataset.expandedContextStatus=context.status;root.append(p);
+ const outer=el('details');outer.open=opened.size>0;outer.append(el('summary','확장 후보 참조 목록'));root.append(outer);
+ const nodes=new Map();
+ for(const e of context.events){
+  const d=el('details');d.dataset.expandedCandidate=e.id;d.open=opened.has(e.id);
+  const style=EVENT_MARKER_STYLES[eventMarkerFamily(e.kind,e.direction)];
+  d.append(el('summary',e.number+'. '+e.date+' · '+style.label),el('p','후보 ID '+e.id+' · 유형 '+e.kind+' · 방향 '+e.direction+' · 기록 관측 종료일 '+e.recordThrough+' · '+(e.exactBar?'관측일 일치':'유효 관측점 미확보 · 목록만')),el('p','참조 기록 지문 '+e.recordDigest+' · 탐색 조건 지문 '+e.profileDigest+' · 조건 재계산 아님'));d.style.overflowWrap='anywhere';outer.append(d);nodes.set(e.key,d);
+ }
+ if(context.total>100)outer.append(el('p','최초 100건 표시 · 조회범위를 축소하세요.'));
+ return (e,group=[e])=>{outer.open=true;for(const x of group){const d=nodes.get(x.key);if(d)d.open=true;}nodes.get(e.key)?.querySelector('summary')?.focus({preventScroll:true});};
 }

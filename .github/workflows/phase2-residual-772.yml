@@ -1,0 +1,19 @@
+name: Phase 2 residual 772 expanded candidate overview
+on:
+  push:
+    branches: ['ci/phase2-residual-772-expanded-candidate-overview-20261218']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-event-candidate-references.test.mjs tests/market-overview.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/expanded-candidate-overview.browser.test.mjs tests/market-overview.browser.test.mjs tests/expanded-candidate-history.browser.test.mjs tests/expanded-candidate-wave.browser.test.mjs
