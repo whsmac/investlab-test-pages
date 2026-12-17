@@ -12521,6 +12521,53 @@
       "remaining": [
         "Selected-case actual-date graphs and other eligible surfaces; normalized time overlays require separate scope; real data and physical acceptance separate."
       ]
+    },
+    {
+      "ids": [
+        "23-88",
+        "23-90",
+        "23-91"
+      ],
+      "stage": "D4",
+      "scope": "762 module 9 selected case independently dated current/past normalized-price and original-price charts plus historical realized follow-up receive valid exact-date local event anchors; excludes combined relative-time overlays, D-day volume, synthetic forecasts and unrevealed outcomes; marker refresh preserves case selection and popup lineage. 23-88 partial, 23-90/91 unchanged.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "e674b1b79ff8318fda4b6bdda1aa82092c00b4bc"
+        },
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "blob": "07ba06174ef335c5dadf6a053aa2e1f3e72c69b4"
+        },
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "blob": "a60482889af03cd3d654060d1b7f7d5a19244321"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "4e03198de92cd085dcd1de9eb48acf776ab20e36"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "19a0d048ad2168cd10d989d8c9a521d8ab60e4ae"
+        },
+        {
+          "path": "docs/phase2/research/residual-762-selected-case-event-coverage-20261218.md",
+          "blob": "614c5ae178d350a9eb36b67dcd7eb6beeef2608c"
+        }
+      ],
+      "ci": {
+        "runId": 50104446972,
+        "jobId": 154484434600,
+        "test": "Exact candidate 1a778af10207b0a5846c12538b7d84b7506d9c6b; 32 unit and 7 actual-page Chromium/touch checks passed, 0 failed or skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other eligible actual-date market research surfaces, real-source and permanent identity verification, physical acceptance. Relative-time/synthetic charts not assigned actual-date markers."
+      ]
     }
   ],
   "routingReconciliation": {
