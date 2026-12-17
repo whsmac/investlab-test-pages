@@ -13356,6 +13356,51 @@
       "remaining": [
         "Actual original configuration records and producer byte-hash conventions, original source/authenticity and actual issue-time use, E/F applied inputs and model/operational approval remain pending."
       ]
+    },
+    {
+      "ids": [
+        "24-5"
+      ],
+      "stage": "D7",
+      "scope": "780 separate local exchange session declaration and selected forecast observation date consistency review. Exact date range, completed previous UTC day cutoff, missing declared sessions, unexpected observations, coverage gaps, saved checkpoints and endpoint status. No chart/metrics change or actual calendar verification.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-local-sessions.mjs",
+          "blob": "7db97844531bc6fe497845f75a3320bcd2f667c2"
+        },
+        {
+          "path": "src/ui/phase2-forecast-session-panel.mjs",
+          "blob": "9ae400aa230d1d801eed6bc0440318160cf66016"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "26ee9813bc4a3dda57854ece6a44822aa9808fd7"
+        },
+        {
+          "path": "tests/phase2-forecast-local-sessions.test.mjs",
+          "blob": "2960e1c05bbed1f089635d508240e580a625d415"
+        },
+        {
+          "path": "tests/forecast-local-sessions.browser.test.mjs",
+          "blob": "fca6959fb1fc1462db29200bc49a326c63e53d87"
+        },
+        {
+          "path": "docs/phase2/research/residual-780-local-session-calendar-20261218.md",
+          "blob": "625f51e620f7d9d52640186adb32418b931dea2a"
+        }
+      ],
+      "ci": {
+        "runId": 50172010405,
+        "jobId": 154722229019,
+        "test": "Exact candidate 5af29690bb9d4d4b5869e0daaa92c53b9373f57a; 35 unit + 8 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Full official calendar and independent index-specific trading-session provenance/rights, actual original observations, actual forecast validation and operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
