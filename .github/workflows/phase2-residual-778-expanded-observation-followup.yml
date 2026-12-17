@@ -1,0 +1,22 @@
+name: Phase 2 residual 778 expanded observation followup
+on:
+  push:
+    branches:
+      - ci/phase2-residual-778-expanded-observation-followup-20261218
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-candidate-observation-context.test.mjs tests/phase2-candidate-reference-display.test.mjs tests/phase2-event-candidate-references.test.mjs tests/phase2-event-discovery.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/expanded-candidate-forecast.browser.test.mjs tests/expanded-candidate-institution.browser.test.mjs
+      - run: node --test tests/expanded-candidate-window-scope.browser.test.mjs tests/expanded-candidate-pattern-detail.browser.test.mjs tests/expanded-candidate-pattern-map.browser.test.mjs
+      - run: node --test tests/expanded-candidate-overview.browser.test.mjs tests/expanded-candidate-history.browser.test.mjs tests/expanded-candidate-wave.browser.test.mjs
