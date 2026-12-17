@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "8204540f9b908e7ee5381d34ecb1f8e2051da707",
+  "verifiedDevHead": "73c2b2016bde37c1450ff58c175cbe8da5e374df",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -11365,6 +11365,39 @@
       },
       "remaining": [
         "Relative/linked performance and specialist charts, broader common module rollout and physical device operation."
+      ]
+    },
+    {
+      "ids": [
+        "23-116"
+      ],
+      "stage": "D4",
+      "scope": "745 extends common chart display range to module 12 fixed paired cumulative MAE. Original complete common sample cumulative values are computed once, exact point and sample count kept after crop, visible Y maximum with zero baseline, empty span explicit, no change to evaluation date filters, metrics, audit, or predictions. Desktop/mobile synthetic 3-sample independent arithmetic; prior affected D7 browser passed. Singleton and >12000 day history static.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "2ae4ed24b5b8e65a9232ee539c73fe12b037fcac"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "0b981197a94ec045807b6b46b6f661320f9cb3e4"
+        },
+        {
+          "path": "docs/phase2/research/residual-745-paired-cumulative-range-20261217.md",
+          "blob": "942d7f6884709759b7d228c72b388ad29e870df3"
+        }
+      ],
+      "ci": {
+        "runId": 49982164875,
+        "jobId": 154065558941,
+        "test": "Changed module syntax; exact final 745 browser passed. Earlier 49981952217 D7 four-width browser passed; new test needed to open default-collapsed panel, corrected without feature changes.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Remaining special/relative/time-series chart inventory and applicability, large-window fallback, physical-device and operational acceptance; no whole-module promotion yet."
       ]
     }
   ],
