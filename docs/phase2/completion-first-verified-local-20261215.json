@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "80e3328445cbdb566f8f324e9d194225a91ccf32",
+  "verifiedDevHead": "1c582beee39d97cb2ff0b7b0d2d987e833486d66",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -11283,6 +11283,51 @@
       },
       "remaining": [
         "Real-world loading performance and hardware; visible linked list/type totals and full coverage; actual operating acceptance."
+      ]
+    },
+    {
+      "ids": [
+        "23-116"
+      ],
+      "stage": "D4",
+      "scope": "743 extends shared chart period/zoom/pan/fullscreen controls to module 14 institution target timeline. Calendar-day coordinates only; actual observations cropped, original exact day target or month/year span preserved with visual intersection, no generated future path. Maintains UTC cutoff semantics, y-axis values from visible original inputs, zero-data state, full latest target table and selected original detail. Beyond 12000 days full chart fallback with explicit explanation. Focused actual synthetic desktop/mobile test and prior B multi-width browser passed; no claim of complete all-module application.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "02e25fefe4dfcdf597ffce19a0312c1b26c905dc"
+        },
+        {
+          "path": "institution-outlook.html",
+          "blob": "2ba1cf23a26cdacdaa352022cadf14294db00805"
+        },
+        {
+          "path": "assets/phase2-institution-history.css",
+          "blob": "97d31b5a81bb40496a592bb1bb16a14738bbe108"
+        },
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "6792ce94eb42be60d79c3db4283e78a0e52d6dd0"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "5f00f527cd635e0ab252c3d21ed3d378f5895da4"
+        },
+        {
+          "path": "docs/phase2/research/residual-743-institution-target-range-20261217.md",
+          "blob": "befa86885e15153fa6dabccaa5593ee6b146d0b2"
+        }
+      ],
+      "ci": {
+        "runId": 49981098866,
+        "jobId": 154062110315,
+        "test": "Changed shared/control modules syntax; existing B target timeline multi-width regression and new 743 exact range browser both passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Institution publication/revision graph and other secondary charts, long-range fallback, physical devices; broader module coverage 23-116 not complete."
       ]
     }
   ],
