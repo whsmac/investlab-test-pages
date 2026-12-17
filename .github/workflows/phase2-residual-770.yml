@@ -1,0 +1,19 @@
+name: Phase 2 residual 770 expanded candidate long history
+on:
+  push:
+    branches: ['ci/phase2-residual-770-expanded-candidate-long-history-20261218']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-event-candidate-references.test.mjs tests/phase2-event-checkpoint.test.mjs tests/phase2-long-history.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/expanded-candidate-history.browser.test.mjs tests/wave-event-overlay.browser.test.mjs tests/candidate-reference-reopen.browser.test.mjs
