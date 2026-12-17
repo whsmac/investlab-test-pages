@@ -1,5 +1,6 @@
+import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
 import {createNotebookAttachment,readNotebookAttachment,NOTEBOOK_ATTACHMENT_MAX} from '../analysis/phase2-event-attachment.mjs';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText,notebookReferenceRecall} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
@@ -243,6 +244,7 @@ function renderOppositeOutcomes(limit=25){
  if(r.items.length>limit){const b=add(root,'button','다음 25개 구간 더 보기');b.type='button';b.onclick=()=>renderOppositeOutcomes(limit+25);}
 }
 function renderEventReviewItems(limit=25){
+ renderNotebookReferences($('nbReferenceRecallStatus'),$('nbReferenceRecallRows'),notebookReferenceRecall(view?.records??[],event,{consent:$('nbConsent').checked&&!!view,includeSelectedEvidence:false}));
  renderLinkedEventReview();renderOpposedClaims();renderOppositeOutcomes();renderLinkedPriorEvents();renderPriorRecall();renderPriorArchive();
  const root=$('nbEventReviewItems'),status=$('nbEventReviewStatus');root.replaceChildren();
  if(!event){status.textContent='선택 사건 없음';return;}
