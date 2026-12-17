@@ -13120,6 +13120,67 @@
       "remaining": [
         "Accepted real-source completeness, operational data validation, actual model application, TEST/production acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "775 independent actual-date display-window candidate projection with most recent bounded selection and old selected case details",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-candidate-reference-display.mjs",
+          "blob": "40722c3df57758d6579ce6ee6970822c596bbe0a"
+        },
+        {
+          "path": "src/ui/expanded-candidate-history-overlay.mjs",
+          "blob": "e516e13d8cd7a2c3178ac1e34b1d68e7a8ad34b0"
+        },
+        {
+          "path": "src/ui/wave-research-panel.mjs",
+          "blob": "0add4e887350bae0cc95678ede9dc17a7adac6e3"
+        },
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "blob": "714c90c3370f8bcb4da1736fb89a3bdeb9664523"
+        },
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "blob": "dfb801eaa73ca5af4cc2fc89bc54933dcbb0b786"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "96669c15d9a01c190950f62c27c3caac1e5d084d"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "1286e11d5f77972e0bea6a8b6c9ce2933f50a279"
+        },
+        {
+          "path": "tests/phase2-candidate-reference-display.test.mjs",
+          "blob": "d36aa18bc2c25dcb915ab413cf77c5ff0cf71273"
+        },
+        {
+          "path": "tests/expanded-candidate-window-scope.browser.test.mjs",
+          "blob": "3bef9a81ecabbd71c7be639eccbd2d58f627a2fe"
+        },
+        {
+          "path": "docs/phase2/research/residual-775-reference-window-scope-20261218.md",
+          "blob": "c23031068dc29c9cc6d9538fc9468043c399465c"
+        }
+      ],
+      "ci": {
+        "runId": 50165387871,
+        "jobId": 154699086030,
+        "test": "Exact candidate a0fb802b538a9807a2b699b8d01938d0dbd96432; 6 unit + 6 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Full external observation verification, confirmed candidate significance, operational data and deployments remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
