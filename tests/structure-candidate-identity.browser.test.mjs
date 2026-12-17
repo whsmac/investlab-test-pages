@@ -15,7 +15,7 @@ test('generated structure candidate opens local research and preserves precise i
  await p.locator('#results').waitFor({state:'visible'});await p.locator('#edListMonths').selectOption('36');await p.locator('#edKind').selectOption('ma-pair');await p.locator('#edStructureProfile').selectOption('all');
  const row=p.locator('#edRows button').first();assert.ok(await row.count());await row.click();assert.equal(await p.locator('#evtTab2').getAttribute('aria-selected'),'true');
  const value=(await p.locator('#nbEvent').textContent()).split(' · ').at(-1);
- assert.match(value,/^MAS-NDX-ma-pair-\d+\/\d+-/);assert.match(await p.locator('#nbEventNumber').innerText(),new RegExp(encodeURIComponent(value)));
+ assert.match(value,/^MAS-NDX-ma-pair-\d+\/\d+-/);await p.locator('#nbStudy > details > summary').click();assert.match(await p.locator('#nbEventNumber').innerText(),new RegExp(encodeURIComponent(value)));assert.deepEqual(errors,[]);
  await p.locator('#evtTab1').click();await p.locator('#edCheckpoint summary').click();
  const pending=p.waitForEvent('download');await p.locator('#edCheckpointSave').click();const dl=await pending,packet=JSON.parse(await readFile(await dl.path()));
  assert.ok(packet.records.some(r=>r.events.some(e=>e.id===value)));assert.deepEqual(errors,[]);
