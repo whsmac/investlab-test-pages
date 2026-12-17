@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "758b3c0323dcf1509ac179eea49d858da0c2176f",
+  "verifiedDevHead": "99df6e6b9dd45bf60d6c11125e9bcc0d5f557377",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4634,6 +4634,44 @@
       "remaining": [
         "Actual official calendar, live data, physical device/user acceptance separate. No new collection, production application or automatic operation."
       ]
+    },
+    {
+      "id": "23-131",
+      "stage": "D4",
+      "original": "최근 시장 이벤트 중심으로 첫 화면 재구성",
+      "scope": "Approved archived source 23-131-148 at e9a64837146ea4385b7c68bc13b6221446610b2e. Actual default tab's first content section now presents a bounded recent one-month market event summary before data input. Uses exact derived candidate objects, selected research period's end and per-index dates, active declared notebook first; five actionable candidates at most. Links to selected exact event, empty/unavailable state, source/date and actual-current limitation explicit. Expanded full list does not change summary. Local first-screen arrangement complete; actual current live data, automated ongoing research and operational acceptance are separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "docs/phase2/research/residual-729-first-screen-20261217.md",
+          "blob": "c874534792ab6f089156d3199910910276aac296"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "e5ffd11a0eceb30507639b840aabf6bc14bb674a"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "02ea627e67c1428ad24d9895899b401be77af0ce"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "5cb70d99a45edcb96b2e227425b788105d19fd0f"
+        }
+      ],
+      "ci": {
+        "runId": 49962334874,
+        "jobId": 154000379152,
+        "test": "Exact 729 candidate targeted browser test at 390px and desktop; initial empty, date window, independent expanded list, exact navigation, active priority/consent, index unavailable/reset and overflow. Success.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual live source and official calendar, physical device and user acceptance, durable/automated workflow separate. No deployment."
+      ]
     }
   ],
   "pending": [
@@ -4666,11 +4704,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 107,
+    "developmentCompletionVerified": 108,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 107,
-      "B": 180,
+      "A": 108,
+      "B": 179,
       "C": 197,
       "D": 51
     }
@@ -10485,6 +10523,43 @@
       },
       "remaining": [
         "Full server/archive AI retrieval and verified semantic relationship pending."
+      ]
+    },
+    {
+      "ids": [
+        "23-132"
+      ],
+      "stage": "D4",
+      "scope": "729 extends existing exact active notebook priority to recent first-screen candidates, preserves explicit local replay candidate distinction; no automatic assertion of actually newly observed event without a saved source checkpoint.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "docs/phase2/research/residual-729-first-screen-20261217.md",
+          "blob": "c874534792ab6f089156d3199910910276aac296"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "e5ffd11a0eceb30507639b840aabf6bc14bb674a"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "02ea627e67c1428ad24d9895899b401be77af0ce"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "5cb70d99a45edcb96b2e227425b788105d19fd0f"
+        }
+      ],
+      "ci": {
+        "runId": 49962334874,
+        "jobId": 154000379152,
+        "test": "Exact 729 candidate targeted browser test at 390px and desktop; initial empty, date window, independent expanded list, exact navigation, active priority/consent, index unavailable/reset and overflow. Success.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual prior saved candidate inventory, comparison coverage and recurring operation separate."
       ]
     }
   ],
