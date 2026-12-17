@@ -1,0 +1,3 @@
+# 744 — Institution publication revision display range
+
+23-116 partial common chart scope: for visible numeric publication revision histories spanning multiple UTC dates, shared display controls crop supplied publication points by UTC date. Each plotted dot retains original timestamp, zone offset, value and original comparable prior-revision delta even when predecessor lies outside the visible window. Full textual history and calculation scope remain intact. Explicit empty range; no generated future price path; singleton UTC day and >12,000 day histories retain static chart. Synthetic exact desktop/mobile tests and affected prior browser checks. No original source or operational approval inferred; no new data, no deployment; holds unchanged.
