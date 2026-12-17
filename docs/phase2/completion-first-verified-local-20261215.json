@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "1c582beee39d97cb2ff0b7b0d2d987e833486d66",
+  "verifiedDevHead": "8204540f9b908e7ee5381d34ecb1f8e2051da707",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -11328,6 +11328,43 @@
       },
       "remaining": [
         "Institution publication/revision graph and other secondary charts, long-range fallback, physical devices; broader module coverage 23-116 not complete."
+      ]
+    },
+    {
+      "ids": [
+        "23-116"
+      ],
+      "stage": "D4",
+      "scope": "744 institution original publication revision histories spanning multiple UTC dates: shared display range changes graph only; exact source-declared timestamp/timezone/value/delta maintained even when predecessor outside visible window; original text and query scope unchanged, no invented price path. Explicit empty display. Singleton and >12000 day history static. Actual synthetic desktop/mobile exact UTC crop and 2 affected legacy browsers passed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "f691661cbdea12ea81ec6b64f282d844879c366b"
+        },
+        {
+          "path": "assets/phase2-institution-history.css",
+          "blob": "f0a60be30573c6e7e3071fdfb97e9611c73afa52"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "3d0fba103863b7f70f0ec9c620a288665b251d7c"
+        },
+        {
+          "path": "docs/phase2/research/residual-744-institution-revision-range-20261217.md",
+          "blob": "80f26dbbb7f1a52430c36c160f537ccd4f390702"
+        }
+      ],
+      "ci": {
+        "runId": 49981507566,
+        "jobId": 154063427881,
+        "test": "Changed module syntax; 744 and affected B/27-4 27-12 27-14 timeline browser 3/3 passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Relative/linked performance and specialist charts, broader common module rollout and physical device operation."
       ]
     }
   ],
