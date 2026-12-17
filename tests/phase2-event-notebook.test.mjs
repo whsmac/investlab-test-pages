@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,NOTEBOOK_NOTE_KINDS} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -348,4 +348,35 @@ test('733 opposite saved outcome candidates use exact completed equal horizons a
  const records=reviewNotebook(p,opts).records,event=records.find(r=>r.id==='current').event,r=notebookOppositePriorOutcomes(records,event,{consent:true});
  assert.deepEqual(r.items.map(x=>[x.researchId,x.sessions]),[['old',1],['old',3]]);assert.equal(r.priorRecords,4);assert.equal(r.comparableRecords,3);assert.equal(r.overlapOppositePairs,2);assert.equal(r.missingFollowup,1);assert.ok(r.items.every(x=>x.sameDeclaredSource&&x.prior.returnPct<0&&x.current.returnPct>0));assert.equal(r.sourceVerified,false);assert.equal(r.modelEligible,false);
  assert.equal(notebookOppositePriorOutcomes(records,event,{consent:false}).items.length,0);assert.equal(notebookOppositePriorOutcomes(records,records.find(r=>r.id==='missing').event,{consent:true}).status,'no-current-outcome');assert.equal(notebookOppositePriorOutcomes(records,{...event,id:'wrong'},{consent:true}).status,'no-exact-record');
+});
+
+test('746 local event research number is stable and exact across revisions, replay and same-date candidates',()=>{
+ const p=base(),r=reviewNotebook(p,opts).records.find(x=>x.id==='recent'),nr=r.eventResearchNumber;
+ assert.equal(nr,'EVR/NDX/2024-03-01/event-recent');
+ assert.notEqual(nr,notebookEventResearchNumber({...r.event,id:'another'}));
+ assert.notEqual(nr,notebookEventResearchNumber({...r.event,ticker:'SPX'}));
+ assert.notEqual(nr,notebookEventResearchNumber({...r.event,date:'2024-03-02'}));
+ assert.throws(()=>notebookEventResearchNumber({...r.event,date:'1999-12-31'}));
+ const next=appendNotebook(p,entry('recent',2,'annotate',{noteRef:{kind:'comment',text:'local note'}}),opts);
+ const view=reviewNotebook(JSON.parse(JSON.stringify(next)),opts);
+ assert.equal(view.records.find(x=>x.id==='recent').eventResearchNumber,nr);
+ assert.equal(view.immutableArchive,false);assert.equal(view.sourceVerified,false);
+});
+test('746 author annotations preserve exact record and version, never become evidence or imply completed status',()=>{
+ let p=base();const before=JSON.stringify(p),kinds=NOTEBOOK_NOTE_KINDS;
+ for(let i=0;i<kinds.length;i++)p=appendNotebook(p,entry('old',i+3,'annotate',{noteRef:{kind:kinds[i],text:'synthetic annotation '+i}}),opts);
+ const v=reviewNotebook(JSON.parse(JSON.stringify(p)),opts),r=v.records.find(x=>x.id==='old');
+ assert.equal(r.status,'completed');assert.equal(r.evidence.length,1);
+ assert.equal(v.records.find(x=>x.id==='recent').versions.length,1);
+ assert.deepEqual(notebookAuthorNotes(r).map(n=>n.kind),kinds);
+ assert.ok(notebookAuthorNotes(r).every(n=>n.sourceVerified===false&&n.modelEligible===false));
+ assert.deepEqual(compareNotebookVersions(r,2,r.versions.length).addedAuthorNotes.map(n=>n.kind),kinds);
+ assert.equal(compareNotebookVersions(r,2,r.versions.length).addedEvidence.length,0);
+ assert.equal(JSON.stringify(base()),before);assert.equal(v.sharedPublished,false);assert.equal(v.modelEligible,false);
+ const fresh=appendNotebook(emptyNotebook(),entry('new',1,'create',{event:{id:'candidate-new',ticker:'SPX',date:'2024-01-01'},title:'draft',noteRef:{kind:'question',text:'first question'}}),opts);
+ assert.equal(reviewNotebook(fresh,opts).records[0].evidence.length,0);
+ assert.throws(()=>appendNotebook(fresh,entry('new',2,'complete'),opts),/근거 없이 완료 불가/);
+ for(const extra of [{},{noteRef:{kind:'other',text:'x'}},{noteRef:{kind:'comment',text:' '}},{noteRef:{kind:'question',text:'first question'}},{noteRef:{kind:'comment',text:'x',verified:true}},{noteRef:{kind:'comment',text:'x'},evidence:[ev('new')]}])assert.throws(()=>appendNotebook(fresh,entry('new',2,'annotate',extra),opts));
+ assert.throws(()=>appendNotebook(fresh,entry('new',2,'append',{noteRef:{kind:'comment',text:'x'}}),opts));
+ assert.throws(()=>appendNotebook(fresh,entry('new',2,'annotate',{noteRef:{kind:'comment',text:'x'},event:{id:'different',ticker:'SPX',date:'2024-01-01'}}),opts));
 });

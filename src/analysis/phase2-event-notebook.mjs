@@ -5,8 +5,10 @@ import {reviewEventProcess,compareEventProcessRevisions} from './phase2-event-pr
 import {splitEventRows,followEvent,manualEventPeriod,eventPeriodStart} from './phase2-event-discovery.mjs';
 import {reviewIndexContribution} from './phase2-index-contribution.mjs';
 export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
-export const ACTIONS=Object.freeze(['create','append','complete','reopen']);
+export const ACTIONS=Object.freeze(['create','append','complete','reopen','annotate']);
 // Classification is the author's declared statement type, not authentication or adjudication.
+// Direct author annotations are not source evidence or verified claims.
+export const NOTEBOOK_NOTE_KINDS=Object.freeze(['comment','analysis-opinion','hypothesis','additional-info','question','counter-evidence-claim']);
 export const NOTEBOOK_CLAIM_TYPES=Object.freeze(['fact-claim','opinion','hypothesis','verification-result']);
 // Optional declared provenance. Legacy entries remain unclassified; no authorship inference.
 export const NOTEBOOK_DECLARED_ORIGINS=Object.freeze(['user-opinion','ai-analysis']);
@@ -29,6 +31,15 @@ const researchEventDay=d=>day(d)&&d>='2000-01-01';
 const domains=new Set(RISK_DOMAINS.map(d=>d.id));
 const clone=v=>JSON.parse(JSON.stringify(v));
 function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1000&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}}
+// A reversible, collision-free local number from the complete candidate tuple.
+ // Does not authenticate the source, represent a real-world permanent event registry, or change legacy IDs.
+export function notebookEventResearchNumber(event){
+ req(event&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
+ return 'EVR/'+event.ticker+'/'+event.date+'/'+event.id;
+}
+export function notebookAuthorNotes(record){
+ return record.versions.filter(v=>v.noteRef).map(v=>({version:v.version,recordedAt:v.recordedAt,...clone(v.noteRef),sourceVerified:false,modelEligible:false}));
+}
 // Exact event identity only. Same index/date is a review hint, not a duplicate decision.
 export function notebookExistingEvent(records,event){
  if(!event)return {exact:[],nearby:[]};
@@ -250,7 +261,7 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
  const records=new Map(),evidenceKeys=new Set(),links=new Map();let prior=-Infinity;
  for(const e of packet.entries){
   const fields=['researchId','version','action','recordedAt','event','title','reason','evidence','relatedId'];
-  req((exact(e,fields)||exact(e,[...fields,'processRef'])||exact(e,[...fields,'followRef'])||exact(e,[...fields,'periodRef']))&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
+  req((exact(e,fields)||exact(e,[...fields,'processRef'])||exact(e,[...fields,'followRef'])||exact(e,[...fields,'periodRef'])||exact(e,[...fields,'noteRef']))&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
   const t=instant(e.recordedAt);req(t!==null&&t>=prior&&t<=now,'선언시각 순서 오류');prior=t;
   const old=records.get(e.researchId);
   req(e.version===(old?.versions.length??0)+1,'연속 버전 필요');
@@ -259,8 +270,13 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
    req(![...records.values()].some(x=>x.event.id===e.event.id&&x.event.ticker===e.event.ticker&&x.event.date===e.event.date),'동일 사건 연구 중복');
   }else{
    req(old&&e.event===null&&e.title===null,'기존 사건·제목 변경 불가');
-   req(e.action==='reopen'?old.status==='completed'&&e.evidence.length>0:old.status==='active','연구 상태 전환 오류');
+   req(e.action==='annotate'||(e.action==='reopen'?old.status==='completed'&&e.evidence.length>0:old.status==='active'),'연구 상태 전환 오류');
    if(e.action==='append')req(e.evidence.length>0||e.relatedId!==null||Object.hasOwn(e,'processRef')||Object.hasOwn(e,'followRef')||Object.hasOwn(e,'periodRef'),'새 근거 또는 연결 필요');
+  }
+  if(e.action==='annotate'||Object.hasOwn(e,'noteRef')){
+   const n=e.noteRef;
+   req(['create','annotate'].includes(e.action)&&exact(n,['kind','text'])&&NOTEBOOK_NOTE_KINDS.includes(n.kind)&&note(n.text)&&e.evidence.length===0&&e.relatedId===null,'작성자 의견 형식 오류 또는 출처 근거/연결과 혼합');
+   req(!old?.versions.some(v=>v.noteRef?.kind===n.kind&&v.noteRef.text===n.text),'동일 작성자 의견 중복');
   }
   if(Object.hasOwn(e,'periodRef')){
    const q=e.periodRef,selected=old?.event??e.event;
@@ -290,7 +306,7 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
    const id=e.researchId+'\u0000'+v.id,k=v.sourceUrl+'\u0000'+v.sourceVersion+'\u0000'+v.claim+'\u0000'+v.stance;
    req(!evidenceKeys.has(id)&&!own.has(k),'기존 근거 덮어쓰기 또는 중복');evidenceKeys.add(id);own.add(k);
   }
-  const x=old??{id:e.researchId,event:clone(e.event),title:e.title,status:'active',versions:[],evidence:[]};
+  const x=old??{id:e.researchId,event:clone(e.event),eventResearchNumber:notebookEventResearchNumber(e.event),title:e.title,status:'active',versions:[],evidence:[]};
   x.evidence.push(...clone(e.evidence));if(e.action==='complete'){req(x.evidence.length>0,'근거 없이 완료 불가');x.status='completed';}else if(e.action==='reopen')x.status='active';
   if(e.relatedId!==null){for(const [a,b] of [[e.researchId,e.relatedId],[e.relatedId,e.researchId]]){if(!links.has(a))links.set(a,new Set());links.get(a).add(b);}}
   x.versions.push({...clone(e),status:x.status,totalEvidence:x.evidence.length});records.set(e.researchId,x);
@@ -323,7 +339,7 @@ export function compareNotebookVersions(record,from,to){
  req(record&&Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=record.versions.length,'비교 버전 오류');
  const a=record.versions[from-1],b=record.versions[to-1],changes=record.versions.slice(from,to);
  const addedEvidence=changes.flatMap(e=>clone(e.evidence));
- return {from,to,fromStatus:a.status,toStatus:b.status,addedEvidence,addedClaimTypes:summarizeNotebookClaimTypes({evidence:addedEvidence}),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),addedResearchPeriods:changes.filter(e=>e.periodRef).map(e=>({...clone(e.periodRef),version:e.version,recordedAt:e.recordedAt})),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
+ return {from,to,fromStatus:a.status,toStatus:b.status,addedEvidence,addedAuthorNotes:notebookAuthorNotes({versions:changes}),addedClaimTypes:summarizeNotebookClaimTypes({evidence:addedEvidence}),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),addedResearchPeriods:changes.filter(e=>e.periodRef).map(e=>({...clone(e.periodRef),version:e.version,recordedAt:e.recordedAt})),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
 }
 
  // Attach a complete selected process snapshot, not a verified source or a new forecast.
