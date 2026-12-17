@@ -12981,6 +12981,55 @@
       "remaining": [
         "Other modules, verified sources, permanent registry and physical acceptance remain separate."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "772 market overview independent index-specific full observed prefix matching, conservative displayed cutoff gate, separate historical reference layer, reference list and marker filters, stale response suppression, exact date, no impact on existing extrema/legacy anchors/price/forecast.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/expanded-candidate-history-overlay.mjs",
+          "blob": "dd6701fb52c331accbc4ba9d129b91259303d2f8"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "8fee6b7fe3664b78641078f2a9e163808c0574bb"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "42dfc86da466fec6f4576ead480aff69b10d45bf"
+        },
+        {
+          "path": "market-research-overview.html",
+          "blob": "75b0eceea7388f5c8d12682b182baf6812361735"
+        },
+        {
+          "path": "tests/expanded-candidate-overview.browser.test.mjs",
+          "blob": "9e97e32cd6d5860f05fcd1e5de99df83b31af239"
+        },
+        {
+          "path": "docs/phase2/research/residual-772-expanded-candidate-overview-20261218.md",
+          "blob": "aed864f60ca932d231add501a1717e4bc2c07c8f"
+        },
+        {
+          "path": "assets/market-overview.css",
+          "blob": "63e0f85625860e40b63065eb0266ec0a703e4b06"
+        }
+      ],
+      "ci": {
+        "runId": 50115806878,
+        "jobId": 154524513913,
+        "test": "Exact candidate 1fabc6d8c4f480ae19ecb7235b51ca3b6e593247; 11 unit + 4 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Past pattern and performance screen expanded references, source verification, permanent registry and operational acceptance remain separate."
+      ]
     }
   ],
   "routingReconciliation": {
