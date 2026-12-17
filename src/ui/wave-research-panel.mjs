@@ -35,7 +35,7 @@ function chart(v){
    const labels={'no-reference':'상단 확장 후보 참조 미연결','index-unavailable':'참조 지수 없음','record-after-cutoff':'참조 종료일이 완료 봉 기준일 이후 · 표시 보류','prefix-unavailable':'전체 일봉 접두부 미확보','prefix-mismatch':'일봉 입력 지문 불일치','observed-prefix-match':'일봉 관측 접두부 일치','stale':'참조 변경됨'};
    status.textContent=labels[context.status]+' · 현재 '+v.frame+' 표시범위 '+context.total+'개 후보 · 탐색조건·출처·가용성 미검증';
    for(const e of context.events){const d=node('details');d.dataset.waveExpandedRef=e.key;d.append(node('summary',e.number+'. '+e.date+' · '+e.kind+' · '+(e.exactBar?'일치 완료 봉':'일치 완료 봉 없음 · 목록만')),node('p','후보 ID '+e.id+' · 방향 '+e.direction+' · 기록 종료일 '+e.recordThrough+' · 참조 지문 '+e.recordDigest+' · 탐색조건 지문 '+e.profileDigest));list.append(d);}
-   if(context.total>100)list.append(node('p','최초 100건 표시'));
+   if(context.total>100)list.append(node('p','최근 100건 표시'));
    drawHistoricalEventMarkers(expandedLayer,context.markers,d=>exactValid.has(d)?x(ix.get(d)):null,50,190,(e,group)=>{const keys=new Set(group.map(x=>x.key));const ds=[...list.querySelectorAll('details')].filter(n=>keys.has(n.dataset.waveExpandedRef));$('waveExpandedEvents').querySelector('details').open=true;for(const d of ds)d.open=true;ds.find(n=>n.dataset.waveExpandedRef===e.key)?.querySelector('summary')?.focus({preventScroll:true});});
   }catch(e){if(epoch===expandedWaveEpoch&&source===packet)status.textContent='참조 비교 보류: '+e.message;}
  };refreshExpandedWaveEvents();}
