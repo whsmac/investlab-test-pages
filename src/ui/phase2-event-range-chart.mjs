@@ -11,7 +11,7 @@ export function calendarRangeRows(from,to){
 }
 export function mountEventRange(root,rows,series,options,{initialStart,initialEnd,renderChart=drawTrackerChart,onEmpty=()=>{},coordinateLabel='입력 관측점 (결측 포함)',description='조회 범위만 변경됩니다. 후보 탐색·목록 조건은 유지됩니다. 표시점은 선택한 집중연구 범위 내 후보에 한합니다.'}={}){
  root.replaceChildren();if(!rows.length){root.textContent='조회 가능한 관측자료 없음';onEmpty();return;}
- const n=rows.length,requestedStart=initialStart??rows[0].date,requestedEnd=initialEnd??rows.at(-1).date,initial=rangeByDates(rows,requestedStart,requestedEnd);let range=initial?[...initial]:null;
+ const n=rows.length;let requestedStart=initialStart??rows[0].date,requestedEnd=initialEnd??rows.at(-1).date,initial=rangeByDates(rows,requestedStart,requestedEnd),range=initial?[...initial]:null;
  const shell=add(root,'div');shell.className='event-range';const controls=add(shell,'div');controls.className='event-range-controls';
  function field(label,type){const l=add(controls,'label',label),e=add(l,'input');e.type=type;return e;}
  const start=field('그래프 시작일','date'),end=field('그래프 종료일','date');for(const e of [start,end]){e.min=rows[0].date;e.max=rows.at(-1).date;}
@@ -39,4 +39,5 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
  surface.addEventListener('pointerup',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&points.size===2){const last=distance();if(pinch.initial>=8&&last>=8)range=zoomRange(n,range,pinch.initial/last,pinch.anchor);resetGesture();render();return;}if(origin){const dx=e.clientX-origin.x,dy=e.clientY-origin.y;if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){range=shiftRange(n,range,-dx/Math.max(1,surface.clientWidth)*(range[1]-range[0]+1));resetGesture();render();return;}}resetGesture();});
  for(const event of ['pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{if(points.has(e.pointerId))resetGesture();});
  render();
+ return {setInitialPeriod(from,to){resetGesture();requestedStart=from;requestedEnd=to;initial=rangeByDates(rows,from,to);range=initial?[...initial]:null;render();}};
 }

@@ -540,3 +540,21 @@ test('740 exact recent three-month default and graph/notebook synchronization, e
  await graph.getByRole('button',{name:'전체 기간',exact:true}).click();assert.equal(await summary.getAttribute('data-chart-observation-count'),'4');await graph.getByRole('button',{name:'초기 기간'}).click();assert.equal(await summary.getAttribute('data-chart-observation-count'),'0');assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+test('741 graph period changes reuse research DOM and synchronize monthly display, retain selected event',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
+ const fixture={...data,series:{...data.series,SPX:{...data.series.NDX,ticker:'SPX',source_symbol:'^GSPC'}}};
+ await p.locator('#file').setInputFiles({name:'synthetic-history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#edIndex').selectOption('both');await p.locator('#edKind').selectOption('all');await p.locator('#edWindow').selectOption('1');
+ await p.locator('#edRows button').first().click();const selected=await p.locator('#nbEvent').textContent();await p.locator('#evtTab1').click();
+ const selectors=['#edRows button','#edCountRows tr','[data-focus-index="NDX"]','[data-focus-index="SPX"]','#edChart .event-range','[data-monthly-display-ticker="NDX"]','[data-monthly-intramonth="NDX"]'];
+ await p.evaluate(s=>{window.__periodNodes=s.map(v=>document.querySelector(v));},selectors);assert.equal(await p.evaluate(()=>window.__periodNodes.every(Boolean)),true);
+ const stats=await p.locator('#edCountRows').textContent(),list=await p.locator('#edRows').textContent();const check=async(value,expectedStart,count)=>{await p.locator('#edChartMonths').selectOption(value);for(const ticker of ['NDX','SPX']){const summary=p.locator('[data-event-display-scope="'+ticker+'"]');assert.equal(await summary.getAttribute('data-requested-chart-from'),expectedStart);assert.equal(await summary.getAttribute('data-chart-observation-count'),String(count));}assert.equal(await p.evaluate(s=>s.every((v,i)=>document.querySelector(v)===window.__periodNodes[i]),selectors),true);assert.equal(await p.locator('#edCountRows').textContent(),stats);assert.equal(await p.locator('#edRows').textContent(),list);assert.equal(await p.locator('#nbEvent').textContent(),selected);};
+ const monthly=p.locator('[data-monthly-display-ticker="NDX"]'),ticks=()=>monthly.locator('[data-axis-label="x"]').allTextContents();
+ await check('all','2020-01-01',120);let dates=await ticks();assert.equal(dates[0],'2020-01-31');assert.equal(dates.at(-1),'2020-03-31');
+ await check('1','2020-03-29',32);dates=await ticks();assert.ok(dates.length);assert.ok(dates.every(x=>x==='2020-03-31'));assert.match(await p.locator('#edScope').textContent(),/그래프 1개월 · 목록 1개월/);
+ const graph=p.locator('#edChart .event-range').first();await graph.getByRole('button',{name:'전체 기간',exact:true}).click();assert.equal((await ticks())[0],'2020-01-31');await graph.getByRole('button',{name:'초기 기간'}).click();assert.equal(await graph.locator('input[type=date]').first().inputValue(),'2020-03-29');assert.ok((await ticks()).every(x=>x==='2020-03-31'));
+ await check('3','2020-01-29',92);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await browser.close();}
+});
