@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "1e6a469cc692a1e7a27379b5bf36d7e48663e335",
+  "verifiedDevHead": "80e3328445cbdb566f8f324e9d194225a91ccf32",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5036,6 +5036,72 @@
       "remaining": [
         "Actual official trading session/input integrity and whole-module/device validation separate. No model or operational acceptance."
       ]
+    },
+    {
+      "id": "23-113",
+      "stage": "D4",
+      "original": "조회기간과 이벤트 목록·연구기록·통계 동기화",
+      "scope": "Approved archived source-23-105-116-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e blob 4c4dc612c3dea7c1ea7a08135b50fa348a7af9b6. Module 11 local chart-only linked candidate list, exact per-type unique candidate statistics, link to exact identity research record, local notebook counts and consent withdrawal, date/price/MA/marker crop and monthly crop independently verified 740/741/742. Preserves later approved independent research/list scope and full stats. No claim of permanent shared record synchronization, actual user opinion retrieval, verified real volume, all-module rollout, or operational acceptance.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "a57f0bdb2370fb6b4ff4f1b4b8bba7d04a3f7d5d"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "25c59a9ddef4b0bd86918bfab03a998d5b042e0d"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "dcd115f869a24f03080f95a5949d9fcf424edf6c"
+        },
+        {
+          "path": "docs/phase2/research/residual-740-default-range-sync-20261217.md",
+          "blob": "49c9b0e8f59ccc8ea058f08c46df7e9154686116"
+        },
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "1adab47e0cebe6eba36f1668f915340db9c52b07"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "32d527ba3d5704a3de5dd5f9aa68fbf7eb259488"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "6e552bc463d0a4b564778b8f5428bd0d96280d2e"
+        },
+        {
+          "path": "docs/phase2/research/residual-741-chart-period-reuse-20261217.md",
+          "blob": "034ecd72cf81b9c7c01f6942be6f762175e36444"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "3c65606794f985ea238be48a5a86826485924515"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "13500c8bc60e3f02b4081d95a7128f1b4817f768"
+        },
+        {
+          "path": "docs/phase2/research/residual-742-visible-event-list-20261217.md",
+          "blob": "b8c04b33490ccaf3b7647bcf1333bff2ee9cb614"
+        }
+      ],
+      "ci": {
+        "runId": 49980502263,
+        "jobId": 154060172785,
+        "test": "742 exact candidate browser passed. 120 synthetic shocks: paginated >20 unique visible candidates, type totals including multiple types, zero empty crop, exact detail identity, matching notebook then consent withdrawal, full restore and unchanged research-wide matrix. Feature-identical 740/741 tests passed in 49980016298 and 49980296657; only 742 fixture failed (minimum length, recorded before event) and were corrected; exact final 742 test passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source/volume and permanently shared opinion/record synchrony require separate scope and approvals; whole-module common rollout 23-116 and physical device operation separate."
+      ]
     }
   ],
   "pending": [
@@ -5068,11 +5134,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 116,
+    "developmentCompletionVerified": 117,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 116,
-      "B": 173,
+      "A": 117,
+      "B": 172,
       "C": 195,
       "D": 51
     }
