@@ -10,7 +10,7 @@ import {setNotebookEvent,notebookEventSummaries,notebookEventResearchState,onNot
 import {classifyEventFollowup} from '../analysis/phase2-event-notebook.mjs';
 import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
-import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
+import {discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
 import {discoverPeakRebound,PEAK_REBOUND_DEFAULTS} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
@@ -216,7 +216,7 @@ function render(){
     };}
   }if(structure)renderStructureCoverage(area,structure);if(ma&&!compoundSelected)renderMAConfirmation(area,ma,{from:start,to,periods,direction:dir});const root=document.createElement('div');area.append(root);chartRoot.append(area);
   // Display-only full available date series, computed once per research condition. Preserve gap separators.
-  const priceRows=[];let sums=[0];for(const row of rows){if(row.date<'2000-01-01')continue;if(!Number.isFinite(row.close)){sums=[0];priceRows.push({date:row.date,close:null});continue;}sums.push(sums.at(-1)+row.close);const i=sums.length-1;priceRows.push({date:row.date,close:row.close,...Object.fromEntries(periods.map(n=>['ma'+n,i>=n?(sums[i]-sums[i-n])/n:null]))});}
+  const priceRows=displayEventMovingAverages(rows,periods);}
   const byDay=new Map();for(const e of items)for(const d of e.kind==='compound'?e.signalDates:[e.date]){if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(e);}
   const displaySummary=append(area,'p','');displaySummary.dataset.eventDisplayScope=ticker;displaySummary.setAttribute('aria-live','polite');displaySummary.dataset.eventListFrom=listFrom??'';displaySummary.dataset.eventListTo=listTo??'';
 

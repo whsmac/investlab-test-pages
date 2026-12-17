@@ -132,13 +132,23 @@ export function eventCountMatrix(rows,{ticker,through,months=[12,36,60,120]}){
  }));
 }
 export const MA_CONFIRMATION_WINDOWS=Object.freeze([1,3,5,10,20,60]);
+// One pre-crop calculation for both displayed moving averages and event discovery.
+function enrichMovingAverageGroup(group,periods){
+ const sums=[0];group.forEach(r=>sums.push(sums.at(-1)+r.close));
+ return group.map((r,i)=>({...r,ma:Object.fromEntries(periods.map(n=>{const v=i+1>=n?(sums[i+1]-sums[i+1-n])/n:null;return [n,Number.isFinite(v)&&v>0?v:null];}))}));
+}
+export function displayEventMovingAverages(rows,periods){
+ req(Array.isArray(periods)&&periods.length&&new Set(periods).size===periods.length&&periods.every(n=>EVENT_MAS.includes(n)),'이평 조건 오류');
+ const groups=splitEventRows(rows),byDate=new Map();
+ for(const [j,group] of groups.entries())for(const [i,r] of enrichMovingAverageGroup(group,periods).entries())byDate.set(r.date,{date:r.date,close:r.close,...Object.fromEntries(periods.map(n=>['ma'+n,r.ma[n]])),...(j>0&&i===0?{gapBefore:true}:{})});
+ return rows.filter(r=>r.date>=RESEARCH_START).map(r=>byDate.get(r.date)??{date:r.date,close:null,...Object.fromEntries(periods.map(n=>['ma'+n,null]))});
+}
 export function movingAverageEvents(rows,{ticker,from,to,asOf,periods=[20,60,120,240],confirmationWindows=[1,3,5]}){
  req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&Array.isArray(periods)&&periods.length&&new Set(periods).size===periods.length&&periods.every(n=>EVENT_MAS.includes(n)),'이평 조건 오류');
  req(Array.isArray(confirmationWindows)&&confirmationWindows.length>=1&&confirmationWindows.length<=MA_CONFIRMATION_WINDOWS.length&&new Set(confirmationWindows).size===confirmationWindows.length&&confirmationWindows.every(n=>MA_CONFIRMATION_WINDOWS.includes(n)),'이평 유지 기간 오류');
  const events=[],series=[],eligibleByPeriod=Object.fromEntries(periods.map(n=>[n,0]));let eligible=0;
  for(const g of splitEventRows(eventObservationRows(rows,to,asOf))){
-  const sums=[0];g.forEach(r=>sums.push(sums.at(-1)+r.close));
-  const enriched=g.map((r,i)=>({...r,ma:Object.fromEntries(periods.map(n=>[n,i+1>=n?(sums[i+1]-sums[i+1-n])/n:null]))}));
+  const enriched=enrichMovingAverageGroup(g,periods);
   for(let i=0;i<g.length;i++){
    const x=enriched[i],p=enriched[i-1];if(x.date<from||x.date>to)continue;series.push(x);
    if(!p)continue;
