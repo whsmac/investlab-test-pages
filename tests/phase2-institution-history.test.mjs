@@ -234,3 +234,9 @@ test('integrated event research equals individual local reviews and does not sum
  assert.equal(r.overview.exactTargetCandidates,1);assert.equal(r.overview.errorPairs,1);assert.equal(r.overview.directionPairs,1);assert.equal(r.overview.observedCloseCount,7);assert.equal(r.overview.actualEvaluatedPairs,0);assert.equal(r.modelEligible,false);
  const empty=buildInstitutionEventResearch(view(rows,{observations:[]}),[],o);assert.equal(empty.overview.observedCloseCount,0);assert.equal(empty.overview.errorPairs,0);assert.equal(empty.overview.directionPairs,0);
 });
+
+test('754 native revision labels withheld after declared target end or same-day original return baseline',()=>{
+ const r=view([a,{...b,id:'late',publishedAt:'2024-06-29T12:00:00Z'}]).histories[0];assert.equal(r.entries.at(-1).change,null);
+ const first={...a,unit:'return_pct',value:7,baseDate:'2024-01-01',baseValue:100},next={...first,id:'next',value:10,publishedAt:'2024-02-01T12:00:00Z'};
+ const v=view([first,next],{unit:'return_pct'}).histories[0];assert.equal(v.entries.at(-1).change,null);
+});

@@ -22,13 +22,14 @@ export function readInstitutionPacket(raw,{consent=false}={}){
  return rows;
 }
 function targetEnd(r){if(r.precision==='day')return r.target;const d=new Date((r.precision==='year'?r.target+'-01':r.target)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+(r.precision==='year'?12:1));d.setUTCDate(0);return d.toISOString().slice(0,10);}
+export const afterInstitutionTarget=r=>new Date(parseResearchInstant(r.publishedAt)).toISOString().slice(0,10)>targetEnd(r);
 function signature(r){return JSON.stringify([r.groupId,r.institution,r.ticker,r.precision,r.target,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);}
 export function inspectInstitutionStatements(rows,{asOf,ticker,target='',scenario='',unit='index_points'}){
  req(Array.isArray(rows)&&parseResearchInstant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&['index_points','return_pct','qualitative'].includes(unit),'비교 조건 오류');
  const cutoff=parseResearchInstant(asOf);
  const eligible=rows.map(validate).filter(r=>r.ticker===ticker&&parseResearchInstant(r.publishedAt)<=cutoff);
  const scoped=eligible.filter(r=>(!target||r.target===target)&&(!scenario||r.scenario===scenario)&&r.unit===unit);
- const afterTarget=scoped.filter(r=>new Date(parseResearchInstant(r.publishedAt)).toISOString().slice(0,10)>targetEnd(r));
+ const afterTarget=scoped.filter(afterInstitutionTarget);
  const selected=scoped.filter(r=>!afterTarget.includes(r));
  const groups=new Map();
  for(const r of selected){const key=signature(r),a=groups.get(key)??[];a.push(r);groups.set(key,a);}
@@ -38,7 +39,7 @@ export function inspectInstitutionStatements(rows,{asOf,ticker,target='',scenari
   const r=a[0],same=a.filter(x=>parseResearchInstant(x.publishedAt)===parseResearchInstant(r.publishedAt));
   if(same.length>1){latest.push({record:r,comparisonStatus:'same-time-review',change:null});continue;}
   const prev=a[1],ambiguousPrev=prev&&a.filter(x=>parseResearchInstant(x.publishedAt)===parseResearchInstant(prev.publishedAt)).length>1;
-  const change=unit!=='qualitative'&&prev&&!ambiguousPrev&&(unit!=='return_pct'||r.baseDate!==null)?r.value-prev.value:null;
+  const change=unit!=='qualitative'&&prev&&!ambiguousPrev&&(unit!=='return_pct'||r.baseDate!==null&&r.baseDate<new Date(parseResearchInstant(prev.publishedAt)).toISOString().slice(0,10))?r.value-prev.value:null;
   latest.push({record:r,comparisonStatus:'source-review-required',change,changeUnit:unit==='index_points'?'points':unit==='return_pct'?'percentage-points':null});
  }
  latest.sort((a,b)=>parseResearchInstant(b.record.publishedAt)-parseResearchInstant(a.record.publishedAt));
@@ -52,7 +53,7 @@ export function reviewInstitutionUnitConversion(records,{asOf,ticker,target='',s
  req(Array.isArray(observations)&&observations.length<=100000,'관측 자료 범위 오류');
  const observed=new Map();for(const o of observations){req(o&&day(o.date)&&!observed.has(o.date)&&(o.close===null||Number.isFinite(o.close)&&o.close>0),'종가 자료 오류');observed.set(o.date,o.close);}
  const referenceValue=observed.get(referenceDate)??null;
- const rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>r.ticker===ticker&&r.unit!=='qualitative'&&(!target||r.target===target)&&parseResearchInstant(r.publishedAt)<=cutoff&&(lower===null||parseResearchInstant(r.publishedAt)>=lower));
+ const rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>r.ticker===ticker&&r.unit!=='qualitative'&&(!target||r.target===target)&&parseResearchInstant(r.publishedAt)<=cutoff);
  const result=rows.map(r=>{
   const publishedDay=new Date(parseResearchInstant(r.publishedAt)).toISOString().slice(0,10);
   let impliedTarget=null,commonReturn=null,targetStatus='original-index',returnStatus='reference-missing';
@@ -67,5 +68,18 @@ export function reviewInstitutionUnitConversion(records,{asOf,ticker,target='',s
   else if(referenceValue!==null){const v=100*(impliedTarget/referenceValue-1);if(Number.isFinite(v)){commonReturn=v;returnStatus='derived-local';}else returnStatus='nonfinite';}
   return {record:r,impliedTarget,commonReturn,targetStatus,returnStatus};
  }).sort((a,b)=>parseResearchInstant(b.record.publishedAt)-parseResearchInstant(a.record.publishedAt)||a.record.id.localeCompare(b.record.id));
- return {ticker,referenceDate,referenceValue,rows:result,sourceVerified:false,modelEligible:false,forecastAdjustment:null};
+ // Revisions compare exact original series (including declared return base). Keep the
+ // immediate prior slot even if it precedes the display window. No fallback across ambiguity.
+ const groups=new Map();for(const x of result){const k=signature(x.record);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);}
+ for(const group of groups.values()){
+  group.sort((a,b)=>parseResearchInstant(a.record.publishedAt)-parseResearchInstant(b.record.publishedAt)||a.record.id.localeCompare(b.record.id));
+  const slots=[];for(const x of group){const time=parseResearchInstant(x.record.publishedAt);if(slots.at(-1)?.time===time)slots.at(-1).rows.push(x);else slots.push({time,rows:[x]});}
+  for(const [i,slot] of slots.entries())for(const x of slot.rows){
+   const prior=slots[i-1],p=prior?.rows[0];x.previousRecordId=null;x.targetChange=null;x.commonReturnChange=null;
+   if(slot.rows.length!==1||prior?.rows.length!==1||!p||!Number.isFinite(x.impliedTarget)||!Number.isFinite(p.impliedTarget))continue;
+   const points=x.impliedTarget-p.impliedTarget;if(!Number.isFinite(points))continue;x.previousRecordId=p.record.id;x.targetChange=points;
+   if(Number.isFinite(x.commonReturn)&&Number.isFinite(p.commonReturn)){const delta=100*(points/referenceValue);if(Number.isFinite(delta))x.commonReturnChange=delta;}
+  }
+ }
+ return {ticker,referenceDate,referenceValue,rows:result.filter(x=>lower===null||parseResearchInstant(x.record.publishedAt)>=lower),sourceVerified:false,modelEligible:false,forecastAdjustment:null};
 }

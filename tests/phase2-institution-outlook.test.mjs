@@ -29,3 +29,15 @@ test('587 exact common prior close conversion preserves original unit, missing a
  assert.equal(reviewInstitutionUnitConversion(rows,{...opts,referenceDate:'2026-10-28'}).rows.find(x=>x.record.id==='a').returnStatus,'reference-missing');
  assert.throws(()=>reviewInstitutionUnitConversion(rows,{...opts,referenceDate:'2026-12-14'}));assert.throws(()=>reviewInstitutionUnitConversion(rows,{...opts,consent:false}));
 });
+
+test('754 conversion revisions use exact original comparison slots before visibility window, never cross unit/base/ambiguity',()=>{
+ const item=(id,publishedAt,value,other={})=>({...base,id,publishedAt,value,...other});
+ const a=item('a','2026-10-04T12:00:00Z',100),b=item('b','2026-11-01T12:00:00Z',110.125),c=item('c','2026-11-02T12:00:00Z',115),d=item('d','2026-11-02T12:00:00Z',116),e=item('e','2026-11-03T12:00:00Z',120);
+ const ret={unit:'return_pct',baseDate:'2026-10-01',baseValue:80},r1=item('r1','2026-10-03T12:00:00Z',10,ret),r2=item('r2','2026-11-01T12:00:00Z',20,ret),wrong=item('wrong','2026-11-02T12:00:00Z',25,{...ret,baseDate:'2026-10-02',baseValue:100});
+ const opts={asOf:'2026-12-13T12:00:00Z',ticker:'SPX',referenceDate:'2026-10-02',since:'2026-11-01T00:00:00Z',observations:[{date:'2026-10-01',close:80},{date:'2026-10-02',close:100}],consent:true};
+ const rows=[a,b,c,d,e,r1,r2,wrong],before=JSON.stringify(rows),v=reviewInstitutionUnitConversion(rows,opts),at=id=>v.rows.find(x=>x.record.id===id);
+ assert.equal(at('b').previousRecordId,'a');assert.equal(at('b').targetChange,10.125);assert.equal(at('b').commonReturnChange,10.125);assert.equal(at('r2').previousRecordId,'r1');assert.ok(Math.abs(at('r2').targetChange-8)<1e-8);assert.ok(Math.abs(at('r2').commonReturnChange-8)<1e-8);
+ for(const id of ['c','d','e','wrong']){assert.equal(at(id).targetChange,null);assert.equal(at(id).commonReturnChange,null);}
+ assert.equal(JSON.stringify(rows),before);assert.equal(v.rows.some(x=>x.record.id==='a'),false);assert.equal(v.rows.some(x=>x.record.id==='r1'),false);
+ const noPrior=reviewInstitutionUnitConversion(rows,{...opts,referenceDate:'2026-10-04'}).rows.find(x=>x.record.id==='b');assert.equal(noPrior.targetChange,10.125);assert.equal(noPrior.commonReturnChange,null);
+});
