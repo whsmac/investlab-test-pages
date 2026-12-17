@@ -2,6 +2,7 @@
 import {readCandidateReferences,matchCandidateReferenceHistory,MAX_CANDIDATE_REFERENCES_BYTES} from '../analysis/phase2-event-candidate-references.mjs';
 import {filterMarkerEvents,EVENT_MARKER_STYLES,eventMarkerFamily} from '../analysis/phase2-display-range.mjs';
 import {mountMarkerTypes} from './phase2-marker-types.mjs';
+import {projectMatchedCandidateReferences} from '../analysis/phase2-candidate-reference-display.mjs';
 const el=(t,text)=>{const n=document.createElement(t);if(text!==undefined)n.textContent=text;return n;};
 export function mountExpandedCandidateHistoryOverlay(root,onChange,{idPrefix='lh',externalOnly=false}={}){
  const panel=el('details'),summary=el('summary','확장 이벤트 후보 참조 표시 (로컬)');panel.id=idPrefix+'ExpandedRefs';panel.append(summary,el('p','11번 확장 후보 참조 파일과 현재 입력 지수의 전체 관측 접두부가 같은 경우만 사후 연구 후보를 표시합니다. 탐색조건 재계산·출처 인증·당시 가용성 확인이 아니며 전망과 별개입니다. 기준일 이후 종료 기록은 표시하지 않습니다.'));
@@ -32,19 +33,19 @@ export function mountExpandedCandidateHistoryOverlay(root,onChange,{idPrefix='lh
   list.replaceChildren();
   const events=result.events.filter(e=>e.date>=from&&e.date<=cutoff).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
   status.textContent=labels[result.status]+' · '+events.length+'개 표시범위 후보'+(result.error?' · '+result.error:'')+' · 탐색조건·출처·당시 가용성 미검증';
-  const shown=events.slice(0,100).map((e,i)=>({...e,number:i+1,key:e.ticker+'|'+e.id}));
+  const shown=events.slice(-100).map((e,i)=>({...e,number:i+1,key:e.ticker+'|'+e.id}));
   for(const e of shown){const d=el('details');d.dataset.expandedCandidate=e.id;d.open=opened.has(e.id);const style=EVENT_MARKER_STYLES[eventMarkerFamily(e.kind,e.direction)];d.append(el('summary',e.number+'. '+e.date+' · '+style.label),el('p','후보 ID '+e.id+' · 유형 '+e.kind+' · 방향 '+e.direction+' · 참조 파일 관측 종료일 '+e.recordThrough+' · 현재 관측 지문 일치, 영구 ID·출처 미검증'),el('p','참조 기록 지문 '+e.recordDigest+' · 탐색 조건 지문 '+result.profileDigest+' · 조건 재계산 아님'));list.append(d);}
-  if(events.length>100)list.append(el('p','최초 100건 표시 · 과거 조회기간을 축소하세요.'));
+  if(events.length>100)list.append(el('p','최근 100건 표시 · 과거 조회기간을 축소하세요.'));
   return show.checked?filterMarkerEvents(shown,hidden):[];
  }
  async function externalReview(ticker,rows,cutoff,visible){
   if(!packet||!consent.checked)return {status:'no-reference',events:[],markers:[],total:0};
   const source=packet,token=loadSerial;const r=await matchCandidateReferenceHistory(source,{ticker,rows,cutoff});
   if(source!==packet||token!==loadSerial||!consent.checked)return {status:'stale',events:[],markers:[],total:0};
-  const from=visible[0]?.date,to=visible.at(-1)?.date,exact=new Set(visible.filter(x=>Number.isFinite(x.close)&&x.close>0).map(x=>x.date));
-  const eligible=r.events.filter(e=>from&&to&&e.date>=from&&e.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
-  const events=eligible.slice(0,100).map((e,i)=>({...e,number:i+1,key:e.ticker+'|'+e.id,exactBar:exact.has(e.date),profileDigest:r.profileDigest}));
-  return {status:r.status,events,markers:show.checked?filterMarkerEvents(events.filter(e=>e.exactBar),hidden):[],total:eligible.length};
+  // The hash check is shared, but the display range and capacity are independent
+  // for each chart. A stale projector never yields references after replacement/withdrawal.
+  const project=(scope,options={})=>source!==packet||token!==loadSerial||!consent.checked?{status:'stale',events:[],markers:[],total:0}:projectMatchedCandidateReferences(r,scope,{...options,show:show.checked,hidden});
+  return {...project(visible),project};
  }
  return {review:read,externalReview,select(e,group=[e]){panel.open=true;const keys=new Set(group.map(x=>x.id));const ds=[...list.querySelectorAll('details')].filter(n=>keys.has(n.dataset.expandedCandidate));for(const d of ds)d.open=true;ds.find(n=>n.dataset.expandedCandidate===e.id)?.querySelector('summary')?.focus({preventScroll:true});}};
 }
@@ -57,14 +58,14 @@ export function renderExternalCandidateList(root,context,{label='관측 입력'}
  if(root.hidden)return ()=>{};
  const labels={'index-unavailable':'참조 지수 없음','record-after-cutoff':'참조 종료일이 현재 기준일 이후 · 표시 보류','prefix-unavailable':'전체 유효 관측 접두부 미확보','prefix-mismatch':'관측 입력 지문 불일치','observed-prefix-match':label+' 접두부 일치','error':'비교 보류'};
  const p=el('p',(labels[context.status]??'비교 중')+' · 현재 표시범위 '+context.total+'개 확장 후보 · 탐색조건·출처·가용성 미검증');p.setAttribute('role','status');p.dataset.expandedContextStatus=context.status;root.append(p);
- const outer=el('details');outer.open=opened.size>0;outer.append(el('summary','확장 후보 참조 목록'));root.append(outer);
+ const outer=el('details');outer.open=opened.size>0;outer.append(el('summary','확장 후보 참조 목록'),el('p','번호는 각 그래프의 표시 순번이며 영구 사건번호가 아닙니다.'));root.append(outer);
  const nodes=new Map();
  for(const e of context.events){
   const d=el('details');d.dataset.expandedCandidate=e.id;d.open=opened.has(e.id);
   const style=EVENT_MARKER_STYLES[eventMarkerFamily(e.kind,e.direction)];
   d.append(el('summary',e.number+'. '+e.date+' · '+style.label),el('p','후보 ID '+e.id+' · 유형 '+e.kind+' · 방향 '+e.direction+' · 기록 관측 종료일 '+e.recordThrough+' · '+(e.exactBar?'관측일 일치':'유효 관측점 미확보 · 목록만')),el('p','참조 기록 지문 '+e.recordDigest+' · 탐색 조건 지문 '+e.profileDigest+' · 조건 재계산 아님'));d.style.overflowWrap='anywhere';outer.append(d);nodes.set(e.key,d);
  }
- if(context.total>100)outer.append(el('p','최초 100건 표시 · 조회범위를 축소하세요.'));
+ if(context.total>100)outer.append(el('p','최근 100건 표시 · 조회범위를 축소하세요.'));
  return (e,group=[e])=>{outer.open=true;for(const x of group){const d=nodes.get(x.key);if(d)d.open=true;}nodes.get(e.key)?.querySelector('summary')?.focus({preventScroll:true});};
 }
 
