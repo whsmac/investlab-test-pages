@@ -13311,6 +13311,51 @@
       "remaining": [
         "Authentic current and historical source, session verification, actual causal assessment and automated tracking/operations remain pending."
       ]
+    },
+    {
+      "ids": [
+        "24-2"
+      ],
+      "stage": "D7",
+      "scope": "779 optional local original parameter file byte SHA-256, model ID and version matching to existing forecast parametersHash; strict compatible format, component method/indicator/weight rendering and mismatches/duplicates/reset, unchanged initial profile and forecasts. No assertion historical producers used format or actual issuance authenticity.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-local-parameters.mjs",
+          "blob": "e50b3dbc1e4b934aa18743fed4b0c85071e911e6"
+        },
+        {
+          "path": "src/ui/phase2-forecast-parameters-panel.mjs",
+          "blob": "ead392d7b6b0c537ca6ff5af3d068f45ca5fd82d"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "6e516165b73645db897a10c007b1f98a152e11e5"
+        },
+        {
+          "path": "tests/phase2-forecast-local-parameters.test.mjs",
+          "blob": "7ff1ebedef3366a455f4fba14aa330be7b0cfd4a"
+        },
+        {
+          "path": "tests/forecast-local-parameters.browser.test.mjs",
+          "blob": "1e5ce2761164ba4dad5abaec7afa0e30daa071af"
+        },
+        {
+          "path": "docs/phase2/research/residual-779-local-parameter-manifest-20261218.md",
+          "blob": "6813aff5dba22ed5f680d7e958c21fa673cc87bb"
+        }
+      ],
+      "ci": {
+        "runId": 50169533175,
+        "jobId": 154713554599,
+        "test": "Exact candidate 2d5782936fa730f21d481bd60b8252be8e044958; 16 unit + 5 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual original configuration records and producer byte-hash conventions, original source/authenticity and actual issue-time use, E/F applied inputs and model/operational approval remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
