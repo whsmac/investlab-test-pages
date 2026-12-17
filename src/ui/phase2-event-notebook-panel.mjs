@@ -1,14 +1,31 @@
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={create:'신규',append:'근거/연결 추가',complete:'연구 완료 선언',reopen:'연구 재개',active:'연구 중',completed:'완료 선언',supports:'지지',contradicts:'반대',context:'맥락'};
-let packet=emptyNotebook(),event=null,observations=null,epoch=0,view=null,draftTargetKey=undefined;
+let packet=emptyNotebook(),event=null,observations=null,epoch=0,view=null,draftTargetKey=undefined,archiveAnchors=[];
 const summaryListeners=new Set();
 export function onNotebookSummaryChange(listener){summaryListeners.add(listener);return ()=>summaryListeners.delete(listener);}
-function emitSummaryChange(){for(const listener of summaryListeners)listener();}
+function emitSummaryChange(){renderHistoricalArchive();for(const listener of summaryListeners)listener();}
 const opts=()=>({consent:$('nbConsent').checked,asOf:new Date().toISOString()});
+export function setNotebookArchiveAnchors(anchors){archiveAnchors=anchors.map(a=>({...a}));renderHistoricalArchive();}
+function renderHistoricalArchive(limit=25){
+ const root=$('nbHistoricalArchiveRows'),state=$('nbHistoricalArchiveStatus'),save=$('nbHistoricalArchiveExport');root.replaceChildren();save.disabled=true;
+ if(!$('nbConsent').checked||!view){state.textContent='로컬 연구노트 이용 동의 및 기록 연결 필요';return;}
+ if(!archiveAnchors.length){state.textContent='지수 기준 관측일 미연결 · 역사 분류 보류';return;}
+ try{
+  const result=buildNotebookHistoricalArchive(packet,archiveAnchors,opts()),a=result.archive;
+  state.textContent=result.bounds.map(b=>b.ticker+' '+b.cutoff+' 이전 (기준 '+b.through+')').join(' / ')+' · 역사 연구 '+a.historicalIds.length+'건 · 연결 보존 기록 '+a.dependencyIds.length+'건 · 로컬 백업, 영구 보관 미인증';
+  for(const r of result.historical.slice(0,limit)){const p=add(root,'p',r.event.date+' · '+r.event.ticker+' · '+r.title+' · v'+r.version+' · '+labels[r.status]+' · 근거 '+r.evidenceCount+'건');p.dataset.historicalNotebookId=r.id;}
+  if(result.historical.length>limit){const b=add(root,'button','다음 25건 더 보기 ('+limit+' / '+result.historical.length+')');b.type='button';b.onclick=()=>renderHistoricalArchive(limit+25);}
+  save.disabled=!a.historicalIds.length;
+ }catch(e){state.textContent='역사 분류 보류: '+e.message;}
+}
+$('nbHistoricalArchiveExport').onclick=()=>{
+ try{const result=buildNotebookHistoricalArchive(packet,archiveAnchors,opts());if(!result.archive.historicalIds.length)throw Error('역사 연구 없음');const url=URL.createObjectURL(new Blob([JSON.stringify(result.archive,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-historical-event-notebook.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('nbHistoricalArchiveStatus').textContent+=' · 개인 기기 백업 요청 · 원래 기록 변경 없음';}
+ catch(e){$('nbHistoricalArchiveStatus').textContent='백업 보류: '+e.message;}
+};
 function option(s,v,t){const o=add(s,'option',t);o.value=v;}
 const claimTypeLabels={'fact-claim':'객관적 사실 주장','opinion':'사용자 의견','hypothesis':'연구가설','verification-result':'검증결과 주장','unclassified':'기존·미분류'};
 function wipeDraft(){draftTargetKey=undefined;for(const id of ['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVersion','nbPublished','nbAvailable','nbEconomicTurningDate','nbPeriodFrom','nbPeriodTo','nbClaim'])$(id).value='';$('nbAction').value='create';$('nbStance').value='supports';$('nbClaimType').value='';$('nbDeclaredOrigin').value='';$('nbOfficialRelease').checked=false;$('nbDomain').selectedIndex=0;$('nbRelated').value='';syncDraftScope();}
@@ -269,7 +286,7 @@ function submit(){try{
  packet=appendNotebook(packet,entry,opts());++epoch;wipeDraft();refresh();selRecord(id);$('nbAction').value='append';syncDraftScope();$('nbStatus').textContent='로컬 변경 추가 · 서버 저장/작성시각 인증 없음';
  }catch(e){$('nbStatus').textContent='변경 보류: '+e.message;}}
 $('nbConsent').onchange=()=>{if(!$('nbConsent').checked){reset();return;}$('nbForm').disabled=false;$('nbFile').disabled=false;refresh();$('nbStatus').textContent='로컬 연구 입력 가능';};
-$('nbFile').onchange=async()=>{const f=$('nbFile').files[0],n=++epoch;$('nbFile').value='';try{if(!f||f.size>4000000||!$('nbConsent').checked)throw Error('파일 및 이용조건 확인');if(packet.entries.length)throw Error('기존 연구를 내보낸 후 초기화해야 다른 파일을 열 수 있습니다. 자동 병합 없음');const p=JSON.parse(await f.text());if(n!==epoch||!$('nbConsent').checked)return;reviewNotebook(p,opts());packet=p;wipeDraft();refresh();$('nbStatus').textContent='로컬 기록 열기 · 진위/완전성 미인증';}catch(e){if(n===epoch)$('nbStatus').textContent='열기 보류: '+e.message;}};
+$('nbFile').onchange=async()=>{const f=$('nbFile').files[0],n=++epoch;$('nbFile').value='';try{if(!f||f.size>4000000||!$('nbConsent').checked)throw Error('파일 및 이용조건 확인');if(packet.entries.length)throw Error('기존 연구를 내보낸 후 초기화해야 다른 파일을 열 수 있습니다. 자동 병합 없음');const p=JSON.parse(await f.text());if(n!==epoch||!$('nbConsent').checked)return;const historical=p?.format===NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT;if(historical){reviewNotebookHistoricalArchive(p,opts());packet=p.packet;}else{reviewNotebook(p,opts());packet=p;}wipeDraft();refresh();$('nbStatus').textContent=(historical?'역사 백업 로컬 기록 열기':'로컬 기록 열기')+' · 진위/완전성 미인증';}catch(e){if(n===epoch)$('nbStatus').textContent='열기 보류: '+e.message;}};
 $('nbExport').onclick=()=>{if(!packet.entries.length||!$('nbConsent').checked)return;const u=URL.createObjectURL(new Blob([JSON.stringify(packet,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-local-event-notebook.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
 $('nbCompare').onclick=()=>{const root=$('nbDiff');root.replaceChildren();try{const r=view?.records.find(x=>x.id===$('nbRecord').value),d=compareNotebookVersions(r,Number($('nbFrom').value),Number($('nbTo').value));add(root,'p','v'+d.from+' → v'+d.to+' · '+labels[d.fromStatus]+' → '+labels[d.toStatus]+' · 추가 근거 '+d.addedEvidence.length+'건');for(const e of d.changes)add(root,'p','v'+e.version+' · '+labels[e.action]+' · '+e.reason);for(const q of d.addedResearchPeriods)add(root,'p','v'+q.version+' 사용자 선언 연구구간 '+q.from+' ~ '+q.to+' · 관측 검증 전');const summary=add(root,'p',Object.entries(d.addedClaimTypes.counts).map(([k,v])=>claimTypeLabels[k]+' '+v+'건').join(' · ')+' · 추가 기록의 독립 검증 0건');summary.dataset.notebookDiffClaimSummary='true';for(const e of d.addedEvidence){const type=e.claimType??'unclassified';const line=add(root,'p',labels[e.stance]+' · '+e.id+' · '+claimTypeLabels[type]+' (선언·미검증) · '+e.claim);line.dataset.notebookDiffClaimType=type;if(e.economicTurningDate||e.officialRelease)add(root,'p',e.id+' · 경기 변곡일 '+(e.economicTurningDate??'미확인')+' · 공식 발표시각 '+(e.officialRelease?e.publishedAt:'미확인')+' · 작성자 선언');}for(const id of d.addedRelatedIds)add(root,'p','추가 연결: '+id);}catch(e){add(root,'p','비교 보류: '+e.message);}};
 $('nbRecord').onchange=()=>{showRecord();syncDraftScope();};$('nbApply').onclick=submit;$('nbClear').onclick=reset;for(const d of RISK_DOMAINS)option($('nbDomain'),d.id,d.id+' '+d.label);setNotebookEvent(null);reset();

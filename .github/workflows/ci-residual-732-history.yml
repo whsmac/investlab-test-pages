@@ -1,0 +1,22 @@
+name: Residual 732 historical local backup (NO DEPLOY)
+on:
+  push:
+    branches: ['ci/phase2-residual-732-historical-note-archive-20261217']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/phase2-event-notebook-panel.mjs && node --check src/ui/phase2-event-discovery-panel.mjs && node --test --test-name-pattern='732 historical archive' tests/phase2-event-notebook.test.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+          node --test --test-name-pattern='732 collapsed historical' tests/market-inflection.browser.test.mjs

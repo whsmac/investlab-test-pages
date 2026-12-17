@@ -2,7 +2,7 @@
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {RISK_DOMAINS} from './phase2-core-indicators.mjs';
 import {reviewEventProcess,compareEventProcessRevisions} from './phase2-event-process.mjs';
-import {splitEventRows,followEvent,manualEventPeriod} from './phase2-event-discovery.mjs';
+import {splitEventRows,followEvent,manualEventPeriod,eventPeriodStart} from './phase2-event-discovery.mjs';
 import {reviewIndexContribution} from './phase2-index-contribution.mjs';
 export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
 export const ACTIONS=Object.freeze(['create','append','complete','reopen']);
@@ -275,6 +275,27 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   x.versions.push({...clone(e),status:x.status,totalEvidence:x.evidence.length});records.set(e.researchId,x);
  }
  return {records:[...records.values()].map(x=>({...x,relatedIds:[...(links.get(x.id)??[])].sort()})),sourceVerified:false,recordedTimeVerified:false,immutableArchive:false,modelEligible:false,sharedPublished:false};
+}
+export const NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT='INVESTLAB_EVENT_NOTEBOOK_HISTORICAL_LOCAL_V1';
+// Preserve exact entries and every linked dependency; this is not a permanent/authenticated store.
+export function buildNotebookHistoricalArchive(packet,anchors,{consent=false,asOf}={}){
+ const {records}=reviewNotebook(packet,{consent,asOf});
+ req(Array.isArray(anchors)&&anchors.length>=1&&anchors.length<=2&&new Set(anchors.map(a=>a.ticker)).size===anchors.length,'역사 연구 기준 지수 오류');
+ const bounds=anchors.map(a=>{req(exact(a,['ticker','through'])&&['NDX','SPX'].includes(a.ticker)&&researchEventDay(a.through)&&instant(a.through+'T00:00:00Z')<=instant(asOf),'역사 연구 기준 관측일 오류');return {ticker:a.ticker,through:a.through,cutoff:eventPeriodStart(a.through,36)};}).sort((a,b)=>a.ticker.localeCompare(b.ticker));
+ const map=new Map(records.map(r=>[r.id,r])),byTicker=new Map(bounds.map(a=>[a.ticker,a.cutoff]));
+ const historical=records.filter(r=>byTicker.has(r.event.ticker)&&r.event.date<byTicker.get(r.event.ticker)).sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.id.localeCompare(b.id));
+ const historicalIds=historical.map(r=>r.id).sort(),included=new Set(historicalIds),todo=[...historicalIds];
+ for(let i=0;i<todo.length;i++)for(const id of map.get(todo[i]).relatedIds)if(!included.has(id)){included.add(id);todo.push(id);}
+ const dependencyIds=[...included].filter(id=>!historicalIds.includes(id)).sort();
+ const saved={format:NOTEBOOK_FORMAT,entries:packet.entries.filter(e=>included.has(e.researchId)).map(clone)};
+ reviewNotebook(saved,{consent,asOf});
+ return {archive:{format:NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,anchors:bounds.map(({ticker,through})=>({ticker,through})),historicalIds,dependencyIds,packet:saved},historical:historical.map(r=>({id:r.id,event:clone(r.event),title:r.title,status:r.status,version:r.versions.length,evidenceCount:r.evidence.length})),bounds,sourceVerified:false,completenessVerified:false,permanentArchive:false};
+}
+export function reviewNotebookHistoricalArchive(archive,opts){
+ req(exact(archive,['format','anchors','historicalIds','dependencyIds','packet'])&&archive.format===NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,'역사 기록 백업 형식 오류');
+ const rebuilt=buildNotebookHistoricalArchive(archive.packet,archive.anchors,opts);
+ req(rebuilt.archive.historicalIds.length>0&&['anchors','historicalIds','dependencyIds'].every(k=>JSON.stringify(rebuilt.archive[k])===JSON.stringify(archive[k]))&&JSON.stringify(rebuilt.archive.packet.entries)===JSON.stringify(archive.packet.entries),'역사 기록 식별자·연결 근거·보관 분류 불일치');
+ return rebuilt;
 }
 export function appendNotebook(packet,entry,opts){reviewNotebook(packet,opts);const next={format:NOTEBOOK_FORMAT,entries:[...clone(packet.entries),clone(entry)]};reviewNotebook(next,opts);return next;}
 export function compareNotebookVersions(record,from,to){
