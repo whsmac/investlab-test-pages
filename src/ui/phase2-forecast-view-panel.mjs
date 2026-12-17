@@ -42,9 +42,10 @@ const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
 const parameterRoot=document.createElement('div');parameterRoot.id='fvParameterInput';$('fvDetail').after(parameterRoot);
 const parametersPanel=mountForecastParametersPanel(parameterRoot,{recordRoot:$('fvRows'),canRead:()=>!!packet&&$('fvConsent').checked});
+let pairedSessionRows=null;
 const sessionRoot=document.createElement('div');sessionRoot.id='fvSessionInput';parameterRoot.after(sessionRoot);
-const sessionsPanel=mountForecastSessionPanel(sessionRoot,{canRead:()=>!!packet&&$('fvConsent').checked,getContext:()=>view&&data?{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,observations:data.observations}:null});
-function clear(){clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;parametersPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+const sessionsPanel=mountForecastSessionPanel(sessionRoot,{canRead:()=>!!packet&&$('fvConsent').checked,getContext:()=>view&&data?{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,observations:data.observations,base:$('fvBase').value,target:$('fvTarget').value,evaluationFrom:$('fpFrom').value,evaluationTo:$('fpTo').value,pairs:pairedSessionRows}:null});
+function clear(){clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;pairedSessionRows=null;parametersPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function applyReopenForecast(){
  const x=reopenForecast,status=$('fvReopenStatus');if(!x||!data||!packet)return;
@@ -352,8 +353,9 @@ $('fiAge').onchange=institutionCompare;$('fiScenario').onchange=institutionCompa
 const growthLabel=document.createElement('label');growthLabel.textContent='단순 연간 상승률 가정 % (선택, 0~100)';
 const growthInput=document.createElement('input');growthInput.id='fpGrowth';growthInput.type='number';growthInput.min='0';growthInput.max='100';growthInput.step='any';growthLabel.append(growthInput);$('fpScope').before(growthLabel);
 const growthNote=document.createElement('p');growthNote.className='muted';growthNote.textContent='직접 입력한 가상 연간 상승률을 365일 복리로 환산합니다. 결과에 맞춰 추정한 값이 아니며 사전등록·실제 성과는 검증되지 않았습니다.';$('fpScope').before(growthNote);
-growthInput.oninput=paired;
+growthInput.oninput=()=>{paired();sessionsPanel.sync();};
 function paired(){
+ pairedSessionRows=null;
  const root=$('fpMetrics'),trend=$('fpTrend'),audit=$('fpAudit');
  for(const n of [root,trend,audit])n.replaceChildren();
  const scope=$('fpScope');scope.textContent='';
@@ -369,6 +371,7 @@ function paired(){
   if(growthInput.validity.badInput||!growthInput.validity.valid)throw Error('가상 연간 상승률 범위 확인');
   const annualGrowthPct=growthInput.value.trim()===''?null:Number(growthInput.value);
   const r=pairedForecastReview(packet,{annualGrowthPct,consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value,version:$('fvVersion').value,models:[...chosen],horizonDays:(Date.parse($('fvTarget').value)-Date.parse($('fvBase').value))/86400000,from:$('fpFrom').value,to:$('fpTo').value});
+  pairedSessionRows=r.paired.map(({baseDate,targetDate})=>({baseDate,targetDate}));
   $('fpStatus').textContent='동일 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 기준 50건)')+' · 독립 검증 0건';
   line(root,'p','제공된 후보 중 시간순 최초 기간을 먼저 고정합니다. 자료 누락 시 겹치는 후속 기간으로 대체하지 않습니다. 전체 후보 확보·사전 등록은 미검증입니다.');
   for(const m of r.metrics){
@@ -439,7 +442,7 @@ $('fvConsent').onchange=()=>{clear();$('fvFile').disabled=!$('fvConsent').checke
 $('fvClear').onclick=()=>{$('fvConsent').checked=false;$('fvFile').disabled=true;clear();};
 $('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;$('ixcFile').disabled=false;$('pfrFile').disabled=false;$('fvControls').hidden=false;resetDates();$('fvReopenApply').disabled=!reopenForecast;}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
 for(const k of ['fvTicker','fvMode','fvBase'])$(k).onchange=()=>resetDates(k!=='fvBase',k!=='fvBase');
-$('fvTarget').onchange=()=>resetModels(false);for(const k of ['fvFrom','fvTo','fvVersion'])$(k).onchange=render;$('fvDate').onchange=details;for(const k of ['fpFrom','fpTo'])$(k).onchange=paired;
+$('fvTarget').onchange=()=>resetModels(false);for(const k of ['fvFrom','fvTo','fvVersion'])$(k).onchange=render;$('fvDate').onchange=details;for(const k of ['fpFrom','fpTo'])$(k).onchange=()=>{paired();sessionsPanel.sync();};
 
 let indexContributionEpoch=0;
 function clearIndexContribution(){
