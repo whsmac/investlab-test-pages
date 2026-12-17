@@ -13447,6 +13447,48 @@
       "remaining": [
         "Full independent official index-session calendar, actual trading-session-based cohort selection and empirical model comparisons, all-screen conventions and operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "24-5",
+        "24-12"
+      ],
+      "stage": "D7",
+      "scope": "782 optional local one-column trading-day paste fallback reuses 780/781 validation and results; explicit KST capture, source and range/completeness declaration; invalid/duplicate/multi-column dates rejected, supplied dates sorted; input change invalidates applied result, primary consent withdrawal or file replacement clears form. PC and mobile viewport tests, no source acquisition or official session claim.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-session-date-list.mjs",
+          "blob": "3389814c84dded75e92e7d07bd07c5890151138c"
+        },
+        {
+          "path": "src/ui/phase2-forecast-session-panel.mjs",
+          "blob": "93a92429928be089ea3a2a42f734b9566922e44b"
+        },
+        {
+          "path": "tests/phase2-session-date-list.test.mjs",
+          "blob": "5e285ae748d8312517687b503d71a1e783924e14"
+        },
+        {
+          "path": "tests/forecast-session-date-list.browser.test.mjs",
+          "blob": "6d6bb5013153edb79974bdc8e7eda8d75d603981"
+        },
+        {
+          "path": "docs/phase2/research/residual-782-manual-session-date-list-20261218.md",
+          "blob": "7de0d2e270c1a2a83528b2cc5e893a4c9c70c551"
+        }
+      ],
+      "ci": {
+        "runId": 50173537909,
+        "jobId": 154727593534,
+        "test": "Exact candidate 4d8e900f6c79d47f0c96ad2185ae5277db93a639; 43 unit + 12 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent complete official calendar and index data source/rights, physical device user acceptance, operation and actual forecast validation remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
