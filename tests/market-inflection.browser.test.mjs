@@ -485,3 +485,14 @@ test('735 actual emulated touchscreen pan pinch and fullscreen landscape',async(
  await full.press('Escape');assert.doesNotMatch(await g.getAttribute('class'),/range-expanded/);assert.equal(await full.getAttribute('aria-pressed'),'false');assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+test('736 actual event graph calendar axis and automatic visible Y-axis on long and cropped local input',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:1280,height:850}});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');await p.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await p.locator('#results').waitFor({state:'visible'});
+ const g=p.locator('#edChart .event-range').first(),starts=g.locator('input[type=date]').first(),ends=g.locator('input[type=date]').last();
+ const check=async(a,z)=>{await starts.fill(rows[a].date);await ends.fill(rows[z].date);await g.getByRole('button',{name:'기간 적용'}).click();const labels=await g.locator('[data-axis-label="x"]').allTextContents();assert.equal(labels[0],rows[a].date);assert.equal(labels.at(-1),rows[z].date);assert.ok(labels.every(v=>rows.slice(a,z+1).some(r=>r.date===v)));const values=await g.locator('[data-axis-label="y"]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.axisValue)));assert.equal(values[0],Math.min(...rows.slice(a,z+1).map(r=>r.close)));assert.equal(values.at(-1),Math.max(...rows.slice(a,z+1).map(r=>r.close)));return labels;};
+ await p.locator('#edMA').selectOption('20');const whole=await check(0,119),crop=await check(20,40);assert.ok(whole.length>=2&&crop.length>=2);
+ await p.setViewportSize({width:390,height:850});await check(20,40);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await browser.close();}
+});
