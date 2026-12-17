@@ -37,5 +37,14 @@ export function mountExpandedCandidateHistoryOverlay(root,onChange){
   if(events.length>100)list.append(el('p','최초 100건 표시 · 과거 조회기간을 축소하세요.'));
   return show.checked?filterMarkerEvents(shown,hidden):[];
  }
- return {review:read,select(e,group=[e]){panel.open=true;const keys=new Set(group.map(x=>x.id));const ds=[...list.querySelectorAll('details')].filter(n=>keys.has(n.dataset.expandedCandidate));for(const d of ds)d.open=true;ds.find(n=>n.dataset.expandedCandidate===e.id)?.querySelector('summary')?.focus({preventScroll:true});}};
+ async function externalReview(ticker,rows,cutoff,visible){
+  if(!packet||!consent.checked)return {status:'no-reference',events:[],markers:[],total:0};
+  const source=packet,token=loadSerial;const r=await matchCandidateReferenceHistory(source,{ticker,rows,cutoff});
+  if(source!==packet||token!==loadSerial||!consent.checked)return {status:'stale',events:[],markers:[],total:0};
+  const from=visible[0]?.date,to=visible.at(-1)?.date,exact=new Set(visible.filter(x=>Number.isFinite(x.close)&&x.close>0).map(x=>x.date));
+  const eligible=r.events.filter(e=>from&&to&&e.date>=from&&e.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+  const events=eligible.slice(0,100).map((e,i)=>({...e,number:i+1,key:e.ticker+'|'+e.id,exactBar:exact.has(e.date),profileDigest:r.profileDigest}));
+  return {status:r.status,events,markers:show.checked?filterMarkerEvents(events.filter(e=>e.exactBar),hidden):[],total:eligible.length};
+ }
+ return {review:read,externalReview,select(e,group=[e]){panel.open=true;const keys=new Set(group.map(x=>x.id));const ds=[...list.querySelectorAll('details')].filter(n=>keys.has(n.dataset.expandedCandidate));for(const d of ds)d.open=true;ds.find(n=>n.dataset.expandedCandidate===e.id)?.querySelector('summary')?.focus({preventScroll:true});}};
 }
