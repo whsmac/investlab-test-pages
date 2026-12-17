@@ -9,7 +9,7 @@ const labels={optimistic:'낙관',base:'기준',pessimistic:'비관'},colors={op
 const el=(tag,attrs={},value)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 let history=null,scenario=null,loadId=0,forecastPacket=null,forecastLoad=0;const eventConsumers=new Set(),historicalEvents=mountHistoricalEventOverlay($('longEventOverlay'),()=>{render();for(const notify of eventConsumers)notify();});
-const expandedCandidates=mountExpandedCandidateHistoryOverlay($('longEventOverlay'),()=>render());
+const expandedRoot=document.createElement('div');expandedRoot.id='longExpandedEventOverlay';$('longEventOverlay').after(expandedRoot);const expandedCandidates=mountExpandedCandidateHistoryOverlay(expandedRoot,()=>render());
 // Same in-memory anchor consent and filters, but independent date scope for additional local charts.
 export function readLongResearchEventContext(ticker,rows,cutoff){return historicalEvents.readContext(ticker,rows,cutoff);}
 export function openLongResearchEventPopup(e,group=[e]){historicalEvents.openPopup(e,group);}
