@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "e74752db6fbe1dcfdd08ba216f7c2375cee67f9d",
+  "verifiedDevHead": "627f91d6c29c144086a0c1a23882a27a7f3df4a9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4772,6 +4772,56 @@
       "remaining": [
         "Actual official latest source/date and independent calendar not established; personal offline source samples through 2026-12-09 only. Existing user approvals unchanged. No external collection, model or operational acceptance."
       ]
+    },
+    {
+      "id": "23-135",
+      "stage": "D4",
+      "original": "3년 이전 역사적 연구자료 별도 보관 및 접기",
+      "scope": "Approved archived source 23-131-148 at e9a64837146ea4385b7c68bc13b6221446610b2e. Existing separate collapsed historical price-candidate lane unchanged. 732 adds separate collapsed historical notebook view independent of current price list using each declared supplied index end and strict 36-month cutoff, explicit personal-device historical backup, exact entry order/version and transitive linked records retained; unrelated and boundary records excluded unless linked dependencies, no mutations/removal. Wrapper validation reconstructs manifest and rejects missing linked evidence, separate import only empty notebook (no auto merge). Synthetic actual download/restore, consent clearing and original unchanged. Narrow local separate storage/folding completed. Permanent retention, automatic archive/shared DB, actual completeness of archive and operational acceptance are separate (23-148 not promoted).",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "docs/phase2/research/residual-732-historical-notebook-local-backup-20261217.md",
+          "blob": "043f0131c5902f0ed94b527df5ebd90b8ffb0638"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "61ce809daa1732f8ce2c75c77cd37af35e641159"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "1e390665fa083f8f3a867d408eb94b995361ff5a"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "338f0318f7aa156f6ba9a9cc478f0f39422de6fc"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4d58780f1b0e17169a168300d2bd1051f447c968"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "bf2978c2c19bcb1d02a92696807aa0a09cbf157e"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "555f7ebad549b6ad68042522f3c862eceaf3cc9b"
+        }
+      ],
+      "ci": {
+        "runId": 49964328411,
+        "jobId": 154006926204,
+        "test": "Targeted unit: exact historical boundary, transitive dependency closure, original unchanged and tampered manifest/missing link rejection; targeted 390px browser: collapsed independent historical note list, synthetic actual backup download, original unchanged, empty-state restore and consent clearing. Both passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual perpetual retention, physical backup durability, shared/automatic operation, source rights and completeness not certified. User-initiated personal-device backup only; no actual user data used by CI."
+      ]
     }
   ],
   "pending": [
@@ -4804,11 +4854,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 110,
+    "developmentCompletionVerified": 111,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 110,
-      "B": 178,
+      "A": 111,
+      "B": 177,
       "C": 196,
       "D": 51
     }
