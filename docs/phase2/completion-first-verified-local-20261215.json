@@ -12666,6 +12666,57 @@
       "remaining": [
         "Other concrete eligible actual-date research graph gaps (wave completed-bar graph), real data provenance, permanent identity and physical acceptance; no intraday sequence or causal claim."
       ]
+    },
+    {
+      "ids": [
+        "23-88",
+        "23-90",
+        "23-91"
+      ],
+      "stage": "D4",
+      "scope": "765 module 10 local wave chart completed DAY/WEEK/MONTH bars consume existing long-history event consent/type filters and exact candidate popup lineage via independent read-only scope. Missing/intra-bar dates list only, wrong ticker/sample suppressed, price paths/metrics unchanged; local mobile chart scrolling and accessible event list. 23-88 partial; prior 23-90/91 unchanged.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/historical-event-overlay.mjs",
+          "blob": "1a5c62b2ca6dbc0c624ba30c608fa06dfae9fb71"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "1f58d1110bc1b05cbdb737a1c3d47f2b4a72ead6"
+        },
+        {
+          "path": "src/ui/wave-research-panel.mjs",
+          "blob": "551b720d889f1cd4c7842459e41f88ba687782f3"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "92fda1cd5f5ab19c272d83bf70065420821d20bf"
+        },
+        {
+          "path": "assets/wave-research.css",
+          "blob": "df030942585bbf81109b252e5dcb3a4ecac87c19"
+        },
+        {
+          "path": "tests/wave-event-overlay.browser.test.mjs",
+          "blob": "29139e7ad5caa08456facffca330b438f0840f81"
+        },
+        {
+          "path": "docs/phase2/research/residual-765-wave-completed-bar-event-coverage-20261218.md",
+          "blob": "8c5877258342c2ba5fa9bb61ac5d22f7854a1cbc"
+        }
+      ],
+      "ci": {
+        "runId": 50108025823,
+        "jobId": 154497201981,
+        "test": "Exact candidate 6577d1870018caa1c5d9bdb5ab544ba323d3e71b; 30 unit + 6 actual-page Chromium tests passed, 0 failed/skipped; comprehensive wave-panel script passed at 1280/390px.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Broader advanced event kinds and any concrete uncovered applicable graphs, real source/provenance and permanent identity verification, physical acceptance."
+      ]
     }
   ],
   "routingReconciliation": {
