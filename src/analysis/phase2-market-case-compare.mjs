@@ -41,6 +41,35 @@ function compareEvidencePaths(historical,current){
  return {indicators,groupChecks,sourceGroupCount:groups.size,domainCount,expectedChecks:groupChecks.length,sameChecks:same,differentChecks:different,unknownChecks:unknown,complete,descriptiveAgreementPct:complete?100*same/groupChecks.length:null,independentSourcesVerified:false,causality:null,forecastProbability:null,modelEligible:false};
 }
 
+// Strictly pre-anchor local observation windows; never use the anchor or later closes.
+function priorPricePath(hit,n){
+ const rows=hit?hit.g.slice(Math.max(0,hit.i-n),hit.i):[];
+ const base={window:n,observed:rows.length,startDate:rows[0]?.date??null,endDate:rows.at(-1)?.date??null};
+ const unknown={...base,status:hit?'insufficient':'missing-anchor',normalized:null,returnPct:null,maxDrawdownPct:null,maGapPct:null,maSide:null};
+ if(rows.length!==n)return unknown;
+ const normalized=rows.map(r=>100*(r.close/rows[0].close));
+ const last=rows.at(-1).close,max=Math.max(...rows.map(r=>r.close)),average=rows.reduce((s,r)=>s+r.close/max/n,0);
+ const returnPct=normalized.at(-1)-100,maGapPct=100*((last/max)/average-1);
+ let peak=0,maxDrawdownPct=0;
+ for(const r of rows){peak=Math.max(peak,r.close);maxDrawdownPct=Math.min(maxDrawdownPct,100*(r.close/peak-1));}
+ if(!normalized.every(v=>Number.isFinite(v)&&v>0)||![returnPct,maGapPct,maxDrawdownPct].every(Number.isFinite))return {...unknown,status:'numeric-limit'};
+ return {...base,status:'complete',normalized,returnPct,maxDrawdownPct,maGapPct,maSide:Math.abs(maGapPct)<1e-9?'equal':maGapPct>0?'above':'below'};
+}
+function comparePricePaths(historical,current){
+ return historical.map((h,i)=>{
+  const c=current[i],complete=h.status==='complete'&&c.status==='complete';
+  const overlap=!!(h.startDate&&h.endDate&&c.startDate&&c.endDate&&h.startDate<=c.endDate&&c.startDate<=h.endDate);
+  const base={window:h.window,historical:h,current:c,overlap,status:complete?'complete':'incomplete',sameSteps:null,totalSteps:h.window-1,meanAbsoluteGapPct:null,returnDifferencePct:null,drawdownDifferencePct:null,maGapDifferencePct:null,maSideRelation:null};
+  if(!complete)return base;
+  const gap=h.normalized.reduce((sum,v,j)=>sum+Math.abs(c.normalized[j]-v)/h.window,0);
+  const returnDifferencePct=c.returnPct-h.returnPct,drawdownDifferencePct=c.maxDrawdownPct-h.maxDrawdownPct,maGapDifferencePct=c.maGapPct-h.maGapPct;
+  if(![gap,returnDifferencePct,drawdownDifferencePct,maGapDifferencePct].every(Number.isFinite))return {...base,status:'numeric-limit'};
+  const sign=(x,y)=>x===y?0:x>y?1:-1;
+  const sameSteps=h.normalized.slice(1).filter((v,j)=>sign(v,h.normalized[j])===sign(c.normalized[j+1],c.normalized[j])).length;
+  return {...base,sameSteps,meanAbsoluteGapPct:gap,returnDifferencePct,drawdownDifferencePct,maGapDifferencePct,maSideRelation:h.maSide===c.maSide?'same':'different'};
+ });
+}
+
 export function compareMarketCases(p,data,{consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null&&(exact(p,['format','ticker','comparisonDate','horizon','thresholdPct','anchors','rules','risk'])||exact(p,['format','ticker','comparisonDate','horizon','thresholdPct','anchors','rules','risk','directionCohort']))&&p.format===CASE_COMPARE_FORMAT&&['NDX','SPX'].includes(p.ticker)&&day(p.comparisonDate)&&Date.parse(p.comparisonDate+'T00:00:00Z')<=instant(asOf)&&[5,10,20,60].includes(p.horizon)&&Number.isFinite(p.thresholdPct)&&p.thresholdPct>0&&p.thresholdPct<=50,'연구 형식·기간·이용조건 오류');
  req(Array.isArray(p.anchors)&&p.anchors.length>=2&&p.anchors.length<=20&&p.anchors.every(a=>exact(a,['id','date'])&&token(a.id)&&day(a.date)&&a.date<p.comparisonDate)&&new Set(p.anchors.map(a=>a.id)).size===p.anchors.length&&new Set(p.anchors.map(a=>a.date)).size===p.anchors.length,'비교 기준일 2~20개 및 고유 ID 필요');
@@ -67,12 +96,12 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
   const minReturnPct=complete?Math.min(...rows.map(r=>100*(r.close/base-1))):null;
   const outcome=!complete?'unknown':minReturnPct<=-p.thresholdPct+1e-9?'event':'control';
   const firstBreachDate=outcome==='event'?rows.find(r=>100*(r.close/base-1)<=-p.thresholdPct+1e-9)?.date??null:null;
-  return {...a,outcome,base,observed:rows.length,endDate:rows.at(-1)?.date??null,minReturnPct,firstBreachDate,...evidence(a.date)};
+  return {...a,outcome,base,observed:rows.length,endDate:rows.at(-1)?.date??null,minReturnPct,firstBreachDate,pricePaths:[20,60].map(n=>priorPricePath(hit,n)),...evidence(a.date)};
  });
  for(const a of cases)a.overlap=cases.some(b=>a!==b&&a.endDate&&b.endDate&&a.date<=b.endDate&&b.date<=a.endDate);
- const current={date:p.comparisonDate,anchorPresent:loc.has(p.comparisonDate),...evidence(p.comparisonDate)};
+ const current={date:p.comparisonDate,anchorPresent:loc.has(p.comparisonDate),pricePaths:[20,60].map(n=>priorPricePath(loc.get(p.comparisonDate),n)),...evidence(p.comparisonDate)};
  for(const c of cases)c.currentRelations=c.rules.map((r,j)=>{const h=r.points.at(-1),n=current.rules[j].points.at(-1);return {indicatorId:r.indicatorId,relation:h.state==='unknown'||n.state==='unknown'||h.sourceId!==n.sourceId||h.unit!==n.unit?'unknown':h.direction===n.direction?'same':'different'};});
- for(const c of cases)c.pathComparison=compareEvidencePaths(c,current);
+ for(const c of cases){c.pathComparison=compareEvidencePaths(c,current);c.pricePathComparison=comparePricePaths(c.pricePaths,current.pricePaths);}
  const summary=p.rules.map((rule,j)=>{
   const event=cases.filter(c=>c.outcome==='event'),control=cases.filter(c=>c.outcome==='control');
   const count=group=>Object.fromEntries(['match','different','unknown'].map(k=>[k,group.filter(c=>c.rules[j].state===k).length]));

@@ -448,3 +448,20 @@ test('733 automatically identifies opposite completed follow-up horizons from ex
  await p.locator('#nbConsent').uncheck();assert.equal(await p.locator('[data-opposite-outcome]').count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+test('734 mobile local price path windows and consent clearing',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:850},hasTouch:true});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
+ await p.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#evtTab3').click();await p.locator('#mcStudy summary').click();await p.locator('#mcConsent').check();
+ const risk={format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I10',sourceId:'synthetic',unit:'points',maxAgeDays:100}],records:[{seriesId:'I10',sourceId:'synthetic',versionId:'s1',value:10,observationDate:'2020-01-01',publishedAt:'2020-01-01T12:00:00Z',availableAt:'2020-01-01T13:00:00Z',evidenceRef:'synthetic-s1',firstAvailableVerified:true}]};
+ const mc={format:'INVESTLAB_CASE_COMPARE_LOCAL_V1',ticker:'NDX',comparisonDate:rows.at(-1).date,horizon:5,thresholdPct:10,anchors:[{id:'early',date:rows[19].date},{id:'middle',date:rows[49].date},{id:'late',date:rows[80].date}],rules:[{indicatorId:'I10',direction:'increasing'}],risk};
+ await p.locator('#mcFile').setInputFiles({name:'synthetic-comparison.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(mc))});
+ await p.locator('#mcPricePaths summary').click();assert.equal(await p.locator('#mcPricePaths tbody tr').count(),6);
+ assert.match(await p.locator('[data-price-case="early"] [data-price-window="20"]').innerText(),/19\/20.*관측 부족/s);
+ assert.match(await p.locator('[data-price-case="middle"] [data-price-window="20"]').innerText(),/20\/20.*비교 가능/s);
+ assert.match(await p.locator('[data-price-case="late"] [data-price-window="60"]').innerText(),/60\/60.*있음/s);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ await p.locator('#mcConsent').uncheck();assert.equal(await p.locator('#mcPricePaths').count(),0);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await browser.close();}
+});

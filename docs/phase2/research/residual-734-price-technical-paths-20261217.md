@@ -1,0 +1,7 @@
+# 734 — US selected case prior-price and technical comparison (23-139, 23-142 partial)
+
+- Parent: 57de54b9f5783f628c72999ccfe0228fa6b6467d (733 integrated; previous four regression runs successful).
+- Same-index local selected cases: prior 20/60 supplied observations within each contiguous segment only, excluding anchor and later observations. First close=100. Show same direction steps, mean absolute normalized-path difference, period return, maximum drawdown, last close versus window SMA and side, overlap, dates and observed counts. Missing/incomplete or numeric limit remains unknown. No independent calendar/session or original-source verification. No composite similarity ranking, causal claim, model, forecast, real data change or deployment.
+- Synthetic focused unit and mobile browser test: scaling, opposite path, incomplete/missing anchor, gap, overlap, numeric limit, future invariance, consent clearing. Candidate CI and ledger audit required before integration.
+- Requirements remain partial: compared selected local price/technical paths and previously implemented selected risk paths; authentic actual case/source/cause comparisons and full archive search still pending. 587 preserved; development completion 111; operational acceptance 0. A-01 remains existing authorized offline input only and A-05–15 hold unchanged.
+- Next: prioritize independently completable local/offline requirements in ledger; actual case/source work stays partial until evidence permits.
