@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "cfdf44b1ff9f37edf1457b11b826955e3f63d776",
+  "verifiedDevHead": "7e42dfc124dd24560694bf86b484b6241df0ecdf",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -11052,6 +11052,59 @@
       },
       "remaining": [
         "Actual research data loading and whole-module long-chart performance; independent real user hardware and operating acceptance. No promotion."
+      ]
+    },
+    {
+      "ids": [
+        "23-116"
+      ],
+      "stage": "D4",
+      "scope": "739 extends previously existing shared display-range controls to module 10 long-history and module 12 primary forecast graph. Exact calendar-coordinate display window only (no fabricated observations), supplied value and marker filtering, existing comparison horizons/model filters/metrics/details/event lists preserved, empty and singleton windows supported. Pan/touch/fullscreen use existing shared machinery; new cross-module browser verifies direct date crop and restore desktop/mobile; 12 event toggle preserves crop/cursor and selection. Whole research-graph coverage and physical device acceptance remain unverified.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "5c12f9120f59d3fcf8ecb5c4b6b2ab1016619922"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "944eb81bfd01dc72f55251059d1fc3824fa421cb"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "a61c77caef40a73dc280c4baf085f44be645b593"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "3e2c0993dc78a05708f52b9b8841c882f41b9d4e"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "88a93364fe63db7c738baacfcd02550b7405ce3b"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "657819a217e2346fba2fc9b62788841540441c88"
+        },
+        {
+          "path": "tests/phase2-cross-chart-range.browser.test.mjs",
+          "blob": "e42599fa560e212539f456b14db865fba3de81f6"
+        },
+        {
+          "path": "docs/phase2/research/residual-739-common-calendar-chart-20261217.md",
+          "blob": "0fca3ac5fdb161ce60d21b3b72d0c27b883f60f7"
+        }
+      ],
+      "ci": {
+        "runId": 49978397868,
+        "jobId": 154053312611,
+        "test": "New actual module 10/12 synthetic desktop/mobile browser and changed module syntax checks, all passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Applicable secondary and other research charts inventory and rollout, including paired/relative performance, institution graphs, device operation. Not all graphs support common controls; no promotion."
       ]
     }
   ],
