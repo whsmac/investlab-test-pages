@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "f5a4bb27e0749567128ca8d2c2cbce5e55dbecfe",
+  "verifiedDevHead": "0465322fdf18f3b1420d72c80fe2f1a83f868b24",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5390,6 +5390,98 @@
       "remaining": [
         "Larger files, actual authenticated server attachment storage/sharing and malware/full content verification not implemented; operational acceptance remains pending."
       ]
+    },
+    {
+      "id": "23-81",
+      "stage": "D4",
+      "original": "연구 진행 상태 및 완료 여부 관리",
+      "scope": "Approved archived source-23-65-86-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob b1d67f160a27d63bcf5752e9f19d9cb235e5e84c section 7. Actual selected-event local stage progress (input price, distinct declared domain counts, author/AI/reference, hypothesis/counter, process/conclusion, model hold), active/completed state, version history and direct user completion preparation/confirmation. No verification inference from declared counts.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "73ad3a1333fa6832b85d84c3afd9540d4144e74e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "850e842ad07afb54bc0d0ab3f63af40ff8f1cc4c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "08632efaf29c624958dabe37216cf785a9082d7f"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "9477ae4ffee14e884b9e7bb8fdb0f4aa6e273690"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "635f186d9a8b6ad7d80e082f33c6d3f3c30cd30a"
+        },
+        {
+          "path": "docs/phase2/research/residual-750-event-research-progress-reopen-20261217.md",
+          "blob": "fec83803cae0cda38f9c6ac87ef6ff1533861f4e"
+        }
+      ],
+      "ci": {
+        "runId": 50022163019,
+        "jobId": 154198109580,
+        "test": "35 notebook unit checks plus four focused local browser tests (750, 617, 749, 747) all steps passed; explicit prepare-only, missing-new-evidence refusal and version-preserving reopen verified.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real source authentication, authorized permanent common storage, automatic discovery/reanalysis, actual user and operational acceptance separate; no model application."
+      ]
+    },
+    {
+      "id": "23-82",
+      "stage": "D4",
+      "original": "새로운 증거 발견 시 완료된 연구 재개",
+      "scope": "Approved archived source-23-65-86-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob b1d67f160a27d63bcf5752e9f19d9cb235e5e84c section 7. Actual selected-event completed research explicit reopen preparation, blocked absent new source evidence, original complete version and newly supplied contrary evidence retained after reopen. Existing 615/616/617 locally verified draft history and rereview controls remain, no automatic source discovery or mutation.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "73ad3a1333fa6832b85d84c3afd9540d4144e74e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "850e842ad07afb54bc0d0ab3f63af40ff8f1cc4c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "08632efaf29c624958dabe37216cf785a9082d7f"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "9477ae4ffee14e884b9e7bb8fdb0f4aa6e273690"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "635f186d9a8b6ad7d80e082f33c6d3f3c30cd30a"
+        },
+        {
+          "path": "docs/phase2/research/residual-750-event-research-progress-reopen-20261217.md",
+          "blob": "fec83803cae0cda38f9c6ac87ef6ff1533861f4e"
+        }
+      ],
+      "ci": {
+        "runId": 50022163019,
+        "jobId": 154198109580,
+        "test": "35 notebook unit checks plus four focused local browser tests (750, 617, 749, 747) all steps passed; explicit prepare-only, missing-new-evidence refusal and version-preserving reopen verified.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real source authentication, authorized permanent common storage, automatic discovery/reanalysis, actual user and operational acceptance separate; no model application."
+      ]
     }
   ],
   "pending": [
@@ -5422,13 +5514,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 123,
+    "developmentCompletionVerified": 125,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 123,
+      "A": 125,
       "B": 168,
       "C": 194,
-      "D": 50
+      "D": 48
     }
   },
   "authorization": {
