@@ -1,4 +1,5 @@
 import {readLocalSessionPacket,reviewLocalSessions,SESSION_PACKET_FORMAT,MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
+import {reviewDeclaredSessionDurations} from '../analysis/phase2-forecast-session-durations.mjs';
 const el=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
 const labels={'not-completed':'종료일 기준 미도달','outside-coverage':'선언 범위 밖','session-observed':'선언 거래일·관측 일치','session-missing':'선언 거래일·관측 누락','declared-closed-observed':'선언 비거래일에 관측 있음','declared-closed':'선언 비거래일'};
 export function mountForecastSessionPanel(root,{getContext,canRead}){
@@ -12,7 +13,7 @@ export function mountForecastSessionPanel(root,{getContext,canRead}){
  const groups=[['missing','선언 거래일 · 관측 누락'],['nonSession','선언 비거래일 · 관측 입력 있음'],['outside','선언 범위 밖 관측'],['notCompleted','현재일·미래일 관측']];
  const list=(k,title,items)=>{const d=el(result,'details');d.dataset.sessionGroup=k;el(d,'summary',title+' '+items.length+'건');if(!items.length){el(d,'p','해당 없음');return;}const ul=el(d,'ul');for(const date of items.slice(0,30))el(ul,'li',date);if(items.length>30)el(d,'p','처음 30건 표시 · 나머지는 위 조회기간을 좁혀 확인하세요.');};
  function sync(){
-  file.disabled=!consent.checked||!canRead();result.replaceChildren();
+  file.disabled=!consent.checked||!canRead();const durationWasOpen=result.querySelector('#fvSessionDurations')?.open??false,pairsWereOpen=result.querySelector('#fvSessionPairDetails')?.open??false;const openGroups=new Set([...result.querySelectorAll('details[data-session-group][open]')].map(d=>d.dataset.sessionGroup));result.replaceChildren();
   if(warning||!local){status.textContent=warning||'거래일 자료 미연결';return;}
   const c=getContext();if(!c||!canRead()){status.textContent='유효한 예측 조회기간을 먼저 선택하세요';return;}
   try{
@@ -25,7 +26,16 @@ export function mountForecastSessionPanel(root,{getContext,canRead}){
    el(result,'p','조회 시작일: '+labels[r.fromStatus]+' / 종료일: '+labels[r.toStatus]);
    if(r.checkpoints.length){el(result,'p','기존 저장 확인점 '+r.checkpoints.length+'건 · 불일치 '+conflicts+'건 (전체 거래일 검증 아님)');for(const x of r.checkpoints)el(result,'p',x.date+' · '+(x.consistent?'기존 확인점 일치':'기존 확인점 불일치 · 자료 재확인 필요')+' · '+x.sourceUrl);}
    else el(result,'p','선언 범위 내 기존 저장 확인점 없음 · 원본 진위 미확인');
-   for(const [k,title] of groups)list(k,title,r[k]);
+   for(const [k,title] of groups)list(k,title,r[k]);for(const d of result.querySelectorAll('details[data-session-group]'))d.open=openGroups.has(d.dataset.sessionGroup);
+   const durations=reviewDeclaredSessionDurations(local,{...c,displayFrom:c.from,displayTo:c.to,consent:true});
+   const duration=el(result,'details');duration.id='fvSessionDurations';duration.open=durationWasOpen;el(duration,'summary','예측기간·조회기간·성과 평가기간 (독립 대조)');
+   el(duration,'p','예측기간은 기준일 제외·목표일 포함, 조회 및 성과 평가기간은 시작일과 종료일 포함입니다. 기존 달력일 기준 성과표는 그대로 유지합니다.');
+   const durationLabels={'declared-completed':'로컬 선언 거래일','declared-schedule':'현재일·미래일 포함 선언 일정 (확정 거래일 아님)','checkpoint-conflict':'저장 확인점 불일치 · 기간 분류 보류','coverage-incomplete':'전체 기간 미확보','endpoint-not-session':'기준일 또는 목표일이 선언 거래일 아님','invalid-range':'기간 선택 확인'};
+   const textFor=d=>d.declaredSessions===null?durationLabels[d.status]:durationLabels[d.status]+' '+d.declaredSessions+'일'+(d.periodLabel?' · '+d.periodLabel:d.type==='horizon'?' · 18번 고정 명칭 없음':'');
+   for(const [k,name] of [['horizon','예측기간'],['display','그래프 조회기간'],['evaluation','성과 평가기간']]){const d=durations[k],n=el(duration,'p',name+' '+(d.from||'미선택')+' ~ '+(d.to||'미선택')+' · '+(d.calendarDays===null?'':d.calendarDays+' 달력일 · ')+textFor(d));n.dataset.sessionDuration=k;}
+   if(durations.common){const g=durations.common,n=el(duration,'p','기존 동일 달력일 표본 '+g.total+'건 · 동일 선언 거래일 수 '+g.same+'건 · 다른 거래일 수 '+g.different+'건 · 보류 '+g.withheld+'건');n.id='fvSessionPairCounts';const d=el(duration,'details');d.id='fvSessionPairDetails';d.open=pairsWereOpen;el(d,'summary','기존 공통 표본별 기간 비교');for(const x of g.items.slice(0,30)){const n=el(d,'p',x.from+' ~ '+x.to+' · '+textFor(x)+' · '+({same:'같음',different:'다름',withheld:'비교 보류'}[x.comparison]));n.dataset.sessionPair=x.comparison;}if(g.items.length>30)el(d,'p','처음 30건 표시 · 평가기간을 좁혀 확인하세요.');}
+   else el(duration,'p','기존 동일 표본 평가 결과 미확보 (2개 이상 모델 및 최초/최신 선택 필요)');
+   el(duration,'p','5/10/20/60/120/240 선언 거래일에만 기존 18번 명칭을 적용하며, 2년·3년 고정 거래일 수를 임의 정의하지 않습니다. 실제 성과 표본이나 오차를 변경하지 않습니다.');
    el(result,'p','이 점검은 예측값·그래프·오차·성과 집계에 반영하지 않습니다. 실제 원문·자료 권한 및 거래일 정확성은 독립 검증 전입니다.');
   }catch(e){status.textContent='거래일 대조 보류: '+e.message;}
  }
