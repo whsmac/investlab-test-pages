@@ -56,3 +56,6 @@
 #itEventOverlay input[type=file],#itEventOverlay select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}
 #itEventOverlay summary,#itEventOverlay button{min-height:44px;box-sizing:border-box}
 #itChart [data-history-event-marker]:focus-visible{outline:2px solid #edf3ff}
+
+#itEventOverlay[hidden]{display:none}
+.institution-revision-chart [data-history-event-marker]:focus-visible{outline:2px solid #edf3ff}

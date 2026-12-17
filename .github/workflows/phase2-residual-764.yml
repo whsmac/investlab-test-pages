@@ -1,0 +1,20 @@
+name: Phase 2 residual 764 publication date event context
+on:
+  push:
+    branches: ['ci/phase2-residual-764-institution-publication-events-20261218']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-institution-publication-event-axis.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-outlook.test.mjs tests/phase2-forecast-events.test.mjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node --test tests/institution-publication-events.browser.test.mjs tests/institution-observed-events.browser.test.mjs tests/phase2-mobile-institution-tables.browser.test.mjs
+      - run: node --test tests/phase2-institution-target-timeline.browser.test.mjs
