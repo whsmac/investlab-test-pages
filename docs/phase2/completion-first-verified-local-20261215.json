@@ -13401,6 +13401,52 @@
       "remaining": [
         "Full official calendar and independent index-specific trading-session provenance/rights, actual original observations, actual forecast validation and operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "18",
+        "24-7"
+      ],
+      "stage": "D7",
+      "scope": "781 independent declared-session horizon, chart-window and evaluation-window durations. Baseline excluded only for forecast interval; exact approved 5/10/20/60/120/240 labels, no invented 2/3 year definitions; full coverage, endpoints, saved checkpoint conflict and current/future gates. Existing paired calendar-day cohort same/different/withheld session-count inspection, no metric or sample changes.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-session-durations.mjs",
+          "blob": "c977d107305c5923384fc83a42e2eb95b16d2390"
+        },
+        {
+          "path": "src/ui/phase2-forecast-session-panel.mjs",
+          "blob": "be63b0778f32ba0b6d30d2f0f35b7a42f168abd8"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "9b3838db1c24e337045c3593d7f46bb01d46d337"
+        },
+        {
+          "path": "tests/phase2-forecast-session-durations.test.mjs",
+          "blob": "719da3b8948a3c3ef15339b3c5ff56b138d0979b"
+        },
+        {
+          "path": "tests/forecast-session-durations.browser.test.mjs",
+          "blob": "67a4550408a615f314fd1b42a3fab89578e5fcd9"
+        },
+        {
+          "path": "docs/phase2/research/residual-781-session-duration-review-20261218.md",
+          "blob": "9e9afe9d3e79cbcbe049ebae6211aa2ed27133f9"
+        }
+      ],
+      "ci": {
+        "runId": 50172992656,
+        "jobId": 154725695345,
+        "test": "Exact candidate 059c50123770aca91d7e31073145f01a54f9b561; 50 unit + 10 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Full independent official index-session calendar, actual trading-session-based cohort selection and empirical model comparisons, all-screen conventions and operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
