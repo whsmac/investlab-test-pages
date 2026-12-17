@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "e9544c393c16241b38a39b58c43891a538c55435",
+  "verifiedDevHead": "cfdf44b1ff9f37edf1457b11b826955e3f63d776",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -11011,6 +11011,47 @@
       },
       "remaining": [
         "Actual authorized empirical price/risk/cause/source comparisons, authentic point-in-time availability, full archive and independent examples remain pending. 23-139/142 not promoted."
+      ]
+    },
+    {
+      "ids": [
+        "23-127"
+      ],
+      "stage": "D4",
+      "scope": "738 dense line renderer reduces path commands by retaining exact first/last/min/max observations per display bucket in chronological order; no bridging missing or explicit gap; native sparse untouched. Full inputs retained for Y axis, date ticks, tooltip navigation, marker lookup and research. Visible event count scans only visible dates via existing index. Synthetic 12000-row unit verifies exact extrema/order/segments and nonmutation; actual 9500-row browser checks command count less than one-eighth of observation count, full extreme value, marker and exact selected observation. Deterministic rendering work indicator, not wall-clock runtime or physical hardware guarantee.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "5e621cafc1e7215e92bd4c0619eb111cc23c8ea4"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "a9d98bf6233551949197150c6b6c55fa01d483f4"
+        },
+        {
+          "path": "tests/phase2-tracker-path-render.test.mjs",
+          "blob": "f532444d48e7d5ebeb799312d464b1b4a1fe9abe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "5d4499ce08cacdd8a5ebd7a83f984b760b9b44b8"
+        },
+        {
+          "path": "docs/phase2/research/residual-738-dense-chart-render-20261217.md",
+          "blob": "97793d2cb8217dd4b8aeeb370dd1492655e76a08"
+        }
+      ],
+      "ci": {
+        "runId": 49977386851,
+        "jobId": 154050027968,
+        "test": "738 deterministic dense path unit, focused actual component browser with synthetic long input, affected UI syntax checks; all steps passed",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual research data loading and whole-module long-chart performance; independent real user hardware and operating acceptance. No promotion."
       ]
     }
   ],
