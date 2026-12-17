@@ -12568,6 +12568,49 @@
       "remaining": [
         "Other eligible actual-date market research surfaces, real-source and permanent identity verification, physical acceptance. Relative-time/synthetic charts not assigned actual-date markers."
       ]
+    },
+    {
+      "ids": [
+        "23-88",
+        "23-90",
+        "23-91"
+      ],
+      "stage": "D4",
+      "scope": "763 module 15 institution target timeline: optional validated existing local event-anchor overlay on exact non-null historical observed-index dates only; shared type filtering and popup lineage; display-range, observed paths and selected statement preserved; suppress other ticker, missing points and future targets. 23-88 broad coverage partial, previous 23-90/91 verification unchanged.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "7609d84a86a5781fa491a68279b0fa680a9adf5d"
+        },
+        {
+          "path": "institution-outlook.html",
+          "blob": "1e081e855472b163ff446069aeaf8d1abffe3971"
+        },
+        {
+          "path": "assets/phase2-institution-history.css",
+          "blob": "bb7868e313e2328b30cbc4335f5796695737e0b5"
+        },
+        {
+          "path": "tests/institution-observed-events.browser.test.mjs",
+          "blob": "07591df56f16773af7a80f8ab1fbd9e1168f3ce4"
+        },
+        {
+          "path": "docs/phase2/research/residual-763-institution-observed-events-20261218.md",
+          "blob": "65163ec299d0b47cea82c481cb5dbc4f896a6c27"
+        }
+      ],
+      "ci": {
+        "runId": 50105674149,
+        "jobId": 154488810503,
+        "test": "Exact candidate a64f3cad450288eac5d524fe27ec4fb4a49b4d07; 26 unit + 15 actual-page Chromium tests passed (desktop/mobile), 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Broader eligible market research graph surfaces, institution publication-vs-event timing distinction, source/permanent identifier and physical acceptance verification. No operating action."
+      ]
     }
   ],
   "routingReconciliation": {

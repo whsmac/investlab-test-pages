@@ -1,4 +1,5 @@
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
+import {mountHistoricalEventOverlay,drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {buildInstitutionTargetTimeline} from '../analysis/phase2-institution-target-timeline.mjs';
 const $=id=>document.getElementById(id),colors=['#80b6ff','#f3bc68','#74d5b4','#d6a0ff','#ff8e98','#a6d66e','#f4a7d3','#62cbd9'];
 const line=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
@@ -8,8 +9,10 @@ const ms=d=>Date.parse(d+'T00:00:00Z');
 // Preserve supplied numeric precision, distinct from rounded axis and change labels.
 const originalValue=p=>String(p.value);
 const targetLabel=p=>p.target+' ('+({day:'일',month:'월',year:'연'}[p.precision])+' 단위)';
-let selected=null,last=null;
-export function clearInstitutionTimeline(){selected=null;last=null;delete $('itDetail').dataset.itDetailId;$('itTimeline').hidden=true;for(const id of ['itGroups','itChart','itRows','itDetail','itStatus'])$(id).replaceChildren();}
+let selected=null,last=null,eventOverlay=null,timelineEvents=[],refreshWindowMarkers=null;
+function syncTimelineEvents(r){timelineEvents=r&&eventOverlay?eventOverlay.review(r.ticker,r.observed.map(p=>({date:p.date,close:p.value})),new Date(ms(r.today)-86400000).toISOString().slice(0,10)):[];if(!r&&eventOverlay)eventOverlay.review('NDX',[],null);refreshWindowMarkers?.();}
+function ensureEventOverlay(){if(eventOverlay)return;eventOverlay=mountHistoricalEventOverlay($('itEventOverlay'),()=>{if(last?.result)syncTimelineEvents(last.result);});}
+export function clearInstitutionTimeline(){selected=null;last=null;refreshWindowMarkers=null;syncTimelineEvents(null);delete $('itDetail').dataset.itDetailId;$('itTimeline').hidden=true;for(const id of ['itGroups','itChart','itRows','itDetail','itStatus'])$(id).replaceChildren();}
 function showDetail(p){
  for(const node of $('itChart').querySelectorAll('[data-it-target]'))node.setAttribute('aria-pressed',String(node.dataset.itTarget===p.id));
  for(const row of $('itRows').querySelectorAll('[data-it-row]')){const active=row.dataset.itRow===p.id;row.classList.toggle('it-row-selected',active);row.querySelector('button').setAttribute('aria-pressed',String(active));}
@@ -21,7 +24,7 @@ function showDetail(p){
  const a=line(root,'a',p.sourceTitle+' 원문 확인');a.href=p.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
 }
 function drawWindow(r,root,from,to){
- root.replaceChildren();
+ root.replaceChildren();refreshWindowMarkers=null;
  const observed=r.observed.filter(p=>p.date>=from&&p.date<=to),valid=observed.filter(p=>p.value!==null),points=r.points.filter(p=>p.start<=to&&p.end>=from),values=[...valid.map(p=>p.value),...points.map(p=>p.value)];
  const context=line(root,'p','조회 기준일 (UTC) '+r.today+' · 실제 종가가 아닌 조회 경계'+(r.today<from||r.today>to?' · 현재 표시범위 밖':''));context.dataset.itCutoffContext=r.today;
  const coverage=line(root,'p',valid.length?'입력 관측지수 '+valid[0].date+' ~ '+valid.at(-1).date+' · 유효 '+valid.length+'건 · 최근 입력 종가 '+String(valid.at(-1).value)+' 포인트 · 독립 검증 전':'현재 표시기간 비교용 지수 종가 미확보');coverage.dataset.itObservedCoverage='true';
@@ -43,9 +46,11 @@ function drawWindow(r,root,from,to){
   else {node.append(svg('line',{x1:x(a),x2:x(z),y1:yy,y2:yy,stroke:c,'stroke-width':5,'stroke-linecap':'round'}));}
   node.append(svg('title',{},p.institution+' · '+targetLabel(p)+' · '+originalValue(p)+' 포인트 · '+p.scenario+(clipped?' · 원래 기간 '+p.start+' ~ '+p.end+' 중 표시범위 일부':'')));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
  }
- const viewport=line(root,'div');viewport.className='it-chart-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','기관 목표지수 그래프 · 좁은 화면에서 좌우 이동');viewport.append(g);line(root,'p','좁은 화면에서는 그래프를 좌우로 이동할 수 있습니다.').className='muted institution-scroll-hint';line(root,'p','흰 실선: 입력 관측지수 · 세로 점선: 조회 기준일 · 음영: 기준일 이후 전망 영역 (실제 종가 없음) · 점: 정확한 목표일 · 가로 범위: 월/연 단위 목표기간 (가격 경로 아님, 일부만 표시될 수 있음) · 결측 또는 7일 초과 공백은 연결하지 않음 (거래일 미검증)').className='muted';
+ const layer=svg('g',{'data-it-event-layer':'true'});g.append(layer);const validDays=new Set(valid.map(p=>p.date));refreshWindowMarkers=()=>{layer.replaceChildren();drawHistoricalEventMarkers(layer,timelineEvents.filter(e=>validDays.has(e.date)),d=>validDays.has(d)?x(d):null,18,190,(e,group)=>eventOverlay.select(e,group));};refreshWindowMarkers();
+ const viewport=line(root,'div');viewport.className='it-chart-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','기관 목표지수 그래프 · 좁은 화면에서 좌우 이동');viewport.append(g);line(root,'p','좁은 화면에서는 그래프를 좌우로 이동할 수 있습니다.').className='muted institution-scroll-hint';line(root,'p','흰 실선: 입력 관측지수 · 세로 점선: 조회 기준일 · 음영: 기준일 이후 전망 영역 (실제 종가 없음) · 점: 정확한 목표일 · 가로 범위: 월/연 단위 목표기간 (가격 경로 아님, 일부만 표시될 수 있음) · 사건 표시는 실제 관측지수 날짜에만 연결 · 결측 또는 7일 초과 공백은 연결하지 않음 (거래일 미검증)').className='muted';
 }
 function draw(r){
+ refreshWindowMarkers=null;
  for(const id of ['itChart','itRows','itDetail'])$(id).replaceChildren();delete $('itDetail').dataset.itDetailId;
  $('itStatus').textContent='입력 목표 전망 '+r.selectedGroups.length+'/'+r.groups.length+'개 금융그룹 · 표시 '+r.points.length+'건 · 비교 제외 '+r.excluded.length+'건 · 독립 검증 0개';
  for(const p of r.points){
@@ -62,7 +67,7 @@ function draw(r){
 function refresh(){
  if(!last)return;
  const {records,opts}=last;
- const r=buildInstitutionTargetTimeline(records,{...opts,selectedGroups:selected});
+ const r=buildInstitutionTargetTimeline(records,{...opts,selectedGroups:selected});last.result=r;refreshWindowMarkers=null;syncTimelineEvents(r);
  // Keep the default policy or explicit selections separate from the currently filtered groups.
  const outside=()=>selected===null?[]:selected.filter(g=>!r.groups.includes(g));
  const root=$('itGroups');root.replaceChildren();
@@ -75,7 +80,7 @@ function refresh(){
  $('itAll').onclick=()=>{selected=[...outside(),...r.groups];refresh();};$('itNone').onclick=()=>{selected=outside();refresh();};draw(r);
 }
 export function renderInstitutionTimeline(records,opts,{reset=false}={}){
- if(reset)selected=null;
+ ensureEventOverlay();if(reset)selected=null;
  last={records,opts};$('itTimeline').hidden=false;
  try{refresh();}catch(e){clearInstitutionTimeline();$('itTimeline').hidden=false;$('itStatus').textContent='목표일 비교 보류: '+e.message;}
 }
