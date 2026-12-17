@@ -1,0 +1,9 @@
+# Residual 761 — actual-date pattern graph event coverage (23-88 partial)
+
+- Approved source 23-88, docs/phase2/requirements/source-23-87-104-response.md archive e9a64837146ea4385b7c68bc13b6221446610b2e blob 9430e6e54e2ed81e1c78a136672c66b5d692bc7a. Concrete missing linked graphs in module 9: technical actual-date OHLC/MA, current partial map and retrospective partial long map.
+- Reuse the same validated event list, research cutoff/selected ticker and type/visibility control as long map. Exact date mapping only; hidden markers update marker layers without rebuilding price paths, dates, range controls, case selections or matching research. Partial maps use separate graph roots to survive resize. Popup link and local lineage reuse 758/760. Actual-date input only; no synthetic future / normalized comparative date anchors; no new external source or event data.
+- Local syntax checks pass; exact candidate unit and actual-page browser regression pending. Broad all-graph mapping remains 23-88 partial; 23-93 durable identity and A-05–A-15 holds unchanged. 587 canonical, A132 B162 C193 D48, operational acceptance 0.
+
+## Verification result
+
+- Exact candidate 2fd7326888449ca593e59ad1bb4ae4c096939b18, CI 50103470867, job 154480973138: 32 unit and 3 actual-page Chromium/touch tests passed (desktop and emulated mobile, technical date-range and cursor preservation, four graph event references, hidden marker toggle, existing matching cases unchanged). No physical device acceptance or 23-88 promotion. Next 762: selected-case independently dated graphs and realized historical follow-up, not relative-time overlays.

@@ -12478,6 +12478,49 @@
       "remaining": [
         "Permanent event registry and verified source/version identity across all modules, physical acceptance, broader marker coverage. No DB/operation approval."
       ]
+    },
+    {
+      "ids": [
+        "23-88",
+        "23-90",
+        "23-91"
+      ],
+      "stage": "D4",
+      "scope": "761 module 9 technical actual-date OHLC/MA and two partial correspondence maps now share existing validated local anchor list, ticker/research cutoff, type visibility, exact dates and popup lineage; marker-layer updates preserve price/range cursor and case selection. 23-88 broad coverage partial; 23-90/91 previously verified local remain unchanged.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "blob": "fd8cbfdaa05827775083268b694a478e5a08d2cb"
+        },
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "blob": "287304922433c335f9a38fb1407d1bb8897e4cac"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "b2093e68f5733b2976ba3970d49a2c862d31a2fb"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "f4d2a532afe17a8c34601965fe9284a8c81cf97a"
+        },
+        {
+          "path": "docs/phase2/research/residual-761-pattern-event-coverage-20261218.md",
+          "blob": "b414d64d09410dab10ae64d14eda0274c9a9ff45"
+        }
+      ],
+      "ci": {
+        "runId": 50103470867,
+        "jobId": 154480973138,
+        "test": "Exact candidate 2fd7326888449ca593e59ad1bb4ae4c096939b18; 32 unit and 3 actual-page Chromium/touch tests passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Selected-case actual-date graphs and other eligible surfaces; normalized time overlays require separate scope; real data and physical acceptance separate."
+      ]
     }
   ],
   "routingReconciliation": {
