@@ -1,0 +1,20 @@
+name: Phase 2 residual 774 expanded candidate pattern detail
+on:
+  push:
+    branches: ['ci/phase2-residual-774-expanded-candidate-pattern-detail-20261218']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-event-candidate-references.test.mjs tests/phase2-local-candidate-identity.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/expanded-candidate-pattern-detail.browser.test.mjs tests/expanded-candidate-pattern-map.browser.test.mjs
+      - run: node --test tests/pattern-research.browser.test.mjs tests/market-overview.browser.test.mjs
