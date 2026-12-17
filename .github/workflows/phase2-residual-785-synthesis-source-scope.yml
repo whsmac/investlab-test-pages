@@ -1,0 +1,20 @@
+name: Phase2 residual 785 synthesis source scope
+on:
+  push:
+    branches:
+      - 'verify/phase2-residual-785-synthesis-source-scope-20261218'
+permissions:
+  contents: read
+jobs:
+  local-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shared-synthesis-source-scope.test.mjs tests/shared-source-identity-review.test.mjs tests/shared-synthesis-review.test.mjs tests/shared-knowledge-demo.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/shared-synthesis-source-scope.browser.test.mjs tests/shared-source-identity-review.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs

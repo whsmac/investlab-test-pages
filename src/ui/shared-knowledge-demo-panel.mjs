@@ -23,7 +23,7 @@ const evidenceByEntry=new Map();
 const hypothesisReview=attachHypothesisReview({get:$});
 const contributionReview=attachHypothesisContribution({get:$,getRecords:()=>records,openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
 const priorityReview=attachPriorityReview({get:$,getRecords:()=>records,openOriginal:id=>{detail(id);$('skDetail').scrollIntoView({block:'start'});}});
-const synthesis=attachSynthesisWorksheet({get:$,onChange:invalidate,onApply:d=>{if(kind!=='derived'||JSON.stringify([...parents].sort())!==JSON.stringify(d.parent_ids))throw Error('선택 원본이 변경되었습니다');$('skBody').value=d.body;$('skModule').value='13';invalidate();}});
+const synthesis=attachSynthesisWorksheet({get:$,getEvidenceByEntry:()=>evidenceByEntry,onChange:invalidate,onApply:d=>{if(kind!=='derived'||JSON.stringify([...parents].sort())!==JSON.stringify(d.parent_ids))throw Error('선택 원본이 변경되었습니다');$('skBody').value=d.body;$('skModule').value='13';invalidate();}});
 const labels={liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타',research:'연구자료',feedback:'의견',derived:'파생 연구',ai_answer:'AI 답변'};
 let records=[],selected=null,kind='research',parents=[],checked=new Set(),preview=null,contextReviews=[],restoreEpoch=0,restoreBusy=false;
 const reading=createDemoReadingSession();
