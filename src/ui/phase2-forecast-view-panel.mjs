@@ -1,7 +1,7 @@
 import {reviewNotebook,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookReferenceRecall} from '../analysis/phase2-event-notebook.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
-import {EVENT_MARKER_STYLES} from '../analysis/phase2-display-range.mjs';
+import {eventMarkerStyle} from '../analysis/phase2-display-range.mjs';
 import {forecastComposeLink,forecastComposeText,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
@@ -117,7 +117,7 @@ function drawForecastWindow(v,root,from,to){
   const groups=[];
   for(const e of visibleEvents){const xx=x(e.date),last=groups.at(-1);if(last&&xx-last.x<28)last.events.push(e);else groups.push({x:xx,events:[e]});}
   for(const group of groups.slice(0,30)){
-   const xx=group.x,yy=14,items=group.events,first=items[0];const families=new Set(items.map(e=>e.kind.startsWith('weekly_')?'structure':'move')),family=families.size>1?'mixed':[...families][0],style=EVENT_MARKER_STYLES[family];
+   const xx=group.x,yy=14,items=group.events,first=items[0];const style=eventMarkerStyle(items),family=style.family;
    const dot=svg('g',{'data-fe-marker':first.date,'data-marker-family':family,'data-fe-keys':JSON.stringify(items.map(e=>e.key)),role:'button',tabindex:0,'aria-label':items.map(e=>e.number+'번 '+e.date).join(', '),'aria-pressed':'false'});
    dot.append(svg('rect',{x:xx-14,y:0,width:28,height:28,fill:'transparent'}),svg('circle',{cx:xx,cy:yy,r:10,fill:style.color,stroke:'transparent','stroke-width':2}),svg('text',{x:xx,y:yy+3,'font-size':9,'text-anchor':'middle',fill:'#111827','pointer-events':'none'},style.symbol+String(first.number)+(items.length>1?'+':'')));
    dot.append(svg('title',{},items.map(e=>e.number+' · '+e.id).join(', ')));
@@ -125,7 +125,7 @@ function drawForecastWindow(v,root,from,to){
    dot.addEventListener('click',activate);dot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
    g.append(dot);
   }
-  line(legend,'p','◆ 변동폭 · ＋ 이평 구조 · ◎ 복수 유형 (연구 유형이며 위험등급 아님)');
+  line(legend,'p','↓ 급락·하락 변동 · ↑ 급등·상승 변동 · ＋ 주봉 이평 교차 · ◎ 복수 유형 (연구 유형이며 위험등급 아님)');
   if(groups.length>30)line(legend,'p','이벤트 표시 최초 30개 묶음 · 전체 사건은 번호 목록에서 확인');
   if(groups.some(group=>group.events.length>1))line(legend,'p','+ 표시: 가까운 사건 묶음 · 개별 사건은 번호 목록에서 선택');
  }
