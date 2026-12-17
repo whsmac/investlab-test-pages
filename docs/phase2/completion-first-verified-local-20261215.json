@@ -13260,6 +13260,57 @@
       "remaining": [
         "Actual source authentication, candidate significance, permanent registry and operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "23-48",
+        "23-177",
+        "24-19"
+      ],
+      "stage": "D4",
+      "scope": "778 common expanded candidate detail uses exact local event-day observation, prior contiguous input change and existing six-window followup return/MDD with cutoff and gaps; lazy lists and popup, no market causality, source verification, forecasting or scheduled operations. Corrected broad legacy history test selector for nested details; exact corrected candidate all jobs passed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-candidate-observation-context.mjs",
+          "blob": "28c21966cddec6e0d5d431049adc3a5f6fad4ac6"
+        },
+        {
+          "path": "src/ui/expanded-candidate-history-overlay.mjs",
+          "blob": "994351fbf86b3a27562ba3c3a2e2f00301b219a8"
+        },
+        {
+          "path": "tests/phase2-candidate-observation-context.test.mjs",
+          "blob": "612ccc8cf39cccf984f385b1bdf83cc5e96aaf90"
+        },
+        {
+          "path": "tests/expanded-candidate-forecast.browser.test.mjs",
+          "blob": "1917c5b7468b61b6703dbcbdea5b6135603dcfae"
+        },
+        {
+          "path": "tests/expanded-candidate-institution.browser.test.mjs",
+          "blob": "0d64adf1624f440b02fca21de0aa710f0a46afc7"
+        },
+        {
+          "path": "docs/phase2/research/residual-778-expanded-observation-followup-20261218.md",
+          "blob": "a7afb83758ae73993feabd853362bfecabf75515"
+        },
+        {
+          "path": "tests/expanded-candidate-history.browser.test.mjs",
+          "blob": "c037157c120bcbf2c0d862fa26cb747326f6d8b9"
+        }
+      ],
+      "ci": {
+        "runId": 50169016880,
+        "jobId": 154711747201,
+        "test": "Exact corrected candidate 41d90d88225f7d2604a88e00e9a7d597748ea1b5; 35 unit + 8 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Authentic current and historical source, session verification, actual causal assessment and automated tracking/operations remain pending."
+      ]
     }
   ],
   "routingReconciliation": {

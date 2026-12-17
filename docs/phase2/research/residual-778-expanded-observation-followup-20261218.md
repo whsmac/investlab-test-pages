@@ -1,0 +1,8 @@
+# Residual 778 — expanded candidate observation and follow-up details (2026-12-18)
+- Existing local observation input only, attached to independently matched reference candidates, never to a mismatched reference. Reuse existing splitEventRows and followEvent (1/3/5/10/20/60 observed-row windows) rather than building a new discovery engine.
+- Exact event-date close, previous contiguous input close, change, follow-up return and maximum drawdown; retrospective analysis cutoff, last contiguous observation, and unavailable windows displayed explicitly. Missing and >7-day gaps break the segment; dates never shift, actual trading sessions remain unverified.
+- Reference-record through date and current research cutoff are separate; subsequent supplied observations may be examined retrospectively only through current cutoff, not represented as contemporaneous knowledge, causality, model input or performance.
+- Common popup and lazily expanded candidate lists reuse the same context. All observations and statistics remain local and in memory; no source acquisition, storage, model, threshold or operations changed.
+- Tests check no substitution, strict cutoff, gaps, exact prior value, all-six-horizon parity with existing engine, and forecast/institutional graph details. Existing cross-module regression retained.
+
+- Initial candidate 71f1f4c690cf7780f78094bd7c03badaaacfbda4 (CI 50168646844): all 35 unit and five focused browser checks passed; one existing long-history assertion counted nested follow-up details as candidate rows. Corrected selector to identify only actual candidate rows and added explicit detail check; independent other graph regressions passed.
