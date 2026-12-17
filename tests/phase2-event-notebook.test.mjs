@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,NOTEBOOK_NOTE_KINDS,NOTEBOOK_REFERENCE_TYPES,notebookEventTimeline} from '../src/analysis/phase2-event-notebook.mjs';
+import {createNotebookAttachment,readNotebookAttachment,NOTEBOOK_ATTACHMENT_MAX} from '../src/analysis/phase2-event-attachment.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -363,7 +364,7 @@ test('746 local event research number is stable and exact across revisions, repl
  assert.equal(view.immutableArchive,false);assert.equal(view.sourceVerified,false);
 });
 test('746 author annotations preserve exact record and version, never become evidence or imply completed status',()=>{
- let p=base();const before=JSON.stringify(p),kinds=NOTEBOOK_NOTE_KINDS.filter(k=>!['reference','ai-analysis','research-conclusion'].includes(k));
+ let p=base();const before=JSON.stringify(p),kinds=NOTEBOOK_NOTE_KINDS.filter(k=>!['reference','ai-analysis','research-conclusion','attachment'].includes(k));
  for(let i=0;i<kinds.length;i++)p=appendNotebook(p,entry('old',i+3,'annotate',{noteRef:{kind:kinds[i],text:'synthetic annotation '+i}}),opts);
  const v=reviewNotebook(JSON.parse(JSON.stringify(p)),opts),r=v.records.find(x=>x.id==='old');
  assert.equal(r.status,'completed');assert.equal(r.evidence.length,1);
@@ -408,4 +409,17 @@ test('748 exact-event declared references and manually recorded AI analyses rema
  assert.deepEqual(notes.filter(n=>n.kind==='ai-analysis').map(n=>n.authorLabel),['research-alias-A','research-alias-B']);assert.equal(r.evidence.length,1);assert.equal(r.status,'active');assert.equal(v.sourceVerified,false);assert.equal(v.sharedPublished,false);assert.equal(v.modelEligible,false);
  const bad=[{kind:'reference',text:'x',referenceType:'news'},{kind:'reference',text:'x',referenceType:'news',sourceUrl:'javascript:alert(1)'},{kind:'reference',text:'x',referenceType:'news',sourceUrl:'https://name:secret@example.org/'},{kind:'reference',text:'x',referenceType:'unknown',sourceUrl:'https://example.org'},{kind:'comment',text:'x',sourceUrl:'https://example.org'},{kind:'ai-analysis',text:'x'},{kind:'ai-analysis',text:'x',authorLabel:' '},{kind:'ai-analysis',text:'x',authorLabel:'a'.repeat(81)}];
  for(const n of bad)assert.throws(()=>appendNotebook(p4,entry('recent',version+3,'annotate',{noteRef:n}),opts));
+});
+
+test('749 local notebook attachment retains byte-exact PDF/image references, bounds and rejects unsafe or mismatched inputs',()=>{
+ const sample=Uint8Array.of(137,80,78,71,13,10,26,10,1,2),att=createNotebookAttachment('synthetic.png','image/png',sample);
+ assert.deepEqual(readNotebookAttachment(att),sample);
+ const p=base(),next=appendNotebook(p,entry('recent',2,'annotate',{noteRef:{kind:'attachment',text:'synthetic graph',attachment:att}}),opts),v=reviewNotebook(JSON.parse(JSON.stringify(next)),opts),r=v.records.find(x=>x.id==='recent'),n=notebookAuthorNotes(r)[0];
+ assert.deepEqual(readNotebookAttachment(n.attachment),sample);assert.equal(r.evidence.length,1);assert.equal(v.sourceVerified,false);assert.equal(v.sharedPublished,false);assert.equal(v.modelEligible,false);
+ for(const bad of [{...att,name:'../synthetic.png'},{...att,name:'synthetic.svg'},{...att,size:att.size+1},{...att,mime:'application/pdf'},{...att,base64:'!'.repeat(att.base64.length)},{...att,base64:btoa('x'.repeat(sample.length))}])assert.throws(()=>readNotebookAttachment(bad));
+ assert.throws(()=>createNotebookAttachment('big.pdf','application/pdf',new Uint8Array(NOTEBOOK_ATTACHMENT_MAX+1)));
+ assert.throws(()=>appendNotebook(next,entry('recent',3,'annotate',{noteRef:{kind:'comment',text:'x',attachment:att}}),opts));
+ assert.throws(()=>appendNotebook(next,entry('recent',3,'annotate',{noteRef:{kind:'attachment',text:'missing'}}),opts));
+ const large=new Uint8Array(NOTEBOOK_ATTACHMENT_MAX);large.set([37,80,68,70,45]);const big=createNotebookAttachment('synthetic.pdf','application/pdf',large),large1=appendNotebook(p,entry('recent',2,'annotate',{noteRef:{kind:'attachment',text:'big1',attachment:big}}),opts),large2=appendNotebook(large1,entry('recent',3,'annotate',{noteRef:{kind:'attachment',text:'big2',attachment:big}}),opts);
+ assert.throws(()=>appendNotebook(large2,entry('recent',4,'annotate',{noteRef:{kind:'attachment',text:'over limit',attachment:att}}),opts),/2MB/);
 });

@@ -1,0 +1,5 @@
+# 749 — local event reference file attachment
+
+Base 66571c4672dbbcdb2a0f4649740c8d8e1569f24d (748). Approved 23-72 source-23-65-86-response.md e9a64837146ea4385b7c68bc13b6221446610b2e / b1d67f160a27d63bcf5752e9f19d9cb235e5e84c section 4 specifies PDF/image/graph reference attachments.
+
+Actual local byte-preserving attachment to exact selected event: PDF, PNG, JPEG, WebP (graph capture as image), file name/extension/MIME/magic bytes and canonical encoding validated, per-file 1 MiB and total 2 MiB plus 4MB JSON import bound, download original bytes explicitly as octet-stream, never inline display. File selection and read stays in browser, target draft guard and stale read reset; attachment content remains in local JSON/notebook history, explicit user local export/reopen. No source authentication, malware scanning, safety verification, automatic data retrieval, upload or server sharing. Large files/server attachments separate. Development criterion scoped to local attachment; operational acceptance and A-05–15 held; synthetic fixtures only. 

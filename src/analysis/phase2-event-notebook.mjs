@@ -1,4 +1,5 @@
 // Local append-only research notebook. Not a durable or authenticated archive.
+import {readNotebookAttachment,NOTEBOOK_ATTACHMENT_TOTAL_MAX} from './phase2-event-attachment.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {RISK_DOMAINS} from './phase2-core-indicators.mjs';
 import {reviewEventProcess,compareEventProcessRevisions} from './phase2-event-process.mjs';
@@ -8,7 +9,7 @@ export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
 export const ACTIONS=Object.freeze(['create','append','complete','reopen','annotate']);
 // Classification is the author's declared statement type, not authentication or adjudication.
 // Direct author annotations are not source evidence or verified claims.
-export const NOTEBOOK_NOTE_KINDS=Object.freeze(['comment','analysis-opinion','hypothesis','additional-info','question','counter-evidence-claim','reference','ai-analysis','research-conclusion']);
+export const NOTEBOOK_NOTE_KINDS=Object.freeze(['comment','analysis-opinion','hypothesis','additional-info','question','counter-evidence-claim','reference','ai-analysis','research-conclusion','attachment']);
 export const NOTEBOOK_REFERENCE_TYPES=Object.freeze(['news','institution-report','youtube','x','other']);
 export const NOTEBOOK_CLAIM_TYPES=Object.freeze(['fact-claim','opinion','hypothesis','verification-result']);
 // Optional declared provenance. Legacy entries remain unclassified; no authorship inference.
@@ -276,7 +277,7 @@ export function notebookLinkedProcessReview(records,event,{consent=false}={}){
 export function emptyNotebook(){return {format:NOTEBOOK_FORMAT,entries:[]};}
 export function reviewNotebook(packet,{consent=false,asOf}={}){
  const now=instant(asOf);req(consent===true&&now!==null&&exact(packet,['format','entries'])&&packet.format===NOTEBOOK_FORMAT&&Array.isArray(packet.entries)&&packet.entries.length<=500,'연구기록 형식/이용조건 오류');
- const records=new Map(),evidenceKeys=new Set(),links=new Map();let prior=-Infinity;
+ const records=new Map(),evidenceKeys=new Set(),links=new Map();let prior=-Infinity,attachmentBytes=0;
  for(const e of packet.entries){
   const fields=['researchId','version','action','recordedAt','event','title','reason','evidence','relatedId'];
   req((exact(e,fields)||exact(e,[...fields,'processRef'])||exact(e,[...fields,'followRef'])||exact(e,[...fields,'periodRef'])||exact(e,[...fields,'noteRef']))&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
@@ -293,8 +294,9 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   }
   if(e.action==='annotate'||Object.hasOwn(e,'noteRef')){
    const n=e.noteRef;
-   req(['create','annotate'].includes(e.action)&&exact(n,['kind','text',...['domainId','relatedDate','referenceType','sourceUrl','authorLabel'].filter(k=>Object.hasOwn(n??{},k))])&&NOTEBOOK_NOTE_KINDS.includes(n.kind)&&note(n.text)&&(!Object.hasOwn(n,'domainId')||domains.has(n.domainId))&&(!Object.hasOwn(n,'relatedDate')||researchEventDay(n.relatedDate)&&instant(n.relatedDate+'T00:00:00Z')<=t)&&(!Object.hasOwn(n,'authorLabel')||note(n.authorLabel)&&n.authorLabel.length<=80)&&(n.kind==='reference'?NOTEBOOK_REFERENCE_TYPES.includes(n.referenceType)&&https(n.sourceUrl):!Object.hasOwn(n,'referenceType')&&!Object.hasOwn(n,'sourceUrl'))&&(n.kind!=='ai-analysis'||Object.hasOwn(n,'authorLabel'))&&e.evidence.length===0&&e.relatedId===null,'작성자 의견 형식 오류 또는 출처 근거/연결과 혼합');
-   req(!old?.versions.some(v=>v.noteRef?.kind===n.kind&&v.noteRef.text===n.text&&v.noteRef.domainId===n.domainId&&v.noteRef.relatedDate===n.relatedDate&&v.noteRef.authorLabel===n.authorLabel&&v.noteRef.referenceType===n.referenceType&&v.noteRef.sourceUrl===n.sourceUrl),'동일 작성자 의견 중복');
+   req(['create','annotate'].includes(e.action)&&exact(n,['kind','text',...['domainId','relatedDate','referenceType','sourceUrl','authorLabel','attachment'].filter(k=>Object.hasOwn(n??{},k))])&&NOTEBOOK_NOTE_KINDS.includes(n.kind)&&note(n.text)&&(!Object.hasOwn(n,'domainId')||domains.has(n.domainId))&&(!Object.hasOwn(n,'relatedDate')||researchEventDay(n.relatedDate)&&instant(n.relatedDate+'T00:00:00Z')<=t)&&(!Object.hasOwn(n,'authorLabel')||note(n.authorLabel)&&n.authorLabel.length<=80)&&(n.kind==='reference'?NOTEBOOK_REFERENCE_TYPES.includes(n.referenceType)&&https(n.sourceUrl):!Object.hasOwn(n,'referenceType')&&!Object.hasOwn(n,'sourceUrl'))&&(n.kind!=='ai-analysis'||Object.hasOwn(n,'authorLabel'))&&(n.kind==='attachment'?Object.hasOwn(n,'attachment'):!Object.hasOwn(n,'attachment'))&&e.evidence.length===0&&e.relatedId===null,'작성자 의견 형식 오류 또는 출처 근거/연결과 혼합');
+   if(n.kind==='attachment'){readNotebookAttachment(n.attachment);attachmentBytes+=n.attachment.size;req(attachmentBytes<=NOTEBOOK_ATTACHMENT_TOTAL_MAX,'로컬 연구노트 전체 첨부는 2MB 이하');}
+   req(!old?.versions.some(v=>v.noteRef?.kind===n.kind&&v.noteRef.text===n.text&&v.noteRef.domainId===n.domainId&&v.noteRef.relatedDate===n.relatedDate&&v.noteRef.authorLabel===n.authorLabel&&v.noteRef.referenceType===n.referenceType&&v.noteRef.sourceUrl===n.sourceUrl&&v.noteRef.attachment?.base64===n.attachment?.base64),'동일 작성자 의견 중복');
   }
   if(Object.hasOwn(e,'periodRef')){
    const q=e.periodRef,selected=old?.event??e.event;
