@@ -56,6 +56,30 @@ function exactNotebookEventRecord(records,event){
  req(found.length<=1,'동일 사건 연구 중복');
  return found[0]??null;
 }
+// Retrospective research-only recall: no inference of semantic similarity, source truth or original availability.
+export function notebookReferenceRecall(records,event,{consent=false,includeSelectedEvidence=true}={}){
+ const blank={status:'unconnected',items:[],counts:{selected:0,direct:0,domain:0,authorNotes:0,sourceClaims:0},sourceVerified:false,firstAvailableVerified:false,modelEligible:false};
+ if(consent!==true)return blank;
+ if(!event)return {...blank,status:'event-not-selected'};
+ const r=exactNotebookEventRecord(records,event);
+ if(!r)return {...blank,status:'no-exact-record'};
+ const domainSet=record=>new Set([...record.evidence.map(e=>e.domainId),...notebookAuthorNotes(record).map(n=>n.domainId).filter(Boolean)]);
+ const anchor=domainSet(r),direct=new Set(notebookLinkedPriorEvents(records,event,{consent:true}).items.map(x=>x.researchId)),items=[];
+ for(const other of records){
+  const relation=other.id===r.id?'selected':other.event.date<event.date&&direct.has(other.id)?'direct':other.event.date<event.date&&other.event.ticker===event.ticker&&[...domainSet(other)].some(x=>anchor.has(x))?'domain':null;
+  if(!relation)continue;
+  const accepts=domain=>relation!=='domain'||anchor.has(domain);
+  for(const v of other.versions){
+   const n=v.noteRef;
+   if(n&&['hypothesis','counter-evidence-claim'].includes(n.kind)&&accepts(n.domainId))items.push({relation,researchId:other.id,event:clone(other.event),title:other.title,version:v.version,recordedAt:v.recordedAt,kind:n.kind,domainId:n.domainId??null,text:n.text,relatedDate:n.relatedDate??null,category:'author-note'});
+   if(relation==='selected'&&!includeSelectedEvidence)continue;
+   for(const e of v.evidence)if((e.claimType==='hypothesis'||e.stance==='contradicts')&&accepts(e.domainId))items.push({relation,researchId:other.id,event:clone(other.event),title:other.title,version:v.version,recordedAt:v.recordedAt,kind:e.claimType==='hypothesis'&&e.stance==='contradicts'?'both':e.claimType==='hypothesis'?'hypothesis':'counter-evidence',domainId:e.domainId,text:e.claim,category:'source-claim',evidenceId:e.id,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt});
+  }
+ }
+ const order={selected:0,direct:1,domain:2};
+ items.sort((a,b)=>order[a.relation]-order[b.relation]||b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId)||a.version-b.version||(a.evidenceId??'').localeCompare(b.evidenceId??''));
+ return {...blank,status:items.length?'matched':'no-reference-items',researchId:r.id,items,counts:{selected:items.filter(x=>x.relation==='selected').length,direct:items.filter(x=>x.relation==='direct').length,domain:items.filter(x=>x.relation==='domain').length,authorNotes:items.filter(x=>x.category==='author-note').length,sourceClaims:items.filter(x=>x.category==='source-claim').length}};
+}
 export function notebookRecordProgress(record,{observationCount=0}={}){
  req(record&&Array.isArray(record.versions)&&Array.isArray(record.evidence)&&['active','completed'].includes(record.status)&&Number.isInteger(observationCount)&&observationCount>=0,'연구 진행 상태 형식 오류');
  const notes=notebookAuthorNotes(record),byKind=kind=>notes.filter(n=>n.kind===kind).length,domainsFromEvidence=new Set(record.evidence.map(e=>e.domainId)),domainsFromNotes=new Set(notes.filter(n=>n.domainId).map(n=>n.domainId));
