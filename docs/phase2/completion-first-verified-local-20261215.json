@@ -5756,6 +5756,84 @@
       "remaining": [
         "Actual independent market-source data and operational acceptance remain held; separate 23-88 marker coverage, 23-90 marker display controls, 23-91 and other requirements retained."
       ]
+    },
+    {
+      "id": "23-90",
+      "stage": "D4",
+      "original": "그래프 이벤트 표시 여부 및 유형별 필터",
+      "scope": "Approved source-23-87-104-response.md archive e9a64837146ea4385b7c68bc13b6221446610b2e, blob 9430e6e54e2ed81e1c78a136672c66b5d692bc7a. Completes separate graph visibility and per-family choices for existing marker-enabled modules 8–12, including overview, pattern/long historical overlays, discovery main/monthly/detail/specialist and forecast. Filter parts before grouping; exact surviving references, untyped extrema, numeric paths, research list/selection, range preserved; opened historical details retained across intermediate clear. 23-88 all-graph coverage remains separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "9592090d4a7d29a88945f015e255e28c3d64d6b9"
+        },
+        {
+          "path": "src/ui/phase2-marker-types.mjs",
+          "blob": "d48d481bd53c29a55933e0dacd72ac4057303a48"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "f559aa6c3cea97d432f55fcaf243085e80022234"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "7d8ada9dcf4accfee4dc1df8431343dc93c8d948"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "ce4653ae93078efa4544489928efd611b3a2eb28"
+        },
+        {
+          "path": "src/ui/historical-event-overlay.mjs",
+          "blob": "720dc143c22d1408a5742e487550fee9f4fca429"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "1b4f4699cb75c710146fb614f9f402c1977bb9be"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "0a9b62770c9ddc71a49a655e94ab1cbe95dd8f14"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "0a23cc629b92e829728569188509dbd1db6d6946"
+        },
+        {
+          "path": "tests/historical-event-overlay.browser.test.mjs",
+          "blob": "1b424ab7ee1a602d724fcb550ee10a2e8b5dc6ee"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "ca688e9af72957fac71c9a95dfb4efcd8f20d36c"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "075ae0d907fb0a90daecbb7b4ee5b1529795ac44"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "b7d02bd2b36715e0e6e7255dc607f48b07beb55f"
+        },
+        {
+          "path": "docs/phase2/research/residual-757-marker-type-filter-20261217.md",
+          "blob": "527e4e8fddee14b8a45b217e93c94718ca68c6b2"
+        }
+      ],
+      "ci": {
+        "runId": 50032500956,
+        "jobId": 154233609574,
+        "test": "8 unit and 8 actual page Chromium tests on exact corrected candidate 03438a7c263553ae9ed59784b98001f2864202b5; mixed marker keys, all-hide and individual choices, stable list/range/error/path and opened historical references. 50031763389 success; intermediate 50032101859 detected empty-review selection issue, corrected and full suite passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual physical user/device acceptance, independent market-source data, marker coverage 23-88, popup 23-91, durable identity 23-93 and operations still held."
+      ]
     }
   ],
   "pending": [
@@ -5788,11 +5866,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 130,
+    "developmentCompletionVerified": 131,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 130,
-      "B": 164,
+      "A": 131,
+      "B": 163,
       "C": 193,
       "D": 48
     }

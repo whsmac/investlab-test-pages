@@ -1,0 +1,17 @@
+name: Phase 2 residual 757 ledger audit
+on:
+  push:
+    branches: ['ci/phase2-residual-757-ledger-audit-20261217']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/audit-phase2-requirements.test.mjs
+      - run: node scripts/audit-phase2-requirements.mjs
