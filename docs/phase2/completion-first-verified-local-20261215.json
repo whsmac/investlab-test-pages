@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "36c8318205172699b8f04ada34588324cc7d2c38",
+  "verifiedDevHead": "8c8fe9fe9634966629c4481d9b8319e5965b356c",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5528,6 +5528,68 @@
       "remaining": [
         "Actual group sharing, independently verified source/time, permanent authorized shared history and operational/user acceptance separate; no email or model application."
       ]
+    },
+    {
+      "id": "23-98",
+      "stage": "D4",
+      "original": "미검증 연구가설 및 반대 증거 자동 제공",
+      "scope": "Approved archived source-23-87-104-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob 9430e6e54e2ed81e1c78a136672c66b5d692bc7a. Actual exact selected local event notebook recall of unverified author hypotheses/contrary claims and distinctly labelled source-declared claims; explicit direct links and earlier same-index shared declared domains only. Modules 11 and 12 automatically expose references after local consent, without altering forecast results or scoring; no claim of causal/semantic relevance or source authenticity.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "efcf44eb013317afcaa051ba5e1ea479f1fd350b"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "1cd6a2c53b072a58c3aea39d8400f979d0b39d4c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "c476612c3532584777db7cacaf969e8e0e8c6973"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "5aa1c68cf53601328a79e201c1156f23b0a8e679"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "f24951f7e400cc62102704bd6b26ccd0e0867a4d"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "bb3d0719fe06522347425e8d06a34546ab102d62"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "14304b87f87a979538794a6eb9c61d92d542b549"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "f71ca2665728a55ac6ec4af83ead42807730fa24"
+        },
+        {
+          "path": "src/ui/phase2-notebook-reference-review.mjs",
+          "blob": "030e8ae87059f66924e55193dd38d8fb0afe4c1d"
+        },
+        {
+          "path": "docs/phase2/research/residual-752-automatic-notebook-reference-recall-20261217.md",
+          "blob": "675cdb3f3d0b632865f345d3e41c5f0b2896e38a"
+        }
+      ],
+      "ci": {
+        "runId": 50024543420,
+        "jobId": 154206248164,
+        "test": "44 unit and four targeted Chromium browser tests (752 event/forecast, 751 local monthly, D7 chart); all passed, forecast output unchanged; exact selection, consent reset, prior declared-domain links and exclusion of unrelated records.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual shared data and source/time authenticity, broader semantic relevance, automatic operating pipeline and actual model application remain separate and held."
+      ]
     }
   ],
   "pending": [
@@ -5560,11 +5622,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 126,
+    "developmentCompletionVerified": 127,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 126,
-      "B": 168,
+      "A": 127,
+      "B": 167,
       "C": 193,
       "D": 48
     }
