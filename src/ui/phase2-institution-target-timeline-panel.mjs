@@ -1,5 +1,6 @@
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {mountHistoricalEventOverlay,drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
+import {mountExpandedCandidateHistoryOverlay,renderExternalCandidateList,showExpandedCandidatePopup,closeExpandedCandidatePopup} from './expanded-candidate-history-overlay.mjs';
 import {buildInstitutionTargetTimeline} from '../analysis/phase2-institution-target-timeline.mjs';
 const $=id=>document.getElementById(id),colors=['#80b6ff','#f3bc68','#74d5b4','#d6a0ff','#ff8e98','#a6d66e','#f4a7d3','#62cbd9'];
 const line=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
@@ -10,11 +11,26 @@ const ms=d=>Date.parse(d+'T00:00:00Z');
 const originalValue=p=>String(p.value);
 const targetLabel=p=>p.target+' ('+({day:'일',month:'월',year:'연'}[p.precision])+' 단위)';
 let selected=null,last=null,eventOverlay=null,timelineEvents=[],refreshWindowMarkers=null,publicationEventContext=null;
+let expandedOverlay=null,expandedEpoch=0,expandedProject=null,refreshExpandedWindowMarkers=null;
+function clearExpandedDisplay(){++expandedEpoch;expandedProject=null;closeExpandedCandidatePopup();const root=$('itExpandedContext');if(root){root.replaceChildren();root.hidden=true;}refreshExpandedWindowMarkers?.();publicationEventContext?.onExpandedChange?.(null);}
+export function clearInstitutionExpandedReferences(){clearExpandedDisplay();expandedOverlay?.clear();}
+async function syncExpandedContext(){
+ clearExpandedDisplay();const token=expandedEpoch,context=publicationEventContext,r=last?.result;
+ if(!expandedOverlay||!context&&!r)return;
+ const ticker=context?.ticker??r.ticker,cutoff=context?.cutoff??new Date(ms(r.today)-86400000).toISOString().slice(0,10);
+ const full=(context?.expandedRows??last?.opts.observations??[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const scope=context?.rows??r.observed.map(p=>({date:p.date,close:p.value}));
+ try{const result=await expandedOverlay.externalReview(ticker,full,cutoff,scope);
+  if(token!==expandedEpoch||context!==publicationEventContext||r!==last?.result)return;
+  expandedProject=result.project??null;renderExternalCandidateList($('itExpandedContext'),result,{label:'기관 비교용 관측 입력'});
+  refreshExpandedWindowMarkers?.();context?.onExpandedChange?.(expandedProject);
+ }catch(e){if(token===expandedEpoch)renderExternalCandidateList($('itExpandedContext'),{status:'error',events:[],total:0});}
+}
 function syncTimelineEvents(r){timelineEvents=r&&eventOverlay?eventOverlay.review(r.ticker,r.observed.map(p=>({date:p.date,close:p.value})),new Date(ms(r.today)-86400000).toISOString().slice(0,10)):[];if(!r&&eventOverlay)eventOverlay.review('NDX',[],null);refreshWindowMarkers?.();}
 function syncPublicationEvents(){if(!publicationEventContext)return;const {ticker,rows,cutoff,onChange}=publicationEventContext;onChange(eventOverlay.review(ticker,rows,cutoff),(e,group)=>eventOverlay.select(e,group));}
-function ensureEventOverlay(){if(eventOverlay)return;eventOverlay=mountHistoricalEventOverlay($('itEventOverlay'),()=>{if(last?.result)syncTimelineEvents(last.result);else syncPublicationEvents();});}
-export function configureInstitutionPublicationEvents({ticker,rows,cutoff,onChange}){ensureEventOverlay();publicationEventContext={ticker,rows,cutoff,onChange};$('itEventOverlay').hidden=false;$('itEventScopeNote').textContent='발표 이력: 지수 관측일과 같은 날짜의 사건만 별도 날짜 영역에 표시. 사건 시각, 발표 선후, 인과관계 미확인.';syncPublicationEvents();}
-export function clearInstitutionTimeline(){selected=null;last=null;publicationEventContext=null;refreshWindowMarkers=null;syncTimelineEvents(null);$('itEventOverlay').hidden=true;delete $('itDetail').dataset.itDetailId;$('itTimeline').hidden=true;for(const id of ['itGroups','itChart','itRows','itDetail','itStatus'])$(id).replaceChildren();}
+function ensureEventOverlay(){if(eventOverlay)return;eventOverlay=mountHistoricalEventOverlay($('itEventOverlay'),()=>{if(last?.result)syncTimelineEvents(last.result);else syncPublicationEvents();});const root=line($('itEventOverlay').parentNode,'div');root.id='itExpandedOverlay';root.hidden=true;$('itEventOverlay').after(root);expandedOverlay=mountExpandedCandidateHistoryOverlay(root,syncExpandedContext,{idPrefix:'it',externalOnly:true});const context=line(root,'div');context.id='itExpandedContext';context.hidden=true;}
+export function configureInstitutionPublicationEvents({ticker,rows,cutoff,onChange,expandedRows,onExpandedChange}){ensureEventOverlay();publicationEventContext={ticker,rows,cutoff,onChange,expandedRows,onExpandedChange};$('itEventOverlay').hidden=false;$('itExpandedOverlay').hidden=false;$('itEventScopeNote').textContent='발표 이력: 지수 관측일과 같은 날짜의 사건만 별도 날짜 영역에 표시. 사건 시각, 발표 선후, 인과관계 미확인.';syncPublicationEvents();syncExpandedContext();}
+export function clearInstitutionTimeline(){clearExpandedDisplay();selected=null;last=null;publicationEventContext=null;refreshWindowMarkers=null;refreshExpandedWindowMarkers=null;syncTimelineEvents(null);$('itEventOverlay').hidden=true;if($('itExpandedOverlay'))$('itExpandedOverlay').hidden=true;delete $('itDetail').dataset.itDetailId;$('itTimeline').hidden=true;for(const id of ['itGroups','itChart','itRows','itDetail','itStatus'])$(id).replaceChildren();}
 function showDetail(p){
  for(const node of $('itChart').querySelectorAll('[data-it-target]'))node.setAttribute('aria-pressed',String(node.dataset.itTarget===p.id));
  for(const row of $('itRows').querySelectorAll('[data-it-row]')){const active=row.dataset.itRow===p.id;row.classList.toggle('it-row-selected',active);row.querySelector('button').setAttribute('aria-pressed',String(active));}
@@ -26,7 +42,7 @@ function showDetail(p){
  const a=line(root,'a',p.sourceTitle+' 원문 확인');a.href=p.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
 }
 function drawWindow(r,root,from,to){
- root.replaceChildren();refreshWindowMarkers=null;
+ root.replaceChildren();refreshWindowMarkers=null;refreshExpandedWindowMarkers=null;
  const observed=r.observed.filter(p=>p.date>=from&&p.date<=to),valid=observed.filter(p=>p.value!==null),points=r.points.filter(p=>p.start<=to&&p.end>=from),values=[...valid.map(p=>p.value),...points.map(p=>p.value)];
  const context=line(root,'p','조회 기준일 (UTC) '+r.today+' · 실제 종가가 아닌 조회 경계'+(r.today<from||r.today>to?' · 현재 표시범위 밖':''));context.dataset.itCutoffContext=r.today;
  const coverage=line(root,'p',valid.length?'입력 관측지수 '+valid[0].date+' ~ '+valid.at(-1).date+' · 유효 '+valid.length+'건 · 최근 입력 종가 '+String(valid.at(-1).value)+' 포인트 · 독립 검증 전':'현재 표시기간 비교용 지수 종가 미확보');coverage.dataset.itObservedCoverage='true';
@@ -49,10 +65,15 @@ function drawWindow(r,root,from,to){
   node.append(svg('title',{},p.institution+' · '+targetLabel(p)+' · '+originalValue(p)+' 포인트 · '+p.scenario+(clipped?' · 원래 기간 '+p.start+' ~ '+p.end+' 중 표시범위 일부':'')));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
  }
  const layer=svg('g',{'data-it-event-layer':'true'});g.append(layer);const validDays=new Set(valid.map(p=>p.date));refreshWindowMarkers=()=>{layer.replaceChildren();drawHistoricalEventMarkers(layer,timelineEvents.filter(e=>validDays.has(e.date)),d=>validDays.has(d)?x(d):null,18,190,(e,group)=>eventOverlay.select(e,group));};refreshWindowMarkers();
+ const expandedLayer=svg('g',{'data-it-expanded-layer':'true'});g.append(expandedLayer);
+ refreshExpandedWindowMarkers=()=>{expandedLayer.replaceChildren();const markers=expandedProject?.(observed.map(p=>({date:p.date,close:p.value}))).markers??[];g.setAttribute('viewBox',markers.length?'0 0 360 267':'0 0 360 225');if(!markers.length)return;
+  expandedLayer.append(svg('text',{x:55,y:224,'font-size':10,fill:'#bac8df'},'확장 후보 · 관측 날짜만'),svg('line',{x1:55,x2:343,y1:259,y2:259,stroke:'#8497b3'}));
+  drawHistoricalEventMarkers(expandedLayer,markers,d=>validDays.has(d)?x(d):null,236,259,showExpandedCandidatePopup);
+ };refreshExpandedWindowMarkers();
  const viewport=line(root,'div');viewport.className='it-chart-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','기관 목표지수 그래프 · 좁은 화면에서 좌우 이동');viewport.append(g);line(root,'p','좁은 화면에서는 그래프를 좌우로 이동할 수 있습니다.').className='muted institution-scroll-hint';line(root,'p','흰 실선: 입력 관측지수 · 세로 점선: 조회 기준일 · 음영: 기준일 이후 전망 영역 (실제 종가 없음) · 점: 정확한 목표일 · 가로 범위: 월/연 단위 목표기간 (가격 경로 아님, 일부만 표시될 수 있음) · 사건 표시는 실제 관측지수 날짜에만 연결 · 결측 또는 7일 초과 공백은 연결하지 않음 (거래일 미검증)').className='muted';
 }
 function draw(r){
- refreshWindowMarkers=null;
+ refreshWindowMarkers=null;refreshExpandedWindowMarkers=null;
  for(const id of ['itChart','itRows','itDetail'])$(id).replaceChildren();delete $('itDetail').dataset.itDetailId;
  $('itStatus').textContent='입력 목표 전망 '+r.selectedGroups.length+'/'+r.groups.length+'개 금융그룹 · 표시 '+r.points.length+'건 · 비교 제외 '+r.excluded.length+'건 · 독립 검증 0개';
  for(const p of r.points){
@@ -69,7 +90,7 @@ function draw(r){
 function refresh(){
  if(!last)return;
  const {records,opts}=last;
- const r=buildInstitutionTargetTimeline(records,{...opts,selectedGroups:selected});last.result=r;refreshWindowMarkers=null;syncTimelineEvents(r);
+ const r=buildInstitutionTargetTimeline(records,{...opts,selectedGroups:selected});last.result=r;refreshWindowMarkers=null;refreshExpandedWindowMarkers=null;clearExpandedDisplay();syncTimelineEvents(r);
  // Keep the default policy or explicit selections separate from the currently filtered groups.
  const outside=()=>selected===null?[]:selected.filter(g=>!r.groups.includes(g));
  const root=$('itGroups');root.replaceChildren();
@@ -79,10 +100,10 @@ function refresh(){
   c.onchange=()=>{selected=[...outside(),...(c.checked?[...r.selectedGroups,group]:r.selectedGroups.filter(x=>x!==group))];refresh();[...root.querySelectorAll('input')].find(x=>x.dataset.itGroup===group)?.focus();};
  }
  $('itAll').disabled=!r.groups.length;$('itNone').disabled=!r.groups.length;
- $('itAll').onclick=()=>{selected=[...outside(),...r.groups];refresh();};$('itNone').onclick=()=>{selected=outside();refresh();};draw(r);
+ $('itAll').onclick=()=>{selected=[...outside(),...r.groups];refresh();};$('itNone').onclick=()=>{selected=outside();refresh();};draw(r);syncExpandedContext();
 }
 export function renderInstitutionTimeline(records,opts,{reset=false}={}){
- ensureEventOverlay();publicationEventContext=null;$('itEventOverlay').hidden=false;$('itEventScopeNote').textContent='목표지수 비교: 입력 관측지수 날짜에만 사건 표시. 미래 목표 전망과 구분.';if(reset)selected=null;
+ ensureEventOverlay();publicationEventContext=null;$('itEventOverlay').hidden=false;$('itExpandedOverlay').hidden=false;$('itEventScopeNote').textContent='목표지수 비교: 입력 관측지수 날짜에만 사건 표시. 미래 목표 전망과 구분.';if(reset)selected=null;
  last={records,opts};$('itTimeline').hidden=false;
  try{refresh();}catch(e){clearInstitutionTimeline();$('itTimeline').hidden=false;$('itStatus').textContent='목표일 비교 보류: '+e.message;}
 }
