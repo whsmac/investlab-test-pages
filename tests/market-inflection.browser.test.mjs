@@ -680,3 +680,17 @@ test('753 discovery automatically prepares local initial reports; detail/export 
  await p.locator('#evtTab1').click();await p.locator('#edDirection').selectOption('up');assert.equal(await draft.textContent(),'');assert.equal(await p.locator('#edInitialReportExport').isDisabled(),true);assert.equal(external,0);
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+test('755 selected event automatically finds local contrasting observed paths and opens exact record popup',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+ const outside=[],errors=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin){outside.push(u.href);return r.abort();}const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
+ const closes=Array(120).fill(100);for(const [start,dir] of [[10,1],[35,-1],[65,-1]]){closes[start]=95;for(let j=1;j<=5;j++)closes[start+j]=95+dir*j;for(let j=6;j<=10;j++)closes[start+j]=closes[start+5]+(100-closes[start+5])*(j-5)/5;}
+ const r=closes.map((close,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close})),fixture={...data,asOf:r.at(-1).date,requestedFrom:r[0].date,series:{NDX:{...data.series.NDX,first:r[0].date,last:r.at(-1).date,count:r.length,rows:r},SPX:{status:'unavailable'}}};
+ await p.locator('#file').setInputFiles({name:'synthetic-contrast.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#edKind').selectOption('move');await p.locator('#edWindow').selectOption('1');await p.locator('#edDirection').selectOption('down');await p.locator('#edListMonths').selectOption('3');
+ const current='EVT-NDX-down-'+r[65].date,older='EVT-NDX-down-'+r[10].date;await p.locator('#edRows tr[data-event-id="'+current+'"] button').click();await p.locator('#edContrastWindow').selectOption('5');
+ const status=p.locator('#edContrastStatus');assert.equal(await status.getAttribute('data-contrast-scope'),'all-supplied-move-history');assert.ok(Number(await status.getAttribute('data-contrast-opposite'))>=1);assert.match(await status.textContent(),/선택 사건 하락/);
+ const match=p.locator('[data-contrast-event="'+older+'"]');await match.click();const dialog=p.locator('#edContrastDialog');await dialog.waitFor({state:'visible'});assert.match(await dialog.innerText(),/5점 후.*상승|상승.*5점 후/);assert.match(await dialog.innerText(),/연구노트 미연결/);await dialog.getByRole('button',{name:'이전 사건 심층연구 열기'}).click();assert.ok((await p.locator('#edDetailTitle').textContent()).includes(older));assert.equal(await dialog.count(),0);
+ await p.locator('#evtTab1').click();await p.locator('#edDirection').selectOption('up');assert.equal(await p.locator('#edContrastRows').textContent(),'');assert.equal(await p.locator('#edContrastWindow').isDisabled(),true);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await browser.close();}
+});
