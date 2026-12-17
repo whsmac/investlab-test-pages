@@ -1,0 +1,20 @@
+name: Phase 2 residual 768 candidate reference exchange
+on:
+  push:
+    branches: ['ci/phase2-residual-768-candidate-reference-exchange-20261218']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-event-candidate-references.test.mjs tests/phase2-local-candidate-identity.test.mjs tests/phase2-event-checkpoint.test.mjs tests/phase2-ma-structure-events.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/candidate-reference-export.browser.test.mjs tests/structure-candidate-identity.browser.test.mjs
+      - run: node --test --test-name-pattern='730 saved local checkpoint|decline timeline' tests/market-inflection.browser.test.mjs
