@@ -12891,6 +12891,51 @@
       "remaining": [
         "Cross-module advanced reference chart markers, verified sources and permanent registry and physical acceptance remain separate."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "770 separately consented expanded candidate reference overlay on medium-long market history: entire 2000+ observed prefix identity and positive exact event observation, record-level cutoff gate, distinct markers and filter/list, source and condition fingerprints, explicit unavailable/mismatch status, separate legacy anchors; no model changes or discovery profile re-evaluation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-candidate-references.mjs",
+          "blob": "2376855394a1b1e1884421b3bde39bdfc67e98dc"
+        },
+        {
+          "path": "tests/phase2-event-candidate-references.test.mjs",
+          "blob": "9a6929251e4dc4d591d9304aac1a073e8ee82fcf"
+        },
+        {
+          "path": "src/ui/expanded-candidate-history-overlay.mjs",
+          "blob": "dbc12fa61ec07b168d03e66a19e1c49d73a5a075"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "273035c478a9572abf5ee1297869a242320c31d6"
+        },
+        {
+          "path": "tests/expanded-candidate-history.browser.test.mjs",
+          "blob": "efbe21ac374510321939df1bbee33a0b46c3e3e2"
+        },
+        {
+          "path": "docs/phase2/research/residual-770-expanded-candidate-long-history-20261218.md",
+          "blob": "cc230cd89be16cbaa14ce3e3e769cde3398f7f21"
+        }
+      ],
+      "ci": {
+        "runId": 50113787075,
+        "jobId": 154517439737,
+        "test": "Exact candidate 205efe9af4722945df8f883580ae315a2f99043a; 18 unit + 3 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other modules and completed wave bars, source verification, permanent registry and physical acceptance remain separate."
+      ]
     }
   ],
   "routingReconciliation": {

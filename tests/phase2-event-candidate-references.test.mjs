@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createCandidateReferences,readCandidateReferences,compareCandidateReferences,candidateReferencesThrough,CANDIDATE_REFERENCES_FORMAT} from '../src/analysis/phase2-event-candidate-references.mjs';
+import {createCandidateReferences,readCandidateReferences,compareCandidateReferences,candidateReferencesThrough,matchCandidateReferenceHistory,CANDIDATE_REFERENCES_FORMAT} from '../src/analysis/phase2-event-candidate-references.mjs';
 import {discoverMAStructure} from '../src/analysis/phase2-ma-structure-events.mjs';
 const rows=[...Array(20).fill(100),110,120,125,130,135,130,90,85,80,75,70].map((close,i)=>({date:new Date(Date.UTC(2020,0,1+i)).toISOString().slice(0,10),close}));
 const ticker='NDX',through=rows.at(-1).date;
@@ -35,4 +35,11 @@ test('independent indices remain separately scoped; exact cutoff mismatch is not
  assert.equal((await compareCandidateReferences(packet,[context])).records.find(r=>r.ticker==='SPX').status,'index-unavailable');
  const shorter={...context,through:rows.at(-2).date,rows:rows.slice(0,-1),candidates:candidates.filter(e=>e.date<=rows.at(-2).date)};
  assert.equal((await compareCandidateReferences(packet,[shorter,spx])).records[0].status,'cutoff-mismatch');
+});
+
+test('cross-chart history must reproduce the full reference prefix and cannot verify candidate discovery profile',async()=>{
+ const packet=await createCandidateReferences([context]),later='2020-02-01';
+ const exact=await matchCandidateReferenceHistory(packet,{ticker,rows:[{date:'1999-12-31',close:77},...rows,{date:later,close:123}],cutoff:later});
+ assert.equal(exact.status,'observed-prefix-match');assert.equal(exact.events.length,candidates.length);assert.equal(exact.profileRecomputed,false);assert.equal(exact.sourceVerified,false);assert.ok(exact.events.every(e=>e.recordThrough===through&&e.declaredCandidate));
+ for(const [status,input] of [['record-after-cutoff',{ticker,rows,cutoff:rows[10].date}],['index-unavailable',{ticker:'SPX',rows,cutoff:through}],['prefix-mismatch',{ticker,rows:rows.slice(1),cutoff:through}],['prefix-mismatch',{ticker,rows:rows.map((x,i)=>i?x:{...x,close:99}),cutoff:through}],['prefix-unavailable',{ticker,rows:rows.slice(0,-1),cutoff:through}]]){const a=await matchCandidateReferenceHistory(packet,input);assert.equal(a.status,status);assert.deepEqual(a.events,[]);}
 });
