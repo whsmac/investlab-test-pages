@@ -4998,7 +4998,7 @@
       "scope": "Approved archived 23-105-116 source e9a64837146ea4385b7c68bc13b6221446610b2e blob 4c4dc612c3dea7c1ea7a08135b50fa348a7af9b6. 548 verified 20/60 pre-crop warmup. 737 closes differing display/event algorithms with one group-local computation for all 8 periods 5/10/20/50/60/120/200/240, excludes earlier than 2000 and resets on explicit null / >7 calendar-day input gap; display paths break at exact supplied boundary without inventing date. Actual local UI full versus cropped endpoint all eight independently computed and gap warmup unknown: targeted synthetic browser and 26 event unit tests passed. Original data/official calendar certification is separate; scope narrow local display-calculation invariance.",
       "developmentCompletion": "verified",
       "operationalAcceptance": "pending",
-      "previousRoute": "B",
+      "previousRoute": "C",
       "currentRoute": "A",
       "evidence": [
         {
@@ -5072,8 +5072,8 @@
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
       "A": 116,
-      "B": 172,
-      "C": 196,
+      "B": 173,
+      "C": 195,
       "D": 51
     }
   },
