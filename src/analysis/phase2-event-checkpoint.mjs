@@ -1,14 +1,14 @@
 // Local, declared checkpoint of candidate identities; no raw observations persisted.
+import {isLocalResearchCandidateId} from './phase2-local-candidate-identity.mjs';
 export const EVENT_CHECKPOINT_FORMAT='INVESTLAB_EVENT_CHECKPOINT_LOCAL_V1';
 const req=(ok,m)=>{if(!ok)throw Error(m);};
 const date=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>='2000-01-01'&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const ticker=t=>['NDX','SPX'].includes(t);
-const id=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,240}$/.test(s);
 const profile=s=>typeof s==='string'&&s.length>0&&s.length<=8000;
 const exact=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k));
-function events(items,through){
+function events(items,through,ticker){
  req(Array.isArray(items)&&items.length<=60000,'후보 목록 범위 오류');const seen=new Set();
- return items.map(e=>{req(id(e.id)&&date(e.date)&&e.date<=through&&!seen.has(e.id),'후보 식별자/날짜 오류');seen.add(e.id);return {id:e.id,date:e.date};}).sort((a,b)=>a.id.localeCompare(b.id));
+ return items.map(e=>{req(isLocalResearchCandidateId(e?.id,{ticker,date:e?.date,maxLength:240})&&date(e.date)&&e.date<=through&&!seen.has(e.id),'후보 식별자/날짜 오류');seen.add(e.id);return {id:e.id,date:e.date};}).sort((a,b)=>a.id.localeCompare(b.id));
 }
 function rowsThrough(rows,through){
  req(Array.isArray(rows)&&rows.length<=12000,'관측자료 범위 오류');let previous='';
@@ -22,12 +22,12 @@ function validateContexts(contexts){req(Array.isArray(contexts)&&contexts.length
 function validatePacket(packet){
  req(exact(packet,['format','records'])&&packet.format===EVENT_CHECKPOINT_FORMAT&&Array.isArray(packet.records)&&packet.records.length>=1&&packet.records.length<=2,'체크포인트 형식 오류');
  const seen=new Set();for(const r of packet.records){req(exact(r,['ticker','through','profile','rowCount','prefixDigest','events'])&&ticker(r.ticker)&&!seen.has(r.ticker)&&date(r.through)&&profile(r.profile)&&Number.isInteger(r.rowCount)&&r.rowCount>=1&&r.rowCount<=12000&&typeof r.prefixDigest==='string'&&/^[a-f0-9]{64}$/.test(r.prefixDigest),'체크포인트 항목 오류');
-  req(Array.isArray(r.events)&&r.events.every(e=>exact(e,['id','date'])),'저장 후보 형식 오류');events(r.events,r.through);seen.add(r.ticker);
+  req(Array.isArray(r.events)&&r.events.every(e=>exact(e,['id','date'])),'저장 후보 형식 오류');events(r.events,r.through,r.ticker);seen.add(r.ticker);
  }
 }
 export async function createEventCheckpoint(contexts){
  validateContexts(contexts);const records=[];
- for(const c of contexts){const prefix=rowsThrough(c.rows,c.through),candidates=events(c.candidates,c.through);req(!unobservedCandidates(candidates,prefix).length,'후보 사건일의 실제 입력 관측값 미확보');records.push({ticker:c.ticker,through:c.through,profile:c.profile,rowCount:prefix.length,prefixDigest:await digest(prefix),events:candidates});}
+ for(const c of contexts){const prefix=rowsThrough(c.rows,c.through),candidates=events(c.candidates,c.through,c.ticker);req(!unobservedCandidates(candidates,prefix).length,'후보 사건일의 실제 입력 관측값 미확보');records.push({ticker:c.ticker,through:c.through,profile:c.profile,rowCount:prefix.length,prefixDigest:await digest(prefix),events:candidates});}
  return {format:EVENT_CHECKPOINT_FORMAT,records};
 }
 export async function compareEventCheckpoint(packet,contexts){
@@ -40,7 +40,7 @@ export async function compareEventCheckpoint(packet,contexts){
   if(c.through<old.through){result.status='earlier-current';records.push(result);continue;}
   let prefix;try{prefix=rowsThrough(c.rows,old.through);}catch{result.status='prefix-mismatch';records.push(result);continue;}
   if(prefix.length!==old.rowCount||await digest(prefix)!==old.prefixDigest){result.status='prefix-mismatch';records.push(result);continue;}
-  const priorCandidates=events(old.events,old.through),currentPrefix=rowsThrough(c.rows,c.through),current=events(c.candidates,c.through);
+  const priorCandidates=events(old.events,old.through,old.ticker),currentPrefix=rowsThrough(c.rows,c.through),current=events(c.candidates,c.through,c.ticker);
   req(!unobservedCandidates(current,currentPrefix).length,'현재 후보 사건일의 실제 입력 관측값 미확보');
   const bad=unobservedCandidates(priorCandidates,prefix);if(bad.length){result.status='checkpoint-date-unobserved';result.unobservedStoredCount=bad.length;records.push(result);continue;}
   const priorById=new Map(priorCandidates.map(e=>[e.id,e.date])),conflicts=current.filter(e=>priorById.has(e.id)&&priorById.get(e.id)!==e.date);

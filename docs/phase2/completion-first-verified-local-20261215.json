@@ -12759,6 +12759,56 @@
       "remaining": [
         "Actual source/availability verification and permanent registry, broader advanced candidate exchange, recurring collection and physical acceptance remain separate."
       ]
+    },
+    {
+      "ids": [
+        "23-93",
+        "23-132"
+      ],
+      "stage": "D4",
+      "scope": "767 actual generated slash-delimited MAS pair, sequence, order, gap identities preserved in local checkpoint, selected notebook and process; embedded ticker/date validation, encoded local research number, previous generic token isolation; exact local candidate identity only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-local-candidate-identity.mjs",
+          "blob": "f715c4903ee859c062084244e7f2913b21d4102b"
+        },
+        {
+          "path": "src/analysis/phase2-event-checkpoint.mjs",
+          "blob": "dd28da5a1cca30aa59303f7d38abc21a0aee4961"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "77d7f5438e9c7e2fa79744c2816badf89d8c6e39"
+        },
+        {
+          "path": "src/analysis/phase2-event-process.mjs",
+          "blob": "23f1a2b5644badd0e162937b98e9565b01fa8f1a"
+        },
+        {
+          "path": "tests/phase2-local-candidate-identity.test.mjs",
+          "blob": "70d4ebf3071e46c8d08052c92ce9553e99a53d4e"
+        },
+        {
+          "path": "tests/structure-candidate-identity.browser.test.mjs",
+          "blob": "e943346cf765baf4eabe5d78d5260285673efe7b"
+        },
+        {
+          "path": "docs/phase2/research/residual-767-structure-candidate-identity-20261218.md",
+          "blob": "3e14b9b3142044801991bc1b352eb1e6cbfe5c09"
+        }
+      ],
+      "ci": {
+        "runId": 50111297015,
+        "jobId": 154508670874,
+        "test": "Exact candidate 441a146f1da3ee265ef00180ca26a4b98687db09; 71 unit + 5 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Permanent event registry, source verification, advanced candidate exchange and physical acceptance remain separate."
+      ]
     }
   ],
   "routingReconciliation": {
