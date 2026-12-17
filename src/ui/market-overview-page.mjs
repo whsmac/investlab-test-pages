@@ -1,3 +1,4 @@
+import {showEventReferencePopup} from './phase2-event-reference-popup.mjs';
 import {combineMarkerParts,markerParts} from '../analysis/phase2-display-range.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {forecastEventContext} from '../analysis/phase2-forecast-events.mjs';
@@ -31,7 +32,7 @@ function renderEventChart(t,surface,rows,series,options){
   if(events.length>100){const p=document.createElement('p');p.textContent='최초 100건 표시 · 그래프 조회범위를 좁혀 확인';d.append(p);}
   const byDate=new Map();for(const e of events.slice(0,100).filter(e=>e.observed!==null)){const group=byDate.get(e.date)??[];group.push(e);byDate.set(e.date,group);}
   const markers=[...byDate].map(([date,group])=>{return combineMarkerParts(date,markerParts(group,e=>e.number+'. '+eventNames[e.kind]));});
-  drawTrackerChart(surface,rows,series,{...options,markers:[...options.markers,...markers],selectMarkerDate:true,onMarkerSelect:m=>{const targets=(m.eventKeys??[]).map(key=>nodes.get(key)).filter(Boolean);if(targets.length){d.open=true;for(const a of targets)a.open=true;targets[0].querySelector('summary').focus({preventScroll:true});}}});return;
+  drawTrackerChart(surface,rows,series,{...options,markers:[...options.markers,...markers],selectMarkerDate:true,onMarkerSelect:m=>{const targets=(m.eventKeys??[]).map(key=>nodes.get(key)).filter(Boolean);if(targets.length){d.open=true;for(const a of targets)a.open=true;targets[0].querySelector('summary').focus({preventScroll:true});const keys=new Set(m.eventKeys??[]);showEventReferencePopup(t,events.filter(e=>keys.has(e.key)));}}});return;
  }
  drawTrackerChart(surface,rows,series,{...options,selectMarkerDate:true,onMarkerSelect:()=>{}});
 }
