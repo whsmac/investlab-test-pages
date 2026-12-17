@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "62ea5a34f88e319cdbf88be8103a5efea596ca8b",
+  "verifiedDevHead": "1e6a469cc692a1e7a27379b5bf36d7e48663e335",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -11179,6 +11179,44 @@
       },
       "remaining": [
         "Actual device/user acceptance remains separate."
+      ]
+    },
+    {
+      "ids": [
+        "23-127",
+        "23-113"
+      ],
+      "stage": "D4",
+      "scope": "741 graph-only period controller reuses actual event and MA calculations, table/list nodes, selected event and checkpoint state across both indexes. Monthly chart refresh follows visible range; explicit full and reset. Test confirms monthly labels and exact DOM identity and selected event, plus 740 regression.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "1adab47e0cebe6eba36f1668f915340db9c52b07"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "32d527ba3d5704a3de5dd5f9aa68fbf7eb259488"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "6e552bc463d0a4b564778b8f5428bd0d96280d2e"
+        },
+        {
+          "path": "docs/phase2/research/residual-741-chart-period-reuse-20261217.md",
+          "blob": "034ecd72cf81b9c7c01f6942be6f762175e36444"
+        }
+      ],
+      "ci": {
+        "runId": 49979635291,
+        "jobId": 154057360838,
+        "test": "Changed module syntax; 740 and 741 synthetic browser tests both passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real-world loading performance and hardware; visible linked list/type totals and full coverage; actual operating acceptance."
       ]
     }
   ],
