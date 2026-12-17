@@ -42,7 +42,15 @@ export function splitEventRows(rows){
  if(r.close!==null)run.push(r);prev=r.date;}
  if(run.length)groups.push(run);return groups;
 }
-// A user's exact observed anchor and period, not a discovered event or verified cause.
+// Display actual numeric observations inside the requested research period. Nulls in joined input
+// may also represent inserted gap boundaries, not independently verified missing exchange sessions.
+export function describeEventResearchCoverage(rows,{from,to}={}){
+ req(day(from)&&day(to)&&from>=RESEARCH_START&&from<=to,'연구 범위 오류');
+ const observations=splitEventRows(rows).flat().filter(r=>r.date>=from&&r.date<=to);
+ const firstObservation=observations[0]?.date??null,lastObservation=observations.at(-1)?.date??null;
+ return {from,to,firstObservation,lastObservation,observations:observations.length,missingOrBoundaryMarkers:rows.filter(r=>r.date>=from&&r.date<=to&&r.close===null).length,fromBeforeFirst:firstObservation===null?null:from<firstObservation,toAfterLast:lastObservation===null?null:to>lastObservation,calendarVerified:false,sourceVerified:false};
+}
+ // A user's exact observed anchor and period, not a discovered event or verified cause.
 export function createManualEventCandidate(rows,{ticker,from,date,to}={}){
  req(['NDX','SPX'].includes(ticker)&&[from,date,to].every(day)&&from>=RESEARCH_START&&from<=date&&date<=to,'사용자 사건일·시작일·종료일 조건 오류');
  const g=splitEventRows(rows).find(group=>group.some(r=>r.date===date));

@@ -408,3 +408,16 @@ test('730 saved local checkpoint prioritizes strictly newer candidates only with
  await p.locator('#edThreshold').selectOption('3');assert.equal(await p.locator('[data-saved-checkpoint-new]').count(),0);await p.locator('#edCheckpointFile').setInputFiles({name:'checkpoint.json',mimeType:'application/json',buffer:content});await p.waitForFunction(()=>document.getElementById('edCheckpointStatus').textContent.includes('조건 불일치'));assert.equal(await p.locator('[data-saved-checkpoint-new]').count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+test('731 recent three-year research bounds are independent of display and expose exact available counts',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
+ await p.locator('#edManual summary').click();await p.locator('#edCsvSource').fill('합성 연구기간 시험');await p.locator('#edCsvConsent').check();const csv='Date,Close\n2020-04-27,100\n2020-04-28,96\n2021-04-29,100\n2021-04-30,96\n2021-05-03,100\n2021-05-04,\n2024-04-29,100\n2024-04-30,95';
+ await p.locator('#edCsvFile').setInputFiles({name:'synthetic-focus.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await p.waitForFunction(()=>document.getElementById('edCsvStatus').textContent.includes('서버 전송 없음'));await p.locator('#edIndex').selectOption('NDX');await p.locator('#edKind').selectOption('move');
+ const cov=p.locator('[data-focus-index="NDX"]');const values=()=>cov.evaluate(e=>[e.dataset.focusFrom,e.dataset.focusTo,e.dataset.focusFirst,e.dataset.focusLast,e.dataset.focusCount]);assert.equal(await p.locator('#edScopeMonths').inputValue(),'36');assert.deepEqual(await values(),['2021-04-30','2024-04-30','2021-04-30','2024-04-30','4']);assert.match(await cov.innerText(),/실제 휴장·누락 거래일 수 아님.*달력 및 실제 최신 여부 미검증/);
+ await p.locator('#edListMonths').selectOption('120');await p.locator('#edChartMonths').selectOption('all');assert.deepEqual(await values(),['2021-04-30','2024-04-30','2021-04-30','2024-04-30','4']);
+ await p.locator('#edScopeMonths').selectOption('60');assert.deepEqual(await values(),['2019-04-30','2024-04-30','2020-04-27','2024-04-30','7']);assert.match(await cov.innerText(),/지정 시작일 이후 첫 관측/);
+ await p.locator('#edScopeMonths').selectOption('36');assert.deepEqual(await values(),['2021-04-30','2024-04-30','2021-04-30','2024-04-30','4']);await p.locator('#edCsvConsent').uncheck();assert.equal(await cov.count(),0);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await browser.close();}
+});

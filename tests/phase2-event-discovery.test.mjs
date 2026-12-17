@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,recentEventListRange,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../src/analysis/phase2-event-discovery.mjs';
+import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../src/analysis/phase2-event-discovery.mjs';
 const rows=(prices,start='2020-01-01')=>prices.map((close,i)=>({date:new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10),close}));
 const opts={ticker:'NDX',from:'2020-01-01',to:'2020-12-31'};
 test('1-day return uses previous close, both thresholds preserved but one cluster',()=>{const r=discoverMoves(rows([100,94,95,101,100]),{...opts,windows:[1],thresholds:[3,5]});assert.equal(r.hits.length,4);assert.equal(r.events.length,2);assert.equal(r.events.find(x=>x.direction==='down').hits.length,2);assert.ok(Math.abs(r.events.find(x=>x.direction==='down').strongestReturnPct+6)<1e-8);});
@@ -157,4 +157,12 @@ test('727 recent observed day/week uses supplied closes, seven inclusive calenda
  assert.deepEqual(recentEventListRange(d,{...range,from:'2000-01-04',period:'week'}),{from:'2000-01-04',to:'2000-01-07',calendarVerified:false});
  assert.equal(recentEventListRange(d,{from:'2000-01-08',to:'2000-01-09',period:'week'}),null);
  assert.throws(()=>recentEventListRange(d,{...range,period:'other'}));
+});
+
+test('731 36-month requested focus remains distinct from actual numeric observations and null gap markers',()=>{
+ const r=[{date:'2000-01-01',close:10},{date:'2021-04-29',close:20},{date:'2021-04-30',close:21},{date:'2021-05-01',close:null},{date:'2024-04-29',close:22}];
+ const from=eventPeriodStart('2024-04-30',36);
+ assert.equal(from,'2021-04-30');assert.deepEqual(describeEventResearchCoverage(r,{from,to:'2024-04-30'}),{from,to:'2024-04-30',firstObservation:'2021-04-30',lastObservation:'2024-04-29',observations:2,missingOrBoundaryMarkers:1,fromBeforeFirst:false,toAfterLast:true,calendarVerified:false,sourceVerified:false});
+ const empty=describeEventResearchCoverage(r,{from:'2021-05-01',to:'2021-05-02'});assert.equal(empty.observations,0);assert.equal(empty.firstObservation,null);assert.equal(empty.missingOrBoundaryMarkers,1);assert.equal(empty.fromBeforeFirst,null);
+ assert.throws(()=>describeEventResearchCoverage(r,{from:'1999-12-31',to:'2024-04-30'}));
 });
