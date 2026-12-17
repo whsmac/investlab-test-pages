@@ -1,5 +1,5 @@
 import {createNotebookAttachment,readNotebookAttachment,NOTEBOOK_ATTACHMENT_MAX} from '../analysis/phase2-event-attachment.mjs';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,notebookEventTimeline} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
@@ -9,7 +9,7 @@ let packet=emptyNotebook(),event=null,observations=null,epoch=0,view=null,draftT
 let attachmentDraft=null,attachmentEpoch=0;
 const summaryListeners=new Set();
 export function onNotebookSummaryChange(listener){summaryListeners.add(listener);return ()=>summaryListeners.delete(listener);}
-function emitSummaryChange(){renderHistoricalArchive();for(const listener of summaryListeners)listener();}
+function emitSummaryChange(){renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
 const opts=()=>({consent:$('nbConsent').checked,asOf:new Date().toISOString()});
 export function setNotebookArchiveAnchors(anchors){archiveAnchors=anchors.map(a=>({...a}));renderHistoricalArchive();}
 function renderHistoricalArchive(limit=25){
@@ -27,6 +27,22 @@ function renderHistoricalArchive(limit=25){
 $('nbHistoricalArchiveExport').onclick=()=>{
  try{const result=buildNotebookHistoricalArchive(packet,archiveAnchors,opts());if(!result.archive.historicalIds.length)throw Error('역사 연구 없음');const url=URL.createObjectURL(new Blob([JSON.stringify(result.archive,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-historical-event-notebook.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('nbHistoricalArchiveStatus').textContent+=' · 개인 기기 백업 요청 · 원래 기록 변경 없음';}
  catch(e){$('nbHistoricalArchiveStatus').textContent='백업 보류: '+e.message;}
+};
+function renderNotebookMeeting(limit=20){
+ const root=$('nbMeetingRows'),status=$('nbMeetingStatus'),save=$('nbMeetingExport');root.replaceChildren();save.disabled=true;
+ if(!$('nbConsent').checked||!view){status.textContent='개별 사건 심층연구에서 로컬 연구노트 연결 및 이용 동의 필요';return;}
+ try{const brief=notebookMeetingBrief(view.records,{period:$('nbMeetingPeriod').value,month:$('nbMeetingMonth').value,...opts()});
+ status.textContent=brief.label+' · '+brief.start+' ~ '+brief.through+' (한국시간) · '+(brief.periodClosed?'종료 기간':'진행 중 기간')+' · 연구 '+brief.counts.records+'건 / 완료 선언 '+brief.counts.completed+'건 / 변경 '+brief.counts.changes+'건 · 공동 게시 없음';
+ for(const r of brief.items.slice(0,limit)){const box=add(root,'details');box.dataset.meetingResearch=r.researchId;add(box,'summary',r.event.date+' · '+r.event.ticker+' · '+r.title+' · '+labels[r.status]+' · v'+r.version);add(box,'p',r.eventResearchNumber+' · 변경 '+r.changes+'건 / 의견 '+r.authorNotes+'건 / 출처 선언 근거 '+r.evidenceCount+'건 / 반대 근거 '+r.sourceCounterCount+'건 / 참고자료 '+r.referenceCount+'건 / AI 등록 '+r.aiNoteCount+'건');add(box,'p','기간 내 완료 선언 '+r.completionCount+'회 / 재개 '+r.reopenCount+'회');for(const n of r.discussion)drawAuthorNote(box,n,n.version);}
+ if(brief.items.length>limit){const button=add(root,'button','다음 20건 더 보기');button.type='button';button.onclick=()=>renderNotebookMeeting(limit+20);}
+ save.disabled=!brief.items.length;
+ }catch(e){status.textContent='토의자료 작성 보류: '+e.message;}
+}
+$('nbMeetingMonth').value=new Date(Date.now()+9*3600000).toISOString().slice(0,7);
+$('nbMeetingMonth').onchange=()=>renderNotebookMeeting();$('nbMeetingPeriod').onchange=()=>renderNotebookMeeting();
+$('nbMeetingExport').onclick=()=>{
+ try{const brief=notebookMeetingBrief(view?.records??[],{period:$('nbMeetingPeriod').value,month:$('nbMeetingMonth').value,...opts()});if(!brief.items.length)throw Error('기간 내 연구 없음');const text=notebookMeetingText(brief),url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-event-discussion-'+brief.start+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ catch(e){$('nbMeetingStatus').textContent='저장 보류: '+e.message;}
 };
 function option(s,v,t){const o=add(s,'option',t);o.value=v;}
 const claimTypeLabels={'fact-claim':'객관적 사실 주장','opinion':'사용자 의견','hypothesis':'연구가설','verification-result':'검증결과 주장','unclassified':'기존·미분류'};
