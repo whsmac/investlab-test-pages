@@ -1,7 +1,9 @@
 import {reviewInstitutionContribution,reviewInstitutionContributionHorizons,segmentInstitutionContributionByRegime,segmentInstitutionContributionByAge} from '../analysis/phase2-institution-model-comparison.mjs';
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
-import {renderInstitutionTimeline,clearInstitutionTimeline} from './phase2-institution-target-timeline-panel.mjs';
+import {drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
+import {publicationEventDaySpan} from '../analysis/phase2-institution-publication-event-axis.mjs';
+import {renderInstitutionTimeline,clearInstitutionTimeline,configureInstitutionPublicationEvents} from './phase2-institution-target-timeline-panel.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
 import {buildInstitutionHistory,buildInstitutionPerformanceSummary,buildInstitutionEventResearch,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
@@ -70,6 +72,11 @@ function renderHistory(opts){
  const root=$('institutionHistoryRows');root.replaceChildren();
  const since=publicationSince(opts.asOf);
  const r=buildInstitutionHistory(records,{...opts,target:$('institutionTarget').value,since,observations:actualRows});
+ // Publication dates are not market event times. Keep a separate date-only strip.
+ const visibleHistories=r.histories.slice(0,20),publicationDays=visibleHistories.flatMap(h=>h.entries.filter(e=>e.visible&&typeof e.record.value==='number').map(e=>new Date(Date.parse(e.record.publishedAt)).toISOString().slice(0,10))).sort();
+ const publicationEventEnabled=!root.hidden&&['comparison','performance'].includes(select.value)&&publicationDays.length>0;
+ let publicationEvents=[],selectPublicationEvent=null;const revisionMarkerRefreshers=new Map();
+ if(publicationEventEnabled){const today=new Date(opts.asOf).toISOString().slice(0,10),cutoff=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);const rows=actualRows.filter(o=>o.date>=publicationDays[0]&&o.date<=publicationDays.at(-1)&&o.date<=cutoff).slice().sort((a,b)=>a.date.localeCompare(b.date));configureInstitutionPublicationEvents({ticker:opts.ticker,rows,cutoff,onChange:(events,selectEvent)=>{publicationEvents=events;selectPublicationEvent=selectEvent;for(const refresh of revisionMarkerRefreshers.values())refresh();}});}
  line(root,'p','조회 대상 '+r.histories.length+'개 전망 이력 · 확보 금융그룹 '+r.suppliedGroupCount+'개 · 독립 검증 0개. 발표기간 이전 최초 기록도 보존합니다.');
  if(select.value==='performance'&&opts.unit==='index_points'){
   const summary=buildInstitutionPerformanceSummary(r,actualRows,{asOf:opts.asOf});
@@ -94,7 +101,7 @@ function renderHistory(opts){
    // One point per supplied numeric publication; x is publication time, never future price path.
    const utcDay=e=>new Date(Date.parse(e.record.publishedAt)).toISOString().slice(0,10);
    function renderRevisionWindow(surface,numeric,from=null,to=null){
-   surface.replaceChildren();const scope=line(surface,'p','그래프 발표 범위 '+(from?from+' ~ '+to+' (UTC) · ':'')+'표시 '+numeric.length+'건 · 전체 이력 및 비교 변경폭 유지');scope.dataset.revisionVisibleCount=String(numeric.length);if(from){scope.dataset.revisionDisplayFrom=from;scope.dataset.revisionDisplayTo=to;}if(!numeric.length){line(surface,'p','표시기간 내 수치 발표 없음');return;}
+   revisionMarkerRefreshers.delete(surface);surface.replaceChildren();const scope=line(surface,'p','그래프 발표 범위 '+(from?from+' ~ '+to+' (UTC) · ':'')+'표시 '+numeric.length+'건 · 전체 이력 및 비교 변경폭 유지');scope.dataset.revisionVisibleCount=String(numeric.length);if(from){scope.dataset.revisionDisplayFrom=from;scope.dataset.revisionDisplayTo=to;}if(!numeric.length){line(surface,'p','표시기간 내 수치 발표 없음');return;}
    const times=numeric.map(e=>Date.parse(e.record.publishedAt)),values=numeric.map(e=>e.record.value),minT=from?Date.parse(from+'T00:00:00Z'):Math.min(...times),maxT=to?Date.parse(to+'T23:59:59.999Z'):Math.max(...times),minV=Math.min(...values),maxV=Math.max(...values);
    const xFor=e=>minT===maxT?240:48+384*(Date.parse(e.record.publishedAt)-minT)/(maxT-minT);
    // Labels are display-only; retain chronological x coordinates and engine-computed deltas.
@@ -108,11 +115,12 @@ function renderHistory(opts){
     lanes[lane].push({left:x-w/2,right:x+w/2});labels.push({e,label,value,x,lane});
    }
    const extra=lanes.length*42,yFor=e=>extra+(minV===maxV?83:115-80*(e.record.value-minV)/(maxV-minV));
-   const g=svg('svg',{viewBox:'0 0 480 '+(extra+160),role:'img','aria-label':'동일 목표의 발표시점별 전망값 및 직전 비교 가능 변경폭'},undefined);
+   const g=svg('svg',{viewBox:'0 0 480 '+(extra+(publicationEventEnabled?218:160)),role:'img','aria-label':'동일 목표의 발표시점별 전망값 및 직전 비교 가능 변경폭'+(publicationEventEnabled?' · 별도 날짜 기준 시장 사건 영역':'')},undefined);
    g.append(svg('line',{x1:48,x2:432,y1:extra+125,y2:extra+125,stroke:'#8497b3'}));
    for(const p of labels){const yy=18+p.lane*42;g.append(svg('line',{x1:p.x,y1:yy+(p.label?17:3),x2:xFor(p.e),y2:yFor(p.e),stroke:'#8497b3','stroke-dasharray':'2 3','pointer-events':'none'}),svg('text',{x:p.x,y:yy,'text-anchor':'middle',fill:p.e.ambiguous?'#f38b9e':'#edf3ff','font-size':13,'data-revision-value':p.e.record.id},p.value));if(p.label)g.append(svg('text',{x:p.x,y:yy+15,'text-anchor':'middle',fill:'#bac8df','font-size':12,'data-revision-change':p.e.record.id},p.label));}
    for(const e of numeric){const d=e.record,dot=svg('circle',{cx:xFor(e),cy:yFor(e),r:4.5,fill:e.ambiguous?'#f38b9e':'#80b6ff','data-revision-point':d.id,'data-revision-published-at':d.publishedAt,'data-revision-utc-day':utcDay(e)});dot.append(svg('title',{},d.publishedAt+' · '+fmt(d.value)));g.append(dot);}
    g.append(svg('text',{x:48,y:extra+144,fill:'#bac8df','font-size':11},new Date(minT).toISOString().slice(0,10)),svg('text',{x:432,y:extra+144,'text-anchor':'end',fill:'#bac8df','font-size':11},new Date(maxT).toISOString().slice(0,10)),svg('text',{x:48,y:extra+15,fill:'#bac8df','font-size':11},'최저 '+fmt(minV)+' / 최고 '+fmt(maxV)));
+   if(publicationEventEnabled){const strip=svg('g',{'data-revision-event-strip':'true','aria-label':'시장 사건 날짜만 · 시각과 선후 미확인'});g.append(strip);const top=extra+173,bottom=extra+204;strip.append(svg('text',{x:48,y:extra+164,fill:'#bac8df','font-size':12},'시장 사건 날짜만 · 시각/선후 미확인'),svg('line',{x1:48,x2:432,y1:bottom,y2:bottom,stroke:'#8497b3'}));const layers=svg('g',{'data-revision-event-markers':'true'});strip.append(layers);const refresh=()=>{layers.replaceChildren();const spans=new Map();for(const e of publicationEvents){const span=publicationEventDaySpan(e.date,minT,maxT);if(span)spans.set(e.date,span);}for(const [date,span] of spans){const x=48+384*span.startFraction,w=384*(span.endFraction-span.startFraction);layers.append(svg('rect',{x,y:top,width:Math.max(w,0.5),height:bottom-top,fill:'#80b6ff','fill-opacity':.12,'data-revision-event-day':date,'pointer-events':'none'}));}drawHistoricalEventMarkers(layers,publicationEvents.filter(e=>spans.has(e.date)),d=>48+384*spans.get(d).midFraction,top,bottom,(e,group)=>selectPublicationEvent?.(e,group));};revisionMarkerRefreshers.set(surface,refresh);refresh();}
    const chart=document.createElement('div');chart.className='institution-history-chart institution-revision-chart';chart.setAttribute('role','region');chart.setAttribute('aria-label','발표시점별 전망 변경폭 그래프');chart.tabIndex=0;chart.append(g);surface.append(chart);
    }
    const chartRoot=document.createElement('div');a.append(chartRoot);const days=numeric.map(utcDay).sort(),aDay=days[0],zDay=days.at(-1);
