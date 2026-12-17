@@ -1,3 +1,4 @@
+import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {buildInstitutionTargetTimeline} from '../analysis/phase2-institution-target-timeline.mjs';
 const $=id=>document.getElementById(id),colors=['#80b6ff','#f3bc68','#74d5b4','#d6a0ff','#ff8e98','#a6d66e','#f4a7d3','#62cbd9'];
 const line=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
@@ -19,34 +20,44 @@ function showDetail(p){
  line(root,'p','조회 기준일 (UTC) '+(last?new Date(last.opts.asOf).toISOString().slice(0,10):'미확인')+' · 공통 수익률 비교 기준과 별개');
  const a=line(root,'a',p.sourceTitle+' 원문 확인');a.href=p.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
 }
+function drawWindow(r,root,from,to){
+ root.replaceChildren();
+ const observed=r.observed.filter(p=>p.date>=from&&p.date<=to),valid=observed.filter(p=>p.value!==null),points=r.points.filter(p=>p.start<=to&&p.end>=from),values=[...valid.map(p=>p.value),...points.map(p=>p.value)];
+ const context=line(root,'p','조회 기준일 (UTC) '+r.today+' · 실제 종가가 아닌 조회 경계'+(r.today<from||r.today>to?' · 현재 표시범위 밖':''));context.dataset.itCutoffContext=r.today;
+ const coverage=line(root,'p',valid.length?'입력 관측지수 '+valid[0].date+' ~ '+valid.at(-1).date+' · 유효 '+valid.length+'건 · 최근 입력 종가 '+String(valid.at(-1).value)+' 포인트 · 독립 검증 전':'현재 표시기간 비교용 지수 종가 미확보');coverage.dataset.itObservedCoverage='true';
+ const info=line(root,'p','그래프 표시 '+from+' ~ '+to+' · 목표 전망 '+points.length+'/'+r.points.length+'건 · 전체 전망표와 조회조건 유지');Object.assign(info.dataset,{itDisplayFrom:from,itDisplayTo:to,itVisibleTargets:String(points.length),itVisibleObservations:String(valid.length)});
+ if(!r.selectedGroups.length)line(root,'p','선택한 기관 전망 없음 · 입력 관측지수는 유지');
+ if(!values.length){line(root,'p','표시기간 내 관측지수·목표 전망 없음');return;}
+ const loT=ms(from),hiT=ms(to),hi=Math.max(...values),lo=Math.min(...values);
+ const x=d=>loT===hiT?195:55+288*(ms(d)-loT)/(hiT-loT),y=v=>hi===lo?105:190-162*((v-lo)/(hi-lo));
+ const g=svg('svg',{viewBox:'0 0 360 225',role:'img','aria-label':'입력 지수 실선과 기관별 원발표 목표시점 점 또는 기간 범위'});
+ const todayT=ms(r.today),todayX=x(r.today);if(hiT>todayT){const start=todayT<loT?55:todayX;g.append(svg('rect',{x:start,y:18,width:343-start,height:172,fill:'#80b6ff','fill-opacity':.09,'data-it-future-region':'true'}));}
+ for(const t of [0,.5,1]){const v=lo*(1-t)+hi*t,yy=y(v);g.append(svg('line',{x1:55,x2:343,y1:yy,y2:yy,stroke:'#536785'}),svg('text',{x:51,y:yy+3,'text-anchor':'end','font-size':10,fill:'#bac8df','data-it-axis-value':v},fmt(v)));}
+ if(todayT>=loT&&todayT<=hiT){const cutoffLine=svg('line',{x1:todayX,x2:todayX,y1:18,y2:190,stroke:'#bac8df','stroke-dasharray':'3 4','data-it-cutoff':r.today});cutoffLine.append(svg('title',{},'조회 기준일 (UTC) '+r.today));g.append(cutoffLine);}
+ for(const [t,anchor] of [[0,'start'],[.5,'middle'],[1,'end']]){if(loT===hiT&&t!==.5)continue;const d=new Date(loT+(hiT-loT)*t).toISOString().slice(0,10);g.append(svg('text',{x:55+288*t,y:210,'font-size':10,fill:'#bac8df','text-anchor':anchor},d));}
+ let segment=[];const flush=()=>{if(segment.length>1)g.append(svg('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),stroke:'#edf3ff','stroke-width':2.4,fill:'none','data-it-observed':'true'}));else if(segment.length)g.append(svg('circle',{cx:x(segment[0].date),cy:y(segment[0].value),r:3,fill:'#edf3ff','data-it-observed':'true'}));segment=[];};
+ for(const p of observed){if(p.value===null){flush();continue;}if(segment.length&&ms(p.date)-ms(segment.at(-1).date)>7*86400000)flush();segment.push(p);}flush();
+ for(const p of points){
+  const c=colors[r.groups.indexOf(p.groupId)%colors.length],yy=y(p.value),a=p.start<from?from:p.start,z=p.end>to?to:p.end,clipped=a!==p.start||z!==p.end,node=svg('g',{'data-it-target':p.id,'data-it-original-start':p.start,'data-it-original-end':p.end,'data-it-visible-start':a,'data-it-visible-end':z,role:'button',tabindex:0,'aria-pressed':String($('itDetail').dataset.itDetailId===p.id),'aria-label':p.institution+' '+targetLabel(p)+' '+originalValue(p)+' 포인트'+(clipped?' · 표시 범위에서 일부만 표시':'')});
+  if(p.start===p.end){node.append(svg('circle',{cx:x(p.start),cy:yy,r:5,fill:c,stroke:'#101b30','stroke-width':1}));}
+  else {node.append(svg('line',{x1:x(a),x2:x(z),y1:yy,y2:yy,stroke:c,'stroke-width':5,'stroke-linecap':'round'}));}
+  node.append(svg('title',{},p.institution+' · '+targetLabel(p)+' · '+originalValue(p)+' 포인트 · '+p.scenario+(clipped?' · 원래 기간 '+p.start+' ~ '+p.end+' 중 표시범위 일부':'')));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
+ }
+ const viewport=line(root,'div');viewport.className='it-chart-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','기관 목표지수 그래프 · 좁은 화면에서 좌우 이동');viewport.append(g);line(root,'p','좁은 화면에서는 그래프를 좌우로 이동할 수 있습니다.').className='muted institution-scroll-hint';line(root,'p','흰 실선: 입력 관측지수 · 세로 점선: 조회 기준일 · 음영: 기준일 이후 전망 영역 (실제 종가 없음) · 점: 정확한 목표일 · 가로 범위: 월/연 단위 목표기간 (가격 경로 아님, 일부만 표시될 수 있음) · 결측 또는 7일 초과 공백은 연결하지 않음 (거래일 미검증)').className='muted';
+}
 function draw(r){
  for(const id of ['itChart','itRows','itDetail'])$(id).replaceChildren();delete $('itDetail').dataset.itDetailId;
  $('itStatus').textContent='입력 목표 전망 '+r.selectedGroups.length+'/'+r.groups.length+'개 금융그룹 · 표시 '+r.points.length+'건 · 비교 제외 '+r.excluded.length+'건 · 독립 검증 0개';
- if(!r.selectedGroups.length)line($('itChart'),'p','선택한 기관 전망 없음 · 입력 관측지수는 유지');
- const observed=r.observed.filter(p=>p.value!==null),values=[...observed.map(p=>p.value),...r.points.map(p=>p.value)];
- const context=line($('itChart'),'p','조회 기준일 (UTC) '+r.today+' · 실제 종가가 아닌 조회 경계');context.dataset.itCutoffContext=r.today;
- const coverage=line($('itChart'),'p',observed.length?'입력 관측지수 '+observed[0].date+' ~ '+observed.at(-1).date+' · 유효 '+observed.length+'건 · 최근 입력 종가 '+String(observed.at(-1).value)+' 포인트 · 독립 검증 전':'비교용 지수 종가 미확보');coverage.dataset.itObservedCoverage='true';
- if(!values.length){line($('itRows'),'tr','').append(Object.assign(document.createElement('td'),{colSpan:5,textContent:'표시할 목표값 없음'}));return;}
- const dates=[r.today,...observed.map(p=>p.date),...r.points.flatMap(p=>[p.start,p.end])].map(d=>ms(d)),loT=Math.min(...dates),hiT=Math.max(...dates),hi=Math.max(...values),lo=Math.min(...values);
- const x=d=>loT===hiT?195:55+288*(ms(d)-loT)/(hiT-loT),y=v=>hi===lo?105:190-162*((v-lo)/(hi-lo));
- const g=svg('svg',{viewBox:'0 0 360 225',role:'img','aria-label':'입력 지수 실선과 기관별 원발표 목표시점 점 또는 기간 범위'});
- const todayX=x(r.today);if(hiT>ms(r.today))g.append(svg('rect',{x:todayX,y:18,width:343-todayX,height:172,fill:'#80b6ff','fill-opacity':.09,'data-it-future-region':'true'}));
- for(const t of [0,.5,1]){const v=lo*(1-t)+hi*t,yy=y(v);g.append(svg('line',{x1:55,x2:343,y1:yy,y2:yy,stroke:'#536785'}),svg('text',{x:51,y:yy+3,'text-anchor':'end','font-size':10,fill:'#bac8df'},fmt(v)));}
- const cutoffLine=svg('line',{x1:todayX,x2:todayX,y1:18,y2:190,stroke:'#bac8df','stroke-dasharray':'3 4','data-it-cutoff':r.today});cutoffLine.append(svg('title',{},'조회 기준일 (UTC) '+r.today));g.append(cutoffLine);
- for(const [t,anchor] of [[0,'start'],[.5,'middle'],[1,'end']]){if(loT===hiT&&t!==.5)continue;const d=new Date(loT+(hiT-loT)*t).toISOString().slice(0,10);g.append(svg('text',{x:55+288*t,y:210,'font-size':10,fill:'#bac8df','text-anchor':anchor},d));}
- let segment=[];const flush=()=>{if(segment.length>1)g.append(svg('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),stroke:'#edf3ff','stroke-width':2.4,fill:'none','data-it-observed':'true'}));else if(segment.length)g.append(svg('circle',{cx:x(segment[0].date),cy:y(segment[0].value),r:3,fill:'#edf3ff','data-it-observed':'true'}));segment=[];};
- for(const p of r.observed){if(p.value===null){flush();continue;}if(segment.length&&ms(p.date)-ms(segment.at(-1).date)>7*86400000)flush();segment.push(p);}flush();
  for(const p of r.points){
-  const c=colors[r.groups.indexOf(p.groupId)%colors.length],yy=y(p.value),node=svg('g',{'data-it-target':p.id,role:'button',tabindex:0,'aria-pressed':'false','aria-label':p.institution+' '+targetLabel(p)+' '+originalValue(p)+' 포인트'});
-  if(p.start===p.end){node.append(svg('circle',{cx:x(p.start),cy:yy,r:5,fill:c,stroke:'#101b30','stroke-width':1}));}
-  else {node.append(svg('line',{x1:x(p.start),x2:x(p.end),y1:yy,y2:yy,stroke:c,'stroke-width':5,'stroke-linecap':'round'}));}
-  node.append(svg('title',{},p.institution+' · '+targetLabel(p)+' · '+originalValue(p)+' 포인트 · '+p.scenario));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
   const tr=line($('itRows'),'tr');tr.dataset.itRow=p.id;const name=line(tr,'td'),b=line(name,'button',p.institution);b.type='button';b.className='it-detail-button';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',p.institution+' '+targetLabel(p)+' '+p.scenario+' 상세');b.onclick=()=>showDetail(p);
   for(const v of [targetLabel(p)+' · '+p.scenario,originalValue(p),p.change===null?'—':fmt(p.change)])line(tr,'td',v);
   const time=line(line(tr,'td'),'time',p.publishedAt);time.dateTime=p.publishedAt;
  }
- const viewport=line($('itChart'),'div');viewport.className='it-chart-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','기관 목표지수 그래프 · 좁은 화면에서 좌우 이동');viewport.append(g);line($('itChart'),'p','좁은 화면에서는 그래프를 좌우로 이동할 수 있습니다.').className='muted institution-scroll-hint';line($('itChart'),'p','흰 실선: 입력 관측지수 · 세로 점선: 조회 기준일 · 음영: 기준일 이후 전망 영역 (실제 종가 없음) · 점: 정확한 목표일 · 가로 범위: 월/연 단위 목표기간 (가격 경로 아님) · 결측 또는 7일 초과 공백은 연결하지 않음 (거래일 미검증)').className='muted';
  if(!r.points.length){const tr=line($('itRows'),'tr');const td=line(tr,'td','선택한 목표 전망 없음');td.colSpan=5;}
+ const dates=[r.today,...r.observed.filter(p=>p.value!==null).map(p=>p.date),...r.points.flatMap(p=>[p.start,p.end])].sort(),a=dates[0],z=dates.at(-1),root=$('itChart');
+ // Avoid allocating arbitrary long calendar ranges for rare outlier target dates. Preserve the full chart.
+ if((ms(z)-ms(a))/86400000+1>12000){line(root,'p','목표기간이 12,000일을 초과하여 전체 표시 유지 · 개별 목표 필터로 범위를 축소할 수 있습니다.');const surface=line(root,'div');drawWindow(r,surface,a,z);return;}
+ mountEventRange(root,calendarRangeRows(a,z),[],{},{coordinateLabel:'달력일 좌표 (관측값 아님)',description:'화면 표시기간만 조절합니다. 발표 기준일·선택 금융그룹·전체 전망표·원발표 목표기간과 수치를 변경하지 않습니다.',renderChart:(surface,shown)=>drawWindow(r,surface,shown[0].date,shown.at(-1).date)});
 }
 function refresh(){
  if(!last)return;
