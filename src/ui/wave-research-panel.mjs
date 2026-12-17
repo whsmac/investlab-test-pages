@@ -1,6 +1,9 @@
+import {drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
+import {readLongResearchEventContext,openLongResearchEventPopup,subscribeLongResearchEvents} from './phase2-long-history-panel.mjs';
 import {MAX_WAVE_FILE,sampleWaveInput,waveView} from './wave-view.mjs';
 const $=id=>document.getElementById(id),svgNS='http://www.w3.org/2000/svg';
-let packet=null,mode=null,generation=0;
+let packet=null,mode=null,generation=0,refreshWaveEvents=null;
+subscribeLongResearchEvents(()=>refreshWaveEvents?.());
 const status=s=>{$('waveStatus').textContent=s;};
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const svg=(tag,attrs)=>{const e=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
@@ -8,19 +11,21 @@ const num=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:
 const bool=v=>v===null||v===undefined?'미확인':v?'조건 해당':'조건 미해당';
 function table(head,rows){const t=node('table'),thead=node('thead'),tr=node('tr');head.forEach(v=>tr.append(node('th',v)));thead.append(tr);t.append(thead);const body=node('tbody');for(const row of rows){const r=node('tr');row.forEach(v=>r.append(node('td',String(v??'미확인'))));body.append(r);}t.append(body);return t;}
 function chart(v){
- const root=$('waveChart');root.replaceChildren();const valid=v.visible.filter(r=>r.close!==null);
+ const root=$('waveChart');root.replaceChildren();refreshWaveEvents=null;$('waveMarketEvents').hidden=true;$('waveMarketEventList').replaceChildren();const valid=v.visible.filter(r=>r.close!==null);
  if(!valid.length){root.append(node('p','표시할 완료 봉 없음'));return;}
  const lo=Math.min(...valid.map(r=>r.close)),hi=Math.max(...valid.map(r=>r.close)),span=Math.max(hi-lo,hi*.001),x=i=>42+i*650/Math.max(1,v.visible.length-1),y=p=>190-(p-lo)/span*145;
  const s=svg('svg',{viewBox:'0 0 740 230',role:'img','aria-label':'종가와 확정 고점·저점, 발생일 기준. 미래 경로 없음.'});
  for(let i=0;i<4;i++){const p=lo+span*i/3,yy=y(p);s.append(svg('line',{x1:42,y1:yy,x2:692,y2:yy,stroke:'#536785','stroke-opacity':.45}));const t=svg('text',{x:38,y:yy+4,'text-anchor':'end',fill:'#b2bfd5','font-size':10});t.textContent=num(p);s.append(t);}
  let path='',started=false;
  v.visible.forEach((r,i)=>{if(r.close===null){started=false;return;}path+=(started?'L':'M')+x(i)+' '+y(r.close)+' ';started=true;});
- s.append(svg('path',{d:path,stroke:'#80b6ff','stroke-width':2,fill:'none'}));
+ s.append(svg('path',{'data-wave-price-path':'true',d:path,stroke:'#80b6ff','stroke-width':2,fill:'none'}));
  const ix=new Map(v.visible.map((r,i)=>[r.date,i]));
  for(const p of v.pivots){const c=svg('circle',{cx:x(ix.get(p.date)),cy:y(p.close),r:3.5,fill:p.kind==='HIGH'?'#f2bd68':'#86efac'}),title=svg('title',{});title.textContent=p.date+' / 확인 '+p.confirmedDate;c.append(title);s.append(c);}
  if(v.provisional&&ix.has(v.provisional.date)){const p=v.provisional;s.append(svg('circle',{cx:x(ix.get(p.date)),cy:y(p.close),r:5,fill:'none',stroke:'#edf2ff','stroke-width':2}));}
  for(const [i,anchor] of [[0,'start'],[v.visible.length-1,'end']]){const t=svg('text',{x:x(i),y:215,'text-anchor':anchor,fill:'#b2bfd5','font-size':11});t.textContent=v.visible[i].date;s.append(t);}
- root.append(s);
+ const layer=svg('g',{'data-wave-event-layer':v.frame});s.append(layer);
+ const viewport=node('div');viewport.className='wave-chart-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','완료 봉 파동 그래프');viewport.append(s);root.append(viewport);
+ if(mode==='local'&&v.asOf){const exactValid=new Set(valid.map(r=>r.date));$('waveMarketEvents').hidden=false;refreshWaveEvents=()=>{layer.replaceChildren();const list=$('waveMarketEventList');list.replaceChildren();const context=readLongResearchEventContext(v.ticker,v.visible,v.asOf);$('waveMarketEventStatus').textContent=context.packetCount?'현재 '+v.frame+' 완료 봉 표시범위 사건 후보 '+context.total+'건 · 같은 날짜의 유효 종가가 있는 봉만 점으로 표시'+(context.total>100?' · 최초 100건 목록':''):'상단 장기 지수 그래프의 사건 자료 미연결';for(const e of context.events){const button=node('button',e.date+' · '+({decline:'급락 후보',surge:'급등 후보',weekly_below:'주봉 하향 교차',weekly_above:'주봉 상향 교차'})[e.kind]+' · '+(exactValid.has(e.date)?'일치 관측 봉':'동일 날짜 유효 봉 미확보 · 목록만'));button.type='button';button.dataset.waveEventRef=e.key;button.onclick=()=>openLongResearchEventPopup(e);list.append(button);}drawHistoricalEventMarkers(layer,context.markers.filter(e=>exactValid.has(e.date)),d=>exactValid.has(d)?x(ix.get(d)):null,26,190,(e,group)=>openLongResearchEventPopup(e,group));};refreshWaveEvents();}
 }
 function render(){
  if(!packet)return;
@@ -36,7 +41,7 @@ function render(){
  $('waveEvents').replaceChildren(v.events.length?table(['발생일','조건','기준 확인일'],v.events.map(e=>[e.date,({REJECTED_BELOW_RESISTANCE:'고점 돌파 실패',FAILED_BREAKOUT:'돌파 후 하락',RISING_SUPPORT_BREAK:'상승 지지선 이탈',BELOW_SUPPORT_AT_FIRST_OBSERVATION:'최초 관측부터 지지선 아래'})[e.kind]??e.kind,e.referenceConfirmedDate])):node('p','관측된 조건 없음 — 위험 없음으로 해석하지 않음'));
  }catch{reset('분석 불가 — 자료 형식 또는 범위 확인');}
 }
-function reset(message='자료 없음 — 위험판단 불가'){generation++;packet=null;mode=null;$('waveResults').hidden=true;$('waveFile').value='';$('waveConsent').checked=false;for(const id of ['waveChart','waveMetrics','wavePivots','waveImpulse','waveEvents'])$(id).replaceChildren();$('waveCoverage').textContent='';status(message);}
+function reset(message='자료 없음 — 위험판단 불가'){generation++;packet=null;mode=null;refreshWaveEvents=null;$('waveMarketEvents').hidden=true;$('waveMarketEventList').replaceChildren();$('waveMarketEventStatus').textContent='';$('waveResults').hidden=true;$('waveFile').value='';$('waveConsent').checked=false;for(const id of ['waveChart','waveMetrics','wavePivots','waveImpulse','waveEvents'])$(id).replaceChildren();$('waveCoverage').textContent='';status(message);}
 $('waveSample').addEventListener('click',()=>{reset();packet=sampleWaveInput($('waveTicker').value);mode='sample';render();});
 $('waveClear').addEventListener('click',()=>reset());
 for(const id of ['waveFrame','waveThreshold'])$(id).addEventListener('change',render);

@@ -7,7 +7,11 @@ const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
 const labels={optimistic:'낙관',base:'기준',pessimistic:'비관'},colors={optimistic:'#61d7a8',base:'#e9b66e',pessimistic:'#f38b9e'};
 const el=(tag,attrs={},value)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
-let history=null,scenario=null,loadId=0,forecastPacket=null,forecastLoad=0;const historicalEvents=mountHistoricalEventOverlay($('longEventOverlay'),render);
+let history=null,scenario=null,loadId=0,forecastPacket=null,forecastLoad=0;const eventConsumers=new Set(),historicalEvents=mountHistoricalEventOverlay($('longEventOverlay'),()=>{render();for(const notify of eventConsumers)notify();});
+// Same in-memory anchor consent and filters, but independent date scope for additional local charts.
+export function readLongResearchEventContext(ticker,rows,cutoff){return historicalEvents.readContext(ticker,rows,cutoff);}
+export function openLongResearchEventPopup(e,group=[e]){historicalEvents.openPopup(e,group);}
+export function subscribeLongResearchEvents(notify){eventConsumers.add(notify);return ()=>eventConsumers.delete(notify);}
 const panel=document.createElement('details');panel.id='lhModelOverlay';
 const add=(p,t,txt='')=>{const n=document.createElement(t);n.textContent=txt;p.append(n);return n;};
 add(panel,'summary','과거 INVESTLAB 전망 겹쳐보기 · 로컬 자료');
