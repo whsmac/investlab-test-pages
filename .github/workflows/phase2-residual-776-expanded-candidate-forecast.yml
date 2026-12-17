@@ -1,0 +1,21 @@
+name: Phase 2 residual 776 expanded candidate forecast
+on:
+  push:
+    branches:
+      - ci/phase2-residual-776-expanded-candidate-forecast-20261218
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-candidate-reference-display.test.mjs tests/phase2-event-candidate-references.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/expanded-candidate-forecast.browser.test.mjs tests/forecast-view.browser.test.mjs
+      - run: node --test tests/expanded-candidate-window-scope.browser.test.mjs tests/expanded-candidate-overview.browser.test.mjs
