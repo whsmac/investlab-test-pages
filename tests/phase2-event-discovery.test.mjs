@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {discoverMoves,eventCountMatrix,movingAverageEvents,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../src/analysis/phase2-event-discovery.mjs';
+import {discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,EVENT_MAS,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../src/analysis/phase2-event-discovery.mjs';
 const rows=(prices,start='2020-01-01')=>prices.map((close,i)=>({date:new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10),close}));
 const opts={ticker:'NDX',from:'2020-01-01',to:'2020-12-31'};
 test('1-day return uses previous close, both thresholds preserved but one cluster',()=>{const r=discoverMoves(rows([100,94,95,101,100]),{...opts,windows:[1],thresholds:[3,5]});assert.equal(r.hits.length,4);assert.equal(r.events.length,2);assert.equal(r.events.find(x=>x.direction==='down').hits.length,2);assert.ok(Math.abs(r.events.find(x=>x.direction==='down').strongestReturnPct+6)<1e-8);});
@@ -165,4 +165,15 @@ test('731 36-month requested focus remains distinct from actual numeric observat
  assert.equal(from,'2021-04-30');assert.deepEqual(describeEventResearchCoverage(r,{from,to:'2024-04-30'}),{from,to:'2024-04-30',firstObservation:'2021-04-30',lastObservation:'2024-04-29',observations:2,missingOrBoundaryMarkers:1,fromBeforeFirst:false,toAfterLast:true,calendarVerified:false,sourceVerified:false});
  const empty=describeEventResearchCoverage(r,{from:'2021-05-01',to:'2021-05-02'});assert.equal(empty.observations,0);assert.equal(empty.firstObservation,null);assert.equal(empty.missingOrBoundaryMarkers,1);assert.equal(empty.fromBeforeFirst,null);
  assert.throws(()=>describeEventResearchCoverage(r,{from:'1999-12-31',to:'2024-04-30'}));
+});
+
+test('737 shared MA display and event algorithm respects all windows, 2000 cutoff, null and long date boundaries',()=>{
+ const before=rows(Array(10).fill(999),'1999-12-22'),first=rows(Array.from({length:280},(_,i)=>100+i),'2000-01-01'),second=rows(Array.from({length:260},(_,i)=>500+i),'2001-01-01'),third=rows([null,900,901,902,903,904,905],'2001-09-18'),all=[...before,...first,...second,...third];
+ const display=displayEventMovingAverages(all,EVENT_MAS),events=movingAverageEvents(all,{ticker:'NDX',from:first[0].date,to:third.at(-1).date,periods:EVENT_MAS});
+ assert.equal(display[0].date,'2000-01-01');assert.equal(display[0].ma5,null);assert.equal(display.find(r=>r.date===second[0].date).gapBefore,true);
+ for(const x of events.series){const d=display.find(r=>r.date===x.date);for(const n of EVENT_MAS)assert.equal(d['ma'+n],x.ma[n]);}
+ for(const group of [first,second]){const last=display.find(r=>r.date===group.at(-1).date);for(const n of EVENT_MAS)assert.equal(last['ma'+n],group.slice(-n).reduce((s,r)=>s+r.close,0)/n);}
+ const early=display.find(r=>r.date===second[3].date);assert.equal(early.ma5,null);assert.equal(early.ma240,null);
+ assert.equal(display.find(r=>r.date===third[0].date).close,null);assert.equal(display.find(r=>r.date===third[1].date).gapBefore,true);assert.equal(display.at(-1).ma5,903);
+ const crop=events.series.filter(r=>r.date>=second[250].date);assert.ok(crop.length);assert.equal(crop[0].ma[240],display.find(r=>r.date===crop[0].date).ma240);
 });

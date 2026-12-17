@@ -496,3 +496,16 @@ test('736 actual event graph calendar axis and automatic visible Y-axis on long 
  await p.setViewportSize({width:390,height:850});await check(20,40);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+test('737 event chart all moving averages are crop-invariant and restart after actual input gap',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:850}});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
+ const sample=Array.from({length:335},(_,i)=>({date:new Date(Date.UTC(2020,0,i+1+(i>=300?12:0))).toISOString().slice(0,10),close:100+i}));const fixture={...data,asOf:sample.at(-1).date,requestedFrom:sample[0].date,series:{...data.series,NDX:{...data.series.NDX,rows:sample,count:sample.length,first:sample[0].date,last:sample.at(-1).date}}};
+ await p.locator('#file').setInputFiles({name:'synthetic-gap.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#edMA').selectOption('all');
+ const g=p.locator('#edChart .event-range').first(),detail=g.locator('.event-range-surface p[aria-live="polite"]'),choose=async(a,z)=>{await g.locator('input[type=date]').first().fill(sample[a].date);await g.locator('input[type=date]').last().fill(sample[z].date);await g.getByRole('button',{name:'기간 적용'}).click();};
+ const read=async()=>{const s=await detail.innerText();return [5,10,20,50,60,120,200,240].map(n=>{const m=s.match(new RegExp('(?:^| / )'+n+'일선 ([0-9,.]+|미확인)'));assert.ok(m,s);return m[1]==='미확인'?null:Number(m[1].replaceAll(',',''));});};
+ await choose(0,299);const expected=[5,10,20,50,60,120,200,240].map(n=>Number((sample.slice(300-n,300).reduce((s,r)=>s+r.close,0)/n).toFixed(1)));assert.deepEqual(await read(),expected);await choose(290,299);assert.deepEqual(await read(),expected);
+ await choose(295,305);assert.equal((await g.locator('[data-series="close"]').getAttribute('d')).match(/M/g).length,2);assert.deepEqual(await read(),[403,null,null,null,null,null,null,null]);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await browser.close();}
+});
