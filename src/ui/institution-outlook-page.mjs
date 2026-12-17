@@ -100,7 +100,7 @@ function renderHistory(opts){
    // Labels are display-only; retain chronological x coordinates and engine-computed deltas.
    const lanes=[],labels=[];
    for(const e of numeric){
-    const value=fmt(e.record.value)+(e.record.unit==='return_pct'?'%':' 포인트');
+    const value=String(e.record.value)+(e.record.unit==='return_pct'?'%':' 포인트');
     const unit=e.changeUnit==='percentage-points'?'%p':e.changeUnit==='points'?' 포인트':null;
     const label=!e.ambiguous&&Number.isFinite(e.change)&&unit?(e.change>0?'+':'')+fmt(e.change)+unit:null;
     const w=Math.min(460,Math.max(56,Math.max(value.length,label?.length??0)*12+10)),x=Math.max(w/2+4,Math.min(476-w/2,xFor(e)));
@@ -545,7 +545,7 @@ $('institutionConversionDate').onchange=renderUnitConversion;$('institutionConve
 function renderConversionChart(root,r,mode){
  const region=line(root,'section','');region.id='institutionConversionChart';
  line(region,'h4','동일 발표자료 환산값 비교 그래프');
- line(region,'p','발표일 순으로 비교 · 행 간 간격은 시간 간격이 아닙니다. 파란 점은 원발표 목표지수, 녹색 점은 로컬 환산값입니다. 보류 자료는 점을 그리지 않습니다. 모든 원발표 상세는 아래에 유지됩니다.');
+ line(region,'p','발표일 순으로 비교 · 행 간 간격은 시간 간격이 아닙니다. 파란 점은 원발표 목표지수, 녹색 점은 로컬 환산값입니다. 각 행에 원발표 값·기준과 환산값을 함께 표시합니다. 변경폭은 동일 원발표 비교 기준의 직전 유일 발표에서 두 값 모두 환산 가능한 경우만 표시합니다 (수익률 %p, 지수 포인트). 보류 자료는 점을 그리지 않습니다. 모든 원발표 상세는 아래에 유지됩니다.');
  const rows=r.rows.slice().sort((a,b)=>Date.parse(a.record.publishedAt)-Date.parse(b.record.publishedAt)||a.record.id.localeCompare(b.record.id)),pageSize=12;
  const controls=line(region,'div','');controls.className='buttons';
  const prev=line(controls,'button','이전 발표');prev.type='button';const next=line(controls,'button','다음 발표');next.type='button';const status=line(region,'p','');status.setAttribute('aria-live','polite');
@@ -553,17 +553,22 @@ function renderConversionChart(root,r,mode){
  const getValue=x=>mode==='return_pct'?x.commonReturn:x.impliedTarget,unit=mode==='return_pct'?'%':' 포인트',all=rows.map(getValue).filter(Number.isFinite);
  const lo=all.length?Math.min(...all):0,hi=all.length?Math.max(...all):0;let page=0;
  function draw(){
- chart.replaceChildren();const start=page*pageSize,items=rows.slice(start,start+pageSize),height=68+items.length*48;
+ chart.replaceChildren();const start=page*pageSize,items=rows.slice(start,start+pageSize),height=68+items.length*78;
  prev.disabled=page===0;next.disabled=start+pageSize>=rows.length;status.textContent='발표 '+(items.length?start+1:0)+'~'+(start+items.length)+' / '+rows.length+'건 · 전체 환산 가능 '+all.length+'건';
  const g=svg('svg',{viewBox:'0 0 680 '+height,role:'img','aria-label':'발표별 '+(mode==='return_pct'?'공통 기준 예상수익률':'목표지수')+' 점 비교'});
  const xFor=v=>lo===hi?405:270+270*((v-lo)/(hi-lo));
  if(all.length){for(const t of lo===hi?[0]:[0,.5,1]){const v=lo*(1-t)+hi*t,x=xFor(v);g.append(svg('line',{x1:x,x2:x,y1:34,y2:height-16,stroke:'#536785','stroke-dasharray':'2 4'}),svg('text',{x,y:22,'text-anchor':'middle',fill:'#bac8df','font-size':12},fmt(v)+unit));}}
  for(const [i,item] of items.entries()){
- const d=item.record,v=getValue(item),y=51+i*48,group=svg('g',{'data-conversion-chart-id':d.id});
+ const d=item.record,v=getValue(item),y=51+i*78,group=svg('g',{'data-conversion-chart-id':d.id});
  const short=s=>s.length>20?s.slice(0,19)+'…':s;
- group.append(svg('text',{x:10,y,fill:'#edf3ff','font-size':14},short(d.institution)+' · '+d.target),svg('text',{x:10,y:y+17,fill:'#bac8df','font-size':12},d.publishedAt.slice(0,10)+' · '+short(d.scenario)),svg('title',{},d.institution+' · '+d.target+' · '+d.scenario+' · '+d.publishedAt+' · '+d.id));
+ group.append(svg('text',{x:10,y,fill:'#edf3ff','font-size':14},short(d.institution)+' · '+d.target),svg('text',{x:10,y:y+17,fill:'#bac8df','font-size':12},new Date(Date.parse(d.publishedAt)).toISOString().slice(0,10)+' (UTC) · '+short(d.scenario)),svg('title',{},d.institution+' · '+d.target+' · '+d.scenario+' · '+d.publishedAt+' · '+d.id));
+ const originalText='원발표 '+String(d.value)+(d.unit==='return_pct'?'%':' 포인트');
+ group.append(svg('text',{x:10,y:y+34,fill:'#edf3ff','font-size':12,'data-conversion-chart-original-value':d.id},originalText));
+ if(d.unit==='return_pct')group.append(svg('text',{x:10,y:y+50,fill:'#bac8df','font-size':11,'data-conversion-chart-original-base':d.id},'원발표 기준 '+(d.baseDate===null?'미제공':d.baseDate+' · '+String(d.baseValue)+' 포인트')));
  if(Number.isFinite(v)){const x=xFor(v),original=mode==='index_points'&&item.targetStatus==='original-index';group.append(svg('circle',{cx:x,cy:y,r:5,fill:original?'#80b6ff':'#74d5b4','data-conversion-chart-point':d.id,'data-conversion-chart-origin':original?'original':'derived'}),svg('text',{x:670,y,'text-anchor':'end',fill:'#edf3ff','font-size':14,'data-conversion-chart-value':d.id},fmt(v)+unit),svg('text',{x:670,y:y+17,'text-anchor':'end',fill:'#bac8df','font-size':12},original?'원발표':'로컬 환산'));}
  else group.append(svg('text',{x:670,y,'text-anchor':'end',fill:'#bac8df','font-size':14,'data-conversion-chart-withheld':d.id},'환산 보류'));
+ const delta=mode==='return_pct'?item.commonReturnChange:item.targetChange;
+ if(Number.isFinite(delta))group.append(svg('text',{x:670,y:y+34,'text-anchor':'end',fill:'#edf3ff','font-size':13,'data-conversion-chart-change':d.id,'data-conversion-previous':item.previousRecordId},(delta>0?'+':'')+fmt(delta)+(mode==='return_pct'?'%p':' 포인트')));
  g.append(group);
  }
  chart.append(g);

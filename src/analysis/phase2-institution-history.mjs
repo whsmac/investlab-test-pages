@@ -1,5 +1,5 @@
 // D5/D6: local supplied statements, not independently verified forecasts or empirical performance.
-import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
+import {readInstitutionPacket,afterInstitutionTarget} from './phase2-institution-outlook.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 import {splitEventRows} from './phase2-event-discovery.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
@@ -26,7 +26,7 @@ export function buildInstitutionHistory(records,{asOf,ticker,unit='index_points'
   if(lower!==null&&!slots.some(s=>s.timestamp>=lower))continue;
   const first=slots[0],last=slots.at(-1),sample=list[0],knownBaseline=unit!=='return_pct'||sample.baseDate!==null&&actual.has(sample.baseDate)&&Math.abs(actual.get(sample.baseDate)-sample.baseValue)<=1e-8*Math.max(1,sample.baseValue);
   const entries=slots.flatMap((s,i)=>s.records.map(r=>{
-   const prev=slots[i-1],delta=numeric(r)&&s.records.length===1&&prev?.records.length===1&&(unit!=='return_pct'||r.baseDate!==null)?r.value-prev.records[0].value:null;
+   const prev=slots[i-1],p=prev?.records[0],priorDay=p?new Date(prev.timestamp).toISOString().slice(0,10):null,delta=numeric(r)&&s.records.length===1&&prev?.records.length===1&&!afterInstitutionTarget(r)&&!afterInstitutionTarget(p)&&(unit!=='return_pct'||r.baseDate!==null&&r.baseDate<priorDay)?r.value-p.value:null;
    let outcomeStatus='target-precision-unresolved',actualValue=null,error=null;
    if(!numeric(r))outcomeStatus='qualitative';
    else if(r.precision==='day'){
