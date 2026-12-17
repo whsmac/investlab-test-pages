@@ -1,0 +1,22 @@
+name: Residual 735 mobile chart (NO DEPLOY)
+on:
+  push:
+    branches: ['ci/phase2-residual-735-mobile-chart-20261217']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/phase2-event-range-chart.mjs && node --test tests/phase2-display-range.test.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+          node --test --test-name-pattern='735 actual' tests/market-inflection.browser.test.mjs

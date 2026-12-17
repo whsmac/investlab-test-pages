@@ -465,3 +465,23 @@ test('734 mobile local price path windows and consent clearing',async()=>{
  await p.locator('#mcConsent').uncheck();assert.equal(await p.locator('#mcPricePaths').count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+test('735 actual emulated touchscreen pan pinch and fullscreen landscape',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');await p.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#evtTab1').click();
+ const g=p.locator('#edChart .event-range').first(),surface=g.locator('.event-range-surface'),start=g.locator('input[type=date]').first(),end=g.locator('input[type=date]').last(),size=async()=>Number((await g.getByRole('status').innerText()).match(/(\d+) 입력 관측점/)[1]);
+ await start.fill(rows[20].date);await end.fill(rows[59].date);await g.getByRole('button',{name:'기간 적용'}).click();assert.equal(await size(),40);
+ const scope=await p.locator('#edScopeMonths').inputValue(),list=await p.locator('#edListMonths').inputValue();
+ const session=await c.newCDPSession(p);const touch=async(type,pts)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y,id])=>({x,y,id}))});const box=async()=>{await surface.scrollIntoViewIfNeeded();const z=await surface.boundingBox();return {x:z.x,y:Math.max(5,z.y)+Math.min(z.height,innerHeightSafe())*.4,w:z.width};};function innerHeightSafe(){return 350;}
+ const pan=async cancelled=>{const z=await box();await touch('touchStart',[[z.x+z.w*.75,z.y,1]]);await touch('touchMove',[[z.x+z.w*.25,z.y,1]]);await touch(cancelled?'touchCancel':'touchEnd',[]);};
+ const pinch=async(out)=>{const z=await box(),a=out?.12:.28,b=out?.28:.12,cx=z.x+z.w*.5;await touch('touchStart',[[cx-z.w*a,z.y,1],[cx+z.w*a,z.y,2]]);await touch('touchMove',[[cx-z.w*b,z.y,1],[cx+z.w*b,z.y,2]]);await touch('touchEnd',[]);};
+ const old=await start.inputValue();assert.equal(await surface.getAttribute('data-gesture'),'off');await pan(false);assert.equal(await start.inputValue(),old);
+ await g.getByRole('button',{name:'그래프 조작 켜기'}).click();assert.equal(await surface.evaluate(n=>getComputedStyle(n).touchAction),'none');await pan(true);assert.equal(await start.inputValue(),old);await pan(false);assert.ok((await start.inputValue())>old);assert.equal(await size(),40);
+ await pinch(true);const small=await size();assert.ok(small<40);await pinch(false);assert.ok((await size())>small);
+ const dates=[await start.inputValue(),await end.inputValue()];assert.equal(await p.locator('#edScopeMonths').inputValue(),scope);assert.equal(await p.locator('#edListMonths').inputValue(),list);
+ const full=g.getByRole('button',{name:'전체화면 / 닫기'});await full.click();await p.waitForFunction(()=>document.querySelector('#edChart .event-range button[aria-pressed="true"]')&&[...document.querySelectorAll('#edChart .event-range button')].some(b=>b.textContent==='전체화면 / 닫기'&&b.getAttribute('aria-pressed')==='true'));await full.click();assert.equal(await full.getAttribute('aria-pressed'),'false');
+ await g.evaluate(n=>{n.requestFullscreen=()=>Promise.reject(Error('synthetic unsupported'));});await full.click();assert.match(await g.getAttribute('class'),/range-expanded/);await p.setViewportSize({width:844,height:390});assert.equal(await p.evaluate(()=>matchMedia('(orientation: landscape)').matches),true);assert.equal(await g.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);assert.deepEqual([await start.inputValue(),await end.inputValue()],dates);
+ await full.press('Escape');assert.doesNotMatch(await g.getAttribute('class'),/range-expanded/);assert.equal(await full.getAttribute('aria-pressed'),'false');assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await browser.close();}
+});
