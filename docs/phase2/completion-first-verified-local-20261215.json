@@ -12936,6 +12936,51 @@
       "remaining": [
         "Other modules and completed wave bars, source verification, permanent registry and physical acceptance remain separate."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "771 reuses separately consented expanded candidate reference packet in local daily/weekly/monthly completed wave view, rechecks full original daily price prefix independently, withholds later-ending record, markers only exact valid completed bar dates and other candidates list-only, separate legacy/expanded layers and filters, asynchronous stale suppression, sample-mode isolation. No wave metrics, models or forecasts altered.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/expanded-candidate-history-overlay.mjs",
+          "blob": "b7e8611474937b486da09f75217f2ae0d0f74d73"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "367009b6efee05e57ab17814c916f75faffed96b"
+        },
+        {
+          "path": "src/ui/wave-research-panel.mjs",
+          "blob": "be6d662f01a714ea44c7e1ae62b99fa18bda8580"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "1fbedf30aeaade26e81e60f8e11ae5a5a0d292ff"
+        },
+        {
+          "path": "tests/expanded-candidate-wave.browser.test.mjs",
+          "blob": "bba7464eb5f40848ee0f6f55aa62632a6ffcb456"
+        },
+        {
+          "path": "docs/phase2/research/residual-771-expanded-candidate-completed-wave-20261218.md",
+          "blob": "360a1ba70a152d628ed99dcdeb032c1eb077d391"
+        }
+      ],
+      "ci": {
+        "runId": 50114412644,
+        "jobId": 154519662111,
+        "test": "Exact candidate c191cf06c887bc76d3ceb3ed16038f7f2a78166b; 13 unit + 3 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other modules, verified sources, permanent registry and physical acceptance remain separate."
+      ]
     }
   ],
   "routingReconciliation": {
