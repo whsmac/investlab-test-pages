@@ -8,7 +8,8 @@ export const NOTEBOOK_FORMAT='INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1';
 export const ACTIONS=Object.freeze(['create','append','complete','reopen','annotate']);
 // Classification is the author's declared statement type, not authentication or adjudication.
 // Direct author annotations are not source evidence or verified claims.
-export const NOTEBOOK_NOTE_KINDS=Object.freeze(['comment','analysis-opinion','hypothesis','additional-info','question','counter-evidence-claim']);
+export const NOTEBOOK_NOTE_KINDS=Object.freeze(['comment','analysis-opinion','hypothesis','additional-info','question','counter-evidence-claim','reference','ai-analysis','research-conclusion']);
+export const NOTEBOOK_REFERENCE_TYPES=Object.freeze(['news','institution-report','youtube','x','other']);
 export const NOTEBOOK_CLAIM_TYPES=Object.freeze(['fact-claim','opinion','hypothesis','verification-result']);
 // Optional declared provenance. Legacy entries remain unclassified; no authorship inference.
 export const NOTEBOOK_DECLARED_ORIGINS=Object.freeze(['user-opinion','ai-analysis']);
@@ -292,8 +293,8 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   }
   if(e.action==='annotate'||Object.hasOwn(e,'noteRef')){
    const n=e.noteRef;
-   req(['create','annotate'].includes(e.action)&&exact(n,['kind','text',...['domainId','relatedDate'].filter(k=>Object.hasOwn(n??{},k))])&&NOTEBOOK_NOTE_KINDS.includes(n.kind)&&note(n.text)&&(!Object.hasOwn(n,'domainId')||domains.has(n.domainId))&&(!Object.hasOwn(n,'relatedDate')||researchEventDay(n.relatedDate)&&instant(n.relatedDate+'T00:00:00Z')<=t)&&e.evidence.length===0&&e.relatedId===null,'작성자 의견 형식 오류 또는 출처 근거/연결과 혼합');
-   req(!old?.versions.some(v=>v.noteRef?.kind===n.kind&&v.noteRef.text===n.text&&v.noteRef.domainId===n.domainId&&v.noteRef.relatedDate===n.relatedDate),'동일 작성자 의견 중복');
+   req(['create','annotate'].includes(e.action)&&exact(n,['kind','text',...['domainId','relatedDate','referenceType','sourceUrl','authorLabel'].filter(k=>Object.hasOwn(n??{},k))])&&NOTEBOOK_NOTE_KINDS.includes(n.kind)&&note(n.text)&&(!Object.hasOwn(n,'domainId')||domains.has(n.domainId))&&(!Object.hasOwn(n,'relatedDate')||researchEventDay(n.relatedDate)&&instant(n.relatedDate+'T00:00:00Z')<=t)&&(!Object.hasOwn(n,'authorLabel')||note(n.authorLabel)&&n.authorLabel.length<=80)&&(n.kind==='reference'?NOTEBOOK_REFERENCE_TYPES.includes(n.referenceType)&&https(n.sourceUrl):!Object.hasOwn(n,'referenceType')&&!Object.hasOwn(n,'sourceUrl'))&&(n.kind!=='ai-analysis'||Object.hasOwn(n,'authorLabel'))&&e.evidence.length===0&&e.relatedId===null,'작성자 의견 형식 오류 또는 출처 근거/연결과 혼합');
+   req(!old?.versions.some(v=>v.noteRef?.kind===n.kind&&v.noteRef.text===n.text&&v.noteRef.domainId===n.domainId&&v.noteRef.relatedDate===n.relatedDate&&v.noteRef.authorLabel===n.authorLabel&&v.noteRef.referenceType===n.referenceType&&v.noteRef.sourceUrl===n.sourceUrl),'동일 작성자 의견 중복');
   }
   if(Object.hasOwn(e,'periodRef')){
    const q=e.periodRef,selected=old?.event??e.event;
