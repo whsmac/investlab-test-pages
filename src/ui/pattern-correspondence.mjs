@@ -1,6 +1,6 @@
 import {drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
-import {drawOhlcv,validOhlc} from './phase2-price-chart.mjs';
-import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {drawOhlcv,validOhlc,updateOhlcvEvents} from './phase2-price-chart.mjs';
+import {drawTrackerChart,updateTrackerHistoricalEvents} from './pilot-tracker-chart.mjs';
 import {REQUESTED_MA_PERIODS as MA_PERIODS} from '../analysis/technical-patterns.mjs';
 import {comparisonGroup,rawChartRows} from './phase2-comparison-axis.mjs';
 import {researchDateTicks,observedChangeText} from './phase2-date-axis.mjs';
@@ -31,7 +31,8 @@ export function drawMappedHistory(root,rows,cases,{recent=false,onSelect,queryRa
  g.setAttribute('tabindex','0');const pointer=e=>{const rect=g.getBoundingClientRect();if(rect.width)pick(Math.round(((e.clientX-rect.left)*w/rect.width-l)/(w-l-r)*(rows.length-1)));};g.addEventListener('pointermove',pointer);g.addEventListener('pointerdown',pointer);g.addEventListener('keydown',e=>{if(e.target===g&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();pick(index+(e.key==='ArrowRight'?1:-1));}});root.append(g,detail);pick(index);
  if(typeof ResizeObserver==='function'&&root.closest('#researchPanel-explore')){const observer=new ResizeObserver(()=>{if(g.parentNode!==root||!root.isConnected){observer.disconnect();return;}const actual=Math.max(260,root.clientWidth);if(root.clientWidth>0&&Math.abs(actual-w)>2)drawMappedHistory(root,rows,cases,{recent,onSelect,queryRange,events,onEventSelect,selectedIndex:index,selectedCaseId:g.querySelector('[data-case][aria-pressed="true"]')?.getAttribute('data-case')??null});});mapObservers.set(root,observer);observer.observe(root);}
 }
-export function showCase(c,features,cases=[c],ticker=''){
+export function updateCaseEventMarkers(events,onEventSelect){for(const id of ['caseCurrent','casePast','caseActualCurrent','caseActualPast'])updateOhlcvEvents($(id),events,onEventSelect);updateTrackerHistoricalEvents($('caseFuture'),events,onEventSelect);}
+export function showCase(c,features,cases=[c],ticker='',{events=[],onEventSelect=()=>{}}={}){
  const comparison=comparisonGroup(c,features,cases,MA_PERIODS);if(!comparison)return;
  const {current:curr,past,normalizedCurrent:x,normalizedPast:y,bounds}=comparison;const priceUnit=['NDX','SPX'].includes(ticker)?'지수 포인트':ticker?'USD':'가격 단위';
  $('caseDetail').hidden=false;$('caseTitle').textContent=c.id+' 상세 비교';$('caseDates').textContent='현재 '+c.queryStart+' ~ '+c.queryEnd+' ↔ 과거 '+c.start+' ~ '+c.end+' · '+curr.length+'거래일 · 거리 '+num(c.distancePct)+' (작을수록 유사)';
@@ -39,10 +40,10 @@ export function showCase(c,features,cases=[c],ticker=''){
  $('pairedDays').replaceChildren();curr.forEach((r,i)=>{const tr=document.createElement('tr');for(const v of [r.date,r.close.toLocaleString('en-US',{maximumFractionDigits:1}),past[i].date,past[i].close.toLocaleString('en-US',{maximumFractionDigits:1})]){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('pairedDays').append(tr);});
  if($('caseRawRows')){$('caseRawRows').replaceChildren();for(const [label,rows] of [['분석 구간',curr],['과거 사례',past]])for(const row of rows){const tr=document.createElement('tr');for(const value of [label,row.date,...(validOhlc(row)?[row.open,row.high,row.low]:[null,null,null]),row.close,...MA_PERIODS.map(n=>row.ma?.[n]),['NDX','SPX'].includes(ticker)||!Number.isFinite(row.volume)||row.volume<0?null:row.volume]){const td=document.createElement('td');td.textContent=typeof value==='string'?value:Number.isFinite(value)?value.toLocaleString('en-US',{maximumFractionDigits:2}):'미확인';tr.append(td);}$('caseRawRows').append(tr);}}
  const root=$('caseCurrent'),key=[c.queryStart,c.queryEnd,...bounds].join('|'),prior=currentCache.get(root);
- if(!root.firstChild||prior?.features!==features||prior?.key!==key){drawOhlcv(root,x,'현재 (첫 종가=100)',MA_PERIODS,{bounds,relative:true,researchDates:true});currentCache.set(root,{features,key});}
- drawOhlcv($('casePast'),y,'과거 (첫 종가=100)',MA_PERIODS,{bounds,relative:true,researchDates:true});
- if($('caseActualCurrent')&&$('caseActualPast')){const actual=$('caseActualCurrent'),previous=currentCache.get(actual);if(!actual.firstChild||previous?.features!==features||previous?.key!==key){drawOhlcv(actual,rawChartRows(curr,MA_PERIODS),'현재 입력 가격',MA_PERIODS,{researchDates:true,priceUnit});currentCache.set(actual,{features,key});}drawOhlcv($('caseActualPast'),rawChartRows(past,MA_PERIODS),'과거 입력 가격',MA_PERIODS,{researchDates:true,priceUnit});}
+ if(!root.firstChild||prior?.features!==features||prior?.key!==key){drawOhlcv(root,x,'현재 (첫 종가=100)',MA_PERIODS,{bounds,relative:true,researchDates:true,events,onEventSelect});currentCache.set(root,{features,key});}else updateOhlcvEvents(root,events,onEventSelect);
+ drawOhlcv($('casePast'),y,'과거 (첫 종가=100)',MA_PERIODS,{bounds,relative:true,researchDates:true,events,onEventSelect});
+ if($('caseActualCurrent')&&$('caseActualPast')){const actual=$('caseActualCurrent'),previous=currentCache.get(actual);if(!actual.firstChild||previous?.features!==features||previous?.key!==key){drawOhlcv(actual,rawChartRows(curr,MA_PERIODS),'현재 입력 가격',MA_PERIODS,{researchDates:true,priceUnit,events,onEventSelect});currentCache.set(actual,{features,key});}else updateOhlcvEvents(actual,events,onEventSelect);drawOhlcv($('caseActualPast'),rawChartRows(past,MA_PERIODS),'과거 입력 가격',MA_PERIODS,{researchDates:true,priceUnit,events,onEventSelect});}
  const v=curr.map((r,i)=>({date:'D-'+(curr.length-1-i),current:r.relativeVolume,past:past[i].relativeVolume}));if(v.some(r=>Number.isFinite(r.current)&&Number.isFinite(r.past)))drawTrackerChart($('caseVolume'),v,[{key:'current',label:'현재 상대 거래량 (배)'},{key:'past',label:'과거 상대 거래량 (배)'}],{title:'동일 기준 상대 거래량',digits:2});else $('caseVolume').textContent='비교 가능한 거래량 없음 · NDX/SPX 직접 거래량 미지원 또는 자료 부족';
  $('caseFutureNote').textContent=c.end+' 이후 '+c.outcomeEnd+'까지 입력 관측 · '+(c.id.startsWith('P')?'부분 구간 참고용, 현재 이후 전망과 합산하지 않음':'전체 구간 이후 경로 연구, 미래 확정 예측 아님');
- drawTrackerChart($('caseFuture'),[{date:c.end,value:0},...features.filter(r=>r.date>c.end&&r.date<=c.outcomeEnd).map((r,i)=>({date:r.date,value:c.futurePathPct[i]}))],[{key:'value',label:'기준 대비 수익률 (%)',changeUnit:'%p',relativePercent:false}],{title:'선택 사례 이후 입력 수익률',digits:1,researchDates:true});
+ drawTrackerChart($('caseFuture'),[{date:c.end,value:0},...features.filter(r=>r.date>c.end&&r.date<=c.outcomeEnd).map((r,i)=>({date:r.date,value:c.futurePathPct[i]}))],[{key:'value',label:'기준 대비 수익률 (%)',changeUnit:'%p',relativePercent:false}],{title:'선택 사례 이후 입력 수익률',digits:1,researchDates:true,historicalEvents:events,onHistoricalEventSelect:onEventSelect});
 }
