@@ -1,0 +1,20 @@
+name: Phase2 residual 780 local session comparison
+on:
+  push:
+    branches:
+      - 'verify/phase2-residual-780-local-sessions-20261218'
+permissions:
+  contents: read
+jobs:
+  local-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-forecast-local-sessions.test.mjs tests/phase2-forecast-review.test.mjs tests/phase2-forecast-view.test.mjs tests/phase2-forecast-local-parameters.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/forecast-local-sessions.browser.test.mjs tests/forecast-view.browser.test.mjs tests/forecast-local-parameters.browser.test.mjs tests/expanded-candidate-forecast.browser.test.mjs
