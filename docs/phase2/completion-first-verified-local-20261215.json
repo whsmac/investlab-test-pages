@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "d5659c4a42d29d99289a66d6f1b92a1776583969",
+  "verifiedDevHead": "f5a4bb27e0749567128ca8d2c2cbce5e55dbecfe",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5340,6 +5340,56 @@
       "remaining": [
         "No actual external fetch, automatic source attachment, authenticated server sharing or source verification; operation acceptance remains held."
       ]
+    },
+    {
+      "id": "23-72",
+      "stage": "D4",
+      "original": "PDF·이미지·그래프 등 참고자료 첨부",
+      "scope": "Approved archived source-23-65-86-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob b1d67f160a27d63bcf5752e9f19d9cb235e5e84c section 4. Actual local file attachment to exact selected event, PDF/PNG/JPEG/WebP (graph capture as image), canonical byte-preserving local JSON storage and explicit original-byte download, strict file name/type/signature/size bounds, mismatch draft and consent clear, no inline execution. 1 MiB/file, 2 MiB total attachment, 4 MB reimport bound. Source/virus/full parsing not certified, shared server upload specifically held.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "56dbcba9debe7a7837158363cbcb5982f40bf09a"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "907a770b05ccaa0afa52ffeeb8593cb692e9bc0a"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "72f3812f3d254793fe64977f5a1bd9a7ca2088ac"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "4059e35f7244abe2fdea6f8cdf12c4779b535b16"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "57b06cc15b1118a468e44c025510e273cd371d37"
+        },
+        {
+          "path": "src/analysis/phase2-event-attachment.mjs",
+          "blob": "762637361e392fd1465168c35ebbbec2e1fdb5e3"
+        },
+        {
+          "path": "docs/phase2/research/residual-749-event-local-file-attachments-20261217.md",
+          "blob": "d44f0603d2554b314ab7b7f41d6577d5f4dc0c6b"
+        }
+      ],
+      "ci": {
+        "runId": 50021506095,
+        "jobId": 154195886787,
+        "test": "34 notebook unit tests and four focused local browser tests (749, 748, 747, 746), all steps passed; synthetic attachment byte-exact export/reopen and explicit download, no external request.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Larger files, actual authenticated server attachment storage/sharing and malware/full content verification not implemented; operational acceptance remains pending."
+      ]
     }
   ],
   "pending": [
@@ -5372,11 +5422,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 122,
+    "developmentCompletionVerified": 123,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 122,
-      "B": 169,
+      "A": 123,
+      "B": 168,
       "C": 194,
       "D": 50
     }
