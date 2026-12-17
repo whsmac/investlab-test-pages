@@ -1,3 +1,4 @@
+import {isLocalResearchCandidateId} from './phase2-local-candidate-identity.mjs';
 import {CORE_INDICATORS,RISK_DOMAINS} from './phase2-core-indicators.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 export const PROCESS_FORMAT='INVESTLAB_EVENT_PROCESS_LOCAL_V1';
@@ -11,7 +12,7 @@ const domainIds=new Set(RISK_DOMAINS.map(x=>x.id)),indicators=new Map(CORE_INDIC
 const stageIds=new Set(PROCESS_STAGES.map(x=>x[0]));
 function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1000&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}}
 export function reviewEventProcess(p,{event,consent=false,asOf}={}){
- req(consent===true&&event&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&event.date>='2000-01-01'&&instant(asOf)!==null&&Date.parse(event.date+'T00:00:00Z')<=instant(asOf),'사건 및 이용조건 확인 (2000년 이후)');
+ req(consent===true&&event&&isLocalResearchCandidateId(event.id,{ticker:event.ticker,date:event.date})&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&event.date>='2000-01-01'&&instant(asOf)!==null&&Date.parse(event.date+'T00:00:00Z')<=instant(asOf),'사건 및 이용조건 확인 (2000년 이후)');
  req(exact(p,['format','eventId','ticker','eventDate','caseType','evidence','stages'])&&p.format===PROCESS_FORMAT&&p.eventId===event.id&&p.ticker===event.ticker&&p.eventDate===event.date&&['gradual-hypothesis','sudden-hypothesis','unknown'].includes(p.caseType),'사건 식별자·지수·날짜 불일치');
  req(Array.isArray(p.evidence)&&p.evidence.length<=200,'근거 목록 오류');
  const cutoff=Date.parse(event.date+'T00:00:00Z'),now=instant(asOf),ids=new Map();
