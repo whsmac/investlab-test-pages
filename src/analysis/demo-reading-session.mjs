@@ -1,6 +1,7 @@
 // Synthetic member session only: never real account telemetry or persistent state.
 import {DEMO_AUTHORS} from './shared-knowledge-demo.mjs';
 import {aggregateResearchActivity} from './research-activity-metrics.mjs';
+import {reviewResearchDiscussion} from './research-discussion-scope.mjs';
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const userId=a=>'11111111-1111-1111-1111-11111111111'+(DEMO_AUTHORS.indexOf(a)+1);
 export function createDemoReadingSession(){
@@ -11,5 +12,6 @@ export function createDemoReadingSession(){
  toggleSaved(a,id){const x=state(a,id);if(x.saved.has(id)){x.saved.delete(id);return false;}x.saved.add(id);return true;},
  ids(a,records,filter){if(!states.has(a)||!['all','saved','unread'].includes(filter))throw Error('열람 조건 오류');return new Set(records.filter(r=>filter==='all'||(filter==='saved'?state(a,r.id).saved.has(r.id):!state(a,r.id).read.has(r.id))).map(r=>r.id));},
  counts(id,records){const reads=[...states.entries()].flatMap(([a,x])=>[...x.read].map(entry_id=>({entry_id,user_id:userId(a)})));const entries=records.map(r=>({id:r.id,author_id:userId(r.author_id),entry_kind:r.entry_kind,parent_ids:r.parent_ids}));return aggregateResearchActivity({entryId:id,views,reads,entries});},
+ discussion(id,records){if(!Array.isArray(records)||records.some(r=>!DEMO_AUTHORS.includes(r.author_id)))throw Error('합성 자료 범위 확인');return reviewResearchDiscussion(records.map(r=>({id:r.id,author_id:userId(r.author_id),entry_kind:r.entry_kind,parent_ids:r.parent_ids})),id);},
  reset(){states=new Map(DEMO_AUTHORS.map(a=>[a,{read:new Set(),saved:new Set()}]));views=[];}};
 }

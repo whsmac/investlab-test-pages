@@ -13489,6 +13489,52 @@
       "remaining": [
         "Independent complete official calendar and index data source/rights, physical device user acceptance, operation and actual forecast validation remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-27",
+        "25-30"
+      ],
+      "stage": "D9",
+      "scope": "783 synthetic local feedback-only recursive reply scope, direct/nested and unique participant counts; derived descendants deduplicated by entry ID across multi-parent paths, other branches separated. Bounded acyclic graph, exact reply navigation, tab and reader reset. Existing server direct aggregate unchanged.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/research-discussion-scope.mjs",
+          "blob": "d72d2444e6258dd035766b4a1ddfaeede91a1688"
+        },
+        {
+          "path": "src/analysis/demo-reading-session.mjs",
+          "blob": "8a7c115c4689dcfd590f9d204527461fab415e73"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "a71517dc342a4dcc6ec2db1f69ca367730dd5f61"
+        },
+        {
+          "path": "tests/research-discussion-scope.test.mjs",
+          "blob": "b42059fa00410b4344fc197bb424fe87566581e5"
+        },
+        {
+          "path": "tests/research-discussion-scope.browser.test.mjs",
+          "blob": "f71af78a1f15fc8c34d7a49efd199734c5486707"
+        },
+        {
+          "path": "docs/phase2/research/residual-783-recursive-discussion-scope-20261218.md",
+          "blob": "f73f26498bd585223f85889f128e68be37dcc589"
+        }
+      ],
+      "ci": {
+        "runId": 50174944698,
+        "jobId": 154732502164,
+        "test": "Exact corrected candidate 7163b2c4c137f009ac6d0f7f2f9c82b889595932; 29 unit + 5 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated members and persistent multi-device telemetry, independent external source/content deduplication, aggregate privacy review and operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
