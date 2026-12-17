@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -322,4 +322,15 @@ test('726 prior archive search requires no exact event record; full connected lo
  assert.equal(notebookSearchPriorArchive(records,selected,{consent:false}).priorCount,0);assert.equal(notebookSearchPriorArchive(records,null,{consent:true}).status,'event-not-selected');
  assert.throws(()=>notebookSearchPriorArchive(records,selected,{consent:true,query:'x'.repeat(101)}));
  assert.equal(all.relevanceVerified,false);assert.equal(all.modelEligible,false);assert.equal(JSON.stringify(records),before);
+});
+
+test('732 historical archive preserves exact versions and linked dependencies without modifying original',()=>{
+ let p=base();p=appendNotebook(p,create('linked','2023-02-01'),opts);p=appendNotebook(p,create('unrelated','2023-03-01'),opts);p=appendNotebook(p,create('boundary','2021-04-30'),opts);
+ p=appendNotebook(p,entry('recent',2,'append',{relatedId:'old'}),opts);p=appendNotebook(p,entry('recent',3,'append',{relatedId:'linked'}),opts);
+ const before=JSON.stringify(p),r=buildNotebookHistoricalArchive(p,[{ticker:'NDX',through:'2024-04-30'}],opts);
+ assert.equal(r.archive.format,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT);assert.deepEqual(r.archive.historicalIds,['old']);assert.deepEqual(r.archive.dependencyIds,['linked','recent']);assert.deepEqual(r.archive.packet.entries,p.entries.filter(e=>!['unrelated','boundary'].includes(e.researchId)));assert.equal(r.bounds[0].cutoff,'2021-04-30');assert.equal(JSON.stringify(p),before);
+ const restored=reviewNotebookHistoricalArchive(r.archive,opts);assert.equal(restored.permanentArchive,false);assert.equal(restored.completenessVerified,false);
+ assert.throws(()=>reviewNotebookHistoricalArchive({...r.archive,dependencyIds:['recent']},opts));assert.throws(()=>reviewNotebookHistoricalArchive({...r.archive,packet:{...r.archive.packet,entries:r.archive.packet.entries.filter(e=>e.researchId!=='linked')}},opts));
+ assert.throws(()=>buildNotebookHistoricalArchive(p,[{ticker:'NDX',through:'2024-04-30'}],{...opts,consent:false}));
+ const empty=buildNotebookHistoricalArchive(p,[{ticker:'SPX',through:'2024-04-30'}],opts);assert.equal(empty.archive.historicalIds.length,0);assert.throws(()=>reviewNotebookHistoricalArchive(empty.archive,opts));
 });
