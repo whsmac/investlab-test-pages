@@ -246,9 +246,26 @@ function renderEventReviewItems(limit=25){
  }
  if(q.unique>limit){const button=add(root,'button','다음 25건 더 보기 ('+Math.min(limit,q.unique)+' / '+q.unique+')');button.type='button';button.onclick=()=>renderEventReviewItems(limit+25);}
 }
+function renderEventProgress(result){
+ const root=$('nbProgressRows'),status=$('nbProgressStatus'),complete=$('nbProgressComplete'),reopen=$('nbProgressReopen');root.replaceChildren();complete.disabled=true;reopen.disabled=true;
+ const r=result.progress;if(!r){status.textContent=result.status==='consent-required'?'로컬 연구노트 동의 및 연결 필요':result.status==='event-required'?'탐색에서 사건 선택 필요':'선택 사건 연구기록 없음';return;}
+ status.textContent=r.researchEventNumber+' · '+labels[r.status]+' · v'+r.version+' · 완료 선언 '+r.completionVersions.length+'회 / 재개 '+r.reopenVersions.length+'회 · 실제 검증 완료 아님';
+ const list=[['사건 연구대상','정확한 선택 후보 / 독립 사건 인증 전'],['시장자료','연결 입력 종가 '+r.observationCount+'개 / 실제 출처·달력 미검증'],['16개 위험분야','선언 출처 근거 '+r.declaredEvidenceDomains+'/'+r.domainTotal+'개 / 작성자 의견 연결 '+r.declaredNoteDomains+'/'+r.domainTotal+'개 (중복 합산 안 함)'],['사용자·AI 연구','작성자 의견 '+r.authorNoteCount+'건 / AI 등록 '+r.aiNoteCount+'건 / 참고자료 '+r.referenceCount+'건 · 공동 게시 없음'],['가설·반대 근거','가설 '+r.hypothesisCount+'건 / 반대 주장 '+r.counterClaimCount+'건 / 출처 선언 반대 근거 '+r.counterSourceCount+'건 · 독립 검증 0건'],['심층연구·결론','심층연구 '+(r.linkedProcess===null?'미연결':'v'+r.linkedProcess+' · 선언 단계 '+r.declaredStageCount+'개')+' / 연구 결론 '+r.conclusionCount+'건 (작성자 선언)'],['전망 활용','미승인 · 모델 반영 없음']];
+ for(const [label,value] of list){const p=add(root,'p',label+' — '+value);p.dataset.notebookProgressStage=label;}
+ if(r.completionVersions.length||r.reopenVersions.length)add(root,'p','완료 선언 버전: '+(r.completionVersions.map(v=>'v'+v).join(', ')||'없음')+' / 재개 버전: '+(r.reopenVersions.map(v=>'v'+v).join(', ')||'없음'));
+ complete.disabled=!r.canPrepareCompletion;reopen.disabled=!r.canPrepareReopen;
+}
+function prepareProgressAction(action){
+ if(manualDraftPending()){$('nbStatus').textContent='진행 변경 보류: 기존 초안을 먼저 처리하세요.';return;}
+ const r=view?.records.find(x=>event&&['id','ticker','date'].every(k=>x.event[k]===event[k]));
+ if(!$('nbConsent').checked||!r||(action==='complete'?(r.status!=='active'||!r.evidence.length):action==='reopen'?r.status!=='completed':true))return;
+ selRecord(r.id);$('nbAction').value=action;syncDraftScope();$('nbStatus').textContent=action==='complete'?'완료 선언 준비 · 이유 작성 후 직접 추가 (검증 승인 아님)':'연구 재개 준비 · 새 출처 근거와 이유 입력 후 직접 추가 (기존 버전 유지)';$('nbReason').focus();
+}
+$('nbProgressComplete').onclick=()=>prepareProgressAction('complete');$('nbProgressReopen').onclick=()=>prepareProgressAction('reopen');
 function renderAuthorTimeline(limit=25){
  const root=$('nbTimelineRows'),status=$('nbTimelineStatus');root.replaceChildren();
  const result=notebookEventTimeline(view?.records??[],event,observations?.timeline,{consent:$('nbConsent').checked&&!!view,allObservations:$('nbTimelineAll').checked});
+ renderEventProgress(result);
  const state={'consent-required':'연구노트 이용 동의 및 연결 필요','event-required':'탐색에서 사건 선택 필요','no-record':'선택 사건의 동일 로컬 기록 없음'};
  if(state[result.status]){status.textContent=state[result.status];return;}
  status.textContent=result.eventResearchNumber+' · 입력 시장 관측 '+result.observationCount+'개 / 작성자 의견 '+result.authorNoteCount+'건 / 출처 선언 근거 '+result.evidenceCount+'건 · '+(result.source?'입력 출처 '+result.source:'시장 관측 미연결')+' · 날짜·출처·가용성 독립 검증 전';
