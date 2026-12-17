@@ -54,6 +54,23 @@ function exactNotebookEventRecord(records,event){
  req(found.length<=1,'동일 사건 연구 중복');
  return found[0]??null;
 }
+// Exact event local timeline: user-declared related dates are not market observations,
+ // source publication times are not substituted for event dates, and missing market prices stay null.
+export function notebookEventTimeline(records,event,input,{consent=false,allObservations=false}={}){
+ const empty={status:'consent-required',items:[],source:null,observationCount:0,authorNoteCount:0,evidenceCount:0,sourceVerified:false,calendarVerified:false,modelEligible:false};
+ if(!consent)return empty;
+ if(!event)return {...empty,status:'event-required'};
+ const r=exactNotebookEventRecord(records,event);
+ if(!r)return {...empty,status:'no-record'};
+ const valid=input&&exact(input,['event','through','source','rows'])&&exact(input.event,['id','ticker','date'])&&['id','ticker','date'].every(k=>input.event[k]===event[k])&&researchEventDay(input.through)&&note(input.source)&&Array.isArray(input.rows)&&input.rows.length>0&&input.rows.length<=121&&input.rows.every((x,i,rows)=>exact(x,['date','close'])&&researchEventDay(x.date)&&x.date<=input.through&&Number.isFinite(x.close)&&x.close>0&&(!i||rows[i-1].date<x.date))&&input.rows.some(x=>x.date===event.date);
+ const market=valid?input.rows:[],at=market.findIndex(x=>x.date===event.date),byDate=new Map(market.map((x,i)=>[x.date,{close:x.close,offset:i-at}]));
+ const entries=new Map(),get=date=>{if(!entries.has(date)){const m=byDate.get(date);entries.set(date,{date,close:m?.close??null,observationOffset:m?.offset??null,eventDay:date===event.date,notes:[],evidence:[]});}return entries.get(date);};
+ get(event.date);
+ for(let i=0;i<market.length;i++){const offset=i-at;if(allObservations||[-60,-20,-5,-1,0,1,5,20,60].includes(offset)||i===0||i===market.length-1)get(market[i].date);}
+ for(const n of notebookAuthorNotes(r))get(n.relatedDate??event.date).notes.push({...n,dateBasis:n.relatedDate?'declared-related-date':'event-date'});
+ for(const v of r.versions)for(const e of v.evidence)get(event.date).evidence.push({version:v.version,recordedAt:v.recordedAt,id:e.id,domainId:e.domainId,claim:e.claim,stance:e.stance,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt,sourceVerified:false});
+ return {...empty,status:valid?'matched':'market-unconnected',researchId:r.id,eventResearchNumber:r.eventResearchNumber,source:valid?input.source:null,observationCount:market.length,authorNoteCount:notebookAuthorNotes(r).length,evidenceCount:r.evidence.length,items:[...entries.values()].sort((x,y)=>x.date.localeCompare(y.date))};
+}
 // Select direct notebook evidence only. A research completion declaration is not verification.
 export function notebookEventReviewItems(records,event,{consent=false}={}){
  const empty={status:'unconnected',items:[],counts:{hypotheses:0,counterEvidence:0,both:0,unique:0},sourceVerified:false,modelEligible:false};
@@ -275,8 +292,8 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   }
   if(e.action==='annotate'||Object.hasOwn(e,'noteRef')){
    const n=e.noteRef;
-   req(['create','annotate'].includes(e.action)&&exact(n,['kind','text'])&&NOTEBOOK_NOTE_KINDS.includes(n.kind)&&note(n.text)&&e.evidence.length===0&&e.relatedId===null,'작성자 의견 형식 오류 또는 출처 근거/연결과 혼합');
-   req(!old?.versions.some(v=>v.noteRef?.kind===n.kind&&v.noteRef.text===n.text),'동일 작성자 의견 중복');
+   req(['create','annotate'].includes(e.action)&&exact(n,['kind','text',...['domainId','relatedDate'].filter(k=>Object.hasOwn(n??{},k))])&&NOTEBOOK_NOTE_KINDS.includes(n.kind)&&note(n.text)&&(!Object.hasOwn(n,'domainId')||domains.has(n.domainId))&&(!Object.hasOwn(n,'relatedDate')||researchEventDay(n.relatedDate)&&instant(n.relatedDate+'T00:00:00Z')<=t)&&e.evidence.length===0&&e.relatedId===null,'작성자 의견 형식 오류 또는 출처 근거/연결과 혼합');
+   req(!old?.versions.some(v=>v.noteRef?.kind===n.kind&&v.noteRef.text===n.text&&v.noteRef.domainId===n.domainId&&v.noteRef.relatedDate===n.relatedDate),'동일 작성자 의견 중복');
   }
   if(Object.hasOwn(e,'periodRef')){
    const q=e.periodRef,selected=old?.event??e.event;
