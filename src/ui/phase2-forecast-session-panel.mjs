@@ -1,5 +1,6 @@
 import {readLocalSessionPacket,reviewLocalSessions,SESSION_PACKET_FORMAT,MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
 import {reviewDeclaredSessionDurations} from '../analysis/phase2-forecast-session-durations.mjs';
+import {buildLocalSessionDeclaration} from '../analysis/phase2-session-date-list.mjs';
 const el=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
 const labels={'not-completed':'종료일 기준 미도달','outside-coverage':'선언 범위 밖','session-observed':'선언 거래일·관측 일치','session-missing':'선언 거래일·관측 누락','declared-closed-observed':'선언 비거래일에 관측 있음','declared-closed':'선언 비거래일'};
 export function mountForecastSessionPanel(root,{getContext,canRead}){
@@ -8,12 +9,24 @@ export function mountForecastSessionPanel(root,{getContext,canRead}){
  const cl=el(panel,'label',' 거래일 파일 이용조건 및 선언 범위 확인');const consent=document.createElement('input');consent.type='checkbox';consent.id='fvSessionsConsent';cl.prepend(consent);
  const l=el(panel,'label','거래일 목록 JSON');const file=el(l,'input');file.id='fvSessionsFile';file.type='file';file.accept='.json,application/json';file.disabled=true;
  el(panel,'p','지원 형식: '+SESSION_PACKET_FORMAT+' · 출처·확보시각·완전하다고 선언한 날짜 범위·정렬된 거래일 목록. 범위 밖 날짜나 현재일·미래일은 휴장·누락으로 간주하지 않습니다.');
+ const manual=el(panel,'details');manual.id='fvSessionManual';el(manual,'summary','엑셀 날짜 열 직접 붙여넣기');
+ el(manual,'p','JSON 파일이 없어도 이미 확보한 거래일 날짜 열을 붙여넣어 같은 로컬 대조를 할 수 있습니다. 날짜는 YYYY-MM-DD 단일 열이며 여러 열이나 중복 날짜는 허용하지 않습니다. 원래 목록의 전체 확보 범위를 직접 확인하세요.');
+ const field=(title,id,type)=>{const label=el(manual,'label',title),n=el(label,'input');n.id=id;n.type=type;n.style.maxWidth='100%';n.style.width='100%';n.style.minHeight='44px';n.style.fontSize='16px';return n;};
+ const exchangeLabel=el(manual,'label','자료 거래소'),exchange=el(exchangeLabel,'select');exchange.id='fvSessionManualExchange';exchange.append(new Option('NASDAQ','NASDAQ'),new Option('NYSE','NYSE'));
+ const source=field('자료 출처 (직접 확인한 원본 식별자)','fvSessionManualSource','text');source.maxLength=300;
+ const captured=field('자료 확보 일시 (한국시간)','fvSessionManualCaptured','datetime-local');
+ const from=field('전체 확보 범위 시작일','fvSessionManualFrom','date'),through=field('전체 확보 범위 종료일','fvSessionManualThrough','date');
+ const dates=el(el(manual,'label','거래일 날짜 목록'),'textarea');dates.id='fvSessionManualDates';dates.rows=6;dates.maxLength=MAX_SESSION_FILE_BYTES;dates.placeholder='날짜\n2025-01-08\n2025-01-10';dates.style.width='100%';dates.style.maxWidth='100%';dates.style.fontSize='16px';dates.style.boxSizing='border-box';
+ const confirmLabel=el(manual,'label',' 입력 범위의 전체 거래일 목록임을 확인합니다');const complete=document.createElement('input');complete.type='checkbox';complete.id='fvSessionManualComplete';confirmLabel.prepend(complete);
+ const apply=el(manual,'button','목록 대조 실행');apply.type='button';apply.id='fvSessionManualApply';
+ const resetManual=()=>{manual.open=false;exchange.value='NASDAQ';for(const n of [source,captured,from,through,dates])n.value='';complete.checked=false;};
+ const inputs=[exchange,source,captured,from,through,dates,complete,apply];
  const clear=el(panel,'button','거래일 자료 지우기');clear.type='button';clear.id='fvSessionsClear';const status=el(panel,'p','거래일 자료 미연결');status.id='fvSessionsStatus';status.setAttribute('role','status');
  const result=el(panel,'div');result.id='fvSessionsResult';let local=null,generation=0,warning='';
  const groups=[['missing','선언 거래일 · 관측 누락'],['nonSession','선언 비거래일 · 관측 입력 있음'],['outside','선언 범위 밖 관측'],['notCompleted','현재일·미래일 관측']];
  const list=(k,title,items)=>{const d=el(result,'details');d.dataset.sessionGroup=k;el(d,'summary',title+' '+items.length+'건');if(!items.length){el(d,'p','해당 없음');return;}const ul=el(d,'ul');for(const date of items.slice(0,30))el(ul,'li',date);if(items.length>30)el(d,'p','처음 30건 표시 · 나머지는 위 조회기간을 좁혀 확인하세요.');};
  function sync(){
-  file.disabled=!consent.checked||!canRead();const durationWasOpen=result.querySelector('#fvSessionDurations')?.open??false,pairsWereOpen=result.querySelector('#fvSessionPairDetails')?.open??false;const openGroups=new Set([...result.querySelectorAll('details[data-session-group][open]')].map(d=>d.dataset.sessionGroup));result.replaceChildren();
+  file.disabled=!consent.checked||!canRead();for(const input of inputs)input.disabled=file.disabled;const durationWasOpen=result.querySelector('#fvSessionDurations')?.open??false,pairsWereOpen=result.querySelector('#fvSessionPairDetails')?.open??false;const openGroups=new Set([...result.querySelectorAll('details[data-session-group][open]')].map(d=>d.dataset.sessionGroup));result.replaceChildren();
   if(warning||!local){status.textContent=warning||'거래일 자료 미연결';return;}
   const c=getContext();if(!c||!canRead()){status.textContent='유효한 예측 조회기간을 먼저 선택하세요';return;}
   try{
@@ -39,13 +52,20 @@ export function mountForecastSessionPanel(root,{getContext,canRead}){
    el(result,'p','이 점검은 예측값·그래프·오차·성과 집계에 반영하지 않습니다. 실제 원문·자료 권한 및 거래일 정확성은 독립 검증 전입니다.');
   }catch(e){status.textContent='거래일 대조 보류: '+e.message;}
  }
- function invalidate(){++generation;local=null;warning='';file.value='';sync();}
+ function invalidate(){++generation;local=null;warning='';file.value='';resetManual();sync();}
  consent.onchange=invalidate;clear.onclick=()=>{consent.checked=false;invalidate();};
- file.onchange=async()=>{const f=file.files[0],token=++generation;local=null;warning='거래일 목록 읽는 중…';sync();try{
+ file.onchange=async()=>{const f=file.files[0],token=++generation;local=null;resetManual();warning='거래일 목록 읽는 중…';sync();try{
   if(!canRead()||!consent.checked||!f||!f.size||f.size>MAX_SESSION_FILE_BYTES)throw Error('이용조건 및 512KB 이하 파일 확인');
   const raw=JSON.parse(await f.text());if(token!==generation||!consent.checked||!canRead())return;
   const c=getContext();if(!c)throw Error('유효한 예측 조회기간 확인');
   local=readLocalSessionPacket(raw,{consent:true,asOf:c.asOf});warning='';sync();
  }catch(e){if(token===generation){warning='거래일 자료 보류: '+e.message;sync();}}};
+ apply.onclick=()=>{++generation;local=null;file.value='';warning='';
+  try{if(!canRead()||!consent.checked)throw Error('예측 입력자료 및 이용조건 확인');const c=getContext();if(!c)throw Error('유효한 예측 조회기간 확인');
+   local=buildLocalSessionDeclaration({exchange:exchange.value,sourceRef:source.value,capturedKst:captured.value,from:from.value,through:through.value,dateList:dates.value,complete:complete.checked},{consent:true,asOf:c.asOf});
+  }catch(e){warning='직접 입력 대조 보류: '+e.message;}sync();
+ };
+ // Draft changes invalidate a previous applied declaration rather than silently retaining stale results.
+ for(const input of inputs.filter(x=>x!==apply))input.addEventListener('input',()=>{if(!canRead()||!consent.checked)return;++generation;local=null;file.value='';warning='직접 입력 변경 · 목록 대조 실행을 눌러 다시 확인하세요';sync();});
  return {sync,clear(){consent.checked=false;invalidate();}};
 }

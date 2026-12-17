@@ -1,0 +1,20 @@
+name: Phase2 residual 782 manual session dates
+on:
+  push:
+    branches:
+      - 'verify/phase2-residual-782-manual-session-list-20261218'
+permissions:
+  contents: read
+jobs:
+  local-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-session-date-list.test.mjs tests/phase2-forecast-local-sessions.test.mjs tests/phase2-forecast-session-durations.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/forecast-session-date-list.browser.test.mjs tests/forecast-local-sessions.browser.test.mjs tests/forecast-session-durations.browser.test.mjs tests/forecast-view.browser.test.mjs
