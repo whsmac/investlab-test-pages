@@ -1,0 +1,22 @@
+name: Residual 745 paired cumulative range (NO DEPLOY)
+on:
+  push:
+    branches: ['ci/phase2-residual-745-paired-range-20261217']
+permissions:
+  contents: read
+jobs:
+  chart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/phase2-forecast-view-panel.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+          node --test --test-name-pattern='D7 chart local import|745 paired cumulative' tests/forecast-view.browser.test.mjs

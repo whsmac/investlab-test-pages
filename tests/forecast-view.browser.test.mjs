@@ -307,3 +307,22 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
   }finally{await c.close();}
  }}finally{await b.close();}
 });
+
+test('745 paired cumulative error chart preserves fixed evaluation and exact cumulative values after display crop',async()=>{
+ const b=await chromium.launch();try{for(const width of [1280,390]){const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');
+ const samples=[['2024-01-02','2024-01-12',105,110,103],['2024-02-02','2024-02-12',110,120,110],['2024-03-02','2024-03-12',100,95,110]],forecasts=[],observations=[];
+ for(const [j,[base,target,actual,av,bv]] of samples.entries()){for(const [id,v] of [['A',av],['B',bv]])forecasts.push({...r,seriesId:id.toLowerCase()+j,modelId:id,baseDate:base,targetDate:target,issuedAt:base+'T22:00:00Z',recordedAt:base+'T22:00:00Z',inputAvailableThrough:base+'T21:00:00Z',points:[{date:target,value:v}]});for(const [date,close] of [[base,100],[target,actual]])observations.push({ticker:'NDX',date,close,availableAt:date+'T21:00:00Z',sourceRef:'synthetic'});}
+ await p.locator('#forecastView > details').filter({has:p.locator('#fvFile')}).locator('summary').click();await p.locator('#fvConsent').check();await p.locator('#fvFile').setInputFiles(file({format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts,observations}));await p.waitForFunction(()=>document.getElementById('fpStatus').textContent.includes('동일 표본 3/3건'));
+ const graph=p.locator('#fpTrend .event-range'),bounds=graph.locator('input[type=date]'),info=graph.locator('[data-fp-visible-samples]'),points=graph.locator('[data-fp-point]');assert.equal(await points.count(),6);
+ const value=async(model,date)=>Number(await graph.locator('[data-fp-model="'+model+'"][data-fp-point="'+date+'"]').getAttribute('data-fp-cumulative-mae'));const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
+ near(await value('A','2024-01-12'),5);near(await value('A','2024-02-12'),7.5);near(await value('A','2024-03-12'),20/3);near(await value('B','2024-03-12'),4);
+ const metric=await p.locator('#fpMetrics').textContent(),audit=await p.locator('#fpAudit').textContent(),status=await p.locator('#fpStatus').textContent();await p.evaluate(()=>{window.__pairedMetric=document.querySelector('#fpMetrics article');});
+ const crop=async(a,z)=>{await bounds.first().fill(a);await bounds.last().fill(z);await graph.getByRole('button',{name:'기간 적용'}).click();assert.equal(await info.getAttribute('data-fp-display-from'),a);assert.equal(await info.getAttribute('data-fp-display-to'),z);assert.equal(await p.locator('#fpMetrics').textContent(),metric);assert.equal(await p.locator('#fpAudit').textContent(),audit);assert.equal(await p.locator('#fpStatus').textContent(),status);assert.equal(await p.evaluate(()=>window.__pairedMetric===document.querySelector('#fpMetrics article')),true);};
+ await crop('2024-03-12','2024-03-12');assert.equal(await points.count(),2);near(await value('A','2024-03-12'),20/3);assert.equal(await graph.locator('[data-fp-model="A"][data-fp-point="2024-03-12"]').getAttribute('data-fp-cumulative-samples'),'3');near(Number(await graph.locator('[data-fp-axis-value]').last().getAttribute('data-fp-axis-value')),20/3);
+ await crop('2024-01-13','2024-02-11');assert.equal(await points.count(),0);assert.match(await graph.innerText(),/표시기간 내 공통 표본 없음/);
+ await crop('2024-02-12','2024-03-12');assert.equal(await points.count(),4);near(await value('A','2024-02-12'),7.5);near(await value('A','2024-03-12'),20/3);
+ await graph.getByRole('button',{name:'초기 기간'}).click();assert.equal(await points.count(),6);assert.equal(await p.locator('#fpFrom').inputValue(),'2024-01-12');assert.equal(await p.locator('#fpTo').inputValue(),'2024-03-12');assert.deepEqual(errors,[]);
+ }finally{await c.close();}}}finally{await b.close();}
+});

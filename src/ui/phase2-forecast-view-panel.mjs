@@ -334,20 +334,25 @@ function paired(){
   if(r.n)line(root,'p','동일 표본 단순 보합 평균 절대오차 '+fmt(r.metrics.find(m=>m.stableConfiguration)?.flatMaePctPoints??null)+' %p');
   const stable=r.metrics.filter(m=>m.stableConfiguration);
   if(r.n&&stable.length){
-   const dates=r.paired.map(p=>p.targetDate),max=Math.max(1,...r.paired.flatMap(p=>p.errors.filter(e=>stable.some(m=>m.modelId===e.modelId)).map(e=>Math.abs(e.errorPctPoints))));
-   const start=Date.parse(dates[0]),end=Date.parse(dates.at(-1)),x=d=>start===end?180:43+286*(Date.parse(d)-start)/(end-start),y=v=>145-120*v/max;
-   const g=svg('svg',{viewBox:'0 0 350 180',role:'img','aria-label':'공통 표본 누적 평균 절대오차 추이'});
-   for(let i=0;i<3;i++){const n=max*i/2;g.append(svg('line',{x1:43,x2:329,y1:y(n),y2:y(n),stroke:'#526784'}),svg('text',{x:39,y:y(n)+3,'text-anchor':'end','font-size':10,fill:'#b2bfd5'},fmt(n)));}
-   stable.forEach(m=>{
-    let sum=0;const pts=r.paired.map((p,j)=>{sum+=Math.abs(p.errors.find(e=>e.modelId===m.modelId).errorPctPoints);return {date:p.targetDate,value:sum/(j+1)};});
-    const color=modelColor(m.modelId);
-    if(pts.length>1)g.append(svg('polyline',{points:pts.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:color,'stroke-width':2}));
-    for(const p of pts)g.append(svg('circle',{cx:x(p.date),cy:y(p.value),r:3,fill:color,'data-fp-point':p.date,'data-fp-model':m.modelId}));
-    const l=line(trend,'p',model(m.modelId)+' · 누적 평균 절대오차');l.style.color=color;l.setAttribute('data-fp-model-legend',m.modelId);
-   });
-   const axisDates=[...new Set(dates)].map(date=>({date}));
-   for(const t of researchDateTicks(axisDates,350,43,21,{fontSize:9,position:r=>x(r.date)}))g.append(svg('text',{x:x(axisDates[t.i].date),y:162+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fp-date-tick':t.label},t.label));
-   trend.prepend(g);
+   const dates=r.paired.map(p=>p.targetDate),a=dates[0],z=dates.at(-1),plot=line(trend,'div','');
+   // Calculate cumulative error once for the complete fixed paired sample; crop display only.
+   const cumulative=stable.map(m=>{let sum=0;const pts=r.paired.map((p,j)=>{sum+=Math.abs(p.errors.find(e=>e.modelId===m.modelId).errorPctPoints);return {date:p.targetDate,value:sum/(j+1),sampleCount:j+1};});const color=modelColor(m.modelId),l=line(trend,'p',model(m.modelId)+' · 누적 평균 절대오차');l.style.color=color;l.setAttribute('data-fp-model-legend',m.modelId);return {id:m.modelId,color,pts};});
+   function drawCumulative(surface,from,to){
+    surface.replaceChildren();const visible=cumulative.map(m=>({...m,pts:m.pts.filter(p=>p.date>=from&&p.date<=to)})),displayDates=[...new Set(visible.flatMap(m=>m.pts.map(p=>p.date)))].sort();
+    const info=line(surface,'p','그래프 표시 '+from+' ~ '+to+' · 공통 표본 관측 '+displayDates.length+'/'+r.n+'건 · 누적값 기준은 전체 선택 평가기간 고정');Object.assign(info.dataset,{fpDisplayFrom:from,fpDisplayTo:to,fpVisibleSamples:String(displayDates.length)});
+    if(!displayDates.length){line(surface,'p','표시기간 내 공통 표본 없음');return;}
+    let max=1;for(const m of visible)for(const p of m.pts)max=Math.max(max,p.value);
+    const start=Date.parse(from),end=Date.parse(to),x=d=>start===end?180:43+286*(Date.parse(d)-start)/(end-start),y=v=>145-120*v/max;
+    const g=svg('svg',{viewBox:'0 0 350 180',role:'img','aria-label':'공통 표본 누적 평균 절대오차 추이'});
+    for(let i=0;i<3;i++){const n=max*i/2;g.append(svg('line',{x1:43,x2:329,y1:y(n),y2:y(n),stroke:'#526784'}),svg('text',{x:39,y:y(n)+3,'text-anchor':'end','font-size':10,fill:'#b2bfd5','data-fp-axis-value':n},fmt(n)));}
+    for(const m of visible){const pts=m.pts;if(pts.length>1)g.append(svg('polyline',{points:pts.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:m.color,'stroke-width':2}));
+     for(const p of pts){const dot=svg('circle',{cx:x(p.date),cy:y(p.value),r:3,fill:m.color,'data-fp-point':p.date,'data-fp-model':m.id,'data-fp-cumulative-mae':p.value,'data-fp-cumulative-samples':p.sampleCount});dot.append(svg('title',{},p.date+' · '+model(m.id)+' · 누적 '+p.sampleCount+'건 · MAE '+fmt(p.value)+' %p'));g.append(dot);}}
+    const axisDates=displayDates.map(date=>({date}));for(const t of researchDateTicks(axisDates,350,43,21,{fontSize:9,position:r=>x(r.date)}))g.append(svg('text',{x:x(axisDates[t.i].date),y:162+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fp-date-tick':t.label},t.label));
+    surface.append(g);
+   }
+   if(a===z){drawCumulative(plot,a,z);}
+   else if((Date.parse(z)-Date.parse(a))/86400000+1>12000){line(plot,'p','12,000달력일 초과: 전체 그래프 유지 · 평가 목표일을 좁혀 조회');const surface=line(plot,'div','');drawCumulative(surface,a,z);}
+   else mountEventRange(plot,calendarRangeRows(a,z),[],{},{coordinateLabel:'달력일 좌표 (평가 표본 아님)',description:'표시 기간만 변경합니다. 전체 선택 평가기간의 고정 공통 표본, 누적 평균, 성과 지표와 제외 근거를 재계산하지 않습니다.',renderChart:(surface,shown)=>drawCumulative(surface,shown[0].date,shown.at(-1).date)});
   }
   const status={'paired':'포함','duplicate':'중복 예측','missing-model':'일부 모델 누락','different-cutoff':'기준/발행/자료 시점 불일치','late-recording':'발행일 이후 기록 (공통 발행 성과 제외)','incomplete':'결과 미확정','overlap':'기간 중복'};
   for(const a of r.audit.slice(0,100))line(audit,'p',a.baseDate+' → '+a.targetDate+' · '+status[a.status]);
