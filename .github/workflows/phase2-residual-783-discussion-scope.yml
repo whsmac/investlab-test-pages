@@ -1,0 +1,20 @@
+name: Phase2 residual 783 recursive discussion
+on:
+  push:
+    branches:
+      - 'verify/phase2-residual-783-discussion-scope-20261218'
+permissions:
+  contents: read
+jobs:
+  local-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/research-discussion-scope.test.mjs tests/research-activity-metrics.test.mjs tests/demo-reading-session.test.mjs tests/shared-knowledge-demo.test.mjs tests/shared-research-priority-review.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/research-discussion-scope.browser.test.mjs tests/demo-reading-session.browser.test.mjs tests/shared-knowledge-demo.browser.test.mjs
