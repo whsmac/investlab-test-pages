@@ -1,4 +1,4 @@
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
@@ -204,8 +204,20 @@ function renderPriorArchive(limit=25){
  if(r.items.length>limit){const b=add(root,'button','다음 25건 더 보기 ('+limit+' / '+r.items.length+')');b.type='button';b.onclick=()=>renderPriorArchive(limit+25);}
 }
 $('nbArchiveQuery').oninput=()=>{closePriorEventDialog();renderPriorArchive();};
+function renderOppositeOutcomes(limit=25){
+ const root=$('nbOppositeOutcomeItems'),status=$('nbOppositeOutcomeStatus');root.replaceChildren();
+ const r=notebookOppositePriorOutcomes(view?.records??[],event,{consent:$('nbConsent').checked&&!!view});
+ const messages={'unconnected':'로컬 연구노트 이용 동의 및 기록 연결 필요','event-not-selected':'선택 사건 없음','no-exact-record':'동일 사건 연구노트 없음','no-current-outcome':'현재 연구의 최신 심층연구 버전 후속 관측 미등록'};
+ if(messages[r.status]){status.textContent=messages[r.status];return;}
+ status.textContent='이전 동일 지수 연구 '+r.priorRecords+'건 · 비교 가능 '+r.comparableRecords+'건 · 반대 종점 방향 '+r.items.length+'개 구간 · 중첩 반대 구간 제외 '+r.overlapOppositePairs+'개 · 비교 관측 없음 '+r.missingFollowup+'건 · 출처·독립성 미검증';
+ for(const x of r.items.slice(0,limit)){const d=add(root,'details');d.dataset.oppositeOutcome=x.researchId+'|'+x.sessions;add(d,'summary',x.event.date+' · '+x.title+' · '+x.sessions+'관측점 · 과거 '+x.prior.returnPct.toFixed(2)+'% / 현재 '+x.current.returnPct.toFixed(2)+'%');
+  for(const [label,o] of [['과거',x.prior],['현재',x.current]])add(d,'p',label+' · 구간 종료 '+o.endDate+' · 수익률 '+o.returnPct.toFixed(2)+'% · 최대낙폭 '+o.maxDrawdownPct.toFixed(2)+'% · 심층연구 노트 v'+o.processNotebookVersion+' · 후속 노트 v'+o.followNotebookVersion+' · 기록 '+o.recordedAt+' · 선언 출처 '+o.source);
+  add(d,'p',(x.sameDeclaredSource?'선언 출처 동일':'선언 출처 문구 상이')+' · 독립성, 거래일, 당시 가용성, 인과관계 및 예측효과 미검증');
+ }
+ if(r.items.length>limit){const b=add(root,'button','다음 25개 구간 더 보기');b.type='button';b.onclick=()=>renderOppositeOutcomes(limit+25);}
+}
 function renderEventReviewItems(limit=25){
- renderLinkedEventReview();renderOpposedClaims();renderLinkedPriorEvents();renderPriorRecall();renderPriorArchive();
+ renderLinkedEventReview();renderOpposedClaims();renderOppositeOutcomes();renderLinkedPriorEvents();renderPriorRecall();renderPriorArchive();
  const root=$('nbEventReviewItems'),status=$('nbEventReviewStatus');root.replaceChildren();
  if(!event){status.textContent='선택 사건 없음';return;}
  if(!$('nbConsent').checked||!view){status.textContent='로컬 연구노트 이용 동의 및 기록 연결 필요';return;}

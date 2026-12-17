@@ -92,7 +92,28 @@ export function notebookOpposedPriorClaims(records,event,{consent=false}={}){
  items.sort((a,b)=>b.eventDate.localeCompare(a.eventDate)||a.researchId.localeCompare(b.researchId)||a.notebookVersion-b.notebookVersion||a.evidenceId.localeCompare(b.evidenceId));
  return {...empty,status:items.length?'matched':'no-opposed-claims',researchId:r.id,items,matchedResearchCount:researchIds.size};
 }
-// Exact recorded study bounds are author declarations, never inferred from a chart or follow-up.
+// Retrospective comparison of exact latest process-version follow-ups, not a causal or predictive model.
+export function notebookOppositePriorOutcomes(records,event,{consent=false}={}){
+ const empty={status:'unconnected',items:[],priorRecords:0,comparableRecords:0,overlapOppositePairs:0,missingFollowup:0,sourceVerified:false,independentSourcesVerified:false,modelEligible:false};
+ if(consent!==true)return empty;if(!event)return {...empty,status:'event-not-selected'};
+ const current=exactNotebookEventRecord(records,event);if(!current)return {...empty,status:'no-exact-record'};
+ const latest=r=>{const p=r.versions.filter(v=>v.processRef).at(-1),f=p?r.versions.filter(v=>v.followRef?.processNotebookVersion===p.version).at(-1):null;
+  return f?{version:f.version,recordedAt:f.recordedAt,result:reviewNotebookFollowup(r,f.followRef,{consent:true,asOf:f.recordedAt})}:null;};
+ const now=latest(current);if(!now||!now.result.outcomes.some(x=>x.status==='observed'))return {...empty,status:'no-current-outcome'};
+ const prior=records.filter(r=>r.id!==current.id&&r.event.ticker===event.ticker&&r.event.date<event.date),items=[];let comparableRecords=0,overlapOppositePairs=0,missingFollowup=0;
+ const sameHorizon=new Map(now.result.outcomes.filter(x=>x.status==='observed').map(x=>[x.sessions,x]));
+ const detail=(f,x)=>({endDate:x.date,returnPct:x.returnPct,maxDrawdownPct:x.maxDrawdownPct,source:f.result.source,processNotebookVersion:f.result.processNotebookVersion,followNotebookVersion:f.version,recordedAt:f.recordedAt});
+ for(const r of prior){const past=latest(r);if(!past){missingFollowup++;continue;}let comparable=false;
+  for(const x of past.result.outcomes){const y=sameHorizon.get(x.sessions);if(x.status!=='observed'||!y)continue;comparable=true;
+   if(Math.sign(x.returnPct)*Math.sign(y.returnPct)!==-1)continue;
+   if(x.date>=event.date){overlapOppositePairs++;continue;}
+   items.push({researchId:r.id,event:clone(r.event),title:r.title,sessions:x.sessions,prior:detail(past,x),current:detail(now,y),sameDeclaredSource:past.result.source===now.result.source});
+  }if(comparable)comparableRecords++;else missingFollowup++;
+ }
+ items.sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId)||a.sessions-b.sessions);
+ return {...empty,status:items.length?'matched':'no-opposite-outcomes',items,priorRecords:prior.length,comparableRecords,overlapOppositePairs,missingFollowup};
+}
+ // Exact recorded study bounds are author declarations, never inferred from a chart or follow-up.
 export function notebookResearchPeriods(record){
  const manual=manualEventPeriod(record.event),history=record.versions.filter(v=>v.periodRef).map(v=>({from:v.periodRef.from,to:v.periodRef.to,version:v.version,recordedAt:v.recordedAt}));
  return {manual,history,latest:history.at(-1)??null,sourceVerified:false,calendarVerified:false};

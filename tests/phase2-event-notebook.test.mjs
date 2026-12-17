@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods} from '../src/analysis/phase2-event-notebook.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
@@ -333,4 +333,19 @@ test('732 historical archive preserves exact versions and linked dependencies wi
  assert.throws(()=>reviewNotebookHistoricalArchive({...r.archive,dependencyIds:['recent']},opts));assert.throws(()=>reviewNotebookHistoricalArchive({...r.archive,packet:{...r.archive.packet,entries:r.archive.packet.entries.filter(e=>e.researchId!=='linked')}},opts));
  assert.throws(()=>buildNotebookHistoricalArchive(p,[{ticker:'NDX',through:'2024-04-30'}],{...opts,consent:false}));
  const empty=buildNotebookHistoricalArchive(p,[{ticker:'SPX',through:'2024-04-30'}],opts);assert.equal(empty.archive.historicalIds.length,0);assert.throws(()=>reviewNotebookHistoricalArchive(empty.archive,opts));
+});
+
+test('733 opposite saved outcome candidates use exact completed equal horizons and exclude overlap, same sign, cross index and missing followups',()=>{
+ let p=emptyNotebook();const datePlus=(d,i)=>new Date(Date.parse(d)+i*86400000).toISOString().slice(0,10);
+ const add=(researchId,date,closes,ticker='NDX')=>{
+  const e=create(researchId,date);e.event.ticker=ticker;p=appendNotebook(p,e,opts);
+  if(!closes)return;
+  const event=e.event,ep={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:event.id,ticker,eventDate:date,caseType:'unknown',evidence:[],stages:Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]))};
+  p=attachNotebookProcess(p,{researchId,event,processRef:{version:1,asOf:'2024-04-01T00:00:00Z',packet:ep},recordedAt:'2024-04-01T00:00:00Z'},opts);
+  p=attachNotebookFollowup(p,{researchId,event,followRef:{processNotebookVersion:2,through:datePlus(date,closes.length-1),source:'synthetic source',rows:closes.map((close,i)=>({date:datePlus(date,i),close}))},recordedAt:'2024-04-01T00:00:00Z'},opts);
+ };
+ add('old','2020-03-01',[100,95,90,85]);add('same','2021-03-01',[100,105,110,115]);add('cross','2021-04-01',[100,95,90,85],'SPX');add('missing','2022-03-01',null);add('overlap','2024-02-29',[100,95,90,85]);add('current','2024-03-01',[100,105,110,115]);
+ const records=reviewNotebook(p,opts).records,event=records.find(r=>r.id==='current').event,r=notebookOppositePriorOutcomes(records,event,{consent:true});
+ assert.deepEqual(r.items.map(x=>[x.researchId,x.sessions]),[['old',1],['old',3]]);assert.equal(r.priorRecords,4);assert.equal(r.comparableRecords,3);assert.equal(r.overlapOppositePairs,2);assert.equal(r.missingFollowup,1);assert.ok(r.items.every(x=>x.sameDeclaredSource&&x.prior.returnPct<0&&x.current.returnPct>0));assert.equal(r.sourceVerified,false);assert.equal(r.modelEligible,false);
+ assert.equal(notebookOppositePriorOutcomes(records,event,{consent:false}).items.length,0);assert.equal(notebookOppositePriorOutcomes(records,records.find(r=>r.id==='missing').event,{consent:true}).status,'no-current-outcome');assert.equal(notebookOppositePriorOutcomes(records,{...event,id:'wrong'},{consent:true}).status,'no-exact-record');
 });
