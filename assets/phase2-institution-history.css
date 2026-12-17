@@ -47,3 +47,6 @@
 /* 743: keep the original narrow chart scroll, with common range controls outside it. */
 #itChart .event-range-surface[data-gesture=on] .it-chart-viewport{overflow-x:hidden}
 #itChart .event-range:fullscreen svg,#itChart .event-range.range-expanded svg{max-width:1200px}
+
+/* 744: chart gesture mode changes only local scrolling. */
+#institutionHistoryRows .event-range-surface[data-gesture=on] .institution-revision-chart{overflow-x:hidden}
