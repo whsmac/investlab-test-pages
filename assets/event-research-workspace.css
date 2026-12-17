@@ -14,7 +14,7 @@
 .event-range button{min-height:44px}
 .event-range-surface[data-gesture=on]{touch-action:none;cursor:grab}
 .event-range:fullscreen,.event-range.range-expanded{background:#101b30;color:#edf3ff;overflow:auto;box-sizing:border-box;padding:16px}
-.event-range.range-expanded{position:fixed;inset:0;z-index:9999}
+.event-range.range-expanded{position:fixed;inset:0;z-index:9999;overscroll-behavior:contain}
 .event-range:fullscreen .event-range-surface,.event-range.range-expanded .event-range-surface{max-width:1200px;margin:auto}
 @media(max-width:600px){#eventTabs{grid-template-columns:repeat(2,minmax(0,1fr))}#eventTabs button{font-size:14px}#edDetail{padding:8px}}
 
@@ -86,3 +86,5 @@
 /* Keep all existing notebook input widths inside their mobile grid track. */
 #nbForm input:not([type=checkbox]),#nbForm select,#nbForm textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}
 @media(max-width:480px){#nbForm .ed-controls{grid-template-columns:minmax(0,1fr)}}
+
+@media (orientation:landscape) and (max-height:500px){.event-range:fullscreen,.event-range.range-expanded{padding:8px}.event-range:fullscreen .event-range-controls,.event-range.range-expanded .event-range-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.event-range:fullscreen .event-range-surface,.event-range.range-expanded .event-range-surface{width:100%;min-width:0}}
