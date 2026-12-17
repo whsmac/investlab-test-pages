@@ -5834,6 +5834,64 @@
       "remaining": [
         "Actual physical user/device acceptance, independent market-source data, marker coverage 23-88, popup 23-91, durable identity 23-93 and operations still held."
       ]
+    },
+    {
+      "id": "23-91",
+      "stage": "D4",
+      "original": "그래프 이벤트 클릭 시 연구기록 팝업",
+      "scope": "Approved source-23-87-104-response.md archive e9a64837146ea4385b7c68bc13b6221446610b2e blob 9430e6e54e2ed81e1c78a136672c66b5d692bc7a sections 1 and 6, existing 553/568–570 and 623/624 evidence. Linked existing selectable graph markers in overview 8, pattern 9, long history 10, forecast 12 open native read-only candidate popup with individual scoped reference, dates, source, available observation, as-of, exact module 11 link and explicit unknowns; grouped marker references retained. Existing 11 daily/monthly discovery picker, close/key/touch behavior and local record previews retained. Already-selected detail series retain their context; 23-88 broader coverage and 23-93 durable identity not promoted.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-reference-popup.mjs",
+          "blob": "49cbc355ef0b5c87f4bc4679b0e320b8fc9692a3"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "0e2c437a7bcf9c4de2216b89e28015bdcac879c3"
+        },
+        {
+          "path": "src/ui/historical-event-overlay.mjs",
+          "blob": "d4bd7289ff1e2cdb36ede1d6c9d16831a502f7ff"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "d16dfd17961e06ac066e19f438aa46ddab872e6a"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "b547701a964d8c93fa54b38517afe5d7bab3f428"
+        },
+        {
+          "path": "tests/historical-event-overlay.browser.test.mjs",
+          "blob": "69b28b34d9c490933a4b492afee02e13ab9aa1c9"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "6b575a6b6d760405c016f464b576f8093aa327b9"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "09a836c45a364d4f716acfc0fe39f26b8c26553b"
+        },
+        {
+          "path": "docs/phase2/research/residual-758-linked-event-popup-20261217.md",
+          "blob": "910f5f147fa7be54d8590f095c5bfb9de65a8ab5"
+        }
+      ],
+      "ci": {
+        "runId": 50033407982,
+        "jobId": 154236725386,
+        "test": "Exact candidate cabd185838b8af170ab65f45bbf2e00bc370a63a: 8 unit + 8 actual-page Chromium browser checks, popup identity, link, grouping, close/Escape, mobile viewport, existing selection and navigation.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual persistent research record dataset, physical device/user acceptance, original source and permanent identity, all remaining marker graph scope and actual operations separate."
+      ]
     }
   ],
   "pending": [
@@ -5866,11 +5924,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 131,
+    "developmentCompletionVerified": 132,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 131,
-      "B": 163,
+      "A": 132,
+      "B": 162,
       "C": 193,
       "D": 48
     }
