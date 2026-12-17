@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "8f169ebbf39ba7b541a957826ef1e8af970e4c71",
+  "verifiedDevHead": "8bb8e9bda3c2343ebf0ff04a1eed3711e34de163",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4822,6 +4822,82 @@
       "remaining": [
         "Actual perpetual retention, physical backup durability, shared/automatic operation, source rights and completeness not certified. User-initiated personal-device backup only; no actual user data used by CI."
       ]
+    },
+    {
+      "id": "23-119",
+      "stage": "D4",
+      "original": "터치 기반 그래프 확대·축소 및 구간 이동",
+      "scope": "Approved archived numbered source-23-117-130-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e blob 3c000359647e25579a68272c37e90e1440b94af9. Existing event graph shared range controls and 735 pointer-state cancellation/lost capture/reset, explicit gesture mode, 2-finger midpoint zoom and horizontal-only shift. Direct browser multi-touch pinch-out/in, one-finger pan, inactive touch and cancel/no-change verified against actual displayed date range; research/list periods unchanged. Narrow module 11/shared event-range functional criterion verified; device certification and whole-module rollout are separate 23-129/130/116.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "aad42f1a12255801731688840d613b71cedcb927"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "557730553544caca3488712b2962c08325079c47"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "40a5e08af1358e2437c45fcc238f977f85283dee"
+        },
+        {
+          "path": "docs/phase2/research/residual-735-mobile-gesture-fullscreen-20261217.md",
+          "blob": "6c1b7c92df0905dc743e612aa232223d1856a0c7"
+        }
+      ],
+      "ci": {
+        "runId": 49975693460,
+        "jobId": 154044445132,
+        "test": "735 shared range unit suite and focused mobile Chromium actual emulated CDP touch/landscape browser test; all steps successful.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical iPhone/Android/tablet and browser diversity user operation acceptance, all linked charts/common module rollout separate; no actual input or approval changes."
+      ]
+    },
+    {
+      "id": "23-120",
+      "stage": "D4",
+      "original": "그래프 전체화면 및 가로 방향 지원",
+      "scope": "Approved archived numbered source-23-117-130-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e blob 3c000359647e25579a68272c37e90e1440b94af9. Existing native fullscreen and CSS expanded fallback; 735 adds explicit expanded accessibility state, Escape and focus, landscape layout and scroll containment. Browser toggles fullscreen, forces unsupported API fallback, changes viewport to landscape and verifies no horizontal overflow, same dates and close. Narrow module 11/shared event-range functional criterion verified; device certification and whole-module rollout are separate 23-129/130/116.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "aad42f1a12255801731688840d613b71cedcb927"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "557730553544caca3488712b2962c08325079c47"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "40a5e08af1358e2437c45fcc238f977f85283dee"
+        },
+        {
+          "path": "docs/phase2/research/residual-735-mobile-gesture-fullscreen-20261217.md",
+          "blob": "6c1b7c92df0905dc743e612aa232223d1856a0c7"
+        }
+      ],
+      "ci": {
+        "runId": 49975693460,
+        "jobId": 154044445132,
+        "test": "735 shared range unit suite and focused mobile Chromium actual emulated CDP touch/landscape browser test; all steps successful.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical iPhone/Android/tablet and browser diversity user operation acceptance, all linked charts/common module rollout separate; no actual input or approval changes."
+      ]
     }
   ],
   "pending": [
@@ -4854,11 +4930,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 111,
+    "developmentCompletionVerified": 113,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 111,
-      "B": 177,
+      "A": 113,
+      "B": 175,
       "C": 196,
       "D": 51
     }
