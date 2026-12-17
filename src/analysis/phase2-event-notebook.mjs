@@ -62,6 +62,33 @@ export function notebookRecordProgress(record,{observationCount=0}={}){
  const latestProcess=record.versions.filter(v=>v.processRef).at(-1)?.processRef;const stages=latestProcess?Object.values(latestProcess.packet.stages):[];
  return {researchId:record.id,eventResearchNumber:record.eventResearchNumber,status:record.status,version:record.versions.length,observationCount,domainTotal:RISK_DOMAINS.length,declaredEvidenceDomains:domainsFromEvidence.size,declaredNoteDomains:domainsFromNotes.size,evidenceCount:record.evidence.length,authorNoteCount:notes.length,aiNoteCount:byKind('ai-analysis'),referenceCount:byKind('reference')+byKind('attachment'),hypothesisCount:byKind('hypothesis')+record.evidence.filter(e=>e.claimType==='hypothesis').length,counterClaimCount:byKind('counter-evidence-claim'),counterSourceCount:record.evidence.filter(e=>e.stance==='contradicts').length,conclusionCount:byKind('research-conclusion'),linkedProcess:latestProcess?.version??null,declaredStageCount:stages.filter(x=>x.status!=='unknown').length,completionVersions:record.versions.filter(v=>v.action==='complete').map(v=>v.version),reopenVersions:record.versions.filter(v=>v.action==='reopen').map(v=>v.version),canPrepareCompletion:record.status==='active'&&record.evidence.length>0,canPrepareReopen:record.status==='completed',sourceVerified:false,sharedPublished:false,verifiedHypotheses:0,modelEligible:false,operationalAccepted:false};
 }
+// Local monthly/quarterly meeting preparation uses declared research activity timestamps in Korea time,
+ // not original source vintages. It never includes raw attachments, source URLs, author aliases, or market data.
+export function notebookMeetingBrief(records,{period='month',month,consent=false,asOf}={}){
+ const now=instant(asOf);
+ req(consent===true&&now!==null&&Array.isArray(records)&&['month','quarter'].includes(period)&&typeof month==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(month),'연구노트 이용 동의 및 월/분기 선택 필요');
+ const [y,m]=month.split('-').map(Number),shift=9*3600000,first=period==='quarter'?Math.floor((m-1)/3)*3+1:m,span=period==='quarter'?3:1;
+ const start=Date.UTC(y,first-1,1)-shift,end=Date.UTC(y,first-1+span,1)-shift;
+ req(y>=2000&&start<=now,'연구기간은 2000년 이후 현재까지');
+ const date=t=>new Date(t+shift).toISOString().slice(0,10),items=[];
+ for(const r of records){
+  const through=r.versions.filter(v=>instant(v.recordedAt)<=now&&instant(v.recordedAt)<end),activity=through.filter(v=>instant(v.recordedAt)>=start);
+  if(!activity.length)continue;
+  const latest=through.at(-1),notes=activity.filter(v=>v.noteRef),evidence=activity.flatMap(v=>v.evidence);
+  const discussion=notes.filter(v=>['hypothesis','question','counter-evidence-claim','research-conclusion','analysis-opinion'].includes(v.noteRef.kind)).map(v=>({kind:v.noteRef.kind,text:v.noteRef.text,version:v.version,recordedAt:v.recordedAt}));
+  items.push({researchId:r.id,eventResearchNumber:r.eventResearchNumber,event:clone(r.event),title:r.title,status:latest.status,version:latest.version,lastActivity:activity.at(-1).recordedAt,changes:activity.length,authorNotes:notes.length,referenceCount:notes.filter(v=>['reference','attachment'].includes(v.noteRef.kind)).length,aiNoteCount:notes.filter(v=>v.noteRef.kind==='ai-analysis').length,evidenceCount:evidence.length,sourceCounterCount:evidence.filter(e=>e.stance==='contradicts').length,completionCount:activity.filter(v=>v.action==='complete').length,reopenCount:activity.filter(v=>v.action==='reopen').length,discussion});
+ }
+ items.sort((x,y)=>instant(y.lastActivity)-instant(x.lastActivity)||x.researchId.localeCompare(y.researchId));
+ return {format:'INVESTLAB_EVENT_DISCUSSION_LOCAL_V1',period,label:period==='quarter'?y+'년 '+(Math.floor((m-1)/3)+1)+'분기':month,start:date(start),through:date(Math.min(end-1,now)),periodClosed:now>=end,timezone:'Asia/Seoul',asOf,items,counts:{records:items.length,active:items.filter(x=>x.status==='active').length,completed:items.filter(x=>x.status==='completed').length,changes:items.reduce((s,x)=>s+x.changes,0)},sourceVerified:false,sharedPublished:false,modelEligible:false};
+}
+export function notebookMeetingText(brief){
+ const names={'hypothesis':'가설','question':'질문','counter-evidence-claim':'반대 증거 주장','research-conclusion':'연구 결론','analysis-opinion':'분석 의견'};
+ const lines=[brief.label+' 사건 연구 토의자료 (개인 로컬 초안)',brief.start+' ~ '+brief.through+' · 한국시간 · '+(brief.periodClosed?'종료 기간':'진행 중 기간')+' · 기록시각 작성자 선언, 실제 당시 가용성·출처 독립 검증 없음','연구 '+brief.counts.records+'건 · 연구 중 '+brief.counts.active+'건 · 완료 선언 '+brief.counts.completed+'건 · 변경 '+brief.counts.changes+'건','공동 게시·이메일·모델 반영 없음. 별도 원문/파일 바이트/작성자 별칭 필드 미포함. 제목·의견 본문은 포함되며 개인 검토 필요.'];
+ for(const r of brief.items){lines.push('',r.event.date+' · '+r.event.ticker+' · '+r.title+' · '+r.eventResearchNumber, '기간 말 상태: '+(r.status==='active'?'연구 중':'완료 선언')+' · v'+r.version+' · 변경 '+r.changes+'건 / 작성자 기록 '+r.authorNotes+'건 / 출처 선언 근거 '+r.evidenceCount+'건 / 반대 근거 '+r.sourceCounterCount+'건 / 참고자료 '+r.referenceCount+'건 / AI 등록 '+r.aiNoteCount+'건','기간 내 완료 선언 '+r.completionCount+'회 / 재개 '+r.reopenCount+'회');
+  for(const n of r.discussion)lines.push('v'+n.version+' · '+names[n.kind]+' (작성자 선언·미검증) · '+n.text);
+ }
+ return lines.join('\n')+'\n';
+}
 // Exact event local timeline: user-declared related dates are not market observations,
  // source publication times are not substituted for event dates, and missing market prices stay null.
 export function notebookEventTimeline(records,event,input,{consent=false,allObservations=false}={}){
