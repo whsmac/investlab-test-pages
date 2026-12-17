@@ -5682,6 +5682,80 @@
       "remaining": [
         "Actual independently verified underlying market sources, exchange calendars, multi-factor similarity/causal comparison beyond supported conditions, semantic contrary research and durable shared full archive, actual operation and acceptance remain separate and held."
       ]
+    },
+    {
+      "id": "23-89",
+      "stage": "D4",
+      "original": "모든 이벤트 유형 일관 색상/기호",
+      "scope": "Approved source-23-87-104-response.md archive e9a64837146ea4385b7c68bc13b6221446610b2e blob 9430e6e54e2ed81e1c78a136672c66b5d692bc7a sections 1 & 6. Completes common type mark presentation using prior partial 527/530/534/542/621 and new shared direction-aware registry. Distinct upward/downward moves, user-designated events, structural-risk candidates as well as existing daily/monthly MA, structure, peak, compound, unknown, mixed. Actual marker-enabled overview, pattern history, long-risk history, event discovery/detail/monthly/specialist, forecast chart. Existing lists/ranges/selections remain unchanged. Unavailable source/unknown direction not fabricated. Separate marker coverage and filtering requirements not promoted.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "d235f338bc8f2c4d38a5ee71e2b1ea94331e4c40"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "ceaddbf4cac80698474f5cfaeb785aafeb196cb5"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "ee98dae5c30cbf350cfb68bfa3fd33afac29c75f"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "15d030e9f81d7d68934e400da5597824dc4fa32a"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "6946054b9db0542a17ca97f93784dff4f53c4062"
+        },
+        {
+          "path": "src/ui/historical-event-overlay.mjs",
+          "blob": "92540fb56ead051e3c8aacd6004b71f808212349"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "eb578182b7b8f2b613636f4548ff0bceb082453b"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "04b90ad3499305b0b3d723cd6e535c87af32ca01"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "bb40b7705c68747c4060bad9bcc8dbbc3d4e0bee"
+        },
+        {
+          "path": "tests/historical-event-overlay.browser.test.mjs",
+          "blob": "2215950c33a47d9b3538093e1758a3b84e928323"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "b4ff619e6037b6d48c4a1c9eb4f1bf5f5ad3a103"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "83a00ea0f0a35f61bd7f3b3b3f2e5adf71381823"
+        },
+        {
+          "path": "docs/phase2/research/residual-756-common-event-marker-types-20261217.md",
+          "blob": "b5c84b4c843a083eb14076c62addc477a8bd1afa"
+        }
+      ],
+      "ci": {
+        "runId": 50029227771,
+        "jobId": 154222345901,
+        "test": "7 unit checks and 8 actual page Chromium tests (event discovery, selected manual detail, opposite cases regression, overview, pattern, long-risk historical graph, forecast import and recall) passed; original candidate run 50029132299 unit tests passed but chromium installer unsupported on Ubuntu 26.04; pinned 24.04, no logic changes.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent market-source data and operational acceptance remain held; separate 23-88 marker coverage, 23-90 marker display controls, 23-91 and other requirements retained."
+      ]
     }
   ],
   "pending": [
@@ -5714,11 +5788,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 129,
+    "developmentCompletionVerified": 130,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 129,
-      "B": 165,
+      "A": 130,
+      "B": 164,
       "C": 193,
       "D": 48
     }
