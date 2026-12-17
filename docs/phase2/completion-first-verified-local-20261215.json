@@ -13535,6 +13535,47 @@
       "remaining": [
         "Actual authenticated members and persistent multi-device telemetry, independent external source/content deduplication, aggregate privacy review and operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-30"
+      ],
+      "stage": "D9",
+      "scope": "784 local synthetic common-root lineage canonical URL and declared byte-hash source identity count; repeated reference separate, incompatible hash-size/MIME claims withheld, AI and missing source data separate, related record exact navigation and reset. No semantic duplicate/content version or source independence claim.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-source-identity-review.mjs",
+          "blob": "7aa268485f7893939dc603ecf8b769dbd5a58226"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "bbd1fe77bd6ff295ead8e94f61126aa9377524c7"
+        },
+        {
+          "path": "tests/shared-source-identity-review.test.mjs",
+          "blob": "9d2849a0b95f8ccd89266a09fe8173ef8d89744b"
+        },
+        {
+          "path": "tests/shared-source-identity-review.browser.test.mjs",
+          "blob": "e61878af26376a6ed65e6a4435d9e01354036d93"
+        },
+        {
+          "path": "docs/phase2/research/residual-784-related-source-identity-20261218.md",
+          "blob": "23b1c204f332c6e2d3b8ee13aaa012f08cb8bef6"
+        }
+      ],
+      "ci": {
+        "runId": 50175520052,
+        "jobId": 154734492216,
+        "test": "Exact candidate b7358d9a12491011e19d108dac9c5d379e14fb8a; 23 unit + 8 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual provenance/rights and semantic duplicates, authenticated persistent data, independent sources and user/operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {

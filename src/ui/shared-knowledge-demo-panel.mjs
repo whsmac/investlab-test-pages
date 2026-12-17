@@ -1,3 +1,4 @@
+import {reviewRelatedSourceIdentities} from '../analysis/shared-source-identity-review.mjs';
 import {sharedLineageTimeline} from '../analysis/shared-lineage-timeline.mjs';
 import {createDemoReadingSession} from '../analysis/demo-reading-session.mjs';
 import {searchSharedWorkspace,relatedSharedWorkspace} from '../analysis/shared-workspace-search.mjs';
@@ -124,9 +125,26 @@ function renderDiscussion(){
   if(d.thread.length>30)add(threadRows,'p','처음 30건 표시 · 전체 이력은 아래 시간순 이력에서 확인하세요.');
  }catch(e){add(threadRows,'p','연결 집계 보류: '+e.message);}
 }
-function updateReadingDetail(){if(!selected)return;const state=reading.status(reader(),selected),a=reading.counts(selected,records);$('skSaveInterest').textContent=state.saved?'관심자료 해제':'관심자료 저장';$('skSaveInterest').setAttribute('aria-pressed',String(state.saved));$('skActivity').textContent='현재 탭 합성 집계 · 열람 '+a.viewCount+'회 · 고유 열람자 '+a.uniqueReaders+'명 · 직접 의견 '+a.feedbackCount+'건 · 직접 토론 참여자 '+a.discussionParticipants+'명 · 직접 파생자료 '+a.derivedCount+'건 · 연구 중요도 미확인';renderDiscussion();}
+const sourceIdentityPanel=document.createElement('details');sourceIdentityPanel.id='skSourceIdentityReview';threadPanel.after(sourceIdentityPanel);add(sourceIdentityPanel,'summary','연결 연구의 동일 출처 대조 (합성)');
+const sourceIdentityRows=add(sourceIdentityPanel,'div','');
+function renderSourceIdentity(){
+ const same=sourceIdentityPanel.dataset.entry===selected;if(!same)sourceIdentityPanel.open=false;sourceIdentityPanel.dataset.entry=selected??'';sourceIdentityRows.replaceChildren();if(!selected)return;
+ try{
+  const s=reviewRelatedSourceIdentities(records,selected,evidenceByEntry,{asOf:new Date().toISOString()});
+  if(!s.selectedAvailable){add(sourceIdentityRows,'p','현재 기준시점 연결 자료 미확보');return;}
+  const counts=add(sourceIdentityRows,'p','공통 원본 계보 '+s.scopeCount+'건 · 출처 참조 '+s.rawSourceReferences+'건 · 고유 참조 식별 '+s.distinctReferenceIdentities+'개 · 반복 참조 '+s.repeatedReferences+'건 · 보류 '+s.withheldReferences+'건');counts.id='skSourceIdentityCounts';
+  add(sourceIdentityRows,'p','URL·파일 참조 있는 자료 '+s.entriesWithSource+'건 · 참조 미확보 자료 '+s.entriesWithoutSource+'건 · AI 질문·답변 '+s.aiExchangeCount+'건 (출처 참조와 분리)');
+  add(sourceIdentityRows,'p','기존 공개 URL 정규화와 파일 SHA-256만 비교합니다. URL이 같아도 내용이 변경될 수 있으며 서로 다른 URL·파일이 같은 내용을 담을 수 있습니다. 독립 증거 수 또는 실제 연구 중요도는 미확인입니다.');
+  for(const [title,items] of [['동일 참조 식별자',s.duplicates],['파일 지문 메타데이터 불일치 · 보류',s.conflicts]]){
+   const group=add(sourceIdentityRows,'details','');add(group,'summary',title+' '+items.length+'개');
+   for(const x of items.slice(0,20)){const row=add(group,'article','');row.dataset.sourceIdentityKind=x.kind;add(row,'p',(x.kind==='url'?'정규화 URL: ':'파일 SHA-256: ')+x.identity);add(row,'p','연결 참조 '+x.referenceCount+'건 · 선언 수집일 '+x.observedDates.join(', '));for(const id of x.entryIds){const r=records.find(y=>y.id===id);if(r)button(row,name(r),()=>detail(r.id));}}
+   if(items.length>20)add(group,'p','처음 20개 표시 · 집계에는 전체 포함');
+  }
+ }catch(e){add(sourceIdentityRows,'p','출처 대조 보류: '+e.message);}
+}
+function updateReadingDetail(){if(!selected)return;const state=reading.status(reader(),selected),a=reading.counts(selected,records);$('skSaveInterest').textContent=state.saved?'관심자료 해제':'관심자료 저장';$('skSaveInterest').setAttribute('aria-pressed',String(state.saved));$('skActivity').textContent='현재 탭 합성 집계 · 열람 '+a.viewCount+'회 · 고유 열람자 '+a.uniqueReaders+'명 · 직접 의견 '+a.feedbackCount+'건 · 직접 토론 참여자 '+a.discussionParticipants+'명 · 직접 파생자료 '+a.derivedCount+'건 · 연구 중요도 미확인';renderDiscussion();renderSourceIdentity();}
 $('skSaveInterest').onclick=()=>{if(selected){reading.toggleSaved(reader(),selected);updateReadingDetail();refresh(true);}};
-$('skReader').onchange=()=>{selected=null;renderDiscussion();$('skDetail').hidden=true;$('skTimelineRows').replaceChildren();$('skTimelineCount').textContent='';refresh(true);};
+$('skReader').onchange=()=>{selected=null;renderDiscussion();renderSourceIdentity();$('skDetail').hidden=true;$('skTimelineRows').replaceChildren();$('skTimelineCount').textContent='';refresh(true);};
 function renderLineageTimeline(){const root=$('skTimelineRows');root.replaceChildren();if(!selected)return;const r=sharedLineageTimeline(records,selected,{asOf:new Date().toISOString(),kind:$('skTimelineKind').value});$('skTimelineCount').textContent=r.selectedAvailable?'선택 자료의 최초 원본 '+r.rootIds.length+'개 · 전체 관련 이력 '+r.total+'건 · 표시 '+r.rows.length+'/'+r.matched+'건 (최대 50건) · 독립 증거 수 미확인':'현재 기준시점의 연결 이력 미확보';const rel={selected:'선택 자료',ancestor:'상위 원본',descendant:'후속 연구', 'shared-root':'공통 원본 계보'};for(const x of r.rows){const a=add(root,'article','');a.dataset.lineageId=x.record.id;add(a,'p',x.record.created_at+' · 작성자 '+x.record.author_id+' · '+labels[x.record.entry_kind]+' · '+rel[x.relation]);add(a,'p','원본 계보 '+x.rootIds.length+'개 · 직접 참조 '+x.record.parent_ids.length+'개');button(a,name(x.record),()=>detail(x.record.id));}}
 $('skTimelineKind').onchange=renderLineageTimeline;
 function detail(id){
@@ -155,7 +173,7 @@ $('skCrRestoreFile').onchange=async()=>{
  }catch(e){if(token===restoreEpoch)$('skCrRestoreStatus').textContent='복원 보류: '+e.message;}
  finally{if(token===restoreEpoch){restoreBusy=false;$('skCrRestoreFile').value='';$('skCrRestoreConsent').checked=false;$('skCrRestoreFile').disabled=true;}}
 };
-function reset(){resetRestore();$('skTimelineRows').replaceChildren();$('skTimelineCount').textContent='';$('skTimelineKind').value='all';$('skTimeline').open=false;reading.reset();threadRows.replaceChildren();threadPanel.open=false;delete threadPanel.dataset.entry;$('skReader').value='A';$('skReadingFilter').value='all';$('skReadingCount').textContent='';$('skActivity').textContent='';
+function reset(){resetRestore();$('skTimelineRows').replaceChildren();$('skTimelineCount').textContent='';$('skTimelineKind').value='all';$('skTimeline').open=false;reading.reset();threadRows.replaceChildren();threadPanel.open=false;delete threadPanel.dataset.entry;sourceIdentityRows.replaceChildren();sourceIdentityPanel.open=false;delete sourceIdentityPanel.dataset.entry;$('skReader').value='A';$('skReadingFilter').value='all';$('skReadingCount').textContent='';$('skActivity').textContent='';
  reportWorkspace.reset();priorityReview.reset();hypothesisReview.reset();contributionReview.reset();synthesis.reset();evidence.reset();evidenceByEntry.clear();records=[];contextReviews=[];selected=null;clearContextEditor();$('skContextReview').open=false;checked.clear();kind='research';parents=[];invalidate();$('skExportConsent').checked=false;$('skExport').disabled=true;updateContextExport();
  for(const id of ['skBody','skTitle','skPublished','skQuery','skFilterTopic','skFilterTicker','skFilterAuthor','skFilterModule','skFilterDate','skFilterEnd','skDetailTitle','skDetailBody','skDetailMeta','skSelectedParents','skStatus','skComposeMode','skCount']){const e=$(id);if(['INPUT','TEXTAREA','SELECT'].includes(e.tagName))e.value='';else e.textContent='';}
  $('skDateField').value='created';$('skSort').value='newest';$('skIncludeDiscussion').checked=false;$('skTopic').value='other';$('skTicker').value='';$('skModule').value='13';$('skAuthor').value='A';$('skResults').replaceChildren();$('skLinks').replaceChildren();$('skSelectionList').replaceChildren();$('skDetail').hidden=true;$('skWorkspace').hidden=true;$('skStart').hidden=false;
