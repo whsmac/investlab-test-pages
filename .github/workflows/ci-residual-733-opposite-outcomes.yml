@@ -1,0 +1,22 @@
+name: Residual 733 opposite saved outcomes (NO DEPLOY)
+on:
+  push:
+    branches: ['ci/phase2-residual-733-opposite-outcomes-20261217']
+permissions:
+  contents: read
+jobs:
+  outcomes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/phase2-event-notebook-panel.mjs && node --test --test-name-pattern='733 opposite saved outcome' tests/phase2-event-notebook.test.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+          node --test --test-name-pattern='733 automatically identifies' tests/market-inflection.browser.test.mjs
