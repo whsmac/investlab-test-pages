@@ -1,4 +1,5 @@
 import {groupVisibleMarkers,EVENT_MARKER_STYLES,filterDisplayMarkers} from '../analysis/phase2-display-range.mjs';
+import {drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {mountMarkerTypes} from './phase2-marker-types.mjs';
 const hiddenMarkerTypes=new WeakMap();
 // Responsive SVG with explicit missing-point breaks, keyboard focus and native tooltips.
@@ -7,7 +8,8 @@ export function trackerDateTicks(length,capacity=9){
  if(length<=0)return [];if(length<=capacity)return Array.from({length},(_,i)=>i);return [...new Set(Array.from({length:capacity},(_,i)=>Math.round(i*(length-1)/(capacity-1))))];
 }
 import {researchDateTicks,observedChangeText,visibleValueBounds,valueAxisFraction,valueAxisTick} from './phase2-date-axis.mjs';
-const observers=new WeakMap();
+const observers=new WeakMap(),historicalEventSetters=new WeakMap();
+export function updateTrackerHistoricalEvents(root,events,onEventSelect){if(root)historicalEventSetters.get(root)?.(events,onEventSelect);}
 export function trackerAxisLabel(date){
  return /^\d{4}-\d{2}-\d{2}$/.test(date)?date.slice(5).replace('-','/'):date==='실제 체결'?'체결':String(date).startsWith('현재')?'현재':String(date);
 }
@@ -48,8 +50,8 @@ export function trackerPathGroups(rows,key,plotPixels){
  }
  flushRun();return {groups,dense,rendered:groups.reduce((n,r)=>n+r.length,0)};
 }
-export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null,selectedIndex=null,band=null,emphasisKey=null,researchDates=false,markers=[],fixedBounds=null,onMarkerSelect=null,groupDenseMarkers=false,selectMarkerDate=false}={}){
- observers.get(root)?.disconnect();observers.delete(root);
+export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null,selectedIndex=null,band=null,emphasisKey=null,researchDates=false,markers=[],fixedBounds=null,onMarkerSelect=null,groupDenseMarkers=false,selectMarkerDate=false,historicalEvents=[],onHistoricalEventSelect=()=>{}}={}){
+ observers.get(root)?.disconnect();observers.delete(root);historicalEventSetters.delete(root);
  root.replaceChildren();const bounds=visibleValueBounds(rows,series.map(s=>s.key),{fixed:fixedBounds});
  if(!rows.length||!bounds){root.textContent='확인 가능한 자료 없음';return;}
  const width=Math.max(220,Math.round(root.clientWidth||720)),height=researchDates?266:250,r=12,t=20,b=researchDates?52:36;const [min,max]=bounds;
@@ -67,7 +69,7 @@ export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=
  function renderMarkers(){markerLayer.replaceChildren();const visible=filterDisplayMarkers(markers,hidden);const displayedMarkers=groupDenseMarkers?groupVisibleMarkers(visible,rows,x):visible;
  for(const [j,m] of displayedMarkers.entries()){const i=dateIndex.get(m.date);if(i===undefined)continue;const style=m.groupedMarkers&&m.groupedMarkers.some(x=>x.family)?{family:'mixed',...EVENT_MARKER_STYLES.mixed}:m;markerLayer.append(svg('line',{x1:x(i),x2:x(i),y1:t,y2:height-b,stroke:style.color||'#e9b66e','stroke-dasharray':'3 3','pointer-events':'none','data-event-marker':m.label,'data-marker-family':style.family??''}));const marker=style.symbol?svg('text',{x:x(i),y:t+10+(j%3)*9,'text-anchor':'middle','font-size':14,fill:style.color,'data-marker-symbol':style.symbol,'data-marker-family':style.family??'','pointer-events':'none'},style.symbol):svg('circle',{cx:x(i),cy:t+5+(j%3)*9,r:3,fill:style.color||'#e9b66e'});marker.append(svg('title',{},m.label+' '+m.date));if(typeof onMarkerSelect==='function'){const target=svg('g',{'data-event-marker-button':m.date,'data-marker-group-size':m.groupedMarkers?.length??1,'data-marker-family':style.family??'',role:'button',tabindex:0,'aria-label':m.date+' '+m.label+' 상세 보기'});target.style.cursor='pointer';target.append(svg('circle',{cx:x(i),cy:t+5+(j%3)*9,r:groupDenseMarkers?22:10,fill:'transparent',stroke:'none'}),marker);if(m.groupedMarkers)target.append(svg('text',{x:x(i),y:t+5+(j%3)*9-5,'text-anchor':'middle','font-size':11,fill:'#edf3ff','pointer-events':'none'},m.groupedMarkers.length));const activate=e=>{e.stopPropagation();if(selectMarkerDate)selected=pick(i);onMarkerSelect(m);};target.addEventListener('click',activate);target.addEventListener('pointerdown',e=>e.stopPropagation());target.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e);}});markerLayer.append(target);}else markerLayer.append(marker);}}
  renderMarkers();
- const cursor=svg('line',{x1:l,x2:l,y1:t,y2:height-b,stroke:'#c3cfe2','stroke-dasharray':'4 4',visibility:'hidden'});g.append(cursor);const detail=document.createElement('p');detail.className='muted';detail.setAttribute('aria-live','polite');
+ const cursor=svg('line',{x1:l,x2:l,y1:t,y2:height-b,stroke:'#c3cfe2','stroke-dasharray':'4 4',visibility:'hidden'});g.append(cursor);const historicalLayer=svg('g');g.append(historicalLayer);function renderHistorical(){historicalLayer.replaceChildren();drawHistoricalEventMarkers(historicalLayer,historicalEvents,date=>dateIndex.has(date)?x(dateIndex.get(date)):null,t,height-b,onHistoricalEventSelect);}historicalEventSetters.set(root,(next,select)=>{historicalEvents=next;onHistoricalEventSelect=select;renderHistorical();});renderHistorical();const detail=document.createElement('p');detail.className='muted';detail.setAttribute('aria-live','polite');
  function pick(i){i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i];cursor.setAttribute('x1',x(i));cursor.setAttribute('x2',x(i));cursor.setAttribute('visibility','visible');detail.textContent=row.date+' · '+series.map(s=>s.label+' '+(Number.isFinite(row[s.key])?f(row[s.key]):'미확인')).join(' / ')+(researchDates&&rows.length&&/^\d{4}-\d{2}-\d{2}$/.test(row.date)?' · '+series.map(s=>s.label+' '+observedChangeText(rows,i,s.key,s.changeUnit??'',digits,{relativePercent:s.relativePercent!==false})).join(' / '):'');if(typeof onSelect==='function')onSelect(row);return i}
  let selected=selectedIndex===null?rows.length-1:Math.max(0,Math.min(rows.length-1,selectedIndex));g.setAttribute('tabindex','0');const selectPointer=event=>{const rect=g.getBoundingClientRect();if(rect.width>0)selected=pick(Math.round(((event.clientX-rect.left)*width/rect.width-l)/(width-l-r)*(rows.length-1)))};g.addEventListener('pointermove',selectPointer);g.addEventListener('pointerdown',selectPointer);g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();selected=pick(selected+(e.key==='ArrowRight'?1:-1))}});
  const legend=document.createElement('p');series.forEach((s,j)=>{const span=document.createElement('span');span.style.color=s.color||colors[j%colors.length];span.textContent='● '+s.label+'　';legend.append(span)});root.append(g,legend,detail);pick(selected);mountMarkerTypes(root,markers.flatMap(m=>m.parts?m.parts.map(p=>p.family):m.family?[m.family]:[]),hidden,renderMarkers);
@@ -75,7 +77,7 @@ export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=
   const observer=new ResizeObserver(()=>{
    if(g.parentNode!==root){observer.disconnect();return;}
    const actual=root.clientWidth;
-   if(actual>=220&&Math.abs(actual-width)>2)drawTrackerChart(root,rows,series,{title,digits,onSelect,selectedIndex:selected,band,emphasisKey,researchDates,markers,fixedBounds,onMarkerSelect,groupDenseMarkers,selectMarkerDate});
+   if(actual>=220&&Math.abs(actual-width)>2)drawTrackerChart(root,rows,series,{title,digits,onSelect,selectedIndex:selected,band,emphasisKey,researchDates,markers,fixedBounds,onMarkerSelect,groupDenseMarkers,selectMarkerDate,historicalEvents,onHistoricalEventSelect});
   });
   observers.set(root,observer);observer.observe(root);
  }
