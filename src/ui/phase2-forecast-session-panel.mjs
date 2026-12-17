@@ -1,0 +1,41 @@
+import {readLocalSessionPacket,reviewLocalSessions,SESSION_PACKET_FORMAT,MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
+const el=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
+const labels={'not-completed':'종료일 기준 미도달','outside-coverage':'선언 범위 밖','session-observed':'선언 거래일·관측 일치','session-missing':'선언 거래일·관측 누락','declared-closed-observed':'선언 비거래일에 관측 있음','declared-closed':'선언 비거래일'};
+export function mountForecastSessionPanel(root,{getContext,canRead}){
+ const panel=el(root,'details');panel.id='fvSessions';el(panel,'summary','거래일 목록과 관측일 대조 (로컬)');
+ el(panel,'p','직접 확보한 거래일 목록의 선언 범위와 선택 조회기간을 비교합니다. 나스닥100은 NASDAQ, S&P500은 NYSE를 거래소 대조 대상으로 사용합니다. 지수 발행기관 거래일의 독립 검증은 아닙니다. 날짜는 UTC 전일까지 비교하며 현재일·미래일은 판정하지 않습니다.');
+ const cl=el(panel,'label',' 거래일 파일 이용조건 및 선언 범위 확인');const consent=document.createElement('input');consent.type='checkbox';consent.id='fvSessionsConsent';cl.prepend(consent);
+ const l=el(panel,'label','거래일 목록 JSON');const file=el(l,'input');file.id='fvSessionsFile';file.type='file';file.accept='.json,application/json';file.disabled=true;
+ el(panel,'p','지원 형식: '+SESSION_PACKET_FORMAT+' · 출처·확보시각·완전하다고 선언한 날짜 범위·정렬된 거래일 목록. 범위 밖 날짜나 현재일·미래일은 휴장·누락으로 간주하지 않습니다.');
+ const clear=el(panel,'button','거래일 자료 지우기');clear.type='button';clear.id='fvSessionsClear';const status=el(panel,'p','거래일 자료 미연결');status.id='fvSessionsStatus';status.setAttribute('role','status');
+ const result=el(panel,'div');result.id='fvSessionsResult';let local=null,generation=0,warning='';
+ const groups=[['missing','선언 거래일 · 관측 누락'],['nonSession','선언 비거래일 · 관측 입력 있음'],['outside','선언 범위 밖 관측'],['notCompleted','현재일·미래일 관측']];
+ const list=(k,title,items)=>{const d=el(result,'details');d.dataset.sessionGroup=k;el(d,'summary',title+' '+items.length+'건');if(!items.length){el(d,'p','해당 없음');return;}const ul=el(d,'ul');for(const date of items.slice(0,30))el(ul,'li',date);if(items.length>30)el(d,'p','처음 30건 표시 · 나머지는 위 조회기간을 좁혀 확인하세요.');};
+ function sync(){
+  file.disabled=!consent.checked||!canRead();result.replaceChildren();
+  if(warning||!local){status.textContent=warning||'거래일 자료 미연결';return;}
+  const c=getContext();if(!c||!canRead()){status.textContent='유효한 예측 조회기간을 먼저 선택하세요';return;}
+  try{
+   const r=reviewLocalSessions(local,c.observations,{...c,consent:true});
+   const conflicts=r.checkpoints.filter(x=>!x.consistent).length;
+   status.textContent='로컬 목록 대조 · 일치 '+r.matches.length+'건 · 관측 누락 '+r.missing.length+'건 · 비거래일 관측 '+r.nonSession.length+'건 · 독립 검증 0건';
+   el(result,'p','선택 지수 '+r.ticker+' / '+r.exchange+' · 출처 입력: '+r.sourceRef+' · 확보시각 입력: '+r.capturedAt);
+   el(result,'p','선언 범위 '+r.coverageFrom+' ~ '+r.coverageThrough+' · 조회 '+r.from+' ~ '+r.to+' · 비교 기준일 '+r.cutoff);
+   el(result,'p','조회 달력일 중 대조 범위 '+r.coveredDays+'일 · 범위 밖 종료일 '+r.uncoveredCompletedDays+'일 · 현재일·미래일 '+r.uncompletedDays+'일');
+   el(result,'p','조회 시작일: '+labels[r.fromStatus]+' / 종료일: '+labels[r.toStatus]);
+   if(r.checkpoints.length){el(result,'p','기존 저장 확인점 '+r.checkpoints.length+'건 · 불일치 '+conflicts+'건 (전체 거래일 검증 아님)');for(const x of r.checkpoints)el(result,'p',x.date+' · '+(x.consistent?'기존 확인점 일치':'기존 확인점 불일치 · 자료 재확인 필요')+' · '+x.sourceUrl);}
+   else el(result,'p','선언 범위 내 기존 저장 확인점 없음 · 원본 진위 미확인');
+   for(const [k,title] of groups)list(k,title,r[k]);
+   el(result,'p','이 점검은 예측값·그래프·오차·성과 집계에 반영하지 않습니다. 실제 원문·자료 권한 및 거래일 정확성은 독립 검증 전입니다.');
+  }catch(e){status.textContent='거래일 대조 보류: '+e.message;}
+ }
+ function invalidate(){++generation;local=null;warning='';file.value='';sync();}
+ consent.onchange=invalidate;clear.onclick=()=>{consent.checked=false;invalidate();};
+ file.onchange=async()=>{const f=file.files[0],token=++generation;local=null;warning='거래일 목록 읽는 중…';sync();try{
+  if(!canRead()||!consent.checked||!f||!f.size||f.size>MAX_SESSION_FILE_BYTES)throw Error('이용조건 및 512KB 이하 파일 확인');
+  const raw=JSON.parse(await f.text());if(token!==generation||!consent.checked||!canRead())return;
+  const c=getContext();if(!c)throw Error('유효한 예측 조회기간 확인');
+  local=readLocalSessionPacket(raw,{consent:true,asOf:c.asOf});warning='';sync();
+ }catch(e){if(token===generation){warning='거래일 자료 보류: '+e.message;sync();}}};
+ return {sync,clear(){consent.checked=false;invalidate();}};
+}
