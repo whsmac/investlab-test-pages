@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "44b3d41df10dbcaae01fa78f4fffe6ff7f513363",
+  "verifiedDevHead": "e74752db6fbe1dcfdd08ba216f7c2375cee67f9d",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4718,6 +4718,60 @@
       "remaining": [
         "Unauthenticated user-declared checkpoint and exact input-prefix comparison only. Actual new-event monitoring, durable shared archive, live source availability and user acceptance pending; no automatic collection or operational change."
       ]
+    },
+    {
+      "id": "23-134",
+      "stage": "D4",
+      "original": "최근 3년 집중연구 범위 유지",
+      "scope": "Approved archived source 23-131-148 at e9a64837146ea4385b7c68bc13b6221446610b2e. Existing default 36-calendar-month range anchored independently to each supplied index end. 731 exposes exact research date window and actual numerical input counts/first/last distinct from requested bounds and joined explicit-null/gap boundary markers (not missing verified sessions). Synthetic 3-year inclusive lower bound, wider scope, return and concurrent chart/list changes tested; older observations outside scope do not count. Existing recent A-01 empirical 604/715/719 supplies prior researched observation coverage and independently checked calculations; not rerun. Narrow local research-scope maintenance complete, not assurance of actual latest official trading session, live collection or empirical prediction accuracy.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "docs/phase2/research/residual-731-recent-three-year-coverage-20261217.md",
+          "blob": "70cb833f7a040a345f306a6fe71eabbfad27c01d"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "f212b83275c3251481d31f0a8e336a51d139a430"
+        },
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "d7e7285d40497d063ea2c37be7fa794b740ad13c"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "c6b3e4425531c45f3d7dfefc9bd6d0c96396fcd7"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "4d457e09f354f565c4fe6725557fead5da0d517d"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "759a2b9031d16604c729d7231b7e82c8084e0689"
+        },
+        {
+          "path": "docs/phase2/research/residual-715-existing-ndx-event-followup-audit-20261217.md",
+          "blob": "368b3e136a0a0d7e9caa2fd724138e0784d42efa"
+        },
+        {
+          "path": "docs/phase2/research/residual-719-dual-observation-precedence-20261217.md",
+          "blob": "3e52ab072d4493f84db750dcd028bc3cb07d161d"
+        }
+      ],
+      "ci": {
+        "runId": 49963550250,
+        "jobId": 154004358177,
+        "test": "One new targeted unit and one new mobile browser test: exact inclusive three-year date/count, 60-month change and restoration, chart/list independence, actual available range vs gap markers, consent withdrawal. Passed. Existing A-01 empirical checks retained, not repeated.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual official latest source/date and independent calendar not established; personal offline source samples through 2026-12-09 only. Existing user approvals unchanged. No external collection, model or operational acceptance."
+      ]
     }
   ],
   "pending": [
@@ -4750,12 +4804,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 109,
+    "developmentCompletionVerified": 110,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 109,
+      "A": 110,
       "B": 178,
-      "C": 197,
+      "C": 196,
       "D": 51
     }
   },
