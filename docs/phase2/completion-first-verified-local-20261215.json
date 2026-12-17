@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "627f91d6c29c144086a0c1a23882a27a7f3df4a9",
+  "verifiedDevHead": "6b6a9f44d918fc77f5d305c715d4797e970a6f1d",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -10710,6 +10710,51 @@
       },
       "remaining": [
         "Actual prior saved candidate inventory, comparison coverage and recurring operation separate."
+      ]
+    },
+    {
+      "ids": [
+        "23-143"
+      ],
+      "stage": "D4",
+      "scope": "Latest exact selected notebook process-version saved follow-up versus strictly earlier same-index latest process-version follow-ups, only equal complete horizons with opposite nonzero endpoint paths and earlier outcome end strictly before selected event. Overlapping opposite pairs counted/excluded; versions, exact dates, return and MDD and declared sources retained. Synthetic unit and mobile browser verify automatic retrieval, cross-index, same sign, missing/incomplete and overlapping exclusions, consent clearing. Not independent empirical causal cases, full archive search or authenticated data.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "docs/phase2/research/residual-733-opposite-saved-outcomes-20261217.md",
+          "blob": "059529c396831639ebffc47dffad0b719a337019"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "da4e4997405c7ec0e8b5e0302074c4ffc1291a93"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "cfbbaf4f888257e72215053e4f133d5adf31ac96"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "7b8f21403c785a6b15f7be2448522825e48ecbaf"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "4e6789ab440733a9cb2834045ed9a685e4717c2b"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "cfda73de7cd0c7a350362a93e3172f54ce01ab66"
+        }
+      ],
+      "ci": {
+        "runId": 49964889555,
+        "jobId": 154008769610,
+        "test": "One focused synthetic unit and one browser test success; no new source or repeated empirical tests.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Full actual oppositional case/result search, verified underlying source/availability/independence and actual empirical comparison pending; 23-143 not promoted."
       ]
     }
   ],
