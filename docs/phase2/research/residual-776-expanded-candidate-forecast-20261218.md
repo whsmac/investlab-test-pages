@@ -4,3 +4,5 @@
 - No change to the forecast series, model calculation, performance statistics, existing event anchors or error associations. Reference hash matching does not establish the source, existence in real time, candidate discovery condition, cause, or prediction performance.
 - Loading/replacing forecast data or withdrawing its consent also revokes the candidate reference and clears markers; no network/data persistence or operational change.
 - Synthetic desktop and mobile Chromium regression plus existing forecast performance and expanded candidate pattern tests. No live source, TEST deployment, database writes or model promotion.
+
+- Initial candidate 29d64e3cddf96249823f48858041b6b836e7216d (CI 50165994291): expanded forecast regression passed, legacy test failed because its broad marker selector matched both independent panels. Scoped the legacy assertion to its original panel and added explicit independent-filter assertions; no production implementation bypass.
