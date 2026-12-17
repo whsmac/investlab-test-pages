@@ -140,7 +140,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'true');
    await p.locator('#fvEvents > summary').click();
    const far=p.locator('#fvChart [data-fe-marker="2024-01-12"]');
-   if(width<=390)await far.tap();else await far.click();
+   if(width<=390)await far.tap();else await far.click();{const pop=p.locator('#linkedEventPopup');assert.equal(await pop.isVisible(),true);assert.equal(await pop.locator('[data-popup-event-key="NDX|DD-2024-01-12"]').count(),1);assert.match(await pop.locator('[data-popup-event-link="NDX|DD-2024-01-12"]').getAttribute('href'),/event=DD-2024-01-12/);await pop.getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await pop.count(),0);}
    assert.equal(await p.locator('#fvEvents').evaluate(e=>e.open),true);
    assert.equal(await p.locator('#feSelected').inputValue(),'NDX|DD-2024-01-12');
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-12/);
