@@ -216,7 +216,7 @@ function render(){
     };}
   }if(structure)renderStructureCoverage(area,structure);if(ma&&!compoundSelected)renderMAConfirmation(area,ma,{from:start,to,periods,direction:dir});const root=document.createElement('div');area.append(root);chartRoot.append(area);
   // Display-only full available date series, computed once per research condition. Preserve gap separators.
-  const priceRows=displayEventMovingAverages(rows,periods);}
+  const priceRows=displayEventMovingAverages(rows,periods);
   const byDay=new Map();for(const e of items)for(const d of e.kind==='compound'?e.signalDates:[e.date]){if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(e);}
   const displaySummary=append(area,'p','');displaySummary.dataset.eventDisplayScope=ticker;displaySummary.setAttribute('aria-live','polite');displaySummary.dataset.eventListFrom=listFrom??'';displaySummary.dataset.eventListTo=listTo??'';
 
