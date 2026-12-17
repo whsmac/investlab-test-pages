@@ -16,6 +16,7 @@ function rowsThrough(rows,through){
  req(prefix.length&&prefix.at(-1)[0]===through&&prefix.at(-1)[1]!==null,'정확한 마지막 유효 관측일 없음');
  return prefix;
 }
+function unobservedCandidates(items,prefix){const valid=new Set(prefix.filter(([,close])=>close!==null).map(([d])=>d));return items.filter(e=>!valid.has(e.date));}
 async function digest(rows){const bytes=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)));return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');}
 function validateContexts(contexts){req(Array.isArray(contexts)&&contexts.length>=1&&contexts.length<=2&&new Set(contexts.map(x=>x.ticker)).size===contexts.length,'지수 목록 오류');for(const c of contexts)req(ticker(c.ticker)&&date(c.through)&&profile(c.profile),'현재 체크포인트 조건 오류');}
 function validatePacket(packet){
@@ -26,21 +27,25 @@ function validatePacket(packet){
 }
 export async function createEventCheckpoint(contexts){
  validateContexts(contexts);const records=[];
- for(const c of contexts){const prefix=rowsThrough(c.rows,c.through);records.push({ticker:c.ticker,through:c.through,profile:c.profile,rowCount:prefix.length,prefixDigest:await digest(prefix),events:events(c.candidates,c.through)});}
+ for(const c of contexts){const prefix=rowsThrough(c.rows,c.through),candidates=events(c.candidates,c.through);req(!unobservedCandidates(candidates,prefix).length,'후보 사건일의 실제 입력 관측값 미확보');records.push({ticker:c.ticker,through:c.through,profile:c.profile,rowCount:prefix.length,prefixDigest:await digest(prefix),events:candidates});}
  return {format:EVENT_CHECKPOINT_FORMAT,records};
 }
 export async function compareEventCheckpoint(packet,contexts){
  validatePacket(packet);validateContexts(contexts);const records=[];
  for(const c of contexts){
-  const result={ticker:c.ticker,status:'no-checkpoint',newIds:[],earlierUnrecordedCount:0,previousThrough:null,currentThrough:c.through};
+  const result={ticker:c.ticker,status:'no-checkpoint',newIds:[],earlierUnrecordedCount:0,dateConflictCount:0,dateConflictExamples:[],unobservedStoredCount:0,previousThrough:null,currentThrough:c.through};
   const old=packet.records.find(x=>x.ticker===c.ticker);if(!old){records.push(result);continue;}
   result.previousThrough=old.through;
   if(c.profile!==old.profile){result.status='profile-mismatch';records.push(result);continue;}
   if(c.through<old.through){result.status='earlier-current';records.push(result);continue;}
   let prefix;try{prefix=rowsThrough(c.rows,old.through);}catch{result.status='prefix-mismatch';records.push(result);continue;}
   if(prefix.length!==old.rowCount||await digest(prefix)!==old.prefixDigest){result.status='prefix-mismatch';records.push(result);continue;}
-  rowsThrough(c.rows,c.through);
-  const priorIds=new Set(old.events.map(e=>e.id)),current=events(c.candidates,c.through),unrecorded=current.filter(e=>!priorIds.has(e.id));
+  const priorCandidates=events(old.events,old.through),currentPrefix=rowsThrough(c.rows,c.through),current=events(c.candidates,c.through);
+  req(!unobservedCandidates(current,currentPrefix).length,'현재 후보 사건일의 실제 입력 관측값 미확보');
+  const bad=unobservedCandidates(priorCandidates,prefix);if(bad.length){result.status='checkpoint-date-unobserved';result.unobservedStoredCount=bad.length;records.push(result);continue;}
+  const priorById=new Map(priorCandidates.map(e=>[e.id,e.date])),conflicts=current.filter(e=>priorById.has(e.id)&&priorById.get(e.id)!==e.date);
+  if(conflicts.length){result.status='candidate-date-conflict';result.dateConflictCount=conflicts.length;result.dateConflictExamples=conflicts.slice(0,3).map(e=>({id:e.id,previousDate:priorById.get(e.id),currentDate:e.date}));records.push(result);continue;}
+  const unrecorded=current.filter(e=>!priorById.has(e.id));
   result.status=c.through===old.through?'same-through':'compared';
   result.newIds=unrecorded.filter(e=>e.date>old.through).map(e=>e.id);
   result.earlierUnrecordedCount=unrecorded.length-result.newIds.length;records.push(result);

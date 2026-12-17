@@ -1,0 +1,7 @@
+# Residual 766 — checkpoint candidate ID/date consistency (23-132 regression hardening, 23-93 partial)
+
+- Existing 730 saved local checkpoint used the stored candidate ID alone for membership even though the packet preserves both ID and event date. With a changed stored date on a still-present candidate ID, the previous implementation could silently prioritize unrelated new entries. Enforce exact non-null supplied observation dates at creation and comparison; compare matching candidate ID and date, independently by index. Stored-date absence or same-ID differing date suppresses new labeling for that index without replacing or rewriting old checkpoint, and other matching index can still be compared. User-visible conflict details/count, no permanent ID or source/authentication claim.
+- Existing 23-132 local display-priority verification remains unchanged; partial corroboration for 23-93. Format stays V1, no DB, upload to server, automatic acquisition, model, alert, deployment or operation. User's prior checkpoint remains intact.
+- Local 5 unit tests passed; targeted exact browser fixture checks conflict blocks, missing date, valid restore and original priority. Exact CI passed.
+
+- Exact candidate `6cbc31242e84cc7d87e57569997759cc84358aab`, Actions run 50109010919, job 154500641425: 68 unit + 4 actual-page browser tests passed, 0 failed/skipped. Ledger audit required before integration.
