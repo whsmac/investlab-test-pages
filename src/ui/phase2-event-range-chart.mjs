@@ -1,7 +1,15 @@
 import {rangeByDates,shiftRange,zoomRange} from '../analysis/phase2-display-range.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
-export function mountEventRange(root,rows,series,options,{initialStart,initialEnd,renderChart=drawTrackerChart,description='조회 범위만 변경됩니다. 후보 탐색·목록 조건은 유지됩니다. 표시점은 선택한 집중연구 범위 내 후보에 한합니다.'}={}){
+// Calendar coordinates only, not interpolated observations or verified trading days.
+export function calendarRangeRows(from,to){
+ const exact=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(Date.parse(d)).toISOString().slice(0,10)===d;
+ if(!exact(from)||!exact(to)||from>to)throw Error('그래프 달력 범위 오류');
+ const start=Date.parse(from),n=(Date.parse(to)-start)/86400000+1;
+ if(n>12000)throw Error('그래프 달력 범위 12,000일 이하 필요');
+ return Array.from({length:n},(_,i)=>({date:new Date(start+i*86400000).toISOString().slice(0,10)}));
+}
+export function mountEventRange(root,rows,series,options,{initialStart,initialEnd,renderChart=drawTrackerChart,coordinateLabel='입력 관측점 (결측 포함)',description='조회 범위만 변경됩니다. 후보 탐색·목록 조건은 유지됩니다. 표시점은 선택한 집중연구 범위 내 후보에 한합니다.'}={}){
  root.replaceChildren();if(!rows.length){root.textContent='조회 가능한 관측자료 없음';return;}
  const n=rows.length,initial=rangeByDates(rows,initialStart??rows[0].date,initialEnd??rows.at(-1).date)??[0,n-1];let range=[...initial];
  const shell=add(root,'div');shell.className='event-range';const controls=add(shell,'div');controls.className='event-range-controls';
@@ -11,7 +19,7 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
  const status=add(shell,'p');status.setAttribute('role','status');const surface=add(shell,'div');surface.className='event-range-surface';surface.dataset.gesture='off';
  const sliderLabel=add(shell,'label','그래프 구간 이동'),slider=add(sliderLabel,'input');slider.type='range';slider.min='0';slider.step='1';slider.setAttribute('aria-label','그래프 구간 이동');
  const warning=add(shell,'p',description);warning.className='muted';
- function render(){start.value=rows[range[0]].date;end.value=rows[range[1]].date;slider.max=String(n-1-(range[1]-range[0]));slider.value=String(range[0]);slider.disabled=Number(slider.max)===0;status.textContent=start.value+' ~ '+end.value+' · '+(range[1]-range[0]+1)+' 입력 관측점 (결측 포함)';renderChart(surface,rows.slice(range[0],range[1]+1),series,options);}
+ function render(){start.value=rows[range[0]].date;end.value=rows[range[1]].date;slider.max=String(n-1-(range[1]-range[0]));slider.value=String(range[0]);slider.disabled=Number(slider.max)===0;status.textContent=start.value+' ~ '+end.value+' · '+(range[1]-range[0]+1)+' '+coordinateLabel;renderChart(surface,rows.slice(range[0],range[1]+1),series,options);}
  button('기간 적용',()=>{const next=rangeByDates(rows,start.value,end.value);if(!next||start.value<rows[0].date||end.value>rows.at(-1).date){status.textContent='조회 보류: 확보 날짜 범위와 시작·종료일을 확인하세요.';return;}range=next;render();});
  button('확대 +',()=>{range=zoomRange(n,range,.65);render();});button('축소 −',()=>{range=zoomRange(n,range,1.5);render();});button('전체 기간',()=>{range=[0,n-1];render();});button('초기 기간',()=>{range=[...initial];render();});
  const gesture=button('그래프 조작 켜기',()=>{const on=surface.dataset.gesture!=='on';resetGesture();surface.dataset.gesture=on?'on':'off';gesture.textContent=on?'그래프 조작 끄기':'그래프 조작 켜기';gesture.setAttribute('aria-pressed',String(on));});gesture.setAttribute('aria-pressed','false');
@@ -26,7 +34,7 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
  const points=new Map();let origin=null,pinch=null;
  function resetGesture(){const ids=[...points.keys()];points.clear();origin=null;pinch=null;for(const id of ids)try{if(surface.hasPointerCapture(id))surface.releasePointerCapture(id);}catch{}}
  function distance(){const a=[...points.values()];return a.length===2?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):null;}
- surface.addEventListener('pointerdown',e=>{if(surface.dataset.gesture!=='on'||e.target.closest?.('[data-event-marker-button]')||e.button!==0&&e.pointerType==='mouse')return;if(points.size>=2||points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});try{surface.setPointerCapture(e.pointerId);}catch{}if(points.size===1){origin={x:e.clientX,y:e.clientY};pinch=null;}else{const a=[...points.values()],r=surface.getBoundingClientRect();pinch={initial:distance(),anchor:((a[0].x+a[1].x)/2-r.left)/Math.max(1,r.width)};}});
+ surface.addEventListener('pointerdown',e=>{if(surface.dataset.gesture!=='on'||e.target.closest?.('[data-event-marker-button],[data-fe-marker],[data-history-event-marker]')||e.button!==0&&e.pointerType==='mouse')return;if(points.size>=2||points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});try{surface.setPointerCapture(e.pointerId);}catch{}if(points.size===1){origin={x:e.clientX,y:e.clientY};pinch=null;}else{const a=[...points.values()],r=surface.getBoundingClientRect();pinch={initial:distance(),anchor:((a[0].x+a[1].x)/2-r.left)/Math.max(1,r.width)};}});
  surface.addEventListener('pointermove',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});});
  surface.addEventListener('pointerup',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&points.size===2){const last=distance();if(pinch.initial>=8&&last>=8)range=zoomRange(n,range,pinch.initial/last,pinch.anchor);resetGesture();render();return;}if(origin){const dx=e.clientX-origin.x,dy=e.clientY-origin.y;if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){range=shiftRange(n,range,-dx/Math.max(1,surface.clientWidth)*(range[1]-range[0]+1));resetGesture();render();return;}}resetGesture();});
  for(const event of ['pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{if(points.has(e.pointerId))resetGesture();});

@@ -2,6 +2,7 @@ import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {EVENT_MARKER_STYLES} from '../analysis/phase2-display-range.mjs';
 import {forecastComposeLink,forecastComposeText,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
+import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition,researchModelTopics} from '../analysis/phase2-model-definitions.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
 import {buildHypothesisContributionPacket,listContributionPlanCandidates} from '../analysis/shared-hypothesis-contribution.mjs';
@@ -70,24 +71,34 @@ function resetModels(resetEvaluation=false){
  $('fvHorizonInfo').textContent=Number.isInteger(days)&&days>0?'선택 예측기간: '+base+' ~ '+target+' · '+days+' 달력일 (공식 거래일 미검증)':'선택 가능한 예측기간 없음';
  render();
 }
+let chartDisplay=null;
 function chart(v){
- const root=$('fvChart'),legend=$('fvLegend');root.replaceChildren();legend.replaceChildren();
- const series=v.series.filter(s=>s.visiblePoints.length);
- const all=[...v.observed.map(p=>p.value),...series.flatMap(s=>s.visiblePoints.map(p=>p.predicted))];
- if(!all.length&&!eventView?.events.length){line(root,'p','선택한 날짜 범위의 자료 없음');return;}
+ const root=$('fvChart');
+ if(chartDisplay?.view===v&&chartDisplay.surface.isConnected){drawForecastWindow(v,chartDisplay.surface,chartDisplay.from,chartDisplay.to);return;}
+ mountEventRange(root,calendarRangeRows($('fvFrom').value,$('fvTo').value),[],{},{coordinateLabel:'달력일 (좌표만, 거래일 아님)',description:'그래프 표시 기간만 변경합니다. 예측 조회조건, 모델·성과 비교, 사건 목록과 날짜별 상세는 유지됩니다.',renderChart:(surface,shown)=>{
+  chartDisplay={view:v,surface,from:shown[0].date,to:shown.at(-1).date};
+  drawForecastWindow(v,surface,chartDisplay.from,chartDisplay.to);
+ }});
+}
+function drawForecastWindow(v,root,from,to){
+ const legend=$('fvLegend');root.replaceChildren();legend.replaceChildren();
+ const inWindow=p=>p.date>=from&&p.date<=to,observed=v.observed.filter(inWindow),displayDates=v.dates.filter(date=>date>=from&&date<=to),visibleEvents=(eventView?.events??[]).filter(inWindow);
+ const series=v.series.map(s=>({...s,visiblePoints:s.visiblePoints.filter(inWindow)})).filter(s=>s.visiblePoints.length);
+ const all=[...observed.map(p=>p.value),...series.flatMap(s=>s.visiblePoints.map(p=>p.predicted))];
+ if(!all.length&&!visibleEvents.length){line(root,'p','선택한 표시 날짜 범위의 자료 없음');return;}
  if(!all.length)line(root,'p','지수·예측값 미확보 · 사건 날짜만 표시 (가격축 없음)');
  // Do not invent intermediate forecast points. Connecting supplied points is only a visual guide.
- const minT=Date.parse($('fvFrom').value),maxT=Date.parse($('fvTo').value);
+ const minT=Date.parse(from),maxT=Date.parse(to);
  const lo=all.length?Math.min(...all):null,hi=all.length?Math.max(...all):null,pad=all.length?Math.max((hi-lo)*.08,hi*.001):null;
  const x=d=>minT===maxT?177:51+278*(Date.parse(d)-minT)/(maxT-minT),y=n=>170-145*(n-(lo-pad))/(hi-lo+2*pad);
  const g=svg('svg',{viewBox:'0 0 350 205',role:'img','aria-label':all.length?'입력 지수 실선 및 예측 점선·목표점':'사건 날짜만 표시 · 가격자료 미확보'});
  if(all.length)for(let i=0;i<4;i++){const value=lo-pad+(hi-lo+2*pad)*i/3,yy=y(value);g.append(svg('line',{x1:51,x2:329,y1:yy,y2:yy,stroke:'#526784',opacity:.6}),svg('text',{x:46,y:yy+3,'text-anchor':'end','font-size':10,fill:'#b2bfd5'},fmt(value)));}
- const axisDates=[...new Set([...v.dates,...(eventView?.events??[]).map(e=>e.date)])].sort().map(date=>({date}));
- for(const t of researchDateTicks(axisDates,350,51,21,{fontSize:9,position:r=>x(r.date)})){
+ const axisDates=[...new Set([...displayDates,...visibleEvents.map(e=>e.date)])].sort().map(date=>({date}));
+ for(const t of researchDateTicks(axisDates,350,51,21,{fontSize:9,position:r=>x(r.date),calendarCadence:true})){
   const xx=x(axisDates[t.i].date);g.append(svg('line',{x1:xx,x2:xx,y1:170,y2:175,stroke:'#526784'}),svg('text',{x:xx,y:188+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fv-date-tick':t.label},t.label));
  }
- if(v.observed.length){
-  const p=v.observed;
+ if(observed.length){
+  const p=observed;
   if(p.length>1)g.append(svg('polyline',{points:p.map(r=>x(r.date)+','+y(r.value)).join(' '),stroke:'#edf2ff','stroke-width':3,fill:'none','data-fv-observed':'true'}));
   for(const r of p)g.append(svg('circle',{cx:x(r.date),cy:y(r.value),r:p.length===1?4:2,fill:'#edf2ff','data-fv-observation-date':r.date}));
   line(legend,'p','━ 입력 관측지수 (독립 검증 전)');
@@ -99,10 +110,10 @@ function chart(v){
   const l=line(legend,'p','┄ '+model(s.modelId)+' · '+s.seriesId+' · v'+s.version);l.style.color=c;l.setAttribute('data-fv-model-legend',s.modelId);
  });
 
- if($('feShowMarkers').checked&&eventView&&eventView.events.length){
+ if($('feShowMarkers').checked&&visibleEvents.length){
   // Group close marker positions on the normalized plot, without changing event dates or numbering.
   const groups=[];
-  for(const e of eventView.events){const xx=x(e.date),last=groups.at(-1);if(last&&xx-last.x<28)last.events.push(e);else groups.push({x:xx,events:[e]});}
+  for(const e of visibleEvents){const xx=x(e.date),last=groups.at(-1);if(last&&xx-last.x<28)last.events.push(e);else groups.push({x:xx,events:[e]});}
   for(const group of groups.slice(0,30)){
    const xx=group.x,yy=14,items=group.events,first=items[0];const families=new Set(items.map(e=>e.kind.startsWith('weekly_')?'structure':'move')),family=families.size>1?'mixed':[...families][0],style=EVENT_MARKER_STYLES[family];
    const dot=svg('g',{'data-fe-marker':first.date,'data-marker-family':family,'data-fe-keys':JSON.stringify(items.map(e=>e.key)),role:'button',tabindex:0,'aria-label':items.map(e=>e.number+'번 '+e.date).join(', '),'aria-pressed':'false'});
@@ -119,10 +130,10 @@ function chart(v){
 
  const cursor=svg('line',{x1:0,x2:0,y1:25,y2:170,stroke:'#b2bfd5','stroke-dasharray':'2 3','pointer-events':'none','data-fv-date-cursor':'',visibility:'hidden'});g.append(cursor);
  g.addEventListener('click',e=>{
-  if(view!==v||e.target.closest('[data-fe-marker]')||!v.dates.length)return;
+  if(view!==v||!g.isConnected||e.target.closest('[data-fe-marker]')||!displayDates.length)return;
   const m=g.getScreenCTM();if(!m)return;const pt=g.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(m.inverse());
   if(q.x<49||q.x>331||q.y<23||q.y>172)return;
-  const date=v.dates.reduce((best,d)=>Math.abs(x(d)-q.x)<Math.abs(x(best)-q.x)?d:best,v.dates[0]);
+  const date=displayDates.reduce((best,d)=>Math.abs(x(d)-q.x)<Math.abs(x(best)-q.x)?d:best,displayDates[0]);
   if([...$('fvDate').options].some(o=>o.value===date)){$('fvDate').value=date;details();}
  });
  root.append(g);line(root,'p','그래프를 누르면 가장 가까운 입력 날짜를 선택합니다. 날짜 선택 메뉴도 사용할 수 있습니다. 거래일 독립 검증 전이며 점선·실선은 입력점 사이의 시각적 연결일 뿐 중간 날짜 수치를 생성하지 않습니다.').className='muted';
@@ -130,8 +141,8 @@ function chart(v){
 }
 function syncDateCursor(){
  const c=$('fvChart').querySelector('[data-fv-date-cursor]'),d=$('fvDate').value;if(!c)return;
- if(!view?.dates.includes(d)){c.setAttribute('visibility','hidden');return;}
- const from=Date.parse($('fvFrom').value),to=Date.parse($('fvTo').value),x=from===to?177:51+278*(Date.parse(d)-from)/(to-from);
+ if(!view?.dates.includes(d)||chartDisplay?.view!==view||d<chartDisplay.from||d>chartDisplay.to){c.setAttribute('visibility','hidden');c.removeAttribute('data-selected-date');return;}
+ const from=Date.parse(chartDisplay.from),to=Date.parse(chartDisplay.to),x=from===to?177:51+278*(Date.parse(d)-from)/(to-from);
  c.setAttribute('x1',x);c.setAttribute('x2',x);c.setAttribute('visibility','visible');c.setAttribute('data-selected-date',d);
 }
 function updateForecastCompose(){const link=$('fvComposeLink'),preview=$('fvComposePreview');link.removeAttribute('href');link.hidden=true;preview.textContent='';if(!view||!$('fvComposeConsent').checked)return;const e=eventView?.events.find(x=>x.key===$('feSelected').value);const x={ticker:$('fvTicker').value,mode:$('fvMode').value,base:$('fvBase').value,target:$('fvTarget').value,from:$('fvFrom').value,to:$('fvTo').value,version:$('fvVersion').value,models:[...chosen],date:view.dates.includes($('fvDate').value)?$('fvDate').value:'',event:e?.id??''};const href=forecastComposeLink(x);if(!href){preview.textContent='공유 가능한 조회 조건 확인 필요 (미등록 모델 등)';return;}preview.textContent=forecastComposeText(x);link.href=href;link.hidden=false;}
