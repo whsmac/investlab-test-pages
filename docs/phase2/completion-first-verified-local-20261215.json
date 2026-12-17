@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "0465322fdf18f3b1420d72c80fe2f1a83f868b24",
+  "verifiedDevHead": "36c8318205172699b8f04ada34588324cc7d2c38",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5482,6 +5482,52 @@
       "remaining": [
         "Real source authentication, authorized permanent common storage, automatic discovery/reanalysis, actual user and operational acceptance separate; no model application."
       ]
+    },
+    {
+      "id": "23-86",
+      "stage": "D4",
+      "original": "사건별 연구성과의 월간·분기별 공동 토의 활용",
+      "scope": "Approved archived source-23-65-86-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob b1d67f160a27d63bcf5752e9f19d9cb235e5e84c. Actual tab 4 local monthly and quarterly discussion draft and explicit text export, exact Korea-time declared research activity and period-end versions, exclude future changes, report per-event counts and selected declared discussion statements; structured raw attachment bytes/URLs/aliases omitted, free text retained for personal review. This is local preparation for discussion, not real publication, group meeting occurrence or source verification.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "f3f69150f9d3a4cc09d25aa6b687c054a33435ee"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "6a6004b034272b604168555e0bbebdbb293dd93c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "57f1015142105825b3d48acdc2ed99156687fb5d"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "4ee64d32089ffc1581dccc290f8d8cff50982679"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "dbf4602207e728640d09b1dbe389d182b59179b9"
+        },
+        {
+          "path": "docs/phase2/research/residual-751-event-meeting-brief-20261217.md",
+          "blob": "d43c25c9b695b15cbc21b36983a991a11169c9cf"
+        }
+      ],
+      "ci": {
+        "runId": 50022874551,
+        "jobId": 154200557302,
+        "test": "36 notebook unit checks and three targeted local browser checks (751, 750, 749), all steps passed; Korea-time month/quarter boundaries, period-end status, omitted structured raw file/alias data, explicit export and consent reset.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual group sharing, independently verified source/time, permanent authorized shared history and operational/user acceptance separate; no email or model application."
+      ]
     }
   ],
   "pending": [
@@ -5514,12 +5560,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 125,
+    "developmentCompletionVerified": 126,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 125,
+      "A": 126,
       "B": 168,
-      "C": 194,
+      "C": 193,
       "D": 48
     }
   },
