@@ -67,3 +67,14 @@ export function renderExternalCandidateList(root,context,{label='관측 입력'}
  if(context.total>100)outer.append(el('p','최초 100건 표시 · 조회범위를 축소하세요.'));
  return (e,group=[e])=>{outer.open=true;for(const x of group){const d=nodes.get(x.key);if(d)d.open=true;}nodes.get(e.key)?.querySelector('summary')?.focus({preventScroll:true});};
 }
+
+// The selected current reference is in memory only. No permanent route, external resource,
+// source inference, raw observations or model input is opened by the dialog.
+export function closeExpandedCandidatePopup(){const d=document.getElementById('expandedCandidatePopup');if(d){if(d.open)d.close();d.remove();}}
+export function showExpandedCandidatePopup(event,group=[event]){
+ closeExpandedCandidatePopup();
+ const d=el('dialog');d.id='expandedCandidatePopup';d.setAttribute('aria-labelledby','expandedCandidatePopupTitle');d.style.cssText='max-width:min(92vw,560px);max-height:85vh;overflow:auto;background:#101b30;color:#edf3ff;border:1px solid #50617d;border-radius:10px;padding:16px;box-sizing:border-box;overflow-wrap:anywhere';
+ const title=el('h3','확장 이벤트 후보 참조');title.id='expandedCandidatePopupTitle';d.append(title,el('p','입력 지문 일치 및 연구 기준일 이내 참조만 표시합니다. 탐색조건·출처·당시 가용성은 미검증이며 영구 사건번호가 아닙니다.'));
+ for(const e of group){const item=el('section');item.dataset.expandedPopupRef=e.key;item.append(el('h4',e.ticker+' · '+e.date+' · '+EVENT_MARKER_STYLES[eventMarkerFamily(e.kind,e.direction)].label),el('p','후보 ID '+e.id+' · 유형 '+e.kind+' · 방향 '+e.direction+' · 기록 관측 종료일 '+e.recordThrough),el('p','참조 기록 지문 '+e.recordDigest+' · 탐색 조건 지문 '+e.profileDigest));d.append(item);}
+ const close=el('button','닫기');close.type='button';close.onclick=()=>d.close();d.append(close);d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();close.focus();
+}

@@ -1,6 +1,6 @@
 import {drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
-import {drawOhlcv,validOhlc,updateOhlcvEvents} from './phase2-price-chart.mjs';
-import {drawTrackerChart,updateTrackerHistoricalEvents} from './pilot-tracker-chart.mjs';
+import {drawOhlcv,validOhlc,updateOhlcvEvents,updateOhlcvExpandedEvents} from './phase2-price-chart.mjs';
+import {drawTrackerChart,updateTrackerHistoricalEvents,updateTrackerExpandedHistoricalEvents} from './pilot-tracker-chart.mjs';
 import {REQUESTED_MA_PERIODS as MA_PERIODS} from '../analysis/technical-patterns.mjs';
 import {comparisonGroup,rawChartRows} from './phase2-comparison-axis.mjs';
 import {researchDateTicks,observedChangeText} from './phase2-date-axis.mjs';
@@ -34,6 +34,7 @@ export function drawMappedHistory(root,rows,cases,{recent=false,onSelect,queryRa
  if(typeof ResizeObserver==='function'&&root.closest('#researchPanel-explore')){const observer=new ResizeObserver(()=>{if(g.parentNode!==root||!root.isConnected){observer.disconnect();return;}const actual=Math.max(260,root.clientWidth);if(root.clientWidth>0&&Math.abs(actual-w)>2)drawMappedHistory(root,rows,cases,{recent,onSelect,queryRange,events,onEventSelect,expandedEvents,onExpandedSelect,selectedIndex:index,selectedCaseId:g.querySelector('[data-case][aria-pressed="true"]')?.getAttribute('data-case')??null});});mapObservers.set(root,observer);observer.observe(root);}
 }
 export function updateCaseEventMarkers(events,onEventSelect){for(const id of ['caseCurrent','casePast','caseActualCurrent','caseActualPast'])updateOhlcvEvents($(id),events,onEventSelect);updateTrackerHistoricalEvents($('caseFuture'),events,onEventSelect);}
+export function updateCaseExpandedMarkers(events,onEventSelect){for(const id of ['caseCurrent','casePast','caseActualCurrent','caseActualPast'])updateOhlcvExpandedEvents($(id),events,onEventSelect);updateTrackerExpandedHistoricalEvents($('caseFuture'),events,onEventSelect);}
 export function showCase(c,features,cases=[c],ticker='',{events=[],onEventSelect=()=>{}}={}){
  const comparison=comparisonGroup(c,features,cases,MA_PERIODS);if(!comparison)return;
  const {current:curr,past,normalizedCurrent:x,normalizedPast:y,bounds}=comparison;const priceUnit=['NDX','SPX'].includes(ticker)?'지수 포인트':ticker?'USD':'가격 단위';
