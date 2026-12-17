@@ -1,0 +1,3 @@
+# 745 — Paired model cumulative performance display controls
+
+23-116 partial: model-review cumulative MAE graph uses shared calendar display coordinates; cumulative values are computed once from the entire selected fixed non-overlapping paired sample, never restarted by a crop. Visible Y maximum comes from visible cumulative values, zero baseline retained; exact numeric point/value/sample count provided. Display empty without inventing a sample. All metric cards, audit, selected evaluation filters, and original data remain fixed. Long span >12,000 days retains full graph with disclosure; singleton static. Synthetic 3-sample independent arithmetic and changed UI regression; no real model efficacy or operational acceptance inferred, all hold conditions maintained.
