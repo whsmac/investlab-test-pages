@@ -5036,44 +5036,6 @@
       "remaining": [
         "Actual official trading session/input integrity and whole-module/device validation separate. No model or operational acceptance."
       ]
-    },
-    {
-      "id": "23-136",
-      "stage": "D4",
-      "original": "기본 그래프 조회기간 최근 3개월로 변경",
-      "scope": "Approved archived 23-131-148 source at e9a64837146ea4385b7c68bc13b6221446610b2e blob e706175e3e1fcd1b0c67dc41022981b8029e0bfc, replacing 23-107. Local event graph defaults to exact last three calendar months relative to supplied research end; if no supplied observation exists remains empty instead of silently expanding; explicit full and reset restore expected scopes. No data acquisition or invented observation.",
-      "developmentCompletion": "verified",
-      "operationalAcceptance": "pending",
-      "previousRoute": "D",
-      "currentRoute": "A",
-      "evidence": [
-        {
-          "path": "src/ui/phase2-event-range-chart.mjs",
-          "blob": "a57f0bdb2370fb6b4ff4f1b4b8bba7d04a3f7d5d"
-        },
-        {
-          "path": "src/ui/phase2-event-discovery-panel.mjs",
-          "blob": "25c59a9ddef4b0bd86918bfab03a998d5b042e0d"
-        },
-        {
-          "path": "tests/market-inflection.browser.test.mjs",
-          "blob": "dcd115f869a24f03080f95a5949d9fcf424edf6c"
-        },
-        {
-          "path": "docs/phase2/research/residual-740-default-range-sync-20261217.md",
-          "blob": "49c9b0e8f59ccc8ea058f08c46df7e9154686116"
-        }
-      ],
-      "ci": {
-        "runId": 49979039242,
-        "jobId": 154055403755,
-        "test": "740 exact synthetic browser: Jan 29–Apr 29 2020 92 supplied rows; separate list/research periods; local notebook exact match/withdrawal; requested empty span remains empty until explicit full-window action; changed-module syntax.",
-        "result": "success",
-        "allJobsSuccess": true
-      },
-      "remaining": [
-        "Actual physical-device and operational acceptance separate."
-      ]
     }
   ],
   "pending": [
@@ -5106,13 +5068,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 117,
+    "developmentCompletionVerified": 116,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 117,
+      "A": 116,
       "B": 173,
       "C": 195,
-      "D": 50
+      "D": 51
     }
   },
   "authorization": {
@@ -11180,6 +11142,43 @@
       },
       "remaining": [
         "Monthly range behavior and all linked scope coverage; actual operation and persistent data separate."
+      ]
+    },
+    {
+      "ids": [
+        "23-136"
+      ],
+      "stage": "D4",
+      "scope": "740 corrective regression evidence on already verified requirement: empty requested three-month interval remains empty until explicit full-window selection, rather than silent widening. The original completed requirement and original evidence are preserved; no duplicate promotion.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "a57f0bdb2370fb6b4ff4f1b4b8bba7d04a3f7d5d"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "25c59a9ddef4b0bd86918bfab03a998d5b042e0d"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "dcd115f869a24f03080f95a5949d9fcf424edf6c"
+        },
+        {
+          "path": "docs/phase2/research/residual-740-default-range-sync-20261217.md",
+          "blob": "49c9b0e8f59ccc8ea058f08c46df7e9154686116"
+        }
+      ],
+      "ci": {
+        "runId": 49979039242,
+        "jobId": 154055403755,
+        "test": "740 exact synthetic browser: Jan 29–Apr 29 2020 92 supplied rows; separate list/research periods; local notebook exact match/withdrawal; requested empty span remains empty until explicit full-window action; changed-module syntax.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual device/user acceptance remains separate."
       ]
     }
   ],
