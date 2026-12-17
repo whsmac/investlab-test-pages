@@ -1,0 +1,41 @@
+// Separately declared expanded candidates; never merge with legacy anchors or model inputs.
+import {readCandidateReferences,matchCandidateReferenceHistory,MAX_CANDIDATE_REFERENCES_BYTES} from '../analysis/phase2-event-candidate-references.mjs';
+import {filterMarkerEvents,EVENT_MARKER_STYLES,eventMarkerFamily} from '../analysis/phase2-display-range.mjs';
+import {mountMarkerTypes} from './phase2-marker-types.mjs';
+const el=(t,text)=>{const n=document.createElement(t);if(text!==undefined)n.textContent=text;return n;};
+export function mountExpandedCandidateHistoryOverlay(root,onChange){
+ const panel=el('details'),summary=el('summary','확장 이벤트 후보 참조 표시 (로컬)');panel.id='lhExpandedRefs';panel.append(summary,el('p','11번 확장 후보 참조 파일과 현재 입력 지수의 전체 관측 접두부가 같은 경우만 사후 연구 후보를 표시합니다. 탐색조건 재계산·출처 인증·당시 가용성 확인이 아니며 전망과 별개입니다. 기준일 이후 종료 기록은 표시하지 않습니다.'));
+ const consent=el('input');consent.type='checkbox';consent.id='lhExpandedConsent';const cl=el('label',' 로컬 후보 참조 이용조건 확인');cl.prepend(consent);
+ const file=el('input');file.type='file';file.id='lhExpandedFile';file.accept='.json,application/json';file.disabled=true;const fl=el('label','확장 후보 참조 JSON');fl.append(file);
+ const show=el('input');show.id='lhExpandedShow';show.type='checkbox';show.checked=true;const sl=el('label',' 확장 후보 그래프 표시');sl.prepend(show);
+ const clear=el('button','확장 후보 자료 지우기');clear.type='button';const status=el('p','확장 후보 참조 미연결');status.id='lhExpandedStatus';status.setAttribute('role','status');const list=el('div');list.id='lhExpandedList';list.style.overflowWrap='anywhere';
+ panel.append(cl,fl,sl);const hidden=new Set();mountMarkerTypes(panel,['move','move-down','move-up','daily-ma','monthly-ma','structure','peak','compound'],hidden,onChange);panel.append(clear,status,list);root.append(panel);
+ let packet=null,serial=0,loadSerial=0,request=null,result=null,opened=new Set();
+ function resetContext(){serial++;request=null;result=null;list.replaceChildren();opened.clear();}
+ function clearPacket(){loadSerial++;packet=null;resetContext();file.value='';file.disabled=!consent.checked;status.textContent='확장 후보 참조 미연결';onChange();}
+ consent.onchange=clearPacket;clear.onclick=()=>{consent.checked=false;clearPacket();};show.onchange=onChange;
+ file.onchange=async()=>{const token=++loadSerial,f=file.files[0];packet=null;resetContext();status.textContent='후보 참조 파일 확인 중…';onChange();
+  try{if(!consent.checked||!f||f.size>MAX_CANDIDATE_REFERENCES_BYTES)throw Error('이용조건 확인 및 5MB 이하 참조 파일 필요');const raw=JSON.parse(await f.text());await readCandidateReferences(raw);
+   if(token!==loadSerial||!consent.checked)return;packet=raw;status.textContent='후보 참조 연결 · 현재 지수 자료 비교 필요';onChange();
+  }catch(e){if(token===loadSerial)status.textContent='열기 보류: '+e.message;}
+ };
+ function read(ticker,rows,cutoff,from){
+  if(!packet||!consent.checked)return [];
+  if(!rows||!cutoff){resetContext();status.textContent='비교할 지수 자료 미연결';return [];}
+  if(!request||request.ticker!==ticker||request.rows!==rows||request.cutoff!==cutoff){
+   resetContext();request={ticker,rows,cutoff};const token=serial,source=packet;status.textContent='관측 입력 지문 비교 중…';
+   matchCandidateReferenceHistory(source,{ticker,rows,cutoff}).then(r=>{if(token!==serial||source!==packet)return;result=r;onChange();}).catch(e=>{if(token!==serial||source!==packet)return;result={status:'error',events:[],error:e.message};onChange();});return [];
+  }
+  if(!result)return [];
+  const labels={'index-unavailable':'참조 지수 없음','record-after-cutoff':'참조 종료일이 현재 기준일 이후 · 표시 보류','prefix-unavailable':'전체 유효 관측 접두부 미확보','prefix-mismatch':'관측 입력 지문 불일치','observed-prefix-match':'입력 관측 접두부 일치','error':'비교 보류'};
+  const previous=[...list.querySelectorAll('details')];if(previous.length)opened=new Set(previous.filter(n=>n.open).map(n=>n.dataset.expandedCandidate));
+  list.replaceChildren();
+  const events=result.events.filter(e=>e.date>=from&&e.date<=cutoff).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+  status.textContent=labels[result.status]+' · '+events.length+'개 표시범위 후보'+(result.error?' · '+result.error:'')+' · 탐색조건·출처·당시 가용성 미검증';
+  const shown=events.slice(0,100).map((e,i)=>({...e,number:i+1,key:e.ticker+'|'+e.id}));
+  for(const e of shown){const d=el('details');d.dataset.expandedCandidate=e.id;d.open=opened.has(e.id);const style=EVENT_MARKER_STYLES[eventMarkerFamily(e.kind,e.direction)];d.append(el('summary',e.number+'. '+e.date+' · '+style.label),el('p','후보 ID '+e.id+' · 유형 '+e.kind+' · 방향 '+e.direction+' · 참조 파일 관측 종료일 '+e.recordThrough+' · 현재 관측 지문 일치, 영구 ID·출처 미검증'),el('p','참조 기록 지문 '+e.recordDigest+' · 탐색 조건 지문 '+result.profileDigest+' · 조건 재계산 아님'));list.append(d);}
+  if(events.length>100)list.append(el('p','최초 100건 표시 · 과거 조회기간을 축소하세요.'));
+  return show.checked?filterMarkerEvents(shown,hidden):[];
+ }
+ return {review:read,select(e,group=[e]){panel.open=true;const keys=new Set(group.map(x=>x.id));const ds=[...list.querySelectorAll('details')].filter(n=>keys.has(n.dataset.expandedCandidate));for(const d of ds)d.open=true;ds.find(n=>n.dataset.expandedCandidate===e.id)?.querySelector('summary')?.focus({preventScroll:true});}};
+}

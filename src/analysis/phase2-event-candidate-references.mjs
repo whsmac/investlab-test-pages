@@ -63,3 +63,20 @@ export async function compareCandidateReferences(packet,contexts){
  });
  return {records,...flags};
 }
+
+// Cross-chart display contract: verify only the identical observed input prefix and positive
+// event-date observations. This cannot re-evaluate discovery conditions or authenticate claims.
+export async function matchCandidateReferenceHistory(packet,{ticker:index,rows,cutoff}={}){
+ req(ticker(index)&&day(cutoff)&&Array.isArray(rows),'지수·관측자료·연구 종료일 필요');
+ const review=await readCandidateReferences(packet),r=review.records.find(x=>x.ticker===index);
+ const base={ticker:index,cutoff,through:r?.through??null,events:[],profileRecomputed:false,...flags};
+ if(!r)return {...base,status:'index-unavailable'};
+ if(r.through>cutoff)return {...base,status:'record-after-cutoff'};
+ // No observations later than the reference record can improve an earlier result.
+ // Observations preceding the project boundary were not part of its export.
+ const usable=rows.filter(x=>typeof x?.date==='string'&&x.date>='2000-01-01'&&x.date<=r.through);
+ let check;try{check=await createEventCheckpoint([{ticker:index,through:r.through,profile:'cross-chart-prefix-only',rows:usable,candidates:r.events}]);}catch{return {...base,status:'prefix-unavailable'};}
+ const actual=check.records[0];
+ if(actual.rowCount!==r.rowCount||actual.prefixDigest!==r.prefixDigest)return {...base,status:'prefix-mismatch'};
+ return {...base,status:'observed-prefix-match',recordDigest:r.recordDigest,profileDigest:r.profileDigest,events:r.events.map(e=>({...e,ticker:index,recordThrough:r.through,recordDigest:r.recordDigest,declaredCandidate:true}))};
+}
