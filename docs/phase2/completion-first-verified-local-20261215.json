@@ -13030,6 +13030,47 @@
       "remaining": [
         "Past pattern and performance screen expanded references, source verification, permanent registry and operational acceptance remain separate."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "773 local expanded candidate references in absolute-date pattern history and partial maps; independent full input prefix and analysis cutoff; isolated markers and list, legacy filter and selected case preservation; no change to similarity or relative outcome overlay.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "blob": "7ffc84406dc44d18e99276937476bd3f85ccef0c"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "420c330b58a540cdd9dd8935af9f89e8285d5956"
+        },
+        {
+          "path": "pattern-research.html",
+          "blob": "480b3997e818a1480015810e5911637de3800ebc"
+        },
+        {
+          "path": "tests/expanded-candidate-pattern-map.browser.test.mjs",
+          "blob": "52343afe43a9184f98fca66291873b08d7f9a604"
+        },
+        {
+          "path": "docs/phase2/research/residual-773-expanded-candidate-pattern-maps-20261218.md",
+          "blob": "7d55dcf3e6c67bace4d54baeeb87a291857c6d01"
+        }
+      ],
+      "ci": {
+        "runId": 50163744561,
+        "jobId": 154693310566,
+        "test": "Exact candidate b396b7e3b1383bb4c44b2cf6e7cf981e802dd2ac; 8 unit + 2 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Selected case/technical detail expanded overlays, other screens, verified sources, permanent registry and operational acceptance remain separate."
+      ]
     }
   ],
   "routingReconciliation": {

@@ -1,4 +1,5 @@
 import {mountHistoricalEventOverlay} from './historical-event-overlay.mjs';
+import {mountExpandedCandidateHistoryOverlay,renderExternalCandidateList} from './expanded-candidate-history-overlay.mjs';
 import {makePatternCase} from '../analysis/pattern-knowledge-case.mjs';
 import {setOptionQuery} from './phase2-option-evidence-panel.mjs';
 import {setDerivativeQueryEnd} from './phase2-derivative-evidence-panel.mjs';
@@ -12,15 +13,31 @@ import {isPredictionTicker} from '../analysis/prediction-scope.mjs';
 import {loadPublicHistory,drawTechnicalChart} from './phase2-price-chart.mjs?v=20261207-workspace';
 import {validateResearchDataset,prepareResearchView} from '../analysis/pattern-research-view.mjs';
 import {buildTechnicalFeatures,partialPatternMatches,fixedPatternDistances,REQUESTED_MA_PERIODS,RESEARCH_MA_PERIODS,MA_PERIODS} from '../analysis/technical-patterns.mjs';
-import {drawMappedHistory,updateMappedHistoryEvents,updateCaseEventMarkers,showCase,CASE_COLORS} from './pattern-correspondence.mjs';
+import {drawMappedHistory,updateMappedHistoryEvents,updateMappedExpandedEvents,updateCaseEventMarkers,showCase,CASE_COLORS} from './pattern-correspondence.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs?v=20261207-workspace';
 const $=id=>document.getElementById(id),fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 let data=null,dataOrigin=null,generation=0,cases=[],features=[],full=null,range=null,selectedCases=new Set(),partialOptions=null,baseline=null,trackingEpoch=0,selectedDetailId=null,trackingHistory=[],fixedTrackingHistory=[];
 let technicalController=null,linkedDisplayEvents=[];
 const historicalEvents=mountHistoricalEventOverlay($('patternEventOverlay'),()=>{if(data&&range)refreshHistoricalEvents();});
 const selectHistoricalEvent=(e,group)=>historicalEvents.select(e,group);
+let expandedEpoch=0;
+const expanded=mountExpandedCandidateHistoryOverlay($('patternExpandedInput'),()=>refreshExpandedPatternMaps(),{idPrefix:'pattern',externalOnly:true});
+function clearExpandedPatternMaps(){
+ ++expandedEpoch;for(const id of ['longChart','partialRecentMap','partialLongMap'])updateMappedExpandedEvents($(id),[],()=>{});
+ const list=$('patternExpandedContext');list.replaceChildren();list.hidden=true;
+}
+async function refreshExpandedPatternMaps(){
+ clearExpandedPatternMaps();const token=expandedEpoch,s=series(),cut=range?.end,ticker=$('symbol').value,visible=currentEventRows(),list=$('patternExpandedContext');
+ if(!s||!cut||!visible.length||!['NDX','SPX'].includes(ticker))return;
+ try{
+  const r=await expanded.externalReview(ticker,s.rows,cut,visible);
+  if(token!==expandedEpoch||series()!==s||range?.end!==cut||$('symbol').value!==ticker)return;
+  const select=renderExternalCandidateList(list,r);
+  for(const id of ['longChart','partialRecentMap','partialLongMap'])updateMappedExpandedEvents($(id),r.markers,select);
+ }catch(e){if(token===expandedEpoch)renderExternalCandidateList(list,{status:'error',total:0,events:[]});}
+}
 function currentEventRows(){const s=series();return s&&range?s.rows.filter(r=>r.date>=cutoff()&&r.date<=range.end):[];}
-function drawHistoryEvents(rows,cases,opts){const events=historicalEvents.review($('symbol').value,rows,range?.end);linkedDisplayEvents=events;drawMappedHistory($('longChart'),rows,cases,{...opts,events,onEventSelect:selectHistoricalEvent});return events;}
+function drawHistoryEvents(rows,cases,opts){const events=historicalEvents.review($('symbol').value,rows,range?.end);linkedDisplayEvents=events;drawMappedHistory($('longChart'),rows,cases,{...opts,events,onEventSelect:selectHistoricalEvent});refreshExpandedPatternMaps();return events;}
 function refreshHistoricalEvents(){const events=historicalEvents.review($('symbol').value,currentEventRows(),range?.end);linkedDisplayEvents=events;updateCaseEventMarkers(events,selectHistoricalEvent);for(const id of ['longChart','partialRecentMap','partialLongMap'])updateMappedHistoryEvents($(id),events,selectHistoricalEvent);technicalController?.setEvents(events,selectHistoricalEvent);}
 const preset=new URLSearchParams(location.search).get('ticker');const excludedPreset=!!preset&&!isPredictionTicker(preset);if(isPredictionTicker(preset))$('symbol').value=preset;
 function cutoff(){return range?patternSearchFrom(range.end,Number($('lookback').value)):'2000-01-01';}
@@ -95,7 +112,7 @@ $('pcConsent').onchange=()=>{clearContext();contextOptions();};
 $('pcClear').onclick=()=>{$('pcConsent').checked=false;clearContext();};
 $('pcCase').onchange=renderContext;
 $('pcFile').onchange=async()=>{invalidatePatternExport();const f=$('pcFile').files[0],g=++pcEpoch;pcPacket=null;$('pcResults').replaceChildren();try{if(!f||f.size>4000000||!$('pcConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(g!==pcEpoch||!$('pcConsent').checked)return;invalidatePatternExport();pcPacket=p;renderContext();}catch(e){if(g===pcEpoch)$('pcStatus').textContent='검토 보류: '+e.message;}};
-const clear=()=>{technicalController=null;linkedDisplayEvents=[];clearContext();$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;$('actualOutcomeChart').replaceChildren();$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
+const clear=()=>{clearExpandedPatternMaps();technicalController=null;linkedDisplayEvents=[];clearContext();$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;$('actualOutcomeChart').replaceChildren();$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
 const add=(label,value)=>{const div=document.createElement('div');div.className='metric';const s=document.createElement('span'),b=document.createElement('strong');s.textContent=label;b.textContent=value;div.append(s,b);$('metrics').append(div);};
 function caseButton(root,c){const b=document.createElement('button');b.type='button';b.dataset.detailCase=c.id;b.setAttribute('aria-pressed','false');b.style.borderLeft='4px solid '+c.color;const a=document.createElement('strong'),s=document.createElement('small');a.textContent=c.id+' · '+c.queryStart+' ~ '+c.queryEnd;s.textContent='↔ '+c.start+' ~ '+c.end+' · 거리 '+fmt(c.distancePct,2);b.append(a,s);b.onclick=()=>selectCase(c.id,true);root.append(b);}
 $('file').addEventListener('change',async()=>{const token=++generation;data=null;dataOrigin=null;syncRange(null);clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';try{const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');const next=validateResearchDataset(JSON.parse(await file.text()),{maxRows:12000});if(token!==generation)return;data=next;dataOrigin='local';resetRange();sourceText();$('analyze').disabled=false;charts();}catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}});
