@@ -13576,6 +13576,57 @@
       "remaining": [
         "Actual provenance/rights and semantic duplicates, authenticated persistent data, independent sources and user/operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-11",
+        "25-23",
+        "25-30"
+      ],
+      "stage": "D9",
+      "scope": "785 source reference identity review limited to explicitly selected synthesis originals plus ancestors, excludes siblings/later descendants; exact selection-bound counts preserved in existing consent-gated draft, no raw identifiers forwarded, all source/stance/counterargument selections retained, invalid scope blocks draft.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-source-identity-review.mjs",
+          "blob": "eb7a4dbde092a053dcd64e2571203aa3aef6e82b"
+        },
+        {
+          "path": "src/analysis/shared-synthesis-review.mjs",
+          "blob": "70a250f5dd3fec6dfdb2447169ea701cc05d9d7a"
+        },
+        {
+          "path": "src/ui/shared-synthesis-demo-panel.mjs",
+          "blob": "81beefa643097f6f44d74c36bb66109ef5022a72"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "6485755f8aa859ffb294938dd9d929cbe98ffe68"
+        },
+        {
+          "path": "tests/shared-synthesis-source-scope.test.mjs",
+          "blob": "7475f199f82ad7427649ee5f527aece4449c0561"
+        },
+        {
+          "path": "tests/shared-synthesis-source-scope.browser.test.mjs",
+          "blob": "1bf1cd063fd123ffa3583a05f6732d15d4e31ef8"
+        },
+        {
+          "path": "docs/phase2/research/residual-785-synthesis-source-scope-20261218.md",
+          "blob": "d4b8f8e183e19c4b9af5ca298c7e3969b6d50725"
+        }
+      ],
+      "ci": {
+        "runId": 50176141227,
+        "jobId": 154736642939,
+        "test": "Exact executable and test blobs from candidate d23f9e87d0138e2753f2fd0967208342080ffb57; 27 unit + 7 actual-page Chromium tests passed, 0 failed/skipped. Documentation-only requirement attribution corrected against canonical trace in audit candidate.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source rights/content equivalence and independent evidence, authenticated persisted shared research and operational validation remain pending."
+      ]
     }
   ],
   "routingReconciliation": {

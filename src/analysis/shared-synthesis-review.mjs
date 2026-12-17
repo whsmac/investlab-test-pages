@@ -1,4 +1,5 @@
 // D9-A4 candidate, deterministic research worksheet, not an AI-generated finding.
+import {formatSelectedSourceIdentitySummary} from './shared-source-identity-review.mjs';
 import {demoLineage,prepareSharedText,SHARED_KINDS} from './shared-knowledge-demo.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
@@ -63,7 +64,7 @@ export function suggestSynthesisTasks(worksheet,{differences='',openIssues='',hy
   idea?'입력 가설 「'+idea+'」의 검증 기간·데이터·판정 기준 설정':candidate?'파생 연구 「'+(excerpt(candidate.title)||'제목 미지정')+'」의 검증 기간·데이터·판정 기준 설정':'가설의 검증 기간·데이터·판정 기준 설정'
  ];
 }
-export function prepareSynthesisDraft(worksheet,{requestId,title='',topic='other',ticker=null,commonPoints='',differences='',openIssues='',hypothesis='',verificationPlan='',consent=false}={}){
+export function prepareSynthesisDraft(worksheet,{requestId,title='',topic='other',ticker=null,commonPoints='',differences='',openIssues='',hypothesis='',verificationPlan='',sourceIdentityReview=null,consent=false}={}){
  req(worksheet?.requiresUserReview===true&&worksheet.modelEligible===false&&Array.isArray(worksheet.sources)&&worksheet.sources.length>=2&&worksheet.sources.length<=10,'종합 연구 검토 필요');
  const sections=[['공통점',commonPoints],[worksheet.revisionOf?'재검토 이유·차이점·반론':'차이점·반론',differences],['미해결 쟁점',openIssues],['연구가설',hypothesis],['검증 계획',verificationPlan]];
  req(sections.every(([,v])=>typeof v==='string'&&v.length<=4000)&&hypothesis.trim()&&verificationPlan.trim(),'가설과 검증 계획 입력 필요');
@@ -72,7 +73,8 @@ export function prepareSynthesisDraft(worksheet,{requestId,title='',topic='other
  if(revision!==null){req(uuid(revision)&&worksheet.sources.some(s=>s.id===revision&&s.kind==='derived'),'재검토 원본 오류');req(differences.trim(),'재검토 이유·반론 입력 필요');}
  const revisionHeader=revision?['이전 연구기록: '+revision,'이전 기록 유지 · 새 연구기록 (검토자 선언, 결론 승인 아님)']:[];
  const annotations=worksheet.sources.map(s=>s.id+' · '+(s.title||'제목 미지정')+' · '+SYNTHESIS_STANCES[s.stance]+' · 검토자 메모: '+(s.note.trim()||'미작성'));
+ const sourceSummary=sourceIdentityReview===null?[]:[formatSelectedSourceIdentitySummary(sourceIdentityReview,worksheet.sources.map(x=>x.id))];
  const stanceHeader='자료별 사용자 선언 (실제 상충·합의·독립성 미검증, 미분류는 합의 또는 반론 없음이 아님)'+(stanceSummary.opposedDeclarations?' · 지지/반대 함께 검토':stanceSummary.needsCounterReview?' · 반론·혼합 검토':'');
- return prepareSharedText({request_id:requestId,entry_kind:'derived',title,body:['미검증 연구가설 · 모델 자동 반영 금지',...revisionHeader,...sections.map(([k,v])=>k+': '+(v.trim()||'미작성')),stanceHeader,...annotations].join('\n'),topic,ticker,source_module:'13',published_date:null,parent_ids:worksheet.sources.map(s=>s.id)},{consent});
+ return prepareSharedText({request_id:requestId,entry_kind:'derived',title,body:['미검증 연구가설 · 모델 자동 반영 금지',...revisionHeader,...sourceSummary,...sections.map(([k,v])=>k+': '+(v.trim()||'미작성')),stanceHeader,...annotations].join('\n'),topic,ticker,source_module:'13',published_date:null,parent_ids:worksheet.sources.map(s=>s.id)},{consent});
 }
 
