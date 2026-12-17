@@ -13222,6 +13222,44 @@
       "remaining": [
         "Actual source authentication, candidate discovery validity, model/forecast operational acceptance and deployment remain pending."
       ]
+    },
+    {
+      "ids": [
+        "23-88",
+        "23-93"
+      ],
+      "stage": "D6",
+      "scope": "777 expanded reference context for institutional target and publication date charts; verifies full local observation prefix outside 252-row display, independent scope, date-only publication intersections, separate controls and markers, consent reset and unchanged original target values/timestamps/deltas. Retrospective candidate display only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "c7b0d2fc04fe059ce58d2c4b756f775cf0759444"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "19c7de74d0aad99929fdffadac72fb619bb18246"
+        },
+        {
+          "path": "tests/expanded-candidate-institution.browser.test.mjs",
+          "blob": "ce422b15424646e5694eeaf29ab4461776df7e44"
+        },
+        {
+          "path": "docs/phase2/research/residual-777-expanded-candidate-institution-20261218.md",
+          "blob": "796856a51f85b4fa1f8e751569bceaa78e4b630e"
+        }
+      ],
+      "ci": {
+        "runId": 50167925860,
+        "jobId": 154707992003,
+        "test": "Exact candidate c4b65ea3365c77d8bc956db0f7b024f58e144a06; 8 unit + 16 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source authentication, candidate significance, permanent registry and operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
