@@ -98,3 +98,19 @@ test('578 reuse the local history with matching case cutoff and preserve input g
  const changed=rows.map(x=>x.date>p.comparisonDate?{...x,close:1}:x);assert.deepEqual(reviewLongHistoryCases(p,{...ctx,rows:changed}),r);
  const gap=rows.map((x,i)=>i===7?{...x,close:null}:x);assert.equal(reviewLongHistoryCases(p,{...ctx,rows:gap}).cases[0].outcome,'unknown');
 });
+
+test('734 strict pre-anchor price and technical paths: scale, opposite, gap, unknown, no future leakage',()=>{
+ const make=(year,fn)=>Array.from({length:75},(_,i)=>({date:new Date(Date.UTC(year,0,i+1)).toISOString().slice(0,10),close:fn(i)}));
+ const up=make(2021,i=>100+i),down=make(2022,i=>200-i),now=make(2024,i=>2*(100+i));
+ const q={...packet,comparisonDate:now[70].date,anchors:[{id:'up',date:up[70].date},{id:'down',date:down[70].date},{id:'early',date:now[12].date},{id:'overlap',date:now[65].date},{id:'missing',date:'2023-01-01'}]};
+ const run=segments=>compareMarketCases(q,{series:{NDX:{status:'ok',segments}}},{consent:true,asOf:'2024-04-01T00:00:00Z'});
+ const x=run([up,down,now]),[same,opposite,early,overlap,missing]=x.cases;
+ for(const p of same.pricePathComparison){assert.equal(p.status,'complete');assert.equal(p.sameSteps,p.window-1);assert.equal(p.meanAbsoluteGapPct,0);assert.equal(p.returnDifferencePct,0);assert.equal(p.drawdownDifferencePct,0);assert.equal(p.maGapDifferencePct,0);assert.equal(p.maSideRelation,'same');assert.equal(p.historical.endDate,up[69].date);assert.equal(p.current.endDate,now[69].date);assert.equal(p.overlap,false);assert.equal(p.current.maSide,'above');}
+ for(const p of opposite.pricePathComparison){assert.equal(p.sameSteps,0);assert.ok(p.meanAbsoluteGapPct>0);assert.ok(p.historical.maxDrawdownPct<0);assert.equal(p.historical.maSide,'below');assert.equal(p.maSideRelation,'different');}
+ assert.equal(early.pricePaths[0].observed,12);assert.equal(early.pricePathComparison[0].meanAbsoluteGapPct,null);assert.equal(missing.pricePaths[0].status,'missing-anchor');assert.equal(overlap.pricePathComparison[1].overlap,true);
+ const changed=run([up.map((r,i)=>i>=70?{...r,close:1}:r),down,now.map((r,i)=>i>=70?{...r,close:1}:r)]);
+ assert.deepEqual(changed.cases[0].pricePathComparison,same.pricePathComparison);assert.deepEqual(changed.current.pricePaths,x.current.pricePaths);
+ const gap=run([up.map((r,i)=>i===60?{...r,close:null}:r),down,now]);assert.equal(gap.cases[0].pricePaths[0].observed,9);assert.equal(gap.cases[0].pricePathComparison[0].sameSteps,null);
+ const extreme=run([up.map((r,i)=>i===50?{...r,close:Number.MIN_VALUE}:r),down,now]);assert.equal(extreme.cases[0].pricePaths[0].status,'numeric-limit');assert.equal(extreme.cases[0].pricePathComparison[0].meanAbsoluteGapPct,null);
+ assert.equal(x.calendarVerified,false);assert.equal(x.modelEligible,false);
+});

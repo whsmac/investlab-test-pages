@@ -44,6 +44,16 @@ function render(r){
   add(dg,'p','조건 미충족은 기록상 판단 경로일 뿐 실제 금융충격의 원인이 아닙니다. 사후 결과는 진단용이며 당시 모델의 입력이나 수정에 사용하지 않습니다.');
  }
  const relation=table(root,['사례',...r.summary.map(x=>x.label+' D-1 방향 비교')]);for(const c of r.cases)row(relation,[c.id,...c.currentRelations.map(x=>labels[x.relation])]);
+ const price=add(root,'details');price.id='mcPricePaths';add(price,'summary','기준일 이전 주가·이동평균 경로 비교');
+ add(price,'p','동일 지수의 기준일 직전 20·60개 입력 관측만 비교합니다. 기준일과 이후 종가 제외. 첫 종가=100, 같은 관측 순서로 비교하며 거래일·원본 인증은 하지 않습니다. 중첩 구간은 독립 표본이 아닙니다.');
+ const state={complete:'비교 가능',insufficient:'관측 부족','missing-anchor':'기준일 미확보','numeric-limit':'수치 범위 초과'},side={above:'상회',below:'하회',equal:'동일'};
+ const describe=p=>p.observed+'/'+p.window+' ('+(p.startDate??'—')+'~'+(p.endDate??'—')+') · '+state[p.status];
+ const pair=(h,c,k)=>fmt(h[k])+' / '+fmt(c[k]);
+ for(const c of r.cases){const d=add(price,'section');d.dataset.priceCase=c.id;add(d,'h4',c.id+' · '+c.date);
+ const t=table(d,['관측 창','과거 구간','현재 구간','방향 일치','정규화 경로 평균 절대 차이 (%p)','수익률 % (과거/현재)','최대 낙폭 % (과거/현재)','마지막 종가의 이동평균 대비 % (과거/현재)','이평 위치 비교','중첩']);
+ for(const q of c.pricePathComparison){const h=q.historical,n=q.current;row(t,[q.window+'개',describe(h),describe(n),q.sameSteps===null?'미확인':q.sameSteps+'/'+q.totalSteps,fmt(q.meanAbsoluteGapPct),pair(h,n,'returnPct'),pair(h,n,'maxDrawdownPct'),pair(h,n,'maGapPct'),q.maSideRelation===null?'미확인':side[h.maSide]+' / '+side[n.maSide]+' · '+labels[q.maSideRelation],q.overlap?'있음':'없음']);t.lastElementChild.dataset.priceWindow=String(q.window);}
+ }
+ add(price,'p','경로 차이는 기술 통계입니다. 위험지표·발생 원인과의 합성 점수, 예측확률 또는 검증된 유사사례 순위가 아닙니다.');
  const pathSection=add(root,'details');pathSection.id='mcEvidencePaths';add(pathSection,'summary','현재와 과거 금융충격의 위험지표 경로 비교');
  const ps=r.pathComparisonSummary;add(pathSection,'p','선택한 지표의 D-90·60·30·14·7·1 원수치 방향 비교입니다. 하락 기준 충족 '+ps.event+'건 / 대조 '+ps.control+'건 완전 비교 가능 (중첩 제외). 자료 부족 '+ps.incomplete+'건 · 결과 미확인 '+ps.unknownOutcome+'건 · 기간 중첩 '+ps.overlapExcluded+'건. 항목은 중복될 수 있습니다.');
  add(pathSection,'p','동일 출처·근거는 그룹으로 묶습니다. 모든 비교점이 확보되고 최소 두 분야·두 그룹이 있어야 기술적 방향 일치율을 표시합니다. 일치율은 금융위기 발생확률·인과·검증된 순위가 아닙니다. 관측 반복과 표본 사이 연속 상태는 독립 사건으로 간주하지 않습니다.');
