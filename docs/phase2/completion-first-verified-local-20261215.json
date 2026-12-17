@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "26c091fa7d7fa505b863f38a786157f7d336566a",
+  "verifiedDevHead": "d5659c4a42d29d99289a66d6f1b92a1776583969",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5294,6 +5294,52 @@
       "remaining": [
         "Actual source verification, authenticated permanent/shared storage and operational acceptance separate; no model application or actual risk/event equivalence claim."
       ]
+    },
+    {
+      "id": "23-71",
+      "stage": "D4",
+      "original": "뉴스·보고서·유튜브·X 등 외부 자료 연결",
+      "scope": "Approved archived source-23-65-86-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob b1d67f160a27d63bcf5752e9f19d9cb235e5e84c, sections 3–6. Direct exact-selected event user-declared reference type news/institution report/YouTube/X/other, HTTPS link and text registered as note; local version history and timeline render clickable link only on explicit user action, no automatic request or source evidence inference. Source URL and unsafe scheme/credentials validation, actor-draft binding and local round trip verified. Original user-entered reference linking criterion; automatic acquisition or canonical source verification remains separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "5cc0a5bd82c1c682884c0f6e078ceb2076ad9e3d"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "3537c51fbed00d474cf80dfbecfeebe20ee7d78d"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "3d08b933307f53fed178dc32df8a82ef1f9d0bb7"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "b25bd4ab0105c9b00a6260b5fd84e8bfeb79a42a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "7d066da157f6ff8676135af07f8f8aa68a1139cc"
+        },
+        {
+          "path": "docs/phase2/research/residual-748-event-references-ai-notes-20261217.md",
+          "blob": "841a15c733fab66294fd1bd968ff40f666856134"
+        }
+      ],
+      "ci": {
+        "runId": 50020736639,
+        "jobId": 154193258546,
+        "test": "33 notebook unit tests and three focused actual local browser tests (748, 747, 746), all steps passed; explicit zero external request during rendering/recording.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "No actual external fetch, automatic source attachment, authenticated server sharing or source verification; operation acceptance remains held."
+      ]
     }
   ],
   "pending": [
@@ -5326,11 +5372,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 121,
+    "developmentCompletionVerified": 122,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 121,
-      "B": 170,
+      "A": 122,
+      "B": 169,
       "C": 194,
       "D": 50
     }
@@ -11684,6 +11730,52 @@
       },
       "remaining": [
         "Authoritative actual permanent event ID and source/calendar verification outstanding; retain B."
+      ]
+    },
+    {
+      "ids": [
+        "23-73",
+        "23-78"
+      ],
+      "stage": "D4",
+      "scope": "Approved archived source-23-65-86-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob b1d67f160a27d63bcf5752e9f19d9cb235e5e84c, sections 3–6. Manual exact-event AI analysis note with mandatory research alias (unauthenticated and distinct from real account), research-conclusion notes, optional alias for other notes, prior versions and declared timestamps preserved, no model invocation/verification or sharing. Local distinct aliases and unsafe/missing field rejection verified.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "5cc0a5bd82c1c682884c0f6e078ceb2076ad9e3d"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "3537c51fbed00d474cf80dfbecfeebe20ee7d78d"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "3d08b933307f53fed178dc32df8a82ef1f9d0bb7"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "b25bd4ab0105c9b00a6260b5fd84e8bfeb79a42a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "7d066da157f6ff8676135af07f8f8aa68a1139cc"
+        },
+        {
+          "path": "docs/phase2/research/residual-748-event-references-ai-notes-20261217.md",
+          "blob": "841a15c733fab66294fd1bd968ff40f666856134"
+        }
+      ],
+      "ci": {
+        "runId": 50020736639,
+        "jobId": 154193258546,
+        "test": "33 notebook unit tests and three focused actual local browser tests (748, 747, 746), all steps passed; explicit zero external request during rendering/recording.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual user-authenticated identity, permanent audit with authorship/modified time and same-server shared record remain unresolved; retain existing C/B routing."
       ]
     }
   ],
