@@ -1,6 +1,6 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
-  "asOf": "2026-12-17",
+  "asOf": "2026-12-18",
   "verifiedDevHead": "8bccbefafc5c101449895c3844ca262964899718",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
@@ -12412,6 +12412,71 @@
       },
       "remaining": [
         "Optional local display integration and broader module identity coverage; original data source verification, permanent registry identity policy/persistence and physical acceptance separate; DB/operations holds maintained."
+      ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "760 existing linked marker popup (overview 8, pattern 9, long history 10, forecast 12) exposes optional local canonical packet and event-content SHA-256. Validated selected anchor subset, same full canonical source hash, exact key lookup, missing/invalid unavailability and stale-dialog isolation. No source verification, permanent ID or registry action; 23-93 partial only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-anchor-lineage.mjs",
+          "blob": "0e6cd1981f2de1e0f646de0135177a0db1ef2ae9"
+        },
+        {
+          "path": "tests/phase2-event-anchor-lineage.test.mjs",
+          "blob": "3ff0fd1d871e47f0f906f046ad73924b26643dc1"
+        },
+        {
+          "path": "src/ui/phase2-event-reference-popup.mjs",
+          "blob": "042947f547facbdad450077d30b469f462ed6fd0"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "a3817348387869721f037e93ff6dc8b3731d07bb"
+        },
+        {
+          "path": "src/ui/historical-event-overlay.mjs",
+          "blob": "a54027f006db5ded6a863172f50c9b45331b0c03"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "0e1ff34414e1427c39b7e7d167520194854bc26a"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "a70b27d5f1a2676493d7cdd9c93335965b499d1a"
+        },
+        {
+          "path": "tests/historical-event-overlay.browser.test.mjs",
+          "blob": "9d9082093736c0d75d9bf1876dfea9b4e2e9d2b4"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "ffc8b4ab3d1df9d65dfe39410f1e0d03bf5ae4b2"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "82cf0ee8c7e1bd6390e363b67e79ffccd93f8056"
+        },
+        {
+          "path": "docs/phase2/research/residual-760-popup-event-lineage-20261218.md",
+          "blob": "772884e6b306b6633dd0670ccdfaf6ebeab7dff4"
+        }
+      ],
+      "ci": {
+        "runId": 50102198941,
+        "jobId": 154476485638,
+        "test": "Exact candidate 2979115b03d20004ce38874e00d85205776241d1; 17 anchor/lineage unit checks and 5 actual-page Chromium tests passed (local packet hash comparison, shared popup/selection).",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Permanent event registry and verified source/version identity across all modules, physical acceptance, broader marker coverage. No DB/operation approval."
       ]
     }
   ],

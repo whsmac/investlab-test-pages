@@ -125,7 +125,7 @@ function drawForecastWindow(v,root,from,to){
    const dot=svg('g',{'data-fe-marker':first.date,'data-marker-family':family,'data-fe-keys':JSON.stringify(items.map(e=>e.key)),role:'button',tabindex:0,'aria-label':items.map(e=>e.number+'번 '+e.date).join(', '),'aria-pressed':'false'});
    dot.append(svg('rect',{x:xx-14,y:0,width:28,height:28,fill:'transparent'}),svg('circle',{cx:xx,cy:yy,r:10,fill:style.color,stroke:'transparent','stroke-width':2}),svg('text',{x:xx,y:yy+3,'font-size':9,'text-anchor':'middle',fill:'#111827','pointer-events':'none'},style.symbol+String(first.number)+(items.length>1?'+':'')));
    dot.append(svg('title',{},items.map(e=>e.number+' · '+e.id).join(', ')));
-   const activate=()=>{if(!items.some(e=>e.key===$('feSelected').value))$('feSelected').value=first.key;$('fvEvents').open=true;$('feSelected').focus({preventScroll:true});eventDetail();showEventReferencePopup($('fvTicker').value,items);};
+   const activate=()=>{if(!items.some(e=>e.key===$('feSelected').value))$('feSelected').value=first.key;$('fvEvents').open=true;$('feSelected').focus({preventScroll:true});eventDetail();showEventReferencePopup($('fvTicker').value,items,anchors);};
    dot.addEventListener('click',activate);dot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
    g.append(dot);
   }
