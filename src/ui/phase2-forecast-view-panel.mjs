@@ -1,7 +1,9 @@
 import {reviewNotebook,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookReferenceRecall} from '../analysis/phase2-event-notebook.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
-import {eventMarkerStyle} from '../analysis/phase2-display-range.mjs';
+import {eventMarkerStyle,filterMarkerEvents} from '../analysis/phase2-display-range.mjs';
+import {mountMarkerTypes} from './phase2-marker-types.mjs';
+const hiddenMarkerTypes=new Set();
 import {forecastComposeLink,forecastComposeText,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
@@ -112,10 +114,11 @@ function drawForecastWindow(v,root,from,to){
   const l=line(legend,'p','┄ '+model(s.modelId)+' · '+s.seriesId+' · v'+s.version);l.style.color=c;l.setAttribute('data-fv-model-legend',s.modelId);
  });
 
- if($('feShowMarkers').checked&&visibleEvents.length){
+ const markerEvents=filterMarkerEvents(visibleEvents,hiddenMarkerTypes);
+ if($('feShowMarkers').checked&&markerEvents.length){
   // Group close marker positions on the normalized plot, without changing event dates or numbering.
   const groups=[];
-  for(const e of visibleEvents){const xx=x(e.date),last=groups.at(-1);if(last&&xx-last.x<28)last.events.push(e);else groups.push({x:xx,events:[e]});}
+  for(const e of markerEvents){const xx=x(e.date),last=groups.at(-1);if(last&&xx-last.x<28)last.events.push(e);else groups.push({x:xx,events:[e]});}
   for(const group of groups.slice(0,30)){
    const xx=group.x,yy=14,items=group.events,first=items[0];const style=eventMarkerStyle(items),family=style.family;
    const dot=svg('g',{'data-fe-marker':first.date,'data-marker-family':family,'data-fe-keys':JSON.stringify(items.map(e=>e.key)),role:'button',tabindex:0,'aria-label':items.map(e=>e.number+'번 '+e.date).join(', '),'aria-pressed':'false'});
@@ -218,6 +221,7 @@ $('feFile').onchange=async()=>{
  }catch(e){if(token===eventEpoch){eventWarning='이벤트 등록 보류: '+e.message;$('feStatus').textContent=eventWarning;refreshEvents();}}
 };
 $('feClear').onclick=()=>{clearEvents();refreshEvents();};
+const markerTypeRoot=document.createElement('div');$('feShowMarkers').closest('label').after(markerTypeRoot);mountMarkerTypes(markerTypeRoot,['move-down','move-up','structure'],hiddenMarkerTypes,()=>{if(view)chart(view);});
 $('feShowMarkers').onchange=()=>{if(view)chart(view);};$('feKind').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
 
 

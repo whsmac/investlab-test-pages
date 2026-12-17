@@ -1,0 +1,21 @@
+name: Phase 2 residual 757 validation
+on:
+  push:
+    branches: ['ci/phase2-residual-757-marker-type-filter-20261217']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-display-range.test.mjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node --test --test-name-pattern='decline timeline|708 manual event|755 selected event' tests/market-inflection.browser.test.mjs
+      - run: node --test tests/market-overview.browser.test.mjs tests/historical-event-overlay.browser.test.mjs tests/pattern-research.browser.test.mjs
+      - run: node --test --test-name-pattern='D7 chart local import|752 forecast event' tests/forecast-view.browser.test.mjs

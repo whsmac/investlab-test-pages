@@ -73,3 +73,16 @@ export function eventMarkerStyle(events){
  const family=families.size>1?'mixed':([...families][0]??'unknown');
  return {family,...EVENT_MARKER_STYLES[family]};
 }
+
+// Independent visual choices: filter individual members before recomputing a mixed marker.
+export function filterMarkerEvents(events,hidden){return events.filter(e=>!hidden.has(eventMarkerFamily(e.kind,e.direction)));}
+export function markerParts(events,label){return events.map(e=>({...eventMarkerStyle([e]),label:label(e),eventKeys:[e.key??e.id]}));}
+export function combineMarkerParts(date,parts){
+ if(!parts.length)return null;
+ const families=new Set(parts.map(p=>p.family)),family=families.size>1?'mixed':parts[0].family;
+ return {date,...EVENT_MARKER_STYLES[family],family,label:parts.map(p=>p.label).join(' / '),eventKeys:parts.flatMap(p=>p.eventKeys),parts};
+}
+export function filterDisplayMarkers(markers,hidden){return markers.flatMap(m=>{
+ if(m.parts){const result=combineMarkerParts(m.date,m.parts.filter(p=>!hidden.has(p.family)));return result?[result]:[];}
+ return m.family&&hidden.has(m.family)?[]:[m];
+});}
