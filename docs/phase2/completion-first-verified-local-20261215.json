@@ -12380,6 +12380,39 @@
       "remaining": [
         "Previously verified entries preserved. Real institution source and historical availability verification, actual comparable index observation accuracy, physical/mobile acceptance and operational approval separate. Initial audit 50026813275 rejected duplicate promotion; no official branch change occurred. Corrected ledger retains 128 verified."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "759 exact local anchor packet/content lineage: reuse existing canonical SHA-256; compare valid supplied packet versions and same scoped local candidate key with explicit exact, revised packet, content conflict, new or absent candidate status; no automatically merged/deleted records or permanent IDs. Original packet intact; 2000+ research rows. Isolated offline helper not yet wired to UI or registry.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-anchor-lineage.mjs",
+          "blob": "a5c21e727301187b1de1a8fa6d4d35684c44453c"
+        },
+        {
+          "path": "tests/phase2-event-anchor-lineage.test.mjs",
+          "blob": "e66585f38bae75fe9eac00b7392f692909e3bc41"
+        },
+        {
+          "path": "docs/phase2/research/residual-759-event-anchor-lineage-20261217.md",
+          "blob": "8b835a28e041168a421db38f6938483d0b9f30d2"
+        }
+      ],
+      "ci": {
+        "runId": 50034306818,
+        "jobId": 154239814436,
+        "test": "Exact candidate 86797d5927594f5a0bff7f921492330deb27c385; 16 anchor/lineage tests, 25 audit tests and canonical requirement audit passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Optional local display integration and broader module identity coverage; original data source verification, permanent registry identity policy/persistence and physical acceptance separate; DB/operations holds maintained."
+      ]
     }
   ],
   "routingReconciliation": {
