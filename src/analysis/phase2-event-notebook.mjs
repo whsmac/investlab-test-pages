@@ -1,4 +1,5 @@
 // Local append-only research notebook. Not a durable or authenticated archive.
+import {isLocalResearchCandidateId} from './phase2-local-candidate-identity.mjs';
 import {readNotebookAttachment,NOTEBOOK_ATTACHMENT_TOTAL_MAX} from './phase2-event-attachment.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {RISK_DOMAINS} from './phase2-core-indicators.mjs';
@@ -36,8 +37,8 @@ function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1
 // A reversible, collision-free local number from the complete candidate tuple.
  // Does not authenticate the source, represent a real-world permanent event registry, or change legacy IDs.
 export function notebookEventResearchNumber(event){
- req(event&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
- return 'EVR/'+event.ticker+'/'+event.date+'/'+event.id;
+ req(event&&isLocalResearchCandidateId(event.id,{ticker:event.ticker,date:event.date})&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
+ return 'EVR/'+event.ticker+'/'+event.date+'/'+encodeURIComponent(event.id);
 }
 export function notebookAuthorNotes(record){
  return record.versions.filter(v=>v.noteRef).map(v=>({version:v.version,recordedAt:v.recordedAt,...clone(v.noteRef),sourceVerified:false,modelEligible:false}));
@@ -45,13 +46,13 @@ export function notebookAuthorNotes(record){
 // Exact event identity only. Same index/date is a review hint, not a duplicate decision.
 export function notebookExistingEvent(records,event){
  if(!event)return {exact:[],nearby:[]};
- req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
+ req(Array.isArray(records)&&isLocalResearchCandidateId(event.id,{ticker:event.ticker,date:event.date})&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
  const same=records.filter(r=>r.event.ticker===event.ticker&&r.event.date===event.date);
  const summary=r=>({id:r.id,title:r.title,status:r.status,version:r.versions.length,eventId:r.event.id});
  return {exact:same.filter(r=>r.event.id===event.id).map(summary),nearby:same.filter(r=>r.event.id!==event.id).map(summary)};
 }
 function exactNotebookEventRecord(records,event){
- req(Array.isArray(records)&&token(event.id)&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
+ req(Array.isArray(records)&&isLocalResearchCandidateId(event.id,{ticker:event.ticker,date:event.date})&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
  const found=records.filter(r=>['id','ticker','date'].every(k=>r.event[k]===event[k]));
  req(found.length<=1,'동일 사건 연구 중복');
  return found[0]??null;
@@ -342,7 +343,7 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   const old=records.get(e.researchId);
   req(e.version===(old?.versions.length??0)+1,'연속 버전 필요');
   if(e.action==='create'){
-   req(!old&&exact(e.event,['id','ticker','date'])&&token(e.event.id)&&['NDX','SPX'].includes(e.event.ticker)&&researchEventDay(e.event.date)&&Date.parse(e.event.date+'T00:00:00Z')<=t&&note(e.title)&&e.relatedId===null,'새 연구 사건/제목 또는 연구기간 오류 (2000년 이후)');
+   req(!old&&exact(e.event,['id','ticker','date'])&&isLocalResearchCandidateId(e.event.id,{ticker:e.event.ticker,date:e.event.date})&&['NDX','SPX'].includes(e.event.ticker)&&researchEventDay(e.event.date)&&Date.parse(e.event.date+'T00:00:00Z')<=t&&note(e.title)&&e.relatedId===null,'새 연구 사건/제목 또는 연구기간 오류 (2000년 이후)');
    req(![...records.values()].some(x=>x.event.id===e.event.id&&x.event.ticker===e.event.ticker&&x.event.date===e.event.date),'동일 사건 연구 중복');
   }else{
    req(old&&e.event===null&&e.title===null,'기존 사건·제목 변경 불가');
@@ -500,7 +501,7 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
   req(Array.isArray(links)&&links.length<=windows.length,'연결 수 오류');
   const by=new Map(),planned=new Set(windows.map(w=>w.baseDate+'|'+w.targetDate));
   for(const l of links){
-   req(exact(l,['baseDate','targetDate','researchId','eventId','processNotebookVersion','followNotebookVersion','evidenceId'])&&planned.has(l.baseDate+'|'+l.targetDate)&&token(l.researchId)&&token(l.eventId)&&token(l.evidenceId)&&Number.isInteger(l.processNotebookVersion)&&Number.isInteger(l.followNotebookVersion)&&l.followNotebookVersion>l.processNotebookVersion&&!by.has(l.baseDate+'|'+l.targetDate),'평가창 중복 또는 연결 형식 오류');
+   req(exact(l,['baseDate','targetDate','researchId','eventId','processNotebookVersion','followNotebookVersion','evidenceId'])&&planned.has(l.baseDate+'|'+l.targetDate)&&token(l.researchId)&&isLocalResearchCandidateId(l.eventId,{ticker:ablation.plan.ticker,date:l.baseDate})&&token(l.evidenceId)&&Number.isInteger(l.processNotebookVersion)&&Number.isInteger(l.followNotebookVersion)&&l.followNotebookVersion>l.processNotebookVersion&&!by.has(l.baseDate+'|'+l.targetDate),'평가창 중복 또는 연결 형식 오류');
    by.set(l.baseDate+'|'+l.targetDate,l);
   }
   const originals=new Map();
