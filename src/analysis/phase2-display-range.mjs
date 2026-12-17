@@ -44,7 +44,11 @@ export function groupVisibleMarkers(markers,rows,position,minGap=44){
 
 // Display categories, not risk ratings. Symbols remain distinguishable without color.
 export const EVENT_MARKER_STYLES=Object.freeze({
- move:Object.freeze({symbol:'◆',color:'#f4bf70',label:'변동폭'}),
+ move:Object.freeze({symbol:'◆',color:'#f4bf70',label:'변동폭 (방향 미분류)'}),
+ 'move-down':Object.freeze({symbol:'↓',color:'#ff778b',label:'급락·하락 변동'}),
+ 'move-up':Object.freeze({symbol:'↑',color:'#68d69b',label:'급등·상승 변동'}),
+ 'manual-event':Object.freeze({symbol:'●',color:'#f1a6ed',label:'사용자 지정 사건'}),
+ 'structural-risk':Object.freeze({symbol:'▣',color:'#f9a35d',label:'구조적 위험 관측 후보'}),
  'daily-ma':Object.freeze({symbol:'▲',color:'#81c7ff',label:'일봉 이평 교차'}),
  'monthly-ma':Object.freeze({symbol:'■',color:'#c5a5ff',label:'월봉 이평 교차'}),
  structure:Object.freeze({symbol:'＋',color:'#80e1c1',label:'이평 구조'}),
@@ -53,14 +57,19 @@ export const EVENT_MARKER_STYLES=Object.freeze({
  mixed:Object.freeze({symbol:'◎',color:'#d5dbe5',label:'복수 유형·표시 묶음'}),
  unknown:Object.freeze({symbol:'?',color:'#c1c9d5',label:'미분류'})
 });
-export function eventMarkerFamily(kind){
+export function eventMarkerFamily(kind,direction){
+ if(kind==='decline'||kind==='move'&&direction==='down')return 'move-down';
+ if(kind==='surge'||kind==='move'&&direction==='up')return 'move-up';
+ if(kind==='manual-event')return 'manual-event';
+ if(kind==='structural-risk-candidate')return 'structural-risk';
+ if(typeof kind==='string'&&kind.startsWith('weekly_'))return 'structure';
  if(['move','daily-ma','monthly-ma','compound'].includes(kind))return kind;
  if(['ma-pair','ma-sequence','ma-failure','ma-slope','ma-order','ma-gap'].includes(kind))return 'structure';
  if(['first-decline','rebound-observed','near-peak-deceleration','rebound-failure-candidate','prior-low-broken','peak-recovered','rolling-breakout','observation-expired'].includes(kind))return 'peak';
  return 'unknown';
 }
 export function eventMarkerStyle(events){
- const families=new Set(events.map(e=>eventMarkerFamily(e.kind)));
+ const families=new Set(events.map(e=>eventMarkerFamily(e.kind,e.direction)));
  const family=families.size>1?'mixed':([...families][0]??'unknown');
  return {family,...EVENT_MARKER_STYLES[family]};
 }

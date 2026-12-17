@@ -1,0 +1,8 @@
+# Residual 756 — shared event-type presentation
+
+- Approved source: source-23-87-104-response.md, archive commit e9a64837146ea4385b7c68bc13b6221446610b2e, blob 9430e6e54e2ed81e1c78a136672c66b5d692bc7a, sections 1 and 6. 23-89 builds on rounds 527/530/534/542/621 (partial common display).
+- Shared direction-aware marker registry distinguishes upward/downward moves, user-defined events, structural-risk candidates, original daily/monthly MA and structure, peak, compound, unknown and mixed groups. A missing direction stays generic; mixed markers retain exact underlying references. No risk severity or causal conclusion asserted.
+- Actual existing marker-enabled graphs: overview (8), pattern history (9), long-risk historical view (10), event discovery/detail/monthly/specialist (11), forecast actual series (12). Established event lists, dates, filtering, selection and numeric series preserved. No fake source, unsupported event or event marker on unrelated graphs. Imported anchor schema unchanged.
+- Verification: shared registry unit and targeted real-page browser checks for 8–12 with supplied fictional fixtures. Existing range/group/accessibility and selection assertions retained; new manual marker check. Exact candidate CI required before classification change.
+- 587 unchanged, operation acceptance 0; A-05–A-15 held. No new source collection, personal data, redistributable financial dataset, model, DB, deployment, main, or paid work. 23-88 (all applicable graphs), 23-90 (marker-only type visibility filters), 23-91 and further requirements separate; no double count.
+- Next: 23-90 graph-only event-type visibility controls without modifying research selection, data, or scope.

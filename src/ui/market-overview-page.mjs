@@ -1,4 +1,4 @@
-import {EVENT_MARKER_STYLES} from '../analysis/phase2-display-range.mjs';
+import {eventMarkerStyle} from '../analysis/phase2-display-range.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {forecastEventContext} from '../analysis/phase2-forecast-events.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
@@ -30,7 +30,7 @@ function renderEventChart(t,surface,rows,series,options){
   for(const e of events.slice(0,100)){const a=document.createElement('details');a.dataset.oeEvent=e.id;a.dataset.eventReference=e.key;const s=document.createElement('summary');s.textContent=e.number+'. '+e.date+' · '+eventNames[e.kind];a.append(s);const p=document.createElement('p');p.textContent='사건 참조 '+e.key+' · 확인일 '+e.confirmationDate+' · 입력지수 '+(e.observed===null?'미확보 (그래프 가격점 없음)':points(e.observed))+' · 자료 기준 '+e.sourceAsOf+' · 원인/최초 가용성 미확인';a.append(p);const l=document.createElement('a');l.textContent='11번 동일 사건 후보 조회';l.href='market-inflection-research.html#'+new URLSearchParams({ticker:t,mode:e.kind.startsWith('weekly_')?'weekly':e.kind,event:e.id});l.target='_blank';l.rel='noopener noreferrer';l.referrerPolicy='no-referrer';a.append(l);d.append(a);nodes.set(e.key,a);}
   if(events.length>100){const p=document.createElement('p');p.textContent='최초 100건 표시 · 그래프 조회범위를 좁혀 확인';d.append(p);}
   const byDate=new Map();for(const e of events.slice(0,100).filter(e=>e.observed!==null)){const group=byDate.get(e.date)??[];group.push(e);byDate.set(e.date,group);}
-  const markers=[...byDate].map(([date,group])=>{const families=new Set(group.map(e=>e.kind.startsWith('weekly_')?'structure':'move')),family=group.length>1?'mixed':[...families][0];return {family,...EVENT_MARKER_STYLES[family],date,label:group.map(e=>e.number+'. '+eventNames[e.kind]).join(' / '),eventKeys:group.map(e=>e.key)};});
+  const markers=[...byDate].map(([date,group])=>{return {...eventMarkerStyle(group),date,label:group.map(e=>e.number+'. '+eventNames[e.kind]).join(' / '),eventKeys:group.map(e=>e.key)};});
   drawTrackerChart(surface,rows,series,{...options,markers:[...options.markers,...markers],selectMarkerDate:true,onMarkerSelect:m=>{const targets=(m.eventKeys??[]).map(key=>nodes.get(key)).filter(Boolean);if(targets.length){d.open=true;for(const a of targets)a.open=true;targets[0].querySelector('summary').focus({preventScroll:true});}}});return;
  }
  drawTrackerChart(surface,rows,series,{...options,selectMarkerDate:true,onMarkerSelect:()=>{}});
