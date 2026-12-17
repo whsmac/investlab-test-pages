@@ -13071,6 +13071,55 @@
       "remaining": [
         "Selected case/technical detail expanded overlays, other screens, verified sources, permanent registry and operational acceptance remain separate."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "774 expanded candidate exact-date markers and record identity details in technical and selected actual-date pattern charts",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "blob": "36b4ff6f894b34b0d3b67fe37267001c209f18f8"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "968390c6280dfcd057115fbe0d0bb0fcbde0cde0"
+        },
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "blob": "420de1dbbcc5865d9d074a16c313f6f5a327bfe7"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "381a48e5d6dec46703ed856aa55fee5369f1093f"
+        },
+        {
+          "path": "src/ui/expanded-candidate-history-overlay.mjs",
+          "blob": "06fde704cc70caa1f3703428ef080843dcf2d04e"
+        },
+        {
+          "path": "tests/expanded-candidate-pattern-detail.browser.test.mjs",
+          "blob": "e690035f19b0516195040bfa121eeab0bb9dd957"
+        },
+        {
+          "path": "docs/phase2/research/residual-774-expanded-candidate-pattern-detail-20261218.md",
+          "blob": "54c01444455ffcb04485a2eb64a1181ec7676722"
+        }
+      ],
+      "ci": {
+        "runId": 50164379752,
+        "jobId": 154695545803,
+        "test": "Exact candidate 6ddb96317d7c2e463bd2ab120f49c47735dce5a1; 8 unit + 5 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Accepted real-source completeness, operational data validation, actual model application, TEST/production acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
