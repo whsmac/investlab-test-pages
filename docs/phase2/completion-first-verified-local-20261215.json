@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "8bb8e9bda3c2343ebf0ff04a1eed3711e34de163",
+  "verifiedDevHead": "6b3d79ec8d04509ffded846f8cc0925575b10399",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -4898,6 +4898,98 @@
       "remaining": [
         "Physical iPhone/Android/tablet and browser diversity user operation acceptance, all linked charts/common module rollout separate; no actual input or approval changes."
       ]
+    },
+    {
+      "id": "23-105",
+      "stage": "D4",
+      "original": "조회기간에 따른 X축 범위 및 날짜 간격 자동 변경",
+      "scope": "Approved archived numbered source-23-105-116-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e blob 4c4dc612c3dea7c1ea7a08135b50fa348a7af9b6. Existing exact full-date endpoints, 8 period choices and direct range/zoom/drag verified by 517 and later 23-108/109/111. Calendar-span cadence now chooses actual observation date bucket boundaries (days/weeks/months/quarters/years/2–5 years), endpoints and responsive non-overlap preserved; unit spans 2000+ synthetic and actual UI cropping desktop/mobile verified. Narrow module 11/shared chart feature complete; 23-116 whole-module common rollout and physical-device acceptance separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-date-axis.mjs",
+          "blob": "e8fd21e4bd22b5e147a9c120da5bf1c1d35b98c5"
+        },
+        {
+          "path": "tests/phase2-date-axis.test.mjs",
+          "blob": "b59398ad91564e5aee9cb6509b59ee0c2d2139eb"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "7890faf6a55c0b5f06051a256e91037a20d69a67"
+        },
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "blob": "23839b0dd3abc300d1636763649c8abf499c6600"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "c86230ff7db506f1a6079ede58a3b8b425949ef6"
+        },
+        {
+          "path": "docs/phase2/research/residual-736-calendar-axis-20261217.md",
+          "blob": "560ddd37c30950da3b9cf7e814f326202a6e533f"
+        }
+      ],
+      "ci": {
+        "runId": 49976180156,
+        "jobId": 154046078380,
+        "test": "Date-axis unit suite including 736 multi-span policy and visible bounds; tracker and OHLC syntax checks; actual local event graph desktop/mobile crop focused browser success. All steps passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Whole-module common chart rollout and direct actual device use remain separate; no actual original source/session certification."
+      ]
+    },
+    {
+      "id": "23-106",
+      "stage": "D4",
+      "original": "조회기간에 따른 Y축 자동 조정",
+      "scope": "Approved archived numbered source-23-105-116-response.md at e9a64837146ea4385b7c68bc13b6221446610b2e blob 4c4dc612c3dea7c1ea7a08135b50fa348a7af9b6. Existing visible chart bounds verified by 517; 736 shared finite range extrema without large array spread, empty/singleton/extreme handling, valid intentionally fixed comparative-axis preservation and automatic visible values for tracker and research OHLC. Actual event chart numeric Y min/max on two independently chosen date ranges and mobile width checked; OHLC direct broader regression remains separate. Narrow module 11/shared chart feature complete; 23-116 whole-module common rollout and physical-device acceptance separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-date-axis.mjs",
+          "blob": "e8fd21e4bd22b5e147a9c120da5bf1c1d35b98c5"
+        },
+        {
+          "path": "tests/phase2-date-axis.test.mjs",
+          "blob": "b59398ad91564e5aee9cb6509b59ee0c2d2139eb"
+        },
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "7890faf6a55c0b5f06051a256e91037a20d69a67"
+        },
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "blob": "23839b0dd3abc300d1636763649c8abf499c6600"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "c86230ff7db506f1a6079ede58a3b8b425949ef6"
+        },
+        {
+          "path": "docs/phase2/research/residual-736-calendar-axis-20261217.md",
+          "blob": "560ddd37c30950da3b9cf7e814f326202a6e533f"
+        }
+      ],
+      "ci": {
+        "runId": 49976180156,
+        "jobId": 154046078380,
+        "test": "Date-axis unit suite including 736 multi-span policy and visible bounds; tracker and OHLC syntax checks; actual local event graph desktop/mobile crop focused browser success. All steps passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Whole-module common chart rollout and direct actual device use remain separate; no actual original source/session certification."
+      ]
     }
   ],
   "pending": [
@@ -4930,11 +5022,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 113,
+    "developmentCompletionVerified": 115,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 113,
-      "B": 175,
+      "A": 115,
+      "B": 173,
       "C": 196,
       "D": 51
     }
