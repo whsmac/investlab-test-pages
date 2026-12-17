@@ -668,3 +668,15 @@ test('752 local event automatic reference recall includes new author notes and p
  await p.locator('#evtTab1').click();await p.locator('#edRows button').nth(1).click();await p.locator('#evtTab2').click();assert.equal(await p.locator('#nbReferenceRecallRows').textContent(),'');
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+test('753 discovery automatically prepares local initial reports; detail/export and reset stay exact',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block',acceptDownloads:true});try{
+ let external=0;await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin){external++;return r.abort();}const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage();await p.goto(root+'market-inflection-research.html');await p.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#edKind').selectOption('move');await p.locator('#edWindow').selectOption('1');
+ const status=p.locator('#edInitialDraftStatus');assert.ok(Number(await status.getAttribute('data-ready'))>0);assert.equal(await status.getAttribute('data-failed'),'0');assert.ok(await p.locator('#edOverviewRows button[data-initial-draft="ready"]').count()>0);
+ await p.locator('#edOverviewRows button').first().click();await p.locator('#edInitialReport > summary').click();const draft=p.locator('#edInitialReportText');const first=await draft.textContent(),title=await p.locator('#edDetailTitle').textContent();assert.match(first,/초기 사건연구보고서/);assert.match(first,/거래량: 미연결/);assert.match(first,/원인: 자동 외부 확보 없음/);assert.ok(first.includes(title.split(' · ')[0]));assert.ok(first.includes(title.split(' · ').at(-1)));
+ const download=p.waitForEvent('download');await p.locator('#edInitialReportExport').click();const d=await download;assert.equal(d.suggestedFilename(),'investlab-initial-event-report.txt');assert.equal(await readFile(await d.path(),'utf8'),first);
+ await p.locator('#evtTab1').click();await p.locator('#edRows button').nth(1).click();const second=await draft.textContent();assert.notEqual(second,first);const title2=await p.locator('#edDetailTitle').textContent();assert.ok(second.includes(title2.split(' · ')[0]));
+ await p.locator('#evtTab1').click();await p.locator('#edDirection').selectOption('up');assert.equal(await draft.textContent(),'');assert.equal(await p.locator('#edInitialReportExport').isDisabled(),true);assert.equal(external,0);
+ }finally{await c.close();}}finally{await browser.close();}
+});
