@@ -1,0 +1,22 @@
+name: Residual 731 research coverage (NO DEPLOY)
+on:
+  push:
+    branches: ['ci/phase2-residual-731-research-coverage-20261217']
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/phase2-event-discovery-panel.mjs && node --test --test-name-pattern='731 36-month' tests/phase2-event-discovery.test.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install chromium
+          node --test --test-name-pattern='731 recent three-year' tests/market-inflection.browser.test.mjs
