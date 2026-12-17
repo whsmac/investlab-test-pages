@@ -1,0 +1,7 @@
+# Residual 764 — separate date-only event strip on institutional publication history (23-88 partial)
+
+- Module 15 target chart and numeric publication-history chart share the same ephemeral local consent and validated existing 11 anchor packets. Publication history uses only dates with exact non-null input index observations within supplied visible publication date extents, before UTC review day; other ticker, missing price, out-of-range and future dates do not receive markers. A distinct date-only SVG strip intersects the UTC calendar day with the chart's time axis; its visual midpoint is not a timestamp, publication value, intraday ordering or a causal response. Source/availability verification remains pending.
+- Actual publication points, values, UTC timestamps, comparison deltas and display range are unchanged on marker/filter refresh. Independent scopes: target timeline retains 252 observed rows and no future target overlay; publication view uses publication-history date extent. Other views do not inherit inappropriate marker state. Existing popup and candidate reference lineage reused.
+- Local syntax and 2 date-axis tests passed. Exact CI passed, 23-88 partial; 23-90/91 existing local verification unchanged. No deployment, production, acquisition, DB, email, model or OP57 action.
+
+- Exact candidate `44b298ff28f2bd34343b3e4028651c3008e1f777`, Actions run 50106999724, job 154493558269: 28 unit + 15 browser checks passed, 0 failed/skipped. Ledger audit required before integration.
