@@ -43,3 +43,7 @@
 #itRows .it-detail-button[aria-pressed=true]{outline:2px solid #edf3ff;outline-offset:-2px}
 #itChart [data-it-target][aria-pressed=true] circle{stroke:#edf3ff;stroke-width:2.5}
 #itChart [data-it-target][aria-pressed=true] line{stroke-width:8}
+
+/* 743: keep the original narrow chart scroll, with common range controls outside it. */
+#itChart .event-range-surface[data-gesture=on] .it-chart-viewport{overflow-x:hidden}
+#itChart .event-range:fullscreen svg,#itChart .event-range.range-expanded svg{max-width:1200px}
