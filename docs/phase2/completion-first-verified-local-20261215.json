@@ -12717,6 +12717,48 @@
       "remaining": [
         "Broader advanced event kinds and any concrete uncovered applicable graphs, real source/provenance and permanent identity verification, physical acceptance."
       ]
+    },
+    {
+      "ids": [
+        "23-132",
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "766 same saved local checkpoint candidate ID must have same event date as current candidate; old or current candidate observation must exist and be non-null in exact price prefix; conflicting/unobserved saved dates suppress new priority for that index only, explicit counts and examples, original file unchanged. Existing 23-132 local priority verification retained, no permanent ID/source/authentication claim for 23-93.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-checkpoint.mjs",
+          "blob": "43cff8bbf07073d55a46e3c171eb4d2206565216"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "8f38be71f844ccca95b6f63da707ea57783da6db"
+        },
+        {
+          "path": "tests/phase2-event-checkpoint.test.mjs",
+          "blob": "8957301041aaf6df701091c75300a2619bed6959"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "25cbb90db220ffdc70350721b9dcf5debd53f03a"
+        },
+        {
+          "path": "docs/phase2/research/residual-766-checkpoint-identity-date-conflict-20261218.md",
+          "blob": "7274d1320c1022b331e92e61da9346cc533a1fb4"
+        }
+      ],
+      "ci": {
+        "runId": 50109010919,
+        "jobId": 154500641425,
+        "test": "Exact candidate 6cbc31242e84cc7d87e57569997759cc84358aab; 68 unit + 4 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source/availability verification and permanent registry, broader advanced candidate exchange, recurring collection and physical acceptance remain separate."
+      ]
     }
   ],
   "routingReconciliation": {

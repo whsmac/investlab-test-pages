@@ -20,3 +20,20 @@ test('strict schema, duplicate and future identities, unobserved end and extra f
  await assert.rejects(compareEventCheckpoint({...p,raw:[]},[current]));
  await assert.rejects(compareEventCheckpoint({...p,records:[{...p.records[0],events:[{id:'bad',date:'2024-01-05'}]}]},[current]));
 });
+
+test('same candidate ID with a different observed date blocks all new labels for that ticker',async()=>{
+ const p=await createEventCheckpoint([prior]),tampered={...p,records:[{...p.records[0],events:[{id:'old',date:'2024-01-02'}]}]},r=(await compareEventCheckpoint(tampered,[current])).records[0];
+ assert.equal(r.status,'candidate-date-conflict');assert.equal(r.dateConflictCount,1);assert.deepEqual(r.dateConflictExamples,[{id:'old',previousDate:'2024-01-02',currentDate:'2024-01-03'}]);assert.deepEqual(r.newIds,[]);assert.equal(r.earlierUnrecordedCount,0);
+ // A distinct ticker with correct input retains its independent comparison.
+ const p2=await createEventCheckpoint([{...prior,ticker:'SPX'}]);const mixed={format:p.format,records:[tampered.records[0],p2.records[0]]};
+ const both=await compareEventCheckpoint(mixed,[current,{...current,ticker:'SPX'}]);assert.equal(both.records[0].status,'candidate-date-conflict');assert.equal(both.records[1].status,'compared');assert.deepEqual(both.records[1].newIds,['new']);
+});
+test('checkpoint candidate dates must be exact supplied valid closes, including imported saved records',async()=>{
+ const p=await createEventCheckpoint([prior]);
+ const missingDate={...p,records:[{...p.records[0],events:[{id:'old',date:'2024-01-01'}]}]};
+ const r=(await compareEventCheckpoint(missingDate,[current])).records[0];assert.equal(r.status,'checkpoint-date-unobserved');assert.equal(r.unobservedStoredCount,1);assert.deepEqual(r.newIds,[]);
+ await assert.rejects(createEventCheckpoint([{...prior,candidates:[{id:'unobserved',date:'2024-01-01'}]}]),/실제 입력 관측값 미확보/);
+ const nullRows=[oldRows[0],{...oldRows[1],close:null},oldRows[2]],nullPrior={...prior,rows:nullRows,candidates:[]},nullPacket=await createEventCheckpoint([nullPrior]),stored={...nullPacket,records:[{...nullPacket.records[0],events:[{id:'null-date',date:'2024-01-03'}]}]};
+ assert.equal((await compareEventCheckpoint(stored,[nullPrior])).records[0].status,'checkpoint-date-unobserved');
+ await assert.rejects(compareEventCheckpoint(p,[{...current,candidates:[{id:'bad',date:'2024-01-01'}]}]),/실제 입력 관측값 미확보/);
+});
