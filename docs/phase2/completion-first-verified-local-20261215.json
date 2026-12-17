@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "15bcb3523835ac5e4779879feb6e360ede59e98f",
+  "verifiedDevHead": "26c091fa7d7fa505b863f38a786157f7d336566a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5194,6 +5194,106 @@
       "remaining": [
         "Same-server shared record (23-80), authenticated authorship/clock (23-78) and operational acceptance remain excluded/held; real-world evidence authenticity not established."
       ]
+    },
+    {
+      "id": "23-74",
+      "stage": "D4",
+      "original": "연구기록과 관련 위험분야 연결",
+      "scope": "Approved source-23-65-86-response.md archived e9a64837146ea4385b7c68bc13b6221446610b2e blob b1d67f160a27d63bcf5752e9f19d9cb235e5e84c sections 4–5. Actual local author-record direct selection of an existing 16-domain identifier, including export/reopen and dated exact-event timeline, with existing source evidence domain retained separately. Invalid domain rejected and missing stays unknown. Approved original explicit risk-domain selector, not automatic verified causal attribution.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "924ab49ee97018f91b4a2b2a56730bbaba8e5e0a"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "acbece0e4039b675e63d702dbeea97f319c82e68"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "5119013bf9cc681e2c497efc1c90e9f1fb687722"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "6072dea05efec085dbd03097e699a3b68687e635"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "3fa0b9fab924d167a79be9958b19dbb20dd10306"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "417cddddca587d2a721ce00c4b252ab8709592f7"
+        },
+        {
+          "path": "docs/phase2/research/residual-747-event-integrated-timeline-20261217.md",
+          "blob": "9712e84819de1fc3a0f82e6cdb3fe4a02e581c5b"
+        }
+      ],
+      "ci": {
+        "runId": 49984274106,
+        "jobId": 154072500117,
+        "test": "32 notebook unit tests and four actual local browser tests (747, 746, 742, 617), all passed. First run 49984106830 unit/three browsers passed; new browser fixture read collapsed element with innerText, corrected only fixture; production unchanged.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source verification, authenticated permanent/shared storage and operational acceptance separate; no model application or actual risk/event equivalence claim."
+      ]
+    },
+    {
+      "id": "23-76",
+      "stage": "D4",
+      "original": "객관적 시장 데이터와 사용자 연구기록 통합 타임라인",
+      "scope": "Approved source-23-65-86-response.md archived e9a64837146ea4385b7c68bc13b6221446610b2e blob b1d67f160a27d63bcf5752e9f19d9cb235e5e84c sections 4–5. Actual UI exact-event local chronological timeline joins supplied group-local input closes and author-declared dates, independent record/publication timestamps and source evidence; sampled milestones and optional all available 121 input observations, no fabricated dates/prices, missing and other-candidate/consent controls verified. Source/calendar certification, same-server shared record (23-80), operational acceptance separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "924ab49ee97018f91b4a2b2a56730bbaba8e5e0a"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "acbece0e4039b675e63d702dbeea97f319c82e68"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "5119013bf9cc681e2c497efc1c90e9f1fb687722"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "6072dea05efec085dbd03097e699a3b68687e635"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "3fa0b9fab924d167a79be9958b19dbb20dd10306"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "417cddddca587d2a721ce00c4b252ab8709592f7"
+        },
+        {
+          "path": "docs/phase2/research/residual-747-event-integrated-timeline-20261217.md",
+          "blob": "9712e84819de1fc3a0f82e6cdb3fe4a02e581c5b"
+        }
+      ],
+      "ci": {
+        "runId": 49984274106,
+        "jobId": 154072500117,
+        "test": "32 notebook unit tests and four actual local browser tests (747, 746, 742, 617), all passed. First run 49984106830 unit/three browsers passed; new browser fixture read collapsed element with innerText, corrected only fixture; production unchanged.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source verification, authenticated permanent/shared storage and operational acceptance separate; no model application or actual risk/event equivalence claim."
+      ]
     }
   ],
   "pending": [
@@ -5226,13 +5326,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 119,
+    "developmentCompletionVerified": 121,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 119,
+      "A": 121,
       "B": 170,
-      "C": 195,
-      "D": 51
+      "C": 194,
+      "D": 50
     }
   },
   "authorization": {
@@ -11535,6 +11635,55 @@
       },
       "remaining": [
         "Permanent identity across authoritative source revisions/authenticated registry not implemented; keep 23-68 B."
+      ]
+    },
+    {
+      "ids": [
+        "23-75"
+      ],
+      "stage": "D4",
+      "scope": "Approved source-23-65-86-response.md archived e9a64837146ea4385b7c68bc13b6221446610b2e blob b1d67f160a27d63bcf5752e9f19d9cb235e5e84c sections 4–5. Explicit related date validated 2000+ and not later than declared record timestamp; event-date fallback labeled and exact candidate/market observation distinguished; record/publication/availability time separate. No permanent real event registry or authenticated actual event date.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "924ab49ee97018f91b4a2b2a56730bbaba8e5e0a"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "acbece0e4039b675e63d702dbeea97f319c82e68"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "5119013bf9cc681e2c497efc1c90e9f1fb687722"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "6072dea05efec085dbd03097e699a3b68687e635"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "3fa0b9fab924d167a79be9958b19dbb20dd10306"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "417cddddca587d2a721ce00c4b252ab8709592f7"
+        },
+        {
+          "path": "docs/phase2/research/residual-747-event-integrated-timeline-20261217.md",
+          "blob": "9712e84819de1fc3a0f82e6cdb3fe4a02e581c5b"
+        }
+      ],
+      "ci": {
+        "runId": 49984274106,
+        "jobId": 154072500117,
+        "test": "32 notebook unit tests and four actual local browser tests (747, 746, 742, 617), all passed. First run 49984106830 unit/three browsers passed; new browser fixture read collapsed element with innerText, corrected only fixture; production unchanged.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Authoritative actual permanent event ID and source/calendar verification outstanding; retain B."
       ]
     }
   ],
