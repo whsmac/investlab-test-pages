@@ -1,0 +1,19 @@
+name: Phase 2 residual 761 pattern event coverage
+on:
+  push:
+    branches: ['ci/phase2-residual-761-pattern-event-coverage-20261218']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-display-range.test.mjs tests/phase2-pattern-window.test.mjs tests/technical-patterns.test.mjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node --test tests/pattern-research.browser.test.mjs tests/phase2-pattern-range-touch.browser.test.mjs
