@@ -12854,6 +12854,43 @@
       "remaining": [
         "Recipient-screen exact reopen and broader chart display, source verification, permanent registry and operational acceptance remain separate."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "769 local candidate-reference JSON exact current index/cutoff/profile/input-prefix/candidate-set match, only current generated matches searchable and reopenable, per-index mismatch explanation, bounded rendering, stale async import suppression and condition reset, original packet not modified or used as discovery data.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "b5942b6a8f2bf1b64a4665c6fc4ff340178d9dcb"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "a85dbc6b0bf038ba7cf3873fd89f3fcbbc717276"
+        },
+        {
+          "path": "tests/candidate-reference-reopen.browser.test.mjs",
+          "blob": "a958b1ad6288ade61fc8b90530af4216d9608de1"
+        },
+        {
+          "path": "docs/phase2/research/residual-769-candidate-reference-reopen-20261218.md",
+          "blob": "49f4ffa9c6d6afe9d00a923bd2ad83f694efcd90"
+        }
+      ],
+      "ci": {
+        "runId": 50112687770,
+        "jobId": 154513566903,
+        "test": "Exact candidate 65615b34702f3025a61f7fcbf00f55330168650c; 12 unit + 5 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Cross-module advanced reference chart markers, verified sources and permanent registry and physical acceptance remain separate."
+      ]
     }
   ],
   "routingReconciliation": {
