@@ -47,7 +47,7 @@ export function mountExpandedCandidateHistoryOverlay(root,onChange,{idPrefix='lh
   const project=(scope,options={})=>source!==packet||token!==loadSerial||!consent.checked?{status:'stale',events:[],markers:[],total:0}:projectMatchedCandidateReferences(r,scope,{...options,show:show.checked,hidden});
   return {...project(visible),project};
  }
- return {review:read,externalReview,select(e,group=[e]){panel.open=true;const keys=new Set(group.map(x=>x.id));const ds=[...list.querySelectorAll('details')].filter(n=>keys.has(n.dataset.expandedCandidate));for(const d of ds)d.open=true;ds.find(n=>n.dataset.expandedCandidate===e.id)?.querySelector('summary')?.focus({preventScroll:true});}};
+ return {review:read,externalReview,clear(){consent.checked=false;clearPacket();},select(e,group=[e]){panel.open=true;const keys=new Set(group.map(x=>x.id));const ds=[...list.querySelectorAll('details')].filter(n=>keys.has(n.dataset.expandedCandidate));for(const d of ds)d.open=true;ds.find(n=>n.dataset.expandedCandidate===e.id)?.querySelector('summary')?.focus({preventScroll:true});}};
 }
 
 // Shared display of independently matched reference rows, never legacy anchors.

@@ -13181,6 +13181,47 @@
       "remaining": [
         "Full external observation verification, confirmed candidate significance, operational data and deployments remain pending."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D7",
+      "scope": "776 local forecast performance chart expanded candidate context, full per-index observed prefix, independent filters and exact observation dates, retrospective cutoff, separate marker lane and no model/forecast/error-association changes. Initial legacy test broad selector corrected to original panel; exact corrected candidate all jobs passed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "bd1237b230eb32843df34ceb98aa8126766164f2"
+        },
+        {
+          "path": "src/ui/expanded-candidate-history-overlay.mjs",
+          "blob": "2996e7df9c1825bee229eeb2a7018084614bdbb3"
+        },
+        {
+          "path": "tests/expanded-candidate-forecast.browser.test.mjs",
+          "blob": "2b51a8518d744e4e54404fa07b0569bd5000cb98"
+        },
+        {
+          "path": "docs/phase2/research/residual-776-expanded-candidate-forecast-20261218.md",
+          "blob": "bb9be5aa553fa40ffe1c883c0b7effca997ce6d2"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "b437c31625f8012d6f47b2074562dac3062a3566"
+        }
+      ],
+      "ci": {
+        "runId": 50166424935,
+        "jobId": 154702735667,
+        "test": "Exact corrected candidate 85ea90b1fc456d905785f7c118cb82ba2c8a1f94; 6 unit + 6 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source authentication, candidate discovery validity, model/forecast operational acceptance and deployment remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
