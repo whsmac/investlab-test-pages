@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-17",
-  "verifiedDevHead": "8c8fe9fe9634966629c4481d9b8319e5965b356c",
+  "verifiedDevHead": "4d4c09dba2e2c0564f627740fb30d8e4688bb040",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -5590,6 +5590,52 @@
       "remaining": [
         "Actual shared data and source/time authenticity, broader semantic relevance, automatic operating pipeline and actual model application remain separate and held."
       ]
+    },
+    {
+      "id": "23-175",
+      "stage": "D4",
+      "original": "신규 이벤트 발생 시 자동 초기 심층분석 및 연구보고서 생성",
+      "scope": "Approved archived source-23-175-186-prior-development-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob 723a5ddaf067e0600c11cc5630949367fbcd4623. Actual local discovery automatically prepares initial report for recent-month candidates before selection and exact saved-checkpoint/replay new candidates; selected older/manual candidates supported. Event-date close, prior-only 1/5/20 point returns, 20/60/120/240 MA and gaps within supplied segment, event volume coverage, all 16 risk areas/40 indicator coverage, prior same type/direction research candidates with earlier declared end, linked notebook state and explicit missing-source/further-study/forecast-review status. Date of candidate identification can follow event date; no real-time assertion. User-selected personal text export; no raw VIX/VXN, macro or source-note content.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-initial-event-report.mjs",
+          "blob": "bd4905d2ea537b1130a0847765c29566294c337c"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "ddff97f9a219e9f6b3a8309c5b7e87d6b6505c3f"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "ea3cd0bda7fc694f3a89136c7f3432636e89d628"
+        },
+        {
+          "path": "tests/phase2-initial-event-report.test.mjs",
+          "blob": "950e98008b91b0b8e62635848d8cd9138bbf4f0e"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "72ff3dc43e3cb2f7ccf00f6342e1caa9b6efae76"
+        },
+        {
+          "path": "docs/phase2/research/residual-753-initial-event-report-20261217.md",
+          "blob": "fd31b7f1a6795cf164e8f5b24b82bcfd727df13c"
+        }
+      ],
+      "ci": {
+        "runId": 50025586272,
+        "jobId": 154209806872,
+        "test": "28 unit and four targeted Chromium checks (753 exact discovery/report/export/reset, 752 local reference, 751 local monthly, decline timeline) passed; missing coverage, no subsequent price observations, prior candidate filter, no external requests.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual autonomous real-time discovery, outside news/institution collection, source verification, causal research, model revision/operation/acceptance separate and held; preceding report includes only supplied data and current exploration scope."
+      ]
     }
   ],
   "pending": [
@@ -5622,11 +5668,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 127,
+    "developmentCompletionVerified": 128,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 127,
-      "B": 167,
+      "A": 128,
+      "B": 166,
       "C": 193,
       "D": 48
     }
