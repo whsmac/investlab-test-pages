@@ -12809,6 +12809,51 @@
       "remaining": [
         "Permanent event registry, source verification, advanced candidate exchange and physical acceptance remain separate."
       ]
+    },
+    {
+      "ids": [
+        "23-93"
+      ],
+      "stage": "D4",
+      "scope": "768 separate 18-family local discovery candidate reference format preserving scoped original IDs and through/date, profile and observed prefix digests, canonical record integrity, retrospective record-level withholding, exact local comparison, and browser export without raw observations or personal notes. Declared local references only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-candidate-references.mjs",
+          "blob": "5f292a5b14a25eb2693c1ebc3a872a2f0957e96a"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "3b84d7e8ac6fead38ed651347b3f7a39d1ab6ed1"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "a603fa0a02901e08685eb0d608f2863336314f24"
+        },
+        {
+          "path": "tests/phase2-event-candidate-references.test.mjs",
+          "blob": "cd35cec311654ae62b3a6d08f9c1e71c4891baa9"
+        },
+        {
+          "path": "tests/candidate-reference-export.browser.test.mjs",
+          "blob": "d3f91998b8a19af004d9a8f449dc04e06c958205"
+        },
+        {
+          "path": "docs/phase2/research/residual-768-candidate-reference-exchange-20261218.md",
+          "blob": "f0eec8ea1099f66f6c025e8df30555c06d804061"
+        }
+      ],
+      "ci": {
+        "runId": 50112009169,
+        "jobId": 154511196299,
+        "test": "Exact candidate 4bfb3c2b9442d9d2fe4ed20961e2580adb14e11b; 26 unit + 4 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Recipient-screen exact reopen and broader chart display, source verification, permanent registry and operational acceptance remain separate."
+      ]
     }
   ],
   "routingReconciliation": {
