@@ -320,9 +320,9 @@ $('edCheckpointFile').onchange=async()=>{
  try{
   if(!file||file.size>5000000)throw Error('5MB 이하 본인 체크포인트 필요');
   const result=await compareEventCheckpoint(JSON.parse(await file.text()),contexts);if(epoch!==checkpointEpoch)return;
-  const labels={'no-checkpoint':'해당 지수 이전 기록 없음','profile-mismatch':'조건 불일치','earlier-current':'현재 종료일이 이전보다 앞섬','prefix-mismatch':'이전 관측값·범위 불일치','same-through':'종료일 동일','compared':'비교 가능'};
+  const labels={'no-checkpoint':'해당 지수 이전 기록 없음','profile-mismatch':'조건 불일치','earlier-current':'현재 종료일이 이전보다 앞섬','prefix-mismatch':'이전 관측값·범위 불일치','checkpoint-date-unobserved':'저장 후보 사건일 관측값 미확보','candidate-date-conflict':'동일 후보 ID의 사건일 불일치','same-through':'종료일 동일','compared':'비교 가능'};
   for(const r of result.records){const ctx=contexts.find(x=>x.ticker===r.ticker),ids=new Set(r.newIds);checkpointNew.set(r.ticker,new Set(ctx.candidates.filter(e=>ids.has(e.id))));}
-  $('edCheckpointStatus').textContent=result.records.map(r=>indexLabel(r.ticker)+' '+labels[r.status]+' · '+(r.previousThrough??'없음')+' → '+r.currentThrough+' · 저장본 대비 신규 '+r.newIds.length+'건 · 이전 기간 재구성 '+r.earlierUnrecordedCount+'건').join(' / ')+' · 개인 저장본 선언, 출처·실제 당시 정보 미검증';
+  $('edCheckpointStatus').textContent=result.records.map(r=>indexLabel(r.ticker)+' '+labels[r.status]+' · '+(r.previousThrough??'없음')+' → '+r.currentThrough+' · 저장본 대비 신규 '+r.newIds.length+'건 · 이전 기간 재구성 '+r.earlierUnrecordedCount+'건'+(r.dateConflictCount?' · 날짜 충돌 '+r.dateConflictCount+'건 ('+r.dateConflictExamples.map(e=>e.id+' '+e.previousDate+' → '+e.currentDate).join(', ')+') · 해당 지수 신규 판정 보류':'')+(r.unobservedStoredCount?' · 저장 사건일 미확보 '+r.unobservedStoredCount+'건 · 해당 지수 신규 판정 보류':'')).join(' / ')+' · 개인 저장본 선언, 출처·실제 당시 정보 미검증';
   renderList();
  }catch(e){if(epoch===checkpointEpoch)$('edCheckpointStatus').textContent='비교 보류: '+e.message;}
 };
