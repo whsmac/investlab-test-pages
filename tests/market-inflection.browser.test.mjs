@@ -509,3 +509,14 @@ test('737 event chart all moving averages are crop-invariant and restart after a
  await choose(295,305);assert.equal((await g.locator('[data-series="close"]').getAttribute('d')).match(/M/g).length,2);assert.deepEqual(await read(),[403,null,null,null,null,null,null,null]);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+test('738 dense actual tracker browser keeps full axis tooltip and marker with bounded path commands',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:850}});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
+ const r=await p.evaluate(async()=>{const {drawTrackerChart}=await import('/src/ui/pilot-tracker-chart.mjs');const target=document.createElement('div');target.id='dense-test';target.style.width='300px';document.body.append(target);
+ const r=Array.from({length:9500},(_,i)=>({date:new Date(Date.UTC(2000,0,i+1)).toISOString().slice(0,10),close:i===123?10000:i===3099?null:100+i%19,...(i===6000?{gapBefore:true}:{})}));let chosen=null;drawTrackerChart(target,r,[{key:'close',label:'종가'}],{researchDates:true,selectedIndex:124,markers:[{date:r[123].date,label:'synthetic extreme'}],onMarkerSelect:m=>{chosen=m.date;},onSelect:v=>{target.dataset.selected=v.date;}});
+ const path=target.querySelector('[data-series="close"]'),axis=[...target.querySelectorAll('[data-axis-label="y"]')].map(n=>Number(n.dataset.axisValue));return {rendered:Number(path.dataset.renderedPoints),gaps:(path.getAttribute('d').match(/M/g)||[]).length,max:axis.at(-1),selected:target.dataset.selected,previous:r[123].date,marker:target.querySelector('[data-event-marker-button]').getAttribute('data-event-marker-button'),input:r.length};});
+ assert.ok(r.rendered<r.input/8);assert.equal(r.gaps,3);assert.equal(r.max,10000);assert.equal(r.marker,r.previous);await p.locator('#dense-test svg').press('ArrowLeft');assert.equal(await p.locator('#dense-test').getAttribute('data-selected'),r.previous);assert.match(await p.locator('#dense-test p[aria-live="polite"]').innerText(),/10,000/);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await browser.close();}
+});

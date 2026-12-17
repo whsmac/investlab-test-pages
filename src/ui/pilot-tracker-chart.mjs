@@ -29,6 +29,23 @@ export function trackerVisibleLabels(rows,width,left,right){
  }
  return chosen.sort((a,b)=>a.i-b.i);
 }
+// Display-only compression: each occupied pixel bucket keeps first/last and exact
+// min/max observations in chronological order. Never merge across an input gap.
+export function trackerPathGroups(rows,key,plotPixels){
+ const width=Math.max(1,Math.floor(plotPixels)),dense=rows.length>4*width,groups=[];
+ let run=[],bucket=null;
+ function flushBucket(){if(!bucket)return;const list=[...new Set([bucket.first,bucket.min,bucket.max,bucket.last])].sort((a,b)=>a-b);run.push(...list);bucket=null;}
+ function flushRun(){flushBucket();if(run.length)groups.push(run);run=[];}
+ for(const [i,r] of rows.entries()){
+  if(r.gapBefore)flushRun();
+  const v=r[key];if(!Number.isFinite(v)){flushRun();continue;}
+  if(!dense){run.push(i);continue;}
+  const pixel=Math.min(width-1,Math.floor(i*width/rows.length));
+  if(!bucket||pixel!==bucket.pixel){flushBucket();bucket={pixel,first:i,last:i,min:i,max:i};}
+  else{bucket.last=i;if(v<rows[bucket.min][key])bucket.min=i;if(v>rows[bucket.max][key])bucket.max=i;}
+ }
+ flushRun();return {groups,dense,rendered:groups.reduce((n,r)=>n+r.length,0)};
+}
 export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null,selectedIndex=null,band=null,emphasisKey=null,researchDates=false,markers=[],fixedBounds=null,onMarkerSelect=null,groupDenseMarkers=false,selectMarkerDate=false}={}){
  observers.get(root)?.disconnect();observers.delete(root);
  root.replaceChildren();const bounds=visibleValueBounds(rows,series.map(s=>s.key),{fixed:fixedBounds});
@@ -41,7 +58,7 @@ export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=
  for(const tick of (researchDates?researchDateTicks(rows,width,l,r,{fontSize:12,calendarCadence:true}):trackerVisibleLabels(rows,width,l,r))){g.append(svg('text',{x:x(tick.i),y:height-(researchDates?22:10)+(tick.line??0)*14,'text-anchor':tick.anchor,fill:'#bac8df','font-size':12,'data-axis-label':'x'},tick.label));}
  if(band){const points=rows.map((row,i)=>({i,lo:row[band.lower],hi:row[band.upper]}));let group=[];const flush=()=>{if(group.length>1){const coords=[...group.map(p=>x(p.i)+' '+y(p.hi)),...group.slice().reverse().map(p=>x(p.i)+' '+y(p.lo))];g.append(svg('polygon',{points:coords.join(' '),fill:band.color||'#61d7a8','fill-opacity':.14,'data-percentile-band':'true','pointer-events':'none'}));}group=[];};for(const p of points){if(Number.isFinite(p.lo)&&Number.isFinite(p.hi)&&p.lo<=p.hi)group.push(p);else flush();}flush();}
  const colors=['#80b6ff','#61d7a8','#e9b66e','#c5a2f5','#f38b9e','#a5b5d0'];
- series.forEach((s,j)=>{let d='',prev=false;const color=s.color||colors[j%colors.length];for(let i=0;i<rows.length;i++){if(rows[i].gapBefore)prev=false;const v=rows[i][s.key];if(!Number.isFinite(v)){prev=false;continue}d+=(prev?'L':'M')+x(i)+' '+y(v)+' ';prev=true;if(rows.length===1||(rows[i].gapBefore||!Number.isFinite(rows[i-1]?.[s.key]))&&(rows[i+1]?.gapBefore||!Number.isFinite(rows[i+1]?.[s.key])))g.append(svg('circle',{cx:x(i),cy:y(v),r:3,fill:color}));}g.append(svg('path',{d,fill:'none',stroke:color,'stroke-width':s.key===emphasisKey?3.6:2.4,'data-series':s.key,'stroke-dasharray':s.dashed?'5 4':'none'}))});
+ series.forEach((s,j)=>{const color=s.color||colors[j%colors.length],sample=trackerPathGroups(rows,s.key,width-l-r);let d='';for(const run of sample.groups){for(const [k,i] of run.entries())d+=(k?'L':'M')+x(i)+' '+y(rows[i][s.key])+' ';if(run.length===1)g.append(svg('circle',{cx:x(run[0]),cy:y(rows[run[0]][s.key]),r:3,fill:color}));}g.append(svg('path',{d,fill:'none',stroke:color,'stroke-width':s.key===emphasisKey?3.6:2.4,'data-series':s.key,'data-rendered-points':sample.rendered,'data-dense-display':String(sample.dense),'stroke-dasharray':s.dashed?'5 4':'none'}))});
  const dateIndex=new Map();for(const [i,row] of rows.entries())if(!dateIndex.has(row.date))dateIndex.set(row.date,i);
  const displayedMarkers=groupDenseMarkers?groupVisibleMarkers(markers,rows,x):markers;
  for(const [j,m] of displayedMarkers.entries()){const i=dateIndex.get(m.date);if(i===undefined)continue;const style=m.groupedMarkers&&m.groupedMarkers.some(x=>x.family)?{family:'mixed',...EVENT_MARKER_STYLES.mixed}:m;g.append(svg('line',{x1:x(i),x2:x(i),y1:t,y2:height-b,stroke:style.color||'#e9b66e','stroke-dasharray':'3 3','pointer-events':'none','data-event-marker':m.label,'data-marker-family':style.family??''}));const marker=style.symbol?svg('text',{x:x(i),y:t+10+(j%3)*9,'text-anchor':'middle','font-size':14,fill:style.color,'data-marker-symbol':style.symbol,'data-marker-family':style.family??'','pointer-events':'none'},style.symbol):svg('circle',{cx:x(i),cy:t+5+(j%3)*9,r:3,fill:style.color||'#e9b66e'});marker.append(svg('title',{},m.label+' '+m.date));if(typeof onMarkerSelect==='function'){const target=svg('g',{'data-event-marker-button':m.date,'data-marker-group-size':m.groupedMarkers?.length??1,'data-marker-family':style.family??'',role:'button',tabindex:0,'aria-label':m.date+' '+m.label+' 상세 보기'});target.style.cursor='pointer';target.append(svg('circle',{cx:x(i),cy:t+5+(j%3)*9,r:groupDenseMarkers?22:10,fill:'transparent',stroke:'none'}),marker);if(m.groupedMarkers)target.append(svg('text',{x:x(i),y:t+5+(j%3)*9-5,'text-anchor':'middle','font-size':11,fill:'#edf3ff','pointer-events':'none'},m.groupedMarkers.length));const activate=e=>{e.stopPropagation();if(selectMarkerDate)selected=pick(i);onMarkerSelect(m);};target.addEventListener('click',activate);target.addEventListener('pointerdown',e=>e.stopPropagation());target.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e);}});g.append(target);}else g.append(marker);}
