@@ -25,7 +25,18 @@ export function attachRegimeContextReview(dialog){
  const save=el('button','개별 예측 사례 요약 JSON 저장');save.type='button';save.className='rgForecastSave';
  save.onclick=()=>{if(!consent.checked||!dialog.open||g!==epoch||!d.isConnected)return;const url=URL.createObjectURL(new Blob([JSON.stringify(x.packet,null,2)],{type:'application/json'})),link=el('a');link.href=url;link.download='INVESTLAB-forecast-case.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  const link=el('a','12번 개별 사례 원본 대조 열기');link.href='model-review.html#fvCaseRecall';link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';d.append(save,link,el('p','사례 JSON과 별도 예측·관측 파일을 직접 선택해야 합니다. URL에 사례 식별자·값은 전달하지 않습니다.'));a.append(d);}
- if(!row.relatedCases.length)a.append(el('p','연관 12번 상세 사례 미확보'));out.append(a);}
+ if(!row.relatedCases.length)a.append(el('p','연관 12번 상세 사례 미확보'));
+ for(const x of row.relatedLongScenarios){
+  const c=x.context,d=el('details');d.className='rgLongScenario';
+  d.append(el('summary','10번 가상 전망 · '+c.baseDate+' · '+c.months+'개월'),el('p','전망 '+c.id+' · '+c.ticker+' · UTC 기준 '+c.cutoff),el('p','당시 선언 지수 가정: 낙관 '+c.indexAssumptions.optimistic+'% · 기준 '+c.indexAssumptions.base+'% · 비관 '+c.indexAssumptions.pessimistic+'%'),el('p',(x.timing==='after-confirmation'?'이벤트 확인일 이후 기준일':x.timing==='before-observation'?'이벤트 관측일 이전 기준일':'관측~확인일 내 기준일')+' · 당시 자료 가용시점 독립 검증 전'));
+  const labels={'used':'활용 선언','not-used':'미활용 선언',upward:'상향 근거',downward:'하향 근거',mixed:'상충 근거',uncertainty:'불확실성',none:'영향 없음'};
+  for(const r of x.rows)d.append(el('p','연구 '+r.researchId+' v'+r.version+' · 사건 '+r.event.date+' · '+labels[r.disposition]+' · '+labels[r.impact]+' · 당시 선언 근거 '+r.evidenceCount+'건'));
+  d.append(el('p','최신 연구기록 미연결 · 실제 전망·발행·미래 확률이 아니며 원래 가정 자동 변경 없음'));
+  const save=el('button','가상 전망 참조 전체 스냅샷 JSON 저장');save.type='button';save.className='rgLongSave';
+  save.onclick=()=>{if(!consent.checked||!dialog.open||g!==epoch||!d.isConnected)return;const url=URL.createObjectURL(new Blob([JSON.stringify(x.packet,null,2)],{type:'application/json'})),link=el('a');link.href=url;link.download='INVESTLAB-forecast-reference.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const link=el('a','10번 기존 전망 참조 다시 열기');link.href='long-risk-research.html#forecastReferences';link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';d.append(el('p','저장 파일은 기준시각 연구 스냅샷 전체를 포함합니다. 합성 자료만 사용하며 자동 전달되지 않습니다.'),save,link);a.append(d);
+ }
+ if(!row.relatedLongScenarios.length)a.append(el('p','연관 10번 가상 전망 참조 미확보'));out.append(a);}
  out.append(el('p','사례 중앙값은 미래 확률이 아님 · 인과관계 및 실제 전환 미검증 · 실제 알림 없음'));for(const [name,href] of [['09 유사패턴','pattern-research.html'],['10 중장기 전망','long-risk-research.html'],['11 이벤트 연구','market-inflection-research.html'],['12 예측성과','model-review.html']]){const a=el('a',name);a.href=href;a.target='_blank';a.rel='noopener noreferrer';const line=el('p');line.append(a);out.append(line);}
  }catch(e){if(g===epoch)status.textContent='검토 보류: '+e.message;}finally{if(g===epoch)run.disabled=!consent.checked||!file.files.length;}};
  invalidate();

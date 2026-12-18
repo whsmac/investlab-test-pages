@@ -13812,6 +13812,51 @@
       "remaining": [
         "Actual producer, original full path identity, independent timestamps/issuance/source and user/operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-60"
+      ],
+      "stage": "D9",
+      "scope": "790 optional synthetic 10 existing forecast-reference archive (not generic historical median summary) in regime review; exact original context, validated notebook prefix/choices, same ticker and nearby base, bounded duplicate rejection; declared scenario months/assumptions/selected research versions/counts and explicit local full snapshot download/fixed 10 recall anchor, no automatic scenario/account updates.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-regime-context-review.mjs",
+          "blob": "d6814aa2312b49c8499eb1f1bf2b1f963f959a4e"
+        },
+        {
+          "path": "src/ui/common-regime-context-panel.mjs",
+          "blob": "c7f8b90ce643d1c933ef86f60aa43606a832acd6"
+        },
+        {
+          "path": "src/ui/phase2-forecast-references-panel.mjs",
+          "blob": "b1f9fccdf6e0a8aa2879d9e10c691013bebdf090"
+        },
+        {
+          "path": "tests/shared-regime-context-review.test.mjs",
+          "blob": "dcbb9748d12c84501b9a11a15851c0b644258d69"
+        },
+        {
+          "path": "tests/regime-long-scenario.browser.test.mjs",
+          "blob": "26570d235e659f1c8e99fd8e295836915d625e3b"
+        },
+        {
+          "path": "docs/phase2/research/residual-790-long-scenario-context-20261218.md",
+          "blob": "1b776c0815578b29e2b5d5204e7c3593d55452ca"
+        }
+      ],
+      "ci": {
+        "runId": 50214073931,
+        "jobId": 154865386115,
+        "test": "Exact candidate e20437af88ab7be856780b4473d3a42bed97b2cd; 38 unit + 9 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Latest notebook comparison requires separate file; actual original producer, rights/source/time verification and user/operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
