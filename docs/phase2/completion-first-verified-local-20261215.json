@@ -5892,6 +5892,106 @@
       "remaining": [
         "Actual persistent research record dataset, physical device/user acceptance, original source and permanent identity, all remaining marker graph scope and actual operations separate."
       ]
+    },
+    {
+      "id": "22-1",
+      "original": "중장기 시장 전망 → 시장 구조·중장기 전망 명칭 변경",
+      "scope": "Approved source-22-1-20-response.md at archived commit e9a64837146ea4385b7c68bc13b6221446610b2e blob 77a4741c1285228048c33d6ccc6576f5ba43a51e, sections 1 and 9. Completes approved title and five-core-function module composition: existing long scenario, regime/structural risk review, direct existing 14 institution forecast history evaluation, portfolio paths research, common discussion questions and existing knowledge center. Actual target navigation and visible controls, 48px links, no duplicate engine, no private data, no automatic loading or publication. Other numbered analytical/actual source and joint workflow criteria remain separate.",
+      "remaining": [
+        "Actual source/forecast validation, 22-3 onward independent analytical and shared-data requirements, actual device/user and operational acceptance remain pending."
+      ],
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "long-risk-research.html",
+          "blob": "806f8dae5b8cbe6058c28a79141f58ae26f5be50"
+        },
+        {
+          "path": "market-research-overview.html",
+          "blob": "8c31fccbe960c37c0817737137bafbfd5f044577"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "39ff2055909a3ac5245b2a50ecb0f600f5097338"
+        },
+        {
+          "path": "src/ui/long-core-navigation.mjs",
+          "blob": "b9ee9168ea9b9d6776e8e5cf5932bbaedf49e8ee"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "ce07c8bb53a577009f46b4e4f4ef6bd2caca508c"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "5c041cb974a3f68021ea96348b0f014e47f0bb13"
+        },
+        {
+          "path": "docs/phase2/research/residual-797-long-core-navigation-20261218.md",
+          "blob": "fdf692d3430bded9bff30516d88550814c73d735"
+        }
+      ],
+      "ci": {
+        "runId": 50224547828,
+        "jobId": 154899794146,
+        "test": "Exact corrected candidate 0d4d58401d2d7c27dbabf2f6c1e152fc8816ad7c; 27 units + 2 actual-page Chromium suites including 1280/390/320 widths; zero failure/skip. First candidate 1894bd19a80b03799e5ca5811cd952fcdc6ea4a0 run 50224385974 failed 1 preexisting stale dependency allowlist; explicitly constrained existing constants-only reference then full regression passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      }
+    },
+    {
+      "id": "22-2",
+      "original": "시장 종합현황과의 역할 차별화",
+      "scope": "Approved source-22-1-20-response.md at archived commit e9a64837146ea4385b7c68bc13b6221446610b2e blob 77a4741c1285228048c33d6ccc6576f5ba43a51e, sections 1 and 9. Completes local division of responsibilities and intended use cadence: 08 daily current state and comprehensive outlook; 10 weekly/monthly/quarterly structural risks and investment strategy, distinct from 09 market behavior, 11 shock causes/leading signs and 14 institutional forecast/investment actions. Explicit two-way discoverability through existing navigation, actual separate local pages and controls; declared cadence is user research guidance, not a scheduled job.",
+      "remaining": [
+        "Actual daily/weekly/monthly/quarterly operations and data/model/forecast verification are independently held; actual device/user and operational acceptance remain pending."
+      ],
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "long-risk-research.html",
+          "blob": "806f8dae5b8cbe6058c28a79141f58ae26f5be50"
+        },
+        {
+          "path": "market-research-overview.html",
+          "blob": "8c31fccbe960c37c0817737137bafbfd5f044577"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "39ff2055909a3ac5245b2a50ecb0f600f5097338"
+        },
+        {
+          "path": "src/ui/long-core-navigation.mjs",
+          "blob": "b9ee9168ea9b9d6776e8e5cf5932bbaedf49e8ee"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "ce07c8bb53a577009f46b4e4f4ef6bd2caca508c"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "5c041cb974a3f68021ea96348b0f014e47f0bb13"
+        },
+        {
+          "path": "docs/phase2/research/residual-797-long-core-navigation-20261218.md",
+          "blob": "fdf692d3430bded9bff30516d88550814c73d735"
+        }
+      ],
+      "ci": {
+        "runId": 50224547828,
+        "jobId": 154899794146,
+        "test": "Exact corrected candidate 0d4d58401d2d7c27dbabf2f6c1e152fc8816ad7c; 27 units + 2 actual-page Chromium suites including 1280/390/320 widths; zero failure/skip. First candidate 1894bd19a80b03799e5ca5811cd952fcdc6ea4a0 run 50224385974 failed 1 preexisting stale dependency allowlist; explicitly constrained existing constants-only reference then full regression passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      }
     }
   ],
   "pending": [
@@ -5924,11 +6024,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 132,
+    "developmentCompletionVerified": 134,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 132,
-      "B": 162,
+      "A": 134,
+      "B": 160,
       "C": 193,
       "D": 48
     }

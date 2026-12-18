@@ -24,6 +24,13 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  if(file==='market-inflection-research.html')assert.equal(await p.title(),'INVESTLAB | 시장 주요 이벤트 연구');
  if(file==='market-research-overview.html')assert.equal(await p.locator('a[href="market-inflection-research.html"]').filter({hasText:/^시장 주요 이벤트 연구$/}).count(),1);
  if(file==='pattern-research.html'){const purpose=p.locator('#patternResearchPurpose');assert.equal(await p.title(),'INVESTLAB | 과거 유사패턴 연구');assert.equal(await purpose.isVisible(),true);assert.equal(await purpose.innerText(),'과거와 현재의 시장 흐름을 비교하고 패턴이 반복되는 원인과 이후 주가 움직임을 연구합니다. 반복 여부와 원인은 검증할 연구가설이며, 미래 주가의 반복을 전제하지 않습니다.');assert.match(await p.locator('#patternFormation > p').first().innerText(),/검증할 연구가설/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);}
+ if(file==='long-risk-research.html'){
+ const core=p.locator('#longCoreNav');assert.equal(await core.isVisible(),true);assert.equal(await core.locator('a').count(),5);assert.ok(await core.locator('a').evaluateAll(items=>items.every(e=>e.getBoundingClientRect().height>=44)));assert.equal(await core.evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+ for(const id of ['longScenario','regimeReview','portfolioPaths','quarterlyDiscussion']){await core.locator('a[href="#'+id+'"]').click();assert.equal(new URL(p.url()).hash,'#'+id);assert.equal(await p.locator('#'+id).isVisible(),true);}
+ assert.equal(await p.locator('#portfolioPaths > details').evaluate(e=>e.open),true);assert.equal(await p.locator('#quarterlyDiscussion').evaluate(e=>e.open),true);assert.ok(await p.locator('#qpPublic h3').count());assert.equal(await p.locator('#qpConsent').isChecked(),false);
+ await core.locator('a[href="institution-outlook.html#institutionHistory"]').click();await p.waitForURL(origin+'/institution-outlook.html#institutionHistory');assert.equal(await p.locator('#institutionHistory').isVisible(),true);assert.equal(await p.locator('#institutionConsent').isChecked(),false);
+ await p.goto(origin+'/'+file);assert.match(await p.locator('#longResearchPurpose').innerText(),/매일.*주간·월간·분기별/);
+ }
  const menu=p.locator('.phase2-menu'),content=p.locator('.phase2-content'),investment=menu.locator('.phase2-investment-menu');
  if(file==='market-inflection-research.html'){
  const toggle=p.locator('#eventMarketMenuToggle');if(width<=650){
