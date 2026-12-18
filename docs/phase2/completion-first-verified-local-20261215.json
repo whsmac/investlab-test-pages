@@ -14037,6 +14037,48 @@
       "remaining": [
         "Actual source/rights, actual shared meetings and task outcomes, real report and operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-37"
+      ],
+      "stage": "D9",
+      "scope": "795 exact selected original 10 forecast-reference packet from the same locally saved report version, ticker+ID, separate explicit full snapshot export consent, fixed 10 review link with manual file selection and no URL data; excludes control from print/copy; no automatic forecast or private account updates.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "docs/phase2/research/residual-795-report-long-local-recall-20261218.md",
+          "blob": "63b00cbe3a0d637a089429b1554a701e921d9b25"
+        },
+        {
+          "path": "src/analysis/report-archive-view.mjs",
+          "blob": "24d57a6d505166e6ae6b2f8b80aee253d477a381"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "52bea088bedfc2173e7bdf4bc6d3dedb3e74c595"
+        },
+        {
+          "path": "tests/report-long-scenario-context.browser.test.mjs",
+          "blob": "bffa22c27a74ee2efcbb8ae79e276849fe69e272"
+        },
+        {
+          "path": "tests/report-long-scenario-version.test.mjs",
+          "blob": "547599bd6bf258b3137ddce9b5568de66ef90b8d"
+        }
+      ],
+      "ci": {
+        "runId": 50216510347,
+        "jobId": 154873437056,
+        "test": "Exact candidate cf28e614e1ad62419c857d405920f76ec10935d3; 41 unit + 4 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual original producer/rights/source/time verification, actual shared report and analysis, actual device/user and operational acceptance remain pending.",
+        "Next: close remaining report/meeting local validation gaps only where tied to original approved requirements; preserve 587 rows, A-05–A-15 and OP57 holds; no separate report forecast analysis."
+      ]
     }
   ],
   "routingReconciliation": {

@@ -54,3 +54,14 @@ export function compareReportLongScenarios(older,newer,{consent=false}={}){
  });
  return {previousVersion:a.version,currentVersion:b.version,previousPresent:present(a),currentPresent:present(b),rows,counts:Object.fromEntries(['added','removed','changed','same'].map(s=>[s,rows.filter(x=>x.status===s).length])),sourceVerified:false,actualForecast:false,modelEligible:false,actualDelivery:false};
 }
+
+// Reopen exactly the original selected producer packet, not a report wrapper or reconstructed forecast.
+// Both general consent and explicit full-snapshot export consent are mandatory.
+export function extractReportLongScenario(raw,{archive,key,consent=false,exportConsent=false}={}){
+ if(consent!==true||exportConsent!==true||!Array.isArray(archive)||archive.length>100||typeof key!=='string')throw Error('보존 전망 전체 스냅샷 저장 확인 필요');
+ const r=readSharedReport(raw,{consent:true});
+ if(!archive.some(x=>x.id===r.id&&x.version===r.version&&JSON.stringify(x)===JSON.stringify(r)))throw Error('저장된 동일 보고서 버전 필요');
+ const p=r.marketContext?.longScenarios?.find(x=>JSON.stringify([x.context.ticker,x.context.id])===key);
+ if(!p)throw Error('보존 보고서의 전망 선택 필요');
+ return structuredClone(p);
+}

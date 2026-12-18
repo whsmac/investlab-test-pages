@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareReportLongScenarios} from '../src/analysis/report-archive-view.mjs';
+import {compareReportLongScenarios,extractReportLongScenario} from '../src/analysis/report-archive-view.mjs';
 import {assembleSharedReport} from '../src/analysis/shared-report-demo.mjs';
 import {captureForecastReferences} from '../src/analysis/phase2-forecast-references.mjs';
 import {emptyNotebook,appendNotebook} from '../src/analysis/phase2-event-notebook.mjs';
@@ -18,3 +18,6 @@ test('792 reason-only and full snapshot content differences are flagged without 
 test('792 research added and removed reported by ID, no inferred evidence status',()=>{const x=compare(report(1,[long()]),report(2,[long({researchId:'other'})])).rows[0];assert.deepEqual(x.choices.map(c=>[c.researchId,c.status]),[['other','added'],['study','removed']]);assert.equal(x.snapshotChanged,true);});
 test('792 consent, identity, period, chronological generation and report integrity enforced',()=>{const a=report(1,[long()]),b=report(2,[long()]);assert.throws(()=>compareReportLongScenarios(a,b));assert.throws(()=>compare(b,a));assert.throws(()=>compare(a,report(2,[long()],{id:'other'})));assert.throws(()=>compare(a,report(2,[long()],{end:'2024-01-16'})));assert.throws(()=>compare(a,report(2,[long()],{asOf:'2024-01-31T00:00:00Z'})));assert.throws(()=>compare(a,{...b,modelEligible:true}));});
 test('792 reordered references only are not new forecasts',()=>{const x=long(),y=long({id:'other'});assert.deepEqual(compare(report(1,[x,y]),report(2,[y,x])).counts,{added:0,removed:0,changed:0,same:2});});
+
+test('795 original producer packet extracted unchanged from exact saved report and selected ticker+ID',()=>{const p=long(),q=long({ticker:'SPX'}),a=report(1,[p,q]),b=report(2,[long({months:36}),q]),o={archive:[a,b],key:JSON.stringify(['NDX','long']),consent:true,exportConsent:true};const x=extractReportLongScenario(a,o);assert.deepEqual(x,p);assert.deepEqual(extractReportLongScenario(b,o),b.marketContext.longScenarios[0]);assert.deepEqual(extractReportLongScenario(a,{...o,key:JSON.stringify(['SPX','long'])}),q);x.context.months=3;assert.deepEqual(a.marketContext.longScenarios[0],p);});
+test('795 explicit consent, exact version and matching identity are mandatory',()=>{const a=report(1,[long()]),b=report(2,[long({months:36})]),o={archive:[a],key:JSON.stringify(['NDX','long']),consent:true,exportConsent:true};for(const patch of [{consent:false},{exportConsent:false},{key:'missing'},{archive:[]}])assert.throws(()=>extractReportLongScenario(a,{...o,...patch}));assert.throws(()=>extractReportLongScenario(b,o));assert.throws(()=>extractReportLongScenario({...a,agenda:'tampered'},o));});
