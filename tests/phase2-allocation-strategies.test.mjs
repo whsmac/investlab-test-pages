@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
+import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
 const p=(growth,defensive=0,leveraged=0)=>({growth,defensive,leveraged});
 const input={ticker:'NDX',baseDate:'2024-01-31',months:3,assets:p(600,100,100),cash:200,reserveFloor:100,goalPct:5,lossLimitPct:30,buyAsset:'growth',plan:[0,0,0],scenarios:{optimistic:[p(20),p(30),p(40)],base:[p(-20),p(-50),p(0)],pessimistic:[p(-20),p(-50),p(-60)]}};
 const config={fixedCashPct:20,riskCashPct:{low:10,neutral:20,high:50},riskStates:{optimistic:['unknown','unknown','unknown'],base:['low','unknown','high'],pessimistic:['high','high','high']},dipThresholds:[15,40],mixWeights:{growth:40,defensive:30,leveraged:10,cash:20},rebalanceEvery:1};
@@ -84,4 +84,23 @@ test('388-389 fee-aware zero-price and unattainable cash floor do not borrow',()
  const z={...input,assets:p(800),reserveFloor:200,scenarios:{...input.scenarios,base:[p(-100,-100,-100),p(-100,-100,-100),p(-100,-100,-100)]}};
  const r=compareAllocationFeePaths(z,config,{feePct:5,consent:true});
  for(const s of r.results.find(x=>x.scenario==='base').strategies)for(const x of s.rows){assert.ok(Number.isFinite(x.value)&&x.cash>=-1e-8);assert.ok(x.floorShortfall>=0);}
+});
+
+test('807 direct initial allocation and final asset contribution comparison across three identical paths',()=>{
+ const r=compareAllocationStrategies(input,config),m=describeMixedAllocation(r,config.mixWeights);
+ assert.equal(m.initialTotalHold,1000);assert.equal(m.initialTotalMixed,1000);assert.equal(m.initial.length,4);assert.equal(m.paths.length,3);
+ assert.deepEqual(m.initial.find(x=>x.asset==='growth'),{asset:'growth',requestedMixedPct:40,holdAmount:600,mixedAmount:400,holdPct:60,mixedPct:40});
+ assert.deepEqual(m.initial.find(x=>x.asset==='defensive'),{asset:'defensive',requestedMixedPct:30,holdAmount:100,mixedAmount:300,holdPct:10,mixedPct:30});
+ const optimistic=m.paths.find(x=>x.scenario==='optimistic');eq(optimistic.holdValue,1240);eq(optimistic.mixedValue,1160);eq(optimistic.difference,-80);eq(optimistic.groups.find(x=>x.asset==='growth').difference,-280);eq(optimistic.groups.find(x=>x.asset==='defensive').difference,200);
+ eq(m.paths.find(x=>x.scenario==='pessimistic').difference,120);
+ for(const path of m.paths){eq(path.groups.reduce((n,x)=>n+x.difference,0),path.difference);eq(path.groups.reduce((n,x)=>n+x.hold,0),path.holdValue);eq(path.groups.reduce((n,x)=>n+x.mixed,0),path.mixedValue);}
+ assert.equal(m.transactionCostsIncluded,false);assert.equal(m.actualHoldings,false);assert.equal(m.modelEligible,false);
+});
+test('807 minimum cash overrides requested weights explicitly; zero and fee-adjusted initial allocations conserved',()=>{
+ const higher={...input,assets:p(500,100,100),cash:300,reserveFloor:300};
+ const q=describeMixedAllocation(compareAllocationStrategies(higher,config),config.mixWeights);
+ const cash=q.initial.find(x=>x.asset==='cash');eq(cash.requestedMixedPct,20);eq(cash.mixedPct,30);eq(cash.mixedAmount,300);eq(q.initial.find(x=>x.asset==='growth').mixedPct,35);eq(q.initial.reduce((n,x)=>n+x.mixedPct,0),100);
+ const allCash={...config,mixWeights:{growth:0,defensive:0,leveraged:0,cash:100}};
+ const z=describeMixedAllocation(compareAllocationStrategies(input,allCash),allCash.mixWeights);eq(z.initial.find(x=>x.asset==='cash').mixedAmount,1000);for(const x of z.paths)eq(x.mixedValue,1000);
+ const fees=compareAllocationFeePaths(input,config,{feePct:2,consent:true});const f=describeMixedAllocation(fees,config.mixWeights);assert.equal(f.transactionCostsIncluded,true);assert.ok(f.initialTotalMixed<f.initialTotalHold);eq(f.initial.reduce((n,x)=>n+x.mixedAmount,0),f.initialTotalMixed);
 });
