@@ -30,3 +30,27 @@ export function compareReportVersionContext(older,newer,{consent=false}={}){
  previousDiscussionCaptured:a.includeDiscussion===true,currentDiscussionCaptured:b.includeDiscussion===true,
  contextChanges,sourceVerified:false,modelEligible:false};
 }
+
+// Compare only two validated frozen report versions; no live notebook, reforecast or source authentication.
+// Match on ticker + declared ID, irrespective of attachment or research-choice array ordering.
+export function compareReportLongScenarios(older,newer,{consent=false}={}){
+ const a=readSharedReport(older,{consent}),b=readSharedReport(newer,{consent});
+ compareReportVersionSelection(a,b);
+ if(Date.parse(a.asOf)>Date.parse(b.asOf))throw Error('보고서 생성시각 역전');
+ const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ const list=r=>r.marketContext?.longScenarios??[],present=r=>Object.hasOwn(r.marketContext??{},'longScenarios'),key=p=>JSON.stringify([p.context.ticker,p.context.id]);
+ const left=new Map(list(a).map(p=>[key(p),p])),right=new Map(list(b).map(p=>[key(p),p]));
+ const safe=c=>c?{version:c.version,disposition:c.disposition,impact:c.impact}:null;
+ const rows=[...new Set([...left.keys(),...right.keys()])].sort().map(k=>{
+  const p=left.get(k),q=right.get(k),previous=p?.context??null,current=q?.context??null;
+  const l=new Map((p?.choices??[]).map(x=>[x.researchId,x])),r=new Map((q?.choices??[]).map(x=>[x.researchId,x]));
+  const choices=[...new Set([...l.keys(),...r.keys()])].sort().map(researchId=>{
+   const x=l.get(researchId),y=r.get(researchId);
+   return {researchId,status:!x?'added':!y?'removed':canonical(x)!==canonical(y)?'changed':'same',previous:safe(x),current:safe(y),reasonChanged:!!x&&!!y&&x.reason!==y.reason};
+  });
+  const contextChanged=!!p&&!!q&&canonical(previous)!==canonical(current),snapshotChanged=!!p&&!!q&&canonical(p.snapshot)!==canonical(q.snapshot);
+  const status=!p?'added':!q?'removed':contextChanged||snapshotChanged||choices.some(x=>x.status!=='same')?'changed':'same';
+  return {key:k,ticker:(current??previous).ticker,id:(current??previous).id,status,previous,current,contextChanged,snapshotChanged,choices};
+ });
+ return {previousVersion:a.version,currentVersion:b.version,previousPresent:present(a),currentPresent:present(b),rows,counts:Object.fromEntries(['added','removed','changed','same'].map(s=>[s,rows.filter(x=>x.status===s).length])),sourceVerified:false,actualForecast:false,modelEligible:false,actualDelivery:false};
+}
