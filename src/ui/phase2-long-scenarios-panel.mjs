@@ -31,7 +31,7 @@ for(const id of ['lsTicker','lsHorizon','lsDate'])$(id).addEventListener('change
 const stress=document.createElement('details');stress.id='lsCashStress';
 const stressAdd=(parent,tag,txt='')=>{const e=document.createElement(tag);e.textContent=txt;parent.append(e);return e;};
 stressAdd(stress,'summary','현금비중 조절 · 상승 기회비용과 하락 방어');
-stressAdd(stress,'p','위 가상 전체 평가액과 현재 현금만 사용합니다. 조절값은 기존 전망 가정을 변경하지 않으며 상승·하락폭이 동일한 단순 가정입니다.');
+stressAdd(stress,'p','위 가상 전체 평가액과 현재 현금만 사용합니다. 조절값은 기존 전망 가정을 변경하지 않으며 상승·하락폭이 동일한 단순 가정입니다. 현금비중 슬라이더는 0.1%p 단위, 원화 표시액은 원 단위 반올림입니다.');
 const stressStart=stressAdd(stress,'button','가상 비교 시작');stressStart.type='button';stressStart.id='lsStressStart';
 const controls=stressAdd(stress,'fieldset');controls.disabled=true;
 const stressRange=(id,label,max)=>{const l=stressAdd(controls,'label',label+' '),v=stressAdd(l,'output',''),e=stressAdd(l,'input');e.type='range';e.id=id;e.min='0';e.max=String(max);e.step='0.1';e.value='0';v.id=id+'Value';v.htmlFor=id;e.setAttribute('aria-label',label);e.style.width='100%';e.style.maxWidth='100%';return e;};
@@ -39,16 +39,18 @@ const stressTarget=stressRange('lsStressTarget','변경 현금비중 (%)',100),s
 const stressStatus=stressAdd(stress,'p','가상 비교 시작 전');stressStatus.id='lsStressStatus';stressStatus.setAttribute('role','status');
 const stressOutput=stressAdd(stress,'div');stressOutput.id='lsStressOutput';stressOutput.className='wave-scroll';
 $('longScenario').append(stress);
-function clearStress(){controls.disabled=true;stressOutput.replaceChildren();stressStatus.textContent='가상 비교 시작 전';}
+function clearStress(){controls.disabled=true;stressTarget.value='0';stressMove.value='0';$('lsStressTargetValue').textContent='';$('lsStressMoveValue').textContent='';stressOutput.replaceChildren();stressStatus.textContent='가상 비교 시작 전';}
 function renderStress(){if(controls.disabled)return;stressOutput.replaceChildren();try{
  const total=number('lsTotal'),cash=number('lsCash');if(total===null||cash===null)throw Error('가상 총액과 현금 입력 필요');
  const targetCashPct=Number(stressTarget.value),magnitudePct=Number(stressMove.value),r=compareCashStress({total,cash,targetCashPct,magnitudePct});
  $('lsStressTargetValue').textContent=fmt(targetCashPct)+'%';$('lsStressMoveValue').textContent=fmt(magnitudePct)+'%';
- stressAdd(stressOutput,'p','현금 '+fmt(r.up.originalCash,0)+' → '+fmt(r.up.targetCash,0)+'원 · 증감 '+fmt(r.up.cashChange,0)+'원');
+ const hsummary=stressAdd(stressOutput,'p','가상 전체 평가액 '+fmt(total,0)+'원 · 현재 현금 '+fmt(r.up.originalCash,0)+'원 ('+fmt(r.up.originalCashPct)+'%) → 변경 현금 '+fmt(r.up.targetCash,0)+'원 ('+fmt(r.up.targetCashPct)+'%) · 현금 증감 '+fmt(r.up.cashChange,0)+'원');hsummary.dataset.cashStressSummary='true';
  const t=stressAdd(stressOutput,'table'),h=stressAdd(stressAdd(t,'thead'),'tr'),body=stressAdd(t,'tbody');
- for(const x of ['가상 등락','기존 평가액 원','변경 평가액 원','기존 손익 원','변경 손익 원','변경－기존 손익 원'])stressAdd(h,'th',x);
- for(const [label,x] of [['상승',r.up],['하락',r.down]]){const row=stressAdd(body,'tr');for(const v of [label+' '+fmt(x.assetReturnPct)+'%',fmt(x.originalEnd,0),fmt(x.newEnd,0),fmt(x.originalProfit,0),fmt(x.newProfit,0),fmt(x.profitDifference,0)])stressAdd(row,'td',v);}
- stressStatus.textContent='현금수익률 0% · 비용·세금·환율 제외 · 실제 예측 또는 권장 비중 아님';
+ for(const x of ['가상 등락','기존 평가액 원','변경 평가액 원','기존 손익 원','변경 손익 원','기존 총수익률 %','변경 총수익률 %','변경－기존 손익 원'])stressAdd(h,'th',x);
+ for(const [label,x] of [['상승',r.up],['하락',r.down]]){const row=stressAdd(body,'tr');for(const v of [label+' '+fmt(x.assetReturnPct)+'%',fmt(x.originalEnd,0),fmt(x.newEnd,0),fmt(x.originalProfit,0),fmt(x.newProfit,0),fmt(x.originalReturnPct),fmt(x.newReturnPct),fmt(x.profitDifference,0)])stressAdd(row,'td',v);}
+ const explain=v=>v>0?'변경 구성 이익 '+fmt(v,0)+'원 증가':v<0?'변경 구성 이익 '+fmt(-v,0)+'원 감소':'손익 차이 없음';
+ const impact=stressAdd(stressOutput,'p','상승 시: '+explain(r.up.profitDifference)+' · 하락 시: '+explain(r.down.profitDifference)+' (기존 대비)');impact.dataset.cashStressImpact='true';
+ stressStatus.textContent='현금수익률 0% · 위험자산 동일 등락률 · 비용·세금·환율·종목별 변동성 제외 · 실제 예측 또는 권장 비중 아님';
  }catch(e){clearStress();stressStatus.textContent='계산 보류: '+e.message;}}
 stressStart.onclick=()=>{try{const total=number('lsTotal'),cash=number('lsCash');if(total===null||cash===null||total<=0||cash<0||cash>total)throw Error('가상 총액과 현재 현금을 확인하세요.');stressTarget.value=String(Math.round(cash/total*1000)/10);stressMove.value='0';controls.disabled=false;renderStress();}catch(e){clearStress();stressStatus.textContent='계산 보류: '+e.message;}};
 stressTarget.oninput=stressMove.oninput=renderStress;
