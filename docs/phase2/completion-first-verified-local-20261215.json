@@ -6216,6 +6216,60 @@
         "result": "success",
         "allJobsSuccess": true
       }
+    },
+    {
+      "id": "22-26",
+      "original": "하락장 비축현금 활용 및 분할매수 연구",
+      "scope": "Approved source-22-21-32-response.md at archived commit e9a64837146ea4385b7c68bc13b6221446610b2e blob a42ee6f207c31824edcda3aa3566eacceb3c0600 §4/6/7. Local hypothetical split-deployment feature: user-entered initial wealth, reserve, unit price, 1–12 independent price/deployment stages capped at 100% of initial reserve; staged versus cash-held/fully invested, prior explicit threshold variant in six-strategy engine, stage purchase amounts, remaining cash, units and value; optional target units and per-stage immediate additional capacity, required/short cash and target reached/reachable vs not, changes clear stale outputs and target cannot change simulated trade path. Explicit falling multiple stages and recovery example tested, no exact trough prediction, actual holdings or orders. Completes local simulation/planning scope; actual historical multiple-cycle evidence is separately 22-29/31.",
+      "remaining": [
+        "Actual market daily prices and exact trade execution/cost, actual accounts, verified investment research and operation acceptance not done; 280 index price empirical hold remains."
+      ],
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-cash-deployment.mjs",
+          "blob": "a5778c1e694c398eccbee1e9901d3b5e9d6d7bae"
+        },
+        {
+          "path": "src/ui/phase2-cash-deployment-panel.mjs",
+          "blob": "0f01bef2256d7c250f391c838d20e804e00bcd07"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.test.mjs",
+          "blob": "bf5731acd138207df54b48a101fc612b71ad334e"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "a603396f6aaf213a548a62f5a5d277964d989f29"
+        },
+        {
+          "path": "docs/phase2/research/residual-808-staged-cash-target-20261218.md",
+          "blob": "80247e571e0eba8233723ed1e433567b0b869a29"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "c5d677020db9906ce6bfa556a8ca5ed5e31eebf6"
+        },
+        {
+          "path": "src/analysis/phase2-allocation-strategies.mjs",
+          "blob": "fae616c05105f9438510c162134214bcf8008666"
+        }
+      ],
+      "ci": {
+        "runId": 50255088642,
+        "jobId": 154999544211,
+        "test": "Exact candidate b957b040048ced9f0d2f82497ff303c755c9ac7e; 11 unit (1 new + 10 current regression) and 1 full actual-page Chromium suite across 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      }
     }
   ],
   "pending": [
@@ -6248,12 +6302,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 138,
+    "developmentCompletionVerified": 139,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 138,
+      "A": 139,
       "B": 159,
-      "C": 190,
+      "C": 189,
       "D": 48
     }
   },
@@ -14849,11 +14903,12 @@
     },
     {
       "ids": [
-        "22-24"
+        "22-29",
+        "22-31"
       ],
       "stage": "D5",
-      "scope": "807 direct initial and final hold vs mixed allocation comparison; full exact local criterion promotion recorded in verified. Actual empirical rights not established; no price calculation.",
-      "developmentCompletion": "verified-local-scope",
+      "scope": "807 local mixed allocation comparison is supporting evidence for broader 22-29/31 strategy research only. Ledger normalization: duplicate 22-24 completion remains solely in verified, no count change due to this normalization. Actual empirical price rights not established; no price calculation.",
+      "developmentCompletion": "partial-evidence-only",
       "operationalAcceptance": "pending",
       "evidence": [
         {
@@ -14902,6 +14957,61 @@
       },
       "remaining": [
         "22-29/31 actual strategy research and accounts remain incomplete. Next 808: reuse staged cash engine for explicit target unit and residual buyable amount comparison under additional fall; 22-26 scope review."
+      ]
+    },
+    {
+      "ids": [
+        "22-25",
+        "22-29",
+        "22-31"
+      ],
+      "stage": "D5",
+      "scope": "808 prepares hypothetical staged-cash research and capacity/target planning; 22-26 exact local simulation separately verified. Real rising-period reserve formation and multi-cycle real strategy research remain incomplete.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-cash-deployment.mjs",
+          "blob": "a5778c1e694c398eccbee1e9901d3b5e9d6d7bae"
+        },
+        {
+          "path": "src/ui/phase2-cash-deployment-panel.mjs",
+          "blob": "0f01bef2256d7c250f391c838d20e804e00bcd07"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.test.mjs",
+          "blob": "bf5731acd138207df54b48a101fc612b71ad334e"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "a603396f6aaf213a548a62f5a5d277964d989f29"
+        },
+        {
+          "path": "docs/phase2/research/residual-808-staged-cash-target-20261218.md",
+          "blob": "80247e571e0eba8233723ed1e433567b0b869a29"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "c5d677020db9906ce6bfa556a8ca5ed5e31eebf6"
+        },
+        {
+          "path": "src/analysis/phase2-allocation-strategies.mjs",
+          "blob": "fae616c05105f9438510c162134214bcf8008666"
+        }
+      ],
+      "ci": {
+        "runId": 50255088642,
+        "jobId": 154999544211,
+        "test": "Exact candidate b957b040048ced9f0d2f82497ff303c755c9ac7e; 11 unit (1 new + 10 current regression) and 1 full actual-page Chromium suite across 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Next 809: explicit rising checkpoint reserve formation and opportunity-cost review from existing six-strategy engine; actual observed market price analysis remains held pending rights evidence."
       ]
     }
   ],
