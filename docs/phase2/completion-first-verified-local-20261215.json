@@ -13947,6 +13947,51 @@
       "remaining": [
         "Actual source/rights, latest research, independent forecast verification and operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-37"
+      ],
+      "stage": "D9",
+      "scope": "793 explicitly selected 10 frozen long scenario follow-up discussion draft from exact locally saved report version and full report canonical SHA-256, ticker+declared ID, dates/horizon/assumptions and research declaration IDs/versions/counts; mixed/unpreserved selection rejected, 12 performance unchanged, parent lineage and selection epoch guards, no raw URL/claim/reason transfer or publication.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-followup.mjs",
+          "blob": "91aedc4d6a74bae2b079b102cbb4c038d90b707c"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "394e051e75775669fa41355256f04b80093b1119"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "cd42da98baa84d2aa4757a4edef65920076b6467"
+        },
+        {
+          "path": "tests/shared-report-followup.test.mjs",
+          "blob": "50094cadf823124eb2d3f04bd0863c1fdd8a1952"
+        },
+        {
+          "path": "tests/report-long-scenario-context.browser.test.mjs",
+          "blob": "bbb92051a503fded0eb24455a6ef1d813c839725"
+        },
+        {
+          "path": "docs/phase2/research/residual-793-report-long-followup-20261218.md",
+          "blob": "c88089aeab4b2fce2f1eae6ce4bb57ee26864510"
+        }
+      ],
+      "ci": {
+        "runId": 50215720073,
+        "jobId": 154870824938,
+        "test": "Exact candidate 281db6c705d4fa7b53e87ba5961ef864f2f72c36; 31 unit + 4 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source/rights and producer verification, real collaboration, model use and operational acceptance pending."
+      ]
     }
   ],
   "routingReconciliation": {
