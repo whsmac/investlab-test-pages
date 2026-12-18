@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-19",
-  "verifiedDevHead": "15689e7cc458d4a9e1c4c54c0eff6cce55a23947",
+  "verifiedDevHead": "9fc0a5dca91b3b6a782d8b8fd9b3e782a22923ab",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -15813,6 +15813,55 @@
       },
       "remaining": [
         "All other research graph gaps, durable event identity and real data/operational acceptance not established; do not repeat unchanged tests. 146/587, operational 0. Next 821: 23-30 original link and manual-upload guidance. Muse may inventory remaining graphs and durable links offline within hold."
+      ]
+    },
+    {
+      "ids": [
+        "20-4"
+      ],
+      "stage": "D3",
+      "scope": "Original source-20-1-6-response.md blob 72d096f34ca743f48f750442cae5b1f6592c3560. Separate actual advanced factor search: eight declared choices, strict selection of three technical factors (price, MA, volume), actual selected-factor weights and past cases, absent selected MA or index volume explicitly blocked, five unconnected factors fail closed, no silently omitted input, no change to main search/frozen records, controls and range changes invalidate result. Other factor/model integration not claimed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/technical-patterns.mjs",
+          "blob": "c87740c2b84a6f5d7348c6ddb86bb10fea4343ff"
+        },
+        {
+          "path": "src/analysis/phase2-advanced-pattern-factors.mjs",
+          "blob": "7aa3fd52d9b79815b982e59eb7d77e2bbcdf6950"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "6a0a967358d21f08217e4fc459939eee5231cc5f"
+        },
+        {
+          "path": "pattern-research.html",
+          "blob": "facac7d99d4018bb9625f512ac62401230dad457"
+        },
+        {
+          "path": "tests/phase2-advanced-pattern-factors.test.mjs",
+          "blob": "9f1bdf783608ea57350ab35cd8cc291c155798ed"
+        },
+        {
+          "path": "tests/pattern-advanced-factors.browser.test.mjs",
+          "blob": "8076c3d875fffae60ef7e266d39939f3a57097a0"
+        },
+        {
+          "path": "docs/phase2/research/residual-822-advanced-pattern-factors-20261219.md",
+          "blob": "9c2e68e954ceaf31714a48001aeef966ecceb86e"
+        }
+      ],
+      "ci": {
+        "runId": 50414226811,
+        "jobId": 155548027790,
+        "test": "Exact candidate 48a47ebd7e40a4fdf16e904028e1409a99f9afbb: 8 unit, 1 new browser width 1280/320, 3 existing core browser including 820; all passed, no skip/failure.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Five nontechnical factors require causal local input definitions, source permission and matching logic. Six approved A–F model research choices not yet connected; no actual model application. 147/587, operations 0. Next 823: check 23-26 actual missing recall surfaces against original, avoid repeat 700/713; Muse may inventory approved existing factor sources and coverage."
       ]
     }
   ],

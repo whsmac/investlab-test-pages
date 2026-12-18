@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright';
+const origin='https://research.invalid',site=path.resolve('.');
+const rows=[];let price=100,d=new Date('2018-01-01T00:00:00Z');
+for(let i=0;i<1900;i++){while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);price*=1+[.01,-.005,.02,-.01,.005,-.04,.02,.01,.003,-.01][i%10];rows.push({date:d.toISOString().slice(0,10),close:price,open:price*.99,high:price*1.01,low:price*.98});d.setUTCDate(d.getUTCDate()+1);}
+const source='Yahoo Finance unofficial chart endpoint',calendar='XNYS exchange_calendars 4.11.1 (US session proxy)',asOf=rows.at(-1).date;
+const data={format:'INVESTLAB_PATTERN_RESEARCH_V1',source,calendar,asOf,requestedFrom:rows[0].date,database_writes:0,series:{NDX:{status:'ok',ticker:'NDX',source_symbol:'^NDX',priceBasis:'index_close',count:rows.length,first:rows[0].date,last:asOf,rows},BITU:{status:'unavailable'}}};
+const json=(name,obj)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
+test('822 advanced factor research on the actual screen changes search weights, withholds missing data and leaves existing analysis intact',async()=>{
+ const b=await chromium.launch();try{for(const width of [1280,320]){
+ const c=await b.newContext({viewport:{width,height:850},hasTouch:width===320});try{
+ const requests=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push(u.href);if(u.origin!==origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/pattern-research.html');
+ await p.locator('#advancedControls > summary').click();await p.locator('#file').setInputFiles(json('synthetic.json',data));await p.waitForFunction(()=>!document.querySelector('#analyze').disabled);
+ await p.locator('#analyze').click();await p.locator('#result').waitFor({state:'attached'});const main=await p.locator('#topCases').textContent();
+ await p.locator('#advancedFactorResearch > summary').click();const factors=p.locator('#advancedFactorChoices input');assert.equal(await factors.count(),8);
+ const choose=async wanted=>{for(const el of await factors.all()){const k=await el.getAttribute('value');await el.setChecked(wanted.includes(k));}};
+ const run=()=>p.locator('#advancedFactorRun').click();const keys=()=>p.locator('[data-advanced-weight]').evaluateAll(es=>es.map(e=>e.dataset.advancedWeight));
+ await choose(['price']);await run();assert.deepEqual(await keys(),['price']);assert.ok(await p.locator('[data-advanced-case]').count());
+ await choose(['moving-average']);assert.equal(await p.locator('[data-advanced-case]').count(),0);await run();assert.deepEqual(await keys(),['gap','slope','order']);
+ await choose(['price','volume']);await run();assert.match(await p.locator('#advancedFactorStatus').innerText(),/지수 거래량 미제공/);assert.deepEqual(await keys(),[]);
+ await choose(['price','institution-flow']);await run();assert.match(await p.locator('#advancedFactorStatus').innerText(),/기관 투자동향/);assert.deepEqual(await keys(),[]);
+ assert.equal(await p.locator('#topCases').textContent(),main);
+ await choose(['price']);await run();assert.ok(await p.locator('[data-advanced-case]').count());await p.locator('#caseCount').selectOption('3');assert.equal(await p.locator('[data-advanced-case]').count(),0);
+ assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(origin)));
+ }finally{await c.close();}}}finally{await b.close();}
+});
