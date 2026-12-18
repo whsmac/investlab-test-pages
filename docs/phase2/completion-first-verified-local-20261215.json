@@ -14476,6 +14476,44 @@
         "Verified actual estimate/filing originals and initial availability, actual source rights and industry structure/AI investment profitability remain unverified. No real source collection or operational acceptance.",
         "Next 803: prioritize actual eligible existing uploaded data for company/AI investment profitability and 22-8 long-term risk study, without inferring AI-specific CAPEX from company-wide CAPEX; compare existing implementation and original requirement, preserve A-01 and all holds."
       ]
+    },
+    {
+      "ids": [
+        "22-7"
+      ],
+      "stage": "D5",
+      "scope": "803 A-01 actual offline descriptive research from preserved SEC-companyfacts-2026-12-09.zip (1254267 bytes; SHA-256 c61586df791c7c6f959314ca5235c53c14c974c22198cac611582d9f19b8ccc5), local materialization, CRC/member digest/issuer/manifest checks via existing loader. Recent 12 quarterly periods 2023-12-31~2026-09-30, exact named USD GAAP revenue, operating income, cash PPE purchases and OCF, direct or matching fiscal YTD difference candidates; agree-only amounts, no substitute; three nonoverlapping four-quarter sums and ratio/cash residual/profit margin when eligible. Actual archive locally calculated, 222/288 agreeing, 54 missing, 12 conflict; latest window 4/6 PPE/OCF, 3/6 comparable last two windows. No issuer amounts, ratios, directions or original source rows committed. Existing company-wide PPE not AI-specific CAPEX; no AI ROI or independent first-availability proof.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "scripts/phase2_sec_cash_capacity.py",
+          "blob": "206460976645c0bce85af1c022d6be902fd1be8d"
+        },
+        {
+          "path": "tests/test_phase2_sec_cash_capacity.py",
+          "blob": "2460bb7872d99b5982be4ebebacc403124508e85"
+        },
+        {
+          "path": "docs/phase2/sec-cash-capacity-a01-803-20261218.json",
+          "blob": "b2bf5e6f9819118585c470ad18c4ee654f1028c8"
+        },
+        {
+          "path": "docs/phase2/research/residual-803-sec-cash-capacity-a01-20261218.md",
+          "blob": "c37d9b9050ccaaa259d62f97d6713f0a1ec52a1c"
+        }
+      ],
+      "ci": {
+        "runId": 50251914984,
+        "jobId": 154989088436,
+        "test": "Exact candidate 1e551eece7e7432d097d8b03757fed399ae04cea: 5 new + 3 candidate agreement + 4 TTM continuity Python tests, all passed. Separate local actual offline execution from authorized existing ZIP using exact same script produced metadata audit; CI used synthetic and recorded aggregate metadata only, not private ZIP.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual originals/filings and first availability independent evidence, AI-specific attributable investment and revenue/cash proceeds, complete issuer/window coverage and real industry's investment returns not proven. No source rights expansion or new collection.",
+        "Next 804: local user-selected private research output UI with exact validation and no shared/publication pathway; continue 22-8 remaining risk research afterward."
+      ]
     }
   ],
   "routingReconciliation": {
