@@ -14426,6 +14426,56 @@
         "Actual verified historical vintages, source authenticity and rights, complete structural cross-domain evidence and company earnings projection-versus-results/AI profitability research pending.",
         "Next 802: 22-7 exact comparable-quarter forecast-vs-actual research and review of revised/missing records; A-01 only, no new collection or actual model."
       ]
+    },
+    {
+      "ids": [
+        "22-7"
+      ],
+      "stage": "D5",
+      "scope": "802 approved source-22-1-20-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob 77a4741c1285228048c33d6ccc6576f5ba43a51e sections 3/9. Local explicit-consent comparable-quarter forecast/actual review. Six existing issuer IDs; fiscal period, exact metric definition and units; first/pre-release latest available estimate, first reported result and latest revised actual, separate signed differences. Same-time/post-release estimates, future availability, missing/unknown or incomplete earlier revisions, unverified newer published revision, missing values and unrelated source streams excluded or held; zero retained; no actual source verification, persistence or transfer.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-earnings-quarter-review.mjs",
+          "blob": "cc9cb49f0c37087a9c2356800893dd6d893d5800"
+        },
+        {
+          "path": "src/ui/phase2-earnings-quarter-review-panel.mjs",
+          "blob": "b11b851c2faac8948755fcc53a7d97e35d1bbdfa"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "65c4b6143e7f500504a630bfee4cba0edb1391f9"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "607b8b740731f2c4e99893f8b57b69dcbe0cd52f"
+        },
+        {
+          "path": "tests/phase2-earnings-quarter-review.test.mjs",
+          "blob": "2e6088dd3c347c3283db9d5734c4d754b79ca94e"
+        },
+        {
+          "path": "tests/earnings-quarter-review.browser.test.mjs",
+          "blob": "137dde2eac823c02f8c04ecb4877c0b13a6c36fe"
+        },
+        {
+          "path": "docs/phase2/research/residual-802-earnings-quarter-20261218.md",
+          "blob": "bf06f37d4b5df50a05d7717d3a89f89dbc56747f"
+        }
+      ],
+      "ci": {
+        "runId": 50250915002,
+        "jobId": 154985783038,
+        "test": "Exact candidate 9164bcede8f6d23ffbbe4a86be0521e4b48b3ec1: 6 unit and 3 actual-page Chromium widths 1280/390/320, zero failure or skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Verified actual estimate/filing originals and initial availability, actual source rights and industry structure/AI investment profitability remain unverified. No real source collection or operational acceptance.",
+        "Next 803: prioritize actual eligible existing uploaded data for company/AI investment profitability and 22-8 long-term risk study, without inferring AI-specific CAPEX from company-wide CAPEX; compare existing implementation and original requirement, preserve A-01 and all holds."
+      ]
     }
   ],
   "routingReconciliation": {
