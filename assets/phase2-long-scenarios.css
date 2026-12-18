@@ -43,3 +43,5 @@
 #lhInstitutionRevisionCompare,#lhInstitutionRevisionChart,#lhInstitutionRevisionCompare .wave-scroll{min-width:0;max-width:100%;width:100%;box-sizing:border-box;overflow-wrap:anywhere;white-space:normal}
 #lhInstitutionRevisionCompare .revision-choices{display:flex;flex-wrap:wrap;gap:6px 12px;min-width:0;max-width:100%}#lhInstitutionRevisionCompare .revision-choices label{display:flex;align-items:center;min-width:0;max-width:100%;min-height:44px;overflow-wrap:anywhere;white-space:normal}#lhInstitutionRevisionCompare .revision-choices input{flex-shrink:0}
 #lhInstitutionRevisionChart svg{display:block;width:100%;max-width:100%;height:auto}#lhInstitutionRevisionCompare .wave-scroll{overflow-x:auto}#lhInstitutionRevisionCompare table{min-width:900px}#lhInstitutionRevisionCompare th,#lhInstitutionRevisionCompare td{white-space:normal;overflow-wrap:anywhere}
+
+#lhInstitutionRevisionCompare .revision-overview table{min-width:420px}

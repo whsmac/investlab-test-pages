@@ -57,6 +57,7 @@ function showInstitutionRevisions(r){
  const choices=add(revisionRoot,'div');choices.className='revision-choices';
  const status=add(revisionRoot,'p');status.setAttribute('role','status');
  const surface=add(revisionRoot,'div');surface.id='lhInstitutionRevisionChart';
+ const overview=add(revisionRoot,'div');overview.className='wave-scroll revision-overview';
  const wrap=add(revisionRoot,'div');wrap.className='wave-scroll';
  const inputMap=new Map();
  const colorsFor=()=>new Map(r.series.filter(g=>revisionSelected.has(g.id)).map((g,i)=>[g.id,revisionColors[i]]));
@@ -65,7 +66,7 @@ function showInstitutionRevisions(r){
   const selected=r.series.filter(g=>revisionSelected.has(g.id)),colors=colorsFor();
   for(const [id,{input,label}] of inputMap){input.checked=revisionSelected.has(id);input.disabled=!input.checked&&selected.length>=8;label.style.color=colors.get(id)??'';}
   status.textContent='표시 '+selected.length+' / '+r.series.length+' · 최대 8개 동시 선택 (순위 아님)';
-  surface.replaceChildren();wrap.replaceChildren();
+  surface.replaceChildren();overview.replaceChildren();wrap.replaceChildren();
   const values=[...r.observedSegments.flat().map(p=>p.value),...selected.flatMap(g=>g.segments.flat().map(p=>p.value))];
   if(values.length){
    const w=360,h=245,l=67,right=16,t=18,b=42,first=Date.parse(r.start),last=Date.parse(r.end),x=date=>first===last?(l+w-right)/2:l+(Date.parse(date)-first)/(last-first)*(w-l-right);
@@ -81,6 +82,9 @@ function showInstitutionRevisions(r){
    surface.append(svg);
   }else surface.textContent='표시 가능한 관측·전망점 없음';
   if(!selected.length)return;
+  const brief=add(overview,'table'),briefHead=add(add(brief,'thead'),'tr'),briefBody=add(brief,'tbody');add(brief,'caption','기관별 최초·최종 전망과 동일 목표일 종가');
+  for(const h of ['기관 / 그룹','최초 제공 전망','최종 제공 전망','목표일 종가'])add(briefHead,'th',h);
+  for(const g of selected){const tr=add(briefBody,'tr');tr.dataset.lhRevisionOverview=g.id;const first=g.entries.find(p=>p.id===g.firstSuppliedId),last=g.entries.find(p=>p.id===g.latestSuppliedId);for(const v of [g.institution+' / '+g.groupId,first?fmt(first.value):'동시 발표 상충',last?fmt(last.value):'동시 발표 상충',fmt(r.actualAtTarget)])add(tr,'td',v);}
   const table=add(wrap,'table'),caption=add(table,'caption','제공 발표 기록 · 최초/최종·수정 및 목표일 관측 비교'),head=add(add(table,'thead'),'tr'),body=add(table,'tbody');
   for(const h of ['기관 / 그룹','발표 시각 (제공값)','구분','목표 지수','이전 대비 지수점','목표일 종가','오차 지수점','상태'])add(head,'th',h);
   for(const g of selected)for(const e of g.entries){const tr=add(body,'tr');tr.dataset.lhRevisionRecord=e.id;
