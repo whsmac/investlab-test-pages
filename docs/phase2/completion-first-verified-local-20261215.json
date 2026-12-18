@@ -13906,6 +13906,47 @@
       "remaining": [
         "Actual source/rights and producer validation, latest research/forecast updates, actual reporting, physical printing and user/operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-37"
+      ],
+      "stage": "D9",
+      "scope": "792 frozen same-report long scenario version comparison: declared ticker+ID matches, separate added/removed/changed/same counts, previous/current dates/horizon/cutoff/assumptions, research ID/version/disposition/impact declaration differences, reason and whole snapshot content-change flags without raw text, absent list distinct, consent and exact report integrity required; no reforecast or source authentication.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/report-archive-view.mjs",
+          "blob": "a516fea5be5e7afb004a84a4bcad36c9dd4f5cd8"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "4b808a556017ce97061077c10fe592a64d3434d8"
+        },
+        {
+          "path": "tests/report-long-scenario-version.test.mjs",
+          "blob": "e88052b73d859e1a0e163e37d8de87542c382e28"
+        },
+        {
+          "path": "tests/report-long-scenario-context.browser.test.mjs",
+          "blob": "c7c18c47aaf8bbfd4c54ad2f0619588299d944bd"
+        },
+        {
+          "path": "docs/phase2/research/residual-792-report-long-diff-20261218.md",
+          "blob": "4d360ae851951813c13ed0abb33af5564804244d"
+        }
+      ],
+      "ci": {
+        "runId": 50215343998,
+        "jobId": 154869601969,
+        "test": "Exact candidate ebbf69140bf8d75c93683952a2b04f7b772829ca; 28 unit + 4 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source/rights, latest research, independent forecast verification and operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
