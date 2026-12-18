@@ -1,0 +1,18 @@
+name: phase2-residual-791-report-long-context
+on:
+  push:
+    branches: ['verify/phase2-residual-791-report-long-context-20261218']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shared-report-market-context.test.mjs tests/shared-report-copy.test.mjs tests/shared-report-demo.test.mjs tests/shared-report-archive-local.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/report-long-scenario-context.browser.test.mjs tests/shared-report-demo.browser.test.mjs
