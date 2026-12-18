@@ -28,3 +28,13 @@ test('396-397 explicit final unit and value differences across three strategies'
  const up=compareCashDeployment({...base,steps:[{returnFromStartPct:50,reservePct:0}]});near(up.comparisons[0].valueDifferenceVsFullyInvested,-100);assert.equal(up.recoveredInitialPrice,true);
  for(const x of [r,down,up])for(const c of x.comparisons)near(c.value,c.units*x.rows.at(-1).price+c.remainingCash);
 });
+
+test('808 remaining cash and optional target quantity at each staged decline without modifying path',()=>{
+ const steps=[{returnFromStartPct:-20,reservePct:50},{returnFromStartPct:-50,reservePct:50},{returnFromStartPct:0,reservePct:0}];
+ const r=compareCashDeployment({...base,steps,targetUnits:12}),[a,b,c]=r.rows;
+ near(a.maxAdditionalUnits,1.25);near(a.targetGap,2.75);near(a.targetCashNeeded,220);near(a.targetCashShortfall,120);assert.equal(a.targetReachableAtStepPrice,false);
+ near(b.maxAdditionalUnits,0);near(b.targetGap,.75);near(b.targetCashNeeded,37.5);near(b.targetCashShortfall,37.5);near(c.targetCashShortfall,75);assert.equal(c.targetMet,false);
+ const z=compareCashDeployment({...base,steps,targetUnits:10});near(z.rows[0].targetGap,.75);near(z.rows[0].targetCashNeeded,60);near(z.rows[0].targetCashShortfall,0);assert.equal(z.rows[0].targetReachableAtStepPrice,true);assert.equal(z.rows[1].targetMet,true);near(z.finalValue,r.finalValue);near(z.finalUnits,r.finalUnits);
+ const n=compareCashDeployment({...base,steps});assert.equal(n.targetUnits,null);assert.equal(n.rows[0].targetGap,null);assert.equal(n.rows[0].targetReachableAtStepPrice,null);near(n.finalValue,r.finalValue);
+ for(const targetUnits of [-1,Infinity,NaN,'10'])assert.throws(()=>compareCashDeployment({...base,steps,targetUnits}));
+});
