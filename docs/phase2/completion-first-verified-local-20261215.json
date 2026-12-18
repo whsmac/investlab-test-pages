@@ -6428,6 +6428,52 @@
       "remaining": [
         "Actual source/forecast validation, independent real institutional history, empirical research and operational acceptance not established. Next 812: compare institution publication revisions with observed market on same calendar axis."
       ]
+    },
+    {
+      "id": "22-35",
+      "original": "과거 기관 전망과 실제 시장 흐름 중첩 비교",
+      "scope": "Approved archive source-22-33-42-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob 5ded0bfd96cad67565148b9993849fbdbd3a33ae sections 2/6. Same exact date target, scenario, ticker and units. Multi-institution supplied publication-day points and dotted links on common UTC calendar axis with supplied observed closes; first/final/target-close overview and all revision rows, ambiguity and gaps preserved, user selection max eight. No imputed intermediate paths or causal order. Local exact visualization only, synthetic test and manually supplied packet.",
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-long-history.mjs",
+          "blob": "dad73cc95aa741bad928f7a3cd29fb52328eb4cc"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "1c7e330fe9acc6c9622b247936c3b5179cf52425"
+        },
+        {
+          "path": "tests/phase2-long-history.test.mjs",
+          "blob": "bc1d30b163364e528db6b0d025b110f83e6ea437"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "98d09fb4eb473040516fae2a7f77df862f072e5c"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "a3b3fcf81da1d2e3ad5bf4eb0e98099f2e51ccb1"
+        },
+        {
+          "path": "docs/phase2/research/residual-812-institution-market-revision-overlay-20261218.md",
+          "blob": "a6b10cf557ceaca74b5675cbcf95388a9a127cc8"
+        }
+      ],
+      "ci": {
+        "runId": 50258397360,
+        "jobId": 155010642548,
+        "test": "Exact corrected candidate c16381e32d491c77c35c22360ebaa8eb79af1c12; 10 unit tests, one actual-page Chromium suite at 1280/390/320, zero failure/skip. Initial browser test variable collision fixed and per-group overview added.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual original records, publication/rights/calendar independent validation and empirical lead-lag research remain separate. 22-36 partial only: actual leading change, pre-/post-decline and INVESTLAB anticipation remain unverified."
+      ]
     }
   ],
   "pending": [
@@ -6460,11 +6506,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 142,
+    "developmentCompletionVerified": 143,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 142,
-      "B": 158,
+      "A": 143,
+      "B": 157,
       "C": 187,
       "D": 48
     }
@@ -15278,6 +15324,51 @@
       },
       "remaining": [
         "Actual source rights hold maintained. Next 811: 22-33 common-date chart with observed segments, historical supplied forecasts and explicitly non-interpolated scenario endpoints; independent layer controls."
+      ]
+    },
+    {
+      "ids": [
+        "22-36"
+      ],
+      "stage": "D5",
+      "scope": "Multi-institution target-matched publication revision chart, first/final/actual overview and all revisions with exact timestamp including conflict rows. Explicit no actual temporal lead-lag or prediction claims.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-long-history.mjs",
+          "blob": "dad73cc95aa741bad928f7a3cd29fb52328eb4cc"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "1c7e330fe9acc6c9622b247936c3b5179cf52425"
+        },
+        {
+          "path": "tests/phase2-long-history.test.mjs",
+          "blob": "bc1d30b163364e528db6b0d025b110f83e6ea437"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "98d09fb4eb473040516fae2a7f77df862f072e5c"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "a3b3fcf81da1d2e3ad5bf4eb0e98099f2e51ccb1"
+        },
+        {
+          "path": "docs/phase2/research/residual-812-institution-market-revision-overlay-20261218.md",
+          "blob": "a6b10cf557ceaca74b5675cbcf95388a9a127cc8"
+        }
+      ],
+      "ci": {
+        "runId": 50258397360,
+        "jobId": 155010642548,
+        "test": "Exact corrected candidate c16381e32d491c77c35c22360ebaa8eb79af1c12; 10 unit tests, one actual-page Chromium suite at 1280/390/320, zero failure/skip. Initial browser test variable collision fixed and per-group overview added.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent institution publication history, pre-/post-decline timing, lead-lag, comparative accuracy and INVESTLAB advance revision prediction remain unverified. 813 next: top-level non-ordered conceptual market position with separate synthetic display demo and seven research topics."
       ]
     }
   ],
