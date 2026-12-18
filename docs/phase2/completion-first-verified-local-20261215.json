@@ -6270,6 +6270,68 @@
         "result": "success",
         "allJobsSuccess": true
       }
+    },
+    {
+      "id": "22-25",
+      "original": "상승장 현금 비축 전략 연구",
+      "scope": "Approved source-22-21-32-response.md at archived commit e9a64837146ea4385b7c68bc13b6221446610b2e blob a42ee6f207c31824edcda3aa3566eacceb3c0600 §4/5/7. Hypothetical reserve research: 805 exact A/B reserve proportions, lower-price deployment, recovery valuation/quantity and separate no-decline rise opportunity cost; 808 staged reserve targets; 809 direct displayed path comparison of existing hold and fixed-cash rebalance, explicitly distinguishing user-selected hypothetical asset's rising checkpoint from overall market regime, pre-trade marked value changes, pre/post cash, reserve gain/loss and checked rising-and-reserve formation counts, no cash increase despite rise and unknown zero-price follow-up distinguished. User controls risk-asset return assumptions/target cash ratio; no automatic order, policy, calibrated signal, actual market attribution, or recommendation. Completes original explicitly local hypothetical simulation scope; actual multi-cycle market strategy verification is distinct 22-29/31 and remains incomplete.",
+      "remaining": [
+        "Actual market price/use rights, strategy performance over multiple cycles, exact execution and transaction costs, actual user account/operation not verified. 280 restriction held; actual fixed-cash strategy superiority not claimed."
+      ],
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-allocation-strategies.mjs",
+          "blob": "eecdb8adc8949c97e745dd24c2daee328ef3a508"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "c450abcb46c6675543dc17814bc94d5af198bcdf"
+        },
+        {
+          "path": "tests/phase2-allocation-strategies.test.mjs",
+          "blob": "aac50e2a5654fc1f5b1e6c6da5647091cae884d3"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "14fc257c58c3d4451091f253ddbd5429ff13dd29"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "16952bae440f2c39cd9a8617fbbfaaf689dabf1c"
+        },
+        {
+          "path": "docs/phase2/research/residual-809-rising-cash-reserve-20261218.md",
+          "blob": "ce5c3c215d914a20e2e2044eb38a723d068f4f8c"
+        },
+        {
+          "path": "src/analysis/phase2-cash-rebound-compare.mjs",
+          "blob": "7523041a6cec8fce5e896c0b39a57b84c9a7c526"
+        },
+        {
+          "path": "src/analysis/phase2-cash-deployment.mjs",
+          "blob": "a5778c1e694c398eccbee1e9901d3b5e9d6d7bae"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        },
+        {
+          "path": "src/analysis/phase2-portfolio-paths.mjs",
+          "blob": "f43136bea81f3e2fecbb0c89decacc8eae9dd7e5"
+        }
+      ],
+      "ci": {
+        "runId": 50255586968,
+        "jobId": 155001191868,
+        "test": "Exact candidate a7118fd331a0ac3a9c2f3c1d3884c8d4d1b04af1; 14 unit (2 new plus prior 12), 1 full actual-page Chromium suite at 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      }
     }
   ],
   "pending": [
@@ -6302,12 +6364,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 139,
+    "developmentCompletionVerified": 140,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 139,
+      "A": 140,
       "B": 159,
-      "C": 189,
+      "C": 188,
       "D": 48
     }
   },
@@ -15012,6 +15074,68 @@
       },
       "remaining": [
         "Next 809: explicit rising checkpoint reserve formation and opportunity-cost review from existing six-strategy engine; actual observed market price analysis remains held pending rights evidence."
+      ]
+    },
+    {
+      "ids": [
+        "22-29",
+        "22-31"
+      ],
+      "stage": "D5",
+      "scope": "809 rising reserve formation descriptive comparison in existing hypothetical strategy engine: supports broader required actual multi-cycle and comparative strategy study, not actual empirical data. 22-25 exact local simulation verified independently.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-allocation-strategies.mjs",
+          "blob": "eecdb8adc8949c97e745dd24c2daee328ef3a508"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "c450abcb46c6675543dc17814bc94d5af198bcdf"
+        },
+        {
+          "path": "tests/phase2-allocation-strategies.test.mjs",
+          "blob": "aac50e2a5654fc1f5b1e6c6da5647091cae884d3"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "14fc257c58c3d4451091f253ddbd5429ff13dd29"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "16952bae440f2c39cd9a8617fbbfaaf689dabf1c"
+        },
+        {
+          "path": "docs/phase2/research/residual-809-rising-cash-reserve-20261218.md",
+          "blob": "ce5c3c215d914a20e2e2044eb38a723d068f4f8c"
+        },
+        {
+          "path": "src/analysis/phase2-cash-rebound-compare.mjs",
+          "blob": "7523041a6cec8fce5e896c0b39a57b84c9a7c526"
+        },
+        {
+          "path": "src/analysis/phase2-cash-deployment.mjs",
+          "blob": "a5778c1e694c398eccbee1e9901d3b5e9d6d7bae"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        },
+        {
+          "path": "src/analysis/phase2-portfolio-paths.mjs",
+          "blob": "f43136bea81f3e2fecbb0c89decacc8eae9dd7e5"
+        }
+      ],
+      "ci": {
+        "runId": 50255586968,
+        "jobId": 155001191868,
+        "test": "Exact candidate a7118fd331a0ac3a9c2f3c1d3884c8d4d1b04af1; 14 unit (2 new plus prior 12), 1 full actual-page Chromium suite at 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual index price research held by source rights record 280. No new external collection, actual account, DB, model or operation. Next 810: assess exact 22-32 local investment goal and allowed drawdown comparative review across all scenario paths; distinguish real investor data and operational gates."
       ]
     }
   ],

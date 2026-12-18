@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
+import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,describeCashReserveFormation,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
 const p=(growth,defensive=0,leveraged=0)=>({growth,defensive,leveraged});
 const input={ticker:'NDX',baseDate:'2024-01-31',months:3,assets:p(600,100,100),cash:200,reserveFloor:100,goalPct:5,lossLimitPct:30,buyAsset:'growth',plan:[0,0,0],scenarios:{optimistic:[p(20),p(30),p(40)],base:[p(-20),p(-50),p(0)],pessimistic:[p(-20),p(-50),p(-60)]}};
 const config={fixedCashPct:20,riskCashPct:{low:10,neutral:20,high:50},riskStates:{optimistic:['unknown','unknown','unknown'],base:['low','unknown','high'],pessimistic:['high','high','high']},dipThresholds:[15,40],mixWeights:{growth:40,defensive:30,leveraged:10,cash:20},rebalanceEvery:1};
@@ -103,4 +103,20 @@ test('807 minimum cash overrides requested weights explicitly; zero and fee-adju
  const allCash={...config,mixWeights:{growth:0,defensive:0,leveraged:0,cash:100}};
  const z=describeMixedAllocation(compareAllocationStrategies(input,allCash),allCash.mixWeights);eq(z.initial.find(x=>x.asset==='cash').mixedAmount,1000);for(const x of z.paths)eq(x.mixedValue,1000);
  const fees=compareAllocationFeePaths(input,config,{feePct:2,consent:true});const f=describeMixedAllocation(fees,config.mixWeights);assert.equal(f.transactionCostsIncluded,true);assert.ok(f.initialTotalMixed<f.initialTotalHold);eq(f.initial.reduce((n,x)=>n+x.mixedAmount,0),f.initialTotalMixed);
+});
+
+test('809 rising price checkpoints distinguish cash reserve formation against unchanged hold; no causal signal',()=>{
+ const r=compareAllocationStrategies(input,config),d=describeCashReserveFormation(r),q=d.paths.find(x=>x.scenario==='optimistic');
+ eq(q.holdInitialCash,200);eq(q.fixedInitialCash,200);assert.equal(q.observedRisingChecks,3);assert.equal(q.observedRisingReserveChecks,3);
+ const first=q.rows[0];eq(first.selectedAssetChangePct,20);eq(first.preTradeValueChange,120);eq(first.cashBefore,200);eq(first.cashAfter,224);eq(first.cashChange,24);eq(first.holdCash,200);eq(first.fixedValue,1120);eq(first.holdValue,1120);assert.equal(first.risingReserveObserved,true);
+ const down=d.paths.find(x=>x.scenario==='pessimistic');assert.equal(down.observedRisingChecks,0);assert.equal(down.observedRisingReserveChecks,0);assert.ok(down.rows.every(x=>!x.risingReserveObserved));eq(down.rows[0].cashAfter,176);
+ assert.equal(d.actualMarketRegime,null);assert.equal(d.actualRiskLinked,false);assert.equal(d.modelEligible,false);assert.equal(d.transactionCostsIncluded,false);
+});
+test('809 floor-bound no accumulation and zero-price later change unknown; fee version reports net cash changes',()=>{
+ const all={...input,reserveFloor:200,cash:200,assets:p(0,800,0),scenarios:{...input.scenarios,optimistic:[p(20),p(30),p(40)]}};
+ const q=describeCashReserveFormation(compareAllocationStrategies(all,config)).paths.find(x=>x.scenario==='optimistic');assert.equal(q.observedRisingChecks,3);assert.equal(q.observedRisingReserveChecks,0);
+ const zero={...input,scenarios:{...input.scenarios,base:[p(-100),p(-100),p(-100)]},plan:[0,0,0]};
+ const z=describeCashReserveFormation(compareAllocationStrategies(zero,config)).paths.find(x=>x.scenario==='base');eq(z.rows[0].selectedAssetChangePct,-100);assert.equal(z.rows[1].selectedAssetChangePct,null);assert.equal(z.rows[1].risingReserveObserved,null);
+ const net=compareAllocationFeePaths(input,config,{feePct:2,consent:true}),f=describeCashReserveFormation(net);assert.equal(f.transactionCostsIncluded,true);
+ for(const p of f.paths)for(const x of p.rows)eq(x.cashChange,x.cashAfter-x.cashBefore);
 });

@@ -31,3 +31,5 @@
 #lsDomainPersistence,#lsDomainPersistence p{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 
 #asMixedComparison,#asMixedComparison details,#asMixedComparison .wave-scroll{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}#asMixedComparison .wave-scroll{overflow-x:auto}#asMixedComparison .wave-scroll table{min-width:540px}
+
+#asReserveFormation,#asReserveFormation details,#asReserveFormation .wave-scroll{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}#asReserveFormation .wave-scroll{overflow-x:auto}#asReserveFormation .wave-scroll table{min-width:800px}
