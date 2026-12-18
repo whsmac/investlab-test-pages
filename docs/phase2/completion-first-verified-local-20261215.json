@@ -15516,6 +15516,51 @@
       "remaining": [
         "Actual data validated classification and risk score. Next 814: local price and supplied risk direction paired comparison, no source/availability or causal claim."
       ]
+    },
+    {
+      "ids": [
+        "22-9"
+      ],
+      "stage": "D5",
+      "scope": "Approved source-22-1-20-response.md archive e9a64837146ea4385b7c68bc13b6221446610b2e blob 77a4741c1285228048c33d6ccc6576f5ba43a51e §4. Period interim vs final, exact target day actual comparison only if ended and supplied close exists; intermediate target-distance from strictly prior cutoff recent supplied close only after publication day and never final error; month/year precision not converted to exact day. First/latest/all supplied revisions preserved in memory; conflict excluded; no fabricated path.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-long-history.mjs",
+          "blob": "d5c03b486c48d0fc4802445157fe7fc186c75a1d"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "fbfdfc2573adf7763a1ef73293b82aee154d441d"
+        },
+        {
+          "path": "tests/phase2-long-history.test.mjs",
+          "blob": "1915e6127a16cce6d39a80b2dedc4fda427a730c"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "7e11648dbf01add797149c3bb59230e69987d4fb"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "8eadc048aff12309f32aa056d17c6665d451c7ba"
+        },
+        {
+          "path": "docs/phase2/research/residual-815-institution-interim-final-20261218.md",
+          "blob": "6bf1eee2979dc8cf49b5ffdf080f46cb94da945f"
+        }
+      ],
+      "ci": {
+        "runId": 50259939270,
+        "jobId": 155015806889,
+        "test": "Exact candidate 00b3c700c65759e265341f4dcf6317d59f54b70f; 11 unit tests and one full actual-page Chromium suite across 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual original institutional forecasts, rights, historical availability, official trading-day validation, permanent first/revision preservation and true evaluation remain pending. No increase in completion count. Next 816: separate 2/3-year scenario-specific industry/environment assumptions and comparison (22-5)."
+      ]
     }
   ],
   "routingReconciliation": {
