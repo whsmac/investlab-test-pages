@@ -142,6 +142,17 @@ compoundFile.onchange=async()=>{const file=compoundFile.files?.[0],token=++compo
  const c=v.coverage;riskAdd(compoundOutput,'p','전체 가설 확인·활성 '+c.completeActive+'/16 · 전체 확인·활성 없음 '+c.completeNoActive+'/16 · 일부 활성 '+c.partialActive+'/16 · 자료 부족 '+c.incompleteNoActive+'/16 · 미선언 '+c.undeclared+'/16');
  for(const p of v.pairs){const line=riskAdd(compoundOutput,'p',p.leftLabel+' / '+p.rightLabel+' · 비교 가능 '+p.comparableChecks+'/'+p.plannedChecks+' · 미확인 '+p.incompleteChecks+' · 동시 활성 '+p.jointActiveChecks+' · 양쪽 새 관측 '+p.bothFreshChecks+' · 비중첩 원본 그룹 '+p.bothFreshDisjointGroupChecks+' · 최근 관측 간격 '+fmt(p.currentObservedSpanDays)+'일');line.dataset.compoundPair=p.leftId+'-'+p.rightId;}
  if(!v.pairs.length)riskAdd(compoundOutput,'p','비교 가능한 선언 분야 쌍 없음');
+ const persistence=v.domainPersistence;
+ if(persistence.status==='research-only'){
+  const d=riskAdd(compoundOutput,'details');d.id='lsDomainPersistence';d.open=true;riskAdd(d,'summary','분야별 선언 가설의 누적 관측기간');
+  riskAdd(d,'p','새 관측이 있는 완전 활성 점검이 2회 이상인 현재 구간만 새 관측 시점 간격 순으로 우선 검토합니다. 실제 위험 순위·연속 지속기간이 아닙니다. 신규 비교에서 변동성·투자심리 분야(R03)는 제외합니다.');
+  const states={'active':'활성','no-active':'활성 없음','incomplete':'자료 부족','undeclared':'미선언'};
+  for(const x of persistence.rows){
+   const line=riskAdd(d,'p',x.label+' · '+states[x.state]+' · 선언 '+x.declaredRules+' / 점검 가능 '+x.reviewableRules+' · 완전 점검 '+x.comparableChecks+'/'+x.plannedChecks+' · 활성 완전 점검 '+x.activeCompleteChecks+(x.current?' · 현재 표본 간격 '+fmt(x.current.observedSpanDays)+'일 / '+x.current.checks+'회 · 새 관측 '+x.current.freshChecks+'회'+(x.current.freshSpanDays!==null?' / 새 관측 간격 '+fmt(x.current.freshSpanDays)+'일':'')+(x.latestNewObservation?' · 최근 새 관측':' · 최근 재사용 관측'):' · 현재 활성 완전 구간 없음')+(x.priorityEligible?' · 관측기간 우선 검토':''));
+   line.dataset.domainPersistence=x.domainId;
+  }
+ }
+
  riskAdd(compoundOutput,'p','표본 내 동시 활성 횟수이며 확률이 아닙니다. 실제 자료·인과·독립성 미검증. 기존 전망값 유지.');
  }catch{if(token===compoundGeneration){compoundOutput.replaceChildren();compoundStatus.textContent='연결 보류: 자료 형식·지수·기준일·이용조건 확인';}}};
 reset();
