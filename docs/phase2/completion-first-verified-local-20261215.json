@@ -15640,6 +15640,51 @@
       "remaining": [
         "Actual industry/economic research, validated assumptions and long-duration empirical validation remain incomplete. No promotion. Next 817: exact 23-9 full available-history marker scope and original date selection, with recent research default separated."
       ]
+    },
+    {
+      "ids": [
+        "23-40"
+      ],
+      "stage": "D4",
+      "scope": "Approved source-23-37-48-response.md archived e9a64837146ea4385b7c68bc13b6221446610b2e blob 45578872e14a00125efd1e0ada9ccf7cada2cc35 section 4. New opt-in initial per-index and per-observation-window threshold profile across all five windows, inclusive symmetric, combined grouping and replay, checkpoint profile separate, existing default ±3/5% and count matrix unchanged. Actual DOM synthetic sample in 320/390. 23-35 and 23-88 existing evidence reviewed; no repetition and no whole-completion promotion.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "99ad76db3e89acfa2fc9712286a7ffef469fe170"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "d48b18e23e3d15ea0e7195bfe0a49ccd47251a2e"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "a6c54524d2f48a00575c086d14d0a176c3db6923"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "0858a177f3940bee39457f7b289a730f50c666e2"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "f4e449761b9bc4d8b65b101b46639e09b3cf7887"
+        },
+        {
+          "path": "docs/phase2/research/residual-818-d4-acceleration-batch-20261218.md",
+          "blob": "ea5eeccfb82990aa7116cbc20297b34867597818"
+        }
+      ],
+      "ci": {
+        "runId": 50300600964,
+        "jobId": 155153349455,
+        "test": "Exact candidate 415f4c18b16ac3c445747b7f35ffad6fb2309635: 27 unit tests and 40 browser tests, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "23-40 empirical calibration using rights-permitted actual market data and independent source/calendar verification. Queue P3. 23-35 full approved UI/common-principle mapping, 23-88 full eligible graph scope and durable references, 17-23 full mobile controls/in-device operation all remain incomplete; P2. New completed IDs 0; 146/587, operational 0. Next 819 17-23/23-35 concrete UI gap first, no duplicate tests."
+      ]
     }
   ],
   "routingReconciliation": {

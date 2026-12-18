@@ -1,6 +1,15 @@
 // D4 descriptive event discovery. Sessions are supplied observations, not verified calendars.
 export const RESEARCH_START='2000-01-01';
 export const EVENT_WINDOWS=Object.freeze([1,3,5,10,20]);
+// Approved proposal 23-40 §4 (not fitted, not a signal or model).
+export const INITIAL_INDEX_WINDOW_THRESHOLDS=Object.freeze({
+ NDX:Object.freeze({1:3,3:4,5:5,10:7,20:10}),
+ SPX:Object.freeze({1:2,3:3,5:4,10:6,20:8})
+});
+export function initialIndexWindowThreshold(ticker,window){
+ req(Object.hasOwn(INITIAL_INDEX_WINDOW_THRESHOLDS,ticker)&&EVENT_WINDOWS.includes(window),'초기 지수별 기간 기준 오류');
+ return INITIAL_INDEX_WINDOW_THRESHOLDS[ticker][window];
+}
 export const FOLLOW_WINDOWS=Object.freeze([1,3,5,10,20,60]);
 export const EVENT_MAS=Object.freeze([5,10,20,50,60,120,200,240]);
 export const COUNT_PROFILES=Object.freeze([[1,2],[1,3],[1,4],[1,5],[3,3],[3,5],[5,3],[5,5],[20,10]].map(Object.freeze));
@@ -69,7 +78,8 @@ export function manualEventPeriod(event){
 // `to` filters event dates; optional `asOf` bounds the observations used for retrospective follow-up and confirmation.
 // Omitting asOf preserves the full supplied-history descriptive mode, not an as-of simulation.
 function eventObservationRows(rows,to,asOf){if(asOf===undefined)return rows;req(day(asOf)&&asOf>=to&&Array.isArray(rows)&&rows.length<=12000,'관측 기준일 오류');return rows.filter(r=>{req(day(r?.date),'관측일 오류');return r.date<=asOf;});}
-export function discoverMoves(rows,{ticker,from,to,asOf,windows=[1,3,5,10,20],thresholds=[3,5],direction='both'}={}){
+export function discoverMoves(rows,{ticker,from,to,asOf,windows=[1,3,5,10,20],thresholds=[3,5],thresholdProfile=null,direction='both'}={}){
+ req(thresholdProfile===null||thresholdProfile==='initial-index-window','초기 기준 프로필 오류');
  req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&Array.isArray(windows)&&windows.length&&new Set(windows).size===windows.length&&windows.every(n=>EVENT_WINDOWS.includes(n))&&Array.isArray(thresholds)&&thresholds.length&&new Set(thresholds).size===thresholds.length&&thresholds.every(n=>Number.isFinite(n)&&n>=1&&n<=15)&&['both','up','down'].includes(direction),'변동 탐색 조건 오류');
  const hits=[],events=[],coverage={observations:0,completeWindowCounts:Object.fromEntries(windows.map(n=>[n,0]))};
  for(const group of splitEventRows(eventObservationRows(rows,to,asOf))){
@@ -79,7 +89,7 @@ export function discoverMoves(rows,{ticker,from,to,asOf,windows=[1,3,5,10,20],th
    for(const n of windows){if(i<n)continue;coverage.completeWindowCounts[n]++;
     const value=pct(group[i].close,group[i-n].close),dir=value>=0?'up':'down';
     if(direction!=='both'&&dir!==direction)continue;
-    for(const threshold of thresholds){if(Math.abs(value)+1e-9<threshold)continue;
+    for(const threshold of thresholdProfile==='initial-index-window'?[initialIndexWindowThreshold(ticker,n)]:thresholds){if(Math.abs(value)+1e-9<threshold)continue;
       const hit={ticker,kind:'move',direction:dir,window:n,threshold,baseDate:group[i-n].date,date:group[i].date,returnPct:value,baseIndex:i-n,endIndex:i};
       hits.push(hit);byDirection[dir].push(hit);
     }
@@ -101,11 +111,11 @@ export function discoverMoves(rows,{ticker,from,to,asOf,windows=[1,3,5,10,20],th
 }
 // Distinguish condition hits, price intervals, dates and temporal groups from causal independence.
 // Compare two rolling research cutoffs on the SAME supplied series; not a historical source snapshot.
-export function replayRollingMoveUpdate(rows,{ticker,previousThrough,through,windows=[1,3,5,10,20],thresholds=[3,5],direction='both'}={}){
+export function replayRollingMoveUpdate(rows,{ticker,previousThrough,through,windows=[1,3,5,10,20],thresholds=[3,5],thresholdProfile=null,direction='both'}={}){
  req(day(previousThrough)&&day(through)&&previousThrough>=RESEARCH_START&&previousThrough<through,'이동 연구 기준일 오류');
  const valid=new Set(splitEventRows(rows).flatMap(g=>g.map(r=>r.date)));
  req(valid.has(previousThrough)&&valid.has(through),'기준 관측일 미확보');
- const run=to=>discoverMoves(rows,{ticker,from:eventPeriodStart(to,36),to,asOf:to,windows,thresholds,direction});
+ const run=to=>discoverMoves(rows,{ticker,from:eventPeriodStart(to,36),to,asOf:to,windows,thresholds,thresholdProfile,direction});
  const previous=run(previousThrough),current=run(through),key=h=>[h.ticker,h.direction,h.baseDate,h.date,h.window,h.threshold].join('|');
  const prior=new Set(previous.hits.map(key)),now=new Set(current.hits.map(key));
  const added=current.hits.filter(h=>!prior.has(key(h))),removed=previous.hits.filter(h=>!now.has(key(h)));
