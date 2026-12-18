@@ -74,7 +74,7 @@ function runAllocation(input,config,feePct){
   });
   return {scenario,strategies:strategies.map(s=>({...s,differenceVsHold:s.finalValue-strategies[0].finalValue}))};
  });
- return {ticker:input.ticker,baseDate:input.baseDate,months:input.months,targetDate:base.targetDate,total,reserveFloor:floor,results,assumptionOnly:true,riskSource:'user-declared-prior-hypothesis',actualRiskLinked:false,actualHoldings:false,actualOrders:false,modelEligible:false,intraperiodDrawdownKnown:false,turnoverBasis:'gross-risk-asset-buy-plus-sell-not-net-cash',transactionCostsIncluded:costMode,...(costMode?{feePct,method:'self-financing-observed-point-fees',actualFees:false,taxesIncluded:false}:{})};
+ return {ticker:input.ticker,baseDate:input.baseDate,months:input.months,targetDate:base.targetDate,total,reserveFloor:floor,goalPct:input.goalPct,lossLimitPct:input.lossLimitPct,results,assumptionOnly:true,riskSource:'user-declared-prior-hypothesis',actualRiskLinked:false,actualHoldings:false,actualOrders:false,modelEligible:false,intraperiodDrawdownKnown:false,turnoverBasis:'gross-risk-asset-buy-plus-sell-not-net-cash',transactionCostsIncluded:costMode,...(costMode?{feePct,method:'self-financing-observed-point-fees',actualFees:false,taxesIncluded:false}:{})};
 }
 
  // Static fee sensitivity on the unchanged gross trade path, not a self-financing rerun.
@@ -113,4 +113,24 @@ export function describeCashReserveFormation(result){
   return {scenario:p.scenario,holdInitialCash:h.initialCash,fixedInitialCash:f.initialCash,rows,observedRisingReserveChecks:rows.filter(x=>x.risingReserveObserved===true).length,observedRisingChecks:rows.filter(x=>x.selectedAssetChangePct!==null&&x.selectedAssetChangePct>1e-10).length,holdFinalValue:h.finalValue,fixedFinalValue:f.finalValue};
  });
  return {paths,assumptionOnly:true,transactionCostsIncluded:result.transactionCostsIncluded,actualMarketRegime:null,actualRiskLinked:false,actualHoldings:false,modelEligible:false};
+}
+
+ // A descriptive constraint matrix on the same supplied hypothetical scenario results, never a recommendation.
+export function describeAllocationGoalFit(result){
+ const {goalPct,lossLimitPct,months}=result??{};
+ req(result?.assumptionOnly===true&&result.actualHoldings===false&&result.actualOrders===false&&result.intraperiodDrawdownKnown===false&&Number.isFinite(goalPct)&&goalPct>=0&&goalPct<=10000&&percent(lossLimitPct)&&[3,6,12,24,36].includes(months),'가상 경로 목표·손실 조건 오류');
+ req(Array.isArray(result.results)&&result.results.length===PATH_SCENARIOS.length&&PATH_SCENARIOS.every(k=>result.results.filter(p=>p.scenario===k).length===1),'가상 경로 집합 오류');
+ for(const p of result.results)req(Array.isArray(p.strategies)&&p.strategies.length===STRATEGY_IDS.length&&STRATEGY_IDS.every(id=>p.strategies.filter(s=>s.strategy===id).length===1),'가상 전략 집합 오류');
+ const rows=STRATEGY_IDS.map(strategy=>{
+  const paths=PATH_SCENARIOS.map(scenario=>{
+   const x=result.results.find(p=>p.scenario===scenario).strategies.find(s=>s.strategy===strategy);
+   req(Number.isFinite(x.finalReturnPct)&&Number.isFinite(x.maxDrawdownPct)&&x.maxDrawdownPct<=1e-9&&x.maxDrawdownPct>=-100-1e-9,'가상 성과 오류');
+   const goalMet=x.finalReturnPct+1e-9>=goalPct,lossWithin=-x.maxDrawdownPct<=lossLimitPct+1e-9;
+   req(x.goalMet===goalMet&&x.lossLimitExceeded===!lossWithin,'가상 성과 조건 불일치');
+   const goalShortfallPct=goalMet?0:goalPct-x.finalReturnPct,lossExcessPct=lossWithin?0:-x.maxDrawdownPct-lossLimitPct;
+   return {scenario,finalReturnPct:x.finalReturnPct,observedDrawdownPct:x.maxDrawdownPct,goalMet,lossWithin,goalShortfallPct,lossExcessPct,status:goalMet?(lossWithin?'both':'goal-only'):(lossWithin?'loss-only':'neither')};
+  });
+  return {strategy,paths,bothCount:paths.filter(x=>x.status==='both').length,goalCount:paths.filter(x=>x.goalMet).length,lossWithinCount:paths.filter(x=>x.lossWithin).length,worstGoalShortfallPct:Math.max(...paths.map(x=>x.goalShortfallPct)),worstLossExcessPct:Math.max(...paths.map(x=>x.lossExcessPct))};
+ });
+ return {months,goalPct,lossLimitPct,rows,pathCount:PATH_SCENARIOS.length,transactionCostsIncluded:result.transactionCostsIncluded,feePct:result.transactionCostsIncluded?result.feePct:null,observedDrawdownOnly:true,assumptionOnly:true,recommendation:null,probability:null,actualHoldings:false,actualOrders:false,modelEligible:false};
 }
