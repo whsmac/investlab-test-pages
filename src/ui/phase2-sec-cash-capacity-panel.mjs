@@ -1,0 +1,30 @@
+import {reviewPrivateCashCapacity,CASH_CAPACITY_FIELDS,CASH_CAPACITY_BASE,CASH_CAPACITY_ISSUERS} from '../analysis/phase2-sec-cash-capacity-review.mjs';
+const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
+const area=add($('longScenario'),'details');area.id='lsCashCapacityStudy';add(area,'summary','기업 현금창출력 · 회사 전체 설비투자 부담');
+add(area,'p','기존 보존 SEC 자료의 803차 오프라인 분석 결과 파일(INVESTLAB_SEC_CASH_CAPACITY_PRIVATE_V1)을 직접 선택합니다. 이 파일은 803차 로컬 분석 프로그램의 비공개 출력입니다. 원문 보관 또는 공개용 파일이 아니며 선택·검토는 기기 내에서만 진행합니다.');
+add(area,'p','회사 전체 유형자산 취득 현금지출이며 AI 전용 CAPEX가 아닙니다. AI 투자수익률, 기업 가치판단 또는 투자 권고를 계산하지 않습니다. 입력 합계·비율·누락 상태의 정합만 검토하며 원문·가용시각을 독립 인증하지 않습니다.');
+const cl=add(area,'label',' 개인자료 제외 · 로컬 이용조건 확인'),consent=add(cl,'input');consent.id='ccStudyConsent';consent.type='checkbox';cl.prepend(consent);
+const fl=add(area,'label','비공개 연구 결과 JSON'),file=add(fl,'input');file.type='file';file.id='ccStudyFile';file.accept='.json,application/json';file.disabled=true;
+const clear=add(area,'button','자료 지우기');clear.type='button';clear.id='ccStudyClear';
+const status=add(area,'p','자료 미연결');status.id='ccStudyStatus';status.setAttribute('role','status');
+const wrap=add(area,'label','기업 선택'),sel=add(wrap,'select');sel.id='ccStudyIssuer';sel.disabled=true;
+for(const t of CASH_CAPACITY_ISSUERS){const o=add(sel,'option',t);o.value=t;}
+const root=add(area,'div');root.id='ccStudyOutput';
+const labels={revenue:'매출',operatingIncome:'영업이익',cashPpe:'유형자산 취득 현금지출',operatingCash:'영업현금흐름',cashAfterPpe:'영업현금흐름 − PPE 지출',cashPpeToOcfPct:'PPE 지출 / 영업현금흐름',operatingMarginPct:'영업이익률'};
+const pct=k=>k.endsWith('Pct'),fmt=(k,v,change=false)=>v===null?'미확인':(pct(k)?v:v/1000000).toLocaleString('ko-KR',{maximumFractionDigits:2})+(pct(k)?change?'%p':'%':' 백만 USD');
+let epoch=0,data=null;
+function reset(){++epoch;file.value='';file.disabled=!consent.checked;data=null;sel.value=CASH_CAPACITY_ISSUERS[0];sel.disabled=true;root.replaceChildren();status.textContent='자료 미연결';}
+consent.onchange=reset;clear.onclick=()=>{consent.checked=false;reset();};
+function draw(){root.replaceChildren();if(!data||!consent.checked)return;const r=data.issuers.find(x=>x.ticker===sel.value);if(!r)return;
+ add(root,'h4',r.ticker+' · 비중첩 4분기 합계 (회계연도 연간 보고 아님)');
+ for(const w of r.windows){const a=add(root,'article');a.dataset.cashCapacityWindow=w.lastQuarterEnd;
+  add(a,'h4',w.firstQuarterEnd+' ~ '+w.lastQuarterEnd+' 분기 종료일');
+  for(const k of CASH_CAPACITY_FIELDS){const c=w.coverage[k],p=add(a,'p',labels[k]+': '+fmt(k,w[k])+(c?' · 일치 '+c.agreed+'/4 · 상충 '+c.conflicting+' · 미확보 '+c.missing+' · 부호 오류 '+c.invalid:''));p.dataset.cashCapacityMetric=k;}
+ }
+ const d=add(root,'article');d.dataset.cashCapacityChange='true';add(d,'h4','최근 두 기간의 변화 (최신 − 직전)');
+ for(const k of CASH_CAPACITY_FIELDS)add(d,'p',labels[k]+': '+fmt(k,r.latestChange[k],true));
+ add(root,'p','4개 분기 모두 필요합니다. 영업현금흐름이 0 이하이면 PPE 부담비율, 매출이 0 이하이면 영업이익률을 계산하지 않습니다. PPE 차감액은 정의가 제한된 산술 차이이며 전체 잉여현금흐름이나 AI 투자성과가 아닙니다.');
+}
+sel.onchange=draw;
+file.onchange=async()=>{const f=file.files[0],n=++epoch;root.replaceChildren();data=null;sel.disabled=true;status.textContent='자료 검토 중';if(!f||!consent.checked){reset();return;}try{if(f.size>2*1024*1024)throw Error('자료 크기 오류');const text=await f.text();if(n!==epoch||!consent.checked)return;data=reviewPrivateCashCapacity(globalThis.INVESTLAB_RESEARCH.strictParse(text),{consent:true});selectReady();}catch(e){if(n===epoch){data=null;root.replaceChildren();status.textContent='연결 보류: '+e.message;}}};
+function selectReady(){status.textContent=(data.classification==='synthetic'?'합성 검증자료':'기존 보존자료의 미검증 로컬 연구 결과')+' · 자료 마감 '+data.captureCutoffExclusive+' 이전 · 실제 원문/AI 성과 검증 미완료';sel.disabled=false;draw();}

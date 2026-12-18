@@ -1,3 +1,4 @@
+import './phase2-sec-cash-capacity-panel.mjs';
 import './phase2-earnings-quarter-review-panel.mjs';
 import {setHorizonResearchScenario} from './phase2-horizon-research-panel.mjs';
 import {setForecastScenario} from './phase2-forecast-references-panel.mjs';

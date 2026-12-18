@@ -14514,6 +14514,56 @@
         "Actual originals/filings and first availability independent evidence, AI-specific attributable investment and revenue/cash proceeds, complete issuer/window coverage and real industry's investment returns not proven. No source rights expansion or new collection.",
         "Next 804: local user-selected private research output UI with exact validation and no shared/publication pathway; continue 22-8 remaining risk research afterward."
       ]
+    },
+    {
+      "ids": [
+        "22-7"
+      ],
+      "stage": "D5",
+      "scope": "804 private local review of exact 803 SEC cash-capacity output in module 10: user-selected JSON only, fixed six issuers/quarters/windows, status, ratio and derived arithmetic validation, missing/conflict gating, three annual windows and latest comparison, no transmission, persistence or actual model use. Local actual authorized archive calculation -> private output -> JS validator checked 6 issuers, 4 latest eligible, 3 comparative; browser verified synthetic file only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-sec-cash-capacity-review.mjs",
+          "blob": "016f47e19b39b8bfe8593ab7a2a2d6c91b2fe5c1"
+        },
+        {
+          "path": "src/ui/phase2-sec-cash-capacity-panel.mjs",
+          "blob": "cf6efa31ac1326c9455695156fb1fac5f8a2ee75"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "9984d8b59b3a4328c7655528c05ceda9eed60756"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "77675f543f8c5c6900e2559309485b62bf4c0543"
+        },
+        {
+          "path": "tests/phase2-sec-cash-capacity-review.test.mjs",
+          "blob": "55f663edd23ce50b33ccff49d8ed401a7b9c02c0"
+        },
+        {
+          "path": "tests/sec-cash-capacity-review.browser.test.mjs",
+          "blob": "55e1953d76669816301355b5bf5d90a42f7cde93"
+        },
+        {
+          "path": "docs/phase2/research/residual-804-cash-capacity-view-20261218.md",
+          "blob": "e2e59bd250090d3b58033a71e00c5645b7b68236"
+        }
+      ],
+      "ci": {
+        "runId": 50252437588,
+        "jobId": 154990826861,
+        "test": "Exact candidate 695b65e03a0643be3dc118e3a3325fcd83b49d48: 4 unit + 3 browser (1280,390,320), all passed; actual local file validator separately exercised.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Original source completeness and first availability, AI-specific investment and attributable ROI unproven; private results not shared; real operating acceptance pending.",
+        "Next 805: prioritize exact local hypothetical cash allocation and rebound comparison requirements 22-25/27/28; then 22-8."
+      ]
     }
   ],
   "routingReconciliation": {

@@ -23,3 +23,5 @@
 #lsStructuralPeriods,#lsStructuralOutput,#lsStructuralOutput p{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}#lsStructuralMonths{display:block;max-width:100%;min-height:44px}
 
 #lsEarningsReview,#eqOutput,#eqOutput article{min-width:0;max-width:100%;overflow-wrap:anywhere}#eqOutput article{border-block-end:1px solid #35425c;padding:8px 0}#eqFile{max-width:100%;min-width:0}#eqClear{min-height:44px}
+
+#lsCashCapacityStudy,#ccStudyOutput,#ccStudyOutput article{min-width:0;max-width:100%;overflow-wrap:anywhere}#ccStudyOutput article{padding:8px 0;border-block-end:1px solid #35425c}#ccStudyFile,#ccStudyIssuer{display:block;max-width:100%;min-width:0;min-height:44px}#ccStudyClear{min-height:44px}
