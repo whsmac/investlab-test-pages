@@ -27,7 +27,9 @@ export function buildLongHistoryView({ticker,baseDate,rows=[],pastYears=1,future
   else if(scenario.targetDate>end)scenarioStatus='outside-view';
   else {endpoints=scenario.rows.filter(r=>Number.isFinite(r.indexReturnPct)).map(r=>({scenario:r.scenario,date:scenario.targetDate,value:anchor.value*(1+r.indexReturnPct/100),basis:'user-assumption'}));scenarioStatus=endpoints.length?'assumption-endpoints':'assumptions-missing';}
  }
- return {ticker,baseDate,start,end,requestedStart,historyFloorApplied:start!==requestedStart,pastYears,futureYears,segments:showHistory?segments:[],endpoints:showScenario?endpoints:[],anchor,scenarioStatus,observedCount:flat.length,first:flat[0]?.date??null,last:flat.at(-1)?.date??null,calendarVerified:false,sourceVerified:false,modelEligible:false,forecastPath:null};
+ // Two-point visual guide only; do not materialize any intermediate forecast values.
+ const scenarioGuides=showScenario&&anchor?endpoints.map(p=>({scenario:p.scenario,from:{date:anchor.date,value:anchor.value},to:{date:p.date,value:p.value},basis:'user-assumption-endpoint-guide',intermediateForecastValues:null,forecastPath:null})):[];
+ return {ticker,baseDate,start,end,requestedStart,historyFloorApplied:start!==requestedStart,pastYears,futureYears,segments:showHistory?segments:[],endpoints:showScenario?endpoints:[],scenarioGuides,anchor,scenarioStatus,observedCount:flat.length,first:flat[0]?.date??null,last:flat.at(-1)?.date??null,calendarVerified:false,sourceVerified:false,modelEligible:false,forecastPath:null};
 }
 
  // Only supplied forecast points; no reconstruction, interpolation to the
