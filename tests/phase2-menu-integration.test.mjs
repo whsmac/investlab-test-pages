@@ -100,3 +100,16 @@ test('23-2 and 23-66 existing overview, pattern and long-horizon forecast surfac
  for(const link of ['long-risk-research.html#policyScenarioLink','model-review.html','knowledge-center.html#compose=11'])assert.ok(tab4.includes('href="'+link+'"'),link);
  assert.match(tab4,/검증된 근거를 기존 전망 모듈에서 검토합니다. 자동 반영·실제 저장·성과 검증은 아직 미연결/);
 });
+
+
+test('797 22-1 and 22-2 approved module title, five actual core routes and distinct research cadence',async()=>{
+ const h=await readFile('long-risk-research.html','utf8'),ov=await readFile('market-research-overview.html','utf8'),institution=await readFile('institution-outlook.html','utf8');
+ assert.match(h,/<title>INVESTLAB \| 시장 구조·중장기 전망<\/title>/);assert.match(h,/<h1>시장 구조·중장기 전망<\/h1>/);
+ const nav=h.match(/<nav id="longCoreNav"[\s\S]*?<\/nav>/)[0];
+ const links=[...nav.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m=>[m[1],m[2]]);
+ assert.deepEqual(links,[['#longScenario','중장기 시장전망'],['#regimeReview','구조적 위험 분석'],['institution-outlook.html#institutionHistory','기관 전망 검증 (14번)'],['#portfolioPaths','포트폴리오 전략 연구'],['#quarterlyDiscussion','공동 투자전략 연구']]);
+ for(const [href] of links){const [file,id]=href.split('#'),page=file?institution:h;assert.equal((page.match(new RegExp('id="'+id+'"','g'))??[]).length,1);}
+ assert.match(h,/id="longResearchPurpose">시장 종합현황은 매일 현재 시장상태와 종합 전망을 확인하는 화면이고, 이 화면은 주간·월간·분기별 구조적 위험과 중장기 투자전략을 연구하는 화면입니다/);
+ assert.match(ov,/id="overviewResearchPurpose">매일 현재 시장상태와 종합 전망을 확인합니다/);
+ assert.ok(h.includes('src/ui/phase2-long-scenarios-panel.mjs')&&h.includes('src/ui/phase2-portfolio-paths-panel.mjs')&&h.includes('src/ui/phase2-quarterly-plan-panel.mjs')&&institution.includes('src/ui/institution-outlook-page.mjs'));
+});

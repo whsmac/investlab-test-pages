@@ -8,3 +8,8 @@
 
 /* Staged cash study: keep form and wide table inside narrow mobile viewport. */
 #cashDeploymentResearch,#cashDeploymentResearch details,#cashDeploymentResearch .wave-controls,#cashDeploymentResearch .wave-controls label{min-width:0;max-width:100%;overflow-wrap:anywhere}#cashDeploymentResearch .wave-controls{grid-template-columns:repeat(3,minmax(0,1fr))}#cashDeploymentResearch input[type=number]{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;padding:8px;border:1px solid #536785;border-radius:8px;background:#0f192b;color:inherit}#cdSteps input[type=number]{width:100%;min-width:80px}#cashDeploymentResearch .wave-scroll{width:100%;min-width:0;max-width:100%;overflow-x:auto}#cashDeploymentResearch .wave-scroll table{min-width:360px}#cdResult[hidden]{display:none}#cdResult p{white-space:normal;overflow-wrap:anywhere}@media(max-width:600px){#cashDeploymentResearch .wave-controls{grid-template-columns:minmax(0,1fr)}#cashDeploymentResearch .wave-controls label:first-child{grid-column:auto}}
+
+/* Five core study entry points: use the existing module sections, no duplicate engine. */
+#longCoreNav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:6px;margin-top:12px}
+#longCoreNav a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:48px;padding:8px;border:1px solid #536785;border-radius:7px;text-align:center;text-decoration:none;color:#b2ceff;overflow-wrap:anywhere;font-size:16px}
+#longCoreNav a:focus-visible{outline:3px solid #80b6ff;outline-offset:2px}
