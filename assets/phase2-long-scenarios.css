@@ -58,3 +58,5 @@
 @media(max-width:440px){#rgConcept .regime-concept-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 
 #rgMarketDirectionCompare{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;white-space:normal;border:1px solid #42516b;border-radius:10px;padding:10px;margin:8px 0}#rgMarketDirectionCompare [data-regime-market-divergence]{font-weight:700}
+
+#lhInstitutionEvaluation,#lhInstitutionEvaluationOutput,#lhInstitutionEvaluation .wave-scroll{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;white-space:normal}#lhInstitutionEvaluation select{min-width:0;max-width:100%;min-height:44px}#lhInstitutionEvaluation .wave-scroll{overflow-x:auto}#lhInstitutionEvaluation table{min-width:1000px}
