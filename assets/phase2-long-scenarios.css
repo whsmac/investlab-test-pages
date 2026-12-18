@@ -45,3 +45,14 @@
 #lhInstitutionRevisionChart svg{display:block;width:100%;max-width:100%;height:auto}#lhInstitutionRevisionCompare .wave-scroll{overflow-x:auto}#lhInstitutionRevisionCompare table{min-width:900px}#lhInstitutionRevisionCompare th,#lhInstitutionRevisionCompare td{white-space:normal;overflow-wrap:anywhere}
 
 #lhInstitutionRevisionCompare .revision-overview table{min-width:420px}
+
+#rgConcept,#rgConceptOutput,#rgConceptDemoOutput,#rgStrategyTopics{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;white-space:normal}
+#rgConcept{padding:12px;border:1px solid #42516b;border-radius:12px;background:#17243a;margin:10px 0}
+#rgConcept .regime-concept-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+#rgConcept .regime-concept-grid>div{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;border:1px solid #52637d;border-radius:8px;padding:8px 4px;min-height:44px;box-sizing:border-box;overflow-wrap:anywhere}
+#rgConcept [data-regime-concept-selected=true]{color:#fff;background:#315d87;border:2px solid #9dc9ff;font-weight:700}
+#rgConceptDemoOutput{border:1px dashed #9e8559;border-radius:8px;padding:8px;background:#302b24}
+#rgConceptDemoOutput[hidden]{display:none}
+#rgConceptDemo{display:block;min-height:44px;max-width:100%;min-width:0}
+#rgStrategyTopics ul{padding-inline-start:22px}#rgStrategyTopics li{margin:4px 0}
+@media(max-width:440px){#rgConcept .regime-concept-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}

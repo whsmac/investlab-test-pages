@@ -61,3 +61,25 @@ export function reviewRegimeHistory(records,{ticker,asOf,methodVersion}={}){
  const evidenceComparison={previousAsOf:prev?.asOf??null,currentAsOf:latest?.asOf??null,comparable:evidenceChanges.filter(x=>['same-direction','changed-direction'].includes(x.status)).length,changed:evidenceChanges.filter(x=>x.status==='changed-direction').length,newlySupplied:evidenceChanges.filter(x=>x.status==='newly-supplied').length,noLongerSupplied:evidenceChanges.filter(x=>x.status==='no-longer-supplied').length,grounds:evidenceChanges,independentSourcesVerified:false,transitionSignalVerified:false};
  return {ticker,asOf,methodVersion,records:rows,latest,previous:prev,positionReview,evidence,evidenceComparison,counts,conflict,reviewState:!latest?'no-data':conflict?'conflicting-opinions':counts.missing?'incomplete-evidence':'supplied-opinions-only',suppliedCandidate:latest?.candidate??null,confirmedRegime:null,riskScore:latest?.riskScore??null,riskChange:change,riskDirection:change===null?null:direction(change),riskChangePerDay:rate,comparisonSpanDays:elapsed,latestAgeDays:latest?duration(latest.asOf,asOf):null,priorRiskChangePerDay:priorRate,rateChange:rate!==null&&priorRate!==null?rate-priorRate:null,observedCandidateStart:regimeStart,observedCandidateSpanDays:regimeStart?duration(regimeStart,latest.asOf):null,observedDirectionStart:directionStart,observedDirectionSpanDays:directionStart?duration(directionStart,latest.asOf):null,transitionObserved:!!(latest?.candidate&&prev?.candidate&&latest.candidate!==prev.candidate),transitionForecast:null,sourceVerified:false,modelEligible:false,operationalAlert:false};
 }
+
+ // Concept map of supplied research status, not a phase ordering, price curve or forecast.
+export const REGIME_STRATEGY_TOPICS=Object.freeze([
+ ['recovery-start','회복 초기','비축현금 활용 및 성장자산 확보'],
+ ['growth','성장기','보유자산의 수익성 극대화 연구'],
+ ['maturity','성숙기','자산배분 및 위험 집중도 검토'],
+ ['overheated','과열기','현금 비축 및 위험 대응계획 연구'],
+ ['slowing','둔화기','포트폴리오 손실 방어 전략 비교'],
+ ['recession','침체기','저가 매수 기회 및 기업 생존 가능성 연구'],
+ ['recovery-preparation','회복 준비기','추가 투자시점과 목표 보유수량 연구']
+].map(([id,label,topic])=>Object.freeze({id,label,topic})));
+export function buildRegimeConcept(review=null,{demo=null}={}){
+ req(demo===null||Object.hasOwn(REGIME_LABELS,demo),'개념도 시연 후보 오류');
+ const supplied=review?.positionReview?.latestCandidate??null,previous=review?.positionReview?.previousCandidate??null;
+ req(supplied===null||Object.hasOwn(REGIME_LABELS,supplied),'입력 국면 오류');
+ const candidate=demo??supplied,mode=demo!==null?'synthetic-demo':review?.latest?'supplied-record':'unavailable';
+ return {mode,candidate,previousCandidate:demo===null?previous:null,recordedAt:demo===null?review?.latest?.asOf??null:null,
+  categories:[...Object.entries(REGIME_LABELS).map(([id,label])=>({id,label,selected:id===candidate})),{id:'missing',label:'미확인',selected:candidate===null}],
+  riskDirection:demo===null?review?.riskDirection??null:null,riskChange:demo===null?review?.riskChange??null:null,
+  comparison:demo===null?review?.positionReview?.comparison??'unknown':'unknown',
+  actualPosition:null,marketDirection:null,futureTransition:null,phaseOrder:null,modelEligible:false,operationalAlert:false};
+}

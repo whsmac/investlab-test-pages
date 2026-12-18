@@ -1,8 +1,30 @@
-import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory} from '../analysis/phase2-regime-review.mjs';
+import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS} from '../analysis/phase2-regime-review.mjs';
 const $=id=>document.getElementById(id),fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const labels={improving:'개선',worsening:'악화',unchanged:'보합',mixed:'상충',missing:'미확보'};
 let records=[],epoch=0;
 const add=(p,tag,t)=>{const n=document.createElement(tag);n.textContent=t;p.append(n);return n;};
+
+const conceptRoot=document.createElement('section');conceptRoot.id='rgConcept';$('rgStatus').after(conceptRoot);
+const conceptHead=add(conceptRoot,'h3','중장기 시장 주기 · 현재 위치 개념도');
+const conceptDetail=add(conceptRoot,'div','');conceptDetail.id='rgConceptOutput';
+const demoLabel=add(conceptRoot,'label','화면 시연 (가상 후보, 실제 판단과 무관)');
+const demoSelector=add(demoLabel,'select','');demoSelector.id='rgConceptDemo';
+demoSelector.append(new Option('시연 안 함',''),...Object.entries(REGIME_LABELS).map(([id,label])=>new Option(label,id)));
+const demoRoot=add(conceptRoot,'div','');demoRoot.id='rgConceptDemoOutput';demoRoot.hidden=true;
+const strategy=add(conceptRoot,'div','');strategy.id='rgStrategyTopics';
+add(strategy,'h4','별도 7개 전략 연구 국면');
+add(strategy,'p','5개 판단 후보와 자동 대응하지 않습니다. 다음은 각 국면의 비교 연구 주제이며 매매 지시가 아닙니다.');
+const topics=add(strategy,'ul','');for(const t of REGIME_STRATEGY_TOPICS){const li=add(topics,'li',t.label+' · '+t.topic);li.dataset.regimeStrategyTopic=t.id;}
+function drawConcept(root,v){
+ root.replaceChildren();const demo=v.mode==='synthetic-demo',status=add(root,'p',demo?'가상 시연 · 실제 판단 미반영':v.mode==='supplied-record'?'마지막 입력 연구 후보 · '+v.recordedAt:'현재 시장 위치 미확인 · 자료 미연결');status.dataset.regimeConceptMode=v.mode;
+ const graph=add(root,'div','');graph.className='regime-concept-grid';graph.setAttribute('role','group');graph.setAttribute('aria-label',demo?'가상 후보 위치 개념도':'입력 후보 위치 개념도');
+ for(const c of v.categories){const cell=add(graph,'div',c.label+(c.selected?(demo?' · 시연 위치':' · '+(v.candidate===null?'미확정':'입력 위치')):''));cell.dataset.regimeConceptCategory=c.id;cell.dataset.regimeConceptSelected=String(c.selected);}
+ if(!demo){const direction=v.riskDirection?labels[v.riskDirection]+' · '+(v.riskChange>0?'+':'')+fmt(v.riskChange)+'점':'미확인';const prev=REGIME_LABELS[v.previousCandidate]??'미확인',now=REGIME_LABELS[v.candidate]??'미확인';
+ add(root,'p','입력 환경 변화 방향: '+direction).dataset.regimeConceptDirection=v.riskDirection??'missing';add(root,'p','직전 → 마지막 입력 후보: '+prev+' → '+now+' · '+(v.comparison==='changed-recorded-candidate'?'후보 변경 관측':v.comparison==='same-recorded-candidate'?'동일 후보 관측':'비교 보류'));
+ }else add(root,'p','시연은 국면 표시만 변경하며 위험점수·방향·전망을 만들지 않습니다.');
+ add(root,'p','분류 위치 개념도입니다. 배치는 순서·상대적 주가 높이·다음 단계 예측을 뜻하지 않으며 실제 시장 위치와 주가 방향은 미확정입니다.');
+}
+demoSelector.onchange=()=>{demoRoot.hidden=!demoSelector.value;if(demoRoot.hidden)demoRoot.replaceChildren();else drawConcept(demoRoot,buildRegimeConcept(null,{demo:demoSelector.value}));};
 function renderRegimePositions(root,r){
  const v=r.positionReview,section=add(root,'section','');section.id='rgPositionReview';
  add(section,'h3','시장 국면 관측 위치 (입력 연구기록)');
@@ -25,13 +47,13 @@ function renderRegimePositions(root,r){
  add(section,'p','큰 테두리 점: 마지막 입력. 분류 행은 순서나 높낮이의 의미가 없고 관측 사이 경과를 이어 그리지 않습니다. 미확인도 별도 행에 표시합니다. 실제 지수·위험점수 그래프와 별개입니다.');
 }
 function render(){
- const root=$('rgResult');root.replaceChildren();$('rgStatus').textContent='현재 시장 국면 판단 보류 · 검증 자료 미연결';
+ const root=$('rgResult');root.replaceChildren();drawConcept(conceptDetail,buildRegimeConcept());$('rgStatus').textContent='현재 시장 국면 판단 보류 · 검증 자료 미연결';
  const method=$('rgMethod').value,ticker=$('rgTicker').value;
  if(!records.length||!method)return;
  try{
  const r=reviewRegimeHistory(records,{ticker,methodVersion:method,asOf:new Date().toISOString()});
  if(!r.latest){$('rgStatus').textContent='해당 조건의 확보 기록 없음';return;}
- $('rgStatus').textContent='입력 연구판단 · '+r.latest.asOf+' · '+method+' · 실제 시장 국면 미확정';
+ $('rgStatus').textContent='입력 연구판단 · '+r.latest.asOf+' · '+method+' · 실제 시장 국면 미확정';drawConcept(conceptDetail,buildRegimeConcept(r));
  add(root,'h3','입력 국면 후보: '+(REGIME_LABELS[r.suppliedCandidate]??'미확인'));
  renderRegimePositions(root,r);
  add(root,'p','검토 기준 '+r.asOf+' · 마지막 입력 판단 이후 '+fmt(r.latestAgeDays)+'일 경과 · 점수 비교 간격 '+fmt(r.comparisonSpanDays)+'일 · 오래된 입력도 현재 시장 판단으로 승격하지 않습니다.');
@@ -71,7 +93,7 @@ function render(){
  const hist=add(history,'div','');hist.className='regime-scroll';
  const ht=add(hist,'table',''),hh=add(add(ht,'thead',''),'tr','');for(const v of ['기록일','입력 국면','입력 위험점수'])add(hh,'th',v);
  const hb=add(ht,'tbody','');for(const rec of r.records.filter(x=>Date.parse(x.asOf)>=start.getTime()).reverse()){const tr=add(hb,'tr','');for(const v of [rec.asOf,REGIME_LABELS[rec.candidate]??'미확인',fmt(rec.riskScore)])add(tr,'td',v);}
- }catch(e){root.replaceChildren();$('rgStatus').textContent='검토 보류: '+e.message;}
+ }catch(e){root.replaceChildren();drawConcept(conceptDetail,buildRegimeConcept());$('rgStatus').textContent='검토 보류: '+e.message;}
 }
 function updateMethods(){const methods=[...new Set(records.filter(r=>r.ticker===$('rgTicker').value).map(r=>r.methodVersion))].sort();$('rgMethod').replaceChildren(new Option('판단 방법 선택',''),...methods.map(m=>new Option(m,m)));if(methods.length===1)$('rgMethod').value=methods[0];render();}
 function clear(){++epoch;records=[];$('rgFile').value='';updateMethods();}

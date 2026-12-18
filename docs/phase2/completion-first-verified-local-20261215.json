@@ -6474,6 +6474,52 @@
       "remaining": [
         "Actual original records, publication/rights/calendar independent validation and empirical lead-lag research remain separate. 22-36 partial only: actual leading change, pre-/post-decline and INVESTLAB anticipation remain unverified."
       ]
+    },
+    {
+      "id": "22-43",
+      "original": "중장기 시장 주기상 현재 위치 시각화",
+      "scope": "Approved source-22-43-51-response.md archive e9a64837146ea4385b7c68bc13b6221446610b2e blob 8987a6e9363a37eab7695328926bef154d7ba815 sections 1,2,5,6. Top-of-page conceptual categorical position distinct from prior historical record and market price, five supplied candidates plus unknown, latest input and previous comparison, input risk direction, separately selectable five-state synthetic display demo with no effect on real data or model. No ordered cycle or automatic classification. Exact local visualization complete.",
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-regime-review.mjs",
+          "blob": "23f7d54bcc072ec22da34d8ba0adc9f5f8ee2f76"
+        },
+        {
+          "path": "src/ui/phase2-regime-panel.mjs",
+          "blob": "403b9f69318ca33d9b8bf280a2f5da953470eedb"
+        },
+        {
+          "path": "tests/phase2-regime-review.test.mjs",
+          "blob": "3971eb38d0b83dac6e52b59adcded79b5bb7021b"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "deaf3762b5217c7a543c4e4c52f846a481db7cbf"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "8d25ea7c35ed34596647853d79b566850b7d6058"
+        },
+        {
+          "path": "docs/phase2/research/residual-813-regime-current-concept-20261218.md",
+          "blob": "998c02fc2b1ba1b0a71f8d30edb867bde3571d21"
+        }
+      ],
+      "ci": {
+        "runId": 50258885296,
+        "jobId": 155012280645,
+        "test": "Exact candidate 983cbf0988befb20f2feb187d1fccb504d03e628; 9 unit tests, one full actual-page Chromium suite across 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Automatic validated regime classification, actual market state, actual risk scores, transition and empirical validation remain pending under separate 22-44,45,47,49,50."
+      ]
     }
   ],
   "pending": [
@@ -6506,11 +6552,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 143,
+    "developmentCompletionVerified": 144,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 143,
-      "B": 157,
+      "A": 144,
+      "B": 156,
       "C": 187,
       "D": 48
     }
@@ -15369,6 +15415,52 @@
       },
       "remaining": [
         "Actual independent institution publication history, pre-/post-decline timing, lead-lag, comparative accuracy and INVESTLAB advance revision prediction remain unverified. 813 next: top-level non-ordered conceptual market position with separate synthetic display demo and seven research topics."
+      ]
+    },
+    {
+      "ids": [
+        "22-44",
+        "22-45"
+      ],
+      "stage": "D5",
+      "scope": "Separate five supplied current-state categories and seven approved strategy research topics, no automatic mapping; input risk direction displayed independently of price and demo.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-regime-review.mjs",
+          "blob": "23f7d54bcc072ec22da34d8ba0adc9f5f8ee2f76"
+        },
+        {
+          "path": "src/ui/phase2-regime-panel.mjs",
+          "blob": "403b9f69318ca33d9b8bf280a2f5da953470eedb"
+        },
+        {
+          "path": "tests/phase2-regime-review.test.mjs",
+          "blob": "3971eb38d0b83dac6e52b59adcded79b5bb7021b"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "deaf3762b5217c7a543c4e4c52f846a481db7cbf"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "8d25ea7c35ed34596647853d79b566850b7d6058"
+        },
+        {
+          "path": "docs/phase2/research/residual-813-regime-current-concept-20261218.md",
+          "blob": "998c02fc2b1ba1b0a71f8d30edb867bde3571d21"
+        }
+      ],
+      "ci": {
+        "runId": 50258885296,
+        "jobId": 155012280645,
+        "test": "Exact candidate 983cbf0988befb20f2feb187d1fccb504d03e628; 9 unit tests, one full actual-page Chromium suite across 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual data validated classification and risk score. Next 814: local price and supplied risk direction paired comparison, no source/availability or causal claim."
       ]
     }
   ],

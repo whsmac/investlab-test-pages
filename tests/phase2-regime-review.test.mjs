@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {reviewRegimeHistory,readRegimePacket,REGIME_GROUNDS} from '../src/analysis/phase2-regime-review.mjs';
+import {reviewRegimeHistory,readRegimePacket,REGIME_GROUNDS,buildRegimeConcept,REGIME_STRATEGY_TOPICS} from '../src/analysis/phase2-regime-review.mjs';
 const date=d=>'2024-01-'+String(d).padStart(2,'0')+'T12:00:00Z';
 const row=(d,score,candidate='growth',extra={})=>({id:'r'+d,ticker:'NDX',asOf:date(d),methodVersion:'fixture-v1',candidate,riskScore:score,evidence:[],...extra});
 const options={ticker:'NDX',asOf:date(30),methodVersion:'fixture-v1'};
@@ -42,4 +42,12 @@ test('categorical position chronology has explicit unknown, no bridging, no infe
  assert.equal(view([]).positionReview.points.length,0);
  const old=row(1,2,'growth',{asOf:'2021-01-01T12:00:00Z'});const recent=view([old,row(11,25,'slowing')]).positionReview;assert.equal(recent.points.length,1);
  for(const x of [a,recent]){assert.equal(x.actualPosition,null);assert.equal(x.marketDirection,null);assert.equal(x.futureTransition,null);}
+});
+
+test('813 conceptual location and change direction do not imply ordered cycle or actual market conclusion',()=>{
+ const unknown=buildRegimeConcept();assert.equal(unknown.mode,'unavailable');assert.equal(unknown.categories.filter(c=>c.selected)[0].id,'missing');
+ const r=view([row(1,25,'growth'),row(11,65,'slowing')]),c=buildRegimeConcept(r);assert.equal(c.candidate,'slowing');assert.equal(c.previousCandidate,'growth');assert.equal(c.riskDirection,'worsening');assert.equal(c.riskChange,40);assert.equal(c.comparison,'changed-recorded-candidate');assert.equal(c.categories.filter(x=>x.selected).length,1);
+ const d=buildRegimeConcept(r,{demo:'recovery'});assert.equal(d.mode,'synthetic-demo');assert.equal(d.candidate,'recovery');assert.equal(d.riskDirection,null);assert.equal(d.recordedAt,null);assert.equal(d.previousCandidate,null);assert.equal(r.suppliedCandidate,'slowing');
+ for(const x of [c,d,unknown]){assert.equal(x.phaseOrder,null);assert.equal(x.actualPosition,null);assert.equal(x.marketDirection,null);assert.equal(x.futureTransition,null);assert.equal(x.modelEligible,false);}
+ assert.equal(REGIME_STRATEGY_TOPICS.length,7);assert.equal(new Set(REGIME_STRATEGY_TOPICS.map(t=>t.id)).size,7);assert.throws(()=>buildRegimeConcept(null,{demo:'bogus'}));
 });
