@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,describeCashReserveFormation,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
+import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,describeCashReserveFormation,describeAllocationGoalFit,STRATEGY_IDS} from '../src/analysis/phase2-allocation-strategies.mjs';
 const p=(growth,defensive=0,leveraged=0)=>({growth,defensive,leveraged});
 const input={ticker:'NDX',baseDate:'2024-01-31',months:3,assets:p(600,100,100),cash:200,reserveFloor:100,goalPct:5,lossLimitPct:30,buyAsset:'growth',plan:[0,0,0],scenarios:{optimistic:[p(20),p(30),p(40)],base:[p(-20),p(-50),p(0)],pessimistic:[p(-20),p(-50),p(-60)]}};
 const config={fixedCashPct:20,riskCashPct:{low:10,neutral:20,high:50},riskStates:{optimistic:['unknown','unknown','unknown'],base:['low','unknown','high'],pessimistic:['high','high','high']},dipThresholds:[15,40],mixWeights:{growth:40,defensive:30,leveraged:10,cash:20},rebalanceEvery:1};
@@ -119,4 +119,22 @@ test('809 floor-bound no accumulation and zero-price later change unknown; fee v
  const z=describeCashReserveFormation(compareAllocationStrategies(zero,config)).paths.find(x=>x.scenario==='base');eq(z.rows[0].selectedAssetChangePct,-100);assert.equal(z.rows[1].selectedAssetChangePct,null);assert.equal(z.rows[1].risingReserveObserved,null);
  const net=compareAllocationFeePaths(input,config,{feePct:2,consent:true}),f=describeCashReserveFormation(net);assert.equal(f.transactionCostsIncluded,true);
  for(const p of f.paths)for(const x of p.rows)eq(x.cashChange,x.cashAfter-x.cashBefore);
+});
+
+test('810 goal and observed loss constraint matrix distinguishes goal-only, loss-only and both, exact limit',()=>{
+ const g=describeAllocationGoalFit(compareAllocationStrategies(input,config)),h=g.rows.find(x=>x.strategy==='hold');
+ assert.equal(g.months,3);assert.equal(g.goalPct,5);assert.equal(g.lossLimitPct,30);assert.deepEqual(g.rows.map(x=>x.strategy),STRATEGY_IDS);
+ assert.deepEqual(h.paths.map(x=>x.status),['both','loss-only','neither']);assert.equal(h.bothCount,1);assert.equal(h.goalCount,1);assert.equal(h.lossWithinCount,2);
+ eq(h.paths[1].goalShortfallPct,5);eq(h.paths[1].lossExcessPct,0);eq(h.paths[2].lossExcessPct,6);eq(h.worstGoalShortfallPct,41);eq(h.worstLossExcessPct,6);
+ const d=g.rows.find(x=>x.strategy==='dip-staged');assert.equal(d.paths[1].status,'both');const tighter=describeAllocationGoalFit(compareAllocationStrategies({...input,lossLimitPct:29},config));assert.equal(tighter.rows.find(x=>x.strategy==='dip-staged').paths[1].status,'goal-only');assert.equal(g.probability,null);assert.equal(g.recommendation,null);assert.equal(g.observedDrawdownOnly,true);
+});
+test('810 evaluates fee-adjusted path independently, rejects absent or inconsistent input, does not rank',()=>{
+ const gross=describeAllocationGoalFit(compareAllocationStrategies(input,config));
+ const net=describeAllocationGoalFit(compareAllocationFeePaths(input,config,{feePct:2,consent:true}));
+ assert.equal(gross.transactionCostsIncluded,false);assert.equal(net.transactionCostsIncluded,true);assert.equal(net.feePct,2);assert.equal(net.rows.find(x=>x.strategy==='dip-staged').paths[1].goalMet,false);
+ const result=compareAllocationStrategies(input,config);
+ assert.throws(()=>describeAllocationGoalFit({...result,results:result.results.slice(0,2)}));
+ const bad=structuredClone(result);bad.results[0].strategies[0].goalMet=false;assert.throws(()=>describeAllocationGoalFit(bad));
+ assert.throws(()=>describeAllocationGoalFit(compareAllocationFeeSensitivity(input,config,{feePct:1,consent:true})));
+ for(const months of [3,6,12,24,36])assert.equal(describeAllocationGoalFit(compareAllocationStrategies({...input,months},config)).months,months);
 });

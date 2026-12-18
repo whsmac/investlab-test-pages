@@ -6332,6 +6332,52 @@
         "result": "success",
         "allJobsSuccess": true
       }
+    },
+    {
+      "id": "22-32",
+      "original": "사용자별 투자목표 및 허용 손실을 고려한 전략 연구",
+      "scope": "Approved source-22-21-32-response.md archived e9a64837146ea4385b7c68bc13b6221446610b2e blob a42ee6f207c31824edcda3aa3566eacceb3c0600 sections 6/7. User-controlled hypothetical investment duration (3/6/12/24/36 months), period cumulative return goal, allowable observed drawdown, six strategies and three paths. Matrix distinguishes both/goal only/drawdown only/neither, each path numerical shortfall and excess percentage points and counts, comparison of independently recomputed optional fee-inclusive path vs gross; static fee sensitivity is excluded from drawdown claims. Exact threshold verified; no ranking, recommendations, probabilities, actual holdings, orders, actual risk or interval drawdown. Fulfills explicitly local comparison feature; actual personal data and historical strategy evidence remain separate.",
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-allocation-strategies.mjs",
+          "blob": "fad8858ec7fd238688266c14f76ec552bc2aa08d"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "8491f2f972805e2a71307926084a9c2ca72dd7d1"
+        },
+        {
+          "path": "tests/phase2-allocation-strategies.test.mjs",
+          "blob": "f2a1dce5767a73d97590546525cfac61b163e680"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "72cf70487fa6d426c0a393bae152b1ebf56b98f6"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "a42748dcc9265262df9eb77b64349c7db8e378bd"
+        },
+        {
+          "path": "docs/phase2/research/residual-810-goal-loss-constraint-20261218.md",
+          "blob": "3378c4315365e1b21add1d7b48361464f3044cb2"
+        }
+      ],
+      "ci": {
+        "runId": 50256395687,
+        "jobId": 155003909402,
+        "test": "Exact candidate 9458fb0ede26cb4ea097fc43f32e0ff675785a8e; 16 unit (2 new plus prior 14), 1 full actual-page Chromium suite across 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual user-supplied personal portfolio access, market path and intraperiod drawdown, source rights, operational acceptance and 22-29/31 actual performance research remain pending."
+      ]
     }
   ],
   "pending": [
@@ -6364,12 +6410,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 140,
+    "developmentCompletionVerified": 141,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 140,
+      "A": 141,
       "B": 159,
-      "C": 188,
+      "C": 187,
       "D": 48
     }
   },
@@ -15136,6 +15182,52 @@
       },
       "remaining": [
         "Actual index price research held by source rights record 280. No new external collection, actual account, DB, model or operation. Next 810: assess exact 22-32 local investment goal and allowed drawdown comparative review across all scenario paths; distinguish real investor data and operational gates."
+      ]
+    },
+    {
+      "ids": [
+        "22-29",
+        "22-31"
+      ],
+      "stage": "D5",
+      "scope": "810 hypothetical goal/maximum observed loss comparison across six strategies, fee scenario re-run separated. Exact local 22-32 separately verified; real multiple-cycle strategy evidence remains incomplete.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-allocation-strategies.mjs",
+          "blob": "fad8858ec7fd238688266c14f76ec552bc2aa08d"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "8491f2f972805e2a71307926084a9c2ca72dd7d1"
+        },
+        {
+          "path": "tests/phase2-allocation-strategies.test.mjs",
+          "blob": "f2a1dce5767a73d97590546525cfac61b163e680"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "72cf70487fa6d426c0a393bae152b1ebf56b98f6"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "a42748dcc9265262df9eb77b64349c7db8e378bd"
+        },
+        {
+          "path": "docs/phase2/research/residual-810-goal-loss-constraint-20261218.md",
+          "blob": "3378c4315365e1b21add1d7b48361464f3044cb2"
+        }
+      ],
+      "ci": {
+        "runId": 50256395687,
+        "jobId": 155003909402,
+        "test": "Exact candidate 9458fb0ede26cb4ea097fc43f32e0ff675785a8e; 16 unit (2 new plus prior 14), 1 full actual-page Chromium suite across 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source rights hold maintained. Next 811: 22-33 common-date chart with observed segments, historical supplied forecasts and explicitly non-interpolated scenario endpoints; independent layer controls."
       ]
     }
   ],

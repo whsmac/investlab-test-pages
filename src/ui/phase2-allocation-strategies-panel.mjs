@@ -1,4 +1,4 @@
-import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,describeCashReserveFormation,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
+import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,describeCashReserveFormation,describeAllocationGoalFit,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 import {readPortfolioPathInputs} from './phase2-portfolio-paths-panel.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -39,6 +39,16 @@ function render(){clear();try{
  const body=table(d,['경과 월','가상 자산 가격 변화 %','매매 전 평가액 변화 원','매매 전 현금 원','매매 후 현금 원','현금 증감 원','보유 유지 현금 원','일정비율 평가액 원','보유 유지 평가액 원','상승·비축 관측']);
  for(const x of q.rows){const tr=add(body,'tr');tr.dataset.reserveMonth=String(x.month);for(const v of [x.month,fmt(x.selectedAssetChangePct),fmt(x.preTradeValueChange,2),fmt(x.cashBefore,2),fmt(x.cashAfter,2),fmt(x.cashChange,2),fmt(x.holdCash,2),fmt(x.fixedValue,2),fmt(x.holdValue,2),x.risingReserveObserved===null?'미확인':x.risingReserveObserved?'상승 및 현금 증가':'해당 없음'])add(tr,'td',String(v));}}
  add(reserve,'p','현금 증가 또는 감소는 입력 경로에서 관측된 가상 재배분이며 미래 수익, 실제 고점, 추천 비중 또는 자동매매를 뜻하지 않습니다.');
+ const goal=add(root,'details');goal.id='asGoalFit';add(goal,'summary','투자기간·목표수익률·허용낙폭 동시 비교');
+ const statusNames={both:'둘 다 충족','goal-only':'목표만 충족','loss-only':'낙폭만 범위 이내',neither:'둘 다 미충족'};
+ for(const sample of net?[r,net]:[r]){
+  const x=describeAllocationGoalFit(sample),section=add(goal,'section');section.dataset.goalMode=x.transactionCostsIncluded?'cost':'gross';
+  add(section,'h4',x.transactionCostsIncluded?'가상 비용 반영 ('+fmt(x.feePct,4)+'%)':'비용 차감 전');
+  add(section,'p','투자기간 '+x.months+'개월 · 기간 전체 목표수익률 '+fmt(x.goalPct)+'% · 허용 관측낙폭 '+fmt(x.lossLimitPct)+'%');
+  const matrix=table(section,['전략','낙관','기준','비관','동시 충족 경로 수','목표 충족 경로 수','낙폭 범위 경로 수','최대 목표 부족 %p','최대 낙폭 초과 %p']);
+  for(const a of x.rows){const tr=add(matrix,'tr');tr.dataset.goalStrategy=a.strategy;add(tr,'td',labels[a.strategy]);for(const z of a.paths){const td=add(tr,'td');td.dataset.goalScenario=z.scenario;add(td,'strong',statusNames[z.status]);add(td,'p','수익률 '+fmt(z.finalReturnPct)+'% · 관측낙폭 '+fmt(z.observedDrawdownPct)+'%');add(td,'p','목표 부족 '+fmt(z.goalShortfallPct)+'%p · 낙폭 초과 '+fmt(z.lossExcessPct)+'%p');}for(const v of [a.bothCount+'/'+x.pathCount,a.goalCount+'/'+x.pathCount,a.lossWithinCount+'/'+x.pathCount,fmt(a.worstGoalShortfallPct),fmt(a.worstLossExcessPct)])add(tr,'td',v);}
+ }
+ add(goal,'p','입력한 가상 경로 3개 중 조건을 충족한 개수이며 실제 발생확률·미래 수익률·추천 전략이 아닙니다. 관측점 사이 낙폭은 계산하지 않았고 목표는 연환산하지 않은 입력 기간 전체 수익률입니다.');
  $('asStatus').textContent='6개 가상 전략 비교 · 실제 위험수준/계좌/주문 미연결 · 관측점 사이 낙폭 미확인';
  }catch(e){$('asStatus').textContent='계산 보류: '+e.message;}}
 $('portfolioPaths').addEventListener('input',clear);$('portfolioPaths').addEventListener('change',clear);
