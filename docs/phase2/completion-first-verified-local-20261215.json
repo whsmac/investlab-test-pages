@@ -13992,6 +13992,51 @@
       "remaining": [
         "Actual source/rights and producer verification, real collaboration, model use and operational acceptance pending."
       ]
+    },
+    {
+      "ids": [
+        "25-37"
+      ],
+      "stage": "D9",
+      "scope": "794 optional exact saved meeting report 10 long scenario reference for local follow-up task; unique per meeting and consistent ticker with event/contribution, fixed ID/date/horizon/cutoff/assumptions and report version marker in draft and subsequent evidence, archive rebuild from exact frozen report rejects tampered fields, period briefing optional reference, historic archives unchanged; no raw research claim or actual model/publication.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "29ff64643b2c34454225ffa91e14e93fee6c5933"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "50a3e78d93c435b77d08c9124246d9ae50712b47"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "1ba567a03b637372513d3b637070c4c58a0c3351"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "e00f1a9b4458addab1dfb502ce6a109f4594eebe"
+        },
+        {
+          "path": "tests/report-long-scenario-context.browser.test.mjs",
+          "blob": "5d99291c694d8ac687b57072669ed922d6898e24"
+        },
+        {
+          "path": "docs/phase2/research/residual-794-meeting-long-scenario-task-20261218.md",
+          "blob": "476935c60d329621a63ff8ec7e52fd2cc2a0052d"
+        }
+      ],
+      "ci": {
+        "runId": 50216096286,
+        "jobId": 154872061739,
+        "test": "Exact candidate 208ea832f4d2b47923497a2689839336f4ec7332; 39 unit + 4 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source/rights, actual shared meetings and task outcomes, real report and operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
