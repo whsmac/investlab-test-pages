@@ -145,25 +145,21 @@ test('819 actual seven research pages: scoped primary mobile controls 17px / 48p
   const c=await browser.newContext({viewport:{width,height:850},hasTouch:true,serviceWorkers:'block'});
   try{
    await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
-   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+   const p=await c.newPage(),errors=[],problems=[];p.on('pageerror',e=>errors.push(e.message));
    for(const [file,ids] of Object.entries(targets)){
     await p.goto(origin+'/'+file);
     const metrics=await p.evaluate(ids=>ids.map(id=>{const el=document.getElementById(id);if(!el)return {id,missing:true};const s=getComputedStyle(el),rect=el.getBoundingClientRect();return {id,font:parseFloat(s.fontSize),minHeight:parseFloat(s.minHeight),h:rect.height,w:rect.width,visible:rect.width>0&&rect.height>0&&s.display!=='none'&&s.visibility!=='hidden',isButton:el.tagName==='BUTTON',inside:!!el.closest('.phase2-content')};}),ids);
     for(const v of metrics){
-     assert.equal(v.missing,undefined,file+' missing '+v.id);
-     assert.equal(v.inside,true,file+' scope '+v.id);
-     assert.ok(v.font>=17,file+' '+width+' font '+v.id+' '+v.font);
-     assert.ok(v.minHeight>=48,file+' '+width+' minHeight '+v.id+' '+v.minHeight);
-     if(v.visible){assert.ok(v.h>=47.9,file+' '+width+' box '+v.id+' '+v.h);if(v.isButton)assert.ok(v.w>=43.9,file+' button width '+v.id+' '+v.w);}
+     if(v.missing||!v.inside||!(v.font>=17)||!(v.minHeight>=48)||(v.visible&&(!(v.h>=47.9)||(v.isButton&&!(v.w>=43.9)))))problems.push({file,width,...v});
     }
     assert.ok(metrics.some(v=>v.visible),file+' no rendered primary control');
-    if(file==='knowledge-center.html'){const draft=metrics.find(v=>v.id==='skBody');assert.ok(draft.font>=18&&draft.minHeight>=132,'large existing draft preserved');}
+    if(file==='knowledge-center.html'){const draft=metrics.find(v=>v.id==='skBody');if(!(draft.font>=18&&draft.minHeight>=132))problems.push({file,width,...draft,reason:'compose textarea'});const quick=await p.locator('#quickDraftBody').evaluate(e=>({font:parseFloat(getComputedStyle(e).fontSize),minHeight:parseFloat(getComputedStyle(e).minHeight)}));if(!(quick.font>=18&&quick.minHeight>=132))problems.push({file,width,...quick,reason:'existing quick private draft'});}
     if(file==='market-inflection-research.html'){
      const label=p.locator('#eventDiscovery .ed-controls label').first();assert.equal(await label.evaluate(e=>parseFloat(getComputedStyle(e).fontSize)),17);
      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
     }
    }
-   assert.deepEqual(errors,[]);
+   assert.deepEqual(errors,[]);assert.deepEqual(problems,[]);
   }finally{await c.close();}
  }}finally{await browser.close();}
 });
