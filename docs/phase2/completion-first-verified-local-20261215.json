@@ -13759,6 +13759,59 @@
       "remaining": [
         "Actual 09/10/12 producers, exact original calculation settings/data version and independent source/availability, production user acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-60"
+      ],
+      "stage": "D9",
+      "scope": "789 explicit local 12 individual case summary download from synthetic regime review and separate source packet comparison; exact ID/version, all case summary fields and observations, missing/incomplete/conflict separated; exact matched revision expanded only on explicit click, existing display cap, filter/source/consent reset; fixed anchor carries no identifiers or values.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/forecast-case-reference-review.mjs",
+          "blob": "a958e08af7c56ff24a9d11808a84c8cfaa251e60"
+        },
+        {
+          "path": "src/ui/forecast-case-reference-panel.mjs",
+          "blob": "ea6d030a3b7fd392b4799496fd0e4ba0855daf83"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "3cee3d8f29f3703edc30a1433680d3e2183a5e21"
+        },
+        {
+          "path": "src/ui/common-regime-context-panel.mjs",
+          "blob": "aa5284bc1def096b0c53160f7d6780863bdb61e6"
+        },
+        {
+          "path": "tests/forecast-case-reference-review.test.mjs",
+          "blob": "ea6eaccbfd0af1ae6f088b23489b05544b994a2c"
+        },
+        {
+          "path": "tests/forecast-case-reference-review.browser.test.mjs",
+          "blob": "40671f21c59bc218d21dc6156ad736671971700c"
+        },
+        {
+          "path": "tests/regime-case-detail.browser.test.mjs",
+          "blob": "c80184a612f60b61f791bade122ff390d95f7238"
+        },
+        {
+          "path": "docs/phase2/research/residual-789-forecast-case-recall-20261218.md",
+          "blob": "550c23068716246b232777c9f159ecd6938f0fa5"
+        }
+      ],
+      "ci": {
+        "runId": 50213710887,
+        "jobId": 154864211546,
+        "test": "Exact corrected candidate 46c0406342110e13167d73911d0c95b2ddb4c579; 40 unit + 9 actual-page Chromium tests passed, 0 failed/skipped. First candidate had three browser failures for query reset, corrected and rerun.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual producer, original full path identity, independent timestamps/issuance/source and user/operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
