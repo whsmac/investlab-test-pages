@@ -16,6 +16,11 @@ export function reportCopyText(raw,{consent=false}={}){
  for(const f of r.references)lines.push('기존 합성 전망 참고: '+f.ticker+' · '+f.asOf+' · '+f.horizon+'후보 관측일 · '+f.model+' · '+fmt(f.historicalMedianPct)+'% · 사례 '+f.matchCount);
  if(r.marketContext){
   const m=readReportMarketContext(r.marketContext,{start:r.start,end:r.end,asOf:r.asOf,consent:true});
+  if(m.longScenarios.length){
+   lines.push('10. 보존 가상 전망 참조 · 실제 전망 아님');
+   for(const x of m.longScenarios){const c=x.context;lines.push(c.ticker+' · '+c.id+' · '+c.baseDate+' · '+c.months+'개월 · UTC 기준 '+c.cutoff,'당시 지수 가정: 낙관 '+fmt(c.indexAssumptions.optimistic)+'% · 기준 '+fmt(c.indexAssumptions.base)+'% · 비관 '+fmt(c.indexAssumptions.pessimistic)+'%');for(const r of x.rows)lines.push('연구 '+r.researchId+' v'+r.version+' · '+(r.disposition==='used'?'활용 선언':'미활용 선언')+' · 당시 선언 근거 '+r.evidenceCount+'건');}
+   lines.push('최신 연구기록 미연결 · 실제 발행·원문 미검증 · 자동 전망 수정 없음','');
+  }
   lines.push('11/12. 이벤트 및 예측성과 · 전체 표본·독립 검증 미확인');
   for(const c of m.coverage)lines.push('입력 범위: '+c.ticker+' '+c.mode+' '+c.from+' ~ '+c.to);
   for(const e of m.events)lines.push(e.ticker+' '+e.id+' '+e.kind+' · 관측 '+e.date+' · 확인 '+e.confirmationDate);

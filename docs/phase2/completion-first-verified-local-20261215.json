@@ -13857,6 +13857,55 @@
       "remaining": [
         "Latest notebook comparison requires separate file; actual original producer, rights/source/time verification and user/operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-37"
+      ],
+      "stage": "D9",
+      "scope": "791 optional existing 10 synthetic forecast-reference archives in shared report marketContext, 12 max in 1MB; UTC base in period, KST cutoff through end, unique declared reference, original snapshots preserved per report version, legacy 11/12 unchanged; UI/copy/print summary only, full JSON preservation explicit warning. No separate forecast analysis.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-market-context.mjs",
+          "blob": "3bdaeefa4933d392c9ce7139a0c01182ee1eb1af"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "1644cb4f7dcb32897e1ae98aa063a15126520b53"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "19c84138e40cb3c9a9828bd3620e8314aa2f6973"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "681bb72a21ab398e175b32aa0636f7211935454e"
+        },
+        {
+          "path": "tests/shared-report-market-context.test.mjs",
+          "blob": "4926f42b24e6b37348ca7feb80ad92de0598f8d4"
+        },
+        {
+          "path": "tests/report-long-scenario-context.browser.test.mjs",
+          "blob": "b62cd8c2e607141b7cdabc015bebcd76d4b9011b"
+        },
+        {
+          "path": "docs/phase2/research/residual-791-report-long-context-20261218.md",
+          "blob": "f69ca2641716d014105b2edde3fc91af09e8cec8"
+        }
+      ],
+      "ci": {
+        "runId": 50214522075,
+        "jobId": 154866863798,
+        "test": "Exact candidate 76acb227cb4dbf5b8bbdce83206e43ccb4dc8bfa; 32 unit + 4 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source/rights and producer validation, latest research/forecast updates, actual reporting, physical printing and user/operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
