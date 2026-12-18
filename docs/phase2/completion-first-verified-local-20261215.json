@@ -14375,6 +14375,57 @@
         "Actual forecast/risk levels, research source authenticity, actual industry environment empirical validation and operational acceptance remain pending.",
         "Next 800: prioritize 22-14 cash allocation simulation actual-page exact local acceptance; compare distinct 22-12/13/15 actual portfolio/path requirements; afterward 22-6/7 structure/earnings research."
       ]
+    },
+    {
+      "ids": [
+        "22-6",
+        "22-7"
+      ],
+      "stage": "D5",
+      "scope": "801 approved source-22-1-20-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob 77a4741c1285228048c33d6ccc6576f5ba43a51e sections 3/9. Added 3/6/12 month historical same-UTC-clock comparison for 9 structural domains from the existing 16/40 registry, exact point-in-time declared vintage and age, earlier-cutoff availability, month-end clamp and 2000 floor; same-observation revisions separated from period change, zero distinct from missing; 9-domain new comparisons explicitly exclude VIX/VXN/volatility. Existing A-01 macro/SEC research summaries inspected, no new actual raw data or empirical reproduction; no independent source verification or model/risk signal.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-structural-period-compare.mjs",
+          "blob": "8e1b3e192deaa297fcbf13efbfbecdba8f207835"
+        },
+        {
+          "path": "src/analysis/phase2-long-scenarios.mjs",
+          "blob": "5efce6fb81aaf36718f5bd5016e5da5d21667888"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "734337ec119fa9c893aa8c79b4c170edba0e705b"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "62934665fb93a4a102055a8da9fa79391f055852"
+        },
+        {
+          "path": "tests/phase2-structural-period-compare.test.mjs",
+          "blob": "9a801c18254835c81b28b3c08833bca73301f936"
+        },
+        {
+          "path": "tests/structural-period-compare.browser.test.mjs",
+          "blob": "d0fbfdc95fa5db86693b8364a17b5e24ee359641"
+        },
+        {
+          "path": "docs/phase2/research/residual-801-structural-periods-20261218.md",
+          "blob": "3e9305eef2837aaa85cbbb39171ed28ebea057b7"
+        }
+      ],
+      "ci": {
+        "runId": 50226828280,
+        "jobId": 154907237703,
+        "test": "Exact candidate a31c531f07147313ab0cf8a5865ed9724bd687c6; 23 unit and 3 actual-page Chromium at 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual verified historical vintages, source authenticity and rights, complete structural cross-domain evidence and company earnings projection-versus-results/AI profitability research pending.",
+        "Next 802: 22-7 exact comparable-quarter forecast-vs-actual research and review of revised/missing records; A-01 only, no new collection or actual model."
+      ]
     }
   ],
   "routingReconciliation": {
