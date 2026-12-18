@@ -88,6 +88,19 @@ riskFile.onchange=async()=>{
   const covered=r.domains.filter(d=>d.availableForReview>0).length;
   const summary=riskAdd(riskOutput,'p','검토 가능 지표 '+totals.available+'/'+totals.expected+' · 오래된 자료 '+totals.stale+' · 미확보 '+totals.missing+' · 검토 가능 지표가 있는 분야 '+covered+'/'+r.domains.length);summary.dataset.longRiskCoverage='true';
   riskAdd(riskOutput,'p','자료 충족도이며 위험 수준이나 전망 신뢰도 점수가 아닙니다. 기존 10영역 요약과 별도로 확정 16개 위험분야·40개 핵심지표를 표시하며 두 집계를 합산하지 않습니다.');
+  const structural=riskAdd(riskOutput,'details','');structural.id='lsStructuralPeriods';riskAdd(structural,'summary','3·6·12개월 전 구조적 경제·기업 지표 비교');
+  riskAdd(structural,'p','기존 16개 분야 중 경제·통화/유동성·기업실적/신용·고평가·금융위험 관련 9개 분야만 비교합니다. 각 과거 기준시각 당시 이용 가능하다고 선언된 관측과 현재 관측을 비교하며 같은 관측일의 수정은 기간 변화로 계산하지 않습니다. 원시 변화는 위험의 개선/악화 또는 예측 신호가 아닙니다.');
+  const sl=riskAdd(structural,'label','비교 기간 '),sel=riskAdd(sl,'select','');sel.id='lsStructuralMonths';
+  for(const item of r.structuralPeriods){const o=riskAdd(sel,'option',item.months+'개월 전');o.value=String(item.months);}sel.value='6';
+  const out=riskAdd(structural,'div','');out.id='lsStructuralOutput';
+  const states={'comparable':'비교 가능','same-observation':'동일 관측일 · 기간 변화 미산출','unavailable':'비교 보류','before-research-floor':'2000년 이전 기준 · 제외','available-for-review':'검토 가능','stale-observation':'오래된 자료','unbound-source':'출처 미지정','no-eligible-vintage':'당시 자료 미확보','latest-unusable':'최신 관측 사용 불가'};
+  const point=z=>z.value===null?(states[z.status]??'미확인')+(z.observationDate?' · '+z.observationDate:''):fmt(z.value)+' '+z.unit+' · '+z.observationDate;
+  function drawStructure(){out.replaceChildren();const x=r.structuralPeriods.find(v=>String(v.months)===sel.value);if(!x)return;
+   riskAdd(out,'p','과거 기준 '+(x.priorAsOf??'연구범위 이전')+' → '+x.currentAsOf+' · 비교 가능 '+x.comparable+'/'+x.expected+' · 동일 관측일 '+x.sameObservation+' · 판정 보류 '+(x.expected-x.comparable-x.sameObservation));
+   for(const d of x.domains){riskAdd(out,'h4',d.label);for(const i of d.rows){const item=riskAdd(out,'p',i.label+' · 과거: '+point(i.older)+' → 현재: '+point(i.now)+' · '+(states[i.status]??'미확인')+(i.delta!==null?' · 원시 차이 '+fmt(i.delta)+' '+i.now.unit:''));
+    item.dataset.structuralIndicator=i.id;}}
+   riskAdd(out,'p','관측일과 가용시각은 다를 수 있습니다. 원자료·출처·가용시각의 독립 검증 없음. 위험점수/실제 전망/자동 모델 반영 없음.');
+  }sel.onchange=drawStructure;drawStructure();
   const table=riskAdd(riskOutput,'table',''),head=riskAdd(table,'thead',''),hr=riskAdd(head,'tr','');
   for(const h of ['위험분야','검토 가능','오래된 자료','미확보'])riskAdd(hr,'th',h);
   const body=riskAdd(table,'tbody','');

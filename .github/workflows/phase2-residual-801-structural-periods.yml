@@ -1,0 +1,18 @@
+name: Verify isolated phase2 residual 801
+on:
+  push:
+    branches: ['verify/phase2-residual-801-structural-periods-20261218']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-structural-period-compare.test.mjs tests/phase2-risk-timeline.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/structural-period-compare.browser.test.mjs

@@ -19,3 +19,5 @@
 #lsHorizonResearch,#hrForm,#hrOutput article{min-width:0;max-width:100%;overflow-wrap:anywhere}#hrForm{padding:0;border:0;margin:0}#hrForm textarea,#hrForm select{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:44px;padding:8px;background:#0f192b;color:inherit;border:1px solid #536785;border-radius:8px;font:inherit}#hrForm label[hidden]{display:none}#hrOutput article{padding:8px 0;border-block-end:1px solid #35425c}#lsHorizonResearch button{min-height:44px}
 
 #lsCashStress,#lsCashStress fieldset,#lsStressOutput{min-width:0;max-width:100%;overflow-wrap:anywhere}#lsCashStress fieldset{border:0;padding:0;margin:0}#lsCashStress output{font-weight:bold}#lsCashStress input[type=range]{display:block;min-width:0;width:100%;min-height:44px}#lsStressOutput{overflow-x:auto;width:100%}#lsStressOutput table{min-width:650px}#lsCashStress button{min-height:44px}
+
+#lsStructuralPeriods,#lsStructuralOutput,#lsStructuralOutput p{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}#lsStructuralMonths{display:block;max-width:100%;min-height:44px}
