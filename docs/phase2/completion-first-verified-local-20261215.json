@@ -14274,6 +14274,57 @@
         "Actual source-linked monthly/quarterly research evidence and real collaboration/operational acceptance pending; manually declared text is not source-authenticated.",
         "Next 799: assess concrete remaining 22-4/22-5 scenario purpose/structured evidence gaps against approved source and existing local components; prioritize work that satisfies entire approved criterion, no new data collection or held execution."
       ]
+    },
+    {
+      "ids": [
+        "22-4",
+        "22-5"
+      ],
+      "stage": "D5",
+      "scope": "799 approved source-22-1-20-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob 77a4741c1285228048c33d6ccc6576f5ba43a51e sections 2/9: exact same-index/base-date 3/6/12 month basic market assumption snapshots with user-declared risk level (unknown default), key judgment and unverified source memo; 24/36 month separate industry structure and investment environment hypotheses; five-period comparison, zero distinct from missing, explicit consent and clear/reset, index-only view without portfolio, no storage, transfer or actual prediction.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-horizon-research.mjs",
+          "blob": "d4c514680a698b90e2eb7dbb9bfe5db7bd326f84"
+        },
+        {
+          "path": "src/ui/phase2-horizon-research-panel.mjs",
+          "blob": "8b38072b8ab20d201a26c01ad886ff6822e265ba"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "e2399902b5bb3123d302f6bd5cc379654d5083be"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "c11420eebbbaa7b03d6bbc3d684641b6725d391c"
+        },
+        {
+          "path": "tests/phase2-horizon-research.test.mjs",
+          "blob": "67f1ca99de5d8b98847a955a810047a4d8a73fbe"
+        },
+        {
+          "path": "tests/horizon-research.browser.test.mjs",
+          "blob": "b88face8869a09601402eefd15c4ba15b82e9d26"
+        },
+        {
+          "path": "docs/phase2/research/residual-799-horizon-research-20261218.md",
+          "blob": "1c87a0260fd6943e3ec33054dcd1e3af9ed8597d"
+        }
+      ],
+      "ci": {
+        "runId": 50225999000,
+        "jobId": 154904536807,
+        "test": "Exact candidate 5b60dcb9d2e7949c787ba9ed595ab99b570ea530; 12 unit (6 new + 6 existing) and 3 actual-page Chromium at 1280/390/320px, 0 fail or skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual forecast/risk levels, research source authenticity, actual industry environment empirical validation and operational acceptance remain pending.",
+        "Next 800: prioritize 22-14 cash allocation simulation actual-page exact local acceptance; compare distinct 22-12/13/15 actual portfolio/path requirements; afterward 22-6/7 structure/earnings research."
+      ]
     }
   ],
   "routingReconciliation": {
