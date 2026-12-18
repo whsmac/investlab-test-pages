@@ -6574,6 +6574,40 @@
       "remaining": [
         "Actual verified risk calculation, original prices/rights/availability/official trading calendar and causal/forecasting effectiveness remain incomplete. No actual market or investment conclusion. Next 815: period-unfinished institutional target interim check distinct from final target error (22-9)."
       ]
+    },
+    {
+      "id": "23-9",
+      "original": "장기 그래프에 주요 변곡점 및 사건 표시",
+      "scope": "Approved source-23-1-36-response.txt archived e9a64837146ea4385b7c68bc13b6221446610b2e blob 9f4fa9aaee71c37cbcf07a253a22bb7982b61b83 sections 1/3/10. Module 11 local research chart displays supplied event candidates by exact observation dates; separate 2000+ user-selected history vs default recent three-year research, explicit unresearched price-only regions, exact candidate-ID popup/detail, research counts unchanged on display crop. Existing shared markers and dense chart preserved. Synthetic browser and unit inputs only.",
+      "stage": "D4",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "docs/phase2/research/residual-817-long-history-marker-scope-20261218.md",
+          "blob": "ea9110fca2e9909f0100d25e2ad7b73cc1172f20"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "7e8d9d5ab8e6d96922ed80540ada74ba9b257551"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "6f64aa0864d922427accc9f1b4fb83f8fba8b60d"
+        }
+      ],
+      "ci": {
+        "runId": 50261525825,
+        "jobId": 155021119933,
+        "test": "Exact corrected candidate b033f278c9a62474be06e4b397597affb6867f7a: 26 unit + 39 browser regression tests, zero failure/skip. First candidate 50261030018 failed one asynchronous fullscreen-exit check; corrected synchronization asserts actual exit, class removal and aria state, all passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source rights, historical event causation/provenance, exchange calendar, permanent shared identifiers and all-module coverage (23-88) remain unverified."
+      ]
     }
   ],
   "pending": [
@@ -6606,11 +6640,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 145,
+    "developmentCompletionVerified": 146,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 145,
-      "B": 155,
+      "A": 146,
+      "B": 154,
       "C": 187,
       "D": 48
     }
