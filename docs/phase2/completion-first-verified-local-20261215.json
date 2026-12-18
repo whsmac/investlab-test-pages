@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-19",
-  "verifiedDevHead": "544f8e5a9bab83c4f15f50d6dd491ee053d3fada",
+  "verifiedDevHead": "15689e7cc458d4a9e1c4c54c0eff6cce55a23947",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6608,6 +6608,56 @@
       "remaining": [
         "Actual source rights, historical event causation/provenance, exchange calendar, permanent shared identifiers and all-module coverage (23-88) remain unverified."
       ]
+    },
+    {
+      "id": "23-30",
+      "stage": "D4",
+      "original": "자동수집 실패 시 원문 링크 및 수동 업로드",
+      "scope": "Approved source-23-1-36-response.txt blob 9f4fa9aaee71c37cbcf07a253a22bb7982b61b83, original passage calls for original link and manual-upload guidance for important failed collections. Actual local module 11 uses existing validated collection-status inputs including first/repeated failure, rights block and rejection, exact source link and purpose/reason, no automatic visit, explicit exact selected active event and manual note draft/attachment, existing file type/size/consent and no wrong record overwrite. Module 14 existing repeated-failure guidance includes route to event attachment. Non-failure, low priority, future records excluded. Functional fallback complete; actual automatic collection connection (23-29), data access/rights and operational server upload remain separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-manual-report.mjs",
+          "blob": "dac12ab1c0b4edc2e34bd4cbc0626607e5ec556d"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "bc486b792130a5756278463837d10c4dcc1def66"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "b133c0d9d4c7f28edbf138a387f0dac86408c8c4"
+        },
+        {
+          "path": "src/ui/phase2-institution-collection-panel.mjs",
+          "blob": "b4aed3668618fcea43c2a2c420727b169cb599b6"
+        },
+        {
+          "path": "tests/phase2-event-manual-report.test.mjs",
+          "blob": "5f52ffe67fd72ab0bb1351f13d313c487658eac7"
+        },
+        {
+          "path": "tests/event-manual-report.browser.test.mjs",
+          "blob": "2a65f098037a25bbed66ba8f1be81be8191e88cc"
+        },
+        {
+          "path": "docs/phase2/research/residual-821-event-manual-report-20261219.md",
+          "blob": "fb3c0333db5070cb90057cb0fd2f581b1fd2827c"
+        }
+      ],
+      "ci": {
+        "runId": 50413665020,
+        "jobId": 155546122679,
+        "test": "Final candidate 7eed3dda6cadf54b913c9a32841d0c4d89720e93 new browser 2 passed (event desktop/mobile and institution screen). Initial 713d7d4fec24676a6c803424bcefd7cb8d1ce2b1 run 50413519840 job 155545633251 unit 12 + core browser 2 passed; new test failed inspecting closed saved version disclosure; corrected test-only setup and added institution browser. Production/previously passing tests unchanged; no repeat.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual automatic collector connection and real source preservation/API/rights verification are not established; actual server upload/shared use/operation approval pending. No real external collection or upload."
+      ]
     }
   ],
   "pending": [
@@ -6640,11 +6690,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 146,
+    "developmentCompletionVerified": 147,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 146,
-      "B": 154,
+      "A": 147,
+      "B": 153,
       "C": 187,
       "D": 48
     }
