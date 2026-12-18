@@ -1,7 +1,7 @@
 import {reviewRegimeContext} from '../analysis/shared-regime-context-review.mjs';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function attachRegimeContextReview(dialog){
- const root=el('details');root.id='caRegimeContext';root.append(el('summary','시장 국면·유사사례·예측성과 검토'),el('p','09·10번 참고자료와 11번 이벤트, 12번 예측 사례의 지수 및 날짜를 비교합니다. 자료는 합성 연구용이며 국면 전환을 확정하지 않습니다.'));
+ const root=el('details');root.id='caRegimeContext';root.append(el('summary','시장 국면·유사사례·예측성과 검토'),el('p','09·10번 참고자료와 11번 이벤트, 12번 예측 사례의 지수 및 날짜를 비교합니다. 개별 09번 사례와 12번 예측 버전을 펼쳐 확인할 수 있습니다. 자료는 합성 연구용이며 국면 전환을 확정하지 않습니다.'));
  const consent=el('input');consent.type='checkbox';consent.id='rgConsent';const label=el('label',' 합성 자료 이용조건 확인');label.prepend(consent);
  const file=el('input');file.type='file';file.id='rgFile';file.accept='.json,application/json';const fl=el('label','국면 연구 JSON');fl.append(file);
  const run=el('button','관련 근거 확인');run.type='button';run.id='rgRun';
@@ -12,7 +12,16 @@ export function attachRegimeContextReview(dialog){
  function reset(){file.value='';invalidate();}
  consent.onchange=reset;file.onchange=invalidate;clear.onclick=()=>{consent.checked=false;reset();};dialog.addEventListener('close',reset,{once:true});
  run.onclick=async()=>{invalidate();const g=epoch;try{const f=file.files[0];if(!consent.checked||!f||f.size>2000000)throw Error('파일 및 이용조건 확인');run.disabled=true;const p=JSON.parse(await f.text());if(g!==epoch||!dialog.open||!consent.checked)return;const r=reviewRegimeContext(p,{asOf:new Date().toISOString(),consent:true});status.textContent='시장 이벤트 '+r.rows.length+'건 · 실제 국면 판단 보류';
- for(const row of r.rows){const a=el('article');a.append(el('h4',row.event.ticker+' · '+row.event.title),el('p','관측 '+row.event.observationDate+' · 확인 '+row.event.confirmationDate+' · 전환 미검증'));for(const x of row.relatedRefs){const v=x.reference;a.append(el('p',x.module+'번 선언 · '+v.model+' · '+v.asOf+' · '+v.horizon+' 관측일 · 사례 '+v.matchCount+'개 · 중앙값 '+v.historicalMedianPct.toFixed(2)+'% · 당시 가용시점 미확인'));}for(const x of row.relatedCases){const v=x.packet.case;a.append(el('p','12번 · '+v.modelId+' '+v.modelVersion+' · '+v.mode+' · '+v.targetDate+' · 오차 '+x.errorPctPoints.toFixed(2)+'%p'+(x.confirmationAfterTarget?' · 목표일 이후 확인':'')));}out.append(a);}
+ for(const row of r.rows){const a=el('article');a.append(el('h4',row.event.ticker+' · '+row.event.title),el('p','관측 '+row.event.observationDate+' · 확인 '+row.event.confirmationDate+' · 전환 미검증'));for(const x of row.relatedRefs){const v=x.reference;a.append(el('p',x.module+'번 선언 · '+v.model+' · '+v.asOf+' · '+v.horizon+' 관측일 · 사례 '+v.matchCount+'개 · 중앙값 '+v.historicalMedianPct.toFixed(2)+'% · 당시 가용시점 미확인'));}for(const x of row.relatedPatterns){
+ const v=x.packet.case,s=v.selected,d=el('details');d.className='rgPatternCase';
+ d.append(el('summary','09번 개별 사례 · '+v.queryEnd+' · '+s.rank+'/'+v.matchCount+'위'),el('p','비교 구간 '+v.queryStart+' ~ '+v.queryEnd+' · 검색 시작 '+v.searchFrom),el('p','과거 사례 '+s.start+' ~ '+s.end+' · 결과 확인 '+s.outcomeEnd+' · '+v.horizon+' 관측일'),el('p','거리 '+s.distancePct.toFixed(2)+'% · 과거 수익률 '+s.forwardReturnPct.toFixed(2)+'% · 최대 낙폭 '+s.maxDrawdownPct.toFixed(2)+'%'),el('p',(x.timing==='after-confirmation'?'이벤트 확인일 이후 비교 구간 종료':x.timing==='before-observation'?'이벤트 관측일 이전 비교 구간 종료':'관측~확인일 내 비교 구간 종료')+' · 당시 자료 가용시점 미확인'));
+ if(v.context)for(const k of v.context)d.append(el('p',k.date+' · '+({ 'historical-start':'과거 시작','historical-end':'과거 종료','historical-followup':'과거 결과 확인','current-start':'비교 시작','current-end':'비교 종료'}[k.role])+' · 확보 '+k.availableIndicators+' · 지연 '+k.staleIndicators+' · 미확보 '+k.missingIndicators));
+ else d.append(el('p','시점별 위험분야 상세자료 미연결'));
+ d.append(el('p','거래일·원본·출처 독립성 미검증 · 사례 수익률은 미래 확률이 아님'));a.append(d);
+ }
+ if(!row.relatedPatterns.length)a.append(el('p','연관 개별 09번 사례 미확보'));
+ for(const x of row.relatedCases){const v=x.packet.case,d=el('details');d.className='rgForecastCase';d.append(el('summary','12번 · '+v.modelId+' '+v.modelVersion+' · '+v.mode+' · '+v.targetDate+' · 오차 '+x.errorPctPoints.toFixed(2)+'%p'+(x.confirmationAfterTarget?' · 목표일 이후 확인':'')),el('p','사례 '+v.seriesId+' · 버전 '+v.version),el('p','기준일 '+v.baseDate+' · 목표일 '+v.targetDate),el('p','발행 선언 '+v.issuedAt+' · 기록 '+v.recordedAt),el('p','입력 가용 선언 '+v.inputAvailableThrough+' · 실측 가용 선언 '+v.targetAvailableAt),el('p','기준 '+v.baseClose+' · 예측 '+v.predictedClose+' · 실측 '+v.observedClose+' · 오차 '+x.errorPoints.toFixed(2)+' 포인트'),el('p','발행·실측·원본 독립 검증 전'));a.append(d);}
+ if(!row.relatedCases.length)a.append(el('p','연관 12번 상세 사례 미확보'));out.append(a);}
  out.append(el('p','사례 중앙값은 미래 확률이 아님 · 인과관계 및 실제 전환 미검증 · 실제 알림 없음'));for(const [name,href] of [['09 유사패턴','pattern-research.html'],['10 중장기 전망','long-risk-research.html'],['11 이벤트 연구','market-inflection-research.html'],['12 예측성과','model-review.html']]){const a=el('a',name);a.href=href;a.target='_blank';a.rel='noopener noreferrer';const line=el('p');line.append(a);out.append(line);}
  }catch(e){if(g===epoch)status.textContent='검토 보류: '+e.message;}finally{if(g===epoch)run.disabled=!consent.checked||!file.files.length;}};
  invalidate();

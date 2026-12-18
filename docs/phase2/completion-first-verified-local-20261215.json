@@ -13627,6 +13627,47 @@
       "remaining": [
         "Actual source rights/content equivalence and independent evidence, authenticated persisted shared research and operational validation remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-60"
+      ],
+      "stage": "D9",
+      "scope": "786 optional explicitly synthetic 09 individual pattern case summaries, same ticker and compare-end observation proximity; 2000+ search, duplicate/conflicting spans rejected; expandable exact dates/rank/outcomes/context plus 12 case identity/version/declared dates and values, old packet compatibility and consent/reset. Existing 10 summary unchanged.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-regime-context-review.mjs",
+          "blob": "ae38287706aec1900a7dc529706ccd92e79ecb95"
+        },
+        {
+          "path": "src/ui/common-regime-context-panel.mjs",
+          "blob": "7c4540babe77fa9e0c3ed2261757cc45aa3a3449"
+        },
+        {
+          "path": "tests/shared-regime-context-review.test.mjs",
+          "blob": "bc2d217b198a144a80faa4709140e20002fbca04"
+        },
+        {
+          "path": "tests/regime-case-detail.browser.test.mjs",
+          "blob": "2d5165cf311a014f1d547ba0253768c95bcbc2c7"
+        },
+        {
+          "path": "docs/phase2/research/residual-786-regime-case-detail-20261218.md",
+          "blob": "0f5dcc13229a34962df2eb063a921f019da89280"
+        }
+      ],
+      "ci": {
+        "runId": 50211380507,
+        "jobId": 154856502077,
+        "test": "Exact candidate 20601b6b26679a03db9ad86fb4be6397eb40a023; 28 unit + 6 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual 09/10/12 producers and exact independent input/source availability, case reproduction and user/operational acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
