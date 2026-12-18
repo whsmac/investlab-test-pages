@@ -14738,6 +14738,56 @@
         "Rising-phase reserve formation and actual offline strategy research; multi-cycle 22-29 and account linkage separate. No actual operation.",
         "Next 806: 22-8 domain-level declared-hypothesis sampled active duration and fresh-check review, restricted volatility domain excluded."
       ]
+    },
+    {
+      "ids": [
+        "22-8"
+      ],
+      "stage": "D5",
+      "scope": "806 module 10 validated shared overlap packet -> domain-level complete declared-hypothesis activation episodes; incomplete/non-active break, distinct fresh versus repeated check counts, current fresh span with >=2 fresh checks for review ordering only, historical closures retained; all R03 excluded from new comparison. Inspection of 15 remaining domains, not risk rank/severity, actual duration/causality, risk score or model. Synthetic tests only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-long-domain-persistence.mjs",
+          "blob": "ead8b68252409530bb8eafd07bf232e01c4d6d1c"
+        },
+        {
+          "path": "src/analysis/phase2-long-scenarios.mjs",
+          "blob": "2594bc5f062859a107e7a0c5cc6c5f2068789a08"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "e0f36af87f7a221b16d68898736182f8561bc8e2"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "2277764b640e6321980d55a922afa187e3037d21"
+        },
+        {
+          "path": "tests/shared-compound-risk-candidate.test.mjs",
+          "blob": "75f518f83cc17b4e0d6f2d4dcbbcd798d29ce1c1"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "db5e9adae9f4d4bcae9af2b9d56d96d568d4538a"
+        },
+        {
+          "path": "docs/phase2/research/residual-806-long-domain-persistence-20261218.md",
+          "blob": "a0b34f25e925c302757f4e505771677994743826"
+        }
+      ],
+      "ci": {
+        "runId": 50253896421,
+        "jobId": 154995593303,
+        "test": "Exact candidate 20bad63216268853c71cd210dbdb5c5ffba55f03; 19 unit including 2 new + 1 actual-page Chromium suite at 1280/390/320; zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual observed risk orientation, actual aggregate severity, market-shock/forecast performance and independently verified source/operation unproven. R03 excluded from new comparison.",
+        "Next 807: compare growth/defensive/leveraged/cash initial allocations on identical hypothetical paths; existing index price-based empirical calculation remains held by 280 rights record."
+      ]
     }
   ],
   "routingReconciliation": {

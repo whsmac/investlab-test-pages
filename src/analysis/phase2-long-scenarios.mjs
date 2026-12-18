@@ -60,11 +60,12 @@ export function reviewLongScenarioRisk(context,packet,{consent=false}={}){
 
  // Reuse the existing overview engine at the exact scenario cutoff, not at today's date.
 import {reviewCompoundRiskCandidate} from './shared-compound-risk-candidate.mjs';
+import {summarizeLongDomainPersistence} from './phase2-long-domain-persistence.mjs';
 export function reviewLongCompoundRisk(context,packet,{consent=false}={}){
  req(consent===true&&exactRiskFields(context,['ticker','baseDate','months'])&&['NDX','SPX'].includes(context.ticker),'시나리오 기준 및 이용조건 확인 필요');
  scenarioTargetDate(context.baseDate,context.months);
  const asOf=packet?.checkpoints?.at?.(-1)?.asOf,t=parseResearchInstant(asOf);
  req(packet?.ticker===context.ticker&&t!==null&&new Date(t).toISOString().slice(0,10)===context.baseDate&&t<=Date.now(),'동일 지수·UTC 기준일 연구자료 필요');
  const result=reviewCompoundRiskCandidate(packet,{asOf,consent:true}),o=result.overlap;
- return {ticker:context.ticker,baseDate:context.baseDate,months:context.months,asOf,status:o.status,coverage:o.current?.coverage??null,pairs:o.pairs.map(p=>({leftId:p.leftId,rightId:p.rightId,leftLabel:p.leftLabel,rightLabel:p.rightLabel,plannedChecks:p.plannedChecks,comparableChecks:p.comparableChecks,incompleteChecks:p.incompleteChecks,jointActiveChecks:p.jointActiveChecks,bothFreshChecks:p.bothFreshChecks,bothFreshDisjointGroupChecks:p.bothFreshDisjointGroupChecks,currentObservedSpanDays:p.currentObservedSpanDays})),sourceVerified:false,causality:null,riskScore:null,forecastAdjustment:null,modelEligible:false,operationalAlert:false};
+ return {ticker:context.ticker,baseDate:context.baseDate,months:context.months,asOf,status:o.status,coverage:o.current?.coverage??null,domainPersistence:summarizeLongDomainPersistence(o),pairs:o.pairs.map(p=>({leftId:p.leftId,rightId:p.rightId,leftLabel:p.leftLabel,rightLabel:p.rightLabel,plannedChecks:p.plannedChecks,comparableChecks:p.comparableChecks,incompleteChecks:p.incompleteChecks,jointActiveChecks:p.jointActiveChecks,bothFreshChecks:p.bothFreshChecks,bothFreshDisjointGroupChecks:p.bothFreshDisjointGroupChecks,currentObservedSpanDays:p.currentObservedSpanDays})),sourceVerified:false,causality:null,riskScore:null,forecastAdjustment:null,modelEligible:false,operationalAlert:false};
 }

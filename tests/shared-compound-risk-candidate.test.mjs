@@ -95,3 +95,21 @@ test('577 long scenario uses exact same compound review and rejects future or mi
 });
 
 test('declared rapid rule reusable without promoting missing, stale or window-exceeded evidence',()=>{const r=reviewCompoundRiskCandidate(fixture(),opts),rule={minIncreasePointsPerDay:1,maxElapsedDays:30};assert.equal(reviewDeclaredRapidRule(r.change).status,'not-declared');const hit=reviewDeclaredRapidRule(r.change,rule);assert.equal(hit.match,true);assert.equal(hit.actualRapidDeterioration,null);assert.equal(hit.modelEligible,false);assert.equal(hit.actualAlertsEnabled,false);assert.equal(reviewDeclaredRapidRule(r.change,{...rule,maxElapsedDays:7}).reason,'elapsed-window-exceeded');assert.equal(reviewDeclaredRapidRule(r.change,{...rule,minIncreasePointsPerDay:2}).match,false);const stale=reviewCompoundRiskCandidate(fixture(),{...opts,asOf:'2024-05-01T00:00:00Z'});assert.equal(reviewDeclaredRapidRule(stale.change,rule).reason,'stale-snapshot');for(const bad of [{minIncreasePointsPerDay:0,maxElapsedDays:1},{minIncreasePointsPerDay:1,maxElapsedDays:1.5},{minIncreasePointsPerDay:1,maxElapsedDays:31},{...rule,other:true}])assert.throws(()=>reviewDeclaredRapidRule(r.change,bad));});
+
+test('806 current domain persistence prioritizes complete active periods with separate fresh checks; excludes R03',()=>{
+ const p=overlapFixture(),context={ticker:'NDX',baseDate:'2024-01-24',months:3};
+ const out=reviewLongCompoundRisk(context,p,{consent:true}).domainPersistence;
+ assert.equal(out.status,'research-only');assert.deepEqual(out.excludedDomainIds,['R03']);assert.equal(out.rows.length,15);assert.equal(out.rows.some(x=>x.domainId==='R03'),false);
+ const d=out.rows[0];assert.equal(d.domainId,'R04');assert.equal(d.priorityEligible,true);assert.equal(d.current.checks,3);assert.equal(d.current.freshChecks,2);assert.equal(d.current.observedSpanDays,2);assert.equal(d.current.freshSpanDays,2);assert.equal(d.latestNewObservation,true);assert.equal(d.current.continuousDurationVerified,false);assert.equal(out.riskRanking,false);assert.equal(out.modelEligible,false);assert.equal(out.rows.find(x=>x.domainId==='R01').state,'undeclared');
+ const reused=overlapFixture();reused.records=reused.records.filter(x=>x.observationDate!=='2024-01-24');
+ const q=reviewLongCompoundRisk(context,reused,{consent:true}).domainPersistence.rows.find(x=>x.domainId==='R04');assert.equal(q.current.checks,3);assert.equal(q.current.freshChecks,1);assert.equal(q.current.freshSpanDays,null);assert.equal(q.priorityEligible,false);assert.equal(q.latestNewObservation,false);
+});
+test('806 missing checkpoint closes domain episode; partial active remains insufficient and is never prioritized',()=>{
+ const p=overlapFixture({missing:true}),context={ticker:'NDX',baseDate:'2024-01-25',months:3};
+ const r=reviewLongCompoundRisk(context,p,{consent:true}).domainPersistence.rows.find(x=>x.domainId==='R04');
+ assert.equal(r.state,'incomplete');assert.equal(r.current,null);assert.equal(r.comparableChecks,4);assert.equal(r.incompleteChecks,1);assert.equal(r.priorityEligible,false);assert.equal(r.episodes[0].closureReason,'incomplete-check');assert.equal(r.episodes[0].nextCheckAt,'2024-01-25T22:00:00Z');
+ const q=overlapFixture();q.directionReview.rules.push({...q.directionReview.rules[1],indicatorId:'I14',sourceId:'unbound'});
+ const dq=reviewLongCompoundRisk({...context,baseDate:'2024-01-24'},q,{consent:true}).domainPersistence.rows.find(x=>x.domainId==='R04');
+ assert.equal(dq.state,'incomplete');assert.equal(dq.current,null);assert.equal(dq.priorityEligible,false);assert.equal(dq.comparableChecks,0);assert.deepEqual(dq.episodes,[]);
+ const f=sampleOverviewRisk();const z=reviewLongCompoundRisk({ticker:'NDX',baseDate:'2024-04-02',months:3},f,{consent:true}).domainPersistence;assert.equal(z.status,'not-declared');assert.deepEqual(z.rows,[]);
+});
