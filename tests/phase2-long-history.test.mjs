@@ -42,3 +42,10 @@ test('402-403 model point error requires matching local and packet observations 
  const c=check({...packet,observations});assert.equal(c.pairedCount,0);assert.equal(c.comparisons[1].status,status);assert.equal(c.comparisons[1].errorPoints,null);
  }
 });
+
+test('811 scenario guides contain only exact anchor and endpoint; no inferred intermediate forecast',()=>{
+ const r=buildLongHistoryView({...opts,scenario});assert.equal(r.scenarioGuides.length,3);
+ for(const g of r.scenarioGuides){assert.deepEqual(g.from,{date:'2024-01-31',value:100});assert.deepEqual(g.to,{date:'2027-01-31',value:r.endpoints.find(p=>p.scenario===g.scenario).value});assert.equal(g.intermediateForecastValues,null);assert.equal(g.forecastPath,null);assert.equal(g.basis,'user-assumption-endpoint-guide');}
+ assert.equal(r.forecastPath,null);assert.deepEqual(buildLongHistoryView({...opts,scenario,showScenario:false}).scenarioGuides,[]);assert.deepEqual(buildLongHistoryView({...opts,scenario,futureYears:1}).scenarioGuides,[]);assert.deepEqual(buildLongHistoryView({...opts,scenario:{...scenario,indexLevel:101}}).scenarioGuides,[]);
+ const hidden=buildLongHistoryView({...opts,scenario,showHistory:false});assert.deepEqual(hidden.segments,[]);assert.equal(hidden.scenarioGuides.length,3);
+});

@@ -6378,6 +6378,56 @@
       "remaining": [
         "Actual user-supplied personal portfolio access, market path and intraperiod drawdown, source rights, operational acceptance and 22-29/31 actual performance research remain pending."
       ]
+    },
+    {
+      "id": "22-33",
+      "original": "과거 실측·기관 전망·자체 전망·향후 전망 통합그래프",
+      "scope": "Approved archive source-22-33-42-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob 5ded0bfd96cad67565148b9993849fbdbd3a33ae sections 1/6. Common calendar axis, observed segments with gaps preserved, institution exact dated target markers, user-supplied self-forecast release/target markers, separate future conditional scenario endpoint guides with no implied intermediate numeric forecast, independent visibility and legend, desktop/mobile. Synthetic and manually supplied packet evidence only.",
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-long-history.mjs",
+          "blob": "72c4f72435b2e4a33d7bd67be81bb9dea47e45e2"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "67dbeed145eade311ea21cce7d7efd8e61d2e957"
+        },
+        {
+          "path": "tests/phase2-long-history.test.mjs",
+          "blob": "b60278bbad76e5dd0e06cb30293a44b04cafb542"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "87f73a0b8140ed8ac57fc216f915beef336db9f9"
+        },
+        {
+          "path": "docs/phase2/research/residual-811-integrated-history-forecast-chart-20261218.md",
+          "blob": "cdffe9bb39fcf944478164c542d378cb05477fff"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "f9dc7ea7613efaef0e27aad438936fe31a4a05ef"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "9ad987ab5c4a6bca87020ea0eae9c14a021ddb8b"
+        }
+      ],
+      "ci": {
+        "runId": 50257267908,
+        "jobId": 155006907832,
+        "test": "Exact corrected candidate 49a39c15a2dbf675a30a5072166b9bdd5537321e; 9 unit tests, 1 actual-page Chromium suite (1280/390/320), zero failure/skip. Previous candidate layout overflow failed; corrected and retested.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source/forecast validation, independent real institutional history, empirical research and operational acceptance not established. Next 812: compare institution publication revisions with observed market on same calendar axis."
+      ]
     }
   ],
   "pending": [
@@ -6410,11 +6460,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 141,
+    "developmentCompletionVerified": 142,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 141,
-      "B": 159,
+      "A": 142,
+      "B": 158,
       "C": 187,
       "D": 48
     }
