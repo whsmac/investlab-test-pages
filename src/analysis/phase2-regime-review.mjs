@@ -1,6 +1,7 @@
 // D5 22-43~51: review supplied regime assessments without inventing market classifications.
 // Scores and evidence directions are supplied research opinions, never operational risk inputs.
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
+import {splitEventRows} from './phase2-event-discovery.mjs';
 export const REGIME_GROUNDS=Object.freeze([
  ['earnings','기업실적 성장성'],['economy','경기·소비'],['liquidity','통화·시장유동성'],['credit','기업신용·부채'],['valuation','고평가'],['institution','기관 실적 전망'],['technical','장기 기술적 추세'],['flows','기관·파생상품 수급']
 ].map(([id,label])=>Object.freeze({id,label})));
@@ -82,4 +83,33 @@ export function buildRegimeConcept(review=null,{demo=null}={}){
   riskDirection:demo===null?review?.riskDirection??null:null,riskChange:demo===null?review?.riskChange??null:null,
   comparison:demo===null?review?.positionReview?.comparison??'unknown':'unknown',
   actualPosition:null,marketDirection:null,futureTransition:null,phaseOrder:null,modelEligible:false,operationalAlert:false};
+}
+
+ // Compare two supplied assessment endpoints with strictly prior UTC-day closes.
+ // The close availability is not independently established; no causal or prediction claim.
+export function compareRegimeMarketDirection(review,context=null){
+ const base={status:'price-source-missing',riskDirection:review?.riskDirection??null,riskChange:review?.riskChange??null,previousClose:null,currentClose:null,priceReturnPct:null,priceDirection:null,divergence:null,sourceVerified:false,calendarVerified:false,availabilityVerified:false,modelEligible:false,operationalAlert:false};
+ if(!review?.latest||!review.previous)return {...base,status:'assessment-pair-missing'};
+ if(review.riskDirection===null||!Number.isFinite(review.riskChange))return {...base,status:'assessment-score-missing'};
+ if(!context)return base;
+ if(context.ticker!==review.ticker)return {...base,status:'ticker-mismatch'};
+ const utcDay=t=>new Date(instant(t)).toISOString().slice(0,10),a=utcDay(review.previous.asOf),b=utcDay(review.latest.asOf);
+ const cutoff=typeof context.baseDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(context.baseDate)?instant(context.baseDate+'T00:00:00Z'):null;
+ if(cutoff===null||b>context.baseDate||a<'2000-01-01')return {...base,status:'date-scope-mismatch'};
+ if(a===b)return {...base,status:'same-assessment-day'};
+ req(Array.isArray(context.rows)&&context.rows.length<=12000,'관측 자료 범위 오류');splitEventRows(context.rows);
+ const pick=d=>{
+  const obs=context.rows.filter(r=>r.date>='2000-01-01'&&r.date<d).at(-1);
+  if(!obs)return {status:'close-missing',value:null};
+  if(obs.close===null)return {status:'close-gap',value:null};
+  if((Date.parse(d)-Date.parse(obs.date))/86400000>7)return {status:'close-stale',value:null};
+  return {status:'ok',value:{date:obs.date,close:obs.close}};
+ };
+ const prev=pick(a),cur=pick(b);
+ if(prev.status!=='ok'||cur.status!=='ok')return {...base,previousClose:prev.value,currentClose:cur.value,status:prev.status!=='ok'?'previous-'+prev.status:'current-'+cur.status};
+ if(prev.value.date===cur.value.date)return {...base,previousClose:prev.value,currentClose:cur.value,status:'same-price-observation'};
+ const priceReturnPct=100*(cur.value.close/prev.value.close-1);if(!Number.isFinite(priceReturnPct))return {...base,status:'nonfinite'};
+ const priceDirection=priceReturnPct>0?'up':priceReturnPct<0?'down':'flat';
+ const divergence=priceDirection==='up'&&review.riskDirection==='worsening'?'price-up-risk-worsening':priceDirection==='down'&&review.riskDirection==='improving'?'price-down-risk-improving':null;
+ return {...base,status:'paired-local',previousClose:prev.value,currentClose:cur.value,priceReturnPct,priceDirection,divergence};
 }

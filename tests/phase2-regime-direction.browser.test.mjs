@@ -61,7 +61,13 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  const priceDate=i=>new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10);
  const csv=['Date,Close',...Array.from({length:31},(_,i)=>priceDate(i)+','+([6,16].includes(i)?80:100))].join('\n');
  await page.locator('#lhFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+
  await page.waitForFunction(()=>document.querySelector('#lhStatus').textContent.includes('synthetic fixture'));
+ // 814 same-page price reuse; strictly prior-day observations, not same-day close.
+ await page.locator('#rgConsent').check();const linkedRegime=[row('linked1',8,25),row('linked2',9,65)];
+ await page.locator('#rgFile').setInputFiles({name:'synthetic-market-regime.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:linkedRegime}))});
+ const marketCompare=page.locator('#rgMarketDirectionCompare');await marketCompare.waitFor({state:'visible'});assert.equal(await marketCompare.getAttribute('data-regime-market-status'),'paired-local');assert.match(await marketCompare.locator('[data-regime-market-price]').innerText(),/2024-01-07 80 → 2024-01-08 100 · 관측점 수익률 25%/);assert.equal(await marketCompare.locator('[data-regime-market-divergence]').getAttribute('data-regime-market-divergence'),'price-up-risk-worsening');
+ await page.locator('#rgTicker').selectOption('SPX');assert.equal(await marketCompare.count(),0);await page.locator('#rgTicker').selectOption('NDX');assert.equal(await marketCompare.getAttribute('data-regime-market-status'),'paired-local');
  assert.equal(await page.locator('#lhPast').inputValue(),'1');assert.equal(await page.locator('#lhFuture').inputValue(),'3');assert.deepEqual(await page.locator('#lhPast option').evaluateAll(xs=>xs.map(x=>x.value)),['1','2']);assert.deepEqual(await page.locator('#lhFuture option').evaluateAll(xs=>xs.map(x=>x.value)),['1','2','3']);assert.deepEqual(await page.locator('#lsHorizon option').evaluateAll(xs=>xs.map(x=>x.value)),['3','6','12','24','36']);
  await page.locator('#lsHorizon').selectOption('36');await page.locator('#lsLevel').fill('100');await page.locator('#ls-base-index').fill('10');await page.locator('#lsRun').click();assert.equal(await page.locator('#lhChart [data-scenario-point="base"]').count(),1);assert.match(await page.locator('#lhStatus').innerText(),/2023-01-31 ~ 2027-01-31/);
  await page.locator('#lhPast').selectOption('2');assert.match(await page.locator('#lhStatus').innerText(),/2022-01-31 ~ 2027-01-31/);
@@ -89,7 +95,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  const caseUpload=v=>page.locator('#lhCaseFile').setInputFiles({name:'synthetic-case.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(v))});
  await caseUpload(study);const drop=page.locator('[data-long-case-id="drop"]');await drop.waitFor({state:'visible'});assert.match(await drop.innerText(),/하락 기준 충족 · 방향 일치율 미확인/);assert.match(await page.locator('[data-long-case-id="control"]').innerText(),/대조/);
  await caseUpload({...study,comparisonDate:'2024-01-30'});await page.waitForFunction(()=>document.querySelector('#lhCaseStatus').textContent.includes('비교 보류'));assert.equal(await drop.count(),0);
- await caseUpload(study);await drop.waitFor({state:'visible'});await page.locator('#lhConsent').uncheck();assert.equal(await drop.count(),0);assert.equal(await page.locator('#lhCaseFile').isDisabled(),true);
+ await caseUpload(study);await drop.waitFor({state:'visible'});await page.locator('#lhConsent').uncheck();assert.equal(await drop.count(),0);assert.equal(await marketCompare.getAttribute('data-regime-market-status'),'price-source-missing');assert.equal(await marketCompare.locator('[data-regime-market-price]').count(),0);await page.locator('#rgClear').click();assert.equal(await marketCompare.count(),0);assert.equal(await page.locator('#lhCaseFile').isDisabled(),true);
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await c.close();}}
  }finally{await browser.close();}

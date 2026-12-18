@@ -1,4 +1,5 @@
-import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS} from '../analysis/phase2-regime-review.mjs';
+import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
+import {readLongResearchPriceContext,subscribeLongResearchPriceContext} from './phase2-long-price-context.mjs';
 const $=id=>document.getElementById(id),fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const labels={improving:'개선',worsening:'악화',unchanged:'보합',mixed:'상충',missing:'미확보'};
 let records=[],epoch=0;
@@ -60,6 +61,15 @@ function render(){
  const directionText=r.riskChange===null?'비교 불가 (직전 또는 현재 점수 미확보)':fmt(r.previous.riskScore)+' → '+fmt(r.riskScore)+'점 · '+(r.riskChange>0?'+':'')+fmt(r.riskChange)+'점 · '+labels[r.riskDirection];
  const directionLine=add(root,'p','입력 위험점수 '+fmt(r.riskScore)+' / 100 · '+directionText);directionLine.dataset.regimeRiskDirection=r.riskDirection??'missing';
  add(root,'p','점수 상승은 입력 위험의 악화, 점수 하락은 개선을 뜻합니다. 동일한 현재 점수라도 방향은 다를 수 있으며 실제 주가 방향이나 급락 확률이 아닙니다.');
+ const market=compareRegimeMarketDirection(r,readLongResearchPriceContext()),marketPanel=add(root,'section','');marketPanel.id='rgMarketDirectionCompare';marketPanel.dataset.regimeMarketStatus=market.status;
+ add(marketPanel,'h3','입력 위험 방향과 제공 시장 종가 비교');
+ const status={'assessment-pair-missing':'직전 판단 미확보','assessment-score-missing':'판단 점수 미확보','price-source-missing':'아래 과거 지수 CSV 미연결','ticker-mismatch':'지수 불일치','date-scope-mismatch':'연구 기준일 또는 2000년 이후 범위 불일치','same-assessment-day':'같은 UTC 날짜 판단','previous-close-missing':'직전 기준 종가 미확보','current-close-missing':'현재 기준 종가 미확보','previous-close-gap':'직전 기준 결측','current-close-gap':'현재 기준 결측','previous-close-stale':'직전 기준 종가 7일 초과','current-close-stale':'현재 기준 종가 7일 초과','same-price-observation':'동일 종가 관측일','nonfinite':'수치 범위 오류'};
+ if(market.status==='paired-local'){
+  add(marketPanel,'p',market.previousClose.date+' '+fmt(market.previousClose.close)+' → '+market.currentClose.date+' '+fmt(market.currentClose.close)+' · 관측점 수익률 '+fmt(market.priceReturnPct)+'% · '+({up:'상승',down:'하락',flat:'보합'}[market.priceDirection])).dataset.regimeMarketPrice=market.priceDirection;
+  add(marketPanel,'p',market.divergence==='price-up-risk-worsening'?'제공 종가 상승과 입력 위험 악화가 동시에 관측됨':market.divergence==='price-down-risk-improving'?'제공 종가 하락과 입력 위험 개선이 동시에 관측됨':'제공 종가 방향과 입력 위험 방향을 별개 비교').dataset.regimeMarketDivergence=market.divergence??'none';
+ }else add(marketPanel,'p','비교 보류 · '+(status[market.status]??'조건 미확인'));
+ add(marketPanel,'p','각 판단 UTC 날짜 직전의 가장 가까운 제공 종가(7일 이내, 당일·결측 대체 제외) 두 점만 비교합니다. 실제 원문·거래일·가용시각·인과·미래 방향은 미검증입니다.');
+
  const rateText=v=>Number.isFinite(v)?(v>0?'+':'')+fmt(v)+'점/일':'미확인';
  const spanText=(start,days)=>start!==null&&Number.isFinite(days)?start+' ~ '+r.latest.asOf+' · '+fmt(days)+'일':'미확인';
  const speed=add(root,'p','현재 변화 속도 '+rateText(r.riskChangePerDay)+' · 직전 변화 속도 '+rateText(r.priorRiskChangePerDay)+' · 속도 차이 '+rateText(r.rateChange));speed.dataset.regimeSpeed='true';
@@ -100,4 +110,4 @@ function clear(){++epoch;records=[];$('rgFile').value='';updateMethods();}
 $('rgConsent').onchange=()=>{if(!$('rgConsent').checked)clear();$('rgFile').disabled=!$('rgConsent').checked;};
 $('rgClear').onclick=()=>{$('rgConsent').checked=false;$('rgFile').disabled=true;clear();};
 $('rgFile').onchange=async()=>{const token=++epoch;records=[];updateMethods();try{const f=$('rgFile').files[0];if(!f||f.size>2000000||!$('rgConsent').checked)throw Error('자료 이용조건·파일 크기 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('rgConsent').checked)return;records=readRegimePacket(raw,{consent:true});updateMethods();}catch(e){if(token===epoch)$('rgStatus').textContent='등록 보류: '+e.message;}};
-$('rgTicker').onchange=updateMethods;$('rgMethod').onchange=render;render();
+$('rgTicker').onchange=updateMethods;$('rgMethod').onchange=render;subscribeLongResearchPriceContext(render);render();

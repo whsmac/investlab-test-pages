@@ -1,0 +1,18 @@
+name: Verify isolated phase2 residual 814
+on:
+  push:
+    branches: ['verify/phase2-residual-814-regime-price-risk-direction-20261218']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-regime-review.test.mjs tests/phase2-long-history.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-regime-direction.browser.test.mjs

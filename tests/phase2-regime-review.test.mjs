@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {reviewRegimeHistory,readRegimePacket,REGIME_GROUNDS,buildRegimeConcept,REGIME_STRATEGY_TOPICS} from '../src/analysis/phase2-regime-review.mjs';
+import {reviewRegimeHistory,readRegimePacket,REGIME_GROUNDS,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../src/analysis/phase2-regime-review.mjs';
 const date=d=>'2024-01-'+String(d).padStart(2,'0')+'T12:00:00Z';
 const row=(d,score,candidate='growth',extra={})=>({id:'r'+d,ticker:'NDX',asOf:date(d),methodVersion:'fixture-v1',candidate,riskScore:score,evidence:[],...extra});
 const options={ticker:'NDX',asOf:date(30),methodVersion:'fixture-v1'};
@@ -50,4 +50,14 @@ test('813 conceptual location and change direction do not imply ordered cycle or
  const d=buildRegimeConcept(r,{demo:'recovery'});assert.equal(d.mode,'synthetic-demo');assert.equal(d.candidate,'recovery');assert.equal(d.riskDirection,null);assert.equal(d.recordedAt,null);assert.equal(d.previousCandidate,null);assert.equal(r.suppliedCandidate,'slowing');
  for(const x of [c,d,unknown]){assert.equal(x.phaseOrder,null);assert.equal(x.actualPosition,null);assert.equal(x.marketDirection,null);assert.equal(x.futureTransition,null);assert.equal(x.modelEligible,false);}
  assert.equal(REGIME_STRATEGY_TOPICS.length,7);assert.equal(new Set(REGIME_STRATEGY_TOPICS.map(t=>t.id)).size,7);assert.throws(()=>buildRegimeConcept(null,{demo:'bogus'}));
+});
+
+test('814 supplied risk direction versus independently displayed prior-day price endpoints, no same-day/fallback or causal inference',()=>{
+ const r=view([row(8,25),row(9,65,'slowing')]),ctx={ticker:'NDX',baseDate:'2024-01-31',rows:[{date:'2024-01-06',close:90},{date:'2024-01-07',close:80},{date:'2024-01-08',close:100},{date:'2024-01-09',close:999}]};
+ const result=compareRegimeMarketDirection(r,ctx);assert.equal(result.status,'paired-local');assert.equal(result.riskDirection,'worsening');assert.equal(result.priceDirection,'up');assert.equal(result.priceReturnPct,25);assert.equal(result.divergence,'price-up-risk-worsening');assert.deepEqual(result.previousClose,{date:'2024-01-07',close:80});assert.deepEqual(result.currentClose,{date:'2024-01-08',close:100});assert.equal(result.sourceVerified,false);assert.equal(result.availabilityVerified,false);assert.equal(result.calendarVerified,false);assert.equal(result.modelEligible,false);
+ assert.equal(compareRegimeMarketDirection(view([row(8,95),row(9,65)]),{...ctx,rows:ctx.rows.map(x=>x.date==='2024-01-08'?{...x,close:60}:x)}).divergence,'price-down-risk-improving');
+ assert.equal(compareRegimeMarketDirection(r,null).status,'price-source-missing');assert.equal(compareRegimeMarketDirection(r,{...ctx,ticker:'SPX'}).status,'ticker-mismatch');assert.equal(compareRegimeMarketDirection(r,{...ctx,baseDate:'2024-01-08'}).status,'date-scope-mismatch');assert.equal(compareRegimeMarketDirection(r,{...ctx,rows:ctx.rows.map(x=>x.date==='2024-01-08'?{...x,close:null}:x)}).status,'current-close-gap');assert.equal(compareRegimeMarketDirection(r,{...ctx,rows:ctx.rows.filter(x=>x.date!=='2024-01-08')}).status,'same-price-observation');
+ assert.equal(compareRegimeMarketDirection(r,{...ctx,rows:[{date:'2023-12-20',close:80}]}).status,'previous-close-stale');
+ assert.equal(compareRegimeMarketDirection(view([row(8,null),row(9,65)]),ctx).status,'assessment-score-missing');
+ assert.equal(compareRegimeMarketDirection(view([row(8,25),{...row(9,65),asOf:'2024-01-08T18:00:00Z'}]),ctx).status,'same-assessment-day');
 });

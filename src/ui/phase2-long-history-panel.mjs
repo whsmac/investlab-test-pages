@@ -4,6 +4,7 @@ import {buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitu
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
+import {updateLongResearchPriceContext} from './phase2-long-price-context.mjs';
 const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
 const labels={optimistic:'낙관',base:'기준',pessimistic:'비관'},colors={optimistic:'#61d7a8',base:'#e9b66e',pessimistic:'#f38b9e'};
 const el=(tag,attrs={},value)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
@@ -140,21 +141,22 @@ function render(){
  $('lhDetail').textContent=legend.join(' · ');
  }catch(e){expandedCandidates.review(null,null,null,null);$('lhStatus').textContent='표시 보류: '+e.message;}
 }
-function forget(){loadId++;history=null;clearModel();clearInstitution();clearCaseStudy();$('lhFile').value='';render();}
-$('lhFile').addEventListener('change',async()=>{const f=$('lhFile').files[0],id=++loadId;history=null;clearModel();clearInstitution();clearCaseStudy();render();if(!f)return;
+function notifyPriceContext(){updateLongResearchPriceContext(history&&$('lhConsent').checked&&history.ticker===$('lsTicker').value?{...history,baseDate:$('lsDate').value}:null);}
+function forget(){loadId++;history=null;notifyPriceContext();clearModel();clearInstitution();clearCaseStudy();$('lhFile').value='';render();}
+$('lhFile').addEventListener('change',async()=>{const f=$('lhFile').files[0],id=++loadId;history=null;notifyPriceContext();clearModel();clearInstitution();clearCaseStudy();render();if(!f)return;
  try{if(!$('lhConsent').checked||f.size>4000000)throw Error('이용조건 확인 또는 파일 크기 오류');
  const ticker=$('lsTicker').value,source=$('lhSource').value,raw=await f.text();if(id!==loadId||!$('lhConsent').checked||ticker!==$('lsTicker').value)return;
  const p=parseManualEventCsv(raw,{ticker,source,consent:true});
  // Retain original gaps without inventing dates: parse source rows after validated format.
  const original=raw.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/).slice(1).map(l=>{const [date,value]=l.split(',').map(s=>s.trim());return {date,close:['','.'].includes(value)?null:Number(value)};});
- history={ticker,source:p.source,rows:original};modelFile.disabled=!consent.checked;ifile.disabled=!ic.checked;clearCaseStudy();render();
+ history={ticker,source:p.source,rows:original};notifyPriceContext();modelFile.disabled=!consent.checked;ifile.disabled=!ic.checked;clearCaseStudy();render();
  }catch(e){if(id===loadId)$('lhStatus').textContent='자료 등록 보류: '+e.message;}});
 $('lhConsent').onchange=()=>{if(!$('lhConsent').checked)forget();};
 $('lhSource').oninput=forget;$('lhClear').onclick=()=>{$('lhConsent').checked=false;$('lhSource').value='';forget();};
 $('lsTicker').addEventListener('change',forget);
 for(const id of ['lhFuture','lhShowHistory','lhShowScenario'])$(id).addEventListener('change',render);
 $('lhPast').addEventListener('change',()=>{refreshModels();refreshInstitutions();render();});
-$('lsDate').addEventListener('input',()=>{clearModel();clearInstitution();clearCaseStudy();render();});$('lsDate').addEventListener('change',()=>{clearModel();clearInstitution();clearCaseStudy();render();});
+$('lsDate').addEventListener('input',()=>{notifyPriceContext();clearModel();clearInstitution();clearCaseStudy();render();});$('lsDate').addEventListener('change',()=>{notifyPriceContext();clearModel();clearInstitution();clearCaseStudy();render();});
 
  // Historical case comparison uses the already validated local CSV; no second upload of prices.
 const casePanel=document.createElement('details');casePanel.id='lhCaseReview';
