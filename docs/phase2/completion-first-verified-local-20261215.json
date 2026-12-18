@@ -15685,6 +15685,40 @@
       "remaining": [
         "23-40 empirical calibration using rights-permitted actual market data and independent source/calendar verification. Queue P3. 23-35 full approved UI/common-principle mapping, 23-88 full eligible graph scope and durable references, 17-23 full mobile controls/in-device operation all remain incomplete; P2. New completed IDs 0; 146/587, operational 0. Next 819 17-23/23-35 concrete UI gap first, no duplicate tests."
       ]
+    },
+    {
+      "ids": [
+        "17-23",
+        "23-35"
+      ],
+      "stage": "D2/D4",
+      "scope": "Approved archived 17-23 source-17-23-34-response.md blob 475b6347f28f1c171848c0ca13c22e3b57755e5b and 23-35 source-23-1-36-response.txt blob 9f4fa9aaee71c37cbcf07a253a22bb7982b61b83. Actual seven research pages, 120 selected controls: 320/390 computed font >=17px and min-height >=48px; rendered controls measured, buttons width >=44, existing quick draft 18px/132 preserved, event label 17px. Five higher-specificity legacy input rules resolved. Navigation core suite 1280/390/320 and no page errors. Does not claim all controls, physical device, full common principles or operations.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "assets/phase2-navigation.css",
+          "blob": "75768c59d38debf711960b69891cc8dd4cbaecf2"
+        },
+        {
+          "path": "tests/phase2-primary-mobile-controls.browser.test.mjs",
+          "blob": "8379023f408931b0204212f4873b0828b2f25b9b"
+        },
+        {
+          "path": "docs/phase2/research/residual-819-primary-mobile-controls-20261218.md",
+          "blob": "076fa2e8268c0b1a5602bde39d22211b0f4a0251"
+        }
+      ],
+      "ci": {
+        "runId": 50302031935,
+        "jobId": 155158211670,
+        "test": "Exact final candidate 4f73a646f8c0676b0745be142c0a4e5f4cfebf5b: 2 browser suites (7 paths at 320/390 and 1280/390/320 core navigation), zero failure/skip. Initial 2913114ddf8a6940d12c9f6e290a8333e361721e run 50301570178 failed legacy 44px; second 821bb3666df4a574b2c717fd93b4adb5f3244130 run 50301783478 aggregated five specific input overrides; corrected final CI success.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Full control/labels and cross-screen approved common principles mapping, physical devices and actual operational acceptance. Do not repeat these 120 checks unless changed. Muse may inventory remaining primary controls and actual device gaps; no actual deployment/access/approval. Next 820 concrete uncovered module 9 observed outcome and frozen-path graph surfaces, no future disclosure. 146/587 and operational 0; new completion 0."
+      ]
     }
   ],
   "routingReconciliation": {
