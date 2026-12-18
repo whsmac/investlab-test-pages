@@ -1,0 +1,14 @@
+name: Verify isolated phase2 residual 803
+on:
+  push:
+    branches: ['verify/phase2-residual-803-sec-cash-capacity-20261218']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -p 'test_phase2_sec_cash_capacity.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_phase2_sec_candidate_agreement.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_phase2_sec_ttm_continuity.py' -v

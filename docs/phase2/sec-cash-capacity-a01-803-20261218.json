@@ -1,0 +1,89 @@
+{
+    "format": "INVESTLAB_SEC_CASH_CAPACITY_AUDIT_V1",
+    "classification": "stored-user-archive-unverified",
+    "archiveSha256": "c61586df791c7c6f959314ca5235c53c14c974c22198cac611582d9f19b8ccc5",
+    "captureCutoffExclusive": "2026-12-09",
+    "quarters": [
+        "2023-12-31",
+        "2024-03-31",
+        "2024-06-30",
+        "2024-09-30",
+        "2024-12-31",
+        "2025-03-31",
+        "2025-06-30",
+        "2025-09-30",
+        "2025-12-31",
+        "2026-03-31",
+        "2026-06-30",
+        "2026-09-30"
+    ],
+    "issuerCount": 6,
+    "metricCount": 4,
+    "quarterMetricSlots": 288,
+    "quarterStatusCounts": {
+        "agreed": 222,
+        "no-candidate": 54,
+        "conflicting": 12,
+        "invalid-sign": 0
+    },
+    "windows": [
+        {
+            "firstQuarterEnd": "2023-12-31",
+            "lastQuarterEnd": "2024-09-30",
+            "eligibleIssuerCounts": {
+                "revenue": 4,
+                "operatingIncome": 4,
+                "cashPpe": 2,
+                "operatingCash": 5,
+                "cashAfterPpe": 2,
+                "cashPpeToOcfPct": 2,
+                "operatingMarginPct": 4
+            }
+        },
+        {
+            "firstQuarterEnd": "2024-12-31",
+            "lastQuarterEnd": "2025-09-30",
+            "eligibleIssuerCounts": {
+                "revenue": 3,
+                "operatingIncome": 4,
+                "cashPpe": 3,
+                "operatingCash": 5,
+                "cashAfterPpe": 3,
+                "cashPpeToOcfPct": 3,
+                "operatingMarginPct": 3
+            }
+        },
+        {
+            "firstQuarterEnd": "2025-12-31",
+            "lastQuarterEnd": "2026-09-30",
+            "eligibleIssuerCounts": {
+                "revenue": 3,
+                "operatingIncome": 5,
+                "cashPpe": 4,
+                "operatingCash": 5,
+                "cashAfterPpe": 4,
+                "cashPpeToOcfPct": 4,
+                "operatingMarginPct": 3
+            }
+        }
+    ],
+    "comparableLatestTwoWindows": {
+        "revenue": 3,
+        "operatingIncome": 4,
+        "cashPpe": 3,
+        "operatingCash": 5,
+        "cashAfterPpe": 3,
+        "cashPpeToOcfPct": 3,
+        "operatingMarginPct": 3
+    },
+    "privateArithmeticPerformed": true,
+    "issuerAmountsOrRatiosPublished": false,
+    "sourceVerified": false,
+    "firstAvailableVerified": false,
+    "filingsReconciled": false,
+    "aiSpecificCapexVerified": false,
+    "aiRoiComputed": false,
+    "modelEligible": false,
+    "databaseWrites": 0,
+    "newExternalRequests": 0
+}
