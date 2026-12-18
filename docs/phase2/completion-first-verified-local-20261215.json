@@ -13668,6 +13668,48 @@
       "remaining": [
         "Actual 09/10/12 producers and exact independent input/source availability, case reproduction and user/operational acceptance remain pending."
       ]
+    },
+    {
+      "ids": [
+        "25-26",
+        "25-27"
+      ],
+      "stage": "D9",
+      "scope": "787 synthetic 1–6 member aggregate privacy ambiguity under complete roster and own binary activity assumptions; current tab unique readership/direct participants, no view-count substitution; separate hypothetical same-group/scope monotonic snapshot differencing conditional on previous membership knowledge. No identities, privacy guarantee or production disclosure threshold; no server change.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/research-aggregate-privacy-review.mjs",
+          "blob": "a562b4c0cda8018723d678f518abd6f78949f22b"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "65b454cc6f75be81a7e9e91253f185d818d8644e"
+        },
+        {
+          "path": "tests/research-aggregate-privacy-review.test.mjs",
+          "blob": "4a7e6b0cb86b2e72fdfd1e068425cabab4a9a8b8"
+        },
+        {
+          "path": "tests/research-aggregate-privacy-review.browser.test.mjs",
+          "blob": "36090f9a620d843a9ee077e9654173480ea30922"
+        },
+        {
+          "path": "docs/phase2/research/residual-787-aggregate-privacy-review-20261218.md",
+          "blob": "2a1ee4cdde1f2b1a6bb8976d4862b8417d29521b"
+        }
+      ],
+      "ci": {
+        "runId": 50211876223,
+        "jobId": 154858143059,
+        "test": "Exact candidate e2be2b9b3cdf638ee17ee8e5438faa13fdafbdec; 40 unit + 9 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated small-group disclosure and aggregation policy, threat review across repeated and overlapping queries, multi-device and user/operational acceptance pending."
+      ]
     }
   ],
   "routingReconciliation": {
