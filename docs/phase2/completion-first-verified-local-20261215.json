@@ -6520,6 +6520,60 @@
       "remaining": [
         "Automatic validated regime classification, actual market state, actual risk scores, transition and empirical validation remain pending under separate 22-44,45,47,49,50."
       ]
+    },
+    {
+      "id": "22-45",
+      "original": "시장환경 개선·악화 방향 분석",
+      "scope": "Approved source-22-43-51-response.md archive e9a64837146ea4385b7c68bc13b6221446610b2e blob 8987a6e9363a37eab7695328926bef154d7ba815 sections 2/6. Separate supplied risk score level, change direction and actual supplied close endpoint movement; 25→65 and 95→65 exact distinct directions. Reuse already user-selected local CSV same ticker/date scope and consent; nearest strictly prior UTC-day price endpoints max seven days, reject gap/stale/same observation and not same-day closes. Distinguish rising supplied close with worsening input risk, and inverse. Clear source on consent withdrawal/ticker scope change; no causality or actual verified risk claim. Exact local direction-comparison feature.",
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-regime-review.mjs",
+          "blob": "7348d71ec4cf7b6c04e5f7658151a59e49c2bc9b"
+        },
+        {
+          "path": "src/ui/phase2-regime-panel.mjs",
+          "blob": "91a2b0b0ef61e3408879fbd3224a316082782b50"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "591fac94df83fe238f984bcdc30505b485c22a69"
+        },
+        {
+          "path": "src/ui/phase2-long-price-context.mjs",
+          "blob": "8e06b712e4357b90ee3d4f515a6137dc660128ad"
+        },
+        {
+          "path": "tests/phase2-regime-review.test.mjs",
+          "blob": "b0061be71716adeee9ac23ea2f06ea9018d269b4"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "917c29af68613464e13a0db1beb95dcf619b2350"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "7a144906a4ff52dde0c32c666a5c5c5aaaa144a2"
+        },
+        {
+          "path": "docs/phase2/research/residual-814-regime-price-risk-direction-20261218.md",
+          "blob": "2b1cc9575dc4e61b7cf4e3c20d3fbe34706d0cad"
+        }
+      ],
+      "ci": {
+        "runId": 50259365393,
+        "jobId": 155013895177,
+        "test": "Exact candidate 013d0c6b8346951342d100c9344a6deb861c7dd7; 20 unit tests across regime/history suites and one full actual-page Chromium suite across 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual verified risk calculation, original prices/rights/availability/official trading calendar and causal/forecasting effectiveness remain incomplete. No actual market or investment conclusion. Next 815: period-unfinished institutional target interim check distinct from final target error (22-9)."
+      ]
     }
   ],
   "pending": [
@@ -6552,11 +6606,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 144,
+    "developmentCompletionVerified": 145,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 144,
-      "B": 156,
+      "A": 145,
+      "B": 155,
       "C": 187,
       "D": 48
     }
