@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitutions} from '../src/analysis/phase2-long-history.mjs';
+import {buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitutions,reviewLongHistoryInstitutionRevisions} from '../src/analysis/phase2-long-history.mjs';
 import {buildLongScenario} from '../src/analysis/phase2-long-scenarios.mjs';
 const rows=[{date:'2023-01-30',close:80},{date:'2023-01-31',close:82},{date:'2024-01-26',close:98},{date:'2024-01-29',close:null},{date:'2024-01-30',close:99},{date:'2024-01-31',close:100},{date:'2024-02-01',close:123}];
 const opts={ticker:'NDX',baseDate:'2024-01-31',rows};
@@ -48,4 +48,15 @@ test('811 scenario guides contain only exact anchor and endpoint; no inferred in
  for(const g of r.scenarioGuides){assert.deepEqual(g.from,{date:'2024-01-31',value:100});assert.deepEqual(g.to,{date:'2027-01-31',value:r.endpoints.find(p=>p.scenario===g.scenario).value});assert.equal(g.intermediateForecastValues,null);assert.equal(g.forecastPath,null);assert.equal(g.basis,'user-assumption-endpoint-guide');}
  assert.equal(r.forecastPath,null);assert.deepEqual(buildLongHistoryView({...opts,scenario,showScenario:false}).scenarioGuides,[]);assert.deepEqual(buildLongHistoryView({...opts,scenario,futureYears:1}).scenarioGuides,[]);assert.deepEqual(buildLongHistoryView({...opts,scenario:{...scenario,indexLevel:101}}).scenarioGuides,[]);
  const hidden=buildLongHistoryView({...opts,scenario,showHistory:false});assert.deepEqual(hidden.segments,[]);assert.equal(hidden.scenarioGuides.length,3);
+});
+
+test('812 exact-target multi-institution publication overlay preserves revision order, conflicts and observed gaps',()=>{
+ const a={id:'a1',groupId:'a',institution:'A',ticker:'NDX',publishedAt:'2024-01-02T12:00:00Z',target:'2024-01-30',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
+ const record=(id,date,value,other={})=>({...a,id,publishedAt:date,value,...other});
+ const packet={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[a,record('a2','2024-01-10T12:00:00Z',103),record('a2conflict','2024-01-10T12:00:00Z',105),record('a3','2024-01-20T12:00:00Z',102),record('a4','2024-01-25T10:00:00Z',101),record('b1','2024-01-05T14:00:00+09:00',110,{groupId:'b',institution:'B'}),record('b2','2024-01-27T12:00:00Z',99,{groupId:'b',institution:'B'}),record('other-scenario','2024-01-05T12:00:00Z',150,{scenario:'up'}),record('other-target','2024-01-05T12:00:00Z',150,{target:'2024-01-31'}),record('same-target-day','2024-01-30T01:00:00Z',150),record('old','2023-01-20T12:00:00Z',90),record('wrong-index','2024-01-05T12:00:00Z',150,{ticker:'SPX'})]};
+ const o={...opts,asOf:'2024-02-03T00:00:00Z',consent:true,target:a.target,scenario:a.scenario},r=reviewLongHistoryInstitutionRevisions(packet,o);
+ assert.deepEqual(r.series.map(x=>x.institution),['A','B']);assert.equal(r.start,'2024-01-02');assert.equal(r.end,'2024-01-30');assert.equal(r.actualAtTarget,99);
+ const g=r.series[0];assert.equal(g.firstSuppliedId,'old');assert.equal(g.latestSuppliedId,'a4');assert.equal(g.entries[0].visible,false);assert.deepEqual(g.segments.map(s=>s.map(x=>x.id)),[['a1'],['a3','a4']]);assert.equal(g.entries.filter(e=>e.ambiguous).length,2);assert.equal(g.entries.find(e=>e.id==='a4').error,2);
+ assert.deepEqual(r.observedSegments,[[{date:'2024-01-26',value:98}],[{date:'2024-01-30',value:99}]]);assert.equal(r.series[1].entries[0].date,'2024-01-05');assert.equal(r.series[1].entries[0].publishedAt,'2024-01-05T14:00:00+09:00');assert.equal(r.forecastPath,null);assert.equal(r.publicationVerified,false);assert.equal(r.actualEvaluatedPairs,0);
+ assert.equal(reviewLongHistoryInstitutionRevisions(packet,{...o,baseDate:'2024-01-30'}).actualAtTarget,null);assert.equal(reviewLongHistoryInstitutionRevisions(packet,{...o,rows:rows.filter(x=>x.date!=='2024-01-30')}).actualAtTarget,null);assert.throws(()=>reviewLongHistoryInstitutionRevisions(packet,{...o,consent:false}));assert.throws(()=>reviewLongHistoryInstitutionRevisions(packet,{...o,target:'2024-02-01'}));assert.throws(()=>reviewLongHistoryInstitutionRevisions(packet,{...o,asOf:'2024-01-29T00:00:00Z'}));
 });

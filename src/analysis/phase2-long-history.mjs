@@ -72,6 +72,29 @@ export function reviewLongHistoryInstitutions(packet,{ticker,baseDate,rows,pastY
  return {candidates,sourceVerified:false,modelEligible:false,actualEvaluatedPairs:0};
 }
 
+
+ // Compare publication-day statements for one exact target and scenario against
+ // supplied observed closes on a calendar day axis. No inferred path or intraday order.
+export function reviewLongHistoryInstitutionRevisions(packet,{ticker,baseDate,rows,pastYears=1,asOf,consent=false,target,scenario}={}){
+ const v=buildLongHistoryView({ticker,baseDate,rows,pastYears}),cutoff=parseResearchInstant(asOf);
+ req(consent===true&&cutoff!==null&&time(baseDate)<=cutoff&&day(target)&&target>=v.start&&target<=baseDate&&typeof scenario==='string'&&scenario.length>0,'동일 목표일·시나리오 및 이용조건 필요');
+ const utcDay=t=>new Date(parseResearchInstant(t)).toISOString().slice(0,10);
+ const records=readInstitutionPacket(packet,{consent}).filter(r=>r.ticker===ticker&&r.unit==='index_points'&&r.precision==='day'&&r.target===target&&r.scenario===scenario&&r.value<=1e12&&parseResearchInstant(r.publishedAt)<time(baseDate)&&utcDay(r.publishedAt)>='2000-01-01'&&utcDay(r.publishedAt)<target);
+ const observations=rows.filter(r=>r.date>=v.start&&r.date<=target&&r.date<baseDate);
+ const h=buildInstitutionHistory(records,{ticker,asOf:baseDate+'T00:00:00Z',observations,since:v.start+'T00:00:00Z'});
+ const series=h.histories.map(g=>{
+  const entries=g.entries.map(e=>({id:e.record.id,date:utcDay(e.record.publishedAt),publishedAt:e.record.publishedAt,value:e.record.value,role:e.role,ambiguous:e.ambiguous,visible:e.visible,change:e.change,actualValue:e.actualValue,error:e.error,outcomeStatus:e.outcomeStatus}));
+  const segments=[];let segment=[];
+  const flush=()=>{if(segment.length)segments.push(segment);segment=[];};
+  for(const e of entries){if(!e.visible||e.ambiguous)flush();else segment.push(e);}flush();
+  return {id:g.id,institution:g.institution,groupId:g.groupId,firstSuppliedId:g.firstSuppliedId,latestSuppliedId:g.latestSuppliedId,entries,segments};
+ }).sort((a,b)=>a.institution.localeCompare(b.institution)||a.id.localeCompare(b.id));
+ const dates=series.flatMap(g=>g.entries.filter(e=>e.visible).map(e=>e.date)).sort(),start=dates[0]??v.start;
+ const observedSegments=splitEventRows(observations).map(g=>g.filter(r=>r.date>=start).map(r=>({date:r.date,value:r.close}))).filter(g=>g.length);
+ const actualAtTarget=observations.find(r=>r.date===target&&Number.isFinite(r.close))?.close??null;
+ return {ticker,target,scenario,start,end:target,series,observedSegments,actualAtTarget,sourceVerified:false,publicationVerified:false,calendarVerified:false,forecastPath:null,modelEligible:false,actualEvaluatedPairs:0};
+}
+
  // Reuse the event research engine on the already loaded index history.
 import {compareMarketCases} from './phase2-market-case-compare.mjs';
 export function reviewLongHistoryCases(packet,{ticker,baseDate,rows,consent=false,asOf}={}){
