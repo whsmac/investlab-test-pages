@@ -15561,6 +15561,51 @@
       "remaining": [
         "Actual original institutional forecasts, rights, historical availability, official trading-day validation, permanent first/revision preservation and true evaluation remain pending. No increase in completion count. Next 816: separate 2/3-year scenario-specific industry/environment assumptions and comparison (22-5)."
       ]
+    },
+    {
+      "ids": [
+        "22-5"
+      ],
+      "stage": "D5",
+      "scope": "Approved source-22-1-20-response.md archive e9a64837146ea4385b7c68bc13b6221446610b2e blob 77a4741c1285228048c33d6ccc6576f5ba43a51e §2/9. Separate 2/3-year and three scenario industry/environment/review-trigger assumptions captured from existing local hypothetical result. Side-by-side scenario conditions, missing/zero separation, difference between cumulative horizon assumptions, not incremental return or forecast. Independent 3/6/12 month inputs, consent and context reset. Synthetic only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-horizon-research.mjs",
+          "blob": "96ad6cb7d74378c4e4a3de8e6be5f41bedd1e167"
+        },
+        {
+          "path": "src/ui/phase2-horizon-research-panel.mjs",
+          "blob": "761b251a84a2811e2f9a67c2ef4346d8d9c7d9ba"
+        },
+        {
+          "path": "tests/phase2-horizon-research.test.mjs",
+          "blob": "160680316673ba6597c6e2c9f7b3acb43ebd7879"
+        },
+        {
+          "path": "tests/horizon-research.browser.test.mjs",
+          "blob": "ff800637d94d2ef7815e95bc45e2dda09538c86d"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "93a018efcc32c3c9be66cbd1cc2ca60f79ce1fc7"
+        },
+        {
+          "path": "docs/phase2/research/residual-816-structural-scenario-conditions-20261218.md",
+          "blob": "c34a34056bcd877359897522cd69ba6f835795de"
+        }
+      ],
+      "ci": {
+        "runId": 50260443776,
+        "jobId": 155017501106,
+        "test": "Exact candidate 2a6f018650696d48a8c00e16aae213f228349915; 7 unit tests and 3 actual-page Chromium viewport tests at 1280/390/320, zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual industry/economic research, validated assumptions and long-duration empirical validation remain incomplete. No promotion. Next 817: exact 23-9 full available-history marker scope and original date selection, with recent research default separated."
+      ]
     }
   ],
   "routingReconciliation": {
