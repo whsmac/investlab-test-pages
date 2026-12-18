@@ -49,8 +49,9 @@ function runAllocation(input,config,feePct){
    const initialCash=cash,initialTurnover=turnover,initialFee=fees,initialValue=net(startPrices),initialValues={...vals(startPrices),cash};
    const initialAllocation={values:initialValues,total:initialValue,weights:Object.fromEntries(Object.entries(initialValues).map(([k,v])=>[k,initialValue>0?100*v/initialValue:null]))};
    if(costMode)mdd=Math.min(mdd,100*(initialValue/total-1));
+   let previousValue=initialValue,previousBuyPrice=1;
    const rows=path.map((s,i)=>{
-    const prices=Object.fromEntries(PATH_ASSETS.map(k=>[k,1+s[k]/100])),before=net(prices),priorTurnover=turnover,priorFee=fees;let action='hold',purchase=0,signal=null;
+    const prices=Object.fromEntries(PATH_ASSETS.map(k=>[k,1+s[k]/100])),before=net(prices),priorTurnover=turnover,priorFee=fees,priorCash=cash;let action='hold',purchase=0,signal=null;
     if(strategy==='fixed-cash'){cashTarget(prices,config.fixedCashPct);action='fixed-cash';}
     if(strategy==='risk-cash'){signal=states[i];if(signal!=='unknown'){cashTarget(prices,config.riskCashPct[signal]);action='prior-risk';}else action='unknown-skip';}
     if(strategy==='periodic'&&(i+1)%config.rebalanceEvery===0){allocate(prices,config.mixWeights.cash,config.mixWeights);action='rebalance';}
@@ -63,7 +64,10 @@ function runAllocation(input,config,feePct){
     const values=vals(prices),value=net(prices);req(Number.isFinite(value)&&Math.abs(value+fees-priorFee-before)<=1e-8*Math.max(1,before)&&cash>=-1e-8*Math.max(1,before),'가상 자산 보존 오류');
     peak=Math.max(peak,value);const drawdownPct=100*(value/peak-1);mdd=Math.min(mdd,drawdownPct);
     const priorDrawdownPct=previousDrawdown;assetPeak=Math.max(assetPeak,prices[input.buyAsset]);previousDrawdown=100*(1-prices[input.buyAsset]/assetPeak);
-    return {month:months[i],values,value,cash,availableToBuy:Math.max(0,cash-floor),floorShortfall:Math.max(0,floor-cash),cashPct:value>0?100*cash/value:null,returnPct:100*(value/total-1),drawdownPct,action,signal,priorDrawdownPct,purchase,turnover:turnover-priorTurnover,...(costMode?{fee:fees-priorFee,cumulativeFee:fees}:{})};
+    const selectedAssetChangePct=previousBuyPrice>0?100*(prices[input.buyAsset]/previousBuyPrice-1):null;
+    const preTradeValueChange=before-previousValue,cashChange=cash-priorCash;
+    previousValue=value;previousBuyPrice=prices[input.buyAsset];
+    return {month:months[i],values,value,cash,priorCash,cashChange,preTradeValue:before,preTradeValueChange,selectedAssetChangePct,availableToBuy:Math.max(0,cash-floor),floorShortfall:Math.max(0,floor-cash),cashPct:value>0?100*cash/value:null,returnPct:100*(value/total-1),drawdownPct,action,signal,priorDrawdownPct,purchase,turnover:turnover-priorTurnover,...(costMode?{fee:fees-priorFee,cumulativeFee:fees}:{})};
    });
    const end=rows.at(-1);
    return {strategy,initialCash,initialAllocation,rows,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,availableToBuy:end.availableToBuy,initialTurnover,subsequentTurnover:sum(rows.map(r=>r.turnover)),totalTurnover:turnover,...(costMode?{initialValue,initialFee,totalFee:fees,subsequentFee:fees-initialFee}:{ }),goalMet:end.returnPct+1e-9>=input.goalPct,lossLimitExceeded:-mdd>input.lossLimitPct+1e-9};
@@ -99,4 +103,14 @@ export function describeMixedAllocation(result,requestedWeights){
   return {scenario:p.scenario,groups,holdValue:a.finalValue,mixedValue:b.finalValue,difference:b.finalValue-a.finalValue,holdReturnPct:a.finalReturnPct,mixedReturnPct:b.finalReturnPct,holdDrawdownPct:a.maxDrawdownPct,mixedDrawdownPct:b.maxDrawdownPct};
  });
  return {initial,paths,initialTotalHold:a.initialAllocation.total,initialTotalMixed:b.initialAllocation.total,requestedCashFloor:result.reserveFloor,transactionCostsIncluded:result.transactionCostsIncluded,assumptionOnly:true,actualHoldings:false,modelEligible:false};
+}
+
+ // Descriptive reserve formation at explicitly supplied checkpoints, not signal or a new strategy.
+export function describeCashReserveFormation(result){
+ const paths=result.results.map(p=>{
+  const h=p.strategies.find(x=>x.strategy==='hold'),f=p.strategies.find(x=>x.strategy==='fixed-cash');
+  const rows=f.rows.map((x,i)=>({month:x.month,selectedAssetChangePct:x.selectedAssetChangePct,preTradeValueChange:x.preTradeValueChange,cashBefore:x.priorCash,cashAfter:x.cash,cashChange:x.cashChange,holdCash:h.rows[i].cash,holdValue:h.rows[i].value,fixedValue:x.value,risingReserveObserved:x.selectedAssetChangePct===null?null:x.selectedAssetChangePct>1e-10&&x.cashChange>1e-10}));
+  return {scenario:p.scenario,holdInitialCash:h.initialCash,fixedInitialCash:f.initialCash,rows,observedRisingReserveChecks:rows.filter(x=>x.risingReserveObserved===true).length,observedRisingChecks:rows.filter(x=>x.selectedAssetChangePct!==null&&x.selectedAssetChangePct>1e-10).length,holdFinalValue:h.finalValue,fixedFinalValue:f.finalValue};
+ });
+ return {paths,assumptionOnly:true,transactionCostsIncluded:result.transactionCostsIncluded,actualMarketRegime:null,actualRiskLinked:false,actualHoldings:false,modelEligible:false};
 }

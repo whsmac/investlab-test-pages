@@ -1,4 +1,4 @@
-import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
+import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,describeCashReserveFormation,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 import {readPortfolioPathInputs} from './phase2-portfolio-paths-panel.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -32,6 +32,13 @@ function render(){clear();try{
  for(const q of comparison.paths){const d=add(mix,'details');d.dataset.mixedPath=q.scenario;add(d,'summary',paths[q.scenario]+' 경로 · 혼합 − 유지 '+fmt(q.difference,0)+'원');add(d,'p','최종 평가액 '+fmt(q.holdValue,0)+' → '+fmt(q.mixedValue,0)+'원 · 수익률 '+fmt(q.holdReturnPct)+' → '+fmt(q.mixedReturnPct)+'% · 관측 낙폭 '+fmt(q.holdDrawdownPct)+' → '+fmt(q.mixedDrawdownPct)+'%');
  const bt=table(d,['자산군','현재 구성 유지 원','혼합 구성 유지 원','혼합 − 유지 원']);for(const g of q.groups){const tr=add(bt,'tr');tr.dataset.mixedGroup=g.asset;for(const v of [groups[g.asset],fmt(g.hold,0),fmt(g.mixed,0),fmt(g.difference,0)])add(tr,'td',v);}row(bt,['전체',fmt(q.holdValue,0),fmt(q.mixedValue,0),fmt(q.difference,0)]);}
  add(mix,'p','동일하게 입력한 가상 수익 경로에서 최초 배분만 변경한 효과입니다. 이후 매매 없음, 비용 차감 전 비교이며 별도 비용 경로는 위에서 검토합니다. 실제 투자성과·시장위험·추천 비중이 아닙니다.');
+ const formation=describeCashReserveFormation(r),reserve=add(root,'details');reserve.id='asReserveFormation';add(reserve,'summary','가상 상승 구간의 현금 비축과 현금 유지 비교');
+ add(reserve,'p','기존 일정 현금비율 전략의 재배분 결과를 그대로 사용합니다. 아래 상승 여부는 지정한 가상 추가매수 자산군의 이전 관측점 대비 가격 변화이며 전체 시장 국면 판단이 아닙니다. 비용 차감 전 비교입니다.');
+ for(const q of formation.paths){const d=add(reserve,'details');d.dataset.reservePath=q.scenario;add(d,'summary',paths[q.scenario]+' 경로 · 상승 '+q.observedRisingChecks+'회 중 현금 증가 '+q.observedRisingReserveChecks+'회');
+ add(d,'p','최초 현금: 장기보유 '+fmt(q.holdInitialCash,0)+'원 · 일정 비율 '+fmt(q.fixedInitialCash,0)+'원. 최종 평가액: 장기보유 '+fmt(q.holdFinalValue,0)+'원 · 일정 비율 '+fmt(q.fixedFinalValue,0)+'원.');
+ const body=table(d,['경과 월','가상 자산 가격 변화 %','매매 전 평가액 변화 원','매매 전 현금 원','매매 후 현금 원','현금 증감 원','보유 유지 현금 원','일정비율 평가액 원','보유 유지 평가액 원','상승·비축 관측']);
+ for(const x of q.rows){const tr=add(body,'tr');tr.dataset.reserveMonth=String(x.month);for(const v of [x.month,fmt(x.selectedAssetChangePct),fmt(x.preTradeValueChange,2),fmt(x.cashBefore,2),fmt(x.cashAfter,2),fmt(x.cashChange,2),fmt(x.holdCash,2),fmt(x.fixedValue,2),fmt(x.holdValue,2),x.risingReserveObserved===null?'미확인':x.risingReserveObserved?'상승 및 현금 증가':'해당 없음'])add(tr,'td',String(v));}}
+ add(reserve,'p','현금 증가 또는 감소는 입력 경로에서 관측된 가상 재배분이며 미래 수익, 실제 고점, 추천 비중 또는 자동매매를 뜻하지 않습니다.');
  $('asStatus').textContent='6개 가상 전략 비교 · 실제 위험수준/계좌/주문 미연결 · 관측점 사이 낙폭 미확인';
  }catch(e){$('asStatus').textContent='계산 보류: '+e.message;}}
 $('portfolioPaths').addEventListener('input',clear);$('portfolioPaths').addEventListener('change',clear);
