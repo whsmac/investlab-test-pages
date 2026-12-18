@@ -25,11 +25,25 @@ test('821 selected event failure gives source link and explicit local manual att
  await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/보류/);
  await p.locator('#nbAttachmentFile').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic fixture')});
  await p.waitForFunction(()=>document.querySelector('#nbAttachmentStatus').textContent.includes('로컬 파일 형식 확인:'));
- await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/로컬 변경 추가/);assert.match(await p.locator('#nbOutput').innerText(),/REQ-failed/);assert.ok(await p.locator('#nbOutput [data-notebook-attachment="synthetic.pdf"]').count());
+ await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/로컬 변경 추가/);await p.locator('#nbOutput summary').filter({hasText:/^v2 · 작성자 의견 추가/}).click();assert.match(await p.locator('#nbOutput').innerText(),/REQ-failed/);assert.ok(await p.locator('#nbOutput [data-notebook-attachment="synthetic.pdf"]').count());
  await p.locator('#evtTab1').click();await p.locator('#edRows button').nth(1).click();await p.locator('#evtTab2').click();assert.equal(await card.count(),0);
  await load(packet);await card.waitFor();await prepare.click();assert.match(await p.locator('#nbManualCollectionStatus').innerText(),/연구 중 기록/);
  await p.locator('#nbConsent').uncheck();assert.equal(await card.count(),0);assert.equal(await p.locator('#nbManualCollectionFile').isDisabled(),true);
  await p.locator('#nbConsent').check();await load({...packet,jobs:[{...packet.jobs[0],sourceUrl:'javascript:alert(1)'}]});await p.waitForFunction(()=>document.querySelector('#nbManualCollectionStatus').textContent.includes('입력 보류'));assert.equal(await card.count(),0);
  assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }finally{await c.close();}}}finally{await b.close();}
+});
+
+test('821 institution repeated failure preserves retry policy and provides event manual-upload route',async()=>{
+ const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:390,height:850}});try{
+ const requests=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push(u.href);if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'institution-outlook.html');await p.locator('#institutionTab').selectOption('collection');
+ await p.locator('#institutionCollectionReview > details > summary').click();await p.locator('#icConsent').check();
+ const repeat={...packet,events:[...packet.events,{...packet.events[0],id:'f2',at:'2024-01-02T00:00:00Z'}]};
+ await p.locator('#icFile').setInputFiles({name:'status.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(repeat))});
+ const card=p.locator('#icResults article.claim').filter({hasText:'REQ-failed'});await card.waitFor();
+ assert.match(await card.innerText(),/시장 이벤트 연구.*중요자료 수집실패.*참고파일/);
+ assert.equal(await card.locator('a').getAttribute('href'),'https://example.org/report');assert.equal(await card.locator('a').getAttribute('referrerpolicy'),'no-referrer');
+ assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
+ }finally{await c.close();}}finally{await b.close();}
 });
