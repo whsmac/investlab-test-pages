@@ -5992,6 +5992,56 @@
         "result": "success",
         "allJobsSuccess": true
       }
+    },
+    {
+      "id": "22-14",
+      "original": "현금 보유비중 변경 시뮬레이션",
+      "scope": "Approved source-22-1-20-response.md at archived commit e9a64837146ea4385b7c68bc13b6221446610b2e blob 77a4741c1285228048c33d6ccc6576f5ba43a51e sections 5/9. Completes explicitly virtual cash allocation simulation: user-entered synthetic total/current cash, current and changed ratios and cash amounts, cash change, independently adjustable cash ratio and symmetric asset rise/fall sliders, both old/new valuations, profits and total returns plus differences, opportunity cost and downside protection simultaneously. Exact approved illustrated arithmetic (100m KRW, 10→25% and ±25%, ±3.75m difference); missing/invalid/zero/full cash and stale-state behavior, no risk or return recommendation. Actual portfolio linkage, individual exposure, actual risk and strategy validation are separate 22-12/13/15 requirements and remain incomplete; C route originally covered those broad residuals, while this exact simulation criterion is complete locally.",
+      "remaining": [
+        "Actual account and data access, market/asset/day-path/fees empirical validation, device/user and operational acceptance are not performed. No real portfolio access or actual strategy execution."
+      ],
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "2256ea82771dc30fabcc8a842a28881845210745"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "629c30947942c57582805ac85f9a17be3bf1711a"
+        },
+        {
+          "path": "tests/phase2-long-scenarios.test.mjs",
+          "blob": "b798c218d8ddf7645dc00c75de81562c56173309"
+        },
+        {
+          "path": "tests/cash-stress-simulation.browser.test.mjs",
+          "blob": "2abff0d7aa9e134c45866e04b952730d9b912bd6"
+        },
+        {
+          "path": "docs/phase2/research/residual-800-cash-simulation-20261218.md",
+          "blob": "f97118b5e9109e9db30d04dd2fd3c7f5544e309c"
+        },
+        {
+          "path": "src/analysis/phase2-long-scenarios.mjs",
+          "blob": "2939441004fb13ecaada5e3fd1966f5e61bafdcd"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        }
+      ],
+      "ci": {
+        "runId": 50226354665,
+        "jobId": 154905715564,
+        "test": "Exact candidate 914d4717facabe9248c744d76b044d61cae65e02; 13 unit and 6 actual-page browser (new cash and affected 799 regression at 1280/390/320), zero failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      }
     }
   ],
   "pending": [
@@ -6024,12 +6074,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 134,
+    "developmentCompletionVerified": 135,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 134,
+      "A": 135,
       "B": 160,
-      "C": 193,
+      "C": 192,
       "D": 48
     }
   },
