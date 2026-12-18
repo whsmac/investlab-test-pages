@@ -1,3 +1,4 @@
+import {patternReopenLink} from '../analysis/pattern-reopen-context.mjs';
 import {reviewRegimeContext} from '../analysis/shared-regime-context-review.mjs';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function attachRegimeContextReview(dialog){
@@ -17,7 +18,7 @@ export function attachRegimeContextReview(dialog){
  d.append(el('summary','09번 개별 사례 · '+v.queryEnd+' · '+s.rank+'/'+v.matchCount+'위'),el('p','비교 구간 '+v.queryStart+' ~ '+v.queryEnd+' · 검색 시작 '+v.searchFrom),el('p','과거 사례 '+s.start+' ~ '+s.end+' · 결과 확인 '+s.outcomeEnd+' · '+v.horizon+' 관측일'),el('p','거리 '+s.distancePct.toFixed(2)+'% · 과거 수익률 '+s.forwardReturnPct.toFixed(2)+'% · 최대 낙폭 '+s.maxDrawdownPct.toFixed(2)+'%'),el('p',(x.timing==='after-confirmation'?'이벤트 확인일 이후 비교 구간 종료':x.timing==='before-observation'?'이벤트 관측일 이전 비교 구간 종료':'관측~확인일 내 비교 구간 종료')+' · 당시 자료 가용시점 미확인'));
  if(v.context)for(const k of v.context)d.append(el('p',k.date+' · '+({ 'historical-start':'과거 시작','historical-end':'과거 종료','historical-followup':'과거 결과 확인','current-start':'비교 시작','current-end':'비교 종료'}[k.role])+' · 확보 '+k.availableIndicators+' · 지연 '+k.staleIndicators+' · 미확보 '+k.missingIndicators));
  else d.append(el('p','시점별 위험분야 상세자료 미연결'));
- d.append(el('p','거래일·원본·출처 독립성 미검증 · 사례 수익률은 미래 확률이 아님'));a.append(d);
+ d.append(el('p','거래일·원본·출처 독립성 미검증 · 사례 수익률은 미래 확률이 아님'));const href=patternReopenLink(x.packet,{asOf:new Date().toISOString(),consent:true});if(href){const link=el('a','09번 선언된 사례 조회 조건 다시 열기');link.href=href;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';d.append(link);}a.append(d);
  }
  if(!row.relatedPatterns.length)a.append(el('p','연관 개별 09번 사례 미확보'));
  for(const x of row.relatedCases){const v=x.packet.case,d=el('details');d.className='rgForecastCase';d.append(el('summary','12번 · '+v.modelId+' '+v.modelVersion+' · '+v.mode+' · '+v.targetDate+' · 오차 '+x.errorPctPoints.toFixed(2)+'%p'+(x.confirmationAfterTarget?' · 목표일 이후 확인':'')),el('p','사례 '+v.seriesId+' · 버전 '+v.version),el('p','기준일 '+v.baseDate+' · 목표일 '+v.targetDate),el('p','발행 선언 '+v.issuedAt+' · 기록 '+v.recordedAt),el('p','입력 가용 선언 '+v.inputAvailableThrough+' · 실측 가용 선언 '+v.targetAvailableAt),el('p','기준 '+v.baseClose+' · 예측 '+v.predictedClose+' · 실측 '+v.observedClose+' · 오차 '+x.errorPoints.toFixed(2)+' 포인트'),el('p','발행·실측·원본 독립 검증 전'));a.append(d);}
