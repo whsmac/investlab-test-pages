@@ -1,0 +1,18 @@
+name: phase2-residual-786-regime-case-detail
+on:
+  push:
+    branches: ['verify/phase2-residual-786-regime-case-detail-20261218']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shared-regime-context-review.test.mjs tests/forecast-knowledge-case.test.mjs tests/research-scenario-reference.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/regime-case-detail.browser.test.mjs tests/common-alert-review.browser.test.mjs
