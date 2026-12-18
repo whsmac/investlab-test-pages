@@ -89,11 +89,13 @@ test('23-1 event module owns its independent retrospective discovery, event deta
 });
 test('23-2 and 23-66 existing overview, pattern and long-horizon forecast surfaces own their engines; event research does not load duplicate forecast surfaces',async()=>{
  const {seen:event,edges}=await localPageDependencies('market-inflection-research.html');
- const owners=[['market-research-overview.html','src/ui/overview-continuous-panel.mjs','src/analysis/overview-continuous-path.mjs',['src/analysis/shared-report-overview-reference.mjs']],['pattern-research.html','src/ui/index-forward-panel.mjs','src/analysis/index-forward-summary.mjs',[]],['long-risk-research.html','src/ui/phase2-long-scenarios-panel.mjs','src/analysis/phase2-long-scenarios.mjs',['src/analysis/phase2-compound-macro-scenarios.mjs']]];
+ const owners=[['market-research-overview.html','src/ui/overview-continuous-panel.mjs','src/analysis/overview-continuous-path.mjs',['src/analysis/shared-report-overview-reference.mjs']],['pattern-research.html','src/ui/index-forward-panel.mjs','src/analysis/index-forward-summary.mjs',[]],['long-risk-research.html','src/ui/phase2-long-scenarios-panel.mjs','src/analysis/phase2-long-scenarios.mjs',['src/analysis/phase2-compound-macro-scenarios.mjs','src/analysis/phase2-forecast-references.mjs']]];
  for(const [page,surface,engine,allowedImporters] of owners){const {seen:deps}=await localPageDependencies(page);assert.ok(deps.has(surface),page+' '+surface);assert.ok(deps.has(engine),page+' '+engine);assert.ok(!event.has(surface),'event duplicates '+surface);assert.deepEqual([...edges].filter(([,children])=>children.includes(engine)).map(([file])=>file).sort(),allowedImporters,'unexpected forecast dependency '+engine);}
  // The only allowed engine dependencies are existing shared references, not duplicate forecast surfaces.
  const report=await readFile('src/analysis/shared-report-overview-reference.mjs','utf8');assert.match(report,/import \{buildOverviewPath,OVERVIEW_PERIODS\} from '\.\/overview-continuous-path\.mjs'/);assert.match(report,/packet\.sample===true/);assert.match(report,/sourceModule:'08',sourceVerified:false,actualForecastCount:0,modelEligible:false/);
  const macro=await readFile('src/analysis/phase2-compound-macro-scenarios.mjs','utf8');assert.match(macro,/import \{LONG_HORIZONS,scenarioTargetDate\} from '\.\/phase2-long-scenarios\.mjs'/);assert.doesNotMatch(macro,/\bbuildLongScenario\b/);assert.match(macro,/probability:null,indexTarget:null,modelEligible:false,alertEligible:false/);
+ // Frozen reference review reuses only the existing horizon/scenario constants; not forecast execution.
+ const frozen=await readFile('src/analysis/phase2-forecast-references.mjs','utf8');assert.match(frozen,/import \{LONG_HORIZONS,SCENARIOS\} from '\.\/phase2-long-scenarios\.mjs'/);assert.doesNotMatch(frozen,/\bbuildLongScenario\b|\bcompareCashAllocation\b|\bcompareCashStress\b/);assert.match(frozen,/actualForecast:false,modelEligible:false,sharedPublished:false/);
  // Shared retrospective anchor naming is not an independent forecasting model.
  assert.ok(event.has('src/analysis/phase2-forecast-events.mjs'));
  const h=await readFile('market-inflection-research.html','utf8'),tab4=h.slice(h.indexOf('id="evtPanel4"'));
@@ -111,5 +113,6 @@ test('797 22-1 and 22-2 approved module title, five actual core routes and disti
  for(const [href] of links){const [file,id]=href.split('#'),page=file?institution:h;assert.equal((page.match(new RegExp('id="'+id+'"','g'))??[]).length,1);}
  assert.match(h,/id="longResearchPurpose">시장 종합현황은 매일 현재 시장상태와 종합 전망을 확인하는 화면이고, 이 화면은 주간·월간·분기별 구조적 위험과 중장기 투자전략을 연구하는 화면입니다/);
  assert.match(ov,/id="overviewResearchPurpose">매일 현재 시장상태와 종합 전망을 확인합니다/);
+ assert.match(h,/id="longResearchRelatedRoles"[^>]*>09 과거 유사패턴은 시장 흐름과 참여자 행동, 11 시장 주요 이벤트는 금융충격 원인과 선행징후, 14 기관 전망·투자동향은 외부 기관의 전망과 투자 행동 추적/);
  assert.ok(h.includes('src/ui/phase2-long-scenarios-panel.mjs')&&h.includes('src/ui/phase2-portfolio-paths-panel.mjs')&&h.includes('src/ui/phase2-quarterly-plan-panel.mjs')&&institution.includes('src/ui/institution-outlook-page.mjs'));
 });
