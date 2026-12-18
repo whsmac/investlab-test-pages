@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,EVENT_MAS,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../src/analysis/phase2-event-discovery.mjs';
+import {discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,EVENT_MAS,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,manualEventPeriod,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../src/analysis/phase2-event-discovery.mjs';
 const rows=(prices,start='2020-01-01')=>prices.map((close,i)=>({date:new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10),close}));
 const opts={ticker:'NDX',from:'2020-01-01',to:'2020-12-31'};
 test('1-day return uses previous close, both thresholds preserved but one cluster',()=>{const r=discoverMoves(rows([100,94,95,101,100]),{...opts,windows:[1],thresholds:[3,5]});assert.equal(r.hits.length,4);assert.equal(r.events.length,2);assert.equal(r.events.find(x=>x.direction==='down').hits.length,2);assert.ok(Math.abs(r.events.find(x=>x.direction==='down').strongestReturnPct+6)<1e-8);});
@@ -176,4 +176,28 @@ test('737 shared MA display and event algorithm respects all windows, 2000 cutof
  const early=display.find(r=>r.date===second[3].date);assert.equal(early.ma5,null);assert.equal(early.ma240,null);
  assert.equal(display.find(r=>r.date===third[0].date).close,null);assert.equal(display.find(r=>r.date===third[1].date).gapBefore,true);assert.equal(display.at(-1).ma5,903);
  const crop=events.series.filter(r=>r.date>=second[250].date);assert.ok(crop.length);assert.equal(crop[0].ma[240],display.find(r=>r.date===crop[0].date).ma240);
+});
+
+// 818: exact approved initial (not calibrated) index/window profile, legacy comparisons unchanged.
+test('818 proposed per-index and per-window thresholds are inclusive, symmetric and isolated from legacy filters',()=>{
+ const profile='initial-index-window', windows=[1,3,5,10,20], expected={NDX:[3,4,5,7,10],SPX:[2,3,4,6,8]};
+ for(const ticker of ['NDX','SPX'])for(const [i,w] of windows.entries()){
+  const threshold=expected[ticker][i];
+  assert.equal(initialIndexWindowThreshold(ticker,w),threshold);
+  for(const sign of [-1,1]){
+   const d=rows([...Array(w).fill(100),100+sign*threshold]);
+   const o={...opts,ticker,from:d.at(-1).date,to:d.at(-1).date,windows:[w],thresholdProfile:profile};
+   const a=discoverMoves(d,o); assert.equal(a.hits.length,1);assert.equal(a.hits[0].threshold,threshold);assert.equal(a.hits[0].direction,sign===1?'up':'down');assert.equal(a.modelEligible,false);
+   d.at(-1).close=100+sign*(threshold-.01);assert.equal(discoverMoves(d,o).hits.length,0);
+  }
+ }
+ const d=rows([100,102.5,100,103.5,100,106,...Array(22).fill(100)]),q={...opts,windows};
+ for(const ticker of ['NDX','SPX']){
+  const actual=discoverMoves(d,{...q,ticker,thresholdProfile:profile});
+  assert.deepEqual(actual.hits.map(h=>[h.date,h.window,h.threshold]).sort(),windows.flatMap(w=>discoverMoves(d,{...q,ticker,windows:[w],thresholds:[initialIndexWindowThreshold(ticker,w)]}).hits.map(h=>[h.date,h.window,h.threshold])).sort());
+  assert.deepEqual(discoverMoves(d,{...q,ticker}),discoverMoves(d,{...q,ticker,thresholds:[3,5],thresholdProfile:null}));
+ }
+ assert.throws(()=>initialIndexWindowThreshold('QQQ',1));assert.throws(()=>initialIndexWindowThreshold('NDX',7));assert.throws(()=>discoverMoves(d,{...q,thresholdProfile:'unknown'}));
+ const replay=replayRollingMoveUpdate(d,{ticker:'SPX',previousThrough:d[1].date,through:d[2].date,windows:[1],thresholdProfile:profile});
+ assert.equal(replay.newHitCount,1);
 });

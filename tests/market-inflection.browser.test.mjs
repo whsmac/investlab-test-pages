@@ -705,3 +705,24 @@ test('755 selected event automatically finds local contrasting observed paths an
  await p.locator('#evtTab1').click();await p.locator('#edDirection').selectOption('up');assert.equal(await p.locator('#edContrastRows').textContent(),'');assert.equal(await p.locator('#edContrastWindow').isDisabled(),true);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
+
+ test('818 optional proposed initial threshold profile applies every selected window per ticker, survives chart scope, and keeps fixed matrix',async()=>{const b=await chromium.launch();try{for(const width of [390,320]){const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
+ const fixture=structuredClone(data);fixture.series.SPX={...fixture.series.NDX,ticker:'SPX',source_symbol:'^GSPC'};await p.locator('#file').setInputFiles({name:'synthetic-two-indices.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.locator('#results').waitFor({state:'visible'});
+ await p.locator('#edIndex').selectOption('both');await p.locator('#edKind').selectOption('move');await p.locator('#edWindow').selectOption('all');
+ const ndx=p.locator('[data-event-threshold-profile="NDX"]'),spx=p.locator('[data-event-threshold-profile="SPX"]');
+ const original=await ndx.getAttribute('data-hit-count'),matrix=await p.locator('#edCountRows').textContent();assert.equal(await spx.getAttribute('data-hit-count'),original);
+ await p.locator('#edThreshold').selectOption('initial-index-window');assert.equal(await p.locator('#edIndividualThresholds').isVisible(),false);
+ assert.match(await ndx.innerText(),/1 관측일 ±3%.*3 관측일 ±4%.*5 관측일 ±5%.*10 관측일 ±7%.*20 관측일 ±10%.*초기 제안값.*최적화·예측 검증 전/);
+ assert.match(await spx.innerText(),/1 관측일 ±2%.*3 관측일 ±3%.*5 관측일 ±4%.*10 관측일 ±6%.*20 관측일 ±8%/);
+ const counts=async()=>[await ndx.getAttribute('data-hit-count'),await spx.getAttribute('data-hit-count')];
+ const expected=(thresholds,windows)=>rows.reduce((total,r,i)=>total+windows.filter(w=>i>=w&&Math.abs(100*(r.close/rows[i-w].close-1))+1e-9>=thresholds[w]).length,0);
+ const n={1:3,3:4,5:5,10:7,20:10},s={1:2,3:3,5:4,10:6,20:8};
+ assert.deepEqual(await counts(),[n,s].map(x=>String(expected(x,[1,3,5,10,20]))));
+ for(const w of [1,3,5,10,20]){await p.locator('#edWindow').selectOption(String(w));assert.deepEqual(await counts(),[n,s].map(x=>String(expected(x,[w]))));}
+ const single=await counts();await p.locator('#edChartMonths').selectOption('all');assert.deepEqual(await counts(),single);
+ assert.equal(await p.locator('#edCountRows').textContent(),matrix);
+ await p.locator('#edWindow').selectOption('all');await p.locator('#edThreshold').selectOption('both');assert.deepEqual(await counts(),[original,original]);
+ assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ }finally{await c.close();}}}finally{await b.close();}});
