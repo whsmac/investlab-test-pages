@@ -21,3 +21,5 @@
 #lsCashStress,#lsCashStress fieldset,#lsStressOutput{min-width:0;max-width:100%;overflow-wrap:anywhere}#lsCashStress fieldset{border:0;padding:0;margin:0}#lsCashStress output{font-weight:bold}#lsCashStress input[type=range]{display:block;min-width:0;width:100%;min-height:44px}#lsStressOutput{overflow-x:auto;width:100%}#lsStressOutput table{min-width:650px}#lsCashStress button{min-height:44px}
 
 #lsStructuralPeriods,#lsStructuralOutput,#lsStructuralOutput p{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}#lsStructuralMonths{display:block;max-width:100%;min-height:44px}
+
+#lsEarningsReview,#eqOutput,#eqOutput article{min-width:0;max-width:100%;overflow-wrap:anywhere}#eqOutput article{border-block-end:1px solid #35425c;padding:8px 0}#eqFile{max-width:100%;min-width:0}#eqClear{min-height:44px}

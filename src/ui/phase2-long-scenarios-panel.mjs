@@ -1,3 +1,4 @@
+import './phase2-earnings-quarter-review-panel.mjs';
 import {setHorizonResearchScenario} from './phase2-horizon-research-panel.mjs';
 import {setForecastScenario} from './phase2-forecast-references-panel.mjs';
 import {setLongHistoryScenario} from './phase2-long-history-panel.mjs';
