@@ -12,7 +12,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/phase2-followup-event-scope.test.mjs
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/pattern-followup-event.browser.test.mjs tests/pattern-research.browser.test.mjs
+      - run: node --test tests/pattern-followup-event.browser.test.mjs

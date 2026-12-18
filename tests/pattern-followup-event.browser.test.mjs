@@ -24,6 +24,7 @@ test('820 revealed and frozen observed paths share scoped event markers without 
  await ctx.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==origin||route.request().method()!=='GET')return route.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return route.abort();try{return route.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return route.fulfill({status:404,body:'not found'});}});
  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/pattern-research.html');
  await p.locator('#file').setInputFiles(json('synthetic.json',data));await p.waitForFunction(()=>document.getElementById('source').textContent.includes('로컬 입력자료'));
+ if(!await p.locator('#advancedControls').evaluate(e=>e.open))await p.locator('#advancedControls > summary').click();
  await p.locator('#method').selectOption('price');await p.locator('#horizon').selectOption('20');const setRange=async(n)=>{await p.locator('#windowStart').fill(dt(n-36));await p.locator('#windowEnd').fill(dt(n));await p.locator('#applyWindow').click();await p.locator('#researchAllView').click();};
  await setRange(0);
  const open=async id=>{const q=p.locator('#'+id);if(!await q.evaluate(e=>e.open))await q.locator(':scope > summary').click();};
