@@ -13710,6 +13710,55 @@
       "remaining": [
         "Actual authenticated small-group disclosure and aggregation policy, threat review across repeated and overlapping queries, multi-device and user/operational acceptance pending."
       ]
+    },
+    {
+      "ids": [
+        "25-60"
+      ],
+      "stage": "D9",
+      "scope": "788 explicit local 09 pattern case coordinate reopen from synthetic regime review; strict public date/index/horizon-only fragment, no automatic price load/analysis for reference route; manual local file, exact observed dates and supported search cutoff, current settings re-search, candidate date match rather than old rank, comparison tab and detail opened. Original methodology and provenance not transferred or verified.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/pattern-reopen-context.mjs",
+          "blob": "e274934b5b98dc117df5d7ca0fc7ad93217a71a8"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "2ba98bdff2462ecc86d79e2b249c7db36b34d9ba"
+        },
+        {
+          "path": "src/ui/common-regime-context-panel.mjs",
+          "blob": "eebd6f5d9854e30a20f3d650543ffc862b3cce8a"
+        },
+        {
+          "path": "tests/pattern-reopen-context.test.mjs",
+          "blob": "eb0602ee8445556b46a4f0b6b285cf2229457c0a"
+        },
+        {
+          "path": "tests/pattern-reopen-context.browser.test.mjs",
+          "blob": "0cfce5d0fe52e6dea8226b6e50119876311e377f"
+        },
+        {
+          "path": "tests/regime-case-detail.browser.test.mjs",
+          "blob": "7fc6c977853868d1b6cafae97e1d44a4456e54dc"
+        },
+        {
+          "path": "docs/phase2/research/residual-788-pattern-reopen-context-20261218.md",
+          "blob": "0acd3c5ff7657eb866910543596b9e3852f2f4d6"
+        }
+      ],
+      "ci": {
+        "runId": 50212441620,
+        "jobId": 154860012422,
+        "test": "Exact final candidate 35dbd376c141e17c5edde134425765d7ec1f98f1; 35 unit + 8 actual-page Chromium tests passed, 0 failed/skipped. Initial candidate passed but final candidate adds explicit comparison tab/detail visibility.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual 09/10/12 producers, exact original calculation settings/data version and independent source/availability, production user acceptance remain pending."
+      ]
     }
   ],
   "routingReconciliation": {
