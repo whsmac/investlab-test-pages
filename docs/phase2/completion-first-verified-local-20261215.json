@@ -14224,6 +14224,56 @@
       "remaining": [
         "Actual authenticated common lookup across participants, genuine originals and feedback, and user/operational acceptance pending."
       ]
+    },
+    {
+      "ids": [
+        "22-16"
+      ],
+      "stage": "D5",
+      "scope": "798 source-22-1-20-response.md e9a64837146ea4385b7c68bc13b6221446610b2e blob 77a4741c1285228048c33d6ccc6576f5ba43a51e section 6: local calendar-month/quarter strategy discussion brief with exact eight topics, existing research routes, optional user-declared memo/source, distinct missing status, explicit local consent/clipboard, input-change invalidation and consent withdrawal; no private plan read, no actual forecast or automated delivery.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "09984cfbae49981007f7036037e45b4e53e68b2e"
+        },
+        {
+          "path": "src/analysis/phase2-strategy-brief.mjs",
+          "blob": "8aab4b5c7c6a9b9450b5445e5a690219cb95c3ac"
+        },
+        {
+          "path": "src/ui/phase2-strategy-brief-panel.mjs",
+          "blob": "cd0d6b3366f67ea50c8960c49b58e00dab4a905b"
+        },
+        {
+          "path": "tests/phase2-strategy-brief.test.mjs",
+          "blob": "f8a7c998882dd5724669dea0682c8cf493a2e6da"
+        },
+        {
+          "path": "tests/strategy-brief.browser.test.mjs",
+          "blob": "e78d2f2626ba0ec290450426c3868d2a89aa0990"
+        },
+        {
+          "path": "docs/phase2/research/residual-798-quarter-strategy-agenda-20261218.md",
+          "blob": "880d87978836c9025a792e2dd256b907277b477e"
+        }
+      ],
+      "ci": {
+        "runId": 50225089023,
+        "jobId": 154901616273,
+        "test": "Exact candidate 21759a4274bce4a4089825607fec527042890563; 6 unit + 3 actual-page Chromium tests at 1280/390/320px passed, zero fail/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual source-linked monthly/quarterly research evidence and real collaboration/operational acceptance pending; manually declared text is not source-authenticated.",
+        "Next 799: assess concrete remaining 22-4/22-5 scenario purpose/structured evidence gaps against approved source and existing local components; prioritize work that satisfies entire approved criterion, no new data collection or held execution."
+      ]
     }
   ],
   "routingReconciliation": {

@@ -13,3 +13,5 @@
 #longCoreNav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:6px;margin-top:12px}
 #longCoreNav a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:48px;padding:8px;border:1px solid #536785;border-radius:7px;text-align:center;text-decoration:none;color:#b2ceff;overflow-wrap:anywhere;font-size:16px}
 #longCoreNav a:focus-visible{outline:3px solid #80b6ff;outline-offset:2px}
+
+#strategyBrief,#strategyBrief fieldset{min-width:0;max-width:100%;overflow-wrap:anywhere}#sbTopics article{border-block-end:1px solid #35425c;padding:8px 0}#strategyBrief textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;resize:vertical;padding:8px;background:#0f192b;color:inherit;border:1px solid #536785;border-radius:7px;font:inherit}#strategyBrief button{min-height:44px}#strategyBrief fieldset{border:0;padding:0;margin:0}#sbPreview[hidden]{display:none}
