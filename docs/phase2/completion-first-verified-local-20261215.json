@@ -14079,6 +14079,51 @@
         "Actual original producer/rights/source/time verification, actual shared report and analysis, actual device/user and operational acceptance remain pending.",
         "Next: close remaining report/meeting local validation gaps only where tied to original approved requirements; preserve 587 rows, A-05–A-15 and OP57 holds; no separate report forecast analysis."
       ]
+    },
+    {
+      "ids": [
+        "25-90"
+      ],
+      "stage": "D9",
+      "scope": "796 exact entire saved meeting report comparison (canonical content, unique ID/version, explicit consent); meeting selected frozen original and its then-preserved feedback/AI answers one-action recall via existing report detail renderer, open and focus correct source, no latest substitution or live lookup.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "ed9c24481fc35f269a3d33712a9ad6d2cd011a42"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "ba8f9f9eacc2ad1782bb68440f01fa7e3cb57e0d"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "c52404bebb46eab894db205a4a0bbcb1b753ea10"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "5ec2022a6b80644ab45dbc3ad586584b753cb94a"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "97436a171c8a7868794bbbe0310c6707ff4921cd"
+        },
+        {
+          "path": "docs/phase2/research/residual-796-meeting-source-recall-20261218.md",
+          "blob": "bb48276029f7d0dd1c044d40b2056e6aef6e37c1"
+        }
+      ],
+      "ci": {
+        "runId": 50223902501,
+        "jobId": 154897710380,
+        "test": "Exact candidate 3b8c1a968582d37a286ea1c36ecde5d5e86fce0b; 42 unit and 4 actual-page Chromium tests passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated common lookup across participants, genuine originals and feedback, and user/operational acceptance pending."
+      ]
     }
   ],
   "routingReconciliation": {

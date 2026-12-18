@@ -57,7 +57,7 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
  let archive=[],current=null,refs=[],overview=null,overviewToken=0,overviewLoading=false,overviewError=false,marketContext=null,contextToken=0,contextPending=false,contextError=false,candidates=[],selection=new Map(),token=0,contributions=null,contributionToken=0,contributionPending=false,contributionError=false;
  const kind=$('srKind'),end=$('srEnd'),start=$('srStart'),status=$('srStatus'),list=$('srCandidates'),detail=$('srDetail'),saved=$('srArchive');
  end.value=kstAlertDay(new Date().toISOString());start.value=end.value;
- const meeting=attachMeetingFollowup({getArchive:()=>archive,getRecords,openOriginal,openReport:r=>{openSavedReport(r);detail.scrollIntoView({block:'start'});},composeDraft});
+ const meeting=attachMeetingFollowup({getArchive:()=>archive,getRecords,openOriginal,openReport:(r,selectedId=null)=>{openSavedReport(r);if(selectedId!==null){const row=[...detail.querySelectorAll('[data-report-selected-id]')].find(n=>n.dataset.reportSelectedId===selectedId);if(!row)throw Error('회의 원본 표시 불가');row.open=true;for(const d of row.querySelectorAll('[data-report-discussion], [data-report-discussion-id]'))d.open=true;row.querySelector(':scope > summary')?.focus();row.scrollIntoView({block:'start'});}else detail.scrollIntoView({block:'start'});},composeDraft});
  let exportEpoch=0,archiveEpoch=0;
  function clearPrint(){document.getElementById('srPrintRoot')?.remove();document.body.classList.remove('sr-print-active');}
  window.addEventListener('afterprint',clearPrint);
