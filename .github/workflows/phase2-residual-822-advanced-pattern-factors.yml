@@ -1,0 +1,20 @@
+name: Verify isolated phase2 residual 822
+on:
+  push:
+    branches: ['verify/phase2-residual-822-advanced-pattern-factors-20261219']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-advanced-pattern-factors.test.mjs tests/technical-patterns.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/pattern-advanced-factors.browser.test.mjs
+      - run: node --test tests/pattern-research.browser.test.mjs tests/pattern-followup-event.browser.test.mjs
+        if: ${{ always() }}
