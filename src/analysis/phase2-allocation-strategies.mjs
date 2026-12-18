@@ -46,7 +46,8 @@ function runAllocation(input,config,feePct){
    const startPrices=Object.fromEntries(PATH_ASSETS.map(k=>[k,1]));
    if(strategy==='fixed-cash')cashTarget(startPrices,config.fixedCashPct);
    if(strategy==='mixed'||strategy==='periodic')allocate(startPrices,config.mixWeights.cash,config.mixWeights);
-   const initialCash=cash,initialTurnover=turnover,initialFee=fees,initialValue=net(startPrices);
+   const initialCash=cash,initialTurnover=turnover,initialFee=fees,initialValue=net(startPrices),initialValues={...vals(startPrices),cash};
+   const initialAllocation={values:initialValues,total:initialValue,weights:Object.fromEntries(Object.entries(initialValues).map(([k,v])=>[k,initialValue>0?100*v/initialValue:null]))};
    if(costMode)mdd=Math.min(mdd,100*(initialValue/total-1));
    const rows=path.map((s,i)=>{
     const prices=Object.fromEntries(PATH_ASSETS.map(k=>[k,1+s[k]/100])),before=net(prices),priorTurnover=turnover,priorFee=fees;let action='hold',purchase=0,signal=null;
@@ -65,7 +66,7 @@ function runAllocation(input,config,feePct){
     return {month:months[i],values,value,cash,availableToBuy:Math.max(0,cash-floor),floorShortfall:Math.max(0,floor-cash),cashPct:value>0?100*cash/value:null,returnPct:100*(value/total-1),drawdownPct,action,signal,priorDrawdownPct,purchase,turnover:turnover-priorTurnover,...(costMode?{fee:fees-priorFee,cumulativeFee:fees}:{})};
    });
    const end=rows.at(-1);
-   return {strategy,initialCash,rows,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,availableToBuy:end.availableToBuy,initialTurnover,subsequentTurnover:sum(rows.map(r=>r.turnover)),totalTurnover:turnover,...(costMode?{initialValue,initialFee,totalFee:fees,subsequentFee:fees-initialFee}:{ }),goalMet:end.returnPct+1e-9>=input.goalPct,lossLimitExceeded:-mdd>input.lossLimitPct+1e-9};
+   return {strategy,initialCash,initialAllocation,rows,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,availableToBuy:end.availableToBuy,initialTurnover,subsequentTurnover:sum(rows.map(r=>r.turnover)),totalTurnover:turnover,...(costMode?{initialValue,initialFee,totalFee:fees,subsequentFee:fees-initialFee}:{ }),goalMet:end.returnPct+1e-9>=input.goalPct,lossLimitExceeded:-mdd>input.lossLimitPct+1e-9};
   });
   return {scenario,strategies:strategies.map(s=>({...s,differenceVsHold:s.finalValue-strategies[0].finalValue}))};
  });
@@ -84,4 +85,18 @@ export function compareAllocationFeeSensitivity(input,config,{feePct,consent=fal
    return {strategy:s.strategy,grossFinalValue:s.finalValue,initialFee,laterFee,estimatedFee,terminalAfterFee,terminalReturnPct:100*(terminalAfterFee/gross.total-1),differenceVsHold:terminalAfterFee-hold.finalValue,terminalFundingShortfall:Math.max(0,-terminalAfterFee)};
   })};
  }),feeAdjustedPath:null,feeAdjustedDrawdown:null,feeAdjustedCash:null,actualFees:false,taxesIncluded:false,modelEligible:false,actualOrders:false};
+}
+
+ // Exact hold versus initial mixed allocation, not a new simulator. Group differences sum to the total difference.
+export function describeMixedAllocation(result,requestedWeights){
+ const keys=[...PATH_ASSETS,'cash'];
+ const pair=p=>[p.strategies.find(x=>x.strategy==='hold'),p.strategies.find(x=>x.strategy==='mixed')];
+ const [a,b]=pair(result.results[0]);
+ const initial=keys.map(k=>({asset:k,requestedMixedPct:requestedWeights[k],holdAmount:a.initialAllocation.values[k],mixedAmount:b.initialAllocation.values[k],holdPct:a.initialAllocation.weights[k],mixedPct:b.initialAllocation.weights[k]}));
+ const paths=result.results.map(p=>{
+  const [a,b]=pair(p),ar=a.rows.at(-1),br=b.rows.at(-1);
+  const groups=keys.map(asset=>{const hold=asset==='cash'?ar.cash:ar.values[asset],mixed=asset==='cash'?br.cash:br.values[asset];return {asset,hold,mixed,difference:mixed-hold};});
+  return {scenario:p.scenario,groups,holdValue:a.finalValue,mixedValue:b.finalValue,difference:b.finalValue-a.finalValue,holdReturnPct:a.finalReturnPct,mixedReturnPct:b.finalReturnPct,holdDrawdownPct:a.maxDrawdownPct,mixedDrawdownPct:b.maxDrawdownPct};
+ });
+ return {initial,paths,initialTotalHold:a.initialAllocation.total,initialTotalMixed:b.initialAllocation.total,requestedCashFloor:result.reserveFloor,transactionCostsIncluded:result.transactionCostsIncluded,assumptionOnly:true,actualHoldings:false,modelEligible:false};
 }

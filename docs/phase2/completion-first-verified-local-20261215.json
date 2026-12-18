@@ -6158,6 +6158,64 @@
         "result": "success",
         "allJobsSuccess": true
       }
+    },
+    {
+      "id": "22-24",
+      "original": "성장자산·방어자산·현금 배분 효과 비교",
+      "scope": "Approved source-22-21-32-response.md at archived commit e9a64837146ea4385b7c68bc13b6221446610b2e blob a42ee6f207c31824edcda3aa3566eacceb3c0600 §3–5/7. Existing six strategies and common three user-entered group paths across five selectable horizons reused; direct unchanged-vs-initial-mixed comparison of growth, defensive, leveraged, and cash: initial sums, weights, intended vs applied after minimum cash, per-group terminal value contributions with exact difference conservation, total return and sampled drawdown, no subsequent trades for mixed/hold, existing separate cost-aware path. Exact equal wealth and same scenario, no automatic leverage return inference, missing/invalid and edits clear results. Local explicitly hypothetical allocation-effect comparison development complete; actual strategies' comparative historical validation 22-29/31 and actual portfolio requirements 22-21/22 not completed.",
+      "remaining": [
+        "Actual account, actual daily price paths and FX, verified calendar and index rights, actual strategy validation, physical device/user and operating acceptance pending, 280 price-based empirical restriction maintained."
+      ],
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-allocation-strategies.mjs",
+          "blob": "fae616c05105f9438510c162134214bcf8008666"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "a998745fb69ce8cd0414e673e5cc7aebf389a27c"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "c5d677020db9906ce6bfa556a8ca5ed5e31eebf6"
+        },
+        {
+          "path": "tests/phase2-allocation-strategies.test.mjs",
+          "blob": "30c90318a1ae0b8f7120834bd5e48cfdcc71793f"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "57221f8bfae0dbb5483d705e9123102cf3e2b9eb"
+        },
+        {
+          "path": "docs/phase2/research/residual-807-mixed-allocation-comparison-20261218.md",
+          "blob": "01b63cc3e6c65f236bfdd49c9ccc8d628e3cbf1b"
+        },
+        {
+          "path": "src/analysis/phase2-portfolio-paths.mjs",
+          "blob": "f43136bea81f3e2fecbb0c89decacc8eae9dd7e5"
+        },
+        {
+          "path": "src/ui/phase2-portfolio-paths-panel.mjs",
+          "blob": "cd9dfc0a665e4ae74a4501cf2d3c6a5f59598243"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        }
+      ],
+      "ci": {
+        "runId": 50254671389,
+        "jobId": 154998169479,
+        "test": "Exact corrected candidate d843370dbb45a3de7ddbf3919cd00232e60a4421; 12 unit (2 new + 10 existing) and 1 full actual-page Chromium suite across 1280/390/320, zero failure/skip. First candidate b4286916dca9157c966b5827794d05d191b67ff0 run 50254509226 unit pass, browser fail at stale selector matching prior 801 extra details summary; fixed exact core-indicator summary selector and all assertions retained.",
+        "result": "success",
+        "allJobsSuccess": true
+      }
     }
   ],
   "pending": [
@@ -6190,12 +6248,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 137,
+    "developmentCompletionVerified": 138,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 137,
+      "A": 138,
       "B": 159,
-      "C": 191,
+      "C": 190,
       "D": 48
     }
   },
@@ -14787,6 +14845,63 @@
       "remaining": [
         "Actual observed risk orientation, actual aggregate severity, market-shock/forecast performance and independently verified source/operation unproven. R03 excluded from new comparison.",
         "Next 807: compare growth/defensive/leveraged/cash initial allocations on identical hypothetical paths; existing index price-based empirical calculation remains held by 280 rights record."
+      ]
+    },
+    {
+      "ids": [
+        "22-24"
+      ],
+      "stage": "D5",
+      "scope": "807 direct initial and final hold vs mixed allocation comparison; full exact local criterion promotion recorded in verified. Actual empirical rights not established; no price calculation.",
+      "developmentCompletion": "verified-local-scope",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-allocation-strategies.mjs",
+          "blob": "fae616c05105f9438510c162134214bcf8008666"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "a998745fb69ce8cd0414e673e5cc7aebf389a27c"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "c5d677020db9906ce6bfa556a8ca5ed5e31eebf6"
+        },
+        {
+          "path": "tests/phase2-allocation-strategies.test.mjs",
+          "blob": "30c90318a1ae0b8f7120834bd5e48cfdcc71793f"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "57221f8bfae0dbb5483d705e9123102cf3e2b9eb"
+        },
+        {
+          "path": "docs/phase2/research/residual-807-mixed-allocation-comparison-20261218.md",
+          "blob": "01b63cc3e6c65f236bfdd49c9ccc8d628e3cbf1b"
+        },
+        {
+          "path": "src/analysis/phase2-portfolio-paths.mjs",
+          "blob": "f43136bea81f3e2fecbb0c89decacc8eae9dd7e5"
+        },
+        {
+          "path": "src/ui/phase2-portfolio-paths-panel.mjs",
+          "blob": "cd9dfc0a665e4ae74a4501cf2d3c6a5f59598243"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        }
+      ],
+      "ci": {
+        "runId": 50254671389,
+        "jobId": 154998169479,
+        "test": "Exact corrected candidate d843370dbb45a3de7ddbf3919cd00232e60a4421; 12 unit (2 new + 10 existing) and 1 full actual-page Chromium suite across 1280/390/320, zero failure/skip. First candidate b4286916dca9157c966b5827794d05d191b67ff0 run 50254509226 unit pass, browser fail at stale selector matching prior 801 extra details summary; fixed exact core-indicator summary selector and all assertions retained.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "22-29/31 actual strategy research and accounts remain incomplete. Next 808: reuse staged cash engine for explicit target unit and residual buyable amount comparison under additional fall; 22-26 scope review."
       ]
     }
   ],
