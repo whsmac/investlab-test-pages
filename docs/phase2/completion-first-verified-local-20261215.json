@@ -6042,6 +6042,122 @@
         "result": "success",
         "allJobsSuccess": true
       }
+    },
+    {
+      "id": "22-27",
+      "original": "시장 회복 이후 보유주식 수량 및 자산 증가 분석",
+      "scope": "Approved source-22-21-32-response.md at archived commit e9a64837146ea4385b7c68bc13b6221446610b2e blob a42ee6f207c31824edcda3aa3566eacceb3c0600 §4, §7. Explicit virtual comparison of A/B initial cash allocations on common user-entered single risky asset price fall -> specified deployment -> rebound, actual hypothetical quantities and normalized 100 initial fully-invested units, recovery value/profit and cash, alternate no-decline rise / signed opportunity cost. Exact source example agrees (100m, 10/25%, -30%, +50% from low, 100% reserve deployment, separate +30%); selectable total, unit price, both cash ratios, decline/recovery/deployment/alternate rise, missing/out of range fail closed and stale clearing; no real holdings, price-path prediction, or recommendation. Exact source-normalized units 104.29/110.71 and final amounts 109.5m/116.25m. Units scale with stated hypothetical unit price; no assumed exact recovery to original price.",
+      "remaining": [
+        "Actual multi-asset daily price/fees, actual user accounts, multi-cycle strategy evidence, data rights, and operations not tested; 22-21/22,22-25/26,22-29 remain incomplete separately."
+      ],
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-cash-rebound-compare.mjs",
+          "blob": "7523041a6cec8fce5e896c0b39a57b84c9a7c526"
+        },
+        {
+          "path": "src/ui/phase2-cash-rebound-compare-panel.mjs",
+          "blob": "d9e90120d0c884b772b84f91e55b365ba7ef506f"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "9ec354e98813c0a32643cc399210448702a77b6f"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "38c6e923c923ffb76cd0303bd100c513dcc831d0"
+        },
+        {
+          "path": "tests/phase2-cash-rebound-compare.test.mjs",
+          "blob": "f82c75ebef62596ef25d6d265d6ee3e913c0a38f"
+        },
+        {
+          "path": "tests/cash-rebound-compare.browser.test.mjs",
+          "blob": "9918329ab393e1a1d60f4fec1bb440cd57fb250a"
+        },
+        {
+          "path": "docs/phase2/research/residual-805-cash-rebound-comparison-20261218.md",
+          "blob": "c15f8eeba2c66fe3b19703c1de998098feae42f3"
+        },
+        {
+          "path": "src/analysis/phase2-cash-deployment.mjs",
+          "blob": "d245547c956173ac2873ecca1b0bbca0a1f8ae29"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        }
+      ],
+      "ci": {
+        "runId": 50253320672,
+        "jobId": 154993739992,
+        "test": "Exact candidate 45e990abd6ecb8818af41b14cc3c35da27d885fc; 10 unit (5 new + 5 existing cash-deployment), 6 actual-page Chromium (3 new and 3 affected 804, 1280/390/320); zero failure/skip. Local 5 new unit also passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      }
+    },
+    {
+      "id": "22-28",
+      "original": "현금 비축에 따른 상승장 기회비용 분석",
+      "scope": "Approved source-22-21-32-response.md at archived commit e9a64837146ea4385b7c68bc13b6221446610b2e blob a42ee6f207c31824edcda3aa3566eacceb3c0600 §4, §7. Explicit virtual comparison of A/B initial cash allocations on common user-entered single risky asset price fall -> specified deployment -> rebound, actual hypothetical quantities and normalized 100 initial fully-invested units, recovery value/profit and cash, alternate no-decline rise / signed opportunity cost. Exact source example agrees (100m, 10/25%, -30%, +50% from low, 100% reserve deployment, separate +30%); selectable total, unit price, both cash ratios, decline/recovery/deployment/alternate rise, missing/out of range fail closed and stale clearing; no real holdings, price-path prediction, or recommendation. Exact source alternate no-decline rising valuations 127m/122.5m and signed opportunity cost 4.5m; reverse/equal allocations verified. Original requested example is explicitly hypothetical, not empirical performance.",
+      "remaining": [
+        "Actual multi-asset daily price/fees, actual user accounts, multi-cycle strategy evidence, data rights, and operations not tested; 22-21/22,22-25/26,22-29 remain incomplete separately."
+      ],
+      "stage": "D5",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-cash-rebound-compare.mjs",
+          "blob": "7523041a6cec8fce5e896c0b39a57b84c9a7c526"
+        },
+        {
+          "path": "src/ui/phase2-cash-rebound-compare-panel.mjs",
+          "blob": "d9e90120d0c884b772b84f91e55b365ba7ef506f"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "9ec354e98813c0a32643cc399210448702a77b6f"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "38c6e923c923ffb76cd0303bd100c513dcc831d0"
+        },
+        {
+          "path": "tests/phase2-cash-rebound-compare.test.mjs",
+          "blob": "f82c75ebef62596ef25d6d265d6ee3e913c0a38f"
+        },
+        {
+          "path": "tests/cash-rebound-compare.browser.test.mjs",
+          "blob": "9918329ab393e1a1d60f4fec1bb440cd57fb250a"
+        },
+        {
+          "path": "docs/phase2/research/residual-805-cash-rebound-comparison-20261218.md",
+          "blob": "c15f8eeba2c66fe3b19703c1de998098feae42f3"
+        },
+        {
+          "path": "src/analysis/phase2-cash-deployment.mjs",
+          "blob": "d245547c956173ac2873ecca1b0bbca0a1f8ae29"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        }
+      ],
+      "ci": {
+        "runId": 50253320672,
+        "jobId": 154993739992,
+        "test": "Exact candidate 45e990abd6ecb8818af41b14cc3c35da27d885fc; 10 unit (5 new + 5 existing cash-deployment), 6 actual-page Chromium (3 new and 3 affected 804, 1280/390/320); zero failure/skip. Local 5 new unit also passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      }
     }
   ],
   "pending": [
@@ -6074,12 +6190,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 135,
+    "developmentCompletionVerified": 137,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 135,
-      "B": 160,
-      "C": 192,
+      "A": 137,
+      "B": 159,
+      "C": 191,
       "D": 48
     }
   },
@@ -14563,6 +14679,64 @@
       "remaining": [
         "Original source completeness and first availability, AI-specific investment and attributable ROI unproven; private results not shared; real operating acceptance pending.",
         "Next 805: prioritize exact local hypothetical cash allocation and rebound comparison requirements 22-25/27/28; then 22-8."
+      ]
+    },
+    {
+      "ids": [
+        "22-25"
+      ],
+      "stage": "D5",
+      "scope": "805 direct two-reserve hypothetical comparison and no-decline opportunity cost with explicit input conditions (original §4); completes exact hypothetical 22-27/28 separately. 22-25 broad rising-phase cash accumulation strategy research and real observed strategy evidence not demonstrated.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-cash-rebound-compare.mjs",
+          "blob": "7523041a6cec8fce5e896c0b39a57b84c9a7c526"
+        },
+        {
+          "path": "src/ui/phase2-cash-rebound-compare-panel.mjs",
+          "blob": "d9e90120d0c884b772b84f91e55b365ba7ef506f"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "9ec354e98813c0a32643cc399210448702a77b6f"
+        },
+        {
+          "path": "assets/phase2-long-scenarios.css",
+          "blob": "38c6e923c923ffb76cd0303bd100c513dcc831d0"
+        },
+        {
+          "path": "tests/phase2-cash-rebound-compare.test.mjs",
+          "blob": "f82c75ebef62596ef25d6d265d6ee3e913c0a38f"
+        },
+        {
+          "path": "tests/cash-rebound-compare.browser.test.mjs",
+          "blob": "9918329ab393e1a1d60f4fec1bb440cd57fb250a"
+        },
+        {
+          "path": "docs/phase2/research/residual-805-cash-rebound-comparison-20261218.md",
+          "blob": "c15f8eeba2c66fe3b19703c1de998098feae42f3"
+        },
+        {
+          "path": "src/analysis/phase2-cash-deployment.mjs",
+          "blob": "d245547c956173ac2873ecca1b0bbca0a1f8ae29"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "a7fb00b2f1a382594be6bff01549b96250701561"
+        }
+      ],
+      "ci": {
+        "runId": 50253320672,
+        "jobId": 154993739992,
+        "test": "Exact candidate 45e990abd6ecb8818af41b14cc3c35da27d885fc; 10 unit (5 new + 5 existing cash-deployment), 6 actual-page Chromium (3 new and 3 affected 804, 1280/390/320); zero failure/skip. Local 5 new unit also passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Rising-phase reserve formation and actual offline strategy research; multi-cycle 22-29 and account linkage separate. No actual operation.",
+        "Next 806: 22-8 domain-level declared-hypothesis sampled active duration and fresh-check review, restricted volatility domain excluded."
       ]
     }
   ],
