@@ -33,6 +33,15 @@ export function createMeetingFollowup(){
   }
   meetingOrigins.set(id,origins);meetingReports.set(id,structuredClone(r));meetings.set(id,m);return structuredClone(m);
  }
+ // Recall through the same report viewer only when the archived report is the exact frozen meeting snapshot.
+ function reviewReport(meetingId,{reports,selectedId=null,consent=false}={}){
+  const r=meetingReports.get(meetingId);
+  req(consent===true&&r&&Array.isArray(reports)&&reports.length<=100,'회의 보고서 열람 확인 필요');
+  const matching=reports.filter(x=>x?.id===r.id&&x?.version===r.version);
+  req(matching.length===1&&canonical(readSharedReport(matching[0],{consent:true}))===canonical(r),'회의 당시 보고서 원본·버전 불일치 또는 미확보');
+  req(selectedId===null||r.selectedIds.includes(selectedId),'회의 보고서에 선택된 원본만 열람 가능');
+  return structuredClone(r);
+ }
  function eventOptions(meetingId,{consent=false}={}){
   const r=meetingReports.get(meetingId);
   req(consent===true&&r,'회의 보고서 선택 필요');
@@ -176,5 +185,5 @@ export function createMeetingFollowup(){
    return {meetingCount:meetings.size,taskCount:tasks.size,modelEligible:false};
   }catch(e){[meetings,tasks,meetingOrigins,meetingReports,evidenceOrigins]=prior;throw e;}
  }
- return {record,eventOptions,scenarioOptions,addTask,progress,draft,briefing,list,exportArchive,restoreArchive,reset(){meetings.clear();tasks.clear();meetingOrigins.clear();meetingReports.clear();evidenceOrigins.clear();}};
+ return {record,reviewReport,eventOptions,scenarioOptions,addTask,progress,draft,briefing,list,exportArchive,restoreArchive,reset(){meetings.clear();tasks.clear();meetingOrigins.clear();meetingReports.clear();evidenceOrigins.clear();}};
 }

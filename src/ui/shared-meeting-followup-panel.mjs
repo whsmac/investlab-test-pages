@@ -66,7 +66,16 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openRe
   options('smSelect',tasks.map(t=>[t.id,t.title+' · '+names[t.history.at(-1).status]]));
   options('smEvidence',[['','연결 자료 없음'],...records.filter(r=>r.body.split(/\r?\n/).includes('연구과제 ID: '+$('smSelect').value)).map(r=>[r.id,r.title||r.id])]);
   const root=$('smHistory');root.replaceChildren();
-  for(const m of meetings){const a=text(root,'article','');a.className='claim';text(a,'h4','회의결과 · '+m.period+' · 보고서 v'+m.reportVersion);text(a,'p',m.summary);text(a,'p','기록 '+m.recordedAt);const savedReport=reports.find(r=>r.id===m.reportId&&r.version===m.reportVersion&&r.asOf===m.reportAsOf);const open=text(a,'button','당시 회의 보고서 열기');open.type='button';open.disabled=!savedReport;open.onclick=()=>{if(!$('srConsent').checked)return;const exact=getArchive().find(r=>r.id===m.reportId&&r.version===m.reportVersion&&r.asOf===m.reportAsOf);if(!exact){status.textContent='회의 당시 보고서 버전 미확보';return;}openReport(exact);};if(!savedReport)text(a,'p','회의 당시 보고서 버전 미확보');
+  for(const m of meetings){const a=text(root,'article','');a.className='claim';text(a,'h4','회의결과 · '+m.period+' · 보고서 v'+m.reportVersion);text(a,'p',m.summary);text(a,'p','기록 '+m.recordedAt);let savedReport=null;try{savedReport=journal.reviewReport(m.id,{reports,consent:true});}catch{}
+   const recall=(selectedId=null)=>{if(!$('srConsent').checked)return;try{openReport(journal.reviewReport(m.id,{reports:getArchive(),selectedId,consent:true}),selectedId);}catch(e){status.textContent=e.message;}};
+   const open=text(a,'button','당시 회의 보고서 열기');open.type='button';open.disabled=!savedReport;open.onclick=()=>recall();
+   if(!savedReport)text(a,'p','회의 당시 보고서 원본·버전 불일치 또는 미확보');
+   else if(savedReport.selectedIds.length){
+    const pick=text(a,'select','');pick.setAttribute('aria-label','회의 당시 선택 원본');pick.dataset.meetingSourceRecall='true';
+    const frozen=new Map(savedReport.records.map(x=>[x.id,x]));
+    for(const id of savedReport.selectedIds){const row=frozen.get(id);pick.append(new Option(row.title||row.body.slice(0,70),id));}
+    const sourceOpen=text(a,'button','당시 원본·피드백 열기');sourceOpen.type='button';sourceOpen.onclick=()=>recall(pick.value);
+   }
    for(const t of tasks.filter(t=>t.meetingId===m.id)){const d=text(a,'details','');text(d,'summary',t.title+' · '+names[t.history.at(-1).status]);text(d,'p',t.plan);if(t.eventRef){const e=t.eventRef;text(d,'p','연결 시장 이벤트: '+e.key+' · 관측 '+e.date+' · 확인 '+e.confirmationDate+' · 보고서 v'+e.reportVersion+' · 합성 참고');}if(t.scenarioRef)text(d,'p','연결 보존 전망: '+scenarioLabel(t.scenarioRef)+' · 합성 참고');if(t.contributionRef){const ref=t.contributionRef;text(d,'p','연결 가설: '+ref.title+' · 회의 기준 검토 v'+ref.reviewVersion+' · '+REPORT_CONTRIBUTION_LABELS[ref.status]);const b=text(d,'button','가설 원본 열기');b.type='button';b.onclick=()=>openOriginal(ref.entryId);}for(const h of t.history){text(d,'p','v'+h.version+' · '+names[h.status]+' · '+h.recordedAt+' · '+h.note);if(h.evidenceId){const b=text(d,'button','연결 연구자료 열기');b.type='button';b.onclick=()=>openOriginal(h.evidenceId);}}text(d,'p','미검증 · 모델 반영 금지');}
   }
   refreshBriefing();

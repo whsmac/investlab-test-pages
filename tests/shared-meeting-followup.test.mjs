@@ -85,3 +85,12 @@ test('794 exact evidence marker, ticker and atomic archive replay; briefing incl
  const evidence=appendDemoShared(records,d,{author:'B',id:id(4),now:at,consent:true}).records;j.progress(id(3),{...o,records:evidence});const opts={reports:[r],records:evidence,asOf:'2024-02-04T00:00:00Z',consent:true},raw=j.exportArchive(opts),fresh=createMeetingFollowup();for(const edit of [x=>x.tasks[0].scenarioRef.months=36,x=>x.tasks[0].scenarioRef.reportVersion=2,x=>x.tasks[0].scenarioRef.indexAssumptions.base=99]){const v=structuredClone(raw);edit(v);assert.throws(()=>fresh.restoreArchive(v,opts));assert.deepEqual(fresh.list(),{meetings:[],tasks:[]});}
  assert.equal(fresh.restoreArchive(raw,opts).taskCount,1);assert.deepEqual(fresh.list(),j.list());const brief=fresh.briefing({kind:'daily',end:'2024-02-03',asOf:opts.asOf,consent:true});assert.equal(brief.meetings[0].tasks[0].scenarioRef.months,24);assert.equal(brief.meetings[0].tasks[0].status,'review-requested');});
 test('794 reject mixed tickers of report event and long scenario',()=>{const e={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'SPX',mode:'weekly',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2024-01-31',first_observation:'2020-01-01',last_observation:'2024-01-31',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'MA-2024-01-12',observation_date:'2024-01-12',context_cutoff_date:'2024-01-15',kind:'weekly_above'}]};const r=scenarioReport(1,24,[e]),j=createMeetingFollowup();j.record(r,mt);assert.throws(()=>j.addTask(id(2),{...tk,scenarioKey,eventKey:'SPX|MA-2024-01-12'}));const t=j.addTask(id(2),{...tk,scenarioKey, eventKey:null});assert.equal(t.scenarioRef.ticker,'NDX');});
+
+
+test('796 meeting recall requires exact saved contents, selected source and consent; returned report immutable',()=>{
+ const j=setup(),o={reports:[report],selectedId:id(1),consent:true};
+ assert.deepEqual(j.reviewReport(id(2),o),report);
+ const copy=j.reviewReport(id(2),o);copy.records[0].body='changed outside journal';assert.deepEqual(j.reviewReport(id(2),o),report);
+ for(const patch of [{consent:false},{selectedId:id(99)},{reports:[]},{reports:[report,report]},{reports:[{...report,agenda:'same ID, version and date; changed content'}]},{reports:[{...report,version:2}]}])assert.throws(()=>j.reviewReport(id(2),{...o,...patch}));
+ assert.throws(()=>j.reviewReport(id(99),o));
+});
