@@ -13,6 +13,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright
-      - run: npx playwright install --with-deps chromium
+      - id: browser_install
+        run: npx playwright install --with-deps chromium
       - run: node --test tests/phase2-pattern-range-touch.browser.test.mjs
-      - run: node --test --test-name-pattern='826 range editor|research page loads public fixture|761|762' tests/pattern-research.browser.test.mjs
+      - if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        run: node --test --test-name-pattern='826 range editor|research page loads public fixture|761|762' tests/pattern-research.browser.test.mjs

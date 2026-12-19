@@ -10,7 +10,7 @@ export function drawPatternRangeEditor(root,rows,range,onCommit){
  const lo=Math.max(0,range.startIndex-40),hi=Math.min(rows.length-1,range.endIndex+40),span=Math.max(1,hi-lo);
  const x=i=>l+(w-l-r)*(i-lo)/span;
  const shown=rows.slice(lo,range.endIndex+1).filter(p=>Number.isFinite(p.close)),min=Math.min(...shown.map(p=>p.close)),max=Math.max(...shown.map(p=>p.close)),y=v=>h-b-(h-t-b)*(v-min)/(max-min||1);
- const g=svg('svg',{viewBox:'0 0 360 182',role:'group','data-range-plot-span':w-l-r,'aria-label':'분석 구간 시작 및 종료 경계 직접 조절'});g.style.cssText='width:100%;display:block;height:auto;max-width:680px';
+ const g=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'group','data-range-plot-span':w-l-r,'aria-label':'분석 구간 시작 및 종료 경계 직접 조절'});g.style.cssText='width:100%;display:block;height:auto;max-width:680px';
  g.append(svg('rect',{x:l,y:t,width:w-l-r,height:h-t-b,fill:'#101a2b'}));
  let path='',previous=false;for(let i=lo;i<=range.endIndex;i++){const v=rows[i].close;if(!Number.isFinite(v)){previous=false;continue;}path+=(previous?'L':'M')+x(i)+' '+y(v)+' ';previous=true;}g.append(svg('path',{d:path,fill:'none',stroke:'#80b6ff','stroke-width':1.5,'data-range-price-through':range.end}));
  if(hi>range.endIndex)g.append(svg('text',{x:(x(range.endIndex)+x(hi))/2,y:t+13,'text-anchor':'middle','font-size':10,fill:'#bac8df'},'이후 가격 숨김'));
