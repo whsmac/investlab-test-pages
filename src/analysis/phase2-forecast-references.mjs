@@ -26,6 +26,21 @@ export function captureForecastReferences(context,choices,notebook,{consent=fals
  for(const c of choices){const r=v.records.find(x=>x.id===c.researchId);req(r&&r.event.ticker===context.ticker&&r.versions.length>=c.version,'기준시각 당시 동일 지수 연구 버전 미확보');const evidence=r.versions.slice(0,c.version).flatMap(x=>x.evidence);if(c.disposition==='used')req(evidence.length>0&&evidence.every(e=>e.availableAt!==null&&instant(e.availableAt)<=instant(context.cutoff)),'활용 근거 가용시각 미확인 또는 근거 없음');}
  return {format:FORECAST_REF_FORMAT,context:clone(context),choices:clone(choices),snapshot};
 }
+// Exact repeated declared source claim across used records. This is a review signal only;
+// no semantic risk-factor identity, numerical weight, model, or source validation.
+function reusedForecastClaims(choices,records){
+ const groups=new Map();
+ for(const c of choices.filter(x=>x.disposition==='used')){
+  const record=records.find(r=>r.id===c.researchId);
+  for(const v of record.versions.slice(0,c.version))for(const e of v.evidence){
+   const key=JSON.stringify([e.sourceUrl,e.sourceVersion,e.claim]);
+   const g=groups.get(key)??{sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,claim:e.claim,occurrences:[]};
+   g.occurrences.push({researchId:c.researchId,version:v.version,evidenceId:e.id,domainId:e.domainId,stance:e.stance,impact:c.impact});
+   groups.set(key,g);
+  }
+ }
+ return [...groups.values()].filter(g=>new Set(g.occurrences.map(o=>o.researchId)).size>1).map(g=>({...g,conflictingStance:new Set(g.occurrences.map(o=>o.stance)).size>1,conflictingImpact:new Set(g.occurrences.map(o=>o.impact)).size>1}));
+}
 export function reviewForecastReferences(p,notebook,{consent=false,asOf}={}){
  req(consent===true&&exact(p,['format','context','choices','snapshot'])&&p.format===FORECAST_REF_FORMAT,'전망 참조 형식 오류');
  const captured=captureForecastReferences(p.context,p.choices,p.snapshot,{consent,asOf});
@@ -35,7 +50,8 @@ export function reviewForecastReferences(p,notebook,{consent=false,asOf}={}){
  let status='not-compared',addedEvidence=0,newCounterEvidence=0;
  if(after){if(!a||a.versions.length<c.version)status='missing';else if(canonical(a.versions.slice(0,c.version))!==canonical(versions))status='changed-prefix';else if(a.versions.length>c.version){status='review-needed';const add=a.versions.slice(c.version).flatMap(x=>x.evidence);addedEvidence=add.length;newCounterEvidence=add.filter(x=>x.stance==='contradicts').length;}else status='same';}
  return {...c,title:b.title,event:clone(b.event),recordedAt:versions.at(-1).recordedAt,evidenceCount:evidence.length,latestVersion:a?.versions.length??null,status,addedEvidence,newCounterEvidence};});
- return {context:clone(p.context),rows,reviewNeeded:rows.some(r=>['review-needed','changed-prefix','missing'].includes(r.status)),sourceVerified:false,immutableArchive:false,actualForecast:false,modelEligible:false,sharedPublished:false};
+ const repeatedClaims=reusedForecastClaims(p.choices,before.records);
+ return {context:clone(p.context),rows,repeatedClaims,reviewNeeded:repeatedClaims.length>0||rows.some(r=>['review-needed','changed-prefix','missing'].includes(r.status)),sourceVerified:false,immutableArchive:false,actualForecast:false,modelEligible:false,sharedPublished:false};
 }
 // Metadata-free prompts intentionally accept no notebook or portfolio values.
 export function discussionChecklist(){return ['어떤 시장 사건과 연구가설을 검토했는가?','지지 근거와 반대 근거의 출처 및 가용시각은 확인했는가?','과거 대조 사례와 현재 시장의 차이는 무엇인가?','기존 전망의 유지·수정·보류를 판단할 근거는?','다음 월간·분기 토의에서 재검토할 사항은?'];}

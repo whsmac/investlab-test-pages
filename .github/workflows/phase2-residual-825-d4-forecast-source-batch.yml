@@ -1,0 +1,19 @@
+name: Verify isolated phase2 D4 source batch 825
+on:
+  push:
+    branches: ['verify/phase2-residual-825-d4-forecast-source-batch-20261219']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-forecast-references.test.mjs
+      - run: node --test --test-name-pattern='825 cross-category' tests/phase2-external-outlook-history.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/regime-long-scenario.browser.test.mjs

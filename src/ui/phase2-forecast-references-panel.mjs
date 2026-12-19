@@ -13,6 +13,7 @@ function render(){$('frAgenda').replaceChildren();$('frAgendaRun').disabled=!pac
  add(root,'p','보존된 가상 전망 '+c.id+' · '+c.ticker+' · '+c.baseDate+' · '+c.months+'개월 · UTC 기준 '+c.cutoff);
  add(root,'p','당시 지수 가정: 낙관 '+c.indexAssumptions.optimistic+'% · 기준 '+c.indexAssumptions.base+'% · 비관 '+c.indexAssumptions.pessimistic+'%');
  add(root,'p',r.reviewNeeded?'재검토 대상 있음 · 원래 전망 자동 수정 없음':'새 버전 여부: '+(notebook?'변경 대상 없음':'비교 자료 미연결'));
+ if(r.repeatedClaims.length){const d=add(root,'details');d.open=true;d.id='frRepeatedClaims';add(d,'summary','중복 출처·동일 주장 재검토 '+r.repeatedClaims.length+'건');add(d,'p','여러 활용 연구에서 출처 URL·판·주장이 그대로 반복된 후보입니다. 같은 위험요인인지 판단 후 반영 중복을 피하십시오. 수치·가정·원래 기록 자동 변경 없음.');for(const g of r.repeatedClaims){add(d,'p',g.sourceVersion+' · '+g.sourceUrl+' · '+g.claim);for(const o of g.occurrences)add(d,'p',o.researchId+' v'+o.version+' · '+o.evidenceId+' · '+o.domainId+' · '+o.stance+' · '+labels[o.impact]);if(g.conflictingStance||g.conflictingImpact)add(d,'p','정반대·상이한 선언 포함 — 판단근거 재검토');}}
  for(const x of r.rows){const d=add(root,'details');d.open=true;add(d,'summary',x.researchId+' v'+x.version+' · '+labels[x.disposition]+' · '+labels[x.status]);add(d,'p',x.title+' · '+x.event.date+' · '+labels[x.impact]+' · '+x.reason);add(d,'p','당시 선언 근거 '+x.evidenceCount+'건 · 새 근거 '+x.addedEvidence+'건 · 새 반대 근거 '+x.newCounterEvidence+'건 · 비교 최신 버전 '+(x.latestVersion??'미확인'));}
  $('frStatus').textContent='로컬 전망 참조 검토 · 실제 전망/원문/작성시각 미인증 · 자동 반영 없음';
 }

@@ -13,3 +13,16 @@ test('reject missing availability, future or wrong index versions, inconsistent 
 test('later archive prefix changes or missing records flagged; tampered future snapshot rejected',()=>{const p=captureForecastReferences(context,choices,nb,opts);const changed=appendNotebook(emptyNotebook(),{...first,reason:'rewritten'},opts);assert.equal(reviewForecastReferences(p,changed,opts).rows[0].status,'changed-prefix');assert.equal(reviewForecastReferences(p,emptyNotebook(),opts).rows[0].status,'missing');assert.throws(()=>reviewForecastReferences({...p,snapshot:latest},latest,opts));assert.deepEqual(discussionChecklist(p),discussionChecklist());assert.ok(!JSON.stringify(discussionChecklist()).includes('synthetic'));});
 
 test('case-specific local agenda has no free-text claims or reasons',()=>{const p=captureForecastReferences(context,choices,nb,opts),a=prepareDiscussion(p,latest,{...opts,period:'quarterly'});assert.equal(a.items[0].status,'review-needed');assert.equal(a.items[0].researchId,'study');assert.equal(a.sharedPublished,false);assert.ok(!JSON.stringify(a).includes('synthetic initial'));assert.ok(!JSON.stringify(a).includes('declared qualitative influence'));assert.throws(()=>prepareDiscussion(p,latest,{...opts,period:'yearly'}));});
+
+test('825 exact shared source claim highlights only distinct used records at captured versions, not same domain or URL alone',()=>{
+ const mk=(id,evidence)=>({...first,researchId:id,event:{...first.event,id:'event-'+id},evidence});
+ const shared=ev('a',{sourceUrl:'https://example.org/risk',sourceVersion:'v1',claim:'same supplied claim'});
+ const n2=appendNotebook(nb,mk('r2',[shared,ev('b',{sourceUrl:'https://example.org/risk',sourceVersion:'v1',claim:'other claim'})]),opts);
+ const n3=appendNotebook(n2,mk('r3',[{...shared,id:'c',domainId:'R05',stance:'contradicts'}]),opts);
+ const n4=appendNotebook(n3,mk('r4',[{...shared,id:'d',sourceVersion:'v2'}]),opts);
+ const n5=appendNotebook(n4,mk('r5',[{...shared,id:'e'}]),opts);
+ const cs=['study','r2','r3','r4','r5'].map(researchId=>({...choices[0],researchId,...(researchId==='r3'?{impact:'upward'}:{}),...(researchId==='r5'?{disposition:'not-used',impact:'none'}:{})}));
+ const p=captureForecastReferences(context,cs,n5,opts),original=JSON.stringify(p),r=reviewForecastReferences(p,n5,opts);
+ assert.equal(r.repeatedClaims.length,1);const g=r.repeatedClaims[0];assert.deepEqual(g.occurrences.map(o=>o.researchId),['r2','r3']);assert.equal(g.conflictingStance,true);assert.equal(g.conflictingImpact,true);assert.equal(r.reviewNeeded,true);assert.equal(r.modelEligible,false);assert.equal(JSON.stringify(p),original);
+ const onlyOne=captureForecastReferences(context,cs.filter(x=>x.researchId!=='r3'),n5,opts);assert.deepEqual(reviewForecastReferences(onlyOne,n5,opts).repeatedClaims,[]);
+});
