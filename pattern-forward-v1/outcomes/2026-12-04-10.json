@@ -1,0 +1,886 @@
+{
+  "format": "INVESTLAB_PATTERN_FORWARD_OUTCOME_V1",
+  "session": "2026-12-04",
+  "horizon": 10,
+  "modelCommit": "ddebecf5764f1bb7d7b0335fc7a4409ebdaabbf3",
+  "notificationsEnabled": false,
+  "series": {
+    "NDX": {
+      "outcomeEnd": "2026-12-18",
+      "actualPath": [
+        -1.6404704570079143,
+        -0.7585305916150809,
+        -0.15969714838450777,
+        -3.403079349679461,
+        -2.16595112429232,
+        -3.509001891007113,
+        -4.3386994170120925,
+        -2.3896694658994244,
+        1.8995761936437816,
+        3.46293219388778
+      ],
+      "scores": {
+        "5": {
+          "historical": {
+            "mae": 2.5930927733202616,
+            "troughDayError": 3,
+            "risk": {
+              "5": {
+                "prob": 0.1553784860557769,
+                "event": 0,
+                "brier": 0.024142473928985254,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.027888446215139442,
+                "event": 0,
+                "brier": 0.0007777654322947254,
+                "hitDay": null,
+                "estimatedHitDay": 8,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "price": {
+            "mae": 2.8049442038558405,
+            "troughDayError": 3.5,
+            "risk": {
+              "5": {
+                "prob": 0.06666666666666667,
+                "event": 0,
+                "brier": 0.0044444444444444444,
+                "hitDay": null,
+                "estimatedHitDay": 10,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0,
+                "event": 0,
+                "brier": 0,
+                "hitDay": null,
+                "estimatedHitDay": null,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "technical": {
+            "mae": 3.334571266597874,
+            "troughDayError": 3.5,
+            "risk": {
+              "5": {
+                "prob": 0.16666666666666666,
+                "event": 0,
+                "brier": 0.027777777777777776,
+                "hitDay": null,
+                "estimatedHitDay": 7,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.03333333333333333,
+                "event": 0,
+                "brier": 0.0011111111111111111,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "balanced": {
+            "mae": 3.240978946095101,
+            "troughDayError": 2.5,
+            "risk": {
+              "5": {
+                "prob": 0.26666666666666666,
+                "event": 0,
+                "brier": 0.07111111111111111,
+                "hitDay": null,
+                "estimatedHitDay": 6.5,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.06666666666666667,
+                "event": 0,
+                "brier": 0.0044444444444444444,
+                "hitDay": null,
+                "estimatedHitDay": 7,
+                "experimentalAlert": false
+              }
+            }
+          }
+        },
+        "20": {
+          "historical": {
+            "mae": 2.5582114951917863,
+            "troughDayError": 3,
+            "risk": {
+              "5": {
+                "prob": 0.152,
+                "event": 0,
+                "brier": 0.023104,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.036,
+                "event": 0,
+                "brier": 0.0012959999999999998,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "price": {
+            "mae": 2.926052745504676,
+            "troughDayError": 4.5,
+            "risk": {
+              "5": {
+                "prob": 0.06666666666666667,
+                "event": 0,
+                "brier": 0.0044444444444444444,
+                "hitDay": null,
+                "estimatedHitDay": 6.5,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0,
+                "event": 0,
+                "brier": 0,
+                "hitDay": null,
+                "estimatedHitDay": null,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "technical": {
+            "mae": 2.9442234686359057,
+            "troughDayError": 2,
+            "risk": {
+              "5": {
+                "prob": 0.1,
+                "event": 0,
+                "brier": 0.010000000000000002,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.03333333333333333,
+                "event": 0,
+                "brier": 0.0011111111111111111,
+                "hitDay": null,
+                "estimatedHitDay": 7,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "balanced": {
+            "mae": 2.7220162778679193,
+            "troughDayError": 2,
+            "risk": {
+              "5": {
+                "prob": 0.13333333333333333,
+                "event": 0,
+                "brier": 0.017777777777777778,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.03333333333333333,
+                "event": 0,
+                "brier": 0.0011111111111111111,
+                "hitDay": null,
+                "estimatedHitDay": 7,
+                "experimentalAlert": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "SPX": {
+      "outcomeEnd": "2026-12-18",
+      "actualPath": [
+        -1.0213659311424927,
+        -0.5480247148112127,
+        -0.5344611047925052,
+        -3.4328847884749325,
+        -3.1642824846954354,
+        -4.282400382912687,
+        -5.531122395755094,
+        -4.426293757279898,
+        -1.376850283507558,
+        0.058383077164902986
+      ],
+      "scores": {
+        "5": {
+          "historical": {
+            "mae": 2.827461276611678,
+            "troughDayError": 2,
+            "risk": {
+              "5": {
+                "prob": 0.11155378486055777,
+                "event": 1,
+                "brier": 0.7893366771956001,
+                "hitDay": 7,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.027888446215139442,
+                "event": 0,
+                "brier": 0.0007777654322947254,
+                "hitDay": null,
+                "estimatedHitDay": 8,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "price": {
+            "mae": 3.049288410166386,
+            "troughDayError": 2.5,
+            "risk": {
+              "5": {
+                "prob": 0,
+                "event": 1,
+                "brier": 1,
+                "hitDay": 7,
+                "estimatedHitDay": null,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0,
+                "event": 0,
+                "brier": 0,
+                "hitDay": null,
+                "estimatedHitDay": null,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "technical": {
+            "mae": 3.9034391222646567,
+            "troughDayError": 2.5,
+            "risk": {
+              "5": {
+                "prob": 0.13333333333333333,
+                "event": 1,
+                "brier": 0.7511111111111112,
+                "hitDay": 7,
+                "estimatedHitDay": 5,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.06666666666666667,
+                "event": 0,
+                "brier": 0.0044444444444444444,
+                "hitDay": null,
+                "estimatedHitDay": 5,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "balanced": {
+            "mae": 2.9514352378282402,
+            "troughDayError": 1,
+            "risk": {
+              "5": {
+                "prob": 0.2,
+                "event": 1,
+                "brier": 0.6400000000000001,
+                "hitDay": 7,
+                "estimatedHitDay": 5.5,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.06666666666666667,
+                "event": 0,
+                "brier": 0.0044444444444444444,
+                "hitDay": null,
+                "estimatedHitDay": 5,
+                "experimentalAlert": false
+              }
+            }
+          }
+        },
+        "20": {
+          "historical": {
+            "mae": 2.759015637994243,
+            "troughDayError": 3,
+            "risk": {
+              "5": {
+                "prob": 0.1,
+                "event": 1,
+                "brier": 0.81,
+                "hitDay": 7,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.024,
+                "event": 0,
+                "brier": 0.000576,
+                "hitDay": null,
+                "estimatedHitDay": 5.5,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "price": {
+            "mae": 3.197918900194926,
+            "troughDayError": 3,
+            "risk": {
+              "5": {
+                "prob": 0.1,
+                "event": 1,
+                "brier": 0.81,
+                "hitDay": 7,
+                "estimatedHitDay": 7,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0,
+                "event": 0,
+                "brier": 0,
+                "hitDay": null,
+                "estimatedHitDay": null,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "technical": {
+            "mae": 3.29012225950079,
+            "troughDayError": 5,
+            "risk": {
+              "5": {
+                "prob": 0.1,
+                "event": 1,
+                "brier": 0.81,
+                "hitDay": 7,
+                "estimatedHitDay": 7,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.03333333333333333,
+                "event": 0,
+                "brier": 0.0011111111111111111,
+                "hitDay": null,
+                "estimatedHitDay": 7,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "balanced": {
+            "mae": 3.7046805792071638,
+            "troughDayError": 4.5,
+            "risk": {
+              "5": {
+                "prob": 0.06666666666666667,
+                "event": 1,
+                "brier": 0.8711111111111112,
+                "hitDay": 7,
+                "estimatedHitDay": 6.5,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.03333333333333333,
+                "event": 0,
+                "brier": 0.0011111111111111111,
+                "hitDay": null,
+                "estimatedHitDay": 7,
+                "experimentalAlert": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "TSLA": {
+      "outcomeEnd": "2026-12-18",
+      "actualPath": [
+        -10.356751348209626,
+        -11.189573206480086,
+        -15.007915694343843,
+        -15.287958045147887,
+        -14.971382292105362,
+        -11.708264285128788,
+        -10.829173720117724,
+        -11.467185446923677,
+        -8.430535889868885,
+        -4.217705486825052
+      ],
+      "scores": {
+        "5": {
+          "historical": {
+            "mae": 12.570596010165074,
+            "troughDayError": 1,
+            "risk": {
+              "5": {
+                "prob": 0.441747572815534,
+                "event": 1,
+                "brier": 0.3116457724573475,
+                "hitDay": 1,
+                "estimatedHitDay": 4,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.19902912621359223,
+                "event": 1,
+                "brier": 0.6415543406541615,
+                "hitDay": 1,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "price": {
+            "mae": 12.287490961880797,
+            "troughDayError": 1.5,
+            "risk": {
+              "5": {
+                "prob": 0.36666666666666664,
+                "event": 1,
+                "brier": 0.4011111111111111,
+                "hitDay": 1,
+                "estimatedHitDay": 5,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.2,
+                "event": 1,
+                "brier": 0.6400000000000001,
+                "hitDay": 1,
+                "estimatedHitDay": 6.5,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "technical": {
+            "mae": 10.447088857877588,
+            "troughDayError": 2,
+            "risk": {
+              "5": {
+                "prob": 0.43333333333333335,
+                "event": 1,
+                "brier": 0.32111111111111107,
+                "hitDay": 1,
+                "estimatedHitDay": 4,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.2,
+                "event": 1,
+                "brier": 0.6400000000000001,
+                "hitDay": 1,
+                "estimatedHitDay": 5,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "balanced": {
+            "mae": 10.776202009791131,
+            "troughDayError": 2.5,
+            "risk": {
+              "5": {
+                "prob": 0.4666666666666667,
+                "event": 1,
+                "brier": 0.28444444444444444,
+                "hitDay": 1,
+                "estimatedHitDay": 5,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.2,
+                "event": 1,
+                "brier": 0.6400000000000001,
+                "hitDay": 1,
+                "estimatedHitDay": 5,
+                "experimentalAlert": false
+              }
+            }
+          }
+        },
+        "20": {
+          "historical": {
+            "mae": 12.014412979111308,
+            "troughDayError": 0,
+            "risk": {
+              "5": {
+                "prob": 0.43902439024390244,
+                "event": 1,
+                "brier": 0.3146936347412255,
+                "hitDay": 1,
+                "estimatedHitDay": 4,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.1951219512195122,
+                "event": 1,
+                "brier": 0.6478286734086853,
+                "hitDay": 1,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "price": {
+            "mae": 11.572328030977367,
+            "troughDayError": 2,
+            "risk": {
+              "5": {
+                "prob": 0.43333333333333335,
+                "event": 1,
+                "brier": 0.32111111111111107,
+                "hitDay": 1,
+                "estimatedHitDay": 4,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.23333333333333334,
+                "event": 1,
+                "brier": 0.5877777777777777,
+                "hitDay": 1,
+                "estimatedHitDay": 8,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "technical": {
+            "mae": 12.231913507642979,
+            "troughDayError": 1,
+            "risk": {
+              "5": {
+                "prob": 0.3333333333333333,
+                "event": 1,
+                "brier": 0.44444444444444453,
+                "hitDay": 1,
+                "estimatedHitDay": 4,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.13333333333333333,
+                "event": 1,
+                "brier": 0.7511111111111112,
+                "hitDay": 1,
+                "estimatedHitDay": 8.5,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "balanced": {
+            "mae": 11.903638378106374,
+            "troughDayError": 1.5,
+            "risk": {
+              "5": {
+                "prob": 0.43333333333333335,
+                "event": 1,
+                "brier": 0.32111111111111107,
+                "hitDay": 1,
+                "estimatedHitDay": 4,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.23333333333333334,
+                "event": 1,
+                "brier": 0.5877777777777777,
+                "hitDay": 1,
+                "estimatedHitDay": 8,
+                "experimentalAlert": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "QLD": {
+      "outcomeEnd": "2026-12-18",
+      "actualPath": [
+        -3.2311466405063327,
+        -1.5603386937153019,
+        -0.3175859339329401,
+        -6.876547712582726,
+        -4.570557362998007,
+        -7.138909554905625,
+        -8.768294165525203,
+        -5.205739765791694,
+        3.2587692212391772,
+        6.462303815940484
+      ],
+      "scores": {
+        "5": {
+          "historical": {
+            "mae": 5.146437240805945,
+            "troughDayError": 3,
+            "risk": {
+              "5": {
+                "prob": 0.3107569721115538,
+                "event": 1,
+                "brier": 0.47505595149283353,
+                "hitDay": 4,
+                "estimatedHitDay": 4,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.1553784860557769,
+                "event": 0,
+                "brier": 0.024142473928985254,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "price": {
+            "mae": 5.741137274172676,
+            "troughDayError": 4,
+            "risk": {
+              "5": {
+                "prob": 0.3333333333333333,
+                "event": 1,
+                "brier": 0.44444444444444453,
+                "hitDay": 4,
+                "estimatedHitDay": 7,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.06666666666666667,
+                "event": 0,
+                "brier": 0.0044444444444444444,
+                "hitDay": null,
+                "estimatedHitDay": 10,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "technical": {
+            "mae": 5.473737398570668,
+            "troughDayError": 1,
+            "risk": {
+              "5": {
+                "prob": 0.43333333333333335,
+                "event": 1,
+                "brier": 0.32111111111111107,
+                "hitDay": 4,
+                "estimatedHitDay": 3,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.3,
+                "event": 0,
+                "brier": 0.09,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": true
+              }
+            }
+          },
+          "balanced": {
+            "mae": 5.630501109362717,
+            "troughDayError": 1.5,
+            "risk": {
+              "5": {
+                "prob": 0.5333333333333333,
+                "event": 1,
+                "brier": 0.2177777777777778,
+                "hitDay": 4,
+                "estimatedHitDay": 3,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.36666666666666664,
+                "event": 0,
+                "brier": 0.13444444444444442,
+                "hitDay": null,
+                "estimatedHitDay": 7,
+                "experimentalAlert": true
+              }
+            }
+          }
+        },
+        "20": {
+          "historical": {
+            "mae": 5.119462387776985,
+            "troughDayError": 2,
+            "risk": {
+              "5": {
+                "prob": 0.312,
+                "event": 1,
+                "brier": 0.47334399999999993,
+                "hitDay": 4,
+                "estimatedHitDay": 3,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.156,
+                "event": 0,
+                "brier": 0.024336,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "price": {
+            "mae": 6.404574077283499,
+            "troughDayError": 4.5,
+            "risk": {
+              "5": {
+                "prob": 0.2,
+                "event": 1,
+                "brier": 0.6400000000000001,
+                "hitDay": 4,
+                "estimatedHitDay": 4.5,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.06666666666666667,
+                "event": 0,
+                "brier": 0.0044444444444444444,
+                "hitDay": null,
+                "estimatedHitDay": 6.5,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "technical": {
+            "mae": 5.923607989980956,
+            "troughDayError": 2,
+            "risk": {
+              "5": {
+                "prob": 0.23333333333333334,
+                "event": 1,
+                "brier": 0.5877777777777777,
+                "hitDay": 4,
+                "estimatedHitDay": 4,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.1,
+                "event": 0,
+                "brier": 0.010000000000000002,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "balanced": {
+            "mae": 5.411402715886498,
+            "troughDayError": 2,
+            "risk": {
+              "5": {
+                "prob": 0.27586206896551724,
+                "event": 1,
+                "brier": 0.5243757431629014,
+                "hitDay": 4,
+                "estimatedHitDay": 4.5,
+                "experimentalAlert": false
+              },
+              "10": {
+                "prob": 0.10344827586206896,
+                "event": 0,
+                "brier": 0.01070154577883472,
+                "hitDay": null,
+                "estimatedHitDay": 6,
+                "experimentalAlert": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "USD": {
+      "outcomeEnd": "2026-12-18",
+      "actualPath": [
+        -9.133540117367623,
+        -10.392493850671968,
+        -4.369283427310244,
+        -12.589480832958156,
+        -5.801033254726018,
+        -10.886201012425023,
+        -13.181931310398,
+        -4.714885032213989,
+        13.848434566262501,
+        15.280184393678287
+      ],
+      "scores": {
+        "5": {
+          "historical": {
+            "mae": 10.468179075044457,
+            "troughDayError": 2,
+            "risk": {
+              "5": {
+                "prob": 0.41365461847389556,
+                "event": 1,
+                "brier": 0.3438009064369929,
+                "hitDay": 1,
+                "estimatedHitDay": 3,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.20481927710843373,
+                "event": 1,
+                "brier": 0.6323123820583539,
+                "hitDay": 2,
+                "estimatedHitDay": 5,
+                "experimentalAlert": false
+              }
+            }
+          },
+          "price": {
+            "mae": 10.520661288582831,
+            "troughDayError": 4,
+            "risk": {
+              "5": {
+                "prob": 0.5,
+                "event": 1,
+                "brier": 0.25,
+                "hitDay": 1,
+                "estimatedHitDay": 2,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.3,
+                "event": 1,
+                "brier": 0.48999999999999994,
+                "hitDay": 2,
+                "estimatedHitDay": 4,
+                "experimentalAlert": true
+              }
+            }
+          }
+        },
+        "20": {
+          "historical": {
+            "mae": 10.271572859816121,
+            "troughDayError": 2.5,
+            "risk": {
+              "5": {
+                "prob": 0.45161290322580644,
+                "event": 1,
+                "brier": 0.3007284079084287,
+                "hitDay": 1,
+                "estimatedHitDay": 3,
+                "experimentalAlert": true
+              },
+              "10": {
+                "prob": 0.22983870967741934,
+                "event": 1,
+                "brier": 0.5931484131113424,
+                "hitDay": 2,
+                "estimatedHitDay": 5,
+                "experimentalAlert": false
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "scoredAt": "2026-12-19T15:54:16.060Z",
+  "scoredRun": 50507574218
+}
