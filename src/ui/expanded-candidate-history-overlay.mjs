@@ -6,13 +6,16 @@ import {createCandidateObservationLookup} from '../analysis/phase2-candidate-obs
 import {projectMatchedCandidateReferences} from '../analysis/phase2-candidate-reference-display.mjs';
 const el=(t,text)=>{const n=document.createElement(t);if(text!==undefined)n.textContent=text;return n;};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확보';
+const pathNames={'lower-low-after-rebound':'반등 후 저점 재이탈','rebound-retreat':'반등 후 재하락','rebound-observed':'반등 관측','up-side-only':'사건일 이상 상승 경로','down-side-only':'사건일 이하 하락 경로','within-band':'±3% 내 등락','mixed':'혼조 경로'};
+const directionNames={up:'상승',down:'하락','within-band':'±3% 범위'};
+function pathLabel(p){const x=p.eventCloseRecovery;const recovery=x.status==='no-threshold-decline'?'−3% 하락 없음':x.status==='not-recovered'?'사건일 종가 미회복':'최초 회복 '+x.firstRecoveryIndex+'관측일 후 · '+(x.status==='recovered-at-end'?'종료 시 회복':'종료 시 다시 하회');return directionNames[p.direction]+' · '+pathNames[p.pathType]+' · '+recovery;}
 function appendObservationContext(root,e){
  const box=el('div');box.dataset.expandedObservation=e.date;root.append(box);
  const c=e.observationContext;if(!c){box.append(el('p','현재 입력 관측 경로 미확보 · 후속 관측 보류'));return;}
  box.append(el('p','입력 관측 종가 '+fmt(c.close)+' 포인트 · '+c.date+(c.priorDate?' · 직전 연속 입력 관측 '+c.priorDate+' '+fmt(c.priorClose)+' 포인트 · 변화 '+fmt(c.changePct)+(Number.isFinite(c.changePct)?'%':''):' · 직전 연속 입력 관측 미확보')),
  el('p','사후 관측 조회 기준일 '+c.cutoff+' · 해당 연속 입력구간의 마지막 관측 '+c.availableThrough+' · 거래일·출처·당시 가용성 미검증 · 인과관계 및 예측성과 아님'));
  const details=el('details'),summary=el('summary','1·3·5·10·20·60개 관측 이후 수익률·최대낙폭');details.append(summary,el('p','표시기간과 별개인 현재 입력자료의 사후 관측입니다. 결측 또는 7일 초과 공백은 연결하지 않으며 미래값은 추정하지 않습니다.'));
- for(const f of c.follow){const line=el('p',f.sessions+'개 관측 이후 · '+(f.status==='observed'?f.date+' · 수익률 '+fmt(f.returnPct)+'% · 최대낙폭 '+fmt(f.maxDrawdownPct)+'%':'연속 관측 미확보 또는 수치 계산 보류'));Object.assign(line.dataset,{expandedFollowup:String(f.sessions),status:f.status,date:f.date??''});details.append(line);}
+ for(const f of c.follow){const p=c.pathByWindow?.[f.sessions];const line=el('p',f.sessions+'개 관측 이후 · '+(f.status==='observed'?f.date+' · 수익률 '+fmt(f.returnPct)+'% · 최대낙폭 '+fmt(f.maxDrawdownPct)+'% · '+(p?pathLabel(p):'경로 일치 근거 미확인'):'연속 관측 미확보 또는 수치 계산 보류'));Object.assign(line.dataset,{expandedFollowup:String(f.sessions),status:f.status,date:f.date??'',followPath:p?.pathType??'unclassified',eventCloseRecovery:p?.eventCloseRecovery.status??'unclassified'});details.append(line);}
  box.append(details);
 }
 function mountObservationContext(details,e){

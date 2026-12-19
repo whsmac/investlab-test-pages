@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-19",
-  "verifiedDevHead": "9fc0a5dca91b3b6a782d8b8fd9b3e782a22923ab",
+  "verifiedDevHead": "e3585750721ae6087dbc00b219b51bd6468be3b7",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6658,6 +6658,68 @@
       "remaining": [
         "Actual automatic collector connection and real source preservation/API/rights verification are not established; actual server upload/shared use/operation approval pending. No real external collection or upload."
       ]
+    },
+    {
+      "id": "23-48",
+      "stage": "D4",
+      "original": "사건 발생 이후 시장 흐름 추적 및 결과 분류",
+      "scope": "Approved original source-23-37-48-response.md blob 45578872e14a00125efd1e0ada9ccf7cada2cc35 explicitly calls for actual market flow and outcome classification at days 1/3/5/10/20/60. Prior 606 existing SPX and 715 existing NDX offline input (4482 independent exact horizon/recovery comparisons); 607/618/714/778 local detail and append-only evidence; 824 fills expanded exact daily outcome path and confirmed monthly outcome class/recovery with exact input date/return/MDD and fail-closed gap checks. Functional tracking and classification on supplied observations complete; empirical source/calendar and actual recurring collection remain separate, no real model.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "bb0a125f6c54c7908ac84cb2251bff39fb051ddc"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "d5e99ce3e35a6072a8a7904ff6316548593f3ea6"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "b8a9d319f46d09e0e432b56022e0975dd216e6ca"
+        },
+        {
+          "path": "src/analysis/phase2-candidate-observation-context.mjs",
+          "blob": "393aec5426f81975b96655352cc5a1da205cc4c5"
+        },
+        {
+          "path": "src/ui/expanded-candidate-history-overlay.mjs",
+          "blob": "6efc5d9140609ff297fb7b1530c2917b1afd8e03"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "65aff1b6c09e66784f0b9d0942ce20efe8c7ecc8"
+        },
+        {
+          "path": "tests/phase2-candidate-observation-context.test.mjs",
+          "blob": "3b1e727885e186080c887f960b2459cb0fa66401"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "e8055d30bb87742907dbf1a70bef822e77cbb07a"
+        },
+        {
+          "path": "tests/expanded-candidate-history.browser.test.mjs",
+          "blob": "34948bd937538ca6ad0a56cc8c10528a8cbbbe9a"
+        },
+        {
+          "path": "docs/phase2/research/residual-824-d4-recall-followup-batch-20261219.md",
+          "blob": "2b3857b5f265d825470428f69985d3d649633c3b"
+        }
+      ],
+      "ci": {
+        "runId": 50416319999,
+        "jobId": 155555141008,
+        "test": "Exact corrected candidate cf94141c0aca668732c11e10939dbb3caa8bfcce: 69 unit tests, 4 targeted actual-page browser tests and 3 shared candidate browser tests passed, no failures/skips. Initial df7a616ac1b3767cbccc4dc93f7b2b8e64bcc2df run 50415956799 job 155553917680 failed from duplicate test import; downstream browser prerequisites skipped; test import/selector setup and workflow gating corrected, production blobs unchanged.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independently verify source/session/vintage and empirical path thresholds where separately authorized; source updates require approved real/recurring collection and operational acceptance. No recurring task, actual model or user/physical-device acceptance."
+      ]
     }
   ],
   "pending": [
@@ -6690,11 +6752,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 147,
+    "developmentCompletionVerified": 148,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 147,
-      "B": 153,
+      "A": 148,
+      "B": 152,
       "C": 187,
       "D": 48
     }
@@ -15862,6 +15924,67 @@
       },
       "remaining": [
         "Five nontechnical factors require causal local input definitions, source permission and matching logic. Six approved A–F model research choices not yet connected; no actual model application. 147/587, operations 0. Next 823: check 23-26 actual missing recall surfaces against original, avoid repeat 700/713; Muse may inventory approved existing factor sources and coverage."
+      ]
+    },
+    {
+      "ids": [
+        "23-26"
+      ],
+      "stage": "D4",
+      "scope": "824 declared formal evidence, author-note and exact attached process domains share one related-candidate test; strictly earlier same-index, distinct direct links, exact read-only popup and no mutation. 700/713 prior tests preserved. Actual source-backed semantic relevance not independently established.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "bb0a125f6c54c7908ac84cb2251bff39fb051ddc"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "d5e99ce3e35a6072a8a7904ff6316548593f3ea6"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "b8a9d319f46d09e0e432b56022e0975dd216e6ca"
+        },
+        {
+          "path": "src/analysis/phase2-candidate-observation-context.mjs",
+          "blob": "393aec5426f81975b96655352cc5a1da205cc4c5"
+        },
+        {
+          "path": "src/ui/expanded-candidate-history-overlay.mjs",
+          "blob": "6efc5d9140609ff297fb7b1530c2917b1afd8e03"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "65aff1b6c09e66784f0b9d0942ce20efe8c7ecc8"
+        },
+        {
+          "path": "tests/phase2-candidate-observation-context.test.mjs",
+          "blob": "3b1e727885e186080c887f960b2459cb0fa66401"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "e8055d30bb87742907dbf1a70bef822e77cbb07a"
+        },
+        {
+          "path": "tests/expanded-candidate-history.browser.test.mjs",
+          "blob": "34948bd937538ca6ad0a56cc8c10528a8cbbbe9a"
+        },
+        {
+          "path": "docs/phase2/research/residual-824-d4-recall-followup-batch-20261219.md",
+          "blob": "2b3857b5f265d825470428f69985d3d649633c3b"
+        }
+      ],
+      "ci": {
+        "runId": 50416319999,
+        "jobId": 155555141008,
+        "test": "Exact corrected candidate cf94141c0aca668732c11e10939dbb3caa8bfcce: 69 unit tests, 4 targeted actual-page browser tests and 3 shared candidate browser tests passed, no failures/skips. Initial df7a616ac1b3767cbccc4dc93f7b2b8e64bcc2df run 50415956799 job 155553917680 failed from duplicate test import; downstream browser prerequisites skipped; test import/selector setup and workflow gating corrected, production blobs unchanged.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "P3 real source-backed relevance research; actual durable shared retrieval is P4. No repeat of unchanged local validation."
       ]
     }
   ],

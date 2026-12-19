@@ -57,6 +57,10 @@ function exactNotebookEventRecord(records,event){
  req(found.length<=1,'동일 사건 연구 중복');
  return found[0]??null;
 }
+// Declared domains from all saved local research inputs, without interpreting text or authenticating sources.
+function notebookDeclaredDomains(record){
+ return new Set([...record.evidence.map(e=>e.domainId),...notebookAuthorNotes(record).map(n=>n.domainId).filter(Boolean),...record.versions.flatMap(v=>v.processRef?.packet.evidence.map(e=>e.domainId)??[])]);
+}
 // Retrospective research-only recall: no inference of semantic similarity, source truth or original availability.
 export function notebookReferenceRecall(records,event,{consent=false,includeSelectedEvidence=true}={}){
  const blank={status:'unconnected',items:[],counts:{selected:0,direct:0,domain:0,authorNotes:0,sourceClaims:0},sourceVerified:false,firstAvailableVerified:false,modelEligible:false};
@@ -64,7 +68,7 @@ export function notebookReferenceRecall(records,event,{consent=false,includeSele
  if(!event)return {...blank,status:'event-not-selected'};
  const r=exactNotebookEventRecord(records,event);
  if(!r)return {...blank,status:'no-exact-record'};
- const domainSet=record=>new Set([...record.evidence.map(e=>e.domainId),...notebookAuthorNotes(record).map(n=>n.domainId).filter(Boolean)]);
+ const domainSet=notebookDeclaredDomains;
  const anchor=domainSet(r),direct=new Set(notebookLinkedPriorEvents(records,event,{consent:true}).items.map(x=>x.researchId)),items=[];
  for(const other of records){
   const relation=other.id===r.id?'selected':other.event.date<event.date&&direct.has(other.id)?'direct':other.event.date<event.date&&other.event.ticker===event.ticker&&[...domainSet(other)].some(x=>anchor.has(x))?'domain':null;
@@ -249,12 +253,12 @@ export function notebookRelatedPriorEvents(records,event,{consent=false}={}){
  if(!event)return {...empty,status:'event-not-selected'};
  const r=exactNotebookEventRecord(records,event);
  if(!r)return {...empty,status:'no-exact-record'};
- const anchor=new Set(r.evidence.map(e=>e.domainId));
+ const anchor=notebookDeclaredDomains(r);
  if(!anchor.size)return {...empty,status:'no-evidence-domains',researchId:r.id};
  const items=[];
  for(const other of records){
   if(other.id===r.id||other.event.ticker!==event.ticker||other.event.date>=event.date||r.relatedIds.includes(other.id))continue;
-  const sharedDomains=[...new Set(other.evidence.map(e=>e.domainId).filter(id=>anchor.has(id)))].sort();
+  const sharedDomains=[...notebookDeclaredDomains(other)].filter(id=>anchor.has(id)).sort();
   if(sharedDomains.length)items.push({...priorEventSummary(other,event),sharedDomains});
  }
  items.sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
@@ -282,7 +286,7 @@ export function notebookComparePriorRecord(records,event,priorId,{consent=false,
  const choices=(kind==='domain'?notebookRelatedPriorEvents:notebookLinkedPriorEvents)(records,event,{consent:true});
  if(!choices.items.some(x=>x.researchId===priorId))return {...empty,status:'not-eligible'};
  const current=exactNotebookEventRecord(records,event),prior=records.find(r=>r.id===priorId);
- const domains=r=>new Set(r.evidence.map(e=>e.domainId));
+ const domains=notebookDeclaredDomains;
  const cd=domains(current),pd=domains(prior);
  const group=r=>{const out=new Map();for(const e of r.evidence){const k=JSON.stringify([e.domainId,e.claim]);if(!out.has(k))out.set(k,new Set());out.get(k).add(e.stance);}return out;};
  const cc=group(current),pc=group(prior),exactClaims=[];
@@ -430,8 +434,9 @@ export function attachNotebookProcess(packet,{researchId,event,processRef,record
 
  // Fixed descriptive research rule, not an empirically approved signal. Historical snapshots replay with V1.
 export const FOLLOWUP_PATH_RULE_V1=Object.freeze({version:'event-follow-path-v1',thresholdPct:3});
-export function classifyObservedPath(closes){
- req(Array.isArray(closes)&&closes.length>=2&&closes.length<=61&&closes.every(x=>Number.isFinite(x)&&x>0),'후속 경로 가격 오류');
+export function classifyObservedPath(closes){return classifyPathWindow(closes,61);}
+function classifyPathWindow(closes,maxLength){
+ req(Array.isArray(closes)&&closes.length>=2&&closes.length<=maxLength&&closes.every(x=>Number.isFinite(x)&&x>0),'후속 경로 가격 오류');
  const base=closes[0],threshold=FOLLOWUP_PATH_RULE_V1.thresholdPct,eps=1e-9,pct=(x,y)=>100*(x/y-1);
  const returns=closes.map(x=>pct(x,base));req(returns.every(Number.isFinite),'후속 경로 수치 오류');
  let trough=base,declineIndex=null,reboundIndex=null,reboundLow=null,reboundHigh=null,lowerLowIndex=null,retreatIndex=null;
@@ -457,7 +462,26 @@ export function classifyObservedPath(closes){
  return {ruleVersion:FOLLOWUP_PATH_RULE_V1.version,thresholdPct:threshold,direction,pathType,declineIndex,reboundIndex,lowerLowIndex,retreatIndex,minReturnPct:min,maxReturnPct:max,eventCloseRecovery,empiricallyValidated:false,forecastEligible:false};
 }
 // Reuse the notebook rule in live event detail, only for an exactly matching daily follow-up window.
+// Confirmed monthly follow-up classification uses actual contiguous daily input closes
+// through the exact target month end, not the following-month confirmation price.
+function classifyMonthlyEventFollowup(group,index,outcome){
+ if(!Array.isArray(group)||!Number.isInteger(index)||index<0||!outcome||outcome.status!=='observed'||![1,3,6,12].includes(outcome.months)||Object.hasOwn(outcome,'sessions'))return null;
+ try{
+  const month=date=>Number(date.slice(0,4))*12+Number(date.slice(5,7))-1;
+  const base=group[index],endIndex=group.findIndex(r=>r.date===outcome.date);
+  if(!base||endIndex<=index||endIndex+1>=group.length||!group[index+1])return null;
+  const closeMonth=month(base.date),endMonth=month(group[endIndex].date),confirm=group[endIndex+1];
+  if(month(group[index+1].date)!==closeMonth+1||endMonth!==closeMonth+outcome.months||month(confirm.date)!==endMonth+1||confirm.date!==outcome.confirmationDate)return null;
+  const withConfirm=group.slice(index,endIndex+2),paths=splitEventRows(withConfirm);
+  if(paths.length!==1||paths[0].length!==withConfirm.length||new Set(withConfirm.map(r=>month(r.date))).size!==outcome.months+2)return null;
+  const prices=withConfirm.slice(0,-1).map(r=>r.close),pct=(a,b)=>100*(a/b-1);
+  let peak=prices[0],mdd=0;for(const x of prices.slice(1)){peak=Math.max(peak,x);mdd=Math.min(mdd,pct(x,peak));}
+  if(pct(prices.at(-1),prices[0])!==outcome.returnPct||mdd!==outcome.maxDrawdownPct)return null;
+  return classifyPathWindow(prices,370);
+ }catch{return null;}
+}
 export function classifyEventFollowup(group,index,outcome){
+ if(outcome&&Object.hasOwn(outcome,'months'))return classifyMonthlyEventFollowup(group,index,outcome);
  if(!Array.isArray(group)||!Number.isInteger(index)||index<0||!outcome||outcome.status!=='observed'||![1,3,5,10,20,60].includes(outcome.sessions)||index+outcome.sessions>=group.length)return null;
  const window=group.slice(index,index+outcome.sessions+1);
  try{if(splitEventRows(window).length!==1||splitEventRows(window)[0].length!==window.length)return null;const observed=followEvent(window,0).find(f=>f.sessions===outcome.sessions);if(observed.status!=='observed'||observed.date!==outcome.date||observed.returnPct!==outcome.returnPct||observed.maxDrawdownPct!==outcome.maxDrawdownPct)return null;return classifyObservedPath(window.map(r=>r.close));}catch{return null;}

@@ -676,6 +676,7 @@ test('752 local event automatic reference recall includes new author notes and p
  await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();const make=(researchId,event,kind,text)=>({researchId,version:1,action:'create',recordedAt:'2024-05-01T00:00:00Z',event,title:researchId,reason:'synthetic',evidence:[],relatedId:null,noteRef:{kind,text,domainId:'R04'}});
  const notebook={format:'INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1',entries:[make('prior',{id:'prior',ticker,date:'2001-01-01'},'counter-evidence-claim','synthetic prior counter'),make('selected',{id,ticker,date},'hypothesis','synthetic this hypothesis')]};
  await p.locator('#nbFile').setInputFiles({name:'notebook.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(notebook))});await p.locator('#nbRecord').selectOption('selected');assert.match(await p.locator('#nbReferenceRecallStatus').textContent(),/동일 1건.*공통분야 후보 1건/);assert.match(await p.locator('#nbReferenceRecallRows').textContent(),/synthetic prior counter/);
+ const prior=p.locator('[data-prior-candidate="prior"]');assert.equal(await prior.count(),1);await prior.evaluate(n=>{for(let p=n.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});await prior.click();const popup=p.locator('#nbPriorEventDialog');assert.ok(await popup.isVisible());await popup.locator('summary').filter({hasText:/^노트 v1/}).click();assert.match(await popup.innerText(),/synthetic prior counter/);await popup.getByRole('button',{name:'닫기',exact:true}).click();
  await p.locator('#evtTab1').click();await p.locator('#edRows button').nth(1).click();await p.locator('#evtTab2').click();assert.equal(await p.locator('#nbReferenceRecallRows').textContent(),'');
  }finally{await c.close();}}finally{await browser.close();}
 });
@@ -726,3 +727,15 @@ test('755 selected event automatically finds local contrasting observed paths an
  await p.locator('#edWindow').selectOption('all');await p.locator('#edThreshold').selectOption('both');assert.deepEqual(await counts(),[original,original]);
  assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }finally{await c.close();}}}finally{await b.close();}});
+
+test('824 monthly event shows confirmed 1 and 12 month outcome path, incomplete windows withheld',async()=>{
+ const prices=[100,105,110,115,120,125,90,95,100,120,130,132,131,133,134,135,136,137,138,139,140];
+ const fixtureRows=Array.from({length:630},(_,i)=>{const date=new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),m=(+date.slice(0,4)-2020)*12+(+date.slice(5,7)-1);return {date,close:prices[m]};}).filter(r=>r.close!==undefined);
+ const fixture={...data,asOf:fixtureRows.at(-1).date,requestedFrom:fixtureRows[0].date,series:{NDX:{...data.series.NDX,first:fixtureRows[0].date,last:fixtureRows.at(-1).date,count:fixtureRows.length,rows:fixtureRows},SPX:{status:'unavailable'}}};
+ const browser=await chromium.launch();try{for(const width of [320,1280]){const c=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');await p.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#edIndex').selectOption('NDX');await p.locator('#edListMonths').selectOption('36');await p.locator('#edKind').selectOption('monthly-ma');
+ await p.locator('#edRows button').filter({hasText:'2020-07-31'}).click();const one=p.locator('#edFollow tr').filter({has:p.locator('td').filter({hasText:/^1개월$/})}),long=p.locator('#edFollow tr').filter({has:p.locator('td').filter({hasText:/^12개월$/})});
+ assert.equal(await one.getAttribute('data-follow-direction'),'up');assert.notEqual(await long.getAttribute('data-follow-path'),'unclassified');assert.match(await long.innerText(),/2021-07-31.*확인 2021-08-01/s);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}}finally{await browser.close();}
+});

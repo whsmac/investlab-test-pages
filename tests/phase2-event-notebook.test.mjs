@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,NOTEBOOK_NOTE_KINDS,NOTEBOOK_REFERENCE_TYPES,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText,notebookReferenceRecall} from '../src/analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookLineage,reviewNotebookContribution,classifyObservedPath,classifyEventFollowup,FOLLOWUP_PATH_RULE_V1,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,NOTEBOOK_CLAIM_TYPES,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,NOTEBOOK_NOTE_KINDS,NOTEBOOK_REFERENCE_TYPES,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText,notebookReferenceRecall} from '../src/analysis/phase2-event-notebook.mjs';
 import {createNotebookAttachment,readNotebookAttachment,NOTEBOOK_ATTACHMENT_MAX} from '../src/analysis/phase2-event-attachment.mjs';
-import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
+import {discoverMoves,monthlyFiveMA} from '../src/analysis/phase2-event-discovery.mjs';
 import {readEventProcessHistory,exportEventProcessHistory,PROCESS_HISTORY_FORMAT} from '../src/analysis/phase2-event-process.mjs';
 import {eventContributionFixture} from './fixtures/event-contribution-local.mjs';
 const opts={consent:true,asOf:'2024-05-01T00:00:00Z'};
@@ -96,7 +96,6 @@ test('synthetic integrated event discovery, process restore, notebook revision a
  assert.throws(()=>reviewNotebookLineage(replay,{...o,researchId:'a',consent:false}));
 });
 
-import {classifyEventFollowup} from '../src/analysis/phase2-event-notebook.mjs';
 import {followEvent} from '../src/analysis/phase2-event-discovery.mjs';
 test('607 detail classification reuses exact notebook path rule, never labels missing or mismatched outcome',()=>{
  const g=[100,90,95,94,89,100,104].map((close,i)=>({date:'2024-01-0'+(i+1),close})),f=followEvent(g,0),o=f.find(x=>x.sessions===5);
@@ -458,4 +457,27 @@ test('752 exact selected research automatically recalls author hypotheses and co
  assert.deepEqual(result.counts,{selected:2,direct:1,domain:2,authorNotes:2,sourceClaims:3});assert.equal(result.items.filter(x=>x.kind==='both').length,3);
  assert.ok(result.items.every(x=>!['cross','same-day','future'].includes(x.researchId)));assert.ok(result.items.every(x=>!Object.hasOwn(x,'attachment')));assert.equal(result.modelEligible,false);assert.equal(result.firstAvailableVerified,false);
  assert.equal(notebookReferenceRecall(records,event,{consent:true,includeSelectedEvidence:false}).counts.selected,1);assert.equal(notebookReferenceRecall(records,{...event,id:'unknown'},{consent:true}).status,'no-exact-record');assert.equal(notebookReferenceRecall(records,event).items.length,0);
+});
+
+test('824 related prior recall includes affirmative declared author-note and attached process domains, no inference or mutation',()=>{
+ let p=emptyNotebook();
+ const make=(id,date,ticker='NDX',domain)=>entry(id,1,'create',{event:{id:'event-'+id,ticker,date},title:'synthetic '+id,evidence:[],...(domain?{noteRef:{kind:'hypothesis',text:'declared '+id,domainId:domain}}:{})});
+ for(const x of [make('old-note','2020-01-01','NDX','R04'),make('old-process','2021-01-01'),make('other','2022-01-01','SPX','R04'),make('unrelated','2022-02-01','NDX','R05'),make('later','2024-03-02','NDX','R04'),make('current-note','2024-03-01','NDX','R04')])p=appendNotebook(p,x,opts);
+ const a=reviewNotebook(p,opts).records.find(r=>r.id==='old-process'),evidence={...ev('process-original'),indicatorId:null,observedDate:'2020-12-31'};
+ const packet={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:a.event.id,ticker:a.event.ticker,eventDate:a.event.date,caseType:'unknown',evidence:[evidence],stages:Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]))};packet.stages.early={status:'hypothesis',note:'synthetic',evidenceIds:['process-original']};
+ p=attachNotebookProcess(p,{researchId:a.id,event:a.event,processRef:{version:1,asOf:'2024-04-02T00:00:00Z',packet},recordedAt:'2024-04-03T00:00:00Z'},opts);
+ const records=reviewNotebook(p,opts).records,event=records.find(r=>r.id==='current-note').event,before=JSON.stringify(records);
+ const recall=notebookRelatedPriorEvents(records,event,{consent:true});assert.deepEqual(recall.items.map(x=>[x.researchId,x.sharedDomains]),[['old-process',['R04']],['old-note',['R04']]]);
+ assert.deepEqual(notebookComparePriorRecord(records,event,'old-process',{consent:true,kind:'domain'}).commonDomains,['R04']);
+ assert.equal(notebookRelatedPriorEvents(records,event).items.length,0);assert.equal(JSON.stringify(records),before);
+});
+test('824 confirmed monthly follow-up classifies same exact observed daily closes; no confirmation price, gap or tampered results',()=>{
+ const monthly=[100,105,110,115,120,125,90,95,100,120,130,132,131,133,134,135,136,137,138,139,140];
+ const rows=Array.from({length:630},(_,i)=>{const date=new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10);const month=(+date.slice(0,4)-2020)*12+(+date.slice(5,7)-1);return {date,close:monthly[month]};}).filter(r=>r.close!==undefined);
+ const found=monthlyFiveMA(rows,{ticker:'NDX',from:rows[0].date,to:rows.at(-1).date,asOf:rows.at(-1).date}).events.find(e=>e.date==='2020-07-31');
+ assert.ok(found);const i=rows.findIndex(r=>r.date===found.date),one=found.follow.find(f=>f.months===1),long=found.follow.find(f=>f.months===12);assert.equal(long.status,'observed');
+ const end=rows.findIndex(r=>r.date===one.date);assert.deepEqual(classifyEventFollowup(rows,i,one),classifyObservedPath(rows.slice(i,end+1).map(r=>r.close)));
+ assert.equal(classifyEventFollowup(rows,i,long).direction,'up');assert.equal(classifyEventFollowup(rows,i,{...long,confirmationDate:long.date}),null);assert.equal(classifyEventFollowup(rows,i,{...long,maxDrawdownPct:1}),null);assert.equal(classifyEventFollowup(rows,i,{...long,status:'not-observed'}),null);
+ const missing=rows.slice();missing[i+10]={...missing[i+10],close:null};assert.equal(classifyEventFollowup(missing,i,long),null);
+ assert.throws(()=>classifyObservedPath(Array(62).fill(100)));
 });
