@@ -1,0 +1,605 @@
+{
+  "format": "INVESTLAB_INDEX_FORWARD_OUTCOME_V1",
+  "session": "2026-12-04",
+  "horizon": 10,
+  "modelCommit": "e6c748c80732df31b24f256c56e149ad514f92a1",
+  "notificationsEnabled": false,
+  "series": {
+    "NDX": {
+      "outcomeEnd": "2026-12-18",
+      "actualPath": [
+        -1.6404704570079143,
+        -0.7585305916150809,
+        -0.15969714838450777,
+        -3.403079349679461,
+        -2.16595112429232,
+        -3.509001891007113,
+        -4.3386994170120925,
+        -2.3896694658994244,
+        1.8995761936437816,
+        3.46293219388778
+      ],
+      "scores": {
+        "5": {
+          "historical": {
+            "3": {
+              "mae": 2.5930927733202616,
+              "brier": 0.549134140727925,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.5930927733202616,
+              "brier": 0.024142473928985254,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 2.5930927733202616,
+              "brier": 0.0007777654322947254,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "price": {
+            "3": {
+              "mae": 2.804944203855812,
+              "brier": 0.48999999999999994,
+              "event": 1,
+              "alert": true,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.804944203855812,
+              "brier": 0.0044444444444444444,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 2.804944203855812,
+              "brier": 0,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "technical": {
+            "3": {
+              "mae": 3.5542347718658163,
+              "brier": 0.5877777777777777,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.5542347718658163,
+              "brier": 0.05444444444444445,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 3.5542347718658163,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "joint": {
+            "3": {
+              "mae": 3.229999310484547,
+              "brier": 0.5377777777777779,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.229999310484547,
+              "brier": 0.05444444444444445,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 3.229999310484547,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "jointRestricted": {
+            "3": {
+              "mae": 3.229999310484547,
+              "brier": 0.5377777777777779,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.229999310484547,
+              "brier": 0.05444444444444445,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 3.229999310484547,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "jointMacro": {
+            "3": {
+              "mae": 3.232765306089771,
+              "brier": 0.48999999999999994,
+              "event": 1,
+              "alert": true,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.232765306089771,
+              "brier": 0.05444444444444445,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 3.232765306089771,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          }
+        },
+        "20": {
+          "historical": {
+            "3": {
+              "mae": 2.5582114951917863,
+              "brier": 0.535824,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.5582114951917863,
+              "brier": 0.023104,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 2.5582114951917863,
+              "brier": 0.0012959999999999998,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "price": {
+            "3": {
+              "mae": 3.0250707654255793,
+              "brier": 0.7511111111111112,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.0250707654255793,
+              "brier": 0.0044444444444444444,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 3.0250707654255793,
+              "brier": 0,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "technical": {
+            "3": {
+              "mae": 2.8438114327943276,
+              "brier": 0.5877777777777777,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.8438114327943276,
+              "brier": 0.017777777777777778,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 2.8438114327943276,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "joint": {
+            "3": {
+              "mae": 2.8337425923975967,
+              "brier": 0.6400000000000001,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.8337425923975967,
+              "brier": 0.027777777777777776,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 2.8337425923975967,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "jointRestricted": {
+            "3": {
+              "mae": 2.8337425923975967,
+              "brier": 0.6400000000000001,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.8337425923975967,
+              "brier": 0.027777777777777776,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 2.8337425923975967,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "jointMacro": {
+            "3": {
+              "mae": 2.6744656750229114,
+              "brier": 0.5877777777777777,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.6744656750229114,
+              "brier": 0.027777777777777776,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            },
+            "10": {
+              "mae": 2.6744656750229114,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          }
+        }
+      }
+    },
+    "SPX": {
+      "outcomeEnd": "2026-12-18",
+      "actualPath": [
+        -1.0213659311424927,
+        -0.5480247148112127,
+        -0.5344611047925052,
+        -3.4328847884749325,
+        -3.1642824846954354,
+        -4.282400382912687,
+        -5.531122395755094,
+        -4.426293757279898,
+        -1.376850283507558,
+        0.058383077164902986
+      ],
+      "scores": {
+        "5": {
+          "historical": {
+            "3": {
+              "mae": 2.827461276611678,
+              "brier": 0.616006095141347,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.827461276611678,
+              "brier": 0.7893366771956001,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 2.827461276611678,
+              "brier": 0.0007777654322947254,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "price": {
+            "3": {
+              "mae": 2.9966975733069887,
+              "brier": 0.7511111111111112,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.9966975733069887,
+              "brier": 1,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 2.9966975733069887,
+              "brier": 0,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "technical": {
+            "3": {
+              "mae": 2.8387412051371705,
+              "brier": 0.44444444444444453,
+              "event": 1,
+              "alert": true,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.8387412051371705,
+              "brier": 0.6400000000000001,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 2.8387412051371705,
+              "brier": 0.0044444444444444444,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "joint": {
+            "3": {
+              "mae": 3.29715669356994,
+              "brier": 0.48999999999999994,
+              "event": 1,
+              "alert": true,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.29715669356994,
+              "brier": 0.7511111111111112,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 3.29715669356994,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "jointRestricted": {
+            "3": {
+              "mae": 3.29715669356994,
+              "brier": 0.48999999999999994,
+              "event": 1,
+              "alert": true,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.29715669356994,
+              "brier": 0.7511111111111112,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 3.29715669356994,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "jointMacro": {
+            "3": {
+              "mae": 3.397215979495735,
+              "brier": 0.48999999999999994,
+              "event": 1,
+              "alert": true,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.397215979495735,
+              "brier": 0.6944444444444445,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 3.397215979495735,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          }
+        },
+        "20": {
+          "historical": {
+            "3": {
+              "mae": 2.759015637994243,
+              "brier": 0.5959840000000001,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 2.759015637994243,
+              "brier": 0.81,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 2.759015637994243,
+              "brier": 0.000576,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "price": {
+            "3": {
+              "mae": 3.1441709108813987,
+              "brier": 0.5877777777777777,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.1441709108813987,
+              "brier": 0.81,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 3.1441709108813987,
+              "brier": 0,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "technical": {
+            "3": {
+              "mae": 3.7352160700663823,
+              "brier": 0.6400000000000001,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.7352160700663823,
+              "brier": 0.81,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 3.7352160700663823,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "joint": {
+            "3": {
+              "mae": 3.6058308748902066,
+              "brier": 0.6944444444444445,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.6058308748902066,
+              "brier": 0.81,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 3.6058308748902066,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "jointRestricted": {
+            "3": {
+              "mae": 3.6009324990145495,
+              "brier": 0.6944444444444445,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.6009324990145495,
+              "brier": 0.81,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 3.6009324990145495,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          },
+          "jointMacro": {
+            "3": {
+              "mae": 3.2760176150683655,
+              "brier": 0.6944444444444445,
+              "event": 1,
+              "alert": false,
+              "hitDay": 4
+            },
+            "5": {
+              "mae": 3.2760176150683655,
+              "brier": 0.81,
+              "event": 1,
+              "alert": false,
+              "hitDay": 7
+            },
+            "10": {
+              "mae": 3.2760176150683655,
+              "brier": 0.0011111111111111111,
+              "event": 0,
+              "alert": false,
+              "hitDay": null
+            }
+          }
+        }
+      }
+    }
+  },
+  "scoredAt": "2026-12-19T15:54:21.992Z",
+  "scoredRun": 50507574218
+}
