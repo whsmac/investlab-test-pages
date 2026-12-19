@@ -17,4 +17,3 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node --test --test-name-pattern='752 local event|824 monthly|686 exact selected|690 monthly' tests/market-inflection.browser.test.mjs
       - run: node --test tests/expanded-candidate-history.browser.test.mjs tests/expanded-candidate-forecast.browser.test.mjs tests/expanded-candidate-institution.browser.test.mjs
-        if: ${{ always() }}

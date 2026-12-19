@@ -96,7 +96,6 @@ test('synthetic integrated event discovery, process restore, notebook revision a
  assert.throws(()=>reviewNotebookLineage(replay,{...o,researchId:'a',consent:false}));
 });
 
-import {classifyEventFollowup} from '../src/analysis/phase2-event-notebook.mjs';
 import {followEvent} from '../src/analysis/phase2-event-discovery.mjs';
 test('607 detail classification reuses exact notebook path rule, never labels missing or mismatched outcome',()=>{
  const g=[100,90,95,94,89,100,104].map((close,i)=>({date:'2024-01-0'+(i+1),close})),f=followEvent(g,0),o=f.find(x=>x.sessions===5);
