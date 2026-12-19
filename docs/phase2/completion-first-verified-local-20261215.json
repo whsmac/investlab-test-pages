@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-19",
-  "verifiedDevHead": "e3585750721ae6087dbc00b219b51bd6468be3b7",
+  "verifiedDevHead": "de660fc8ae69c7f13c22daa4907710ac8d8770b4",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -15985,6 +15985,104 @@
       },
       "remaining": [
         "P3 real source-backed relevance research; actual durable shared retrieval is P4. No repeat of unchanged local validation."
+      ]
+    },
+    {
+      "ids": [
+        "23-101"
+      ],
+      "stage": "D4",
+      "scope": "Exact source URL/version and declared claim repeated across distinct used captured research versions, read-only duplicate-candidate details and conflicting stance/impact on actual local long-reference page; same domain or URL alone not merged, no quantitative adjustment or verification of risk identity.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-references.mjs",
+          "blob": "4eb902c5eec27f457451cabbfb5e732cef84748b"
+        },
+        {
+          "path": "src/ui/phase2-forecast-references-panel.mjs",
+          "blob": "5064bea30723d6cb710fb95499178a6cb0aa8565"
+        },
+        {
+          "path": "tests/phase2-forecast-references.test.mjs",
+          "blob": "d96f433b932871eb9002d5a9d4e5595b07d36ae1"
+        },
+        {
+          "path": "tests/regime-long-scenario.browser.test.mjs",
+          "blob": "0e125d3bac567663325e3505fdd137d0d47bd497"
+        },
+        {
+          "path": "tests/phase2-external-outlook-history.test.mjs",
+          "blob": "45c73d53a9917995ae0994c714e48c65aef56543"
+        },
+        {
+          "path": "docs/phase2/research/residual-825-d4-forecast-source-batch-20261219.md",
+          "blob": "6a700bdc65b2032f017ddcde5d95c998f92936a4"
+        }
+      ],
+      "ci": {
+        "runId": 50417047789,
+        "jobId": 155557626978,
+        "test": "Exact 1e2abd2180ede823e90d91eb9f2d0d1f1d1ffbf4: 5 forecast-reference unit, 1 new seven-category source test, 4 browser tests (3 prior core widths, 1 new), no failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual quantitative model risk-factor identity and duplicate weighting verification require separate approval; P4."
+      ]
+    },
+    {
+      "ids": [
+        "23-174"
+      ],
+      "stage": "D4",
+      "scope": "Existing generic local institution outlook history source metadata, revision history, exact release and cutoff association validated with seven independently declared synthetic series for rate, economic growth, corporate earnings, AI CAPEX, liquidity, FX, oil. Real contents, source rights or external applicability not certified, no actual model.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-references.mjs",
+          "blob": "4eb902c5eec27f457451cabbfb5e732cef84748b"
+        },
+        {
+          "path": "src/ui/phase2-forecast-references-panel.mjs",
+          "blob": "5064bea30723d6cb710fb95499178a6cb0aa8565"
+        },
+        {
+          "path": "tests/phase2-forecast-references.test.mjs",
+          "blob": "d96f433b932871eb9002d5a9d4e5595b07d36ae1"
+        },
+        {
+          "path": "tests/regime-long-scenario.browser.test.mjs",
+          "blob": "0e125d3bac567663325e3505fdd137d0d47bd497"
+        },
+        {
+          "path": "tests/phase2-external-outlook-history.test.mjs",
+          "blob": "45c73d53a9917995ae0994c714e48c65aef56543"
+        },
+        {
+          "path": "docs/phase2/research/residual-825-d4-forecast-source-batch-20261219.md",
+          "blob": "6a700bdc65b2032f017ddcde5d95c998f92936a4"
+        },
+        {
+          "path": "src/analysis/phase2-institution-macro-review.mjs",
+          "blob": "37e9a53070d6f7c1656be7bea2380a97ef550ea4"
+        },
+        {
+          "path": "src/analysis/phase2-external-outlook-history.mjs",
+          "blob": "e732f5a684610831b1bbfc47e5a049ff8e66132a"
+        }
+      ],
+      "ci": {
+        "runId": 50417047789,
+        "jobId": 155557626978,
+        "test": "Exact 1e2abd2180ede823e90d91eb9f2d0d1f1d1ffbf4: 5 forecast-reference unit, 1 new seven-category source test, 4 browser tests (3 prior core widths, 1 new), no failure/skip.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "P3 actual authorized source/series coverage and independent evidence verification; P4 actual model/collection/operation approval remains held."
       ]
     }
   ],

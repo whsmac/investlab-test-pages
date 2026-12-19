@@ -21,3 +21,27 @@ test('source identity check does not use later availability or future publicatio
 
 test('market comparison reports exact declared anchor and gaps without certifying consecutive trading days',()=>{const p=fixture(),m=review(p,opts).histories[0].entries[0].marketReaction[0];assert.equal(m.anchorAt,'2024-02-01T12:00:00.000Z');assert.equal(m.anchorKind,'declared-forecast-availability');assert.equal(m.beforeGapHours,15);assert.equal(m.afterGapHours,9);assert.deepEqual(m.reviewReasons,[]);assert.equal(m.consecutiveTradingSessionsVerified,false);assert.equal(m.calendarVerified,false);assert.equal(m.priceRightsVerified,false);assert.equal(m.sourceVerified,false)});
 test('market comparison explains missing, unavailable, conflicting and non-finite observations without fallback',()=>{const get=p=>review(p,opts).histories[0].entries[0].marketReaction[0];const cases=[['before-observation-missing',p=>p.market=p.market.filter(x=>!(x.ticker==='NDX'&&x.date==='2024-01-31'))],['after-observation-missing',p=>p.market=p.market.filter(x=>x.ticker!=='NDX'||x.date==='2024-01-31')],['close-value-missing',p=>p.market[0].close=null],['close-availability-unknown',p=>p.market[0].availableAt=null],['before-close-not-available-at-anchor',p=>p.market[0].availableAt='2024-02-01T13:00:00Z'],['after-close-not-available-at-review',p=>p.market[1].availableAt='2024-05-01T00:00:00Z'],['source-mismatch',p=>p.market[1].sourceRef='different'],['anchor-close-time-tie',p=>{p.market[1].closeAt='2024-02-01T12:00:00Z'}],['observation-gap-exceeds-seven-days',p=>{Object.assign(p.market[0],{date:'2024-01-20',closeAt:'2024-01-20T21:00:00Z',availableAt:'2024-01-20T21:01:00Z'})}],['non-finite-return',p=>p.market[0].close=1e-320]];for(const [reason,mutate] of cases){const p=fixture();mutate(p);const m=get(p);assert.equal(m.returnPct,null,reason);assert.ok(m.reviewReasons.includes(reason),reason+JSON.stringify(m.reviewReasons));assert.equal(m.consecutiveTradingSessionsVerified,false)}});
+
+test('825 cross-category source metadata and revision/actual release pairing remain independent for seven declared outlook series',()=>{
+ const p=fixture(),base=fixture(),definitions=[
+ ['rate','policy rate','monthly','percent','2024-01','policy rate'],
+ ['gdp','economic growth','quarterly','annualized-percent','2023-Q4','real growth'],
+ ['earnings','corporate earnings','quarterly','currency','2023-Q4','USD'],
+ ['capex','AI capital expenditure','annual','currency','2023','USD'],
+ ['liquidity','money supply','monthly','currency','2024-01','USD'],
+ ['fx','exchange rate','monthly','index-points','2024-01','index'],
+ ['oil','oil price','monthly','currency','2024-01','USD per barrel']];
+ p.macro.series=[];p.macro.forecasts=[];p.macro.releases=[];p.macro.windows=[];p.metadata=[];
+ for(const [i,[id,metric,frequency,unit,period,basis]] of definitions.entries()){
+  p.macro.series.push({...base.macro.series[0],id,metric,frequency,unit,basis});
+  for(const f of base.macro.forecasts){const fid=id+'-'+f.id;p.macro.forecasts.push({...f,id:fid,seriesId:id,period,value:f.value+i,sourceUrl:'https://example.org/'+id});p.metadata.push({forecastId:fid,sourceId:'fixture',assumptionCodes:['base']});}
+  for(const r of base.macro.releases)p.macro.releases.push({...r,id:id+'-'+r.id,seriesId:id,period,value:r.value+i,sourceUrl:'https://example.org/release-'+id});
+  for(const w of base.macro.windows)p.macro.windows.push({...w,id:id+'-'+w.id,seriesId:id,period});
+ }
+ const r=review(p,opts);assert.equal(r.histories.length,7);assert.equal(r.comparisons.length,14);
+ for(const [id] of definitions){
+  const history=r.histories.find(x=>x.seriesId===id);assert.equal(history.entries.length,2);
+  const x=r.comparisons.find(x=>x.forecast?.id===id+'-f2');assert.ok(x);assert.equal(x.forecast.sourceUrl,'https://example.org/'+id);assert.equal(x.first.releaseId,id+'-r1');assert.equal(x.latest.releaseId,id+'-r2');
+ }
+ assert.equal(r.actualEvaluatedPairs,0);assert.equal(r.modelEligible,false);assert.equal(r.automaticCollectionEnabled,false);
+});
