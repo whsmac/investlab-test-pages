@@ -1,0 +1,18 @@
+name: Verify isolated phase2 D4 chart batch 826
+on:
+  push:
+    branches: ['verify/phase2-residual-826-d4-range-paired-graphs-20261219']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-pattern-range-touch.browser.test.mjs
+      - run: node --test --test-name-pattern='826 range editor|research page loads public fixture|761|762' tests/pattern-research.browser.test.mjs
