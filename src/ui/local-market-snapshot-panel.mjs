@@ -1,7 +1,7 @@
 import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
-import {OVERVIEW_PERIODS} from '../analysis/overview-continuous-path.mjs';
+import {overviewPeriodDisplay} from '../analysis/overview-continuous-path.mjs';
 import {appendContinuousOverview} from './overview-continuous-panel.mjs';
 import {researchReference} from '../analysis/research-scenario-reference.mjs';
 import {sampleComparisonInput} from '../analysis/local-comparison.mjs';
@@ -10,7 +10,6 @@ const $=id=>document.getElementById(id),out=$('moOutput');
 let worker=null,generation=0;
 const node=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const number=v=>Number.isFinite(v)?v.toFixed(2):'미확인',percent=v=>Number.isFinite(v)?number(100*v)+'%':'미확인';
-const label=OVERVIEW_PERIODS;
 function reset(msg='자료 없음 · 종합 연구 결과 미확인'){generation++;worker?.terminate();worker=null;out.replaceChildren();$('moStatus').textContent=msg;$('moRun').disabled=false;$('moSample').disabled=false;}
 function table(headers,rows){const wrap=document.createElement('div');wrap.className='overview-scroll';const t=document.createElement('table');for(const [i,row] of [headers,...rows].entries()){const tr=document.createElement('tr');for(const v of row)tr.append(node(i?'td':'th',String(v)));t.append(tr);}wrap.append(t);return wrap;}
 function render(r,sample){
@@ -22,7 +21,7 @@ function render(r,sample){
  out.append(node('h3','별도 단기 기술적 패턴 연구'),node('p','사례 '+r.technical.count+'개 · 종료 중앙값 '+(Number.isFinite(r.technical.terminal)?number(r.technical.terminal)+'%':'미확인')+' · -10% 하락 관측 빈도 '+percent(r.technical.frequency)+' · 공통 복합모델과 직접 비교 불가'));
  const box=document.createElement('section');box.append(node('h3','가상거래 연구 참고자료'),node('p','충분한 사례의 중앙값과 기준 정보만 로컬 JSON으로 저장합니다. 실제 종목 목표가나 주문이 아닙니다.'));
  const select=document.createElement('select');select.setAttribute('aria-label','연구 참고 기간 및 모델');
- const candidates=r.periods.flatMap(p=>p.models.filter(m=>Number.isFinite(m.terminal)&&m.count>=20).map(m=>({period:p.id,model:m.id,label:label[p.id]+' · '+researchModelDefinition(m.id).label+' ('+m.id+')'})));
+ const candidates=r.periods.flatMap(p=>p.models.filter(m=>Number.isFinite(m.terminal)&&m.count>=20).map(m=>({period:p.id,model:m.id,label:overviewPeriodDisplay(p.id).text+' · '+researchModelDefinition(m.id).label+' ('+m.id+')'})));
  if(Number.isFinite(r.technical.terminal)&&r.technical.count>=20)candidates.push({period:'short',model:'TECHNICAL',label:'1개월 별도 기술적 연구'});
  for(const [i,c] of candidates.entries()){const opt=node('option',c.label);opt.value=String(i);select.append(opt);}box.append(select);
  const save=node('button','연구 참고 JSON 저장');save.type='button';save.disabled=!candidates.length;

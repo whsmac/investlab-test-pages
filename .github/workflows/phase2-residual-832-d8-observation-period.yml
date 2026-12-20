@@ -1,0 +1,19 @@
+name: Phase2 832 observation period
+on:
+  push:
+    branches: ['verify/phase2-residual-832-d8-observation-period-20261220']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/overview-continuous-path.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/overview-continuous-path.browser.test.mjs
