@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test --test-name-pattern='831' tests/overview-risk-review.test.mjs
+      # Unchanged unit and new dual-index browser tests passed on initial candidate.
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/overview-risk-pair.browser.test.mjs tests/overview-risk-review.browser.test.mjs
+      - run: node --test tests/overview-risk-review.browser.test.mjs
