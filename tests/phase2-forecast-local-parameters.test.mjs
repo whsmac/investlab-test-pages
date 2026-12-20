@@ -14,3 +14,12 @@ test('strict local configuration schema, consent, weight sum, method and UTF-8',
  const variants=[{...original,extra:'x'},{...original,components:[{...original.components[0],weightPct:90}]},{...original,components:[{...original.components[0],weightPct:50},{...original.components[0],weightPct:50}]},{...original,components:[{...original.components[0],weightPct:100,indicators:['']}]}];
  for(const o of variants)await assert.rejects(()=>readLocalForecastParameters(raw(o),{consent:true}));
 });
+
+test('863 exact model characteristics and declared configuration availability, legacy unknown, post-issue blocked',async()=>{
+ const enriched={...original,characteristics:'  원본 특징 <text>\n두 번째 줄  ',availableAt:'2024-01-02T20:00:00Z'},bytes=raw(enriched),m=await readLocalForecastParameters(bytes,{consent:true}),record={modelId:original.modelId,modelVersion:original.modelVersion,parametersHash:hash(bytes),issuedAt:'2024-01-02T22:00:00Z'};
+ assert.equal(m.characteristics,enriched.characteristics);assert.equal(m.availableAt,enriched.availableAt);assert.equal(matchLocalForecastParameters([m],record).timeStatus,'declared-preissue');assert.equal(matchLocalForecastParameters([m],record).issueTimeVerified,false);
+ assert.equal(matchLocalForecastParameters([m],{...record,issuedAt:'2024-01-02T19:59:59Z'}).status,'post-issue');assert.equal(matchLocalForecastParameters([m],{...record,issuedAt:undefined}).status,'issue-time-unavailable');
+ assert.equal(matchLocalForecastParameters([m],{...record,issuedAt:'2024-01-02T20:00:00Z'}).status,'byte-match');
+ const legacy=await readLocalForecastParameters(raw(original),{consent:true});assert.equal(legacy.characteristics,null);assert.equal(matchLocalForecastParameters([legacy],{...record,parametersHash:legacy.byteHash}).timeStatus,'not-declared');
+ for(const bad of [{...enriched,availableAt:'2024-01-02'},{...enriched,characteristics:''},{...enriched,characteristics:'x'.repeat(2001)},{...enriched,characteristics:[]},{...enriched,unexpected:'x'}])await assert.rejects(()=>readLocalForecastParameters(raw(bad),{consent:true}));
+});

@@ -1,4 +1,5 @@
 // Byte-exact local configuration comparison. No new model, parameter calculation, or forecast application.
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 export const MODEL_PARAMETER_FORMAT='INVESTLAB_MODEL_PARAMETERS_LOCAL_V1';
 export const MAX_PARAMETER_BYTES=256000,MAX_PARAMETER_FILES=8;
 const kinds=['technical','macro','wave','derivatives'];
@@ -25,7 +26,10 @@ export async function readLocalForecastParameters(bytes,{consent=false}={}){
  const raw=bytes instanceof Uint8Array?bytes.slice():new Uint8Array(bytes.slice(0));
  req(raw.length>=2&&raw.length<=MAX_PARAMETER_BYTES,'설정 파일 크기 확인 필요');
  let o,text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(raw);o=JSON.parse(text);}catch{throw Error('유효한 UTF-8 설정 JSON 필요');}rejectDuplicateKeys(text);
- req(exact(o,['format','modelId','modelVersion','components'])&&o.format===MODEL_PARAMETER_FORMAT&&id(o.modelId)&&id(o.modelVersion)&&Array.isArray(o.components)&&o.components.length>=1&&o.components.length<=4,'설정 형식 및 모델 식별정보 확인 필요');
+ const baseFields=['format','modelId','modelVersion','components'],optionalFields=['characteristics','availableAt'].filter(k=>Object.hasOwn(o??{},k));
+ req(exact(o,[...baseFields,...optionalFields])&&o.format===MODEL_PARAMETER_FORMAT&&id(o.modelId)&&id(o.modelVersion)&&Array.isArray(o.components)&&o.components.length>=1&&o.components.length<=4,'설정 형식 및 모델 식별정보 확인 필요');
+ if(Object.hasOwn(o,'characteristics'))req(typeof o.characteristics==='string'&&o.characteristics.trim().length>0&&o.characteristics.length<=2000&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(o.characteristics),'원본 모델 특징 형식 오류');
+ if(Object.hasOwn(o,'availableAt'))req(instant(o.availableAt)!==null,'설정 가용시각 형식 오류');
  const seen=new Set();let total=0;
  for(const c of o.components){
   req(exact(c,['kind','weightPct','method','indicators'])&&kinds.includes(c.kind)&&!seen.has(c.kind)&&Number.isFinite(c.weightPct)&&c.weightPct>0&&c.weightPct<=100&&txt(c.method,400)&&Array.isArray(c.indicators)&&c.indicators.length>=1&&c.indicators.length<=30&&c.indicators.every(s=>txt(s,120))&&new Set(c.indicators).size===c.indicators.length,'분석방법·지표·가중치 형식 오류');
@@ -33,14 +37,18 @@ export async function readLocalForecastParameters(bytes,{consent=false}={}){
  }
  req(Math.abs(total-100)<1e-8,'분석 가중치 합계 100% 필요');
  const byteHash=hex(await globalThis.crypto.subtle.digest('SHA-256',raw));
- return {byteHash,modelId:o.modelId,modelVersion:o.modelVersion,components:o.components.map(c=>({...c,indicators:c.indicators.slice()})),issuerVerified:false,issueTimeVerified:false,modelEligible:false};
+ return {byteHash,modelId:o.modelId,modelVersion:o.modelVersion,components:o.components.map(c=>({...c,indicators:c.indicators.slice()})),characteristics:o.characteristics??null,availableAt:o.availableAt??null,issuerVerified:false,issueTimeVerified:false,modelEligible:false};
 }
 export function matchLocalForecastParameters(manifests,record){
  req(Array.isArray(manifests)&&manifests.length<=MAX_PARAMETER_FILES&&record&&id(record.modelId)&&id(record.modelVersion)&&typeof record.parametersHash==='string'&&/^[a-f0-9]{64}$/.test(record.parametersHash),'설정 비교 조건 오류');
  const base={status:'not-supplied',manifest:null,issuerVerified:false,issueTimeVerified:false,modelEligible:false};
  const sameHash=manifests.filter(m=>m.byteHash===record.parametersHash);
  if(sameHash.length>1)return {...base,status:'duplicate'};
- if(sameHash.length===1){const m=sameHash[0];return m.modelId===record.modelId&&m.modelVersion===record.modelVersion?{...base,status:'byte-match',manifest:m}:{...base,status:'identity-mismatch'};}
+ if(sameHash.length===1){
+  const m=sameHash[0];if(m.modelId!==record.modelId||m.modelVersion!==record.modelVersion)return {...base,status:'identity-mismatch'};
+  if(m.availableAt!=null){if(instant(record.issuedAt)===null)return {...base,status:'issue-time-unavailable'};if(instant(m.availableAt)>instant(record.issuedAt))return {...base,status:'post-issue'};}
+  return {...base,status:'byte-match',manifest:m,timeStatus:m.availableAt==null?'not-declared':'declared-preissue'};
+ }
  if(manifests.some(m=>m.modelId===record.modelId&&m.modelVersion===record.modelVersion))return {...base,status:'hash-mismatch'};
  return base;
 }
