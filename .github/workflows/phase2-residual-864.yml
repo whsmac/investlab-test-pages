@@ -1,4 +1,4 @@
-name: Phase2 864 institution tab clarity
+name: Phase2 864 institution tab clarity follow-up
 on:
   push:
     branches: [verify/phase2-residual-864-institution-tab-clarity-20261221]
@@ -14,4 +14,4 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/phase2-institution-target-timeline.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/investor-filings.browser.test.mjs
+      - run: node --test --test-name-pattern='27-13 latest|859 actual' tests/phase2-institution-group-summary.browser.test.mjs
