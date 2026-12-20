@@ -39,9 +39,13 @@ export function reviewPolicyTransitions(packet,{consent=false,ticker,rows,asOf}=
   for(let j=0;j<post.length;j++){streak=post[j].close>=anchor*1.02?streak+1:0;if(streak===3&&first===null)first=j+1;}
   const recovery={status:first!==null?'candidate-observed':post.length===60?'not-met':'censored',confirmationOffset:first,confirmationDate:first===null?null:post[first-1].date,observed:post.length};
   const windows=TRANSITION_WINDOWS.map(n=>{
-   if(post.length<n)return {observations:n,status:'not-observed',returnPct:null,maxDrawdownPct:null,renewedLow:null,endDate:null};
+   if(post.length<n)return {observations:n,status:'not-observed',returnPct:null,maxDrawdownPct:null,renewedLow:null,endDate:null,recoveryPath:'unassessed',confirmationOffset:null,firstAnchorBreakDate:null};
    let peak=anchor,mdd=0;const w=post.slice(0,n);for(const r of w){peak=Math.max(peak,r.close);mdd=Math.min(mdd,pct(r.close,peak));}
-   return {observations:n,status:'observed',returnPct:pct(w.at(-1).close,anchor),maxDrawdownPct:mdd,renewedLow:pre===null?null:w.some(r=>r.close<pre.priorLow),endDate:w.at(-1).date};
+   // Same fixed confirmation rule; each window's outcome is computed only from its own prefix.
+   // A confirmation at the final observation is not evidence of continued holding.
+   const confirmed=first!==null&&first<=n,after=confirmed?w.slice(first):[],breakDate=after.find(r=>r.close<anchor)?.date??null;
+   const recoveryPath=!confirmed?'not-confirmed':breakDate?'anchor-broken':after.length===0?'confirmed-at-end':w.at(-1).close>=anchor*1.02?'held-at-end':'mixed';
+   return {observations:n,status:'observed',returnPct:pct(w.at(-1).close,anchor),maxDrawdownPct:mdd,renewedLow:pre===null?null:w.some(r=>r.close<pre.priorLow),endDate:w.at(-1).date,recoveryPath,confirmationOffset:confirmed?first:null,firstAnchorBreakDate:breakDate};
   });
   return {...base,status:post.length===60?'observed':'incomplete',pre,recovery,windows,endDate:post.at(-1)?.date??null};
  });
