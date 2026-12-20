@@ -123,6 +123,7 @@ function renderHistory(opts,page=0){
  if(!r.histories.length){line(root,'p','조회 조건에 해당하는 확보자료 없음');return;}
  if(selectionEnabled&&!selectedHistories.length){line(root,'p','선택한 기관 전망 없음 · 등록 자료와 전체 비교 통계 유지');return;}
  if(selectionEnabled&&pages>1){const controls=line(root,'div','');controls.className='buttons';const prev=line(controls,'button','이전 이력');prev.type='button';prev.id='irPrevPage';prev.disabled=currentPage===0;prev.onclick=()=>renderHistory(opts,currentPage-1);line(controls,'span',(currentPage+1)+'/'+pages+' 페이지 · 선택 이력 '+selectedHistories.length+'개');const next=line(controls,'button','다음 이력');next.type='button';next.id='irNextPage';next.disabled=currentPage===pages-1;next.onclick=()=>renderHistory(opts,currentPage+1);}
+ let defaultCharts=0;
  for(const h of visibleHistories){
   const a=document.createElement('article');a.className='claim';a.dataset.revisionGroup=h.groupId;line(a,'h3',h.institution+' · '+h.target+' ('+h.precision+') · '+h.scenario);
   const visible=h.entries.filter(e=>e.visible),numeric=visible.filter(e=>typeof e.record.value==='number');
@@ -155,7 +156,8 @@ function renderHistory(opts,page=0){
    };revisionMarkerRefreshers.set(surface,refresh);refresh();}
    const chart=document.createElement('div');chart.className='institution-history-chart institution-revision-chart';chart.setAttribute('role','region');chart.setAttribute('aria-label','발표시점별 전망 변경폭 그래프');chart.tabIndex=0;chart.append(g);surface.append(chart);
    }
-   const chartRoot=document.createElement('div');a.append(chartRoot);const days=numeric.map(utcDay).sort(),aDay=days[0],zDay=days.at(-1);
+   const chartDetails=document.createElement('details');chartDetails.dataset.institutionRevisionChart=h.groupId;chartDetails.open=defaultCharts++<2;line(chartDetails,'summary','발표 변경 그래프 · '+h.institution+' · '+h.target);a.append(chartDetails);
+   const chartRoot=document.createElement('div');chartDetails.append(chartRoot);const days=numeric.map(utcDay).sort(),aDay=days[0],zDay=days.at(-1);
    if($('institutionHistoryRows').hidden||aDay===zDay){renderRevisionWindow(chartRoot,numeric);}
    else if((Date.parse(zDay)-Date.parse(aDay))/86400000+1>12000){line(chartRoot,'p','발표기간 12,000일 초과 · 전체 그래프 유지, 발표 조회조건으로 범위를 좁힐 수 있습니다.');const surface=line(chartRoot,'div','');renderRevisionWindow(surface,numeric);}
    else mountEventRange(chartRoot,calendarRangeRows(aDay,zDay),[],{},{coordinateLabel:'UTC 달력일 좌표 (발표기록 아님)',description:'그래프 표시용 기간만 변경합니다. 실제 발표 시각·직전 비교 가능 변경폭·전체 발표 이력·발표 조회조건은 유지합니다.',renderChart:(surface,shown)=>{const from=shown[0].date,to=shown.at(-1).date;renderRevisionWindow(surface,numeric.filter(e=>utcDay(e)>=from&&utcDay(e)<=to),from,to);}});
