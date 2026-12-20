@@ -14,12 +14,34 @@ const common=['sourceId','evidenceRef','observationDate','publishedAt','availabl
 function validateCommon(r){const p=parseResearchInstant(r.publishedAt),a=parseResearchInstant(r.availableAt);return str(r.sourceId)&&str(r.evidenceRef)&&day(r.observationDate)&&p!==null&&a!==null&&p<=a&&Date.parse(r.observationDate+'T00:00:00Z')<=p&&typeof r.firstAvailableVerified==='boolean';}
 function unique(rows,key){const seen=new Set();for(const r of rows){const k=key(r);req(!seen.has(k),'동일 출처·관측일 중복 자료 (수정본 별도 검토 필요)');seen.add(k);}return rows.map(r=>({...r}));}
 const fKey=r=>JSON.stringify([r.root,r.contract,r.expiry,r.sourceId]),pKey=r=>JSON.stringify([r.root,r.scope,r.category,r.sourceId]),vKey=r=>JSON.stringify([r.indicator,r.sourceId]);
+const stamp=parseResearchInstant;
+function rateValid(x){return exact(x,['sourceId','evidenceRef','observedAt','publishedAt','availableAt','firstAvailableVerified','annualPct'])&&str(x.sourceId)&&str(x.evidenceRef)&&stamp(x.observedAt)!==null&&stamp(x.publishedAt)!==null&&stamp(x.availableAt)!==null&&stamp(x.observedAt)<=stamp(x.publishedAt)&&stamp(x.publishedAt)<=stamp(x.availableAt)&&typeof x.firstAvailableVerified==='boolean'&&Number.isFinite(x.annualPct)&&Math.abs(x.annualPct)<=100;}
+function carryValid(c,r){
+ if(c===null)return true;
+ return ['NQ','ES'].includes(r.root)&&r.settlement>0&&r.spotClose!==null&&exact(c,['futureObservedAt','spotObservedAt','spotSourceId','spotEvidenceRef','spotPublishedAt','spotFirstAvailableVerified','expiryAt','rate','dividend'])&&str(c.spotSourceId)&&str(c.spotEvidenceRef)&&typeof c.spotFirstAvailableVerified==='boolean'&&[c.futureObservedAt,c.spotObservedAt,c.spotPublishedAt,c.expiryAt].every(x=>stamp(x)!==null)&&new Date(stamp(c.futureObservedAt)).toISOString().slice(0,10)===r.observationDate&&new Date(stamp(c.spotObservedAt)).toISOString().slice(0,10)===r.observationDate&&new Date(stamp(c.expiryAt)).toISOString().slice(0,10)===r.expiry&&stamp(c.futureObservedAt)<=stamp(r.publishedAt)&&stamp(c.spotObservedAt)<=stamp(c.spotPublishedAt)&&stamp(c.spotPublishedAt)<=stamp(r.spotAvailableAt)&&stamp(c.expiryAt)>=stamp(c.futureObservedAt)&&rateValid(c.rate)&&rateValid(c.dividend)&&c.dividend.annualPct>=0;
+}
+function theoreticalBasis(r,cutoff){
+ const c=r.carry,status=(reason)=>({status:reason,theoretical:null,theoreticalBasis:null,deviation:null,days:null});
+ if(!c)return status('missing');
+ const at=stamp(c.futureObservedAt);
+ if(stamp(c.spotObservedAt)!==at)return status('not-synchronous');
+ if(!c.spotFirstAvailableVerified||!c.rate.firstAvailableVerified||!c.dividend.firstAvailableVerified)return status('unverified');
+ if(stamp(r.spotAvailableAt)>cutoff||[c.rate,c.dividend].some(x=>stamp(x.availableAt)>at))return status('late');
+ const days=(stamp(c.expiryAt)-at)/86400000;
+ // Constant continuous annual rates; declared inputs only. Not a traded price or calibrated model.
+ const theoretical=r.spotClose*Math.exp((c.rate.annualPct-c.dividend.annualPct)/100*days/365);
+ if(!num(theoretical)||theoretical<=0)return status('range');
+ return {status:'local-theory',theoretical,theoreticalBasis:theoretical-r.spotClose,deviation:r.settlement-theoretical,days};
+}
+const priceOi=(price,oi)=>price===null||oi===null?'missing':price===0||oi===0?'flat':price>0?(oi>0?'up-up':'up-down'):(oi>0?'down-up':'down-down');
 export function readDerivativePacket(raw,{consent=false}={}){
- req(consent===true&&exact(raw,['format','futures','positions','volatility'])&&raw.format==='INVESTLAB_DERIVATIVES_LOCAL_V1','자료 이용조건 또는 형식 오류');
+ req(consent===true&&exact(raw,['format','futures','positions','volatility'])&&['INVESTLAB_DERIVATIVES_LOCAL_V1','INVESTLAB_DERIVATIVES_LOCAL_V2'].includes(raw.format),'자료 이용조건 또는 형식 오류');
+ const v2=raw.format==='INVESTLAB_DERIVATIVES_LOCAL_V2';
  req([raw.futures,raw.positions,raw.volatility].every(Array.isArray)&&raw.futures.length+raw.positions.length+raw.volatility.length<=12000,'자료 범위 오류');
  for(const r of raw.futures){
-  req(exact(r,[...common,'root','contract','expiry','settlement','volume','openInterest','spotClose','spotAvailableAt'])&&validateCommon(r)&&DERIVATIVE_ROOTS.includes(r.root)&&str(r.contract)&&day(r.expiry)&&r.expiry>=r.observationDate&&num(r.settlement)&&amount(r.volume)&&amount(r.openInterest),'선물 자료 오류');
+  req(exact(r,[...common,'root','contract','expiry','settlement','volume','openInterest','spotClose','spotAvailableAt',...(v2?['carry']:[])])&&validateCommon(r)&&DERIVATIVE_ROOTS.includes(r.root)&&str(r.contract)&&day(r.expiry)&&r.expiry>=r.observationDate&&num(r.settlement)&&amount(r.volume)&&amount(r.openInterest),'선물 자료 오류');
   req(r.spotClose===null&&r.spotAvailableAt===null||['NQ','ES'].includes(r.root)&&num(r.spotClose)&&r.spotClose>0&&parseResearchInstant(r.spotAvailableAt)!==null&&parseResearchInstant(r.spotAvailableAt)>=Date.parse(r.observationDate+'T00:00:00Z'),'동일 관측일 현물 기준값 오류');
+  if(v2)req(carryValid(r.carry,r),'이론 베이시스 시각·출처·금리/배당 입력 오류');
  }
  for(const r of raw.positions)req(exact(r,[...common,'root','scope','category','long','short'])&&validateCommon(r)&&DERIVATIVE_ROOTS.includes(r.root)&&scopes.includes(r.scope)&&categories.includes(r.category)&&amount(r.long)&&amount(r.short),'포지션 자료 오류');
  for(const r of raw.volatility)req(exact(r,[...common,'indicator','value'])&&validateCommon(r)&&spotIds.includes(r.indicator)&&amount(r.value),'변동성지수 자료 오류');
@@ -54,7 +76,7 @@ export function reviewDerivativeEvidence(raw,{consent=false,queryEnd}={}){
  const cutoff=Date.parse(queryEnd+'T00:00:00Z')-1,asOf=new Date(cutoff).toISOString(),p=readDerivativePacket(raw,{consent});
  const exclusions={unverified:0,late:0};const eligible=rows=>rows.filter(r=>{if(!r.firstAvailableVerified){exclusions.unverified++;return false;}if(parseResearchInstant(r.availableAt)>cutoff){exclusions.late++;return false;}return true;});
  const f=eligible(p.futures),pos=eligible(p.positions),vol=eligible(p.volatility);
- const futures=pairs(f,fKey).map(({latest:r,prior:q})=>({...r,priorDate:q?.observationDate??null,priceChange:diff(r.settlement,q?.settlement),volumeChange:diff(r.volume,q?.volume),oiChange:diff(r.openInterest,q?.openInterest),basis:r.spotClose!==null&&parseResearchInstant(r.spotAvailableAt)<=cutoff?r.settlement-r.spotClose:null,expired:r.expiry<queryEnd}));
+ const futures=pairs(f,fKey).map(({latest:r,prior:q})=>{const theory=theoreticalBasis(r,cutoff),spotOk=r.spotClose!==null&&parseResearchInstant(r.spotAvailableAt)<=cutoff&&(!r.carry||r.carry.spotFirstAvailableVerified);return {...r,spotClose:spotOk?r.spotClose:null,...(Object.hasOwn(r,'carry')?{carry:theory.status==='local-theory'?r.carry:null}:{}),priorDate:q?.observationDate??null,priceChange:diff(r.settlement,q?.settlement),volumeChange:diff(r.volume,q?.volume),oiChange:diff(r.openInterest,q?.openInterest),basis:spotOk?r.settlement-r.spotClose:null,expired:r.expiry<queryEnd,theory,priceOi:priceOi(diff(r.settlement,q?.settlement),diff(r.openInterest,q?.openInterest))};});
  const net=r=>r&&num(r.long)&&num(r.short)?r.long-r.short:null;
  const positions=pairs(pos,pKey).map(({latest:r,prior:q})=>({...r,net:net(r),netChange:diff(net(r),net(q)),priorDate:q?.observationDate??null}));
  const curves=[];for(const sourceId of new Set(f.filter(r=>r.root==='VX').map(r=>r.sourceId))){

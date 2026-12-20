@@ -55,3 +55,18 @@ test('869 futures expiry buckets, complete denominator, same-date roll candidate
  const isolated=reviewDerivativeEvidence(raw([a,{...b,sourceId:'other'},c,d]),opts).maturities;assert.equal(isolated.length,2);assert.equal(isolated.find(r=>r.sourceId==='fixture').rolls[0].farOiChange,null);
  const duplicate=reviewDerivativeEvidence(raw([a,b,c,d,{...d,contract:'duplicate'}]),opts).maturities[0];assert.equal(duplicate.ambiguous,true);assert.equal(duplicate.totalOi,null);assert.deepEqual(duplicate.rolls,[]);
 });
+
+test('870 exact synchronized NQ/ES cost of carry and PIT-safe missing inputs',()=>{
+ const at='2020-01-30T20:00:00Z',rate=(annualPct)=>({sourceId:'synthetic-rate',evidenceRef:'synthetic',observedAt:'2020-01-30T18:00:00Z',publishedAt:'2020-01-30T19:00:00Z',availableAt:'2020-01-30T19:30:00Z',firstAvailableVerified:true,annualPct});
+ const carry={futureObservedAt:at,spotObservedAt:at,spotSourceId:'synthetic-spot',spotEvidenceRef:'synthetic',spotPublishedAt:at,spotFirstAvailableVerified:true,expiryAt:'2020-03-20T20:00:00Z',rate:rate(5),dividend:rate(2)};
+ const row=f('2020-01-30','H','2020-03-20',105,{spotClose:100,spotAvailableAt:'2020-01-30T22:00:00Z',carry,openInterest:220});
+ const prior=f('2020-01-28','H','2020-03-20',100,{carry:null});
+ const run=(r)=>reviewDerivativeEvidence({...raw([prior,r]),format:'INVESTLAB_DERIVATIVES_LOCAL_V2'},opts).futures[0];
+ const x=run(row),expected=100*Math.exp(.03*50/365);assert.equal(x.priceOi,'up-up');assert.equal(x.theory.days,50);assert.ok(Math.abs(x.theory.theoretical-expected)<1e-10);assert.ok(Math.abs(x.theory.deviation-(105-expected))<1e-10);assert.equal(x.basis,5);
+ const stale=run({...row,carry:{...carry,rate:{...rate(99),availableAt:'2020-01-30T21:00:00Z'}}});assert.equal(stale.theory.status,'late');assert.equal(stale.carry,null);assert.equal(stale.theory.theoretical,null);
+ const mismatch=run({...row,carry:{...carry,spotObservedAt:'2020-01-30T19:59:00Z'}});assert.equal(mismatch.theory.status,'not-synchronous');assert.equal(mismatch.carry,null);
+ const unverified=run({...row,carry:{...carry,spotFirstAvailableVerified:false}});assert.equal(unverified.theory.status,'unverified');assert.equal(unverified.basis,null);assert.equal(unverified.spotClose,null);
+ const lateSpot=run({...row,spotAvailableAt:'2020-02-01T01:00:00Z'});assert.equal(lateSpot.theory.status,'late');assert.equal(lateSpot.spotClose,null);assert.equal(lateSpot.basis,null);
+ assert.throws(()=>run({...row,carry:{...carry,expiryAt:'2020-03-21T20:00:00Z'}}));assert.throws(()=>run({...row,carry:{...carry,rate:{...rate(5),account:'private'}}}));
+ assert.equal(run({...row,carry:null}).theory.status,'missing');assert.equal(reviewDerivativeEvidence(raw([f('2020-01-30','H','2020-03-20',105)]),opts).futures[0].theory.status,'missing');
+});
