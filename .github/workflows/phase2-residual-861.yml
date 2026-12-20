@@ -1,0 +1,17 @@
+name: Phase2 861 paired date-axis cadence
+on:
+  push:
+    branches: [verify/phase2-residual-861-forecast-date-axis-20261221]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern='745 paired|861 paired' tests/forecast-view.browser.test.mjs

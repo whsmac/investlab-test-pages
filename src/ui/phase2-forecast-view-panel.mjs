@@ -410,7 +410,7 @@ function paired(){
     for(let i=0;i<3;i++){const n=max*i/2;g.append(svg('line',{x1:43,x2:329,y1:y(n),y2:y(n),stroke:'#526784'}),svg('text',{x:39,y:y(n)+3,'text-anchor':'end','font-size':10,fill:'#b2bfd5','data-fp-axis-value':n},fmt(n)));}
     for(const m of visible){const pts=m.pts;if(pts.length>1)g.append(svg('polyline',{points:pts.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:m.color,'stroke-width':2}));
      for(const p of pts){const dot=svg('circle',{cx:x(p.date),cy:y(p.value),r:3,fill:m.color,'data-fp-point':p.date,'data-fp-model':m.id,'data-fp-cumulative-mae':p.value,'data-fp-cumulative-samples':p.sampleCount});dot.append(svg('title',{},p.date+' · '+model(m.id)+' · 누적 '+p.sampleCount+'건 · MAE '+fmt(p.value)+' %p'));g.append(dot);}}
-    const axisDates=displayDates.map(date=>({date}));for(const t of researchDateTicks(axisDates,350,43,21,{fontSize:9,position:r=>x(r.date)}))g.append(svg('text',{x:x(axisDates[t.i].date),y:162+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fp-date-tick':t.label},t.label));
+    const axisDates=displayDates.map(date=>({date}));for(const t of researchDateTicks(axisDates,350,43,21,{fontSize:9,position:r=>x(r.date),calendarCadence:true}))g.append(svg('text',{x:x(axisDates[t.i].date),y:162+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fp-date-tick':t.label},t.label));
     surface.append(g);
    }
    if(a===z){drawCumulative(plot,a,z);}
