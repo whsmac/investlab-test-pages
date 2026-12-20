@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "32accb6bb373c98ad2a16f951eb43137c8b47d08",
+  "verifiedDevHead": "93ad5308d201ff63d34053fd0ee55134b90911b1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16565,6 +16565,46 @@
       },
       "remaining": [
         "18/05/09 all applicable screens, AI output, exact official calendar and E/F not yet verified; common surface inventory distinct gaps only. 04/07 actual data/market model/official calendar/actual issues P3, operations/DB/actual model held."
+      ]
+    },
+    {
+      "ids": [
+        "25-67",
+        "25-68",
+        "25-69",
+        "18"
+      ],
+      "stage": "D2",
+      "scope": "Approved six observation checkpoints, preserve exact original evaluation horizon separately, exact index/anchor/end and missingness for synthetic local predeclared tracking. Same-screen directional metrics, candidate and rule-review/restore core regression only, no live tracking or modified risk decision threshold.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-directional-tracking.mjs",
+          "blob": "64892504fc96b45ee1f8c1a8d8d67f6d86912205"
+        },
+        {
+          "path": "src/ui/directional-tracking-panel.mjs",
+          "blob": "bb2962c93f55fb7753da26a41c230eff1081dac3"
+        },
+        {
+          "path": "tests/shared-directional-tracking.test.mjs",
+          "blob": "4c9a923658fe7db62b316c250b6821cabbb84579"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "3dfda8e53cdd15d7d406318fe2fc4f5fffc9b242"
+        }
+      ],
+      "ci": {
+        "runId": 50568543881,
+        "jobId": 156034842666,
+        "test": "Exact candidate f40486736811971ae5f5750704d286477e6591fd: 5 tracking unit tests + existing model-review browser core including new SPX 60/63 exact tracking, original NDX, existing directional warning metrics and fixed-rule review at 1280/768/390/320 (1 browser test), 6 pass/0 fail/0 skip. No unchanged full-suite repetition.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real NDX/SPX data, official trading calendar, original issuance, independent sample and calibration, actual automation, server history and approval/model operation held; 25-67/68/69 P3. 25-58 existing report selection, performance/contribution and weekly preparation code checked without duplicative tests; actual importance approval, automatic week assembly/alert/permanent source dependencies P4, D10 final gate retained."
       ]
     }
   ],
