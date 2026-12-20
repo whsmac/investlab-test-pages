@@ -1,5 +1,6 @@
+import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {renderOverviewCaseChooser} from './overview-case-detail-panel.mjs';
-import {buildOverviewPath,OVERVIEW_PERIODS} from '../analysis/overview-continuous-path.mjs';
+import {buildOverviewPath,OVERVIEW_PERIODS,OVERVIEW_HISTORY_SESSIONS,overviewPeriodDisplay} from '../analysis/overview-continuous-path.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {makeReportOverviewReference} from '../analysis/shared-report-overview-reference.mjs';
@@ -9,8 +10,8 @@ const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:
 export function appendContinuousOverview(root,snapshot,{sample=false}={}){
  const area=el('section');area.id='moContinuous';area.append(el('h3','시장전망 · 관측과 과거 유사사례 중앙 경로'),el('p',(sample?'가상 예제 · 실제 시장 아님':'로컬 관측 · 원자료/공개시점 미검증')+' · '+MARKET_INDEX_NAMES[snapshot.ticker]+' · 기준 '+snapshot.asOf+' · '+num(snapshot.close)+' 포인트'));
  const controls=el('div');controls.className='overview-controls';
- const period=el('select');period.id='moContinuousPeriod';period.setAttribute('aria-label','미래 연구 기간');for(const [k,label] of Object.entries(OVERVIEW_PERIODS))period.append(new Option(label,k));
- const history=el('select');history.id='moContinuousHistory';history.setAttribute('aria-label','과거 관측 범위');for(const [n,l] of [[63,'최근 63 관측일'],[126,'최근 126 관측일'],[252,'최근 252 관측일']])history.append(new Option(l,String(n)));history.value='252';
+ const period=el('select');period.id='moContinuousPeriod';period.setAttribute('aria-label','미래 연구 기간');for(const [k,label] of Object.entries(OVERVIEW_PERIODS))period.append(new Option(overviewPeriodDisplay(k).text,k));
+ const history=el('select');history.id='moContinuousHistory';history.setAttribute('aria-label','과거 관측 범위');for(const n of OVERVIEW_HISTORY_SESSIONS)history.append(new Option('최근 '+researchPeriodLabel(n)+' ('+n+'관측일)',String(n)));history.value='240';
  const filters=el('fieldset');filters.append(el('legend','연구모델 선택'));controls.append(el('label','미래 기간'),period,el('label','과거 범위'),history,filters);
  const status=el('p');status.id='moContinuousStatus';status.setAttribute('role','status');
  const chart=el('div');chart.id='moContinuousChart';
@@ -26,13 +27,13 @@ export function appendContinuousOverview(root,snapshot,{sample=false}={}){
   const r=buildOverviewPath(snapshot,{period:period.value,historyCount:Number(history.value),modelIds:[...selections]});
   filters.replaceChildren(el('legend','연구모델 선택'));
   for(const m of r.profiles){const l=el('label'),c=el('input');c.type='checkbox';c.dataset.moModel=m.id;c.checked=m.selected;c.disabled=!m.available;c.onchange=()=>{if(c.checked)selections.add(m.id);else selections.delete(m.id);render();};l.append(c,document.createTextNode(' '+m.label+' ('+m.id+')'+(!m.available?' · '+m.reason:'')));filters.append(l);}
-  status.textContent=OVERVIEW_PERIODS[r.period]+' · 기준 '+r.asOf+' · 과거 '+r.historyFrom+' ~ '+r.asOf+' · 입력 '+r.historyCount+' 관측일 (종가 확보 '+r.observedValueCount+'개 / 결측 '+r.missingObservationCount+'개) · 미래 '+r.horizon+' 후보 관측일 · '+(r.scenarioAvailable?'선택한 '+r.active.length+'개 연구모델 표시':'선택 또는 충분한 모델 경로 없음 · 관측만 표시')+' · '+(r.status==='RESEARCH_ONLY'?'모델별 최소 사례 확보':'일부 또는 전체 모델 사례 부족');
+  const pd=overviewPeriodDisplay(r.period),requested=Number(history.value);status.textContent=pd.text+(pd.legacy?' · 표준 '+pd.label+' '+pd.standard+'관측일과 다른 기존 연구 프로필':'')+' · 기준 '+r.asOf+' · 과거 '+researchPeriodLabel(requested)+' ('+requested+'관측일 요청) · '+r.historyFrom+' ~ '+r.asOf+' · 입력 '+r.historyCount+' 관측일 (종가 확보 '+r.observedValueCount+'개 / 결측 '+r.missingObservationCount+'개) · 미래 '+r.horizon+' 후보 관측일 · '+(r.scenarioAvailable?'선택한 '+r.active.length+'개 연구모델 표시':'선택 또는 충분한 모델 경로 없음 · 관측만 표시')+' · '+(r.status==='RESEARCH_ONLY'?'모델별 최소 사례 확보':'일부 또는 전체 모델 사례 부족');
   drawTrackerChart(chart,r.rows,[{key:'observed',label:sample?'가상 관측 종가':'관측 종가',color:'#d0dcf0'},...r.active.map(m=>({key:m.id,label:m.label+' ('+m.id+')',color:colors[m.id],dashed:true}))],{title:'관측 종가와 과거 유사사례 중앙 경로 (지수 포인트)',researchDates:true,selectedIndex:r.anchorIndex,markers:[{date:r.asOf,label:'관측·연구 경계'}],onSelect:row=>{detail.textContent=row.phase==='scenario'?'미래 후보 관측순번 '+row.date+' · 기준 '+r.asOf+' · 과거 사례 중앙 경로 (실제 발행 전망 아님) · '+r.active.map(m=>m.label+' '+num(row[m.id])+' 포인트 ('+num((row[m.id]/r.baseClose-1)*100)+'%)').join(' / '):(sample?'가상 관측일 ':'입력 관측일 ')+row.date+' · '+(Number.isFinite(row.observed)?num(row.observed)+' 포인트':'종가 결측 · 임의 보간 없음');}});
   table.replaceChildren();const t=el('table'),head=el('thead'),body=el('tbody'),tr=el('tr');
   for(const h of ['연구모델','사례 수','기간 종료 중앙값','환산 지수','기간 중 -'+r.thresholdPct+'% 관측 빈도'])tr.append(el('th',h));head.append(tr);t.append(head,body);
   for(const m of r.profiles){const row=el('tr');row.dataset.moSummary=m.id;for(const s of [m.label+' ('+m.id+')'+(m.available?(m.selected?' · 표시':' · 숨김'):' · '+m.reason),m.count??'미확인',m.available?num(m.terminal)+'%':'미확인',num(m.endIndex),m.available?num(m.frequency*100)+'%':'미확인'])row.append(el('td',String(s)));body.append(row);}
   table.append(t);
-  statsBody.replaceChildren();const st=el('table'),sh=el('thead'),sb=el('tbody'),sr=el('tr');for(const h of ['연구모델','사례 수','종료 평균','종료 중앙값','종료 10~90 분위','종료 최저~최고','상승 / 보합 / 하락','기간 중 최대 상승 / 하락 (시작 대비)','고점 대비 최악 낙폭 / 중앙값','급락 사례 수 / 비율'])sr.append(el('th',h));sh.append(sr);st.append(el('caption',MARKET_INDEX_NAMES[r.ticker]+' · 기준 '+r.asOf+' · '+OVERVIEW_PERIODS[r.period]+' · 동일 모델 사례 통계'),sh,sb);
+  statsBody.replaceChildren();const st=el('table'),sh=el('thead'),sb=el('tbody'),sr=el('tr');for(const h of ['연구모델','사례 수','종료 평균','종료 중앙값','종료 10~90 분위','종료 최저~최고','상승 / 보합 / 하락','기간 중 최대 상승 / 하락 (시작 대비)','고점 대비 최악 낙폭 / 중앙값','급락 사례 수 / 비율'])sr.append(el('th',h));sh.append(sr);st.append(el('caption',MARKET_INDEX_NAMES[r.ticker]+' · 기준 '+r.asOf+' · '+pd.text+' · 동일 모델 사례 통계'),sh,sb);
   const pct=v=>num(v)+'%';const share=(x,n)=>x+'건 ('+num(100*x/n)+'%)';
   for(const m of r.profiles){const s=m.statistics,row=el('tr');row.dataset.moDistribution=m.id;row.dataset.statisticsStatus=s?'available':'unconfirmed';const values=s?[m.label,s.count,pct(s.mean),pct(s.median),pct(s.p10)+' ~ '+pct(s.p90),pct(s.minEnd)+' ~ '+pct(s.maxEnd),[s.up,s.flat,s.down].map(x=>share(x,s.count)).join(' / '),pct(s.maxRise)+' / '+pct(s.maxDrop),pct(s.worstDrawdown)+' / '+pct(s.medianDrawdown),share(s.events,s.count)]:[m.label+' · 분포 통계 미확인',m.count??'미확인',...Array(8).fill('미확인')];for(const val of values)row.append(el('td',String(val)));sb.append(row);}statsBody.append(st);renderOverviewCaseChooser(cases,snapshot,r,{sample});
  }

@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "4d4c871892d01e5c786ddf0b154b98f670c7eaee",
+  "verifiedDevHead": "32accb6bb373c98ad2a16f951eb43137c8b47d08",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16521,6 +16521,50 @@
       },
       "remaining": [
         "Empirical calibration of actual index-specific risk score, confidence, rapid deterioration and source quality; 14-3 actual weighted acceleration/simultaneity; actual DB/alerts/model and operational acceptance held. 14-1/3/6/8 P3, 15 P4."
+      ]
+    },
+    {
+      "ids": [
+        "18",
+        "05",
+        "09",
+        "07"
+      ],
+      "stage": "D2/D8",
+      "scope": "Market overview observation range uses six approved standard observation counts with explicit requested/available dates and counts. Legacy 63/126/252 profile horizons labeled distinctly without changing model or fabricating exchange dates; common snapshot selector matches actual profile. Local synthetic UI and report recall only.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/overview-continuous-path.mjs",
+          "blob": "eb4d8dadd2b86b85dad8b56f50f93c6acead3e30"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "42a458d97db3c0f73ca51326d2a83bcae17cec53"
+        },
+        {
+          "path": "tests/overview-continuous-path.test.mjs",
+          "blob": "922c4c6d5657d8a184df3e1a73a7bf151e748931"
+        },
+        {
+          "path": "tests/overview-continuous-path.browser.test.mjs",
+          "blob": "7a0ad614f354af6596f1f866de86dd6e4c7ff226"
+        },
+        {
+          "path": "src/ui/local-market-snapshot-panel.mjs",
+          "blob": "45d3f5805acce9d1459a163803bfd9f1f0a027a2"
+        }
+      ],
+      "ci": {
+        "runId": 50568286473,
+        "jobId": 156034043544,
+        "test": "Exact candidate 0423c60f551704867afe2a3d0f1a81140ecf212c: 4 changed-module unit tests + 1 browser core (3 widths), 5 pass/0 fail/0 skip. Actual local UI selects 5/10/20/60/120/240, exact dates and count from synthetic fixture, legacy horizons preserved and distinctly described; core path, distribution and report recall pass. No unchanged full-suite repeat.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "18/05/09 all applicable screens, AI output, exact official calendar and E/F not yet verified; common surface inventory distinct gaps only. 04/07 actual data/market model/official calendar/actual issues P3, operations/DB/actual model held."
       ]
     }
   ],

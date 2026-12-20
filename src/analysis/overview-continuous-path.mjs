@@ -3,14 +3,22 @@ import {checkedOverviewSummary} from './overview-case-statistics.mjs';
 import {RESEARCH_MODEL_DEFINITIONS} from './phase2-model-definitions.mjs';
 import {REVIEW_PROFILES} from './local-factorial-review.mjs';
 import {FACTORIAL_POLICY} from './wave-factorial.mjs';
-import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+import {parseResearchInstant as instant,researchPeriodLabel} from './phase2-common-contracts.mjs';
 const finite=Number.isFinite;
 const req=(ok,m)=>{if(!ok)throw Error(m);};
 const day=d=>typeof d==='string'&&instant(d+'T00:00:00Z')!==null;
 export const OVERVIEW_PERIODS=Object.freeze({short:'1개월',long:'3개월',half:'6개월',year:'1년'});
+export const OVERVIEW_HISTORY_SESSIONS=Object.freeze([5,10,20,60,120,240]);
+// Existing factorial profiles have 63/126/252 candidate observations. Never relabel them
+// as the approved 60/120/240 count or alter the underlying historical model.
+export function overviewPeriodDisplay(period){
+ if(!Object.hasOwn(REVIEW_PROFILES,period)||!Object.hasOwn(OVERVIEW_PERIODS,period))return null;const cfg=REVIEW_PROFILES[period],label=OVERVIEW_PERIODS[period];
+ const standard=Object.fromEntries([20,60,120,240].map(n=>[researchPeriodLabel(n),n]))[label];
+ return {label,standard,horizon:cfg.horizon,legacy:cfg.horizon!==standard,text:label+(cfg.horizon===standard?' ('+cfg.horizon+'관측일)':' 연구 (기존 '+cfg.horizon+'관측일)')};
+}
 export function buildOverviewPath(snapshot,{period='short',modelIds=['A','B','C','D'],historyCount=252}={}){
  req(['NDX','SPX'].includes(snapshot?.ticker)&&day(snapshot.asOf)&&finite(snapshot.close)&&snapshot.close>0,'기준 지수 또는 종가 오류');
- req(Object.hasOwn(REVIEW_PROFILES,period)&&Array.isArray(modelIds)&&new Set(modelIds).size===modelIds.length&&modelIds.every(x=>RESEARCH_MODEL_DEFINITIONS.some(m=>m.id===x))&&[63,126,252].includes(historyCount),'전망 조회조건 오류');
+ req(Object.hasOwn(REVIEW_PROFILES,period)&&Array.isArray(modelIds)&&new Set(modelIds).size===modelIds.length&&modelIds.every(x=>RESEARCH_MODEL_DEFINITIONS.some(m=>m.id===x))&&[...OVERVIEW_HISTORY_SESSIONS,63,126,252].includes(historyCount),'전망 조회조건 오류');
  const history=snapshot.recent;
  req(Array.isArray(history)&&history.length>0&&history.length<=252&&history.every((r,i)=>day(r.date)&&(r.close===null||finite(r.close)&&r.close>0)&&(!i||r.date>history[i-1].date))&&history.at(-1).date===snapshot.asOf&&history.at(-1).close===snapshot.close,'관측과 전망 기준 불일치');
  const p=snapshot.periods?.find(x=>x.id===period),cfg=REVIEW_PROFILES[period];
