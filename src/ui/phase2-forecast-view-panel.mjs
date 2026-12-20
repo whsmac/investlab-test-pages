@@ -1,4 +1,5 @@
-import {reviewNotebook,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookReferenceRecall} from '../analysis/phase2-event-notebook.mjs';
+import {reviewNotebook,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookReferenceRecall,notebookDeclaredDomainIndex,filterNotebookEventDomains} from '../analysis/phase2-event-notebook.mjs';
+import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {eventMarkerStyle,filterMarkerEvents} from '../analysis/phase2-display-range.mjs';
@@ -207,11 +208,12 @@ function details(){updateForecastCompose();
 
 
 const eventNames={decline:'급락 후보',surge:'급등 후보',weekly_below:'주봉 하향 교차',weekly_above:'주봉 상향 교차'};
-let referenceRecords=null,referenceEpoch=0;
+let referenceRecords=null,referenceEpoch=0,referenceDomains=new Map();
+for(const d of RISK_DOMAINS)$('feDomain').append(new Option(d.label+' ('+d.id+')',d.id));$('feDomain').onchange=refreshEvents;
 function refreshReferenceNotebook(){const e=eventView?.events.find(x=>x.key===$('feSelected').value),event=e?{id:e.id,ticker:$('fvTicker').value,date:e.date}:null;renderNotebookReferences($('feNoteStatus'),$('feNoteRows'),notebookReferenceRecall(referenceRecords??[],event,{consent:!!referenceRecords&&$('feNoteConsent').checked&&$('fvConsent').checked}));}
-function clearReferenceNotebook(resetConsent=false){++referenceEpoch;referenceRecords=null;$('feNoteFile').value='';if(resetConsent)$('feNoteConsent').checked=false;$('feNoteFile').disabled=!$('feNoteConsent').checked;refreshReferenceNotebook();}
+function clearReferenceNotebook(resetConsent=false){const wasFiltered=$('feDomain').value!=='all';++referenceEpoch;referenceRecords=null;referenceDomains=new Map();$('feDomain').value='all';$('feDomain').disabled=true;$('feNoteFile').value='';if(resetConsent)$('feNoteConsent').checked=false;$('feNoteFile').disabled=!$('feNoteConsent').checked;refreshReferenceNotebook();if(wasFiltered&&!resetConsent)refreshEvents();}
 $('feNoteConsent').onchange=()=>clearReferenceNotebook();$('feNoteClear').onclick=()=>clearReferenceNotebook(true);
-$('feNoteFile').onchange=async()=>{const file=$('feNoteFile').files[0];clearReferenceNotebook();const token=referenceEpoch;try{if(!file||file.size>4000000||!packet||!$('fvConsent').checked||!$('feNoteConsent').checked)throw Error('예측자료 및 연구노트 로컬 이용 동의, 4MB 이하 파일 필요');const p=JSON.parse(await file.text());if(token!==referenceEpoch||!$('feNoteConsent').checked||!$('fvConsent').checked)return;const o={consent:true,asOf:new Date().toISOString()};if(p?.format===NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT){reviewNotebookHistoricalArchive(p,o);referenceRecords=reviewNotebook(p.packet,o).records;}else referenceRecords=reviewNotebook(p,o).records;refreshReferenceNotebook();}catch(e){if(token===referenceEpoch)$('feNoteStatus').textContent='연구노트 연결 보류: '+e.message;}};
+$('feNoteFile').onchange=async()=>{const file=$('feNoteFile').files[0];clearReferenceNotebook();const token=referenceEpoch;try{if(!file||file.size>4000000||!packet||!$('fvConsent').checked||!$('feNoteConsent').checked)throw Error('예측자료 및 연구노트 로컬 이용 동의, 4MB 이하 파일 필요');const p=JSON.parse(await file.text());if(token!==referenceEpoch||!$('feNoteConsent').checked||!$('fvConsent').checked)return;const o={consent:true,asOf:new Date().toISOString()};if(p?.format===NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT){reviewNotebookHistoricalArchive(p,o);referenceRecords=reviewNotebook(p.packet,o).records;}else referenceRecords=reviewNotebook(p,o).records;referenceDomains=notebookDeclaredDomainIndex(referenceRecords,{consent:true});$('feDomain').disabled=false;refreshReferenceNotebook();}catch(e){if(token===referenceEpoch)$('feNoteStatus').textContent='연구노트 연결 보류: '+e.message;}};
 function clearEvents(){
  ++eventEpoch;anchors=[];eventView=null;eventWarning='';
  $('feFile').value='';$('feStatus').textContent='이벤트 자료 미연결';$('feSelected').replaceChildren();$('feSelected').disabled=true;
@@ -241,7 +243,8 @@ function events(v){
  if(!anchors.length){$('feStatus').textContent=eventWarning||'이벤트 자료 미연결';return;}
  try{
   eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),relatedOnly:$('feRelatedOnly').checked});
-  const r=eventView;$('feStatus').textContent='연결 후보 '+r.events.length+'건'+(r.relatedOnly?' / 전체 '+r.totalEventCount+'건 (오차 관련만)':'')+' · '+$('fvFrom').value+' ~ '+r.through+' (조회 종료일과 한국시간 어제 중 이른 날까지) · 원인/독립 검증 없음'+(r.coverage.length?' · 자료범위 '+r.coverage.map(x=>x.mode+' '+x.from+'~'+x.to).join(' / '):' · 선택 유형 자료 미연결 또는 숨김');
+  if(referenceRecords&&$('feNoteConsent').checked&&$('fvConsent').checked&&$('feDomain').value!=='all')eventView=filterNotebookEventDomains(eventView,$('fvTicker').value,referenceDomains,$('feDomain').value);
+  const r=eventView;$('feStatus').textContent='연결 후보 '+r.events.length+'건'+(r.relatedOnly?' / 전체 '+r.totalEventCount+'건 (오차 관련만)':'')+(r.declaredDomain?' · 선언 분야 '+r.declaredDomain+' '+r.events.length+'/'+r.domainCandidateCount+'건':'')+' · '+$('fvFrom').value+' ~ '+r.through+' (조회 종료일과 한국시간 어제 중 이른 날까지) · 원인/독립 검증 없음'+(r.coverage.length?' · 자료범위 '+r.coverage.map(x=>x.mode+' '+x.from+'~'+x.to).join(' / '):' · 선택 유형 자료 미연결 또는 숨김');
   for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind],e.key));
   if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
