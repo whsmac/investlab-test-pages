@@ -49,6 +49,15 @@ export function reviewPatternClaims(p,{consent=false,asOf}={}){
  });
  return {ticker:p.ticker,cutoff:p.cutoff,anchorDate:p.anchorDate,anchorClose:anchor?.close??null,horizon:p.horizon,priceSource:p.priceSource,claims,sourceVerified:false,calendarVerified:false,registeredTimeVerified:false,patternDetected:false,waveCountVerified:false,modelEligible:false,probability:null};
 }
+// Append declared alternatives to the exact same input context; never overwrite an existing claim.
+export function appendPatternClaims(current,addition,opts={}){
+ reviewPatternClaims(current,opts);reviewPatternClaims(addition,opts);
+ req(['format','ticker','cutoff','anchorDate','horizon','priceSource'].every(k=>current[k]===addition[k])&&
+  current.observations.length===addition.observations.length&&current.observations.every((v,i)=>v.date===addition.observations[i].date&&v.close===addition.observations[i].close),'같은 지수·기준시각·관측자료·후속기간만 추가 가능');
+ const merged={...copy(current),claims:[...copy(current.claims),...copy(addition.claims)]};
+ reviewPatternClaims(merged,opts);
+ return merged;
+}
 // Preserve the colleague's original statement and a separately attributed extension; never invent either.
 export function reviewPeerHypothesis(p,{consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null&&exact(p,['format','id','ticker','original','extension'])&&p.format===PEER_HYPOTHESIS_FORMAT&&token(p.id)&&['NDX','SPX','both'].includes(p.ticker),'동료 연구 형식 오류');

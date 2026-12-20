@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "bee52ee32996b6205f2b6e71386c522d0ef22b26",
+  "verifiedDevHead": "8fd3ecb17f5d14d59da515b0a0394e71b16e708b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7164,6 +7164,52 @@
       "remaining": [
         "Actual disclosure collection, independent originals, revisions and corporate actions, physical mobile and user acceptance remain separate."
       ]
+    },
+    {
+      "id": "23-197",
+      "stage": "D4",
+      "original": "파동 카운트별 대안 시나리오 동시 관리 및 단일 해석 고정 방지",
+      "scope": "Local simultaneous management of up to 20 declared alternative counts, exact shared baseline and observations, append only unique IDs, preserve earlier claims on rejection, export and restore combined source packet, no automatic choice or forecast. Actual wave validity, raw rights and device/operational acceptance separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-pattern-claims.mjs",
+          "blob": "671028bcc5e8cb6a7c829a84a0104235ef371580"
+        },
+        {
+          "path": "src/ui/phase2-pattern-claims-panel.mjs",
+          "blob": "2490686d726a03337a18b9e58f2ef53440852618"
+        },
+        {
+          "path": "pattern-research.html",
+          "blob": "7805c5ea263a1894072b9cdd59c83dc5c8b5dd72"
+        },
+        {
+          "path": "tests/phase2-pattern-claims.test.mjs",
+          "blob": "538ee0d352d6beb9f278136252d54be73cbf26e8"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "22344b65830f3c0b9464f8f8408145bb40890e09"
+        },
+        {
+          "path": "docs/phase2/research/residual-866-pattern-alternatives-20261221.md",
+          "blob": "b17dff66b4232992edc0f49cc908c1b80ac43469"
+        }
+      ],
+      "ci": {
+        "runId": 50658345403,
+        "jobId": 156315316853,
+        "test": "Final new actual-page browser test 1 passed; first candidate run 50658080816 passed 5 unit and 5 earlier actual-page regressions, initial 1 failed due to starting in hidden tab; production blobs and unit tests identical. Total 11 successful related tests across runs.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent source/rights/availability, official trading dates, representative samples and wave validity; shared server preservation and actual device/user acceptance remain separate."
+      ]
     }
   ],
   "pending": [
@@ -7196,12 +7242,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 158,
+    "developmentCompletionVerified": 159,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 158,
+      "A": 159,
       "B": 149,
-      "C": 180,
+      "C": 179,
       "D": 48
     }
   },
