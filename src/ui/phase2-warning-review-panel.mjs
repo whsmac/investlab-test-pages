@@ -1,5 +1,6 @@
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {reviewSignalContribution} from '../analysis/phase2-signal-contribution.mjs';
+import {reviewWarningDecisionUtility} from '../analysis/phase2-warning-decision-utility.mjs';
 import {reviewLocalWarningRegimes} from '../analysis/phase2-warning-regime.mjs';
 const $=id=>document.getElementById(id);
 let epoch=0,warningPacket=null,warningAsOf=null,signalEpoch=0;
@@ -7,7 +8,7 @@ const line=(r,tag,s)=>{const x=document.createElement(tag);x.textContent=s;r.app
 const pct=v=>v===null?'미확인':(100*v).toFixed(1)+'%';
 const num=v=>v===null?'미확인':v.toFixed(2);
 const status={'paired':'공통 평가 포함','overlap':'계획 기간 중복','baseline-unavailable':'기준자료 미확보','pending':'기간 미종료','missing-observation':'종가 누락','missing-issue':'예측 누락','reference-mismatch':'기준 종가 불일치'};
-function clear(){++epoch;warningPacket=null;warningAsOf=null;clearContribution();$('wrFile').value='';$('wrStatus').textContent='로컬 검토자료 미연결 · 실제 평가 0건';$('wrMetrics').replaceChildren();$('wrAudit').replaceChildren();$('rgStatus').textContent='급락 검토 JSON 미연결 · 실제 평가 0건';$('rgSegments').replaceChildren();$('rgAudit').replaceChildren();}
+function clear(){++epoch;warningPacket=null;warningAsOf=null;clearContribution();clearUtility(true);$('wrFile').value='';$('wrStatus').textContent='로컬 검토자료 미연결 · 실제 평가 0건';$('wrMetrics').replaceChildren();$('wrAudit').replaceChildren();$('rgStatus').textContent='급락 검토 JSON 미연결 · 실제 평가 0건';$('rgSegments').replaceChildren();$('rgAudit').replaceChildren();}
 $('wrConsent').onchange=()=>{clear();$('wrFile').disabled=!$('wrConsent').checked;};
 $('wrClear').onclick=()=>{$('wrConsent').checked=false;$('wrFile').disabled=true;clear();};
 $('wrFile').onchange=async()=>{
@@ -16,7 +17,7 @@ $('wrFile').onchange=async()=>{
   if(!f||f.size>8000000||!$('wrConsent').checked)throw Error('파일 및 이용조건 확인');
   const p=JSON.parse(await f.text());if(token!==epoch||!$('wrConsent').checked)return;
   const asOf=new Date().toISOString(),regimes=reviewLocalWarningRegimes(p,{consent:true,asOf}),r=regimes.base;
-  warningPacket=p;warningAsOf=asOf;$('scLocalFile').disabled=false;
+  warningPacket=p;warningAsOf=asOf;$('scLocalFile').disabled=false;clearUtility(false);
   $('wrStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · '+researchObservationPeriod(r.horizon)+' 내 기준 종가 대비 -'+r.dropPct+'% · 후보 경보 기준 '+pct(r.decisionThreshold)+' · 공통 '+r.pairedCount+'/'+r.plannedCount+'건 (급락 '+r.eventCount+' / 미충족 '+r.nonEventCount+') · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족')+' · 실제 평가 0건';
   for(const m of r.metrics){
    const a=line($('wrMetrics'),'article','');line(a,'h3',researchModelLabel(m.modelId)+' · '+m.version);
@@ -73,4 +74,42 @@ $('scLocalFile').onchange=async()=>{
  }catch(e){if(token===signalEpoch)$('scLocalStatus').textContent='등록 보류: '+e.message;}
 };
 
+// Optional normalized hypothetical comparison, using the same local cohort only.
+const utility=line($('warningLocalReview'),'details','');utility.id='wrUtility';
+line(utility,'summary','23-235 가상 현금전환 비용·시차 비교');
+line(utility,'p','기준 100의 가상 비교입니다. 실제 개인 보유내역·매매·경보 없음. 관측 종가에 불리한 체결 가정과 매도 비용만 적용하며 장중 갭·세금·재매수·이자는 미검증/미반영입니다.');
+const utilityFields=[['cashPct','가상 전환 비율 (%)',0,100,'any'],['delaySessions','기준 이후 실행 관측일 순번',1,252,'1'],['feeBps','매도 비용 (bp)',0,1000,'any'],['adverseFillBps','불리한 체결 가정 (bp)',0,1000,'any']];
+const utilityInputs={};
+for(const [k,label,min,max,step] of utilityFields){
+ const l=line(line(utility,'p',''),'label',label+' '),n=line(l,'input','');n.id='wu-'+k;n.type='number';n.min=String(min);n.max=String(max);n.step=step;utilityInputs[k]=n;n.oninput=()=>clearUtility(false);
+}
+const utilityRun=line(utility,'button','가상 비교 계산');utilityRun.type='button';utilityRun.id='wuRun';
+const utilityStatus=line(utility,'p','');utilityStatus.id='wuStatus';utilityStatus.setAttribute('role','status');
+const utilityResult=line(utility,'div','');utilityResult.id='wuResult';
+function clearUtility(reset){
+ if(reset)for(const n of Object.values(utilityInputs))n.value='';
+ utilityRun.disabled=!warningPacket;
+ utilityResult.replaceChildren();utilityStatus.textContent=warningPacket?'가상 조건 입력 후 계산':'연구자료 미연결';
+}
+utilityRun.onclick=()=>{
+ clearUtility(false);
+ try{
+  const scenario={};
+  for(const [k,n] of Object.entries(utilityInputs)){if(n.value.trim()===''||!n.validity.valid)throw Error('가상 조건을 확인하세요.');scenario[k]=Number(n.value);}
+  const r=reviewWarningDecisionUtility(warningPacket,{consent:$('wrConsent').checked,asOf:warningAsOf},scenario);
+  utilityStatus.textContent='공통 '+r.pairedCount+'/'+r.plannedCount+'건 · 가상 계산 · 실제 평가 0건';
+  for(const m of r.metrics){
+   const a=line(utilityResult,'article','');line(a,'h3',researchModelLabel(m.modelId));
+   line(a,'p','전환 가정 '+m.executedCount+'건 · 급락 기준 충족 전 '+m.executionBeforeHitCount+'건 / 동시·이후 '+m.executionAtOrAfterHitCount+'건');
+   line(a,'p','평균 비용 '+num(m.meanCostPct)+' %p · 보유 대비 평균 차이 '+num(m.meanDeltaVsHoldPct)+' %p · 오경보 시 기회비용 '+num(m.meanFalseWarningOpportunityCostPct)+' %p (전환 '+m.falseWarningCount+'건; 음수면 상대 이익)');
+  }
+  for(const v of r.rows.slice(0,100)){
+   const a=line(utilityResult,'details','');line(a,'summary',v.anchor+' → '+v.end);
+   line(a,'p','가상 실행 관측일 '+v.executionDate+' · 기준 대비 종가 변화 '+num(v.observedMoveToExecutionPct)+'% · 보유 수익률 '+num(v.holdReturnPct)+'%');
+   for(const m of v.models)line(a,'p',researchModelLabel(m.modelId)+' · '+(m.counterfactualExecuted?'전환 가정':'미전환')+' · 보유 대비 '+num(m.deltaVsHoldPct)+' %p');
+  }
+  if(r.rows.length>100)line(utilityResult,'p','최초 100건 상세 표시');
+ }catch(e){utilityStatus.textContent='계산 보류: '+e.message;}
+};
 clear();
+

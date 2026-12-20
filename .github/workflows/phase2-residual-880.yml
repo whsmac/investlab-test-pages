@@ -1,0 +1,17 @@
+name: Phase2 880 decision utility verification
+on:
+  push:
+    branches:
+      - 'verify/phase2-residual-880-warning-utility-20261221'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-warning-decision-utility.test.mjs tests/phase2-warning-review.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/warning-review.browser.test.mjs
