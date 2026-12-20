@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "b6cc8836705f1136f4c72c95e92afe595ff0f3dc",
+  "verifiedDevHead": "f8537673fc1adf852dff0b729a61a0d0987034a9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7038,6 +7038,48 @@
       "remaining": [
         "Independent actual issued forecast/source notes, original availability and recorded time, causal error attribution/actual performance, physical device and user acceptance not verified. No operations or actual model application."
       ]
+    },
+    {
+      "id": "24-2",
+      "stage": "D7",
+      "original": "모델별 분석방법·활용지표·가중치 설명 제공; 상세조건: 모델 선택 시 분석방법·활용지표·가중치·특징 조회. A 기술 100%; B 기술75/경제25; C 기술75/파동25; D 기술50/경제25/파동25는 초기 연구 설정이며 성능검증으로 개선; 실제 예측 당시 버전의 조건 표시.",
+      "scope": "Approved local model explanation/record specific settings display: prior A–F initial profile distinct from byte SHA-256/model/version-bound original configuration, methods, indicators, weights, new optional exact model characteristics and declared availability compared against issue time, unknown legacy explicitly labeled and post-issue file withheld. E/F input-file display tested with synthetic versions, values/metrics unchanged, actual use unverified.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-local-parameters.mjs",
+          "blob": "64072ccb2dca32df030910dba8df80193803e009"
+        },
+        {
+          "path": "src/ui/phase2-forecast-parameters-panel.mjs",
+          "blob": "9c466b7d292028c178979177a17e63307e9fefaf"
+        },
+        {
+          "path": "tests/phase2-forecast-local-parameters.test.mjs",
+          "blob": "fc00f15494e5e086189598c370c7dbb4065e0197"
+        },
+        {
+          "path": "tests/forecast-local-parameters.browser.test.mjs",
+          "blob": "e5ee35d7e07c8443054413ea3cf6cfc03e4a88b3"
+        },
+        {
+          "path": "docs/phase2/research/residual-863-forecast-parameter-conditions-20261221.md",
+          "blob": "6f93fe3133d1b50cc7d09fb938a4272be6cfeb3a"
+        }
+      ],
+      "ci": {
+        "runId": 50655605661,
+        "jobId": 156306717738,
+        "test": "Exact candidate f8537673fc1adf852dff0b729a61a0d0987034a9: 3 unit + 2 affected actual-page Chromium tests passed, 5 total, zero failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual original producer configuration files, historical byte conventions, original source and availability/issue-time use independently unverified; actual E/F applied inputs, performance calibration, physical device/user acceptance and actual model/operation approvals pending."
+      ]
     }
   ],
   "pending": [
@@ -7070,11 +7112,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 155,
+    "developmentCompletionVerified": 156,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 155,
-      "B": 150,
+      "A": 156,
+      "B": 149,
       "C": 182,
       "D": 48
     }
