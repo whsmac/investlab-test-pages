@@ -22,8 +22,8 @@ function render(){
   const segments=series?.segments??(series?.rows?[series.rows]:[]),rows=[];
   for(const s of segments){if(rows.length&&s.length){const gap=new Date(Date.parse(rows.at(-1).date)+86400000).toISOString().slice(0,10);if(gap<s[0].date)rows.push({date:gap,close:null});else throw Error('자료 구간 경계 확인 필요');}rows.push(...s);}
   const raw=$('rhThreshold').value;if(!raw.trim()||!$('rhThreshold').validity.valid)throw Error('추가 하락 기준 확인 필요');
-  const r=reviewHikeCases(packet,{consent:true,ticker,rows,asOf:new Date().toISOString(),thresholdPct:Number(raw),horizon:Number($('rhHorizon').value)});
-  setHikeComparison(r);
+  const asOf=new Date().toISOString();const r=reviewHikeCases(packet,{consent:true,ticker,rows,asOf,thresholdPct:Number(raw),horizon:Number($('rhHorizon').value)});
+  setHikeComparison(r,{current:{rows,series,asOf}});
   $('rhStatus').textContent='입력 사건 '+r.cases.length+'건 · '+Object.entries(labels).map(([k,v])=>v+' '+(r.counts[k]??0)+'건').join(' · ')+' · 공식 전수/달력/원문 검증 전';
   for(const c of r.cases){const tr=add($('rhRows'),'tr'),td=add(tr,'td'),b=add(td,'button',c.id);b.type='button';b.onclick=()=>detail(c);for(const x of [c.publishedAt,c.preCloseDate,fmt(c.hikeBasisPoints),labels[c.status],c.overlap?'중첩':'—'])add(tr,'td',x);}
  }catch(e){$('rhStatus').textContent='연구 보류: '+e.message;}

@@ -55,3 +55,15 @@ export function compareHikePaths(review,{ids,elapsed=null}={}){
  const distribution=offsets.map(offset=>{const values=paths.map(c=>c.points.find(p=>p.offset===offset)?.returnPct).filter(Number.isFinite).sort((a,b)=>a-b);const n=values.length;return {offset,n,median:n>=3&&n===paths.length?(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2:null};});
  return {paths,distribution,elapsed,independentSample:false,modelEligible:false};
 }
+
+// 23-220: user-declared comparison anchor, not a verified policy event or current quote.
+export function currentHikeComparisonPath(rows,{anchor,asOf,maxElapsed=60}={}){
+ const cutoff=parseResearchInstant(asOf);req(cutoff!==null&&day(anchor)&&anchor>='2000-01-01'&&Number.isInteger(maxElapsed)&&maxElapsed>=0&&maxElapsed<=60,'현재 비교 기준일 오류');
+ const today=nyDay(cutoff),prefix=rows.filter(r=>r.date<today);
+ splitEventRows(rows);const g=splitEventRows(prefix).at(-1),latest=prefix.at(-1);
+ req(g&&latest&&g.at(-1).date===latest.date,'현재 자료 마지막 관측 미확보');
+ const i=g.findIndex(r=>r.date===anchor);req(i>=0,'현재 기준일은 마지막 연속 제공 관측 구간 내 실제 입력일이어야 합니다.');
+ const actualElapsed=g.length-1-i,elapsed=Math.min(actualElapsed,maxElapsed),base=g[i].close;
+ const points=g.slice(Math.max(0,i-60),i+elapsed+1).map((r,j)=>({offset:Math.max(0,i-60)+j-i,date:r.date,returnPct:pct(r.close,base)}));
+ return {anchor,latest:latest.date,through:points.at(-1).date,actualElapsed,elapsed,points,calendarVerified:false,sourceVerified:false,policyEventVerified:false,modelEligible:false};
+}
