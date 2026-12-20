@@ -1,5 +1,5 @@
 import {scenarioTargetDate,LONG_HORIZONS} from './phase2-long-scenarios.mjs';
-import {researchPeriodLabel} from './phase2-common-contracts.mjs';
+import {parseResearchInstant,researchPeriodLabel} from './phase2-common-contracts.mjs';
 import {researchModelDefinition} from './phase2-model-definitions.mjs';
 // Only fixed module identity and explicitly public index selection cross pages.
 export const SHARED_MODULES=Object.freeze({
@@ -61,14 +61,21 @@ export function eventReopenLink(body,ticker){if(typeof body!=='string'||body.len
 
 // Public research coordinates from a completed local result; no raw price, return, portfolio,
 // case record, source URL, personal data or automatically published draft crosses pages.
-const researchKinds=Object.freeze({'08':'overview','09':'pattern','10':'scenario'});
-const researchFields=m=>Object.hasOwn(researchKinds,m)?({'08':['ticker','base','from','observations','horizon','models'],'09':['ticker','base','from','window','horizon'],'10':['ticker','base','target','months']})[m]:null;
+const researchKinds=Object.freeze({'08':'overview','09':'pattern','10':'scenario','14':'institution'});
+const researchFields=m=>Object.hasOwn(researchKinds,m)?({'08':['ticker','base','from','observations','horizon','models'],'09':['ticker','base','from','window','horizon'],'10':['ticker','base','target','months'],'14':['ticker','base','cutoff','since','months','unit','mode','target','selectedTarget','published']})[m]:null;
+const institutionMonths=[0,1,3,6,12],validTarget=t=>typeof t==='string'&&(t===''||date(t)||/^\d{4}-\d{2}$/.test(t)&&date(t+'-01')||/^\d{4}$/.test(t)&&date(t+'-01-01'));
+export function institutionPublicationSince(cutoff,months){const time=parseResearchInstant(cutoff);if(time===null||!institutionMonths.includes(months))return null;if(!months)return '';const d=new Date(time),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return d.toISOString();}
 const countFits=(n,from,to)=>Number.isInteger(n)&&n>0&&n<=(Date.parse(to)-Date.parse(from))/86400000+1;
 export function normalizeResearchCompose(module,x){
  const fields=researchFields(module);if(!fields||!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length!==fields.length||fields.some(k=>!Object.hasOwn(x,k))||!validIndex(x.ticker)||!date(x.base))return null;
  if(module==='08'){if(!date(x.from)||x.from>x.base||!countFits(x.observations,x.from,x.base)||x.observations>252||![20,63,126,252].includes(x.horizon)||!Array.isArray(x.models)||x.models.length>4||x.models.some(m=>!['A','B','C','D'].includes(m))||new Set(x.models).size!==x.models.length)return null;
   return {ticker:x.ticker,base:x.base,from:x.from,observations:x.observations,horizon:x.horizon,models:[...x.models].sort()};}
  if(module==='09'){if(!date(x.from)||x.from>=x.base||!countFits(x.window,x.from,x.base)||x.window<3||x.window>240||![5,10,20,60,120,240].includes(x.horizon))return null;return {ticker:x.ticker,base:x.base,from:x.from,window:x.window,horizon:x.horizon};}
+ if(module==='14'){
+  const cut=parseResearchInstant(x.cutoff),published=x.published===''?null:parseResearchInstant(x.published);
+  if(cut===null||new Date(cut).toISOString()!==x.cutoff||x.base!==x.cutoff.slice(0,10)||!institutionMonths.includes(x.months)||institutionPublicationSince(x.cutoff,x.months)!==x.since||!['index_points','return_pct','qualitative'].includes(x.unit)||!['target','history'].includes(x.mode)||(x.mode==='target'&&x.unit!=='index_points')||!validTarget(x.target)||!validTarget(x.selectedTarget)||((x.selectedTarget==='')!==(x.published===''))||(x.selectedTarget&&(x.mode!=='target'||x.target&&x.target!==x.selectedTarget||published===null||published>cut||x.since&&published<parseResearchInstant(x.since))))return null;
+  return {ticker:x.ticker,base:x.base,cutoff:x.cutoff,since:x.since,months:x.months,unit:x.unit,mode:x.mode,target:x.target,selectedTarget:x.selectedTarget,published:x.published};
+ }
  if(!date(x.target)||!LONG_HORIZONS.includes(x.months)||scenarioTargetDate(x.base,x.months)!==x.target)return null;
  return {ticker:x.ticker,base:x.base,target:x.target,months:x.months};
 }
@@ -77,6 +84,7 @@ const labelDate=(n)=>researchPeriodLabel(n)?researchPeriodLabel(n)+' ('+n+'관�
 export function researchComposeText(module,input){const x=normalizeResearchCompose(module,input);if(!x)return '';const idx=x.ticker==='NDX'?'나스닥100 (NDX)':'S&P500 (SPX)';const head='[연구 조회 조건 · 로컬 입력/사용자 가정, 독립 검증 전]\n'+idx;
  if(module==='08')return head+'\n관측 '+x.from+' ~ '+x.base+' · '+x.observations+'개 관측일\n후속 연구 '+labelDate(x.horizon)+(researchPeriodLabel(x.horizon)?'':' (기존 연구 프로필)')+' · 선택 모델 '+(x.models.map(m=>researchModelDefinition(m).label+' ('+m+')').join(', ')||'없음')+'\n유사사례 중앙 경로, 실제 발행 전망 아님';
  if(module==='09')return head+'\n패턴 분석 구간 '+x.from+' ~ '+x.base+' · '+labelDate(x.window)+'\n후속 비교 기간 '+labelDate(x.horizon)+' · 실제 예측 아님';
+ if(module==='14')return head+'\n기관 전망 조회 · '+(x.mode==='target'?'목표일 그래프':'발표/이력 조회')+' · '+({index_points:'목표지수',return_pct:'예상수익률',qualitative:'정성 전망'}[x.unit])+'\n발표 조회 '+(x.since?x.since+' ~ ':'전체 확보자료 · 종료 ')+x.cutoff+' (UTC 기준)\n목표시점 '+(x.target||'전체')+(x.selectedTarget?' · 선택 발표 목표 '+x.selectedTarget+' · 원 발표 '+x.published:'')+'\n원문·최초 가용성 미검증 · 기관명/자료 ID/전망 수치 미전달';
  return head+'\n기준 '+x.base+' ~ 목표 '+x.target+' (달력 기준, 거래일 미확인)\n사용자 가정 기간 '+({3:'3개월',6:'6개월',12:'1년',24:'2년',36:'3년'}[x.months])+' · 자산/현금/수익률 가정 미전달';
 }
 export function researchContextReference(module,x){const link=researchComposeLink(module,x);return link?'연구 조회 조건 참조: '+link.slice(link.indexOf('#')):'';}

@@ -32,6 +32,7 @@ function ensureEventOverlay(){if(eventOverlay)return;eventOverlay=mountHistorica
 export function configureInstitutionPublicationEvents({ticker,rows,cutoff,onChange,expandedRows,onExpandedChange}){ensureEventOverlay();publicationEventContext={ticker,rows,cutoff,onChange,expandedRows,onExpandedChange};$('itEventOverlay').hidden=false;$('itExpandedOverlay').hidden=false;$('itEventScopeNote').textContent='발표 이력: 지수 관측일과 같은 날짜의 사건만 별도 날짜 영역에 표시. 사건 시각, 발표 선후, 인과관계 미확인.';syncPublicationEvents();syncExpandedContext();}
 export function clearInstitutionTimeline(){clearExpandedDisplay();selected=null;last=null;publicationEventContext=null;refreshWindowMarkers=null;refreshExpandedWindowMarkers=null;syncTimelineEvents(null);$('itEventOverlay').hidden=true;if($('itExpandedOverlay'))$('itExpandedOverlay').hidden=true;delete $('itDetail').dataset.itDetailId;$('itTimeline').hidden=true;for(const id of ['itGroups','itChart','itRows','itDetail','itStatus'])$(id).replaceChildren();}
 function showDetail(p){
+ last?.onDetail?.(p);
  for(const node of $('itChart').querySelectorAll('[data-it-target]'))node.setAttribute('aria-pressed',String(node.dataset.itTarget===p.id));
  for(const row of $('itRows').querySelectorAll('[data-it-row]')){const active=row.dataset.itRow===p.id;row.classList.toggle('it-row-selected',active);row.querySelector('button').setAttribute('aria-pressed',String(active));}
  const root=$('itDetail');root.replaceChildren();root.dataset.itDetailId=p.id;line(root,'p',p.institution+' · '+targetLabel(p)+' · '+p.scenario+' · '+originalValue(p)+' 포인트');
@@ -73,6 +74,7 @@ function drawWindow(r,root,from,to){
  const viewport=line(root,'div');viewport.className='it-chart-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','기관 목표지수 그래프 · 좁은 화면에서 좌우 이동');viewport.append(g);line(root,'p','좁은 화면에서는 그래프를 좌우로 이동할 수 있습니다.').className='muted institution-scroll-hint';line(root,'p','흰 실선: 입력 관측지수 · 세로 점선: 조회 기준일 · 음영: 기준일 이후 전망 영역 (실제 종가 없음) · 점: 정확한 목표일 · 가로 범위: 월/연 단위 목표기간 (가격 경로 아님, 일부만 표시될 수 있음) · 사건 표시는 실제 관측지수 날짜에만 연결 · 결측 또는 7일 초과 공백은 연결하지 않음 (거래일 미검증)').className='muted';
 }
 function draw(r){
+ last?.onDetail?.(null);
  refreshWindowMarkers=null;refreshExpandedWindowMarkers=null;
  for(const id of ['itChart','itRows','itDetail'])$(id).replaceChildren();delete $('itDetail').dataset.itDetailId;
  $('itStatus').textContent='입력 목표 전망 '+r.selectedGroups.length+'/'+r.groups.length+'개 금융그룹 · 표시 '+r.points.length+'건 · 비교 제외 '+r.excluded.length+'건 · 독립 검증 0개';
@@ -102,8 +104,8 @@ function refresh(){
  $('itAll').disabled=!r.groups.length;$('itNone').disabled=!r.groups.length;
  $('itAll').onclick=()=>{selected=[...outside(),...r.groups];refresh();};$('itNone').onclick=()=>{selected=outside();refresh();};draw(r);syncExpandedContext();
 }
-export function renderInstitutionTimeline(records,opts,{reset=false}={}){
+export function renderInstitutionTimeline(records,opts,{reset=false,onDetail=()=>{}}={}){
  ensureEventOverlay();publicationEventContext=null;$('itEventOverlay').hidden=false;$('itExpandedOverlay').hidden=false;$('itEventScopeNote').textContent='목표지수 비교: 입력 관측지수 날짜에만 사건 표시. 미래 목표 전망과 구분.';if(reset)selected=null;
- last={records,opts};$('itTimeline').hidden=false;
+ last={records,opts,onDetail};$('itTimeline').hidden=false;
  try{refresh();}catch(e){clearInstitutionTimeline();$('itTimeline').hidden=false;$('itStatus').textContent='목표일 비교 보류: '+e.message;}
 }

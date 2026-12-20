@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "5112eee7bc1a14c1ca77a54ab462a9f22c1a457b",
+  "verifiedDevHead": "9bb19fd6c778858768bc54878925285123cf5963",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16724,6 +16724,51 @@
       },
       "remaining": [
         "14 selected institution comparison query context, actual shared authenticated server/DB/attachment/AI/real sources and operational acceptance; exact source attachment linkage already evidenced in 830 distinct local packet route. No actual data or publication."
+      ]
+    },
+    {
+      "ids": [
+        "24-26",
+        "24-28",
+        "24-31",
+        "25-15",
+        "25-21"
+      ],
+      "stage": "D7/D9/D6",
+      "scope": "14 institution local query now links explicit selected target precision and original publication instant, UTC query period, index/unit/mode, no institution names, IDs, source or values. Existing single shared composer: optional application, reset on query/filter/consent change. 836 actual 08/09/10 and existing 11/12/13/Pilot paths retained. Known common composer local gap group addressed; actual shared persistence and actual data/authorization gates remain.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-compose-context.mjs",
+          "blob": "2b4db6b508292495091aac92c053625ed3a6687c"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "4eea548cecbf98f1f5abed9445976e7364a01025"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "01c3b8333a8223d8e7defd9529f11f23418afd64"
+        },
+        {
+          "path": "tests/institution-compose-selection.browser.test.mjs",
+          "blob": "7fc46d3c2e0c1ad0f260dec1127101f6ab5d2315"
+        },
+        {
+          "path": "tests/shared-compose-context.test.mjs",
+          "blob": "ae77e0458454b87d5982bec21497dc01a8cadbf0"
+        }
+      ],
+      "ci": {
+        "runId": 50570076841,
+        "jobId": 156039725860,
+        "test": "Initial candidate 6fa45c7 job 156038972190: 9 unit/static pass, browser failed waiting for composer before initialization. Retry candidate f42b00aebdee3372ae90bde1107ac814faf0b13a changes only browser test readiness wait and verification workflow; 1 new browser test incl. 1280/390/320 and 3 institution core regression tests pass, 0 failure/0 skipped. Unit proof unchanged from run 50569842960.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual authenticated shared storage/DB, cross-module durable sharing, source provenance and rights, attachments, AI use, real device and operational acceptance. P2→P4 five rows without changing canonical requirements or completion judgment; if a specific independent local deficit is identified move it back to P2."
       ]
     }
   ],
