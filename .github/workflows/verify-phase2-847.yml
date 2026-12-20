@@ -1,0 +1,17 @@
+name: Verify phase2 847
+on:
+  push:
+    branches: ['verify/phase2-residual-847-index-confluence-range-20261220']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: git rev-parse HEAD && node --check src/ui/index-confluence-panel.mjs && node --test tests/pattern-research.browser.test.mjs
