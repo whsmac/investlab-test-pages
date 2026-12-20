@@ -41,3 +41,13 @@ test('754 conversion revisions use exact original comparison slots before visibi
  assert.equal(JSON.stringify(rows),before);assert.equal(v.rows.some(x=>x.record.id==='a'),false);assert.equal(v.rows.some(x=>x.record.id==='r1'),false);
  const noPrior=reviewInstitutionUnitConversion(rows,{...opts,referenceDate:'2026-10-04'}).rows.find(x=>x.record.id==='b');assert.equal(noPrior.targetChange,10.125);assert.equal(noPrior.commonReturnChange,null);
 });
+
+test('859 optional scenario condition retains exact source wording, omitted legacy values, isolation and PIT',()=>{
+ const condition='  원발표 조건: fixture <tag>\n두 번째 조건  ';
+ const v={...base,scenario:'기관 원문 기준',scenarioCondition:condition},revision={...v,id:'revision',publishedAt:'2026-12-01T00:00:00Z',value:110,scenarioCondition:'수정 조건'},optimistic={...v,id:'optimistic',scenario:'기관 원문 낙관',value:130,scenarioCondition:null},future={...v,id:'future',scenario:'미공표 비관',publishedAt:'2027-01-01T00:00:00Z'};
+ const input=readInstitutionPacket(packet([v,revision,optimistic,{...base,id:'legacy'}]),{consent:true});
+ assert.equal(input[0].scenarioCondition,condition);assert.equal(Object.hasOwn(input[3],'scenarioCondition'),false);assert.equal(input[2].scenarioCondition,null);
+ const r=view([v,revision,optimistic,future]);assert.deepEqual(r.latest.map(x=>x.record.scenario).sort(),['기관 원문 기준','기관 원문 낙관'].sort());assert.equal(r.latest.find(x=>x.record.id==='revision').record.scenarioCondition,'수정 조건');assert.equal(r.latest.find(x=>x.record.id==='revision').change,10);assert.equal(r.modelEligible,false);
+ for(const invalid of ['', '   ', 42, ['condition'], {}, 'x'.repeat(2001),'\u0000'])assert.throws(()=>readInstitutionPacket(packet([{...v,scenarioCondition:invalid}]),{consent:true}),/시나리오 조건 오류/);
+ assert.throws(()=>readInstitutionPacket(packet([{...v,unexpected:'no'}]),{consent:true}));
+});

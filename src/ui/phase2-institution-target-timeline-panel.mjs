@@ -37,6 +37,7 @@ function showDetail(p){
  for(const node of $('itChart').querySelectorAll('[data-it-target]'))node.setAttribute('aria-pressed',String(node.dataset.itTarget===p.id));
  for(const row of $('itRows').querySelectorAll('[data-it-row]')){const active=row.dataset.itRow===p.id;row.classList.toggle('it-row-selected',active);row.querySelector('button').setAttribute('aria-pressed',String(active));}
  const root=$('itDetail');root.replaceChildren();root.dataset.itDetailId=p.id;line(root,'p',p.institution+' · '+targetLabel(p)+' · '+p.scenario+' · '+originalValue(p)+' 포인트');
+ const condition=line(root,'p','원발표 시나리오 조건: '+(p.scenarioCondition??'미제공 · 추정하지 않음'));condition.className='institution-scenario-condition';condition.dataset.scenarioConditionId=p.id;
  if(p.precision!=='day')line(root,'p','명시 목표기간 '+p.start+' ~ '+p.end+' · 정확한 목표일 미제공');
  line(root,'p','발표 '+p.publishedAt+' · 직전 변경 '+(p.change===null?'미확인':fmt(p.change)+' 포인트')+' · 원문 독립 검증 전');
  line(root,'p','변경 사유: 이 목표 전망 자료에는 수정 사유가 제공되지 않음 · 별도 발표 근거 확인 필요');

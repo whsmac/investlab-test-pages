@@ -31,6 +31,7 @@ const reviewSection=$('institutionLocalReview'),activeReview=()=>!reviewSection.
 const readText=async f=>new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
 let records=[],loaded=false,epoch=0,actualRows=[],actualSource='',actualEpoch=0,externalRaw=null,externalEpoch=0;
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
+function showScenarioCondition(root,r){const p=line(root,'p','원발표 시나리오 조건: '+(r.scenarioCondition??'미제공 · 추정하지 않음'));p.className='institution-scenario-condition';p.dataset.scenarioConditionId=r.id;return p;}
 function show(resetTarget=false){
  setResearchComposeSelection('14',null);
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
@@ -49,14 +50,14 @@ function show(resetTarget=false){
  const displayedGroups=new Set(latest.map(x=>x.record.groupId)).size;
  $('institutionReviewStatus').textContent='사용자 입력 자료 · 입력 금융그룹 '+r.receivedGroupCount+'개 · 조회기간 내 최신 발표 '+latest.length+'건 / '+displayedGroups+'개 금융그룹 · 기간 밖 '+(r.latest.length-latest.length)+'건 · 독립 원문 검증 0개 · 모델 반영 없음';
  if(!latest.length)line(root,'p','선택한 발표 조회기간의 확보자료 없음 · 미발표를 의미하지 않음');
- for(const x of latest){const v=x.record,a=document.createElement('article');a.className='claim';a.dataset.institutionLatestId=v.id;line(a,'h3',v.institution+' · '+v.target+' ('+v.precision+')');line(a,'p','발표 '+v.publishedAt+' · '+v.scenario+' · '+v.value+(v.unit==='return_pct'?'%':v.unit==='index_points'?' 포인트':''));line(a,'p','자료 최초 이용가능 시각 미확인 · 발표 시각과 동일하다고 가정하지 않음').dataset.statementAvailability='unknown';if(v.unit==='return_pct')line(a,'p','원발표 수익률 기준 '+(v.baseDate===null?'미제공':v.baseDate+' · '+String(v.baseValue)+' 포인트'));line(a,'p','직전 비교 '+(x.change===null?'미확인':String(x.change)+(x.changeUnit==='percentage-points'?'%p':' 포인트'))+' · 원문 확인 필요');if(x.comparisonStatus==='same-time-review')line(a,'p','동시 발표 중복 후보 · 비교 보류');line(a,'p','원본 제목: '+v.sourceTitle);line(a,'p','원본 주소: '+v.sourceUrl);root.append(a);}
+ for(const x of latest){const v=x.record,a=document.createElement('article');a.className='claim';a.dataset.institutionLatestId=v.id;line(a,'h3',v.institution+' · '+v.target+' ('+v.precision+')');line(a,'p','발표 '+v.publishedAt+' · '+v.scenario+' · '+v.value+(v.unit==='return_pct'?'%':v.unit==='index_points'?' 포인트':''));showScenarioCondition(a,v);line(a,'p','자료 최초 이용가능 시각 미확인 · 발표 시각과 동일하다고 가정하지 않음').dataset.statementAvailability='unknown';if(v.unit==='return_pct')line(a,'p','원발표 수익률 기준 '+(v.baseDate===null?'미제공':v.baseDate+' · '+String(v.baseValue)+' 포인트'));line(a,'p','직전 비교 '+(x.change===null?'미확인':String(x.change)+(x.changeUnit==='percentage-points'?'%p':' 포인트'))+' · 원문 확인 필요');if(x.comparisonStatus==='same-time-review')line(a,'p','동시 발표 중복 후보 · 비교 보류');line(a,'p','원본 제목: '+v.sourceTitle);line(a,'p','원본 주소: '+v.sourceUrl);root.append(a);}
  const groups=summarizeInstitutionGroups(records,{...opts,target:$('institutionTarget').value,since});
  if(opts.unit!=='qualitative'){
   $('institutionGroupSummary').hidden=false;
   for(const g of groups){const tr=line($('institutionGroupRows'),'tr','');const unit=g.unit==='return_pct'?'%':' 포인트',p=v=>v===null?'—':fmt(v)+unit;for(const value of [g.target+' ('+g.precision+') · '+g.scenario+(g.unit==='return_pct'?' · 기준 '+(g.baseDate??'미확인')+' / '+fmt(g.baseValue):''),g.receivedGroups+' / '+g.comparableGroups,p(g.median),p(g.mean),g.populationStdDev===null?'—':fmt(g.populationStdDev)+(g.unit==='return_pct'?'%p':' 포인트'),g.min===null?'—':p(g.min)+' ~ '+p(g.max),g.revisionCount?g.up+' / '+g.down+' / '+g.unchanged+' ('+g.revisionCount+'건)':'—',g.revisionCount?[g.upPct,g.downPct,g.unchangedPct].map(v=>fmt(v)+'%').join(' / '):'—',g.excludedGroups.length?g.excludedGroups.join(', '):'없음'])line(tr,'td',String(value));
    const cell=tr.lastElementChild,details=line(cell,'details','');line(details,'summary','비교 근거 '+g.comparableGroups+' / '+g.receivedGroups+'개');
    const labels={'multiple-divisions':'동일 금융그룹 복수 부문','same-time-conflict':'동시 발표 충돌','missing-baseline':'수익률 기준 미제공','outside-window':'조회기간 밖'};
-   for(const x of g.comparedStatements){const p=line(details,'p','포함: '+x.groupId+' · '+x.institution+' · '+x.statementId+' · '+fmt(x.value)+unit);p.dataset.groupIncluded=x.statementId;}
+   for(const x of g.comparedStatements){const p=line(details,'p','포함: '+x.groupId+' · '+x.institution+' · '+x.statementId+' · '+fmt(x.value)+unit);p.dataset.groupIncluded=x.statementId;const source=records.find(r=>r.id===x.statementId);if(source)showScenarioCondition(details,source);}
    for(const x of g.exclusionDetails){const p=line(details,'p','제외: '+x.groupId+' · '+labels[x.reason]+' · '+x.statementIds.join(', '));p.dataset.groupExcluded=x.groupId;}
   }
   $('institutionGroupStatus').textContent=groups.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·평균·표준편차·범위 표시 · 수정 비율 분모는 비교 가능한 수정 건수 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
@@ -154,7 +155,7 @@ function renderHistory(opts,page=0){
   }
   line(a,'p','발표일 기준 점과 원발표 수치 표시 · 미래 주가지수 경로 아님');
   if(h.unit==='return_pct'){const d=h.entries[0].record;line(a,'p','원발표 수익률 기준: '+(d.baseDate===null?'미제공 · 환산 보류':d.baseDate+' · '+fmt(d.baseValue)+' 포인트 · 독립 검증 전'));}
-  for(const e of visible){const d=e.record;line(a,'p',roles[e.role]+' · '+d.publishedAt+' · '+(typeof d.value==='number'?fmt(d.value):d.value)+(d.unit==='return_pct'?'%':d.unit==='index_points'?' 포인트':'')+' · 직전 변경 '+(e.change===null?'미확인':fmt(e.change)+(e.changeUnit==='percentage-points'?'%p':' 포인트'))+(e.ambiguous?' · 동시 발표 확인 필요':''));line(a,'p',outcomeLabels[e.outcomeStatus]+(e.actualValue!==null?' · 실제 입력값 '+fmt(e.actualValue)+' · 오차(전망-관측) '+fmt(e.error)+(d.unit==='return_pct'?'%p':' 포인트'):''));line(a,'p','원본: '+d.sourceTitle+' · '+d.sourceUrl);}
+  for(const e of visible){const d=e.record;line(a,'p',roles[e.role]+' · '+d.publishedAt+' · '+(typeof d.value==='number'?fmt(d.value):d.value)+(d.unit==='return_pct'?'%':d.unit==='index_points'?' 포인트':'')+' · 직전 변경 '+(e.change===null?'미확인':fmt(e.change)+(e.changeUnit==='percentage-points'?'%p':' 포인트'))+(e.ambiguous?' · 동시 발표 확인 필요':''));line(a,'p',outcomeLabels[e.outcomeStatus]+(e.actualValue!==null?' · 실제 입력값 '+fmt(e.actualValue)+' · 오차(전망-관측) '+fmt(e.error)+(d.unit==='return_pct'?'%p':' 포인트'):''));showScenarioCondition(a,d);line(a,'p','원본: '+d.sourceTitle+' · '+d.sourceUrl);}
   root.append(a);
  }
  if(!selectionEnabled&&r.histories.length>20)line(root,'p','상위 20개 이력만 표시합니다. 목표시점과 발표기간을 좁혀 나머지를 조회하세요.');
@@ -565,7 +566,7 @@ function renderUnitConversion(){
  if(d.unit==='return_pct')line(article,'p','원발표 기준 '+(d.baseDate===null?'미제공':d.baseDate+' · '+fmt(d.baseValue)+' 포인트'));
  const v=mode==='return_pct'?x.commonReturn:x.impliedTarget,reason=mode==='return_pct'?x.returnStatus:x.targetStatus;
  const label=line(article,'p',v===null?'환산 보류 · '+(reasons[reason]??'조건 확인 필요'):(reason==='original-index'?'원발표 목표지수 ':'로컬 환산 ')+fmt(v)+(mode==='return_pct'?'%':' 포인트'));label.dataset.conversionValue='true';
- line(article,'p','원본: '+d.sourceTitle+' · '+d.sourceUrl);
+ showScenarioCondition(article,d);line(article,'p','원본: '+d.sourceTitle+' · '+d.sourceUrl);
  }
  if(!r.rows.length)line(root,'p','선택 조건의 수치 전망 없음');
  }catch(e){status.textContent='환산 보류 · '+e.message;}
