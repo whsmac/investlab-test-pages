@@ -13,19 +13,20 @@ export function parseCoreFredCsv(raw,indicatorId,{collectedAt,evidenceRef}={}){
  req(code&&typeof raw==='string'&&raw.length<=4000000&&parseResearchInstant(collectedAt)!==null&&typeof evidenceRef==='string'&&evidenceRef.trim().length>0,'자료 경로 또는 수집정보 오류');
  const lines=raw.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
  req(['observation_date,'+code,'DATE,'+code].includes(lines.shift())&&lines.length>0&&lines.length<=30000,'CSV 헤더 또는 행수 오류');
- const observations=[];let last='',excludedBefore1990=0,missing=0;
+ const observations=[];let last='',excludedBefore1990=0,excludedBefore2000=0,missing=0;
  for(const line of lines){
   const a=line.split(',');req(a.length===2,'CSV 행 오류');
   const [date,value]=a;req(validDay(date)&&date>last&&date<=new Date(parseResearchInstant(collectedAt)).toISOString().slice(0,10),'관측일 정렬·중복·미래 날짜 오류');last=date;
   const absent=value===''||value==='.';const n=Number(value);
   req(absent||/^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value)&&Number.isFinite(n),'수치 형식 오류');
-  if(date<'1990-01-01'){excludedBefore1990++;continue;}
+  if(date<'1990-01-01')excludedBefore1990++;
+  if(date<'2000-01-01'){excludedBefore2000++;continue;}
   if(absent)missing++;
   observations.push({seriesId:indicatorId,sourceId:'FRED:'+code,observationDate:date,value:absent?null:n,
     collectedAt,evidenceRef,versionId:evidenceRef,publishedAt:null,availableAt:null,firstAvailableVerified:false,modelEligible:false});
  }
- req(observations.length>0,'1990년 이후 자료 없음');
- return {indicatorId,sourcePage:route.sourcePage,providerCode:code,collectedAt,observations,missing,excludedBefore1990,
+ req(observations.length>0,'2000년 이후 자료 없음');
+ return {indicatorId,sourcePage:route.sourcePage,providerCode:code,collectedAt,observations,missing,excludedBefore1990,excludedBefore2000,
    firstObservationDate:observations[0].observationDate,lastObservationDate:observations.at(-1).observationDate,
    usableCount:observations.length-missing,rightsVerified:false,modelEligible:false};
 }

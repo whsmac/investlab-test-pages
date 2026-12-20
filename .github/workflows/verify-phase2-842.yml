@@ -1,0 +1,15 @@
+name: Verify phase2 842 US five monitoring gates
+on:
+  push:
+    branches: ['verify/phase2-residual-842-us-five-monitoring-gates-20261220']
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-us-five-monitoring.test.mjs tests/phase2-m2-alfred-csv.test.mjs tests/phase2-source-collection.test.mjs tests/phase2-vintage-selection.test.mjs tests/phase2-real-data-inventory.test.mjs tests/us-five-monitoring-plan.test.mjs

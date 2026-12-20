@@ -37,7 +37,8 @@ test('five separately tracked US metrics; original 40 registry unmodified',()=>{
  for(const r of m.requirements){
   assert.equal(r.country,'US'); assert.ok(r.source.url.startsWith('https://'));
   assert.equal(r.developmentComplete,false);assert.equal(r.operationalAccepted,false);
-  assert.equal(r.status,'planned-not-verified');
+  assert.ok(['planned-not-verified','partial-evidence-only'].includes(r.status));
+  if(r.status==='partial-evidence-only'){assert.ok(r.localScope);assert.ok(r.remaining);}
   for(const k of ['definition','publicationLag','rights','use','acceptance','approval'])assert.ok(r[k]);
   for(const id of r.baselineLinks)assert.ok(rows.some(row=>row[0]===id),id);
  }
@@ -56,4 +57,13 @@ test('as-of contract, source-specific institutional interpretation, hold and no 
  assert.match(m.requirements[2].rights,/cboe-source-rights-review-20261215/);
  assert.match(plan,/매일 아침 보고 기능 추가 없음/);
  assert.ok(read('docs/phase2/integrated-development-plan-20261213.md').includes('us-five-monitoring-requirements-20261220.json'));
+});
+
+test('842 inventory evidence is metadata only, not actual numerical coverage or rights approval',()=>{
+ const i=JSON.parse(read('docs/phase2/us-five-existing-inventory-842-20261220.json'));
+ assert.equal(i.m2.countInScope,i.m2.files.reduce((n,x)=>n+x.inScopeSince2000,0));
+ assert.equal(i.m2.recent3YearsDeclaredVintageCount,36);
+ assert.equal(i.m2.rightsVerified,false);assert.equal(i.m2.firstAvailableVerified,false);assert.equal(i.m2.actualValuesRead,false);
+ assert.equal(i.volatility.readActualValues,false);assert.equal(i.holds.newCollection,false);assert.equal(i.holds.recurringCollection,false);
+ assert.equal(m.progress.completed,0);assert.equal(m.progress.operationalAccepted,0);
 });

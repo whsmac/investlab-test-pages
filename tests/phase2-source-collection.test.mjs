@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {COLLECTION_ROUTES,parseCoreFredCsv,collectCoreFred} from '../src/analysis/phase2-source-collection.mjs';
 import {coreIndicatorCoverage} from '../src/analysis/phase2-core-indicators.mjs';
-const at='2026-12-13T00:00:00Z',raw='observation_date,M2SL\n1989-12-01,10\n1990-01-01,20\n2026-11-01,.\n';
+const at='2026-12-13T00:00:00Z',raw='observation_date,M2SL\n1989-12-01,10\n1990-01-01,20\n1999-12-01,30\n2000-01-01,40\n2026-11-01,.\n';
 const options={collectedAt:at,evidenceRef:'fixture'};
 test('all 40 routes, 19 exact approved FRED codes, no invented code for derived data',()=>{
  assert.equal(COLLECTION_ROUTES.length,40);assert.equal(COLLECTION_ROUTES.filter(x=>x.providerCode).length,19);
@@ -10,7 +10,7 @@ test('all 40 routes, 19 exact approved FRED codes, no invented code for derived 
 });
 test('snapshot preserves missing values, source and range; never passes vintage gate',()=>{
  const p=parseCoreFredCsv(raw,'I01',options);
- assert.equal(p.excludedBefore1990,1);assert.equal(p.missing,1);assert.equal(p.usableCount,1);
+ assert.equal(p.excludedBefore1990,1);assert.equal(p.excludedBefore2000,3);assert.equal(p.observations[0].observationDate,'2000-01-01');assert.equal(p.missing,1);assert.equal(p.usableCount,1);
  assert.equal(p.observations[1].value,null);assert.equal(p.observations[0].publishedAt,null);
  assert.equal(coreIndicatorCoverage(p.observations,at).indicators[0].status,'unavailable');
 });
