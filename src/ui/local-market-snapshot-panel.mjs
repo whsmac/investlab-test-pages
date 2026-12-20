@@ -7,15 +7,15 @@ import {researchReference} from '../analysis/research-scenario-reference.mjs';
 import {sampleComparisonInput} from '../analysis/local-comparison.mjs';
 import {BUNDLE_FORMAT,MAX_BUNDLE_BYTES} from '../analysis/local-research-bundle.mjs';
 const $=id=>document.getElementById(id),out=$('moOutput');
-let worker=null,generation=0;
+let worker=null,generation=0,displayAbort=null;
 const node=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const number=v=>Number.isFinite(v)?v.toFixed(2):'미확인',percent=v=>Number.isFinite(v)?number(100*v)+'%':'미확인';
-function reset(msg='자료 없음 · 종합 연구 결과 미확인'){generation++;worker?.terminate();worker=null;out.replaceChildren();$('moStatus').textContent=msg;$('moRun').disabled=false;$('moSample').disabled=false;}
+function reset(msg='자료 없음 · 종합 연구 결과 미확인'){generation++;worker?.terminate();worker=null;displayAbort?.abort();displayAbort=null;out.replaceChildren();$('moStatus').textContent=msg;$('moRun').disabled=false;$('moSample').disabled=false;}
 function table(headers,rows){const wrap=document.createElement('div');wrap.className='overview-scroll';const t=document.createElement('table');for(const [i,row] of [headers,...rows].entries()){const tr=document.createElement('tr');for(const v of row)tr.append(node(i?'td':'th',String(v)));t.append(tr);}wrap.append(t);return wrap;}
 function render(r,sample){
  $('moStatus').textContent=(sample?'가상 예제 · 실제 시장 아님':'개인 기기 연구 · 실시간 아님 / 자료 권한·공개시점 미검증')+' · '+MARKET_INDEX_NAMES[r.ticker]+' ('+r.ticker+') · '+r.asOf+' · M2 '+r.regime;
  out.append(node('h3','최근 관측 및 변화'),node('p','종가 '+number(r.close)+' · '+[1,5,20].map(n=>{const label=n===1?'1관측일':researchPeriodLabel(n)+' ('+n+'관측일)';const from=r.recent.at(-1-n)?.date;return label+' '+(Number.isFinite(r.changes[n])&&from?number(r.changes[n])+'% · '+from+' ~ '+r.asOf:'미확인');}).join(' / ')+' · 전체 결측 '+r.missingPrices+'일'));
- appendContinuousOverview(out,r,{sample});
+ displayAbort=new AbortController();appendContinuousOverview(out,r,{sample,signal:displayAbort.signal});
  out.append(node('h3','관측 위험요인 · 판단 근거'),table(['관측 항목','수치','자료 기준일','20일 전 대비 (금리·M2 %p)'],r.evidence.map(e=>[e.label,Number.isFinite(e.value)?number(e.value)+e.unit:'미확인',e.date??'미확인',number(e.change)])));
  out.append(node('p','5% 파동 방향 후보: '+({up:'상승',down:'하락',undetermined:'미정'}[r.wave?.direction]??'미확인')+' · 마지막 확정일 '+(r.wave?.lastConfirmed??'미확인')+' · 기업이익·신용 등 추가 분야 미연결'));
  out.append(node('h3','별도 단기 기술적 패턴 연구'),node('p','사례 '+r.technical.count+'개 · 종료 중앙값 '+(Number.isFinite(r.technical.terminal)?number(r.technical.terminal)+'%':'미확인')+' · -10% 하락 관측 빈도 '+percent(r.technical.frequency)+' · 공통 복합모델과 직접 비교 불가'));
