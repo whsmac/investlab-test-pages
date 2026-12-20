@@ -1,4 +1,4 @@
-import {reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains} from '../analysis/overview-risk-review.mjs';
+import {reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
 import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {reviewCompoundRiskCandidate,reviewDeclaredRapidRule} from '../analysis/shared-compound-risk-candidate.mjs';
@@ -131,3 +131,28 @@ $('orClear').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value
 $('orConsent').onchange=()=>{reset();if(!$('orConsent').checked)$('orFile').value='';};
 $('orFile').onchange=()=>reset('자료 변경 · 검토 실행 필요');
 $('orRun').onclick=async()=>{reset('자료 확인 중');const token=generation;try{const f=$('orFile').files[0];if(!$('orConsent').checked||!f||f.size>MAX_RISK_REVIEW_BYTES)throw Error();const p=JSON.parse(await f.text());if(token!==generation||!$('orConsent').checked)return;const asOf=new Date().toISOString();render(reviewOverviewRisk(p,{consent:true,now:asOf}),false,reviewCompoundRiskCandidate(p,{consent:true,asOf}));}catch{if(token===generation)reset('자료 검증 실패 · 형식, 이용권한, 근거 연결 확인');}};
+
+// A separate local dual-index review does not modify either individual risk view.
+let pairEpoch=0;
+const pairStatus=$('orPairStatus'),pairOut=$('orPairOutput'),pairConsent=$('orPairConsent'),pairFiles=$('orPairFiles'),pairRun=$('orPairRun');
+function clearPair(message='지수별 자료 미연결'){++pairEpoch;pairOut.replaceChildren();pairStatus.textContent=message;pairFiles.disabled=!pairConsent.checked;pairRun.disabled=!pairConsent.checked||pairFiles.files.length!==2;}
+function resetPair(){pairConsent.checked=false;pairFiles.value='';clearPair();}
+pairConsent.onchange=()=>{pairFiles.value='';clearPair();};pairFiles.onchange=()=>clearPair('자료 변경 · 검토 실행 필요');
+$('orPairClear').onclick=resetPair;
+$('orClear').addEventListener('click',resetPair);
+pairRun.onclick=async()=>{clearPair('자료 확인 중');const token=pairEpoch;try{
+ const files=[...pairFiles.files];if(!pairConsent.checked||files.length!==2||files.some(f=>f.size>MAX_RISK_REVIEW_BYTES))throw Error('지수별 두 파일 및 이용조건 확인');
+ pairRun.disabled=true;const packets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(token!==pairEpoch||!pairConsent.checked)return;
+ const r=reviewIndexRiskPair(packets,{consent:true,now:new Date().toISOString()});
+ pairStatus.textContent=r.aligned?'동일 기준시각 · 지수별 독립 연구 검토':'기준시각 불일치 · 개별 기록만 표시, 동일시점 비교 보류';
+ for(const x of r.reviews){const box=el('section');box.dataset.orPairTicker=x.ticker;const cr=x.componentReview,cf=x.confidenceEvidence;
+  box.append(el('h4',MARKET_INDEX_NAMES[x.ticker]),el('p','기준시각 '+x.asOf+' · 실제 위험수준 판단 보류'),el('p','선언 연구평가 '+(x.current.assessment?num(x.current.score)+'점 · '+x.current.level:'미확인')+' · 독립 검증 전'),el('p','검토 가능 지표 '+cf.states['available-for-review']+'/'+cf.indicatorCount+' · 완비 분야 '+cf.domains.complete+'/'+cf.domains.total+' · 구성점수 비교 가능 '+cr.comparableCount+'/16 · 판단 신뢰도 미검증'));
+  if(cr.topFive.length)box.append(table(['선언 연구점수 상위 분야','연구점수'],cr.topFive.map(d=>[d.label,num(d.researchScore)])));
+  else box.append(el('p',cr.boundaryTie?'5위 경계 동점 · 상위 5개 선정 보류':'구성점수 및 근거 부족 · 상위 5개 선정 보류'));
+  pairOut.append(box);
+ }
+ pairOut.append(el('p','일치하는 선언 관측 식별 '+r.shared.length+'건 · 독립 증거로 합산하지 않음 · 동일 식별에 수치 불일치 '+r.shared.filter(x=>!x.valuesAgree).length+'건'));
+ if(r.shared.length){const d=el('details');d.append(el('summary','동일 선언 관측 대조'),table(['지표','출처 ID','관측일','자료 버전','선언값 대조'],r.shared.map(x=>[x.label,x.sourceId,x.observationDate,x.versionId,x.valuesAgree?'일치 선언 · 독립성 미검증':'불일치 · 원자료 재검토'])));pairOut.append(d);}
+ pairOut.append(el('p','지수별 독립 검토이며 공통 점수·순위·발령·실제 위험·신뢰도 산정 없음.'));
+ }catch(e){if(token===pairEpoch)clearPair('검토 보류: '+e.message);}finally{if(token===pairEpoch)pairRun.disabled=!pairConsent.checked||pairFiles.files.length!==2;}};
+resetPair();
