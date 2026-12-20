@@ -1,0 +1,25 @@
+name: Phase2 851 local-only verification
+on:
+  push:
+    branches: [verify/phase2-residual-851-local-only-policy-map-range-20261220]
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/us-five-monitoring-plan.test.mjs
+  map-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/pattern-research.browser.test.mjs
