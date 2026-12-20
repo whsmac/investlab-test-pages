@@ -1,0 +1,31 @@
+name: Verify isolated phase2 828 D3 D6 local context
+on:
+  push:
+    branches: ['verify/phase2-residual-828-d3-d6-range-institution-context-20261220']
+permissions:
+  contents: read
+jobs:
+  d3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern='828 committed|research page loads public fixture|827 explicit' tests/pattern-research.browser.test.mjs
+      - run: node --test tests/pattern-advanced-factors.browser.test.mjs tests/phase2-pattern-range-touch.browser.test.mjs
+  d6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-institution-local-context.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-institution-local-context.browser.test.mjs tests/market-overview.browser.test.mjs
+      - run: node --test --test-name-pattern='decline timeline loads local fixture' tests/market-inflection.browser.test.mjs
+      - run: node --test --test-name-pattern='10 long scenario snapshot local transfer and read only recall 390' tests/regime-long-scenario.browser.test.mjs
