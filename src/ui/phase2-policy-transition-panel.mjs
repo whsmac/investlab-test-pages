@@ -5,13 +5,15 @@ const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.create
 const kinds={'hike-slowdown':'인상 둔화','hike-stop':'인상 중단','hold':'동결','cut':'인하','dovish-remarks':'완화적 발언','qt-change':'QT 변화'};
 const status={'observed':'60 관측일 확보','incomplete':'후속 관측 부족','missing-anchor':'기준일 미연결','future-publication':'공개시점 미도래'};
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:2}):'—';
+const pathLabel={'unassessed':'기간 미확보','not-confirmed':'후보 미충족','anchor-broken':'확인 후 기준가 하회','confirmed-at-end':'종료일 최초 확인','held-at-end':'기준가 하회 없이 종료 +2% 이상','mixed':'혼합 (종료 +2% 미만)'};
 const yn=x=>x===null||x===undefined?'미확인':x?'예':'아니오';
 let data=null,packet=null,epoch=0;
 function clear(){setPolicyContrastReview(null);++epoch;packet=null;$('ptFile').value='';$('ptRows').replaceChildren();$('ptDetail').replaceChildren();$('ptStatus').textContent='정책 전환 자료 미연결';}
 export function setTransitionData(d){data=d;clear();$('ptConsent').checked=false;$('ptFile').disabled=true;}
 function detail(c,review){const p=$('ptDetail');p.replaceChildren();add(p,'h3',c.id+' · '+kinds[c.kind]);add(p,'p','최초 공개 '+c.publishedAt+' · 실제 결정 '+(c.decisionAt??'미확인/미도래')+' · 기준 종가 '+c.preCloseDate+' · 최초 영향 관측일 '+c.firstAffectedDate);const a=add(p,'a','입력 원문 주소 (미검증)');a.href=c.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
  add(p,'p','발표 전 저점 갱신 중단 후보: '+yn(c.pre?.lowNotRenewed)+' · 20일선 위: '+yn(c.pre?.aboveMA20)+' · 중첩: '+yn(c.overlap));
- const w=add(p,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of ['관측일','수익률 %','MDD %','이전 20일 종가 저점 이탈','종료일'])add(h,'th',x);const body=add(t,'tbody');for(const v of c.windows){const tr=add(body,'tr');for(const x of [v.observations,fmt(v.returnPct),fmt(v.maxDrawdownPct),yn(v.renewedLow),v.endDate??'—'])add(tr,'td',String(x));}
+ add(p,'p','고정 탐색 기준: 기준 종가 대비 +2% 이상 3회 연속 확인. 각 완결 관측창에서 확인 이후 기준가 하회, 종료일 확인, 종료 +2% 이상 및 혼합 경로를 구분합니다. 미완결 기간은 판정하지 않으며 지속 회복/예측 성능이 검증된 기준이 아닙니다.');
+ const w=add(p,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of ['관측일','수익률 %','MDD %','이전 20일 종가 저점 이탈','종료일','반등 경로 (관측)','후보 확인 간격','확인 후 최초 기준가 하회'])add(h,'th',x);const body=add(t,'tbody');for(const v of c.windows){const tr=add(body,'tr');for(const x of [v.observations,fmt(v.returnPct),fmt(v.maxDrawdownPct),yn(v.renewedLow),v.endDate??'—',pathLabel[v.recoveryPath]??'미확인',v.confirmationOffset??'—',v.firstAnchorBreakDate??'—'])add(tr,'td',String(x));}
  const past=findEarlierPolicyCases(review,c.id);add(p,'h4','관련 과거 통화정책 전환 연구 자동 호출');add(p,'p','같은 선언 유형의 이전 사례 최대 10건. 선택 발표일 이전 종료된 관측 결과만 표시. 유사도·인과 검증 없음.');if(!past.length)add(p,'p','연결 가능한 이전 사례 미확보');for(const x of past){const d=add(p,'details');add(d,'summary',x.id+' · '+x.publishedAt);add(d,'p',x.windows.length?x.windows.map(w=>w.observations+' 관측일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'% · '+w.endDate).join(' · '):'당시 종료된 후속 구간 미확보');const a=add(d,'a','선언 원문');a.href=x.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}
 }
 function render(){setPolicyContrastReview(null); $('ptRows').replaceChildren();$('ptDetail').replaceChildren();if(!packet||!data||!$('ptConsent').checked){$('ptStatus').textContent='가격 또는 정책 자료 미연결';return;}

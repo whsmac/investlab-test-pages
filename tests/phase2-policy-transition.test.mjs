@@ -24,3 +24,15 @@ test('no candidate over full window vs right-censored, no look-ahead in pre evid
  const flat=rows.map(x=>({...x,close:100}));const a=reviewPolicyTransitions(p([e('a',20)]),{...opts,rows:flat}).cases[0];assert.equal(a.recovery.status,'not-met');
  const b=reviewPolicyTransitions(p([e('a',20)]),{...opts,rows:flat,asOf:d(25)+'T23:00:00Z'}).cases[0];assert.equal(b.recovery.status,'censored');assert.deepEqual(b.pre,a.pre);
 });
+
+test('completed windows separate first confirmation, subsequent anchor break, holding and mixed without future leakage',()=>{
+ const r=reviewPolicyTransitions(p([e('case',20)]),opts).cases[0];
+ assert.equal(r.windows[0].recoveryPath,'held-at-end');assert.equal(r.windows[0].firstAnchorBreakDate,null);
+ assert.equal(r.windows[1].recoveryPath,'anchor-broken');assert.equal(r.windows[1].firstAnchorBreakDate,d(25));
+ const cut=reviewPolicyTransitions(p([e('case',20)]),{...opts,asOf:d(25)+'T23:00:00Z'}).cases[0];
+ assert.deepEqual(cut.windows[0],r.windows[0]);assert.equal(cut.windows[1].recoveryPath,'unassessed');
+ const make=vals=>rows.map((x,i)=>({...x,close:i<20?100:vals[i-20]??100}));
+ const ending=reviewPolicyTransitions(p([e('a',20)]),{...opts,rows:make([100,100,103,103,103])}).cases[0].windows[0];assert.equal(ending.recoveryPath,'confirmed-at-end');
+ const mixed=reviewPolicyTransitions(p([e('a',20)]),{...opts,rows:make([103,103,103,101,101])}).cases[0].windows[0];assert.equal(mixed.recoveryPath,'mixed');
+ const flat=reviewPolicyTransitions(p([e('a',20)]),{...opts,rows:make([])}).cases[0].windows[0];assert.equal(flat.recoveryPath,'not-confirmed');
+});
