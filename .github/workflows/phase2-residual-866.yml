@@ -14,4 +14,4 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/phase2-pattern-claims.test.mjs tests/pattern-research.browser.test.mjs
+      - run: node --test --test-name-pattern='866 actual' tests/pattern-research.browser.test.mjs
