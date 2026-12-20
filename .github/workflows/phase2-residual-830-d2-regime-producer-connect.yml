@@ -1,0 +1,20 @@
+name: Verify isolated phase2 830 producer connection
+on:
+  push:
+    branches: ['verify/phase2-residual-830-d2-regime-producer-connect-20261220']
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shared-regime-context-review.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/regime-producer-connect.browser.test.mjs
+      - run: node --test --test-name-pattern='10 long scenario snapshot local transfer and read only recall 390' tests/regime-long-scenario.browser.test.mjs
+      - run: node --test --test-name-pattern='opt-in fixture popups' tests/common-alert-review.browser.test.mjs
