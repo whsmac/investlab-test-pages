@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "c207b5d76846d388cad9b2c1b2009bbe6f07955a",
+  "verifiedDevHead": "109224627e349e048a89de304c64031dfbe581d1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6782,6 +6782,56 @@
       "remaining": [
         "Actual continuous automatic tracking, source/calendar/vintage/causal research and operating storage/acceptance pending; not approved."
       ]
+    },
+    {
+      "id": "17-20",
+      "stage": "D2",
+      "original": "미확인 고영향 정보의 우선 연구대상 지정",
+      "scope": "Approved canonical trace blob c41176e221ea01c9652aaf6145fba58e603b1051 row 17-20: low-confidence/high potential impact material not discarded, prioritized for verification/research; no immediate actual forecast input. Existing synthetic priority review and new 829 actual private knowledge-center versioned review queue uses explicit conditional impact/quality and rationale to prioritize low/unknown confidence high-impact records even absent risk input; ordinary and historical records retained, source versions exact, stale/revised candidates withheld, prior reviews preserved; local backup/restore verified. Functional development complete, no empirical impact calibration or ongoing operation claimed.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/private-research-review.mjs",
+          "blob": "5d52eaf8288c86fb88a6879597b45debd74e4cd1"
+        },
+        {
+          "path": "src/ui/private-research-review-panel.mjs",
+          "blob": "c30677ff732edc39c785b61cb0e4c28fd2441cdb"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "ce4a43873028449755238f59182551ebbce0bddd"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "91f70ec566a0b78f5eb3467c7b4245b4175f8780"
+        },
+        {
+          "path": "tests/private-research-review.test.mjs",
+          "blob": "485bebbf0ed0ce2e3444324f6425fe65e43c1390"
+        },
+        {
+          "path": "tests/private-research-review.browser.test.mjs",
+          "blob": "6716234aac4a3ba8234f77a563072c0253f665ad"
+        },
+        {
+          "path": "docs/phase2/research/residual-829-d2-private-review-20261220.md",
+          "blob": "ae90ed86a903ecabe3eb961f75648f8922a61be5"
+        }
+      ],
+      "ci": {
+        "runId": 50567010910,
+        "jobId": 156030084335,
+        "test": "Exact 79a369ae9406bda20ac95f696bc2d7d7bf91a29e: 3 unit tests and 2 actual-page browser tests, existing desktop/mobile core plus new private priority, exact version contrast and backup restore. 5 passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent source/market impact calibration and real shared operational review queue/acceptance pending and not approved. No actual personal records accessed or model use."
+      ]
     }
   ],
   "pending": [
@@ -6814,11 +6864,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 149,
+    "developmentCompletionVerified": 150,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 149,
-      "B": 151,
+      "A": 150,
+      "B": 150,
       "C": 187,
       "D": 48
     }
@@ -16299,6 +16349,55 @@
       },
       "remaining": [
         "P3 independent actual institution source, source rights and first-available evidence, P4 actual automatic institutional input/market-forecast/risk model integration and operational acceptance held."
+      ]
+    },
+    {
+      "ids": [
+        "17-19"
+      ],
+      "stage": "D2",
+      "scope": "Approved canonical trace blob c41176e221ea01c9652aaf6145fba58e603b1051 row 17-19: opposing materials shown together, conclusion review and history. 829 actual private knowledge center exact two source versions, explicit difference/counterargument/subject/current conclusion/revision reason; both source previews and versioned private review history with existing backup/restore. Actual automatic semantic conflict and evidence authentication not claimed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/private-research-review.mjs",
+          "blob": "5d52eaf8288c86fb88a6879597b45debd74e4cd1"
+        },
+        {
+          "path": "src/ui/private-research-review-panel.mjs",
+          "blob": "c30677ff732edc39c785b61cb0e4c28fd2441cdb"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "ce4a43873028449755238f59182551ebbce0bddd"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "91f70ec566a0b78f5eb3467c7b4245b4175f8780"
+        },
+        {
+          "path": "tests/private-research-review.test.mjs",
+          "blob": "485bebbf0ed0ce2e3444324f6425fe65e43c1390"
+        },
+        {
+          "path": "tests/private-research-review.browser.test.mjs",
+          "blob": "6716234aac4a3ba8234f77a563072c0253f665ad"
+        },
+        {
+          "path": "docs/phase2/research/residual-829-d2-private-review-20261220.md",
+          "blob": "ae90ed86a903ecabe3eb961f75648f8922a61be5"
+        }
+      ],
+      "ci": {
+        "runId": 50567010910,
+        "jobId": 156030084335,
+        "test": "Exact 79a369ae9406bda20ac95f696bc2d7d7bf91a29e: 3 unit tests and 2 actual-page browser tests, existing desktop/mobile core plus new private priority, exact version contrast and backup restore. 5 passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "P3 actual semantic conflict detection and independent contrary evidence validation, P4 actual shared/AI operation or approval held."
       ]
     }
   ],
