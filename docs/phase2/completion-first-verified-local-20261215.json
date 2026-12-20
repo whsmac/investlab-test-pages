@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "6fd264774382ba8074cc3304d9c33b5733f6767e",
+  "verifiedDevHead": "a4c6d2505810b61f3530d469ec783cdca0aebe3d",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16848,6 +16848,49 @@
       },
       "remaining": [
         "All historical documents and ambiguous references semantic review, individual actual local missing functionality and D10 integrated verification; actual source/DB/member/auth/weekly mail/device acceptance held. Structural mapping must not promote whole requirements."
+      ]
+    },
+    {
+      "ids": [
+        "24-20",
+        "24-21",
+        "24-25"
+      ],
+      "stage": "D7/D4",
+      "scope": "12 displayed events can select any of 16 already approved domain labels from existing consented local notebook records, indexed by exact ticker+event ID+observation date; declared retrospective metadata only, never same-date/other-ticker substitutes. List/marker/related candidate labels follow filter; original numerical error and prediction data unchanged. Consent/file removal restores all. No actual importance or event domain attribution. Reconciled remaining 24-21 and 24-25: prior exact local proofs and direct historic CI succeeded; remaining empirical research and DB acceptance separately routed.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "22e06c97c505c68eae6578a6b8e60810abb2f1ad"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "6ac10bed91080e5c0e7f1979ae386e23d13a5eec"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "bbec288b9ec028bc242d8afc4a0bbd95efe85d45"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "3ea249e211ef622139f575b823483ba323373593"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "c8c4df68d89d3294e7dc2bc127de67c88e2aae98"
+        }
+      ],
+      "ci": {
+        "runId": 50593192799,
+        "jobId": 156111408002,
+        "test": "Exact candidate 4db48cb2f7a8b85b03cc60cf01927511386bbf8a: 40 notebook unit tests and 3 forecast browser tests passed, 0 failure/0 skipped. New browser domain selection 1280/390/320, mismatched exact domains, all/none and consent reset; numerical prediction/error unchanged with core paired cumulative and D7 chart privacy regression. Earlier 49510057412 and 49514444703 all four jobs each completed success directly checked; no rerun.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "24-20 actual verified importance/default major-event metadata, source/domain provenance and remaining common applicable surfaces. 24-21 P3 empirical actual event/error cause assessment (A-01 only); 24-25 P4 actual authenticated common DB/source and durable identity, collection blocked. New specific local gap returns to P2."
       ]
     }
   ],

@@ -61,6 +61,19 @@ function exactNotebookEventRecord(records,event){
 function notebookDeclaredDomains(record){
  return new Set([...record.evidence.map(e=>e.domainId),...notebookAuthorNotes(record).map(n=>n.domainId).filter(Boolean),...record.versions.flatMap(v=>v.processRef?.packet.evidence.map(e=>e.domainId)??[])]);
 }
+// Existing validated notebook declarations, indexed by exact ticker / event ID / observation date only.
+// No date-only substitution or verification of actual event domain/importance.
+export function notebookDeclaredDomainIndex(records,{consent=false}={}){
+ const index=new Map();if(consent!==true)return index;
+ req(Array.isArray(records),'연구노트 확인 필요');
+ for(const r of records){const key=JSON.stringify([r.event.ticker,r.event.id,r.event.date]);req(!index.has(key),'동일 사건 연구 중복');index.set(key,notebookDeclaredDomains(r));}
+ return index;
+}
+export function filterNotebookEventDomains(result,ticker,index,domain){
+ req(index instanceof Map&&domains.has(domain),'위험분야 입력 확인');
+ const events=result.events.filter(e=>index.get(JSON.stringify([ticker,e.id,e.date]))?.has(domain)),keys=new Set(events.map(e=>e.key));
+ return {...result,events,errors:result.errors.map(e=>({...e,related:e.related.filter(x=>keys.has(x.key))})),domainCandidateCount:result.events.length,declaredDomain:domain};
+}
 // Retrospective research-only recall: no inference of semantic similarity, source truth or original availability.
 export function notebookReferenceRecall(records,event,{consent=false,includeSelectedEvidence=true}={}){
  const blank={status:'unconnected',items:[],counts:{selected:0,direct:0,domain:0,authorNotes:0,sourceClaims:0},sourceVerified:false,firstAvailableVerified:false,modelEligible:false};
