@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
-  "asOf": "2026-12-19",
-  "verifiedDevHead": "de660fc8ae69c7f13c22daa4907710ac8d8770b4",
+  "asOf": "2026-12-20",
+  "verifiedDevHead": "4028fb6f0299dd26805609e4c367b0fd7c3b4f3c",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16083,6 +16083,52 @@
       },
       "remaining": [
         "P3 actual authorized source/series coverage and independent evidence verification; P4 actual model/collection/operation approval remains held."
+      ]
+    },
+    {
+      "ids": [
+        "23-35",
+        "23-88"
+      ],
+      "stage": "D4",
+      "scope": "Actual local module 9 range-editor, two-index return and spread charts exact selected-ticker marker/popup; valid plotted observations, cutoff, consent and type filters; no future or other-index markers; mobile SVG range handle physical CSS-pixel size and font in 320/390 emulation plus exact drag/cancel behavior. Existing seven research HTML surface inventory; no complete common UI or all graphs certified.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/index-confluence-panel.mjs",
+          "blob": "f496fd27f0a544e73202f8e04276487bce691a16"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "eedf723e365de080aa216b3da9e9eaa6377790ab"
+        },
+        {
+          "path": "src/ui/phase2-pattern-range-editor.mjs",
+          "blob": "6ce615808aa614f9bdf70940ae9abb22e4b389d6"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "23b68fdd0572b85dea30430c1f3d4acb6abcb073"
+        },
+        {
+          "path": "tests/phase2-pattern-range-touch.browser.test.mjs",
+          "blob": "b5065353dfb50cf41547d18224a6cb852f9c5177"
+        },
+        {
+          "path": "docs/phase2/research/residual-826-d4-range-paired-graphs-20261219.md",
+          "blob": "09a21ce324d23ff3f17939c91cdc6c3f2ed4ee87"
+        }
+      ],
+      "ci": {
+        "runId": 50417795462,
+        "jobId": 155560192096,
+        "test": "Exact corrected candidate ac57326de37ea98e84dfbbc9cb4abe55d9d907d9: 1 touch suite (320/390), 3 selected browser tests including existing core and 761, new 826, zero failure/skip. Initial b66cc30b907fba694b9216214f14c4ec7989ff9b run 50417610552 failed because resized lower handle was outside fixed SVG viewBox; corrected actual viewBox.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Remaining common UI and graph inventory with 24-16; Muse may identify specific local surfaces, not yet executed. Actual source/identity, physical device and operational acceptance unverified. D3/D5/D6 priority first."
       ]
     }
   ],
