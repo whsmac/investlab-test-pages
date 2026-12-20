@@ -1,0 +1,17 @@
+name: Phase2 870 theoretical basis
+on:
+  push:
+    branches: [verify/phase2-residual-870-theoretical-basis-20261221]
+permissions:
+  contents: read
+jobs:
+  related:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-derivative-evidence.test.mjs tests/pattern-research.browser.test.mjs
