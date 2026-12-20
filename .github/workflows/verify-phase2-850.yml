@@ -1,0 +1,21 @@
+name: Verify phase2 850
+on:
+  push:
+    branches: ['verify/phase2-residual-850-mobile-range-controls-20261220']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [phase2-specialist-range, expanded-candidate-wave, forecast-view, pattern-research, market-overview]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: git rev-parse HEAD && node --test tests/${{ matrix.file }}.browser.test.mjs

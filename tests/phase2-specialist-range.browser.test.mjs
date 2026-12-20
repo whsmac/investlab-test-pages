@@ -15,6 +15,7 @@ test('845 specialist decline/surge/weekly display controls remap exact anchors w
  for(const mode of ['decline','surge','weekly']){
   await p.locator('#mode').selectOption(mode);await p.locator('#detail').waitFor({state:'visible'});
   const chart=p.locator('#chart .event-range'),from=chart.locator('input[type=date]').first(),to=chart.locator('input[type=date]').last(),detail=chart.locator('.event-range-surface p[aria-live="polite"]');
+  if(width<=390){const sizes=await chart.locator('.event-range-controls label,.event-range-controls input,.event-range-controls select,:scope > .buttons > button,:scope > label > input').evaluateAll(nodes=>nodes.map(n=>({tag:n.tagName,font:parseFloat(getComputedStyle(n).fontSize),h:n.getBoundingClientRect().height,visible:n.getBoundingClientRect().width>0})));assert.ok(sizes.length>=9);for(const s of sizes){assert.ok(s.visible);assert.ok(s.font>=17,JSON.stringify(s));if(s.tag!=='LABEL')assert.ok(s.h>=48,JSON.stringify(s));}}
   const originalStart=await from.inputValue(),originalEnd=await to.inputValue();assert.ok(originalStart<originalEnd);
   const anchor=(await detail.textContent()).slice(0,10);assert.ok(anchor>=originalStart&&anchor<=originalEnd);
   const invariant=async()=>Promise.all(['#summary','#title','#dates','#stages','#limits','#events','#edScope','#edSummary'].map(id=>p.locator(id).textContent()));
