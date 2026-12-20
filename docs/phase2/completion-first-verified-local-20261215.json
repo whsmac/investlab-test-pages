@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "6622b980d2a8e9e44a037533b082c3a26235f36c",
+  "verifiedDevHead": "516172842b6a06450abb94aad7d5649bdf6fc2cf",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6924,6 +6924,40 @@
       "remaining": [
         "Actual institution original scenario-condition extraction, rights, source truth and availability timing independently unverified; physical device/user acceptance pending. Actual external collection/model use prohibited."
       ]
+    },
+    {
+      "id": "24-12",
+      "stage": "D7",
+      "original": "PC·스마트폰·태블릿 반응형 화면 구성; 상세조건: 50~60대 모바일 중심, 본문 17~18px 우선 검토, 터치 44~48px 수준, 직관적 한글, 주요 숫자 강조, 오류 한글 안내, 입력 보존; PC는 상세 표시.",
+      "scope": "Approved D7 local performance/data-management responsive page: five panels including auxiliary research controls/readability completed, mobile/tablet 17px body/table, secondary muted 15px, touch target dimensions 44–48px and existing main graph/detail controls, localized labels/errors, resize preserves input/filter/chart state, desktop detail remains. Exact browser tests at 1280/768/390/320 and existing 850 view evidence, no calculation change.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "model-review.html",
+          "blob": "9a47a79ba992be8e6f7caea0c84ba9bbbb1b6d3f"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "e81a05a2ff501d85a55620237bd8d023be0d0c18"
+        },
+        {
+          "path": "docs/phase2/research/residual-860-forecast-responsive-20261221.md",
+          "blob": "caf113ef6ae24f895de7b60d031d28f8bc9382f5"
+        }
+      ],
+      "ci": {
+        "runId": 50654094912,
+        "jobId": 156301961566,
+        "test": "Exact candidate 516172842b6a06450abb94aad7d5649bdf6fc2cf: 4 affected actual-page Chromium tests, 4 passed, 0 failed/skipped.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Physical device/user acceptance and whole-app common UI acceptance still separate. Actual authenticated forecast data, trading calendar, same-sample and event research remain other residuals; no operation or model application."
+      ]
     }
   ],
   "pending": [
@@ -6956,12 +6990,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 152,
+    "developmentCompletionVerified": 153,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 152,
+      "A": 153,
       "B": 150,
-      "C": 185,
+      "C": 184,
       "D": 48
     }
   },

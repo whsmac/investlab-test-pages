@@ -342,3 +342,21 @@ test('752 forecast event selection recalls consented notebook references without
  await p.locator('#feSelected').selectOption('NDX|DD-2024-01-05');assert.match(await p.locator('#feNoteStatus').textContent(),/동일 1건/);await p.locator('#feDomain').selectOption('R04');await p.locator('#feNoteConsent').uncheck();assert.equal(await p.locator('#feDomain').inputValue(),'all');assert.equal(await p.locator('#feDomain').isDisabled(),true);assert.equal(await p.locator('#feSelected option').count(),2);assert.equal(await p.locator('#feNoteRows').textContent(),'');assert.deepEqual(errors,[]);assert.ok(requests.every(([o,m])=>o===origin&&m==='GET'));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }finally{await c.close();}}}finally{await browser.close();}
 });
+
+test('860 performance page auxiliary panels readable/touchable and preserve local input across viewport changes',async()=>{
+ const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:1280,height:850},hasTouch:true,serviceWorkers:'block'});try{
+ const requests=[],errors=[];await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');await p.locator('#forecastView > details').filter({has:p.locator('#fvFile')}).locator('summary').click();await p.locator('#fvConsent').check();await p.locator('#fvFile').setInputFiles(file(packet));await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('2개 버전'));
+ const chart=await p.locator('#fvChart [data-fv-point]').count();const from=await p.locator('#fvFrom').inputValue();
+ // Open the actual auxiliary forms; no submit, model activation or external access.
+ await p.locator('#dwAnchor').evaluate(e=>{for(let n=e.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;});await p.locator('#wrConsent').evaluate(e=>{for(let n=e.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;});
+ await p.locator('#frConsent').check();await p.locator('#dwRationale').fill('합성 검토 입력 보존');
+ for(const width of [768,390,320,1280]){await p.setViewportSize({width,height:850});const mobile=width<=850;
+  for(const id of ['forecastView','factorialReview','regimeReview','signalUtilityReview','macroSignalDefinitions']){const panel=p.locator('#'+id);assert.ok(await panel.isVisible());if(mobile)assert.ok(await panel.evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>=17,id);}
+  for(const id of ['frRun','frProfile','frFile','wrClear','wrFile','dwAnchor','dwRationale']){const control=p.locator('#'+id);assert.ok(await control.isVisible(),id);const rect=await control.boundingBox();assert.ok(rect&&rect.height>=44,id+': '+JSON.stringify(rect));if(mobile)assert.ok(await control.evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>=17,id);}
+  for(const id of ['frConsent','wrConsent']){const label=p.locator('#'+id).locator('..');if(mobile){const rect=await label.boundingBox();assert.ok(rect&&rect.height>=44&&rect.width>=44,id);}}
+  assert.equal(await p.locator('#frConsent').isChecked(),true);assert.equal(await p.locator('#dwRationale').inputValue(),'합성 검토 입력 보존');assert.equal(await p.locator('#fvFrom').inputValue(),from);assert.equal(await p.locator('#fvChart [data-fv-point]').count(),chart);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false,'viewport '+width);
+ }
+ await p.locator('#fvConsent').uncheck();assert.equal(await p.locator('#fvControls').isHidden(),true);assert.deepEqual(errors,[]);assert.ok(requests.every(x=>x.startsWith(origin)));
+ }finally{await c.close();}}finally{await b.close();}
+});
