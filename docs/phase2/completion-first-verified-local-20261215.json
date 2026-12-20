@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "e1c4d2815cab085c65b5919246f4b6ebb40fb269",
+  "verifiedDevHead": "ed315ff680122d294b68b8840c8844fe4000e81c",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7260,6 +7260,48 @@
       "remaining": [
         "Independent actual institutional management plans, strategies, performance review and market evidence, causal and predictive value study, official trading dates, physical device/user/operational acceptance."
       ]
+    },
+    {
+      "id": "23-102",
+      "stage": "D4",
+      "original": "신규 연구결과 등록 시 관련 전망 재검토 필요 여부 판단",
+      "scope": "Local rule-based recheck candidate for newly registered or updated unselected research of same index after cutoff, explicit links or matching declared risk domain, unassessed relevance/prefix conflicts/unknown availability separately shown, captured forecast unchanged, local metadata-only discussion.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-references.mjs",
+          "blob": "f6147178c42d8874bdfe7981002d511c54e164a3"
+        },
+        {
+          "path": "src/ui/phase2-forecast-references-panel.mjs",
+          "blob": "741766a15f15b54fcbe3f4c65048cd3abb79a3ef"
+        },
+        {
+          "path": "tests/phase2-forecast-references.test.mjs",
+          "blob": "8bbe42a141abbfc07462881f2bf12b43216030c1"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "3282416409e5da38bd75f67f6b99dcd480ea33a9"
+        },
+        {
+          "path": "docs/phase2/research/residual-868-new-research-recheck-20261221.md",
+          "blob": "2b09451abc83a15595f176890d0eae8d4a08517f"
+        }
+      ],
+      "ci": {
+        "runId": 50659544597,
+        "jobId": 156319013624,
+        "test": "7 related tests (6 unit + 1 Chromium core regression) passed; no failures/skips. Initial 50659346940 failed browser; fixed UI loop before retry.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Real research relevance and original source/availability validation, actual forecast issuance/permanent storage, model application, collaboration and operational acceptance remain separate."
+      ]
     }
   ],
   "pending": [
@@ -7292,12 +7334,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 160,
+    "developmentCompletionVerified": 161,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 160,
+      "A": 161,
       "B": 149,
-      "C": 178,
+      "C": 177,
       "D": 48
     }
   },
