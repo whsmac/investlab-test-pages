@@ -51,7 +51,7 @@ test('as-of contract, source-specific institutional interpretation, hold and no 
  assert.equal(m.hold.A05,'hold');assert.equal(m.hold.A10,'hold');
  assert.equal(m.hold.A05toA15,'hold');assert.equal(m.hold.OP01to57,'hold');
  for(const k of ['actualCollection','recurringCollection','actualModelApplication','operationalChanges','morningReport'])assert.equal(m.hold[k],false);
- for(const k of ['actualDataCollected','actualPointInTimeResearchPerformed','implementationVerified'])assert.equal(m.validation[k],false);
+ for(const k of ['actualPointInTimeResearchPerformed','implementationVerified'])assert.equal(m.validation[k],false);
  const ins=m.requirements[4].source.candidates;
  assert.deepEqual(ins.map(x=>x.frequency),['quarterly','weekly-to-semiweekly','quarterly','weekly','delayed-weekly','daily-candidate-unverified']);
  assert.match(m.requirements[2].rights,/cboe-source-rights-review-20261215/);
@@ -70,7 +70,7 @@ test('842 inventory evidence is metadata only, not actual numerical coverage or 
 
 test('844 direct government descriptive audit only, current TFF cadence, prior rights limitations',()=>{
  const i=JSON.parse(read('docs/phase2/us-five-existing-inventory-844-20261220.json'));
- assert.equal(m.validation.actualDataResearchPerformed,true);assert.equal(m.progress.round,844);
+ assert.equal(m.validation.actualDataResearchPerformed,true);assert.equal(m.progress.round,845);
  assert.equal(i.m2.directH6.rows,322);assert.equal(i.m2.directH6.recentRows,35);
  assert.equal(i.m2.actualValuesRead,false);assert.equal(i.finra.actualValuesRead,false);assert.equal(i.finra.byteIdentical,true);
  assert.deepEqual(i.tff.contracts.map(x=>[x.contractCode,x.rows,x.recentRows,x.postTransitionRows]),[['13874A',1070,155,0],['209742',1070,155,0]]);
@@ -79,3 +79,9 @@ test('844 direct government descriptive audit only, current TFF cadence, prior r
  for(const x of [i.tff,i.m2.directH6])for(const k of ['rawValuesExported','actualCollection','recurringCollection','modelEligible','actualTimelineEligible','firstAvailableVerified','actualReleaseTimeVerified'])assert.equal(x[k],false);
  assert.equal(i.noActualPointInTimeResearch,true);assert.equal(m.progress.completed,0);
 });
+
+test('845 bounded one-time acquisition closed; original records/rights/holds preserved',()=>{
+ const a=JSON.parse(read('docs/phase2/us-five-one-time-approval-845-20261220.json'));assert.equal(a.baseHead,'306b465b512aba9ffc52a96b0d7c93fa4c57e9ae');assert.equal(a.state,'consumed-closed-no-reuse');assert.equal(a.futureCollectionAuthorized,false);assert.deepEqual(a.scope.map(x=>x.actualNumericRows),[0,4,0,0,0]);assert.equal(new Set(a.scope[0].documentReleaseDates).size,36);assert.equal(a.scope[0].revisionNoticeDates.length,3);assert.deepEqual(a.scope[1].observationDates,['2026-12-14','2026-12-16']);assert.equal(a.scope[1].completeThreeYearPublicationEvidence,false);assert.equal(a.rawFinancialValuesInGitHub,false);assert.equal(a.actualPointInTimeResearch,false);assert.equal(m.validation.actualDataCollected,true);assert.equal(m.approvalHistory.futureCollectionRequiresNewApproval,true);assert.ok(a.scope.every(x=>x.modelEligible===false));assert.equal(a.developmentCompletionDelta,0);assert.equal(a.operationalAcceptance,0);
+});
+
+test('845 queue routing preserves all requirements and keeps completion/operation strict',()=>{const counts={};for(const row of q)counts[row[4]]=(counts[row[4]]||0)+1;assert.deepEqual(counts,{'P0-verified':150,'P2-functional-gap':13,'P4-approval-dependent':118,'P3-empirical-research':254,'P5-preserve-superseded':1,'P5-preserve-unconfirmed':51});assert.equal(ledger.counts.developmentCompletionVerified,150);assert.equal(ledger.counts.operationalAcceptanceVerified,0);});
