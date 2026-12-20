@@ -1,0 +1,86 @@
+{
+  "round": 853,
+  "date": "2026-12-20",
+  "baseHead": "71b67d57965bde3c431533d491f6a3f4c563dc4f",
+  "requirements": [
+    "16",
+    "23-221",
+    "23-233"
+  ],
+  "monitor": "US-MON-05",
+  "inputEvidenceReferences": [
+    "docs/phase2/us-five-existing-inventory-844-20261220.json",
+    "docs/phase2/us-five-one-time-approval-845-20261220.json"
+  ],
+  "verification": {
+    "localUnitTests": 4,
+    "passed": 4,
+    "failed": 0,
+    "actualPriorArchiveHashMatched": true,
+    "actualPrivatePacketHashMatched": true,
+    "officialPriorEvidenceBlobsMatched": true
+  },
+  "format": "INVESTLAB_CFTC_TRANSITION_OFFLINE_AUDIT_V1",
+  "archiveHashMatched": true,
+  "packetHashMatched": true,
+  "archiveEvidenceReused": true,
+  "archiveRowsReread": false,
+  "approvalState": "consumed-closed-no-reuse",
+  "observationDates": [
+    "2026-12-14",
+    "2026-12-16"
+  ],
+  "scheduledDatesOnly": [
+    "2026-12-16",
+    "2026-12-18"
+  ],
+  "contracts": [
+    {
+      "root": "ES",
+      "contractCode": "13874A",
+      "scope": "futures-only",
+      "category": "asset-manager-institutional",
+      "reusedPriorRows": 1070,
+      "newDistinctRows": 2,
+      "combinedDescriptiveRows": 1072,
+      "combinedRecentRows": 157,
+      "lastObservation": "2026-12-16",
+      "newNetComputable": 2,
+      "newRatioComputable": 2,
+      "newInRegimePairsComputable": 1,
+      "crossRegimePairsUsed": 0,
+      "actualPublicationVerifiedRows": 0
+    },
+    {
+      "root": "NQ",
+      "contractCode": "209742",
+      "scope": "futures-only",
+      "category": "asset-manager-institutional",
+      "reusedPriorRows": 1070,
+      "newDistinctRows": 2,
+      "combinedDescriptiveRows": 1072,
+      "combinedRecentRows": 157,
+      "lastObservation": "2026-12-16",
+      "newNetComputable": 2,
+      "newRatioComputable": 2,
+      "newInRegimePairsComputable": 1,
+      "crossRegimePairsUsed": 0,
+      "actualPublicationVerifiedRows": 0
+    }
+  ],
+  "totalNewRows": 4,
+  "descriptiveOnly": true,
+  "cashInstitutionalNetFlow": null,
+  "rawOrDerivedValuesExported": false,
+  "actualPointInTimeResearch": false,
+  "sourceBytesIndependentlyAuthenticated": false,
+  "actualReleaseTimeVerified": false,
+  "firstAvailableVerified": false,
+  "actualTimelineEligible": false,
+  "modelEligible": false,
+  "actualCollection": false,
+  "recurringCollection": false,
+  "rawValuesExported": false,
+  "developmentCompletionDelta": 0,
+  "operationalAcceptance": 0
+}
