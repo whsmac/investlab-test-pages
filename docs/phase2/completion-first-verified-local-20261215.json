@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "f8537673fc1adf852dff0b729a61a0d0987034a9",
+  "verifiedDevHead": "b01e795b41a825e7d91a836570aa8e967e97e0e8",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7080,6 +7080,48 @@
       "remaining": [
         "Actual original producer configuration files, historical byte conventions, original source and availability/issue-time use independently unverified; actual E/F applied inputs, performance calibration, physical device/user acceptance and actual model/operation approvals pending."
       ]
+    },
+    {
+      "id": "27-31",
+      "stage": "D6",
+      "original": "불필요한 조회조건 및 중복 화면요소 최소화; 상세조건: 5개 기존 탭 유지, 기본 화면 간결; 내부 정상처리 비노출, 중요 실패만 안내.",
+      "scope": "Local institution five-tab display clarity: context-only controls, folded accessible originals, removal of duplicated generic status after import, important per-source failure retained; no calculation, collection, actual source or operation change.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "8841fbbed6ac6839eeac0c8698413d76a2485664"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "8fc4e45d37e6da899fe2482f33b27c8e0d281089"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "db0bda7bccda14c7381f33a55b5630e83f57f5e0"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "a46f91da58802eca3be9f602332552109b5ac7c2"
+        },
+        {
+          "path": "docs/phase2/research/residual-864-institution-tab-clarity-20261221.md",
+          "blob": "930eab5566c77beaa7b8f10ac2889b094fbb0865"
+        }
+      ],
+      "ci": {
+        "runId": 50656255430,
+        "jobId": 156308729822,
+        "test": "2 corrected existing test procedures pass on exact final candidate; initial run 50656068431 passed 9 related tests on byte-identical production and new test, 2 initial failures due to folded detail requiring expansion. 11 relevant successful tests across runs; no unchanged passing tests repeated.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual disclosure collection, independent originals, revisions and corporate action verification, actual user/mobile device acceptance; no operation or data scope change."
+      ]
     }
   ],
   "pending": [
@@ -7112,12 +7154,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 156,
+    "developmentCompletionVerified": 157,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 156,
+      "A": 157,
       "B": 149,
-      "C": 182,
+      "C": 181,
       "D": 48
     }
   },

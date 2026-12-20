@@ -22,7 +22,7 @@ const messages={
  collection:'수집대상 목록 원문 대조 및 이용조건 확인 필요. 자동 수집 미연결 · 수동 연구자료 등록 가능.'
 };
 const select=document.getElementById('institutionTab'),panel=document.getElementById('institutionPanel');
-const render=()=>{panel.textContent=messages[select.value]??'조회 영역 미확인';document.getElementById('institutionLocalReview').hidden=['flows','collection'].includes(select.value);};
+const render=()=>{panel.textContent=messages[select.value]??'조회 영역 미확인';const local=!['flows','collection'].includes(select.value);document.getElementById('institutionLocalReview').hidden=!local;panel.hidden=!local;document.getElementById('storedPolicyConsensusCoverage').hidden=!['monetary','collection'].includes(select.value);};
 select.addEventListener('change',render);render();
 select.addEventListener('change',()=>{if(!activeReview())resetReview();else show();});
 
@@ -32,8 +32,15 @@ const readText=async f=>new TextDecoder('utf-8',{fatal:true}).decode(await f.arr
 let records=[],loaded=false,epoch=0,actualRows=[],actualSource='',actualEpoch=0,externalRaw=null,externalEpoch=0;
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 function showScenarioCondition(root,r){const p=line(root,'p','원발표 시나리오 조건: '+(r.scenarioCondition??'미제공 · 추정하지 않음'));p.className='institution-scenario-condition';p.dataset.scenarioConditionId=r.id;return p;}
+function syncReviewShell(){
+ const local=activeReview(),ready=local&&loaded;
+ panel.hidden=!local||ready;
+ $('institutionTargetControl').hidden=!ready;$('institutionPublicationControl').hidden=!ready;
+ $('institutionGraphModeControl').hidden=!ready||select.value!=='comparison'||$('institutionUnit').value!=='index_points';
+ $('institutionOriginalDetails').hidden=!ready;if(!ready)$('institutionOriginalDetails').open=false;
+}
 function show(resetTarget=false){
- setResearchComposeSelection('14',null);
+ syncReviewShell();setResearchComposeSelection('14',null);
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
  $('contributionReview').hidden=select.value!=='performance'||!loaded;$('contributionResult').replaceChildren();if(loaded&&select.value==='performance')renderContribution();
  $('externalAnalystResult').replaceChildren();renderExternalEditor();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
