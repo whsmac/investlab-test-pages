@@ -219,11 +219,25 @@ $('analyze').onclick=()=>{if(!data)return;clear(rangeReanalysis);try{
  $('limits').textContent='분석 '+r.queryStart+' ~ '+r.queryEnd+' · 후보 '+fmt(r.candidateCount,0)+'건 · 기술적 거리 ≤ '+r.maxDistancePct+' · 최소 '+r.minMatches+'개 기술통계 표본 (기존 20건 집계 기준과 별개) · 이후 '+r.horizon+'거래일 중 -'+r.crashThresholdPct+'% 기준 · '+(r.periods?.length?'이평선 '+r.periods.join('/')+'일':'가격만 또는 이평선 미확보')+' · '+(r.volumeUsed?'거래량 반영':'거래량 미반영')+' · 복합 거리의 실험 가중치 '+Object.entries(r.weights).filter(([,v])=>v>0).map(([k,v])=>({price:'가격',gap:'이격',slope:'기울기',order:'배열',volume:'거래량'}[k])+' '+fmt(v*100,0)+'%').join(', ');
  renderChoices();
  if(r.future?.length){const up=r.matches.filter(m=>m.forwardReturnPct>0).length,down=r.matches.filter(m=>m.forwardReturnPct<0).length;$('pathNote').textContent='마지막 관측일 '+r.queryEnd+' · 이후 D+는 상대 거래일 · '+r.matches.length+'개 과거 사례 중 상승 '+up+' / 하락 '+down+' / 보합 '+(r.matches.length-up-down)+' · 실제 미래 확률 아님 · 선택 해제는 표시만 변경하며 통계는 전체 검색표본 유지';}
- for(const f of summarizePatternFollowup(r)){const tr=document.createElement('tr');tr.dataset.sessions=String(f.sessions);const pct=v=>v===null?'—':fmt(v)+'%';const status={'outside-selected-horizon':'선택 기간 밖','insufficient-cases':'표본 부족','descriptive-only':'과거 연구용'}[f.status];for(const v of [(researchPeriodLabel(f.sessions)?researchPeriodLabel(f.sessions)+' ('+f.sessions+' 관측일)':f.sessions+' 관측일'),f.count,pct(f.medianReturnPct),pct(f.minReturnPct)+' / '+pct(f.maxReturnPct),pct(f.medianMddPct)+' / '+pct(f.worstMddPct),f.upCount===null?'—':f.upCount+' / '+f.flatCount+' / '+f.downCount,status]){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('patternFollowupRows').append(tr);}
+ renderFollowup(r);
  for(const m of r.matches){const tr=document.createElement('tr');for(const v of [m.rank,m.start,m.end,m.outcomeEnd,fmt(m.distancePct,2),fmt(m.forwardReturnPct)+'%',fmt(m.worstFromStartPct)+'%',fmt(m.maxDrawdownPct)+'%',m.crashObserved?'관측':'없음']){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('matches').append(tr);}
  if(cases.length)selectCase(cases[0].id);if(rangeReanalysis&&cases.length&&pcPacket&&pcValid&&$('pcReuse').checked)renderContext();if(rangeReanalysis&&advancedActive)$('advancedFactorRun').click();if($('partialResearch').open)renderParts();$('comparePattern').disabled=!baseline;$('reviewFrozenPath').disabled=!baseline;if(!range.latest&&r.queryEnd){$('pastOutcomePanel').hidden=false;$('revealOutcome').disabled=false;}
  setResearchComposeSelection('09',{ticker:sym,base:r.queryEnd,from:r.queryStart,window:r.window,horizon:r.horizon});
  }catch(e){clear();charts();$('status').textContent='분석 중단: '+e.message;}};
+function renderFollowup(r){
+ $('patternFollowupRows').replaceChildren();
+ const pct=v=>v===null?'—':fmt(v)+'%',when=v=>v?String(v.hitCount)+' / '+String(v.notReachedCount):'—';
+ const times=v=>v&&v.medianSession!==null?fmt(v.medianSession,1)+' ('+v.minSession+'~'+v.maxSession+')':'—';
+ for(const f of summarizePatternFollowup(r,{sidewaysBandPct:Number($('patternSidewaysBand').value)})){
+  const tr=document.createElement('tr');tr.dataset.sessions=String(f.sessions);
+  const status={'outside-selected-horizon':'선택 기간 밖','insufficient-cases':'표본 부족','descriptive-only':'과거 연구용'}[f.status],b=f.boundaryEvents;
+  for(const v of [(researchPeriodLabel(f.sessions)?researchPeriodLabel(f.sessions)+' ('+f.sessions+' 관측일)':f.sessions+' 관측일'),f.count,pct(f.medianReturnPct),pct(f.minReturnPct)+' / '+pct(f.maxReturnPct),pct(f.medianMddPct)+' / '+pct(f.worstMddPct),f.upCount===null?'—':f.upCount+' / '+f.flatCount+' / '+f.downCount,status,when(b?.lowBreak),times(b?.lowBreak),when(b?.highBreak),times(b?.highBreak),b?b.sidewaysCount+' / '+b.bandExit.hitCount:'—',times(b?.bandExit),b?'독립 표본·가용성 미검증':status==='과거 연구용'?'형성경로 미확보 / 빈도 보류':'빈도 보류']){
+   const td=document.createElement('td');td.textContent=v;tr.append(td);
+  }
+  $('patternFollowupRows').append(tr);
+ }
+}
+$('patternSidewaysBand').onchange=()=>{if(full&&!$('result').hidden)renderFollowup(full);};
 $('applyWindow').onclick=()=>{try{const s=series();const next=patternWindowByDates(s.rows,$('windowStart').value,$('windowEnd').value);clear(true);syncRange(next,true);runRangeAnalysis();}catch(e){$('windowStatus').textContent=e.message;}};
 $('windowSlider').oninput=()=>moveRange(Number($('windowSlider').value),false);
 $('windowSlider').onchange=()=>moveRange(Number($('windowSlider').value),true);
