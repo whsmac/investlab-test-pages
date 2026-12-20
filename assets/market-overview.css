@@ -26,3 +26,11 @@
 .or-indicator-chart{min-width:0;overflow-wrap:anywhere}.or-indicator-chart select{display:block;max-width:100%;min-width:0;min-height:44px;font:inherit;margin:4px 0 8px}.or-indicator-chart svg{max-width:100%}.or-indicator-dialog p{overflow-wrap:anywhere}
 
 .or-rapid-controls{display:flex;flex-direction:column;gap:6px;max-width:420px;min-width:0}.or-rapid-controls input{width:100%;max-width:100%;box-sizing:border-box;min-height:44px;font:inherit}.or-rapid-controls button{min-height:44px}
+/* US five: independent source readiness, not a live risk signal. */
+#usFiveMonitoring,#usFiveRows{min-width:0;overflow-wrap:anywhere}
+#usFiveRows{display:flex;flex-direction:column;gap:8px}
+#usFiveRows details{border:1px solid #536785;border-radius:8px;padding:0 10px}
+#usFiveRows summary{min-height:44px;display:list-item;cursor:pointer;line-height:1.45;padding:10px 0;box-sizing:border-box;font-size:17px}
+#usFiveRows summary:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
+#usFiveRows p{margin:6px 0 12px;font-size:16px;line-height:1.5}
+#usFiveRows .us-five-state{display:block;font-size:16px;font-weight:400;margin:4px 0;color:var(--muted,#bfc9df)}
