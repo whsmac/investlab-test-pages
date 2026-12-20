@@ -1,11 +1,11 @@
-import {RECOVERED_INSTITUTIONS,PRIORITY_GROUPS,PRIORITY_DISCOVERY_LINKS,ADDITIONAL_RESEARCH_CANDIDATES,summarizeRecoveredInstitutions} from '../analysis/phase2-institution-registry.mjs';
+import {RECOVERED_INSTITUTIONS,PRIORITY_GROUPS,PRIORITY_DISCOVERY_LINKS,ADDITIONAL_RESEARCH_CANDIDATES,summarizeRecoveredInstitutions,ORIGINAL_REPORT_LIST_FORMAT,reviewOriginalReportList} from '../analysis/phase2-institution-registry.mjs';
 import {reviewCollectionPacket,reviewFedStatus} from '../analysis/phase2-institution-collection.mjs';
 const $=id=>document.getElementById(id);
 const section=$('institutionCollectionReview'),active=()=>!section.hidden&&$('institutionTab').value==='collection';
 const empty=()=>({format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[],jobs:[],events:[]});
 const labels={'not-checked':'미점검 · 발표 여부 미확인','retry-pending':'재시도 필요','repeated-failure':'반복 실패','rights-blocked':'권리 제한','no-new-release':'신규 발표 미관측 (미발표 확인 아님)','explicit-nonpublication':'미발표 명시 근거 입력 · 독립 검증 전','review-pending':'등록자료 검토 대기','verified':'입력 검토 완료','rejected':'검토 반려'};
 const cadence={daily:'매일',weekly:'매주',monthly:'매월',quarterly:'분기',annual:'연간','on-release':'발표 시'};
-let packet=empty(),fedStatus=null,epoch=0;
+let packet=empty(),fedStatus=null,originalList=null,epoch=0;
 function line(root,tag,text){const n=document.createElement(tag);n.textContent=text;root.append(n);return n;}
 function show(){
  const root=$('icResults');root.replaceChildren();$('icFile').disabled=!active()||!$('icConsent').checked;
@@ -34,15 +34,25 @@ function show(){
  line(legacy,'p','최초 '+recovered.originalReportCountExpected+'개 보고서의 제목·원문 전체 미대조. 아래는 이전 대화 분류에서 복원한 후보이며 실제 자동수집 활성 목록에 합산하지 않습니다.');
  for(const s of RECOVERED_INSTITUTIONS){const item=line(legacy,'p',s.name+(s.priorityGroup?' · 집중 대상 그룹':'')+' · 이용권한 확인 전');const link=PRIORITY_DISCOVERY_LINKS.find(x=>x.providerId===s.id);if(link){const a=line(item,'a',' 공식 자료 확인');a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';}}
  line(legacy,'p','추가 연구 출처 후보: '+ADDITIONAL_RESEARCH_CANDIDATES.join(' · '));
+ const orig=line(root,'details','');orig.id='icOriginalReportList';line(orig,'summary','원본 26개 보고서 목록 로컬 대조');
+ line(orig,'p','아래 수집상태 연구 JSON 불러오기에서 이용권한이 허용된 기존 목록 JSON을 선택하세요. 번호·기관·제목·URL은 입력값이며 원문 검증, 실제 확보, 자동수집으로 집계하지 않습니다.');
+ const schema=line(orig,'details','');line(schema,'summary','목록 파일 형식');const sample=line(schema,'pre',JSON.stringify({format:ORIGINAL_REPORT_LIST_FORMAT,listRef:'기존 목록의 출처/파일 식별',reports:[{number:1,providerId:null,providerName:'기관명',title:'보고서 제목',sourceUrl:null}]},null,2));sample.style.whiteSpace='pre-wrap';sample.style.overflowWrap='anywhere';
+ if(originalList){orig.open=true;const x=originalList;
+  line(orig,'p','입력 '+x.declaredRows+'/'+x.expected+'건 · URL '+x.declaredLinks+'건 · 복원 후보 연결 '+x.declaredMappedRows+'건 · 잠정 그룹 '+x.provisionalGroups+'개 · 원문 검증 '+x.originalReportsMatched+'건');
+  line(orig,'p','목록 출처: '+x.listRef);
+  line(orig,'p','누락 번호: '+(x.missingPositions.join(', ')||'없음')+' · URL 미입력: '+(x.missingLinkPositions.join(', ')||'없음')+' · 기관 미연결: '+(x.unmappedPositions.join(', ')||'없음'));
+  line(orig,'p','URL 중복 검토: '+(x.repeatedLinks.map(g=>g.join('/')).join(', ')||'없음')+' · 기관/제목 중복 검토: '+(x.repeatedTitles.map(g=>g.join('/')).join(', ')||'없음'));
+  for(const row of x.rows){const item=line(orig,'article','');item.dataset.originalReport=String(row.number);item.style.overflowWrap='anywhere';line(item,'p',row.number+'. '+row.title+' · '+row.providerName+' · '+(row.provisionalGroupId??'기관 연결 미확인')+(row.duplicateReview?' · 중복 검토':''));line(item,'p',row.sourceUrl??'URL 미입력');}
+ }else line(orig,'p','원본 목록 입력 없음 · 원문 검증 0건');
  const d=line(root,'details','');line(d,'summary','등록 수집처 및 입력 상태 보기');
  for(const s of r.sources){line(d,'p',s.name+' · '+cadence[s.cadence]+' · '+(s.rights==='authorized'?'권리 확인 입력값 (독립 검증 전)':'자동수집 권리 미확인/제한'));}
  for(const j of r.results){const item=line(d,'article','');item.dataset.collectionJob=j.id;line(item,'p',j.id+' · '+j.title+' · '+labels[j.state]+' · 실패 횟수 '+j.attempts+' · 버전 '+(j.versionRef??'미확인'));if(j.nonpublicationEvidence){const e=j.nonpublicationEvidence;line(item,'p','해당 자료 미발표 명시 원문: '+e.quote+' · 확인 입력 시점 '+e.at+' · 이후 발표 여부 미확인');const link=line(item,'a','입력 근거 원문');link.href=e.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';}else if(!j.versionRef)line(item,'p','자료 미확보 · 미발표 여부 단정 불가');}
 }
-function clear(){++epoch;packet=empty();fedStatus=null;$('icFile').value='';show();}
+function clear(){++epoch;packet=empty();fedStatus=null;originalList=null;$('icFile').value='';show();}
 function reset(){$('icConsent').checked=false;clear();}
 $('icConsent').onchange=clear;
 $('icClear').onclick=reset;
-$('icFile').onchange=async()=>{const token=++epoch;packet=empty();fedStatus=null;show();try{const f=$('icFile').files[0];if(!active()||!f||!f.size||f.size>2000000||!$('icConsent').checked)throw Error('자료 이용권한 또는 파일 크기 확인');const bytes=await f.arrayBuffer();if(token!==epoch||!active()||!$('icConsent').checked)return;const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(raw.format==='INVESTLAB_FED_STATUS_V1'){fedStatus=reviewFedStatus(raw,{consent:true,asOf:new Date().toISOString()});}else{reviewCollectionPacket(raw,{consent:true,asOf:new Date().toISOString()});packet=raw;}show();}catch(e){if(token===epoch)$('icStatus').textContent='등록 보류: '+e.message;}finally{if(token===epoch)$('icFile').value='';}};
+$('icFile').onchange=async()=>{const token=++epoch;packet=empty();fedStatus=null;originalList=null;show();try{const f=$('icFile').files[0];if(!active()||!f||!f.size||f.size>2000000||!$('icConsent').checked)throw Error('자료 이용권한 또는 파일 크기 확인');const bytes=await f.arrayBuffer();if(token!==epoch||!active()||!$('icConsent').checked)return;const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(raw.format===ORIGINAL_REPORT_LIST_FORMAT){originalList=reviewOriginalReportList(raw,{consent:true});}else if(raw.format==='INVESTLAB_FED_STATUS_V1'){fedStatus=reviewFedStatus(raw,{consent:true,asOf:new Date().toISOString()});}else{reviewCollectionPacket(raw,{consent:true,asOf:new Date().toISOString()});packet=raw;}show();}catch(e){if(token===epoch)$('icStatus').textContent='등록 보류: '+e.message;}finally{if(token===epoch)$('icFile').value='';}};
 function tab(){section.hidden=$('institutionTab').value!=='collection';if(section.hidden)reset();else show();}
 $('institutionTab').addEventListener('change',tab);
 new MutationObserver(records=>{if(section.hidden||records.some(r=>r.oldValue===null))reset();}).observe(section,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
