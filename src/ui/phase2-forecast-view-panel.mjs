@@ -24,6 +24,7 @@ import {forecastEventContext} from '../analysis/phase2-forecast-events.mjs';
 import {pairedForecastReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
 import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.mjs';
+import {mountForecastDetailNotesPanel} from './phase2-forecast-detail-notes-panel.mjs';
 import {forecastView,forecastDateDetail,forecastInterimSummary} from '../analysis/phase2-forecast-view.mjs';
 const $=id=>document.getElementById(id);
 const reopenForecast=parseSharedCompose(location.hash)?.forecast??null;
@@ -44,6 +45,8 @@ const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.
 const options=(id,values,prior)=>{$(id).replaceChildren(...values.map(v=>new Option(v,v)));if(values.includes(prior))$(id).value=prior;$(id).disabled=!values.length;};
 const parameterRoot=document.createElement('div');parameterRoot.id='fvParameterInput';$('fvDetail').after(parameterRoot);
 const parametersPanel=mountForecastParametersPanel(parameterRoot,{recordRoot:$('fvRows'),canRead:()=>!!packet&&$('fvConsent').checked});
+const noteRoot=document.createElement('div');noteRoot.id='fvDetailNoteInput';parameterRoot.after(noteRoot);
+const detailNotesPanel=mountForecastDetailNotesPanel(noteRoot,{recordRoot:$('fvRows'),getSource:()=>packet&&$('fvConsent').checked?{packet,asOf}:null});
 let pairedSessionRows=null;
 const sessionRoot=document.createElement('div');sessionRoot.id='fvSessionInput';parameterRoot.after(sessionRoot);
 const sessionsPanel=mountForecastSessionPanel(sessionRoot,{canRead:()=>!!packet&&$('fvConsent').checked,getContext:()=>view&&data?{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,observations:data.observations,base:$('fvBase').value,target:$('fvTarget').value,evaluationFrom:$('fpFrom').value,evaluationTo:$('fpTo').value,pairs:pairedSessionRows}:null});
@@ -56,7 +59,7 @@ const caseRecall=mountForecastCaseRecall($('fvReopen'),{getSource:()=>packet&&$(
  if(!row)return false;if(view?.dates.includes(r.targetDate)){$('fvDate').value=r.targetDate;details();}
  row.open=true;row.scrollIntoView({block:'nearest'});return true;
 }});
- function clear(){clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+ function clear(){clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();detailNotesPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function applyReopenForecast(){
  const x=reopenForecast,status=$('fvReopenStatus');if(!x||!data||!packet)return;
@@ -426,7 +429,7 @@ function paired(){
 function render(){
  caseRecall.viewChanged();resetExpandedForecast();$('fvComposeConsent').checked=false;updateForecastCompose();
  $('fkcConsent').checked=false;$('fkcStatus').textContent='';
- $('fvChart').replaceChildren();$('fvLegend').replaceChildren();$('fvRows').replaceChildren();$('fvDetail').replaceChildren();parametersPanel.sync([]);view=null;sessionsPanel.sync();eventView=null;$('feDetail').replaceChildren();$('feErrors').replaceChildren();refreshReferenceNotebook();$('feStatus').textContent=anchors.length?'예측 조회 범위 선택 필요':eventWarning||'이벤트 자료 미연결';
+ $('fvChart').replaceChildren();$('fvLegend').replaceChildren();$('fvRows').replaceChildren();$('fvDetail').replaceChildren();parametersPanel.sync([]);detailNotesPanel.sync([]);view=null;sessionsPanel.sync();eventView=null;$('feDetail').replaceChildren();$('feErrors').replaceChildren();refreshReferenceNotebook();$('feStatus').textContent=anchors.length?'예측 조회 범위 선택 필요':eventWarning||'이벤트 자료 미연결';
  paired();institutionCompare();
  if(!packet||!$('fvBase').value||!$('fvTarget').value){$('fvStatus').textContent='선택 조건의 입력 예측 없음 · 실제 검증 0건';options('fvDate',[]);options('feSelected',[]);return;}
  try{
@@ -441,6 +444,7 @@ function render(){
    const interim=forecastInterimSummary(s,asOf);const middle=line(a,'p','중간 입력점 비교 '+interim.comparedPoints+'/'+interim.plannedVisiblePoints+'건 · 미확보 '+interim.missingPoints+'건 · 평균 절대오차 '+fmt(interim.maePctPoints)+' %p'+(interim.firstDate?' · '+interim.firstDate+' ~ '+interim.lastDate:'')+' · 목표일 최종성과와 별도');middle.dataset.fvInterim=s.seriesId+'|'+s.version;
    line(a,'p','모델 버전 '+s.modelVersion+' · 입력 해시 '+s.inputHash+' · 설정 해시 '+s.parametersHash);
    const localConfig=line(a,'div','');localConfig.dataset.fvParameterRecord=s.seriesId+'|'+s.version;
+   const notes=line(a,'div','');notes.dataset.fvDetailNoteRecord=s.seriesId+'|'+s.version;
    const profile=researchModelDefinition(s.modelId);line(a,'p',profile?profileText(profile)+' · 당시 실제 적용 설정과의 일치 미확인':'등록된 초기 연구 설정 없음 · 당시 설정 원문 확인 필요');
    if(profile){const topics=researchModelTopics(s.modelId),panel=line(a,'details','');panel.dataset.fvRecordProfile=s.seriesId+'|'+s.version;line(panel,'summary','초기 분석방법·대표 활용지표 보기');line(panel,'p','정의 버전 '+topics.definitionVersion+' · 당시 실제 적용 지표 목록·가중치 미확인');for(const c of topics.components)line(panel,'p',c.label+' '+c.weight+'% · 대표 연구대상: '+c.examples);line(panel,'p','초기 연구 설정 설명이며 실제 발행 당시 지표 또는 검증된 성과가 아닙니다.');}
    if(s.targetInView&&s.status==='local-target-comparison'){
@@ -448,7 +452,7 @@ function render(){
     b.onclick=()=>{try{const r=makeForecastCase(packet,{consent:$('fkcConsent').checked,asOf,seriesId:s.seriesId,version:s.version});const u=URL.createObjectURL(new Blob([JSON.stringify(r.packet,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=u;link.download='INVESTLAB-forecast-case.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('fkcStatus').textContent='개인 사례 파일 생성 · 공동 투자 지식센터에서 등록 · 미검증';}catch(e){$('fkcStatus').textContent='저장 보류: '+e.message;}};
    }
   }
-  parametersPanel.sync(v.series);
+  parametersPanel.sync(v.series);detailNotesPanel.sync(v.series);
  }catch(e){$('fvStatus').textContent='조회 보류: '+e.message;options('fvDate',[]);}
 }
 $('fvConsent').onchange=()=>{clear();$('fvFile').disabled=!$('fvConsent').checked;};
