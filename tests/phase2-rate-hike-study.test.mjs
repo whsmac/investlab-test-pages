@@ -11,3 +11,16 @@ test('duplicate timestamps, non-hikes, invalid mapping and private fields fail c
 
 import {compareHikePaths} from '../src/analysis/phase2-rate-hike-study.mjs';
 test('same observed-session anchor, partial path, elapsed cut and same cohort median',()=>{const r=reviewHikeCases(p([e('a',10),e('b',50),e('c',95)]),opts);const a=r.cases[0];assert.equal(a.path.find(x=>x.offset===0).returnPct,0);assert.equal(a.path.find(x=>x.offset===1).date,d(10));assert.ok(Math.abs(a.path.find(x=>x.offset===1).returnPct+20)<1e-8);const c=compareHikePaths(r,{ids:['a','b','c'],elapsed:3});assert.ok(c.paths.every(x=>x.points.every(p=>p.offset<=3)));assert.equal(c.distribution.find(x=>x.offset===0).median,0);assert.equal(c.distribution.find(x=>x.offset===3).n,3);const longer=compareHikePaths(r,{ids:['a','b','c']});assert.equal(longer.distribution.find(x=>x.offset===20).n,2);assert.equal(longer.distribution.find(x=>x.offset===20).median,null);assert.equal(longer.independentSample,false);assert.throws(()=>compareHikePaths(r,{ids:['a','a']}));});
+
+import {currentHikeComparisonPath} from '../src/analysis/phase2-rate-hike-study.mjs';
+test('current declared anchor uses latest available prefix, normalized to zero and actual elapsed',()=>{
+ const a=currentHikeComparisonPath(rows,{anchor:d(80),asOf:d(95)+'T20:00:00Z'});
+ assert.equal(a.actualElapsed,14);assert.equal(a.elapsed,14);assert.equal(a.through,d(94));assert.equal(a.points.find(p=>p.offset===0).returnPct,0);assert.equal(a.points.at(-1).offset,14);
+ assert.deepEqual(a,currentHikeComparisonPath(rows.slice(0,95),{anchor:d(80),asOf:d(95)+'T20:00:00Z'}));
+ const r=reviewHikeCases(p([e('a',10),e('b',50)]),opts),c=compareHikePaths(r,{ids:['a','b'],elapsed:a.elapsed});assert.ok(c.paths.every(z=>z.points.every(x=>x.offset<=a.elapsed)));assert.equal(a.policyEventVerified,false);
+});
+test('current anchor must exist in latest uninterrupted observed segment and cap 60',()=>{
+ const gap=rows.map((x,i)=>i===70?{...x,close:null}:x);assert.throws(()=>currentHikeComparisonPath(gap,{anchor:d(60),asOf:opts.asOf}));assert.throws(()=>currentHikeComparisonPath(rows,{anchor:d(105),asOf:opts.asOf}));
+ const a=currentHikeComparisonPath(rows,{anchor:d(10),asOf:opts.asOf});assert.equal(a.elapsed,60);assert.equal(a.actualElapsed,89);assert.equal(a.through,d(70));assert.equal(a.latest,d(99));
+ assert.throws(()=>currentHikeComparisonPath(rows.map((x,i)=>i===99?{...x,close:null}:x),{anchor:d(90),asOf:opts.asOf}));
+});

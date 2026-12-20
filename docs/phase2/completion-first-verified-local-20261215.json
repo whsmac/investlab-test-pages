@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "a739731b20aaa81ad03d17b4b91861c6290a6323",
+  "verifiedDevHead": "e9e6b0cf6fc9b297acdbe11701556971fe7d1eff",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7594,6 +7594,56 @@
       "remaining": [
         "Actual original rights-permitted NDX/TQQQ prices, official trading sessions, first availability, adjustment factors, actual fees/tracking/volatility attribution and independent empirical performance; personal read-only held, actual user and operational acceptance pending."
       ]
+    },
+    {
+      "id": "23-220",
+      "stage": "D3",
+      "original": "인상 전후 주가 패턴과 추가 낙폭 비교; 상세조건: NDX/SPX 인상 전후 5·10·20·60거래일 수익률, 고점 대비 낙폭, 인상 기준점 대비 최저 및 MDD, 20·60·120·200·240일선, 거래량(가용 시) 비교; 현재 구간과 동일 경과시점 정렬; 현재 이후 실제값 미확정",
+      "scope": "Local exact declared current price-date anchor and last uninterrupted observed prefix, same elapsed comparison against selected historical hike paths, separate current curve excluded from historical median, declared volume context; prior historical return/MDD and moving averages preserved.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-rate-hike-study.mjs",
+          "blob": "a3235eae4d4443bc585ff4ab9ddd09a37ac20def"
+        },
+        {
+          "path": "src/ui/phase2-rate-hike-study-panel.mjs",
+          "blob": "26ebbaeab0a7ed1dc2232fcb71216aa232c01a53"
+        },
+        {
+          "path": "src/ui/phase2-hike-comparison-panel.mjs",
+          "blob": "333324882ab04f3cdf676458cbf2b52295ced770"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "366d11f421603e80bba8d26477c9ebe31ef63fa3"
+        },
+        {
+          "path": "tests/phase2-rate-hike-study.test.mjs",
+          "blob": "e16f719943e668f4fa221af54a994768231d3838"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "82d4382448e659e7c4611caacd590decc2f09cc7"
+        },
+        {
+          "path": "docs/phase2/research/residual-874-current-hike-alignment-20261221.md",
+          "blob": "1b1316b6fa1e0063447090f07655c0fd7bcebdc9"
+        }
+      ],
+      "ci": {
+        "runId": 50690343160,
+        "jobId": 156415936128,
+        "test": "Local unit 6/6; exact candidate unit and focused Chromium test (3 viewports) steps success; non-affected browser cases deliberately filtered",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual current policy anchor and rights permitted source prices/volumes, official trading calendar and FOMC coverage, point-in-time original source validation, independent empirical comparisons and actual user/operational acceptance."
+      ]
     }
   ],
   "pending": [
@@ -7626,12 +7676,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 167,
+    "developmentCompletionVerified": 168,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 167,
+      "A": 168,
       "B": 145,
-      "C": 175,
+      "C": 174,
       "D": 48
     }
   },
