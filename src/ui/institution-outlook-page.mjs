@@ -7,7 +7,8 @@ import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs'
 import {drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {publicationEventDaySpan} from '../analysis/phase2-institution-publication-event-axis.mjs';
 import {showExpandedCandidatePopup} from './expanded-candidate-history-overlay.mjs';
-import {renderInstitutionTimeline,clearInstitutionTimeline,configureInstitutionPublicationEvents,clearInstitutionExpandedReferences} from './phase2-institution-target-timeline-panel.mjs';
+import {renderInstitutionTimeline,clearInstitutionTimeline,configureInstitutionPublicationEvents,clearInstitutionExpandedReferences,renderInstitutionRevisionSelection} from './phase2-institution-target-timeline-panel.mjs';
+import {PRIORITY_GROUPS} from '../analysis/phase2-institution-registry.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
 import {buildInstitutionHistory,buildInstitutionPerformanceSummary,buildInstitutionEventResearch,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
@@ -62,7 +63,7 @@ function show(resetTarget=false){
  }
  const targetMode=opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target',publicContext={ticker:opts.ticker,base:opts.asOf.slice(0,10),cutoff:opts.asOf,since:since??'',months:Number($('institutionPublicationMonths').value),unit:opts.unit,mode:targetMode?'target':'history',target:$('institutionTarget').value,selectedTarget:'',published:''};
  const setPublicPoint=p=>setResearchComposeSelection('14',p?{...publicContext,selectedTarget:p.target,published:p.publishedAt}:publicContext);
- if(targetMode)renderInstitutionTimeline(records,{asOf:opts.asOf,ticker:opts.ticker,target:$('institutionTarget').value,since,observations:actualRows},{reset:resetTarget,onDetail:setPublicPoint});else clearInstitutionTimeline();
+ if(targetMode)renderInstitutionTimeline(records,{asOf:opts.asOf,ticker:opts.ticker,target:$('institutionTarget').value,since,observations:actualRows},{reset:resetTarget,onDetail:setPublicPoint});else clearInstitutionTimeline({preserveSelection:true});
  $('institutionHistoryRows').hidden=opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target';
  renderHistory(opts);setPublicPoint(null);
 }
@@ -75,15 +76,26 @@ const roles={'first-supplied':'확보 자료 중 최초','revision':'수정 이�
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const svg=(tag,attrs={},value)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
 function publicationSince(asOf){return institutionPublicationSince(asOf,Number($('institutionPublicationMonths').value))||null;}
-function renderHistory(opts){
+function renderHistory(opts,page=0){
  const root=$('institutionHistoryRows');root.replaceChildren();
  const since=publicationSince(opts.asOf);
  const r=buildInstitutionHistory(records,{...opts,target:$('institutionTarget').value,since,observations:actualRows});
  // Publication dates are not market event times. Keep a separate date-only strip.
- const visibleHistories=r.histories.slice(0,20),publicationDays=visibleHistories.flatMap(h=>h.entries.filter(e=>e.visible&&typeof e.record.value==='number').map(e=>new Date(Date.parse(e.record.publishedAt)).toISOString().slice(0,10))).sort();
+ const selectionEnabled=select.value==='comparison'&&!root.hidden;
+ let selectedHistories=r.histories;
+ if(selectionEnabled){
+  const priority=g=>{const i=PRIORITY_GROUPS.indexOf(g);return i<0?PRIORITY_GROUPS.length:i;};
+  const groups=[...new Set(r.histories.map(h=>h.groupId))].sort((a,b)=>priority(a)-priority(b)||a.localeCompare(b));
+  const names=new Map(groups.map(g=>{const names=[...new Set(r.histories.filter(h=>h.groupId===g).map(h=>h.institution))];return [g,names.length===1?names[0]:g];}));
+  const chosen=renderInstitutionRevisionSelection(root,{ticker:opts.ticker,groups,names,onChange:()=>renderHistory(opts)});
+  selectedHistories=r.histories.filter(h=>chosen.includes(h.groupId));
+ }
+ const pages=Math.max(1,Math.ceil(selectedHistories.length/20)),currentPage=Math.max(0,Math.min(page,pages-1));
+ const visibleHistories=selectedHistories.slice(currentPage*20,currentPage*20+20),publicationDays=visibleHistories.flatMap(h=>h.entries.filter(e=>e.visible&&typeof e.record.value==='number').map(e=>new Date(Date.parse(e.record.publishedAt)).toISOString().slice(0,10))).sort();
  const publicationEventEnabled=!root.hidden&&['comparison','performance'].includes(select.value)&&publicationDays.length>0;
  let publicationEvents=[],selectPublicationEvent=null,publicationExpandedProject=null;const revisionMarkerRefreshers=new Map();
  if(publicationEventEnabled){const today=new Date(opts.asOf).toISOString().slice(0,10),cutoff=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);const rows=actualRows.filter(o=>o.date>=publicationDays[0]&&o.date<=publicationDays.at(-1)&&o.date<=cutoff).slice().sort((a,b)=>a.date.localeCompare(b.date));configureInstitutionPublicationEvents({ticker:opts.ticker,rows,cutoff,expandedRows:actualRows,onChange:(events,selectEvent)=>{publicationEvents=events;selectPublicationEvent=selectEvent;for(const refresh of revisionMarkerRefreshers.values())refresh();},onExpandedChange:project=>{publicationExpandedProject=project;for(const refresh of revisionMarkerRefreshers.values())refresh();}});}
+ if(selectionEnabled&&!publicationEventEnabled)clearInstitutionTimeline({preserveSelection:true});
  line(root,'p','조회 대상 '+r.histories.length+'개 전망 이력 · 확보 금융그룹 '+r.suppliedGroupCount+'개 · 독립 검증 0개. 발표기간 이전 최초 기록도 보존합니다.');
  if(select.value==='performance'&&opts.unit==='index_points'){
   const summary=buildInstitutionPerformanceSummary(r,actualRows,{asOf:opts.asOf});
@@ -101,8 +113,10 @@ function renderHistory(opts){
   renderEvidenceReadiness(root,opts,since);
  }
  if(!r.histories.length){line(root,'p','조회 조건에 해당하는 확보자료 없음');return;}
- for(const h of r.histories.slice(0,20)){
-  const a=document.createElement('article');a.className='claim';line(a,'h3',h.institution+' · '+h.target+' ('+h.precision+') · '+h.scenario);
+ if(selectionEnabled&&!selectedHistories.length){line(root,'p','선택한 기관 전망 없음 · 등록 자료와 전체 비교 통계 유지');return;}
+ if(selectionEnabled&&pages>1){const controls=line(root,'div','');controls.className='buttons';const prev=line(controls,'button','이전 이력');prev.type='button';prev.id='irPrevPage';prev.disabled=currentPage===0;prev.onclick=()=>renderHistory(opts,currentPage-1);line(controls,'span',(currentPage+1)+'/'+pages+' 페이지 · 선택 이력 '+selectedHistories.length+'개');const next=line(controls,'button','다음 이력');next.type='button';next.id='irNextPage';next.disabled=currentPage===pages-1;next.onclick=()=>renderHistory(opts,currentPage+1);}
+ for(const h of visibleHistories){
+  const a=document.createElement('article');a.className='claim';a.dataset.revisionGroup=h.groupId;line(a,'h3',h.institution+' · '+h.target+' ('+h.precision+') · '+h.scenario);
   const visible=h.entries.filter(e=>e.visible),numeric=visible.filter(e=>typeof e.record.value==='number');
   if(numeric.length){
    // One point per supplied numeric publication; x is publication time, never future price path.
@@ -143,7 +157,7 @@ function renderHistory(opts){
   for(const e of visible){const d=e.record;line(a,'p',roles[e.role]+' · '+d.publishedAt+' · '+(typeof d.value==='number'?fmt(d.value):d.value)+(d.unit==='return_pct'?'%':d.unit==='index_points'?' 포인트':'')+' · 직전 변경 '+(e.change===null?'미확인':fmt(e.change)+(e.changeUnit==='percentage-points'?'%p':' 포인트'))+(e.ambiguous?' · 동시 발표 확인 필요':''));line(a,'p',outcomeLabels[e.outcomeStatus]+(e.actualValue!==null?' · 실제 입력값 '+fmt(e.actualValue)+' · 오차(전망-관측) '+fmt(e.error)+(d.unit==='return_pct'?'%p':' 포인트'):''));line(a,'p','원본: '+d.sourceTitle+' · '+d.sourceUrl);}
   root.append(a);
  }
- if(r.histories.length>20)line(root,'p','상위 20개 이력만 표시합니다. 목표시점과 발표기간을 좁혀 나머지를 조회하세요.');
+ if(!selectionEnabled&&r.histories.length>20)line(root,'p','상위 20개 이력만 표시합니다. 목표시점과 발표기간을 좁혀 나머지를 조회하세요.');
 }
 function clearActual(){clearInstitutionExpandedReferences();++actualEpoch;actualRows=[];actualSource='';$('institutionActualFile').value='';$('institutionActualStatus').textContent='비교용 종가 미연결';show();}
 $('institutionActualConsent').onchange=()=>{if(!$('institutionActualConsent').checked)clearActual();};
