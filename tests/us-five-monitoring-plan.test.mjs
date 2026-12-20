@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parseQuotedCsv, requirementTextFingerprint, APPROVED_BASELINE_SHA256} from '../scripts/audit-phase2-requirements.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const m=JSON.parse(read('docs/phase2/us-five-monitoring-requirements-20261220.json'));
+const trace=read('docs/phase2/requirements-traceability.csv');
+const q=parseQuotedCsv(read('docs/phase2/completion-first-acceleration-queue-20261218.csv')).slice(1);
+const ledger=JSON.parse(read('docs/phase2/completion-first-verified-local-20261215.json'));
+const core=read('src/analysis/phase2-core-indicators.mjs');
+const rows=parseQuotedCsv(trace).slice(1);
+const plan=read('docs/phase2/us-five-monitoring-development-plan-20261220.md');
+test('approved 587 IDs/text and exact queue coverage remain intact',()=>{
+ assert.equal(rows.length,587);
+ assert.equal(requirementTextFingerprint(trace),APPROVED_BASELINE_SHA256);
+ assert.equal(m.baseline.textFingerprint,APPROVED_BASELINE_SHA256);
+ assert.equal(new Set(rows.map(r=>r[0])).size,587);
+ assert.deepEqual(q.map(r=>r[1]).sort(),rows.map(r=>r[0]).sort());
+ assert.equal(ledger.counts.canonical.total,587);
+ assert.equal(ledger.counts.developmentCompletionVerified,ledger.verified.length);
+ assert.equal(ledger.counts.operationalAcceptanceVerified,0);
+ assert.equal(ledger.authorization.newCollection,false);
+ for(const key of ['model','db','actualOperations','op57'])assert.equal(ledger.authorization[key],false);
+});
+test('five separately tracked US metrics; original 40 registry unmodified',()=>{
+ assert.deepEqual(m.requirements.map(x=>x.id),['US-MON-01','US-MON-02','US-MON-03','US-MON-04','US-MON-05']);
+ assert.deepEqual(m.requirements.map(x=>x.frequency),['daily','monthly','daily','monthly','source-specific']);
+ assert.deepEqual(m.requirements.map(x=>x.coreId),['I13','I01','I10','I25',null]);
+ const registry=core.match(/export const CORE_INDICATORS=freezeRows\((\[[\s\S]+?\])\);/);
+ assert.ok(registry);
+ const coreRows=JSON.parse(registry[1]); assert.equal(coreRows.length,40);
+ assert.equal(coreRows.find(x=>x.id==='I13').source,'FRED · BAMLH0A0HYM2');
+ assert.equal(coreRows.find(x=>x.id==='I01').source,'FRED · M2SL');
+ assert.equal(coreRows.find(x=>x.id==='I10').source,'FRED · VIXCLS');
+ assert.equal(coreRows.find(x=>x.id==='I25').source,'FINRA');
+ assert.equal(m.baseline.existingStrengthened,4); assert.equal(m.baseline.newExplicitScope,1);
+ for(const r of m.requirements){
+  assert.equal(r.country,'US'); assert.ok(r.source.url.startsWith('https://'));
+  assert.equal(r.developmentComplete,false);assert.equal(r.operationalAccepted,false);
+  assert.equal(r.status,'planned-not-verified');
+  for(const k of ['definition','publicationLag','rights','use','acceptance','approval'])assert.ok(r[k]);
+  for(const id of r.baselineLinks)assert.ok(rows.some(row=>row[0]===id),id);
+ }
+ assert.equal(m.validation.registerCompleted,0);
+});
+test('as-of contract, source-specific institutional interpretation, hold and no morning report',()=>{
+ for(const key of ['observationStart','observationEnd','publishedAt','publishedAtPrecision','sourceTimezone','collectedAt','verifiedAvailableAt','sourceProvider','seriesId','sourceUrl','evidenceRef','vintageId','isRevision','supersedesVintageId','rightsStatus'])assert.ok(m.pointInTime.requiredFields.includes(key));
+ assert.match(m.pointInTime.historicalRule,/max\(publishedAt, verifiedAvailableAt\) <= decisionAt/);
+ assert.match(m.pointInTime.operationalRule,/max\(publishedAt, verifiedAvailableAt, collectedAt\) <= decisionAt/);
+ assert.equal(m.hold.A05,'hold');assert.equal(m.hold.A10,'hold');
+ assert.equal(m.hold.A05toA15,'hold');assert.equal(m.hold.OP01to57,'hold');
+ for(const k of ['actualCollection','recurringCollection','actualModelApplication','operationalChanges','morningReport'])assert.equal(m.hold[k],false);
+ for(const k of ['actualDataCollected','actualDataResearchPerformed','implementationVerified'])assert.equal(m.validation[k],false);
+ const ins=m.requirements[4].source.candidates;
+ assert.deepEqual(ins.map(x=>x.frequency),['quarterly','weekly','quarterly','weekly','delayed-weekly','daily-candidate-unverified']);
+ assert.match(m.requirements[2].rights,/cboe-source-rights-review-20261215/);
+ assert.match(plan,/매일 아침 보고 기능 추가 없음/);
+ assert.ok(read('docs/phase2/integrated-development-plan-20261213.md').includes('us-five-monitoring-requirements-20261220.json'));
+});

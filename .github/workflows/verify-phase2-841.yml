@@ -1,0 +1,15 @@
+name: Verify phase2 841 US five monitoring plan
+on:
+  push:
+    branches: ['verify/phase2-residual-841-us-five-monitoring-plan-20261220']
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/us-five-monitoring-plan.test.mjs

@@ -1,0 +1,255 @@
+{
+  "format": "INVESTLAB_US_FIVE_MONITORING_PLAN_V1",
+  "asOf": "2026-12-20",
+  "direction": "Hansuk 2026-12-20: 미국 5개 지표 필수 수집·모니터링 및 예측/분석 활용(권리·승인·검증 조건부); 매일 아침 보고 추가 안 함",
+  "baseline": {
+    "total": 587,
+    "traceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
+    "textFingerprint": "d8b4099846e985be05c2296fa97c7e509795ae5fa257d79c4af9e39ec5f94d04",
+    "baseHead": "a4a114b4ab86dc1b5c36a4ed330234248729ac1a",
+    "developmentComplete": 150,
+    "operationalAccepted": 0,
+    "existingCoreCount": 40,
+    "registerCount": 5,
+    "existingStrengthened": 4,
+    "newExplicitScope": 1,
+    "counting": "별도 보완 추적; 기존 587개/40개 원문과 분모 불변; 중복 완료 집계 금지. 향후 기준선 변경은 별도 명시 승인·감사 필요."
+  },
+  "hold": {
+    "A05": "hold",
+    "A10": "hold",
+    "A05toA15": "hold",
+    "OP01to57": "hold",
+    "actualCollection": false,
+    "recurringCollection": false,
+    "actualModelApplication": false,
+    "operationalChanges": false,
+    "morningReport": false
+  },
+  "period": {
+    "earliest": "2000-01-01",
+    "priority": "recent-3-years",
+    "existingMaterialsFirst": true
+  },
+  "pointInTime": {
+    "requiredFields": [
+      "observationStart",
+      "observationEnd",
+      "publishedAt",
+      "publishedAtPrecision",
+      "sourceTimezone",
+      "collectedAt",
+      "verifiedAvailableAt",
+      "sourceProvider",
+      "seriesId",
+      "sourceUrl",
+      "evidenceRef",
+      "vintageId",
+      "isRevision",
+      "supersedesVintageId",
+      "unit",
+      "frequency",
+      "rightsStatus",
+      "qualityStatus"
+    ],
+    "historicalRule": "max(publishedAt, verifiedAvailableAt) <= decisionAt; both backed by independent evidence of actual public availability. Never infer from observation date, schedule, or today's revised vintage.",
+    "operationalRule": "max(publishedAt, verifiedAvailableAt, collectedAt) <= decisionAt; rights and approval gates also required.",
+    "unknownTime": "Reliable date-only evidence: conservatively use end of source-zone public date, label precision and exclude earlier decisions. Unknown date or availability: block historical as-of use.",
+    "revisions": "Select only latest vintage already available at decisionAt; keep original and amended versions; never replace earlier history retroactively.",
+    "display": "No invented daily values, linear interpolation or future bridging; last disclosed value may be displayed with original period, disclosure, age and stale/missing/conflict labels only; no fake daily flows.",
+    "existingEvidence": "Current revised-only data is descriptive, not point-in-time validated. Cboe existing narrow rights supersede generic rules."
+  },
+  "requirements": [
+    {
+      "id": "US-MON-01",
+      "name": "미국 하이일드 스프레드",
+      "country": "US",
+      "coreId": "I13",
+      "classification": "existing-strengthened",
+      "baselineLinks": [
+        "14-2",
+        "23-221",
+        "23-233"
+      ],
+      "frequency": "daily",
+      "definition": "ICE BofA US High Yield Index 옵션조정 스프레드(OAS): 미국 투기등급 회사채와 미 국채 곡선 대비 옵션 조정 수익률 격차. %p, bp는 ×100.",
+      "source": {
+        "primary": "FRED BAMLH0A0HYM2 (ICE Data Indices)",
+        "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+        "terms": "https://fred.stlouisfed.org/legal/"
+      },
+      "publicationLag": "영업일 기준 일별 종가 관측; 공표는 다음 영업일일 수 있으며 실제 최초 게시·정정 시각 확인 전 당일 가용 처리 금지. 2026-04 이후 FRED 제공 기간 최근 3년 제한 공지.",
+      "rights": "ICE/FRED 자료별 권리 확인. 제한적 내부 사용, 재배포·제품화 금지; 저장·가공까지 허용인지 확인 전 보류. 무료 여부와 사용 허락 별개.",
+      "use": "신용 스트레스 확대·축소, 변화속도·지속성, 과거 분포와 비교; D3/D4/D5/D7의 위험 가설, 가격 기준 대비 증분 기여 검증.",
+      "acceptance": "공표시각, 영업일 누락, 단위 변환, 수정본 및 권리 확인; 합법 자료와 시점별 독립 검증 전 미완료.",
+      "approval": "A-05/HY: 권리 확인 후 해당 1개 시리즈 1회, 최근 3년 제공 범위만; 신규 유료 장기 자료·반복 수집 제외.",
+      "status": "planned-not-verified",
+      "developmentComplete": false,
+      "operationalAccepted": false
+    },
+    {
+      "id": "US-MON-02",
+      "name": "미국 M2",
+      "country": "US",
+      "coreId": "I01",
+      "classification": "existing-strengthened",
+      "baselineLinks": [
+        "14-2",
+        "23-221",
+        "23-233"
+      ],
+      "frequency": "monthly",
+      "definition": "미국 M2 통화량: M1 + 소액 정기예금 + 개인용 머니마켓펀드 등 H.6 정의, FRED M2SL 계절조정 월평균 잔액(십억 USD).",
+      "source": {
+        "primary": "Federal Reserve H.6 / FRED M2SL",
+        "url": "https://www.federalreserve.gov/releases/h6/",
+        "seriesUrl": "https://fred.stlouisfed.org/series/M2SL",
+        "vintageUrl": "https://fred.stlouisfed.org/docs/api/fred/alfred.html"
+      },
+      "publicationLag": "통상 넷째 화요일 13:00 ET 월간 발표(변경·휴일 가능), 전월 기준 약 3~4주 시차. ALFRED vintage 일자만으로 장중 시각 단정 금지.",
+      "rights": "A-01 기존 적법 확보 M2 자료 우선; 자료별 공표본·수정 이력·출처 조건 확인. 공공 접근이 무제한 이용 허가는 아님.",
+      "use": "월별 유동성 변화(MoM/YoY), 긴축·완화 국면 및 중장기 시나리오; 공표 지연 반영, 신호 중복·구조변경 검증.",
+      "acceptance": "기존 파일 가용성/권리 및 vintage 입증, 공표 전·후 테스트; 최신 수정본만 있으면 기술통계에 한정.",
+      "approval": "A-05/M2 보완: 기존 자료 불충분할 때만 H.6 원발표 또는 M2SL ALFRED 최근 36개 월별 발표/vintage 1회 범위 별도 승인.",
+      "status": "planned-not-verified",
+      "developmentComplete": false,
+      "operationalAccepted": false
+    },
+    {
+      "id": "US-MON-03",
+      "name": "공포지수(VIX)",
+      "country": "US",
+      "coreId": "I10",
+      "classification": "existing-strengthened",
+      "baselineLinks": [
+        "14",
+        "14-2",
+        "23-221",
+        "23-233"
+      ],
+      "frequency": "daily",
+      "definition": "Cboe VIX: S&P 500 옵션이 내재하는 향후 30일 기대 변동성의 연율화 지수. 방향 예측 아님.",
+      "source": {
+        "primary": "Cboe VIX Historical Data / FRED VIXCLS (기존 원문)",
+        "url": "https://www.cboe.com/tradable_products/vix/vix_historical_data",
+        "seriesUrl": "https://fred.stlouisfed.org/series/VIXCLS",
+        "terms": "https://www.cboe.com/terms/",
+        "useOfContent": "https://www.cboe.com/use-of-content/"
+      },
+      "publicationLag": "미국 거래일 일별 종가; 공급자 마감/실제 게시·수정 시차 확인. 관측일을 공표시각으로 간주하지 않음.",
+      "rights": "docs/phase2/cboe-source-rights-review-20261215.json 엄수: 기존 개인 단일 보유 VIX/VXN만 오프라인 비상업적 독립 메모리 내 기술적 검토. 원자료/파생값 외부저장·전송/재배포, 교차출처 대조·수정, 모델·경보·실운영, 상품·파생지수/상품 금지. FRED VIXCLS 신규 사용 미승인. VXN은 기존 보조지표이지 이 다섯 지표의 추가 항목 아님.",
+      "use": "장기 설계상 변동성 국면·급변·지속성의 설명 및 예측 기여 가설. 현재 A-01에서는 독립 기술적 검토만; 다지표 결합·특징 생성/백테스트·모델 적용은 권리 확대 및 별도 승인 전 금지.",
+      "acceptance": "기존 제한을 넘는 분석·저장·자동수집 없이 권리 gate 검증; 예측 기여 실증은 권리 확대와 승인 후에만.",
+      "approval": "A-05/VIX 보류: 신규 수집 요청 전 사용권 확대 확인. HANSUK 별도 승인 후 Cboe 또는 FRED 중 1개 정식 적법 경로·최근 3년 1회만 별도 제안. 현재 신규 수집 없음.",
+      "status": "planned-not-verified",
+      "developmentComplete": false,
+      "operationalAccepted": false
+    },
+    {
+      "id": "US-MON-04",
+      "name": "미국 신용잔고(margin debt)",
+      "country": "US",
+      "coreId": "I25",
+      "classification": "existing-strengthened",
+      "baselineLinks": [
+        "14-2",
+        "23-221"
+      ],
+      "frequency": "monthly",
+      "definition": "FINRA Rule 4521(d) 증권 신용계좌 고객 차변 잔액 합계, 마지막 영업일 결제일 기준(백만 USD).",
+      "source": {
+        "primary": "FINRA Margin Statistics",
+        "url": "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics",
+        "terms": "https://www.finra.org/terms-use"
+      },
+      "publicationLag": "월별, 기준월 후 대체로 다음 달 셋째 주. 실제 공표시각·변경 확인. 2010-02 이전 별도 NYSE/FINRA 집계 체계와 2021 전후 보고조건 확인.",
+      "rights": "공개 표/Excel 원천의 저장·가공·이용조건 사전 확인; 새 파일 및 자동 접근 보류.",
+      "use": "신용 레버리지 축적·축소 및 변화율; 가격·신용 스트레스 해석 보조, 구조 단절·경기 국면·선행성 별도 검증.",
+      "acceptance": "단위/말일/공표일/결측/수정 검증; 제도 변화 전후 구분 및 당시 가용성 확인; 일별 잔고로 가공 금지.",
+      "approval": "A-05/FINRA: 공식 단일 Excel/표 1회, 최근 36개월 우선. 원천이 전체 파일만 제공하면 불가피한 수신 범위를 승인안에 명시, 2000년 이전 분석 제외; 무단 재배포 금지.",
+      "status": "planned-not-verified",
+      "developmentComplete": false,
+      "operationalAccepted": false
+    },
+    {
+      "id": "US-MON-05",
+      "name": "미국 기관 매수도 현황",
+      "country": "US",
+      "coreId": null,
+      "classification": "new-explicit-scope",
+      "baselineLinks": [
+        "17",
+        "21",
+        "27",
+        "14-2",
+        "23-221"
+      ],
+      "frequency": "source-specific",
+      "definition": "미국 기관의 매수·매도 또는 적법한 대체 수급 근거를 자료 종류별로 표시. 실제 순매수액과 공시 보유변화, 선물 포지션, 펀드 유출입을 절대 동일시하지 않는다.",
+      "source": {
+        "primary": "SEC EDGAR Form 13F (분기 보유변화 후보)",
+        "url": "https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f",
+        "candidates": [
+          {
+            "name": "SEC 13F",
+            "frequency": "quarterly",
+            "url": "https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f",
+            "lag": "분기말 이후 최대 통상 45일 제출기한; 실제 공시 acceptance·수정/지연 확인",
+            "limit": "보고 대상 기관의 특정 롱 보유, 숏·비대상 자산 제외; 주식 수 변화는 실제 매매·금액·일별 흐름 아님."
+          },
+          {
+            "name": "CFTC TFF/COT",
+            "frequency": "weekly",
+            "url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
+            "lag": "화요일 기준, 보통 금요일 15:30 ET 공개(휴일 변동)",
+            "limit": "ES/NQ 선물 asset manager/institutional 순포지션 및 변동; 현물 기관 매수도 아님, 분류 변화 검토."
+          },
+          {
+            "name": "Federal Reserve Z.1",
+            "frequency": "quarterly",
+            "url": "https://www.federalreserve.gov/releases/z1/",
+            "lag": "분기 종료 약 10주 후",
+            "limit": "부문별 주식 거래흐름/잔액 구분; 기관 범위·거래계열 정의 확인."
+          },
+          {
+            "name": "ICI fund flows",
+            "frequency": "weekly",
+            "url": "https://www.ici.org/research/stats/combined_flows",
+            "lag": "통상 기준 주 다음 주 추정, 월별 실제 자료 별도",
+            "limit": "혼합 개인/기관 펀드 설정·환매 추정치, 주식 실제 기관 매수/매도 아님."
+          },
+          {
+            "name": "FINRA OTC transparency",
+            "frequency": "delayed-weekly",
+            "url": "https://www.finra.org/filing-reporting/otc-transparency",
+            "lag": "등급별 지연 주간 거래량",
+            "limit": "총 거래량이지 매수/매도 방향과 기관 신원 아님; 순매수 지표로 채택하지 않음."
+          },
+          {
+            "name": "Licensed institutional transaction feed",
+            "frequency": "daily-candidate-unverified",
+            "url": "https://www.nyse.com/data-products",
+            "lag": "계약·상품별 별도 확인",
+            "limit": "일별 포괄적 무료 공개 원천 확인되지 않음. 거래소 일반 거래자료만으로 기관 식별 불가; 유료 계약/접근 금지."
+          }
+        ]
+      },
+      "publicationLag": "원천별 주간/분기 지연; 현재 일별 실제 전체 기관 매수·매도 공개 원천은 확인되지 않음.",
+      "rights": "SEC 접근 정책/공시 자료별 이용조건, CFTC·Fed·ICI 각각 권리 확인. 비공개/유료/자격증명/실제 계정 접근 금지.",
+      "use": "D6 기관 현황과 D3/D4/D5/D7의 수급 가설에 원천별 계열을 분리 연계; 일별 수치 미확보 상태 명시, 성과 비교와 중복 위험 검증.",
+      "acceptance": "13F 제출 실제 공개시각, 수정·분할·공동 의결/재량 중복·누락 검증; 각 proxy 명시; 실제 일별 기관 거래로 표시 금지. 최종 범위·측정치 검증 및 승인 없으면 미완료.",
+      "approval": "A-05/기관: 기존 보유 공시 우선. 새 13F는 Hansuk이 기관 명단(예정 1~5개)과 최근 12분기 내 원공시·수정 범위를 승인한 뒤 1회; CFTC는 ES/NQ TFF 두 계약 최근 3년 1회 별도 선택; Z.1/ICI/유료 원천은 초기 제외, 별도 범위 제안.",
+      "status": "planned-not-verified",
+      "developmentComplete": false,
+      "operationalAccepted": false
+    }
+  ],
+  "validation": {
+    "planOnly": true,
+    "sourceMetadataOnly": true,
+    "actualDataCollected": false,
+    "actualDataResearchPerformed": false,
+    "implementationVerified": false,
+    "registerCompleted": 0
+  }
+}
