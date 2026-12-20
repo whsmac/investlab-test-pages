@@ -1,17 +1,18 @@
 // 843: display official repository planning/inventory metadata only. No live values,
 // transport, timer, model, alert or report generation. No personal-file reads.
-import {US_MONITOR_IDS,US_MONITOR_ROUTES} from '../analysis/phase2-us-five-monitoring.mjs';
+import {US_MONITOR_IDS,US_MONITOR_ROUTES,INSTITUTION_SOURCE_SELECTION} from '../analysis/phase2-us-five-monitoring.mjs';
 const metrics=Object.freeze([
  ['미국 하이일드 스프레드','ICE/FRED BAMLH0A0HYM2','일별','신용 스트레스와 변화 속도','FRED/ICE 개발 목적 이용권 미확인'],
  ['미국 M2','Fed H.6 / ALFRED M2SL','월별','유동성 변화와 중장기 국면','기존 자료 확인 대기'],
  ['공포지수(VIX)','Cboe / 기존 FRED 등록 경로','일별','변동성 국면 (방향 예측 아님)','기존 개인 오프라인 범위만'],
  ['미국 신용잔고 (margin debt)','FINRA','월별','레버리지 축적·축소','자료·이용권 확인 대기'],
- ['미국 기관 매수도 현황','SEC 13F / CFTC TFF 후보','분기 / TFF 기존 주간·현재 주 2회','공시 보유변화와 선물 순포지션 분리','일별 실제 기관 순매수 미확보']
+ ['미국 기관 매수도 현황','CFTC TFF ES·NQ (Futures Only)','기존 주간·현재 주 2회','자산운용사/기관 선물 순포지션 변화 (현물 순매수 아님)','일별 실제 기관 순매수 미확보']
 ]);
 const routesById=id=>Object.values(US_MONITOR_ROUTES).filter(r=>r.metric===id);
 export function fiveMonitorReadiness(plan,inventory,approval=null){
- const p=plan?.requirements;
- const planValid=plan?.format==='INVESTLAB_US_FIVE_MONITORING_PLAN_V1'&&Array.isArray(p)&&p.length===5&&p.every((r,i)=>r.id===US_MONITOR_IDS[i]&&r.country==='US'&&r.developmentComplete===false&&r.operationalAccepted===false)&&plan.hold?.A05==='hold'&&plan.hold?.A10==='hold'&&plan.hold?.morningReport===false;
+ const p=plan?.requirements,d=plan?.institutionSourceDecision;
+ const institutionDecisionValid=d?.choice===INSTITUTION_SOURCE_SELECTION.choice&&d.routeIds?.join('|')===INSTITUTION_SOURCE_SELECTION.routeIds.join('|')&&d.excluded13F===true&&d.newCollectionAuthorized===false&&d.recurringCollectionAuthorized===false;
+ const planValid=institutionDecisionValid&&plan?.format==='INVESTLAB_US_FIVE_MONITORING_PLAN_V1'&&Array.isArray(p)&&p.length===5&&p.every((r,i)=>r.id===US_MONITOR_IDS[i]&&r.country==='US'&&r.developmentComplete===false&&r.operationalAccepted===false)&&plan.hold?.A05==='hold'&&plan.hold?.A10==='hold'&&plan.hold?.morningReport===false;
  const m=inventory?.m2,v=inventory?.volatility,h=m?.directH6,fin=inventory?.finra,tff=inventory?.tff;
  const isCount=n=>Number.isSafeInteger(n)&&n>=0;
  const isDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -21,12 +22,12 @@ export function fiveMonitorReadiness(plan,inventory,approval=null){
  const a=approval?.scope,closed=approval?.format==='INVESTLAB_US_FIVE_ONE_TIME_APPROVAL_V1'&&approval.asOf==='2026-12-20'&&approval.oneTimeOnly===true&&approval.state==='consumed-closed-no-reuse'&&approval.futureCollectionAuthorized===false&&approval.rawFinancialValuesInGitHub===false&&approval.actualPointInTimeResearch===false&&approval.hold?.recurringCollection===false&&approval.hold?.actualModel===false&&Array.isArray(a)&&a.length===5&&a.map(x=>x.id).join('|')==='A05-845-H6|A05-845-CFTC|A05-845-HY|A05-845-FINRA|A05-845-13F'&&a.every(x=>x.modelEligible===false)&&a[0].documentCount===36&&Array.isArray(a[0].documentReleaseDates)&&a[0].documentReleaseDates.length===36&&new Set(a[0].documentReleaseDates).size===36&&a[0].documentReleaseDates.every(isDate)&&a[0].actualNumericRows===0&&a[0].actualFirstAvailableVerified===false&&a[0].actualReleaseTimeVerified===false&&a[1].newRowCount===4&&a[1].actualNumericRows===4&&a[1].contractCodes?.join('|')==='13874A|209742'&&a[1].observationDates?.join('|')==='2026-12-14|2026-12-16'&&a[1].actualFirstAvailableVerified===false&&a[1].actualReleaseTimeVerified===false&&a.slice(2).every(x=>x.actualNumericRows===0);
  const rows=metrics.map(([label,source,frequency,use,status],i)=>{
   const id=US_MONITOR_IDS[i];
-  const approvalDetail=closed?(i===0?' 1회 승인 소진, 제공자 권리 확인 전 수치 수집 없음.':i===1?' 845: 월별 발표 문서 36개 및 연례 수정 공지 3개 확인. 실제 최초 공개 및 완전한 수정 연쇄 미입증.':i===3?' 1회 승인 소진, 이용조건 미입증으로 수치 미수집.':i===4?' 845: 12월 14일·16일 ES/NQ 관측 4건 개인 확보, 신규 수치 미연결 및 최근 3년 공개 증빙 불완전. 13F 대상 결정 대기.':''):'';
+  const approvalDetail=closed?(i===0?' 1회 승인 소진, 제공자 권리 확인 전 수치 수집 없음.':i===1?' 845: 월별 발표 문서 36개 및 연례 수정 공지 3개 확인. 실제 최초 공개 및 완전한 수정 연쇄 미입증.':i===3?' 1회 승인 소진, 이용조건 미입증으로 수치 미수집.':i===4?' 845: 12월 14일·16일 ES/NQ 관측 4건 개인 확보, 신규 수치 미연결 및 최근 3년 공개 증빙 불완전. B안: 13F 수집 제외. 새 수집 별도 승인 필요.':''):'';
   return {id,label,source,frequency,use,status:inventoryValid?(i===1?'직접 H.6 '+h.rows.toLocaleString('ko-KR')+'개월 기술검토 · 공표시점 미검증':i===3?'기존 동일 엑셀 2개 확인 · 이용권/공표 미검증':i===4?(closed?'ES/NQ 신규 4건 개인 확보 · 공표시점 미검증':plan?.progress?.round>=845?'최신 승인기록 확인 불가':'기존 ES/NQ 기술검토 · 새 주기 자료 미확보'):status):status,actualValue:null,observedAsOf:null,
    localRouteCount:routesById(id).length,
-   detail:(i===1&&inventoryValid?'직접 H.6 최근 '+h.recentRows+'개월 기술검토(실제 공개시각 미확인). 기존 ALFRED 아카이브 2개: README 명시 2000년 이후 빈티지 날짜 '+m.countInScope.toLocaleString('ko-KR')+'개 / 최근 3년 '+m.recent3YearsDeclaredVintageCount.toLocaleString('ko-KR')+'개. ALFRED 개발 입력 금지; 실제 수치 커버리지 및 최초 공개시각 증거 아님.':i===2?'원자료의 외부 저장·다른 지표 결합·모델·경보 금지.':i===3&&inventoryValid?'FINRA 2개 파일 바이트 동일·열 정의 확인. 이용조건 확인 전 숫자 처리 보류.':i===4?(inventoryValid?'ES '+tff.contracts[0].rows.toLocaleString('ko-KR')+'개('+tff.contracts[0].last+'까지) · NQ '+tff.contracts[1].rows.toLocaleString('ko-KR')+'개('+tff.contracts[1].last+'까지) 기술검토, 12-16부터 주 2회 공표. 최초 공개시각 미검증. ':'')+'13F 분기 보유 공시와 CFTC 선물 포지션은 현물 순매수액이나 일별 거래가 아닙니다.':'')+approvalDetail};
+   detail:(i===1&&inventoryValid?'직접 H.6 최근 '+h.recentRows+'개월 기술검토(실제 공개시각 미확인). 기존 ALFRED 아카이브 2개: README 명시 2000년 이후 빈티지 날짜 '+m.countInScope.toLocaleString('ko-KR')+'개 / 최근 3년 '+m.recent3YearsDeclaredVintageCount.toLocaleString('ko-KR')+'개. ALFRED 개발 입력 금지; 실제 수치 커버리지 및 최초 공개시각 증거 아님.':i===2?'원자료의 외부 저장·다른 지표 결합·모델·경보 금지.':i===3&&inventoryValid?'FINRA 2개 파일 바이트 동일·열 정의 확인. 이용조건 확인 전 숫자 처리 보류.':i===4?(inventoryValid?'ES '+tff.contracts[0].rows.toLocaleString('ko-KR')+'개('+tff.contracts[0].last+'까지) · NQ '+tff.contracts[1].rows.toLocaleString('ko-KR')+'개('+tff.contracts[1].last+'까지) 기술검토, 12-16부터 주 2회 공표. 최초 공개시각 미검증. ':'')+'CFTC 선물 포지션은 현물 순매수액이나 일별 거래가 아닙니다. 13F 수집 제외.':'')+approvalDetail};
  });
- return {planValid,inventoryValid,approvalValid:closed,rows,actualCollectionEnabled:false,recurringCollectionEnabled:false,morningReportEnabled:false,modelEligible:false,actualRiskState:null};
+ return {planValid,inventoryValid,institutionDecisionValid,approvalValid:closed,rows,actualCollectionEnabled:false,recurringCollectionEnabled:false,morningReportEnabled:false,modelEligible:false,actualRiskState:null};
 }
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==null)n.textContent=text;if(cls)n.className=cls;return n;};
 export function renderFiveMonitor(root,status,model){

@@ -10,10 +10,11 @@ export const US_MONITOR_ROUTES=freeze({
  'VIX-CBOE':route('US-MON-03','CBOE:VIX','daily','index-points','implied-volatility-not-direction'),
  'VIX-FRED':route('US-MON-03','FRED:VIXCLS','daily','index-points','implied-volatility-not-direction'),
  'MARGIN-FINRA':route('US-MON-04','FINRA:margin-debit-balances','monthly','USD-millions','customer-margin-debit-balance'),
- 'SEC-13F':route('US-MON-05','SEC:13F','quarterly','shares','reported-long-holdings-not-trades',true),
  'CFTC-TFF-ES':route('US-MON-05','CFTC:TFF:ES:asset-manager-institutional','weekly-to-semiweekly','contracts','futures-net-position-not-cash-trades'),
  'CFTC-TFF-NQ':route('US-MON-05','CFTC:TFF:NQ:asset-manager-institutional','weekly-to-semiweekly','contracts','futures-net-position-not-cash-trades')
 });
+// 846 Hansuk B: CFTC only for the five-indicator institutional proxy. No acquisition authorization.
+export const INSTITUTION_SOURCE_SELECTION=freeze({choice:'B',routeIds:freeze(['CFTC-TFF-ES','CFTC-TFF-NQ']),excluded13F:true,newCollectionAuthorized:false,recurringCollectionAuthorized:false});
 export const US_MONITOR_IDS=freeze(['US-MON-01','US-MON-02','US-MON-03','US-MON-04','US-MON-05']);
 const txt=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=500;
 const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&instant(x+'T00:00:00Z')!==null;
@@ -26,7 +27,7 @@ export function monitorFrequency(routeId,observationDate){
  if(Object.hasOwn(TFF_CODES,routeId))return observationDate<TFF_TRANSITION_OBSERVATION?'weekly':'semiweekly';
  return US_MONITOR_ROUTES[routeId].frequency;
 }
-export const OBSERVED_MONITOR_POLICY=freeze({'HY-FRED':'provider-purpose-blocked','M2-ALFRED':'provider-purpose-blocked','M2-H6':'direct-government-conditional','VIX-CBOE':'restricted-volatility','VIX-FRED':'restricted-volatility','MARGIN-FINRA':'source-specific-rights-pending','SEC-13F':'source-specific-scope-pending','CFTC-TFF-ES':'direct-government-conditional','CFTC-TFF-NQ':'direct-government-conditional'});
+export const OBSERVED_MONITOR_POLICY=freeze({'HY-FRED':'provider-purpose-blocked','M2-ALFRED':'provider-purpose-blocked','M2-H6':'direct-government-conditional','VIX-CBOE':'restricted-volatility','VIX-FRED':'restricted-volatility','MARGIN-FINRA':'source-specific-rights-pending','CFTC-TFF-ES':'direct-government-conditional','CFTC-TFF-NQ':'direct-government-conditional'});
 const key=x=>JSON.stringify(x);
 const iso=t=>new Date(t).toISOString();
 const formatters=new Map(['America/New_York','America/Chicago'].map(zone=>[zone,new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'})]));
@@ -61,10 +62,11 @@ export function monitorUsFive(records,{asOf,mode='historical',datasetClass='synt
  if(!Array.isArray(records)||cut===null||!['historical','operational-replay'].includes(mode)||!['synthetic','observed'].includes(datasetClass)||
   !(reviewAgeDays===null||Number.isSafeInteger(reviewAgeDays)&&reviewAgeDays>=0))throw new TypeError('Invalid monitor scope');
  const reject={},groups=new Map(),allowed=[],blockedGroups=new Map();
- const hosts={'HY-FRED':'fred.stlouisfed.org','M2-ALFRED':'alfred.stlouisfed.org','M2-H6':'www.federalreserve.gov','VIX-CBOE':'www.cboe.com','VIX-FRED':'fred.stlouisfed.org','MARGIN-FINRA':'www.finra.org','SEC-13F':'www.sec.gov','CFTC-TFF-ES':'www.cftc.gov','CFTC-TFF-NQ':'www.cftc.gov'};
+ const hosts={'HY-FRED':'fred.stlouisfed.org','M2-ALFRED':'alfred.stlouisfed.org','M2-H6':'www.federalreserve.gov','VIX-CBOE':'www.cboe.com','VIX-FRED':'fred.stlouisfed.org','MARGIN-FINRA':'www.finra.org','CFTC-TFF-ES':'www.cftc.gov','CFTC-TFF-NQ':'www.cftc.gov'};
  const sourceUrlOK=r=>{try{const u=new URL(r.sourceUrl);return u.protocol==='https:'&&(u.hostname===hosts[r.routeId]||Object.hasOwn(TFF_CODES,r.routeId)&&u.hostname==='publicreporting.cftc.gov')&&!u.username&&!u.password&&!u.port&&!u.hash&&(!u.search||r.routeId==='M2-ALFRED'&&u.search==='?seid=M2SL');}catch{return false;}};
  const count=(k,n=1)=>{reject[k]=(reject[k]??0)+n;};
  for(const r of records){
+  if(r?.routeId==='SEC-13F'){count('scope-excluded-13f');continue;}
   const spec=Object.hasOwn(US_MONITOR_ROUTES,r?.routeId)?US_MONITOR_ROUTES[r.routeId]:null;
   if(!spec||r.datasetClass!==datasetClass||r.country!==spec.country||r.sourceId!==spec.sourceId||r.frequency!==monitorFrequency(r.routeId,r.observationEnd)||r.unit!==spec.unit||
    (spec.subject?!txt(r.subjectId):r.subjectId!=null)||!validPeriod(r,spec)||!txt(r.sourceUrl)||!sourceUrlOK(r)||!txt(r.evidenceRef)||!txt(r.vintageId)){

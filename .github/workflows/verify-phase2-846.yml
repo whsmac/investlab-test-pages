@@ -1,0 +1,29 @@
+name: Verify phase2 846
+on:
+  push:
+    branches: ['verify/phase2-residual-846-cftc-only-pattern-followup-range-20261220']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: git rev-parse HEAD && node --check src/ui/pattern-research-page.mjs && node --check src/ui/pattern-correspondence.mjs && node --test tests/phase2-us-five-monitoring.test.mjs tests/us-five-monitoring-plan.test.mjs tests/us-five-monitoring-panel.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [pattern-followup-event, pattern-research, market-overview]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: git rev-parse HEAD && node --test tests/${{ matrix.file }}.browser.test.mjs
