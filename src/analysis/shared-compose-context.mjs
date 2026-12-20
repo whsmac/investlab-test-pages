@@ -1,3 +1,6 @@
+import {scenarioTargetDate,LONG_HORIZONS} from './phase2-long-scenarios.mjs';
+import {researchPeriodLabel} from './phase2-common-contracts.mjs';
+import {researchModelDefinition} from './phase2-model-definitions.mjs';
 // Only fixed module identity and explicitly public index selection cross pages.
 export const SHARED_MODULES=Object.freeze({
  '01':'내 투자현황','02':'투자성과 분석','03':'가상거래 시뮬레이터','04':'실시간 투자전략 추적','05':'기업 투자분석','06':'시장 동향','07':'계좌·매매 기록 관리','08':'시장 종합현황','09':'과거 유사패턴 연구','10':'시장 구조·중장기 전망','11':'시장 주요 이벤트 연구','12':'예측성과·자료 관리','13':'공동 투자 지식센터','14':'기관 전망·투자동향'
@@ -15,6 +18,12 @@ export function parseSharedCompose(hash){
  if(typeof hash!=='string'||!hash.startsWith('#')||hash.length>320)return null;
  const p=new URLSearchParams(hash.slice(1)),keys=[...p.keys()];
  if(!keys.includes('compose')||new Set(keys).size!==keys.length)return null;
+ if(p.has('research')){
+  const module=p.get('compose'),kind=p.get('research'),fields=researchFields(module);
+  if(!fields||kind!==researchKinds[module]||keys.some(k=>!['compose','research',...fields].includes(k))||fields.some(k=>!p.has(k)))return null;
+  const x=Object.fromEntries(fields.map(k=>[k,['window','horizon','months','observations'].includes(k)?(/^(0|[1-9]\d*)$/.test(p.get(k))?Number(p.get(k)):NaN):k==='models'?(p.get(k)?p.get(k).split(','):[]):p.get(k)]));
+  const research=normalizeResearchCompose(module,x);return research?{module,ticker:research.ticker,research}:null;
+ }
  if(p.get('compose')==='12'&&p.has('mode')){if(keys.some(k=>!['compose','ticker','mode','base','target','from','to','version','models','date','event'].includes(k))||!p.has('models'))return null;const x=normalizeForecastCompose({...Object.fromEntries([...p].filter(([k])=>k!=='compose'&&k!=='models')),models:p.get('models')?p.get('models').split(','):[]});return x?{module:'12',ticker:x.ticker,forecast:x}:null;}
  if(p.get('compose')==='11'&&p.has('date')){if(keys.some(k=>!['compose','ticker','date'].includes(k)))return null;const x=normalizeEventCompose({ticker:p.get('ticker'),date:p.get('date')});return x?{module:'11',ticker:x.ticker,event:x}:null;}
  if(keys.some(k=>!['compose','ticker'].includes(k)))return null;
@@ -49,3 +58,25 @@ export function eventComposeText(input){const x=normalizeEventCompose(input);ret
 export function eventContextReference(input){const link=eventComposeLink(input);return link?'이벤트 조회 조건 참조: '+link.slice(link.indexOf('#')):'';}
 export function parseEventReopen(hash){const x=parseSharedCompose(hash)?.event;if(!x)return null;return eventContextReference(x)==='이벤트 조회 조건 참조: '+hash?x:null;}
 export function eventReopenLink(body,ticker){if(typeof body!=='string'||body.length>30000)return null;const prefix='이벤트 조회 조건 참조: ',refs=body.split('\n').filter(l=>l.startsWith(prefix));if(refs.length!==1)return null;const hash=refs[0].slice(prefix.length),x=parseEventReopen(hash);return x&&x.ticker===ticker?'market-inflection-research.html'+hash:null;}
+
+// Public research coordinates from a completed local result; no raw price, return, portfolio,
+// case record, source URL, personal data or automatically published draft crosses pages.
+const researchKinds=Object.freeze({'08':'overview','09':'pattern','10':'scenario'});
+const researchFields=m=>Object.hasOwn(researchKinds,m)?({'08':['ticker','base','from','observations','horizon','models'],'09':['ticker','base','from','window','horizon'],'10':['ticker','base','target','months']})[m]:null;
+const countFits=(n,from,to)=>Number.isInteger(n)&&n>0&&n<=(Date.parse(to)-Date.parse(from))/86400000+1;
+export function normalizeResearchCompose(module,x){
+ const fields=researchFields(module);if(!fields||!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length!==fields.length||fields.some(k=>!Object.hasOwn(x,k))||!validIndex(x.ticker)||!date(x.base))return null;
+ if(module==='08'){if(!date(x.from)||x.from>x.base||!countFits(x.observations,x.from,x.base)||x.observations>252||![20,63,126,252].includes(x.horizon)||!Array.isArray(x.models)||x.models.length>4||x.models.some(m=>!['A','B','C','D'].includes(m))||new Set(x.models).size!==x.models.length)return null;
+  return {ticker:x.ticker,base:x.base,from:x.from,observations:x.observations,horizon:x.horizon,models:[...x.models].sort()};}
+ if(module==='09'){if(!date(x.from)||x.from>=x.base||!countFits(x.window,x.from,x.base)||x.window<3||x.window>240||![5,10,20,60,120,240].includes(x.horizon))return null;return {ticker:x.ticker,base:x.base,from:x.from,window:x.window,horizon:x.horizon};}
+ if(!date(x.target)||!LONG_HORIZONS.includes(x.months)||scenarioTargetDate(x.base,x.months)!==x.target)return null;
+ return {ticker:x.ticker,base:x.base,target:x.target,months:x.months};
+}
+export function researchComposeLink(module,input){const x=normalizeResearchCompose(module,input);if(!x)return null;return 'knowledge-center.html#'+new URLSearchParams({compose:module,research:researchKinds[module],...Object.fromEntries(Object.entries(x).map(([k,v])=>[k,Array.isArray(v)?v.join(','):String(v)]))});}
+const labelDate=(n)=>researchPeriodLabel(n)?researchPeriodLabel(n)+' ('+n+'관측일)':n+'관측일';
+export function researchComposeText(module,input){const x=normalizeResearchCompose(module,input);if(!x)return '';const idx=x.ticker==='NDX'?'나스닥100 (NDX)':'S&P500 (SPX)';const head='[연구 조회 조건 · 로컬 입력/사용자 가정, 독립 검증 전]\n'+idx;
+ if(module==='08')return head+'\n관측 '+x.from+' ~ '+x.base+' · '+x.observations+'개 관측일\n후속 연구 '+labelDate(x.horizon)+(researchPeriodLabel(x.horizon)?'':' (기존 연구 프로필)')+' · 선택 모델 '+(x.models.map(m=>researchModelDefinition(m).label+' ('+m+')').join(', ')||'없음')+'\n유사사례 중앙 경로, 실제 발행 전망 아님';
+ if(module==='09')return head+'\n패턴 분석 구간 '+x.from+' ~ '+x.base+' · '+labelDate(x.window)+'\n후속 비교 기간 '+labelDate(x.horizon)+' · 실제 예측 아님';
+ return head+'\n기준 '+x.base+' ~ 목표 '+x.target+' (달력 기준, 거래일 미확인)\n사용자 가정 기간 '+({3:'3개월',6:'6개월',12:'1년',24:'2년',36:'3년'}[x.months])+' · 자산/현금/수익률 가정 미전달';
+}
+export function researchContextReference(module,x){const link=researchComposeLink(module,x);return link?'연구 조회 조건 참조: '+link.slice(link.indexOf('#')):'';}

@@ -1,3 +1,4 @@
+import {setResearchComposeSelection} from './shared-compose-selection.mjs';
 import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
@@ -10,7 +11,7 @@ const $=id=>document.getElementById(id),out=$('moOutput');
 let worker=null,generation=0,displayAbort=null;
 const node=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const number=v=>Number.isFinite(v)?v.toFixed(2):'미확인',percent=v=>Number.isFinite(v)?number(100*v)+'%':'미확인';
-function reset(msg='자료 없음 · 종합 연구 결과 미확인'){generation++;worker?.terminate();worker=null;displayAbort?.abort();displayAbort=null;out.replaceChildren();$('moStatus').textContent=msg;$('moRun').disabled=false;$('moSample').disabled=false;}
+function reset(msg='자료 없음 · 종합 연구 결과 미확인'){setResearchComposeSelection('08',null);generation++;worker?.terminate();worker=null;displayAbort?.abort();displayAbort=null;out.replaceChildren();$('moStatus').textContent=msg;$('moRun').disabled=false;$('moSample').disabled=false;}
 function table(headers,rows){const wrap=document.createElement('div');wrap.className='overview-scroll';const t=document.createElement('table');for(const [i,row] of [headers,...rows].entries()){const tr=document.createElement('tr');for(const v of row)tr.append(node(i?'td':'th',String(v)));t.append(tr);}wrap.append(t);return wrap;}
 function render(r,sample){
  $('moStatus').textContent=(sample?'가상 예제 · 실제 시장 아님':'개인 기기 연구 · 실시간 아님 / 자료 권한·공개시점 미검증')+' · '+MARKET_INDEX_NAMES[r.ticker]+' ('+r.ticker+') · '+r.asOf+' · M2 '+r.regime;

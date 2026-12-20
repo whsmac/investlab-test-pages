@@ -1,0 +1,19 @@
+name: Phase2 836 shared compose selection
+on:
+  push:
+    branches: ['verify/phase2-residual-836-shared-compose-selection-20261220']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shared-compose-context.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/research-compose-selection.browser.test.mjs tests/shared-compose-context.browser.test.mjs

@@ -1,3 +1,4 @@
+import {setResearchComposeSelection} from './shared-compose-selection.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {renderOverviewCaseChooser} from './overview-case-detail-panel.mjs';
 import {buildOverviewPath,OVERVIEW_PERIODS,OVERVIEW_HISTORY_SESSIONS,overviewPeriodDisplay} from '../analysis/overview-continuous-path.mjs';
@@ -39,7 +40,7 @@ export function appendContinuousOverview(root,snapshot,{sample=false,signal}={})
  if(!sample){subscribeOverviewEvents(()=>{closePopup();renderEvents();},signal);signal?.addEventListener('abort',closePopup,{once:true});}
  function render(){
   const r=buildOverviewPath(snapshot,{period:period.value,historyCount:Number(history.value),modelIds:[...selections]});
-  currentPath=r;closePopup();
+  currentPath=r;closePopup();if(!sample)setResearchComposeSelection('08',{ticker:r.ticker,base:r.asOf,from:r.historyFrom,observations:r.historyCount,horizon:r.horizon,models:r.active.map(m=>m.id)});
   filters.replaceChildren(el('legend','연구모델 선택'));
   for(const m of r.profiles){const l=el('label'),c=el('input');c.type='checkbox';c.dataset.moModel=m.id;c.checked=m.selected;c.disabled=!m.available;c.onchange=()=>{if(c.checked)selections.add(m.id);else selections.delete(m.id);render();};l.append(c,document.createTextNode(' '+m.label+' ('+m.id+')'+(!m.available?' · '+m.reason:'')));filters.append(l);}
   const pd=overviewPeriodDisplay(r.period),requested=Number(history.value);status.textContent=pd.text+(pd.legacy?' · 표준 '+pd.label+' '+pd.standard+'관측일과 다른 기존 연구 프로필':'')+' · 기준 '+r.asOf+' · 과거 '+researchPeriodLabel(requested)+' ('+requested+'관측일 요청) · '+r.historyFrom+' ~ '+r.asOf+' · 입력 '+r.historyCount+' 관측일 (종가 확보 '+r.observedValueCount+'개 / 결측 '+r.missingObservationCount+'개) · 미래 '+r.horizon+' 후보 관측일 · '+(r.scenarioAvailable?'선택한 '+r.active.length+'개 연구모델 표시':'선택 또는 충분한 모델 경로 없음 · 관측만 표시')+' · '+(r.status==='RESEARCH_ONLY'?'모델별 최소 사례 확보':'일부 또는 전체 모델 사례 부족');
