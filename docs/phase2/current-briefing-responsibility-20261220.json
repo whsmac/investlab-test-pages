@@ -1,0 +1,1678 @@
+{
+  "format": "INVESTLAB_PHASE2_CURRENT_BRIEFING_RESPONSIBILITY_V1",
+  "asOf": "2026-12-20",
+  "inspectedDevHead": "6fd264774382ba8074cc3304d9c33b5733f6767e",
+  "approvedSource": {
+    "commit": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+    "paths": [
+      "docs/phase2/requirements/25-common-alert-module-allocation.md",
+      "docs/phase2/requirements/26-news-briefing-integration.md"
+    ]
+  },
+  "canonicalTrace": "docs/phase2/requirements-traceability.csv",
+  "interpretation": {
+    "old14": "뉴스 브리핑 독립 화면 폐지; 08 일간/13 자료·토의/weekly 주간/common 공통 알림으로 기능별 이전",
+    "old15": "신14 기관 전망",
+    "oldRange": "구08~15→신08~14 및 공통 서비스",
+    "legacyRoute": "news-briefing.html → knowledge-center.html#knowledgeBriefing (이전 안내 링크)",
+    "notRenumbered": "요구사항 번호 변경 없음; 수정의견 14와 화면14 구별"
+  },
+  "roles": [
+    {
+      "key": "common",
+      "name": "홈+14개 모듈 공통 알림",
+      "requirementIds": [
+        "25-46",
+        "25-61",
+        "25-62",
+        "25-63",
+        "25-64",
+        "25-65",
+        "25-66",
+        "25-70",
+        "25-73",
+        "25-74",
+        "25-75",
+        "25-76",
+        "25-77",
+        "25-78",
+        "25-79",
+        "25-80",
+        "25-81",
+        "25-82",
+        "25-83",
+        "25-84",
+        "25-85",
+        "26-6"
+      ],
+      "pages": [
+        "index.html",
+        "my-portfolio.html",
+        "investment-performance.html",
+        "virtual-trade-simulator.html",
+        "investment-strategy-tracker.html",
+        "company-investment-analysis.html",
+        "market-trends.html",
+        "pilot-ledger.html",
+        "market-research-overview.html",
+        "pattern-research.html",
+        "long-risk-research.html",
+        "market-inflection-research.html",
+        "model-review.html",
+        "knowledge-center.html",
+        "institution-outlook.html"
+      ],
+      "code": [
+        "src/ui/common-alert-review-panel.mjs",
+        "src/analysis/common-alert-review.mjs"
+      ],
+      "tests": [
+        "tests/common-alert-review.browser.test.mjs",
+        "tests/common-alert-review.test.mjs",
+        "tests/phase2-menu-integration.test.mjs"
+      ],
+      "knownRemaining": "실제 인증/서버 권위/KST 확인 동기화/실기기"
+    },
+    {
+      "key": "08",
+      "name": "일간 헤드라인·위험 요약",
+      "requirementIds": [
+        "25-47",
+        "25-50",
+        "25-51",
+        "25-52",
+        "25-53",
+        "25-54",
+        "25-55",
+        "25-56",
+        "25-57",
+        "25-59",
+        "25-60",
+        "25-61",
+        "25-62",
+        "25-63",
+        "25-73",
+        "25-74",
+        "25-75",
+        "25-76",
+        "25-77",
+        "25-78",
+        "25-79",
+        "25-80",
+        "25-81",
+        "25-82",
+        "25-83",
+        "25-84",
+        "25-85",
+        "17-12",
+        "21-7",
+        "26-2"
+      ],
+      "pages": [
+        "market-research-overview.html"
+      ],
+      "code": [
+        "src/ui/shared-report-demo-panel.mjs",
+        "src/ui/overview-risk-review-panel.mjs",
+        "src/ui/market-overview-page.mjs",
+        "src/analysis/shared-report-demo.mjs"
+      ],
+      "tests": [
+        "tests/market-overview.browser.test.mjs",
+        "tests/shared-report-demo.browser.test.mjs",
+        "tests/shared-report-demo.test.mjs"
+      ],
+      "knownRemaining": "실제 헤드라인/원자료/미확보 안내 및 자동 위험"
+    },
+    {
+      "key": "09",
+      "name": "유사패턴 상세",
+      "requirementIds": [
+        "25-53",
+        "25-54",
+        "25-55",
+        "25-59",
+        "25-60",
+        "25-67",
+        "25-68",
+        "25-69",
+        "25-78"
+      ],
+      "pages": [
+        "pattern-research.html"
+      ],
+      "code": [
+        "src/ui/common-regime-context-panel.mjs",
+        "src/analysis/shared-regime-context-review.mjs"
+      ],
+      "tests": [
+        "tests/regime-producer-connect.browser.test.mjs",
+        "tests/common-alert-review.browser.test.mjs"
+      ],
+      "knownRemaining": "실제 사례·성과 및 실제 알림"
+    },
+    {
+      "key": "10",
+      "name": "중장기 전망 변경",
+      "requirementIds": [
+        "25-53",
+        "25-54",
+        "25-55",
+        "25-56",
+        "25-57",
+        "25-59",
+        "25-60",
+        "25-66",
+        "25-67",
+        "25-68",
+        "25-69",
+        "25-77",
+        "25-78"
+      ],
+      "pages": [
+        "long-risk-research.html"
+      ],
+      "code": [
+        "src/ui/common-regime-context-panel.mjs",
+        "src/analysis/shared-regime-context-review.mjs",
+        "src/ui/shared-report-demo-panel.mjs"
+      ],
+      "tests": [
+        "tests/regime-producer-connect.browser.test.mjs",
+        "tests/shared-report-demo.browser.test.mjs"
+      ],
+      "knownRemaining": "실증 모델·최신 검증 전망 및 승인"
+    },
+    {
+      "key": "11",
+      "name": "주요 이벤트 및 예정 자료",
+      "requirementIds": [
+        "25-50",
+        "25-51",
+        "25-52",
+        "25-55",
+        "25-56",
+        "25-57",
+        "25-59",
+        "25-60",
+        "25-66",
+        "25-67",
+        "25-68",
+        "25-69",
+        "25-70",
+        "25-78",
+        "23-33"
+      ],
+      "pages": [
+        "market-inflection-research.html"
+      ],
+      "code": [
+        "src/ui/common-market-event-review-panel.mjs",
+        "src/ui/common-alert-review-panel.mjs",
+        "src/analysis/shared-event-research-candidates.mjs"
+      ],
+      "tests": [
+        "tests/common-alert-review.browser.test.mjs",
+        "tests/regime-producer-connect.browser.test.mjs",
+        "tests/shared-event-research-candidates.test.mjs"
+      ],
+      "knownRemaining": "실제 사건/예정 일정/원문시각·보고서"
+    },
+    {
+      "key": "12",
+      "name": "예측성과와 근거",
+      "requirementIds": [
+        "25-58",
+        "25-59",
+        "25-60",
+        "25-66",
+        "25-67",
+        "25-68",
+        "25-69",
+        "25-78"
+      ],
+      "pages": [
+        "model-review.html"
+      ],
+      "code": [
+        "src/ui/common-regime-context-panel.mjs",
+        "src/ui/shared-report-demo-panel.mjs"
+      ],
+      "tests": [
+        "tests/regime-producer-connect.browser.test.mjs",
+        "tests/shared-report-demo.browser.test.mjs"
+      ],
+      "knownRemaining": "실제 적중·오경보·미탐·버전/시점 검증"
+    },
+    {
+      "key": "13",
+      "name": "공동 지식센터·생성/토의 자료",
+      "requirementIds": [
+        "25-1",
+        "25-2",
+        "25-3",
+        "25-4",
+        "25-5",
+        "25-6",
+        "25-7",
+        "25-8",
+        "25-9",
+        "25-10",
+        "25-11",
+        "25-12",
+        "25-13",
+        "25-14",
+        "25-15",
+        "25-16",
+        "25-17",
+        "25-18",
+        "25-19",
+        "25-20",
+        "25-21",
+        "25-22",
+        "25-23",
+        "25-24",
+        "25-25",
+        "25-26",
+        "25-27",
+        "25-28",
+        "25-29",
+        "25-30",
+        "25-31",
+        "25-32",
+        "25-33",
+        "25-34",
+        "25-35",
+        "25-36",
+        "25-37",
+        "25-38",
+        "25-39",
+        "25-40",
+        "25-41",
+        "25-42",
+        "25-43",
+        "25-44",
+        "25-45",
+        "25-49",
+        "25-58",
+        "25-70",
+        "25-78",
+        "25-86",
+        "25-87",
+        "25-88",
+        "25-89",
+        "25-90",
+        "25-91",
+        "25-92",
+        "25-93",
+        "17-12",
+        "23-33",
+        "26-3",
+        "26-4",
+        "26-11",
+        "26-12",
+        "26-13",
+        "26-14"
+      ],
+      "pages": [
+        "knowledge-center.html"
+      ],
+      "code": [
+        "src/ui/knowledge-center-page.mjs",
+        "src/ui/shared-knowledge-demo-panel.mjs",
+        "src/ui/shared-report-demo-panel.mjs",
+        "src/ui/shared-knowledge-lookup-panel.mjs"
+      ],
+      "tests": [
+        "tests/shared-knowledge-demo.browser.test.mjs",
+        "tests/shared-report-demo.browser.test.mjs",
+        "tests/knowledge-context.browser.test.mjs",
+        "tests/shared-knowledge-lookup.browser.test.mjs",
+        "tests/shared-report-followup.test.mjs"
+      ],
+      "knownRemaining": "실제 계정/권한/자동연결/원본/이력·분기 토의"
+    },
+    {
+      "key": "14",
+      "name": "기관 전망 (구15)",
+      "requirementIds": [
+        "25-50",
+        "25-55",
+        "25-56",
+        "25-58",
+        "25-59",
+        "25-60",
+        "25-66",
+        "25-70",
+        "25-77",
+        "25-78",
+        "21-7"
+      ],
+      "pages": [
+        "institution-outlook.html"
+      ],
+      "code": [
+        "src/ui/institution-outlook-page.mjs",
+        "src/ui/phase2-institution-target-timeline-panel.mjs",
+        "src/ui/phase2-institution-collection-panel.mjs",
+        "src/analysis/phase2-institution-collection.mjs"
+      ],
+      "tests": [
+        "tests/phase2-institution-target-timeline.browser.test.mjs",
+        "tests/phase2-menu-integration.test.mjs",
+        "tests/phase2-institution-collection.test.mjs"
+      ],
+      "knownRemaining": "실제 기관자료·자동수집·미확보 안내/보고서"
+    },
+    {
+      "key": "weekly",
+      "name": "공통 주간 보고서 준비 (독립 메뉴 없음)",
+      "requirementIds": [
+        "25-48",
+        "25-64",
+        "25-65",
+        "25-66",
+        "25-70",
+        "25-71",
+        "25-72",
+        "25-77",
+        "25-78",
+        "26-5"
+      ],
+      "pages": [
+        "knowledge-center.html"
+      ],
+      "code": [
+        "src/analysis/shared-weekly-delivery-review.mjs",
+        "src/ui/shared-report-demo-panel.mjs",
+        "src/analysis/common-alert-review.mjs"
+      ],
+      "tests": [
+        "tests/shared-weekly-delivery-review.test.mjs",
+        "tests/shared-report-demo.browser.test.mjs",
+        "tests/common-alert-review.test.mjs"
+      ],
+      "knownRemaining": "실제 동의·최신 자료·스케줄/발송 공급자·실제 발송 보류"
+    }
+  ],
+  "explicitTransfer": {
+    "17-12": [
+      "08",
+      "09",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14"
+    ],
+    "21-7": [
+      "08",
+      "13",
+      "14"
+    ],
+    "23-33": [
+      "08",
+      "11",
+      "13",
+      "weekly"
+    ],
+    "25-47": [
+      "08",
+      "13"
+    ],
+    "25-48": [
+      "weekly",
+      "13",
+      "08",
+      "10",
+      "11",
+      "12",
+      "14"
+    ],
+    "25-49": [
+      "13"
+    ],
+    "25-70": [
+      "common",
+      "08",
+      "09",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "weekly"
+    ],
+    "25-77": [
+      "weekly",
+      "10",
+      "08",
+      "12",
+      "14"
+    ],
+    "25-78": [
+      "common",
+      "08",
+      "09",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "weekly"
+    ]
+  },
+  "legacyModuleFields": [
+    {
+      "id": "23-201",
+      "originalModule": "08,11,15",
+      "responsibility": [
+        "08",
+        "11",
+        "14"
+      ]
+    },
+    {
+      "id": "23-202",
+      "originalModule": "10,11,12,15",
+      "responsibility": [
+        "10",
+        "11",
+        "12",
+        "14"
+      ]
+    },
+    {
+      "id": "23-203",
+      "originalModule": "08,10,11,15",
+      "responsibility": [
+        "08",
+        "10",
+        "11",
+        "14"
+      ]
+    },
+    {
+      "id": "23-204",
+      "originalModule": "08,11,12,14,15",
+      "responsibility": [
+        "08",
+        "11",
+        "12",
+        "13",
+        "14"
+      ]
+    },
+    {
+      "id": "23-205",
+      "originalModule": "11,13,14,15",
+      "responsibility": [
+        "11",
+        "13",
+        "14"
+      ]
+    },
+    {
+      "id": "23-211",
+      "originalModule": "08,10,11,12,15",
+      "responsibility": [
+        "08",
+        "10",
+        "11",
+        "12",
+        "14"
+      ]
+    },
+    {
+      "id": "23-216",
+      "originalModule": "08,11,12,14,15",
+      "responsibility": [
+        "08",
+        "11",
+        "12",
+        "13",
+        "14"
+      ]
+    },
+    {
+      "id": "23-218",
+      "originalModule": "08~15",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "common",
+        "weekly"
+      ]
+    },
+    {
+      "id": "25-24",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-25",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-26",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-27",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-28",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-29",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-30",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-31",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-32",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-33",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-34",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-35",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-36",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-37",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-38",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-39",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-40",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-41",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-42",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-43",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-44",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-45",
+      "originalModule": "13,08~12,14",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "25-46",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common"
+      ]
+    },
+    {
+      "id": "25-47",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "13"
+      ]
+    },
+    {
+      "id": "25-48",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "weekly",
+        "13",
+        "08",
+        "10",
+        "11",
+        "12",
+        "14"
+      ]
+    },
+    {
+      "id": "25-49",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "13"
+      ]
+    },
+    {
+      "id": "25-50",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "11",
+        "14"
+      ]
+    },
+    {
+      "id": "25-51",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "11"
+      ]
+    },
+    {
+      "id": "25-52",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "11"
+      ]
+    },
+    {
+      "id": "25-53",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "09",
+        "10"
+      ]
+    },
+    {
+      "id": "25-54",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "09",
+        "10"
+      ]
+    },
+    {
+      "id": "25-55",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "14"
+      ]
+    },
+    {
+      "id": "25-56",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "10",
+        "11",
+        "14"
+      ]
+    },
+    {
+      "id": "25-57",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "10",
+        "11"
+      ]
+    },
+    {
+      "id": "25-58",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "12",
+        "13",
+        "14"
+      ]
+    },
+    {
+      "id": "25-59",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "14"
+      ]
+    },
+    {
+      "id": "25-60",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "14"
+      ]
+    },
+    {
+      "id": "25-61",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-62",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-63",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-64",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "weekly"
+      ]
+    },
+    {
+      "id": "25-65",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "weekly"
+      ]
+    },
+    {
+      "id": "25-66",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "10",
+        "11",
+        "12",
+        "14",
+        "weekly"
+      ]
+    },
+    {
+      "id": "25-67",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "09",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "25-68",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "09",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "25-69",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "09",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "25-70",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "weekly"
+      ]
+    },
+    {
+      "id": "25-71",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "weekly"
+      ]
+    },
+    {
+      "id": "25-72",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "weekly"
+      ]
+    },
+    {
+      "id": "25-73",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-74",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-75",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-76",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-77",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "weekly",
+        "10",
+        "08",
+        "12",
+        "14"
+      ]
+    },
+    {
+      "id": "25-78",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "weekly"
+      ]
+    },
+    {
+      "id": "25-79",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-80",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-81",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-82",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-83",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-84",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    },
+    {
+      "id": "25-85",
+      "originalModule": "08~15 및 전체 로그인 공통 화면",
+      "responsibility": [
+        "common",
+        "08"
+      ]
+    }
+  ],
+  "currentInstitutionModuleFields": [
+    {
+      "id": "26",
+      "originalModule": "공통,08~14(신)",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "26-5",
+      "originalModule": "공통,08,10,12,13,14(신)",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "26-6",
+      "originalModule": "공통,08~14(신)",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "26-9",
+      "originalModule": "공통,08,13,14(신)",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-1",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-2",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-3",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-4",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-5",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-6",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-7",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-8",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-9",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-10",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-11",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-12",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-13",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-14",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-15",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-16",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-17",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-18",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-19",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-20",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-21",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-22",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-23",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-24",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-25",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-26",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-27",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-28",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-29",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-30",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-31",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "27-32",
+      "originalModule": "14(구15),08,10~13,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "23-222",
+      "originalModule": "11,10,12,14",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "23-237",
+      "originalModule": "10,11,12,14",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "23-239",
+      "originalModule": "08,13,14,공통",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    },
+    {
+      "id": "23-240",
+      "originalModule": "08,10,11,12,13,14",
+      "interpretation": "신14=기관 전망; 본문 유지·구14 뉴스로 재해석 금지"
+    }
+  ],
+  "sourceSnapshot": [
+    {
+      "path": "index.html",
+      "blob": "859dcd3de00c29680e3a1c484c4e4eae8a6912ae"
+    },
+    {
+      "path": "my-portfolio.html",
+      "blob": "0333e08e6602c0a342f97207099b5898ab0865b4"
+    },
+    {
+      "path": "investment-performance.html",
+      "blob": "f58d3a54551be354179c799cf249ec6c0082394e"
+    },
+    {
+      "path": "virtual-trade-simulator.html",
+      "blob": "1a756c94d3d019bc9dde328dff6e8fafafc6e71c"
+    },
+    {
+      "path": "investment-strategy-tracker.html",
+      "blob": "e745aa5c13af817d2895e6db7b47c705326ba31f"
+    },
+    {
+      "path": "company-investment-analysis.html",
+      "blob": "4ddfb0c4f0b75cb4dd82305ef7eeaa658fa49362"
+    },
+    {
+      "path": "market-trends.html",
+      "blob": "6311aa64dde6422f744878eab13d8d596fdf9347"
+    },
+    {
+      "path": "pilot-ledger.html",
+      "blob": "bbcec4dab65374ec5f1b0cc64f06547ffd48f773"
+    },
+    {
+      "path": "market-research-overview.html",
+      "blob": "798663ffe1f57e43364ec615c29d31237109f77e"
+    },
+    {
+      "path": "pattern-research.html",
+      "blob": "1e7166972d10370fa8c9275fdeda52c6d97bbe69"
+    },
+    {
+      "path": "long-risk-research.html",
+      "blob": "68bc43847471ad6a1d680c19b64fd4acdb857fe1"
+    },
+    {
+      "path": "market-inflection-research.html",
+      "blob": "82dec8c0e8911214f5ceb0580bb78a0e407ef90d"
+    },
+    {
+      "path": "model-review.html",
+      "blob": "f24951f7e400cc62102704bd6b26ccd0e0867a4d"
+    },
+    {
+      "path": "knowledge-center.html",
+      "blob": "ce4a43873028449755238f59182551ebbce0bddd"
+    },
+    {
+      "path": "institution-outlook.html",
+      "blob": "7428de79e0514ade709e9ce015fc35e770463416"
+    },
+    {
+      "path": "src/ui/common-alert-review-panel.mjs",
+      "blob": "bda4d1e661b786e1bd63e15f71313f1015865b4f"
+    },
+    {
+      "path": "src/analysis/common-alert-review.mjs",
+      "blob": "78d58580fb2045b28030dd9cba0a1629a5317171"
+    },
+    {
+      "path": "tests/common-alert-review.browser.test.mjs",
+      "blob": "9f15f556701eed02a4add072edd7abf2b84e87f9"
+    },
+    {
+      "path": "tests/common-alert-review.test.mjs",
+      "blob": "54f553922d3cf7ff4c9fa7c4d964b2c72356bd52"
+    },
+    {
+      "path": "tests/phase2-menu-integration.test.mjs",
+      "blob": "ce07c8bb53a577009f46b4e4f4ef6bd2caca508c"
+    },
+    {
+      "path": "src/ui/shared-report-demo-panel.mjs",
+      "blob": "c52404bebb46eab894db205a4a0bbcb1b753ea10"
+    },
+    {
+      "path": "src/ui/overview-risk-review-panel.mjs",
+      "blob": "f5d5e2d5485e77fd70df0eb3fe1d07318c72442c"
+    },
+    {
+      "path": "src/ui/market-overview-page.mjs",
+      "blob": "7d4a4660a11690f1561e277dc97a0b50dd63be8e"
+    },
+    {
+      "path": "tests/market-overview.browser.test.mjs",
+      "blob": "a70b27d5f1a2676493d7cdd9c93335965b499d1a"
+    },
+    {
+      "path": "tests/shared-report-demo.browser.test.mjs",
+      "blob": "97436a171c8a7868794bbbe0310c6707ff4921cd"
+    },
+    {
+      "path": "src/ui/common-regime-context-panel.mjs",
+      "blob": "3613cb9ff4071b9a6a168169cba495871800058b"
+    },
+    {
+      "path": "src/analysis/shared-regime-context-review.mjs",
+      "blob": "e1b566bd806fa91df1ce03ab1ccd0e634a67dd69"
+    },
+    {
+      "path": "tests/regime-producer-connect.browser.test.mjs",
+      "blob": "2347c528d48eee2fb8d3af4c394a047b1cb77389"
+    },
+    {
+      "path": "src/ui/common-market-event-review-panel.mjs",
+      "blob": "67cc13fe60a59bda3392b1582633d300389b4bbf"
+    },
+    {
+      "path": "src/ui/knowledge-center-page.mjs",
+      "blob": "91f70ec566a0b78f5eb3467c7b4245b4175f8780"
+    },
+    {
+      "path": "src/ui/shared-knowledge-demo-panel.mjs",
+      "blob": "09a779957838d17efc7307221433788652c747a2"
+    },
+    {
+      "path": "tests/shared-knowledge-demo.browser.test.mjs",
+      "blob": "f84557d72c870dafbf4a0f258269a8f43c2577ef"
+    },
+    {
+      "path": "tests/knowledge-context.browser.test.mjs",
+      "blob": "03ba4e05533dcf40154356e9eda9f37ef149778d"
+    },
+    {
+      "path": "src/ui/institution-outlook-page.mjs",
+      "blob": "4eea548cecbf98f1f5abed9445976e7364a01025"
+    },
+    {
+      "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+      "blob": "01c3b8333a8223d8e7defd9529f11f23418afd64"
+    },
+    {
+      "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+      "blob": "3d0fba103863b7f70f0ec9c620a288665b251d7c"
+    },
+    {
+      "path": "src/analysis/shared-weekly-delivery-review.mjs",
+      "blob": "85cc2c03806aec3061eb45500e0d559ed8a724d9"
+    },
+    {
+      "path": "tests/shared-weekly-delivery-review.test.mjs",
+      "blob": "ecdfe494976935e5d2eab6af58a1d4cd9c84b769"
+    },
+    {
+      "path": "news-briefing.html",
+      "blob": "2d93824d8705e482d92e2627fbd9927921b93ecf"
+    },
+    {
+      "path": "tests/phase2-navigation.browser.test.mjs",
+      "blob": "5c041cb974a3f68021ea96348b0f014e47f0bb13"
+    },
+    {
+      "path": "src/ui/phase2-institution-collection-panel.mjs",
+      "blob": "b4aed3668618fcea43c2a2c420727b169cb599b6"
+    },
+    {
+      "path": "src/analysis/phase2-institution-collection.mjs",
+      "blob": "37417be6995976305ae7a3f3606e05ad642a5187"
+    },
+    {
+      "path": "tests/phase2-institution-collection.test.mjs",
+      "blob": "550feaade75ce84293e55c1dc75da55eff40ce1b"
+    },
+    {
+      "path": "src/analysis/shared-event-research-candidates.mjs",
+      "blob": "f18e84fa7b85780e11c005adc5919b9a10bf7b65"
+    },
+    {
+      "path": "tests/shared-event-research-candidates.test.mjs",
+      "blob": "09a8ef0fc37df168ee8fd029a28aeab093f203c1"
+    },
+    {
+      "path": "src/ui/shared-knowledge-lookup-panel.mjs",
+      "blob": "3b723372abc569608cc376d738f79abd6d4fa897"
+    },
+    {
+      "path": "tests/shared-knowledge-lookup.browser.test.mjs",
+      "blob": "17c5b0821c0d85b1c7c35f55e65fbaab256f6fe4"
+    },
+    {
+      "path": "tests/shared-report-followup.test.mjs",
+      "blob": "50094cadf823124eb2d3f04bd0863c1fdd8a1952"
+    },
+    {
+      "path": "src/analysis/shared-report-demo.mjs",
+      "blob": "8b285ef66802afc43e3db63171373b794f6c9e1c"
+    },
+    {
+      "path": "tests/shared-report-demo.test.mjs",
+      "blob": "4d7d0e38255e8a62e8487169ce674edf1e691470"
+    }
+  ],
+  "existingVerification": [
+    {
+      "runId": 49512541953,
+      "scope": "메뉴 및 구14 이전 안내",
+      "requirementIds": [
+        "26-9"
+      ]
+    },
+    {
+      "runId": 49553609524,
+      "scope": "구14 독립 메뉴 삭제 및 이전 링크 3폭",
+      "requirementIds": [
+        "26-1"
+      ]
+    },
+    {
+      "runId": 49539464773,
+      "scope": "합성 월간 자료 재열람/프린트 스텁/복사·비주간 발송 차단",
+      "requirementIds": [
+        "25-49"
+      ]
+    },
+    {
+      "runId": 49548891263,
+      "scope": "합성 일간 화면 전용 및 회의 제한",
+      "requirementIds": [
+        "25-47",
+        "25-49"
+      ]
+    },
+    {
+      "runId": 50567642009,
+      "scope": "09/10/12 로컬 생산자 합성 파일 상세 연결",
+      "requirementIds": [
+        "25-60"
+      ]
+    }
+  ],
+  "limits": [
+    "책임·경로 및 기존 제한적 증거 연결이며 요구사항 전체 완료가 아님. 코드/시험 경로는 구현·검증 책임 배정이며 별도 CI 성공 보증이 아님.",
+    "본문·과거 문서 모호/누락 참조별 실제 기능 인수와 실자료·실기기·운영 검증은 D10 별도.",
+    "A-05~A-15 및 OP-01~57 유지. 운영수용 0."
+  ],
+  "otherExplicitTextReferences": {
+    "17": [
+      "14",
+      "13",
+      "common"
+    ],
+    "26": [
+      "08",
+      "13",
+      "14",
+      "common",
+      "weekly"
+    ],
+    "25-15": [
+      "08",
+      "09",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "common"
+    ],
+    "26-1": [
+      "08",
+      "13",
+      "common"
+    ],
+    "26-7": [
+      "common"
+    ],
+    "26-8": [
+      "common",
+      "14"
+    ],
+    "26-9": [
+      "08",
+      "13",
+      "14",
+      "common",
+      "weekly"
+    ]
+  }
+}

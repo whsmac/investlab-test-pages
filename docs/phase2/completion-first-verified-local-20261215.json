@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "5207038d404fa2e3f1bf0341c6de06486f033f70",
+  "verifiedDevHead": "6fd264774382ba8074cc3304d9c33b5733f6767e",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16817,6 +16817,37 @@
       },
       "remaining": [
         "Other independently identified missing display/control surfaces, actual device and real-data performance/acceptance; no broader completion promotion."
+      ]
+    },
+    {
+      "ids": [
+        "26-9",
+        "26-7",
+        "25-70"
+      ],
+      "stage": "D2/D9/D10",
+      "scope": "Actual requested latest responsibility/verification allocation artifact for 26-9: 9 role groups, 9 explicit transfer requirements, 70 legacy module-field rows and 41 modern institution module-field rows separated, explicit wording references, 50 real paths and snapshot blob references; existing evidence scopes identified. 587 canonical ID/text hash and original execution assignments/queue ledger consistency checked, 15 common page anchors and retired news transfer link. No implementation or acceptance inferred from path presence.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "docs/phase2/current-briefing-responsibility-20261220.json",
+          "blob": "f58a715ceae621abbe832ab47b4d4374b8666e30"
+        },
+        {
+          "path": "tests/current-briefing-responsibility.test.mjs",
+          "blob": "1a8f70f9592db68ed393c493a1143cce0f1d75ed"
+        }
+      ],
+      "ci": {
+        "runId": 50592882621,
+        "jobId": 156110461828,
+        "test": "Exact candidate 27d0b66001ed92b63dae1630c2e57de1ad2ee99c: 3 new structural tests passed; 0 fail/0 skip. No full behavioral run because functionality unchanged.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "All historical documents and ambiguous references semantic review, individual actual local missing functionality and D10 integrated verification; actual source/DB/member/auth/weekly mail/device acceptance held. Structural mapping must not promote whole requirements."
       ]
     }
   ],
