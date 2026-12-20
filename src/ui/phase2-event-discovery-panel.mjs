@@ -63,6 +63,7 @@ function renderPeakContext(e){
  tr(root,['반등 평균 속도',fmt(m.reboundPctPerObservation)+'%/관측일',m.reboundSessions===null?'미확보':m.reboundSessions+'관측일']);
  tr(root,['최근 창 고점 갱신 간격',m.rollingHighGap===null?'미확보':m.rollingHighGap+'관측일',(m.rollingHighPriorDate??'—')+' → '+(m.rollingHighLastDate??'—')]);
  for(const x of m.evidence)tr(root,[x.id==='slope'?'가격 상승·기울기':'가격 상승·RSI',directions[x.direction],'관측 후보, 독립 실증 전']);
+ if(Array.isArray(e.observedStageTrace)){const transitions={'new-observation':'신규 하락 관측','rebound-observation':'반등 관측 (완화 확정 아님)','watch-observation':'탄력 둔화 관찰','worsening-observation':'반등 실패 가능성','lower-low-observation':'저점 이탈 관측','recovery-observation':'고점 회복 관측 (실제 경보 해제 아님)','control-observation':'돌파 대조','expired-observation':'관찰 종료 (미확정)'};for(const z of e.observedStageTrace)tr(root,['단계 이력 · '+z.date,peakLabels[z.kind]??z.kind,transitions[z.transition]+' · 제공 종가 시점, 실제 가용시각 미검증']);tr(root,['향후 1·3·5·10·20 관측일 위험 전망','미산정','실제 경보·확률·재경보/해제 없음. 이후 성과는 사후 관측 표 별도']);}
  if(e.precedingDecline){const p=e.precedingDecline;tr(root,['초기 하락 직전 관측 (사후 선택)',p.date+' · 고점 거리 '+fmt(p.peakDistancePct)+'%','기울기 변화 '+fmt(p.context.slopeChange)+' · RSI '+fmt(p.context.rsi14)+' · 사전 경보 아님']);}
  const structure=e.structureEvidence;
  if(structure){const direction={lower:'낮아짐',higher:'높아짐',equal:'동일',unassessed:'미확보'},position={above:'위',below:'아래',equal:'같음',unassessed:'미확보'};
