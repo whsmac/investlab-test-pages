@@ -7,7 +7,9 @@ const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&parseResearchIn
 const exact=(r,keys)=>r&&typeof r==='object'&&!Array.isArray(r)&&Object.keys(r).length===keys.length&&keys.every(k=>Object.hasOwn(r,k));
 const fields=['id','groupId','institution','ticker','publishedAt','target','precision','scenario','unit','value','baseDate','baseValue','sourceUrl','sourceTitle'];
 function validate(r){
- req(exact(r,fields)&&['id','groupId','institution','scenario','sourceTitle'].every(k=>text(r[k],k==='sourceTitle'?500:160))&&['NDX','SPX'].includes(r.ticker)&&parseResearchInstant(r.publishedAt)!==null,'발표자료 식별 오류');
+ req((exact(r,fields)||exact(r,[...fields,'scenarioCondition']))&&['id','groupId','institution','scenario','sourceTitle'].every(k=>text(r[k],k==='sourceTitle'?500:160))&&['NDX','SPX'].includes(r.ticker)&&parseResearchInstant(r.publishedAt)!==null,'발표자료 식별 오류');
+ // Optional exact source wording; never infer a missing condition or rename a scenario.
+ if(Object.hasOwn(r,'scenarioCondition'))req(r.scenarioCondition===null||(typeof r.scenarioCondition==='string'&&r.scenarioCondition.trim().length>0&&r.scenarioCondition.length<=2000&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(r.scenarioCondition)),'원발표 시나리오 조건 오류');
  req((r.precision==='day'&&day(r.target))||(r.precision==='month'&&typeof r.target==='string'&&/^\d{4}-\d{2}$/.test(r.target)&&day(r.target+'-01'))||(r.precision==='year'&&typeof r.target==='string'&&/^\d{4}$/.test(r.target)&&day(r.target+'-01-01')),'목표시점 형식 오류');
  req(['index_points','return_pct','qualitative'].includes(r.unit),'전망 단위 오류');
  req(r.unit==='qualitative'?text(r.value,2000):Number.isFinite(r.value)&&(r.unit==='index_points'?r.value>0:r.value>=-100),'전망 수치 오류');

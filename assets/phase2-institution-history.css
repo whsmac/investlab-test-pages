@@ -59,3 +59,5 @@
 
 #itEventOverlay[hidden]{display:none}
 .institution-revision-chart [data-history-event-marker]:focus-visible{outline:2px solid #edf3ff}
+
+.institution-scenario-condition{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}

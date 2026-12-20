@@ -1,0 +1,18 @@
+name: Phase2 859 institution scenario conditions
+on:
+  push:
+    branches: [verify/phase2-residual-859-scenario-conditions-20261221]
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-institution-outlook.test.mjs tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-history.test.mjs tests/phase2-institution-target-timeline.test.mjs tests/phase2-institution-model-comparison.test.mjs
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-institution-group-summary.browser.test.mjs tests/phase2-institution-target-timeline.browser.test.mjs
