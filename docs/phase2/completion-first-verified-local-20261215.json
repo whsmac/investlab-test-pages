@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "8408a8034892118371143a22c40bbbbad63e6cb6",
+  "verifiedDevHead": "2ae094a17cfe676c706303d7ec6bde943696ba8e",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7498,6 +7498,52 @@
       "remaining": [
         "Actual independent sample and calendar, original source/vintage, conditional frequency validity and uncertainty, actual user and operational acceptance."
       ]
+    },
+    {
+      "id": "23-228",
+      "stage": "D3",
+      "original": "전고점 접근 중 상승 탄력 둔화 사전 감지; 상세조건: 전고점 대비 거리, 5/10/20거래일 수익률·가격 기울기·기울기 변화, 반등 속도, 고점 갱신 간격, 5/20/60/120일선, 거래량·시장 폭·RSI 등 가용 후보를 관측시점까지 계산; 가격 상승 중 모멘텀 둔화·다이버전스 후보 및 반대 증거를 함께 표시.",
+      "scope": "Local peak/rebound observation context: prefix-only price slope/change, RSI and opposite evidence, rebound rate, rolling high interval, existing returns/MAs and declared volume; optional same-universe breadth restricted to prior declared available vintages; unchanged candidate conditions, no actual alert or forecast.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-peak-rebound.mjs",
+          "blob": "9402f51f90f2d0c5f4bb9165abb174122e81849d"
+        },
+        {
+          "path": "tests/phase2-peak-rebound.test.mjs",
+          "blob": "ce50803f7333d77addfbf7c2803e0283a96780ea"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "197c14cdba8cb5c07ba6275bb594e0482c0ca5a6"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "7074799096e24a75f06976313ee91f83154ab4ab"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "f49a62e9b7599a69d318cb524239dd7fa5b1b831"
+        },
+        {
+          "path": "docs/phase2/research/residual-872-peak-momentum-context-20261221.md",
+          "blob": "396584cd425e67d4ec6ac187c6351f5cba3d8b81"
+        }
+      ],
+      "ci": {
+        "runId": 50688456217,
+        "jobId": 156409893156,
+        "test": "9 unit + 41 Chromium event workspace tests, 50/50, zero failures/skips",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent original price/volume/breadth sources and vintage/calendar validation, normal deceleration versus risk empirical discrimination, predictive thresholds, actual user and operational acceptance."
+      ]
     }
   ],
   "pending": [
@@ -7530,11 +7576,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 165,
+    "developmentCompletionVerified": 166,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 165,
-      "B": 147,
+      "A": 166,
+      "B": 146,
       "C": 175,
       "D": 48
     }
