@@ -9,6 +9,24 @@ const required=['format','events','references','cases'],optional=['patternCases'
 const envelope=o=>o&&typeof o==='object'&&!Array.isArray(o)&&required.every(k=>Object.hasOwn(o,k))&&Object.keys(o).every(k=>required.includes(k)||optional.includes(k));
 const req=(v,m)=>{if(!v)throw Error(m);},exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 export const REGIME_REVIEW_FORMAT='INVESTLAB_REGIME_CONTEXT_LOCAL_V1';
+// Individual producer files are combined only inside the review tab. The user's synthetic-data
+// declaration is not evidence of source authenticity. Legacy composite packets remain supported.
+export function combineRegimeProducerPackets(packets,{consent=false}={}){
+ req(consent===true&&Array.isArray(packets)&&packets.length>=1&&packets.length<=118&&new TextEncoder().encode(JSON.stringify(packets)).length<=2000000,'개별 파일 수·크기 및 합성 이용조건 확인');
+ if(packets.length===1&&packets[0]?.format===REGIME_REVIEW_FORMAT)return packets[0];
+ const out={format:REGIME_REVIEW_FORMAT,events:[],references:[],cases:[],patternCases:[],longScenarios:[]};
+ for(const p of packets){
+  switch(p?.format){
+   case 'INVESTLAB_EVENT_ANCHORS_V1':out.events.push(p);break;
+   case 'INVESTLAB_PATTERN_CASE_LOCAL_V1':out.patternCases.push({sample:true,packet:p});break;
+   case 'INVESTLAB_FORECAST_REFERENCES_LOCAL_V1':out.longScenarios.push({sample:true,packet:p});break;
+   case 'INVESTLAB_FORECAST_CASE_LOCAL_V1':out.cases.push(p);break;
+   default:throw Error('09·10·11·12번 개별 내보내기 파일만 함께 선택하세요. 기존 묶음 파일은 단독으로 선택하세요.');
+  }
+ }
+ req(out.events.length>=1&&out.events.length<=6&&out.patternCases.length<=50&&out.longScenarios.length<=12&&out.cases.length<=50,'11번 이벤트 파일 필요 · 모듈별 파일 한도 확인');
+ return out;
+}
 export function reviewRegimeContext(p,{asOf,consent=false,days=30}={}){
  req(consent===true&&instant(asOf)!==null&&envelope(p)&&p.format===REGIME_REVIEW_FORMAT&&Array.isArray(p.references)&&p.references.length<=24&&Array.isArray(p.cases)&&p.cases.length<=50&&new TextEncoder().encode(JSON.stringify(p)).length<=2000000,'국면 검토 파일 조건 오류');
  const review=recentMarketEventReview(p.events,{asOf,consent:true,days,limit:100}),refKeys=new Set(),caseKeys=new Set();

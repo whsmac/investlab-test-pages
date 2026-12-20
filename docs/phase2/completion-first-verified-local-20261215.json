@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "109224627e349e048a89de304c64031dfbe581d1",
+  "verifiedDevHead": "a677cdae20fc32bbde6402882d7677f0677e3ebe",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16398,6 +16398,82 @@
       },
       "remaining": [
         "P3 actual semantic conflict detection and independent contrary evidence validation, P4 actual shared/AI operation or approval held."
+      ]
+    },
+    {
+      "ids": [
+        "25-60"
+      ],
+      "stage": "D2",
+      "scope": "Canonical trace row 25-60. Direct individual 09 pattern case, 10 scenario reference and 12 forecast case from actual producer pages plus 11 event anchor, all synthetic input under consent, existing bundle supported; exact dates/IDs/versions/case and backup of all three retained, duplicate/unknown/mixed file gates and no actual probability. Existing view-only reopen contracts preserved.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-regime-context-review.mjs",
+          "blob": "e1b566bd806fa91df1ce03ab1ccd0e634a67dd69"
+        },
+        {
+          "path": "src/ui/common-regime-context-panel.mjs",
+          "blob": "3613cb9ff4071b9a6a168169cba495871800058b"
+        },
+        {
+          "path": "tests/shared-regime-context-review.test.mjs",
+          "blob": "382e6cc68a6ebeb1a3fcfd1f05ef75532785dc65"
+        },
+        {
+          "path": "tests/regime-producer-connect.browser.test.mjs",
+          "blob": "2347c528d48eee2fb8d3af4c394a047b1cb77389"
+        }
+      ],
+      "ci": {
+        "runId": 50567642009,
+        "jobId": 156032024924,
+        "test": "Corrected exact 015a67fd08babc97ef052622f8dd9637a8d6a932: actual 09/10/12 page producer export to local 11-related review and exact packet re-save, legacy 10 recall at 390 and common alert core at 1280/390/320 (3 browser tests success/0 skipped). Initial exact 1ea32a9163d45b2452bffd73b777a6b460d01cee run 50567438556 job 156031400308 36 unit tests passed, browser timed out because label concatenation syntax error; only UI label syntax and isolated workflow changed; same analysis and unit-test blobs retained, no repeat of unchanged unit. All corrected browser checks passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "D10 consolidated verification and actual original data/source/availability independent verification, actual shared integration and acceptance held. Do not repeat producer tests unless changed."
+      ]
+    },
+    {
+      "ids": [
+        "09",
+        "18",
+        "05"
+      ],
+      "stage": "D2/D8",
+      "scope": "Actual common regime research surface: approved model profile labels with ID, full index name with ID, approved research period with observation count and exact dates, no fabricated calendar or unknown model mapping.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-regime-context-review.mjs",
+          "blob": "e1b566bd806fa91df1ce03ab1ccd0e634a67dd69"
+        },
+        {
+          "path": "src/ui/common-regime-context-panel.mjs",
+          "blob": "3613cb9ff4071b9a6a168169cba495871800058b"
+        },
+        {
+          "path": "tests/shared-regime-context-review.test.mjs",
+          "blob": "382e6cc68a6ebeb1a3fcfd1f05ef75532785dc65"
+        },
+        {
+          "path": "tests/regime-producer-connect.browser.test.mjs",
+          "blob": "2347c528d48eee2fb8d3af4c394a047b1cb77389"
+        }
+      ],
+      "ci": {
+        "runId": 50567642009,
+        "jobId": 156032024924,
+        "test": "Corrected exact 015a67fd08babc97ef052622f8dd9637a8d6a932: actual 09/10/12 page producer export to local 11-related review and exact packet re-save, legacy 10 recall at 390 and common alert core at 1280/390/320 (3 browser tests success/0 skipped). Initial exact 1ea32a9163d45b2452bffd73b777a6b460d01cee run 50567438556 job 156031400308 36 unit tests passed, browser timed out because label concatenation syntax error; only UI label syntax and isolated workflow changed; same analysis and unit-test blobs retained, no repeat of unchanged unit. All corrected browser checks passed.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "All applicable screens/graphs/AI output and actual E/F connection not yet verified; Muse mechanical common-surface inventory to identify specific missing local UI before further implementation, actual data/operation reserved."
       ]
     }
   ],
