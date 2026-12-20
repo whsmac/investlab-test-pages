@@ -1,3 +1,4 @@
+import {publishOverviewEvents} from './overview-event-state.mjs';
 import {mountInstitutionLocalContext} from './phase2-institution-local-context-panel.mjs';
 import {showEventReferencePopup} from './phase2-event-reference-popup.mjs';
 import {combineMarkerParts,markerParts} from '../analysis/phase2-display-range.mjs';
@@ -53,9 +54,10 @@ function renderEventChart(t,surface,rows,series,options){
  }
  drawTrackerChart(surface,rows,series,{...options,historicalMarkerTopOffset:24,selectMarkerDate:true,onMarkerSelect:()=>{}});refreshExpandedChart(t,surface,rows);
 }
-function resetEventInput(){eventEpoch++;eventPackets=[];eventAsOf=null;$('oeFile').value='';$('oeFile').disabled=!$('oeConsent').checked;$('oeStatus').textContent='이벤트 자료 미연결 · 기존 연구자료만 사용';renderCharts();}
-$('oeConsent').onchange=resetEventInput;$('oeClear').onclick=()=>{$('oeConsent').checked=false;resetEventInput();};$('oeKind').onchange=renderCharts;$('oeShowMarkers').onchange=()=>{for(const t of INDEXES)$('chart'+t).classList.toggle('oe-markers-hidden',!$('oeShowMarkers').checked);};
-$('oeFile').onchange=async()=>{const files=[...$('oeFile').files],token=++eventEpoch;eventPackets=[];eventAsOf=null;renderCharts();try{if(!$('oeConsent').checked||!files.length||files.length>6||files.some(f=>f.size>2000000)||files.reduce((n,f)=>n+f.size,0)>6000000)throw Error('파일 개수·용량 및 이용조건 확인');const p=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(token!==eventEpoch||!$('oeConsent').checked)return;const asOf=new Date().toISOString();forecastEventContext(p,{observed:[],series:[]},{ticker:'NDX',from:'2000-01-01',to:'2000-01-01',asOf,kind:'none'});eventPackets=p;eventAsOf=asOf;$('oeStatus').textContent='이벤트 자료 '+p.length+'개 연결 · 독립 검증 전 · 자동 수집 없음';renderCharts();}catch(e){if(token===eventEpoch)$('oeStatus').textContent='이벤트 등록 보류: '+e.message;}};
+function publishEventInput(){publishOverviewEvents({packets:eventPackets,asOf:eventAsOf,kind:$('oeKind').value,show:$('oeShowMarkers').checked});}
+function resetEventInput(){eventEpoch++;eventPackets=[];eventAsOf=null;$('oeFile').value='';$('oeFile').disabled=!$('oeConsent').checked;$('oeStatus').textContent='이벤트 자료 미연결 · 기존 연구자료만 사용';publishEventInput();renderCharts();}
+$('oeConsent').onchange=resetEventInput;$('oeClear').onclick=()=>{$('oeConsent').checked=false;resetEventInput();};$('oeKind').onchange=()=>{publishEventInput();renderCharts();};$('oeShowMarkers').onchange=()=>{for(const t of INDEXES)$('chart'+t).classList.toggle('oe-markers-hidden',!$('oeShowMarkers').checked);publishEventInput();};
+$('oeFile').onchange=async()=>{const files=[...$('oeFile').files],token=++eventEpoch;eventPackets=[];eventAsOf=null;publishEventInput();renderCharts();try{if(!$('oeConsent').checked||!files.length||files.length>6||files.some(f=>f.size>2000000)||files.reduce((n,f)=>n+f.size,0)>6000000)throw Error('파일 개수·용량 및 이용조건 확인');const p=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(token!==eventEpoch||!$('oeConsent').checked)return;const asOf=new Date().toISOString();forecastEventContext(p,{observed:[],series:[]},{ticker:'NDX',from:'2000-01-01',to:'2000-01-01',asOf,kind:'none'});eventPackets=p;eventAsOf=asOf;$('oeStatus').textContent='이벤트 자료 '+p.length+'개 연결 · 독립 검증 전 · 자동 수집 없음';publishEventInput();renderCharts();}catch(e){if(token===eventEpoch)$('oeStatus').textContent='이벤트 등록 보류: '+e.message;}};
 
 function render(data,origin){const label=origin==='local'?'로컬 입력자료 (실제·가상 여부 미확인)':'게시 후보자료 (원자료 독립 검증 전)';clear(label+' · 자료 기준 '+data.asOf+' · 실시간 시세 아님 · 거래일 달력 및 원자료 권리 별도 확인 필요');activeData=data;activeOrigin=origin;renderCharts();}
 function renderCharts(){

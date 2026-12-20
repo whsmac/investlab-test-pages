@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "93ad5308d201ff63d34053fd0ee55134b90911b1",
+  "verifiedDevHead": "f50dd7070f9442f0b83817b13b4ec45d61451540",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16605,6 +16605,60 @@
       },
       "remaining": [
         "Real NDX/SPX data, official trading calendar, original issuance, independent sample and calibration, actual automation, server history and approval/model operation held; 25-67/68/69 P3. 25-58 existing report selection, performance/contribution and weekly preparation code checked without duplicative tests; actual importance approval, automatic week assembly/alert/permanent source dependencies P4, D10 final gate retained."
+      ]
+    },
+    {
+      "ids": [
+        "23-88",
+        "24-16",
+        "24-17",
+        "24-19",
+        "24-20",
+        "24-25"
+      ],
+      "stage": "D4/D7/D8",
+      "scope": "One missing common graph surface: existing 08 event input and consent reused in local snapshot observed/median scenario path, same-index exact candidate dates only with snapshot confirmation cutoff; no sample or future overlay; missing price list only; common display controls and exact popup/source fingerprints.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/overview-event-projection.mjs",
+          "blob": "03e74562887352f650cfe6268010e86aa71e9b55"
+        },
+        {
+          "path": "src/ui/overview-event-state.mjs",
+          "blob": "ea7571079b2aaaf76b026c8a4346548cac048767"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "7d4a4660a11690f1561e277dc97a0b50dd63be8e"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "7d87bf518a1fe3f14f72c8518de2e28f0d2b0737"
+        },
+        {
+          "path": "src/ui/local-market-snapshot-panel.mjs",
+          "blob": "39654896d555e657ab76dfc203d29e78c9dde098"
+        },
+        {
+          "path": "tests/overview-event-projection.test.mjs",
+          "blob": "64a654a3c9ab556e21852006f770b618c2fe71e3"
+        },
+        {
+          "path": "tests/overview-continuous-path.browser.test.mjs",
+          "blob": "6b0d05a7449d82020865827a64ea277bd2594e6e"
+        }
+      ],
+      "ci": {
+        "runId": 50569127276,
+        "jobId": 156036694569,
+        "test": "Exact candidate c7d8401fc8a5b00ad30ba513fc07c682359874ed: 2 projection unit tests + overview continuous actual browser flow and existing market overview browser core (2 tests), 4 pass/0 fail/0 skip. Existing event input, same observed index/date, confirmation cutoff, missing/no price list only, sample/no future, common show/kind/reset, original popup exact key and scenario period regression across tested widths.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other applicable graph surfaces and coverage, real event sources/importance/sectors and independent causal research, automatic collection and DB/operational acceptance held. No empirical or operation evidence."
       ]
     }
   ],
