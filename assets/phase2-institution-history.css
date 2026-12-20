@@ -76,3 +76,7 @@
  .institution-outlook-ui .phase2-content .check input{width:24px;height:24px}
  .institution-outlook-ui .phase2-content button{white-space:normal;overflow-wrap:anywhere}
 }
+
+@media(max-width:650px){
+ .institution-outlook-ui :is(#itEventOverlay,#investorFilingsReview,#institutionHistory,#institutionCollectionReview,#institutionMacroReview,#institutionFedStudy,#policyForecastStudy) :is(summary,select,input[type=file],input[type=text],input[type=search],button){min-height:48px;font-size:17px;line-height:1.45}
+}
