@@ -1,0 +1,65 @@
+{
+  "format": "INVESTLAB_US_FIVE_EXISTING_INVENTORY_V1",
+  "date": "2026-12-20",
+  "scope": "Existing user-uploaded file title, ZIP member header and README publication metadata only; no numerical data values read, no external source download.",
+  "m2": {
+    "status": "found-date-vintage-archives-rights-and-publication-not-verified",
+    "source": "ALFRED/M2SL",
+    "sourceUnderlying": "Board of Governors of the Federal Reserve System",
+    "frequency": "monthly",
+    "units": "billions of dollars",
+    "seasonalAdjustment": "seasonally adjusted",
+    "format": "Observations by Real-Time Period",
+    "header": "period_start_date,M2SL,realtime_start_date,realtime_end_date",
+    "files": [
+      {
+        "name": "M2SL_1-2.zip",
+        "declaredVintageDates": 956,
+        "inScopeSince2000": 447,
+        "inScopeFirst": "2000-01-13",
+        "inScopeLast": "2009-12-31",
+        "recent3Years": 0
+      },
+      {
+        "name": "M2SL_1.zip",
+        "declaredVintageDates": 572,
+        "inScopeSince2000": 572,
+        "inScopeFirst": "2010-01-07",
+        "inScopeLast": "2026-11-24",
+        "recent3Years": 36,
+        "recentFirst": "2023-12-26",
+        "recentLast": "2026-11-24"
+      }
+    ],
+    "countInScope": 1019,
+    "recent3YearsDeclaredVintageCount": 36,
+    "fileCreatedLocal": "2026-12-10 05:06 CST (README declaration; not public release)",
+    "notice": "README directs to FRED terms and notes possible copyright. Existing Board direct route review does not establish ALFRED rights. Dates specified are not availability/release instants or confirmed numerical coverage.",
+    "rightsVerified": false,
+    "firstAvailableVerified": false,
+    "actualValuesRead": false,
+    "modelEligible": false
+  },
+  "volatility": {
+    "existingTitles": [
+      "VIX_History.csv",
+      "VXN_History.csv"
+    ],
+    "readActualValues": false,
+    "scope": "Cboe existing personal offline independent review only; no duplicate materialization, no combined monitor or model.",
+    "rightsReference": "docs/phase2/cboe-source-rights-review-20261215.json"
+  },
+  "others": {
+    "HY": "no new collection; source/rights review required",
+    "FINRA": "no new collection; source/rights review required",
+    "institution": "existing report inventory not expanded; exact manager/contract scope pending"
+  },
+  "holds": {
+    "A05toA15": true,
+    "OP01to57": true,
+    "newCollection": false,
+    "recurringCollection": false,
+    "actualModelUse": false
+  },
+  "noRawDataInGit": true
+}
