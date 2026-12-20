@@ -1,0 +1,17 @@
+name: Phase2 868 new research recheck
+on:
+  push:
+    branches: [verify/phase2-residual-868-new-research-recheck-20261221]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-forecast-references.test.mjs tests/phase2-cash-deployment.browser.test.mjs

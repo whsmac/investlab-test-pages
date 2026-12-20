@@ -41,6 +41,29 @@ function reusedForecastClaims(choices,records){
  }
  return [...groups.values()].filter(g=>new Set(g.occurrences.map(o=>o.researchId)).size>1).map(g=>({...g,conflictingStance:new Set(g.occurrences.map(o=>o.stance)).size>1,conflictingImpact:new Set(g.occurrences.map(o=>o.impact)).size>1}));
 }
+// Detect newly registered research outside the original selection, not a change to an actual forecast.
+// A declared exact link or shared domain is a review candidate, not semantic or causal verification.
+function newResearchReview(p,before,after){
+ const empty={candidates:[],unassessedCount:0,prefixConflictCount:0};
+ if(!after)return empty;
+ const cutoff=instant(p.context.cutoff),selected=new Set(p.choices.map(x=>x.researchId)),old=new Map(before.records.map(r=>[r.id,r])),domains=new Set();
+ const domainIds=v=>[...v.evidence.map(e=>e.domainId),...(v.noteRef?.domainId?[v.noteRef.domainId]:[]),...(v.processRef?.packet?.evidence??[]).map(e=>e.domainId)];
+ for(const c of p.choices)for(const v of old.get(c.researchId).versions.slice(0,c.version))for(const d of domainIds(v))domains.add(d);
+ const linkedBySelection=new Set(after.records.filter(r=>selected.has(r.id)).flatMap(r=>r.versions.filter(v=>instant(v.recordedAt)>cutoff&&v.relatedId!==null).map(v=>v.relatedId)));
+ const candidates=[];let unassessedCount=0,prefixConflictCount=0;
+ for(const r of after.records){
+  if(selected.has(r.id)||r.event.ticker!==p.context.ticker)continue;
+  const late=r.versions.filter(v=>instant(v.recordedAt)>cutoff),prior=r.versions.filter(v=>instant(v.recordedAt)<=cutoff),original=old.get(r.id);
+  const explicitNewLink=linkedBySelection.has(r.id)||late.some(v=>v.relatedId!==null&&selected.has(v.relatedId));
+  if(!late.length&&!explicitNewLink)continue;
+  if(canonical(prior)!==canonical(original?.versions??[])){prefixConflictCount++;continue;}
+  const shared=[...new Set(late.flatMap(domainIds).filter(d=>domains.has(d)))].sort();
+  const linked=explicitNewLink||r.relatedIds.some(id=>selected.has(id));
+  if(!linked&&!shared.length){unassessedCount++;continue;}
+  candidates.push({researchId:r.id,version:r.versions.length,eventDate:r.event.date,newRecord:!original,addedVersions:late.map(v=>v.version),linked,sharedDomains:shared,addedEvidence:late.flatMap(v=>v.evidence).length,newCounterEvidence:late.flatMap(v=>v.evidence).filter(e=>e.stance==='contradicts').length,unknownAvailability:late.flatMap(v=>v.evidence).filter(e=>e.availableAt===null).length});
+ }
+ return {candidates,unassessedCount,prefixConflictCount};
+}
 export function reviewForecastReferences(p,notebook,{consent=false,asOf}={}){
  req(consent===true&&exact(p,['format','context','choices','snapshot'])&&p.format===FORECAST_REF_FORMAT,'전망 참조 형식 오류');
  const captured=captureForecastReferences(p.context,p.choices,p.snapshot,{consent,asOf});
@@ -50,8 +73,8 @@ export function reviewForecastReferences(p,notebook,{consent=false,asOf}={}){
  let status='not-compared',addedEvidence=0,newCounterEvidence=0;
  if(after){if(!a||a.versions.length<c.version)status='missing';else if(canonical(a.versions.slice(0,c.version))!==canonical(versions))status='changed-prefix';else if(a.versions.length>c.version){status='review-needed';const add=a.versions.slice(c.version).flatMap(x=>x.evidence);addedEvidence=add.length;newCounterEvidence=add.filter(x=>x.stance==='contradicts').length;}else status='same';}
  return {...c,title:b.title,event:clone(b.event),recordedAt:versions.at(-1).recordedAt,evidenceCount:evidence.length,latestVersion:a?.versions.length??null,status,addedEvidence,newCounterEvidence};});
- const repeatedClaims=reusedForecastClaims(p.choices,before.records);
- return {context:clone(p.context),rows,repeatedClaims,reviewNeeded:repeatedClaims.length>0||rows.some(r=>['review-needed','changed-prefix','missing'].includes(r.status)),sourceVerified:false,immutableArchive:false,actualForecast:false,modelEligible:false,sharedPublished:false};
+ const repeatedClaims=reusedForecastClaims(p.choices,before.records),newResearch=newResearchReview(p,before,after);
+ return {context:clone(p.context),rows,repeatedClaims,newResearch,reviewNeeded:repeatedClaims.length>0||newResearch.candidates.length>0||newResearch.prefixConflictCount>0||rows.some(r=>['review-needed','changed-prefix','missing'].includes(r.status)),sourceVerified:false,immutableArchive:false,actualForecast:false,modelEligible:false,sharedPublished:false};
 }
 // Metadata-free prompts intentionally accept no notebook or portfolio values.
 export function discussionChecklist(){return ['어떤 시장 사건과 연구가설을 검토했는가?','지지 근거와 반대 근거의 출처 및 가용시각은 확인했는가?','과거 대조 사례와 현재 시장의 차이는 무엇인가?','기존 전망의 유지·수정·보류를 판단할 근거는?','다음 월간·분기 토의에서 재검토할 사항은?'];}
@@ -60,5 +83,5 @@ export function discussionChecklist(){return ['어떤 시장 사건과 연구가
 export function prepareDiscussion(p,notebook,{consent=false,asOf,period}={}){
  req(['monthly','quarterly'].includes(period),'토의 기간 선택 필요');
  const r=reviewForecastReferences(p,notebook,{consent,asOf});
- return {period,ticker:r.context.ticker,baseDate:r.context.baseDate,items:r.rows.map(x=>({researchId:x.researchId,version:x.version,eventDate:x.event.date,disposition:x.disposition,impact:x.impact,status:x.status,question:x.status==='review-needed'?'새 근거와 반대 근거가 기존 판단을 변경하는가?':x.status==='changed-prefix'||x.status==='missing'?'원래 버전 및 근거의 정합성을 먼저 확인했는가?':x.status==='not-compared'?'최신 연구기록을 확보했는가?':'현재 시장과 비교한 기존 판단의 유지 근거는 무엇인가?'})),questions:discussionChecklist(),localOnly:true,sharedPublished:false};
+ return {period,ticker:r.context.ticker,baseDate:r.context.baseDate,items:r.rows.map(x=>({researchId:x.researchId,version:x.version,eventDate:x.event.date,disposition:x.disposition,impact:x.impact,status:x.status,question:x.status==='review-needed'?'새 근거와 반대 근거가 기존 판단을 변경하는가?':x.status==='changed-prefix'||x.status==='missing'?'원래 버전 및 근거의 정합성을 먼저 확인했는가?':x.status==='not-compared'?'최신 연구기록을 확보했는가?':'현재 시장과 비교한 기존 판단의 유지 근거는 무엇인가?'})),newResearch:r.newResearch.candidates.map(x=>({researchId:x.researchId,version:x.version,eventDate:x.eventDate,linked:x.linked,sharedDomains:x.sharedDomains,question:'새 연구 근거의 가용성과 기존 전망 관련성을 검토했는가?'})),questions:discussionChecklist(),localOnly:true,sharedPublished:false};
 }
