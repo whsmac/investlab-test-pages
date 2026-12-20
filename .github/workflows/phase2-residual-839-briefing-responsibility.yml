@@ -1,0 +1,16 @@
+name: Phase2 839 current briefing responsibility audit
+on:
+  push:
+    branches: ['verify/phase2-residual-839-briefing-responsibility-20261220']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/current-briefing-responsibility.test.mjs
