@@ -115,12 +115,16 @@ export function discoverPeakRebound(rows,{ticker,from,to,adjusted=false,settings
     e.failureSeen=true;emit('rebound-failure-candidate','down',e);
    }
    function emit(kind,direction,x){
+    // A descriptive replay of observed transitions, never an actual warning.
+    const transitions={'first-decline':'new-observation','rebound-observed':'rebound-observation','near-peak-deceleration':'watch-observation','rebound-failure-candidate':'worsening-observation','prior-low-broken':'lower-low-observation','peak-recovered':'recovery-observation','rolling-breakout':'control-observation','observation-expired':'expired-observation'};
+    const trace=x.trace??(x.trace=[]);
+    trace.push({date:r.date,kind,transition:transitions[kind],previousKind:trace.at(-1)?.kind??null,close:r.close});
     if(r.date<from)return;
     const momentum= i>=2*s.momentumDays?{currentPct:pct(r.close,g[i-s.momentumDays].close),previousPct:pct(g[i-s.momentumDays].close,g[i-2*s.momentumDays].close),sessions:s.momentumDays}:null;
     const returns=Object.fromEntries([5,10,20].map(n=>[n,i>=n?pct(r.close,g[i-n].close):null]));
     const averages=Object.fromEntries([5,20,60,120].map(n=>[n,i+1>=n?g.slice(i-n+1,i+1).reduce((a,b)=>a+b.close,0)/n:null]));
     const recovery=x.trough&&x.peak.close>x.trough.close?100*(r.close-x.trough.close)/(x.peak.close-x.trough.close):null;
-    events.push({id:x.id+'-'+kind+'-'+r.date,episodeId:x.id,ticker,kind,direction,date:r.date,close:r.close,peakDate:x.peak.date,peakClose:x.peak.close,peakDistancePct:pct(r.close,x.peak.close),troughDate:x.trough?.date??null,troughClose:x.trough?.close??null,reboundHighDate:x.high?.date??null,reboundHigh:x.high?.close??null,recoveryPct:recovery,momentum,returns,averages,priceEvidence:priceEvidence(g,i,x,s),structureEvidence:structureEvidence(g,i,x,s),precedingDecline:kind==='first-decline'?{date:g[i-1].date,peakDistancePct:pct(g[i-1].close,x.peak.close),context:priceEvidence(g,i-1,{trough:null},s),retrospectiveSelection:true,modelEligible:false}:null,follow:followEvent(g,i),calendarVerified:false,modelEligible:false,operationalAlert:false});
+    events.push({id:x.id+'-'+kind+'-'+r.date,episodeId:x.id,ticker,kind,direction,date:r.date,close:r.close,peakDate:x.peak.date,peakClose:x.peak.close,peakDistancePct:pct(r.close,x.peak.close),troughDate:x.trough?.date??null,troughClose:x.trough?.close??null,reboundHighDate:x.high?.date??null,reboundHigh:x.high?.close??null,recoveryPct:recovery,momentum,returns,averages,priceEvidence:priceEvidence(g,i,x,s),structureEvidence:structureEvidence(g,i,x,s),observedStageTrace:x.trace.map(t=>({...t})),precedingDecline:kind==='first-decline'?{date:g[i-1].date,peakDistancePct:pct(g[i-1].close,x.peak.close),context:priceEvidence(g,i-1,{trough:null},s),retrospectiveSelection:true,modelEligible:false}:null,follow:followEvent(g,i),calendarVerified:false,modelEligible:false,operationalAlert:false});
    }
   }
   if(e)finish(g.length-1,prefix.at(-1).date>g.at(-1).date?'gap-interrupted':'open');

@@ -26,3 +26,14 @@ test('local pivots require following observation; moving reentry and pivot direc
 test('first decline previous context dated strictly before event and not reused as rebound context',()=>{
  const d=data(),o=config(d),r=discoverPeakRebound(d,o),f=r.events.find(e=>e.kind==='first-decline');assert.ok(f.precedingDecline.date<f.date);assert.equal(f.precedingDecline.retrospectiveSelection,true);assert.equal(f.precedingDecline.context.reboundSessions,null);assert.ok(r.events.filter(e=>e.kind!=='first-decline').every(e=>e.precedingDecline===null));assert.deepEqual(discoverPeakRebound(d,{...o,to:f.date}).events.find(e=>e.id===f.id).precedingDecline,f.precedingDecline);
 });
+
+test('stage trace retains only observed prefix through selected event and distinguishes recovery from expiry',()=>{
+ const d=data(),o=config(d),r=discoverPeakRebound(d,o);
+ const first=r.events.find(e=>e.kind==='first-decline'),last=r.events.find(e=>e.kind==='prior-low-broken');
+ assert.deepEqual(first.observedStageTrace.map(x=>x.kind),['first-decline']);assert.equal(last.observedStageTrace[0].kind,'first-decline');assert.equal(last.observedStageTrace.at(-1).transition,'lower-low-observation');
+ assert.ok(last.observedStageTrace.every(x=>x.date<=last.date));assert.equal(new Set(last.observedStageTrace.map(x=>x.kind)).size,last.observedStageTrace.length);
+ const cut=discoverPeakRebound(d,{...o,to:last.date,from:last.date}).events.find(e=>e.id===last.id);assert.deepEqual(cut.observedStageTrace,last.observedStageTrace);
+ const before=discoverPeakRebound(d,{...o,to:first.date}).events.find(e=>e.id===first.id);assert.deepEqual(before.observedStageTrace,first.observedStageTrace);
+ assert.equal(first.operationalAlert,false);
+ const rec=rows([...Array(21).fill(100),90,85,91,97,101]);const e=discoverPeakRebound(rec,config(rec)).events.find(x=>x.kind==='peak-recovered');assert.equal(e.observedStageTrace.at(-1).transition,'recovery-observation');
+});
