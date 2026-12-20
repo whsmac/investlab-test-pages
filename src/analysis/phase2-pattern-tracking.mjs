@@ -83,10 +83,11 @@ export function reviewFrozenPatternPath(baseline,prices,{asOf,ticker,priceBasis,
 
 // Explicit private file archive only; not an authenticated or point-in-time verified record.
 export const PATTERN_ARCHIVE_MAX_BYTES=12000000;
-const archiveFormat='INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V1';
+const archiveFormat='INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V1',archiveFormatV2='INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V2';
+export const PATTERN_EPISODE_HISTORY_LIMIT=30;
 const fixedKeys=['start','end','baselineRank','baselineDistance','currentDistance','distanceChange','status','currentRank'];
 export function validatePatternArchive(packet){
- req(exact(packet,['format','baseline','checkpoints','fixedHistory','privateOnly','modelEligible','firstAvailableVerified'])&&packet.format===archiveFormat&&packet.privateOnly===true&&packet.modelEligible===false&&packet.firstAvailableVerified===false,'개인 연구기록 파일 형식 오류');
+ const v2=packet?.format===archiveFormatV2;req(exact(packet,['format','baseline','checkpoints','fixedHistory','privateOnly','modelEligible','firstAvailableVerified',...(v2?['episodeHistory']:[])])&&(v2||packet.format===archiveFormat)&&packet.privateOnly===true&&packet.modelEligible===false&&packet.firstAvailableVerified===false,'개인 연구기록 파일 형식 오류');
  const baseline=validatePatternSnapshot(packet.baseline);
  req(Array.isArray(packet.checkpoints)&&packet.checkpoints.length<=PATTERN_CHECKPOINT_LIMIT&&Array.isArray(packet.fixedHistory)&&packet.fixedHistory.length===packet.checkpoints.length,'비교 이력 건수 불일치');
  const checkpoints=[];let fixedHistory=[],previous=baseline;
@@ -96,16 +97,19 @@ export function validatePatternArchive(packet){
   fixedHistory=appendFixedPatternObservation(baseline,checkpoints,fixedHistory,entry.rows);
   req(stableSnapshot(fixedHistory.at(-1))===stableSnapshot(entry),'저장된 순위 또는 거리 불일치');
  }
- const result={format:archiveFormat,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false};
+ const result={format:v2?archiveFormatV2:archiveFormat,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false,...(v2?{episodeHistory:validatePatternEpisodeHistory(baseline,packet.episodeHistory)}:{})};
  req(JSON.stringify(result).length<=PATTERN_ARCHIVE_MAX_BYTES,'연구기록 파일 크기 초과');return result;
 }
-export function makePatternArchive(baseline,checkpoints,fixedHistory){
- return validatePatternArchive({format:archiveFormat,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false});
+export function makePatternArchive(baseline,checkpoints,fixedHistory,episodeHistory=[]){
+ return validatePatternArchive({format:episodeHistory.length?archiveFormatV2:archiveFormat,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false,...(episodeHistory.length?{episodeHistory}:{})});
 }
 
 // Descriptive excursions from the original frozen envelope, not market alerts.
 export function frozenPathEpisodes(baseline,prices,options){
- const review=reviewFrozenPatternPath(baseline,prices,options),episodes=[];let active=null;
+ return episodesFromReview(reviewFrozenPatternPath(baseline,prices,options));
+}
+function episodesFromReview(review){
+ const episodes=[];let active=null;
  const close=(reason,nextDate=null)=>{if(!active)return;episodes.push({...active,endReason:reason,nextObservedDate:nextDate});active=null;};
  for(const r of review.observations){
   if(r.position==='within'){close('returned-within',r.date);continue;}
@@ -116,4 +120,33 @@ export function frozenPathEpisodes(baseline,prices,options){
  }
  close(review.status==='observed-gap'?'data-gap':review.status==='complete'?'horizon-ended':'as-of-ended');
  return {baselineEnd:review.baselineEnd,asOf:review.asOf,observationStatus:review.status,observedCount:review.observedCount,episodes,causality:null,modelEligible:false,alertEnabled:false,calendarVerified:false};
+}
+
+// Local explicit dated evidence trail; the normalized supplied observations are declarations, not authenticated prices.
+// Never turn a missing baseline, zero observations or changed historical prefix into a stored result.
+export function validatePatternEpisodeHistory(baseline,history){
+ const a=validatePatternSnapshot(baseline);req(Array.isArray(history)&&history.length<=PATTERN_EPISODE_HISTORY_LIMIT,'이탈 기록 최대 30건');let prev=null;
+ const entries=[];
+ for(const e of history){
+  req(exact(e,['asOf','status','observations'])&&day(e.asOf)&&e.asOf>a.queryEnd&&(!prev||e.asOf>prev.asOf)&&a.summaryPath&&Array.isArray(e.observations)&&e.observations.length>0&&e.observations.length<=a.config.horizon,'이탈 기록 기준일·관측 자료 오류');
+  req(e.observations.length===a.config.horizon?e.status==='complete':['partial','observed-gap'].includes(e.status),'이탈 기록 관측 상태 오류');
+  let date=a.queryEnd;
+  const observations=e.observations.map((r,j)=>{
+   const p=a.summaryPath[j+1];
+   req(exact(r,['step','date','actual','median','p10','p90','medianDifferencePctPoints','position'])&&r.step===j+1&&day(r.date)&&r.date>date&&r.date<=e.asOf&&Date.parse(r.date)-Date.parse(date)<=7*86400000&&finite(r.actual)&&r.actual>=-100&&r.median===p.median&&r.p10===p.p10&&r.p90===p.p90&&r.medianDifferencePctPoints===r.actual-p.median&&r.position===(r.actual<p.p10-1e-9?'below':r.actual>p.p90+1e-9?'above':'within'),'이탈 기록 관측값·범위 오류');
+   date=r.date;return {...r};
+  });
+  if(prev)req(observations.length>=prev.observations.length&&stableSnapshot(observations.slice(0,prev.observations.length))===stableSnapshot(prev.observations),'이전 관측 기록과 불일치 · 덮어쓰기 금지');
+  prev={asOf:e.asOf,status:e.status,observations};entries.push(prev);
+ }
+ return entries;
+}
+export function appendPatternEpisodeHistory(baseline,history,prices,options){
+ const old=validatePatternEpisodeHistory(baseline,history),r=reviewFrozenPatternPath(baseline,prices,options),entry={asOf:r.asOf,status:r.status,observations:r.observations};
+ if(old.length&&old.at(-1).asOf===entry.asOf){req(stableSnapshot(old.at(-1))===stableSnapshot(entry),'같은 기준일의 다른 이탈 기록은 덮어쓰지 않습니다.');return old;}
+ return validatePatternEpisodeHistory(baseline,[...old,entry]);
+}
+export function patternEpisodeHistoryRows(baseline,history){
+ const a=validatePatternSnapshot(baseline);
+ return validatePatternEpisodeHistory(a,history).map(e=>episodesFromReview({baselineEnd:a.queryEnd,asOf:e.asOf,status:e.status,observedCount:e.observations.length,observations:e.observations}));
 }
