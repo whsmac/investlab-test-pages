@@ -1,0 +1,29 @@
+name: Verify phase2 848
+on:
+  push:
+    branches: ['verify/phase2-residual-848-forecast-review-display-20261220']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: git rev-parse HEAD && node --check src/ui/model-review-page.mjs && node --check src/ui/directional-warning-review-panel.mjs && node --check src/ui/phase2-warning-review-panel.mjs && node --check src/ui/local-factorial-review-panel.mjs && node --test tests/phase2-research-display.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [warning-review, model-review]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: git rev-parse HEAD && node --test tests/${{ matrix.file }}.browser.test.mjs
