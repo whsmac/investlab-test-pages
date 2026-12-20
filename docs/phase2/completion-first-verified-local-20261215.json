@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "ee26d3e286c303b79593914f82335c9f9fc93a12",
+  "verifiedDevHead": "8408a8034892118371143a22c40bbbbad63e6cb6",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7452,6 +7452,52 @@
       "remaining": [
         "Actual exchange source rights, synchronized settlement semantics, matching rate maturity and dividend forecast, actual roll and position intent verification, predictive performance and operational acceptance."
       ]
+    },
+    {
+      "id": "23-231",
+      "stage": "D3",
+      "original": "과거 유사패턴의 후속 수익률·낙폭 분포 연구; 상세조건: 현재와 동일 경과구간까지 정규화 비교; 사례수 3/5/10/20 및 중복 제거 기존 원칙 유지; 이후 1/3/5/10/20/60거래일 수익률·MDD·저점 재이탈·신고점 돌파·횡보 및 소요기간 분포. 검증 표본 충분할 때만 조건부 빈도와 표본수·불확실성 표시.",
+      "scope": "Selected historical cohort, same normalized formation and followup horizons; strict formation-close low/high crossing, adjustable sideways band, event/no-event counts and first observation time distribution, suppression for insufficient/outside/missing cases; no conditional frequency or forecast without empirical validation.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-pattern-followup.mjs",
+          "blob": "253b8106e6f1ae11d856902087bb063d153f5917"
+        },
+        {
+          "path": "tests/phase2-pattern-followup.test.mjs",
+          "blob": "0b75c0542105cb6462a1c871e373a21f8c1d3330"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "3dd27cc2acd0fb573a18883d4cccfeb2399dc015"
+        },
+        {
+          "path": "pattern-research.html",
+          "blob": "b0ef13cd0d368d55ab3d2e9b7ca8a48d2d45f39d"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "0fe743174a3d53d1f60d2bea3d6bb0fdad6aabe7"
+        },
+        {
+          "path": "docs/phase2/research/residual-871-pattern-followup-boundaries-20261221.md",
+          "blob": "9dadd8ad0cecd18359e538a82f4ffadefa979aeb"
+        }
+      ],
+      "ci": {
+        "runId": 50686990778,
+        "jobId": 156405232277,
+        "test": "3 unit plus 7 Chromium related tests, 10/10, zero failures/skips",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual independent sample and calendar, original source/vintage, conditional frequency validity and uncertainty, actual user and operational acceptance."
+      ]
     }
   ],
   "pending": [
@@ -7484,11 +7530,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 164,
+    "developmentCompletionVerified": 165,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 164,
-      "B": 148,
+      "A": 165,
+      "B": 147,
       "C": 175,
       "D": 48
     }
