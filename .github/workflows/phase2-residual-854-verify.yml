@@ -1,0 +1,37 @@
+name: Phase2 854 targeted display labels
+on:
+  push:
+    branches: [verify/phase2-residual-854-display-name-scope-20261220]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-naming-scope-854.test.mjs tests/us-five-monitoring-plan.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - file: pattern-research
+            pattern: research page loads public fixture
+          - file: knowledge-center
+            pattern: private drafts, versions
+          - file: phase2-institution-target-timeline
+            pattern: B target chart
+          - file: market-inflection
+            pattern: '329: exact linked event|608 custom event period'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern="${{ matrix.pattern }}" tests/${{ matrix.file }}.browser.test.mjs

@@ -1,3 +1,4 @@
+import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {validateOperations,readiness} from '../analysis/index-operations.mjs';
 const $=id=>document.getElementById(id);
 const names={historical:'단순 과거 통계',price:'가격형',technical:'기술형',joint:'두 지수 연계형',jointRestricted:'연계형 공통후보',jointMacro:'시장환경형'};
@@ -13,7 +14,7 @@ export async function initIndexOperations(){
  const a=d.latestAttempt;$('opsRun').textContent=a?'최근 실행 점검 '+a.checkedAt.slice(0,16).replace('T',' ')+' UTC · 본 작업 '+state[a.jobStatus]+' · 실행 '+a.runId+' / 시도 '+a.attempt:'실행별 상태 기록 아직 없음 · 과거 성공을 추정하지 않음';
  for(const k of ['NDX','SPX','VIX','TNX'])row($('opsRows'),[k,state[a?.sources[k].status??'unknown'],a?.sources[k].last??'—']);
  for(const [k,label] of [['prices','주가 수집'],['legacy','기존 연구 저장'],['pattern','패턴 연구 저장'],['macro','시장환경 수집'],['indexFreeze','핵심지수 연구 계산'],['indexAppend','핵심지수 기록 저장']])row($('opsRows'),[label,state[a?.steps[k]??'unknown'],'—']);
- for(const h of [5,10,20]){const x=d.evaluation[h];row($('opsEvaluation'),[h+'일',x.due,x.completed,x.pending,x.overdue]);}
+ for(const h of [5,10,20]){const x=d.evaluation[h];row($('opsEvaluation'),[researchObservationPeriod(h),x.due,x.completed,x.pending,x.overdue]);}
  }catch{status.textContent='운영 상태 미게시 또는 자료 검증 실패 · 실제 상태 미확인';}
 }
 export function renderReadiness(summary,k,w,h,t,macro){

@@ -1,3 +1,4 @@
+import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {validateIndexForwardHistory,caseComparison,cumulativeHistory} from '../analysis/index-forward-history.mjs';
 import {METHODS} from '../analysis/index-forward-summary.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
@@ -10,7 +11,7 @@ export async function initIndexForwardHistory(){
  if(!d.records.length){$('historyCaseInfo').textContent='저장된 기록 없음';return;}
  for(const r of d.records.slice().reverse()){const o=document.createElement('option');o.value=r.session;o.textContent=r.session;$('historyDate').append(o);}
  const draw=()=>{const [date,k,w,hs,ts,cohort]=controls.map(c=>c.value),h=Number(hs),t=Number(ts),r=d.records.find(x=>x.session===date),c=caseComparison(r,k,w,h,t),s=r.series[k],actual=c.actual;
- $('historyCaseInfo').textContent='기준 종가 '+fmt(s.referenceClose,1)+'p · 기록 '+r.recordedAt.slice(0,16).replace('T',' ')+' UTC · '+(actual?'실제 평가 종료 '+s.outcomes[h].end:'아직 '+h+'거래일 만기 평가 없음')+' · '+(r.macroAvailable?'시장환경 자료 확보':'시장환경 자료 미확보');
+ $('historyCaseInfo').textContent='기준 종가 '+fmt(s.referenceClose,1)+'p · 기록 '+r.recordedAt.slice(0,16).replace('T',' ')+' UTC · '+(actual?'실제 평가 종료 '+s.outcomes[h].end:'아직 '+researchObservationPeriod(Number(h))+' 만기 평가 없음')+' · '+(r.macroAvailable?'시장환경 자료 확보':'시장환경 자료 미확보');
  const series=c.models.filter(m=>m.path).map(m=>({key:m.method,label:names[m.method],color:colors[METHODS.indexOf(m.method)],dashed:true}));if(actual)series.push({key:'actual',label:'실제 주가',color:'#ffffff'});
  const rows=Array.from({length:h+1},(_,i)=>({date:i?'D+'+i:'기준',...Object.fromEntries(c.models.filter(m=>m.path).map(m=>[m.method,i?m.path[i-1]:0])),...(actual?{actual:i?actual[i-1]:0}:{})}));
  drawTrackerChart($('historyPathChart'),rows,series,{title:'기록 당시 예상 경로 및 만기 실제 수익률 (%)',digits:1});
