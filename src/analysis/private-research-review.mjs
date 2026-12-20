@@ -37,3 +37,29 @@ export function savePrivateReview(records,input,{id,now}={}){
  return saveDraft(records,draft,{id:prev?.id??id,now,revisionOf:prev?.id??null,related:{id:first.id,version:first.version,requestId:id}});
 }
 export function privateReviewSources(records){return records.filter(r=>!marked(r)).map(r=>({ref:ref(r),title:r.title,body:r.body,version:r.version}));}
+
+// Discover explicitly linked counterarguments only. No NLP, source independence or truth inference.
+export function privateCounterargumentCandidates(records){
+ req(Array.isArray(records)&&records.length<=100,'비공개 자료 한도');
+ const latest=latestDrafts(records),latestById=new Map(latest.map(r=>[r.id,r.version]));
+ const reviews=privateReviewList(records).filter(r=>r.kind==='contrast');
+ const result=[];
+ for(const reply of latest){
+  if(reply.kind!=='ai_response'||typeof reply.counterargument!=='string'||!reply.counterargument.trim()||
+     reply.visibility!=='private_tab'||reply.reviewStatus!=='unverified'||reply.modelEligible!==false||
+     !exact(reply.related,['id','version','requestId'])||reply.related.id===reply.id||
+     typeof reply.related.requestId!=='string'||!reply.related.requestId)continue;
+  const parentRef={id:reply.related.id,version:reply.related.version};
+  let parent;try{parent=source(records,parentRef);}catch{continue;}
+  if(parent.createdAt>reply.createdAt)continue;
+  const refs=[ref(parent),ref(reply)];
+  const k=group({kind:'contrast',refs:[...refs].sort((a,b)=>key(a).localeCompare(key(b)))});
+  const review=reviews.find(r=>group(r)===k);
+  result.push({refs,parentTitle:parent.title,replyTitle:reply.title,counterargument:reply.counterargument,
+    stale:latestById.get(parent.id)!==parent.version,
+    reviewRecorded:!!review&&!review.stale&&!review.reviewModified,
+    classification:'explicit-linked-counterargument-candidate',independentSourceVerified:false,
+    semanticConflictVerified:false,modelEligible:false,alertEligible:false});
+ }
+ return result;
+}
