@@ -1,0 +1,17 @@
+name: Phase2 882 premise binding verification
+on:
+  push:
+    branches:
+      - 'verify/phase2-residual-882-premise-binding-20261221'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-evidence-crosschecks.test.mjs tests/phase2-external-risk-link.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-institution-premise-binding.browser.test.mjs

@@ -53,3 +53,25 @@ test('603 explicit allocation and industry outlook text stays separate from nume
  assert.throws(()=>run({...n,allocationOutlook:60}));assert.throws(()=>run({...n,industryOutlook:''}));
  const {allocationOutlook,industryOutlook,...legacy}=n;assert.equal(run(legacy).rows.find(x=>x.record.id==='a').direction,'unclassified');assert.throws(()=>run({...legacy,allocationOutlook}));
 });
+
+test('premise evidence must match each exact source and publication time; excluded text not surfaced',()=>{
+ const r=reviewInstitutionPremises({format:PREMISE_FORMAT,notes:[
+  note('a','rates','unchanged','2024-01-01T12:00:00Z'),
+  note('b','rates','unchanged','2024-02-01T12:00:00Z'),
+  {...note('a','credit','unrelated hidden text','2024-01-01T10:00:00Z'),sourceUrl:'https://example.org/other'},
+  note('b','credit','valid credit','2024-02-01T11:00:00Z'),
+  note('b','growth','late hidden text','2024-02-01T12:00:01Z'),
+  note('unknown','other','unlinked hidden text','2024-01-01T00:00:00Z')
+ ]},[a,b],opts),x=r.rows[0];
+ assert.deepEqual(x.coverage,{compared:1,changed:0,unknown:7});
+ assert.deepEqual(x.topicAudit.find(v=>v.topic==='credit'),{topic:'credit',beforeStatus:'source-mismatch',afterStatus:'declared',state:'unknown'});
+ assert.deepEqual(x.topicAudit.find(v=>v.topic==='growth'),{topic:'growth',beforeStatus:'missing',afterStatus:'late',state:'unknown'});
+ assert.equal(x.premises.find(v=>v.topic==='credit').before,null);assert.equal(x.premises.find(v=>v.topic==='credit').after.premise,'valid credit');
+ assert.doesNotMatch(JSON.stringify(r),/hidden text/);assert.equal(r.unlinkedNotes,1);assert.equal(r.causalityVerified,false);
+});
+test('premise binding follows each successive statement URL, not the prior publication URL',()=>{
+ const next={...b,sourceUrl:'https://example.org/new'};
+ const valid={format:PREMISE_FORMAT,notes:[note('a','rates','first','2024-01-01T10:00:00Z'),{...note('b','rates','revised','2024-02-01T11:00:00Z'),sourceUrl:next.sourceUrl}]};
+ assert.equal(reviewInstitutionPremises(valid,[a,next],opts).rows[0].premises[0].state,'changed');
+ valid.notes[1].sourceUrl=a.sourceUrl;const r=reviewInstitutionPremises(valid,[a,next],opts).rows[0];assert.equal(r.premises[0].state,'unknown');assert.equal(r.topicAudit[0].afterStatus,'source-mismatch');assert.equal(r.coverage.changed,0);
+});
