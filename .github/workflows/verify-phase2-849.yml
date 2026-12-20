@@ -1,0 +1,21 @@
+name: Verify phase2 849
+on:
+  push:
+    branches: ['verify/phase2-residual-849-shared-report-case-display-20261220']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [shared-report-demo, knowledge-center]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: git rev-parse HEAD && node --check src/ui/shared-report-demo-panel.mjs && node --check src/ui/knowledge-center-page.mjs && node --test tests/${{ matrix.file }}.browser.test.mjs
