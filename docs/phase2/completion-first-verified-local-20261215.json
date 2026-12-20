@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "b950c29f603a5d272fa4908959b6f8df066fe2d2",
+  "verifiedDevHead": "c207b5d76846d388cad9b2c1b2009bbe6f07955a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6791,7 +6791,7 @@
     },
     {
       "id": "20-6",
-      "reason": "310–315 local tracking, archive, observed excursion detail and dated context verified; actual causes and continuing deviation records pending"
+      "reason": "827 development completion verified; see verified[20-6]. Actual cause research, source/calendar/vintage validation and recurring operational tracking remain pending only."
     },
     {
       "id": "19-15",
@@ -16191,6 +16191,114 @@
       },
       "remaining": [
         "Remaining common UI and graph inventory with 24-16; Muse may identify specific local surfaces, not yet executed. Actual source/identity, physical device and operational acceptance unverified. D3/D5/D6 priority first."
+      ]
+    },
+    {
+      "ids": [
+        "20-10"
+      ],
+      "stage": "D3",
+      "scope": "Approved source-20-7-10-response.md blob d32d0d03e0ede01021fae2a3cb1b574ead160f8c: actual range commit auto-search with explicit same local source reuse consent for exact current and selected past-context findings, existing executed technical-factor selection rerun; preview/invalidation clears stale outputs and no newly collected inputs.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "pattern-research.html",
+          "blob": "1e7166972d10370fa8c9275fdeda52c6d97bbe69"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "d969dd362829a84dddc82d32b49a9d593bc36ab6"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "b02258e14eab254eb970c1708208213546bb132f"
+        },
+        {
+          "path": "docs/phase2/research/residual-828-d3-d6-range-institution-context-20261220.md",
+          "blob": "3416e413f77aa392319af36d0bddcbd9cf18d65c"
+        }
+      ],
+      "ci": {
+        "runId": 50566524391,
+        "jobIds": [
+          156028592519,
+          156028592386
+        ],
+        "test": "Exact 072f561bb1e19c3b314511d5968005b4525f4341: D3 5 browser tests including existing core, 827 history, 822 factors and 320/390 touch; D6 2 unit and 4 actual-page browser tests including 08, 10, 11. 11 total, zero failures/skips, both jobs success.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "P3: real nontechnical five-factor inputs, six complete research outputs including causes and independent first-availability/source verification. P4 actual model/automatic collection held."
+      ]
+    },
+    {
+      "ids": [
+        "21-12"
+      ],
+      "stage": "D6",
+      "scope": "Approved source 21-12 blob aa4883ff103b0dc548ca3f7dcc65ad06dac402e2. Existing institution-case V1 producer connected to actual selected index/context of overview, user-declared long scenario, and event detail. Exact case metadata and declared publication/recording cutoff, consent and wrong-index/no-context/late-data gates. No actual source or model, risk score, alert or shared operation.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-local-context.mjs",
+          "blob": "ab78cd582ff5ebbb555e15b01dfb27fc8bd7bf94"
+        },
+        {
+          "path": "src/ui/phase2-institution-local-context-panel.mjs",
+          "blob": "22f382c98c5c91bb3c207c38f07114355cdc4978"
+        },
+        {
+          "path": "market-research-overview.html",
+          "blob": "5a1b298860ec30b2dfcbfb1718eaba9d4e7fe222"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "68bc43847471ad6a1d680c19b64fd4acdb857fe1"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "82dec8c0e8911214f5ceb0580bb78a0e407ef90d"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "7cee6fac6399a8b4cd6fe4efe33f5467a608af1b"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "d403a02d55ebbe9a06f80116bc6084e1821e9593"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "392ac7425242e7783ad2df4ce29f414fd0a63244"
+        },
+        {
+          "path": "tests/phase2-institution-local-context.test.mjs",
+          "blob": "1e7545446880f8761a87b5c711409c2edd6882a5"
+        },
+        {
+          "path": "tests/phase2-institution-local-context.browser.test.mjs",
+          "blob": "ca06bc9662905a5401f70186f2294a13d5157715"
+        },
+        {
+          "path": "docs/phase2/research/residual-828-d3-d6-range-institution-context-20261220.md",
+          "blob": "3416e413f77aa392319af36d0bddcbd9cf18d65c"
+        }
+      ],
+      "ci": {
+        "runId": 50566524391,
+        "jobIds": [
+          156028592519,
+          156028592386
+        ],
+        "test": "Exact 072f561bb1e19c3b314511d5968005b4525f4341: D3 5 browser tests including existing core, 827 history, 822 factors and 320/390 touch; D6 2 unit and 4 actual-page browser tests including 08, 10, 11. 11 total, zero failures/skips, both jobs success.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "P3 independent actual institution source, source rights and first-available evidence, P4 actual automatic institutional input/market-forecast/risk model integration and operational acceptance held."
       ]
     }
   ],
