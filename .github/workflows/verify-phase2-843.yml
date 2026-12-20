@@ -1,0 +1,18 @@
+name: Verify phase2 843 US monitor readiness UI
+on:
+  push:
+    branches: ['verify/phase2-residual-843-us-five-monitoring-readiness-ui-20261220']
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/us-five-monitoring-panel.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: node --test tests/market-overview.browser.test.mjs
