@@ -38,3 +38,20 @@ test('residual 57 derivative and option reviews exclude data unavailable at same
  assert.equal(futures.modelEligible,false);
  assert.equal(options.modelEligible,false);
 });
+
+test('869 full VX curve retains all eligible same-date maturities, preserves front spread and separate spot ratio',()=>{
+ const a=f('2020-01-30','G','2020-02-19',15,{root:'VX'}),b=f('2020-01-30','H','2020-03-18',17,{root:'VX'}),c=f('2020-01-30','J','2020-04-15',16,{root:'VX'}),d=f('2020-01-30','K','2020-05-20',999,{root:'VX',availableAt:'2020-02-01T01:00:00Z'}),other=f('2020-01-29','K','2020-05-20',999,{root:'VX'});
+ const r=reviewDerivativeEvidence(raw([c,a,d,b,other],[],[v('2020-01-30','VIX',20),v('2020-01-30','VIX3M',25)]),opts);
+ assert.deepEqual(r.curves[0].points.map(x=>[x.contract,x.days,x.settlement,x.previousSpread]),[['G',20,15,null],['H',48,17,2],['J',76,16,-1]]);
+ assert.equal(r.curves[0].spread,2);assert.equal(r.spotRatios[0].longRatio,.8);assert.equal(r.exclusions.late,1);
+ const ambiguous=reviewDerivativeEvidence(raw([a,b,{...c,expiry:b.expiry}]),opts).curves[0];assert.equal(ambiguous.ambiguous,true);assert.deepEqual(ambiguous.points,[]);assert.equal(ambiguous.spread,null);
+});
+test('869 futures expiry buckets, complete denominator, same-date roll candidates without splicing',()=>{
+ const make=(d,c,e,oi,vol=100,extra={})=>f(d,c,e,100+oi/100,{openInterest:oi,volume:vol,...extra});
+ const a=make('2020-01-30','near','2020-01-31',100,30),b=make('2020-01-30','far','2020-02-06',200,60),c=make('2020-01-31','near','2020-01-31',70,20),d=make('2020-01-31','far','2020-02-06',240,90);
+ const x=reviewDerivativeEvidence(raw([a,b,c,d]),opts).maturities[0];assert.equal(x.totalOi,310);assert.deepEqual(x.buckets.map(r=>[r.count,r.oi]),[[1,70],[0,null],[1,240],[0,null],[0,null],[0,null]]);assert.ok(Math.abs(x.buckets[0].oiSharePct-70/310*100)<1e-10);
+ assert.deepEqual([x.rolls[0].nearOiChange,x.rolls[0].farOiChange,x.rolls[0].nearVolumeChange,x.rolls[0].farVolumeChange,x.rolls[0].opposingOi],[-30,40,-10,30,true]);assert.ok(Math.abs(x.rolls[0].spread-1.7)<1e-10);
+ const missing=reviewDerivativeEvidence(raw([a,b,c,{...d,openInterest:null}]),opts).maturities[0];assert.equal(missing.totalOi,null);assert.ok(missing.buckets.every(r=>r.oiSharePct===null));assert.equal(missing.rolls[0].opposingOi,null);
+ const isolated=reviewDerivativeEvidence(raw([a,{...b,sourceId:'other'},c,d]),opts).maturities;assert.equal(isolated.length,2);assert.equal(isolated.find(r=>r.sourceId==='fixture').rolls[0].farOiChange,null);
+ const duplicate=reviewDerivativeEvidence(raw([a,b,c,d,{...d,contract:'duplicate'}]),opts).maturities[0];assert.equal(duplicate.ambiguous,true);assert.equal(duplicate.totalOi,null);assert.deepEqual(duplicate.rolls,[]);
+});
