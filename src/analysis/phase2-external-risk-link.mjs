@@ -24,7 +24,7 @@ export function reviewExternalRiskLink(p,{consent=false,asOf}={}){
   const roleCoverage=roles.map(role=>{const a=conditions.filter(c=>c.role===role);return {role,declared:a.length,known:a.filter(c=>c.state!=='unknown').length,matched:a.filter(c=>c.state==='match').length,different:a.filter(c=>c.state==='different').length,unknown:a.filter(c=>c.state==='unknown').length}});
   const untestedIndicators=m.indicators.filter(id=>!conditions.some(c=>c.indicatorId===id));
   const state=!path?'not-studied':conditions.some(c=>c.state==='unknown')||roleCoverage.some(c=>c.declared===0)||untestedIndicators.length?'incomplete-local-evidence':'declared-conditions-reviewed';
-  return {documentId:doc.id,id:m.id,label:m.label,domains:m.domains,indicators:m.indicators,state,hypothesis:path?.hypothesis??null,transmission:path?.transmission??null,mitigation:path?.mitigation??null,positiveAlternative:path?.positive??null,conditions,roleCoverage,untestedIndicators,externalHeadingVerified:false,sourceVerified:false,causalityVerified:false,impact:null,probability:null};
+  return {documentId:doc.id,id:m.id,label:m.label,domains:m.domains,indicators:m.indicators,state,hypothesis:path?.hypothesis??null,transmission:path?.transmission??null,mitigation:path?.mitigation??null,positiveAlternative:path?.positive??null,conditions,roleCoverage,untestedIndicators,reusedIndicators:path?.reusedIndicators??[],uniqueEvidenceCount:path?.uniqueEvidenceCount??0,externalHeadingVerified:false,sourceVerified:false,causalityVerified:false,impact:null,probability:null};
  });
  // Keep per-path evidence; count each existing exact evidence identity only once.
  const evidence=new Map();
@@ -34,3 +34,4 @@ export function reviewExternalRiskLink(p,{consent=false,asOf}={}){
  req(evidence.size===review.uniqueEvidenceCount,'evidence join mismatch');
  return {format:'INVESTLAB_EXTERNAL_RISK_LINK_REVIEW_V1',classification:p.classification,visibility:'private-local-only',document:{id:doc.id,sourceId:doc.sourceId,originalUrl:doc.originalUrl,publicationDate:doc.publicationDate,identityVerified:false,rightsVerified:false},registeredAt:p.registeredAt,cutoff:p.study.cutoff,rows,registeredRiskCount:rows.length,studiedRiskCount:review.paths.length,uniqueEvidenceCount:evidence.size,sharedEvidence:[...evidence].filter(([,a])=>a.size>1).map(([key,a])=>({key,paths:[...a]})),sourceVerified:false,registrationVerified:false,officialObservationVerified:false,calendarVerified:false,causalityVerified:false,actualRiskScore:null,indexImpact:null,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
+

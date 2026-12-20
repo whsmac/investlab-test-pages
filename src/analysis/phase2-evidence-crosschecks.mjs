@@ -80,12 +80,15 @@ export function reviewRiskPaths(p,opts){
  req(optsOK(opts)&&exact(p,['format','cutoff','risk','paths'])&&p.format===RISK_PATH_FORMAT&&instant(p.cutoff)!==null&&instant(p.cutoff)<=instant(opts.asOf)&&Array.isArray(p.paths)&&p.paths.length<=8,'위험 경로 형식 오류');
  const risk=readEventRiskPacket(p.risk,{consent:true}),s=buildRiskTimeline(risk.records,{bindings:risk.bindings,checkpoints:[{label:'cutoff',asOf:p.cutoff}]}).snapshots[0];
  const use=new Map(),seen=new Set();
- const paths=p.paths.map(x=>{const k=RISK_PATHS.find(v=>v[0]===x.id);req(k&&!seen.has(x.id)&&exact(x,['id','hypothesis','transmission','mitigation','positive','conditions'])&&['hypothesis','transmission','mitigation','positive'].every(v=>str(x[v]))&&Array.isArray(x.conditions)&&x.conditions.length>=1&&x.conditions.length<=k[3].length,'경로 가설 오류');seen.add(x.id);
-  req(new Set(x.conditions.map(v=>v.indicatorId)).size===x.conditions.length,'경로 지표 중복');
+ const paths=p.paths.map(x=>{const k=RISK_PATHS.find(v=>v[0]===x.id);req(k&&!seen.has(x.id)&&exact(x,['id','hypothesis','transmission','mitigation','positive','conditions'])&&['hypothesis','transmission','mitigation','positive'].every(v=>str(x[v]))&&Array.isArray(x.conditions)&&x.conditions.length>=1&&x.conditions.length<=4*k[3].length,'경로 가설 오류');seen.add(x.id);
+  req(new Set(x.conditions.map(v=>JSON.stringify([v.indicatorId,v.role]))).size===x.conditions.length,'경로 지표·역할 중복');
   const conditions=x.conditions.map(v=>{req(exact(v,['indicatorId','direction','role'])&&k[3].includes(v.indicatorId)&&['increasing','decreasing','unchanged'].includes(v.direction)&&['leading','transmission','mitigation','counter'].includes(v.role),'지표 및 역할 오류');const a=s.indicators.find(i=>i.id===v.indicatorId),known=a.status==='available-for-review'&&a.rawDirection!==null;const key=known?JSON.stringify([a.sourceId,a.latest.evidenceRef,a.latest.observationDate,a.latest.versionId]):null;
    if(key){if(!use.has(key))use.set(key,new Set());use.get(key).add(x.id);}
    return {...v,label:CORE_INDICATORS.find(i=>i.id===v.indicatorId).label,state:known?(a.rawDirection===v.direction?'match':'different'):'unknown',evidence:known?a.latest:null,evidenceKey:key};});
-  return {...x,label:k[1],domains:k[2],conditions};
+  // One declared indicator may serve multiple roles, but is not independent evidence.
+  const reusedIndicators=k[3].map(indicatorId=>({indicatorId,roles:conditions.filter(c=>c.indicatorId===indicatorId).map(c=>c.role)})).filter(x=>x.roles.length>1);
+  const uniqueEvidenceCount=new Set(conditions.map(c=>c.evidenceKey).filter(key=>key!==null)).size;
+  return {...x,label:k[1],domains:k[2],conditions,reusedIndicators,uniqueEvidenceCount};
  });
  return {cutoff:p.cutoff,paths,uniqueEvidenceCount:use.size,sharedEvidence:[...use.entries()].filter(([,v])=>v.size>1).map(([key,v])=>({key,paths:[...v]})),sourceVerified:false,causalityVerified:false,impact:null,modelEligible:false};
 }
@@ -146,3 +149,4 @@ export function reviewInstitutionAvailability(p,records,opts){
  });
  return {rows:result,unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,futureStatements:rows.length-visible.length,sourceVerified:false,firstAvailabilityVerified:false,modelEligible:false};
 }
+

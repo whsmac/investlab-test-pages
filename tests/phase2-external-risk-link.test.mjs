@@ -9,3 +9,19 @@ test('exact catalog mappings, absent paths, counter evidence and shared identity
 test('future registration, wrong document and unregistered path fail closed',()=>{for(const mutate of [p=>p.documentId='other',p=>p.registeredAt='2026-12-15T13:00:00Z',p=>p.registeredAt='2026-12-13T00:00:00Z',p=>p.catalog.risks=p.catalog.risks.filter(x=>x.id!=='fed'),p=>p.study.paths[0].conditions[0].indicatorId='I37']){const p=fixture();mutate(p);assert.throws(()=>review(p,opts))}assert.throws(()=>review(fixture(),{...opts,consent:false}))});
 test('stale or unknown local availability withheld without imputing risk',()=>{const p=fixture();p.study.risk.bindings[0].maxAgeDays=0;const r=review(p,opts);assert.equal(r.uniqueEvidenceCount,0);assert.equal(r.rows.find(x=>x.id==='ai-capex').conditions[0].state,'unknown');assert.equal(r.indexImpact,null);assert.equal(r.officialObservationVerified,false);assert.equal(r.sharedPublicationAllowed,false)});
 test('empty study retains all eight unstudied mappings; no automatic inference',()=>{const p=fixture();p.study.paths=[];const r=review(p,opts);assert.equal(r.studiedRiskCount,0);assert.ok(r.rows.every(x=>x.state==='not-studied'&&x.probability===null));assert.equal(r.requests,0);assert.equal(r.databaseWrites,0)});
+
+test('two-indicator oil path can declare four roles while counting each evidence only once',()=>{
+ const p=fixture();const mk=(seriesId,day,value)=>({...record(day,value),seriesId,evidenceRef:seriesId+'-'+day});
+ p.study.risk={format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:['I20','I37'].map(seriesId=>({seriesId,sourceId:'synthetic',unit:'percent',maxAgeDays:30})),records:['I20','I37'].flatMap(id=>[mk(id,'12',2),mk(id,'13',3)])};
+ p.study.paths=[{...path('oil'),conditions:[{indicatorId:'I20',direction:'increasing',role:'leading'},{indicatorId:'I20',direction:'decreasing',role:'counter'},{indicatorId:'I37',direction:'increasing',role:'transmission'},{indicatorId:'I37',direction:'decreasing',role:'mitigation'}]}];
+ const r=review(p,opts),x=r.rows.find(x=>x.id==='oil');
+ assert.equal(x.conditions.length,4);assert.equal(x.uniqueEvidenceCount,2);assert.equal(r.uniqueEvidenceCount,2);
+ assert.deepEqual(x.roleCoverage.map(v=>v.known),[1,1,1,1]);assert.equal(x.state,'declared-conditions-reviewed');
+ assert.deepEqual(x.reusedIndicators.map(v=>[v.indicatorId,v.roles]),[['I20',['leading','counter']],['I37',['transmission','mitigation']]]);
+ assert.deepEqual(x.conditions.map(v=>v.state),['match','different','match','different']);assert.equal(r.actualRiskScore,null);
+ p.study.paths[0].conditions.push({...p.study.paths[0].conditions[0],direction:'decreasing'});assert.throws(()=>review(p,opts),/중복/);
+});
+test('reused indicator with missing or late observation remains unknown in all declared roles',()=>{
+ const p=fixture();p.study.paths=[{...path('oil'),conditions:[{indicatorId:'I20',direction:'increasing',role:'leading'},{indicatorId:'I20',direction:'decreasing',role:'counter'}]}];
+ const r=review(p,opts),x=r.rows.find(x=>x.id==='oil');assert.equal(x.uniqueEvidenceCount,0);assert.deepEqual(x.conditions.map(v=>v.state),['unknown','unknown']);assert.equal(x.state,'incomplete-local-evidence');assert.deepEqual(x.untestedIndicators,['I37']);
+});

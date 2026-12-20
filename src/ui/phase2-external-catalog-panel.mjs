@@ -58,7 +58,7 @@ function render(raw,asOf){
   const st={'not-studied':'미연구','incomplete-local-evidence':'입력 근거 부족','declared-conditions-reviewed':'선언 조건 검토'};
   const roles={leading:'선행',transmission:'전이',mitigation:'완화',counter:'반대'};
   const states={match:'일치',different:'불일치',unknown:'미확인'};
-  for(const x of r.rows){const a=add(root,'details','');add(a,'summary',x.label+' · '+st[x.state]);add(a,'p','분야 '+x.domains.join(', ')+' · 지표 '+x.indicators.join(', '));if(x.hypothesis){add(a,'p','가설: '+x.hypothesis);add(a,'p','전이: '+x.transmission);add(a,'p','완화: '+x.mitigation);add(a,'p','긍정적 대안: '+x.positiveAlternative);}for(const c of x.conditions)add(a,'p',c.label+' · '+roles[c.role]+' · '+states[c.state]);if(x.untestedIndicators.length)add(a,'p','미검토 지표: '+x.untestedIndicators.join(', '));add(a,'p','지수 영향·인과 미검증');}
+  for(const x of r.rows){const a=add(root,'details','');add(a,'summary',x.label+' · '+st[x.state]);add(a,'p','분야 '+x.domains.join(', ')+' · 지표 '+x.indicators.join(', '));if(x.hypothesis){add(a,'p','가설: '+x.hypothesis);add(a,'p','전이: '+x.transmission);add(a,'p','완화: '+x.mitigation);add(a,'p','긍정적 대안: '+x.positiveAlternative);}for(const c of x.conditions)add(a,'p',c.label+' · '+roles[c.role]+' · '+states[c.state]);if(x.conditions.length)add(a,'p','조건 '+x.conditions.length+'개 · 경로 고유 관측 근거 '+x.uniqueEvidenceCount+'개 (독립 실증 아님)');for(const v of x.reusedIndicators)add(a,'p','역할 중복 지표 '+v.indicatorId+' · '+v.roles.map(k=>roles[k]).join(' / ')+' · 별도 관측 근거로 중복 계산하지 않음');if(x.untestedIndicators.length)add(a,'p','미검토 지표: '+x.untestedIndicators.join(', '));add(a,'p','지수 영향·인과 미검증');}
  }else throw Error('unsupported format');
 }
 function fail(){root.replaceChildren();file.value='';status.textContent='자료 읽기 실패 · 형식, 이용조건, 기준시각 또는 파일 크기를 확인하세요.';}
@@ -70,3 +70,4 @@ file.addEventListener('change',async()=>{const id=++epoch,f=file.files[0],asOf=c
 function tab(){const hidden=!['comparison','collection'].includes($('institutionTab').value);section.hidden=hidden;if(hidden)reset()}
 $('institutionTab').addEventListener('change',()=>{reset();tab()});new MutationObserver(records=>{if(!panel.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);reset();tab();
+
