@@ -79,10 +79,10 @@
         "terms": "https://fred.stlouisfed.org/legal/"
       },
       "publicationLag": "영업일 기준 일별 종가 관측; 공표는 다음 영업일일 수 있으며 실제 최초 게시·정정 시각 확인 전 당일 가용 처리 금지. 2026-04 이후 FRED 제공 기간 최근 3년 제한 공지.",
-      "rights": "ICE/FRED 자료별 권리 확인. 제한적 내부 사용, 재배포·제품화 금지; 저장·가공까지 허용인지 확인 전 보류. 무료 여부와 사용 허락 별개.",
+      "rights": "ICE/FRED 자료별 권리 확인. 제한적 내부 사용, 재배포·제품화 금지; 저장·가공까지 허용인지 확인 전 보류. 무료 여부와 사용 허락 별개. FRED Terms prohibit software/AI development use irrespective of series copyright; ICE/FRED separate written permission required before actual programmatic input. Existing plan approval is not source permission.",
       "use": "신용 스트레스 확대·축소, 변화속도·지속성, 과거 분포와 비교; D3/D4/D5/D7의 위험 가설, 가격 기준 대비 증분 기여 검증.",
       "acceptance": "공표시각, 영업일 누락, 단위 변환, 수정본 및 권리 확인; 합법 자료와 시점별 독립 검증 전 미완료.",
-      "approval": "A-05/HY: 권리 확인 후 해당 1개 시리즈 1회, 최근 3년 제공 범위만; 신규 유료 장기 자료·반복 수집 제외.",
+      "approval": "A-05/HY 보류: FRED·ICE 목적별 이용권 확대(필요한 서면 허락) 없으면 실제 개발/수집 금지. 합법 대체 직접 원천이 확인될 때 1개 시리즈 최근 3년 범위 별도 승인.",
       "status": "partial-evidence-only",
       "developmentComplete": false,
       "operationalAccepted": false,
@@ -103,20 +103,20 @@
       "frequency": "monthly",
       "definition": "미국 M2 통화량: M1 + 소액 정기예금 + 개인용 머니마켓펀드 등 H.6 정의, FRED M2SL 계절조정 월평균 잔액(십억 USD).",
       "source": {
-        "primary": "Federal Reserve H.6 / FRED M2SL",
+        "primary": "Federal Reserve Board H.6 direct H6/H6_M2/M2.M (preferred); ALFRED M2SL metadata-only",
         "url": "https://www.federalreserve.gov/releases/h6/",
         "seriesUrl": "https://fred.stlouisfed.org/series/M2SL",
         "vintageUrl": "https://fred.stlouisfed.org/docs/api/fred/alfred.html"
       },
       "publicationLag": "통상 넷째 화요일 13:00 ET 월간 발표(변경·휴일 가능), 전월 기준 약 3~4주 시차. ALFRED vintage 일자만으로 장중 시각 단정 금지.",
-      "rights": "A-01 기존 적법 확보 M2 자료 우선; 자료별 공표본·수정 이력·출처 조건 확인. 공공 접근이 무제한 이용 허가는 아님.",
+      "rights": "A-01 기존 적법 확보 M2 자료 우선; 자료별 공표본·수정 이력·출처 조건 확인. 공공 접근이 무제한 이용 허가는 아님. 844차 직접 Board H.6 기존 CSV 사용조건과 정확한 계열 헤더 대조 후 A-01 기술적 오프라인 검토. FRED/ALFRED 자료는 원천 Board와 달리 프로그램·AI 개발 사용 제한으로 실제 개발 입력 차단; 별도 목적 권리 확인 전 숫자 처리 없음.",
       "use": "월별 유동성 변화(MoM/YoY), 긴축·완화 국면 및 중장기 시나리오; 공표 지연 반영, 신호 중복·구조변경 검증.",
       "acceptance": "기존 파일 가용성/권리 및 vintage 입증, 공표 전·후 테스트; 최신 수정본만 있으면 기술통계에 한정.",
-      "approval": "A-05/M2 보완: 기존 자료 불충분할 때만 H.6 원발표 또는 M2SL ALFRED 최근 36개 월별 발표/vintage 1회 범위 별도 승인.",
+      "approval": "직접 H.6 기존 CSV 우선, 최근 공표본 미확인. 부족할 경우 A-05 직접 Board H.6 원발표/수정본 최근 36개월 이내 1회 별도 승인 요청; ALFRED 개발 입력은 제공자 권리 확대 전 보류.",
       "status": "partial-evidence-only",
       "developmentComplete": false,
       "operationalAccepted": false,
-      "localScope": "M2 monthly vintage gate; recovered ALFRED CSV format date-level adapter",
+      "localScope": "M2 monthly vintage gate; recovered ALFRED CSV format date-level adapter; 844 직접 Board H.6 기존 자료 322개월·최근 35개월 기술통계 가능 여부 오프라인 점검; 최초 공개시각 미검증.",
       "remaining": "기존 파일 가용성/권리 및 vintage 입증, 공표 전·후 테스트; 최신 수정본만 있으면 기술통계에 한정.; actual source/rights/availability, integration and independent empirical verification still pending"
     },
     {
@@ -169,10 +169,10 @@
         "terms": "https://www.finra.org/terms-use"
       },
       "publicationLag": "월별, 기준월 후 대체로 다음 달 셋째 주. 실제 공표시각·변경 확인. 2010-02 이전 별도 NYSE/FINRA 집계 체계와 2021 전후 보고조건 확인.",
-      "rights": "공개 표/Excel 원천의 저장·가공·이용조건 사전 확인; 새 파일 및 자동 접근 보류.",
+      "rights": "공개 표/Excel 원천의 저장·가공·이용조건 사전 확인; 새 파일 및 자동 접근 보류. 844 FINRA 기존 동일 파일 2개 및 정확한 열명 확인. 자료별 목적 이용조건 원문 확인 불가로 실제 수치 처리 보류; TRACE/entitlement 규칙을 margin 통계에 적용한다고 단정하지 않음.",
       "use": "신용 레버리지 축적·축소 및 변화율; 가격·신용 스트레스 해석 보조, 구조 단절·경기 국면·선행성 별도 검증.",
       "acceptance": "단위/말일/공표일/결측/수정 검증; 제도 변화 전후 구분 및 당시 가용성 확인; 일별 잔고로 가공 금지.",
-      "approval": "A-05/FINRA: 공식 단일 Excel/표 1회, 최근 36개월 우선. 원천이 전체 파일만 제공하면 불가피한 수신 범위를 승인안에 명시, 2000년 이전 분석 제외; 무단 재배포 금지.",
+      "approval": "기존 동일 XLSX 우선 권리·공표 증빙 확인. A-05/FINRA 추가 확보 필요가 입증된 경우에만 기존 1회 공식 원천 범위 별도 승인. 현재 신규 수집 필요 미입증.",
       "status": "partial-evidence-only",
       "developmentComplete": false,
       "operationalAccepted": false,
@@ -207,10 +207,11 @@
           },
           {
             "name": "CFTC TFF/COT",
-            "frequency": "weekly",
+            "frequency": "weekly-to-semiweekly",
             "url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
-            "lag": "화요일 기준, 보통 금요일 15:30 ET 공개(휴일 변동)",
-            "limit": "ES/NQ 선물 asset manager/institutional 순포지션 및 변동; 현물 기관 매수도 아님, 분류 변화 검토."
+            "lag": "2026-12-14 기준 최초 새 주기 데이터 -> 12-16 공개. 이전 화요일 기준/통상 금요일 15:30 ET. 12-16 이후 월요일 기준 수요일, 수요일 기준 금요일 15:30 ET (휴일 변경 가능). 실제 최초 공개시각 별도 입증.",
+            "limit": "ES/NQ 선물 asset manager/institutional 순포지션 및 변동; 현물 기관 매수도 아님, 분류 변화 검토. ES 13874A·NQ 209742 FUTURES ONLY asset manager/institutional; micro/consolidated 제외. 기준일 스냅샷이지 주간 거래량 아님.",
+            "scheduleUrl": "https://www.cftc.gov/PressRoom/PressReleases/9336-26"
           },
           {
             "name": "Federal Reserve Z.1",
@@ -242,35 +243,44 @@
           }
         ]
       },
-      "publicationLag": "원천별 주간/분기 지연; 현재 일별 실제 전체 기관 매수·매도 공개 원천은 확인되지 않음.",
-      "rights": "SEC 접근 정책/공시 자료별 이용조건, CFTC·Fed·ICI 각각 권리 확인. 비공개/유료/자격증명/실제 계정 접근 금지.",
+      "publicationLag": "13F 분기말 통상 45일; TFF 2026-12-16 주 2회 전환(12-14 기준 최초), 이전 주간. 공식 발표 일정은 실제 공개 증빙 아님.",
+      "rights": "SEC 접근 정책/공시 자료별 이용조건, CFTC·Fed·ICI 각각 권리 확인. 비공개/유료/자격증명/실제 계정 접근 금지. CFTC 공개 정부정보의 non-conflicting 사용조건 및 정확한 공개 TFF 파일 헤더/코드 대조 후 기존 자료의 A-01 기술적 검토만 수행. 실제 날짜별 공개 증빙 없음. 13F 및 확대 활용은 별도.",
       "use": "D6 기관 현황과 D3/D4/D5/D7의 수급 가설에 원천별 계열을 분리 연계; 일별 수치 미확보 상태 명시, 성과 비교와 중복 위험 검증.",
       "acceptance": "13F 제출 실제 공개시각, 수정·분할·공동 의결/재량 중복·누락 검증; 각 proxy 명시; 실제 일별 기관 거래로 표시 금지. 최종 범위·측정치 검증 및 승인 없으면 미완료.",
-      "approval": "A-05/기관: 기존 보유 공시 우선. 새 13F는 Hansuk이 기관 명단(예정 1~5개)과 최근 12분기 내 원공시·수정 범위를 승인한 뒤 1회; CFTC는 ES/NQ TFF 두 계약 최근 3년 1회 별도 선택; Z.1/ICI/유료 원천은 초기 제외, 별도 범위 제안.",
+      "approval": "기존 CFTC ES/NQ TFF 우선; 새 주기 구간/공표 증빙 확보가 필요하면 A-05 출처·2개 계약·기간 한정 1회 제안 후 승인. 새 13F는 Hansuk 승인 기관 명단/최근 12분기 범위; 반복 수집 A-10 보류.",
       "status": "partial-evidence-only",
       "developmentComplete": false,
       "operationalAccepted": false,
-      "localScope": "SEC 13F subject-specific holdings and ES/NQ TFF net positions separated; no actual daily flow",
+      "localScope": "SEC 13F subject-specific holdings and ES/NQ TFF net positions separated; no actual daily flow; 844 정확 ES/NQ 1070개씩의 기존 CFTC 자료 기술적 검토, 각 최근 155개; 12-16 주기 전환 이후 값 미확보.",
       "remaining": "13F 제출 실제 공개시각, 수정·분할·공동 의결/재량 중복·누락 검증; 각 proxy 명시; 실제 일별 기관 거래로 표시 금지. 최종 범위·측정치 검증 및 승인 없으면 미완료.; actual source/rights/availability, integration and independent empirical verification still pending"
     }
   ],
   "validation": {
-    "planOnly": true,
-    "sourceMetadataOnly": true,
+    "planOnly": false,
+    "sourceMetadataOnly": false,
     "actualDataCollected": false,
-    "actualDataResearchPerformed": false,
+    "actualDataResearchPerformed": true,
     "implementationVerified": false,
-    "registerCompleted": 0
+    "registerCompleted": 0,
+    "actualPointInTimeResearchPerformed": false,
+    "scope": "844 existing direct H.6 and TFF descriptive numerical quality/computability audit only, 843 local readiness and 844 conditional rights/cadence gates; no model/actual time-based analysis"
   },
   "progress": {
-    "round": 842,
-    "status": "local-partial-evidence-only",
-    "evidence": "docs/phase2/research/residual-842-us-five-monitoring-gates-20261220.md",
+    "round": 844,
+    "status": "local-and-descriptive-partial-evidence-only",
+    "evidence": "docs/phase2/research/residual-844-us-five-direct-source-audit-20261220.md",
+    "inventory": "docs/phase2/us-five-existing-inventory-844-20261220.json",
     "modulePaths": [
       "src/analysis/phase2-us-five-monitoring.mjs",
-      "src/analysis/phase2-m2-alfred-csv.mjs"
+      "src/analysis/phase2-m2-alfred-csv.mjs",
+      "scripts/phase2_us_direct_offline.py",
+      "src/ui/us-five-monitoring-panel.mjs"
     ],
-    "actualNumericDataRead": false,
+    "actualNumericDataRead": true,
+    "actualNumericScope": [
+      "direct Board H.6 M2",
+      "direct CFTC TFF ES/NQ asset manager institutional"
+    ],
     "completed": 0,
     "operationalAccepted": 0
   }

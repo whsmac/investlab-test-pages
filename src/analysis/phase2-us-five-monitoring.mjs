@@ -11,13 +11,22 @@ export const US_MONITOR_ROUTES=freeze({
  'VIX-FRED':route('US-MON-03','FRED:VIXCLS','daily','index-points','implied-volatility-not-direction'),
  'MARGIN-FINRA':route('US-MON-04','FINRA:margin-debit-balances','monthly','USD-millions','customer-margin-debit-balance'),
  'SEC-13F':route('US-MON-05','SEC:13F','quarterly','shares','reported-long-holdings-not-trades',true),
- 'CFTC-TFF-ES':route('US-MON-05','CFTC:TFF:ES:asset-manager-institutional','weekly','contracts','futures-net-position-not-cash-trades'),
- 'CFTC-TFF-NQ':route('US-MON-05','CFTC:TFF:NQ:asset-manager-institutional','weekly','contracts','futures-net-position-not-cash-trades')
+ 'CFTC-TFF-ES':route('US-MON-05','CFTC:TFF:ES:asset-manager-institutional','weekly-to-semiweekly','contracts','futures-net-position-not-cash-trades'),
+ 'CFTC-TFF-NQ':route('US-MON-05','CFTC:TFF:NQ:asset-manager-institutional','weekly-to-semiweekly','contracts','futures-net-position-not-cash-trades')
 });
 export const US_MONITOR_IDS=freeze(['US-MON-01','US-MON-02','US-MON-03','US-MON-04','US-MON-05']);
 const txt=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=500;
 const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&instant(x+'T00:00:00Z')!==null;
 const msDay=86400000;
+export const TFF_TRANSITION_OBSERVATION='2026-12-14';
+const TFF_CODES=freeze({'CFTC-TFF-ES':'13874A','CFTC-TFF-NQ':'209742'});
+// 2026-12-14 observation first new regime; 2026-12-16 launch. Planned cadence is not actual disclosure proof.
+export function monitorFrequency(routeId,observationDate){
+ if(!Object.hasOwn(US_MONITOR_ROUTES,routeId)||!day(observationDate))return null;
+ if(Object.hasOwn(TFF_CODES,routeId))return observationDate<TFF_TRANSITION_OBSERVATION?'weekly':'semiweekly';
+ return US_MONITOR_ROUTES[routeId].frequency;
+}
+export const OBSERVED_MONITOR_POLICY=freeze({'HY-FRED':'provider-purpose-blocked','M2-ALFRED':'provider-purpose-blocked','M2-H6':'direct-government-conditional','VIX-CBOE':'restricted-volatility','VIX-FRED':'restricted-volatility','MARGIN-FINRA':'source-specific-rights-pending','SEC-13F':'source-specific-scope-pending','CFTC-TFF-ES':'direct-government-conditional','CFTC-TFF-NQ':'direct-government-conditional'});
 const key=x=>JSON.stringify(x);
 const iso=t=>new Date(t).toISOString();
 const formatters=new Map(['America/New_York','America/Chicago'].map(zone=>[zone,new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'})]));
@@ -36,9 +45,9 @@ export function monitorPublicTime(value,precision,zone){
 }
 function validPeriod(r,s){
  if(!day(r.observationStart)||!day(r.observationEnd)||r.observationStart<'2000-01-01'||r.observationEnd<r.observationStart)return false;
- const start=r.observationStart,end=r.observationEnd, t=instant(start+'T00:00:00Z');
+ const start=r.observationStart,end=r.observationEnd;
+ if(Object.hasOwn(TFF_CODES,r.routeId))return start===end&&r.contractCode===TFF_CODES[r.routeId]&&r.contractScope==='futures-only'&&r.participantCategory==='asset-manager-institutional';
  if(s.frequency==='daily')return start===end;
- if(s.frequency==='weekly')return instant(end+'T00:00:00Z')-t===6*msDay;
  if(start.slice(8)!=='01')return false;
  const [y,m]=start.split('-').map(Number), monthly=s.frequency==='monthly';
  if(!monthly&&![1,4,7,10].includes(m))return false;
@@ -53,17 +62,19 @@ export function monitorUsFive(records,{asOf,mode='historical',datasetClass='synt
   !(reviewAgeDays===null||Number.isSafeInteger(reviewAgeDays)&&reviewAgeDays>=0))throw new TypeError('Invalid monitor scope');
  const reject={},groups=new Map(),allowed=[],blockedGroups=new Map();
  const hosts={'HY-FRED':'fred.stlouisfed.org','M2-ALFRED':'alfred.stlouisfed.org','M2-H6':'www.federalreserve.gov','VIX-CBOE':'www.cboe.com','VIX-FRED':'fred.stlouisfed.org','MARGIN-FINRA':'www.finra.org','SEC-13F':'www.sec.gov','CFTC-TFF-ES':'www.cftc.gov','CFTC-TFF-NQ':'www.cftc.gov'};
- const sourceUrlOK=r=>{try{const u=new URL(r.sourceUrl);return u.protocol==='https:'&&u.hostname===hosts[r.routeId]&&!u.username&&!u.password&&!u.port&&!u.hash&&(!u.search||r.routeId==='M2-ALFRED'&&u.search==='?seid=M2SL');}catch{return false;}};
+ const sourceUrlOK=r=>{try{const u=new URL(r.sourceUrl);return u.protocol==='https:'&&(u.hostname===hosts[r.routeId]||Object.hasOwn(TFF_CODES,r.routeId)&&u.hostname==='publicreporting.cftc.gov')&&!u.username&&!u.password&&!u.port&&!u.hash&&(!u.search||r.routeId==='M2-ALFRED'&&u.search==='?seid=M2SL');}catch{return false;}};
  const count=(k,n=1)=>{reject[k]=(reject[k]??0)+n;};
  for(const r of records){
   const spec=Object.hasOwn(US_MONITOR_ROUTES,r?.routeId)?US_MONITOR_ROUTES[r.routeId]:null;
-  if(!spec||r.datasetClass!==datasetClass||r.country!==spec.country||r.sourceId!==spec.sourceId||r.frequency!==spec.frequency||r.unit!==spec.unit||
+  if(!spec||r.datasetClass!==datasetClass||r.country!==spec.country||r.sourceId!==spec.sourceId||r.frequency!==monitorFrequency(r.routeId,r.observationEnd)||r.unit!==spec.unit||
    (spec.subject?!txt(r.subjectId):r.subjectId!=null)||!validPeriod(r,spec)||!txt(r.sourceUrl)||!sourceUrlOK(r)||!txt(r.evidenceRef)||!txt(r.vintageId)){
    count('invalid-route-or-period');continue;
   }
   if(datasetClass==='synthetic'&&r.rightsStatus!=='synthetic-only'){count('synthetic-scope-mismatch');continue;}
-  if(datasetClass==='observed'&&(spec.metric==='US-MON-03'||r.rightsStatus!=='a01-offline-point-in-time-confirmed'||r.existingUpload!==true||r.sourceIdentityVerified!==true||!txt(r.rightsEvidenceRef))){
-   count(spec.metric==='US-MON-03'?'restricted-volatility':'rights-or-scope-unverified');continue;
+  if(datasetClass==='observed'){
+   const policy=OBSERVED_MONITOR_POLICY[r.routeId];
+   if(policy!=='direct-government-conditional'){count(policy);continue;}
+   if(r.rightsStatus!=='a01-offline-point-in-time-confirmed'||r.existingUpload!==true||r.sourceIdentityVerified!==true||!txt(r.rightsEvidenceRef)||r.routeId==='M2-H6'&&r.officialSeriesCode!=='H6/H6_M2/M2.M'){count('rights-or-scope-unverified');continue;}
   }
   if(r.publicationVerified!==true||r.firstAvailableVerified!==true){count('unverified-publication-or-availability');continue;}
   const pub=monitorPublicTime(r.publishedAt,r.publishedAtPrecision,r.sourceTimezone),
@@ -107,7 +118,7 @@ export function monitorUsFive(records,{asOf,mode='historical',datasetClass='synt
  const eligible=selected.selected.map(x=>{
   const e=byVintage.get(key([x.seriesId,x.observationDate,x.versionId])),r=e.r;
   const ageDays=Math.floor((cut-e.avail)/msDay);
-  return {routeId:r.routeId,subjectId:r.subjectId??null,metric:e.spec.metric,meaning:e.spec.meaning,country:'US',frequency:e.spec.frequency,
+  return {routeId:r.routeId,subjectId:r.subjectId??null,metric:e.spec.metric,meaning:e.spec.meaning,country:'US',frequency:r.frequency,contractCode:r.contractCode??null,contractScope:r.contractScope??null,participantCategory:r.participantCategory??null,
    observationStart:r.observationStart,observationEnd:r.observationEnd,referenceDate:r.routeId==='MARGIN-FINRA'?r.referenceDate:null,sourceProvider:r.sourceId.split(':')[0],seriesId:r.sourceId,sourceId:r.sourceId,sourceUrl:r.sourceUrl,unit:r.unit,value:x.value,qualityStatus:'numeric',
    publishedAt:r.publishedAt,publishedAtPrecision:r.publishedAtPrecision,sourceTimezone:r.sourceTimezone,collectedAt:r.collectedAt,
    verifiedAvailableAt:r.verifiedAvailableAt,availableAtPrecision:r.availableAtPrecision,publicUseNotBefore:iso(e.avail),replayUseNotBefore:iso(Math.max(e.avail,e.collected)),
@@ -120,7 +131,7 @@ export function monitorUsFive(records,{asOf,mode='historical',datasetClass='synt
  const series=[...latest.values()].map(g=>{
   const [routeId,subjectId]=JSON.parse(g.seriesId);
   const spec=US_MONITOR_ROUTES[routeId],value=eligible.find(e=>e.routeId===routeId&&e.subjectId===subjectId&&e.observationEnd===g.observationDate)??null;
-  return {routeId,subjectId,metric:spec.metric,meaning:spec.meaning,frequency:spec.frequency,latestVerifiedPeriod:g.observationDate,
+  return {routeId,subjectId,metric:spec.metric,meaning:spec.meaning,frequency:monitorFrequency(routeId,g.observationDate),latestVerifiedPeriod:g.observationDate,
    status:g.status==='numeric'?'last-verified-release':g.status,latest:g.status==='numeric'?value:null};
  }).sort((a,b)=>key([a.routeId,a.subjectId]).localeCompare(key([b.routeId,b.subjectId])));
  return {asOf,mode,datasetClass,metrics:US_MONITOR_IDS.map(id=>({id,country:'US',series:series.filter(s=>s.metric===id),actualDailyInstitutionalNetFlow:id==='US-MON-05'?null:undefined})),

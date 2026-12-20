@@ -51,9 +51,9 @@ test('as-of contract, source-specific institutional interpretation, hold and no 
  assert.equal(m.hold.A05,'hold');assert.equal(m.hold.A10,'hold');
  assert.equal(m.hold.A05toA15,'hold');assert.equal(m.hold.OP01to57,'hold');
  for(const k of ['actualCollection','recurringCollection','actualModelApplication','operationalChanges','morningReport'])assert.equal(m.hold[k],false);
- for(const k of ['actualDataCollected','actualDataResearchPerformed','implementationVerified'])assert.equal(m.validation[k],false);
+ for(const k of ['actualDataCollected','actualPointInTimeResearchPerformed','implementationVerified'])assert.equal(m.validation[k],false);
  const ins=m.requirements[4].source.candidates;
- assert.deepEqual(ins.map(x=>x.frequency),['quarterly','weekly','quarterly','weekly','delayed-weekly','daily-candidate-unverified']);
+ assert.deepEqual(ins.map(x=>x.frequency),['quarterly','weekly-to-semiweekly','quarterly','weekly','delayed-weekly','daily-candidate-unverified']);
  assert.match(m.requirements[2].rights,/cboe-source-rights-review-20261215/);
  assert.match(plan,/매일 아침 보고 기능 추가 없음/);
  assert.ok(read('docs/phase2/integrated-development-plan-20261213.md').includes('us-five-monitoring-requirements-20261220.json'));
@@ -66,4 +66,16 @@ test('842 inventory evidence is metadata only, not actual numerical coverage or 
  assert.equal(i.m2.rightsVerified,false);assert.equal(i.m2.firstAvailableVerified,false);assert.equal(i.m2.actualValuesRead,false);
  assert.equal(i.volatility.readActualValues,false);assert.equal(i.holds.newCollection,false);assert.equal(i.holds.recurringCollection,false);
  assert.equal(m.progress.completed,0);assert.equal(m.progress.operationalAccepted,0);
+});
+
+test('844 direct government descriptive audit only, current TFF cadence, prior rights limitations',()=>{
+ const i=JSON.parse(read('docs/phase2/us-five-existing-inventory-844-20261220.json'));
+ assert.equal(m.validation.actualDataResearchPerformed,true);assert.equal(m.progress.round,844);
+ assert.equal(i.m2.directH6.rows,322);assert.equal(i.m2.directH6.recentRows,35);
+ assert.equal(i.m2.actualValuesRead,false);assert.equal(i.finra.actualValuesRead,false);assert.equal(i.finra.byteIdentical,true);
+ assert.deepEqual(i.tff.contracts.map(x=>[x.contractCode,x.rows,x.recentRows,x.postTransitionRows]),[['13874A',1070,155,0],['209742',1070,155,0]]);
+ assert.equal(i.tff.schedule.transitionObservation,'2026-12-14');
+ assert.equal(i.tff.schedule.firstSemiweeklyRelease,'2026-12-16');
+ for(const x of [i.tff,i.m2.directH6])for(const k of ['rawValuesExported','actualCollection','recurringCollection','modelEligible','actualTimelineEligible','firstAvailableVerified','actualReleaseTimeVerified'])assert.equal(x[k],false);
+ assert.equal(i.noActualPointInTimeResearch,true);assert.equal(m.progress.completed,0);
 });
