@@ -24,7 +24,7 @@ test('approved 587 IDs/text and exact queue coverage remain intact',()=>{
 });
 test('five separately tracked US metrics; original 40 registry unmodified',()=>{
  assert.deepEqual(m.requirements.map(x=>x.id),['US-MON-01','US-MON-02','US-MON-03','US-MON-04','US-MON-05']);
- assert.deepEqual(m.requirements.map(x=>x.frequency),['daily','monthly','daily','monthly','source-specific']);
+ assert.deepEqual(m.requirements.map(x=>x.frequency),['daily','monthly','daily','monthly','weekly-to-semiweekly']);
  assert.deepEqual(m.requirements.map(x=>x.coreId),['I13','I01','I10','I25',null]);
  const registry=core.match(/export const CORE_INDICATORS=freezeRows\((\[[\s\S]+?\])\);/);
  assert.ok(registry);
@@ -53,7 +53,7 @@ test('as-of contract, source-specific institutional interpretation, hold and no 
  for(const k of ['actualCollection','recurringCollection','actualModelApplication','operationalChanges','morningReport'])assert.equal(m.hold[k],false);
  for(const k of ['actualPointInTimeResearchPerformed','implementationVerified'])assert.equal(m.validation[k],false);
  const ins=m.requirements[4].source.candidates;
- assert.deepEqual(ins.map(x=>x.frequency),['quarterly','weekly-to-semiweekly','quarterly','weekly','delayed-weekly','daily-candidate-unverified']);
+ assert.deepEqual(ins.map(x=>x.frequency),['weekly-to-semiweekly']);
  assert.match(m.requirements[2].rights,/cboe-source-rights-review-20261215/);
  assert.match(plan,/매일 아침 보고 기능 추가 없음/);
  assert.ok(read('docs/phase2/integrated-development-plan-20261213.md').includes('us-five-monitoring-requirements-20261220.json'));
@@ -70,7 +70,7 @@ test('842 inventory evidence is metadata only, not actual numerical coverage or 
 
 test('844 direct government descriptive audit only, current TFF cadence, prior rights limitations',()=>{
  const i=JSON.parse(read('docs/phase2/us-five-existing-inventory-844-20261220.json'));
- assert.equal(m.validation.actualDataResearchPerformed,true);assert.equal(m.progress.round,845);
+ assert.equal(m.validation.actualDataResearchPerformed,true);assert.equal(m.progress.round,846);
  assert.equal(i.m2.directH6.rows,322);assert.equal(i.m2.directH6.recentRows,35);
  assert.equal(i.m2.actualValuesRead,false);assert.equal(i.finra.actualValuesRead,false);assert.equal(i.finra.byteIdentical,true);
  assert.deepEqual(i.tff.contracts.map(x=>[x.contractCode,x.rows,x.recentRows,x.postTransitionRows]),[['13874A',1070,155,0],['209742',1070,155,0]]);
@@ -85,3 +85,5 @@ test('845 bounded one-time acquisition closed; original records/rights/holds pre
 });
 
 test('845 queue routing preserves all requirements and keeps completion/operation strict',()=>{const counts={};for(const row of q)counts[row[4]]=(counts[row[4]]||0)+1;assert.deepEqual(counts,{'P0-verified':150,'P2-functional-gap':13,'P4-approval-dependent':118,'P3-empirical-research':254,'P5-preserve-superseded':1,'P5-preserve-unconfirmed':51});assert.equal(ledger.counts.developmentCompletionVerified,150);assert.equal(ledger.counts.operationalAcceptanceVerified,0);});
+
+test('846 current B decision preserves consumed 845 scope, no 13F or new acquisition',()=>{const d=m.institutionSourceDecision;assert.equal(d.choice,'B');assert.deepEqual(d.routeIds,['CFTC-TFF-ES','CFTC-TFF-NQ']);assert.deepEqual(d.contractCodes,['13874A','209742']);assert.equal(d.contractScope,'futures-only');assert.equal(d.participantCategory,'asset-manager-institutional');assert.equal(d.excluded13F,true);for(const k of ['newCollectionAuthorized','recurringCollectionAuthorized','actualDailyCashFlow'])assert.equal(d[k],false);assert.equal(d.previousApprovalState,'consumed-closed-no-reuse');assert.equal(m.progress.thisRoundActualCollection,false);assert.equal(m.validation.thisRoundActualCollection,false);assert.match(plan,/B안 확정/);});

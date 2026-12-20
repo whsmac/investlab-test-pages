@@ -192,19 +192,12 @@
         "14-2",
         "23-221"
       ],
-      "frequency": "source-specific",
-      "definition": "미국 기관의 매수·매도 또는 적법한 대체 수급 근거를 자료 종류별로 표시. 실제 순매수액과 공시 보유변화, 선물 포지션, 펀드 유출입을 절대 동일시하지 않는다.",
+      "frequency": "weekly-to-semiweekly",
+      "definition": "미국 기관 매수도 현황의 대체 근거는 CFTC TFF ES·NQ FUTURES ONLY 자산운용사/기관 순포지션 및 변화로 한정. 실제 현물 기관 순매수액·일별 거래와 동일시 금지.",
       "source": {
-        "primary": "SEC EDGAR Form 13F (분기 보유변화 후보)",
-        "url": "https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f",
+        "primary": "CFTC TFF ES·NQ (Futures Only)",
+        "url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
         "candidates": [
-          {
-            "name": "SEC 13F",
-            "frequency": "quarterly",
-            "url": "https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f",
-            "lag": "분기말 이후 최대 통상 45일 제출기한; 실제 공시 acceptance·수정/지연 확인",
-            "limit": "보고 대상 기관의 특정 롱 보유, 숏·비대상 자산 제외; 주식 수 변화는 실제 매매·금액·일별 흐름 아님."
-          },
           {
             "name": "CFTC TFF/COT",
             "frequency": "weekly-to-semiweekly",
@@ -212,6 +205,15 @@
             "lag": "2026-12-14 기준 최초 새 주기 데이터 -> 12-16 공개. 이전 화요일 기준/통상 금요일 15:30 ET. 12-16 이후 월요일 기준 수요일, 수요일 기준 금요일 15:30 ET (휴일 변경 가능). 실제 최초 공개시각 별도 입증.",
             "limit": "ES/NQ 선물 asset manager/institutional 순포지션 및 변동; 현물 기관 매수도 아님, 분류 변화 검토. ES 13874A·NQ 209742 FUTURES ONLY asset manager/institutional; micro/consolidated 제외. 기준일 스냅샷이지 주간 거래량 아님.",
             "scheduleUrl": "https://www.cftc.gov/PressRoom/PressReleases/9336-26"
+          }
+        ],
+        "historicalAlternativesNotSelected": [
+          {
+            "name": "SEC 13F",
+            "frequency": "quarterly",
+            "url": "https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f",
+            "lag": "분기말 이후 최대 통상 45일 제출기한; 실제 공시 acceptance·수정/지연 확인",
+            "limit": "보고 대상 기관의 특정 롱 보유, 숏·비대상 자산 제외; 주식 수 변화는 실제 매매·금액·일별 흐름 아님."
           },
           {
             "name": "Federal Reserve Z.1",
@@ -243,16 +245,16 @@
           }
         ]
       },
-      "publicationLag": "13F 분기말 통상 45일; TFF 2026-12-16 주 2회 전환(12-14 기준 최초), 이전 주간. 공식 발표 일정은 실제 공개 증빙 아님.",
-      "rights": "SEC 접근 정책/공시 자료별 이용조건, CFTC·Fed·ICI 각각 권리 확인. 비공개/유료/자격증명/실제 계정 접근 금지. CFTC 공개 정부정보의 non-conflicting 사용조건 및 정확한 공개 TFF 파일 헤더/코드 대조 후 기존 자료의 A-01 기술적 검토만 수행. 실제 날짜별 공개 증빙 없음. 13F 및 확대 활용은 별도.",
-      "use": "D6 기관 현황과 D3/D4/D5/D7의 수급 가설에 원천별 계열을 분리 연계; 일별 수치 미확보 상태 명시, 성과 비교와 중복 위험 검증.",
-      "acceptance": "13F 제출 실제 공개시각, 수정·분할·공동 의결/재량 중복·누락 검증; 각 proxy 명시; 실제 일별 기관 거래로 표시 금지. 최종 범위·측정치 검증 및 승인 없으면 미완료.",
-      "approval": "845 CFTC 1회 승인 소진: ES/NQ 12-14·12-16 각 2개 확보; 실제 공개시각 및 최근 3년 전수 미검증. 13F는 기관 명단 확정 및 별도 수집 승인 필요.",
+      "publicationLag": "2026-12-14 기준 최초 새 주기 데이터 -> 12-16 공개. 이전 화요일 기준/통상 금요일 15:30 ET. 12-16 이후 월요일 기준 수요일, 수요일 기준 금요일 15:30 ET (휴일 변경 가능). 실제 최초 공개시각 별도 입증.",
+      "rights": "기존 A-01 권리 확인 범위의 비상업 개인 오프라인 기술 검토만 수행. 실제 최초 가용성 및 공표시각 확인 전 실제 시점 분석·모델 금지. 13F 수집 제외. 845 승인 소진, 새 수집은 별도 승인.",
+      "use": "D6 기관 현황과 D3/D4/D5/D7 수급 가설의 ES/NQ 각 별도 계열 비교; 현물 수급 미확보 표시, 공개시점 이후만 사용.",
+      "acceptance": "ES 13874A·NQ 209742 FUTURES ONLY asset manager/institutional 범위, 기준일·원공표·수정·최초 가용성 검증, 실제 시점 실증과 권리 및 통합 검증; 실제 현물 또는 일별 기관 거래로 표시 금지.",
+      "approval": "Hansuk 2026-12-20 B안 확정: CFTC ES/NQ만, 13F 수집 제외. 845 1회 승인 소진·재사용 금지. 추가 수집에 새 승인 필요.",
       "status": "partial-evidence-only",
       "developmentComplete": false,
       "operationalAccepted": false,
-      "localScope": "SEC 13F subject-specific holdings and ES/NQ TFF net positions separated; no actual daily flow; 844 정확 ES/NQ 1070개씩의 기존 CFTC 자료 기술적 검토, 각 최근 155개; 12-16 주기 전환 이후 값 미확보.; 845 전환 이후 4개 관측치 개인 오프라인 확보, 공표시각/실제 가용성 미입증, 13F 미수집.",
-      "remaining": "13F 제출 실제 공개시각, 수정·분할·공동 의결/재량 중복·누락 검증; 각 proxy 명시; 실제 일별 기관 거래로 표시 금지. 최종 범위·측정치 검증 및 승인 없으면 미완료.; actual source/rights/availability, integration and independent empirical verification still pending"
+      "localScope": "844 기존 CFTC ES/NQ 기술 검토 각 1070개(최근 155개); 845 전환 이후 개인 오프라인 4개 확보, 공표시각 및 가용성 미입증. 846 13F 경로 제외, ES/NQ 분리 및 기존 공개시점 차단 유지.",
+      "remaining": "실제 공표·최초 가용성·수정 연쇄·권리 및 최근 3년 커버리지, 실제 시점 실증·연계·인수 미완료; 13F는 신규 범위에서 제외."
     }
   ],
   "validation": {
@@ -263,12 +265,13 @@
     "implementationVerified": false,
     "registerCompleted": 0,
     "actualPointInTimeResearchPerformed": false,
-    "scope": "845 one-time closed: H.6 36 dated release-document headings, exact CFTC ES/NQ four private observation rows on 2026-12-14 and 16; no verified actual availability, no numerical redistribution or model. 844 direct descriptive audit preserved."
+    "scope": "845 one-time closed: H.6 36 dated release-document headings, exact CFTC ES/NQ four private observation rows on 2026-12-14 and 16; no verified actual availability, no numerical redistribution or model. 844 direct descriptive audit preserved. 846 B: CFTC ES/NQ only; 13F excluded; no new acquisition, no actual point-in-time or model.",
+    "thisRoundActualCollection": false
   },
   "progress": {
-    "round": 845,
-    "status": "one-time-acquisition-partial-evidence-only",
-    "evidence": "docs/phase2/research/residual-845-one-time-approval-and-common-range-20261220.md",
+    "round": 846,
+    "status": "cftc-only-direction-partial-evidence-only",
+    "evidence": "docs/phase2/research/residual-846-cftc-only-pattern-followup-range-20261220.md",
     "inventory": "docs/phase2/us-five-existing-inventory-844-20261220.json",
     "modulePaths": [
       "src/analysis/phase2-us-five-monitoring.mjs",
@@ -284,12 +287,33 @@
     ],
     "completed": 0,
     "operationalAccepted": 0,
-    "oneTimeApproval": "docs/phase2/us-five-one-time-approval-845-20261220.json"
+    "oneTimeApproval": "docs/phase2/us-five-one-time-approval-845-20261220.json",
+    "thisRoundActualCollection": false
   },
   "approvalHistory": {
     "latest": "docs/phase2/us-five-one-time-approval-845-20261220.json",
     "state": "consumed-closed-no-reuse",
     "actualCollectionEnabled": false,
     "futureCollectionRequiresNewApproval": true
+  },
+  "institutionSourceDecision": {
+    "asOf": "2026-12-20",
+    "round": 846,
+    "choice": "B",
+    "routeIds": [
+      "CFTC-TFF-ES",
+      "CFTC-TFF-NQ"
+    ],
+    "contractCodes": [
+      "13874A",
+      "209742"
+    ],
+    "contractScope": "futures-only",
+    "participantCategory": "asset-manager-institutional",
+    "excluded13F": true,
+    "actualDailyCashFlow": false,
+    "newCollectionAuthorized": false,
+    "recurringCollectionAuthorized": false,
+    "previousApprovalState": "consumed-closed-no-reuse"
   }
 }

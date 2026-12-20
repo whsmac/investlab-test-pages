@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monitorUsFive as monitor,monitorPublicTime,monitorFrequency,US_MONITOR_ROUTES as routes} from '../src/analysis/phase2-us-five-monitoring.mjs';
+import {monitorUsFive as monitor,monitorPublicTime,monitorFrequency,INSTITUTION_SOURCE_SELECTION,US_MONITOR_ROUTES as routes} from '../src/analysis/phase2-us-five-monitoring.mjs';
 const at='2026-04-20T00:00:00Z', after='2026-03-11T00:00:00Z';
 const row=(patch={})=>({datasetClass:'synthetic',routeId:'M2-ALFRED',country:'US',sourceId:'ALFRED:M2SL',frequency:'monthly',unit:'USD-billions',
  sourceUrl:'https://alfred.stlouisfed.org/series?seid=M2SL',observationStart:'2026-01-01',observationEnd:'2026-01-31',
@@ -11,7 +11,7 @@ const row=(patch={})=>({datasetClass:'synthetic',routeId:'M2-ALFRED',country:'US
 const rev=patch=>row({value:110,publishedAt:'2026-03-10T18:00:00Z',verifiedAvailableAt:'2026-03-10T18:05:00Z',collectedAt:'2026-03-12T00:00:00Z',evidenceRef:'synthetic-v2',vintageId:'v2',isRevision:true,supersedesVintageId:'v1',...patch});
 const run=(rows,extra={})=>monitor(rows,{asOf:at,...extra});
 const official=(routeId,patch={})=>{
- const s=routes[routeId],hosts={'HY-FRED':'fred.stlouisfed.org','VIX-CBOE':'www.cboe.com','VIX-FRED':'fred.stlouisfed.org','M2-H6':'www.federalreserve.gov','MARGIN-FINRA':'www.finra.org','SEC-13F':'www.sec.gov','CFTC-TFF-ES':'www.cftc.gov','CFTC-TFF-NQ':'www.cftc.gov'};
+ const s=routes[routeId],hosts={'HY-FRED':'fred.stlouisfed.org','VIX-CBOE':'www.cboe.com','VIX-FRED':'fred.stlouisfed.org','M2-H6':'www.federalreserve.gov','MARGIN-FINRA':'www.finra.org','CFTC-TFF-ES':'www.cftc.gov','CFTC-TFF-NQ':'www.cftc.gov'};
  return row({routeId,sourceId:s.sourceId,frequency:monitorFrequency(routeId,patch.observationEnd??'2026-01-31'),unit:s.unit,sourceUrl:'https://'+hosts[routeId]+'/fixture',...(routeId.startsWith('CFTC-TFF-')?{contractCode:routeId.endsWith('ES')?'13874A':'209742',contractScope:'futures-only',participantCategory:'asset-manager-institutional'}:{}),...patch});
 };
 const daily={observationStart:'2026-02-20',observationEnd:'2026-02-20'};
@@ -63,15 +63,13 @@ test('last verified release reports age and original evidence; no fake repeated 
  assert.equal(r.eligible[0].sourceId,'ALFRED:M2SL');assert.equal(r.eligible[0].evidenceRef,'synthetic-v1');
  assert.equal(r.eligible[0].observationEnd,'2026-01-31');assert.equal(r.eligible[0].collectedAt,'2026-02-25T00:00:00Z');
 });
-test('five US metric types, 13F holdings and TFF position never a cash flow or unified score',()=>{
- const q={observationStart:'2025-10-01',observationEnd:'2025-12-31',subjectId:'CIK-fixture:security-fixture'};
+test('five US metric types, CFTC ES/NQ only, never a cash flow or unified score',()=>{
  const a=run([row(),official('HY-FRED',daily),official('VIX-CBOE',daily),official('MARGIN-FINRA',{referenceDate:'2026-01-30',referenceDateEvidenceRef:'calendar-fixture'}),
- official('SEC-13F',q),official('SEC-13F',{...q,subjectId:'other-manager:security-fixture'}),
  official('CFTC-TFF-ES',{observationStart:'2026-02-17',observationEnd:'2026-02-17'}),official('CFTC-TFF-NQ',{observationStart:'2026-02-17',observationEnd:'2026-02-17'})]);
  assert.equal(a.metrics.length,5);assert.ok(a.metrics.every(x=>x.country==='US'&&x.series.length));
- assert.equal(a.metrics[4].series.length,4);assert.equal(a.metrics[4].actualDailyInstitutionalNetFlow,null);
- assert.deepEqual(new Set(a.metrics[4].series.map(s=>s.meaning)),new Set(['reported-long-holdings-not-trades','futures-net-position-not-cash-trades']));
- assert.equal(a.modelEligible,false);assert.equal(a.eligible.length,8);
+ assert.equal(a.metrics[4].series.length,2);assert.equal(a.metrics[4].actualDailyInstitutionalNetFlow,null);
+ assert.deepEqual(new Set(a.metrics[4].series.map(s=>s.meaning)),new Set(['futures-net-position-not-cash-trades']));
+ assert.equal(a.modelEligible,false);assert.equal(a.eligible.length,6);
 });
 test('observed rights and narrow Cboe prohibition independent of claimed approvals',()=>{
  const observed={datasetClass:'observed',rightsStatus:'a01-offline-point-in-time-confirmed',existingUpload:true,sourceIdentityVerified:true,rightsEvidenceRef:'fixture-attestation'};
@@ -93,7 +91,7 @@ test('observed rights and narrow Cboe prohibition independent of claimed approva
 });
 test('FINRA reference-day evidence required; institutional scope and cadence not inferred',()=>{
  assert.equal(run([official('MARGIN-FINRA')]).eligible.length,0);
- assert.equal(run([official('SEC-13F',{observationStart:'2025-10-01',observationEnd:'2025-12-31'})]).eligible.length,0);
+ assert.equal(run([row({routeId:'SEC-13F'})]).excluded['scope-excluded-13f'],1);
  assert.equal(run([official('CFTC-TFF-ES',{observationStart:'2026-02-20',observationEnd:'2026-02-24'})]).eligible.length,0);
  assert.equal(run([row({routeId:'actual-daily-institutional-net-flow'})]).eligible.length,0);
 });
@@ -112,4 +110,11 @@ test('CFTC pre-transition weekly and post-transition semiweekly snapshot, exact 
  for(const patch of [{frequency:'weekly'},{contractCode:'13874U'},{contractScope:'futures-options-combined'},{participantCategory:'leveraged-funds'},{observationStart:'2026-12-08'},{publicationVerified:false},{firstAvailableVerified:false}]){
   assert.equal(run([{...next,...patch}],{asOf:'2026-12-20T00:00:00Z'}).eligible.length,0);
  }
+});
+
+test('846 Hansuk B excludes even well-formed legacy 13F records, including observed, without granting new authority',()=>{
+ assert.deepEqual(INSTITUTION_SOURCE_SELECTION.routeIds,['CFTC-TFF-ES','CFTC-TFF-NQ']);assert.equal(INSTITUTION_SOURCE_SELECTION.excluded13F,true);assert.equal(INSTITUTION_SOURCE_SELECTION.newCollectionAuthorized,false);assert.equal(INSTITUTION_SOURCE_SELECTION.recurringCollectionAuthorized,false);
+ assert.equal(Object.hasOwn(routes,'SEC-13F'),false);assert.equal(monitorFrequency('SEC-13F','2025-12-31'),null);
+ const legacy=row({routeId:'SEC-13F',sourceId:'SEC:13F',frequency:'quarterly',unit:'shares',subjectId:'fixture:security',sourceUrl:'https://www.sec.gov/fixture',observationStart:'2025-10-01',observationEnd:'2025-12-31'});
+ for(const datasetClass of ['synthetic','observed']){const a=run([{...legacy,datasetClass}],{datasetClass});assert.equal(a.excluded['scope-excluded-13f'],1);assert.equal(a.eligible.length,0);assert.equal(a.actualCollectionEnabled,false);assert.equal(a.modelEligible,false);}
 });
