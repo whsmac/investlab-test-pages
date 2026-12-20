@@ -81,3 +81,15 @@ export function orderRiskDomains(domains,declared,order='registry'){
   return a.id.localeCompare(b.id);
  });
 }
+
+// Independent NDX/SPX research views. No common score, relative risk, or source-independence claim.
+export function reviewIndexRiskPair(packets,{consent=false,now}={}){
+ req(consent===true&&Array.isArray(packets)&&packets.length===2&&new Set(packets.map(p=>p?.ticker)).size===2&&packets.every(p=>['NDX','SPX'].includes(p?.ticker)),'나스닥100·S&P500 각각 한 파일 및 이용조건 확인');
+ const reviews=packets.map(p=>reviewOverviewRisk(p,{consent,now})).sort((a,b)=>a.ticker.localeCompare(b.ticker));
+ const [ndx,spx]=reviews,aligned=instant(ndx.asOf)===instant(spx.asOf);
+ // A matching declared observation identity is not an independent second piece of evidence.
+ const identity=i=>i.status==='available-for-review'&&i.latest&&i.sourceId&&i.latest.versionId&&i.latestObservationDate?JSON.stringify([i.id,i.sourceId,i.latest.versionId,i.latestObservationDate,i.latest.availableAt,i.unit]):null;
+ const by=new Map(spx.latest.indicators.map(i=>[identity(i),i]).filter(([k])=>k!==null)),shared=[];
+ for(const i of ndx.latest.indicators){const k=identity(i),j=k&&by.get(k);if(j)shared.push({indicatorId:i.id,label:i.label,sourceId:i.sourceId,observationDate:i.latestObservationDate,versionId:i.latest.versionId,valuesAgree:i.latest.value===j.latest.value});}
+ return {aligned,asOf:aligned?ndx.asOf:null,reviews,shared,sourceIndependenceVerified:false,actualCombinedScore:null,actualCombinedLevel:'판단 보류',actualConfidence:null,modelEligible:false,actualAlertsEnabled:false};
+}

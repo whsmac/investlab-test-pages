@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "a677cdae20fc32bbde6402882d7677f0677e3ebe",
+  "verifiedDevHead": "4d4c871892d01e5c786ddf0b154b98f670c7eaee",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16474,6 +16474,53 @@
       },
       "remaining": [
         "All applicable screens/graphs/AI output and actual E/F connection not yet verified; Muse mechanical common-surface inventory to identify specific missing local UI before further implementation, actual data/operation reserved."
+      ]
+    },
+    {
+      "ids": [
+        "14-6",
+        "14-1",
+        "14-8"
+      ],
+      "stage": "D1",
+      "scope": "Independent exact NDX/SPX local review from two user-supplied fixture files with consent, independent declared evidence and ranking, mismatching as-of withheld, matching declared shared observations distinguished from conflicting values; no score aggregation, model confidence or alert inferred.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/overview-risk-review.mjs",
+          "blob": "284d605a90e5dbdacb065bf90412345c0ce5e5aa"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "f5d5e2d5485e77fd70df0eb3fe1d07318c72442c"
+        },
+        {
+          "path": "market-research-overview.html",
+          "blob": "798663ffe1f57e43364ec615c29d31237109f77e"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "f588b861efcc1448f24289a80cf8221669703bdd"
+        },
+        {
+          "path": "tests/overview-risk-pair.browser.test.mjs",
+          "blob": "24746d5485f97da5afafca2a37046e5ddc2282b0"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "d6829d55e22a16f7bd53a083923666889e637235"
+        }
+      ],
+      "ci": {
+        "runId": 50567966494,
+        "jobId": 156033024882,
+        "test": "Corrected exact 326cdf220cf17cbdb2df6f63625a3fedd0a9d9ac: old risk core at three widths, 1 pass/0 fail/0 skip. Initial exact e0d9e6f214748ad3401ea413b78cef01e06f351e run 50567788449 job 156032493824: 2 unit passes and new paired-index browser pass, old regression failed ambiguous nested summary selector; corrected ONLY test selector and isolated workflow. Production and previously passed test blobs unchanged; no redundant rerun.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Empirical calibration of actual index-specific risk score, confidence, rapid deterioration and source quality; 14-3 actual weighted acceleration/simultaneity; actual DB/alerts/model and operational acceptance held. 14-1/3/6/8 P3, 15 P4."
       ]
     }
   ],
