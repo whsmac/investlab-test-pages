@@ -16,3 +16,14 @@ test('reference exact shape, explicit consent, cutoff and identity; mismatch nev
  assert.throws(()=>readPolicyReference({...reference,account:1},options));assert.throws(()=>readPolicyReference(reference,{...options,consent:false}));assert.throws(()=>readPolicyReference({...reference,baseDate:'2024-01-08'},options));assert.throws(()=>readPolicyReference({...reference,caseIds:['s18','s18']},options));assert.throws(()=>comparePolicyEnvironments(review,packet,{...reference,caseIds:['missing']},options));
  assert.throws(()=>comparePolicyEnvironments({...review,cases:[...review.cases,c('future','2025')]},packet,{...reference,caseIds:['future']},options));
 });
+
+import {comparePolicyPricePaths} from '../src/analysis/phase2-policy-contrast.mjs';
+test('same elapsed price context uses reference anchor/cutoff, no historical overlap or future',()=>{
+ const ref={...reference,caseIds:['s18','s22','other']};
+ const prices=[{date:'2018-01-09',close:100},{date:'2018-01-10',close:80},{date:'2018-01-11',close:90},{date:'2018-01-12',close:null},{date:'2020-01-09',close:100},{date:'2020-01-10',close:110},{date:'2020-01-11',close:null},{date:'2022-01-09',close:100},{date:'2022-01-10',close:120},{date:'2022-01-11',close:110},{date:'2022-01-12',close:null},{date:'2024-01-04',close:90},{date:'2024-01-05',close:100},{date:'2024-01-06',close:105},{date:'2024-01-07',close:95},{date:'2024-01-08',close:999}];
+ const cases=review.cases.map(c=>({...c,preCloseDate:c.publishedAt.slice(0,4)+'-01-09',firstAffectedDate:c.publishedAt.slice(0,4)+'-01-10'}));
+ const r=comparePolicyPricePaths({...review,cases},ref,prices,options);
+ assert.equal(r.elapsed,2);assert.equal(r.current.through,'2024-01-07');assert.ok(Math.abs(r.current.returnPct+5)<1e-9);assert.equal(r.cases[0].status,'observed');assert.ok(Math.abs(r.cases[0].mddPct+20)<1e-9);assert.equal(r.cases[1].status,'observed');assert.equal(r.cases[2].status,'insufficient');assert.equal(r.modelEligible,false);
+ assert.deepEqual(r,comparePolicyPricePaths({...review,cases},ref,prices.slice(0,-1),options));
+ assert.throws(()=>comparePolicyPricePaths({...review,cases}, {...ref,baseDate:'2024-01-03'},prices,options));
+});

@@ -1,4 +1,6 @@
 // Descriptive comparison only; 2018/2022 are calendar cohorts, not regime labels.
+import {currentHikeComparisonPath} from './phase2-rate-hike-study.mjs';
+import {splitEventRows} from './phase2-event-discovery.mjs';
 import {readEventRiskPacket} from './phase2-event-risk-study.mjs';
 import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
@@ -39,4 +41,26 @@ export function comparePolicyEnvironments(review,packet,reference,{consent=false
   return {id,year:date.slice(0,4),cohort:date.startsWith('2018')?'2018':date.startsWith('2022')?'2022':'other',kind:c.kind,publishedAt:c.publishedAt,evidence,windows,lag,overlap:c.overlap};
  });
  return {reference:ref,cases,current,paths:POLICY_PATHS,missingDimensions:['물가 직접 지표','정책 제약 정성 판독','거래일·현재 지수 기준점 검증'],sourceVerified:false,independentSample:false,currentAnchorVerified:false,classification:null,probability:null,modelEligible:false,operationalAlert:false};
+}
+
+// Same elapsed descriptive comparison, independent of the risk timeline.
+// Current reference date/cutoff is user-declared; prices are not source or vintage certified.
+export function comparePolicyPricePaths(review,reference,rows,{consent=false,asOf}={}){
+ const ref=readPolicyReference(reference,{consent,asOf});
+ req(review?.ticker===ref.ticker&&Array.isArray(review.cases)&&ref.caseIds.every(id=>review.cases.some(c=>c.id===id)),'참조 지수·사례 불일치');
+ const path=currentHikeComparisonPath(rows,{anchor:ref.baseDate,asOf:ref.cutoff});
+ const summarize=(points)=>{let peak=0,mdd=0;for(const p of points){peak=Math.max(peak,p.returnPct);mdd=Math.min(mdd,100*((1+p.returnPct/100)/(1+peak/100)-1));}return {returnPct:points.at(-1).returnPct,mddPct:mdd};};
+ const current={...path,...summarize(path.points.filter(p=>p.offset>=0))};
+ const groups=splitEventRows(rows.filter(r=>r.date<ref.baseDate));
+ const cases=ref.caseIds.map(id=>{
+  const c=review.cases.find(x=>x.id===id),t=instant(c.publishedAt),empty={id,status:'missing',from:c.preCloseDate??null,to:null,returnPct:null,mddPct:null};
+  if(t===null||t>=instant(ref.cutoff)||nyDate(t)>=ref.baseDate||c.preCloseDate>=ref.baseDate)return {...empty,status:'not-prior'};
+  const g=groups.find(g=>g.some(r=>r.date===c.preCloseDate)),i=g?.findIndex(r=>r.date===c.preCloseDate);
+  if(!g||g[i+1]?.date!==c.firstAffectedDate)return empty;
+  const w=g.slice(i,i+path.elapsed+1);
+  if(w.length!==path.elapsed+1)return {...empty,status:'insufficient'};
+  const points=w.map((r,k)=>({offset:k,date:r.date,returnPct:100*(r.close/w[0].close-1)}));
+  return {...empty,status:'observed',to:w.at(-1).date,...summarize(points)};
+ });
+ return {researchId:ref.researchId,dataVersion:ref.dataVersion,ticker:ref.ticker,cutoff:ref.cutoff,elapsed:path.elapsed,current,cases,calendarVerified:false,sourceVerified:false,modelEligible:false};
 }

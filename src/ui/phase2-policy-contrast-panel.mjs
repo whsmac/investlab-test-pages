@@ -1,16 +1,21 @@
-import {comparePolicyEnvironments,POLICY_REFERENCE_FORMAT} from '../analysis/phase2-policy-contrast.mjs';
+import {comparePolicyEnvironments,comparePolicyPricePaths,POLICY_REFERENCE_FORMAT} from '../analysis/phase2-policy-contrast.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const e=document.createElement(t);e.textContent=s;p.append(e);return e;};
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const dir={increasing:'증가',decreasing:'감소',unchanged:'유지'};
-let review=null,risk=null,result=null,epoch=0;
+let review=null,risk=null,result=null,epoch=0,priceRows=null;
 function invalidate(){result=null;$('pcOutput').replaceChildren();$('pcExport').disabled=true;$('pcStatus').textContent='비교 조건 및 자료 연결 확인';}
 function forget(){++epoch;risk=null;$('pcFile').value='';invalidate();}
-export function setPolicyContrastReview(r){review=r;forget();$('pcConsent').checked=false;$('pcFile').disabled=true;const root=$('pcChoose');root.replaceChildren();for(const c of r?.cases??[]){if(!/^[A-Za-z0-9._-]{1,80}$/.test(c.id))continue;const l=add(root,'label'),i=add(l,'input');i.type='checkbox';i.value=c.id;i.onchange=invalidate;l.append(document.createTextNode(' '+c.id+' · '+c.publishedAt));}}
+export function setPolicyContrastReview(r,rows=null){review=r;priceRows=rows;forget();$('pcConsent').checked=false;$('pcFile').disabled=true;const root=$('pcChoose');root.replaceChildren();for(const c of r?.cases??[]){if(!/^[A-Za-z0-9._-]{1,80}$/.test(c.id))continue;const l=add(root,'label'),i=add(l,'input');i.type='checkbox';i.value=c.id;i.onchange=invalidate;l.append(document.createTextNode(' '+c.id+' · '+c.publishedAt));}}
 function render(){invalidate();try{
  if(!review||!risk||!$('pcConsent').checked)throw Error('가격·정책 사건 및 위험자료 미연결');
  const reference={format:POLICY_REFERENCE_FORMAT,researchId:$('pcId').value,dataVersion:$('pcVersion').value,ticker:review.ticker,baseDate:$('pcDate').value,cutoff:$('pcCutoff').value,caseIds:[...$('pcChoose').querySelectorAll('input:checked')].map(x=>x.value)};
  const r=comparePolicyEnvironments(review,risk,reference,{consent:true,asOf:new Date().toISOString()});
  const root=$('pcOutput');add(root,'p',r.reference.researchId+' · '+r.reference.ticker+' · 기준일 '+r.reference.baseDate+' · 자료 버전 '+r.reference.dataVersion+' (사용자 선언, 기준점 미검증)');
+ add(root,'h3','동일 경과 관측 가격 비교');
+ try{if(!priceRows)throw Error('가격 자료 미연결');const a=comparePolicyPricePaths(review,reference,priceRows,{consent:true,asOf:new Date().toISOString()});add(root,'p','기준 '+a.researchId+' / '+a.dataVersion+' · 현재 지정일 '+a.current.anchor+' → '+a.current.through+' · 동일 '+a.elapsed+' 제공 관측 간격 · 원문/거래일/정책 기준 미검증');
+ const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table');t.dataset.policyPrice='true';const head=add(add(t,'thead'),'tr');for(const x of ['구간','기준일','종료일','수익률 %','MDD %','상태'])add(head,'th',x);const body=add(t,'tbody');const tr=add(body,'tr');for(const v of ['현재 지정',a.current.anchor,a.current.through,fmt(a.current.returnPct),fmt(a.current.mddPct),'제공 관측'])add(tr,'td',v);
+ for(const c of a.cases){const tr=add(body,'tr');for(const v of [c.id,c.from??'—',c.to??'—',fmt(c.returnPct),fmt(c.mddPct),({observed:'동일 경과',missing:'기준 연결 미확보',insufficient:'동일 기간 부족', 'not-prior':'현재 기준 이전 사례 아님'})[c.status]])add(tr,'td',v);}
+ }catch(e){add(root,'p','동일 경과 가격 비교 보류: '+e.message);}
  for(const c of r.cases){add(root,'h3',c.id+' · '+(c.cohort==='other'?'기타 연도':c.cohort+'년')+' · '+c.kind);add(root,'p','회복 후보 확인 시차 '+fmt(c.lag)+' 관측일 · '+(c.overlap?'중첩 기간 있음':'입력 사례 내 중첩 없음')+' · '+c.windows.map(w=>w.observations+'일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'%').join(' · '));
  const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table'),h=add(add(t,'thead'),'tr');for(const x of ['지표','과거 D-1 값 / 방향','비교시점 값 / 방향','원수치 방향 비교'])add(h,'th',x);
  for(const e of c.evidence){const tr=add(t,'tr');for(const x of [e.historical.label,fmt(e.historical.value)+' '+(e.historical.unit??'')+' / '+(dir[e.historical.direction]??'미확인')+' · '+(e.historical.observationDate??'—'),fmt(e.current.value)+' '+(e.current.unit??'')+' / '+(dir[e.current.direction]??'미확인')+' · '+(e.current.observationDate??'—'),{same:'같음',different:'다름',unknown:'미확인'}[e.relation]])add(tr,'td',x);}}
