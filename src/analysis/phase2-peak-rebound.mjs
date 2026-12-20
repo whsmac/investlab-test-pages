@@ -1,10 +1,52 @@
 // 23-227~230,232: price-only descriptive candidates, NOT validated forecasts or alerts.
 import {splitEventRows,followEvent} from './phase2-event-discovery.mjs';
+import {parseResearchInstant} from './phase2-common-contracts.mjs';
 const pct=(a,b)=>100*(a/b-1);
 const okDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const req=(v,m)=>{if(!v)throw Error(m);};
 export const PEAK_REBOUND_VERSION='price-only-v1';
 export const PEAK_REBOUND_DEFAULTS=Object.freeze({lookback:60,nearPeakPct:5,correctionPct:8,reboundPct:40,retreatPct:3,momentumDays:5,maxEpisodeSessions:120});
+const stamp=parseResearchInstant;
+function slope(g,end,n=5){
+ if(end<n)return null;
+ const v=g.slice(end-n,end+1).map(r=>100*(r.close/g[end-n].close-1)),mid=n/2;
+ return v.reduce((a,y,x)=>a+(x-mid)*y,0)/v.reduce((a,_,x)=>a+(x-mid)**2,0);
+}
+function rsi(g,end,n=14){
+ if(end<n)return null;
+ let gain=0,loss=0;
+ for(let i=end-n+1;i<=end;i++){const d=g[i].close-g[i-1].close;if(d>0)gain+=d;else loss-=d;}
+ return gain===0&&loss===0?50:loss===0?100:100-100/(1+gain/loss);
+}
+function priceEvidence(g,i,x,s){
+ const a=slope(g,i),b=slope(g,i-5),r=rsi(g,i),pr=rsi(g,i-5),price5=i>=5?pct(g[i].close,g[i-5].close):null;
+ const trough=x.trough?g.findIndex(v=>v.date===x.trough.date):-1,rebounds=trough>=0?i-trough:null;
+ let max=-Infinity,last=null,prior=null;
+ for(let j=Math.max(0,i-s.lookback);j<=i;j++){if(g[j].close>max){max=g[j].close;prior=last;last=j;}}
+ const evidence=[];
+ if(price5!==null&&a!==null&&b!==null&&price5>0)evidence.push({id:'slope',direction:a<b?'supports':a>b?'counter':'neutral'});
+ if(price5!==null&&r!==null&&pr!==null&&price5>0)evidence.push({id:'rsi',direction:r<pr?'supports':r>pr?'counter':'neutral'});
+ return {slopePctPerObservation:a,priorSlopePctPerObservation:b,slopeChange:a===null||b===null?null:a-b,rsi14:r,priorRsi14:pr,price5Pct:price5,reboundSessions:rebounds,reboundPctPerObservation:rebounds>0?pct(g[i].close,x.trough.close)/rebounds:null,rollingHighGap:last!==null&&prior!==null?last-prior:null,rollingHighLastDate:last!==null?g[last].date:null,rollingHighPriorDate:prior!==null?g[prior].date:null,evidence,validated:false};
+}
+const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+const str=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=300;
+export function readPeakBreadth(raw,{consent=false}={}){
+ req(consent===true&&exact(raw,['format','records'])&&raw.format==='INVESTLAB_PEAK_BREADTH_LOCAL_V1'&&Array.isArray(raw.records)&&raw.records.length<=6000,'시장 폭 자료 이용조건 또는 형식 오류');
+ const seen=new Set();return raw.records.map(r=>{
+  req(exact(r,['ticker','date','source','universe','evidenceRef','publishedAt','availableAt','firstAvailableVerified','advancing','declining','unchanged'])&&['NDX','SPX'].includes(r.ticker)&&okDate(r.date)&&r.date>='2000-01-01'&&[r.source,r.universe,r.evidenceRef].every(str)&&typeof r.firstAvailableVerified==='boolean'&&[r.advancing,r.declining,r.unchanged].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=1000000)&&r.advancing+r.declining+r.unchanged>0,'시장 폭 관측자료 오류');
+  const p=stamp(r.publishedAt),a=stamp(r.availableAt);req(p!==null&&a!==null&&p>=Date.parse(r.date+'T00:00:00Z')&&a>=p,'시장 폭 자료 공표·가용시각 오류');
+  const key=JSON.stringify([r.ticker,r.source,r.universe,r.date]);req(!seen.has(key),'시장 폭 중복 입력: 수정본 별도 검토');seen.add(key);return {...r};
+ });
+}
+export function reviewPeakBreadth(raw,event,{consent=false}={}){
+ req(['NDX','SPX'].includes(event?.ticker)&&okDate(event.date),'사건 기준 오류');
+ const rows=readPeakBreadth(raw,{consent}),cutoff=Date.parse(event.date+'T00:00:00Z'),groups=new Map();
+ for(const r of rows){if(r.ticker!==event.ticker||r.date>=event.date||!r.firstAvailableVerified||stamp(r.availableAt)>=cutoff)continue;const key=JSON.stringify([r.source,r.universe]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}
+ const share=r=>100*r.advancing/(r.advancing+r.declining+r.unchanged);
+ return [...groups.values()].map(a=>{a.sort((x,y)=>x.date.localeCompare(y.date));const latest=a.at(-1),previous=a.at(-2)??null,age=(cutoff-Date.parse(latest.date+'T00:00:00Z'))/86400000,span=previous?(Date.parse(latest.date)-Date.parse(previous.date))/86400000:null;
+ const change=previous&&age<=7&&span<=7?share(latest)-share(previous):null;
+ return {source:latest.source,universe:latest.universe,latest,previous,age,span,sharePct:share(latest),previousSharePct:previous?share(previous):null,changePctPoints:change,direction:change===null||!(event.priceEvidence?.price5Pct>0)?'unassessed':change<0?'supports':change>0?'counter':'neutral',sourceVerified:false,modelEligible:false};});
+}
 // Peak is a previously observed rolling close at inception, then fixed for that episode.
 // Require first observed threshold crossing; a left-censored already-declining sample cannot establish inception.
 // A gap ends the observed episode. No fabricated continuation or pre-inception TQQQ.
@@ -58,7 +100,7 @@ export function discoverPeakRebound(rows,{ticker,from,to,adjusted=false,settings
     const returns=Object.fromEntries([5,10,20].map(n=>[n,i>=n?pct(r.close,g[i-n].close):null]));
     const averages=Object.fromEntries([5,20,60,120].map(n=>[n,i+1>=n?g.slice(i-n+1,i+1).reduce((a,b)=>a+b.close,0)/n:null]));
     const recovery=x.trough&&x.peak.close>x.trough.close?100*(r.close-x.trough.close)/(x.peak.close-x.trough.close):null;
-    events.push({id:x.id+'-'+kind+'-'+r.date,episodeId:x.id,ticker,kind,direction,date:r.date,close:r.close,peakDate:x.peak.date,peakClose:x.peak.close,peakDistancePct:pct(r.close,x.peak.close),troughDate:x.trough?.date??null,troughClose:x.trough?.close??null,reboundHighDate:x.high?.date??null,reboundHigh:x.high?.close??null,recoveryPct:recovery,momentum,returns,averages,follow:followEvent(g,i),calendarVerified:false,modelEligible:false,operationalAlert:false});
+    events.push({id:x.id+'-'+kind+'-'+r.date,episodeId:x.id,ticker,kind,direction,date:r.date,close:r.close,peakDate:x.peak.date,peakClose:x.peak.close,peakDistancePct:pct(r.close,x.peak.close),troughDate:x.trough?.date??null,troughClose:x.trough?.close??null,reboundHighDate:x.high?.date??null,reboundHigh:x.high?.close??null,recoveryPct:recovery,momentum,returns,averages,priceEvidence:priceEvidence(g,i,x,s),follow:followEvent(g,i),calendarVerified:false,modelEligible:false,operationalAlert:false});
    }
   }
   if(e)finish(g.length-1,prefix.at(-1).date>g.at(-1).date?'gap-interrupted':'open');

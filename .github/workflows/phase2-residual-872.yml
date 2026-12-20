@@ -1,0 +1,17 @@
+name: Phase2 residual 872 peak momentum context
+on:
+  push:
+    branches: ['verify/phase2-residual-872-peak-momentum-context-20261221']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-peak-rebound.test.mjs tests/market-inflection.browser.test.mjs
