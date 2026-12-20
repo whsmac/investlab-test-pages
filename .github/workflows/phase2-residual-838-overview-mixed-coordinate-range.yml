@@ -1,0 +1,19 @@
+name: Phase2 838 overview mixed coordinate display range
+on:
+  push:
+    branches: ['verify/phase2-residual-838-overview-mixed-coordinate-range-20261220']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-display-range.test.mjs tests/overview-event-projection.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/overview-continuous-path.browser.test.mjs tests/phase2-cross-chart-range.browser.test.mjs tests/research-compose-selection.browser.test.mjs

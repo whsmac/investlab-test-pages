@@ -5,6 +5,12 @@ export function rangeByDates(rows,start,end){
  const a=rows.findIndex(r=>r.date>=start);let z=rows.length-1;while(z>=0&&rows[z].date>end)z--;
  return a>=0&&a<=z?[a,z]:null;
 }
+// Exact labels in input order: calendar observations followed by non-date D+n scenario positions.
+export function rangeByCoordinates(rows,start,end){
+ if(!Array.isArray(rows)||!rows.length||typeof start!=='string'||typeof end!=='string')return null;
+ const labels=rows.map(r=>r?.date);if(labels.some(x=>typeof x!=='string'||!x)||new Set(labels).size!==labels.length)return null;
+ const a=labels.indexOf(start),z=labels.indexOf(end);return a>=0&&z>=a?[a,z]:null;
+}
 export function shiftRange(n,range,delta){
  if(!Number.isInteger(n)||n<1||!Array.isArray(range)||range.length!==2||!range.every(Number.isInteger)||range[0]<0||range[1]>=n||range[0]>range[1]||!Number.isFinite(delta))throw Error('조회 구간 오류');
  const span=range[1]-range[0],a=clamp(range[0]+Math.round(delta),0,n-1-span);return [a,a+span];
