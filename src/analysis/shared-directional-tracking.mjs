@@ -26,7 +26,7 @@ export function reviewDirectionalTracking(snapshot,observations,{asOf,consent=fa
  req(Array.isArray(observations)&&observations.length<=sessions.length&&observations.every(o=>allowed.has(o?.date)),'관측 계획 외 자료 금지');
  const full={...structuredClone(p),observations:[...p.observations,...structuredClone(observations)]};
  const cohort=reviewDirectionalWarningCohort(full,{asOf,consent:true}),base=p.observations[0].close,by=new Map(observations.map(o=>[o.date,o])),utcDay=new Date(instant(asOf)).toISOString().slice(0,10);
- const n=sessions.length,limits=[...new Set([5,10,20,n>=63?63:60,n].filter(v=>v<=n))].sort((a,b)=>a-b);
+ const n=sessions.length,limits=[...new Set([5,10,20,60,120,240,n].filter(v=>v<=n))].sort((a,b)=>a-b);
  const checkpoints=limits.map(count=>{
   const dates=sessions.slice(0,count),end=dates.at(-1),rows=dates.map(d=>by.get(d)),missing=rows.filter(x=>!x).length;
   const status=end>=utcDay?'pending':missing?'missing-observation':'observed-candidate';
