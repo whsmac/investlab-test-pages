@@ -1,4 +1,5 @@
 import {mountEventRange} from './phase2-event-range-chart.mjs';
+import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {setResearchComposeSelection} from './shared-compose-selection.mjs';
 import {ADVANCED_PATTERN_FACTORS,compareAdvancedPatternFactors} from '../analysis/phase2-advanced-pattern-factors.mjs';
@@ -117,7 +118,7 @@ function renderOverlay(){if(!full)return;const r=full,shown=r.historySeries.filt
 function setSelection(on){selectedCases=new Set(on?cases.filter(c=>!c.id.startsWith('P')).map(c=>c.id):[]);for(const el of $('overlayChoices').querySelectorAll('input'))el.checked=on;renderOverlay();}
 function renderChoices(){const root=$('overlayChoices');root.replaceChildren();for(const c of cases.filter(c=>!c.id.startsWith('P'))){const l=document.createElement('label'),el=document.createElement('input');el.type='checkbox';el.checked=true;el.value=c.id;l.style.color=c.color;l.append(el,document.createTextNode(c.id+'번'));el.onchange=()=>{if(el.checked)selectedCases.add(c.id);else selectedCases.delete(c.id);renderOverlay();};root.append(l);}setSelection(true);}
 function renderParts(){if(!full||!partialOptions||$('partialCases').childElementCount)return;const opts=partialOptions,r=full;const parts=partialPatternMatches(features,opts,r,Number($('partLength').value));for(const p of parts){if(!p.matches.length){const d=document.createElement('p');d.textContent=p.id+' '+p.queryStart+' ~ '+p.queryEnd+' · 사례 부족';$('partialCases').append(d);continue;}p.matches.forEach((m,i)=>{const c={...m,id:p.id+(i?'-'+(i+1):''),primary:i===0,color:CASE_COLORS[(Number(p.id.slice(1))-1)%CASE_COLORS.length]};cases.push(c);caseButton($('partialCases'),c);});}
- const remainder=r.window%Number($('partLength').value);$('partialNote').textContent=parts.length?'끝에서 '+$('partLength').value+'관측일씩 분할 · 각 최대 3건 · 부분 결과는 전체 연구와 분리'+(remainder?' · 시작 부분 '+remainder+'관측일은 짧아 분할 검색 제외':' · 전체 구간 분할 완료'):'현재 선택 기간에는 더 짧은 부분 구간을 선택하세요.';charts();}
+ const remainder=r.window%Number($('partLength').value);$('partialNote').textContent=parts.length?'끝에서 '+researchObservationPeriod(Number($('partLength').value))+'씩 분할 · 각 최대 3건 · 부분 결과는 전체 연구와 분리'+(remainder?' · 시작 부분 '+remainder+'관측일은 짧아 분할 검색 제외':' · 전체 구간 분할 완료'):'현재 선택 기간에는 더 짧은 부분 구간을 선택하세요.';charts();}
 
 if(reopenButton)reopenButton.onclick=()=>{
  refreshReopen();if(reopenButton.disabled)return;

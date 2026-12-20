@@ -1,3 +1,4 @@
+import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {initIndexOperations,renderReadiness} from './index-operations-panel.mjs';
 import {initIndexForwardHistory} from './index-forward-history-panel.mjs';
 import {validateIndexForwardSummary} from '../analysis/index-forward-summary.mjs';
@@ -12,7 +13,7 @@ export async function initIndexForwardPanel(){
   const res=await fetch('./research/index-forward-summary.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!res.ok)throw Error('미게시');
   const raw=await res.text();if(raw.length>150000)throw Error('size');const d=validateIndexForwardSummary(JSON.parse(raw));
   status.textContent='사전 고정 기록 '+d.recordCount+'회 · 최신 기준일 '+(d.latestSession??'없음')+' · 실제 경보 비활성';
-  for(const h of [5,10,20]){const box=document.createElement('div'),a=document.createElement('span'),b=document.createElement('strong');box.className='metric';a.textContent=h+'일 만기 / 비중복';b.textContent=d.horizons[h].matured+' / '+d.horizons[h].nonoverlap;box.append(a,b);counts.append(box);}
+  for(const h of [5,10,20]){const box=document.createElement('div'),a=document.createElement('span'),b=document.createElement('strong');box.className='metric';a.textContent=researchObservationPeriod(h)+' 만기 / 비중복';b.textContent=d.horizons[h].matured+' / '+d.horizons[h].nonoverlap;box.append(a,b);counts.append(box);}
   const draw=()=>{body.replaceChildren();bars.replaceChildren();
    const [k,w,h,t,cohort]=controls.map(x=>x.value),s=d.horizons[h].series[k][w],macro=cohort==='macro',n=macro?s.macroPaired:s.paired,models=macro?s.macroModels:s.models,events=models.historical.risk[t].tp+models.historical.risk[t].fn;
    $('forwardSample').textContent='공통 비중복 표본 '+n+'건 · 실제 하락 '+events+'건 · '+(n<30||events<10?'표본 부족 · 우수 모델 선정 보류':'초기 표본 기준 충족 · 별도 성능 승인 필요');

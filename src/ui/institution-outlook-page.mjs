@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {institutionPublicationSince} from '../analysis/shared-compose-context.mjs';
 import {setResearchComposeSelection} from './shared-compose-selection.mjs';
 import {reviewInstitutionContribution,reviewInstitutionContributionHorizons,segmentInstitutionContributionByRegime,segmentInstitutionContributionByAge} from '../analysis/phase2-institution-model-comparison.mjs';
@@ -290,7 +291,7 @@ function renderExternalEditor(){
  line(root,'p','보존 기록 '+list.length+'건 · 최신 100건 표시 · 브라우저 임시 자료, 자동 저장 없음');
  const roles={'first-supplied':'확보 최초','revision':'수정 이력','ambiguous':'동시 발표 확인 필요'};
  for(const x of list.slice(0,100)){
-  const a=document.createElement('article');a.className='claim';const p=line(a,'p',x.institution+' · '+x.ticker+' · '+x.target+' · '+roles[x.role]+' · '+x.publishedAt+' · '+x.value);p.dataset.externalArchiveId=x.id;
+  const a=document.createElement('article');a.className='claim';const p=line(a,'p',x.institution+' · '+researchIndexLabel(x.ticker)+' · '+x.target+' · '+roles[x.role]+' · '+x.publishedAt+' · '+x.value);p.dataset.externalArchiveId=x.id;
   line(a,'p',x.sourceTitle+' · '+x.sourceUrl);root.append(a);
  }
 }
