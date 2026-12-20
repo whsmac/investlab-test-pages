@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "9bb19fd6c778858768bc54878925285123cf5963",
+  "verifiedDevHead": "5207038d404fa2e3f1bf0341c6de06486f033f70",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16769,6 +16769,54 @@
       },
       "remaining": [
         "Actual authenticated shared storage/DB, cross-module durable sharing, source provenance and rights, attachments, AI use, real device and operational acceptance. P2→P4 five rows without changing canonical requirements or completion judgment; if a specific independent local deficit is identified move it back to P2."
+      ]
+    },
+    {
+      "ids": [
+        "23-116",
+        "23-130",
+        "23-127",
+        "23-35"
+      ],
+      "stage": "D4/D7/D8",
+      "scope": "08 continuous observed and descriptive scenario path reuses common view-range controls with ordered exact date/D+n coordinates, no date fabrication. Display crop/zoom/slider/fullscreen only, cached marker projection, original source, stats, table, shared compose and event list unchanged. Empty/missing price crop clears stale detail. Actual 08 and 10/12 calendar core and 08/09/10 compose tested; no all-module, actual performance/device or operational claim.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "9c880377bce58eae2c50ee4e06676fcacda2679d"
+        },
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "74850e0ccb4d492aacbb20be0f4851d97a20f9c4"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "b017ad4094c2c14f14765c7edc174657d70e6851"
+        },
+        {
+          "path": "tests/overview-continuous-path.browser.test.mjs",
+          "blob": "136b3cdfcc902a32894a7bd9aa0d0dc002f73ed5"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "28551aed5c6c81cf6a240c66ad1863bc593d98ce"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "63657c454bcd6ab1a38e5884342fb50fb5748f80"
+        }
+      ],
+      "ci": {
+        "runId": 50592421342,
+        "jobId": 156109054896,
+        "test": "Exact candidate 385349d77150225587407032fd9c61dd2f7c5186, 11 unit/static and 3 browser tests pass 0 fail/0 skipped; mixed labels, reverse/unknown rejection, clipped events, missing coordinate, original research/summary/context unchanged, existing 10/12 dates and 08/09/10 compose regression.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Other independently identified missing display/control surfaces, actual device and real-data performance/acceptance; no broader completion promotion."
       ]
     }
   ],

@@ -1,4 +1,4 @@
-import {rangeByDates,shiftRange,zoomRange} from '../analysis/phase2-display-range.mjs';
+import {rangeByDates,rangeByCoordinates,shiftRange,zoomRange} from '../analysis/phase2-display-range.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 // Calendar coordinates only, not interpolated observations or verified trading days.
@@ -9,18 +9,20 @@ export function calendarRangeRows(from,to){
  if(n>12000)throw Error('그래프 달력 범위 12,000일 이하 필요');
  return Array.from({length:n},(_,i)=>({date:new Date(start+i*86400000).toISOString().slice(0,10)}));
 }
-export function mountEventRange(root,rows,series,options,{initialStart,initialEnd,renderChart=drawTrackerChart,onEmpty=()=>{},coordinateLabel='입력 관측점 (결측 포함)',description='조회 범위만 변경됩니다. 후보 탐색·목록 조건은 유지됩니다. 표시점은 선택한 집중연구 범위 내 후보에 한합니다.'}={}){
+export function mountEventRange(root,rows,series,options,{initialStart,initialEnd,coordinateMode='calendar',renderChart=drawTrackerChart,onEmpty=()=>{},coordinateLabel='입력 관측점 (결측 포함)',description='조회 범위만 변경됩니다. 후보 탐색·목록 조건은 유지됩니다. 표시점은 선택한 집중연구 범위 내 후보에 한합니다.'}={}){
  root.replaceChildren();if(!rows.length){root.textContent='조회 가능한 관측자료 없음';onEmpty();return;}
- const n=rows.length;let requestedStart=initialStart??rows[0].date,requestedEnd=initialEnd??rows.at(-1).date,initial=rangeByDates(rows,requestedStart,requestedEnd),range=initial?[...initial]:null;
+ const n=rows.length,ordinal=coordinateMode==='ordered',findRange=ordinal?rangeByCoordinates:rangeByDates;
+ let requestedStart=initialStart??rows[0].date,requestedEnd=initialEnd??rows.at(-1).date,initial=findRange(rows,requestedStart,requestedEnd),range=initial?[...initial]:null;
  const shell=add(root,'div');shell.className='event-range';const controls=add(shell,'div');controls.className='event-range-controls';
  function field(label,type){const l=add(controls,'label',label),e=add(l,'input');e.type=type;return e;}
- const start=field('그래프 시작일','date'),end=field('그래프 종료일','date');for(const e of [start,end]){e.min=rows[0].date;e.max=rows.at(-1).date;}
+ function coordinateField(label){if(!ordinal)return field(label,'date');const l=add(controls,'label',label),e=add(l,'select');for(const row of rows)e.append(new Option(row.date,row.date));return e;}
+ const start=coordinateField(ordinal?'그래프 시작 관측점':'그래프 시작일'),end=coordinateField(ordinal?'그래프 종료 관측점':'그래프 종료일');if(!ordinal)for(const e of [start,end]){e.min=rows[0].date;e.max=rows.at(-1).date;}
  const buttons=add(shell,'div');buttons.className='buttons';function button(s,fn){const e=add(buttons,'button',s);e.type='button';e.onclick=fn;return e;}
  const status=add(shell,'p');status.setAttribute('role','status');const surface=add(shell,'div');surface.className='event-range-surface';surface.dataset.gesture='off';
  const sliderLabel=add(shell,'label','그래프 구간 이동'),slider=add(sliderLabel,'input');slider.type='range';slider.min='0';slider.step='1';slider.setAttribute('aria-label','그래프 구간 이동');
  const warning=add(shell,'p',description);warning.className='muted';
  function render(){zoomIn.disabled=zoomOut.disabled=!range;if(!range){start.value=requestedStart;end.value=requestedEnd;slider.value='0';slider.max='0';slider.disabled=true;status.textContent='초기 표시기간 '+requestedStart+' ~ '+requestedEnd+' · 입력 관측점 없음';surface.textContent='표시기간 내 입력 관측점 없음 · 다른 기간 또는 전체 기간을 직접 선택하세요.';onEmpty();return;}start.value=rows[range[0]].date;end.value=rows[range[1]].date;slider.max=String(n-1-(range[1]-range[0]));slider.value=String(range[0]);slider.disabled=Number(slider.max)===0;status.textContent=start.value+' ~ '+end.value+' · '+(range[1]-range[0]+1)+' '+coordinateLabel;renderChart(surface,rows.slice(range[0],range[1]+1),series,options);}
- button('기간 적용',()=>{const next=rangeByDates(rows,start.value,end.value);if(!next||start.value<rows[0].date||end.value>rows.at(-1).date){status.textContent='조회 보류: 확보 날짜 범위와 시작·종료일을 확인하세요.';return;}range=next;render();});
+ button('기간 적용',()=>{const next=findRange(rows,start.value,end.value);if(!next||(!ordinal&&(start.value<rows[0].date||end.value>rows.at(-1).date))){status.textContent=ordinal?'조회 보류: 표시 시작점·종료점의 순서를 확인하세요.':'조회 보류: 확보 날짜 범위와 시작·종료일을 확인하세요.';return;}range=next;render();});
  const zoomIn=button('확대 +',()=>{if(range){range=zoomRange(n,range,.65);render();}}),zoomOut=button('축소 −',()=>{if(range){range=zoomRange(n,range,1.5);render();}});button('전체 기간',()=>{range=[0,n-1];render();});button('초기 기간',()=>{range=initial?[...initial]:null;render();});
  const gesture=button('그래프 조작 켜기',()=>{const on=surface.dataset.gesture!=='on';resetGesture();surface.dataset.gesture=on?'on':'off';gesture.textContent=on?'그래프 조작 끄기':'그래프 조작 켜기';gesture.setAttribute('aria-pressed',String(on));});gesture.setAttribute('aria-pressed','false');
  function expanded(){return document.fullscreenElement===shell||shell.classList.contains('range-expanded');}
@@ -39,5 +41,5 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
  surface.addEventListener('pointerup',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&points.size===2){const last=distance();if(pinch.initial>=8&&last>=8)range=zoomRange(n,range,pinch.initial/last,pinch.anchor);resetGesture();render();return;}if(origin){const dx=e.clientX-origin.x,dy=e.clientY-origin.y;if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){range=shiftRange(n,range,-dx/Math.max(1,surface.clientWidth)*(range[1]-range[0]+1));resetGesture();render();return;}}resetGesture();});
  for(const event of ['pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{if(points.has(e.pointerId))resetGesture();});
  render();
- return {setInitialPeriod(from,to){resetGesture();requestedStart=from;requestedEnd=to;initial=rangeByDates(rows,from,to);range=initial?[...initial]:null;render();}};
+ return {setInitialPeriod(from,to){resetGesture();requestedStart=from;requestedEnd=to;initial=findRange(rows,from,to);range=initial?[...initial]:null;render();}};
 }

@@ -10,7 +10,7 @@
 .event-range{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .event-range-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .event-range-controls label{display:grid;min-width:0;gap:4px}
-.event-range input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}
+.event-range input,.event-range-controls select{width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}
 .event-range button{min-height:44px}
 .event-range .buttons{display:flex;flex-wrap:wrap;gap:6px}
 .event-range-surface svg{display:block;width:100%;height:auto}
