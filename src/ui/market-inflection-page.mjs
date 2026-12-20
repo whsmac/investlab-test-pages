@@ -1,3 +1,4 @@
+import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {eventAnchorKey} from '../analysis/phase2-forecast-events.mjs';
 import {eventMarkerStyle} from '../analysis/phase2-display-range.mjs';
 import {setEventDiscoveryData} from './phase2-event-discovery-panel.mjs';
@@ -7,6 +8,7 @@ import {surgeWindow} from '../analysis/market-inflection-extensions.mjs';
 import {loadInflectionHistory,validateInflectionHistory,MAX_INFLECTION_BYTES} from './market-inflection-history.mjs';
 import {eventAnchorPacket} from '../analysis/market-event-anchors.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {localInflectionHistory,segmentedEvents,segmentedWeekly} from './local-inflection-history.mjs';
 import {readResearchBundle,eventEnvironment,BUNDLE_FORMAT} from '../analysis/local-research-bundle.mjs';
 const $=id=>document.getElementById(id);let data=null,generation=0,bundle=null;
@@ -37,35 +39,47 @@ function showEnvironment(cutoff){const root=$('eventEnvironment');root.replaceCh
 function reset(message){$('exportAnchors').disabled=true;$('status').textContent=message;$('results').hidden=true;$('detail').hidden=true;$('events').replaceChildren();$('chart').replaceChildren();$('eventEnvironment').replaceChildren();}
 const methods={decline:'후보 기준: 관측 고점 대비 -10% 최초 도달일을 T=0. -15/-20/-30%는 같은 사건. 고점 회복 또는 미회복으로 구분.',surge:'후보 기준: 직전 20 관측일 대비 +10% 이상인 연속 구간. +15/+20/+30%는 같은 사건. +10% 미만으로 종료. 거래일 달력 미검증.',weekly:'후보 기준: 주별 최종 관측 종가와 연속 200주 평균. 다음 관측 주가 시작되면 이전 주를 닫음. 마지막 주 제외, 누락 주는 초기화. 실제 거래일·주 마감 확인 미검증.'};
 function sourceLabel(s){return data.local?'개인 기기 자료 · '+(data.manual?'수동 CSV · 출처 '+s.source+' · ':'')+'결측 '+s.missing+'일 · 연속 구간 '+s.segments.length+'개 · 결측에서 사건 종료/초기화 · 출처/달력 미검증 · 실제 경보 아님':'공개 연구용 시세 / 달력 프록시 · 실제 경보 아님';}
+// Only the displayed slice changes; anchor, event identity, calculations and evidence remain full-window.
+function drawSpecialistRange(root,rows,series,options){
+ const anchorDate=rows[options.selectedIndex]?.date??null;
+ return mountEventRange(root,rows,series,options,{
+  coordinateLabel:'사례 입력 관측점',
+  description:'사례의 표시기간만 조절합니다. 사건 기준일·전체 사례 수·고점/저점·회복 및 연구조건은 유지합니다. 기준일이 표시 밖이면 마지막 표시 관측점을 선택합니다.',
+  renderChart:(surface,shown,keys,opts)=>{
+   const anchor=shown.findIndex(r=>r.date===anchorDate);
+   drawTrackerChart(surface,shown,keys,{...opts,selectedIndex:anchor<0?null:anchor});
+  }
+ });
+}
 function render(){
  const mode=$('mode').value;$('method').textContent=methods[mode];$('resultHeading').textContent=mode==='decline'?'관측된 하락 사례':mode==='surge'?'관측된 상승 사례':'200주 이동평균 교차 후보';
  reset('자료 확인 중');const ticker=$('ticker').value,s=data?.series[ticker];
- if(s?.status!=='ok'){reset(ticker+' 연구용 시세 미확보');if(linkedEvent&&!linkedEvent.invalid)$('linkedEventStatus').textContent='연결 대상 '+linkedEvent.id+' · 해당 지수 자료 미확보';return;}
+ if(s?.status!=='ok'){reset(MARKET_INDEX_NAMES[ticker]+' ('+ticker+') 연구용 시세 미확보');if(linkedEvent&&!linkedEvent.invalid)$('linkedEventStatus').textContent='연결 대상 '+linkedEvent.id+' · 해당 지수 자료 미확보';return;}
  $('exportAnchors').disabled=!!data.local;
  if(mode!=='decline'){renderExtension(s,mode,ticker);return;}
- const items=segmentedEvents(s,'decline'),events=items.map(x=>x.event);$('status').textContent=ticker+' · '+s.first+' ~ '+s.last+' · '+sourceLabel(s);
+ const items=segmentedEvents(s,'decline'),events=items.map(x=>x.event);$('status').textContent=MARKET_INDEX_NAMES[ticker]+' ('+ticker+') · '+s.first+' ~ '+s.last+' · '+sourceLabel(s);
  $('results').hidden=false;$('summary').textContent='관측 범위 내 후보 사례 '+events.length+'개 · 미회복 '+events.filter(e=>!e.recovery).length+'개 · 고점이 관측 시작 경계 '+events.filter(e=>e.peakAtDataBoundary).length+'개';
  function show(e,rows){showEnvironment(e.trigger.date);
   $('detail').hidden=false;$('title').textContent=e.trigger.date+' 사례 · 관측 최대 하락 '+e.maxDrawdownPct.toFixed(1)+'%';
   $('dates').textContent='고점 '+e.peak.date+' / T=0 '+e.trigger.date+' / 관측 저점 '+e.trough.date+' / '+(e.recovery?'회복 '+e.recovery.date:'관측 종료까지 미회복');
   $('stages').textContent=Object.entries(e.thresholds).map(([k,p])=>'-'+k+'% 최초 관측 '+p.date).join(' · ');
   const w=eventWindow(rows,e);$('limits').textContent=(e.peakAtDataBoundary?'고점이 자료 시작 경계 · ':'')+(w.beforeTruncated?'사전 관측 일부 부족 · ':'')+(w.afterTruncated?'사후 관측 미완료 또는 부족 · ':'')+'저점·회복은 사후 관측이며 당시 예측 가능성을 의미하지 않습니다.';
-  drawTrackerChart($('chart'),w.rows,[{key:'value',label:'사례 고점 대비 변화율 (%)',changeUnit:'%p',relativePercent:false}],{title:'실제 관측 경로 · T=0 '+e.trigger.date,digits:1,researchDates:true,selectedIndex:w.rows.findIndex(r=>r.sessionOffset===0),markers:[{date:e.peak.date,label:'고점',color:'#61d7a8'},{date:e.trigger.date,...eventMarkerStyle([{kind:'decline'}]),label:'T=0'},{date:e.trough.date,label:'저점',color:'#f38b9e'},...(e.recovery?[{date:e.recovery.date,label:'회복',color:'#61d7a8'}]:[])]});
+  drawSpecialistRange($('chart'),w.rows,[{key:'value',label:'사례 고점 대비 변화율 (%)',changeUnit:'%p',relativePercent:false}],{title:'실제 관측 경로 · T=0 '+e.trigger.date,digits:1,researchDates:true,selectedIndex:w.rows.findIndex(r=>r.sessionOffset===0),markers:[{date:e.peak.date,label:'고점',color:'#61d7a8'},{date:e.trigger.date,...eventMarkerStyle([{kind:'decline'}]),label:'T=0'},{date:e.trough.date,label:'저점',color:'#f38b9e'},...(e.recovery?[{date:e.recovery.date,label:'회복',color:'#61d7a8'}]:[])]});
  }
  for(const {event:e,rows} of [...items].reverse()){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=e.trigger.date+' · -'+e.maxDrawdownPct.toFixed(1)+'%';b.onclick=()=>{clearEventLink();show(e,rows);};$('events').append(b);}
  selectLinked(items,x=>show(x.event,x.rows),()=>{if(items.length)show(items.at(-1).event,items.at(-1).rows);});
 }
 function renderExtension(s,mode,ticker){
- $('status').textContent=ticker+' · '+s.first+' ~ '+s.last+' · '+sourceLabel(s);$('results').hidden=false;
+ $('status').textContent=MARKET_INDEX_NAMES[ticker]+' ('+ticker+') · '+s.first+' ~ '+s.last+' · '+sourceLabel(s);$('results').hidden=false;
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=()=>{clearEventLink();fn();};$('events').append(b);};
  if(mode==='surge'){
   const items=segmentedEvents(s,'surge'),events=items.map(x=>x.event);$('summary').textContent='상승 후보 '+events.length+'개 · 진행 중 '+events.filter(e=>!e.end).length+'개 · 시작 경계 '+events.filter(e=>e.leftCensored).length+'개';
-  const show=(e,rows)=>{showEnvironment(e.trigger.date);const w=surgeWindow(rows,e);$('detail').hidden=false;$('title').textContent=e.trigger.date+' · 최대 20 관측일 상승률 +'+e.maxRollingGainPct.toFixed(1)+'%';$('dates').textContent='T=0 '+e.trigger.date+' / 최초 기준일 '+e.base.date+' / 최대 상승률 관측 '+e.strongest.date+' / '+(e.end?'종료 '+e.end.date:'관측 종료까지 진행 중');$('stages').textContent=Object.entries(e.thresholds).map(([k,p])=>'+'+k+'% 최초 관측 '+p.date).join(' · ');$('limits').textContent=(e.leftCensored?'시작 경계 · ':'')+(w.beforeTruncated?'사전 관측 부족 · ':'')+(w.afterTruncated?'사후 관측 부족 · ':'')+'20 관측일 이동 수익률, 누적 상승률 아님. 최대값은 사후 관측.';drawTrackerChart($('chart'),w.rows,[{key:'value',label:'20 관측일 변화율 (%)',changeUnit:'%p',relativePercent:false}],{researchDates:true,title:'상승 사례',selectedIndex:w.rows.findIndex(r=>r.sessionOffset===0),markers:[{date:e.trigger.date,...eventMarkerStyle([{kind:'surge'}]),label:'T=0'},{date:e.strongest.date,label:'최대 상승률'},...(e.end?[{date:e.end.date,label:'종료'}]:[])]});};
+  const show=(e,rows)=>{showEnvironment(e.trigger.date);const w=surgeWindow(rows,e);$('detail').hidden=false;$('title').textContent=e.trigger.date+' · 최대 20 관측일 상승률 +'+e.maxRollingGainPct.toFixed(1)+'%';$('dates').textContent='T=0 '+e.trigger.date+' / 최초 기준일 '+e.base.date+' / 최대 상승률 관측 '+e.strongest.date+' / '+(e.end?'종료 '+e.end.date:'관측 종료까지 진행 중');$('stages').textContent=Object.entries(e.thresholds).map(([k,p])=>'+'+k+'% 최초 관측 '+p.date).join(' · ');$('limits').textContent=(e.leftCensored?'시작 경계 · ':'')+(w.beforeTruncated?'사전 관측 부족 · ':'')+(w.afterTruncated?'사후 관측 부족 · ':'')+'20 관측일 이동 수익률, 누적 상승률 아님. 최대값은 사후 관측.';drawSpecialistRange($('chart'),w.rows,[{key:'value',label:'20 관측일 변화율 (%)',changeUnit:'%p',relativePercent:false}],{researchDates:true,title:'상승 사례',selectedIndex:w.rows.findIndex(r=>r.sessionOffset===0),markers:[{date:e.trigger.date,...eventMarkerStyle([{kind:'surge'}]),label:'T=0'},{date:e.strongest.date,label:'최대 상승률'},...(e.end?[{date:e.end.date,label:'종료'}]:[])]});};
   for(const {event:e,rows} of [...items].reverse())button(e.trigger.date+' · +'+e.maxRollingGainPct.toFixed(1)+'%',()=>show(e,rows));selectLinked(items,x=>show(x.event,x.rows),()=>{if(items.length)show(items.at(-1).event,items.at(-1).rows);});return;
  }
  const result=segmentedWeekly(s),ready=result.ready;$('summary').textContent='200주 평균 산출 '+ready+'개 · 교차 후보 '+result.events.length+'개 · 마지막 관측 주 제외';
  if(!ready){$('summary').textContent+=' · 연속 200주 자료 부족';if(linkedEvent)$('linkedEventStatus').textContent='연결 대상 '+linkedEvent.id+' · 연속 200주 자료 부족';return;}
- const show=(e,x)=>{showEnvironment(e?.confirmationDate);$('detail').hidden=false;$('title').textContent=e?e.observationDate+' · '+(e.direction==='below'?'하향 교차':'상향 교차'):'200주 평균 관측 추세';$('dates').textContent=e?'주별 관측일 '+e.observationDate+' / 다음 주 관측 확인일 '+e.confirmationDate:'주별 최종 관측일 기준';$('stages').textContent=e?'종가 '+e.close.toFixed(1)+' / 200주 평균 '+e.ma.toFixed(1):'교차 후보 없음';$('limits').textContent='거래일 달력 및 최초 정보 가용성 미검증. 확인일 이후 예측 성과를 의미하지 않음.';const i=e?x.series.findIndex(r=>r.date===e.observationDate):x.series.length-1;const a=Math.max(0,i-60),b=Math.min(x.series.length,i+61);drawTrackerChart($('chart'),x.series.slice(a,b),[{key:'close',label:'주별 관측 종가 (지수 포인트)'},{key:'ma',label:'200주 평균 (지수 포인트)'}],{researchDates:true,title:'200주 평균 연구',selectedIndex:i-a,markers:e?[{date:e.observationDate,...eventMarkerStyle([{kind:'weekly_'+e.direction}]),label:'교차 관측'}]:[]});};
+ const show=(e,x)=>{showEnvironment(e?.confirmationDate);$('detail').hidden=false;$('title').textContent=e?e.observationDate+' · '+(e.direction==='below'?'하향 교차':'상향 교차'):'200주 평균 관측 추세';$('dates').textContent=e?'주별 관측일 '+e.observationDate+' / 다음 주 관측 확인일 '+e.confirmationDate:'주별 최종 관측일 기준';$('stages').textContent=e?'종가 '+e.close.toFixed(1)+' / 200주 평균 '+e.ma.toFixed(1):'교차 후보 없음';$('limits').textContent='거래일 달력 및 최초 정보 가용성 미검증. 확인일 이후 예측 성과를 의미하지 않음.';const i=e?x.series.findIndex(r=>r.date===e.observationDate):x.series.length-1;const a=Math.max(0,i-60),b=Math.min(x.series.length,i+61);drawSpecialistRange($('chart'),x.series.slice(a,b),[{key:'close',label:'주별 관측 종가 (지수 포인트)'},{key:'ma',label:'200주 평균 (지수 포인트)'}],{researchDates:true,title:'200주 평균 연구',selectedIndex:i-a,markers:e?[{date:e.observationDate,...eventMarkerStyle([{kind:'weekly_'+e.direction}]),label:'교차 관측'}]:[]});};
  for(const {event:e,group} of [...result.events].reverse())button(e.observationDate+' · '+(e.direction==='below'?'하향':'상향'),()=>show(e,group));selectLinked(result.events,x=>show(x.event,x.group),()=>{const last=result.events.at(-1);if(last)show(last.event,last.group);else show(null,[...result.groups].reverse().find(g=>g.series.some(r=>Number.isFinite(r.ma))));});
 }
 $('mode').onchange=()=>{clearEventLink();if(data)render();else $('method').textContent=methods[$('mode').value];};

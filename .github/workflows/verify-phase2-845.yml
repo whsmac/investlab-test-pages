@@ -1,0 +1,29 @@
+name: Verify residual 845 (local only)
+on:
+  push:
+    branches: ['verify/phase2-residual-845-one-time-approval-common-range-20261220']
+permissions:
+  contents: read
+jobs:
+  structural-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/us-five-monitoring-plan.test.mjs tests/us-five-monitoring-panel.test.mjs tests/phase2-display-range.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/wave-view.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ['tests/phase2-specialist-range.browser.test.mjs','tests/market-inflection.browser.test.mjs','tests/wave-event-overlay.browser.test.mjs tests/expanded-candidate-wave.browser.test.mjs','tests/market-overview.browser.test.mjs']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: node --test ${{ matrix.test }}
