@@ -1,0 +1,18 @@
+name: Phase2 858 institution display selection
+on:
+  push:
+    branches: [verify/phase2-residual-858-institution-selection-20261221]
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-institution-target-timeline.test.mjs tests/institution-display-preference.test.mjs
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-institution-target-timeline.browser.test.mjs
