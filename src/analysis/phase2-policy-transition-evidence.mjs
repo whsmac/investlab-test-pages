@@ -1,0 +1,27 @@
+// 23-222 local declared policy evidence; never a policy prediction or verified source.
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+export const POLICY_EVIDENCE_KINDS=Object.freeze(['statement','minutes','remarks','sep','market-rate-path','inflation','employment','credit']);
+const req=(x,m)=>{if(!x)throw Error(m);};
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const str=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=300;
+export function readTransitionEvidence(raw,{consent=false}={}){
+ req(consent===true&&exact(raw,['format','records'])&&raw.format==='INVESTLAB_POLICY_TRANSITION_EVIDENCE_LOCAL_V1'&&Array.isArray(raw.records)&&raw.records.length<=3000,'이용조건·자료 형식 확인');
+ const seen=new Set();return raw.records.map(r=>{
+  req(exact(r,['id','eventId','category','publishedAt','availableAt','firstAvailableVerified','source','evidenceRef','assessment'])&&[r.id,r.eventId,r.source,r.evidenceRef].every(str)&&POLICY_EVIDENCE_KINDS.includes(r.category)&&['supports','counter','neutral'].includes(r.assessment)&&typeof r.firstAvailableVerified==='boolean','근거 자료 형식 오류');
+  const t=instant(r.publishedAt),a=r.availableAt===null?null:instant(r.availableAt);
+  req(t!==null&&t>=Date.parse('2000-01-01T00:00:00Z')&&(r.availableAt===null||a!==null&&a>=t),'공표·가용시각 오류');
+  const key=JSON.stringify([r.eventId,r.id]);req(!seen.has(key),'동일 사건 근거 ID 중복');seen.add(key);return {...r};
+ });
+}
+export function reviewTransitionEvidence(raw,event,{consent=false,asOf}={}){
+ const cutoff=instant(event?.publishedAt),now=instant(asOf);
+ req(str(event?.id)&&cutoff!==null&&now!==null&&cutoff<=now,'선택 사건 기준시각 미확보');
+ const rows=readTransitionEvidence(raw,{consent}).filter(r=>r.eventId===event.id&&instant(r.publishedAt)<cutoff);
+ const categories=POLICY_EVIDENCE_KINDS.map(category=>{
+  const candidates=rows.filter(r=>r.category===category),eligible=candidates.filter(r=>r.firstAvailableVerified&&r.availableAt!==null&&instant(r.availableAt)<cutoff);
+  const included=eligible.map(r=>({...r,leadHours:(cutoff-instant(r.availableAt))/3600000})).sort((a,b)=>instant(a.availableAt)-instant(b.availableAt)||a.id.localeCompare(b.id));
+  const supports=included.filter(r=>r.assessment==='supports').length,counter=included.filter(r=>r.assessment==='counter').length;
+  return {category,eligible:included,excluded:candidates.length-included.length,supports,counter,neutral:included.length-supports-counter,status:supports&&counter?'conflicting':supports?'declared-support':counter?'declared-counter':included.length?'neutral':candidates.length?'unavailable':'missing'};
+ });
+ return {eventId:event.id,cutoff:event.publishedAt,categories,sourceVerified:false,firstAvailabilityIndependentlyVerified:false,causalEffectVerified:false,modelEligible:false,operationalAlert:false};
+}
