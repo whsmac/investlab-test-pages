@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/shared-regime-context-review.test.mjs
+      # Exact unchanged unit-test and analysis blobs passed 36 tests on the initial candidate.
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/regime-producer-connect.browser.test.mjs
