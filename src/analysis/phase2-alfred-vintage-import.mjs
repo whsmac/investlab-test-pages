@@ -1,4 +1,5 @@
 // Offline FRED/ALFRED output_type=1 JSON; date-level archive only.
+// Current FRED/ALFRED terms restrict software/AI development; observed archive inputs remain blocked, synthetic fixtures only.
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&parseResearchInstant(d+'T00:00:00Z')!==null;
 const req=(v,m)=>{if(!v)throw Error(m);};
@@ -9,7 +10,7 @@ export const ALFRED_CANDIDATES=Object.freeze({I01:'M2SL',I02:'WALCL',I08:'DGS10'
 export function importAlfredVintages(packet,{consent=false}={}){
  req(consent===true&&exact(packet,['format','metadata','pages'])&&packet.format===ALFRED_IMPORT_FORMAT,'local research consent or format');
  const m=packet.metadata;
- req(exact(m,['indicatorId','seriesId','unit','frequency','seasonalAdjustment','metadataRef','request','acquiredDate','datasetClass'])&&Object.hasOwn(ALFRED_CANDIDATES,m.indicatorId)&&ALFRED_CANDIDATES[m.indicatorId]===m.seriesId&&[m.unit,m.frequency,m.seasonalAdjustment,m.metadataRef].every(txt)&&['synthetic','observed'].includes(m.datasetClass)&&day(m.acquiredDate),'declared series metadata');
+ req(exact(m,['indicatorId','seriesId','unit','frequency','seasonalAdjustment','metadataRef','request','acquiredDate','datasetClass'])&&Object.hasOwn(ALFRED_CANDIDATES,m.indicatorId)&&ALFRED_CANDIDATES[m.indicatorId]===m.seriesId&&[m.unit,m.frequency,m.seasonalAdjustment,m.metadataRef].every(txt)&&m.datasetClass==='synthetic'&&day(m.acquiredDate),'declared series metadata');
  const q=m.request;
  req(exact(q,['observation_start','observation_end','realtime_start','realtime_end','units','output_type','file_type','order_by','sort_order'])&&['observation_start','observation_end','realtime_start','realtime_end'].every(k=>day(q[k]))&&q.observation_start>='2000-01-01'&&q.observation_start<=q.observation_end&&q.realtime_start<=q.realtime_end&&q.observation_end<=m.acquiredDate&&q.realtime_end<=m.acquiredDate&&q.units==='lin'&&q.output_type===1&&q.file_type==='json'&&q.order_by==='observation_date'&&q.sort_order==='asc','untransformed bounded real-time request required');
  req(Array.isArray(packet.pages)&&packet.pages.length>=1&&packet.pages.length<=100,'page count');

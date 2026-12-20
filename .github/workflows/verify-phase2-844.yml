@@ -1,0 +1,19 @@
+name: Verify residual 844 (local only)
+on:
+  push:
+    branches: ['verify/phase2-residual-844-us-five-direct-source-audit-20261220']
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 -m unittest discover -s tests -p test_phase2_us_direct_offline.py
+      - run: node --test tests/phase2-us-five-monitoring.test.mjs tests/phase2-m2-alfred-csv.test.mjs tests/phase2-vintage-selection.test.mjs tests/us-five-monitoring-panel.test.mjs tests/us-five-monitoring-plan.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: node --test tests/market-overview.browser.test.mjs

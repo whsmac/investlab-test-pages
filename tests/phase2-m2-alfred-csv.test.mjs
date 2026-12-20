@@ -17,8 +17,7 @@ test('wrong header, malformed row, duplicate/overlap, invalid date or future vin
 });
 test('metadata source-specific rights and exact series, explicit vintage date list guard',()=>{
  for(const m of [{datasetClass:'observed'},{seriesId:'M1SL'},{declaredVintageDates:['2026-04-28','2026-03-24']},{declaredVintageDates:['2026-12-11']},{unit:'USD'}])assert.throws(()=>imp(raw,{...metadata,...m}));
- const a=imp(raw,{...metadata,datasetClass:'observed',existingUpload:true,sourceIdentityVerified:true,rightsStatus:'a01-offline-point-in-time-confirmed',rightsEvidenceRef:'fixture-rights'});
- assert.equal(a.sourceRightsIndependentlyVerified,false);assert.equal(a.firstAvailableVerified,false);
+ assert.throws(()=>imp(raw,{...metadata,datasetClass:'observed',existingUpload:true,sourceIdentityVerified:true,rightsStatus:'a01-offline-point-in-time-confirmed',rightsEvidenceRef:'fixture-rights'}),/provider-purpose/);
 });
 test('date-level gaps and interval outside declared range do not invent observations',()=>{
  const a=imp(csv(['2026-01-01,100,2026-02-24,2026-03-23','2026-01-01,110,2026-04-28,9999-12-31','2026-10-01,123,2026-11-24,9999-12-31']),metadata);

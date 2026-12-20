@@ -6,12 +6,12 @@ const text=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=500;
 const req=(v,m)=>{if(!v)throw new TypeError(m);};
 const validValue=v=>v==='.'||/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(v)&&Number.isFinite(Number(v));
 export const M2_ARCHIVE_HEADER='period_start_date,M2SL,realtime_start_date,realtime_end_date';
-// Caller attestation is not an independent license check. Actual archives without confirmed
-// use rights must remain metadata-only. No archive contents written or transmitted here.
+// FRED/ALFRED purpose restrictions prohibit development use. Existing actual archives stay
+// metadata-only. Caller attestation cannot override provider terms; synthetic fixtures only.
 export function importM2RealTimeCsv(csv,metadata){
  const m=metadata??{};
  req(['synthetic','observed'].includes(m.datasetClass)&&m.seriesId==='M2SL'&&m.sourceId==='ALFRED:M2SL'&&m.unit==='USD-billions'&&m.frequency==='monthly'&&m.seasonalAdjustment==='seasonally-adjusted'&&day(m.fileCreatedDate)&&text(m.evidenceRef),'M2 archive metadata');
- req(m.datasetClass==='synthetic'?m.rightsStatus==='synthetic-only':m.existingUpload===true&&m.rightsStatus==='a01-offline-point-in-time-confirmed'&&text(m.rightsEvidenceRef)&&m.sourceIdentityVerified===true,'M2 archive rights/scope');
+ req(m.datasetClass==='synthetic'&&m.rightsStatus==='synthetic-only','ALFRED observed archive blocked by provider-purpose restrictions; synthetic fixtures only');
  req(Array.isArray(m.declaredVintageDates)&&m.declaredVintageDates.length>0&&m.declaredVintageDates.length<=15000&&m.declaredVintageDates.every((d,i)=>day(d)&&d<=m.fileCreatedDate&&(!i||d>m.declaredVintageDates[i-1])),'strict archived vintage-date manifest');
  const declared=m.declaredVintageDates.filter(x=>x>='2000-01-01');
  req(declared.length>0,'no in-scope vintage dates');

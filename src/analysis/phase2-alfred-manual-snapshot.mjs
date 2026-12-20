@@ -1,4 +1,5 @@
 // Offline manual ALFRED full-observation matrix. No API key, fetch, archive extraction or timeline promotion.
+// Current FRED/ALFRED terms restrict software/AI development; observed archive inputs remain blocked, synthetic fixtures only.
 import {ALFRED_CANDIDATES} from './phase2-alfred-vintage-import.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&parseResearchInstant(d+'T00:00:00Z')!==null;
@@ -9,7 +10,7 @@ export const ALFRED_MANUAL_FORMAT='INVESTLAB_ALFRED_MANUAL_MATRIX_V1';
 export function importAlfredManualMatrix(packet,{consent=false}={}){
  req(consent===true&&exact(packet,['format','metadata','dataText','readmeText'])&&packet.format===ALFRED_MANUAL_FORMAT,'local consent or format');
  const m=packet.metadata;
- req(exact(m,['indicatorId','seriesId','outputFormat','units','acquiredDate','datasetClass','observationHeader','columns','definitionRef'])&&Object.hasOwn(ALFRED_CANDIDATES,m.indicatorId)&&ALFRED_CANDIDATES[m.indicatorId]===m.seriesId&&m.outputFormat==='all-observations-by-vintage-date'&&m.units==='levels'&&day(m.acquiredDate)&&['synthetic','observed'].includes(m.datasetClass)&&txt(m.observationHeader)&&txt(m.definitionRef),'manual metadata');
+ req(exact(m,['indicatorId','seriesId','outputFormat','units','acquiredDate','datasetClass','observationHeader','columns','definitionRef'])&&Object.hasOwn(ALFRED_CANDIDATES,m.indicatorId)&&ALFRED_CANDIDATES[m.indicatorId]===m.seriesId&&m.outputFormat==='all-observations-by-vintage-date'&&m.units==='levels'&&day(m.acquiredDate)&&m.datasetClass==='synthetic'&&txt(m.observationHeader)&&txt(m.definitionRef),'manual metadata');
  req(Array.isArray(m.columns)&&m.columns.length>=1&&m.columns.length<=255&&m.columns.every((x,i)=>exact(x,['header','vintageDate'])&&txt(x.header)&&day(x.vintageDate)&&x.vintageDate<=m.acquiredDate&&(i===0||m.columns[i-1].vintageDate<x.vintageDate))&&new Set([m.observationHeader,...m.columns.map(x=>x.header)]).size===m.columns.length+1,'unique chronological column mapping');
  req(typeof packet.dataText==='string'&&packet.dataText.length>0&&packet.dataText.length<=4_000_000&&typeof packet.readmeText==='string'&&packet.readmeText.trim().length>0&&packet.readmeText.length<=500_000,'bounded data and README required');
  // README retained verbatim; header mapping is declared, not independently extracted from source.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monitorUsFive as monitor,monitorPublicTime,US_MONITOR_ROUTES as routes} from '../src/analysis/phase2-us-five-monitoring.mjs';
+import {monitorUsFive as monitor,monitorPublicTime,monitorFrequency,US_MONITOR_ROUTES as routes} from '../src/analysis/phase2-us-five-monitoring.mjs';
 const at='2026-04-20T00:00:00Z', after='2026-03-11T00:00:00Z';
 const row=(patch={})=>({datasetClass:'synthetic',routeId:'M2-ALFRED',country:'US',sourceId:'ALFRED:M2SL',frequency:'monthly',unit:'USD-billions',
  sourceUrl:'https://alfred.stlouisfed.org/series?seid=M2SL',observationStart:'2026-01-01',observationEnd:'2026-01-31',
@@ -12,7 +12,7 @@ const rev=patch=>row({value:110,publishedAt:'2026-03-10T18:00:00Z',verifiedAvail
 const run=(rows,extra={})=>monitor(rows,{asOf:at,...extra});
 const official=(routeId,patch={})=>{
  const s=routes[routeId],hosts={'HY-FRED':'fred.stlouisfed.org','VIX-CBOE':'www.cboe.com','VIX-FRED':'fred.stlouisfed.org','M2-H6':'www.federalreserve.gov','MARGIN-FINRA':'www.finra.org','SEC-13F':'www.sec.gov','CFTC-TFF-ES':'www.cftc.gov','CFTC-TFF-NQ':'www.cftc.gov'};
- return row({routeId,sourceId:s.sourceId,frequency:s.frequency,unit:s.unit,sourceUrl:'https://'+hosts[routeId]+'/fixture',...patch});
+ return row({routeId,sourceId:s.sourceId,frequency:monitorFrequency(routeId,patch.observationEnd??'2026-01-31'),unit:s.unit,sourceUrl:'https://'+hosts[routeId]+'/fixture',...(routeId.startsWith('CFTC-TFF-')?{contractCode:routeId.endsWith('ES')?'13874A':'209742',contractScope:'futures-only',participantCategory:'asset-manager-institutional'}:{}),...patch});
 };
 const daily={observationStart:'2026-02-20',observationEnd:'2026-02-20'};
 test('exact publication vs verified availability; historical vs replay collection delay',()=>{
@@ -67,7 +67,7 @@ test('five US metric types, 13F holdings and TFF position never a cash flow or u
  const q={observationStart:'2025-10-01',observationEnd:'2025-12-31',subjectId:'CIK-fixture:security-fixture'};
  const a=run([row(),official('HY-FRED',daily),official('VIX-CBOE',daily),official('MARGIN-FINRA',{referenceDate:'2026-01-30',referenceDateEvidenceRef:'calendar-fixture'}),
  official('SEC-13F',q),official('SEC-13F',{...q,subjectId:'other-manager:security-fixture'}),
- official('CFTC-TFF-ES',{observationStart:'2026-02-11',observationEnd:'2026-02-17'}),official('CFTC-TFF-NQ',{observationStart:'2026-02-11',observationEnd:'2026-02-17'})]);
+ official('CFTC-TFF-ES',{observationStart:'2026-02-17',observationEnd:'2026-02-17'}),official('CFTC-TFF-NQ',{observationStart:'2026-02-17',observationEnd:'2026-02-17'})]);
  assert.equal(a.metrics.length,5);assert.ok(a.metrics.every(x=>x.country==='US'&&x.series.length));
  assert.equal(a.metrics[4].series.length,4);assert.equal(a.metrics[4].actualDailyInstitutionalNetFlow,null);
  assert.deepEqual(new Set(a.metrics[4].series.map(s=>s.meaning)),new Set(['reported-long-holdings-not-trades','futures-net-position-not-cash-trades']));
@@ -79,7 +79,11 @@ test('observed rights and narrow Cboe prohibition independent of claimed approva
  assert.equal(run([row({...observed,rightsStatus:'unknown'})],mode).eligible.length,0);
  assert.equal(run([row({...observed,existingUpload:false})],mode).eligible.length,0);
  assert.equal(run([row({...observed,sourceIdentityVerified:false})],mode).eligible.length,0);
- assert.equal(run([row(observed)],mode).eligible.length,1); // fixture attestation test, not real source rights proof
+ assert.equal(run([row(observed)],mode).excluded['provider-purpose-blocked'],1);
+ assert.equal(run([official('HY-FRED',{...daily,...observed})],mode).excluded['provider-purpose-blocked'],1);
+ assert.equal(run([official('MARGIN-FINRA',{referenceDate:'2026-01-30',referenceDateEvidenceRef:'fixture',...observed})],mode).excluded['source-specific-rights-pending'],1);
+ assert.equal(run([official('M2-H6',observed)],mode).eligible.length,0);
+ assert.equal(run([official('M2-H6',{...observed,officialSeriesCode:'H6/H6_M2/M2.M'})],mode).eligible.length,1); // fixture direct government attestation only
  for(const route of ['VIX-CBOE','VIX-FRED']){
   const a=run([official(route,{...daily,...observed})],mode);
   assert.equal(a.excluded['restricted-volatility'],1);assert.equal(a.eligible.length,0);
@@ -96,4 +100,16 @@ test('FINRA reference-day evidence required; institutional scope and cadence not
 test('different source routes and institution subjects remain separate',()=>{
  const a=run([row(),official('M2-H6',{value:101})]);
  assert.equal(a.metrics[1].series.length,2);assert.equal(a.eligible.length,2);
+});
+
+test('CFTC pre-transition weekly and post-transition semiweekly snapshot, exact code and actual publication gate',()=>{
+ const old=official('CFTC-TFF-ES',{observationStart:'2026-12-08',observationEnd:'2026-12-08',publishedAt:'2026-12-11T20:30:00Z',verifiedAvailableAt:'2026-12-11T20:31:00Z',collectedAt:'2026-12-12T00:00:00Z'});
+ const next=official('CFTC-TFF-ES',{observationStart:'2026-12-14',observationEnd:'2026-12-14',publishedAt:'2026-12-16T20:30:00Z',verifiedAvailableAt:'2026-12-16T20:31:00Z',collectedAt:'2026-12-17T00:00:00Z'});
+ assert.equal(monitorFrequency('CFTC-TFF-ES','2026-12-08'),'weekly');assert.equal(monitorFrequency('CFTC-TFF-ES','2026-12-14'),'semiweekly');
+ const before=run([old,next],{asOf:'2026-12-16T20:30:59Z'});assert.equal(before.eligible.length,1);
+ const after=run([old,next],{asOf:'2026-12-16T20:31:00Z'});assert.equal(after.eligible.length,2);assert.equal(after.metrics[4].series[0].frequency,'semiweekly');
+ assert.equal(run([next],{asOf:'2026-12-16T20:31:00Z',mode:'operational-replay'}).eligible.length,0);
+ for(const patch of [{frequency:'weekly'},{contractCode:'13874U'},{contractScope:'futures-options-combined'},{participantCategory:'leveraged-funds'},{observationStart:'2026-12-08'},{publicationVerified:false},{firstAvailableVerified:false}]){
+  assert.equal(run([{...next,...patch}],{asOf:'2026-12-20T00:00:00Z'}).eligible.length,0);
+ }
 });
