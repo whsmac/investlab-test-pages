@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "2ae094a17cfe676c706303d7ec6bde943696ba8e",
+  "verifiedDevHead": "a739731b20aaa81ad03d17b4b91861c6290a6323",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7544,6 +7544,56 @@
       "remaining": [
         "Actual independent original price/volume/breadth sources and vintage/calendar validation, normal deceleration versus risk empirical discrimination, predictive thresholds, actual user and operational acceptance."
       ]
+    },
+    {
+      "id": "23-232",
+      "stage": "D3",
+      "original": "NDX 중심 신호와 TQQQ 보조 관찰·레버리지 영향 분리; 상세조건: 기존 NDX/SPX 핵심 예측모델은 유지하며 TQQQ 실거래 수정주가의 패턴·신호를 별도 보조 연구/알림으로 평가. NDX와 동시·상이한 흐름, 일일 3배 목표·복리·변동성·비용·분할/배당 영향 구분; TQQQ의 중장기 가격을 NDX 수익률의 단순 3배로 예측 금지. 개인 보유 내역은 비공개 읽기 전용 연계만 허용.",
+      "scope": "Offline declared source paired NDX/TQQQ adjusted-price context, prefix-only matched return direction and candidate date/type, conditional daily reset compounding versus naive multiple and unattributed gap; no model, alert or personal portfolio use.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-local-leverage.mjs",
+          "blob": "d8aea589acbd0f8c4bfbca799fc609dd434b392a"
+        },
+        {
+          "path": "src/ui/phase2-peak-leverage-panel.mjs",
+          "blob": "ac51c26eb1b2123d17b80bcf9c4e910431c7a6f4"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "bdff0ff8063b4519e21feb7380a09a691c9e775b"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "9ca7d4f2b35edc9418c29ec60e55370c2a14e5b5"
+        },
+        {
+          "path": "tests/phase2-local-leverage.test.mjs",
+          "blob": "e604ab1a31eef813f32fdcde4c811265ffc09643"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "24caab626813e0ef03e97705b8233210f7bb7a8b"
+        },
+        {
+          "path": "docs/phase2/research/residual-873-ndx-tqqq-context-20261221.md",
+          "blob": "5618beb775020d96632b223a9233528eed10a806"
+        }
+      ],
+      "ci": {
+        "runId": 50689781148,
+        "jobId": 156414105107,
+        "test": "Local 15/15; exact candidate CI test step success (15 unit + 41 Chromium defined; individual log count not independently retrieved)",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual original rights-permitted NDX/TQQQ prices, official trading sessions, first availability, adjustment factors, actual fees/tracking/volatility attribution and independent empirical performance; personal read-only held, actual user and operational acceptance pending."
+      ]
     }
   ],
   "pending": [
@@ -7576,11 +7626,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 166,
+    "developmentCompletionVerified": 167,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 166,
-      "B": 146,
+      "A": 167,
+      "B": 145,
       "C": 175,
       "D": 48
     }
