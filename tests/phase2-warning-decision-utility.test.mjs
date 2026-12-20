@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewWarningDecisionUtility as review} from '../src/analysis/phase2-warning-decision-utility.mjs';
+const h='a'.repeat(64),d=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
+const opts={consent:true,asOf:'2024-02-01T00:00:00Z'};
+const scenario={cashPct:50,delaySessions:1,feeBps:100,adverseFillBps:100};
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
+function fixture(){
+ const models=['A','B'].map(id=>({id,version:'v1',parametersHash:h})),windows=[],observations=[],issues=[];
+ for(const [j,closes] of [[95,85,80,80,80],[105,110,115,120,120],[100,90,85,80,80],[100,100,100,100,100]].entries()){
+  const i=j*6,anchor=d(i),issuedAt=anchor+'T22:00:00Z',inputAvailableThrough=anchor+'T21:00:00Z',sessions=closes.map((_,k)=>d(i+k+1));
+  windows.push({anchor,issuedAt,inputAvailableThrough,sessions});
+  observations.push({date:anchor,close:100,availableAt:inputAvailableThrough,sourceRef:'synthetic'});
+  sessions.forEach((date,k)=>observations.push({date,close:closes[k],availableAt:date+'T21:00:00Z',sourceRef:'synthetic'}));
+  models.forEach(m=>issues.push({anchor,modelId:m.id,modelVersion:m.version,parametersHash:h,inputHash:h,issuedAt,recordedAt:issuedAt,inputAvailableThrough,referenceClose:100,probability:(m.id==='A'?[.8,.8,.1,.1]:[.8,.1,.8,.1])[j]}));
+ }
+ return {format:'INVESTLAB_WARNING_LOCAL_V1',plan:{ticker:'NDX',mode:'historical-simulation',horizon:5,dropPct:10,decisionThreshold:.5,models,windows},observations,issues};
+}
+test('common sample, exact cost and net valuation, missed event and false warning opportunity cost',()=>{
+ const r=review(fixture(),opts,scenario),[x,y]=r.rows,[a,b]=r.metrics;
+ assert.equal(r.pairedCount,4);assert.deepEqual([a.tp,a.fp,a.tn,a.fn],[1,1,1,1]);assert.deepEqual([b.tp,b.fp,b.tn,b.fn],[2,0,2,0]);
+ near(x.observedMoveToExecutionPct,-5);near(x.holdReturnPct,-20);near(x.models[0].costPct,.94525);near(x.models[0].scenarioReturnPct,-13.44525);near(x.models[0].deltaVsHoldPct,6.55475);
+ near(y.models[0].deltaVsHoldPct,-8.54475);near(a.meanFalseWarningOpportunityCostPct,8.54475);
+ near(r.rows[2].models[0].deltaVsHoldPct,0);assert.equal(a.executionBeforeHitCount,1);assert.equal(b.executionBeforeHitCount,2);
+ assert.equal(r.actualEvaluatedWindows,0);assert.equal(r.actualOrders,false);assert.equal(r.modelPromotionAllowed,false);assert.equal(r.intradayGapVerified,false);
+});
+test('delay changes observed valuation; same or later first hit is not advance execution',()=>{
+ const r=review(fixture(),opts,{...scenario,delaySessions:2,feeBps:0,adverseFillBps:0});
+ assert.equal(r.rows[0].models[0].beforeFirstHit,false);assert.equal(r.rows[0].models[0].advanceSessions,0);near(r.rows[0].models[0].deltaVsHoldPct,2.5);
+ assert.equal(r.metrics[0].executionBeforeHitCount,0);assert.equal(r.metrics[0].executionAtOrAfterHitCount,1);
+ const z=review(fixture(),opts,{...scenario,delaySessions:3});assert.equal(z.rows[0].models[0].advanceSessions,-1);
+});
+test('missing forecast, missing outcome and incomplete period excluded equally, no imputation',()=>{
+ const p=fixture();p.issues.shift();p.observations=p.observations.filter(o=>o.date!==d(8));
+ const r=review(p,{...opts,asOf:d(23)+'T23:00:00Z'},scenario);
+ assert.deepEqual(r.audit.map(x=>x.status),['missing-issue','missing-observation','paired','pending']);assert.equal(r.pairedCount,1);assert.equal(r.excludedCount,3);assert.equal(r.metrics[0].falseWarningCount,0);assert.equal(r.metrics[0].meanFalseWarningOpportunityCostPct,null);
+});
+test('zero conversion equals hold and no execution, no false opportunity cost claimed',()=>{
+ const r=review(fixture(),opts,{...scenario,cashPct:0});
+ for(const m of r.metrics){assert.equal(m.executedCount,0);near(m.meanDeltaVsHoldPct,0);assert.equal(m.meanFalseWarningOpportunityCostPct,null);}
+});
+test('reject same-day execution, bad costs, missing consent, or lookahead input',()=>{
+ for(const s of [{delaySessions:0},{delaySessions:6},{delaySessions:1.5},{cashPct:101},{feeBps:-1},{adverseFillBps:Infinity}])assert.throws(()=>review(fixture(),opts,{...scenario,...s}));
+ assert.throws(()=>review(fixture(),{...opts,consent:false},scenario));const p=fixture();p.plan.windows[0].inputAvailableThrough=d(1)+'T21:00:00Z';assert.throws(()=>review(p,opts,scenario));
+});

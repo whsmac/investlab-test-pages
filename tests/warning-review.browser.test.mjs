@@ -16,6 +16,13 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#wrConsent').check();await p.locator('#wrFile').setInputFiles(file(fixture));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('공통 1/1건'));
  assert.match(await p.locator('#wrStatus').textContent(),/실제 평가 0건/);assert.match(await p.locator('#wrStatus').textContent(),/1주 \(5 관측일\)/);assert.match(await p.locator('#wrMetrics article').first().textContent(),/기술적 분석 \(A\)/);assert.match(await p.locator('#wrMetrics article').last().textContent(),/거시경제 결합 \(B\)/);
+ await p.locator('#wrUtility > summary').click();
+ await p.locator('#wuRun').click();assert.match(await p.locator('#wuStatus').innerText(),/계산 보류/);
+ for(const [key,value] of Object.entries({cashPct:50,delaySessions:1,feeBps:100,adverseFillBps:100}))await p.locator('#wu-'+key).fill(String(value));
+ await p.locator('#wuRun').click();assert.match(await p.locator('#wuStatus').innerText(),/공통 1\/1건.*실제 평가 0건/);
+ assert.match(await p.locator('#wuResult article').first().innerText(),/급락 기준 충족 전 1건/);assert.match(await p.locator('#wuResult article').first().innerText(),/평균 비용 1.00 %p/);
+ await p.locator('#wu-delaySessions').fill('2');assert.equal(await p.locator('#wuResult').textContent(),'');
+ await p.locator('#wuRun').click();assert.match(await p.locator('#wuResult article').first().innerText(),/급락 기준 충족 전 0건 \/ 동시·이후 1건/);
  await p.locator('#signalContributionLocal > summary').click();
  const v=(id,features)=>({id,version:'v1',parametersHash:h,recipeHash:h,trainingDataHash:h,trainingAvailableThrough:'2023-12-01T00:00:00Z',features});
  const ablation={format:'INVESTLAB_SIGNAL_ABLATION_LOCAL_V1',signal:{id:'vix',label:'VIX',definitionHash:h},baseline:v('A',['price']),augmented:v('B',['price','vix']),evidence:[{anchor,definitionHash:h,availableAt:inputAvailableThrough,evidenceHash:h,sourceRef:'fixture',baselineInputHash:h,augmentedInputHash:h,commonInputHash:h,state:true}]};
@@ -64,7 +71,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('등록 보류'));
  assert.equal(await p.locator('#wrMetrics article').count(),0);
  await p.locator('#wrConsent').uncheck();assert.equal(await p.locator('#wrFile').isDisabled(),true);
- assert.equal(await p.locator('#wrAudit').textContent(),'');assert.equal(await p.locator('#rgSegments tr').count(),0);assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
+ assert.equal(await p.locator('#wrAudit').textContent(),'');assert.equal(await p.locator('#wuRun').isDisabled(),true);assert.equal(await p.locator('#wuResult').textContent(),'');assert.equal(await p.locator('#wu-cashPct').inputValue(),'');assert.equal(await p.locator('#rgSegments tr').count(),0);assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
  await p.locator('#directionalLocalReview > summary').click();await p.locator('#dwConsent').check();
  const {dropPct,...directionPlan}=fixture.plan;const upward={...fixture,format:'INVESTLAB_DIRECTIONAL_WARNING_LOCAL_V1',plan:{...directionPlan,direction:'up',movePct:dropPct},observations:fixture.observations.map(o=>({...o,close:o.close===89?111:o.close}))};await p.locator('#dwFile').setInputFiles(file(upward));await p.waitForFunction(()=>document.querySelector('#dwStatus').textContent.includes('공통 1/1건'));assert.match(await p.locator('#dwStatus').innerText(),/나스닥100 \(NDX\).*급등.*1주 \(5 관측일\).*실제 평가 0건/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/기술적 분석 \(A\)/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/거시경제 결합 \(B\)/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/포착 1 \/ 미탐 0/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/포착 0 \/ 미탐 1/);
  await p.locator('#dwAnchor').locator('xpath=ancestor::details[1]/summary').click();await p.locator('#dwRationale').fill('합성 지지');await p.locator('#dwCounter').fill('합성 반대');await p.locator('#dwInvalidation').fill('별도 확인');await p.locator('#dwPreview').click();assert.match(await p.locator('#dwCandidate').innerText(),/검토 보류/);assert.match(await p.locator('#dwCandidate').innerText(),/팝업·이메일·모델 반영 없음/);await p.locator('#directionalRuleReview > summary').click();const rule={format:'INVESTLAB_DIRECTIONAL_RULE_REVIEW_LOCAL_V1',ticker:'NDX',direction:'up',horizon:5,movePct:10,recordedAt:'2024-01-01T00:00:00Z',evaluationFrom:anchor,evaluationTo:sessions.at(-1),proposedThreshold:.8,rationale:'합성 기준 검토'};await p.locator('#drFile').setInputFiles(file(rule));await p.locator('#drRun').click();await p.waitForFunction(()=>document.querySelector('#drStatus').textContent.includes('기존 기준 50.0% 유지'));assert.match(await p.locator('#drResults').innerText(),/포착률 100.0% → 0.0%/);assert.match(await p.locator('#drResults').innerText(),/승인 미확인/);
@@ -83,3 +90,4 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  }finally{await c.close();}
  }}finally{await b.close();}
 });
+
