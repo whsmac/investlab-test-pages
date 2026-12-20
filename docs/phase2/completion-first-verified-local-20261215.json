@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "516172842b6a06450abb94aad7d5649bdf6fc2cf",
+  "verifiedDevHead": "0f17f1222b8d1a10ee53188f517d12959f6812ef",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -6958,6 +6958,40 @@
       "remaining": [
         "Physical device/user acceptance and whole-app common UI acceptance still separate. Actual authenticated forecast data, trading calendar, same-sample and event research remain other residuals; no operation or model application."
       ]
+    },
+    {
+      "id": "24-5",
+      "stage": "D7",
+      "original": "X축에 구체적인 날짜 표시; 상세조건: 실제 거래일·연도 표시, 초기/중간/최근 같은 추상 축 대체; 조회기간에 맞게 눈금 간격 자동 조절.",
+      "scope": "Local chart presentation: exact supplied date/year labels, adaptive calendar cadence and collision avoidance on main and paired cumulative MAE axes, year transition, display-only cropping, no fabricated observations or dates. Existing main chart evidence reused; new 861 restores paired axis calendar cadence with irregular supplied date samples, fixed paired counts/values and metrics unchanged. Actual official-calendar and original-data verification separate.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "d087f2edbedfdbdb349480f60ef380f1b7f73f31"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "62d6c2eb0232a4e8ad0391fd617a1700b77056cf"
+        },
+        {
+          "path": "docs/phase2/research/residual-861-forecast-date-axis-20261221.md",
+          "blob": "7840b4b6de4e9b8936a4270990c791476f77fb85"
+        }
+      ],
+      "ci": {
+        "runId": 50654543832,
+        "jobId": 156303359357,
+        "test": "Exact candidate 0f17f1222b8d1a10ee53188f517d12959f6812ef: 2 selected related actual-page Chromium tests passed, 0 failed/skipped; 3 unaffected tests not rerun.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Independent official exchange calendar and actual input/original publication verification; physical device/user acceptance. Actual forecast performance and linked event research separate; no actual model application."
+      ]
     }
   ],
   "pending": [
@@ -6990,12 +7024,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 153,
+    "developmentCompletionVerified": 154,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 153,
+      "A": 154,
       "B": 150,
-      "C": 184,
+      "C": 183,
       "D": 48
     }
   },
