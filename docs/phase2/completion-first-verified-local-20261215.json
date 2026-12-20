@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-20",
-  "verifiedDevHead": "f50dd7070f9442f0b83817b13b4ec45d61451540",
+  "verifiedDevHead": "5112eee7bc1a14c1ca77a54ab462a9f22c1a457b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16659,6 +16659,71 @@
       },
       "remaining": [
         "Other applicable graph surfaces and coverage, real event sources/importance/sectors and independent causal research, automatic collection and DB/operational acceptance held. No empirical or operation evidence."
+      ]
+    },
+    {
+      "ids": [
+        "24-26",
+        "24-28",
+        "24-31",
+        "25-15",
+        "25-21"
+      ],
+      "stage": "D7/D9",
+      "scope": "Common single compose interface now receives strict public coordinates from actual 08/09/10 local fixture-producing surfaces. Exact selected period/observation dates/models and local scenario calendar target, no prices/portfolio/returns/files/IDs; explicit click and optional apply, invalidation clears stale context. 11/12 existing richer context regression and private Pilot blank input preserved.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-compose-context.mjs",
+          "blob": "15cb36a4a8a67383e0d4d29d291aa7e9e8b5ae90"
+        },
+        {
+          "path": "src/ui/shared-compose-selection.mjs",
+          "blob": "2248be29a31c3c61812e0842fe0f7bae1cabaeb0"
+        },
+        {
+          "path": "src/ui/shared-compose-link.mjs",
+          "blob": "8a21399ca22fbf71224d8efe409a686b3e4d5faf"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "c297780f52d3b2024ebed12350ebb2403c022d15"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "195ba037917851f64794c995bd61f9b7306ad90a"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "7e09458dbaffe1e99f63746216d6d53a93bf19d0"
+        },
+        {
+          "path": "src/ui/local-market-snapshot-panel.mjs",
+          "blob": "2891218890a225492cea7b152ae25a16e2fb0f66"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "09a779957838d17efc7307221433788652c747a2"
+        },
+        {
+          "path": "tests/shared-compose-context.test.mjs",
+          "blob": "49add8fd8003b636ad2f0bf127963dc3d3f9001b"
+        },
+        {
+          "path": "tests/research-compose-selection.browser.test.mjs",
+          "blob": "8da71ff4cdaef2d66a6d4883bb919cf3c97d92e9"
+        }
+      ],
+      "ci": {
+        "runId": 50569507396,
+        "jobId": 156037897002,
+        "test": "Exact candidate 8f8fa19c68fdb757f7abb907ea589ecba4162a4b: 8 shared-compose module unit/static tests and 2 browser tests, 10 pass/0 fail/0 skip. Actual 08/09/10 page links select public coordinates, exact 08 selected available model/period, 09 query/horizon, 10 calendar scenario dates, consent/reset/invalid and private amount exclusion, same blank shared composer preview/apply; existing 11/12 and private Pilot link core retained. Browser widths 1280/390/320. No new server, AI, persistence or actual personal data.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "14 selected institution comparison query context, actual shared authenticated server/DB/attachment/AI/real sources and operational acceptance; exact source attachment linkage already evidenced in 830 distinct local packet route. No actual data or publication."
       ]
     }
   ],

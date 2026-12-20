@@ -6,7 +6,7 @@ import {searchSharedWorkspace,relatedSharedWorkspace} from '../analysis/shared-w
 import {attachSharedReportWorkspace} from './shared-report-demo-panel.mjs';
 import {exportSharedDemoPacket} from '../analysis/shared-knowledge-lookup.mjs';
 import {contextCounterCandidates,appendContextReview,exportContextReview,restoreContextReview} from '../analysis/shared-knowledge-context-review.mjs';
-import {SHARED_MODULES,parseSharedCompose,forecastComposeText,forecastContextReference,forecastReopenLink,eventComposeText,eventContextReference,eventReopenLink} from '../analysis/shared-compose-context.mjs';
+import {SHARED_MODULES,parseSharedCompose,forecastComposeText,forecastContextReference,forecastReopenLink,eventComposeText,eventContextReference,eventReopenLink,researchComposeText,researchContextReference} from '../analysis/shared-compose-context.mjs';
 import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
 import {appendDemoShared,searchDemoShared,demoLineage,DEMO_AUTHORS} from '../analysis/shared-knowledge-demo.mjs';
 import {createSharedComposeReview} from '../analysis/shared-compose-review.mjs';
@@ -37,8 +37,8 @@ const button=(root,label,fn)=>{const b=add(root,'button',label);b.type='button';
 const name=r=>r.title||Array.from(r.body).slice(0,70).join('');
 for(const t of TOPICS){$('skTopic').append(new Option(labels[t],t));$('skFilterTopic').append(new Option(labels[t],t));}
 for(const t of TICKERS){$('skTicker').append(new Option(t,t));$('skFilterTicker').append(new Option(t,t));}
-const linkedForecastText=originContext?.forecast?forecastComposeText(originContext.forecast)+'\n'+forecastContextReference(originContext.forecast):originContext?.event?eventComposeText(originContext.event)+'\n'+eventContextReference(originContext.event):'';
-$('skForecastContext').hidden=!linkedForecastText;if(originContext?.event)$('skForecastContext').querySelector('summary').textContent='연결된 이벤트 조회 조건 (선택)';$('skForecastContextText').textContent=linkedForecastText;
+const linkedForecastText=originContext?.forecast?forecastComposeText(originContext.forecast)+'\n'+forecastContextReference(originContext.forecast):originContext?.event?eventComposeText(originContext.event)+'\n'+eventContextReference(originContext.event):originContext?.research?researchComposeText(originContext.module,originContext.research)+'\n'+researchContextReference(originContext.module,originContext.research):'';
+$('skForecastContext').hidden=!linkedForecastText;if(originContext?.event)$('skForecastContext').querySelector('summary').textContent='연결된 이벤트 조회 조건 (선택)';if(originContext?.research)$('skForecastContext').querySelector('summary').textContent='연결된 연구 조회 조건 (선택)';$('skForecastContextText').textContent=linkedForecastText;
 $('skForecastApply').onclick=()=>{const field=$('skBody');if(linkedForecastText&&!field.value.includes(linkedForecastText)){if(field.value.length+linkedForecastText.length+2>30000){$('skStatus').textContent='본문 길이 초과 · 조회 조건 추가 보류';return;}field.value+=(field.value?'\n\n':'')+linkedForecastText;invalidate();}};
 function invalidate(){composeReview.invalidate();preview=null;$('skConsent').checked=false;$('skPublish').disabled=true;$('skPreviewBox').hidden=true;$('skPreviewText').textContent='';}
 function compose(k='research',ids=[],body='',title=''){
