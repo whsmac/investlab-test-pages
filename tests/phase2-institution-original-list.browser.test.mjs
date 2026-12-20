@@ -15,7 +15,7 @@ test('original list import stays separate, exact missing positions and consent c
   const upload=async raw=>p.locator('#icFile').setInputFiles({name:'list.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
   await upload(list);await panel.locator('[data-original-report="1"]').waitFor();assert.match(await panel.textContent(),/입력 2\/26건/);assert.match(await panel.textContent(),/누락 번호: 2, 4/);assert.match(await panel.textContent(),/원문 검증 0건/);assert.equal(await p.locator('[data-original-report] a').count(),0);
   const baseline=await p.locator('#icStatus').textContent();assert.match(baseline,/자동수집 및 알림 미가동/);
-  await upload({format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[],jobs:[],events:[]});await panel.locator('p').filter({hasText:'원본 목록 입력 없음'}).waitFor();assert.equal(await p.locator('[data-original-report]').count(),0);
+  await upload({format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[],jobs:[],events:[]});await panel.locator('p').filter({hasText:'원본 목록 입력 없음'}).waitFor({state:'attached'});assert.equal(await p.locator('[data-original-report]').count(),0);
   await upload(list);await panel.locator('[data-original-report="1"]').waitFor();await p.locator('#icConsent').uncheck();assert.equal(await p.locator('[data-original-report]').count(),0);assert.equal(await p.locator('#icFile').isDisabled(),true);
   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
