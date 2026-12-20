@@ -28,6 +28,26 @@ function priceEvidence(g,i,x,s){
  if(price5!==null&&r!==null&&pr!==null&&price5>0)evidence.push({id:'rsi',direction:r<pr?'supports':r>pr?'counter':'neutral'});
  return {slopePctPerObservation:a,priorSlopePctPerObservation:b,slopeChange:a===null||b===null?null:a-b,rsi14:r,priorRsi14:pr,price5Pct:price5,reboundSessions:rebounds,reboundPctPerObservation:rebounds>0?pct(g[i].close,x.trough.close)/rebounds:null,rollingHighGap:last!==null&&prior!==null?last-prior:null,rollingHighLastDate:last!==null?g[last].date:null,rollingHighPriorDate:prior!==null?g[prior].date:null,evidence,validated:false};
 }
+// Price-only context, not support/resistance predictions. Pivots are strict
+// 3-observation local extrema and are confirmed by the following available observation.
+function structureEvidence(g,i,x,s){
+ const highs=[],lows=[],start=Math.max(1,i-s.lookback);
+ for(let j=start;j<i;j++){
+  const a=g[j-1],b=g[j],c=g[j+1],p={date:b.date,close:b.close,confirmedAt:c.date};
+  if(b.close>a.close&&b.close>c.close)highs.push(p);
+  if(b.close<a.close&&b.close<c.close)lows.push(p);
+ }
+ const pair=a=>{const latest=a.at(-1)??null,prior=a.at(-2)??null;return {latest,prior,direction:!latest||!prior?'unassessed':latest.close<prior.close?'lower':latest.close>prior.close?'higher':'equal',distancePct:latest?pct(g[i].close,latest.close):null};};
+ const trough=x.trough?g.findIndex(r=>r.date===x.trough.date):-1;
+ const moving=[5,20,60,120].map(n=>{
+  const value=j=>j+1>=n?g.slice(j-n+1,j+1).reduce((a,b)=>a+b.close,0)/n:null;
+  let prior=null,up=null,down=null;
+  if(trough>=0)for(let j=trough;j<=i;j++){const ma=value(j);if(ma===null)continue;const pos=Math.sign(g[j].close-ma);if(prior!==null){if(prior<=0&&pos>0)up=g[j].date;if(prior>=0&&pos<0)down=g[j].date;}prior=pos;}
+  const average=value(i),position=average===null?'unassessed':g[i].close>average?'above':g[i].close<average?'below':'equal';
+  return {period:n,average,position,distancePct:average===null?null:pct(g[i].close,average),lastUp:up,lastDown:down,failedReentry:position==='below'&&up!==null&&down!==null&&down>up};
+ });
+ return {high:pair(highs),low:pair(lows),moving,validated:false};
+}
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const str=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=300;
 export function readPeakBreadth(raw,{consent=false}={}){
@@ -100,7 +120,7 @@ export function discoverPeakRebound(rows,{ticker,from,to,adjusted=false,settings
     const returns=Object.fromEntries([5,10,20].map(n=>[n,i>=n?pct(r.close,g[i-n].close):null]));
     const averages=Object.fromEntries([5,20,60,120].map(n=>[n,i+1>=n?g.slice(i-n+1,i+1).reduce((a,b)=>a+b.close,0)/n:null]));
     const recovery=x.trough&&x.peak.close>x.trough.close?100*(r.close-x.trough.close)/(x.peak.close-x.trough.close):null;
-    events.push({id:x.id+'-'+kind+'-'+r.date,episodeId:x.id,ticker,kind,direction,date:r.date,close:r.close,peakDate:x.peak.date,peakClose:x.peak.close,peakDistancePct:pct(r.close,x.peak.close),troughDate:x.trough?.date??null,troughClose:x.trough?.close??null,reboundHighDate:x.high?.date??null,reboundHigh:x.high?.close??null,recoveryPct:recovery,momentum,returns,averages,priceEvidence:priceEvidence(g,i,x,s),follow:followEvent(g,i),calendarVerified:false,modelEligible:false,operationalAlert:false});
+    events.push({id:x.id+'-'+kind+'-'+r.date,episodeId:x.id,ticker,kind,direction,date:r.date,close:r.close,peakDate:x.peak.date,peakClose:x.peak.close,peakDistancePct:pct(r.close,x.peak.close),troughDate:x.trough?.date??null,troughClose:x.trough?.close??null,reboundHighDate:x.high?.date??null,reboundHigh:x.high?.close??null,recoveryPct:recovery,momentum,returns,averages,priceEvidence:priceEvidence(g,i,x,s),structureEvidence:structureEvidence(g,i,x,s),precedingDecline:kind==='first-decline'?{date:g[i-1].date,peakDistancePct:pct(g[i-1].close,x.peak.close),context:priceEvidence(g,i-1,{trough:null},s),retrospectiveSelection:true,modelEligible:false}:null,follow:followEvent(g,i),calendarVerified:false,modelEligible:false,operationalAlert:false});
    }
   }
   if(e)finish(g.length-1,prefix.at(-1).date>g.at(-1).date?'gap-interrupted':'open');
