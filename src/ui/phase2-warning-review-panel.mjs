@@ -1,3 +1,4 @@
+import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {reviewSignalContribution} from '../analysis/phase2-signal-contribution.mjs';
 import {reviewLocalWarningRegimes} from '../analysis/phase2-warning-regime.mjs';
 const $=id=>document.getElementById(id);
@@ -16,9 +17,9 @@ $('wrFile').onchange=async()=>{
   const p=JSON.parse(await f.text());if(token!==epoch||!$('wrConsent').checked)return;
   const asOf=new Date().toISOString(),regimes=reviewLocalWarningRegimes(p,{consent:true,asOf}),r=regimes.base;
   warningPacket=p;warningAsOf=asOf;$('scLocalFile').disabled=false;
-  $('wrStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · '+r.horizon+' 입력 관측일 내 기준 종가 대비 -'+r.dropPct+'% · 후보 경보 기준 '+pct(r.decisionThreshold)+' · 공통 '+r.pairedCount+'/'+r.plannedCount+'건 (급락 '+r.eventCount+' / 미충족 '+r.nonEventCount+') · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족')+' · 실제 평가 0건';
+  $('wrStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · '+researchObservationPeriod(r.horizon)+' 내 기준 종가 대비 -'+r.dropPct+'% · 후보 경보 기준 '+pct(r.decisionThreshold)+' · 공통 '+r.pairedCount+'/'+r.plannedCount+'건 (급락 '+r.eventCount+' / 미충족 '+r.nonEventCount+') · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족')+' · 실제 평가 0건';
   for(const m of r.metrics){
-   const a=line($('wrMetrics'),'article','');line(a,'h3',m.modelId+' · '+m.version);
+   const a=line($('wrMetrics'),'article','');line(a,'h3',researchModelLabel(m.modelId)+' · '+m.version);
    line(a,'p','포착 '+m.tp+' / 미탐 '+m.fn+' / 오경보 '+m.fp+' / 기준 미충족·미경보 '+m.tn+'건');
    line(a,'p','급락 포착률 '+pct(m.recall)+' · 미탐률 '+pct(m.missRate)+' · 경보 적중률 '+pct(m.precision));
    line(a,'p','비급락 구간 오경보율 '+pct(m.falsePositiveRate)+' · 전체 경보 중 오경보 비율 '+pct(m.falseDiscoveryRate));
@@ -34,7 +35,7 @@ $('wrFile').onchange=async()=>{
    const tr=document.createElement('tr');tr.dataset.bucket=s.bucket;$('rgSegments').append(tr);
    for(const value of [names[s.bucket],s.n,s.eventCount,s.nonEventCount,s.bucket==='UNKNOWN'?'환경 미확인':s.minimumSampleMet?'로컬 기술통계':'표본 부족'])line(tr,'td',String(value));
    const td=line(tr,'td','');const detail=line(td,'details','');line(detail,'summary','모델별 성과');
-   for(const m of s.metrics)line(detail,'p',m.modelId+' · '+m.version+' · 포착 '+pct(m.recall)+' · 미탐 '+pct(m.missRate)+' · 오경보 '+pct(m.falsePositiveRate)+' · Brier '+num(m.brier)+' · 선행 관측일 '+num(m.meanLeadSessions)+' (포착 '+m.leadCount+'건)');
+   for(const m of s.metrics)line(detail,'p',researchModelLabel(m.modelId)+' · '+m.version+' · 포착 '+pct(m.recall)+' · 미탐 '+pct(m.missRate)+' · 오경보 '+pct(m.falsePositiveRate)+' · Brier '+num(m.brier)+' · 선행 관측일 '+num(m.meanLeadSessions)+' (포착 '+m.leadCount+'건)');
   }
   for(const a of regimes.assignments.slice(0,100))line($('rgAudit'),'p',a.anchor+' · '+names[a.bucket]+' · '+reason[a.reason]+' · 60구간 수익률 '+num(a.trendReturnPct)+'% · 20구간 연율화 변동성 '+num(a.volPct)+'%');
   if(regimes.assignments.length>100)line($('rgAudit'),'p','최초 100건 표시');
@@ -52,9 +53,9 @@ $('scLocalFile').onchange=async()=>{
   if(!f||f.size>4000000||!warningPacket||!$('wrConsent').checked)throw Error('급락 자료 및 이용조건 확인');
   const p=JSON.parse(await f.text());if(token!==signalEpoch||!warningPacket||!$('wrConsent').checked)return;
   const r=reviewSignalContribution(warningPacket,p,{consent:true,asOf:warningAsOf});
-  $('scLocalStatus').textContent=r.signal.label+' · '+r.ticker+' · '+(r.mode==='historical-simulation'?'과거 모의예측':'발행 입력자료 (검증 전)')+' · 공통 '+r.n+'/'+r.basePairedCount+'건 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 증거 누락')+' · 실제 평가 0건';
+  $('scLocalStatus').textContent=r.signal.label+' · '+researchIndexLabel(r.ticker)+' · '+(r.mode==='historical-simulation'?'과거 모의예측':'발행 입력자료 (검증 전)')+' · 공통 '+r.n+'/'+r.basePairedCount+'건 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 증거 누락')+' · 실제 평가 0건';
   const root=$('scLocalMetrics');
-  for(const [name,m] of [['추가 전',r.baseline],['추가 후',r.augmented]])line(root,'p',name+' '+m.modelId+' · Brier '+num(m.brier)+' · 포착 '+pct(m.recall)+' · 오경보 '+pct(m.falsePositiveRate));
+  for(const [name,m] of [['추가 전',r.baseline],['추가 후',r.augmented]])line(root,'p',name+' '+researchModelLabel(m.modelId)+' · Brier '+num(m.brier)+' · 포착 '+pct(m.recall)+' · 오경보 '+pct(m.falsePositiveRate));
   line(root,'p','Brier 감소 '+num(r.brierImprovement)+' · 포착률 변화 '+num(r.recallChange===null?null:r.recallChange*100)+' %p · 오경보율 변화 '+num(r.falsePositiveRateChange===null?null:r.falsePositiveRateChange*100)+' %p');
   for(const s of r.states)line(root,'p','지표 조건 '+(s.state?'충족':'미충족')+' · '+s.n+'건 · Brier 감소 '+num(s.brierImprovement));
   const names={...status,included:'포함','training-after-cutoff':'학습자료 기준시점 이후','evidence-missing':'지표 증거 미확보','evidence-after-cutoff':'지표 사후 확보','input-link-mismatch':'입력 해시 불일치'};

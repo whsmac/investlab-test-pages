@@ -1,6 +1,5 @@
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
-import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
-const displayModel=id=>{const d=researchModelDefinition(id);return d?d.label+' ('+d.id+')':id+' (명칭 확인 필요)';};
+import {researchModelLabel as displayModel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {sampleComparisonInput} from '../analysis/local-comparison.mjs';
 import {BUNDLE_FORMAT,MAX_BUNDLE_BYTES} from '../analysis/local-research-bundle.mjs';
 const $=id=>document.getElementById(id),out=$('frOutput');
@@ -11,7 +10,7 @@ const num=v=>Number.isFinite(v)?v.toFixed(2):'미확인',pct=v=>Number.isFinite(
 function render(r,sample){
  $('frStatus').textContent=(sample?'가상 예제 · 실제 성능 아님':'로컬 사후 연구 · 자료 및 시점 미검증')+' / '+(MARKET_INDEX_NAMES[r.ticker]??r.ticker)+' ('+r.ticker+') / '+r.startDate+' ~ '+r.asOf+' / M2 '+r.regime;
  out.append(node('p','계획 '+r.planned+'회 · 공통 평가 '+r.paired+'회 · 평가 가능 비율 '+pct(r.coverage)+' · 급락 기준 충족 '+r.events+'회 · 단순 0% 경로 오차 '+num(r.flatPathMAE)+'%p'));
- out.append(node('p','비교 조건: '+r.window+'일 관측 / '+r.horizon+'일 결과 / -'+r.thresholdPct+'% 기준 / 가상 경보 기준 '+r.alertThresholdPct+'%'));
+ out.append(node('p','비교 조건: '+researchObservationPeriod(r.window)+' 비교 / '+researchObservationPeriod(r.horizon)+' 결과 / -'+r.thresholdPct+'% 기준 / 가상 경보 기준 '+r.alertThresholdPct+'%'));
  if(r.paired<50)out.append(node('p','표본 부족: 탐색용 결과이며 모델 선정 또는 경보에 사용할 수 없습니다.'));
  const t=document.createElement('table');
  function tr(values,tag){const row=document.createElement('tr');for(const value of values)row.append(node(tag,String(value)));t.append(row);}
