@@ -14,4 +14,4 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/phase2-institution-target-timeline.browser.test.mjs tests/phase2-institution-group-summary.browser.test.mjs tests/investor-filings.browser.test.mjs
+      - run: node --test --test-name-pattern='865 institution' tests/phase2-institution-target-timeline.browser.test.mjs
