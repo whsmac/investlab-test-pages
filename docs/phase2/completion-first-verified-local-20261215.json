@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-21",
-  "verifiedDevHead": "e9e6b0cf6fc9b297acdbe11701556971fe7d1eff",
+  "verifiedDevHead": "d80976ac2e49df0073c3d5efb006272c225fed05",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7644,6 +7644,48 @@
       "remaining": [
         "Actual current policy anchor and rights permitted source prices/volumes, official trading calendar and FOMC coverage, point-in-time original source validation, independent empirical comparisons and actual user/operational acceptance."
       ]
+    },
+    {
+      "id": "23-229",
+      "stage": "D4",
+      "original": "첫 하락과 반등 실패·데드캣 바운스 후보 구분; 상세조건: 선행 하락 이후 반등을 식별, 반등 회복률·직전 고점 대비 거리·반등 거래량·저항/지지·낮아지는 고점과 저점·이평선 복귀 실패 등을 평가. 첫 하락 전 고점 둔화와 하락 후 일시 반등을 별개 상태로 기록. 데드캣 바운스는 사후 추가 하락 확인 전 가능성으로만 표현.",
+      "scope": "Local observed-only peak/rebound price structure, prior contextual snapshot, confirmed pivot direction and distance, MA observed recovery/rebreak, declared volume at trough/rebound/event; existing candidate stage rules unchanged, no forecast or actual warning.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-peak-rebound.mjs",
+          "blob": "a010d88a458972ee43cb08bbb162f7e6ec90ea57"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "4b606f522880ab81231b64629d1ddaf385d65f53"
+        },
+        {
+          "path": "tests/phase2-peak-rebound.test.mjs",
+          "blob": "5fdba869940b951b68cec33d93dfa6ded2761d25"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "bdea8aa17404e51958ceb8fa679c0057e9d038b8"
+        },
+        {
+          "path": "docs/phase2/research/residual-878-rebound-structure-20261221.md",
+          "blob": "79c528586ae3646b8f4a3d5c0b2c4709d5c16f78"
+        }
+      ],
+      "ci": {
+        "runId": 50691736390,
+        "jobId": 156420382293,
+        "test": "Local 17/17; exact candidate unit + whole Chromium event workspace test step success; individual CI log count not independently retrieved",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "Actual rights-permitted price/volume and support/resistance, official calendar, source/first-available validation, independent prediction and cross-validation, real user and operational acceptance."
+      ]
     }
   ],
   "pending": [
@@ -7676,11 +7718,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 168,
+    "developmentCompletionVerified": 169,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 168,
-      "B": 145,
+      "A": 169,
+      "B": 144,
       "C": 174,
       "D": 48
     }

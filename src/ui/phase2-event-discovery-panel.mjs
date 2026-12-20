@@ -63,8 +63,14 @@ function renderPeakContext(e){
  tr(root,['반등 평균 속도',fmt(m.reboundPctPerObservation)+'%/관측일',m.reboundSessions===null?'미확보':m.reboundSessions+'관측일']);
  tr(root,['최근 창 고점 갱신 간격',m.rollingHighGap===null?'미확보':m.rollingHighGap+'관측일',(m.rollingHighPriorDate??'—')+' → '+(m.rollingHighLastDate??'—')]);
  for(const x of m.evidence)tr(root,[x.id==='slope'?'가격 상승·기울기':'가격 상승·RSI',directions[x.direction],'관측 후보, 독립 실증 전']);
- const series=data?.series[e.ticker],v=series?describeManualVolume(series,[e.date]):null;
- if(v){const z=v.rows[0];tr(root,['입력 거래량 (20개 직전 관측 평균 대비)',fmt(z.ratio)+'배',v.source+' · '+v.definition+' · '+v.unit+' · 최초 가용성 미검증']);}else tr(root,['입력 거래량','미확보','지수 거래량 대체/추정 안 함']);
+ if(e.precedingDecline){const p=e.precedingDecline;tr(root,['초기 하락 직전 관측 (사후 선택)',p.date+' · 고점 거리 '+fmt(p.peakDistancePct)+'%','기울기 변화 '+fmt(p.context.slopeChange)+' · RSI '+fmt(p.context.rsi14)+' · 사전 경보 아님']);}
+ const structure=e.structureEvidence;
+ if(structure){const direction={lower:'낮아짐',higher:'높아짐',equal:'동일',unassessed:'미확보'},position={above:'위',below:'아래',equal:'같음',unassessed:'미확보'};
+ for(const [label,p] of [['확인된 종가 고점 (저항 후보)',structure.high],['확인된 종가 저점 (지지 후보)',structure.low]])tr(root,[label,(p.prior?.date??'—')+' '+fmt(p.prior?.close)+' → '+(p.latest?.date??'—')+' '+fmt(p.latest?.close),direction[p.direction]+' · 마지막 확인 '+(p.latest?.confirmedAt??'—')+' · 거리 '+fmt(p.distancePct)+'%']);
+ for(const a of structure.moving)tr(root,[a.period+'관측일 이평선 복귀 관측',position[a.position]+' · '+fmt(a.distancePct)+'%',(a.failedReentry?'상향 복귀 후 재이탈 · ':'')+'상향 '+(a.lastUp??'—')+' / 하향 '+(a.lastDown??'—')]);
+ }
+ const series=data?.series[e.ticker],dates=[...new Set([e.troughDate,e.reboundHighDate,e.date].filter(d=>d&&d<=e.date))],v=series?describeManualVolume(series,dates):null;
+ if(v){for(const z of v.rows)tr(root,['입력 거래량 (20개 직전 관측 평균 대비) · '+[z.date===e.troughDate?'저점':'',z.date===e.reboundHighDate?'반등 고점':'',z.date===e.date?'사건일':''].filter(Boolean).join('/'),z.date+' · '+fmt(z.ratio)+'배',v.source+' · '+v.definition+' · '+v.unit+' · 최초 가용성 미검증']);}else tr(root,['입력 거래량','미확보','지수 거래량 대체/추정 안 함']);
  try{if(!peakBreadth){$('edPeakBreadthStatus').textContent='시장 폭 자료 미연결';return;}
  const results=reviewPeakBreadth(peakBreadth,e,{consent:$('edPeakBreadthConsent').checked});
  $('edPeakBreadthStatus').textContent=results.length?'동일 지수·출처·유니버스, 사건 UTC 날짜 시작 전 가용 선언 자료만 · 원문 독립 검증 전':'기준시각 이전 동일 지수 가용 자료 없음';
