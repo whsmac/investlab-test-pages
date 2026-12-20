@@ -1,0 +1,20 @@
+name: Phase2 837 institution compose selection
+on:
+  push:
+    branches: ['verify/phase2-residual-837-institution-compose-selection-20261220']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shared-compose-context.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/institution-compose-selection.browser.test.mjs
+      - run: node --test --test-name-pattern='27-4 27-12 27-14|743 institution target|744 publication revision' tests/phase2-institution-target-timeline.browser.test.mjs

@@ -1,3 +1,5 @@
+import {institutionPublicationSince} from '../analysis/shared-compose-context.mjs';
+import {setResearchComposeSelection} from './shared-compose-selection.mjs';
 import {reviewInstitutionContribution,reviewInstitutionContributionHorizons,segmentInstitutionContributionByRegime,segmentInstitutionContributionByAge} from '../analysis/phase2-institution-model-comparison.mjs';
 import {setPremiseStatements} from './phase2-institution-premises-panel.mjs';
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
@@ -28,6 +30,7 @@ const readText=async f=>new TextDecoder('utf-8',{fatal:true}).decode(await f.arr
 let records=[],loaded=false,epoch=0,actualRows=[],actualSource='',actualEpoch=0,externalRaw=null,externalEpoch=0;
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 function show(resetTarget=false){
+ setResearchComposeSelection('14',null);
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
  $('contributionReview').hidden=select.value!=='performance'||!loaded;$('contributionResult').replaceChildren();if(loaded&&select.value==='performance')renderContribution();
  $('externalAnalystResult').replaceChildren();renderExternalEditor();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
@@ -56,9 +59,11 @@ function show(resetTarget=false){
   }
   $('institutionGroupStatus').textContent=groups.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·평균·표준편차·범위 표시 · 수정 비율 분모는 비교 가능한 수정 건수 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
  }
- if(opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target')renderInstitutionTimeline(records,{asOf:opts.asOf,ticker:opts.ticker,target:$('institutionTarget').value,since,observations:actualRows},{reset:resetTarget});else clearInstitutionTimeline();
+ const targetMode=opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target',publicContext={ticker:opts.ticker,base:opts.asOf.slice(0,10),cutoff:opts.asOf,since:since??'',months:Number($('institutionPublicationMonths').value),unit:opts.unit,mode:targetMode?'target':'history',target:$('institutionTarget').value,selectedTarget:'',published:''};
+ const setPublicPoint=p=>setResearchComposeSelection('14',p?{...publicContext,selectedTarget:p.target,published:p.publishedAt}:publicContext);
+ if(targetMode)renderInstitutionTimeline(records,{asOf:opts.asOf,ticker:opts.ticker,target:$('institutionTarget').value,since,observations:actualRows},{reset:resetTarget,onDetail:setPublicPoint});else clearInstitutionTimeline();
  $('institutionHistoryRows').hidden=opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target';
- renderHistory(opts);
+ renderHistory(opts);setPublicPoint(null);
 }
 $('institutionConsent').onchange=()=>{++epoch;records=[];loaded=false;setPremiseStatements(null);$('institutionFile').value='';$('institutionFile').disabled=!activeReview()||!$('institutionConsent').checked;show();};
 $('institutionFile').onchange=async()=>{clearInstitutionExpandedReferences();const token=++epoch;records=[];loaded=false;setPremiseStatements(null);show();try{const f=$('institutionFile').files[0];if(!activeReview()||!f||!f.size||f.size>1000000||!$('institutionConsent').checked)throw Error('자료 확인 필요');const raw=JSON.parse(await readText(f));if(token!==epoch||!activeReview()||!$('institutionConsent').checked)return;records=readInstitutionPacket(raw,{consent:true});loaded=true;setPremiseStatements(records);show(true);}catch(e){if(token===epoch)$('institutionReviewStatus').textContent='자료 읽기 실패 · 형식 및 출처 확인 필요';}finally{if(token===epoch)$('institutionFile').value='';}};
@@ -68,7 +73,7 @@ const outcomeLabels={'target-precision-unresolved':'목표일 정밀도 확인 �
 const roles={'first-supplied':'확보 자료 중 최초','revision':'수정 이력','latest-supplied':'확보 자료 중 최신'};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const svg=(tag,attrs={},value)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
-function publicationSince(asOf){const months=Number($('institutionPublicationMonths').value),start=new Date(asOf);if(!months)return null;const day=start.getUTCDate();start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-months);start.setUTCDate(Math.min(day,new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate()));return start.toISOString();}
+function publicationSince(asOf){return institutionPublicationSince(asOf,Number($('institutionPublicationMonths').value))||null;}
 function renderHistory(opts){
  const root=$('institutionHistoryRows');root.replaceChildren();
  const since=publicationSince(opts.asOf);
