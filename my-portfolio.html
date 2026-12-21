@@ -74,6 +74,7 @@
  </div>
  <p id="allocationStatus" class="muted" role="status">보유종목 시세와 현금잔고를 확인 중입니다.</p>
 </section>
+<details class="panel" id="privateEvidence" hidden><summary>외화계좌 거래 증빙 확인</summary><div id="privateEvidenceResult" role="status"></div></details>
 <details class="panel portfolio-tables" id="cashConversion" hidden><summary>가상 현금전환 비교 (읽기 전용)</summary><h2>보유 유지와 현금전환 비교</h2><p id="ccBasis" class="muted"></p><p>선택 대상만 사용자가 직접 정한 하락·상승률을 각각 적용합니다. 다른 보유자산·현금·환율은 고정. 두 독립 시나리오이며 시간순 반등 계산이 아닙니다. 세금·수수료·슬리피지·현금이자 없음. 실제 주문이나 매도 추천이 아닙니다.</p><div class="history-controls"><label>대상 <select id="ccTarget" style="max-width:100%;min-width:0"><option value="">대상 선택</option></select></label><label>현금전환 비율 (%) <input id="ccRatio" type="number" min="0" max="100" step="0.1" inputmode="decimal" style="width:110px"></label><label>추가 하락 가정 (%) <input id="ccDecline" type="number" min="-100" max="0" step="0.1" inputmode="decimal" style="width:110px"></label><label>상승 가정 (%) <input id="ccRebound" type="number" min="0" max="1000" step="0.1" inputmode="decimal" style="width:110px"></label></div><details><summary>시장전망 연구 참고파일 (선택)</summary><p>시장 종합현황에서 저장한 연구 참고 JSON을 열어 비교 근거로 읽을 수 있습니다. 가정값은 직접 입력해야 합니다.</p><input type="file" id="ccReferenceFile" aria-label="연구 참고 JSON" accept=".json,application/json" style="max-width:100%"><p id="ccReference" class="muted">연구 참고자료 없음</p></details><div class="history-controls"><button id="ccRun" type="button" disabled>가상 비교 계산</button><button id="ccReset" type="button">초기화</button></div><p id="ccStatus" role="status" class="muted"></p><div id="ccResult" hidden><div class="portfolio-grid"><div class="metric"><span>대상 평가액</span><strong id="ccSelected" data-cc-value>—</strong></div><div class="metric"><span>가상 현금전환액</span><strong id="ccConverted" data-cc-value>—</strong></div><div class="metric"><span>전환 후 대상 평가액</span><strong id="ccRemaining" data-cc-value>—</strong></div><div class="metric"><span>전환 전 현금</span><strong id="ccCashBefore" data-cc-value>—</strong></div><div class="metric"><span>전환 후 현금</span><strong id="ccCashAfter" data-cc-value>—</strong></div><div class="metric"><span>총자산 현금 비중</span><strong id="ccCashShare" data-cc-value>—</strong></div></div><div class="scroll"><table><thead><tr><th>독립 가정</th><th>유지 총자산</th><th>전환 총자산</th><th>총자산 수익률 (유지 / 전환)</th><th>차이</th></tr></thead><tbody><tr><th>추가 하락</th><td id="ccDownHold" data-cc-value>—</td><td id="ccDownConvert" data-cc-value>—</td><td id="ccDownRates" data-cc-value>—</td><td>손실 감소 <span id="ccAvoided" data-cc-value>—</span></td></tr><tr><th>상승</th><td id="ccUpHold" data-cc-value>—</td><td id="ccUpConvert" data-cc-value>—</td><td id="ccUpRates" data-cc-value>—</td><td>상승 기회비용 <span id="ccForgone" data-cc-value>—</span></td></tr></tbody></table></div></div><p class="muted">계좌·보유수량·표시 통화 변경 시 초기화, 평가액 변경 시 결과 제거. 현재 화면 내에서만 계산합니다.</p><a href="market-research-overview.html#marketRiskLevel" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">시장 위험 연구 다시 보기</a></details><section class="panel portfolio-tables"><h2>계좌별 투자현황</h2>
 <div class="scroll"><table><thead><tr><th>계좌</th><th id="accountTotalHeader">총자산 (KRW)</th><th id="accountGainHeader">평가손익 (KRW)</th><th>수익률</th></tr></thead><tbody id="dashboardAccounts"></tbody></table></div>
 <p class="muted">계좌를 클릭하면 아래에서 해당 계좌의 보유종목을 확인할 수 있습니다.</p></section>
@@ -183,6 +184,8 @@ const todayIso=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth
 const ageDays=date=>{const parsed=Date.parse(date+'T00:00:00Z');return Number.isFinite(parsed)?Math.max(0,Math.floor((Date.parse(todayIso()+'T00:00:00Z')-parsed)/86400000)):null;};
 const cell=(tr,value)=>{const td=document.createElement('td');td.textContent=value;tr.append(td);};
 function render(){const selected=account.value,summary=projectLedger(data,selected);
+ if(asOf){clearEvidence();evidenceBox.hidden=true;}
+ else if(localEvidence&&evidenceReady&&evidenceClient&&displayedCloudLedgerOwnerId)evidenceBox.hidden=false;
 $('realized').textContent='USD '+fmt(summary.realizedUsd);$('sales').textContent=fmt(summary.sellCount,0);
 $('symbols').textContent=fmt(summary.holdings.length,0);$('cost').textContent='USD '+fmt(summary.cost);$('usd').textContent='USD '+fmt(summary.cash.USD);$('krw').textContent='KRW '+fmt(summary.cash.KRW,0);
 $('holdings').replaceChildren();let marketValue=0,marketCost=0,pricedCount=0,staleCount=0;const missing=[];
@@ -400,11 +403,22 @@ async function loadPrices(){
  }
 }
 $('displayCurrency').addEventListener('change',render);
-account.onchange=()=>{priceRequestVersion++;prices=new Map();pricesLoaded=false;render();$('priceStatus').textContent='계좌 변경 · 해당 계좌 가격 재조회 필요';void loadPrices();};window.addEventListener('storage',e=>{if(e.key===KEY)location.reload();});render();
+account.onchange=()=>{clearEvidence();priceRequestVersion++;prices=new Map();pricesLoaded=false;render();$('priceStatus').textContent='계좌 변경 · 해당 계좌 가격 재조회 필요';void loadPrices();};window.addEventListener('storage',e=>{if(e.key===KEY)location.reload();});render();
 // Use the authenticated TEST ledger as the display source; never overwrite unsynced local entries.
 let displayedCloudLedgerRevision=null,displayedCloudLedgerOwnerId=null;
 let cloudLedgerBusy=false;
+let evidenceClient=null,clearEvidence=()=>{},evidenceReady=false;
+const evidenceBox=$('privateEvidence');
+const localEvidence=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+if(localEvidence){
+ import('./src/ui/phase2-portfolio-evidence-panel.mjs').then(({mountPortfolioEvidence})=>{
+  clearEvidence=mountPortfolioEvidence({box:evidenceBox,output:$('privateEvidenceResult'),account,
+    session:()=>({client:evidenceClient,ownerId:displayedCloudLedgerOwnerId,entries:data.entries})});
+  evidenceReady=true;evidenceBox.hidden=!!asOf||!evidenceClient||!displayedCloudLedgerOwnerId;
+ }).catch(()=>{evidenceBox.hidden=true;});
+}
 function resetVisiblePortfolio(){
+ clearEvidence();evidenceClient=null;evidenceBox.hidden=true;
  clearHistory();
  disconnectPersonalQuotes('개인 시세 연결 해제 · 최근 종가 표시',false);
  $('portfolioPrivate').hidden=true;
@@ -415,6 +429,7 @@ function resetVisiblePortfolio(){
  refreshAccountOptions();render();
 }
 function usePortfolioDisplay(payload,revision,ownerId){
+ clearEvidence();
  if(displayedCloudLedgerOwnerId&&displayedCloudLedgerOwnerId!==ownerId)resetVisiblePortfolio();
  $('portfolioPrivate').hidden=false;
  if(displayedCloudLedgerOwnerId!==ownerId)clearHistory();
@@ -472,9 +487,11 @@ async function refreshOnlineLedgerDisplay(){
   const revision=ownerId+':'+selected.revision;
   if(displayedCloudLedgerRevision!==revision||displayedCloudLedgerOwnerId!==ownerId)
    usePortfolioDisplay(selected.payload,revision,ownerId);
+  if(localEvidence){evidenceClient=client;evidenceBox.hidden=!!asOf||!evidenceReady;}
   status.textContent=selected.notice;
   setPortfolioAccessState('ready','');
  }catch(error){
+  clearEvidence();evidenceClient=null;evidenceBox.hidden=true;
   status.textContent='TEST 서버 원장 조회 실패: '+error.message+' · 기존 원장은 변경하지 않았습니다';
   setPortfolioAccessState('error','개인 투자정보를 불러오는 데 실패했습니다. 아래 [연결 상태 다시 확인]을 눌러 보시고, 문제가 계속되면 TEST 홈에서 로그인 상태를 확인해 주세요. 기존 원장 데이터는 변경하지 않았습니다.');
  }finally{
