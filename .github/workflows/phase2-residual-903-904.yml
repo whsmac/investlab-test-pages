@@ -1,4 +1,4 @@
-name: Phase2 903-904 inflection scope
+name: Phase2 903-905 inflection scope and readiness
 on:
   push:
     branches: [verify/phase2-residual-903-904-inflection-scope-20261221]
@@ -7,14 +7,15 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/market-inflection-history.test.mjs tests/local-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/phase2-manual-event-csv.test.mjs tests/local-research-bundle.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs
+      - run: node --test tests/market-inflection-history.test.mjs tests/local-inflection-history.test.mjs tests/market-event-anchors.test.mjs tests/phase2-manual-event-csv.test.mjs tests/local-research-bundle.test.mjs tests/market-inflection-events.test.mjs tests/market-inflection-extensions.test.mjs tests/audit-index-history.test.mjs tests/index-disjoint-readiness.test.mjs
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/market-inflection-scope.browser.test.mjs
-      - run: node --test --test-name-pattern='329: exact linked event|682 optional locally declared volume|734 mobile local price path' tests/market-inflection.browser.test.mjs
+      - run: >-
+          node --test --test-name-pattern='329: exact linked event|682 optional locally declared volume|734 mobile local price path' tests/market-inflection.browser.test.mjs

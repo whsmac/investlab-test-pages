@@ -67,13 +67,14 @@ export function auditIndexStudyReadiness(calendar,inputs,{localResearchConfirmed
    const absent=d=>t==='common'?missing.NDX.has(d)||missing.SPX.has(d):missing[t].has(d);
    // Positive close on a date excluded by the candidate calendar is a conflict, not an extra session.
    const unexpected=[...new Set(t==='common'?[...extras.NDX,...extras.SPX]:extras[t])].filter(inside).sort();
-   let run=0,longest=0,potential=0,missingCount=0;const gaps=[];let gap=null;
+   let run=0,longest=0,potential=0,disjoint=0,missingCount=0;const gaps=[];let gap=null;
    for(const d of sessions){
     if(absent(d)){missingCount++;run=0;if(gap===null){gap={start:d,end:d,count:1};gaps.push(gap);}else{gap.end=d;gap.count++;}}
-    else{gap=null;run++;longest=Math.max(longest,run);if(run>=needed)potential++;}
+    else{gap=null;run++;longest=Math.max(longest,run);if(run>=needed)potential++;if(run%needed===0)disjoint++;}
    }
    lanes[t]={valid:sessions.length-missingCount,missing:missingCount,missingRuns:gaps,unexpectedDates:unexpected,longestCandidateRun:longest,
     potentialOverlappingWindows:scopeCovered&&unexpected.length===0?potential:null,
+    potentialDisjointWindows:scopeCovered&&unexpected.length===0?disjoint:null,
     candidateComplete:scopeCovered&&sessions.length>0&&missingCount===0&&unexpected.length===0};
   }
   results.push({id,start,end,lookback,horizon,requiredCandidateSessions:needed,scopeCovered,candidateSessionCount:sessions.length,firstCandidate:sessions[0]??null,lastCandidate:sessions.at(-1)??null,lanes,independentSampleCount:null,backtestEligible:false});
