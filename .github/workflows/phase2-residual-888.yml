@@ -1,0 +1,19 @@
+name: Phase2 888 valuation history coverage
+on:
+  push:
+    branches: [verify/phase2-residual-888-security-history-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-security-paths.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-security-history-coverage.browser.test.mjs

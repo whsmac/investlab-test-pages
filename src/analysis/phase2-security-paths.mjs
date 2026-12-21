@@ -11,16 +11,17 @@ const pct=(a,b)=>100*(a/b-1);
 export const SECURITY_PATH_FORMAT='INVESTLAB_SECURITY_PATH_LOCAL_V1';
 export const SECURITY_SCENARIOS=Object.freeze(['optimistic','base','pessimistic']);
 export function reviewValuationHistory(rows,{baseDate}={}){
- req(day(baseDate)&&Array.isArray(rows)&&rows.length<=4000,'과거 평가자료 조건 오류');
+ req(day(baseDate)&&baseDate>='2000-01-01'&&Array.isArray(rows)&&rows.length<=4000,'과거 평가자료 조건 오류');
  let prev=null,net=0,gain=0;
  const result=rows.map(x=>{
-  req(exact(x,['date','valueKrw','externalNetFlowKrw'])&&day(x.date)&&x.date<=baseDate&&amt(x.valueKrw)&&(!prev||x.date>prev.date),'과거 평가일/평가액 오류');
+  req(exact(x,['date','valueKrw','externalNetFlowKrw'])&&day(x.date)&&x.date>='2000-01-01'&&x.date<=baseDate&&amt(x.valueKrw)&&(!prev||x.date>prev.date),'과거 평가일/평가액 오류');
   req(prev?Number.isFinite(x.externalNetFlowKrw)&&Math.abs(x.externalNetFlowKrw)<=1e15:x.externalNetFlowKrw===null,'최초 입출금은 null, 이후 순외부입출금 입력 필요');
   const flow=prev?x.externalNetFlowKrw:null,change=prev?x.valueKrw-prev.valueKrw:null,profit=prev?change-flow:null;
   if(prev){net+=flow;gain+=profit;}
   prev=x;return {...x,changeKrw:change,investmentChangeKrw:profit,cumulativeNetFlowKrw:net,cumulativeInvestmentChangeKrw:gain};
  });
- return {rows:result,netFlowKrw:rows.length?net:null,investmentChangeKrw:rows.length?gain:null,returnPct:null,flowTimingVerified:false,sourceVerified:false};
+ const intervalCount=Math.max(0,rows.length-1),first=rows[0]??null,last=rows.at(-1)??null;
+ return {rows:result,intervalCount,firstDate:first?.date??null,lastDate:last?.date??null,initialValueKrw:first?.valueKrw??null,lastValueKrw:last?.valueKrw??null,valuationChangeKrw:intervalCount?last.valueKrw-first.valueKrw:null,netFlowKrw:intervalCount?net:null,investmentChangeKrw:intervalCount?gain:null,returnPct:null,flowTimingVerified:false,sourceVerified:false};
 }
 export function reviewSecurityPaths(p,{consent=false,baseDate,ticker,months}={}){
  req(consent===true&&exact(p,['format','ticker','baseDate','months','fxKrwPerUsd','cashKrw','cashUsd','instruments','scenarios','history'])&&p.format===SECURITY_PATH_FORMAT&&['NDX','SPX'].includes(ticker)&&p.ticker===ticker&&day(baseDate)&&p.baseDate===baseDate&&LONG_HORIZONS.includes(months)&&p.months===months,'자료 형식·이용조건·지수·기준일·기간 확인');
@@ -57,6 +58,8 @@ export function reviewSecurityPaths(p,{consent=false,baseDate,ticker,months}={})
   return {name,rows,final:rows.at(-1),maxDrawdownPct:mdd,targetDateMatched:rows.at(-1).date===targetDate,observations:rows.length};
  });
  const history=reviewValuationHistory(p.history,{baseDate}),last=history.rows.at(-1);
- const historyLink=last&&last.date===baseDate&&Math.abs(last.valueKrw-initial)<=0.01?'declared-date-value-match':last?'mismatch':'not-supplied';
- return {ticker,baseDate,months,targetDate,initialKrw:initial,scenarios,history,historyLink,assumptionOnly:true,sourceVerified:false,calendarVerified:false,dailyResetVerified:false,actualHoldings:false,actualOrders:false,modelEligible:false};
+ const dateMatched=last?last.date===baseDate:null,valueMatched=last?Math.abs(last.valueKrw-initial)<=0.01:null;
+ const historyLink=dateMatched&&valueMatched?'declared-date-value-match':last?'mismatch':'not-supplied';
+ const historyLinkDetail={dateMatched,valueMatched,valueDifferenceKrw:last?last.valueKrw-initial:null,intervalCount:history.intervalCount,declaredOnly:true};
+ return {ticker,baseDate,months,targetDate,initialKrw:initial,scenarios,history,historyLink,historyLinkDetail,assumptionOnly:true,sourceVerified:false,calendarVerified:false,dailyResetVerified:false,actualHoldings:false,actualOrders:false,modelEligible:false};
 }
