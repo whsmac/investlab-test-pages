@@ -22,6 +22,7 @@ import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs'
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
 import {forecastEventContext} from '../analysis/phase2-forecast-events.mjs';
 import {pairedForecastReview} from '../analysis/phase2-forecast-paired.mjs';
+import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
 import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.mjs';
 import {mountForecastDetailNotesPanel} from './phase2-forecast-detail-notes-panel.mjs';
@@ -50,6 +51,8 @@ const detailNotesPanel=mountForecastDetailNotesPanel(noteRoot,{recordRoot:$('fvR
 let pairedSessionRows=null;
 const sessionRoot=document.createElement('div');sessionRoot.id='fvSessionInput';parameterRoot.after(sessionRoot);
 const sessionsPanel=mountForecastSessionPanel(sessionRoot,{canRead:()=>!!packet&&$('fvConsent').checked,getContext:()=>view&&data?{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,observations:data.observations,base:$('fvBase').value,target:$('fvTarget').value,evaluationFrom:$('fpFrom').value,evaluationTo:$('fpTo').value,pairs:pairedSessionRows}:null});
+const snapshotRoot=document.createElement('div');snapshotRoot.id='fvSnapshotInput';sessionRoot.after(snapshotRoot);
+const snapshotPanel=mountForecastSnapshotAudit(snapshotRoot,{getSource:()=>packet&&$('fvConsent').checked?{packet,asOf}:null});
 const caseRecall=mountForecastCaseRecall($('fvReopen'),{getSource:()=>packet&&$('fvConsent').checked?{packet,asOf}:null,openExact:r=>{
  $('fvTicker').value=r.ticker;$('fvMode').value=r.mode;resetDates(true,true);
  $('fvBase').value=r.baseDate;resetDates(false,true);$('fvTarget').value=r.targetDate;resetModels(true);
@@ -59,7 +62,7 @@ const caseRecall=mountForecastCaseRecall($('fvReopen'),{getSource:()=>packet&&$(
  if(!row)return false;if(view?.dates.includes(r.targetDate)){$('fvDate').value=r.targetDate;details();}
  row.open=true;row.scrollIntoView({block:'nearest'});return true;
 }});
- function clear(){clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();detailNotesPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+ function clear(){clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;snapshotPanel.sourceChanged();caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();detailNotesPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function applyReopenForecast(){
  const x=reopenForecast,status=$('fvReopenStatus');if(!x||!data||!packet)return;
@@ -457,7 +460,7 @@ function render(){
 }
 $('fvConsent').onchange=()=>{clear();$('fvFile').disabled=!$('fvConsent').checked;};
 $('fvClear').onclick=()=>{$('fvConsent').checked=false;$('fvFile').disabled=true;clear();};
-$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;$('ixcFile').disabled=false;$('pfrFile').disabled=false;$('fvControls').hidden=false;resetDates();caseRecall.sourceChanged();$('fvReopenApply').disabled=!reopenForecast;}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
+$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;snapshotPanel.sourceChanged();$('ixcFile').disabled=false;$('pfrFile').disabled=false;$('fvControls').hidden=false;resetDates();caseRecall.sourceChanged();$('fvReopenApply').disabled=!reopenForecast;}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
 for(const k of ['fvTicker','fvMode','fvBase'])$(k).onchange=()=>resetDates(k!=='fvBase',k!=='fvBase');
 $('fvTarget').onchange=()=>resetModels(false);for(const k of ['fvFrom','fvTo','fvVersion'])$(k).onchange=render;$('fvDate').onchange=details;for(const k of ['fpFrom','fpTo'])$(k).onchange=()=>{paired();sessionsPanel.sync();};
 

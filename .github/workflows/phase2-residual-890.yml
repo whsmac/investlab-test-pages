@@ -1,0 +1,19 @@
+name: Phase2 890 local forecast snapshot integrity
+on:
+  push:
+    branches: [verify/phase2-residual-890-forecast-snapshot-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-forecast-snapshot-audit.test.mjs tests/phase2-forecast-review.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/forecast-snapshot-audit.browser.test.mjs
