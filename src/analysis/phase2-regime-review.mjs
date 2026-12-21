@@ -45,22 +45,31 @@ export function reviewRegimeHistory(records,{ticker,asOf,methodVersion}={}){
  let regimeStart=null,directionStart=null;
  if(latest?.candidate){let i=rows.length-1;while(i>0&&rows[i-1].candidate===latest.candidate)i--;regimeStart=rows[i].asOf;}
  if(change!==null){let i=rows.length-2;while(i>0&&rows[i-1].riskScore!==null&&direction(rows[i].riskScore-rows[i-1].riskScore)===direction(change))i--;directionStart=rows[i].asOf;}
+ // Report observed endpoint density without assuming continuity across unsampled periods.
+ const observedCoverage=start=>{const subset=start===null?[]:rows.filter(r=>instant(r.asOf)>=instant(start));const gaps=subset.slice(1).map((r,i)=>duration(subset[i].asOf,r.asOf));return {pointCount:subset.length,intervalCount:gaps.length,maxGapDays:gaps.length?Math.max(...gaps):null,continuousVerified:false};};
+ const candidateCoverage=observedCoverage(regimeStart),directionCoverage=observedCoverage(directionStart);
+ const priorSpanDays=priorRate===null?null:duration(prior.asOf,prev.asOf);
+ const rateMidpointGapDays=priorSpanDays===null||elapsed===null?null:(priorSpanDays+elapsed)/2;
+ const observedAcceleration=rateMidpointGapDays===null?null:(rate-priorRate)/rateMidpointGapDays;
  const evidence=REGIME_GROUNDS.map(g=>({...g,record:latest?.evidence.find(e=>e.ground===g.id)??null}));
  const counts={improving:0,worsening:0,unchanged:0,mixed:0,missing:0};for(const g of evidence)counts[g.record?.direction??'missing']++;
  const conflict=counts.mixed>0||counts.improving>0&&counts.worsening>0;
  // Compare only adjacent same-method assessments. Missing inputs are not neutral.
  const evidenceChanges=evidence.map(g=>{
   const current=g.record,previous=prev?.evidence.find(e=>e.ground===g.id)??null;
+  const sameDeclaredPublication=current&&previous?current.source===previous.source&&instant(current.publishedAt)===instant(previous.publishedAt):null;
   const status=!latest?'no-data':!prev?'no-prior-assessment':!previous&&!current?'missing-both':!previous?'newly-supplied':!current?'no-longer-supplied':current.direction===previous.direction?'same-direction':'changed-direction';
   return {id:g.id,label:g.label,status,previousDirection:previous?.direction??null,currentDirection:current?.direction??null,
-   sourceChanged:current&&previous?current.source!==previous.source:null,
+   sourceChanged:current&&previous?current.source!==previous.source:null,sameDeclaredPublication,directionChangedWithSameDeclaredPublication:sameDeclaredPublication===null?null:sameDeclaredPublication&&current.direction!==previous.direction,
    currentAvailableAt:current?.availableAt??null,previousAvailableAt:previous?.availableAt??null,
    currentEvidenceAgeDays:current?duration(current.availableAt,latest.asOf):null,
    previousEvidenceAgeDays:previous?duration(previous.availableAt,prev.asOf):null,
    availabilityAdvanced:current&&previous?instant(current.availableAt)>instant(previous.availableAt):null};
  });
+ const declaredPublicationGroups=new Map();for(const g of evidence){if(!g.record)continue;const k=JSON.stringify([g.record.source,instant(g.record.publishedAt)]);const list=declaredPublicationGroups.get(k)??[];list.push(g.id);declaredPublicationGroups.set(k,list);}
+ const evidenceIdentity={suppliedGroundCount:evidence.filter(g=>g.record).length,uniqueDeclaredPublicationCount:declaredPublicationGroups.size,reusedPublicationGroups:[...declaredPublicationGroups.values()].filter(g=>g.length>1),independentSourcesVerified:false};
  const evidenceComparison={previousAsOf:prev?.asOf??null,currentAsOf:latest?.asOf??null,comparable:evidenceChanges.filter(x=>['same-direction','changed-direction'].includes(x.status)).length,changed:evidenceChanges.filter(x=>x.status==='changed-direction').length,newlySupplied:evidenceChanges.filter(x=>x.status==='newly-supplied').length,noLongerSupplied:evidenceChanges.filter(x=>x.status==='no-longer-supplied').length,grounds:evidenceChanges,independentSourcesVerified:false,transitionSignalVerified:false};
- return {ticker,asOf,methodVersion,records:rows,latest,previous:prev,positionReview,evidence,evidenceComparison,counts,conflict,reviewState:!latest?'no-data':conflict?'conflicting-opinions':counts.missing?'incomplete-evidence':'supplied-opinions-only',suppliedCandidate:latest?.candidate??null,confirmedRegime:null,riskScore:latest?.riskScore??null,riskChange:change,riskDirection:change===null?null:direction(change),riskChangePerDay:rate,comparisonSpanDays:elapsed,latestAgeDays:latest?duration(latest.asOf,asOf):null,priorRiskChangePerDay:priorRate,rateChange:rate!==null&&priorRate!==null?rate-priorRate:null,observedCandidateStart:regimeStart,observedCandidateSpanDays:regimeStart?duration(regimeStart,latest.asOf):null,observedDirectionStart:directionStart,observedDirectionSpanDays:directionStart?duration(directionStart,latest.asOf):null,transitionObserved:!!(latest?.candidate&&prev?.candidate&&latest.candidate!==prev.candidate),transitionForecast:null,sourceVerified:false,modelEligible:false,operationalAlert:false};
+ return {ticker,asOf,methodVersion,records:rows,latest,previous:prev,positionReview,evidence,evidenceComparison,evidenceIdentity,counts,conflict,reviewState:!latest?'no-data':conflict?'conflicting-opinions':counts.missing?'incomplete-evidence':'supplied-opinions-only',suppliedCandidate:latest?.candidate??null,confirmedRegime:null,riskScore:latest?.riskScore??null,riskChange:change,riskDirection:change===null?null:direction(change),riskChangePerDay:rate,comparisonSpanDays:elapsed,latestAgeDays:latest?duration(latest.asOf,asOf):null,priorRiskChangePerDay:priorRate,priorComparisonSpanDays:priorSpanDays,rateMidpointGapDays,observedAcceleration,candidateCoverage,directionCoverage,rateChange:rate!==null&&priorRate!==null?rate-priorRate:null,observedCandidateStart:regimeStart,observedCandidateSpanDays:regimeStart?duration(regimeStart,latest.asOf):null,observedDirectionStart:directionStart,observedDirectionSpanDays:directionStart?duration(directionStart,latest.asOf):null,transitionObserved:!!(latest?.candidate&&prev?.candidate&&latest.candidate!==prev.candidate),transitionForecast:null,sourceVerified:false,modelEligible:false,operationalAlert:false};
 }
 
  // Concept map of supplied research status, not a phase ordering, price curve or forecast.

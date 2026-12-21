@@ -61,3 +61,17 @@ test('814 supplied risk direction versus independently displayed prior-day price
  assert.equal(compareRegimeMarketDirection(view([row(8,null),row(9,65)]),ctx).status,'assessment-score-missing');
  assert.equal(compareRegimeMarketDirection(view([row(8,25),{...row(9,65),asOf:'2024-01-08T18:00:00Z'}]),ctx).status,'same-assessment-day');
 });
+
+test('891 irregular observation intervals keep score-rate change and midpoint-normalized acceleration distinct',()=>{
+ const a=view([row(1,20),row(6,30),row(16,60)]);assert.equal(a.priorComparisonSpanDays,5);assert.equal(a.comparisonSpanDays,10);assert.equal(a.rateMidpointGapDays,7.5);assert.equal(a.rateChange,1);assert.equal(a.observedAcceleration,1/7.5);assert.deepEqual(a.candidateCoverage,{pointCount:3,intervalCount:2,maxGapDays:10,continuousVerified:false});assert.deepEqual(a.directionCoverage,a.candidateCoverage);
+ const b=view([row(1,20,'growth'),row(6,null,'growth'),row(16,60,'slowing')]);assert.equal(b.observedAcceleration,null);assert.equal(b.directionCoverage.pointCount,0);assert.equal(b.candidateCoverage.intervalCount,0);assert.equal(b.candidateCoverage.maxGapDays,null);
+ const c=view([row(1,60),row(6,40),row(16,50)]);assert.deepEqual(c.directionCoverage,{pointCount:2,intervalCount:1,maxGapDays:10,continuousVerified:false});assert.equal(c.observedAcceleration,5/7.5);
+});
+
+test('891 repeated declared publications not treated as independent support or a new announcement',()=>{
+ const ev=(ground,direction,available=2)=>({ground,direction,publishedAt:date(1),availableAt:date(available),source:'fixture',note:'declared'});
+ const a=row(6,25,'growth',{evidence:[ev('earnings','improving'),ev('credit','worsening')]}),b=row(11,65,'slowing',{evidence:[ev('earnings','worsening',3),ev('credit','worsening')]});
+ const x=view([a,b]),g=x.evidenceComparison.grounds.find(v=>v.id==='earnings');
+ assert.equal(g.sameDeclaredPublication,true);assert.equal(g.directionChangedWithSameDeclaredPublication,true);assert.equal(g.availabilityAdvanced,true);
+ assert.deepEqual(x.evidenceIdentity,{suppliedGroundCount:2,uniqueDeclaredPublicationCount:1,reusedPublicationGroups:[['earnings','credit']],independentSourcesVerified:false});assert.equal(x.transitionForecast,null);
+});
