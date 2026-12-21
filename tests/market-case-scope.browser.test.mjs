@@ -18,8 +18,10 @@ test('911-913 local case scope and uncertain overlap on desktop and narrow mobil
  const risk={format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I10',sourceId:'synthetic',unit:'points',maxAgeDays:100}],records:[]};
  const mc={format:'INVESTLAB_CASE_COMPARE_LOCAL_V1',ticker:'NDX',comparisonDate:rows[25].date,horizon:5,thresholdPct:10,anchors:[{id:'floor',date:rows[0].date},{id:'near',date:rows[4].date},{id:'later',date:rows[15].date}],rules:[{indicatorId:'I10',direction:'increasing'}],risk};
  await p.locator('#mcFile').setInputFiles({name:'synthetic-comparison.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(mc))});
- const floor=p.locator('[data-mc-priority-case="floor"]');await floor.waitFor();assert.match(await floor.innerText(),/후속 관측 부족/);assert.match(await p.locator('[data-mc-priority-case="near"]').innerText(),/중첩 미확인/);assert.match(await p.locator('[data-mc-priority-case="later"]').innerText(),/제공 관측창 중첩 없음/);
- await floor.getByRole('button').click();const detail=p.locator('[data-mc-case-detail="floor"]');assert.equal(await detail.getAttribute('open'),'');assert.equal(await detail.getByText('범위 밖',{exact:true}).count(),6);
+ const floor=p.locator('[data-mc-priority-case="floor"]');const detail=p.locator('[data-mc-case-detail="floor"]');await detail.waitFor();
+ if(width===320){await floor.waitFor();assert.match(await floor.innerText(),/후속 관측 부족/);assert.match(await p.locator('[data-mc-priority-case="near"]').innerText(),/중첩 미확인/);assert.match(await p.locator('[data-mc-priority-case="later"]').innerText(),/제공 관측창 중첩 없음/);await floor.getByRole('button').click();}
+ else{assert.equal(await floor.isHidden(),true);const summaryRow=(id,state)=>p.locator('#mcOutput tr').filter({has:p.getByRole('cell',{name:id,exact:true})}).filter({hasText:state});for(const [id,state] of [['floor','후속 관측 부족'],['near','중첩 미확인'],['later','제공 관측창 중첩 없음']]){const row=summaryRow(id,state);await row.waitFor();assert.match(await row.innerText(),new RegExp(state));}await detail.locator('summary').click();}
+ assert.equal(await detail.getAttribute('open'),'');assert.equal(await detail.getByText('범위 밖',{exact:true}).count(),6);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await p.locator('#mcConsent').uncheck();assert.equal(await p.locator('#mcMobileSummary').count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
 });
