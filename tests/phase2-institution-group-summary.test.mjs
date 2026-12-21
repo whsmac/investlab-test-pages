@@ -37,3 +37,30 @@ test('593 exact comparison membership and exclusion reasons preserve statistics 
  assert.equal(result.length,3);assert.equal(x.sourceVerified,false);
  const pct=run([{...a,unit:'return_pct',value:10},{...b,unit:'return_pct',value:20}],{unit:'return_pct'})[0];assert.equal(pct.comparableGroups,0);assert.equal(pct.median,null);assert.ok(pct.exclusionDetails.every(v=>v.reason==='missing-baseline'));
 });
+
+test('893 revision denominator and exact immediate predecessor IDs, without falling back through conflict',()=>{
+ const at=(id,publishedAt,value,over={})=>({...a,id,publishedAt,value,...over});
+ const old=at('old','2023-12-01T12:00:00Z',90);
+ const conflict=at('conflict','2024-01-01T21:00:00+09:00',101);
+ const latest=at('latest','2024-02-01T12:00:00Z',105);
+ const second={...b,publishedAt:latest.publishedAt};
+ const third=at('third','2024-01-01T12:00:00Z',130,{groupId:'g3',institution:'fixture C'});
+ const next=at('next','2024-02-02T12:00:00Z',130,{groupId:'g3',institution:'fixture C'});
+ const future=at('future','2024-06-01T12:00:00Z',500);
+ const r=run([old,a,conflict,latest,second,third,next,future],{since:'2024-02-01T00:00:00Z'})[0];
+ assert.deepEqual([r.comparableGroups,r.revisionCount,r.revisionUnavailableCount,r.unchangedPct],[3,1,2,100]);
+ const by=Object.fromEntries(r.comparedStatements.map(x=>[x.statementId,x]));
+ assert.deepEqual(by.latest.previousStatementIds,['a','conflict']);assert.equal(by.latest.change,null);assert.equal(by.latest.revisionStatus,'previous-conflict');
+ assert.equal(by.b.revisionStatus,'first-supplied');assert.deepEqual(by.next.previousStatementIds,['third']);assert.equal(by.next.change,0);
+ assert.deepEqual(r.revisionStatusCounts,{'first-supplied':1,'previous-conflict':1,'baseline-not-prior':0,'nonfinite-change':0,'comparable-local':1});
+ const same=run([conflict,a,b])[0];assert.deepEqual(same.exclusionDetails[0].statementIds,['a','conflict']);
+ assert.equal(same.comparableGroups,1);
+});
+test('893 same-day return base is not a proven prior base; earlier ambiguous baseline blocks revision only',()=>{
+ const ret={unit:'return_pct',baseDate:'2024-01-01',baseValue:100};
+ const aa={...a,...ret,value:10},bb={...b,...ret,value:12};
+ const r=run([aa,bb],{unit:'return_pct'})[0];assert.equal(r.comparableGroups,0);assert.ok(r.exclusionDetails.every(x=>x.reason==='baseline-not-prior'));
+ const next={...aa,id:'next',publishedAt:'2024-02-01T12:00:00Z',value:20};
+ const r2=run([aa,bb,next],{unit:'return_pct'})[0];assert.equal(r2.comparableGroups,1);assert.equal(r2.revisionCount,0);assert.equal(r2.comparedStatements[0].revisionStatus,'baseline-not-prior');
+ assert.equal(r2.modelEligible,false);
+});

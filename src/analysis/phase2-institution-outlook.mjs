@@ -37,12 +37,15 @@ export function inspectInstitutionStatements(rows,{asOf,ticker,target='',scenari
  for(const r of selected){const key=signature(r),a=groups.get(key)??[];a.push(r);groups.set(key,a);}
  const latest=[];
  for(const a of groups.values()){
-  a.sort((x,y)=>parseResearchInstant(y.publishedAt)-parseResearchInstant(x.publishedAt));
+  a.sort((x,y)=>parseResearchInstant(y.publishedAt)-parseResearchInstant(x.publishedAt)||x.id.localeCompare(y.id));
   const r=a[0],same=a.filter(x=>parseResearchInstant(x.publishedAt)===parseResearchInstant(r.publishedAt));
-  if(same.length>1){latest.push({record:r,comparisonStatus:'same-time-review',change:null});continue;}
-  const prev=a[1],ambiguousPrev=prev&&a.filter(x=>parseResearchInstant(x.publishedAt)===parseResearchInstant(prev.publishedAt)).length>1;
-  const change=unit!=='qualitative'&&prev&&!ambiguousPrev&&(unit!=='return_pct'||r.baseDate!==null&&r.baseDate<new Date(parseResearchInstant(prev.publishedAt)).toISOString().slice(0,10))?r.value-prev.value:null;
-  latest.push({record:r,comparisonStatus:'source-review-required',change,changeUnit:unit==='index_points'?'points':unit==='return_pct'?'percentage-points':null});
+  const currentStatementIds=same.map(x=>x.id);
+  if(same.length>1){latest.push({record:r,comparisonStatus:'same-time-review',change:null,currentStatementIds,revisionStatus:'current-conflict',previousStatementIds:[]});continue;}
+  const prev=a[1],prior=prev?a.filter(x=>parseResearchInstant(x.publishedAt)===parseResearchInstant(prev.publishedAt)):[],previousStatementIds=prior.map(x=>x.id);
+  let revisionStatus=unit==='qualitative'?'qualitative':!prev?'first-supplied':prior.length!==1?'previous-conflict':unit==='return_pct'&&(r.baseDate===null||r.baseDate>=new Date(parseResearchInstant(prev.publishedAt)).toISOString().slice(0,10))?'baseline-not-prior':'comparable-local';
+  let change=revisionStatus==='comparable-local'?r.value-prev.value:null;
+  if(change!==null&&!Number.isFinite(change)){change=null;revisionStatus='nonfinite-change';}
+  latest.push({record:r,comparisonStatus:'source-review-required',change,changeUnit:unit==='index_points'?'points':unit==='return_pct'?'percentage-points':null,currentStatementIds,previousStatementIds,revisionStatus});
  }
  latest.sort((a,b)=>parseResearchInstant(b.record.publishedAt)-parseResearchInstant(a.record.publishedAt));
  return {latest,afterTargetCount:afterTarget.length,targets:[...new Set(eligible.map(r=>r.target))].sort(),receivedGroupCount:new Set(eligible.map(r=>r.groupId)).size,verifiedGroupCount:0,modelEligible:false,sourceVerified:false,forecastPath:null};
