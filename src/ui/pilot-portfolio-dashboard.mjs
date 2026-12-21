@@ -1,3 +1,4 @@
+import {historicalInputs,holdingReturnPct} from '../analysis/phase2-portfolio-valuation.mjs';
 import {renderCashConversion} from './cash-conversion-panel.mjs';
 import {renderHoldingChart} from './phase2-price-chart.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
@@ -18,11 +19,12 @@ function pricedSummary(ledger,prices,fx){
   if(fresh(quote)){value+=holding.qty*Number(quote.close);pricedCost+=holding.cost;}
   else missing.push(holding.symbol);
  }
- const complete=missing.length===0,profit=value-pricedCost,rate=pricedCost?100*profit/pricedCost:0;
+ const complete=missing.length===0,profit=value-pricedCost,rate=holdingReturnPct(complete,profit,pricedCost);
  return {value,cost:pricedCost,profit,rate,missing,complete,usdCash:ledger.cash.USD||0,krwCash:ledger.cash.KRW||0,
   totalKrw:complete&&Number.isFinite(fx)?(value+ledger.cash.USD)*fx+ledger.cash.KRW:null};
 }
 export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,displayCurrency='KRW',asOf=null,redrawResearch=null}){
+ if(asOf!==null)({data,prices,fx,fxDate}=historicalInputs({data,prices,fx,fxDate,asOf}));
  const mode=displayCurrency==='USD'?'USD':'KRW';
  const haveFx=Number.isFinite(fx)&&fx>0;
  const all=projectLedger(data,'ALL'),allSummary=pricedSummary(all,prices,fx);
@@ -30,7 +32,7 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
  const tableMoney=(n,dec=0)=>Number.isFinite(n)?mode+' '+formatPortfolioNumber(n,dec):'—';
  const tableGain=n=>Number.isFinite(n)?(n<0?'−':'+')+tableMoney(Math.abs(n)):'—';
  const signedMoney=(n)=>!Number.isFinite(n)?'—':(n<0?'−':'+')+(mode==='KRW'?'KRW '+krw(Math.abs(n)):'USD '+fmt(Math.abs(n)));
- const fromUsd=(n)=>mode==='USD'?n:haveFx?n*fx:null;
+ const fromUsd=(n)=>mode==='USD'||n===0?n:haveFx?n*fx:null;
  const combinedCash=(summary)=>mode==='KRW'
   ?haveFx?summary.usdCash*fx+summary.krwCash:summary.usdCash===0?summary.krwCash:null
   :haveFx?summary.usdCash+summary.krwCash/fx:summary.krwCash===0?summary.usdCash:null;
@@ -45,8 +47,8 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
  const totalGain=gain(allSummary);
  $('dashboardGain').textContent=signedMoney(totalGain);
  $('dashboardGain').className=totalGain===null?'':totalGain>=0?'positive':'negative';
- $('dashboardRate').textContent=allSummary.complete?pct(all.cost?100*allSummary.profit/all.cost:0):'—';
- $('dashboardRate').className=allSummary.complete?(allSummary.profit>=0?'positive':'negative'):'';
+ $('dashboardRate').textContent=allSummary.rate===null?'—':pct(allSummary.rate);
+ $('dashboardRate').className=allSummary.rate!==null?(allSummary.profit>=0?'positive':'negative'):'';
  $('dashboardStocks').textContent=allSummary.complete?format(fromUsd(allSummary.value)):'—';
  $('dashboardCash').textContent=format(combinedCash(allSummary));
  $('dashboardCashBreakdown').textContent='USD '+fmt(allSummary.usdCash)+' · KRW '+krw(allSummary.krwCash);
@@ -55,7 +57,7 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
  for(const id of ['accountTotalHeader','accountGainHeader']){
   const el=$(id);if(el)el.textContent=(id==='accountTotalHeader'?'총자산':'평가손익')+' ('+mode+')';
  }
- for(const [id,label] of [['holdingAverageHeader','평균단가'],['holdingCloseHeader',asOf?'기준일 종가':all.holdings.some(h=>prices.get(h.symbol)?.kind==='current_quote')?'현재가 / 종가':'최근 종가'],
+ for(const [id,label] of [['holdingAverageHeader','평균단가'],['holdingCloseHeader',asOf?'적용 종가':all.holdings.some(h=>prices.get(h.symbol)?.kind==='current_quote')?'현재가 / 종가':'최근 종가'],
   ['holdingValueHeader','평가금액'],['holdingGainHeader','평가손익']]){
   const el=$(id);if(el)el.textContent=label+' '+mode;
  }
@@ -67,7 +69,7 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
   cell(tr,format(portfolioTotal(p)));
   const accountGain=gain(p);
   cell(tr,signedMoney(accountGain),accountGain===null?'':accountGain>=0?'positive':'negative');
-  cell(tr,p.complete?pct(ledger.cost?100*p.profit/ledger.cost:0):'—',p.profit>=0?'positive':'negative');
+  cell(tr,p.rate===null?'—':pct(p.rate),p.rate===null?'':p.profit>=0?'positive':'negative');
   tr.style.cursor='pointer';tr.title='클릭하면 이 계좌의 종목만 표시합니다.';
   tr.onclick=()=>{$('account').value=a.id;$('account').dispatchEvent(new Event('change'));};
   accountBody.append(tr);
@@ -75,7 +77,7 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
  const totalRow=document.createElement('tr');totalRow.className='total-row';
  cell(totalRow,'전체 합계');cell(totalRow,format(portfolioTotal(allSummary)));
  cell(totalRow,signedMoney(totalGain),totalGain===null?'':totalGain>=0?'positive':'negative');
- cell(totalRow,allSummary.complete?pct(all.cost?100*allSummary.profit/all.cost:0):'—',allSummary.profit>=0?'positive':'negative');
+ cell(totalRow,allSummary.rate===null?'—':pct(allSummary.rate),allSummary.rate===null?'':allSummary.profit>=0?'positive':'negative');
  accountBody.append(totalRow);
  const allocation=buildPortfolioAllocation({data,prices,fx,selected,displayCurrency:mode});
  renderPortfolioAllocation(allocation,{
@@ -101,9 +103,9 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
  }
  if(!chosen.holdings.length){const tr=document.createElement('tr'),td=cell(tr,'선택한 계좌에 보유종목이 없습니다.');td.colSpan=7;holdingsBody.append(tr);}
  $('dashboardNotice').textContent=allSummary.missing.length
-  ?'주의: 최근 종가 미조회 '+allSummary.missing.join(', ')+' · 총자산·수익률은 불완전한 가격으로 계산하지 않습니다.'
+  ?(asOf?'기준일에 적용 가능한 종가 없음 ':'최근 종가 미조회 ')+allSummary.missing.join(', ')+' · 총자산·수익률은 불완전한 가격으로 계산하지 않습니다.'
   :!data.accounts.length?'계좌가 없습니다. 계좌·매매 기록 관리에서 먼저 등록하세요.'
-  :(asOf?'기준일 이전 최근 관측 종가로 재현한 평가손익입니다.':all.holdings.some(h=>prices.get(h.symbol)?.kind==='current_quote')?'현재 시세 및 대체 종가 기준 평가손익입니다. 시세 제공 범위와 지연 여부는 공급자에 따릅니다.':'최근 종가 기준 평가손익입니다.')+' 출처: Yahoo Finance / Finnhub · KST · 3분+는 최근 체결 후 3분 초과. 실제 체결가가 아니며 실현손익·배당·세금은 포함하지 않습니다.';
+  :asOf?'기준일 당일 또는 이전 7일 이내 종가를 사용했습니다. 종목별 관측일은 가격 아래에 표시됩니다. 실현손익·배당·세금은 제외됩니다.':(all.holdings.some(h=>prices.get(h.symbol)?.kind==='current_quote')?'현재 시세 및 대체 종가 기준 평가손익입니다. 시세 제공 범위와 지연 여부는 공급자에 따릅니다.':'최근 종가 기준 평가손익입니다.')+' 출처: Yahoo Finance / Finnhub · KST · 3분+는 최근 체결 후 3분 초과. 실제 체결가가 아니며 실현손익·배당·세금은 포함하지 않습니다.';
 }
 export async function fetchUsdKrwRate(){
  const response=await fetch('https://open.er-api.com/v6/latest/USD',{cache:'no-store'});

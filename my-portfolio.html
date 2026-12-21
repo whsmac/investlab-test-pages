@@ -102,7 +102,7 @@ import {buildYahooLatestPrices} from './src/market/yahoo-latest-prices.mjs';
 import {loadPublishedEtfCloses} from './src/market/load-published-etf-closes.mjs';
 import {fetchSharedPersonalQuotes,sharedQuoteUniverse,quoteStatusText} from './src/market/pilot-shared-personal-quotes.mjs';
 import {effectivePortfolioPrices,QUOTE_REFRESH_MS} from './src/market/pilot-personal-current-quotes.mjs';
-import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs?v=20261206-charts1';
+import {renderPortfolioDashboard,fetchUsdKrwRate} from './src/ui/pilot-portfolio-dashboard.mjs?v=20261221-asof';
 const KEY='investlab_pilot_ledger_local_v1',LOCAL_OWNER_KEY='investlab_pilot_ledger_local_owner_v1',$=id=>document.getElementById(id),fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
 let data={version:1,accounts:[],entries:[]}; // Never show unverified browser data to a signed-out visitor.
 const account=$('account');
@@ -117,12 +117,12 @@ function clearHistory(){++historyGeneration;asOf=null;$('asOfDate').value='';$('
 function historyReady(){return !!displayedCloudLedgerOwnerId&&!$('portfolioPrivate').hidden;}
 function setHistoryDates(){const today=todayIso(),first=firstLedgerDay(data);$('asOfDate').max=today;$('asOfDate').min=first||'';if(!$('asOfDate').value)$('asOfDate').value=today;}
 async function queryAsOf(){
+ const gen=++historyGeneration,owner=displayedCloudLedgerOwnerId,ledger=data;
  const date=$('asOfDate').value,first=firstLedgerDay(data);
  if(!historyReady()||!validDay(date)||date>todayIso()||!first||date<first){$('asOfStatus').textContent='원장 기록 시작일 이후의 유효한 날짜를 선택하세요. 현재 표시 상태는 유지합니다.';return;}
- const gen=++historyGeneration,owner=displayedCloudLedgerOwnerId;
  $('asOfStatus').textContent='과거 주가·환율 확인 중…';
- try{await getHistoryMarket();if(gen!==historyGeneration||owner!==displayedCloudLedgerOwnerId)return;asOf=date;render();}
- catch{if(gen===historyGeneration)$('asOfStatus').textContent='과거 데이터 조회 실패 · 기존 표시 유지';}
+ try{await getHistoryMarket();if(gen!==historyGeneration||owner!==displayedCloudLedgerOwnerId||ledger!==data||date!==$('asOfDate').value||!historyReady())return;asOf=date;render();}
+ catch{if(gen===historyGeneration&&ledger===data&&owner===displayedCloudLedgerOwnerId)$('asOfStatus').textContent='과거 데이터 조회 실패 · 기존 표시 유지';}
 }
 function setPortfolioAccessState(state,message){
  const panel=$('portfolioAccess'),title=$('portfolioAccessTitle');
@@ -201,7 +201,7 @@ $('status').textContent=data.accounts.length?'저장된 계좌 '+data.accounts.l
   const snapshot=historicalSnapshot(data,asOf,historyMarket,'ALL',$('displayCurrency').value);
   if(snapshot.available){renderPortfolioDashboard({data:snapshot.ledger,prices:snapshot.prices,fx:snapshot.fx,fxDate:snapshot.fxDate,selected,displayCurrency:$('displayCurrency').value,asOf,redrawResearch:render});
    $('asOfStatus').textContent=asOf+' 기준 · 원장 재현 · 종가·환율 실제 관측일 적용'+(snapshot.missing.length?' · 미확보: '+snapshot.missing.join(', '):'')+' · 현재 시세는 사용하지 않습니다.';}
-  else{$('asOfStatus').textContent=snapshot.reason;asOf=null;renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value,redrawResearch:render});}
+  else{$('asOfStatus').textContent=snapshot.reason+' · 현재 투자현황으로 돌아왔습니다.';$('asOfDate').value=todayIso();asOf=null;renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value,redrawResearch:render});}
  }else renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value,redrawResearch:render});
 }
 async function diagnoseConnection(){
@@ -500,6 +500,10 @@ async function refreshOnlineLedgerDisplay(){
  }
 }
 $('portfolioRetry').addEventListener('click',()=>{void refreshOnlineLedgerDisplay();});
+$('asOfDate').addEventListener('input',()=>{
+ ++historyGeneration;
+ $('asOfStatus').textContent=(asOf?asOf+' 기준':'현재 투자현황')+' 표시 중 · 날짜 변경 후 조회하세요.';
+});
 $('asOfQuery').onclick=()=>void queryAsOf();
 $('asOfToday').onclick=()=>{++historyGeneration;asOf=null;$('asOfDate').value=todayIso();$('asOfStatus').textContent='현재 투자현황 · Yahoo 공개 시세 기본 조회 · Finnhub 선택';render();void refreshPersonalQuotes();};
 $('refreshPersonalQuotes').onclick=()=>void refreshPersonalQuotes();
