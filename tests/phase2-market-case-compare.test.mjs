@@ -133,3 +133,22 @@ test('913 numeric and observation limits are not control outcomes',()=>{
 });
 
 test('913 follow-up status and overlap never depend on observations after comparison day',()=>{const x=compareMarketCases(packet,data,opt);const d={series:{NDX:{status:'ok',rows:rows.filter(r=>r.date<=packet.comparisonDate)}}};assert.deepEqual(compareMarketCases(packet,d,opt).cases,x.cases);});
+
+test('914 known alert denominator differs from control outcome denominator; zero alerts are unknown',()=>{
+ const c=compareMarketCases(compoundFixture(),data,opt).directionCohort,m=c.metrics[0];
+ assert.equal(m.falsePositiveRate,1);assert.equal(m.knownAlertCount,3);assert.equal(m.precision,2/3);assert.equal(m.falseDiscoveryRate,1/3);
+ assert.equal(c.compound.baseline.falseDiscoveryRate,1/3);assert.equal(c.compound.compound.knownAlertCount,2);assert.equal(c.compound.compound.precision,1);assert.equal(c.compound.compound.falseDiscoveryRate,0);
+ const u=compareMarketCases(compoundFixture({shared:true}),data,opt).directionCohort.compound;
+ for(const x of [u.baseline,u.compound]){assert.equal(x.knownAlertCount,0);assert.equal(x.precision,null);assert.equal(x.falseDiscoveryRate,null);}
+ const p=cohortFixture();p.directionCohort.directionPlan.rules[0].sourceId='missing';const n=compareMarketCases(p,data,opt).directionCohort.metrics[0];
+ assert.equal(n.knownAlertCount,0);assert.equal(n.precision,null);assert.equal(n.falseDiscoveryRate,null);
+});
+test('915 planned cohort status counts reconcile without double counting or treating exclusion as a miss',()=>{
+ const p=cohortFixture(),r=compareMarketCases(p,data,opt).directionCohort;
+ assert.deepEqual(r.statusCounts,{eligible:3,'outcome-unknown':1,'outside-evaluation':0,'overlap-excluded':0,'overlap-unresolved':0});
+ p.anchors.splice(1,0,{id:'near',date:date(8)});p.directionCohort.anchors=structuredClone(p.anchors);
+ const d={series:{NDX:{status:'ok',rows:rows.map((r,i)=>i===7?{...r,close:null}:r)}}},x=compareMarketCases(p,d,opt).directionCohort;
+ assert.equal(x.statusCounts['overlap-unresolved'],1);assert.equal(x.statusCounts.eligible,x.eligibleCount);
+ assert.equal(Object.values(x.statusCounts).reduce((a,b)=>a+b,0),x.plannedCount);
+ assert.equal(x.metrics[0].eventCount+x.metrics[0].controlCount,x.eligibleCount);
+});
