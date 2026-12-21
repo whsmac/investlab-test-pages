@@ -47,3 +47,4 @@ export async function checkTffChanges(previous,current,block,ownerId){
  }
  return {verifiedChanges:8,firstAvailableVerified:false,modelEligible:false}
 }
+export async function validateTffReport(doc,ownerId){await validate(doc,ownerId);return true}

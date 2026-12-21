@@ -32,3 +32,13 @@ test('reject tampering, missing pairs, mixed dates, wrong archive, early retriev
   {sourceUrl:'https://www.cftc.gov/sites/default/files/files/dea/cotarchives/2026/futures/financial_lf121426.htm'},{retrievedOn:'2026-12-15'}])
   await assert.rejects(checkTffChanges(a,{...b,payload:{...b.payload,...patch}},delta,'test'))
 })
+import {reviewIncomingRelease} from '../src/analysis/phase2-release-preflight.mjs'
+test('preflight recognizes unchanged, corrected, missing and new TFF evidence',async()=>{
+ const run=(candidate,changeBlock=delta)=>reviewIncomingRelease({history:[a],candidate,ownerId:'test',changeBlock})
+ assert.equal((await run(a)).status,'duplicate')
+ assert.equal((await run(b)).status,'new-content')
+ assert.equal((await run(b,null)).status,'prior-report-review')
+ assert.equal((await run({...b,document_key:a.document_key})).status,'key-conflict')
+ assert.equal((await run({...doc(a.document_key,1),document_key:'other'})).status,'correction-review')
+ await assert.rejects(run(b,{...delta,ES:[0,0,0,0]}))
+})

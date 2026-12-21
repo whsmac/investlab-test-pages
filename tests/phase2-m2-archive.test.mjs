@@ -68,3 +68,13 @@ test('Board evidence is owner checked and never added to latest-level totals',()
  for(const patch of [{modelEligible:true},{seasonalAdjustment:'NSA'},{releases:[...packet.releases].reverse()},{releases:[{...packet.releases[0],sourceUrl:'bad'}]}])
   assert.throws(()=>run({...doc,payload:{...packet,...patch}}))
 })
+import {reviewIncomingRelease} from '../src/analysis/phase2-release-preflight.mjs'
+test('new monthly releases, replay, gaps, and changed same-day evidence',async()=>{
+ const wrap=(r,k)=>({user_id:'test',module:'research_reference',document_key:'board_h6_releases_'+k,revision:1,payload:{...packet,releases:[r]}})
+ const [a,b]=packet.releases
+ const run=r=>reviewIncomingRelease({history:[wrap(a,1)],candidate:wrap(r,2),ownerId:'test'})
+ assert.equal((await run(b)).status,'new-content')
+ assert.equal((await run(a)).status,'duplicate')
+ assert.equal((await run({...a,rows:a.rows.map(([m])=>[m,'3.0'])})).status,'correction-review')
+ assert.equal((await run(release('2021-08-01',2))).status,'period-review')
+})
