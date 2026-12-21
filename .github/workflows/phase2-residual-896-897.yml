@@ -1,0 +1,20 @@
+name: Phase2 896-897 institution contribution
+on:
+  push:
+    branches: [verify/phase2-residual-896-897-contribution-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/institution-outlook-page.mjs
+      - run: node --test tests/phase2-institution-cohort.test.mjs tests/phase2-institution-model-comparison.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-institution-target-timeline.browser.test.mjs

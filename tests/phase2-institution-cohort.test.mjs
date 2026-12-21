@@ -50,6 +50,7 @@ test('contribution horizons keep exact calendar days, evidence and overlapping t
  assert.deepEqual(out.results.map(x=>[x.horizonDays,x.n,x.coverageStatus]),[[5,1,'limited-sample'],[10,2,'limited-sample'],[30,0,'no-candidates']]);
  assert.equal(out.results[0].improvementPctPoints,2);assert.equal(out.results[1].improvementPctPoints,4);
  assert.equal(out.overlappingPairs[0].sharedTargets,1);assert.equal(out.overlappingPairs[0].overlappingLeftWindows,1);
+ const matched=out.commonTargetComparisons[0];assert.deepEqual([matched.leftDays,matched.rightDays,matched.candidates,matched.n],[5,10,2,1]);assert.equal(matched.left.improvementPctPoints,2);assert.equal(matched.right.improvementPctPoints,3);assert.equal(matched.rows[0].left.baseDate,shortBase);assert.equal(matched.rows[1].left.status,'missing-horizon');assert.equal(matched.rows[1].right.baselineAbsoluteError,null);
  assert.equal(out.pooledScore,null);assert.equal(out.recommendedHorizon,null);assert.equal(out.modelPromotionAllowed,false);
  assert.throws(()=>reviewInstitutionContributionHorizons(f,i,p,{...common,horizonsDays:[10]}));
  assert.throws(()=>reviewInstitutionContributionHorizons(f,i,p,{...common,horizonsDays:[5,5,10]}));
@@ -119,4 +120,18 @@ test('exact age boundaries distinguish legacy UTC calendar day filter from elaps
  assert.deepEqual(calc().segments.map(b=>b.n),[0,1,0,1]);
  assert.equal(calc().validityPeriodVerified,false);
  const missing=segmentInstitutionContributionByAge(reviewInstitutionContribution(f,i,{...p,evidence:[]},{...opts,maxAgeDays:30}));assert.equal(missing.pairedCount,0);assert.ok(missing.segments.every(b=>b.improvementPctPoints===null));
+});
+
+test('896 exact included forecast identity, paired outcomes and zero denominator',()=>{
+ const [f,i,p]=contributionFixture(),r=reviewInstitutionContribution(f,i,p,opts);
+ assert.deepEqual(r.outcomeCounts,{improved:2,tied:0,worsened:0,bothHit:1,baselineOnly:0,augmentedOnly:1,neitherHit:0});
+ assert.deepEqual([r.audit[0].baselineSeriesId,r.audit[0].baselineForecastVersion,r.audit[0].augmentedSeriesId,r.audit[0].augmentedForecastVersion],['A1',1,'B1',1]);
+ f.forecasts[1].points[0].value=100;f.forecasts[3].points[0].value=110;
+ const s=reviewInstitutionContribution(f,i,p,opts);assert.deepEqual([s.outcomeCounts.improved,s.outcomeCounts.tied,s.outcomeCounts.worsened],[0,1,1]);
+ assert.equal(Object.values(s.outcomeCounts).reduce((a,b)=>a+b,0),2*s.n);
+ const empty=reviewInstitutionContribution(f,i,{...p,evidence:[]},opts);assert.ok(Object.values(empty.outcomeCounts).every(x=>x===0));assert.equal(empty.improvementPctPoints,null);
+});
+test('896 nonfinite normalized institutional error cannot enter cohort or contribution',()=>{
+ const [f,i,p]=contributionFixture();i.records[0].value=Number.MAX_VALUE;
+ const r=reviewInstitutionContribution(f,i,p,opts);assert.equal(r.n,1);assert.equal(r.audit[0].status,'unpaired');assert.ok(r.audit[0].cohortDetails.every(x=>x.status==='nonfinite-error'));assert.ok(Number.isFinite(r.improvementPctPoints));
 });
