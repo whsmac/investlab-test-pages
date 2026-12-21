@@ -6,9 +6,9 @@ import {tradeSettlement} from '../ledger/pilot-brokerage-settlement.mjs';
 import {projectLedger} from '../ledger/pilot-portfolio-projection.mjs';
 import {ledgerAsOf,priorObservation,validDay} from '../ledger/pilot-portfolio-history.mjs';
 const DAY=86400000,ms=d=>Date.parse(d+'T00:00:00Z'),day=n=>new Date(n).toISOString().slice(0,10),positive=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
-function observation(market,ticker,date,start,requiresRaw,floor){
- const rows=market.get(ticker)||[],q=priorObservation(rows,date,7);
- if(!q)return {reason:'종가 미확보 또는 7일 초과'};
+function observation(market,ticker,date,start,requiresRaw,floor,maxAge){
+ const rows=market.get(ticker)||[],q=priorObservation(rows,date,maxAge);
+ if(!q)return {reason:maxAge===0?'당일 종가 미확보':'종가 미확보 또는 7일 초과'};
  if(!validDay(q.date)||q.date>date||q.date<floor)return {reason:'거래 이후 종가 미확보'};
  const basis=priorObservation(rows,start,7);
  let last=basis?.split_factor;
@@ -49,8 +49,9 @@ export function strategyHistoryReview(s,ledger,market,options={}){
  for(const e of ledger.entries){
   if(e.accountId===s.accountId&&e.brokerage&&e.symbol&&validDay(e.date)&&(!rawSince.has(e.symbol)||rawSince.get(e.symbol)>e.date))rawSince.set(e.symbol,e.date);
  }
- const quote=(ticker,date,floor=s.actualOrigin?start:'')=>observation(market,ticker,date,start,rawSince.has(ticker)&&rawSince.get(ticker)<=date,floor);
- const targetPrice=d=>s.target.kind==='stock'?quote(s.target.symbol,d).price:s.target.symbol==='KRW'?(positive(priorObservation(market.get('USDKRW'),d,7)?.close)?1/priorObservation(market.get('USDKRW'),d,7).close:null):1;
+ const maxAge=options.exactDay===true?0:7;
+ const quote=(ticker,date,floor=s.actualOrigin?start:'')=>observation(market,ticker,date,start,rawSince.has(ticker)&&rawSince.get(ticker)<=date,floor,maxAge);
+ const targetPrice=d=>s.target.kind==='stock'?quote(s.target.symbol,d).price:s.target.symbol==='KRW'?(positive(priorObservation(market.get('USDKRW'),d,maxAge)?.close)?1/priorObservation(market.get('USDKRW'),d,maxAge).close:null):1;
  const bases=s.actualOrigin?executionBases(strategyExecutionRows(s,ledger)):[];
  // Check a strategy against its own account, including unallocated transactions.
  // This is a necessary bound, not historical proof of combined strategy capacity.
@@ -85,9 +86,9 @@ export function strategyHistoryReview(s,ledger,market,options={}){
     if(obs.reason)gap(t+' '+obs.reason);
     else q.set(t,obs);
    }
-   const fx=priorObservation(market.get('USDKRW'),date,7)?.close??null;
+   const fx=priorObservation(market.get('USDKRW'),date,maxAge)?.close??null;
    const needFx=(s.target.kind==='cash'&&s.target.symbol==='KRW')||p.assets.some(a=>a.kind==='cash'&&a.symbol==='KRW'&&a.quantity>0);
-   if(needFx&&!positive(fx))gap('환율 미확보 또는 7일 초과');
+   if(needFx&&!positive(fx))gap(maxAge===0?'당일 환율 미확보':'환율 미확보 또는 7일 초과');
    if(insufficient||q.size!==tickers.size||(needFx&&!positive(fx))){out.push(empty);continue;}
    const r=evaluateStrategy(p,q,fx);const c=liquidationComparison(s,r,target);out.push({...empty,quantity:r.quantity,valueUsd:r.valueUsd,returnPct:r.returnPct,...(c?{holdUsd:c.holdUsd,benchmarkUsd:c.benchmarkUsd,relativeUsd:c.relativeUsd,netFundingUsd:c.netFundingUsd,totalFundingUsd:c.totalFundingUsd}: {})});
   }catch{gap('원장 배정 또는 계산 검토 필요');out.push(empty)}

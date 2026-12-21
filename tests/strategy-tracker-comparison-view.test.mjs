@@ -60,3 +60,48 @@ test('batch selects explicit new trades only, no duplicate or overwrite, ledger 
  assert.throws(()=>withNewTradeBatch(s,db,[{entryId:chosen[0].id}],tradeSettlement));
  assert.deepEqual(db,snapshot);
 });
+
+import {reviewWindow,sampleRows,loadPrivateSample,privateSampleNote} from '../src/strategy/strategy-etf-review.mjs';
+const tickers=['USD','BITU','TQQQ','QLD'];
+const sample={format:'INVESTLAB_ETF_PRIVATE_SAMPLE_V1',period:['2026-11-27','2026-12-20'],
+ observedThrough:'2026-12-18',collectedDayKst:'2026-12-22',source:'OHLC.io public coverage',currency:'USD',basis:'as_traded',
+ researchOnly:true,redistribute:false,splitHistoryComplete:false,pointInTimeVerified:false,splitEventsInSample:[],
+ sourceUrls:Object.fromEntries(tickers.map(t=>[t,'https://ohlc.io/coverage/'+(t==='TQQQ'?'xnas':'arcx')+'-'+t.toLowerCase()])),
+ rows:tickers.flatMap(ticker=>[14,15,16,17,18].map(d=>({ticker,date:'2026-12-'+d,close:10})))};
+test('separate private sample rejects dates, tickers, duplicates, nonpositive and adjusted prices',()=>{
+ assert.equal(sampleRows(sample).length,20);
+ for(const patch of [{date:'2026-12-19'},{date:'2026-12-15'},{ticker:'OTHER'},{close:0}]){
+  const x=structuredClone(sample);Object.assign(x.rows[0],patch);assert.throws(()=>sampleRows(x));
+ }
+ assert.throws(()=>sampleRows({...sample,basis:'adjusted'}));
+ assert.throws(()=>sampleRows({...sample,splitEventsInSample:[{}]}));
+});
+test('private comparison uses only matching observations without carry, never claims complete performance',()=>{
+ const l={...ledger,entries:[{id:'cash',accountId,date:'2026-11-26',type:'DEPOSIT',currency:'USD',amount:10000},...ledger.entries]};
+ const fresh=startActualStrategy({doc:{version:1,strategies:[]},ledger:l,accounts,accountId,date,entryIds:chosen.map(x=>x.id),name:'review',mode:'growth',value:20,id:'one'});
+ const existing=[{ticker:'TSLA',date:'2026-12-15',close:120}];
+ const result=reviewWindow({doc:fresh,ledger:l,etf:sample,existing});
+ assert.deepEqual(result.matchedDates,['2026-12-15']);
+ assert.equal(result.performanceVerified,false);
+ assert.match(privateSampleNote({etf:sample,existing},fresh,l,fresh.strategies[0]),/1일 대조/);
+ assert.equal(privateSampleNote(null,doc,l,s),'');
+});
+test('other-owner sample fails before benchmark read',async()=>{
+ const query={select(){return this},eq(){return this},maybeSingle(){return {data:{user_id:'other'}}}};
+ await assert.rejects(loadPrivateSample({from:()=>query},'self',doc),/ETF/);
+});
+test('authenticated sample reads only stored closes and ignores other strategies',async()=>{
+ const calls=[];
+ const client={from(table){
+  calls.push(table);
+  const query={select(){return this},eq(){return this},gte(){return this},
+   lte(){return {data:[{companies:{ticker:'TSLA'},trading_date:'2026-12-15',close_price:'120'}]}},
+   maybeSingle(){return {data:{user_id:'self',module:'research_reference',document_key:'etf_daily_review_20261222_v1',revision:1,payload:sample}}}};
+  return query;
+ }};
+ assert.equal(await loadPrivateSample(client,null,doc),null);
+ const result=await loadPrivateSample(client,'self',doc);
+ assert.deepEqual(result.existing,[{ticker:'TSLA',date:'2026-12-15',close:120}]);
+ assert.deepEqual(calls,['investlab_phase2_documents','market_price_observations']);
+ assert.equal(privateSampleNote(result,doc,ledger,{...s,id:'other'}),'');
+});
