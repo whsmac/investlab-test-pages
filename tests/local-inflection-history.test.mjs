@@ -16,3 +16,11 @@ test('reject no permission or missing cutoff',()=>{
  assert.throws(()=>localInflectionHistory(packet));
  assert.throws(()=>localInflectionHistory({...packet,rows:packet.rows.map((r,i)=>i===5?{...r,close:null}:r)},{consent:true}));
 });
+
+test('903 local cutoff removes earlier prices, counts only in-period missing rows',()=>{
+ const ds=['1999-12-30','1999-12-31','2000-01-03','2000-01-04','2000-01-05'];const p={...packet,asOf:ds.at(-1),calendarSessions:ds,rows:ds.map((date,i)=>({date,close:[200,null,100,95,100][i]}))};const before=JSON.stringify(p);const x=localInflectionHistory(p,{consent:true}).series.NDX;assert.equal(x.first,'2000-01-03');assert.equal(x.count,3);assert.equal(x.missing,0);assert.equal(segmentedEvents(x,'decline').length,0);assert.equal(JSON.stringify(p),before);
+});
+test('904 unmarked long calendar gaps break specialist candidate history',()=>{
+ const s={rows:[{date:'2020-01-02',close:100},{date:'2020-02-03',close:70},{date:'2020-02-04',close:75}]};assert.equal(segmentedEvents(s,'decline').length,0);
+ const e={rows:[{date:'2020-01-02',close:100},{date:'2020-01-03',close:80},{date:'2020-02-03',close:100}]};assert.equal(segmentedEvents(e,'decline')[0].event.recovery,null);
+});

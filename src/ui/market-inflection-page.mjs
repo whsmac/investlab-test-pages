@@ -2,7 +2,7 @@ import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {eventAnchorKey} from '../analysis/phase2-forecast-events.mjs';
 import {eventMarkerStyle} from '../analysis/phase2-display-range.mjs';
 import {setEventDiscoveryData} from './phase2-event-discovery-panel.mjs';
-import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
+import {parseManualEventCsv,describeManualVolumeCoverage} from '../analysis/phase2-manual-event-csv.mjs';
 import {eventWindow} from '../analysis/market-inflection-events.mjs';
 import {surgeWindow} from '../analysis/market-inflection-extensions.mjs';
 import {loadInflectionHistory,validateInflectionHistory,MAX_INFLECTION_BYTES} from './market-inflection-history.mjs';
@@ -94,7 +94,7 @@ $('exportAnchors').onclick=()=>{if(data?.local)return;try{const packet=eventAnch
 // Manual CSV is independent of public or bundle inputs; no browser storage/network write.
 $('edCsvConsent').onchange=()=>{++generation;$('edCsvFile').disabled=!$('edCsvConsent').checked;$('edCsvFile').value='';if(!$('edCsvConsent').checked&&data?.manual){data=null;bundle=null;setEventDiscoveryData(null);reset('수동 자료 사용 해제');$('edCsvStatus').textContent='수동 자료 연결 해제';}};
 $('edCsvFile').onchange=async()=>{const token=++generation;const file=$('edCsvFile').files[0],ticker=$('edCsvTicker').value,source=$('edCsvSource').value,volumeDefinition=$('edCsvVolumeDefinition').value,volumeUnit=$('edCsvVolumeUnit').value;try{if(!file||file.size>4000000||!$('edCsvConsent').checked)throw Error('본인 자료 및 크기 확인 필요');const next=parseManualEventCsv(await file.text(),{ticker,source,volumeDefinition,volumeUnit,consent:true});if(token!==generation||!$('edCsvConsent').checked)return;
- const old=data?.manual?data.series:{};data={...next,series:{...old,...next.series}};data.asOf=Object.values(data.series).map(s=>s.last).sort().at(-1);bundle=null;$('ticker').value=ticker;$('edCsvStatus').textContent=ticker+' · '+next.series[ticker].first+' ~ '+next.series[ticker].last+' · '+next.series[ticker].count+' 관측값 · 서버 전송 없음';render();setEventDiscoveryData(data,bundle);
+ const old=data?.manual?data.series:{};data={...next,series:{...old,...next.series}};data.asOf=Object.values(data.series).map(s=>s.last).sort().at(-1);bundle=null;$('ticker').value=ticker;const v=describeManualVolumeCoverage(next.series[ticker]);$('edCsvStatus').textContent=ticker+' · '+next.series[ticker].first+' ~ '+next.series[ticker].last+' · '+next.series[ticker].count+' 관측값 · 서버 전송 없음'+(v?' · 입력 '+v.suppliedRows+'행: 종가·거래량 '+v.paired+' · 종가만 '+v.priceOnly+' · 거래량만 '+v.volumeOnly+' · 둘 다 결측 '+v.bothMissing+' · 동시 가용 중 거래량 0 '+v.zeroVolumePaired+' (공식 거래일 미검증)':' · 거래량 미제공');render();setEventDiscoveryData(data,bundle);
  }catch(e){if(token===generation)$('edCsvStatus').textContent='등록 중단: '+e.message;}finally{if(token===generation)$('edCsvFile').value='';}};
 
 $('specialistShowMarkers').onchange=()=>{$('chart').classList.toggle('event-detail-markers-hidden',!$('specialistShowMarkers').checked);};
