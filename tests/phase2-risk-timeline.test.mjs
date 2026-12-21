@@ -119,3 +119,26 @@ test('576 raw persistence inspection orders only fresh non-flat comparable obser
  assert.equal(r.riskScore,null);assert.equal(r.forecastAdjustment,null);assert.equal(JSON.stringify(packet),before);
  assert.deepEqual(reviewLongScenarioRisk(lrContext,lrPacket([]),{consent:true}).persistence,[]);
 });
+
+test('900 monthly calendar coverage distinguishes late, unusable and duplicate periods without release assumptions',()=>{
+ const m=(d,value,available=d,version='v1')=>row(d,value,available,version,{seriesId:'I01',sourceId:'synthetic-m2'});
+ const records=[m('2020-01-01',1),m('2020-01-01',2,'2020-02-01','v2'),m('2020-02-01',3,'2020-06-02'),m('2020-03-01',null),m('2020-04-01',4),m('2020-04-15',5),m('2020-05-01',6),m('2020-05-20',7)];
+ const r=buildRiskTimeline(records,{checkpoints:['2020-06-01','2020-06-02'].map(d=>({label:d,asOf:instant(d)})),bindings:[{seriesId:'I01',sourceId:'synthetic-m2',unit:'fixture'}]});
+ const a=r.snapshots.map(s=>s.indicators.find(i=>i.id==='I01').historicalDistribution);
+ assert.deepEqual(a[0].periodCoverage,{basis:'calendar-month',spanPeriods:4,singleNumericPeriods:1,unusablePeriods:1,multipleDatePeriods:1,absentPeriods:1,currentPeriodEarlierDates:1,calendarVerified:false});
+ assert.equal(a[1].periodCoverage.absentPeriods,0);assert.equal(a[1].periodCoverage.singleNumericPeriods,2);assert.equal(a[0].sameCalendarMonth.status,'ambiguous-period');assert.equal(a[0].sameCalendarMonth.percentile,null);
+ assert.equal(a[1].modelEligible,false);
+});
+import {describeHistoricalDistribution} from '../src/analysis/phase2-risk-historical-distribution.mjs';
+test('900 quarter coverage spans year boundary; no cadence claim for daily or unknown frequency',()=>{
+ const dates=['2019-10-01','2020-01-01','2020-03-01','2020-07-01'];const selected=new Map(dates.map((d,i)=>[d,{value:i,observationDate:d}]));
+ const opts={dates,selected,latest:selected.get(dates.at(-1)),status:'available-for-review'};
+ assert.deepEqual(describeHistoricalDistribution({...opts,frequency:'분기'}).periodCoverage,{basis:'calendar-quarter',spanPeriods:3,singleNumericPeriods:1,unusablePeriods:0,multipleDatePeriods:1,absentPeriods:1,currentPeriodEarlierDates:0,calendarVerified:false});
+ for(const frequency of ['일간','월간/분기',null])assert.equal(describeHistoricalDistribution({...opts,frequency}).periodCoverage,null);
+});
+test('900 same-month duplicate dates suppress seasonal numeric statistics',()=>{
+ const dates=['2015-01-01','2015-01-02','2016-01-01','2017-01-01','2018-01-01','2019-01-01','2020-01-01'];
+ const selected=new Map(dates.map((d,i)=>[d,{value:i,observationDate:d}]));
+ const a=describeHistoricalDistribution({dates,selected,latest:selected.get(dates.at(-1)),status:'available-for-review',frequency:'월간'});
+ assert.equal(a.sameCalendarMonth.status,'ambiguous-period');assert.equal(a.sameCalendarMonth.mean,null);assert.equal(a.sameCalendarMonth.percentile,null);assert.equal(a.periodCoverage.multipleDatePeriods,1);
+});

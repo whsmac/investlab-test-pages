@@ -1,0 +1,16 @@
+name: Phase2 901 shock paired window
+on:
+  push:
+    branches: [verify/phase2-residual-901-shock-paired-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-shock-anchor-paired-windows.test.mjs tests/phase2-evidence-crosschecks.test.mjs tests/phase2-event-anchor-lineage.test.mjs

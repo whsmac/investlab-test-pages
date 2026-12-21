@@ -1,6 +1,6 @@
 // Descriptive point-in-time raw-level baseline; not a calibrated danger threshold.
 // Inputs are the same-source, same-unit vintage selection and known dates from the timeline.
-export const HISTORICAL_DISTRIBUTION_VERSION='raw-level-midrank-v1';
+export const HISTORICAL_DISTRIBUTION_VERSION='raw-level-midrank-v2';
 const MIN_DATE='2000-01-01',MIN_POOLED=20,MIN_SEASONAL=5;
 function summarize(dates,selected,current,minCount){
  const values=dates.map(d=>selected.get(d)?.value).filter(Number.isFinite);
@@ -15,13 +15,40 @@ function summarize(dates,selected,current,minCount){
  const z=sd>0?(current-mean)/sd:null;
  return {...base,mean,sampleStdDev:sd,percentile,zScore:Number.isFinite(z)?z:null,status:sd===0?'constant-baseline':Number.isFinite(z)?'descriptive':'numeric-overflow'};
 }
+// Calendar buckets describe the known input, never an official release schedule.
+function periodCoverage(prior,selected,currentDate,frequency){
+ if(!['월간','분기'].includes(frequency))return null;
+ const step=frequency==='분기'?3:1;
+ const key=d=>Number(d.slice(0,4))*(12/step)+Math.floor((Number(d.slice(5,7))-1)/step);
+ const current=key(currentDate),groups=new Map();
+ for(const d of prior){const k=key(d);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(d);}
+ const currentPeriodEarlierDates=groups.get(current)?.length??0;
+ groups.delete(current);
+ const first=groups.size?groups.keys().next().value:current;
+ let singleNumericPeriods=0,unusablePeriods=0,multipleDatePeriods=0;
+ for(const ds of groups.values()){
+  if(ds.length>1)multipleDatePeriods++;
+  else if(Number.isFinite(selected.get(ds[0])?.value))singleNumericPeriods++;
+  else unusablePeriods++;
+ }
+ const spanPeriods=current-first,absentPeriods=spanPeriods-groups.size;
+ return {basis:step===3?'calendar-quarter':'calendar-month',spanPeriods,singleNumericPeriods,unusablePeriods,multipleDatePeriods,absentPeriods,currentPeriodEarlierDates,calendarVerified:false};
+}
 export function describeHistoricalDistribution({dates,selected,latest,status,frequency}){
- const base={version:HISTORICAL_DISTRIBUTION_VERSION,observationDate:latest?.observationDate??null,frequency,calendarVerified:false,seasonalAdjustmentVerified:false,riskDirection:null,riskScore:null,modelEligible:false};
+ const base={version:HISTORICAL_DISTRIBUTION_VERSION,observationDate:latest?.observationDate??null,frequency,calendarVerified:false,seasonalAdjustmentVerified:false,riskDirection:null,riskScore:null,modelEligible:false,periodCoverage:null};
  if(!latest||status!=='available-for-review')return {...base,status:'current-unavailable',pooled:null,sameCalendarMonth:null};
  if(latest.observationDate<MIN_DATE)return {...base,status:'outside-research-period',pooled:null,sameCalendarMonth:null};
  const prior=dates.filter(d=>d>=MIN_DATE&&d<latest.observationDate);
  const pooled=summarize(prior,selected,latest.value,MIN_POOLED);
  // Exact monthly/quarterly registry cadence only. This is a comparison, not seasonal adjustment.
- const seasonal=['월간','분기'].includes(frequency)?summarize(prior.filter(d=>d.slice(5,7)===latest.observationDate.slice(5,7)),selected,latest.value,MIN_SEASONAL):null;
- return {...base,status:'raw-distribution-review',pooled,sameCalendarMonth:seasonal};
+ const coverage=periodCoverage(prior,selected,latest.observationDate,frequency);
+ const periodKey=d=>frequency==='분기'?d.slice(0,4)+'-Q'+Math.ceil(Number(d.slice(5,7))/3):d.slice(0,7);
+ const counts=new Map();if(coverage)for(const d of prior){const k=periodKey(d);counts.set(k,(counts.get(k)??0)+1);}
+ const seasonalDates=prior.filter(d=>d.slice(5,7)===latest.observationDate.slice(5,7));
+ let seasonal=coverage?summarize(seasonalDates,selected,latest.value,MIN_SEASONAL):null;
+ // Do not claim a seasonal sample size when two dates could refer to one period.
+ if(seasonal&&(coverage.currentPeriodEarlierDates||seasonalDates.some(d=>counts.get(periodKey(d))>1))){
+  seasonal={...seasonal,status:'ambiguous-period',mean:null,sampleStdDev:null,percentile:null,zScore:null};
+ }
+ return {...base,status:'raw-distribution-review',pooled,sameCalendarMonth:seasonal,periodCoverage:coverage};
 }
