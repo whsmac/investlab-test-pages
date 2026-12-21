@@ -80,6 +80,13 @@ function decode(p){
    shape='contract';
   }else{
    req(p.sourceUrl!=='https://publicreporting.cftc.gov/Commitments-of-Traders/TFF-Futures-Only/gpe5-46if/about_data'&&equal(p.rowFields,REPORT)&&hex(p.normalizedRowsSha256)&&p.sourcePageBytesHash===null,'CFTC report');
+   req(p.rows.length===2 && p.rows[0]?.[0]===p.rows[1]?.[0] && day(p.rows[0]?.[0]),'TFF paired date');
+   const observed=p.rows[0][0];
+   if(p.retrievedOn!==undefined)req(day(p.retrievedOn)&&p.retrievedOn>=observed,'TFF retrieval date');
+   if(p.sourceUrl.includes('/cotarchives/')){
+    const [y,m,d]=observed.split('-');
+    req(p.sourceUrl.endsWith('/'+y+'/futures/financial_lf'+m+d+y.slice(2)+'.htm'),'TFF archive date');
+   }
    shape='report';
   }
  }
