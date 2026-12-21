@@ -1,6 +1,6 @@
 import {priorObservation} from '../ledger/pilot-portfolio-history.mjs';
 export const finite=Number.isFinite;
-export function sampleTimeline(rows,mode='day'){
+export function sampleTimeline(rows,mode='day',fields=['total','index']){
  if(mode==='day'||rows.length<3)return rows;
  const groups=new Map();
  for(const row of rows){
@@ -11,7 +11,11 @@ export function sampleTimeline(rows,mode='day'){
  }
  const dates=new Set([rows[0].date,...[...groups.values()].map(r=>r.date),rows.at(-1).date]);
  // Keep missing intervals visible; never connect across a gap hidden by sampling.
- for(let i=0;i<rows.length;i++)if(!finite(rows[i].total)||!finite(rows[i].index))if(i===0||finite(rows[i-1].total)&&finite(rows[i-1].index))dates.add(rows[i].date);
+ for(const key of fields){
+  for(let i=1;i<rows.length;i++){
+   if(finite(rows[i-1][key])&&!finite(rows[i][key])){dates.add(rows[i-1].date);dates.add(rows[i].date);}
+  }
+ }
  return rows.filter(r=>dates.has(r.date));
 }
 export function assetKeys(rows){return [...new Set(rows.flatMap(r=>Object.keys(r.components||{})))].sort((a,b)=>a==='현금'?1:b==='현금'?-1:a.localeCompare(b));}
@@ -36,7 +40,7 @@ export function treemap(items,x=0,y=0,w=600,h=260){
 }
 export function priceChange(market,ticker,start,end,currency='USD'){
  const a=priorObservation(market.get(ticker),start),b=priorObservation(market.get(ticker),end);
- if(!a||!b)return null;
+ if(!a||!b||start>end)return null;
  let ratio=b.close/a.close;
  if(currency==='KRW'){
   const x=priorObservation(market.get('USDKRW'),start),y=priorObservation(market.get('USDKRW'),end);
@@ -44,7 +48,7 @@ export function priceChange(market,ticker,start,end,currency='USD'){
  }
  return 100*(ratio-1);
 }
-export function comparisonRows(rows,market,tickers,currency,baseDate=rows.find(r=>finite(r.index))?.date??rows[0]?.date){
+export function comparisonRows(rows,market,tickers,currency,baseDate=rows.find(r=>finite(r.index))?.date){
  if(!rows.length)return [];
  return rows.map(r=>{
   const item={date:r.date,portfolio:finite(r.index)?r.index-100:null,ndx:finite(r.ndx)?r.ndx-100:null,spx:finite(r.spx)?r.spx-100:null};
@@ -65,7 +69,7 @@ export function reviewTrade(trade,market,asOf){
  * silently presents a shorter interval as full requested-period performance.
  */
 export function periodSummary(rows,selectedDate){
- const base=rows.find(r=>finite(r.total)&&r.total>0&&r.index===100);
+ const base=rows.find(r=>r.date<=selectedDate&&finite(r.total)&&r.total>0&&r.index===100);
  const row=rows.find(r=>r.date===selectedDate);
  const elapsed=rows.filter(r=>r.date<=selectedDate);
  const validDays=elapsed.filter(r=>finite(r.total)).length;

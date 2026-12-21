@@ -41,6 +41,16 @@ test('date and trend controls use authenticated ledger, not current prices or hi
  assert.doesNotMatch(p,/id="assetWeightMode"|id="visualMarketHeat"/);
  assert.match(h,/historicalSnapshot\(data,asOf,historyMarket/);
  assert.match(h,/prices:snapshot.prices,fx:snapshot.fx/);
- assert.match(h,/if\(gen!==historyGeneration\|\|owner!==displayedCloudLedgerOwnerId\)return/);
+ assert.match(h,/if\(gen!==historyGeneration\|\|owner!==displayedCloudLedgerOwnerId\|\|ledger!==data\|\|date!==\$\('asOfDate'\)\.value\|\|!historyReady\(\)\)return/);
  assert.doesNotMatch(h,/id="portfolioWatchSymbols"|id="portfolioPastSymbols"/);
+});
+test('observation dates respect the inclusive seven day cutoff and never backfill from the future',()=>{
+ const prices=indexRows(['TSLA','NDX','USDKRW'].flatMap(ticker=>['2026-11-20','2026-11-29'].map(date=>({ticker,date,close:100}))));
+ const rows=portfolioHistory(data,'2026-11-27','2026-11-29',prices);
+ assert.deepEqual(rows[0].observed,{prices:{TSLA:'2026-11-20'},fx:'2026-11-20',ndx:'2026-11-20',spx:null});
+ assert.deepEqual(rows[1].observed,{prices:{},fx:null,ndx:null,spx:null});
+ assert.equal(rows[1].total,null);
+ assert.ok(rows[2].total>0);
+ assert.equal(rows[2].index,null);
+ assert.equal(rows[2].mdd,null);
 });

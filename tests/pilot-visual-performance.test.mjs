@@ -56,3 +56,21 @@ test('mixed price display does not alter USD quote or KRW valuation basis',()=>{
  const market=indexRows([{ticker:'TSLA',date:'2026-01-01',close:100,as_traded_close:200},{ticker:'USDKRW',date:'2026-01-01',close:1300}]);
  assert.equal(quotedPrice(market,'TSLA','2026-01-01','USD'),200);assert.equal(quotedPrice(market,'TSLA','2026-01-01','KRW'),260000);assert.equal(quotedPrice(market,'TSLA','2026-01-01','KRW',150),195000);assert.equal(quotedPrice(market,'TSLA','2026-02-01','USD'),null);
 });
+
+test('selection before first complete value exposes no later capital or stock baseline',()=>{
+ const rows=[{date:'2026-01-01',total:null,index:null},{date:'2026-01-02',total:500,index:100}];
+ const market=indexRows(rows.map(({date})=>({ticker:'ABC',date,close:20})));
+ const summary=periodSummary(rows,rows[0].date);
+ assert.equal(summary.baseDate,null);
+ assert.equal(comparisonRows(rows,market,['ABC'],'USD',summary.baseDate)[1]['stock:ABC'],null);
+ assert.equal(priceChange(market,'ABC',rows[1].date,rows[0].date),null);
+});
+test('a missing index cannot conceal a later independent asset, stock or benchmark gap',()=>{
+ const rows=Array.from({length:6},(_,i)=>({date:'2026-01-0'+(i+1),total:i===3?null:10,index:i?null:100,ndx:i===2?null:100,'stock:A':i===4?null:20}));
+ for(const mode of ['week','month']){
+  const assets=sampleTimeline(rows,mode);
+  assert.ok(assets.includes(rows[3]));
+  const values=sampleTimeline(rows,mode,['ndx','stock:A']);
+  assert.ok(values.includes(rows[1])&&values.includes(rows[2])&&values.includes(rows[4]));
+ }
+});

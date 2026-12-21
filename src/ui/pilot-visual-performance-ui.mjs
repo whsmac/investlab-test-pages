@@ -38,10 +38,11 @@ function plot(root,rows,series,{stack=false,percent=false,selected,keys=[],pick,
    else g.append(svg('polygon',{points:[...upper,...lower.reverse()].map(p=>p.join(',')).join(' '),fill:series[j].color,opacity:.83}));
   }}
   if(!percent)for(const run of segments){g.append(svg('path',{d:run.map((r,i)=>(i?'L':'M')+x(r.date)+' '+y(r.total)).join(' '),fill:'none',stroke:'#e9e5ff','stroke-width':2.5}));}
- }else for(const s of series){let path='',open=false;const valid=rows.filter(r=>finite(r[s.key]));
-  for(const r of rows){if(!finite(r[s.key])){open=false;continue;}path+=(open?'L':'M')+x(r.date)+' '+y(r[s.key])+' ';open=true;}
+ }else for(const s of series){let path='',open=false;
+  for(const [i,r] of rows.entries()){if(!finite(r[s.key])){open=false;continue;}
+   if(!open&&!finite(rows[i+1]?.[s.key]))g.append(svg('circle',{cx:x(r.date),cy:y(r[s.key]),r:3.5,fill:s.color}));
+   path+=(open?'L':'M')+x(r.date)+' '+y(r[s.key])+' ';open=true;}
   g.append(svg('path',{d:path,fill:'none',stroke:s.color,'stroke-width':s.key==='portfolio'?3:2,'stroke-dasharray':s.dash||''}));
-  if(valid.length===1)g.append(svg('circle',{cx:x(valid[0].date),cy:y(valid[0][s.key]),r:3.5,fill:s.color}));
  }
  for(const m of markers){if(m.date<rows[0].date||m.date>rows.at(-1).date||!finite(m.value))continue;const dot=svg('circle',{cx:x(m.date),cy:y(m.value),r:4.5,fill:m.type==='BUY'?'#6ee7b7':'#ff8eaa',stroke:'#121b2d','stroke-width':1.5});dot.append(svg('title',{},m.date+' '+m.symbol+' '+(m.type==='BUY'?'매수':'매도')));g.append(dot);}
  if(selected&&selected>=rows[0].date&&selected<=rows.at(-1).date)g.append(svg('line',{x1:x(selected),x2:x(selected),y1:T,y2:H-B,stroke:'#f2eaff','stroke-width':1.5,'stroke-dasharray':'4 4',class:'visual-cursor'}));
@@ -72,6 +73,11 @@ function draw(){
  metricGrid(hero,[['성과 기준 자산 · '+(base?.date||'—'),money(base?.total,currency),null],['선택일 자산 · '+row.date,money(row.total,currency),null],['자산 증감',money(summary.assetChange,currency),summary.assetChange],['순외부유입',money(summary.netFlow,currency),null],['투자손익 (입출금 제외)',money(summary.investmentGain,currency),summary.investmentGain]]);
  metricGrid($('performanceMetrics'),[['입출금 조정 수익률',pct(summary.returnPct),summary.returnPct],['NASDAQ 100 대비',pp(summary.ndxExcess),summary.ndxExcess],['S&P 500 대비',pp(summary.spxExcess),summary.spxExcess]]);
  $('comparisonCurrencyNote').textContent='내 운용성과는 입출금 조정 · 지수와 종목은 '+currency+' 기준 가격 변화율 · 상세 종가 '+priceCurrency+' · 최대 5종목 추가';
+ const observed=row.observed;
+ if(observed){
+  const dates=Object.entries(observed.prices).filter(([,d])=>d!==row.date).map(([name,d])=>name+' '+d);
+  $('visualPeriodSummary').textContent+=' · 관측일 기준 (공표 시각 미확인) · 환율 '+(observed.fx||'미확보')+' · NDX '+(observed.ndx||'미확보')+' · SPX '+(observed.spx||'미확보')+(dates.length?' · 이전 종가 사용 '+dates.join(', '):'');
+ }
  const sampled=sampleTimeline(rows,$('visualGranularity').value),pick=setSelected;
  const tradeMarkers=rows.flatMap(r=>r.trades.map(t=>({...t,date:r.date,value:r.total})));
  plot($('historyAssets'),sampled,series,{stack:true,keys,selected:row.date,pick,markers:tradeMarkers,hover:date=>renderAssetDetail(rows.find(r=>r.date===date)||row,keys,colors,currency)});
@@ -111,8 +117,9 @@ function draw(){
  if(items)for(const t of items){const line=el('div',undefined,'visual-holding');line.append(el('i'));line.firstChild.style.background=colors[t.key];line.append(t.key==='현금'?el('strong',t.key):createTickerChartButton(t.key),el('span',t.key==='현금'?'—':fmt(row.quantities[t.key]||0)+'주'),el('span',money(t.value,currency)),el('span',fmt(t.value/row.total*100,1)+'%'));detail.append(line);}
  const choices=[...$('visualComparePicks').querySelectorAll('input:checked')].map(n=>n.value),baseSeries=[{key:'portfolio',label:'내 운용성과',color:'#a992ff'},{key:'ndx',label:'NASDAQ 100',color:'#70c8ee',dash:'6 3'},{key:'spx',label:'S&P 500',color:'#eac37e',dash:'3 4'}];
  const compareSeries=[...baseSeries.filter(s=>choices.includes(s.key)),...choices.filter(t=>!baseSeries.some(s=>s.key===t)).map((t,i)=>({key:'stock:'+t,label:t,color:pal[(i+3)%pal.length]}))];
- const stocks=choices.filter(t=>!baseSeries.some(s=>s.key===t)),compare=comparisonRows(sampled,market,stocks,currency,summary.baseDate);
- const detailAt=date=>{const selectedRow=rows.find(r=>r.date===date)||row;renderComparisonDetail(comparisonRows([selectedRow],market,stocks,currency,summary.baseDate)[0],compareSeries,market,priceCurrency);};
+ const stocks=choices.filter(t=>!baseSeries.some(s=>s.key===t)),daily=comparisonRows(rows,market,stocks,currency,summary.baseDate);
+ const compare=sampleTimeline(daily,$('visualGranularity').value,compareSeries.map(s=>s.key));
+ const detailAt=date=>renderComparisonDetail(daily.find(r=>r.date===date)||daily[active.index],compareSeries,market,priceCurrency);
  plot($('historyPerformance'),compare,compareSeries,{selected:row.date,pick,hover:detailAt,percentAxis:true});
  detailAt(row.date);
  drawRisk();
