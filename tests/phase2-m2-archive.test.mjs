@@ -1,0 +1,70 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {reviewM2Archive,openM2Archive} from '../src/analysis/phase2-m2-archive.mjs'
+import {mountM2Archive} from '../src/ui/phase2-m2-archive-panel.mjs'
+const csv=(...rows)=>['period_start_date,M2SL,realtime_start_date,realtime_end_date',...rows].join('\r\n')
+const early='2021-01-01,12.0,2021-02-15,2021-03-11'
+const late='2021-01-01,13.0,2021-03-12,'
+const files=[csv(early),csv(early,late)]
+test('no revision metadata before its date, inclusive end and deduplication',()=>{
+ assert.deepEqual(reviewM2Archive(files,'2021-02-14').observed,[])
+ const before=reviewM2Archive(files,'2021-03-11')
+ assert.deepEqual(before.observed,[{month:'2021-01',firstDate:'2021-02-15',asOfDate:'2021-02-15',first:'12.0',asOf:'12.0',versions:1}])
+ const after=reviewM2Archive([...files].reverse(),'2021-03-12')
+ assert.equal(after.observed[0].versions,2)
+ assert.equal(after.observed[0].asOf,'13.0')
+ assert.equal(after.firstAvailableVerified,false)
+ assert.equal(after.modelEligible,false)
+})
+test('gaps, conflicting same start, overlaps, missing tail and invalid month rejected',()=>{
+ for(const row of [late.replace('03-12','03-13'),late.replace('03-12','03-11'),early.replace('12.0','1.0'),early,late.replace('01-01','01-02'),late.replace('13.0','NaN')])
+  assert.throws(()=>reviewM2Archive([csv(early),csv(row)],'2021-03-13'))
+})
+test('invalid cutoff and incomplete export day rejected',()=>{
+ for(const d of ['2026-12-10','2025-02-29','1999-12-31','2021-02-15T12:00:00Z'])assert.throws(()=>reviewM2Archive(files,d))
+})
+test('untrusted bytes and single source blocked',async()=>{
+ await assert.rejects(openM2Archive([new Blob(files)]))
+ await assert.rejects(openM2Archive(files.map(x=>new Blob([x]))))
+})
+test('clearing invalidates a pending file read',async()=>{
+ const nodes=[]
+ const add=(parent,tag,textContent='')=>{
+  const node={tag,textContent,setAttribute(){},replaceChildren(){}}
+  nodes.push(node);return node
+ }
+ mountM2Archive({},add)
+ const input=nodes.find(n=>n.type==='file'),output=nodes.find(n=>n.tag==='p'&&!n.textContent)
+ input.files=files.map(x=>new Blob([x]))
+ const pending=input.onchange()
+ nodes.find(n=>n.tag==='button').onclick()
+ await pending
+ assert.equal(output.textContent,'')
+})
+import {reviewBoardM2} from '../src/analysis/phase2-m2-archive.mjs'
+import {summarizePrivateSourceSnapshots} from '../src/analysis/phase2-private-source-snapshot.mjs'
+function release(date,offset){
+ return {releaseDate:date,sourceUrl:'https://www.federalreserve.gov/releases/h6/'+date.replaceAll('-','')+'/',publishedAt:null,verifiedAvailableAt:null,
+ rows:Array.from({length:17},(_,i)=>[new Date(Date.UTC(2020,i+offset,1)).toISOString().slice(0,7),'1.0'])}
+}
+const packet={format:'INVESTLAB_BOARD_H6_RELEASES_V1',scope:'private-descriptive-only',sourceProvider:'Federal Reserve Board',
+ rightsUrl:'https://www.federalreserve.gov/disclaimer.htm',seriesId:'H6/H6_M2/M2.M',unit:'USD billions',seasonalAdjustment:'SA',
+ sourceTable:'Table 1',datePrecision:'day',historicalPointInTimeEligible:false,modelEligible:false,firstAvailableVerified:false,
+ reviewDate:'2021-08-01',releases:[release('2021-06-22',0),release('2021-07-27',1)]}
+packet.releases[1].rows[0][1]='2.0'
+test('dated Board revision appears only on its own date, no intraday inference',()=>{
+ const old=reviewBoardM2(packet,'2021-07-26'),updated=reviewBoardM2(packet,'2021-07-27')
+ assert.equal(old.observed[1].value,'1.0')
+ assert.equal(updated.observed[1].value,'2.0')
+ assert.equal(updated.comparisons,16);assert.equal(updated.changes,1)
+ assert.equal(updated.firstAvailableVerified,false)
+ assert.equal(reviewBoardM2(packet,'2021-06-21').rows,0)
+})
+test('Board evidence is owner checked and never added to latest-level totals',()=>{
+ const doc={user_id:'test',module:'research_reference',document_key:'board_h6_releases_test',revision:1,payload:packet}
+ const run=d=>summarizePrivateSourceSnapshots([d],{ownerId:'test'})
+ assert.equal(run(doc).storedRows,0)
+ assert.throws(()=>run({...doc,user_id:'other'}))
+ for(const patch of [{modelEligible:true},{seasonalAdjustment:'NSA'},{releases:[...packet.releases].reverse()},{releases:[{...packet.releases[0],sourceUrl:'bad'}]}])
+  assert.throws(()=>run({...doc,payload:{...packet,...patch}}))
+})

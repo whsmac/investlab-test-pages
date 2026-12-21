@@ -1,3 +1,4 @@
+import {mountM2Archive} from './phase2-m2-archive-panel.mjs';
 import {reviewResearchSourceInventory,INVENTORY_AS_OF} from '../analysis/phase2-research-source-inventory.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const period={'all-bounds-cover':'기록 범위 포함','partial-or-mixed':'일부 범위 또는 복수 계열 차이','outside':'기록 범위 밖','no-record':'과거 검사 기록 없음','bounds-cover':'기록 범위 포함','partial-overlap':'일부 범위 겹침'};
@@ -40,3 +41,6 @@ $('riTo').value=INVENTORY_AS_OF;const base=reviewResearchSourceInventory();for(c
 for(const id of ['riFrom','riTo','riFilter','riDomain'])$(id).onchange=render;
 $('riRecent').onclick=()=>{$('riFrom').value='2023-12-15';$('riTo').value=INVENTORY_AS_OF;render();};$('riDefault').onclick=()=>{$('riFrom').value='2000-01-01';$('riTo').value=INVENTORY_AS_OF;render();};render();
 
+const m2Root=document.createElement('div');
+$('riRecoveryRows').after(m2Root);
+mountM2Archive(m2Root,add);

@@ -1,3 +1,4 @@
+import {reviewBoardM2} from './phase2-m2-archive.mjs';
 // Private descriptive-only source snapshot contract. No collection, credentials, storage or model access.
 const FORMAT='INVESTLAB_PRIVATE_SOURCE_SNAPSHOT_V1';
 const M2=['observationMonth','rawValue'];
@@ -122,6 +123,10 @@ export function summarizePrivateSourceSnapshots(documents,{ownerId}={}){
   keys.add(d.document_key);
   // Exclude private reviews after ownership and duplicate checks.
   if(d.document_key.startsWith("statement_review_") && d.payload?.format==="INVESTLAB_PRIVATE_STATEMENT_REVIEW_V1" && d.payload.status==="review_only") continue;
+  if(d.document_key.startsWith("board_h6_releases_") && d.payload?.format==="INVESTLAB_BOARD_H6_RELEASES_V1"){
+   reviewBoardM2(d.payload,d.payload.reviewDate);
+   continue;
+  }
   snapshotCount++;
   for(const row of decode(d.payload)){
    const k=row.series+'|'+row.date;
