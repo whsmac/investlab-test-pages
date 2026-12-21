@@ -1,0 +1,21 @@
+name: Phase2 987-988 MA and compound follow-up
+on:
+  push:
+    branches: ['verify/phase2-residual-987-988-followup-20261222']
+permissions:
+  contents: read
+jobs:
+  observations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-ma-followup-review.test.mjs tests/phase2-event-discovery.test.mjs tests/phase2-compound-events.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-ma-discovery-675.browser.test.mjs

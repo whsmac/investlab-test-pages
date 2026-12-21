@@ -1,3 +1,4 @@
+import {reviewMAFollowup} from '../analysis/phase2-ma-followup-review.mjs';
 import {mountPeakLeverage} from './phase2-peak-leverage-panel.mjs';
 import {mountInstitutionLocalContext} from './phase2-institution-local-context-panel.mjs';
 import {oppositeObservedCases} from '../analysis/phase2-opposite-observed-cases.mjs';
@@ -19,7 +20,7 @@ import {FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movi
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
 import {reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
-import {groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
+import {reviewCompoundIntersection,groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
 import {eventEnvironment} from '../analysis/local-research-bundle.mjs';
 import {eventImportanceEvidence} from '../analysis/phase2-display-range.mjs';
@@ -329,6 +330,70 @@ function renderStructureCoverage(area,structure){
  }
  const v=structure.sequenceCoverage;if(v){const p=append(details,'p','연속 돌파: 2개 이상 이평 계산 가능 '+v.atLeastTwoReady+'관측점 · 전체 선택 이평 계산 가능 '+v.allSelectedReady+'관측점 · 2개 미만 '+v.insufficient+'관측점 · 상향 '+v.up+' / 하향 '+v.down+' 후보. 각 구간 첫 관측점 제외, 같은 날 복수 돌파 포함, 중복·독립성과 예측 성과 미검증.');p.dataset.sequenceCoverage=String(v.atLeastTwoReady);}
 }
+function renderCompoundIntersection(area,rows,compound,chosen,to,direction){
+ const panel=append(area,'details','');
+ panel.dataset.compoundIntersection=compound.ticker;
+ append(panel,'summary',indexLabel(compound.ticker)+' · 선택한 조건을 모두 충족한 사례');
+ const required=[...chosen];
+ if(required.length<2){append(panel,'p','복합 연구 조건을 두 가지 이상 선택하세요.');return;}
+ const names=new Map([...$('edCompoundControls').querySelectorAll('input')].map(x=>[x.value,x.closest('label').textContent.trim()]));
+ append(panel,'p','위에서 선택한 '+required.length+'개 조건을 같은 방향으로 모두 충족해야 합니다. 기존 시간 묶음마다 각 조건의 첫 확인일을 사용합니다. 월봉은 다음 달 관측으로 확인한 날을 사용합니다.');
+ const select=append(append(panel,'label','다른 조건보다 먼저 나타날 조건 '),'select','');
+ append(select,'option','순서 무관').value='';
+ for(const k of required)append(select,'option',names.get(k)).value=k;
+ const horizon=append(append(panel,'label','전체 충족 후 관측 '),'select','');
+ for(const n of FOLLOW_WINDOWS)append(horizon,'option',n+'일').value=n;
+ horizon.value='20';
+ const status=append(panel,'p','');status.setAttribute('role','status');
+ const wrap=append(panel,'div','');wrap.style.cssText='overflow:auto;max-width:100%;max-height:28rem';
+ const table=append(wrap,'table',''),head=append(append(table,'thead',''),'tr',''),body=append(table,'tbody','');
+ for(const title of ['방향',...required.map(k=>names.get(k)),'전체 충족일','후속 종료일','수익률 %','최대 낙폭 %'])append(head,'th',title);
+ function draw(){
+  body.replaceChildren();
+  const result=reviewCompoundIntersection(rows,compound,{required,prior:select.value||null,to,direction});
+  let missing=0;
+  for(const c of result.cases){
+   const f=c.follow.find(x=>x.sessions===Number(horizon.value));
+   if(f.status!=='observed')missing++;
+   tr(body,[directionLabel(c.direction),...required.map(k=>c.first[k]),c.confirmed,f.date??'관측 부족',fmt(f.returnPct),fmt(f.maxDrawdownPct)]);
+  }
+  status.textContent='전체 충족 '+result.cases.length+'건 · 후속 관측 부족 '+missing+'건 · 조건 미충족 '+result.incomplete+'건 · 선행 순서 불일치 '+result.wrongOrder+'건';
+ }
+ select.onchange=horizon.onchange=draw;
+ panel.ontoggle=()=>{if(panel.open)draw();};
+ append(panel,'p','순서를 지정하면 같은 날 시작한 조건은 선행으로 보지 않습니다. 일반 후보 목록과 별도로 전체 충족일 종가부터 계산합니다. 원인과 예측력은 미확정입니다.');
+}
+
+function renderMADirectionReview(area,rows,ma,opts){
+ const panel=append(area,'details','');
+ panel.dataset.maFollowup=opts.ticker;
+ append(panel,'summary',indexLabel(opts.ticker)+' · 돌파 후 실제 흐름과 직전 5일 방향 비교');
+ append(panel,'p','돌파일을 첫날로 셉니다. 유지 확인일 종가부터 이후 변화를 계산하며 확인 전의 상승과 하락은 성과에 넣지 않습니다.');
+ const select=(title,values,initial)=>{
+  const label=append(panel,'label',title),el=append(label,'select','');
+  for(const n of values)append(el,'option',n+'일').value=String(n);
+  el.value=String(initial);return el;
+ };
+ const confirm=select('유지 확인 ',[1,3,5],1),after=select('확인 후 관측 ',FOLLOW_WINDOWS,20);
+ append(panel,'p','같은 날의 돌파 방향과 직전 5관측일 종가 변화 방향을 각각 실제 결과와 비교합니다. 보합은 보합만 일치합니다. 차이는 돌파 방향 일치율에서 직전 방향 일치율을 뺀 값입니다.');
+ const wrap=append(panel,'div','');wrap.style.cssText='overflow:auto;max-width:100%';
+ const table=append(wrap,'table',''),head=append(append(table,'thead',''),'tr',''),body=append(table,'tbody','');
+ for(const name of ['이평','후보','확인 대기','유지 실패','관측 부족','중복 제외','비교 수','상승/보합/하락','수익률 중앙값 %','최대 낙폭 중앙값 %','돌파 일치','직전 일치','차이 %p'])append(head,'th',name);
+ const draw=()=>{
+  body.replaceChildren();
+  const settings={...opts,confirmation:Number(confirm.value),horizon:Number(after.value)};
+  for(const g of reviewMAFollowup(rows,ma.events,settings)){
+   tr(body,[g.period+'일',g.candidates,g.unconfirmed,g.failed,g.missing,g.overlap,g.observed,
+    g.observed?[g.up,g.flat,g.down].join('/'):'—',fmt(g.returnPct),fmt(g.drawdownPct),
+    g.observed?g.both+g.maOnly:'—',g.observed?g.both+g.priceOnly:'—',fmt(g.differencePP)]);
+   body.lastElementChild.dataset.maReviewPeriod=g.period;
+  }
+ };
+ confirm.onchange=after.onchange=draw;
+ panel.ontoggle=()=>{if(panel.open&&!body.childElementCount)draw();};
+ append(panel,'p','같은 이평 기간 안에서 후속 수익률 구간이 겹치면 먼저 확인된 사례만 셉니다. 기간 간 중복이 가능하며 표본이 작으면 해석에 주의하세요. 예측력과 인과관계는 미확정입니다.');
+}
+
 function renderMAConfirmation(area,ma,{from,to,periods,direction}){
  const details=append(area,'details','');append(details,'summary','일봉 이동평균선 돌파 강도·유지 관측');
  append(details,'p','최초 돌파일의 절대 이격률 중앙값과 1·3·5·10·20·60관측점 유지 통계 (최초 포함). 각 기간 전체 관측이 있는 후보만 유지/실패로 판정합니다. 결측/종료로 전체 관측이 없으면 미확인입니다. 사건 탐색기간 및 방향 조건 기준이며 최적 강도·확률·경보 검증이 아닙니다. 계산 가능 관측은 방향에 관계없이 연속 두 관측점의 이평 계산이 가능한 수이며, 자료 부족과 교차 0건을 구분합니다. 연속 유지 종료는 최초 동일/반대편 관측으로 확인하며, 결측·입력 종료 시에는 유지한 최소 관측점만 알려 줍니다. 종료 확인 사례의 중앙값은 전체 지속기간 추정치가 아닙니다.');
@@ -374,7 +439,7 @@ function render(){
       result.dataset.newHits=String(v.newHitCount);result.dataset.priorOnly=String(v.priorOnlyCandidates.length);result.dataset.listMatches=String(matches.size);renderList();
      }catch(e){replayNewByTicker.delete(ticker);delete result.dataset.newHits;delete result.dataset.priorOnly;delete result.dataset.listMatches;result.textContent='비교 보류: '+e.message;renderList();}
     };}
-  }if(structure)renderStructureCoverage(area,structure);if(structureSelected)renderMAOutcomes(area,structure,ticker);if(ma&&!compoundSelected)renderMAConfirmation(area,ma,{from:start,to,periods,direction:dir});const root=document.createElement('div');area.append(root);chartRoot.append(area);
+  }if(compound)renderCompoundIntersection(area,rows,compound,chosen,to,dir);if(structure)renderStructureCoverage(area,structure);if(structureSelected)renderMAOutcomes(area,structure,ticker);if(ma&&!compoundSelected){const opts={ticker,from:start,to,periods,direction:dir};renderMAConfirmation(area,ma,opts);renderMADirectionReview(area,rows,ma,opts);}const root=document.createElement('div');area.append(root);chartRoot.append(area);
   // Display-only full available date series, computed once per research condition. Preserve gap separators.
   const priceRows=displayEventMovingAverages(rows,periods);
   const byDay=new Map();for(const e of items)for(const d of e.kind==='compound'?e.signalDates:[e.date]){if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(e);}
