@@ -83,10 +83,14 @@ function decode(p){
 /** Accept only already owner-scoped rows. A DB policy/session must enforce ownership; this is a second check. */
 export function summarizePrivateSourceSnapshots(documents,{ownerId}={}){
  req(typeof ownerId==='string'&&ownerId.length>0&&Array.isArray(documents),'owner scope required');
+ let snapshotCount=0;
  const keys=new Set(),observations=new Map(),treasuryObservations=new Map(),series={};
  for(const d of documents){
   req(d?.user_id===ownerId&&d.module==='research_reference'&&d.revision===1&&typeof d.document_key==='string'&&d.document_key.trim()&&!keys.has(d.document_key),'owner/module/revision/key mismatch');
   keys.add(d.document_key);
+  // Exclude private reviews after ownership and duplicate checks.
+  if(d.document_key.startsWith("statement_review_") && d.payload?.format==="INVESTLAB_PRIVATE_STATEMENT_REVIEW_V1" && d.payload.status==="review_only") continue;
+  snapshotCount++;
   for(const row of decode(d.payload)){
    const k=row.series+'|'+row.date;
    const s=series[row.series]??={storedRows:0,first:row.date,last:row.date};
@@ -117,5 +121,5 @@ export function summarizePrivateSourceSnapshots(documents,{ownerId}={}){
   const s=series[k.split('|')[0]];s.uniqueObservations=(s.uniqueObservations??0)+1;
   s.conflictingObservations=(s.conflictingObservations??0)+([...terms.values()].some(v=>v.size>1)?1:0);
  }
- return {documents:keys.size,storedRows:Object.values(series).reduce((n,s)=>n+s.storedRows,0),series,descriptiveOnly:true,historicalPointInTimeEligible:false,modelEligible:false,rawValuesIncluded:false};
+ return {documents:snapshotCount,storedRows:Object.values(series).reduce((n,s)=>n+s.storedRows,0),series,descriptiveOnly:true,historicalPointInTimeEligible:false,modelEligible:false,rawValuesIncluded:false};
 }

@@ -60,3 +60,10 @@ test('historical Treasury source contract preserves missing and absent maturitie
  const changed=structuredClone(full);changed.rows[0][4]='1.01';assert.equal(run(doc(p),doc(changed,'x')).series.TREASURY_NOMINAL.conflictingObservations,1);
  for(const patch of [{missingPolicy:undefined},{partitionFirst:'2020-01-01'},{sourceHeader:['wrong',...terms]},{selectedRowCount:0}])assert.throws(()=>run(doc({...p,...patch})));
 });
+test('private statement review excluded after owner and duplicate checks',()=>{
+ const review=doc({format:'INVESTLAB_PRIVATE_STATEMENT_REVIEW_V1',status:'review_only',rows:[{private:true}]},'statement_review_fixture')
+ assert.deepEqual(run(review,doc(m2)),run(doc(m2)))
+ assert.throws(()=>run({...review,user_id:'other'}))
+ assert.throws(()=>run(review,review))
+ assert.throws(()=>run({...review,document_key:'unknown'}))
+})
