@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "6039ceb8a03efff75805f235c3ab84f3e39be798",
+  "verifiedDevHead": "b6fa76ddd453ca6d9722c6cd7cfbd2cfde13305d",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7786,6 +7786,52 @@
       "remaining": [
         "공식 거래일·기관 목표 및 실적·인과 검증, 운영수용 별도"
       ]
+    },
+    {
+      "id": "23-40",
+      "stage": "D4",
+      "original": "NDX·SPX의 변동성 차이를 고려한 개별 선정 기준",
+      "scope": "지수별 초기 선별 기준과 기간별 변동성·양방향 선정 건수·공통 기준 비교. 최근 3년 및 직전 3년 실제 종가 이력 대조.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "209200665f03ddbd145bb18f1c574a65eda4de2f"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "4a6ca1d2df08bc676e52bad3ed715fb3a8f4faaf"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "357efb30ced0c3668d7b8488550a0d56c7980f4a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "8bf7f2cda76f9fc3d89f7e1cfe5171024aedffa8"
+        },
+        {
+          "path": "scripts/review-index-thresholds.mjs",
+          "blob": "210c77b9e5d5485a6042a2b520a818d7c9366f88"
+        },
+        {
+          "path": "docs/phase2/research/residual-975-976-index-thresholds-evidence-20261222.md",
+          "blob": "f9022c55ac0cb79bfdacc84a7db2df8333518430"
+        }
+      ],
+      "ci": {
+        "runId": 50919631119,
+        "jobId": 157184798628,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Index discovery unit suite and targeted Chromium 609, 818 passed."
+      },
+      "remaining": [
+        "공식 달력·최초 가용시점, 최적화·예측 성능·운영 인수 별도"
+      ]
     }
   ],
   "pending": [
@@ -7818,11 +7864,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 171,
+    "developmentCompletionVerified": 172,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 171,
-      "B": 143,
+      "A": 172,
+      "B": 142,
       "C": 173,
       "D": 48
     }

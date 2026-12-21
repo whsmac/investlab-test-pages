@@ -717,6 +717,12 @@ test('755 selected event automatically finds local contrasting observed paths an
  await p.locator('#edThreshold').selectOption('initial-index-window');assert.equal(await p.locator('#edIndividualThresholds').isVisible(),false);
  assert.match(await ndx.innerText(),/1 관측일 ±3%.*3 관측일 ±4%.*5 관측일 ±5%.*10 관측일 ±7%.*20 관측일 ±10%.*초기 제안값.*최적화·예측 검증 전/);
  assert.match(await spx.innerText(),/1 관측일 ±2%.*3 관측일 ±3%.*5 관측일 ±4%.*10 관측일 ±6%.*20 관측일 ±8%/);
+ for(const [symbol,limit] of [['NDX','±3%'],['SPX','±2%']]){
+  const study=p.locator('[data-threshold-study="'+symbol+'"]');
+  await study.locator('summary').click();
+  assert.equal(await study.locator('tbody tr').count(),5);
+  assert.equal(await study.locator('tbody tr').first().locator('td').nth(3).innerText(),limit);
+ }
  const counts=async()=>[await ndx.getAttribute('data-hit-count'),await spx.getAttribute('data-hit-count')];
  const expected=(thresholds,windows)=>rows.reduce((total,r,i)=>total+windows.filter(w=>i>=w&&Math.abs(100*(r.close/rows[i-w].close-1))+1e-9>=thresholds[w]).length,0);
  const n={1:3,3:4,5:5,10:7,20:10},s={1:2,3:3,5:4,10:6,20:8};

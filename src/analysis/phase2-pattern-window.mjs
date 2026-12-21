@@ -107,7 +107,26 @@ function patternContextSnapshots(packet,ticker,roles){
  });
  return snapshots;
 }
- const compareContext=(a,b)=>({from:a.role,to:b.role,indicators:a.indicators.map((x,i)=>{const y=b.indicators[i],known=x.value!==null&&y.value!==null&&x.sourceId===y.sourceId&&x.unit===y.unit;return {id:x.id,domainId:x.domainId,label:x.label,from:x.value,to:y.value,change:known&&Number.isFinite(y.value-x.value)?y.value-x.value:null,unit:known?x.unit:null};})});
+// Reusing one observation at several checkpoints does not establish a new move.
+function compareContext(a,b){
+ const other=new Map(b.indicators.map(v=>[v.id,v]));
+ const indicators=a.indicators.map(x=>{
+  const y=other.get(x.id);
+  let basis;
+  if(x.value===null||y.value===null)basis='missing';
+  else if(x.sourceId!==y.sourceId||x.unit!==y.unit)basis='incompatible';
+  else if(y.observationDate>x.observationDate)basis='new-observation';
+  else if(y.observationDate<x.observationDate)basis='older-observation';
+  else if(y.versionId!==x.versionId)basis='revision';
+  else if(y.value!==x.value||y.evidenceRef!==x.evidenceRef)basis='conflict';
+  else basis='reused';
+  const delta=y.value-x.value;
+  const change=basis==='new-observation'&&Number.isFinite(delta)?delta:null;
+  const revision=basis==='revision'&&Number.isFinite(delta)?delta:null;
+  return {id:x.id,domainId:x.domainId,label:x.label,from:x.value,to:y.value,basis,change,revision,unit:x.unit===y.unit?x.unit:null};
+ });
+ return {from:a.role,to:b.role,indicators};
+}
 
  // Link only dated contextual evidence to an observed episode; do not infer a cause.
 export function reviewPatternEpisodeContext(packet,baseline,prices,{ticker,priceBasis,source,asOf,episodeIndex=0,consent=false}={}){

@@ -134,3 +134,17 @@ test('flat outcomes are distinct from losses and incomplete observations',()=>{
  const step=reviewOutcomeRepeat(r,revealPatternOutcome(rows,r)).steps[0];
  assert.deepEqual([step.same,step.value,step.medianPct,step.drawdown],[1,0,0,0]);
 });
+test('same observation is not a new move, revision appears only after availability',()=>{
+ const {packet,result}=contextFixture();
+ const compare=()=>reviewPatternContext(packet,result,contextOpt).comparisons[0].indicators.find(i=>i.id==='I10');
+ const first=packet.risk.records[0];
+ packet.risk.records=[first];
+ assert.equal(compare().basis,'reused');assert.equal(compare().change,null);
+ packet.risk.records.push({...first,versionId:'v2',evidenceRef:'revision',value:17,publishedAt:'2024-01-08T12:00:00Z',availableAt:'2024-01-10T00:00:01Z'});
+ assert.equal(compare().basis,'reused');
+ packet.risk.records[1].availableAt='2024-01-10T00:00:00Z';
+ const revised=compare();
+ assert.equal(revised.basis,'revision');assert.equal(revised.change,null);assert.equal(revised.revision,7);
+ packet.risk.records[1].firstAvailableVerified=false;
+ assert.equal(compare().basis,'reused');
+});
