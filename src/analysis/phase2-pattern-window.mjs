@@ -76,7 +76,7 @@ export function reviewPatternCalendar(rows,{ticker,start,end,searchFrom}={}){
  const past=history.filter(r=>r.date>=searchFrom&&r.date<start),ref=classify(past,searchFrom,start),cur=classify(history.filter(r=>r.date>=searchFrom),start,end);
  const ordinary=ref.a.filter(x=>!x.flags.length),stats=a=>({count:a.length,meanPct:calendarMean(a.map(x=>x.returnPct)),medianPct:calendarMedian(a.map(x=>x.returnPct)),upCount:a.filter(x=>x.returnPct>0).length});
  const base=stats(ordinary);
- return {ticker,start,end,searchFrom,referenceEnd:past.at(-1)?.date??null,referenceCount:ref.a.length,referenceExcluded:ref.excluded,currentCount:cur.a.length,currentExcluded:cur.excluded,ordinary:base,groups:groups.map(([id,label])=>{const s=stats(ref.a.filter(x=>x.flags.includes(id))),c=stats(cur.a.filter(x=>x.flags.includes(id)));return {id,label,reference:s,current:c,medianDifferencePctPoints:s.count>=10&&base.count>=10?s.medianPct-base.medianPct:null};}),currentBoundaries:cur.a.filter(x=>x.flags.length),overlappingGroups:true,calendarVerified:false,firstAvailableVerified:false,institutionalIntentVerified:false,causality:null,modelEligible:false};
+ return {ticker,start,end,searchFrom,periods:completedPeriods(history.filter(r=>r.date>=searchFrom)),referenceEnd:past.at(-1)?.date??null,referenceCount:ref.a.length,referenceExcluded:ref.excluded,currentCount:cur.a.length,currentExcluded:cur.excluded,ordinary:base,groups:groups.map(([id,label])=>{const s=stats(ref.a.filter(x=>x.flags.includes(id))),c=stats(cur.a.filter(x=>x.flags.includes(id)));return {id,label,reference:s,current:c,medianDifferencePctPoints:s.count>=10&&base.count>=10?s.medianPct-base.medianPct:null};}),currentBoundaries:cur.a.filter(x=>x.flags.length),overlappingGroups:true,calendarVerified:false,firstAvailableVerified:false,institutionalIntentVerified:false,causality:null,modelEligible:false};
 }
 
 // Residual 90: contextual evidence linked to one selected historical match and current window.
@@ -119,4 +119,51 @@ export function reviewPatternEpisodeContext(packet,baseline,prices,{ticker,price
  req(roles.every(([,date])=>calendarDay(date)&&date<=asOf),'관측 기준일 초과');
  const snapshots=patternContextSnapshots(packet,ticker,roles),first=snapshots[0];
  return {ticker,asOf,episodeIndex,episode:e,snapshots,comparisons:snapshots.slice(1).map(s=>compareContext(first,s)),sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false,alertEnabled:false};
+}
+
+// Closing-to-closing periods require the preceding close and a subsequent
+// observation in the next period. A missing boundary never becomes a flat return.
+function completedPeriods(rows){
+ return [['월',7],['분기',0],['연',4]].map(([label,size])=>{
+  const key=d=>size?d.slice(0,size):d.slice(0,4)+' Q'+Math.ceil(Number(d.slice(5,7))/3);
+  const periods=[];
+  let first=0,broken=false;
+  for(let i=1;i<rows.length;i++){
+   const prior=rows[i-1],next=rows[i],gap=gapDays(prior.date,next.date)>7;
+   if(key(prior.date)===key(next.date)){broken||=gap;continue;}
+   if(first>0&&!broken&&!gap){
+    const base=rows[first-1],returnPct=100*(prior.close/base.close-1);
+    if(Number.isFinite(returnPct))periods.push({period:key(prior.date),base:base.date,end:prior.date,confirmed:next.date,returnPct});
+   }
+   first=i;broken=gap;
+  }
+  return {label,periods,medianPct:calendarMedian(periods.map(p=>p.returnPct)),upCount:periods.filter(p=>p.returnPct>0).length};
+ });
+}
+
+// Require an already selected, disjoint past sample. Called only on explicit reveal.
+export function reviewOutcomeRepeat(result,actual){
+ if(!actual||!result?.matches?.length)return null;
+ const n=result.horizon;
+ req(Number.isInteger(n)&&n>0&&actual.length===n+1&&actual[0].date===result.queryEnd&&actual[0].actual===0,'후속 경로 기준 오류');
+ let finish='';
+ const matches=[...result.matches].sort((a,b)=>a.start.localeCompare(b.start));
+ for(const m of matches){
+  req(m.start>finish&&m.start<=m.end&&m.end<m.outcomeEnd&&m.outcomeEnd<result.queryStart&&m.futurePathPct.length===n&&m.futurePathPct.every(Number.isFinite),'사례 기간 중복 또는 미완료');
+  finish=m.outcomeEnd;
+ }
+ let peak=100,drawdown=0;
+ const steps=[];
+ for(let i=1;i<=n;i++){
+  const {date,actual:value}=actual[i],gap=gapDays(actual[i-1].date,date);
+  req(calendarDay(date)&&gap>0&&gap<=7&&Number.isFinite(value)&&value> -100,'후속 관측 공백');
+  peak=Math.max(peak,100+value);
+  drawdown=Math.min(drawdown,100*((100+value)/peak-1));
+  if(i!==n&&![1,3,5,10,20,40,60].includes(i))continue;
+  const past=matches.map(m=>m.futurePathPct[i-1]);
+  const same=past.filter(v=>Math.sign(v)===Math.sign(value)).length;
+  const medianPct=past.length>=3?calendarMedian(past):null;
+  steps.push({offset:i,date,value,drawdown,same,medianPct,difference:medianPct===null?null:value-medianPct});
+ }
+ return {count:matches.length,steps,descriptiveOnly:true,modelEligible:false};
 }

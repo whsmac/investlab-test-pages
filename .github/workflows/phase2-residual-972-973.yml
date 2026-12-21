@@ -1,0 +1,21 @@
+name: Phase2 972-973 pattern review
+on:
+  push:
+    branches: ['verify/phase2-residual-972-973-pattern-20261222']
+permissions:
+  contents: read
+jobs:
+  pattern:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-pattern-window.test.mjs tests/technical-patterns.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern='research page loads public fixture' tests/pattern-research.browser.test.mjs

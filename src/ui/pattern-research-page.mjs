@@ -13,7 +13,7 @@ import {setDerivativeQueryEnd} from './phase2-derivative-evidence-panel.mjs';
 import {drawPatternRangeEditor,updatePatternRangeEvents} from './phase2-pattern-range-editor.mjs';
 import {summarizePatternFollowup} from '../analysis/phase2-pattern-followup.mjs';
 import {freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
-import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,patternWindow,patternWindowByDates,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
+import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,reviewOutcomeRepeat,patternWindow,patternWindowByDates,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
 import {initIndexForwardPanel} from './index-forward-panel.mjs';
 import {renderIndexConfluence,refreshIndexConfluenceEvents} from './index-confluence-panel.mjs';
 import {isPredictionTicker} from '../analysis/prediction-scope.mjs';
@@ -145,6 +145,18 @@ function renderFormation(s,sym){
  const t=add(root,'table'),h=add(add(t,'thead'),'tr'),b=add(t,'tbody');
  for(const x of ['구분','이전 관측 수','중앙값 %','평균 %','상승 수','일반 대비 %p','선택 구간 관측 수'])add(h,'th',x);
  for(const g of r.groups){const row=add(b,'tr');for(const x of [g.label,g.reference.count,fmt(g.reference.medianPct,3),fmt(g.reference.meanPct,3),g.reference.upCount,fmt(g.medianDifferencePctPoints,3),g.current.count])add(row,'td',String(x));}
+ add(root,'h3','완료된 월·분기·연 수익률');
+ add(root,'p','검색 시작일부터 선택 종료일까지 직전 기간의 마지막 종가와 비교합니다. 다음 기간 관측으로 끝이 확인된 구간만 포함하며 7일 초과 공백은 제외합니다.');
+ for(const group of r.periods){
+  const details=add(root,'details'),n=group.periods.length;
+  add(details,'summary',group.label+' 단위 · '+n+'개 · 상승 '+group.upCount+'개'+(n?' · 중앙값 '+fmt(group.medianPct,2)+'%':''));
+  if(!n)continue;
+  const table=add(details,'table'),header=add(add(table,'thead'),'tr'),body=add(table,'tbody');
+  for(const label of ['기간','기준 종가일','마지막 종가일','확인일','수익률 %'])add(header,'th',label);
+  for(const p of [...group.periods].reverse()){
+   const row=add(body,'tr');for(const value of [p.period,p.base,p.end,p.confirmed,fmt(p.returnPct,2)])add(row,'td',String(value));
+  }
+ }
  add(root,'p','선택 구간 경계 관측: '+(r.currentBoundaries.map(x=>x.date+' '+x.flags.map(k=>r.groups.find(g=>g.id===k).label).join('/')+' '+fmt(x.returnPct,2)+'%').join(' · ')||'없음/미확인'));
  add(root,'p','일반 대비 차이는 양쪽 관측 10개 이상일 때만 표시 · 인과·예측 성능 미검증');
  }catch(e){$('pfStatus').textContent='연구 보류: '+e.message;}
@@ -201,7 +213,7 @@ $('advancedFactorRun').onclick=()=>{clearAdvancedFactors();try{
  const p=document.createElement('p');p.textContent=r.statistics?'과거 사례 중앙 수익률 '+fmt(r.statistics.medianReturnPct)+'% · 실제 미래 확률 아님':'최소 3개 표본 부족 · 집계 보류';root.append(p);
  }catch(e){$('advancedFactorStatus').textContent='검색 보류: '+e.message;}};
 
-const clear=(preserveRange=false)=>{setResearchComposeSelection('09',null);clearAdvancedFactors(preserveRange);refreshReopen();clearExpandedPatternMaps();technicalController=null;linkedDisplayEvents=[];clearContext(preserveRange);setFormationEvidenceContext(null,null);$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;clearFollowupChart('actualOutcomeChart');$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
+const clear=(preserveRange=false)=>{setResearchComposeSelection('09',null);clearAdvancedFactors(preserveRange);refreshReopen();clearExpandedPatternMaps();technicalController=null;linkedDisplayEvents=[];clearContext(preserveRange);setFormationEvidenceContext(null,null);$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;clearFollowupChart('actualOutcomeChart');$('outcomeRepeat').replaceChildren();$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
 const add=(label,value)=>{const div=document.createElement('div');div.className='metric';const s=document.createElement('span'),b=document.createElement('strong');s.textContent=label;b.textContent=value;div.append(s,b);$('metrics').append(div);};
 function caseButton(root,c){const b=document.createElement('button');b.type='button';b.dataset.detailCase=c.id;b.setAttribute('aria-pressed','false');b.style.borderLeft='4px solid '+c.color;const a=document.createElement('strong'),s=document.createElement('small');a.textContent=c.id+' · '+c.queryStart+' ~ '+c.queryEnd;s.textContent='↔ '+c.start+' ~ '+c.end+' · 거리 '+fmt(c.distancePct,2);b.append(a,s);b.onclick=()=>selectCase(c.id,true);root.append(b);}
 $('file').addEventListener('change',async()=>{const token=++generation;data=null;dataOrigin=null;refreshReopen();syncRange(null);clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';try{const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');const next=validateResearchDataset(JSON.parse(await file.text()),{maxRows:12000});if(token!==generation)return;data=next;dataOrigin='local';resetRange();sourceText();$('analyze').disabled=false;charts();refreshReopen();}catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}});
@@ -246,7 +258,21 @@ $('nextWindow').onclick=()=>moveRange(Math.min(series().rows.length-1,range.endI
 $('latestWindow').onclick=()=>moveRange(series().rows.length-1,true);
 $('selectAllCases').onclick=()=>setSelection(true);$('clearAllCases').onclick=()=>setSelection(false);
 $('partialResearch').ontoggle=()=>{if($('partialResearch').open)renderParts();};
-$('revealOutcome').onclick=()=>{clearFollowupChart('actualOutcomeChart');try{const a=revealPatternOutcome(series().rows,full);if(!a){$('outcomeStatus').textContent='이후 분석기간 전체 관측자료 미확보';return;}const summary=full.future??[],rows=a.map((r,i)=>({...r,median:summary[i]?.median??null}));mountFollowupRange('actualOutcomeChart',rows,[{key:'actual',label:'이후 입력 수익률 (%)'},{key:'median',label:'기존 사례 중앙값 (%)',dashed:true}],{title:'분석 완료 후 공개한 입력 경로',researchDates:true},a[0].date,a.at(-1).date);$('outcomeStatus').textContent='이후 입력 관측 '+a[0].date+' ~ '+a.at(-1).date+' · '+fmt(a.at(-1).actual)+'% · 당시 가용성 미검증 사후 연구';}catch(e){$('outcomeStatus').textContent=e.message;}};
+function renderOutcomeRepeat(actual){
+ const r=reviewOutcomeRepeat(full,actual);if(!r)return;
+ const root=$('outcomeRepeat');
+ const add=(parent,tag,value='')=>{const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;};
+ add(root,'h3','이후 흐름이 얼마나 반복됐나요?');
+ add(root,'p','선정한 과거 '+r.count+'건과 기준일 이후 등락 방향을 비교합니다. 보합은 보합끼리만 집계합니다. 방향 일치는 예측 적중률이 아닙니다.');
+ const table=add(root,'table'),head=add(add(table,'thead'),'tr'),body=add(table,'tbody');
+ for(const label of ['관측일','일자','실제 %','같은 방향','과거 중앙값 %','차이 %p','최대 낙폭 %'])add(head,'th',label);
+ for(const step of r.steps){
+  const row=add(body,'tr');
+  for(const v of ['D+'+step.offset,step.date,fmt(step.value,2),step.same+' / '+r.count,step.medianPct===null?'—':fmt(step.medianPct,2),step.difference===null?'—':fmt(step.difference,2),fmt(step.drawdown,2)])add(row,'td',v);
+ }
+ add(root,'p','최대 낙폭은 기준 종가부터 각 관측일까지의 고점 대비 하락폭입니다. 3건 미만은 중앙값과 차이를 생략합니다. 20건 미만은 소표본 탐색용입니다.');
+}
+$('revealOutcome').onclick=()=>{clearFollowupChart('actualOutcomeChart');$('outcomeRepeat').replaceChildren();try{const a=revealPatternOutcome(series().rows,full);if(!a){$('outcomeStatus').textContent='이후 분석기간 전체 관측자료 미확보';return;}renderOutcomeRepeat(a);const summary=full.future??[],rows=a.map((r,i)=>({...r,median:summary[i]?.median??null}));mountFollowupRange('actualOutcomeChart',rows,[{key:'actual',label:'이후 입력 수익률 (%)'},{key:'median',label:'기존 사례 중앙값 (%)',dashed:true}],{title:'분석 완료 후 공개한 입력 경로',researchDates:true},a[0].date,a.at(-1).date);$('outcomeStatus').textContent='이후 입력 관측 '+a[0].date+' ~ '+a.at(-1).date+' · '+fmt(a.at(-1).actual)+'% · 당시 가용성 미검증 사후 연구';}catch(e){$('outcomeStatus').textContent=e.message;}};
 function restoreCaseDetail(){const detail=$('caseDetail');if(detail.parentNode!==$('caseDetailHome'))$('caseDetailHome').append(detail);}
 function closeCasePopup(){if($('casePopup').open)$('casePopup').close();restoreCaseDetail();}
 $('openCasePopup').onclick=()=>{if(!selectedDetailId||$('caseDetail').hidden)return;$('casePopupContent').append($('caseDetail'));$('casePopup').showModal();selectCase(selectedDetailId);};
