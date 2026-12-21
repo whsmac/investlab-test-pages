@@ -115,3 +115,44 @@ test('679: 3/5/10-year and 2000+ ranges expand all six structure types without c
  }
  assert.equal(eventPeriodStart(to,600),'2000-01-01');
 });
+
+import {reviewMAOutcomes} from '../src/analysis/phase2-ma-structure-events.mjs';
+test('slope and order at a cross use only contemporaneous prices, future gaps censor outcomes',()=>{
+ const d=rows([...Array(20).fill(100),110,120,90,null,50,60]);
+ const r=discoverMAStructure(d,opts(d)),first=r.priceCrossings.find(c=>c.period===5);
+ assert.equal(first.order,'bullish');assert.equal(first.slopeDirection,'up');
+ assert.ok(Math.abs(first.slopePct-2)<1e-10);
+ const at=n=>reviewMAOutcomes(r,n).find(g=>g.kind==='price-cross'&&g.period===5&&g.direction==='up');
+ assert.equal(at(1).positive,1);assert.equal(at(1).observed,1);
+ assert.equal(at(3).censored,1);assert.equal(at(3).medianReturnPct,null);
+ assert.equal(at(3).medianDrawdownPct,null);
+ assert.throws(()=>at(2));
+ const early=discoverMAStructure(d,{...opts(d),to:d[20].date});
+ assert.equal(early.priceCrossings[0].slopePct,first.slopePct);
+ assert.ok(reviewMAOutcomes(early,1).every(g=>g.observed===0));
+});
+test('gap crossings include exact boundary once and distinguish a drawdown from endpoint loss',()=>{
+ const d=rows([...Array(20).fill(97),112,120,114,115]);
+ const r=discoverMAStructure(d,{...opts(d),gapThresholds:{5:[3,12]},kinds:['ma-gap']});
+ const selected=reviewMAOutcomes(r,3);
+ assert.equal(selected.length,2);
+ for(const g of selected){
+  assert.equal(g.total,1);assert.equal(g.positive,1);assert.equal(g.negative,0);
+  assert.equal(g.drawdown5,1);assert.ok(Math.abs(g.medianDrawdownPct+5)<1e-9);
+ }
+});
+test('order transitions preserve mixed states and missing follow-up is never a flat result',()=>{
+ const d=rows([...Array(12).fill(100),110,100,100,100,100,100,90]);
+ const r=discoverMAStructure(d,{...opts(d),kinds:['ma-order']});
+ const groups=reviewMAOutcomes(r,1);
+ assert.ok(groups.some(g=>g.before==='mixed'&&g.order==='bullish'));
+ assert.ok(groups.some(g=>g.order==='bearish'));
+ for(const g of groups)assert.equal(g.observed+g.censored,g.total);
+ assert.equal(groups.reduce((n,g)=>n+g.total,0),r.events.length);
+});
+test('no threshold hit, no warmup and unconfigured gap period remain distinct',()=>{
+ const d=rows(Array(8).fill(100));
+ const r=discoverMAStructure(d,{...opts(d),periods:[5,10,20],kinds:['ma-gap'],gapThresholds:{5:[3],10:[5]}});
+ assert.deepEqual(r.gapCoverage.map(g=>[g.period,g.eligible,g.up,g.down]),[[5,3,0,0],[10,0,0,0]]);
+ assert.equal(r.coverage['ma-gap'],3);
+});

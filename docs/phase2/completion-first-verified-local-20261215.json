@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "b6fa76ddd453ca6d9722c6cd7cfbd2cfde13305d",
+  "verifiedDevHead": "d2624554f97f1ef3aafdb544da631e484293752b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7832,6 +7832,144 @@
       "remaining": [
         "공식 달력·최초 가용시점, 최적화·예측 성능·운영 인수 별도"
       ]
+    },
+    {
+      "id": "23-55",
+      "stage": "D4",
+      "original": "이동평균선 기울기 및 방향 전환 연구",
+      "scope": "이평 기울기 방향 전환 및 주가 돌파 시점의 기울기 비교, 횡보 폭 민감도 실증",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-ma-structure-events.mjs",
+          "blob": "f19c0498eaaa8e9472b672372b11be6be43922a2"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "74d4b83757a42d2a0c1f37a2eb0a78f3f1fb6c4d"
+        },
+        {
+          "path": "tests/phase2-ma-structure-events.test.mjs",
+          "blob": "fab7258dbb0e3de719b18eafa7edd788903c79e0"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "e286132c58c7b598923d4c14b6f50a8f0e6258b2"
+        },
+        {
+          "path": "scripts/review-ma-outcomes.mjs",
+          "blob": "8c86e8cf67989f54e1c77760fe2972a4eae661da"
+        },
+        {
+          "path": "docs/phase2/research/residual-979-981-ma-outcomes-20261222.md",
+          "blob": "4b44bb51bce666e9b4ecc0daa826c7ef2478730b"
+        }
+      ],
+      "ci": {
+        "runId": 50921279122,
+        "jobId": 157190358590,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "18 local MA unit tests and two Chromium tests. Candidate unit and targeted browser jobs succeeded."
+      },
+      "remaining": [
+        "공식 달력·최초 가용시각, 거래량·위험분야 복합 검증, 예측력 및 운영 인수 별도"
+      ]
+    },
+    {
+      "id": "23-56",
+      "stage": "D4",
+      "original": "이동평균선 정배열·역배열 전환 연구",
+      "scope": "정배열·혼조·역배열 전환 및 두 지수의 기간별 후속 결과 비교",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-ma-structure-events.mjs",
+          "blob": "f19c0498eaaa8e9472b672372b11be6be43922a2"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "74d4b83757a42d2a0c1f37a2eb0a78f3f1fb6c4d"
+        },
+        {
+          "path": "tests/phase2-ma-structure-events.test.mjs",
+          "blob": "fab7258dbb0e3de719b18eafa7edd788903c79e0"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "e286132c58c7b598923d4c14b6f50a8f0e6258b2"
+        },
+        {
+          "path": "scripts/review-ma-outcomes.mjs",
+          "blob": "8c86e8cf67989f54e1c77760fe2972a4eae661da"
+        },
+        {
+          "path": "docs/phase2/research/residual-979-981-ma-outcomes-20261222.md",
+          "blob": "4b44bb51bce666e9b4ecc0daa826c7ef2478730b"
+        }
+      ],
+      "ci": {
+        "runId": 50921279122,
+        "jobId": 157190358590,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "18 local MA unit tests and two Chromium tests. Candidate unit and targeted browser jobs succeeded."
+      },
+      "remaining": [
+        "공식 달력·최초 가용시각, 거래량·위험분야 복합 검증, 예측력 및 운영 인수 별도"
+      ]
+    },
+    {
+      "id": "23-57",
+      "stage": "D4",
+      "original": "주가와 이동평균선 간 이격률 연구",
+      "scope": "이격률 임계값별 진입과 관측 가용성, 후속 수익률 및 낙폭 비교",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-ma-structure-events.mjs",
+          "blob": "f19c0498eaaa8e9472b672372b11be6be43922a2"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "74d4b83757a42d2a0c1f37a2eb0a78f3f1fb6c4d"
+        },
+        {
+          "path": "tests/phase2-ma-structure-events.test.mjs",
+          "blob": "fab7258dbb0e3de719b18eafa7edd788903c79e0"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "e286132c58c7b598923d4c14b6f50a8f0e6258b2"
+        },
+        {
+          "path": "scripts/review-ma-outcomes.mjs",
+          "blob": "8c86e8cf67989f54e1c77760fe2972a4eae661da"
+        },
+        {
+          "path": "docs/phase2/research/residual-979-981-ma-outcomes-20261222.md",
+          "blob": "4b44bb51bce666e9b4ecc0daa826c7ef2478730b"
+        }
+      ],
+      "ci": {
+        "runId": 50921279122,
+        "jobId": 157190358590,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "18 local MA unit tests and two Chromium tests. Candidate unit and targeted browser jobs succeeded."
+      },
+      "remaining": [
+        "공식 달력·최초 가용시각, 거래량·위험분야 복합 검증, 예측력 및 운영 인수 별도"
+      ]
     }
   ],
   "pending": [
@@ -7864,12 +8002,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 172,
+    "developmentCompletionVerified": 175,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 172,
+      "A": 175,
       "B": 142,
-      "C": 173,
+      "C": 170,
       "D": 48
     }
   },

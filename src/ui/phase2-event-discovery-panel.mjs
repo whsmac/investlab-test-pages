@@ -15,8 +15,8 @@ import {setNotebookEvent,notebookEventSummaries,notebookEventResearchState,onNot
 import {classifyEventFollowup} from '../analysis/phase2-event-notebook.mjs';
 import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
-import {reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
-import {discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
+import {FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
+import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
 import {recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
 import {groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
@@ -261,6 +261,47 @@ function syncStructureControls(active,sequence,failure=false){
  for(const el of periods.querySelectorAll('input'))el.disabled=!custom;
  $('edSequenceControl').hidden=!sequence;window.disabled=!sequence;$('edFailureControl').hidden=!failure;$('edFailureWindow').disabled=!failure;
 }
+function renderMAOutcomes(area,structure,ticker){
+ const names={'ma-slope':'기울기 전환','ma-order':'배열 전환','ma-gap':'이격률 진입','price-cross':'주가 돌파'};
+ if(!structure.settings.kinds.some(k=>Object.hasOwn(names,k)))return;
+ const box=append(area,'details','');
+ box.dataset.maOutcomes=ticker;
+ append(box,'summary',indexLabel(ticker)+' · 이동평균선 조건별 이후 흐름');
+ const {slopeSessions,slopeFlatPct}=structure.settings;
+ append(box,'p','전체 방향 기준입니다. 기울기는 최근 '+slopeSessions+'관측일 동안의 이평 변화율이며 ±'+slopeFlatPct+'% 이내는 횡보입니다. 사건일 기울기와 이격률은 전체 사례의 중앙값입니다.');
+ append(box,'p','후속 기간이 끝난 사례만 수익률과 최대 낙폭에 포함합니다. 5% 이상 낙폭은 사건 종가부터 후속 기간 고점 대비로 계산합니다. 한 날 여러 기준을 충족할 수 있어 행을 합산할 수 없습니다. 소표본은 참고용입니다.');
+ if(structure.gapCoverage.length){
+  const info=append(box,'details','');
+  append(info,'summary','이격률 기준별 관측 가능 일수와 진입 횟수');
+  for(const g of structure.gapCoverage)append(info,'p',g.period+'일선 ±'+g.threshold+'% · '+(g.eligible?g.eligible+'일 중 위로 '+g.up+'건, 아래로 '+g.down+'건':'자료 부족'));
+ }else if(structure.settings.kinds.includes('ma-gap'))append(box,'p','선택한 이평에 이격률 기준이 없습니다. 20·50·120·200일선을 선택하세요.');
+ const label=append(box,'label','후속 관측일 ');
+ const select=append(label,'select','');
+ for(const n of FOLLOW_WINDOWS)append(select,'option',n+'일').value=String(n);
+ select.value='20';
+ const wrap=append(box,'div','');wrap.style.cssText='overflow:auto;max-width:100%;max-height:28rem';
+ const table=append(wrap,'table',''),header=append(append(table,'thead',''),'tr',''),body=append(table,'tbody','');
+ for(const h of ['유형','이평','조건','기울기 %','이격률 %','전체','완료','미완료','상승','하락','수익률 중앙값 %','최대 낙폭 중앙값 %','5% 이상 낙폭'])append(header,'th',h);
+ const direction=d=>({up:'상승',down:'하락',flat:'횡보'})[d]??'미확인';
+ function draw(){
+  body.replaceChildren();
+  const groups=reviewMAOutcomes(structure,Number(select.value));
+  if(!groups.length){const cell=append(append(body,'tr',''),'td','선택 범위에서 비교 가능한 사건이 없습니다.');cell.colSpan=13;}
+  for(const g of groups){
+   const condition=g.kind==='ma-order'?orderLabel(g.before)+' → '+orderLabel(g.order):
+    g.kind==='ma-slope'?direction(g.before)+' → '+direction(g.direction):
+    g.kind==='ma-gap'?(g.direction==='up'?'+':'−')+g.threshold+'%':
+    (g.direction==='up'?'상향':'하향')+' 돌파 · 이평 '+direction(g.slopeDirection)+' · '+orderLabel(g.order);
+   tr(body,[names[g.kind],g.period,condition,fmt(g.medianSlopePct),fmt(g.medianGapPct),g.total,g.observed,g.censored,
+    g.observed?g.positive:'—',g.observed?g.negative:'—',fmt(g.medianReturnPct),fmt(g.medianDrawdownPct),g.observed?g.drawdown5:'—']);
+   body.lastElementChild.dataset.maKind=g.kind;
+  }
+  body.dataset.sessions=select.value;
+ }
+ select.onchange=draw;
+ box.ontoggle=()=>{if(box.open&&!body.childElementCount)draw();};
+}
+
 function renderStructureCoverage(area,structure){
  if(!structure.pairCoverage.length&&!structure.sequenceCoverage&&!structure.failureCoverage.length)return;
  const details=append(area,'details','');append(details,'summary','이동평균선 조건별 계산 가능 관측');
@@ -323,7 +364,7 @@ function render(){
       result.dataset.newHits=String(v.newHitCount);result.dataset.priorOnly=String(v.priorOnlyCandidates.length);result.dataset.listMatches=String(matches.size);renderList();
      }catch(e){replayNewByTicker.delete(ticker);delete result.dataset.newHits;delete result.dataset.priorOnly;delete result.dataset.listMatches;result.textContent='비교 보류: '+e.message;renderList();}
     };}
-  }if(structure)renderStructureCoverage(area,structure);if(ma&&!compoundSelected)renderMAConfirmation(area,ma,{from:start,to,periods,direction:dir});const root=document.createElement('div');area.append(root);chartRoot.append(area);
+  }if(structure)renderStructureCoverage(area,structure);if(structureSelected)renderMAOutcomes(area,structure,ticker);if(ma&&!compoundSelected)renderMAConfirmation(area,ma,{from:start,to,periods,direction:dir});const root=document.createElement('div');area.append(root);chartRoot.append(area);
   // Display-only full available date series, computed once per research condition. Preserve gap separators.
   const priceRows=displayEventMovingAverages(rows,periods);
   const byDay=new Map();for(const e of items)for(const d of e.kind==='compound'?e.signalDates:[e.date]){if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(e);}
