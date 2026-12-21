@@ -72,20 +72,21 @@ function render(){
 
  const rateText=v=>Number.isFinite(v)?(v>0?'+':'')+fmt(v)+'점/일':'미확인';
  const spanText=(start,days)=>start!==null&&Number.isFinite(days)?start+' ~ '+r.latest.asOf+' · '+fmt(days)+'일':'미확인';
- const speed=add(root,'p','현재 변화 속도 '+rateText(r.riskChangePerDay)+' · 직전 변화 속도 '+rateText(r.priorRiskChangePerDay)+' · 속도 차이 '+rateText(r.rateChange));speed.dataset.regimeSpeed='true';
+ const speed=add(root,'p','현재 변화 속도 '+rateText(r.riskChangePerDay)+' · 직전 변화 속도 '+rateText(r.priorRiskChangePerDay)+' · 속도 차이 '+rateText(r.rateChange));speed.dataset.regimeSpeed='true';add(root,'p','직전 비교 간격 '+fmt(r.priorComparisonSpanDays)+'일 · 두 구간 중앙시점 간격 '+fmt(r.rateMidpointGapDays)+'일 · 입력 평균속도 변화/일 '+fmt(r.observedAcceleration)+'점/일² (실제 가속도 미검증)').dataset.regimeObservedAcceleration='true';
  add(root,'p','속도 차이는 두 관측 구간의 평균 일별 변화량 차이이며, 일별 가속도나 매일 관측된 변화가 아닙니다.');
- const span=add(root,'p','동일 방향 관측 범위 '+spanText(r.observedDirectionStart,r.observedDirectionSpanDays));span.dataset.regimeDirectionSpan='true';
- const candidateSpan=add(root,'p','동일 후보 관측 범위 '+spanText(r.observedCandidateStart,r.observedCandidateSpanDays)+' · '+(r.transitionObserved?'직전 기록과 후보 변경 관측':'후보 전환 미확인')+' · 실제 지속기간 및 미래 전환은 미검증');candidateSpan.dataset.regimeCandidateSpan='true';
+ const span=add(root,'p','동일 방향 관측 범위 '+spanText(r.observedDirectionStart,r.observedDirectionSpanDays));span.dataset.regimeDirectionSpan='true';add(root,'p','동일 방향 입력 '+r.directionCoverage.pointCount+'점 · 비교 구간 '+r.directionCoverage.intervalCount+'개 · 최대 관측 간격 '+fmt(r.directionCoverage.maxGapDays)+'일 · 연속 지속 여부 미확인');
+ const candidateSpan=add(root,'p','동일 후보 관측 범위 '+spanText(r.observedCandidateStart,r.observedCandidateSpanDays)+' · '+(r.transitionObserved?'직전 기록과 후보 변경 관측':'후보 전환 미확인')+' · 실제 지속기간 및 미래 전환은 미검증');candidateSpan.dataset.regimeCandidateSpan='true';add(root,'p','동일 후보 입력 '+r.candidateCoverage.pointCount+'점 · 비교 구간 '+r.candidateCoverage.intervalCount+'개 · 최대 관측 간격 '+fmt(r.candidateCoverage.maxGapDays)+'일 · 관측 사이 국면 미확인');
  const evidenceSummary=add(root,'p','판단 근거 '+(8-r.counts.missing)+'/8 · 개선 '+r.counts.improving+' · 악화 '+r.counts.worsening+' · 보합 '+r.counts.unchanged+' · 상충 '+r.counts.mixed+' · 미확보 '+r.counts.missing+' · '+(r.conflict?'서로 상충하는 입력 근거 있음':'상충 미관측 (일치 검증 아님)')+' · 독립 출처 검증 없음');evidenceSummary.dataset.regimeEvidenceSummary='true';
  const table=add(root,'table',''),hr=add(add(table,'thead',''),'tr','');for(const h of ['판단 근거','입력 방향','발표·가용시점 및 출처'])add(hr,'th',h);
  const body=add(table,'tbody','');for(const g of r.evidence){const tr=add(body,'tr','');add(tr,'td',g.label);add(tr,'td',labels[g.record?.direction??'missing']);add(tr,'td',g.record?g.record.publishedAt+' / '+g.record.availableAt+' · '+g.record.source+' · '+g.record.note:'미확보');}
  const scroll=document.createElement('div');scroll.className='regime-scroll';table.before(scroll);scroll.append(table);
+ const idReview=r.evidenceIdentity;add(root,'p','입력 근거 '+idReview.suppliedGroundCount+'개 · 고유 선언 출처·발표시각 조합 '+idReview.uniqueDeclaredPublicationCount+'개 · 여러 근거에서 재사용 '+idReview.reusedPublicationGroups.length+'그룹 (독립 출처 수 아님)').dataset.regimeEvidenceIdentity='true';
  const comparison=r.evidenceComparison;
  const changes=add(root,'details','');changes.dataset.regimeEvidenceComparison='true';add(changes,'summary','직전 판단 근거와 비교');
  add(changes,'p',comparison.previousAsOf?'직전 '+comparison.previousAsOf+' · 비교 가능 '+comparison.comparable+'/8 · 방향 변경 '+comparison.changed+' · 신규 입력 '+comparison.newlySupplied+' · 이번 미입력 '+comparison.noLongerSupplied:'동일 방법의 직전 판단 기록 없음');
  add(changes,'p','입력 의견의 변화이며 독립적인 근거 검증·국면 전환 신호가 아닙니다. 자료 경과일은 해당 판단 시점 기준입니다.');
  const changeLabels={'no-data':'자료 없음','no-prior-assessment':'직전 기록 없음','missing-both':'양쪽 미확보','newly-supplied':'신규 입력','no-longer-supplied':'이번 미입력','same-direction':'동일 방향','changed-direction':'방향 변경'};
- for(const g of comparison.grounds){const item=add(changes,'p',g.label+' · '+changeLabels[g.status]+' · '+(labels[g.previousDirection]??'미확보')+' → '+(labels[g.currentDirection]??'미확보')+' · 가용시점 기준 경과 '+fmt(g.previousEvidenceAgeDays)+' → '+fmt(g.currentEvidenceAgeDays)+'일'+(g.sourceChanged===true?' · 입력 출처 변경':'')+(g.availabilityAdvanced===false&&g.currentAvailableAt!==null&&g.previousAvailableAt!==null?' · 가용시점 갱신 미확인':''));item.dataset.regimeGroundChange=g.id;}
+ for(const g of comparison.grounds){const item=add(changes,'p',g.label+' · '+changeLabels[g.status]+' · '+(labels[g.previousDirection]??'미확보')+' → '+(labels[g.currentDirection]??'미확보')+' · 가용시점 기준 경과 '+fmt(g.previousEvidenceAgeDays)+' → '+fmt(g.currentEvidenceAgeDays)+'일'+(g.sourceChanged===true?' · 입력 출처 변경':'')+(g.availabilityAdvanced===false&&g.currentAvailableAt!==null&&g.previousAvailableAt!==null?' · 가용시점 갱신 미확인':'')+(g.directionChangedWithSameDeclaredPublication?' · 동일 선언 출처·발표시각의 방향 해석 변경 (신규 발표 미확인)':''));item.dataset.regimeGroundChange=g.id;}
  const start=new Date(r.latest.asOf);start.setUTCFullYear(start.getUTCFullYear()-2);
  const recent=r.records.filter(x=>Date.parse(x.asOf)>=start.getTime());
  add(root,'h3','최근 2년 입력 위험점수 변화');
