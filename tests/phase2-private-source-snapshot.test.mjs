@@ -40,3 +40,14 @@ test('different vintages retained; repeated and changed observations separately 
 test('empty source collection reports no observations, never ready for models',()=>{
  assert.deepEqual(run(),{documents:0,storedRows:0,series:{},descriptiveOnly:true,historicalPointInTimeEligible:false,modelEligible:false,rawValuesIncluded:false});
 });
+test('Treasury exact term order and percent strings, negative real yields preserved',()=>{
+ const p={...base,sourceProvider:'U.S. Department of the Treasury',seriesId:'TREASURY_REAL',sourceUrl:'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve_rates',rightsUrl:'https://www.copyright.gov/title17/92chap1.html',unit:'percent',frequency:'daily',sourceSha256:'f'.repeat(64),rowFields:['observationDate','5 YR','7 YR','10 YR','20 YR','30 YR'],rows:[['2020-01-02','-0.10','0.10','0.20','0.50','0.80']]};
+ assert.equal(run(doc(p)).series.TREASURY_REAL.storedRows,1);
+ assert.throws(()=>run(doc({...p,rowFields:['observationDate','7 YR','5 YR','10 YR','20 YR','30 YR']})));
+ assert.throws(()=>run(doc({...p,rows:[['2020-01-02',null,'0.10','0.20','0.50','0.80']]})));
+});
+test('BLS missing month remains explicit, footnotes required, bounds enforced',()=>{
+ const p={...base,sourceProvider:'U.S. Bureau of Labor Statistics',seriesId:'LNS14000000',sourceUrl:'https://api.bls.gov/publicAPI/v2/timeseries/data/',rightsUrl:'https://www.bls.gov/opub/copyright-information.htm',unit:'percent',frequency:'monthly',sourceSha256:'f'.repeat(64),rowFields:['observationMonth','rawValue','footnotes'],rows:[['2025-09','4.1',[{}]],['2025-10',null,[{code:'9',text:'synthetic test'}]]]};
+ const g=run(doc(p));assert.equal(g.series.LNS14000000.missingRows,1);assert.equal(g.storedRows,2);assert.equal(g.modelEligible,false);
+ for(const rows of [[['2025-10',null,[]]],[['2025-10','-',[]]],[['2025-10','101',[]]],[['2025-10','4.1','note']]])assert.throws(()=>run(doc({...p,rows})));
+});

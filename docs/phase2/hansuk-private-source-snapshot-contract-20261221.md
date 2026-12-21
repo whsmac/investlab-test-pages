@@ -8,3 +8,7 @@
 - 반복 작업은 ChatGPT condition watch로 제한 시작: M2 매월 넷째 화요일 ET 이후 KST 23~30일 수/목 08:30 검토(휴일 지연 포함), CFTC KST 화/목/토 08:30(ET 월/수/금 이후, 월요일 휴일 지연 포함). 실제 발표/새 판 없으면 조용히 종료, 발표시각 스케줄로 실제 공개 입증 금지. 정확한 원천·값·권리·연결이 확인되지 않으면 쓰기 금지. 첫 실행/장기간 운용/휴일 예외 검증 미완료. 일상 보고/이메일 금지, 사용자 개입 필요한 차단만 화면 알림. 새 승인 범위 밖 수집·작업 금지.
 - HY ICE/FRED 개발권 미해결, FINRA 목적별 권리 미해결, VIX/VXN 오프라인 한정 유지: 신규 수치 수집 및 DB 저장/반복 작업은 권리 입증 전 금지. VIX/VXN 오프라인 제한을 명시적 별도 승인이 없는 한 넓히지 않음. 기존 기타 자료도 원본별 저장·처리권/출처/범위 확인 후 배치; 제3자·비공개·원본 없는 자료는 보류.
 - 개인 포트폴리오 실제 자료 허용은 Hansuk singleton 범위. 기존 pilot ledger 문서 연결 1건 확인(내용/수치 미조회 및 미변경). 실제 데이터라는 단정 및 자동 모델 연결 금지. GitHub에는 원자료 수치, 개인 데이터, 자격증명/비밀 업로드 금지.
+
+## 924–925차 — 기존 Treasury/BLS 자료 저장 확대
+- 기존 Library 확보분으로 한정, 새 외부 수치 수집과 반복 등록 없음. Treasury agency-produced published par yield nominal/real, U.S. government work 근거 https://www.copyright.gov/title17/92chap1.html (§105) 및 https://home.treasury.gov/policy-issues/treasury-borrowing/interest-rate-statistics/treasury-yield-curve-methodology ; 원시 제3자 시장호가 취득/저장 아님. BLS 공개 통계 및 출처 표기 근거 https://www.bls.gov/opub/copyright-information.htm . 현재 원본 파일 SHA 및 관측범위 확인, 독립 원공표 원문 및 vintage 검증 미완료. 이 근거는 제3자 원자료 이용권 확대가 아님.
+- 동일 INVESTLAB_PRIVATE_SOURCE_SNAPSHOT_V1 기반: TREASURY_NOMINAL/TREASURY_REAL, percent, daily, observationDate와 원본 maturities 전 컬럼(14/5), decimal string; LNS14000000, percent, monthly, observationMonth/rawValue/footnotes, 2025-10 missing null + 원 footnote. M2/CFTC와 구분, 정밀도 보존, 결측 보간 금지. 3개 snapshot의 실제 DB 저장 및 동일 JSONB 재조회 검증 완료. 기존 승인범위 및 PIT/model false 유지. 신규 반복수집은 기존 M2/CFTC 예약만 유지.

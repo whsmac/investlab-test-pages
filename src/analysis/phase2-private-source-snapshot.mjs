@@ -1,6 +1,8 @@
 // Private descriptive-only source snapshot contract. No collection, credentials, storage or model access.
 const FORMAT='INVESTLAB_PRIVATE_SOURCE_SNAPSHOT_V1';
 const M2=['observationMonth','rawValue'];
+const NOM=['1 Mo','1.5 Month','2 Mo','3 Mo','4 Mo','6 Mo','1 Yr','2 Yr','3 Yr','5 Yr','7 Yr','10 Yr','20 Yr','30 Yr'];
+const REAL=['5 YR','7 YR','10 YR','20 YR','30 YR'];
 const POS=['Open_Interest_All','Asset_Mgr_Positions_Long_All','Asset_Mgr_Positions_Short_All','Asset_Mgr_Positions_Spread_All'];
 const CFTC=['observationDate',...POS],REPORT=['observationDate','contractRoot','contractCode',...POS];
 const CODE={ES:'13874A',NQ:'209742'};
@@ -11,6 +13,8 @@ const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>='2000-01-01'
 const month=v=>typeof v==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v)&&v>='2000-01';
 const stamp=v=>v===null||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&day(v.slice(0,10))&&Number.isFinite(Date.parse(v));
 const decimal=v=>typeof v==='string'&&/^\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v))&&Number(v)>0;
+const pct=v=>typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v))&&Number(v)>-100&&Number(v)<100;
+const notes=v=>Array.isArray(v)&&v.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>['code','text'].includes(k)&&typeof x[k]==='string'));
 const count=v=>Number.isSafeInteger(v)&&v>=0;
 const cftcUrl=v=>typeof v==='string'&&(
  v==='https://publicreporting.cftc.gov/Commitments-of-Traders/TFF-Futures-Only/gpe5-46if/about_data'||
@@ -28,6 +32,13 @@ function decode(p){
  if(p.sourceProvider==='Federal Reserve Board'){
   req(p.sourceUrl==='https://www.federalreserve.gov/releases/h6/'&&p.rightsUrl==='https://www.federalreserve.gov/disclaimer.htm'&&p.seriesId==='H6/H6_M2/M2.M'&&p.unit==='USD billions'&&p.frequency==='monthly'&&equal(p.rowFields,M2)&&hex(p.sourceSha256),'M2 provenance');
   shape='m2';
+ }else if(p.sourceProvider==='U.S. Department of the Treasury'){
+  const nominal=p.seriesId==='TREASURY_NOMINAL';
+  req((nominal||p.seriesId==='TREASURY_REAL')&&p.sourceUrl==='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type='+(nominal?'daily_treasury_yield_curve':'daily_treasury_real_yield_curve_rates')&&p.rightsUrl==='https://www.copyright.gov/title17/92chap1.html'&&p.unit==='percent'&&p.frequency==='daily'&&equal(p.rowFields,['observationDate',...(nominal?NOM:REAL)])&&hex(p.sourceSha256),'Treasury provenance');
+  shape='treasury';
+ }else if(p.sourceProvider==='U.S. Bureau of Labor Statistics'){
+  req(p.seriesId==='LNS14000000'&&p.sourceUrl==='https://api.bls.gov/publicAPI/v2/timeseries/data/'&&p.rightsUrl==='https://www.bls.gov/opub/copyright-information.htm'&&p.unit==='percent'&&p.frequency==='monthly'&&equal(p.rowFields,['observationMonth','rawValue','footnotes'])&&hex(p.sourceSha256),'BLS provenance');
+  shape='bls';
  }else{
   req(p.sourceProvider==='CFTC'&&cftcUrl(p.sourceUrl)&&p.rightsUrl==='https://www.cftc.gov/data'&&p.reportScope==='futures-only'&&p.category==='asset-manager-institutional'&&p.unit==='contracts','CFTC provenance');
   if(equal(p.rowFields,CFTC)){
@@ -45,6 +56,12 @@ function decode(p){
   if(shape==='m2'){
    req(month(r[0])&&decimal(r[1]),'M2 row');
    [date]=r;series='M2';values=[r[1]];
+  }else if(shape==='treasury'){
+   req(day(r[0])&&r.slice(1).every(pct),'Treasury row');
+   date=r[0];series=p.seriesId;values=r.slice(1);
+  }else if(shape==='bls'){
+   req(month(r[0])&&notes(r[2])&&(r[1]===null?r[2].some(n=>n.code==='9'):typeof r[1]==='string'&&/^\d+(?:\.\d+)?$/.test(r[1])&&Number(r[1])>=0&&Number(r[1])<=100),'BLS row');
+   date=r[0];series=p.seriesId;values=[r[1]];
   }else{
    date=r[0];series=shape==='report'?r[1]:p.contractRoot;
    if(shape==='report')req(Object.hasOwn(CODE,series)&&CODE[series]===r[2],'CFTC contract code');
@@ -67,7 +84,7 @@ export function summarizePrivateSourceSnapshots(documents,{ownerId}={}){
    const k=row.series+'|'+row.date,prior=observations.get(k)??new Set();
    prior.add(JSON.stringify(row.values));observations.set(k,prior);
    const s=series[row.series]??={storedRows:0,first:row.date,last:row.date};
-   s.storedRows++;if(row.date<s.first)s.first=row.date;if(row.date>s.last)s.last=row.date;
+   s.storedRows++;if(row.values[0]===null)s.missingRows=(s.missingRows??0)+1;if(row.date<s.first)s.first=row.date;if(row.date>s.last)s.last=row.date;
   }
  }
  for(const [k,v] of observations){
