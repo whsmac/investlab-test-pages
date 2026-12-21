@@ -34,3 +34,14 @@ test('amendment types remain declared and no original data overwrite, missing co
  assert.throws(()=>reviewInstitutionArchive(pkt({...a,account:'private'}),opts));
  assert.throws(()=>reviewInstitutionArchive(pkt(a),{...opts,consent:false}));
 });
+
+test('898 exact-scope separate statement chains and equivalent instant overlap remain unmerged',()=>{
+ const separate={...a,id:'v3',recordedAt:'2024-03-03T00:00:00Z',payload:{...b.payload,id:'separate',publishedAt:'2024-03-01T21:00:00+09:00',value:115}};
+ const other={...a,id:'v4',payload:{...p,id:'other',scenario:'bear'}};
+ const r=appendInstitutionArchive(pkt(a,b),[separate,other],opts);
+ assert.deepEqual(r.roots.map(x=>x.versionIds),[['v1','v2'],['v3'],['v4']]);
+ const x=r.statementLineageReview[0];assert.deepEqual(x.rootIds,['v1','v3']);assert.equal(x.entryCount,3);assert.deepEqual(x.sameTimeSlots,[{publishedAt:'2024-03-01T12:00:00.000Z',entries:[{rootId:'v1',archiveId:'v2',statementId:'b'},{rootId:'v3',archiveId:'v3',statementId:'separate'}]}]);
+ assert.equal(x.merged,false);assert.equal(x.lineageVerified,false);assert.equal(r.completeHistoryVerified,false);assert.equal(r.packet.entries[2].previousId,null);
+ const different={...separate,payload:{...separate.payload,unit:'return_pct',baseDate:'2023-12-29',baseValue:100}};
+ assert.equal(appendInstitutionArchive(pkt(a,b),[different],opts).statementLineageReview.length,0);
+});

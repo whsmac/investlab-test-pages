@@ -40,7 +40,18 @@ export function reviewInstitutionArchive(packet,{consent=false,asOf}={}){
   while(cur){versions.push(cur.id);cur=by.get(children.get(cur.id));}
   return {rootId:e.id,kind:e.kind,versionIds:versions,latestSuppliedId:versions.at(-1),amendmentReconciled:false};
  });
- return {packet:{format:ARCHIVE_FORMAT,entries:entries.map(({sourceTime,...e})=>e)},roots,entryCount:entries.length,sourceVerified:false,rightsVerified:false,firstAvailableVerified:false,completeHistoryVerified:false,amendmentsMerged:false,serverSaved:false,modelEligible:false};
+ // Separate declared chains with the same exact forecast scope are review
+ // candidates, not proof of one original or of a missing revision relation.
+ const statementScopes=new Map();
+ for(const root of roots.filter(r=>r.kind==='statement')){
+  const first=by.get(root.rootId),k=scope(first.payload),list=statementScopes.get(k)??[];list.push(root);statementScopes.set(k,list);
+ }
+ const statementLineageReview=[...statementScopes.values()].filter(list=>list.length>1).map(list=>{
+  const slots=new Map();
+  for(const root of list)for(const archiveId of root.versionIds){const e=by.get(archiveId),a=slots.get(e.sourceTime)??[];a.push({rootId:root.rootId,archiveId,statementId:e.payload.id});slots.set(e.sourceTime,a);}
+  return {rootIds:list.map(r=>r.rootId).sort(),entryCount:list.reduce((n,r)=>n+r.versionIds.length,0),sameTimeSlots:[...slots.entries()].filter(([,a])=>a.length>1).sort((a,b)=>a[0]-b[0]).map(([time,entries])=>({publishedAt:new Date(time).toISOString(),entries:entries.sort((a,b)=>a.archiveId.localeCompare(b.archiveId))})),lineageVerified:false,merged:false};
+ });
+ return {packet:{format:ARCHIVE_FORMAT,entries:entries.map(({sourceTime,...e})=>e)},roots,statementLineageReview,entryCount:entries.length,sourceVerified:false,rightsVerified:false,firstAvailableVerified:false,completeHistoryVerified:false,amendmentsMerged:false,serverSaved:false,modelEligible:false};
 }
 export function appendInstitutionArchive(packet,incoming,opts){
  const prior=reviewInstitutionArchive(packet,opts).packet;

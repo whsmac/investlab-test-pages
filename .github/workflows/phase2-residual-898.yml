@@ -1,0 +1,20 @@
+name: Phase2 898 statement lineage
+on:
+  push:
+    branches: [verify/phase2-residual-898-statement-lineage-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/phase2-institution-archive-panel.mjs
+      - run: node --test tests/phase2-institution-archive.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-institution-archive-lineage.browser.test.mjs tests/institution-case-scope.browser.test.mjs
