@@ -299,12 +299,12 @@ $('irvFile').onchange=async()=>{
   const p=JSON.parse(await f.text());if(token!==revisionEpoch||!packet||!institutionPacket||!$('fiConsent').checked)return;
   const r=reviewRevisionPredictions(packet,institutionPacket,p,{consent:true,asOf});
   $('irvStatus').textContent=r.institution+' · '+(MARKET_INDEX_NAMES[r.ticker]??r.ticker)+' · '+r.scenario+' · '+r.horizonDays+'일 이내 다음 발표 · 비교 '+r.pairedCount+'/'+r.plannedCount+'건 · 발표 미확보 '+r.observedNoStatementCount+'건 · 실제 검증 0건';
-  for(const m of r.metrics){const a=line($('irvMetrics'),'article','');line(a,'h4',model(m.modelId)+' · '+m.version);line(a,'p','방향 일치 '+m.correct+'/'+m.n+'건 · '+fmt(m.accuracy===null?null:m.accuracy*100)+'% · 수정 방향 일치 '+m.changedCorrect+'/'+m.changedCount+'건 · 평균 적중 선행 '+fmt(m.meanCorrectChangeLeadHours)+'시간');}
+  for(const m of r.metrics){const a=line($('irvMetrics'),'article','');line(a,'h4',model(m.modelId)+' · '+m.version);line(a,'p','방향 일치 '+m.correct+'/'+m.n+'건 · '+fmt(m.accuracy===null?null:m.accuracy*100)+'% · 수정 방향 일치 '+m.changedCorrect+'/'+m.changedCount+'건 · 평균 적중 선행 (수정방향 기록시각 기준) '+fmt(m.meanCorrectChangeLeadHours)+'시간 · 발행 선언 기준 '+fmt(m.meanCorrectChangeIssueLeadHours)+'시간');}
   const names={up:'상향',down:'하향',unchanged:'유지'},states={'paired':'비교 포함','overlap':'기간 중복','reference-unconfirmed':'기준 발표 미확인','reference-not-unique-latest':'기준 최신 발표 불일치','pending':'기간 미종료','missing-prediction':'명시적 예측 누락','target-mismatch':'목표일 불일치','no-statement-observed':'후속 발표 미확보','next-statement-unconfirmed':'후속 발표 중복/단위 오류','recorded-after-statement':'발표 전 기록 미확인'};
   for(const a of r.audit.slice(0,100)){
    const d=line($('irvAudit'),'details','');line(d,'summary',a.windowId+' · '+states[a.status]);
    line(d,'p','발행 '+a.issuedAt+' · 평가 종료 '+a.deadline+' · 기준 '+a.referenceId);
-   if(a.status==='paired'){line(d,'p','기관 '+fmt(a.referenceValue)+' → '+fmt(a.nextValue)+' · '+names[a.actual]+' · '+a.nextPublishedAt+' · '+a.nextId);for(const m of a.models)line(d,'p',model(m.modelId)+' · '+names[m.direction]+' · '+(m.correct?'일치':'불일치'));line(d,'p','원본 후보 '+a.sourceUrl);}
+   if(a.status==='paired'){line(d,'p','기관 '+fmt(a.referenceValue)+' → '+fmt(a.nextValue)+' · '+names[a.actual]+' · '+a.nextPublishedAt+' · '+a.nextId);for(const m of a.models)line(d,'p',model(m.modelId)+' · '+names[m.direction]+' · '+(m.correct?'일치':'불일치')+' · 기록 '+m.recordedAt+' · 기록시각 기준 선행 '+fmt(m.recordedLeadHours)+'시간');line(d,'p','원본 후보 '+a.sourceUrl);}
   }
   if(r.audit.length>100)line($('irvAudit'),'p','최초 100건 표시');
  }catch(e){if(token===revisionEpoch)$('irvStatus').textContent='등록 보류: '+e.message;}

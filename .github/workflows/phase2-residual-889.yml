@@ -1,0 +1,19 @@
+name: Phase2 889 revision actual recorded lead
+on:
+  push:
+    branches: [verify/phase2-residual-889-revision-record-lead-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-institution-revision.test.mjs tests/phase2-institution-model-comparison.test.mjs tests/phase2-institution-cohort.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern="D7 chart local import" tests/forecast-view.browser.test.mjs

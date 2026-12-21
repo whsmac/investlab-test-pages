@@ -11,3 +11,16 @@ test('do not cherry-pick later revisions or same-time ambiguity',()=>{let p=fixt
 test('reference must be latest and available by cutoff',()=>{let p=fixture();p[1].records.push({...x,id:'new',publishedAt:'2024-01-02T21:30:00Z'});assert.equal(run(p).audit[0].status,'reference-not-unique-latest');p=fixture();p[1].records[0].publishedAt='2024-01-02T21:30:00Z';assert.equal(run(p).audit[0].status,'reference-unconfirmed');});
 test('no implicit prediction, wrong model target and late recording excluded',()=>{let p=fixture();p[2].predictions=[];assert.equal(run(p).audit[0].status,'missing-prediction');p=fixture();p[0].forecasts[0].targetDate='2024-02-02';p[0].forecasts[0].points[0].date='2024-02-02';assert.equal(run(p).audit[0].status,'target-mismatch');p=fixture();p[1].records[1].publishedAt='2024-01-02T22:15:00Z';p[2].predictions[0].recordedAt='2024-01-02T23:00:00Z';assert.equal(run(p).audit[0].status,'recorded-after-statement');});
 test('pending, duplicate prediction, simulation and late record checks',()=>{assert.equal(run(fixture(),{...opts,asOf:'2024-01-06T00:00:00Z'}).audit[0].status,'pending');for(const mutate of [p=>p[2].predictions.push(p[2].predictions[0]),p=>p[0].forecasts[0].mode='historical-simulation',p=>p[2].predictions[0].recordedAt='2024-01-03T00:00:00Z']){const p=fixture();mutate(p);assert.throws(()=>run(p));}});
+
+test('889 lead time follows each explicit direction recording, not earlier issue declaration',()=>{
+ const p=fixture();p[2].predictions[0].recordedAt='2024-01-02T23:00:00Z';
+ p[0].forecasts.push({...p[0].forecasts[0],seriesId:'b',modelId:'B'});
+ p[2].plan.models.push({id:'B',version:'v1',parametersHash:h});
+ p[2].predictions.push({windowId:'w1',modelId:'B',seriesId:'b',version:1,direction:'up',recordedAt:'2024-01-02T22:30:00Z'});
+ const r=run(p);assert.equal(r.pairedCount,1);assert.equal(r.audit[0].issueLeadHours,72);
+ assert.deepEqual(r.audit[0].models.map(m=>m.recordedLeadHours),[71,71.5]);
+ assert.deepEqual(r.metrics.map(m=>m.meanCorrectChangeLeadHours),[71,71.5]);
+ assert.deepEqual(r.metrics.map(m=>m.meanCorrectChangeIssueLeadHours),[72,72]);
+ p[2].predictions[1].direction='down';const wrong=run(p);assert.equal(wrong.metrics[1].meanCorrectChangeLeadHours,null);
+ assert.equal(r.independentlyVerified,false);assert.equal(r.actualEvaluatedPairs,0);
+});
