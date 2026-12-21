@@ -1,5 +1,5 @@
 // 23-227~230,232: price-only descriptive candidates, NOT validated forecasts or alerts.
-import {splitEventRows,followEvent} from './phase2-event-discovery.mjs';
+import {initialIndexWindowThreshold,splitEventRows,followEvent} from './phase2-event-discovery.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 const pct=(a,b)=>100*(a/b-1);
 const okDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
@@ -156,4 +156,34 @@ export function recoveryCaseReview(discovery,rows){
    through:episode.observedThrough,status:episode.status,recoveryDate,lead});
  }
  return {cases,excluded:discovery.episodes.length-cases.length,modelEligible:false,causality:null};
+}
+
+// One first large gain per decline. Freeze the trough before that gain.
+// No outcome beyond the episode's observed prefix can be attributed to it.
+export function reviewFirstLargeGain(discovery,rows){
+ const threshold=initialIndexWindowThreshold(discovery.ticker,1);
+ const index=new Map(rows.map((r,i)=>[r.date,i]));
+ const starts=new Set(discovery.events.filter(e=>e.kind==='first-decline').map(e=>e.episodeId));
+ const cases=[];
+ for(const episode of discovery.episodes){
+  if(!starts.has(episode.id))continue;
+  const first=index.get(episode.startDate),last=index.get(episode.observedThrough);
+  req(Number.isInteger(first)&&Number.isInteger(last)&&first<=last,'하락 구간 관측 범위 오류');
+  let trough=rows[first],gain=null;
+  for(let i=first+1;i<=last;i++){
+   const r=rows[i],change=pct(r.close,rows[i-1].close);
+   if(!gain&&change+1e-9>=threshold){
+    gain={date:r.date,change,troughDate:trough.date,troughClose:trough.close};
+   }
+   if(!gain){if(r.close<trough.close)trough=r;continue;}
+   if(r.close>=episode.peakClose||r.close<gain.troughClose){
+    gain.outcome=r.close>=episode.peakClose?'recovered':'lower-low';
+    gain.resolvedOn=r.date;
+    break;
+   }
+  }
+  cases.push({start:episode.startDate,peak:episode.peakDate,through:episode.observedThrough,
+   status:episode.status,gain,outcome:gain?.outcome??(gain?'unresolved':'no-gain')});
+ }
+ return {threshold,cases,causality:null,modelEligible:false};
 }

@@ -56,3 +56,26 @@ test('recovery review excludes carry-in and never labels open or interrupted cas
  const gap=run(rows([...Array(21).fill(100),90,96,null,100]),{}).cases[0];
  assert.equal(gap.status,'gap-interrupted');assert.equal(gap.lead,null);
 });
+
+import {reviewFirstLargeGain} from '../src/analysis/phase2-peak-rebound.mjs';
+test('first large gain freezes the pre-gain trough even without a 40% rebound',()=>{
+ const d=rows([...Array(21).fill(100),90,80,83,80,79,101]);
+ const run=i=>reviewFirstLargeGain(discoverPeakRebound(d,{...config(d),to:d[i].date}),d).cases[0];
+ assert.equal(run(22).outcome,'no-gain');
+ assert.equal(run(24).outcome,'unresolved');
+ assert.equal(run(25).outcome,'lower-low');
+ assert.equal(run(26).gain.troughDate,d[22].date);
+ assert.equal(run(26).gain.resolvedOn,d[25].date);
+ assert.equal(run(26).outcome,'lower-low');assert.equal(run(26).status,'recovered');
+});
+test('large gain cutoffs are ticker-specific, direct recovery counts and gaps censor',()=>{
+ const base=Array(21).fill(100);
+ const run=(values,ticker)=>{const d=rows([...base,...values]);return reviewFirstLargeGain(discoverPeakRebound(d,{...config(d),ticker}),d).cases[0];};
+ assert.equal(run([90,91.8],'NDX').outcome,'no-gain');
+ assert.equal(run([90,91.8],'SPX').outcome,'unresolved');
+ const direct=run([90,101],'NDX');
+ assert.equal(direct.gain.date,direct.gain.resolvedOn);
+ assert.equal(direct.outcome,'recovered');
+ const interrupted=run([90,93,null,100],'NDX');
+ assert.equal(interrupted.outcome,'unresolved');assert.equal(interrupted.status,'gap-interrupted');
+});

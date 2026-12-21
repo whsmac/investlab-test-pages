@@ -1,11 +1,15 @@
 // Offline aggregate only. No price series or dated personal output.
 import {readFileSync} from 'node:fs';
-import {discoverPeakRebound,recoveryCaseReview} from '../src/analysis/phase2-peak-rebound.mjs';
+import {discoverPeakRebound,recoveryCaseReview,reviewFirstLargeGain} from '../src/analysis/phase2-peak-rebound.mjs';
 const {series}=JSON.parse(readFileSync(process.argv[2],'utf8'));
 for(const [from,to] of [['2023-12-18','2026-12-17'],['2007-01-01','2023-12-17']]){
  for(const ticker of ['NDX','SPX']){
   const rows=series[ticker].rows.filter(r=>r.date<=to);
-  const {cases,excluded}=recoveryCaseReview(discoverPeakRebound(rows,{ticker,from,to}),rows);
+  const discovery=discoverPeakRebound(rows,{ticker,from,to});
+  const {cases,excluded}=recoveryCaseReview(discovery,rows);
+  const study=reviewFirstLargeGain(discovery,rows);
+  const outcomes=['recovered','lower-low','unresolved','no-gain'];
+  console.log(['first-large-gain',from,ticker,study.threshold,study.cases.length,...outcomes.map(k=>study.cases.filter(c=>c.outcome===k).length),study.cases.filter(c=>c.outcome==='lower-low'&&c.status==='recovered').length].join('|'));
   const count=status=>cases.filter(c=>c.status===status).length;
   const leads=cases.flatMap(c=>c.lead===null?[]:[c.lead]).sort((a,b)=>a-b);
   const k=Math.floor(leads.length/2);
