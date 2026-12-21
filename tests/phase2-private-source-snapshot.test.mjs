@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {summarizePrivateSourceSnapshots as summarize} from '../src/analysis/phase2-private-source-snapshot.mjs';
+const ownerId='synthetic-owner';
+const base={format:'INVESTLAB_PRIVATE_SOURCE_SNAPSHOT_V1',scope:'private-descriptive-only',historicalPointInTimeEligible:false,modelEligible:false,publishedAt:null,verifiedAvailableAt:null,collectedAt:null,rightsBasis:'test fixture only',vintageClass:'test fixture only'};
+const m2={...base,sourceProvider:'Federal Reserve Board',sourceUrl:'https://www.federalreserve.gov/releases/h6/',rightsUrl:'https://www.federalreserve.gov/disclaimer.htm',seriesId:'H6/H6_M2/M2.M',unit:'USD billions',frequency:'monthly',rowFields:['observationMonth','rawValue'],sourceSha256:'a'.repeat(64),rows:[['2020-01','123.45'],['2020-02','125.00']]};
+const pos=['Open_Interest_All','Asset_Mgr_Positions_Long_All','Asset_Mgr_Positions_Short_All','Asset_Mgr_Positions_Spread_All'];
+const cftc={...base,sourceProvider:'CFTC',sourceUrl:'https://publicreporting.cftc.gov/Commitments-of-Traders/TFF-Futures-Only/gpe5-46if/about_data',rightsUrl:'https://www.cftc.gov/data',unit:'contracts',frequency:'as-reported',reportScope:'futures-only',category:'asset-manager-institutional',seriesId:'13874A',contractRoot:'ES',sourceSha256:'b'.repeat(64),rowFields:['observationDate',...pos],rows:[['2020-02-01',100,20,30,5]]};
+const report={...base,sourceProvider:'CFTC',sourceUrl:'https://www.cftc.gov/dea/futures/financial_lf.htm',rightsUrl:'https://www.cftc.gov/data',unit:'contracts',reportScope:'futures-only',category:'asset-manager-institutional',normalizedRowsSha256:'c'.repeat(64),sourcePageBytesHash:null,rowFields:['observationDate','contractRoot','contractCode',...pos],rows:[['2020-02-02','ES','13874A',100,20,30,5],['2020-02-02','NQ','209742',90,15,20,4]]};
+const doc=(payload,document_key='test-1')=>({user_id:ownerId,module:'research_reference',revision:1,document_key,payload});
+const run=(...docs)=>summarize(docs,{ownerId});
+test('three explicit shapes; only counts, period and eligibility, not raw data',()=>{
+ const r=run(doc(m2),doc(cftc,'test-2'),doc(report,'test-3'));
+ assert.equal(r.storedRows,5);assert.equal(r.documents,3);assert.deepEqual(r.series.ES,{storedRows:2,first:'2020-02-01',last:'2020-02-02',uniqueObservations:2,conflictingObservations:0});
+ assert.equal(r.modelEligible,false);assert.equal(r.historicalPointInTimeEligible,false);assert.equal(r.rawValuesIncluded,false);assert.ok(!JSON.stringify(r).includes('123.45'));
+});
+test('wrong owner, module, revision and duplicate document keys rejected',()=>{
+ for(const patch of [{user_id:'other'},{module:'ledger'},{revision:2},{document_key:''}])assert.throws(()=>run({...doc(m2),...patch}));
+ assert.throws(()=>run(doc(m2),doc(cftc)));assert.throws(()=>summarize([doc(m2)]));
+});
+test('explicit source/rights restrictions reject third party and VIX',()=>{
+ for(const patch of [{sourceProvider:'FRED'},{sourceUrl:'https://fred.stlouisfed.org/'},{rightsUrl:'https://example.org'},{seriesId:'VIX'},{sourceSha256:'invalid'}])assert.throws(()=>run(doc({...m2,...patch})));
+});
+test('reject eligibility escalation and missing or invalid timestamps',()=>{
+ for(const patch of [{historicalPointInTimeEligible:true},{modelEligible:true},{publishedAt:undefined},{verifiedAvailableAt:'2020-02-30T00:00:00Z'},{publishedAt:'2020-02-02T00:00:00Z',verifiedAvailableAt:'2020-02-01T00:00:00Z'}])assert.throws(()=>run(doc({...m2,...patch})));
+});
+test('reject malformed M2 month/value and duplicate month',()=>{
+ for(const rows of [[['2020-13','1']],[['1999-12','1']],[['2020-01',1]],[['2020-01','1e3']],[['2020-01','0']],[['2020-01','1'],['2020-01','2']]])assert.throws(()=>run(doc({...m2,rows})));
+});
+test('reject mixed contract identifier, 13F, combined scope and bad date/count',()=>{
+ for(const patch of [{seriesId:'209742'},{seriesId:'13F'},{reportScope:'combined'},{rows:[['2020-02-30',100,20,30,5]]},{rows:[['2020-02-01',100,101,30,5]]},{rows:[['2020-02-01',100,-1,30,5]]},{rows:[['2020-02-01',100,1.2,30,5]]}])assert.throws(()=>run(doc({...cftc,...patch})));
+ assert.throws(()=>run(doc({...report,rows:[['2020-02-02','ES','209742',100,20,30,5]]})));
+});
+test('different vintages retained; repeated and changed observations separately counted',()=>{
+ const same={...cftc,sourceSha256:'d'.repeat(64)};
+ const changed={...cftc,sourceSha256:'e'.repeat(64),rows:[['2020-02-01',100,21,30,5]]};
+ const r=run(doc(cftc),doc(same,'test-2'),doc(changed,'test-3'));
+ assert.equal(r.series.ES.storedRows,3);assert.equal(r.series.ES.uniqueObservations,1);assert.equal(r.series.ES.conflictingObservations,1);
+});
+test('empty source collection reports no observations, never ready for models',()=>{
+ assert.deepEqual(run(),{documents:0,storedRows:0,series:{},descriptiveOnly:true,historicalPointInTimeEligible:false,modelEligible:false,rawValuesIncluded:false});
+});
