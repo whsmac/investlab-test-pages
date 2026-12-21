@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {saveDraft} from '../src/analysis/knowledge-drafts.mjs';import {buildBriefing} from '../src/analysis/knowledge-briefing.mjs';import {annotate} from '../src/analysis/briefing-evidence.mjs';import {emptyArchive,makeBatch,appendBatch,fingerprint} from '../src/analysis/briefing-review-archive.mjs';import {eventClaims,validateAnchors,validateMacroBatch,researchEventChoices,researchMacroSeries} from '../src/analysis/event-claim-context.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {saveDraft} from '../src/analysis/knowledge-drafts.mjs';import {buildBriefing} from '../src/analysis/knowledge-briefing.mjs';import {annotate} from '../src/analysis/briefing-evidence.mjs';import {emptyArchive,makeBatch,appendBatch,fingerprint} from '../src/analysis/briefing-review-archive.mjs';import {eventClaims,validateAnchors,validateMacroBatch,researchEventChoices,researchMacroSeries,researchMacroObservationTiming} from '../src/analysis/event-claim-context.mjs';
 const packet={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'weekly',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2026-12-20',first_observation:'2020-01-01',last_observation:'2026-12-20',observation_count:1500,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'MA-2026-12-08',observation_date:'2026-12-08',context_cutoff_date:'2026-12-10',kind:'weekly_below'}]};
 const base={kind:'news',topic:'credit',tickers:['NDX'],title:'claim',body:'source text',sourceUrl:'https://example.org/a',author:'',publishedDate:'2026-12-09',observedDate:'',expiresDate:'',evidence:'',counterargument:''};
 let records=[];for(const [id,date,d] of [['prior','2026-12-09',{}],['late','2026-12-11',{}],['same','2026-12-10',{publishedDate:'2026-12-10'}],['unknown','2026-12-09',{publishedDate:''}],['other','2026-12-09',{tickers:['SPX']}],['broad','2026-12-09',{tickers:[]}]])records=saveDraft(records,{...base,...d,title:id},{id,now:date+'T01:00:00.000Z'});
@@ -39,4 +39,23 @@ test('485 old macro observation is archived but excluded from research; exact bo
  assert.equal(r.OLD_CONFLICT.status,'outside_research_period');assert.equal(r.OLD_CONFLICT.observation,null);
  assert.equal(r.BOUNDARY.observation.period_end,'2000-01-01');assert.equal(r.MIXED_CONFLICT.status,'conflicting_documents');assert.equal(r.MIXED_CONFLICT.observation,null);assert.equal(r.MISSING.status,'no_prior_document');
  r.BOUNDARY.observation.value='123';assert.equal(await fingerprint(m),before);
+});
+
+test('916 weekly confirmation window is not pre-observation information; same-day and later reviews never promote it',async()=>{
+ const a=await archive(),before=await fingerprint(a),x=await eventClaims(packet,packet.events[0].id,a,records,{days:7});
+ assert.equal(x.observationDateCandidateVersions,0);assert.equal(x.observationToConfirmationVersions,2);
+ assert.equal(x.rows.find(r=>r.title==='prior').labels[0].observationTiming,'observation_to_confirmation_context');
+ assert.equal(x.rows.find(r=>r.title==='late').labels[0].observationTiming,'retrospective_or_unknown');
+ const e={...packet.events[0],id:'MA-2026-12-10',observation_date:'2026-12-10',context_cutoff_date:'2026-12-11'},p={...packet,events:[e]};
+ const y=await eventClaims(p,e.id,a,records,{days:7});assert.ok(y.rows.find(r=>r.title==='prior').labels.some(l=>l.observationTiming==='before_observation_candidate'));
+ assert.equal(await fingerprint(a),before);
+});
+test('917 dated macro document at or after observation remains confirmation context, no prior edition fabricated',async()=>{
+ const m=await macro();await validateMacroBatch(m,packet);const e=m.events[0].event,c=m.events[0].context,v=c.series.BEA_PROFIT_QOQ,b=structuredClone(v);
+ c.series.BEFORE={...b,observation:{...b.observation,series:'BEFORE',document_date:'2026-12-07',edition_date:'2026-12-07'},document_age_days:3};
+ c.series.SAME={...b,observation:{...b.observation,series:'SAME',document_date:'2026-12-08',edition_date:'2026-12-08'},document_age_days:2};
+ c.series.MISSING={status:'no_prior_document',observation:null,model_input:null};await validateMacroBatch(m,packet);const before=await fingerprint(m),r=researchMacroObservationTiming(c,e);
+ assert.equal(r.BEFORE.observationTiming,'before_observation_candidate');assert.equal(r.SAME.observationTiming,'observation_to_confirmation_context');assert.equal(r.BEA_PROFIT_QOQ.observationTiming,'observation_to_confirmation_context');
+ assert.equal(r.MISSING.observationTiming,'unavailable_or_ambiguous');assert.equal(r.BEA_PROFIT_QOQ.firstAvailableVerified,false);assert.equal(r.BEA_PROFIT_QOQ.model_input,null);
+ assert.throws(()=>researchMacroObservationTiming(c,{...e,context_cutoff_date:'2026-12-11'}));assert.equal(await fingerprint(m),before);
 });
