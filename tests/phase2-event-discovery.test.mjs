@@ -201,3 +201,27 @@ test('818 proposed per-index and per-window thresholds are inclusive, symmetric 
  const replay=replayRollingMoveUpdate(d,{ticker:'SPX',previousThrough:d[1].date,through:d[2].date,windows:[1],thresholdProfile:profile});
  assert.equal(replay.newHitCount,1);
 });
+
+import {reviewIndexThresholds} from '../src/analysis/phase2-event-discovery.mjs';
+test('23-40 fixed cuts match discovery and use the sample deviation without future rows',()=>{
+ const data=rows([100,102,98.94,500]),selection={...opts,to:'2020-01-03',windows:[1]};
+ const [n]=reviewIndexThresholds(data,selection);
+ assert.equal(n.n,2);assert.ok(Math.abs(n.sdPct-5/Math.sqrt(2))<1e-8);
+ assert.deepEqual([n.up,n.down,n.common3,n.common5,n.hitRatePct],[0,1,1,0,50]);
+ const [s]=reviewIndexThresholds(data,{...selection,ticker:'SPX'});
+ assert.deepEqual([s.up,s.down,s.hitRatePct],[1,1,100]);
+ assert.deepEqual(reviewIndexThresholds(data.slice(0,3),selection),[n]);
+ for(const ticker of ['NDX','SPX']){
+  const d=rows(Array.from({length:60},(_,i)=>100+Math.sin(i)*7));
+  const m=discoverMoves(d,{...opts,ticker,thresholdProfile:'initial-index-window'});
+  for(const v of reviewIndexThresholds(d,{...opts,ticker})){
+   assert.equal(v.n,m.coverage.completeWindowCounts[v.window]);
+   assert.equal(v.up+v.down,m.hits.filter(h=>h.window===v.window).length);
+  }
+ }
+});
+test('23-40 no crossing missing values or long gaps, no false zero volatility',()=>{
+ const [one,none]=reviewIndexThresholds([...rows([100,null,130,130]),...rows([160],'2020-01-24')],{...opts,windows:[1,3]});
+ assert.deepEqual([one.n,one.sdPct,one.hitRatePct,none.n,none.hitRatePct],[1,null,0,0,null]);
+ assert.throws(()=>reviewIndexThresholds([],{...opts,ticker:'TSLA'}));
+});

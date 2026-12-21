@@ -223,3 +223,28 @@ export function monthlyFiveMA(rows,{ticker,from,to,asOf}){
 }
 
 
+
+// Descriptive comparison only. Fixed proposal versus the same 3% and 5% cuts.
+// Use the end date for inclusion, matching discoverMoves, including its gap policy.
+export function reviewIndexThresholds(rows,{ticker,from,to,windows=EVENT_WINDOWS}={}){
+ req(Object.hasOwn(INITIAL_INDEX_WINDOW_THRESHOLDS,ticker)&&day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&Array.isArray(windows)&&windows.length&&new Set(windows).size===windows.length,'지수별 비교 조건 오류');
+ const groups=splitEventRows(eventObservationRows(rows,to,to));
+ return windows.map(window=>{
+  const threshold=initialIndexWindowThreshold(ticker,window);
+  let n=0,mean=0,m2=0,up=0,down=0,common3=0,common5=0;
+  for(const group of groups)for(let i=window;i<group.length;i++){
+   if(group[i].date<from)continue;
+   const ret=pct(group[i].close,group[i-window].close);
+   req(Number.isFinite(ret),'수익률 범위 오류');
+   const delta=ret-mean;
+   mean+=delta/++n;
+   m2+=delta*(ret-mean);
+   const magnitude=Math.abs(ret)+1e-9;
+   if(magnitude>=3)common3++;
+   if(magnitude>=5)common5++;
+   if(magnitude>=threshold){if(ret>0)up++;else down++;}
+  }
+  req(Number.isFinite(m2),'변동성 범위 오류');
+  return {ticker,window,threshold,n,sdPct:n>1?Math.sqrt(m2/(n-1)):null,up,down,hitRatePct:n?100*(up+down)/n:null,common3,common5};
+ });
+}
