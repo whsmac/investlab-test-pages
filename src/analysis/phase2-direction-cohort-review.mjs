@@ -95,7 +95,7 @@ function diagnosticReview(plan,audit,cases){
 export function summarizeDirectionCohort(plan,cases){
  if(!plan)return null;
  const audit=cases.map(c=>{
-  const status=c.outcome==='unknown'?'outcome-unknown':c.endDate>plan.evaluationTo?'outside-evaluation':c.overlap?'overlap-excluded':'eligible';
+  const status=c.outcome==='unknown'?'outcome-unknown':c.endDate>plan.evaluationTo?'outside-evaluation':c.overlap?'overlap-excluded':c.overlapUnresolved?'overlap-unresolved':'eligible';
   return {id:c.id,date:c.date,endDate:c.endDate,outcome:c.outcome,firstBreachDate:c.firstBreachDate,status,signals:c.directionSignals.map(s=>({...s,leadCalendarDays:status==='eligible'&&c.outcome==='event'&&c.firstBreachDate&&s.activeRunStartAt?Math.round((Date.parse(c.firstBreachDate+'T00:00:00Z')-Date.parse(new Date(instant(s.activeRunStartAt)).toISOString().slice(0,10)+'T00:00:00Z'))/ms):null}))};
  });
  const eligible=audit.filter(a=>a.status==='eligible');

@@ -1,0 +1,20 @@
+name: Phase2 911-913 case integrity
+on:
+  push:
+    branches: [verify/phase2-residual-911-913-case-integrity-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-market-case-compare.test.mjs tests/phase2-event-risk-study.test.mjs tests/phase2-long-history.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/market-case-scope.browser.test.mjs
+      - run: node --test --test-name-pattern='734 mobile local price path' tests/market-inflection.browser.test.mjs
