@@ -150,3 +150,16 @@ export function patternEpisodeHistoryRows(baseline,history){
  const a=validatePatternSnapshot(baseline);
  return validatePatternEpisodeHistory(a,history).map(e=>episodesFromReview({baselineEnd:a.queryEnd,asOf:e.asOf,status:e.status,observedCount:e.observations.length,observations:e.observations}));
 }
+
+// Count sessions separately from episodes. Only a witnessed re-entry is a return.
+export function summarizeFrozenEpisodes(review){
+ const summary={above:0,below:0,returned:0,reversed:0,unresolved:0,within:review.observedCount};
+ for(const episode of review.episodes){
+  summary[episode.direction]+=episode.observedSessions;
+  summary.within-=episode.observedSessions;
+  if(episode.endReason==='returned-within')summary.returned++;
+  else if(episode.endReason==='opposite-side')summary.reversed++;
+  else summary.unresolved++;
+ }
+ return summary;
+}

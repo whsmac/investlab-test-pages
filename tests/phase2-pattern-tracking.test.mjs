@@ -36,3 +36,10 @@ test('827 explicit chronological episode history preserves observed prefix and V
  for(const fn of [h=>h[0].observations[0].position='within',h=>h[1].observations[0].date='2026-01-10',h=>h[1].observations[0].p10=-3,h=>h[1].status='partial',h=>h.reverse(),h=>h[1].observations[0].actual=-99])assert.throws(()=>validatePatternArchive(mutate(fn)));
  assert.throws(()=>validatePatternEpisodeHistory(a,Array(31).fill(one[0])));
 });
+
+import {summarizeFrozenEpisodes} from '../src/analysis/phase2-pattern-tracking.mjs';
+test('count separately by session, return, opposite-side exit, and unobserved return',()=>{
+ const episodes=['returned-within','opposite-side','as-of-ended','data-gap','horizon-ended'].map((endReason,i)=>({direction:i%2?'below':'above',observedSessions:i+1,endReason}));
+ assert.deepEqual(summarizeFrozenEpisodes({observedCount:20,episodes}),{above:9,below:6,within:5,returned:1,reversed:1,unresolved:3});
+ assert.equal(summarizeFrozenEpisodes({observedCount:4,episodes:[]}).returned,0);
+});
