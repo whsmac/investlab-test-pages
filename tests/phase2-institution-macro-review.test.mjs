@@ -42,3 +42,22 @@ test('equivalent cutoff instants cannot inflate denominators; declared lineage a
  p.releases[1].availableAt=null;const unavailable=run(p);assert.equal(unavailable.audit[0].latestStatus,'latest-unavailable');assert.equal(unavailable.summaries[0].latestUnavailable,1);assert.equal(unavailable.summaries[0].pairedBoth,0);
  assert.equal(a.sourceVerified,false);assert.equal(a.releaseCoverageVerified,false);assert.equal(a.actualEvaluatedPairs,0);
 });
+
+
+import {compareMacroCommonWindows} from '../src/analysis/phase2-institution-macro-review.mjs';
+test('common macro sample uses exact cutoff instant and same release, with unpaired plans preserved',()=>{
+ const p=fixture();p.windows.push({...w,id:'own',institution:'Own supplied',cutoffAt:'2024-02-12T21:00:00+09:00'},{...w,id:'external-only',cutoffAt:stamp('2024-02-11')},{...w,id:'own-only',institution:'Own supplied',period:'2024-02'});
+ p.forecasts.push({...f,id:'ownf',institution:'Own supplied',value:3.3});
+ const r=compareMacroCommonWindows(run(p),['Fixture','Own supplied']),g=r.summaries[0];
+ assert.equal(g.planned,3);assert.equal(g.pairedFirst,1);assert.equal(g.pairedBoth,1);assert.equal(g.rows.filter(x=>x.status==='missing-planned-window').length,2);
+ assert.ok(Math.abs(g.metrics[0].firstMae-.2)<1e-9);assert.ok(Math.abs(g.metrics[1].firstMae-.1)<1e-9);assert.ok(Math.abs(g.metrics[1].matchedLatestMae-.4)<1e-9);
+ assert.equal(g.uniquePeriods,1);assert.equal(r.actualEvaluatedPairs,0);assert.equal(r.modelEligible,false);
+ p.releases[1].value=null;const a=compareMacroCommonWindows(run(p),['Fixture','Own supplied']).summaries[0];assert.equal(a.pairedFirst,1);assert.equal(a.pairedBoth,0);assert.equal(a.metrics[0].matchedLatestMae,null);
+});
+test('missing and late forecasts cannot be counted as a common observation, and distinct series stay separate',()=>{
+ const p=fixture();p.windows.push({...w,id:'b',institution:'B'});p.forecasts.push({...f,id:'late-b',institution:'B',availableAt:stamp('2024-02-13')});
+ const x=compareMacroCommonWindows(run(p),['Fixture','B']).summaries[0];assert.equal(x.pairedFirst,0);assert.equal(x.rows[0].status,'unpaired-first');assert.deepEqual(x.rows[0].sideStatuses,['paired-first','no-prior-forecast']);assert.ok(x.metrics.every(m=>m.firstMae===null));
+ const s2={...s,id:'GDP-Q',metric:'GDP',frequency:'quarterly',basis:'quarter-on-quarter'};p.series.push(s2);p.windows.push({...w,id:'gdp',institution:'B',seriesId:s2.id,period:'2024-Q1'});
+ const z=compareMacroCommonWindows(run(p),['Fixture','B']);assert.equal(z.summaries.length,2);assert.equal(z.summaries.find(g=>g.seriesId==='GDP-Q').pairedFirst,0);
+ assert.throws(()=>compareMacroCommonWindows(run(p),['Fixture','Fixture']));assert.throws(()=>compareMacroCommonWindows(run(p),['Fixture','unknown']));
+});

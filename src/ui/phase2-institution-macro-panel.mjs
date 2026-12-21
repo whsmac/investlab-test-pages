@@ -1,6 +1,6 @@
 import {reconcileBlsReleaseMetadata} from '../analysis/phase2-institution-bls-release-reconciliation.mjs';
 import {BLS_LOCAL_METADATA} from '../analysis/phase2-institution-bls-local-catalog.mjs';
-import {reviewInstitutionMacro} from '../analysis/phase2-institution-macro-review.mjs';
+import {reviewInstitutionMacro,compareMacroCommonWindows} from '../analysis/phase2-institution-macro-review.mjs';
 import {parseResearchInstant} from '../analysis/phase2-common-contracts.mjs';
 const $=id=>document.getElementById(id);
 const consent=$('imConsent'),asOf=$('imAsOf'),file=$('imFile'),status=$('imStatus'),root=$('imResult');
@@ -48,6 +48,7 @@ function render(result,series,digest){
   add(a,'p','최초본만 '+g.firstOnly+' · 수정 발표 비교 '+g.revised+' · 최신 비교 불가 '+g.latestUnavailable+' (입력된 발표본 기준)');
   add(a,'p','최초 평균절대오차 '+fmt(g.firstMae)+' · 동일 표본 최초 오차 '+fmt(g.matchedFirstMae)+' · 최신 오차 '+fmt(g.matchedLatestMae)+' · 평균 수정폭 '+fmt(g.matchedMeanRevision)+' (원자료 단위)');
  }
+ renderCommon(result,defs);
  const detail=add(root,'details','');add(detail,'summary','개별 비교 및 제외 사유 '+result.audit.length+'건');
  for(const x of result.audit){
   const a=add(detail,'article','');add(a,'h4',x.institution+' · '+x.seriesId+' · '+x.period+' · '+x.scenario);
@@ -58,6 +59,28 @@ function render(result,series,digest){
    add(a,'p',x.latestStatus==='first-only'?'입력 기준 최초본만 확인됨 (수정 이력 완전성 미검증)':x.latestStatus==='revised'?'입력 기준 수정 발표 비교':'최신 선언 발표본 이용 불가');
    add(a,'p','수정폭 '+fmt(x.revisionDelta));}
  }
+}
+function renderCommon(result,defs){
+ const names=[...new Set(result.audit.map(x=>x.institution))].sort((a,b)=>a.localeCompare(b));
+ if(names.length<2)return;
+ const area=add(root,'section','');area.id='imCommonCompare';add(area,'h3','동일 경제지표 · 동일 표본 비교');
+ add(area,'p','입력 참여자 두 곳을 직접 선택합니다. 자체 예측 명칭도 입력 선언일 뿐 실제 모델 발행 인증이 아닙니다. 동일 지표·기간·시나리오·비교 기준시각과 동일 발표본만 비교하며 다른 단위는 합산하지 않습니다.');
+ const selects=['A','B'].map(which=>{const label=add(add(area,'p',''),'label','비교 참여자 '+which+' '),select=add(label,'select','');select.id='imCommon'+which;add(select,'option','선택 안 함').value='';for(const name of names)add(select,'option',name).value=name;return select;});
+ const out=add(area,'div','');out.id='imCommonOutput';
+ const reasons={'missing-planned-window':'계획 비교창 누락','unpaired-first':'최초 발표 비교 불가','release-mismatch':'동일 발표본 불일치','paired-first':'최초 발표 비교 가능'};
+ const draw=()=>{out.replaceChildren();const chosen=selects.map(x=>x.value);if(!chosen.every(Boolean)||chosen[0]===chosen[1]){add(out,'p','서로 다른 두 참여자를 선택하세요.');return;}
+  const comparison=compareMacroCommonWindows(result,chosen);
+  for(const g of comparison.summaries){
+   const a=add(out,'article',''),d=defs.get(g.seriesId);a.dataset.macroCommonSeries=g.seriesId;
+   add(a,'h4',d.metric+' · '+g.scenario+' · '+d.basis+' · '+units[g.unit]);
+   add(a,'p','계획 합집합 '+g.planned+'건 · 공통 최초 '+g.pairedFirst+'건 · 공통 최초·최신 '+g.pairedBoth+'건 · 고유 기간 '+g.uniquePeriods+'개 · 반복 기간 창 '+g.repeatedPeriodWindows+'개');
+   for(const m of g.metrics)add(a,'p',m.name+' · 공통 최초 평균절대오차 '+fmt(m.firstMae)+' · 동일 최초·최신 표본 최초 오차 '+fmt(m.matchedFirstMae)+' · 최신 오차 '+fmt(m.matchedLatestMae)+' (원자료 단위)');
+   const detail=add(a,'details','');add(detail,'summary','공통 비교창 및 제외 근거');
+   for(const x of g.rows.slice(0,100)){add(detail,'p',x.period+' · '+x.cutoffAt+' · '+reasons[x.status]+' · '+(x.latestStatus==='paired-latest'?'최신 발표 비교 가능':'최신 비교 불가'));for(const [i,m] of x.participants.entries())add(detail,'p',m.name+' · '+(labels[x.sideStatuses[i]]??reasons[x.sideStatuses[i]])+' · 최초 오차 '+fmt(m.firstError)+' · 최신 오차 '+fmt(m.latestError));}
+   if(g.rows.length>100)add(detail,'p','최초 100개 비교창 표시');
+  }
+  add(out,'p','입력 비교 결과이며 독립 검증 0건, 실제 성과·순위·모델 반영 없음.');
+ };for(const select of selects)select.onchange=draw;draw();
 }
 consent.addEventListener('change',()=>{if(!consent.checked)reset();else controls();});
 asOf.addEventListener('input',()=>{clear(validCut()?'비교 JSON을 선택하세요':'유효한 과거 또는 현재 기준시각을 입력하세요');controls();});
@@ -79,3 +102,4 @@ function tab(){const hidden=!['comparison','monetary','performance'].includes($(
 $('institutionTab').addEventListener('change',tab);
 new MutationObserver(records=>{if(!panel.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);reset();tab();
+
