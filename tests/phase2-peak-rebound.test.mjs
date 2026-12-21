@@ -37,3 +37,22 @@ test('stage trace retains only observed prefix through selected event and distin
  assert.equal(first.operationalAlert,false);
  const rec=rows([...Array(21).fill(100),90,85,91,97,101]);const e=discoverPeakRebound(rec,config(rec)).events.find(x=>x.kind==='peak-recovered');assert.equal(e.observedStageTrace.at(-1).transition,'recovery-observation');
 });
+
+import {recoveryCaseReview} from '../src/analysis/phase2-peak-rebound.mjs';
+test('recovery review distinguishes direct recovery, failed rebound candidate and lower low',()=>{
+ const run=d=>recoveryCaseReview(discoverPeakRebound(d,config(d)),d).cases[0];
+ const base=Array(21).fill(100);
+ const direct=run(rows([...base,90,101]));
+ assert.equal(direct.status,'recovered');assert.equal(direct.lead,null);
+ const recovered=run(rows([...base,90,85,93,97,93,98,101]));
+ assert.ok(recovered.failure);assert.equal(recovered.lead,4);
+ assert.equal(run(data()).status,'lower-low');assert.equal(run(data()).lead,null);
+});
+test('recovery review excludes carry-in and never labels open or interrupted cases recovered',()=>{
+ const d=rows([...Array(21).fill(100),90,96,100]);
+ const run=(rows,changes)=>recoveryCaseReview(discoverPeakRebound(rows,{...config(rows),...changes}),rows);
+ assert.equal(run(d,{to:d[22].date}).cases[0].status,'open');
+ assert.equal(run(d,{from:d[22].date}).excluded,1);
+ const gap=run(rows([...Array(21).fill(100),90,96,null,100]),{}).cases[0];
+ assert.equal(gap.status,'gap-interrupted');assert.equal(gap.lead,null);
+});

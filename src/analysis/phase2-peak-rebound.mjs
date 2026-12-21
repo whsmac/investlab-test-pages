@@ -131,3 +131,29 @@ export function discoverPeakRebound(rows,{ticker,from,to,adjusted=false,settings
  }
  return {version:PEAK_REBOUND_VERSION,ticker,settings:s,events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),episodes,coverage:{observed,eligible},priceOnly:true,calendarVerified:false,modelEligible:false,operationalAlert:false};
 }
+
+// Follow episodes starting in scope. Count observed sessions, never days across gaps.
+export function recoveryCaseReview(discovery,rows){
+ const index=new Map(rows.map((r,i)=>[r.date,i]));
+ const starts=new Set(),rebounds=new Map(),failures=new Map();
+ for(const e of discovery.events){
+  if(e.kind==='first-decline')starts.add(e.episodeId);
+  if(e.kind==='rebound-observed')rebounds.set(e.episodeId,e.date);
+  if(e.kind==='rebound-failure-candidate')failures.set(e.episodeId,e.date);
+ }
+ const cases=[];
+ for(const episode of discovery.episodes){
+  if(!starts.has(episode.id))continue;
+  const rebound=rebounds.get(episode.id)??null;
+  const recovered=episode.status==='recovered';
+  const recoveryDate=recovered?episode.terminalDate:null;
+  let lead=null;
+  if(recovered&&rebound){
+   lead=index.get(recoveryDate)-index.get(rebound);
+   req(Number.isInteger(lead)&&lead>0,'회복 관측 순서 오류');
+  }
+  cases.push({start:episode.startDate,peak:episode.peakDate,rebound,failure:failures.get(episode.id)??null,
+   through:episode.observedThrough,status:episode.status,recoveryDate,lead});
+ }
+ return {cases,excluded:discovery.episodes.length-cases.length,modelEligible:false,causality:null};
+}
