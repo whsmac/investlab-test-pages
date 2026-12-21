@@ -52,12 +52,12 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
   if(after.filter(x=>instant(x.publishedAt)===nextTime).length!==1||next.unit!=='index_points'){add('next-statement-unconfirmed');continue;}
   if(group.some(x=>instant(x.recordedAt)>=nextTime)){add('recorded-after-statement');continue;}
   const actual=next.value>ref.value?'up':next.value<ref.value?'down':'unchanged';
-  Object.assign(a,{actual,target:ref.target,referenceValue:ref.value,nextValue:next.value,nextId:next.id,nextPublishedAt:next.publishedAt,sourceUrl:next.sourceUrl,leadHours:(nextTime-issue)/3600000,models:group.map(x=>({modelId:x.modelId,direction:x.direction,seriesId:x.seriesId,version:x.version,correct:x.direction===actual}))});
+  Object.assign(a,{actual,target:ref.target,referenceValue:ref.value,nextValue:next.value,nextId:next.id,nextPublishedAt:next.publishedAt,sourceUrl:next.sourceUrl,leadHours:(nextTime-issue)/3600000,issueLeadHours:(nextTime-issue)/3600000,models:group.map(x=>({modelId:x.modelId,direction:x.direction,seriesId:x.seriesId,version:x.version,recordedAt:x.recordedAt,recordedLeadHours:(nextTime-instant(x.recordedAt))/3600000,correct:x.direction===actual}))});
   add('paired');paired.push(a);
  }
  const metrics=p.models.map(m=>{
   const a=paired.map(r=>({r,x:r.models.find(x=>x.modelId===m.id)})),hits=a.filter(z=>z.x.correct),changes=a.filter(z=>z.r.actual!=='unchanged'),changeHits=changes.filter(z=>z.x.correct);
-  return {modelId:m.id,version:m.version,n:a.length,correct:hits.length,accuracy:a.length?hits.length/a.length:null,changedCount:changes.length,changedCorrect:changeHits.length,changedAccuracy:changes.length?changeHits.length/changes.length:null,meanCorrectChangeLeadHours:mean(changeHits.map(z=>z.r.leadHours)),byDirection:directions.map(direction=>({direction,n:a.filter(z=>z.r.actual===direction).length,correct:a.filter(z=>z.r.actual===direction&&z.x.correct).length}))};
+  return {modelId:m.id,version:m.version,n:a.length,correct:hits.length,accuracy:a.length?hits.length/a.length:null,changedCount:changes.length,changedCorrect:changeHits.length,changedAccuracy:changes.length?changeHits.length/changes.length:null,meanCorrectChangeLeadHours:mean(changeHits.map(z=>z.x.recordedLeadHours)),meanCorrectChangeIssueLeadHours:mean(changeHits.map(z=>z.r.issueLeadHours)),byDirection:directions.map(direction=>({direction,n:a.filter(z=>z.r.actual===direction).length,correct:a.filter(z=>z.r.actual===direction&&z.x.correct).length}))};
  });
  return {ticker:p.ticker,institution:p.institution,groupId:p.groupId,scenario:p.scenario,horizonDays:p.horizonDays,plannedCount:p.windows.length,pairedCount:paired.length,observedNoStatementCount:audit.filter(a=>a.status==='no-statement-observed').length,audit,metrics,independentlyVerified:false,planPreregistrationVerified:false,publicationCoverageVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
 }

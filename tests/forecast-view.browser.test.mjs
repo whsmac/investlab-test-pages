@@ -82,10 +82,11 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    const revised={...inst,records:[{...inst.records[0],publishedAt:'2024-01-02T20:00:00Z'},{...inst.records[0],id:'i2',publishedAt:'2024-01-05T22:00:00Z',value:107}]};
    await p.locator('#fiFile').setInputFiles(file(revised));
    await p.waitForFunction(()=>!document.querySelector('#irvFile').disabled);
-   const revision={format:'INVESTLAB_REVISION_LOCAL_V1',plan:{ticker:'NDX',groupId:'g',institution:'Fixture institution',scenario:'base',horizonDays:7,models:[{id:'A',version:'v1',parametersHash:h}],windows:[{id:'w1',referenceId:'i1',issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough}]},predictions:[{windowId:'w1',modelId:'A',seriesId:'a',version:1,direction:'up',recordedAt:r.recordedAt}]};
+   const revision={format:'INVESTLAB_REVISION_LOCAL_V1',plan:{ticker:'NDX',groupId:'g',institution:'Fixture institution',scenario:'base',horizonDays:7,models:[{id:'A',version:'v1',parametersHash:h}],windows:[{id:'w1',referenceId:'i1',issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough}]},predictions:[{windowId:'w1',modelId:'A',seriesId:'a',version:1,direction:'up',recordedAt:'2024-01-02T23:00:00Z'}]};
    await p.locator('#irvFile').setInputFiles(file(revision));
    await p.waitForFunction(()=>document.querySelector('#irvStatus').textContent.includes('비교 1/1건'));assert.match(await p.locator('#irvStatus').innerText(),/나스닥100|S&P500/);
    assert.match(await p.locator('#irvMetrics').textContent(),/방향 일치 1\/1건/);
+   assert.match(await p.locator('#irvMetrics').textContent(),/기록시각 기준\) 71시간 · 발행 선언 기준 72시간/);
    await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);assert.equal(await p.locator('#fcMetrics article').count(),0);assert.equal(await p.locator('#irvMetrics article').count(),0);assert.equal(await p.locator('#irvFile').isDisabled(),true);
 
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
