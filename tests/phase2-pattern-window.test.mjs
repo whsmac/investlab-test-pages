@@ -102,3 +102,35 @@ test('382 calendar research cannot use returns crossing the declared reference f
  assert.equal(current.currentExcluded,2);assert.equal(current.referenceCount,0);
  assert.equal(current.calendarVerified,false);assert.equal(current.modelEligible,false);
 });
+
+import {reviewOutcomeRepeat} from '../src/analysis/phase2-pattern-window.mjs';
+test('calendar periods require both boundaries, reject gaps and ignore later closes',()=>{
+ const p=Array.from({length:368},(_,i)=>({date:new Date(Date.UTC(2023,11,31+i)).toISOString().slice(0,10),close:100+i}));
+ const run=(rows,end='2025-01-01')=>reviewPatternCalendar(rows,{ticker:'SPX',start:'2024-01-01',searchFrom:p[0].date,end}).periods;
+ const all=run(p);
+ assert.deepEqual(all.map(g=>g.periods.length),[12,4,1]);
+ assert.equal(all[2].periods[0].returnPct,366);
+ assert.equal(all[0].periods[0].confirmed,'2024-02-01');
+ assert.deepEqual(run(p,'2024-12-31').map(g=>g.periods.length),[11,3,0]);
+ assert.deepEqual(run(p.filter((_,i)=>i<10||i>20)).map(g=>g.periods.length),[11,3,0]);
+});
+test('reveal only, disjoint cases, small samples and peak drawdown',()=>{
+ const matches=[1,2,3].map(i=>({start:'2023-0'+i+'-01',end:'2023-0'+i+'-02',outcomeEnd:'2023-0'+i+'-04',futurePathPct:[i,i-2]}));
+ const r={matches,queryStart:'2024-01-01',queryEnd:'2024-01-02',horizon:2};
+ const actual=[0,10,-1].map((actual,i)=>({date:'2024-01-0'+(i+2),actual}));
+ assert.equal(reviewOutcomeRepeat(r,null),null);
+ const last=reviewOutcomeRepeat(r,actual).steps.at(-1);
+ assert.equal(last.same,1);assert.equal(last.difference,-1);assert.ok(Math.abs(last.drawdown+10)<1e-9);
+ assert.equal(reviewOutcomeRepeat({...r,matches:matches.slice(1)},actual).steps[0].medianPct,null);
+ assert.throws(()=>reviewOutcomeRepeat({...r,queryStart:matches[2].outcomeEnd},actual));
+ assert.throws(()=>reviewOutcomeRepeat({...r,matches:[matches[0],matches[0]]},actual));
+ assert.throws(()=>reviewOutcomeRepeat(r,[...actual.slice(0,2),{date:'2024-01-12',actual:1}]));
+});
+test('flat outcomes are distinct from losses and incomplete observations',()=>{
+ const matches=[1,2,3].map(i=>({start:'2023-0'+i+'-01',end:'2023-0'+i+'-02',outcomeEnd:'2023-0'+i+'-03',futurePathPct:[i-2]}));
+ const r={matches,queryStart:'2024-01-01',queryEnd:'2024-01-02',horizon:1};
+ const rows=[{date:r.queryEnd,close:50},{date:'2024-01-03',close:50},{date:'2024-01-04',close:5}];
+ assert.equal(reviewOutcomeRepeat(r,revealPatternOutcome(rows.slice(0,1),r)),null);
+ const step=reviewOutcomeRepeat(r,revealPatternOutcome(rows,r)).steps[0];
+ assert.deepEqual([step.same,step.value,step.medianPct,step.drawdown],[1,0,0,0]);
+});
