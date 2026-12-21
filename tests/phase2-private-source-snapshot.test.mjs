@@ -67,3 +67,45 @@ test('private statement review excluded after owner and duplicate checks',()=>{
  assert.throws(()=>run(review,review))
  assert.throws(()=>run({...review,document_key:'unknown'}))
 })
+const fed={...m2,seriesId:'H41/H41/RESPPALDP_N.WW',sourceUrl:'https://www.federalreserve.gov/releases/h41/',frequency:'weekly',unit:'USD millions',rowFields:['observationPeriod','rawValue'],rows:[['2025-01-01','0']]}
+test('Fed levels preserve zero, dates, units, source and eligibility',()=>{
+ assert.equal(run(doc(fed)).storedRows,1)
+ for(const patch of [{unit:'percent'},{sourceUrl:m2.sourceUrl},{modelEligible:true},{frequency:'monthly'},{rows:[['2025-01-02','1']]},{rows:[['2025-01-01','-1']]},{seriesId:'H41/H41/RESPPMA_N.WW'}])
+  assert.throws(()=>run(doc({...fed,...patch})))
+})
+test('H10 missing days remain missing, reject sentinel and duplicate dates',()=>{
+ const fx={...fed,seriesId:'H10/H10/RXI_N.B.KO',frequency:'daily',sourceUrl:'https://www.federalreserve.gov/releases/h10/',unit:'KRW per USD',rows:[['2025-01-01',null]]}
+ assert.equal(run(doc(fx)).series[fx.seriesId].missingRows,1)
+ for(const rows of [[...fx.rows,...fx.rows],[['2025-01-01','-9999']],[['2025-01-04','1200']]])assert.throws(()=>run(doc({...fx,rows})))
+})
+test('H8 annualized growth and G17 index have distinct periods',()=>{
+ const q={...fed,seriesId:'H8/H8/B1001NCBCQG',frequency:'quarterly',sourceUrl:'https://www.federalreserve.gov/releases/h8/',unit:'percent annual growth break adjusted',rows:[['2024Q4','-2.1']]}
+ const m={...fed,seriesId:'G17/IP_MARKET_GROUPS/IP.B50001.S',frequency:'monthly',sourceUrl:'https://www.federalreserve.gov/releases/g17/',unit:'index 2022=100',rows:[['2024-12','100']]}
+ assert.equal(run(doc(q),doc(m,'other')).storedRows,2)
+ for(const p of [{...m,rows:q.rows},{...q,rows:m.rows}])assert.throws(()=>run(doc(p)))
+})
+import {fedCoverageReview} from '../src/analysis/phase2-fed-coverage.mjs'
+test('stored coverage is separate from live values and has no model eligibility',()=>{
+ const a=fedCoverageReview()
+ assert.equal(a.series.length,12)
+ assert.equal(a.rows,34782)
+ assert.equal(a.missing,1040)
+ assert.equal(a.available,33742)
+ assert.ok(a.series.every(x=>x.label && !('values' in x) && x.count>x.missing))
+ assert.equal(a.modelEligible,false)
+ a.series[0].count=0
+ assert.equal(fedCoverageReview().rows,34782)
+})
+import {reviewFedWeeklyChanges} from '../src/analysis/phase2-private-source-snapshot.mjs'
+const weekly=(key,values)=>doc({...fed,seriesId:'H41/H41/'+key+'_N.WW',rows:values.flatMap((v,i)=>v?[[new Date(Date.UTC(2024,0,3+i*7)).toISOString().slice(0,10),String(v)]]:[])},key)
+test('weekly pairs exclude both changes around a missing value',()=>{
+ const a=weekly('RESPPMA',[10,11,12,9,8,6]),b=weekly('RESH4R',[10,11,null,9,8,6])
+ const [r,none]=reviewFedWeeklyChanges([a,b],{ownerId})
+ assert.equal(r.n,3);assert.equal(r.correlation,1);assert.equal(none.correlation,null)
+ assert.throws(()=>reviewFedWeeklyChanges([a,b],{ownerId:'other'}))
+ assert.throws(()=>reviewFedWeeklyChanges([a,b,{...weekly('RESH4R',[9]),document_key:'conflict'}],{ownerId}))
+})
+test('constant levels have no correlation estimate',()=>{
+ const [r]=reviewFedWeeklyChanges([weekly('RESPPMA',[1,1,1,1]),weekly('RESH4R',[1,3,5,6])],{ownerId})
+ assert.equal(r.correlation,null)
+})

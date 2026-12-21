@@ -21,6 +21,26 @@ const cftcUrl=v=>typeof v==='string'&&(
  v==='https://publicreporting.cftc.gov/Commitments-of-Traders/TFF-Futures-Only/gpe5-46if/about_data'||
  v==='https://www.cftc.gov/dea/futures/financial_lf.htm'||
  /^https:\/\/www\.cftc\.gov\/sites\/default\/files\/files\/dea\/cotarchives\/\d{4}\/futures\/financial_lf\d{6}\.htm$/.test(v));
+const fedSeries = new Map([
+ ['H41/H41/RESH4R_N.WW',['weekly','USD millions','연준 지급준비금 잔액']],
+ ['H41/H41/RESPPLLDT_N.WW',['weekly','USD millions','미 재무부 일반계정']],
+ ['H10/H10/JRXWTFB_N.B',['daily','broad dollar index','광의 달러지수']],
+ ['H10/H10/RXI$US_N.B.EU',['daily','USD per EUR','유로당 달러']],
+ ['H10/H10/RXI_N.B.JA',['daily','JPY per USD','달러당 엔']],
+ ['H41/H41/RESPPMA_N.WW',['weekly','USD millions','연준 총자산']],
+ ['H41/H41/RESPPALDP_N.WW',['weekly','USD millions','연준 프라이머리 크레디트']],
+ ['H8/H8/B1058NCBA',['weekly','USD millions','미국 상업은행 예금']],
+ ['H8/H8/B1001NCBA',['weekly','USD millions','미국 상업은행 신용']],
+ ['H8/H8/B1001NCBCQG',['quarterly','percent annual growth break adjusted','은행 신용 증가율(연율)']],
+ ['G17/IP_MARKET_GROUPS/IP.B50001.S',['monthly','index 2022=100','산업생산지수']],
+ ['H10/H10/RXI_N.B.KO',['daily','KRW per USD','원·달러 환율']]
+]);
+export const fedSeriesLabel=id=>fedSeries.get(id)?.[2];
+function fedPeriod(freq,d) {
+ if(freq==='monthly')return month(d);
+ if(freq==='quarterly')return typeof d==='string' && /^\d{4}Q[1-4]$/.test(d) && d>='2000Q1';
+ return day(d) && (freq==='weekly'?new Date(d).getUTCDay()===3:![0,6].includes(new Date(d).getUTCDay()));
+}
 function decode(p){
  req(p&&p.format===FORMAT&&p.scope==='private-descriptive-only','snapshot format/scope');
  // This reader never establishes or upgrades historical/model eligibility.
@@ -30,7 +50,13 @@ function decode(p){
  req(typeof p.rightsBasis==='string'&&p.rightsBasis.trim()&&typeof p.vintageClass==='string'&&p.vintageClass.trim(),'snapshot provenance');
  req(Array.isArray(p.rows)&&p.rows.length>0,'snapshot rows');
  let shape,historicalTreasury=false;
- if(p.sourceProvider==='Federal Reserve Board'){
+ if(p.sourceProvider==='Federal Reserve Board' && fedSeries.has(p.seriesId)){
+  const [freq,unit]=fedSeries.get(p.seriesId);
+  req(p.frequency===freq && p.unit===unit && equal(p.rowFields,['observationPeriod','rawValue']) &&
+   p.sourceUrl==='https://www.federalreserve.gov/releases/'+p.seriesId.split('/')[0].toLowerCase()+'/' &&
+   p.rightsUrl==='https://www.federalreserve.gov/disclaimer.htm' && hex(p.sourceSha256),'Fed provenance');
+  shape='fed';
+ }else if(p.sourceProvider==='Federal Reserve Board'){
   req(p.sourceUrl==='https://www.federalreserve.gov/releases/h6/'&&p.rightsUrl==='https://www.federalreserve.gov/disclaimer.htm'&&p.seriesId==='H6/H6_M2/M2.M'&&p.unit==='USD billions'&&p.frequency==='monthly'&&equal(p.rowFields,M2)&&hex(p.sourceSha256),'M2 provenance');
   shape='m2';
  }else if(p.sourceProvider==='U.S. Department of the Treasury'){
@@ -60,7 +86,13 @@ function decode(p){
  for(const r of p.rows){
   req(Array.isArray(r)&&r.length===p.rowFields.length,'snapshot row shape');
   let series,date,values;
-  if(shape==='m2'){
+  if(shape==='fed'){
+   date=r[0];series=p.seriesId;values=[r[1]];
+   const v=r[1],freq=p.frequency;
+   req(fedPeriod(freq,date) && (!out.length || date>out[out.length-1].date),'Fed period');
+   req(freq==='quarterly'?pct(v):freq==='daily'&&v===null || decimal(v) ||
+    (series==='H41/H41/RESPPALDP_N.WW'&&v==='0'),'Fed value');
+  }else if(shape==='m2'){
    req(month(r[0])&&decimal(r[1]),'M2 row');
    [date]=r;series='M2';values=[r[1]];
   }else if(shape==='treasury'){
@@ -122,4 +154,37 @@ export function summarizePrivateSourceSnapshots(documents,{ownerId}={}){
   s.conflictingObservations=(s.conflictingObservations??0)+([...terms.values()].some(v=>v.size>1)?1:0);
  }
  return {documents:snapshotCount,storedRows:Object.values(series).reduce((n,s)=>n+s.storedRows,0),series,descriptiveOnly:true,historicalPointInTimeEligible:false,modelEligible:false,rawValuesIncluded:false};
+}
+
+// Fixed observation window. Compare only like-for-like seven-day changes.
+// No interpolation, cross-vintage selection, forecasts or raw rows in the result.
+export function reviewFedWeeklyChanges(documents,{ownerId}={}){
+ const summary=summarizePrivateSourceSnapshots(documents,{ownerId});
+ const levels=new Map();
+ for(const d of documents){
+  const p=d.payload;
+  if(p.format!==FORMAT || !fedSeries.has(p.seriesId) || p.frequency!=='weekly')continue;
+  const m=levels.get(p.seriesId)??new Map();
+  req(summary.series[p.seriesId].conflictingObservations===0,'Fed conflicting observations');
+  for(const [date,value] of p.rows)if(date>='2023-12-21'&&date<='2026-12-21')m.set(date,Number(value));
+  levels.set(p.seriesId,m);
+ }
+ const reserve='H41/H41/RESH4R_N.WW';
+ const pairs=[['H41/H41/RESPPMA_N.WW',reserve],['H41/H41/RESPPLLDT_N.WW',reserve],['H8/H8/B1058NCBA','H8/H8/B1001NCBA']];
+ return pairs.map(([left,right])=>{
+  const a=levels.get(left),b=levels.get(right);
+  const changes=[];
+  if(a&&b)for(const d of [...a.keys()].sort()){
+   const prior=new Date(Date.parse(d)-7*86400000).toISOString().slice(0,10);
+   if(!b.has(d)||!a.get(prior)||!b.get(prior))continue;
+   changes.push([d,a.get(d)/a.get(prior)-1,b.get(d)/b.get(prior)-1]);
+  }
+  const n=changes.length;
+  const sum=f=>changes.reduce((s,x)=>s+f(x),0);
+  const x=sum(r=>r[1])/(n||1),y=sum(r=>r[2])/(n||1);
+  const denom=Math.sqrt(sum(r=>(r[1]-x)**2)*sum(r=>(r[2]-y)**2));
+  const r=n>=3&&denom>0?sum(row=>(row[1]-x)*(row[2]-y))/denom:null;
+  return {left,right,n,first:changes[0]?.[0]??null,last:changes.at(-1)?.[0]??null,
+   correlation:Number.isFinite(r)?Number(r.toFixed(6)):null,modelEligible:false};
+ });
 }
