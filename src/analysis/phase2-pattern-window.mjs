@@ -13,8 +13,16 @@ export function patternWindow(rows,{endIndex=rows.length-1,length=20}={}){
  return {startIndex:endIndex-length+1,endIndex,length,start:rows[endIndex-length+1].date,end:rows[endIndex].date,latest:endIndex===rows.length-1};
 }
 export function patternWindowByDates(rows,start,end){
- const a=rows.findIndex(r=>r.date===start),b=rows.findIndex(r=>r.date===end);
- req(a>=0&&b>=a,'자료에 존재하는 시작·종료 거래일을 지정하세요.');
+ req(calendarDay(start)&&calendarDay(end),'시작일과 종료일을 정확히 입력하세요.');
+ req(start<=end,'종료일이 시작일보다 빠릅니다.');
+ const exact=(date,label)=>{
+  const i=rows.findIndex(r=>r.date>=date);
+  if(i>=0&&rows[i].date===date)return i;
+  const before=i<0?rows.at(-1):rows[i-1],after=rows[i];
+  const nearby=[before?.date,after?.date].filter(Boolean);
+  throw Error(label+' '+date+'에 관측값이 없습니다.'+(nearby.length?' 가까운 관측일 '+nearby.join(' / '):''));
+ };
+ const a=exact(start,'시작일'),b=exact(end,'종료일');
  return patternWindow(rows,{endIndex:b,length:b-a+1});
 }
 export function patternSearchFrom(end,years){

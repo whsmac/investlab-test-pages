@@ -101,9 +101,20 @@ const preset=new URLSearchParams(location.search).get('ticker');const excludedPr
 function cutoff(){return range?patternSearchFrom(range.end,Number($('lookback').value)):'2000-01-01';}
 function series(){if(!isPredictionTicker($('symbol').value))return null;const s=data?.series[$('symbol').value];return s?.status==='ok'?s:null;}
 function describe(){const label=$('symbol').selectedOptions[0].textContent;$('question').textContent=label+' · '+(range?range.start+' ~ '+range.end+' ('+range.length+' 관측 거래일)':$('window').selectedOptions[0].textContent)+' · 이후 '+$('horizon').selectedOptions[0].textContent+' · 최대 '+$('caseCount').value+'개 비중복 사례 · 기존 실험 거리 기준 8 이하 (작을수록 유사)';}
+function describeCommittedRange(){
+ return range.start+' ~ '+range.end+' · '+range.length+' 관측 거래일 · '+(range.latest?'최신 구간 (입력 자료 기준)':'과거 기준일 연구 (당시 자료 가용성 미검증)');
+}
+function pendingDates(){
+ return range&&($('windowStart').value!==range.start||$('windowEnd').value!==range.end);
+}
+function previewDates(){
+ if(!range)return;
+ $('latestWindow').disabled=range.latest&&!pendingDates();
+ $('windowStatus').textContent=(pendingDates()?'날짜 편집 중 · 직접 지정한 기간 분석을 눌러 적용하세요. 적용 중인 기간 ':'')+describeCommittedRange();
+}
 function syncRange(next,preserveRange=false){clearAdvancedFactors(preserveRange);range=next;const s=series(),ready=!!s&&!!range;setDerivativeQueryEnd(ready?range.end:null,{clearPacket:!ready});setOptionQuery(ready?range.end:null,$('symbol').value,{clearPacket:!ready});drawPatternRangeEditor($('rangeEditorChart'),s?.rows??[],range,next=>{clear(true);syncRange(next,true);runRangeAnalysis();});refreshRangeEvents();for(const id of ['windowStart','windowEnd','applyWindow','windowSlider','latestWindow','prevWindow','nextWindow'])$(id).disabled=!ready;if(!ready){$('windowStatus').textContent='시세 자료 미연결';$('windowStart').value='';$('windowEnd').value='';return;}
  const rows=s.rows;$('windowStart').min=$('windowEnd').min=rows[0].date;$('windowStart').max=$('windowEnd').max=rows.at(-1).date;$('windowStart').value=range.start;$('windowEnd').value=range.end;$('windowSlider').min=String(range.length-1);$('windowSlider').max=String(rows.length-1);$('windowSlider').value=String(range.endIndex);$('prevWindow').disabled=range.endIndex===range.length-1;$('nextWindow').disabled=range.latest;$('latestWindow').disabled=range.latest;
- $('window').value=PATTERN_PERIODS.includes(range.length)?String(range.length):'custom';$('windowStatus').textContent=range.start+' ~ '+range.end+' · '+range.length+' 관측 거래일 · '+(range.latest?'최신 구간':'과거 기준일 연구 (당시 자료 가용성 미검증)');describe();}
+ $('window').value=PATTERN_PERIODS.includes(range.length)?String(range.length):'custom';previewDates();describe();}
 function resetRange(length=Number($('window').value)||20){const s=series();syncRange(s?patternWindow(s.rows,{length:Math.min(length,s.rows.length)}):null);}
 function runRangeAnalysis(){rangeReanalysis=true;try{$('analyze').click();}finally{rangeReanalysis=false;}}
 function moveRange(endIndex,commit){const s=series();if(!s||!range)return;clear(true);syncRange(patternWindow(s.rows,{endIndex,length:range.length}),true);if(commit)runRangeAnalysis();else{$('status').textContent='구간 이동 중 · 조작 종료 후 재탐색';$('technicalChart').replaceChildren();$('technicalControls').replaceChildren();renderIndexConfluence(null,$('symbol').value);drawHistoryEvents(s.rows.filter(r=>r.date>=cutoff()&&r.date<=range.end),[],{queryRange:range});}}
@@ -229,7 +240,7 @@ const add=(label,value)=>{const div=document.createElement('div');div.className=
 function caseButton(root,c){const b=document.createElement('button');b.type='button';b.dataset.detailCase=c.id;b.setAttribute('aria-pressed','false');b.style.borderLeft='4px solid '+c.color;const a=document.createElement('strong'),s=document.createElement('small');a.textContent=c.id+' · '+c.queryStart+' ~ '+c.queryEnd;s.textContent='↔ '+c.start+' ~ '+c.end+' · 거리 '+fmt(c.distancePct,2);b.append(a,s);b.onclick=()=>selectCase(c.id,true);root.append(b);}
 $('file').addEventListener('change',async()=>{const token=++generation;data=null;dataOrigin=null;refreshReopen();syncRange(null);clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';try{const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');const next=validateResearchDataset(JSON.parse(await file.text()),{maxRows:12000});if(token!==generation)return;data=next;dataOrigin='local';resetRange();sourceText();$('analyze').disabled=false;charts();refreshReopen();}catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}});
 for(const id of ['symbol','window','horizon','threshold','lookback','method','partLength','maProfile','caseCount'])$(id).addEventListener('change',()=>{const prev=range;clear();if(id==='symbol')resetRange();if(id==='window'){const s=series(),length=Number($('window').value);if(s&&Number.isInteger(length)&&length<=s.rows.length)syncRange(patternWindow(s.rows,{length,endIndex:Math.max(length-1,prev?.endIndex??s.rows.length-1)}));else resetRange();}describe();if(data)sourceText();charts();$('status').textContent='조건 변경 · 다시 분석하세요.';});
-$('analyze').onclick=()=>{if(!data)return;clear(rangeReanalysis);try{
+$('analyze').onclick=()=>{if(!data)return;if(pendingDates()){previewDates();$('windowStatus').scrollIntoView({block:'nearest'});return;}clear(rangeReanalysis);try{
  const sym=$('symbol').value,s=series();if(!s||!range){$('status').textContent='해당 종목 시세 확보 실패';charts();return;}
  const maPeriods=$('maProfile').value==='requested'?REQUESTED_MA_PERIODS:MA_PERIODS;
  features=buildTechnicalFeatures(s.rows.slice(0,range.endIndex+1),{includeVolume:s.priceBasis!=='index_close',maPeriods:RESEARCH_MA_PERIODS});const opts={maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),method:$('method').value,searchFrom:cutoff(),features,displayCount:Number($('caseCount').value)};
@@ -273,7 +284,20 @@ function renderFollowup(r){
  }
 }
 $('patternSidewaysBand').onchange=()=>{if(full&&!$('result').hidden)renderFollowup(full);};
-$('applyWindow').onclick=()=>{try{const s=series();const next=patternWindowByDates(s.rows,$('windowStart').value,$('windowEnd').value);clear(true);syncRange(next,true);runRangeAnalysis();}catch(e){$('windowStatus').textContent=e.message;}};
+for(const id of ['windowStart','windowEnd'])$(id).oninput=previewDates;
+$('applyWindow').onclick=()=>{
+ if(!range)return;
+ let next;
+ try{next=patternWindowByDates(series().rows,$('windowStart').value,$('windowEnd').value);}
+ catch(e){
+  $('windowStart').value=range.start;
+  $('windowEnd').value=range.end;
+  previewDates();
+  $('windowStatus').textContent='변경하지 않았습니다. '+e.message+' · 적용 중인 기간 '+describeCommittedRange();
+  return;
+ }
+ clear(true);syncRange(next,true);runRangeAnalysis();
+};
 $('windowSlider').oninput=()=>moveRange(Number($('windowSlider').value),false);
 $('windowSlider').onchange=()=>moveRange(Number($('windowSlider').value),true);
 $('prevWindow').onclick=()=>moveRange(Math.max(range.length-1,range.endIndex-range.length),true);

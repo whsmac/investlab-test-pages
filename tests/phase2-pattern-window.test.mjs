@@ -148,3 +148,13 @@ test('same observation is not a new move, revision appears only after availabili
  packet.risk.records[1].firstAvailableVerified=false;
  assert.equal(compare().basis,'reused');
 });
+
+test('manual dates report only adjacent available dates, never snap or reorder',()=>{
+ const days=['2024-02-28','2024-02-29','2024-03-01','2024-03-04'].map(date=>({date}));
+ assert.equal(patternWindowByDates(days,'2024-02-29','2024-03-04').length,3);
+ assert.throws(()=>patternWindowByDates(days,'2024-02-28','2024-03-03'),/2024-03-01 \/ 2024-03-04/);
+ assert.throws(()=>patternWindowByDates(days,'2024-02-30','2024-03-04'),/정확히/);
+ assert.throws(()=>patternWindowByDates(days,'2024-03-04','2024-02-28'),/빠릅니다/);
+ assert.throws(()=>patternWindowByDates(days,'2024-02-27','2024-03-04'),/가까운 관측일 2024-02-28$/);
+ assert.throws(()=>patternWindowByDates(days,'2024-02-28','2024-03-05'),/가까운 관측일 2024-03-04$/);
+});
