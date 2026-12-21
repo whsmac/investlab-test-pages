@@ -44,3 +44,12 @@ test('fixed input quantities and original cash currencies stay separate from con
  }
  assert.equal(r.actualHoldings,false);assert.equal(r.actualOrders,false);
 });
+
+test('888 baseline-only history not confused with zero-flow observed interval; date/value link separate',()=>{
+ const one=reviewSecurityPaths({...packet,history:[{date:opt.baseDate,valueKrw:1500000,externalNetFlowKrw:null}]},opt);
+ assert.equal(one.historyLink,'declared-date-value-match');assert.equal(one.history.intervalCount,0);assert.equal(one.history.netFlowKrw,null);assert.equal(one.history.investmentChangeKrw,null);assert.equal(one.history.valuationChangeKrw,null);assert.deepEqual(one.historyLinkDetail,{dateMatched:true,valueMatched:true,valueDifferenceKrw:0,intervalCount:0,declaredOnly:true});
+ const two=reviewValuationHistory([{date:'2024-01-01',valueKrw:100,externalNetFlowKrw:null},{date:'2024-01-02',valueKrw:100,externalNetFlowKrw:0}],opt);assert.equal(two.intervalCount,1);assert.equal(two.netFlowKrw,0);assert.equal(two.investmentChangeKrw,0);assert.equal(two.valuationChangeKrw,0);assert.equal(two.returnPct,null);
+ const mismatch=reviewSecurityPaths({...packet,history:[{date:'2024-01-30',valueKrw:1500000,externalNetFlowKrw:null}]},opt);assert.equal(mismatch.historyLink,'mismatch');assert.equal(mismatch.historyLinkDetail.dateMatched,false);assert.equal(mismatch.historyLinkDetail.valueMatched,true);
+ assert.throws(()=>reviewValuationHistory([{date:'1999-12-31',valueKrw:100,externalNetFlowKrw:null}],opt));
+ const full=reviewSecurityPaths(packet,opt).history;approx(full.netFlowKrw+full.investmentChangeKrw,full.valuationChangeKrw);
+});
