@@ -1,0 +1,21 @@
+name: Phase2 979-981 MA observations
+on:
+  push:
+    branches: ['verify/phase2-residual-979-981-ma-20261222']
+permissions:
+  contents: read
+jobs:
+  observations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-ma-structure-events.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern='23-112 event-family|MA selection and coverage' tests/market-inflection.browser.test.mjs tests/phase2-ma-structure-settings.browser.test.mjs

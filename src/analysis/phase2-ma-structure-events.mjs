@@ -1,6 +1,6 @@
 // D4 descriptive structure candidates (23-49~64). All thresholds are research settings.
 // Never infer market direction, actual exchange sessions, or model eligibility.
-import {splitEventRows,followEvent,EVENT_MAS,RESEARCH_START} from './phase2-event-discovery.mjs';
+import {splitEventRows,followEvent,FOLLOW_WINDOWS,EVENT_MAS,RESEARCH_START} from './phase2-event-discovery.mjs';
 const pct=(a,b)=>100*(a/b-1);
 const dateOK=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const require=(v,m)=>{if(!v)throw Error(m);};
@@ -25,7 +25,9 @@ export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200]
  require([slopeSessions,sequenceSessions,failureSessions].every(n=>Number.isInteger(n)&&n>=1&&n<=60)&&Number.isFinite(slopeFlatPct)&&slopeFlatPct>=0&&slopeFlatPct<=10,'관측 기간/기울기 조건 오류');
  require(gapThresholds&&typeof gapThresholds==='object'&&!Array.isArray(gapThresholds)&&Object.entries(gapThresholds).every(([p,ts])=>EVENT_MAS.includes(Number(p))&&Array.isArray(ts)&&ts.length<=10&&new Set(ts).size===ts.length&&ts.every(t=>Number.isFinite(t)&&t>0&&t<=100)),'이격률 조건 오류');
  const active=new Set(kinds),ps=[...periods].sort((a,b)=>a-b),all=[...new Set([...ps,...pairs.flat()])].sort((a,b)=>a-b);
- const events=[],coverage=Object.fromEntries(kinds.map(k=>[k,0]));
+ const gapCoverage=active.has('ma-gap')?ps.flatMap(period=>(gapThresholds[period]??[]).map(threshold=>({period,threshold,eligible:0,up:0,down:0}))):[];
+ const byPeriod=new Map(ps.map(period=>[period,gapCoverage.filter(g=>g.period===period)]));
+ const priceCrossings=[],events=[],coverage=Object.fromEntries(kinds.map(k=>[k,0]));
  const pairCoverage=active.has('ma-pair')?pairs.map(([short,long])=>({short,long,eligible:0,up:0,down:0})):[];
  const sequenceCoverage=active.has('ma-sequence')?{atLeastTwoReady:0,allSelectedReady:0,insufficient:0,up:0,down:0}:null;
  const failureCoverage=active.has('ma-failure')?ps.flatMap(period=>['up','down'].map(direction=>({period,direction,attempts:0,failed:0,completedWithoutOpposite:0,incomplete:0,superseded:0}))):[];
@@ -48,7 +50,24 @@ export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200]
    for(const p of ps){
     if(prev[p]===null||cur[p]===null)continue;
     const oldGap=pct(g[i-1].close,prev[p]),newGap=pct(g[i].close,cur[p]),d=flip(side(oldGap),side(newGap));
-    if(active.has('ma-gap')){if(inRange)coverage['ma-gap']++;for(const t of gapThresholds[p]??[]){for(const dir of ['up','down']){const sign=dir==='up'?1:-1;if(sign*oldGap<t&&sign*newGap>=t)emit(i,'ma-gap',dir,p+'/'+t,{period:p,threshold:t,gapPct:newGap,ma:cur[p]});}}}
+    if(inRange&&byPeriod.get(p).length){
+     coverage['ma-gap']++;
+     for(const stats of byPeriod.get(p)){
+      stats.eligible++;
+      for(const dir of ['up','down']){
+       const sign=dir==='up'?1:-1;
+       if(sign*oldGap+1e-9<stats.threshold&&sign*newGap+1e-9>=stats.threshold){
+        stats[dir]++;
+        emit(i,'ma-gap',dir,p+'/'+stats.threshold,{period:p,threshold:stats.threshold,gapPct:newGap,ma:cur[p]});
+       }
+      }
+     }
+    }
+    if(active.has('ma-slope')&&inRange&&d){
+     const slopePct=s(i,p);
+     priceCrossings.push({date:g[i].date,kind:'price-cross',period:p,direction:d,gapPct:newGap,slopePct,
+      slopeDirection:slopePct===null?'unknown':side(slopePct,slopeFlatPct),order:order(cur),follow:followEvent(g,i)});
+    }
     if(active.has('ma-slope')){const a=s(i-1,p),b=s(i,p);if(a!==null&&b!==null){if(inRange)coverage['ma-slope']++;const old=side(a,slopeFlatPct),now=side(b,slopeFlatPct);if(old!==now)emit(i,'ma-slope',now,p,{period:p,previousDirection:old,slopePct:b,previousSlopePct:a,slopeSessions,flatThresholdPct:slopeFlatPct});}}
     if(active.has('ma-failure')&&inRange)coverage['ma-failure']++;
     const prior=crosses.get(p);
@@ -72,6 +91,39 @@ export function discoverMAStructure(rows,{ticker,from,to,periods=[20,50,120,200]
   // The last observation or an explicit gap censors every still-open cohort.
   for(const pending of crosses.values())if(pending.cohort)pending.cohort.incomplete++;
  }
- return {events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),coverage,pairCoverage,sequenceCoverage,failureCoverage,settings:{periods:ps,pairs,kinds,slopeSessions,slopeFlatPct,sequenceSessions,failureSessions,gapThresholds},calendarVerified:false,modelEligible:false};
+ return {priceCrossings,gapCoverage,events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),coverage,pairCoverage,sequenceCoverage,failureCoverage,settings:{periods:ps,pairs,kinds,slopeSessions,slopeFlatPct,sequenceSessions,failureSessions,gapThresholds},calendarVerified:false,modelEligible:false};
 }
 
+
+function median(values){
+ if(!values.length)return null;
+ const a=values.sort((x,y)=>x-y),i=Math.floor(a.length/2);
+ return a.length%2?a[i]:(a[i-1]+a[i])/2;
+}
+
+// Keep threshold crossings distinct. An event can enter several bands in one day.
+// Group assignment uses only information on the event date, never the follow-up.
+export function reviewMAOutcomes(structure,sessions=20){
+ require(FOLLOW_WINDOWS.includes(sessions),'이평 후속 관측기간 오류');
+ const groups=new Map();
+ for(const e of [...structure.events,...structure.priceCrossings]){
+  if(!['ma-slope','ma-order','ma-gap','price-cross'].includes(e.kind))continue;
+  const group={kind:e.kind,period:e.period??e.periods.join('/'),direction:e.direction,
+   before:e.previousDirection??e.previousOrder??null,order:e.order??null,
+   slopeDirection:e.slopeDirection??null,threshold:e.threshold??null};
+  const key=JSON.stringify(group);
+  if(!groups.has(key))groups.set(key,{...group,events:[]});
+  groups.get(key).events.push(e);
+ }
+ return [...groups.values()].map(({events,...group})=>{
+  const observed=events.map(e=>e.follow.find(f=>f.sessions===sessions))
+   .filter(f=>f?.status==='observed'&&Number.isFinite(f.returnPct)&&Number.isFinite(f.maxDrawdownPct));
+  const n=observed.length;
+  return {...group,sessions,total:events.length,observed:n,censored:events.length-n,
+   medianSlopePct:median(events.map(e=>e.slopePct).filter(Number.isFinite)),
+   medianGapPct:median(events.map(e=>e.gapPct).filter(Number.isFinite)),
+   positive:observed.filter(f=>f.returnPct>0).length,negative:observed.filter(f=>f.returnPct<0).length,
+   drawdown5:observed.filter(f=>f.maxDrawdownPct<=-5+1e-9).length,
+   medianReturnPct:median(observed.map(f=>f.returnPct)),medianDrawdownPct:median(observed.map(f=>f.maxDrawdownPct))};
+ });
+}
