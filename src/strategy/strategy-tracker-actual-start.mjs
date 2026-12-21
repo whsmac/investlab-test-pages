@@ -1,3 +1,4 @@
+import {validDay} from '../ledger/pilot-portfolio-history.mjs';
 import {tradeSettlement,tradeExecutionPrice} from '../ledger/pilot-brokerage-settlement.mjs';
 const fail=m=>{throw Error(m)},finite=n=>typeof n==='number'&&Number.isFinite(n),money=n=>Math.round(n*100)/100;
 const trade=e=>['BUY','SELL'].includes(e.type)&&e.currency==='USD';
@@ -51,10 +52,29 @@ export function liquidationComparison(s,r,targetPrice){
 // An actual conversion must never be valued using a quote from before its
 // recorded execution day. With day-only brokerage records, intraday ordering
 // within that day cannot be proven; the displayed quote timestamp remains visible.
-export function assertActualStrategyQuoteDates(s,quotes){
+export function actualComparisonQuotes(s,quotes,{asOf=new Date().toISOString().slice(0,10),ledger}={}){
+ if(!s.actualOrigin)return quotes;
+ if(!validDay(asOf)||!validDay(s.actualOrigin.date)||s.actualOrigin.date>asOf)throw Error('실제 전략 기준일 오류');
+ const earliest=new Map();
+ if(ledger){
+  const entries=new Map(ledger.entries.map(e=>[e.id,e]));
+  for(const a of s.allocations||[]){
+   const e=entries.get(a.entryId);
+   if(!e||e.accountId!==s.accountId||!validDay(e.date)||e.date>asOf)throw Error('기준일 내 배정 거래 확인 필요');
+   if(e.type==='BUY'&&e.date>(earliest.get(e.symbol)||s.actualOrigin.date))earliest.set(e.symbol,e.date);
+  }
+ }
+ const filtered=new Map();
+ for(const [symbol,q] of quotes){
+  if(validDay(q?.date)&&q.date>=(earliest.get(symbol)||s.actualOrigin.date)&&q.date<=asOf&&Date.parse(asOf)-Date.parse(q.date)<=7*86400000)filtered.set(symbol,q);
+ }
+ return filtered;
+}
+export function assertActualStrategyQuoteDates(s,quotes,options){
  if(!s.actualOrigin)return true;
  const required=new Set([s.target.symbol,...s.assets.filter(a=>a.kind==='stock'&&a.quantity>0).map(a=>a.symbol)]);
- const invalid=[...required].filter(t=>{const q=quotes.get(t);return !q||typeof q.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(q.date)||q.date<s.actualOrigin.date});
- if(invalid.length)throw Error('전략 시작일 '+s.actualOrigin.date+' 이후 시세 미확인: '+invalid.join(', ')+' · 이전 종가로 성과를 계산하지 않습니다.');
+ const filtered=actualComparisonQuotes(s,quotes,options);
+ const invalid=[...required].filter(t=>!filtered.has(t));
+ if(invalid.length)throw Error('전략 시작일 '+s.actualOrigin.date+' 이후 시세 미확인: '+invalid.join(', ')+' · 매수 전, 미래 또는 7일 초과 시세로 계산하지 않습니다.');
  return true;
 }

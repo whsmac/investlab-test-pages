@@ -24,3 +24,56 @@ test('closing releases holdings, not historical transaction allocations',()=>{co
 test('closed strategy cannot allocate more trades',()=>assert.throws(()=>withTradeAllocation(c,ledger,'sell',1,tradeSettlement)));
 test('plan cannot use unavailable starting cash',()=>assert.equal(plannedTargetQuantity({...s,plan:{...plan,trades:[{side:'buy',ticker:'TSLA',quantity:1,price:370,fee:0}]}}),null));
 test('no pre-start or future date results',()=>assert.deepEqual(strategyHistory(s,opening,market,{end:'2026-11-26'}),[]));
+
+import {strategyHistoryReview} from '../src/strategy/strategy-tracker-history.mjs';
+import {assertActualStrategyQuoteDates} from '../src/strategy/strategy-tracker-actual-start.mjs';
+test('a closed snapshot respects date and window, including pre-start and invalid input',()=>{
+ const read=options=>strategyHistory(c,{entries:[]},new Map(),options);
+ assert.deepEqual(read({end:'2026-11-27'}),history.slice(0,1));
+ assert.deepEqual(read({end:'2026-11-26'}),[]);
+ assert.deepEqual(read({end:'2026-11-28',maxDays:1}),history.slice(-1));
+ assert.throws(()=>read({end:'2026-02-30'}));
+ assert.throws(()=>read({maxDays:0}));
+ const clone=read({});clone[0].quantity=0;assert.equal(c.closure.history[0].quantity,100);
+});
+test('no pre-purchase mark, no carry across a split with a missing factor between',()=>{
+ const prices=new Map(market);
+ prices.set('TQQQ',[{date:'2026-11-27',close:25},{date:'2026-11-29',close:50}]);
+ const report=strategyHistoryReview(assigned,ledger,prices,{end:'2026-11-29'});
+ assert.equal(report.rows[1].valueUsd,null);
+ assert.equal(report.gaps.get('TQQQ 거래 이후 종가 미확보'),1);
+ assert.equal(report.rows[2].valueUsd,37000);
+ prices.set('TSLA',[{date:'2026-11-27',close:100,split_factor:2},{date:'2026-11-28',close:100},{date:'2026-11-29',close:100,split_factor:1}]);
+ assert.equal(strategyHistoryReview(assigned,ledger,prices,{end:'2026-11-29'}).gaps.get('TSLA 분할 검산 필요'),1);
+});
+test('a later brokerage entry cannot impose a raw-price rule on an earlier day',()=>{
+ const later={...ledger,entries:ledger.entries.map(e=>e.id==='sell'?{...e,brokerage:{}}:e)};
+ assert.deepEqual(strategyHistory(s,later,market,{end:'2026-11-27'}),history.slice(0,1));
+});
+test('actual evaluation checks post-buy, future, stale and invalid dates',()=>{
+ const actual={...p,actualOrigin:{date:'2026-11-27'}};
+ const check=(date,asOf='2026-12-05')=>assertActualStrategyQuoteDates(actual,new Map([['TSLA',{date:asOf}],['TQQQ',{date}]]),{asOf,ledger});
+ assert.equal(check('2026-11-28'),true);
+ assert.throws(()=>check('2026-11-27','2026-11-29'));
+ assert.throws(()=>check('2026-11-28','2026-12-06'));
+ assert.throws(()=>check('2026-12-06'));
+ assert.throws(()=>check('2026-11-31'));
+});
+test('historical funding is applied only from the allocated date and does not create a profit',()=>{
+ const l={...ledger,entries:[...ledger.entries,{id:'deposit',accountId:'a',date:'2026-11-29',type:'DEPOSIT',currency:'USD',amount:400}]};
+ const funded=withTradeAllocation(assigned,l,'deposit',400,tradeSettlement);
+ const report=strategyHistoryReview(funded,l,market,{end:'2026-11-30'});
+ assert.deepEqual(report.rows.slice(0,2),history);
+ assert.equal(report.rows[2].valueUsd,history[1].valueUsd+400);
+ assert.equal(report.rows[2].returnPct,history[1].returnPct);
+ assert.equal(report.rows[3].returnPct,history[1].returnPct);
+ assert.equal(report.gaps.size,0);
+});
+test('an unassigned sale breaks the account bound until repurchase, even when the final balance matches',()=>{
+ const l={...ledger,entries:[...ledger.entries,
+  {id:'outside1',date:'2026-11-29',accountId:'a',type:'SELL',currency:'USD',symbol:'TQQQ',qty:1,price:60},
+  {id:'outside2',date:'2026-12-01',accountId:'a',type:'BUY',currency:'USD',symbol:'TQQQ',qty:1,price:60}]};
+ const {rows,accountGapDays}=strategyHistoryReview(assigned,l,market,{end:'2026-12-01',checkAccount:true});
+ assert.equal(accountGapDays,2);
+ assert.deepEqual(rows.map(r=>r.valueUsd),[37000,42000,null,null,42000]);
+});
