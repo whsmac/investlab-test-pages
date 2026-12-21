@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright';
+const a={id:'a',groupId:'blackrock',institution:'Fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2030-12-31',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
+const b={...a,id:'b',publishedAt:'2024-02-01T12:00:00Z',value:110,sourceUrl:'https://example.org/b'};
+const note=(record,topic,premise,over={})=>({statementId:record.id,topic,premise,revisionReason:null,sourceUrl:record.sourceUrl,availableAt:record.publishedAt,...over});
+const payload={format:'INVESTLAB_INSTITUTION_PREMISES_LOCAL_V1',notes:[note(a,'rates','synthetic first'),note(b,'rates','synthetic revised'),note(a,'credit','hidden wrong source',{sourceUrl:b.sourceUrl}),note(b,'credit','valid credit'),note(b,'growth','hidden late content',{availableAt:'2024-02-01T12:00:01Z'})]};
+const file=(name,data)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+test('premise original binding, missing evidence audit and clearing on PC/mobile',async()=>{
+ const browser=await chromium.launch();try{for(const width of [1280,390,320]){
+  const c=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+   const origin='https://research.invalid',root=path.resolve('.'),outside=[],errors=[];
+   await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');
+   await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles(file('institution.json',{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[a,b]}));
+   await p.locator('#institutionPremises summary').click();await p.locator('#ipConsent').check();
+   await p.locator('#ipFile').setInputFiles(file('premises.json',payload));await p.waitForFunction(()=>document.querySelector('#ipStatus').textContent.includes('입력 전망 전제 비교'));
+   const row=p.locator('#ipOutput details');await row.locator('summary').click();
+   const result=await row.innerText();assert.match(result,/양쪽 비교 1개 · 문구 변경 1개 · 비교 불가 7개/);assert.match(result,/신용 · 직전 원문 주소 불일치 \/ 변경 연결 선언/);assert.match(result,/경기 · 직전 근거 미입력 \/ 변경 발표 이후 가용/);assert.match(result,/synthetic revised/);assert.doesNotMatch(result,/hidden wrong source|hidden late content/);assert.equal(await row.locator('a').count(),3);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+   await p.locator('#institutionPremises > details > summary').click();assert.equal(await p.locator('#ipOutput').textContent(),'');assert.equal(await p.locator('#ipConsent').isChecked(),false);
+   assert.equal(await p.locator('#ipFile').isDisabled(),true);assert.equal(await p.locator('#institutionConsent').isChecked(),true);
+   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+  }finally{await c.close();}
+ }}finally{await browser.close();}
+});
