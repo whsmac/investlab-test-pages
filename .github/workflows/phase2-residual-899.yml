@@ -1,0 +1,20 @@
+name: Phase2 899 local collection coverage
+on:
+  push:
+    branches: [verify/phase2-residual-899-collection-coverage-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/phase2-institution-collection-panel.mjs
+      - run: node --test tests/phase2-institution-collection.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-institution-collection-privacy.browser.test.mjs tests/phase2-institution-original-list.browser.test.mjs

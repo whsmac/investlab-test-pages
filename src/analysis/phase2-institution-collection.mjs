@@ -29,6 +29,7 @@ function validateJob(j,sourceIds){
 }
 const attemptFields=['id','jobId','at','kind','reason','versionRef'];
 const kinds=['transient-failure','rights-blocked','no-new-release','explicit-nonpublication','auto-acquired','manual-submitted','verified','rejected'];
+const currentStates=['not-checked','retry-pending','repeated-failure','rights-blocked','no-new-release','explicit-nonpublication','review-pending','verified','rejected'];
 export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null&&exact(packet,['format','sources','jobs','events'])&&packet.format==='INVESTLAB_COLLECTION_LOCAL_V1'&&Array.isArray(packet.sources)&&packet.sources.length<=500&&Array.isArray(packet.jobs)&&packet.jobs.length<=2000&&Array.isArray(packet.events)&&packet.events.length<=10000,'로컬 자료 이용 확인 및 형식 필요');
  const custom=packet.sources.map(validateSource),ids=new Set(custom.map(s=>s.id));req(ids.size===custom.length,'수집처 ID 중복');
@@ -58,13 +59,16 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
   }
   const needsManual=j.priority==='high'&&['repeated-failure','rights-blocked','rejected'].includes(state);
   const last=events.at(-1);const nonpublicationEvidence=state==='explicit-nonpublication'?{...last.evidence,at:last.at}:null;
-  return {...j,sourceName:s.name,groupId:s.groupId,state,nonpublicationEvidence,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
+  const eventCounts=Object.fromEntries(kinds.map(k=>[k,events.filter(e=>e.kind===k).length]));
+  return {...j,sourceName:s.name,groupId:s.groupId,state,nonpublicationEvidence,eventCount:events.length,eventCounts,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
  });
  // Residual 93: counts are current supplied records only, not independent acquisitions.
  const recentFrom=instant(asOf)-7*86400000;
  const counts=rs=>{
   const retained=rs.filter(r=>r.acquiredAt!==null),latest=retained.slice().sort((a,b)=>instant(b.acquiredAt)-instant(a.acquiredAt)||a.id.localeCompare(b.id))[0];
-  return {automaticCount:retained.filter(r=>r.origin==='automatic').length,manualCount:retained.filter(r=>r.origin==='manual').length,recentCount:retained.filter(r=>instant(r.acquiredAt)>recentFrom).length,reviewPendingCount:retained.filter(r=>r.state==='review-pending').length,reviewCompleteCount:retained.filter(r=>r.state==='verified').length,manualRequestCount:rs.filter(r=>r.manualRequest).length,latest:latest?{id:latest.id,title:latest.title,acquiredAt:latest.acquiredAt,publishedAt:latest.publishedAt,state:latest.state}:null};
+  const stateCounts=Object.fromEntries(currentStates.map(k=>[k,rs.filter(r=>r.state===k).length]));
+  const eventCounts=Object.fromEntries(kinds.map(k=>[k,rs.reduce((n,r)=>n+r.eventCounts[k],0)]));
+  return {requestCount:rs.length,checkedRequestCount:rs.filter(r=>r.eventCount>0).length,retainedRequestCount:retained.length,stateCounts,eventCount:rs.reduce((n,r)=>n+r.eventCount,0),eventCounts,automaticCount:retained.filter(r=>r.origin==='automatic').length,manualCount:retained.filter(r=>r.origin==='manual').length,recentCount:retained.filter(r=>instant(r.acquiredAt)>recentFrom).length,reviewPendingCount:retained.filter(r=>r.state==='review-pending').length,reviewCompleteCount:retained.filter(r=>r.state==='verified').length,manualRequestCount:rs.filter(r=>r.manualRequest).length,latest:latest?{id:latest.id,title:latest.title,acquiredAt:latest.acquiredAt,publishedAt:latest.publishedAt,state:latest.state}:null};
  };
  const groups=[...new Set(sources.map(s=>s.groupId))].map(groupId=>({groupId,sourceCount:sources.filter(s=>s.groupId===groupId).length,...counts(results.filter(r=>r.groupId===groupId))}));
  const collectionSummary={asOf,recentFrom:new Date(recentFrom).toISOString(),...counts(results),groups,independentlyVerified:false};

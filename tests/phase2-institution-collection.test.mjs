@@ -70,3 +70,15 @@ test('595: explicit nonpublication evidence is scoped, dated, separate from lack
  assert.equal(view([n,e(3,'no-new-release')]).results[0].nonpublicationEvidence,null);
  assert.throws(()=>view([e(1,'manual-submitted','v1'),n]));
 });
+
+test('899 current job universe and past declared status entries reconcile without future or rejected retention',()=>{
+ const jobs=[job,{...job,id:'empty',documentKey:'v2'},{...job,id:'blocked',documentKey:'v3'},{...job,id:'rejected',documentKey:'v4'}];
+ const events=[e(1,'manual-submitted','v1'),e(2,'rejected','v1'),e(3,'manual-submitted','v2'),e(4,'verified','v2'),{...e(5,'rights-blocked'),jobId:'blocked'},{...e(6,'manual-submitted','v4'),jobId:'rejected'},{...e(7,'rejected','v4'),jobId:'rejected'},{...e(8,'manual-submitted','future'),jobId:'empty',at:'2024-02-02T00:00:00Z'}];
+ const r=view(events,{jobs}),s=r.collectionSummary;
+ assert.deepEqual([s.requestCount,s.checkedRequestCount,s.retainedRequestCount,s.eventCount],[4,3,1,7]);
+ assert.deepEqual([s.stateCounts.verified,s.stateCounts['not-checked'],s.stateCounts['rights-blocked'],s.stateCounts.rejected],[1,1,1,1]);
+ assert.deepEqual([s.eventCounts['manual-submitted'],s.eventCounts.rejected,s.eventCounts.verified],[3,2,1]);
+ assert.equal(Object.values(s.stateCounts).reduce((a,b)=>a+b,0),4);assert.equal(Object.values(s.eventCounts).reduce((a,b)=>a+b,0),7);
+ assert.equal(s.groups.find(g=>g.groupId==='bloomberg').requestCount,0);assert.equal(s.groups.reduce((n,x)=>n+x.eventCount,0),s.eventCount);
+ assert.equal(r.independentVerifiedCount,0);assert.equal(r.automaticTransportEnabled,false);
+});
