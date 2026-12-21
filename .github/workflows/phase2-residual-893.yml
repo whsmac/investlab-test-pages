@@ -1,0 +1,20 @@
+name: Phase2 893 group revision
+on:
+  push:
+    branches: [verify/phase2-residual-893-group-revision-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/ui/institution-outlook-page.mjs
+      - run: node --test tests/phase2-institution-group-summary.test.mjs tests/phase2-institution-outlook.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-institution-group-summary.browser.test.mjs
