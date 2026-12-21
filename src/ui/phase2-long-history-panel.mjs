@@ -101,6 +101,11 @@ function showInstitutionRevisions(r){
 function showInstitutionEvaluations(r){
  evaluationRoot.hidden=false;add(evaluationRoot,'summary','기관 전망기간 중간 점검 / 최종 평가');
  add(evaluationRoot,'p','기간 기준 '+r.baseDate+' · 중간 '+r.candidates.filter(g=>g.evaluationStage==='interim').length+'개 · 종료 '+r.candidates.filter(g=>g.evaluationStage==='final').length+'개. 정확한 일 목표가 종료되고 같은 날짜 종가가 제공된 경우만 최종 오차를 계산합니다. 월·연 목표는 기간 구분만 하며 임의 날짜로 환산하지 않습니다.');
+ const excluded=add(evaluationRoot,'details');excluded.id='lhInstitutionExcludedPublications';
+ add(excluded,'summary','평가 제외 발표 '+r.excludedPublications.length+'건 (목표 종료일 당일·이후)');
+ add(excluded,'p','기준일 이전에 발표된 기록 중 평가 범위의 목표 종료일 당일 또는 이후 발표는 최초·수정 전망 오차 비교에서 제외합니다. 기준일 이후 발표는 표시하지 않습니다. 비교 대상 발표 '+r.eligiblePublicationCount+'건.');
+ for(const e of r.excludedPublications.slice(0,100)){const p=add(excluded,'p',e.institution+' · '+e.target+' ('+e.precision+') · '+e.scenario+' · '+e.publishedAt+' · '+(e.reason==='target-end-day'?'목표 종료일 당일':'목표 종료일 이후'));p.dataset.lhExcludedPublication=e.id;}
+ if(r.excludedPublications.length>100)add(excluded,'p','최초 100건 표시');
  const label=add(evaluationRoot,'label','평가할 기관·목표·시나리오'),select=add(label,'select');select.id='lhInstitutionEvaluationSelect';add(select,'option','선택 안 함').value='';
  for(const g of r.candidates){add(select,'option',g.institution+' · '+g.target+' ('+g.precision+') · '+g.scenario+' · '+(g.evaluationStage==='interim'?'중간':'종료')).value=g.id;}
  select.value=r.candidates.some(g=>g.id===evaluationSelected)?evaluationSelected:'';select.disabled=!r.candidates.length;
@@ -202,3 +207,4 @@ caseFile.onchange=async()=>{const f=caseFile.files[0],token=++caseGeneration,ctx
  }catch{if(token===caseGeneration){caseOutput.replaceChildren();caseStatus.textContent='비교 보류: 지수·기준일·파일 형식·이용조건 확인';}}};
 clearModel();clearInstitution();clearCaseStudy();
 render();
+

@@ -71,3 +71,12 @@ test('815 interim target-distance and final exact-date error are mutually exclus
  const missing=reviewLongHistoryInstitutionEvaluations(packet,{...o,rows:rows.map(x=>x.date==='2024-01-30'?{...x,close:null}:x)});assert.equal(missing.candidates.find(x=>x.target==='2024-02-29').entries[0].status,'reference-gap');assert.equal(missing.candidates.find(x=>x.target==='2024-01-30').entries[0].status,'target-close-missing');
  const conflicted=reviewLongHistoryInstitutionEvaluations({...packet,records:[...packet.records,{...packet.records[1],id:'pc',value:109}]},o).candidates.find(x=>x.target==='2024-01-30');assert.equal(conflicted.latestSuppliedId,null);assert.equal(conflicted.entries[1].finalErrorPoints,null);assert.equal(conflicted.entries[1].status,'ambiguous-publication');assert.throws(()=>reviewLongHistoryInstitutionEvaluations(packet,{...o,consent:false}));
 });
+
+test('institution evaluation audits known same-target and post-target statements without leaking future publication or replacing original',()=>{
+ const a={id:'before',groupId:'g',institution:'fixture',ticker:'NDX',publishedAt:'2024-01-02T12:00:00Z',target:'2024-01-30',precision:'day',scenario:'base',unit:'index_points',value:105,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
+ const packet={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[a,{...a,id:'same',publishedAt:'2024-01-30T01:00:00Z',value:9999},{...a,id:'post',publishedAt:'2024-01-31T01:00:00Z',value:8888},{...a,id:'future',publishedAt:'2024-02-01T00:00:00Z',value:7777},{...a,id:'other',ticker:'SPX'}]};
+ const r=reviewLongHistoryInstitutionEvaluations(packet,{...opts,baseDate:'2024-02-01',asOf:'2024-02-03T00:00:00Z',consent:true});
+ assert.equal(r.eligiblePublicationCount,1);assert.deepEqual(r.excludedPublications.map(x=>[x.id,x.reason]),[['same','target-end-day'],['post','after-target-end']]);assert.equal(r.candidates[0].latestSuppliedId,'before');assert.equal(r.candidates[0].entries[0].finalErrorPoints,6);
+ assert.doesNotMatch(JSON.stringify(r),/9999|8888|7777|"future"/);assert.equal(r.actualEvaluatedPairs,0);
+ const earlier=reviewLongHistoryInstitutionEvaluations(packet,{...opts,baseDate:'2024-01-30',asOf:'2024-02-03T00:00:00Z',consent:true});assert.equal(earlier.excludedPublications.length,0);assert.equal(earlier.candidates[0].evaluationStage,'interim');
+});
