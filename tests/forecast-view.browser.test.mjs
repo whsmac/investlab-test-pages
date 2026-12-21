@@ -64,6 +64,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#pfrFile').setInputFiles(file(pr));
    await p.waitForFunction(()=>document.querySelector('#pfrStatus').textContent.includes('공통 표본 1/1건'));assert.match(await p.locator('#pfrStatus').innerText(),/나스닥100|S&P500/);
    assert.match(await p.locator('#pfrMetrics').textContent(),/적중 1\/1/);
+   assert.match(await p.locator('#pfrMetrics').textContent(),/단순 고정 방향 동일표본: 상승 100% · 횡보 0% · 하락 0%/);assert.match(await p.locator('#pfrMetrics').textContent(),/최초 수치 전망의 방향 환산 적중 1\/1 · 100% · 명시 국면\/수치 방향 일치 1\/1/);
    await p.locator('#pfrClear').click();assert.equal(await p.locator('#pfrMetrics').textContent(),'');
 
    await p.locator('#fvInstitution > summary').click();

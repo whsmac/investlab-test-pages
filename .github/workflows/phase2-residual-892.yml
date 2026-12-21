@@ -1,0 +1,19 @@
+name: Phase2 892 price regime comparable baselines
+on:
+  push:
+    branches: [verify/phase2-residual-892-price-direction-baselines-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-price-regime-review.test.mjs tests/phase2-forecast-paired.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern="D7 chart local import" tests/forecast-view.browser.test.mjs
