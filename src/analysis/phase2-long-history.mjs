@@ -113,11 +113,20 @@ export function reviewLongHistoryInstitutionEvaluations(packet,{ticker,baseDate,
  const v=buildLongHistoryView({ticker,baseDate,rows,pastYears,futureYears}),cutoff=parseResearchInstant(asOf);
  req(consent===true&&cutoff!==null&&time(baseDate)<=cutoff,'로컬 기관 자료 이용조건 또는 기준일 오류');
  const utcDay=t=>new Date(parseResearchInstant(t)).toISOString().slice(0,10);
- const records=readInstitutionPacket(packet,{consent}).filter(r=>{
-  if(r.ticker!==ticker||r.unit!=='index_points'||r.value>1e12||parseResearchInstant(r.publishedAt)>=time(baseDate)||utcDay(r.publishedAt)<'2000-01-01')return false;
+ const excluded=[],records=[];
+ for(const r of readInstitutionPacket(packet,{consent})){
+  const publishedDay=utcDay(r.publishedAt);
+  // Future publications are not surfaced even in the exclusion audit.
+  if(r.ticker!==ticker||r.unit!=='index_points'||r.value>1e12||parseResearchInstant(r.publishedAt)>=time(baseDate)||publishedDay<'2000-01-01')continue;
   const span=targetSpan(r.target,r.precision);
-  return span.end>=v.start&&span.start<=v.end&&utcDay(r.publishedAt)<span.end;
- });
+  if(span.end<v.start||span.start>v.end)continue;
+  if(publishedDay>=span.end){
+   excluded.push({id:r.id,groupId:r.groupId,institution:r.institution,target:r.target,precision:r.precision,scenario:r.scenario,publishedAt:r.publishedAt,reason:publishedDay===span.end?'target-end-day':'after-target-end'});
+   continue;
+  }
+  records.push(r);
+ }
+ excluded.sort((a,b)=>parseResearchInstant(a.publishedAt)-parseResearchInstant(b.publishedAt)||a.id.localeCompare(b.id));
  const observations=rows.filter(r=>r.date>=v.start&&r.date<baseDate);
  const reference=observations.at(-1)??null,referenceStatus=!reference?'reference-missing':reference.close===null?'reference-gap':(time(baseDate)-time(reference.date))/86400000>7?'reference-stale':'reference-local';
  const h=buildInstitutionHistory(records,{ticker,asOf:baseDate+'T00:00:00Z',observations});
@@ -135,5 +144,6 @@ export function reviewLongHistoryInstitutionEvaluations(packet,{ticker,baseDate,
   });
   return {id:g.id,institution:g.institution,groupId:g.groupId,target:g.target,precision:g.precision,scenario:g.scenario,evaluationStage,firstSuppliedId:g.firstSuppliedId,latestSuppliedId:g.latestSuppliedId,entries};
  });
- return {ticker,baseDate,candidates,forecastPath:null,sourceVerified:false,publicationVerified:false,calendarVerified:false,actualEvaluatedPairs:0,modelEligible:false};
+ return {ticker,baseDate,candidates,excludedPublications:excluded,eligiblePublicationCount:records.length,forecastPath:null,sourceVerified:false,publicationVerified:false,calendarVerified:false,actualEvaluatedPairs:0,modelEligible:false};
 }
+
