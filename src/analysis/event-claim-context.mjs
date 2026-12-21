@@ -38,12 +38,14 @@ export async function eventClaims(packet,eventId,archive,records,{days=30,basis=
   const reviewDate=kst(b.batch.reviewedAt);
   // Strict day-level comparison, not trusted first availability. Later scope/registration/review
   // is retrospective even if the claimed publication was before the event.
-  const timing=e.publishedDate&&e.publishedDate<cutoff&&e.registeredDate<cutoff&&reviewDate<cutoff&&b.report.end<cutoff?'prior_dates_candidate':'retrospective_or_unknown';
-  const label={signal:a.signal,claim:a.claim,direction:a.direction,reviewDate,reviewScopeEnd:b.report.end,timing};
+  const before=d=>!!e.publishedDate&&e.publishedDate<d&&e.registeredDate<d&&reviewDate<d&&b.report.end<d&&(!e.observedDate||e.observedDate<d);
+  const timing=before(cutoff)?'prior_dates_candidate':'retrospective_or_unknown';
+  const observationTiming=before(event.observation_date)?'before_observation_candidate':timing==='prior_dates_candidate'?'observation_to_confirmation_context':'retrospective_or_unknown';
+  const label={signal:a.signal,claim:a.claim,direction:a.direction,reviewDate,reviewScopeEnd:b.report.end,timing,observationTiming};
   row.labels.set(JSON.stringify(label),label);
  }
  const rows=[...groups.values()].map(r=>({...r,labels:[...r.labels.values()]})).sort((a,b)=>a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
- return {format:'INVESTLAB_EVENT_CLAIMS_V1',ticker:p.ticker,event,start,cutoff,days,basis,rows,priorDateCandidateVersions:rows.filter(r=>r.labels.some(l=>l.timing==='prior_dates_candidate')).length,retrospectiveOrUnknownVersions:rows.filter(r=>r.labels.some(l=>l.timing==='retrospective_or_unknown')).length,undatedVersions:undated.size,outsideVersions:outside.size,sameDayExcludedVersions:sameDay.size,firstAvailableVerified:false,independentSourcesVerified:false,backtestEligible:false,actualAlertsEnabled:false,riskScore:null};
+ return {format:'INVESTLAB_EVENT_CLAIMS_V1',ticker:p.ticker,event,start,cutoff,days,basis,rows,observationDateCandidateVersions:rows.filter(r=>r.labels.some(l=>l.observationTiming==='before_observation_candidate')).length,observationToConfirmationVersions:rows.filter(r=>r.labels.some(l=>l.observationTiming==='observation_to_confirmation_context')).length,priorDateCandidateVersions:rows.filter(r=>r.labels.some(l=>l.timing==='prior_dates_candidate')).length,retrospectiveOrUnknownVersions:rows.filter(r=>r.labels.some(l=>l.timing==='retrospective_or_unknown')).length,undatedVersions:undated.size,outsideVersions:outside.size,sameDayExcludedVersions:sameDay.size,firstAvailableVerified:false,independentSourcesVerified:false,backtestEligible:false,actualAlertsEnabled:false,riskScore:null};
 }
 const contextFlags=['first_available_verified','backtest_eligible','actual_alerts_enabled'];
 const zeroFlags=['actual_evaluated_windows','database_writes','requests'];
@@ -78,4 +80,11 @@ export function researchMacroSeries(context){
   const excluded=v.observation?before(v.observation):v.status==='conflicting_documents'&&v.evidence.every(before);
   return [s,excluded?{status:'outside_research_period',observation:null,model_input:null}:structuredClone(v)];
  }));
+}
+
+// Confirmation-cutoff input can omit earlier editions. Never infer an observation-date
+// snapshot or replace a later document with a fabricated prior one.
+export function researchMacroObservationTiming(context,event){
+ req(event&&day(event.observation_date)&&event.observation_date>=RESEARCH_START&&event.observation_date<=context.event_date&&event.context_cutoff_date===context.event_date,'거시자료 관측일/확인일 불일치');
+ return Object.fromEntries(Object.entries(researchMacroSeries(context)).map(([s,v])=>[s,{...v,observationTiming:!v.observation?'unavailable_or_ambiguous':v.observation.document_date<event.observation_date?'before_observation_candidate':'observation_to_confirmation_context',firstAvailableVerified:false}]));
 }

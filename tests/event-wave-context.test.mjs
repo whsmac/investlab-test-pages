@@ -33,3 +33,14 @@ test('event scope mismatch, missing event price, and unknown event rejected',()=
 test('no prior expected session is explicit; no real source or approval claims',()=>{
  const a=review(inp(),false,0);assert.equal(a.prior.status,'NO_PRIOR_EXPECTED_SESSION');assert.equal(a.prior.asOf,null);assert.equal(a.firstAvailableVerified,false);assert.equal(a.backtestEligible,false);assert.equal(a.requests,0);assert.equal(a.databaseWrites,0);
 });
+
+test('918 research floor excludes old prices from event contexts without changing source identity',()=>{
+ const ds=Array.from({length:140},(_,i)=>new Date(Date.UTC(1999,11,1+i)).toISOString().slice(0,10));
+ const x={ticker:'NDX',calendarSessions:ds,asOf:ds.at(-1),rows:ds.map((date,i)=>({date,close:100+i%11}))};
+ const p={...packet(inp()),first_observation:ds[0],last_observation:ds.at(-1),data_as_of:ds.at(-1),observation_count:ds.length,events:[{id:'DD-2000-01-05',observation_date:'2000-01-05',context_cutoff_date:'2000-01-05',kind:'decline'}]};
+ const a=reviewEventWaveContext(p,p.events[0].id,x),y={...x,rows:x.rows.map(r=>r.date<'2000-01-01'?{...r,close:r.close*100}:r)};
+ assert.deepEqual(a,reviewEventWaveContext(p,p.events[0].id,y));assert.equal(a.prior.windows[0].expectedCount,4);assert.equal(a.prior.windows[0].start,'2000-01-01');
+ const old={...p,events:[{id:'DD-1999-12-31',observation_date:'1999-12-31',context_cutoff_date:'1999-12-31',kind:'decline'}]};assert.throws(()=>reviewEventWaveContext(old,old.events[0].id,x));
+ const boundary={...p,events:[{id:'DD-2000-01-01',observation_date:'2000-01-01',context_cutoff_date:'2000-01-01',kind:'decline'}]};assert.equal(reviewEventWaveContext(boundary,boundary.events[0].id,x).prior.status,'NO_PRIOR_EXPECTED_SESSION');
+ const bad={...x,rows:x.rows.map((r,i)=>i===0?{...r,close:-1}:r)};assert.throws(()=>reviewEventWaveContext(p,p.events[0].id,bad));
+});

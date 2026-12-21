@@ -1,6 +1,6 @@
 // Local event context only: separate strictly prior evidence from event confirmation context.
 import {validateAnchors} from './event-claim-context.mjs';
-import {analyzeWaves,WAVE_POLICY} from './wave-research.mjs';
+import {validateWaveInput,WAVE_POLICY} from './wave-research.mjs';
 import {researchWaveStructure} from './wave-structure.mjs';
 import {researchWaveFeatures} from './wave-features.mjs';
 import {researchImpulseCandidates} from './wave-impulse.mjs';
@@ -22,12 +22,14 @@ function snapshot(input,end){
 export function reviewEventWaveContext(packet,eventId,input){
  const p=validateAnchors(packet);
  req(input?.ticker===p.ticker&&input.asOf===p.last_observation,'event and price scope mismatch');
- analyzeWaves({...input,thresholdPct:5});
+ validateWaveInput({...input,thresholdPct:5});
  const observed=input.rows.filter(r=>r.close!==null);
  req(observed.length===p.observation_count&&observed[0]?.date===p.first_observation&&observed.at(-1)?.date===p.last_observation,'event and price observation scope mismatch');
  const event=p.events.find(e=>e.id===eventId);
- req(event,'unknown event');
+ req(event&&event.observation_date>='2000-01-01','unknown event or outside research period');
  const oi=input.calendarSessions.indexOf(event.observation_date),ci=input.calendarSessions.indexOf(event.context_cutoff_date);
  req(oi>=0&&ci>=oi&&input.rows[oi]?.close>0&&input.rows[ci]?.close>0,'event session missing');
- return {format:'INVESTLAB_EVENT_WAVE_CONTEXT_V1',ticker:p.ticker,event:{...event},prior:snapshot(input,oi-1),confirmationContext:snapshot(input,ci),confirmationLagSessions:ci-oi,priorBasis:'STRICTLY_BEFORE_EVENT_OBSERVATION_DATE',confirmationBasis:'RETROSPECTIVE_THROUGH_EVENT_CONTEXT_CUTOFF',sourceScopeMatched:true,sourceIdentityVerified:false,calendarVerified:false,rightsVerified:false,firstAvailableVerified:false,backtestEligible:false,modelEligible:false,actualAlertsEnabled:false,riskScore:null,probability:null,requests:0,databaseWrites:0};
+ const floor=input.calendarSessions.findIndex(d=>d>='2000-01-01');
+ const scoped={...input,calendarSessions:input.calendarSessions.slice(floor),rows:input.rows.slice(floor)};
+ return {format:'INVESTLAB_EVENT_WAVE_CONTEXT_V1',ticker:p.ticker,event:{...event},prior:snapshot(scoped,oi-floor-1),confirmationContext:snapshot(scoped,ci-floor),confirmationLagSessions:ci-oi,priorBasis:'STRICTLY_BEFORE_EVENT_OBSERVATION_DATE',confirmationBasis:'RETROSPECTIVE_THROUGH_EVENT_CONTEXT_CUTOFF',sourceScopeMatched:true,sourceIdentityVerified:false,calendarVerified:false,rightsVerified:false,firstAvailableVerified:false,backtestEligible:false,modelEligible:false,actualAlertsEnabled:false,riskScore:null,probability:null,requests:0,databaseWrites:0};
 }

@@ -40,16 +40,23 @@ function segmentWaves(rows,thresholdPct) {
  * cutoff, null close for known missing price. No future rows accepted. Gaps reset state.
  * Caller must ensure asOf is a completed close and calendar/source rights externally.
  */
-export function analyzeWaves({ticker,calendarSessions,rows,asOf,thresholdPct=5}={}){
+export function validateWaveInput({ticker,calendarSessions,rows,asOf,thresholdPct=5}={}){
   req(['NDX','SPX'].includes(ticker),'wave ticker');
   req(WAVE_POLICY.thresholdsPct.includes(thresholdPct),'wave threshold');
   req(Array.isArray(calendarSessions)&&calendarSessions.length>0&&calendarSessions.length<=12000&&calendarSessions.every((d,i)=>validDate(d)&&(!i||d>calendarSessions[i-1])),'wave calendar');
   const end=calendarSessions.indexOf(asOf);
   req(end>=0&&Array.isArray(rows)&&rows.length===end+1,'wave cutoff coverage');
+  for(const [i,r] of rows.entries()){
+    req(r&&Object.keys(r).sort().join('|')==='close|date'&&r.date===calendarSessions[i]&&(r.close===null||Number.isFinite(r.close)&&r.close>0&&r.close<=1e12),'wave row');
+  }
+  return end;
+}
+export function analyzeWaves(input={}){
+  const {ticker,calendarSessions,rows,asOf,thresholdPct=5}=input;
+  validateWaveInput(input);
   const segments=[];let current=[],missingCount=0;
   const flush=()=>{if(current.length)segments.push(segmentWaves(current,thresholdPct));current=[];};
   for(const [i,r] of rows.entries()){
-    req(r&&Object.keys(r).sort().join('|')==='close|date'&&r.date===calendarSessions[i]&&(r.close===null||Number.isFinite(r.close)&&r.close>0&&r.close<=1e12),'wave row');
     if(r.close===null){flush();missingCount++;continue;}
     current.push({date:r.date,close:r.close,index:i});
   }

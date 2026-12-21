@@ -1,0 +1,19 @@
+name: Phase2 916-918 event chronology
+on:
+  push:
+    branches: [verify/phase2-residual-916-918-event-timing-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/event-claim-context.test.mjs tests/event-wave-context.test.mjs tests/wave-features.test.mjs tests/wave-research.test.mjs tests/wave-structure.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/knowledge-briefing.browser.test.mjs
