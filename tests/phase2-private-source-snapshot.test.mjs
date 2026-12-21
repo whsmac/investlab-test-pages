@@ -51,3 +51,12 @@ test('BLS missing month remains explicit, footnotes required, bounds enforced',(
  const g=run(doc(p));assert.equal(g.series.LNS14000000.missingRows,1);assert.equal(g.storedRows,2);assert.equal(g.modelEligible,false);
  for(const rows of [[['2025-10',null,[]]],[['2025-10','-',[]]],[['2025-10','101',[]]],[['2025-10','4.1','note']]])assert.throws(()=>run(doc({...p,rows})));
 });
+test('historical Treasury source contract preserves missing and absent maturities; compare matching terms only',()=>{
+ const terms=['1 Mo','2 Mo','3 Mo','4 Mo','6 Mo','1 Yr','2 Yr','3 Yr','5 Yr','7 Yr','10 Yr','20 Yr','30 Yr'];
+ const date='2020-01-02';
+ const p={...base,sourceProvider:'U.S. Department of the Treasury',seriesId:'TREASURY_NOMINAL',sourceUrl:'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve',rightsUrl:'https://www.copyright.gov/title17/92chap1.html',unit:'percent',frequency:'daily',sourceSha256:'f'.repeat(64),rowFields:['observationDate',...terms],rows:[[date,null,...terms.slice(1).map(()=> '1.00')]],sourceHeader:['date',...terms.map(t=>t.toLowerCase())],sourceRowCount:1,selectedRowCount:1,partitionFirst:date,partitionLast:date,missingPolicy:'original-empty-string-to-null'};
+ const full={...base,sourceProvider:p.sourceProvider,seriesId:p.seriesId,sourceUrl:p.sourceUrl,rightsUrl:p.rightsUrl,unit:p.unit,frequency:p.frequency,sourceSha256:'e'.repeat(64),rowFields:['observationDate',terms[0],'1.5 Month',...terms.slice(1)],rows:[[date,'2','3',...terms.slice(1).map(()=> '1.0')]]};
+ const g=run(doc(p),doc(full,'new'));assert.equal(g.series.TREASURY_NOMINAL.storedRows,2);assert.equal(g.series.TREASURY_NOMINAL.uniqueObservations,1);assert.equal(g.series.TREASURY_NOMINAL.conflictingObservations,0);assert.equal(g.series.TREASURY_NOMINAL.missingCells,1);
+ const changed=structuredClone(full);changed.rows[0][4]='1.01';assert.equal(run(doc(p),doc(changed,'x')).series.TREASURY_NOMINAL.conflictingObservations,1);
+ for(const patch of [{missingPolicy:undefined},{partitionFirst:'2020-01-01'},{sourceHeader:['wrong',...terms]},{selectedRowCount:0}])assert.throws(()=>run(doc({...p,...patch})));
+});
