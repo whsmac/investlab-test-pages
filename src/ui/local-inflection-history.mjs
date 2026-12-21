@@ -1,4 +1,5 @@
 // Reuse the wave input format for descriptive market events; never bridge known gaps.
+import {RESEARCH_START,splitEventRows} from '../analysis/phase2-event-discovery.mjs';
 import {analyzeWaves} from '../analysis/wave-research.mjs';
 import {drawdownEpisodes} from '../analysis/market-inflection-events.mjs';
 import {surgeEpisodes,weeklyMAResearch} from '../analysis/market-inflection-extensions.mjs';
@@ -10,13 +11,13 @@ export function localInflectionHistory(p,{consent=false}={}){
  if(rows.at(-1).close===null)throw Error('missing last close');
  const segments=[];let current=[],missing=0;
  const flush=()=>{if(current.length)segments.push(current);current=[];};
- for(const r of rows){if(r.close===null){missing++;flush();}else current.push({...r});}flush();
+ for(const r of rows){if(r.date<RESEARCH_START)continue;if(r.close===null){missing++;flush();}else current.push({...r});}flush();
  const observed=segments.flat();
  if(!observed.length)throw Error('missing observations');
  return {local:true,source:'Local index close (declared rights; unverified)',calendar:'Supplied XNYS candidate',asOf,series:{[ticker]:{status:'ok',ticker,first:observed[0].date,last:observed.at(-1).date,count:observed.length,missing,segments}}};
 }
 export function eventSegments(series){
- return series.segments??[series.rows];
+ return (series.segments??[series.rows]).flatMap(splitEventRows);
 }
 export function segmentedEvents(series,mode){
  const fn=mode==='decline'?drawdownEpisodes:mode==='surge'?surgeEpisodes:null;

@@ -1,10 +1,16 @@
 import {validateResearchDataset} from '../analysis/pattern-research-view.mjs';
+import {RESEARCH_START} from '../analysis/phase2-event-discovery.mjs';
 export const MAX_INFLECTION_BYTES=10_000_000;
 // Long-horizon research only. Existing pattern model limit remains 6000.
 export function validateInflectionHistory(data){
  const d=validateResearchDataset(data,{maxRows:12000});
  // Preserve complete input validation but expose only requested research indices.
- return {...d,series:Object.fromEntries(Object.entries(d.series).filter(([k])=>['NDX','SPX'].includes(k)))};
+ return {...d,series:Object.fromEntries(Object.entries(d.series).filter(([k])=>['NDX','SPX'].includes(k)).map(([k,s])=>{
+  if(s.status!=='ok')return [k,s];
+  const rows=s.rows.filter(r=>r.date>=RESEARCH_START);
+  if(!rows.length)return [k,{status:'unavailable',reason:'outside-research-period'}];
+  return [k,{...s,rows,count:rows.length,first:rows[0].date,last:rows.at(-1).date}];
+ }))};
 }
 export async function loadInflectionHistory(fetcher=fetch){
  const r=await fetcher('./research/public-price-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});

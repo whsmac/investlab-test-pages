@@ -28,3 +28,5 @@ test('missing, zero baseline, price-gap and mismatched date stay separate',()=>{
  const boundary=Array.from({length:22},(_,i)=>({date:new Date(Date.UTC(1999,11,12+i)).toISOString().slice(0,10),close:100,volume:100}));
  assert.equal(describeManualVolume(input(boundary),['2000-01-02']).rows[0].status,'insufficient-history');
 });
+
+test('903 excluded older observations are not counted as missing or volume baseline',()=>{const s=input([{date:'1999-12-29',close:90,volume:200},{date:'1999-12-30',close:null,volume:null},{date:'2000-01-03',close:100,volume:100},{date:'2000-01-04',close:105,volume:200}]);assert.equal(s.first,'2000-01-03');assert.equal(s.count,2);assert.equal(s.missing,0);const r=describeManualVolume(s,['1999-12-29','2000-01-04']).rows;assert.equal(r[0].volume,null);assert.equal(r[1].baselineCount,1);});
