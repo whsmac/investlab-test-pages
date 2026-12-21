@@ -32,3 +32,19 @@ test('same day deposit only, transfers and dividends distinct',()=>{
 test('sale proceeds net of cost',()=>{
  assert.equal(run([{...e,type:'SELL'}],[{...r,type:'SELL',holding:0,net:220,cash:220}],{...opt,openingCash:0,positions:{ABC:2}}).results[0].status,'netMatched')
 })
+import {reviewLinkedFunding} from '../src/analysis/phase2-private-statement-review.mjs'
+const bank={id:'x',type:'DEPOSIT',date:'2026-05-01',amount:10,currency:'USD'}
+const funding={entryId:'x',date:bank.date,amountCents:1000,basis:'owner_confirmed_bank_funding'}
+test('linked transfer is not new cash and possible distribution is not income',()=>{
+ const result=reviewLinkedFunding([bank,{...bank,id:'y',amount:1.01},{...bank,id:'z',type:'LINK_IN'}],
+ [funding,{...funding,entryId:'y',amountCents:101,basis:'possible_dividend',symbol:'ABC'}])
+ assert.deepEqual(result,{confirmedCents:1000,pendingCents:101,additionalCashCents:0,dividendRecognizedCents:0,
+  externalContributionCents:null,performanceVerified:false,writeLedger:false})
+})
+test('reject stale, duplicated, ambiguous or unrecognized decisions',()=>{
+ for(const patch of [{entryId:'other'},{amountCents:999},{date:'2026-05-02'},{basis:'dividend'},{basis:'possible_dividend'}])
+   assert.throws(()=>reviewLinkedFunding([bank],[{...funding,...patch}]))
+ assert.throws(()=>reviewLinkedFunding([bank],[funding,funding]))
+ assert.throws(()=>reviewLinkedFunding([bank,bank],[funding]))
+ for(const patch of [{type:'LINK_IN'},{currency:'KRW'}]) assert.throws(()=>reviewLinkedFunding([{...bank,...patch}],[funding]))
+})

@@ -68,3 +68,30 @@ export function reviewStatement(entries, rows, {openingCash, positions, maxDays}
     cashChecks:ordered.length,holdingChecks:ordered.filter(trade).length,
     accountVerified:false,performanceVerified:false,writeLedger:false}
 }
+
+// One owner, one linked bank + broker scope. Classify existing rows, never post new cash.
+// A bank conversion confirms USD availability, not a contribution to the total portfolio.
+export function reviewLinkedFunding(entries, decisions) {
+  check(Array.isArray(entries) && Array.isArray(decisions))
+  const byId=new Map()
+  for(const e of entries) {
+    check(typeof e.id==='string' && e.id.trim() && !byId.has(e.id))
+    byId.set(e.id,e)
+  }
+  const used=new Set()
+  let confirmedCents=0, pendingCents=0
+  for(const d of decisions) {
+    const e=byId.get(d.entryId)
+    check(e && !used.has(e.id) && e.type==='DEPOSIT' && e.currency==='USD' &&
+      e.date===d.date && day(e.date)>=0 && d.amountCents>0 && cents(e.amount)===d.amountCents)
+    used.add(e.id)
+    if(d.basis==='owner_confirmed_bank_funding') confirmedCents+=d.amountCents
+    else {
+      check(d.basis==='possible_dividend' && symbolOK(d.symbol))
+      pendingCents+=d.amountCents
+    }
+    check(int(confirmedCents) && int(pendingCents))
+  }
+  return {confirmedCents,pendingCents,additionalCashCents:0,dividendRecognizedCents:0,
+    externalContributionCents:null,performanceVerified:false,writeLedger:false}
+}
