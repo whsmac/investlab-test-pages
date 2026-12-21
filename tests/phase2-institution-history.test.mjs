@@ -240,3 +240,14 @@ test('754 native revision labels withheld after declared target end or same-day 
  const first={...a,unit:'return_pct',value:7,baseDate:'2024-01-01',baseValue:100},next={...first,id:'next',value:10,publishedAt:'2024-02-01T12:00:00Z'};
  const v=view([first,next],{unit:'return_pct'}).histories[0];assert.equal(v.entries.at(-1).change,null);
 });
+
+test('895 same target across horizon bands uses common completed observations only',()=>{
+ const short={...a,id:'short',publishedAt:'2024-06-01T12:00:00Z',value:110},medium={...a,id:'medium',publishedAt:'2024-04-01T12:00:00Z',value:100};
+ const other={...short,id:'other',target:'2024-06-27',value:200};
+ const pending={...short,id:'pending',target:'2024-07-10',publishedAt:'2024-06-20T12:00:00Z'};
+ const g=summarizeInstitutionHorizonErrors(view([short,medium,other,pending],{observations:[{date:'2024-06-27',close:100},{date:'2024-06-28',close:105}]})).groups[0];
+ const w=g.commonBandPairs.find(x=>x.leftBand==='1-30'&&x.rightBand==='31-90');
+ assert.deepEqual([w.candidates,w.n],[3,1]);assert.ok(Math.abs(w.leftMaePct-500/105)<1e-10);assert.ok(Math.abs(w.rightMaePct-500/105)<1e-10);
+ assert.equal(w.rows.find(x=>x.target==='2024-06-27').rightStatus,'missing-band');assert.equal(w.rows.find(x=>x.target==='2024-07-10').leftErrorPct,null);
+ const conflict=summarizeInstitutionHorizonErrors(view([short,medium,{...short,id:'ambiguous',value:109}])).groups[0].commonBandPairs[0];assert.equal(conflict.n,0);assert.equal(conflict.leftMaePct,null);assert.equal(conflict.rows[0].leftStatus,'ambiguous-publication');
+});

@@ -65,10 +65,19 @@ export function summarizeInstitutionHorizonErrors(history){
   }
   groups.set(k,g);
  }
- return {groups:[...groups.values()].map(g=>({...g,bands:g.bands.map(b=>{
-  const values=b.rows.filter(r=>r.errorPct!==null).map(r=>r.errorPct),mean=vs=>vs.length?vs.reduce((a,v)=>a+v/vs.length,0):null;
-  return {...b,candidates:b.rows.length,n:values.length,meanAbsoluteErrorPct:mean(values.map(Math.abs)),meanSignedErrorPct:mean(values)};
- })})),independentlyVerified:false,actualEvaluatedPairs:0,generalizationVerified:false,rankingAllowed:false,modelEligible:false};
+ return {groups:[...groups.values()].map(g=>{
+  const mean=vs=>vs.length?vs.reduce((a,v)=>a+v/vs.length,0):null;
+  const bands=g.bands.map(b=>{const values=b.rows.filter(r=>r.errorPct!==null).map(r=>r.errorPct);return {...b,candidates:b.rows.length,n:values.length,meanAbsoluteErrorPct:mean(values.map(Math.abs)),meanSignedErrorPct:mean(values)};});
+  const commonBandPairs=[];
+  for(let i=0;i<bands.length;i++)for(let j=i+1;j<bands.length;j++){
+   const a=bands[i],b=bands[j],left=new Map(a.rows.map(r=>[r.target,r])),right=new Map(b.rows.map(r=>[r.target,r]));
+   const targets=[...new Set([...left.keys(),...right.keys()])].sort();
+   const rows=targets.map(target=>{const x=left.get(target),y=right.get(target),paired=Number.isFinite(x?.errorPct)&&Number.isFinite(y?.errorPct);return {target,paired,leftStatus:x?.status??'missing-band',rightStatus:y?.status??'missing-band',leftId:x?.recordId??null,rightId:y?.recordId??null,leftErrorPct:paired?x.errorPct:null,rightErrorPct:paired?y.errorPct:null};});
+   const pairs=rows.filter(r=>r.paired);
+   commonBandPairs.push({leftBand:a.id,rightBand:b.id,candidates:rows.length,n:pairs.length,leftMaePct:mean(pairs.map(r=>Math.abs(r.leftErrorPct))),rightMaePct:mean(pairs.map(r=>Math.abs(r.rightErrorPct))),rows});
+  }
+  return {...g,bands,commonBandPairs};
+ }),independentlyVerified:false,actualEvaluatedPairs:0,generalizationVerified:false,rankingAllowed:false,modelEligible:false};
 }
 
 // Matched descriptive comparison: one pair per exact target, not a count of
