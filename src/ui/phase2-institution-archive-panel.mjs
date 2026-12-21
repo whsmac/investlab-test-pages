@@ -25,6 +25,11 @@ function show(){
   const first=map.get(g.rootId);
   line(a,'h3',(g.kind==='statement'?first.payload.institution+' · '+first.payload.ticker:'13F · CIK '+first.payload.cik)+' · '+g.versionIds.length+'개 이력');
   line(a,'p','최초 확보 ID '+g.rootId+' · 최신 확보 ID '+g.latestSuppliedId+' · 완전한 발표/개정 이력 미확인');
+  const linkage=r.statementLineageReview.find(x=>x.rootIds.includes(g.rootId));
+  if(linkage){
+   const status=line(a,'p','동일 비교 범위의 별도 계보 '+linkage.rootIds.length+'개 · '+linkage.rootIds.join(', ')+' · 동일 발표시각 중복 '+linkage.sameTimeSlots.length+'건 · 원문 연결 미확인, 자동 병합 없음');status.dataset.archiveLineage=g.rootId;
+   for(const slot of linkage.sameTimeSlots)line(a,'p',slot.publishedAt+' · '+slot.entries.map(x=>x.archiveId+' (발표 '+x.statementId+')').join(', ')).dataset.archiveLineageSlot=slot.publishedAt;
+  }
   for(const id of g.versionIds){
    const e=map.get(id),p=e.payload,d=line(a,'details','');
    line(d,'summary',labels[e.revisionType]+' · '+e.id);
