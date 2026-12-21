@@ -6,3 +6,23 @@ const opts={consent:true,eventDate:'2020-02-01',asOf:'2020-03-01T00:00:00Z'};
 test('six prior-day checkpoints and 16/40 registry, exclude event-day releases and revisions',()=>{const r=eventRiskStudy(raw,opts);assert.equal(r.snapshots.length,6);assert.equal(r.domains.length,16);assert.equal(r.snapshots.at(-1).asOf,'2020-01-31T23:59:59.999Z');const i=r.snapshots.at(-1).indicators.find(x=>x.id==='I10');assert.equal(i.latest.value,20);assert.equal(i.change,10);assert.equal(r.domains.find(x=>x.id==='R03').cells.at(-1).increasing,1);assert.equal(r.actualRiskScore,null);assert.equal(r.independentlyVerified,false);});
 test('missing/stale data cannot be counted as risk direction or zero risk',()=>{const r=eventRiskStudy({...raw,bindings:[{...raw.bindings[0],maxAgeDays:1}]},opts);const c=r.domains.find(x=>x.id==='R03').cells.at(-1);assert.equal(c.stale,1);assert.equal(c.available,0);assert.equal(c.increasing,0);assert.equal(c.riskScore,null);assert.equal(r.domains[0].cells[0].unavailable,5);});
 test('reject consent absence, private extra fields, invalid dates and future event',()=>{assert.throws(()=>eventRiskStudy(raw,{...opts,consent:false}));assert.throws(()=>eventRiskStudy({...raw,account:'private'},opts));assert.throws(()=>eventRiskStudy(raw,{...opts,eventDate:'2020-02-30'}));assert.throws(()=>eventRiskStudy(raw,{...opts,eventDate:'2020-04-01'}));});
+
+test('907 early 2000 event keeps six visual slots but never analyses before research floor',()=>{
+ const r=eventRiskStudy({...raw,records:[row('1999-12-31',99),row('2000-01-01',10)]},{...opts,eventDate:'2000-01-03'});
+ assert.equal(r.snapshots.length,1);assert.equal(r.snapshots[0].label,'D-1');assert.equal(r.checkpointScope.length,6);const cells=r.domains.find(d=>d.id==='R03').cells;
+ assert.equal(cells.length,6);assert.ok(cells.slice(0,5).every(c=>c.scope==='outside-research-period'&&c.available===null&&c.riskScore===null));assert.equal(cells[5].available,1);
+ assert.equal(r.snapshots[0].indicators.find(i=>i.id==='I10').change,null);assert.throws(()=>eventRiskStudy(raw,{...opts,eventDate:'2000-01-01'}),/연구범위/);
+});
+test('908 carried, revised, new and resumed observations are distinct across checkpoints',()=>{
+ const r=eventRiskStudy({...raw,records:[row('2019-10-01',1),row('2019-11-01',3),row('2019-12-01',5),row('2019-12-01',6,'2020-01-05',{versionId:'v2'}),row('2020-01-20',9),row('2020-01-20',null,'2020-01-24',{versionId:'v2'}),row('2020-01-29',10)]},opts);
+ const states=r.snapshots.map(s=>s.indicators.find(i=>i.id==='I10').checkpointUpdate);
+ assert.deepEqual(states,['initial','new-observation','carried','latest-revised','unavailable','resumed']);
+ // The unavailable transition is tested separately; prior samples are not reused as new.
+ const cells=r.domains.find(d=>d.id==='R03').cells;assert.equal(cells[0].updates.initial,1);assert.equal(cells[2].updates.carried,1);assert.equal(cells[3].updates['latest-revised'],1);assert.equal(cells[5].updates.resumed,1);
+});
+test('909 comparison revision and same observation dates are not evidence of simultaneous release',()=>{
+ const bindings=[...raw.bindings,{seriesId:'I11',sourceId:'fixture',unit:'points',maxAgeDays:90}];
+ const records=[row('2019-11-01',1),row('2019-12-01',5),row('2019-12-01',4,'2020-01-04',{versionId:'v2'}),row('2020-01-01',8),row('2020-01-01',10,'2020-01-01',{seriesId:'I11'}),row('2020-01-25',12,'2020-01-26'),row('2020-01-25',12,'2020-01-27',{seriesId:'I11'})];
+ const r=eventRiskStudy({...raw,bindings,records},opts),v=r.snapshots[3].indicators.find(i=>i.id==='I10');assert.equal(v.checkpointUpdate,'comparison-revised');assert.ok(Number.isFinite(v.accelerationPerCalendarDaySquared));
+ const last=r.snapshots.at(-1);assert.deepEqual(last.newObservationDateGroups,[{observationDate:'2020-01-25',indicatorIds:['I10','I11']}]);assert.equal(last.sameObservationDateGroups,1);assert.equal(last.releaseSimultaneityVerified,false);assert.equal(last.riskCooccurrenceVerified,false);
+});

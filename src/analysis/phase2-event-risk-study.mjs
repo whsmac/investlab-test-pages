@@ -3,6 +3,18 @@ import {parseResearchInstant} from './phase2-common-contracts.mjs';
 const req=(ok,m)=>{if(!ok)throw Error(m);};
 const exact=(r,keys)=>r&&typeof r==='object'&&!Array.isArray(r)&&Object.keys(r).length===keys.length&&keys.every(k=>Object.hasOwn(r,k));
 const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&parseResearchInstant(d+'T00:00:00Z')!==null;
+const RESEARCH_START='2000-01-01';
+const usable=i=>i?.status==='available-for-review';
+const sig=r=>r?JSON.stringify([r.observationDate,r.versionId,r.value,parseResearchInstant(r.publishedAt),parseResearchInstant(r.availableAt),r.evidenceRef]):null;
+function updateKind(i,previous,hasPrevious){
+ if(!usable(i))return 'unavailable';
+ if(!hasPrevious)return 'initial';
+ if(!usable(previous))return 'resumed';
+ if(i.latest.observationDate!==previous.latest.observationDate)return 'new-observation';
+ if(sig(i.latest)!==sig(previous.latest))return 'latest-revised';
+ if(sig(i.prior)!==sig(previous.prior)||i.previousChangePerCalendarDay!==previous.previousChangePerCalendarDay||i.accelerationPerCalendarDaySquared!==previous.accelerationPerCalendarDaySquared||i.streakStartDate!==previous.streakStartDate||i.streakObservations!==previous.streakObservations)return 'comparison-revised';
+ return 'carried';
+}
 export const EVENT_RISK_OFFSETS=Object.freeze([90,60,30,14,7,1]);
 export function readEventRiskPacket(raw,{consent=false}={}){
  req(consent===true&&exact(raw,['format','bindings','records'])&&raw.format==='INVESTLAB_EVENT_RISK_LOCAL_V1','이용조건 및 자료 형식 확인');
@@ -11,13 +23,32 @@ export function readEventRiskPacket(raw,{consent=false}={}){
  return {bindings:raw.bindings.map(b=>({...b})),records:raw.records.map(r=>({...r}))};
 }
 export function eventRiskStudy(raw,{consent=false,eventDate,asOf}={}){
- req(day(eventDate)&&parseResearchInstant(asOf)!==null&&Date.parse(eventDate+'T00:00:00Z')<=parseResearchInstant(asOf),'사건일 또는 조회시각 오류');
+ req(day(eventDate)&&eventDate>RESEARCH_START&&parseResearchInstant(asOf)!==null&&Date.parse(eventDate+'T00:00:00Z')<=parseResearchInstant(asOf),'2000년 이후 사건 이전 연구범위 또는 조회시각 오류');
  const p=readEventRiskPacket(raw,{consent});
  const checkpoints=EVENT_RISK_OFFSETS.map(n=>({label:'D-'+n,asOf:new Date(Date.parse(eventDate+'T00:00:00Z')-n*86400000+86399999).toISOString()}));
- const t=buildRiskTimeline(p.records,{bindings:p.bindings,checkpoints});
- const domains=t.snapshots[0].domains.map(d=>({id:d.id,label:d.label,expected:d.expected,cells:t.snapshots.map(s=>{
+ const scope=checkpoints.map(c=>({...c,inScope:c.asOf.slice(0,10)>=RESEARCH_START}));
+ const t=buildRiskTimeline(p.records,{bindings:p.bindings,checkpoints:scope.filter(c=>c.inScope).map(({label,asOf})=>({label,asOf}))});
+ // Compare only adjacent eligible checkpoints; the first checkpoint is not a new release.
+ for(const [index,s] of t.snapshots.entries()){
+  const previous=t.snapshots[index-1],prior=new Map(previous?.indicators.map(i=>[i.id,i])??[]);
+  const cohort=new Map();
+  for(const i of s.indicators){
+   i.checkpointUpdate=updateKind(i,prior.get(i.id),!!previous);
+   if(i.checkpointUpdate==='new-observation'){
+    const k=i.latest.observationDate;if(!cohort.has(k))cohort.set(k,[]);cohort.get(k).push(i.id);
+   }
+  }
+  s.newObservationDateGroups=[...cohort].map(([observationDate,indicatorIds])=>({observationDate,indicatorIds})).sort((a,b)=>a.observationDate.localeCompare(b.observationDate));
+  s.sameObservationDateGroups=s.newObservationDateGroups.filter(g=>g.indicatorIds.length>1).length;
+  s.releaseSimultaneityVerified=false;s.riskCooccurrenceVerified=false;
+ }
+ const snapshotsByLabel=new Map(t.snapshots.map(s=>[s.label,s]));
+ const domains=t.snapshots[0].domains.map(d=>({id:d.id,label:d.label,expected:d.expected,cells:scope.map(c=>{
+  if(!c.inScope)return {scope:'outside-research-period',available:null,stale:null,unavailable:null,increasing:null,decreasing:null,unchanged:null,unknown:null,updates:null,riskScore:null};
+  const s=snapshotsByLabel.get(c.label);
   const a=s.domains.find(x=>x.id===d.id),members=s.indicators.filter(i=>i.domainId===d.id&&i.status==='available-for-review');
-  return {available:a.availableForReview,stale:a.stale,unavailable:a.unavailable,increasing:members.filter(i=>i.rawDirection==='increasing').length,decreasing:members.filter(i=>i.rawDirection==='decreasing').length,unchanged:members.filter(i=>i.rawDirection==='unchanged').length,unknown:members.filter(i=>i.rawDirection===null).length,riskScore:null};
+  const updates=Object.fromEntries(['initial','resumed','new-observation','latest-revised','comparison-revised','carried'].map(k=>[k,members.filter(i=>i.checkpointUpdate===k).length]));
+  return {scope:'in-scope',updates,available:a.availableForReview,stale:a.stale,unavailable:a.unavailable,increasing:members.filter(i=>i.rawDirection==='increasing').length,decreasing:members.filter(i=>i.rawDirection==='decreasing').length,unchanged:members.filter(i=>i.rawDirection==='unchanged').length,unknown:members.filter(i=>i.rawDirection===null).length,riskScore:null};
  })}));
- return {...t,eventDate,domains,independentlyVerified:false,actualRiskScore:null};
+ return {...t,eventDate,checkpointScope:scope,domains,independentlyVerified:false,actualRiskScore:null};
 }
