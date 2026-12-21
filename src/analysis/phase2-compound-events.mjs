@@ -74,3 +74,32 @@ export function linkCompoundIndices(left,right){
  }
  return [...links.values()].sort((a,b)=>b.sharedSignalDates.at(-1).localeCompare(a.sharedSignalDates.at(-1))||a.ndxId.localeCompare(b.ndxId));
 }
+
+// Additional intersection of the chosen controls. The original temporal clusters
+// keep their original anchors. Start this comparison only when all are known.
+const controlKind=k=>family(k)==='peak-rebound'?'peak-rebound':k;
+export function reviewCompoundIntersection(rows,compound,{required,prior=null,to,direction='both'}){
+ const allowed=new Set(COMPOUND_KINDS.map(controlKind));
+ req(Array.isArray(required)&&required.length>=2&&required.every(k=>allowed.has(k))&&new Set(required).size===required.length,'서로 다른 조건을 두 가지 이상 선택하세요.');
+ req(validDate(to)&&(direction==='both'||dirs.includes(direction))&&(prior===null||required.includes(prior)),'복합조건 기준일 또는 선행 조건 오류');
+ const byDate=new Map(),cases=[];
+ for(const group of splitEventRows(rows.filter(r=>r.date<=to)))group.forEach((r,i)=>byDate.set(r.date,{group,i}));
+ let incomplete=0,wrongOrder=0;
+ for(const cluster of compound.clusters){
+  if(cluster.date>to||direction!=='both'&&cluster.direction!==direction)continue;
+  const first=new Map();
+  for(const m of cluster.members){
+   const kind=controlKind(m.kind);
+   if(m.availableDate>to||!required.includes(kind))continue;
+   if(!first.has(kind)||first.get(kind)>m.availableDate)first.set(kind,m.availableDate);
+  }
+  if(first.size!==required.length){incomplete++;continue;}
+  const dates=[...first.values()].sort();
+  if(prior!==null&&(first.get(prior)!==dates[0]||dates[0]===dates[1])){wrongOrder++;continue;}
+  const confirmed=dates.at(-1),anchor=byDate.get(confirmed);
+  req(anchor&&byDate.get(dates[0])?.group===anchor.group,'복합조건 관측 구간 불일치');
+  cases.push({start:dates[0],confirmed,direction:cluster.direction,first:Object.fromEntries(first),
+   follow:followEvent(anchor.group,anchor.i)});
+ }
+ return {cases,incomplete,wrongOrder,causalityVerified:false,modelEligible:false};
+}

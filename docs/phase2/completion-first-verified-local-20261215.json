@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "95f34da205e1c277c8c4c32b1deb5fa6a9230a88",
+  "verifiedDevHead": "0e48009858276386465e1dcb80e689b16e8d8065",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8070,6 +8070,122 @@
       "remaining": [
         "경제적 국면 독립성, 최초 가용시각, 독립 예측 성능·운영 인수 별도"
       ]
+    },
+    {
+      "id": "23-61",
+      "stage": "D4",
+      "original": "이동평균선 이벤트 발생 이후 실제 시장 흐름 검증",
+      "scope": "이평 유지 확인일 이후 실제 수익률·낙폭 및 같은 표본의 직전 가격 방향 대비 일치율 차이 검증",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-ma-followup-review.mjs",
+          "blob": "ab3c35c1ca09839eee425c2e76be0837a76bfc16"
+        },
+        {
+          "path": "src/analysis/phase2-compound-events.mjs",
+          "blob": "d23aac3abcdcc0e57896c3cddb71597f877cf382"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "5ce73692d4ea1b4a40b0f5b3a3e0dc23313dcec1"
+        },
+        {
+          "path": "tests/phase2-ma-followup-review.test.mjs",
+          "blob": "1e59a6b8d0104d4bbaf266b2836b8cf35c035fd9"
+        },
+        {
+          "path": "tests/phase2-compound-events.test.mjs",
+          "blob": "ea2d45ab6a27629eee34b648da8a8840a1ecdabd"
+        },
+        {
+          "path": "tests/phase2-ma-discovery-675.browser.test.mjs",
+          "blob": "0ab4c74612e42035e869031493ac7eb2d96c23e4"
+        },
+        {
+          "path": "scripts/review-ma-followup.mjs",
+          "blob": "c64336a7f3d0232f8bb9f019db1f9f22a10bcf37"
+        },
+        {
+          "path": "scripts/review-compound-intersections.mjs",
+          "blob": "442e9ae54734870b82a82c7113a113c3a7172cf4"
+        },
+        {
+          "path": "docs/phase2/research/residual-987-988-ma-compound-20261222.md",
+          "blob": "ea98256fb4697937c5a964320cadfaa82f919240"
+        }
+      ],
+      "ci": {
+        "runId": 50924182033,
+        "jobId": 157200093760,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "42 unit tests and Chromium 390/1280. Candidate unit and targeted browser steps passed."
+      },
+      "remaining": [
+        "공식 거래일·최초 가용시각, 인과 및 독립 예측 성능·운영 인수 별도"
+      ]
+    },
+    {
+      "id": "23-63",
+      "stage": "D4",
+      "original": "사용자 지정 이벤트 탐색 및 복합조건 설정",
+      "scope": "사용자 지정 복합조건 전체 충족일 및 선행 순서 필터와 두 지수 실제 결과 비교",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-ma-followup-review.mjs",
+          "blob": "ab3c35c1ca09839eee425c2e76be0837a76bfc16"
+        },
+        {
+          "path": "src/analysis/phase2-compound-events.mjs",
+          "blob": "d23aac3abcdcc0e57896c3cddb71597f877cf382"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "5ce73692d4ea1b4a40b0f5b3a3e0dc23313dcec1"
+        },
+        {
+          "path": "tests/phase2-ma-followup-review.test.mjs",
+          "blob": "1e59a6b8d0104d4bbaf266b2836b8cf35c035fd9"
+        },
+        {
+          "path": "tests/phase2-compound-events.test.mjs",
+          "blob": "ea2d45ab6a27629eee34b648da8a8840a1ecdabd"
+        },
+        {
+          "path": "tests/phase2-ma-discovery-675.browser.test.mjs",
+          "blob": "0ab4c74612e42035e869031493ac7eb2d96c23e4"
+        },
+        {
+          "path": "scripts/review-ma-followup.mjs",
+          "blob": "c64336a7f3d0232f8bb9f019db1f9f22a10bcf37"
+        },
+        {
+          "path": "scripts/review-compound-intersections.mjs",
+          "blob": "442e9ae54734870b82a82c7113a113c3a7172cf4"
+        },
+        {
+          "path": "docs/phase2/research/residual-987-988-ma-compound-20261222.md",
+          "blob": "ea98256fb4697937c5a964320cadfaa82f919240"
+        }
+      ],
+      "ci": {
+        "runId": 50924182033,
+        "jobId": 157200093760,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "42 unit tests and Chromium 390/1280. Candidate unit and targeted browser steps passed."
+      },
+      "remaining": [
+        "공식 거래일·최초 가용시각, 인과 및 독립 예측 성능·운영 인수 별도"
+      ]
     }
   ],
   "pending": [
@@ -8102,12 +8218,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 177,
+    "developmentCompletionVerified": 179,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 177,
+      "A": 179,
       "B": 142,
-      "C": 168,
+      "C": 166,
       "D": 48
     }
   },

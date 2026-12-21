@@ -40,3 +40,26 @@ test('681: actual synthetic engine candidates preserve normalized membership, di
  const links=linkCompoundIndices(...outputs);assert.ok(links.length>0);assert.ok(links.every(l=>l.ndxId.startsWith('CMP-fixed-anchor-v1-NDX-')&&l.spxId.startsWith('CMP-fixed-anchor-v1-SPX-')&&!l.causalityVerified));
  assert.equal(outputs[0].clusters.length,outputs[1].clusters.length);
 });
+
+import {reviewCompoundIntersection} from '../src/analysis/phase2-compound-events.mjs';
+test('all selected controls must be available before follow-up begins, prior is strictly earlier',()=>{
+ const m=e(4,'monthly-ma','down','NDX',{confirmationDate:rows[6].date});
+ const group=groupCompoundEvents(rows,options({events:[m,e(3),e(7)],moveHits:[h(5)]}));
+ const settings={required:['daily-ma','monthly-ma','move'],to:rows[10].date,prior:'daily-ma'};
+ const review=changes=>reviewCompoundIntersection(rows,group,{...settings,...changes});
+ const [c]=review().cases;
+ assert.equal(c.confirmed,rows[6].date);
+ assert.equal(c.follow[0].date,rows[7].date);
+ assert.equal(c.follow[2].status,'not-observed');
+ assert.equal(review({to:rows[5].date}).incomplete,1);
+ assert.equal(review({prior:'move'}).wrongOrder,1);
+ assert.equal(review({direction:'up'}).cases.length,0);
+ assert.throws(()=>review({required:['move','move']}));
+});
+test('same day can satisfy unordered intersection only, peak stages count as one family',()=>{
+ const group=groupCompoundEvents(rows,options({events:[e(2,'first-decline'),e(3,'prior-low-broken')],moveHits:[h(2),h(2,5)]}));
+ const run=prior=>reviewCompoundIntersection(rows,group,{required:['move','peak-rebound'],to:rows.at(-1).date,prior});
+ assert.equal(run(null).cases.length,1);
+ assert.equal(run('move').wrongOrder,1);
+ assert.equal(run('peak-rebound').cases.length,0);
+});
