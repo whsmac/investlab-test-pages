@@ -1,0 +1,94 @@
+{
+  "format": "INVESTLAB_HANSUK_APPROVAL_V1",
+  "date": "2026-12-21",
+  "approvedBy": "Hansuk",
+  "baseHead": "89a2e58969420478a0b9e95852dd78e4331ba0bb",
+  "scopePrecedence": "Only items explicitly approved here supersede conflicting previous hold records; historical records remain immutable. All source-specific rights restrictions and non-approved activities stay blocked.",
+  "decisions": {
+    "database": {
+      "authorized": true,
+      "scope": "existing and future collected rights-permitted data to Supabase, private Hansuk research/portfolio only",
+      "notAuthorized": [
+        "VIX/VXN raw or derived external storage",
+        "rights-uncleared data",
+        "permission/credential changes",
+        "other users' portfolio",
+        "shared/member service"
+      ]
+    },
+    "recurringCollection": {
+      "authorized": true,
+      "scope": [
+        "US HY OAS",
+        "M2 direct Federal Reserve H.6",
+        "VIX subject to existing offline and source terms limits",
+        "FINRA margin debt",
+        "CFTC TFF Futures Only ES 13874A / NQ 209742 asset-manager/institutional"
+      ],
+      "publicationFrequency": "provider actual publication cycle; no assumed release from observation date or schedule",
+      "collect13F": false,
+      "rightsGateRequired": true,
+      "sourceTermsUnverifiedBlocks": true,
+      "pointInTimeRequired": true,
+      "previous845": "consumed; not reused; new approval distinct"
+    },
+    "email": {
+      "send": false,
+      "screenDisplay": true,
+      "retainEmailAndNotificationFunction": true
+    },
+    "portfolio": {
+      "hansukActualInvestmentInfo": true,
+      "credentialsInChat": false,
+      "otherUsers": false,
+      "externalRawGitHubUpload": false
+    },
+    "release": {
+      "developmentCompletionThreshold": 400,
+      "coreTestsMustPass": true,
+      "realDataValidationMustComplete": true,
+      "testDeployReviewOnly": true,
+      "testDeployAuthorized": false,
+      "mainMergeAfterOperationalAcceptanceDecision": true,
+      "mainMergeAuthorized": false
+    }
+  },
+  "preserve": {
+    "requirements": 587,
+    "developmentCompletion": 169,
+    "operationalAcceptance": 0,
+    "queue": {
+      "P2": 0,
+      "P3": 226,
+      "P4": 112,
+      "P5": 80
+    },
+    "batchProcessing": true,
+    "verificationPolicy": "851 seven principles",
+    "reasoningDifferentiation": true,
+    "accelerationAndUsageSavings": true,
+    "P5SharedMemberPreserve": true,
+    "noSharedMemberServerOperation": true,
+    "personalNoncommercialLearning": true,
+    "VIXVXN": "personal noncommercial offline-only; no cloud storage or automation outside source rights",
+    "morningReport": false,
+    "otherA05toA15": "hold except explicit approvals above",
+    "OP01to57": "hold",
+    "actualModelApply": false,
+    "billingCredits": false,
+    "credentialsAndPermissionChanges": false,
+    "unapprovedUpload": false
+  },
+  "implementationStatus": {
+    "approvalRecordedNotExecution": true,
+    "databaseProjectCandidate": "investlab-ledger-test; inspect existing schemas, verify target and isolation before writes",
+    "databaseWriteCount": 0,
+    "recurringJobsCreated": 0,
+    "emailSent": 0,
+    "personalInvestmentRowsAccessed": 0,
+    "testDeployed": false,
+    "mainMerged": false,
+    "operationalAcceptanceDelta": 0,
+    "developmentCompletionDelta": 0
+  }
+}
