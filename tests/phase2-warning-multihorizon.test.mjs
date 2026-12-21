@@ -1,0 +1,41 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {reviewWarningMultiHorizon} from '../src/analysis/phase2-warning-multihorizon.mjs';
+const h='a'.repeat(64),d=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10),opts={consent:true,asOf:d(31)+'T00:00:00Z'};
+function fixture(horizon){
+ const models=['A','B'].map(id=>({id,version:'v1',parametersHash:h})),windows=[],observations=[],issues=[];
+ for(const i of [0,15]){
+  const anchor=d(i),issuedAt=anchor+'T22:00:00Z',inputAvailableThrough=anchor+'T21:00:00Z',sessions=Array.from({length:horizon},(_,k)=>d(i+k+1));
+  windows.push({anchor,issuedAt,inputAvailableThrough,sessions});
+  observations.push({date:anchor,close:100,availableAt:inputAvailableThrough,sourceRef:'fixture'});
+  sessions.forEach((date,k)=>observations.push({date,close:k===0?120:k===3?96:k===7?80:100,availableAt:date+'T21:00:00Z',sourceRef:'fixture'}));
+  models.forEach(m=>issues.push({anchor,modelId:m.id,modelVersion:m.version,parametersHash:h,inputHash:h,issuedAt,recordedAt:issuedAt,inputAvailableThrough,referenceClose:100,probability:m.id==='A'?.7:.1}));
+ }
+ return {format:'INVESTLAB_WARNING_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',horizon,dropPct:10,decisionThreshold:.5,models,windows},observations,issues};
+}
+test('902 common anchors compare horizons separately; anchor loss is not peak drawdown',()=>{
+ const p=[fixture(10),fixture(5)],copy=JSON.stringify(p),r=reviewWarningMultiHorizon(p,opts);
+ assert.equal(r.commonCount,2);assert.deepEqual(r.periods.map(x=>[x.horizon,x.metrics[0].tp,x.metrics[0].fp]),[[5,0,2],[10,2,0]]);
+ const [a,b]=r.rows[0].periods;
+ assert.ok(Math.abs(a.anchorLossPct-4)<1e-8);assert.ok(Math.abs(a.peakToTroughPct-20)<1e-8);
+ assert.ok(Math.abs(b.anchorLossPct-20)<1e-8);assert.ok(Math.abs(b.peakToTroughPct-100/3)<1e-8);
+ assert.equal(r.actualEvaluatedWindows,0);assert.equal(r.independentHorizonsVerified,false);assert.equal(JSON.stringify(p),copy);
+});
+test('902 missing issue and mismatched shared value or source do not enter common denominator',()=>{
+ const a=fixture(5),b=fixture(10);b.issues.shift();b.observations.find(o=>o.date===d(16)).sourceRef='other';
+ const r=reviewWarningMultiHorizon([a,b],opts);assert.equal(r.commonCount,0);assert.deepEqual(r.audit.map(x=>x.status),['not-paired','scope-mismatch']);
+ assert.ok(r.periods.every(p=>p.metrics.every(m=>m.n===0&&m.brier===null)));
+});
+test('902 reject incompatible thresholds, mode, ticker, version or duplicate horizons',()=>{
+ for(const mutate of [p=>p.plan.dropPct=9,p=>p.plan.mode='historical-simulation',p=>p.plan.ticker='SPX',p=>p.plan.decisionThreshold=.6,p=>{p.plan.models[0].version='v2';p.issues.filter(i=>i.modelId==='A').forEach(i=>i.modelVersion='v2');}]){
+  const p=fixture(10);mutate(p);assert.throws(()=>reviewWarningMultiHorizon([fixture(5),p],opts));
+ }
+ assert.throws(()=>reviewWarningMultiHorizon([fixture(5),fixture(5)],opts));
+ assert.throws(()=>reviewWarningMultiHorizon([fixture(5),fixture(10)],{...opts,consent:false}));
+});
+
+test('902 common plan coverage and exact session prefix are required',()=>{
+ const a=fixture(5),b=fixture(10);a.plan.windows.pop();a.issues=a.issues.filter(i=>i.anchor===d(0));
+ const w=b.plan.windows[0];w.sessions[0]=d(0)+'x';assert.throws(()=>reviewWarningMultiHorizon([a,b],opts));w.sessions[0]=d(1);
+ const r=reviewWarningMultiHorizon([a,b],opts);assert.deepEqual(r.audit.map(x=>x.status),['common','missing-plan']);
+ const c=fixture(5);c.plan.windows[0].sessions=[2,3,4,5,6].map(d);c.observations.push({date:d(6),close:100,availableAt:d(6)+'T21:00:00Z',sourceRef:'fixture'});
+ const v=reviewWarningMultiHorizon([c,b],opts);assert.equal(v.audit[0].status,'scope-mismatch');
+});
