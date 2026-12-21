@@ -126,3 +126,11 @@ test('reveal only, disjoint cases, small samples and peak drawdown',()=>{
  assert.throws(()=>reviewOutcomeRepeat({...r,matches:[matches[0],matches[0]]},actual));
  assert.throws(()=>reviewOutcomeRepeat(r,[...actual.slice(0,2),{date:'2024-01-12',actual:1}]));
 });
+test('flat outcomes are distinct from losses and incomplete observations',()=>{
+ const matches=[1,2,3].map(i=>({start:'2023-0'+i+'-01',end:'2023-0'+i+'-02',outcomeEnd:'2023-0'+i+'-03',futurePathPct:[i-2]}));
+ const r={matches,queryStart:'2024-01-01',queryEnd:'2024-01-02',horizon:1};
+ const rows=[{date:r.queryEnd,close:50},{date:'2024-01-03',close:50},{date:'2024-01-04',close:5}];
+ assert.equal(reviewOutcomeRepeat(r,revealPatternOutcome(rows.slice(0,1),r)),null);
+ const step=reviewOutcomeRepeat(r,revealPatternOutcome(rows,r)).steps[0];
+ assert.deepEqual([step.same,step.value,step.medianPct,step.drawdown],[1,0,0,0]);
+});
