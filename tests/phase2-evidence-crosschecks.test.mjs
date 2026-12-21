@@ -75,3 +75,16 @@ test('premise binding follows each successive statement URL, not the prior publi
  assert.equal(reviewInstitutionPremises(valid,[a,next],opts).rows[0].premises[0].state,'changed');
  valid.notes[1].sourceUrl=a.sourceUrl;const r=reviewInstitutionPremises(valid,[a,next],opts).rows[0];assert.equal(r.premises[0].state,'unknown');assert.equal(r.topicAudit[0].afterStatus,'source-mismatch');assert.equal(r.coverage.changed,0);
 });
+
+test('894 common UTC-month premises: group deduplication, exact scope, unknowns and down-change denominator',()=>{
+ const aa={...a,id:'aa',groupId:'g2',value:120},bb={...b,id:'bb',groupId:'g2',value:100},cc={...a,id:'cc',groupId:'g3'},dd={...b,id:'dd',groupId:'g3',value:80},ee={...dd,id:'ee',publishedAt:'2024-02-02T12:00:00Z'};
+ const ff={...a,id:'ff',groupId:'g4',target:'2025-12-31'},gg={...b,id:'gg',groupId:'g4',target:'2025-12-31'};
+ const xxx={...a,id:'xxx',groupId:'g5'},yyy={...b,id:'yyy',groupId:'g5'},zzz={...yyy,id:'zzz',value:95};
+ const n=(id,topic,premise,availableAt)=>note(id,topic,premise,availableAt);
+ const ns=[n('a','rates','high',a.publishedAt),n('b','rates','lower',b.publishedAt),n('aa','rates','higher',aa.publishedAt),n('bb','rates','lower',bb.publishedAt),n('aa','credit','one',aa.publishedAt),n('bb','credit','two','2024-02-02T00:00:00Z')];
+ const r=reviewInstitutionPremises({format:PREMISE_FORMAT,notes:ns},[a,b,aa,bb,cc,dd,ee,ff,gg,xxx,yyy,zzz],opts);
+ const w=r.commonTopicWindows.find(x=>x.target===a.target);assert.equal(w.month,'2024-02');assert.deepEqual([w.receivedGroups,w.comparableGroups,w.downGroups],[4,2,1]);
+ assert.deepEqual(w.excluded.map(x=>x.groupId).sort(),['g3','g5']);const rates=w.topics.find(x=>x.topic==='rates'),credit=w.topics.find(x=>x.topic==='credit');
+ assert.deepEqual([rates.changed,rates.compared,rates.unknown,rates.downAndChanged,rates.downCompared],[2,2,0,1,1]);assert.deepEqual([credit.changed,credit.compared,credit.unknown,credit.downCompared],[0,0,2,0]);
+ assert.equal(r.commonTopicWindows.length,2);assert.equal(r.sourceVerified,false);assert.equal(r.modelEligible,false);
+});

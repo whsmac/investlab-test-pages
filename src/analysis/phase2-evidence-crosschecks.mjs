@@ -20,7 +20,7 @@ export function reviewInstitutionPremises(p,records,opts){
  const now=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>instant(r.publishedAt)<=now);
  const notes=new Map();
  for(const n of p.notes){req(exact(n,['statementId','topic','premise','revisionReason','sourceUrl','availableAt'])&&str(n.statementId)&&topics.includes(n.topic)&&str(n.premise)&&(n.revisionReason===null||str(n.revisionReason))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'전제 근거 오류');const k=JSON.stringify([n.statementId,n.topic]);req(!notes.has(k),'동일 발표/주제 중복');notes.set(k,n);}
- const result=[];
+ const result=[],commonCandidates=[];
  const lookup=(r,topic)=>{
   const n=notes.get(JSON.stringify([r.id,topic]));
   const status=!n?'missing':n.sourceUrl!==r.sourceUrl?'source-mismatch':instant(n.availableAt)>instant(r.publishedAt)?'late':'declared';
@@ -29,7 +29,7 @@ export function reviewInstitutionPremises(p,records,opts){
  for(const ticker of ['NDX','SPX'])for(const unit of ['index_points','return_pct','qualitative']){
   const h=buildInstitutionHistory(rows,{asOf:opts.asOf,ticker,unit});
   for(const g of h.histories){for(let i=1;i<g.entries.length;i++){
-   const a=g.entries[i-1],b=g.entries[i];if(a.ambiguous||b.ambiguous)continue;
+   const a=g.entries[i-1],b=g.entries[i];if(a.ambiguous||b.ambiguous){commonCandidates.push({before:a.record,after:b.record,change:null});continue;}
    const topicsCompared=topics.map(topic=>{
     const before=lookup(a.record,topic),after=lookup(b.record,topic);
     return {topic,before:before.evidence,after:after.evidence,beforeStatus:before.status,afterStatus:after.status,
@@ -37,11 +37,36 @@ export function reviewInstitutionPremises(p,records,opts){
    });
    const premises=topicsCompared.filter(x=>x.before||x.after);
    const topicAudit=topicsCompared.map(({topic,beforeStatus,afterStatus,state})=>({topic,beforeStatus,afterStatus,state}));
-   result.push({before:a.record,after:b.record,change:b.change,premises,topicAudit,
-    coverage:{compared:topicAudit.filter(x=>x.state!=='unknown').length,changed:topicAudit.filter(x=>x.state==='changed').length,unknown:topicAudit.filter(x=>x.state==='unknown').length}});
+   const pair={before:a.record,after:b.record,change:b.change,premises,topicAudit,
+    coverage:{compared:topicAudit.filter(x=>x.state!=='unknown').length,changed:topicAudit.filter(x=>x.state==='changed').length,unknown:topicAudit.filter(x=>x.state==='unknown').length}};result.push(pair);commonCandidates.push(pair);
   }}
  }
- return {rows:result,unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
+ return {rows:result,commonTopicWindows:commonTopicWindows(commonCandidates),unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
+}
+// Calendar-month co-occurrence of declared premise changes, not a simultaneous
+// risk signal. A group with several pairs in the same bucket is kept out, not
+// counted twice or represented by a chosen division/revision.
+function commonTopicWindows(rows){
+ const buckets=new Map();
+ for(const x of rows){
+  const r=x.after;
+  if(r.unit==='qualitative')continue;
+  const month=new Date(instant(r.publishedAt)).toISOString().slice(0,7);
+  const key=JSON.stringify([month,r.ticker,r.target,r.precision,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);
+  const g=buckets.get(key)??new Map(),a=g.get(r.groupId)??[];a.push(x);g.set(r.groupId,a);buckets.set(key,g);
+ }
+ return [...buckets].map(([key,groups])=>{
+  const [month,ticker,target,precision,scenario,unit,baseDate,baseValue]=JSON.parse(key),selected=[],excluded=[];
+  for(const [groupId,a] of groups){
+   if(a.length!==1||!Number.isFinite(a[0].change)){excluded.push({groupId,reason:a.length!==1?'multiple-pairs':'numeric-change-unconfirmed',statementIds:[...new Set(a.map(x=>x.after.id))].sort()});continue;}
+   selected.push(a[0]);
+  }
+  const topicsSummary=topics.map(topic=>{
+   const members=selected.map(x=>({groupId:x.after.groupId,statementId:x.after.id,previousId:x.before.id,state:x.topicAudit.find(t=>t.topic===topic).state,down:x.change<0}));
+   return {topic,compared:members.filter(x=>x.state!=='unknown').length,changed:members.filter(x=>x.state==='changed').length,unknown:members.filter(x=>x.state==='unknown').length,downAndChanged:members.filter(x=>x.down&&x.state==='changed').length,downCompared:members.filter(x=>x.down&&x.state!=='unknown').length,members};
+  });
+  return {month,ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:selected.length,downGroups:selected.filter(x=>x.change<0).length,excluded,topics:topicsSummary};
+ }).sort((a,b)=>a.month.localeCompare(b.month)||a.target.localeCompare(b.target)||a.scenario.localeCompare(b.scenario));
 }
 export const RELEASE_FORMAT='INVESTLAB_RELEASE_COMPARE_LOCAL_V1';
 const metrics=['PPI','retail-sales','productivity','unit-labor-cost','CPI','PCE','employment','default-rate','FOMC'];
