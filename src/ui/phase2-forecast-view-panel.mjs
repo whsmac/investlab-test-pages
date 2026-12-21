@@ -504,12 +504,12 @@ $('pfrFile').onchange=async()=>{
   $('pfrStatus').textContent=(MARKET_INDEX_NAMES[r.ticker]??r.ticker)+' · '+r.mode+' · '+r.horizonDays+' 달력일 · 공통 표본 '+r.includedCount+'/'+r.plannedCount+'건 · 실제 평가 0건';
   const root=$('pfrMetrics');line(root,'p',(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 누락')+' · 실제 '+r.classCounts.map(x=>labels[x.label]+' '+x.n+'건').join(' / '));
   for(const m of r.models){
-   const d=line(root,'details','');line(d,'summary',m.modelId+' · 적중 '+m.correct+'/'+m.n+' · 정확도 '+pct(m.accuracy));line(d,'p','균형 정확도 '+pct(m.balancedAccuracy)+' · 횡보 고정 기준 '+pct(m.sidewaysBenchmark));
+   const d=line(root,'details','');line(d,'summary',m.modelId+' · 적중 '+m.correct+'/'+m.n+' · 정확도 '+pct(m.accuracy));line(d,'p','균형 정확도 '+pct(m.balancedAccuracy)+' · 횡보 고정 기준 '+pct(m.sidewaysBenchmark));line(d,'p','단순 고정 방향 동일표본: '+m.fixedBenchmarks.map(b=>labels[b.label]+' '+pct(b.accuracy)).join(' · ')+' (최고값 사후 선택 아님)');line(d,'p','최초 수치 전망의 방향 환산 적중 '+m.endpointImpliedCorrect+'/'+m.n+' · '+pct(m.endpointImpliedAccuracy)+' · 명시 국면/수치 방향 일치 '+m.explicitImpliedAgreementCount+'/'+m.n+' · '+pct(m.explicitImpliedAgreementRate)+' (명시 예측을 대체하지 않음)');
    for(const c of m.perClass)line(d,'p',labels[c.label]+' · 실제 '+c.actualCount+'건 · 예측 '+c.predictedCount+'건 · 포착률 '+pct(c.recall)+' · 정밀도 '+pct(c.precision));
    line(d,'p','혼동행렬: 실제 → 예측 (상승 / 횡보 / 하락)');m.matrix.forEach((a,i)=>line(d,'p',labels[PRICE_REGIMES[i]]+' → '+a.join(' / ')));
   }
   const states={overlap:'기간 중복',pending:'기간 미종료','missing-observation':'관측 누락 또는 시점 불일치','duplicate-model':'모델 중복','missing-model':'모델 누락','configuration-mismatch':'설정 불일치','cutoff-mismatch':'시점 불일치','link-mismatch':'예측 연결 불일치','late-recording':'기록 지연',included:'포함'};
-  for(const a of r.audit.slice(0,100))line($('pfrAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+(a.actual?' · 실제 '+labels[a.actual]+' '+fmt(a.actualReturnPct)+'% · '+Object.entries(a.predictions).map(([k,v])=>k+' '+labels[v]).join(' / '):''));
+  for(const a of r.audit.slice(0,100))line($('pfrAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+(a.actual?' · 실제 '+labels[a.actual]+' '+fmt(a.actualReturnPct)+'% · '+Object.entries(a.predictions).map(([k,v])=>k+' 명시 '+labels[v]+' / 수치 '+labels[a.endpointImplied[k]]).join(' / '):''));
   if(r.audit.length>100)line($('pfrAudit'),'p','최초 100건 표시');
  }catch(e){if(token===priceRegimeEpoch)$('pfrStatus').textContent='등록 보류: '+e.message;}
 };

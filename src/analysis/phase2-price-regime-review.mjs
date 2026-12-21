@@ -19,7 +19,8 @@ function metrics(rows,modelId){
  const matrix=PRICE_REGIMES.map(actual=>PRICE_REGIMES.map(predicted=>rows.filter(r=>r.actual===actual&&r.predictions[modelId]===predicted).length));
  const perClass=PRICE_REGIMES.map((label,i)=>{const actualCount=matrix[i].reduce((a,b)=>a+b,0),predictedCount=matrix.reduce((n,r)=>n+r[i],0),hits=matrix[i][i];return {label,actualCount,predictedCount,hits,recall:rate(hits,actualCount),precision:rate(hits,predictedCount)};});
  const correct=perClass.reduce((n,r)=>n+r.hits,0);
- return {modelId,n:rows.length,correct,accuracy:rate(correct,rows.length),matrix,perClass,balancedAccuracy:perClass.every(x=>x.recall!==null)?perClass.reduce((n,x)=>n+x.recall,0)/3:null,sidewaysBenchmark:rate(rows.filter(r=>r.actual==='SIDEWAYS').length,rows.length)};
+ const impliedCorrect=rows.filter(r=>r.endpointImplied[modelId]===r.actual).length,agreementCount=rows.filter(r=>r.endpointImplied[modelId]===r.predictions[modelId]).length;
+ return {modelId,n:rows.length,correct,accuracy:rate(correct,rows.length),matrix,perClass,balancedAccuracy:perClass.every(x=>x.recall!==null)?perClass.reduce((n,x)=>n+x.recall,0)/3:null,sidewaysBenchmark:rate(rows.filter(r=>r.actual==='SIDEWAYS').length,rows.length),fixedBenchmarks:PRICE_REGIMES.map(label=>({label,accuracy:rate(rows.filter(r=>r.actual===label).length,rows.length)})),endpointImpliedCorrect:impliedCorrect,endpointImpliedAccuracy:rate(impliedCorrect,rows.length),explicitImpliedAgreementCount:agreementCount,explicitImpliedAgreementRate:rate(agreementCount,rows.length)};
 }
 export function reviewFuturePriceRegimes(forecast,p,opts={}){
  const d=readForecastReview(forecast,opts),now=instant(opts.asOf);
@@ -36,7 +37,7 @@ export function reviewFuturePriceRegimes(forecast,p,opts={}){
   req(exact(w,['baseDate','targetDate','issuedAt','inputAvailableThrough','predictions'])&&day(w.baseDate)&&day(w.targetDate)&&w.baseDate>prev&&(Date.parse(w.targetDate)-Date.parse(w.baseDate))/86400000===q.horizonDays&&instant(w.issuedAt)!==null&&instant(w.inputAvailableThrough)!==null&&instant(w.inputAvailableThrough)<=instant(w.issuedAt)&&instant(w.issuedAt)<=now&&utc(w.issuedAt)>=w.baseDate&&utc(w.issuedAt)<w.targetDate,'계획 시점 오류');
   prev=w.baseDate;
   req(Array.isArray(w.predictions)&&w.predictions.length<=q.models.length&&w.predictions.every(x=>exact(x,['modelId','seriesId','inputHash','issuedAt','recordedAt','regime'])&&q.models.some(m=>m.id===x.modelId)&&id(x.seriesId)&&hash(x.inputHash)&&PRICE_REGIMES.includes(x.regime)&&instant(x.issuedAt)!==null&&instant(x.recordedAt)!==null&&instant(x.issuedAt)<=instant(x.recordedAt)&&instant(x.recordedAt)<=now)&&new Set(w.predictions.map(x=>x.modelId)).size===w.predictions.length,'명시적 국면 예측 오류');
-  const r={baseDate:w.baseDate,targetDate:w.targetDate,status:null,actual:null,actualReturnPct:null,predictions:Object.create(null)};
+  const r={baseDate:w.baseDate,targetDate:w.targetDate,status:null,actual:null,actualReturnPct:null,predictions:Object.create(null),endpointImplied:Object.create(null)};
   const add=s=>{r.status=s;audit.push(r);};
   if(w.baseDate<reservedEnd){add('overlap');continue;}reservedEnd=w.targetDate;
   if(w.targetDate>=utc(opts.asOf)){add('pending');continue;}
@@ -52,9 +53,9 @@ export function reviewFuturePriceRegimes(forecast,p,opts={}){
    if(f.baseClose!==base.close||instant(f.issuedAt)!==instant(w.issuedAt)||instant(f.inputAvailableThrough)!==instant(w.inputAvailableThrough)){fail='cutoff-mismatch';break;}
    if(x.seriesId!==f.seriesId||x.inputHash!==f.inputHash||instant(x.issuedAt)!==instant(f.issuedAt)||instant(x.recordedAt)!==instant(f.recordedAt)){fail='link-mismatch';break;}
    if(q.mode==='declared-issued'&&utc(x.recordedAt)!==utc(x.issuedAt)){fail='late-recording';break;}
-   r.predictions[m.id]=x.regime;
+   r.predictions[m.id]=x.regime;r.endpointImplied[m.id]=classifyFuturePriceRegime(f.baseClose,f.points.at(-1).value);
   }
-  if(fail){r.predictions=Object.create(null);add(fail);continue;}
+  if(fail){r.predictions=Object.create(null);r.endpointImplied=Object.create(null);add(fail);continue;}
   r.actual=classifyFuturePriceRegime(base.close,target.close);r.actualReturnPct=100*(target.close/base.close-1);
   included.push(r);add('included');
  }
