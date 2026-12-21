@@ -3,9 +3,10 @@ export const RESEARCH_REFERENCE_FORMAT='INVESTLAB_RESEARCH_SCENARIO_REFERENCE_V1
 const keys=['format','ticker','asOf','horizon','model','historicalMedianPct','matchCount','sample'];
 const ok=(v,m)=>{if(!v)throw Error(m);};
 const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
-export function validateResearchReference(r){
+export function validateResearchReference(r,{asOf=new Date().toISOString().slice(0,10)}={}){
+ ok(day(asOf)&&asOf>='2000-01-01','검토 기준일 오류');
  ok(r&&typeof r==='object'&&!Array.isArray(r)&&Object.keys(r).sort().join('|')===keys.slice().sort().join('|'),'연구 참고파일 형식');
- ok(r.format===RESEARCH_REFERENCE_FORMAT&&['NDX','SPX'].includes(r.ticker)&&day(r.asOf)&&[20,63,126,252].includes(r.horizon)&&['A','B','C','D','TECHNICAL'].includes(r.model)&&!(r.model==='TECHNICAL'&&r.horizon!==20)&&typeof r.sample==='boolean','연구 참고 범위');
+ ok(r.format===RESEARCH_REFERENCE_FORMAT&&['NDX','SPX'].includes(r.ticker)&&day(r.asOf)&&r.asOf>='2000-01-01'&&r.asOf<=asOf&&[20,63,126,252].includes(r.horizon)&&['A','B','C','D','TECHNICAL'].includes(r.model)&&!(r.model==='TECHNICAL'&&r.horizon!==20)&&typeof r.sample==='boolean','연구 참고 범위');
  ok(Number.isInteger(r.matchCount)&&r.matchCount>=20&&r.matchCount<=100&&Number.isFinite(r.historicalMedianPct)&&r.historicalMedianPct>-100&&r.historicalMedianPct<=100000,'연구 표본 또는 수치');
  return Object.freeze({...r});
 }

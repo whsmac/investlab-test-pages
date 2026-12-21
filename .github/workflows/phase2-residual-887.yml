@@ -1,0 +1,19 @@
+name: Phase2 887 local research handoff
+on:
+  push:
+    branches: [verify/phase2-residual-887-research-handoff-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/research-scenario-reference.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/research-scenario-reference.browser.test.mjs
