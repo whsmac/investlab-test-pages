@@ -94,7 +94,7 @@
 </div></main><script type="module">
 import {projectLedger} from './src/ledger/pilot-portfolio-projection.mjs';
 import {firstLedgerDay,historicalSnapshot,validDay} from './src/ledger/pilot-portfolio-history.mjs';
-import {loadPortfolioHistoryMarket} from './src/ui/pilot-portfolio-history-ui.mjs';
+import {loadPortfolioHistoryMarket} from './src/ui/pilot-portfolio-history-ui.mjs?v=20261222-shared';
 import {validateLedger} from './src/ledger/pilot-ledger-validation.mjs';
 import {resolveVerifiedPilotLedger,cloudLedgerBaselineKey} from './src/ledger/pilot-ledger-readonly-consistency.mjs';
 import {loadPublishedYahooReview} from './src/market/load-published-yahoo-review.mjs';
@@ -107,13 +107,20 @@ const KEY='investlab_pilot_ledger_local_v1',LOCAL_OWNER_KEY='investlab_pilot_led
 let data={version:1,accounts:[],entries:[]}; // Never show unverified browser data to a signed-out visitor.
 const account=$('account');
 let portfolioFx=null,portfolioFxDate='';
-let historyMarket=null,historyLoad=null,historyGeneration=0,asOf=null;
+let historyClient=null,historyMarket=null,historyLoad=null,historyGeneration=0,asOf=null;
 async function getHistoryMarket(){
  if(historyMarket)return historyMarket;
- if(!historyLoad)historyLoad=loadPortfolioHistoryMarket().then(m=>{historyMarket=m;return m;}).finally(()=>{historyLoad=null;});
+ if(!historyLoad){
+  const owner=displayedCloudLedgerOwnerId;
+  const request=loadPortfolioHistoryMarket(historyClient,owner).then(m=>{
+   if(historyLoad===request&&owner===displayedCloudLedgerOwnerId)historyMarket=m;
+   return m;
+  }).finally(()=>{if(historyLoad===request)historyLoad=null;});
+  historyLoad=request;
+ }
  return historyLoad;
 }
-function clearHistory(){++historyGeneration;asOf=null;$('asOfDate').value='';$('asOfStatus').textContent='현재 투자현황 · Yahoo 공개 시세 기본 조회 · Finnhub 선택';}
+function clearHistory(){historyClient=null;historyMarket=null;historyLoad=null;++historyGeneration;asOf=null;$('asOfDate').value='';$('asOfStatus').textContent='현재 투자현황 · Yahoo 공개 시세 기본 조회 · Finnhub 선택';}
 function historyReady(){return !!displayedCloudLedgerOwnerId&&!$('portfolioPrivate').hidden;}
 function setHistoryDates(){const today=todayIso(),first=firstLedgerDay(data);$('asOfDate').max=today;$('asOfDate').min=first||'';if(!$('asOfDate').value)$('asOfDate').value=today;}
 async function queryAsOf(){
@@ -487,6 +494,7 @@ async function refreshOnlineLedgerDisplay(){
   const revision=ownerId+':'+selected.revision;
   if(displayedCloudLedgerRevision!==revision||displayedCloudLedgerOwnerId!==ownerId)
    usePortfolioDisplay(selected.payload,revision,ownerId);
+  historyClient=client;
   if(localEvidence){evidenceClient=client;evidenceBox.hidden=!!asOf||!evidenceReady;}
   status.textContent=selected.notice;
   setPortfolioAccessState('ready','');

@@ -1,3 +1,4 @@
+import {loadStoredHistory,combineHistory} from '../strategy/strategy-etf-review.mjs?v=20261222-shared';
 import {quotedPrice} from '../market/pilot-visual-performance.mjs';
 import {renderVisualPerformance,renderReview,selectedVisualDate,setVisualDate} from './pilot-visual-performance-ui.mjs';
 import {indexRows,portfolioHistory,priorObservation,firstLedgerDay} from '../ledger/pilot-portfolio-history.mjs';
@@ -11,22 +12,24 @@ export function mergeRecentFx(rows,p,today=new Date().toISOString().slice(0,10))
  for(const r of p.rows){if(r.ticker!=='USDKRW'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date+'T00:00:00Z'))||new Date(r.date+'T00:00:00Z').toISOString().slice(0,10)!==r.date||r.date>=today||!Number.isFinite(r.close)||r.close<=100||r.close>=10000||seen.has(r.date))throw Error('보조 환율 관측값 오류');seen.add(r.date);if(r.date>last)extra.push({...r,source:'Yahoo Finance KRW=X'});}
  return [...rows,...extra];
 }
-export async function loadPortfolioHistoryMarket(){
+export async function loadPortfolioHistoryMarket(client=null,owner=null){
  const results=await Promise.allSettled([
   loadPublishedYahooReview({origin:location.href}),
   loadPublishedMarketIndices({origin:location.href}),
   (async()=>{const r=await fetch('./data/portfolio-public-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('ETF·환율 이력 미게시');const p=await r.json();
    if(p.format!=='PILOT_PUBLIC_HISTORY_V1'||p.source!=='Yahoo Finance / Federal Reserve H.10 DEXKOUS'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>12000||p.rows.some(x=>!['BITU','TQQQ','USD','QLD','SOXL','TSLL','PLTR','TSLA','USDKRW'].includes(x.ticker)))throw Error('과거 시세 형식 오류');return p.rows;})(),
-  (async()=>{const r=await fetch('./data/recent-usdkrw-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('보조 환율 미게시');return r.json()})()
+  (async()=>{const r=await fetch('./data/recent-usdkrw-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('보조 환율 미게시');return r.json()})(),
+  loadStoredHistory(client,owner)
  ]);
  const rows=[];
  if(results[0].status==='fulfilled')for(const r of results[0].value.observations)if(r.currency==='USD'&&r.price_basis==='unadjusted_close')rows.push({ticker:r.ticker,date:r.trading_date,close:Number(r.close_price)});
  if(results[1].status==='fulfilled')for(const [ticker,rs] of results[1].value)for(const r of rs)rows.push({ticker,...r});
- if(results[2].status==='fulfilled'){
-  const extra=results[2].value,keys=new Set(extra.map(r=>r.ticker+'|'+r.date));
+ if(results[2].status==='fulfilled'||results[4].status==='fulfilled'){
+  const published=results[2].value||[],stored=results[4].value||[];
+  const extra=combineHistory(published,stored),keys=new Set(extra.map(r=>r.ticker+'|'+r.date));
   for(let i=rows.length-1;i>=0;i--)if(keys.has(rows[i].ticker+'|'+rows[i].date))rows.splice(i,1);
   for(const r of extra){
-   if(r.as_traded_close!==undefined&&(!Number.isFinite(r.as_traded_close)||r.as_traded_close<=0||!Number.isFinite(r.split_factor)||r.split_factor<=0||Math.abs(r.as_traded_close-r.close*r.split_factor)>Math.max(1e-7,r.as_traded_close*1e-8)))throw Error('분할 기준 오류');
+   if(!r.privateHistory&&r.as_traded_close!==undefined&&(!Number.isFinite(r.as_traded_close)||r.as_traded_close<=0||!Number.isFinite(r.split_factor)||r.split_factor<=0||Math.abs(r.as_traded_close-r.close*r.split_factor)>Math.max(1e-7,r.as_traded_close*1e-8)))throw Error('분할 기준 오류');
    rows.push(r);
   }
  }

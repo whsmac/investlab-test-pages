@@ -1,11 +1,11 @@
 import {firstLedgerDay,validDay} from '../ledger/pilot-portfolio-history.mjs';
 import {projectLedger} from '../ledger/pilot-portfolio-projection.mjs';
 import {resolveVerifiedPilotLedger,cloudLedgerBaselineKey,TEST_LEDGER_KEY,TEST_LEDGER_OWNER_KEY} from '../ledger/pilot-ledger-readonly-consistency.mjs';
-import {loadPortfolioHistoryMarket,renderPortfolioHistory} from './pilot-portfolio-history-ui.mjs';
+import {loadPortfolioHistoryMarket,renderPortfolioHistory} from './pilot-portfolio-history-ui.mjs?v=20261222-shared';
 import {clearVisualPerformance,stopVisualPlayback} from './pilot-visual-performance-ui.mjs';
 const $=id=>document.getElementById(id),TEST_URL='https://gopofxyezhwpfxbecrxd.supabase.co';
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
-let data=null,owner=null,revision=null,market=null,marketLoad=null,marketLoadedAt=0,generation=0,authGeneration=0,busy=false,queued=false;
+let historyClient=null,data=null,owner=null,revision=null,market=null,marketLoad=null,marketLoadedAt=0,generation=0,authGeneration=0,busy=false,queued=false;
 function resetResults(){
  generation++;
  clearVisualPerformance();
@@ -13,7 +13,7 @@ function resetResults(){
  for(const id of ['historyTrades','historyTradePrices','historyQuantities','historyFx','historyTradeTicker','filterSummary','historyStatus','comparisonCurrencyNote','historyTradePriceHeader'])$(id).replaceChildren();
 }
 function clear(){
- data=null;owner=null;revision=null;$('portfolioPrivate').hidden=true;
+ historyClient=null;market=null;marketLoad=null;marketLoadedAt=0;data=null;owner=null;revision=null;$('portfolioPrivate').hidden=true;
  resetResults();$('visualAccount').replaceChildren();
  $('historyStart').value='';$('historyEnd').value='';
 }
@@ -33,7 +33,12 @@ async function query(){
  try{
   $('historyStatus').textContent='기간 자료 확인 중…';
   if(!market||Date.now()-marketLoadedAt>=15*60000){
-   if(!marketLoad)marketLoad=loadPortfolioHistoryMarket().then(m=>{market=m;marketLoadedAt=Date.now();return m}).finally(()=>{marketLoad=null;});
+   if(!marketLoad){
+    const request=loadPortfolioHistoryMarket(historyClient,verified).then(m=>{
+     if(marketLoad===request&&verified===owner){market=m;marketLoadedAt=Date.now();}
+    }).finally(()=>{if(marketLoad===request)marketLoad=null;});
+    marketLoad=request;
+   }
    await marketLoad;
   }
   if(!current())return;
@@ -61,7 +66,7 @@ async function refresh(){if(busy){queued=true;return;}busy=true;const g=++authGe
  if(!result.payload){clear();access(result.notice);return;}
  projectLedger(result.payload,'ALL');for(const a of result.payload.accounts)projectLedger(result.payload,a.id);
  const changed=owner!==id||revision!==result.revision,first=owner!==id;
- data=result.payload;owner=id;revision=result.revision;$('portfolioSyncBanner').textContent=result.notice;$('portfolioAccess').hidden=true;$('portfolioPrivate').hidden=false;
+ historyClient=client;data=result.payload;owner=id;revision=result.revision;$('portfolioSyncBanner').textContent=result.notice;$('portfolioAccess').hidden=true;$('portfolioPrivate').hidden=false;
  if(changed){resetResults();accounts();dates(first);await query();}else if(!market||Date.now()-marketLoadedAt>=15*60000)await query();
  }catch(e){if(g===authGeneration){clear();access('투자성과 조회 실패 · '+String(e.message||e)+' · 다시 연결하거나 홈에서 로그인하세요.');}}
  finally{busy=false;if(queued){queued=false;void refresh();}}}
