@@ -1,0 +1,20 @@
+name: Phase2 906 local volume coverage
+on:
+  push:
+    branches: [verify/phase2-residual-906-volume-coverage-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-manual-event-csv.test.mjs tests/local-inflection-history.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/market-inflection-volume-coverage.browser.test.mjs
+      - run: node --test --test-name-pattern='682 optional locally declared volume' tests/market-inflection.browser.test.mjs

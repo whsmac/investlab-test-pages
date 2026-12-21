@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {parseManualEventCsv,describeManualVolume} from '../src/analysis/phase2-manual-event-csv.mjs';
+import {parseManualEventCsv,describeManualVolume,describeManualVolumeCoverage} from '../src/analysis/phase2-manual-event-csv.mjs';
 const o={ticker:'NDX',source:'synthetic fixture only',consent:true};
 test('CSV local permission and source, gaps retained and no model eligibility',()=>{const s='Date,Close\n2020-01-02,100\n2020-01-03,.\n2020-01-06,110';const r=parseManualEventCsv(s,o);assert.equal(r.series.NDX.segments.length,2);assert.equal(r.series.NDX.missing,1);assert.equal(r.modelEligible,false);assert.throws(()=>parseManualEventCsv(s,{...o,consent:false}));assert.throws(()=>parseManualEventCsv(s,{...o,source:''}));});
 test('reject reversed, duplicate, future malformed, extra columns, invalid numbers',()=>{assert.throws(()=>parseManualEventCsv('Date,Close\n2020-01-01,10\n2020-01-02,11',{...o,through:'2020-01-01'}));for(const x of ['Date,Close\n2020-01-03,10\n2020-01-02,10','Date,Close\n2020-01-03,10\n2020-01-03,11','Date,Close\n2020-02-30,10\n2020-03-02,10','Date,Close\n2020-01-01,0\n2020-01-02,10','Date,Close,Extra\n2020-01-01,10,a\n2020-01-02,10,b'])assert.throws(()=>parseManualEventCsv(x,o));});
@@ -30,3 +30,10 @@ test('missing, zero baseline, price-gap and mismatched date stay separate',()=>{
 });
 
 test('903 excluded older observations are not counted as missing or volume baseline',()=>{const s=input([{date:'1999-12-29',close:90,volume:200},{date:'1999-12-30',close:null,volume:null},{date:'2000-01-03',close:100,volume:100},{date:'2000-01-04',close:105,volume:200}]);assert.equal(s.first,'2000-01-03');assert.equal(s.count,2);assert.equal(s.missing,0);const r=describeManualVolume(s,['1999-12-29','2000-01-04']).rows;assert.equal(r[0].volume,null);assert.equal(r[1].baselineCount,1);});
+
+test('906 coverage distinguishes declared input slots, zero and missing values without calendar inference',()=>{
+ const s=input([{date:'1999-12-30',close:90,volume:20},{date:'2000-01-03',close:100,volume:0},{date:'2000-01-04',close:101,volume:null},{date:'2000-01-05',close:null,volume:70},{date:'2000-01-06',close:null,volume:null},{date:'2000-01-07',close:102,volume:50}]);
+ const r=describeManualVolumeCoverage(s);assert.deepEqual(r,{suppliedRows:5,paired:2,priceOnly:1,volumeOnly:1,bothMissing:1,zeroVolumePaired:1,calendarVerified:false,sourceVerified:false,modelEligible:false});
+ r.paired=100;assert.equal(describeManualVolumeCoverage(s).paired,2);assert.equal(describeManualVolumeCoverage({...s}),null);assert.equal(describeManualVolumeCoverage(parseManualEventCsv('Date,Close\n2020-01-01,10\n2020-01-02,11',o).series.NDX),null);
+ assert.ok(!JSON.stringify(s).includes('volume'));
+});
