@@ -30,3 +30,15 @@ test('all five horizons preserve asset conservation and the cash reserve under t
   assert.equal(r.actualOrders,false);
  }
 });
+
+test('885 buy fees are self-funded within the same deployment budget; zero matches original',()=>{
+ const gross=comparePortfolioPaths(fixture),zero=comparePortfolioPaths({...fixture,feePct:0}),net=comparePortfolioPaths({...fixture,feePct:2});
+ for(const path of net.results)for(const s of path.strategies){const g=strat(gross,path.scenario,s.strategy),z=strat(zero,path.scenario,s.strategy);
+  approx(z.finalValue,g.finalValue);approx(z.maxDrawdownPct,g.maxDrawdownPct);approx(z.remainingCash,g.remainingCash);
+  approx(s.totalFee,s.initialFee+s.rows.reduce((n,r)=>n+r.fee,0));approx(s.initialFee,s.initialPurchase*.02);
+  for(const r of s.rows){approx(r.fee,r.purchase*.02);approx(r.value,r.cash+Object.values(r.values).reduce((a,b)=>a+b,0));assert.ok(r.cash>=fixture.reserveFloor);}
+ }
+ const x=strat(net,'base','staged'),i=strat(net,'base','initial');approx(x.rows[0].purchase,50/1.02);approx(x.totalFee,100-100/1.02);approx(x.remainingCash,100);approx(i.initialPurchase,100/1.02);approx(i.finalValue,1000-i.initialFee);
+ assert.equal(net.actualFees,false);assert.equal(net.actualOrders,false);assert.equal(net.intraperiodDrawdownKnown,false);
+ for(const feePct of [-1,6,NaN,null])assert.throws(()=>comparePortfolioPaths({...fixture,feePct}));
+});
