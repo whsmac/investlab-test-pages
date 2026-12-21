@@ -1,3 +1,4 @@
+import {monthlyReentry,scoreMonthly,horizons} from '../analysis/phase2-monthly-reentry.mjs';
 import {reviewMAFollowup} from '../analysis/phase2-ma-followup-review.mjs';
 import {mountPeakLeverage} from './phase2-peak-leverage-panel.mjs';
 import {mountInstitutionLocalContext} from './phase2-institution-local-context-panel.mjs';
@@ -483,6 +484,7 @@ function render(){
    if(downMonths.length){const detail=append(review,'details','');append(detail,'summary','월중 하향 이탈 날짜 '+downMonths.length+'개월');for(const m of downMonths.slice().reverse()){
     const item=append(detail,'p',m.month+' · 하향 '+m.downDates.join(', ')+' · 상향 '+(m.upDates.join(', ')||'없음')+' · 마지막 '+m.date+' '+({above:'상회',below:'하회',equal:'동일'}[m.lastSide])+' · '+(m.confirmationDate?'다음 달 관측 '+m.confirmationDate+(m.recoveredAtLast?' · 마지막 종가 회복':''):'월말 미확인 (확정 제외)'));item.dataset.intramonthMonth=m.month;item.dataset.intramonthStatus=m.status;
    }}
+   renderReentry($('edMonthlyStatus'),rows,{ticker,from:start,to,asOf});
   }
   for(const r of eventCountMatrix(rows,{ticker,through:s.last}))tr($('edCountRows'),[indexLabel(ticker),r.months/12+'년',r.window+'일 ±'+r.threshold+'%',r.observedWindows,r.up,r.down,r.clusters]);
  }
@@ -554,3 +556,28 @@ $('edShowMarkers').onchange=()=>{closeMarkerPicker();syncMarkerVisibility();};
 $('edDetailShowMarkers').onchange=()=>{$('edDetailChart').classList.toggle('event-detail-markers-hidden',!$('edDetailShowMarkers').checked);};
 
 
+
+function renderReentry(parent,rows,options){
+ const cases=monthlyReentry(rows,options);
+ const panel=append(parent,'details','');
+ panel.dataset.reentry=options.ticker;
+ append(panel,'summary',indexLabel(options.ticker)+' 월봉 이탈·재진입 '+cases.length+'건 비교');
+ append(panel,'p','다음 달 첫 관측 종가부터 계산합니다. 재진입은 월말 기준 5개월선 재상회이며 원금 회복과 다릅니다. 같은 기간이 겹치면 먼저 확인된 사례만 집계합니다. 보합은 적중에서 제외합니다. 과거 비교용이며 거래일과 예측력은 미검증입니다.');
+ const label=append(panel,'label','관찰 기간 ');
+ const select=append(label,'select','');
+ for(const n of horizons)append(select,'option',n+'개월').value=String(n);
+ const output=append(panel,'div','');
+ function draw(){
+  output.replaceChildren();
+  const n=Number(select.value),s=scoreMonthly(cases,n);
+  append(output,'p','방향 일치 '+s.hits+'/'+s.eligible+'건 · 같은 표본 상승 '+s.rising+'건 · 보합 '+s.flat+'건 · 이탈 후 기간 내 재진입 '+s.reentered+'/'+s.down+'건 · 중복 제외 '+s.overlap+'건 · 관측 부족 '+s.pending+'건');
+  append(output,'p','전체 사례 (중복 포함) · 재진입까지는 관찰 기간 이후도 표시');
+  for(const c of cases.slice().reverse()){
+   const o=c.outcomes.find(x=>x.months===n);
+   const recovery=c.recovery?' · '+c.recovery.months+'개월 후 재진입 확인 '+c.recovery.known:c.direction==='down'?' · 연속 '+c.last+'개월 내 재진입 미확인':'';
+   append(output,'p',c.date+(c.direction==='down'?' 이탈':' 상향 교차')+' · 확인 '+c.known+recovery+(o?' · '+o.end+' 수익률 '+fmt(o.change)+'% · 최대낙폭 '+fmt(o.mdd)+'%':' · 관측 부족'));
+  }
+ }
+ select.addEventListener('change',draw);
+ draw();
+}

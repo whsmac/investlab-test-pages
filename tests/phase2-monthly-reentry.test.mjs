@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {monthlyReentry,scoreMonthly} from '../src/analysis/phase2-monthly-reentry.mjs';
+
+const rows=Array.from({length:580},(_,i)=>{
+ const date=new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10);
+ const close=({'2020-07-01':120,'2020-07-05':60,'2020-08-01':110})[date]??
+ (date.startsWith('2020-06')?80:100);
+ return {date,close};
+});
+const opts={ticker:'NDX',from:'2020-01-01',to:'2020-06-30',asOf:'2021-07-01'};
+test('unconfirmed month and later observations excluded',()=>{
+ assert.deepEqual(monthlyReentry(rows,{...opts,asOf:opts.to}),[]);
+ const o={...opts,asOf:'2020-07-31'};
+ const cases=monthlyReentry(rows,o);
+ assert.deepEqual(cases,monthlyReentry(rows.filter(x=>x.date<=o.asOf),o));
+ assert.equal(cases[0].recovery,null);
+ assert.deepEqual(cases[0].outcomes,[]);
+ assert.equal(scoreMonthly(cases,1).pending,1);
+});
+test('first confirmation to next confirmation with daily drawdown and reentry despite negative return',()=>{
+ const cases=monthlyReentry(rows,opts);
+ assert.equal(cases.length,1);
+ const [c]=cases;
+ assert.deepEqual(c.recovery,{months:1,date:'2020-07-31',known:'2020-08-01'});
+ assert.deepEqual(c.outcomes.map(x=>x.months),[1,3,6,12]);
+ const [o]=c.outcomes;
+ assert.ok(Math.abs(o.change+100/12)<1e-8);
+ assert.equal(o.mdd,-50);
+ assert.equal(o.hit,true);
+ assert.equal(o.reentered,true);
+ assert.equal(c.outcomes.at(-1).end,opts.asOf);
+});
+test('a break in the path censors recovery and follow-up',()=>{
+ for(const data of [rows.map(r=>r.date==='2020-07-09'?{...r,close:null}:r),rows.filter(r=>r.date<'2020-07-09'||r.date>'2020-07-19')]){
+  const [c]=monthlyReentry(data,opts);
+  assert.equal(c.recovery,null);
+  assert.equal(c.outcomes.length,0);
+ }
+});
+test('equality is not a reentry and actual recovery beyond horizon is separated',()=>{
+ const [c]=monthlyReentry(rows.map(r=>r.date==='2020-07-31'?{...r,close:95}:r),opts);
+ assert.equal(c.outcomes[0].reentered,false);
+ assert.equal(c.recovery.months,2);
+ assert.equal(c.outcomes[1].reentered,true);
+});
+test('first nonoverlapping observation pairs and same-sample benchmark',()=>{
+ const cases=monthlyReentry(rows,{...opts,to:'2020-07-31'});
+ assert.equal(cases[1].direction,'up');
+ assert.equal(scoreMonthly(cases,1).eligible,2);
+ assert.deepEqual(scoreMonthly(cases,3),{eligible:1,overlap:1,pending:0,hits:1,rising:0,flat:0,down:1,reentered:1});
+ assert.throws(()=>scoreMonthly(cases,2));
+});

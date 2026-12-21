@@ -1,0 +1,21 @@
+name: Phase2 989 monthly reentry
+on:
+  push:
+    branches: ['verify/phase2-residual-989-monthly-20261222']
+permissions:
+  contents: read
+jobs:
+  observations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-monthly-reentry.test.mjs tests/phase2-event-discovery.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern='690 monthly|824 monthly' tests/market-inflection.browser.test.mjs
