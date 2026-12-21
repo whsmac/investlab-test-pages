@@ -18,6 +18,11 @@ test('private macro crosscheck on actual institution page, explicit time, classi
  await p.locator('#imResult details summary').click();assert.match(await p.locator('#imResult').innerText(),/최초 발표 1판/);assert.match(await p.locator('#imResult').innerText(),/최신 발표 2판/);assert.match(await p.locator('#imResult').innerText(),/전망 출처 선언 1 · https:\/\/example\.org\/f/);assert.match(await p.locator('#imResult').innerText(),/최신 출처 선언 2 · https:\/\/example\.org\/r/);assert.match(await p.locator('#imResult').innerText(),/발표본 없음/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  assert.equal(await p.locator('#imBlsMetadata').count(),0);
+ const shared=structuredClone(fixture);shared.windows.push({...w,id:'own-window',institution:'Own supplied',cutoffAt:'2024-02-12T21:00:00+09:00'});shared.forecasts.push({...f,id:'own-f',institution:'Own supplied',value:3.3});
+ await load(shared);await p.locator('#imCommonA').waitFor();await p.locator('#imCommonA').selectOption('Fixture A');await p.locator('#imCommonB').selectOption('Own supplied');
+ const common=p.locator('#imCommonOutput');assert.match(await common.innerText(),/계획 합집합 2건 · 공통 최초 1건 · 공통 최초·최신 1건/);assert.match(await common.innerText(),/Fixture A · 공통 최초 평균절대오차 0.2/);assert.match(await common.innerText(),/Own supplied · 공통 최초 평균절대오차 0.1/);await common.locator('summary').click();assert.match(await common.innerText(),/계획 비교창 누락/);
+ await p.locator('#imCommonB').selectOption('Fixture A');assert.match(await common.innerText(),/서로 다른 두 참여자/);assert.doesNotMatch(await common.innerText(),/평균절대오차/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+
  const bs={id:'LNS14000000',provider:'BLS',metric:'unemployment rate',frequency:'monthly',unit:'percent',basis:'civilian U-3',seasonalAdjustment:'SA'};
  const bf={...f,seriesId:bs.id,period:'2020-02',publishedAt:'2020-03-05T00:00:00Z',availableAt:'2020-03-05T00:00:00Z'};
  const br={...r,seriesId:bs.id,period:bf.period,publishedAt:'2020-03-06T13:30:00Z',availableAt:'2020-03-06T13:30:00Z',sourceUrl:'https://www.bls.gov/news.release/archives/empsit_03062020.htm'};
@@ -37,3 +42,4 @@ test('private macro crosscheck on actual institution page, explicit time, classi
  await p.locator('#institutionMacroReview > details > summary').click();await p.waitForFunction(()=>!document.querySelector('#institutionMacroReview > details').open);assert.equal(await p.locator('#imFile').isDisabled(),true);
  await p.locator('#institutionTab').selectOption('collection');assert.equal(await p.locator('#institutionMacroReview').isHidden(),true);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.ok(requests.every(x=>x.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});
+

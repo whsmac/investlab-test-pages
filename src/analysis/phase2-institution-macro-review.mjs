@@ -50,3 +50,35 @@ export function reviewInstitutionMacro(raw,{consent=false,asOf}={}){
  const summaries=[...groups.values()].map(g=>{const same=g.rows.filter(x=>x.latest),unique=new Set(g.rows.map(x=>x.period));return {institution:g.institution,seriesId:g.seriesId,scenario:g.scenario,unit:series.get(g.seriesId).unit,planned:g.planned,pairedFirst:g.rows.length,pairedBoth:same.length,firstOnly:same.filter(x=>x.latestStatus==='first-only').length,revised:same.filter(x=>x.latestStatus==='revised').length,latestUnavailable:g.rows.length-same.length,uniquePeriods:unique.size,repeatedPeriodWindows:g.rows.length-unique.size,firstMae:mean(g.rows.map(x=>x.first.absoluteError)),matchedFirstMae:mean(same.map(x=>x.first.absoluteError)),matchedLatestMae:mean(same.map(x=>x.latest.absoluteError)),matchedMeanRevision:mean(same.map(x=>x.revisionDelta))};});
  return {classification:raw.classification,asOf,planned:windows.size,pairedFirst:paired.length,pairedBoth:paired.filter(x=>x.latest).length,audit,summaries,sourceVerified:false,firstAvailableVerified:false,releaseCoverageVerified:false,planPreregistrationVerified:false,actualEvaluatedPairs:0,aggregateRankingAllowed:false,modelEligible:false,operationalAlert:false,requests:0,databaseWrites:0};
 }
+
+
+// Compare two explicitly named supplied participants on the union of planned
+// windows, with no source authentication or assumption that either is a model.
+export function compareMacroCommonWindows(result,participants){
+ req(Array.isArray(participants)&&participants.length===2&&participants.every(x=>text(x))&&new Set(participants).size===2&&result?.sourceVerified===false&&Array.isArray(result.audit),'공통 비교 참여자 오류');
+ const known=new Set(result.audit.map(x=>x.institution));
+ req(participants.every(x=>known.has(x)),'선택한 참여자의 계획 자료 없음');
+ const groups=new Map(),unitBySeries=new Map(result.summaries.map(x=>[x.seriesId,x.unit]));
+ for(const a of result.audit){
+  const slot=participants.indexOf(a.institution);if(slot<0)continue;
+  const gkey=key(a.seriesId,a.scenario),g=groups.get(gkey)??{seriesId:a.seriesId,scenario:a.scenario,unit:unitBySeries.get(a.seriesId),windows:new Map()};
+  const k=key(a.period,instant(a.cutoffAt)),w=g.windows.get(k)??{period:a.period,cutoffAt:new Date(instant(a.cutoffAt)).toISOString(),sides:[null,null]};
+  req(w.sides[slot]===null,'중복 비교창');w.sides[slot]=a;g.windows.set(k,w);groups.set(gkey,g);
+ }
+ const sameRelease=(a,b)=>a&&b&&a.releaseId===b.releaseId&&a.edition===b.edition&&a.value===b.value&&a.publishedAt===b.publishedAt&&a.availableAt===b.availableAt&&a.sourceUrl===b.sourceUrl&&a.sourceVersion===b.sourceVersion;
+ const summaries=[...groups.values()].map(g=>{
+  const rows=[...g.windows.values()].sort((a,b)=>a.period.localeCompare(b.period)||a.cutoffAt.localeCompare(b.cutoffAt)).map(w=>{
+   const [a,b]=w.sides,first=!!(a&&b&&a.status==='paired-first'&&b.status==='paired-first'&&sameRelease(a.first,b.first));
+   const latest=first&&sameRelease(a.latest,b.latest);
+   const status=!a||!b?'missing-planned-window':a.status!=='paired-first'||b.status!=='paired-first'?'unpaired-first':!first?'release-mismatch':'paired-first';
+   return {period:w.period,cutoffAt:w.cutoffAt,status,sideStatuses:w.sides.map(x=>x?.status??'missing-planned-window'),latestStatus:!first?'not-paired':latest?'paired-latest':'latest-unavailable-or-mismatch',
+    firstReleaseId:first?a.first.releaseId:null,latestReleaseId:latest?a.latest.releaseId:null,
+    participants:w.sides.map((x,i)=>({name:participants[i],forecastId:first?x.forecastId:null,firstError:first?x.first.signedError:null,latestError:latest?x.latest.signedError:null}))};
+  });
+  const first=rows.filter(x=>x.status==='paired-first'),both=first.filter(x=>x.latestStatus==='paired-latest');
+  const unique=new Set(first.map(x=>x.period)).size;
+  return {seriesId:g.seriesId,scenario:g.scenario,unit:g.unit,planned:rows.length,pairedFirst:first.length,pairedBoth:both.length,uniquePeriods:unique,repeatedPeriodWindows:first.length-unique,
+   metrics:participants.map((name,i)=>({name,firstMae:mean(first.map(x=>Math.abs(x.participants[i].firstError))),matchedFirstMae:mean(both.map(x=>Math.abs(x.participants[i].firstError))),matchedLatestMae:mean(both.map(x=>Math.abs(x.participants[i].latestError)))})),rows};
+ });
+ return {participants:[...participants],summaries,independentlyVerified:false,actualEvaluatedPairs:0,rankingAllowed:false,modelEligible:false,operationalAlert:false};
+}
