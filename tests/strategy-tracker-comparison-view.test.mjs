@@ -103,3 +103,68 @@ test('concurrent readers share a single authenticated history request and isolat
  await assert.rejects(loadStoredHistory(client,'b'));
  assert.equal(reads,2);
 });
+import {allocatedTradingCost,withStrategyCosts} from '../src/strategy/strategy-tracker-comparison-view.mjs';
+test('settled manual, imported and effective prices distinguish explicit zero from unknown costs',()=>{
+ const base={type:'BUY',qty:10,price:30,currency:'USD'};
+ assert.equal(allocatedTradingCost(base,10),null);
+ assert.equal(allocatedTradingCost({...base,feeUsd:0},10),0);
+ assert.equal(allocatedTradingCost({...base,feeUsd:2},5),1);
+ assert.equal(allocatedTradingCost({...base,settlementAmount:302},5),1);
+ assert.equal(allocatedTradingCost({...base,type:'SELL',settlementAmount:298},10),2);
+ near(allocatedTradingCost({...base,price:30.2,executionPrice:30,commissionUsd:2},5),1);
+ assert.equal(allocatedTradingCost({...base,price:30.2,executionPrice:30,commissionUsd:4},5),null);
+ assert.equal(allocatedTradingCost({...base,settlementAmount:298},10),null);
+});
+test('cost attribution includes opening sales and purchases, excludes transfers and unassigned quantities',()=>{
+ const db={entries:[...ledger.entries,
+  {id:'part',accountId,type:'BUY',qty:6,price:100,feeUsd:3,date:'2026-12-01',currency:'USD'},
+  {id:'fund',accountId,type:'DEPOSIT',amount:500,date,currency:'USD'}]};
+ const a={...s,allocations:[{entryId:'part',quantity:2},{entryId:'fund',quantity:500}]};
+ const pts=comparisonChartRows([{date,relativeUsd:0},{date:'2026-12-01',relativeUsd:10}],r,c,s.actualOrigin,{bases});
+ const snapshot=JSON.stringify(pts);
+ const rows=withStrategyCosts(pts,a,db);
+ const initial=chosen.reduce((sum,e)=>sum+e.feeUsd,0);
+ near(rows[0].beforeCostUsd,0);
+ near(rows[1].costUsd,initial);
+ near(rows[2].costUsd,initial+1);
+ near(rows.at(-1).beforeCostUsd,c.relativeUsd+initial+1);
+ assert.equal(rows.at(-1).relativeUsd,c.relativeUsd);
+ assert.equal(JSON.stringify(pts),snapshot);
+ assert.equal(withStrategyCosts(pts,{...a,status:'closed'},db),pts);
+});
+test('missing fee affects only the assigned dates, not earlier observations or net values',()=>{
+ const db={entries:[...ledger.entries,{id:'later',accountId,type:'BUY',qty:1,price:100,date:'2026-12-01',currency:'USD'}]};
+ const a={...s,allocations:[{entryId:'later',quantity:1}]};
+ const rows=withStrategyCosts([{date,relativeUsd:null},{date:'2026-12-01',relativeUsd:30}],a,db);
+ assert.ok(rows[0].costUsd>0);assert.equal(rows[0].beforeCostUsd,null);
+ assert.equal(rows[1].unpricedTrades,1);assert.equal(rows[1].costUsd,null);
+ assert.equal(rows[1].beforeCostUsd,null);assert.equal(rows[1].relativeUsd,30);
+});
+import {withStrategyRisk} from '../src/strategy/strategy-tracker-comparison-view.mjs';
+test('funding-neutral comparison starts before fees, adjusts inflows and outflows and keeps prior peaks',()=>{
+ const first={date:'실제 체결',valueUsd:99,benchmarkUsd:100,netFundingUsd:0};
+ const daily=[
+  {date,valueUsd:149,benchmarkUsd:150,netFundingUsd:50},
+  {date:'2026-11-28',valueUsd:109.2,benchmarkUsd:115,netFundingUsd:10},
+  {date:'2026-11-29',valueUsd:54.6,benchmarkUsd:115,netFundingUsd:10}];
+ const path=withStrategyRisk([first,...daily,{date:'현재',valueUsd:200}],date);
+ near(path[0].risk.strategyReturn,-1);
+ near(path[1].risk.strategyReturn,-1);
+ near(path[1].risk.holdReturn,0);
+ near(path[2].risk.strategyReturn,99*149.2/149-100);
+ near(path[2].risk.holdReturn,100*155/150-100);
+ near(path[2].risk.excess,path[2].risk.strategyReturn-path[2].risk.holdReturn);
+ near(path[3].risk.strategyMdd,100*(0.99*149.2/149*0.5-1));
+ near(path[3].risk.holdMdd,0);
+ assert.ok(!Object.hasOwn(path[4],'risk'));
+ assert.deepEqual(withStrategyRisk([first,daily[0]],date),path.slice(0,2));
+});
+test('no compounding over missing days, incomplete funding or a 366-day window with a clipped start',()=>{
+ const first={date:'실제 체결',valueUsd:99,benchmarkUsd:100,netFundingUsd:0};
+ const next={...first,date:'2026-11-28'};
+ for(const point of [{...first,date,netFundingUsd:null},{...first,date,valueUsd:null},{...first,date,benchmarkUsd:null}]){
+  const rows=withStrategyRisk([first,point,next],date);
+  assert.equal(rows[1].risk,null);assert.equal(rows[2].risk,null);
+ }
+ assert.equal(withStrategyRisk([first,next],date)[1].risk,null);
+});

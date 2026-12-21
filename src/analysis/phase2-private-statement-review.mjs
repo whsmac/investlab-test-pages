@@ -14,7 +14,7 @@ function cents(n) {
 }
 const trade = r => ['BUY','SELL'].includes(r.type)
 const symbolOK = s => typeof s === 'string' && /^[A-Z][A-Z0-9.-]*$/.test(s)
-export function reviewStatement(entries, rows, {openingCash, positions, maxDays}) {
+export function reviewStatement(entries, rows, {openingCash, positions, maxDays, includeDifferences=false}) {
   check(int(openingCash) && int(maxDays) && maxDays >= 0 && rows.length && entries.length)
   const holdings = new Map(Object.entries(positions))
   let cash = openingCash
@@ -62,7 +62,8 @@ export function reviewStatement(entries, rows, {openingCash, positions, maxDays}
     if (!trade(r)) return {status:'deposit',lag}
     const diff=(r.net-r.qty*r.price)*(r.type==='BUY'?1:-1)
     const fee=entries[i].feeUsd
-    return {status:diff<0?'conflict':fee==null?'feeUnknown':cents(fee)===diff?'netMatched':'conflict',lag}
+    return {status:diff<0?'conflict':fee==null?'feeUnknown':cents(fee)===diff?'netMatched':'conflict',lag,
+      ...(includeDifferences&&fee==null&&diff>=0?{settlementDate:r.date,differenceCents:diff}:{})}
   })
   return {results,uniqueRows:ordered.length,duplicateRows:rows.length-ordered.length,
     cashChecks:ordered.length,holdingChecks:ordered.filter(trade).length,

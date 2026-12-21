@@ -49,20 +49,21 @@ export function portfolioEvidence({ownerId,docs,entries,accountId}){
   return hits[0]
  })
  requireMatch(new Set(reviewed).size===period.length)
- const result=reviewStatement(reviewed,statement.rows,{openingCash,positions,maxDays:statement.maxLagCalendarDays})
+ const result=reviewStatement(reviewed,statement.rows,{openingCash,positions,maxDays:statement.maxLagCalendarDays,includeDifferences:true})
  requireMatch(result.duplicateRows===0 && result.holdingChecks===12)
- const pending=[]
+ const pending=[],costDifferences=[]
  for(const [i,r] of result.results.entries()){
   const saved=statement.comparison[i]
   requireMatch(r.status===saved.status && r.lag===saved.lag &&
     ['netMatched','feeUnknown','deposit','unmatched'].includes(r.status))
+  if(r.status==='feeUnknown')costDifferences.push({tradeDate:reviewed[i].date,settlementDate:r.settlementDate,differenceCents:r.differenceCents})
   if(r.status==='unmatched')pending.push(reviewed[i])
  }
  requireMatch(pending.length===funding.rows.length)
  const amounts=reviewLinkedFunding(pending,funding.rows)
  const count=status=>result.results.filter(r=>r.status===status).length
  return {start,end,cashChecks:result.cashChecks,holdingChecks:result.holdingChecks,
-  netMatched:count('netMatched'),unknownCost:count('feeUnknown'),matchedDeposits:count('deposit'),
+  netMatched:count('netMatched'),unknownCost:count('feeUnknown'),costDifferences,matchedDeposits:count('deposit'),
   confirmedFunding:funding.rows.filter(d=>d.basis==='owner_confirmed_bank_funding').length,
   possibleIncome:funding.rows.filter(d=>d.basis==='possible_dividend').length,
   ...amounts}

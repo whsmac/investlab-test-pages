@@ -120,9 +120,9 @@ export function quotedPrice(market,ticker,date,priceCurrency='USD',executionPric
 }
 /** Drawdown from each series' own running high. Missing observations stay null;
  * incomplete history is explicitly reported, not presented as a complete MDD. */
-export function drawdownRows(rows){
- const peak={portfolio:null,ndx:null,spx:null};
- return rows.map(r=>{const out={date:r.date};for(const [key,src] of [['portfolio','index'],['ndx','ndx'],['spx','spx']]){
+export function drawdownRows(rows,fields=[['portfolio','index'],['ndx','ndx'],['spx','spx']]){
+ const peak=Object.fromEntries(fields.map(([key])=>[key,null]));
+ return rows.map(r=>{const out={date:r.date};for(const [key,src] of fields){
  const v=r[src];if(!finite(v)||v<0||(peak[key]===null&&v===0)){out[key]=null;continue;}
  peak[key]=Math.max(peak[key]??v,v);out[key]=100*(v/peak[key]-1);
  }return out;});

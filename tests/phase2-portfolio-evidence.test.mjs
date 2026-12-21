@@ -56,7 +56,7 @@ function setup(){
 test('reads only after opening and clears on all privacy boundaries',async()=>{
  for(const event of ['change','storage','pagehide','visibilitychange','auth']){
   const {box,output,listeners,scope}=setup()
-  assert.equal(output.children.length,0);await box.ontoggle();assert.equal(output.children.length,6)
+  assert.equal(output.children.length,0);await box.ontoggle();assert.equal(output.children.length,7);assert.match(output.children[2].textContent,/비용 항목 미확정/)
   scope.document.hidden=true;listeners[event]('SIGNED_OUT',null)
   assert.equal(output.children.length,0);assert.equal(box.open,false)
  }
@@ -71,3 +71,13 @@ test('auth must be checked again after async query',async()=>{
  client.in=(...args)=>{change();return get(...args)}
  await assert.rejects(readEvidence({...session(),isCurrent:()=>true}))
 })
+
+test('a statement-only difference is shown in cents without assigning it to a fee',()=>{
+ const x=sample(),rows=x.docs[0].payload.rows;
+ rows[0].net+=3;
+ for(const r of rows)r.cash-=3;
+ const result=portfolioEvidence(x);
+ assert.deepEqual(result.costDifferences,[{tradeDate:'2024-01-03',settlementDate:'2024-01-03',differenceCents:3}]);
+ assert.equal(result.writeLedger,false);assert.equal(result.performanceVerified,false);
+ assert.equal(x.entries[2].feeUsd,null);
+});

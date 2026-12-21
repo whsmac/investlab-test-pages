@@ -18,6 +18,7 @@ export function evidenceLines(r){
  return [
   '연계 외화계좌 명세서 '+r.start+' ~ '+r.end,
   '매매 정산 일치 '+r.netMatched+'건 · 비용 확인 필요 '+r.unknownCost+'건',
+  ...(r.costDifferences||[]).map(x=>'거래일 '+x.tradeDate+' · 처리일 '+x.settlementDate+' · 체결액과 정산액 차이 '+usd(x.differenceCents)+'달러 (비용 항목 미확정)'),
   '예수금 잔액 '+r.cashChecks+'건과 매매 후 보유수량 '+r.holdingChecks+'건의 흐름을 확인했습니다.',
   '명세서 입금 일치 '+r.matchedDeposits+'건 · 직접 확인한 입금 '+r.confirmedFunding+'건 ('+usd(r.confirmedCents)+'달러)',
   '배당 추정 '+r.possibleIncome+'건 ('+usd(r.pendingCents)+'달러) · 배당 수익 확정 보류',
