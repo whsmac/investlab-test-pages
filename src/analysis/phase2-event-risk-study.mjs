@@ -16,6 +16,10 @@ function updateKind(i,previous,hasPrevious){
  return 'carried';
 }
 export const EVENT_RISK_OFFSETS=Object.freeze([90,60,30,14,7,1]);
+export function eventRiskCheckpointScope(eventDate){
+ req(day(eventDate)&&eventDate>=RESEARCH_START,'2000년 이후 사건일 필요');
+ return EVENT_RISK_OFFSETS.map(n=>{const asOf=new Date(Date.parse(eventDate+'T00:00:00Z')-n*86400000+86399999).toISOString();return {label:'D-'+n,asOf,inScope:asOf.slice(0,10)>=RESEARCH_START};});
+}
 export function readEventRiskPacket(raw,{consent=false}={}){
  req(consent===true&&exact(raw,['format','bindings','records'])&&raw.format==='INVESTLAB_EVENT_RISK_LOCAL_V1','이용조건 및 자료 형식 확인');
  req(Array.isArray(raw.bindings)&&raw.bindings.length<=40&&raw.bindings.every(b=>exact(b,['seriesId','sourceId','unit','maxAgeDays'])),'출처 바인딩 오류');
@@ -25,8 +29,7 @@ export function readEventRiskPacket(raw,{consent=false}={}){
 export function eventRiskStudy(raw,{consent=false,eventDate,asOf}={}){
  req(day(eventDate)&&eventDate>RESEARCH_START&&parseResearchInstant(asOf)!==null&&Date.parse(eventDate+'T00:00:00Z')<=parseResearchInstant(asOf),'2000년 이후 사건 이전 연구범위 또는 조회시각 오류');
  const p=readEventRiskPacket(raw,{consent});
- const checkpoints=EVENT_RISK_OFFSETS.map(n=>({label:'D-'+n,asOf:new Date(Date.parse(eventDate+'T00:00:00Z')-n*86400000+86399999).toISOString()}));
- const scope=checkpoints.map(c=>({...c,inScope:c.asOf.slice(0,10)>=RESEARCH_START}));
+ const scope=eventRiskCheckpointScope(eventDate);
  const t=buildRiskTimeline(p.records,{bindings:p.bindings,checkpoints:scope.filter(c=>c.inScope).map(({label,asOf})=>({label,asOf}))});
  // Compare only adjacent eligible checkpoints; the first checkpoint is not a new release.
  for(const [index,s] of t.snapshots.entries()){

@@ -114,3 +114,22 @@ test('734 strict pre-anchor price and technical paths: scale, opposite, gap, unk
  const extreme=run([up.map((r,i)=>i===50?{...r,close:Number.MIN_VALUE}:r),down,now]);assert.equal(extreme.cases[0].pricePaths[0].status,'numeric-limit');assert.equal(extreme.cases[0].pricePathComparison[0].meanAbsoluteGapPct,null);
  assert.equal(x.calendarVerified,false);assert.equal(x.modelEligible,false);
 });
+
+test('911 2000 boundary retains fixed comparison slots without early data',()=>{
+ const dates=Array.from({length:20},(_,i)=>new Date(Date.UTC(2000,0,i+1)).toISOString().slice(0,10)),p={...packet,comparisonDate:dates[19],anchors:[{id:'floor',date:dates[0]},{id:'early',date:dates[7]}],risk:{...packet.risk,records:[record(1,10,{observationDate:'1999-12-31',publishedAt:'1999-12-31T12:00:00Z',availableAt:'1999-12-31T13:00:00Z'}),record(2,20,{observationDate:dates[0],publishedAt:dates[0]+'T12:00:00Z',availableAt:dates[0]+'T13:00:00Z'})]}};
+ const d={series:{NDX:{status:'ok',rows:dates.map(date=>({date,close:100}))}}};const r=compareMarketCases(p,d,opt);
+ assert.equal(r.cases[0].outcome,'control');assert.equal(r.cases[0].rules[0].points.length,6);assert.ok(r.cases[0].rules[0].points.every(x=>x.scope==='outside-research-period'&&x.state==='unknown'&&x.observationDate===null));
+ assert.equal(r.cases[1].rules[0].points.at(-1).scope,'in-scope');assert.equal(r.cases[1].rules[0].points.at(-1).direction,null);
+ assert.throws(()=>compareMarketCases({...p,anchors:[{id:'old',date:'1999-12-31'},p.anchors[1]]},d,opt));
+});
+test('912 incomplete overlap is not treated as verified disjoint or eligible',()=>{
+ const p=cohortFixture(),d={series:{NDX:{status:'ok',rows:rows.map((r,i)=>i===7?{...r,close:null}:r)}}};p.anchors.splice(1,0,{id:'near',date:date(8)});p.directionCohort.anchors=structuredClone(p.anchors);
+ const r=compareMarketCases(p,d,opt),a=r.cases.find(c=>c.id==='drop1'),b=r.cases.find(c=>c.id==='near');
+ assert.equal(a.outcome,'unknown');assert.equal(a.overlapUnresolved,true);assert.equal(b.overlapUnresolved,true);assert.equal(b.overlap,false);assert.equal(r.directionCohort.audit.find(c=>c.id==='near').status,'overlap-unresolved');assert.equal(r.cases.find(c=>c.id==='drop2').overlapUnresolved,false);
+ const q={...packet,anchors:[{id:'first',date:date(5)},{id:'missing',date:date(6)}]};const gap={series:{NDX:{status:'ok',rows:rows.filter(r=>r.date!==date(6))}}};const x=compareMarketCases(q,gap,opt);assert.equal(x.cases[1].outcomeStatus,'missing-anchor');assert.equal(x.cases[0].overlap,true);
+});
+test('913 numeric and observation limits are not control outcomes',()=>{
+ const d={series:{NDX:{status:'ok',rows:rows.map((r,i)=>i===5?{...r,close:Number.MIN_VALUE}:r)}}};const x=compareMarketCases(packet,d,opt);assert.equal(x.cases[0].outcome,'unknown');assert.equal(x.cases[0].outcomeStatus,'numeric-limit');assert.equal(x.cases[0].minReturnPct,null);assert.equal(x.cases[3].outcomeStatus,'cutoff-limited');
+});
+
+test('913 follow-up status and overlap never depend on observations after comparison day',()=>{const x=compareMarketCases(packet,data,opt);const d={series:{NDX:{status:'ok',rows:rows.filter(r=>r.date<=packet.comparisonDate)}}};assert.deepEqual(compareMarketCases(packet,d,opt).cases,x.cases);});
