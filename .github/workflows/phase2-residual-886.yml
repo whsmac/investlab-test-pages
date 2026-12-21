@@ -1,0 +1,19 @@
+name: Phase2 886 period execution summary
+on:
+  push:
+    branches: [verify/phase2-residual-886-plan-summary-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-quarterly-plan.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-quarterly-plan-summary.browser.test.mjs
