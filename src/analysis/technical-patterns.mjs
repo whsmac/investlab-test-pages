@@ -63,10 +63,16 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
   if(distancePct<=maxDistancePct)candidates.push({a,b,out,distancePct,components});
  }
  candidates.sort((a,b)=>a.distancePct-b.distancePct||b.b-a.b);const chosen=[];
- for(const c of candidates){if(chosen.some(x=>c.a<=x.out&&c.out>=x.a))continue;chosen.push(c);if(chosen.length>=maxMatches)break;}
+ let overlap=0;
+ for(const c of candidates){
+  if(chosen.some(x=>c.a<=x.out&&c.out>=x.a)){overlap++;continue;}
+  chosen.push(c);
+  if(chosen.length>=maxMatches)break;
+ }
+ const selectionAudit={outside:candidateCount-candidates.length,overlap,selected:chosen.length,unexamined:candidates.length-overlap-chosen.length};
  const matches=chosen.map(({a,b,out,distancePct,components},i)=>{let peak=0,trough=0,dd=0;const futurePathPct=[];for(let k=b+1;k<=out;k++){const v=features[k].log-features[b].log;peak=Math.max(peak,v);trough=Math.min(trough,v);dd=Math.min(dd,v-peak);futurePathPct.push(pct(v));}
   return {rank:i+1,queryStart:query[0].date,queryEnd:query.at(-1).date,start:features[a].date,end:features[b].date,outcomeEnd:features[out].date,distancePct,components,historyPathPct:features.slice(a,b+1).map(r=>pct(r.log-features[b].log)),futurePathPct,forwardReturnPct:futurePathPct.at(-1),worstFromStartPct:pct(trough),maxDrawdownPct:pct(dd),crashObserved:pct(trough)<=-crashThresholdPct};});
- const result={...base,weights,periods,volumeUsed,candidateCount,matchCount:matches.length,matches,queryPathPct:query.map(r=>pct(r.log-query.at(-1).log)),status:matches.length>=minMatches?'RESEARCH_ONLY':'INSUFFICIENT_MATCHES',statistics:null};
+ const result={...base,selectionAudit,weights,periods,volumeUsed,candidateCount,matchCount:matches.length,matches,queryPathPct:query.map(r=>pct(r.log-query.at(-1).log)),status:matches.length>=minMatches?'RESEARCH_ONLY':'INSUFFICIENT_MATCHES',statistics:null};
  if(matches.length>=minMatches){const returns=matches.map(m=>m.forwardReturnPct),crashCount=matches.filter(m=>m.crashObserved).length;result.statistics={crashCount,observedCrashFrequencyPct:100*crashCount/matches.length,positiveCount:returns.filter(v=>v>0).length,medianReturnPct:q(returns,.5),p10ReturnPct:q(returns,.1),p90ReturnPct:q(returns,.9),medianWorstFromStartPct:q(matches.map(m=>m.worstFromStartPct),.5),medianPathPct:Array.from({length:horizon},(_,i)=>q(matches.map(m=>m.futurePathPct[i]),.5))};}
  return result;
 }

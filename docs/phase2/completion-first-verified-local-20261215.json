@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "d2624554f97f1ef3aafdb544da631e484293752b",
+  "verifiedDevHead": "95f34da205e1c277c8c4c32b1deb5fa6a9230a88",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -7970,6 +7970,106 @@
       "remaining": [
         "공식 달력·최초 가용시각, 거래량·위험분야 복합 검증, 예측력 및 운영 인수 별도"
       ]
+    },
+    {
+      "id": "20-2",
+      "stage": "D3",
+      "original": "중복 유사구간 제거 및 최소 유사도 기준; 기존 보존 요지: 중복 사례 제거 및 최소 유사도 기준; 원문 상세조건: 높음; 날짜가 조금씩 다른 동일 시장 국면 중복 계산 금지, 최소 유사도 기준, 억지로 목표 건수 충족 금지; 구체적 임계값 미정",
+      "scope": "거리별 표본 수·후속 구간 중복 제외·고점 대비 하락 구간 중복 제거 후 별도 표본 비교",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/technical-patterns.mjs",
+          "blob": "637fa0b71cebf316d6c421014920ca7f89f29525"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-episode-review.mjs",
+          "blob": "7dfef31243100abef4477d78435eb4a6127325c1"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "13ab7d26b9e25f6d8cd86c68a7cbf4a90f8d4eab"
+        },
+        {
+          "path": "tests/phase2-pattern-episode-review.test.mjs",
+          "blob": "f3664424b4529b2c75db988073ef1e47c5911313"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "fba0d8b4c9fce722956d79d13949f078afbe1b8b"
+        },
+        {
+          "path": "scripts/review-pattern-blocks.mjs",
+          "blob": "5ed3fc9175f1afd3b82b0b0d985c21f42a0e5b38"
+        },
+        {
+          "path": "docs/phase2/research/residual-983-984-pattern-samples-20261222.md",
+          "blob": "c7b56728bd6a0f9a640147aa4dbc8dd3e455c464"
+        }
+      ],
+      "ci": {
+        "runId": 50922719044,
+        "jobId": 157195182167,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "32 local unit tests and Chromium pattern page. Candidate unit and targeted browser steps passed."
+      },
+      "remaining": [
+        "경제적 국면 독립성, 최초 가용시각, 독립 예측 성능·운영 인수 별도"
+      ]
+    },
+    {
+      "id": "20-13",
+      "stage": "D3",
+      "original": "과거 모의예측 결과와 실제 주가 비교 검증; 기존 보존 요지: 모의예측과 이후 실제 주가 비교; 원문 상세조건: 모의예측 완료 후 이후 실제 주가 공개 및 비교, 시장 패턴 반복/기관 경영주기 가설 검증; 장기간 반복 자동검증 단계적 개발",
+      "scope": "고정 시점별 과거 중앙값과 이후 실제 경로 비교, NDX·SPX 각 93개 구간 장기 반복 실증",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/technical-patterns.mjs",
+          "blob": "637fa0b71cebf316d6c421014920ca7f89f29525"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-episode-review.mjs",
+          "blob": "7dfef31243100abef4477d78435eb4a6127325c1"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "13ab7d26b9e25f6d8cd86c68a7cbf4a90f8d4eab"
+        },
+        {
+          "path": "tests/phase2-pattern-episode-review.test.mjs",
+          "blob": "f3664424b4529b2c75db988073ef1e47c5911313"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "fba0d8b4c9fce722956d79d13949f078afbe1b8b"
+        },
+        {
+          "path": "scripts/review-pattern-blocks.mjs",
+          "blob": "5ed3fc9175f1afd3b82b0b0d985c21f42a0e5b38"
+        },
+        {
+          "path": "docs/phase2/research/residual-983-984-pattern-samples-20261222.md",
+          "blob": "c7b56728bd6a0f9a640147aa4dbc8dd3e455c464"
+        }
+      ],
+      "ci": {
+        "runId": 50922719044,
+        "jobId": 157195182167,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "32 local unit tests and Chromium pattern page. Candidate unit and targeted browser steps passed."
+      },
+      "remaining": [
+        "경제적 국면 독립성, 최초 가용시각, 독립 예측 성능·운영 인수 별도"
+      ]
     }
   ],
   "pending": [
@@ -8002,12 +8102,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 175,
+    "developmentCompletionVerified": 177,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 175,
+      "A": 177,
       "B": 142,
-      "C": 170,
+      "C": 168,
       "D": 48
     }
   },
