@@ -69,3 +69,15 @@ export function createWeeklyDemoReservations(){
  return {reserve(input){const key=JSON.stringify([input.userId,kstWeekKey(input.now)]),previous=rows.get(key)??null;const r=weeklyReservationDecision({...input,previous});if(r.reserve)rows.set(key,r.record);return r;},
  settle(userId,week,status){const key=JSON.stringify([userId,week]),r=rows.get(key);req(r?.status==='reserved'&&['sent','uncertain','confirmed-not-sent'].includes(status),'예약 상태 오류');rows.set(key,{...r,status});}};
 }
+
+
+// 919 approval: on-demand screen presentation is independent of email preference/schedule.
+// This decision is not a delivery receipt, reservation, notification push or operational alert.
+export function weeklyScreenReviewDecision({now,report,requested=false}={}){
+ req(instant(now)!==null,'화면 검토 시각 오류');
+ const base={display:false,sendEmail:false,reserve:false,actualDelivery:false,automaticDisplay:false};
+ if(requested!==true)return {...base,reason:'explicit-open-required'};
+ if(!report||report.kind!=='weekly'||typeof report.id!=='string'||!report.id||!Number.isSafeInteger(report.version)||report.version<1||instant(report.asOf)===null||instant(report.asOf)>instant(now)||typeof report.end!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(report.end)||instant(report.end+'T00:00:00Z')===null||report.end>kstAlertDay(report.asOf)||report.synthetic!==true||report.modelEligible!==false||report.actualDelivery!==false||report.latestMarketReview!=='insufficient')return {...base,reason:'report-not-ready'};
+ const stale=kstWeekKey(report.asOf)!==kstWeekKey(now)||report.end<new Date(Date.parse(kstAlertDay(now))-86400000).toISOString().slice(0,10);
+ return {...base,display:true,stale,reason:stale?'historical-review-only':'screen-review-only'};
+}

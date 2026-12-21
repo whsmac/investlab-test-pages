@@ -2,7 +2,7 @@
 import {readSharedReport} from './shared-report-demo.mjs';
 import {reportCopyText} from './shared-report-copy.mjs';
 import {reviewScheduledEvents} from './shared-scheduled-event-review.mjs';
-import {weeklyReservationDecision,kstWeekKey} from './common-alert-review.mjs';
+import {weeklyReservationDecision,kstWeekKey,weeklyScreenReviewDecision} from './common-alert-review.mjs';
 import {kstAlertDay} from './phase2-alert-policy.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {fingerprint} from './briefing-review-archive.mjs';
@@ -45,4 +45,14 @@ export async function reviewWeeklyReservation(p,{asOf,consent=false,userId,opted
  if(previous)req(previous.contentHash===r.contentHash&&previous.scheduledAt===r.scheduledAt,'예약 원본 또는 일정 충돌');
  const v=weeklyReservationDecision({userId,now:asOf,scheduledAt:r.scheduledAt,optedIn,report:r.report,previous});
  return {...v,actualDelivery:false,record:v.reserve?{...v.record,contentHash:r.contentHash,scheduledAt:r.scheduledAt}:null};
+}
+
+
+// On-demand alternative to email preparation. Validated local report only; no schedule or recipient.
+export function weeklyScreenText(raw,{asOf,consent=false,requested=false}={}){
+ req(consent===true,'화면 자료 이용조건 확인 필요');
+ const report=readSharedReport(raw,{consent:true});
+ const decision=weeklyScreenReviewDecision({now:asOf,report,requested});
+ req(decision.display,'화면 검토 보류: '+decision.reason);
+ return {text:[decision.stale?'[과거 주간 연구자료 · 최신 자료 아님]':'[주간 연구자료 · 화면만 표시]','합성 검토 자료 · 실제 이메일 미발송 · 자동 알림 없음',reportCopyText(report,{consent:true})].join('\n'),...decision,synthetic:true};
 }

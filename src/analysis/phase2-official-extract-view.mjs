@@ -1,4 +1,5 @@
 // Fixed 118 checkpoint: local byte match is not publisher authentication or model approval.
+import {EXTRACT_RECONCILIATION,extractConflictDates} from './phase2-extract-reconciliation.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 const freeze=xs=>Object.freeze(xs.map(Object.freeze));
 export const EXTRACT_CHECKPOINT=Object.freeze({asOf:'2026-12-15',sha256:'7e27c14a6134e8e03651a391182eee947bdb49d7c170142ea5793d9339aac265',bytes:12075,series:freeze([{"indicatorId":"I07","first":"2026-12-01","last":"2026-12-11","rows":9,"numeric":9,"missing":0,"qualityFlagged":0},{"indicatorId":"I08","first":"2026-12-01","last":"2026-12-11","rows":9,"numeric":9,"missing":0,"qualityFlagged":0},{"indicatorId":"I09","first":"2024-01-02","last":"2026-02-06","rows":74,"numeric":74,"missing":0,"qualityFlagged":0},{"indicatorId":"I18","first":"2024-01","last":"2026-11","rows":35,"numeric":34,"missing":1,"qualityFlagged":2}]),nominalOverlap:Object.freeze({"priorSnapshotPinned":true,"priorDates":234,"overlapDates":6,"comparedValues":12,"matchedValues":12,"mismatch":0,"afterPriorCutoffDates":3,"newCandidateValues":6,"merged":false,"priorSnapshotByteHashIndependentlyVerified":false}),rawOriginal:false,modelEligible:false});
@@ -8,8 +9,8 @@ const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&parseResearchIn
 const decimal=s=>typeof s==='string'&&/^-?\d{1,3}(?:\.\d{1,6})?$/.test(s)&&Number.isFinite(Number(s));
 const periodEnd=s=>s.length===7?new Date(Date.UTC(Number(s.slice(0,4)),Number(s.slice(5,7)),0)).toISOString().slice(0,10):s;
 export function extractInventory(from,to){
- const rows=EXTRACT_CHECKPOINT.series.map(x=>({...x,span:periodEnd(x.last)<from||(x.first.length===7?x.first+'-01':x.first)>to?'outside':'bounds-intersect-only',classification:'official-table-extract',sourceVerified:false,rightsVerified:false,modelEligible:false}));
- return {rows,asOf:EXTRACT_CHECKPOINT.asOf,indicatorCount:rows.length,totalRows:rows.reduce((n,r)=>n+r.rows,0),numeric:rows.reduce((n,r)=>n+r.numeric,0),missing:rows.reduce((n,r)=>n+r.missing,0),nominalOverlap:{...EXTRACT_CHECKPOINT.nominalOverlap},rawOriginal:false,modelEligible:false};
+ const rows=EXTRACT_CHECKPOINT.series.map(x=>({...x,span:periodEnd(x.last)<from||(x.first.length===7?x.first+'-01':x.first)>to?'outside':'bounds-intersect-only',conflictDates:extractConflictDates(x.indicatorId,from,to),classification:'official-table-extract',sourceVerified:false,rightsVerified:false,modelEligible:false}));
+ return {rows,asOf:EXTRACT_CHECKPOINT.asOf,indicatorCount:rows.length,totalRows:rows.reduce((n,r)=>n+r.rows,0),numeric:rows.reduce((n,r)=>n+r.numeric,0),missing:rows.reduce((n,r)=>n+r.missing,0),nominalOverlap:{...EXTRACT_CHECKPOINT.nominalOverlap},rawOriginal:false,modelEligible:false,reconciliation:EXTRACT_RECONCILIATION};
 }
 // Parser does not certify file identity. Only the fixed-byte verification below allows local display.
 export function parseExtractForReview(p){
@@ -35,5 +36,6 @@ export async function openPinnedOfficialExtract(raw,{consent=false,subtle=global
  need(digest===EXTRACT_CHECKPOINT.sha256,'118차 추출본 해시 불일치');
  const parsed=parseExtractForReview(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
  need(JSON.stringify(parsed.summaries)===JSON.stringify(EXTRACT_CHECKPOINT.series),'검사 집계 불일치');
- return {...parsed,classification:'pinned-official-table-extract-local',sha256:digest,actualEmpiricalWindows:0};
+ return {...parsed,classification:'pinned-official-table-extract-local',sha256:digest,actualEmpiricalWindows:0,reconciliation:EXTRACT_RECONCILIATION};
 }
+

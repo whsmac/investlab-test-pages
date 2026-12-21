@@ -33,3 +33,13 @@ test('claim followed by separate read or acknowledgement suppresses stale popup'
 });
 
 test('448 known nonweekly report kinds never reserve or send, even with consent and fresh review',()=>{for(const kind of ['daily','monthly','custom',null,'']){const input={...mail,report:{...mail.report,kind}};const r=weeklyReservationDecision(input);assert.equal(r.reserve,false);assert.equal(r.reason,'nonweekly-report');assert.equal(r.sendEmail,false);assert.equal(createWeeklyDemoReservations().reserve(input).reserve,false);}assert.equal(weeklyReservationDecision({...mail,report:{...mail.report,kind:'weekly'}}).reserve,true);});
+
+
+test('screen-only weekly review is on demand, independent of email consent/schedule and never sends',async()=>{
+ const {weeklyScreenReviewDecision}=await import('../src/analysis/common-alert-review.mjs');
+ const report={id:'weekly',version:1,kind:'weekly',asOf:now,end:'2026-12-14',latestMarketReview:'insufficient',actualDelivery:false,synthetic:true,modelEligible:false};
+ let v=weeklyScreenReviewDecision({now,report,requested:true});assert.equal(v.display,true);assert.equal(v.stale,false);assert.equal(v.sendEmail,false);assert.equal(v.reserve,false);assert.equal(v.automaticDisplay,false);
+ assert.equal(weeklyScreenReviewDecision({now,report}).display,false);
+ v=weeklyScreenReviewDecision({now:'2026-12-22T00:00:00Z',report,requested:true});assert.equal(v.display,true);assert.equal(v.stale,true);
+ for(const patch of [{kind:'daily'},{asOf:'2026-12-15T00:00:00Z'},{synthetic:false},{modelEligible:true},{actualDelivery:true},{end:'2026-12-15'}])assert.equal(weeklyScreenReviewDecision({now,report:{...report,...patch},requested:true}).display,false);
+});
