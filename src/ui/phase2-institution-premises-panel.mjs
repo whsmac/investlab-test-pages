@@ -7,6 +7,17 @@ const active=()=>disclosure.open&&!section.hidden&&$('institutionConsent').check
 function clear(){++epoch;$('ipFile').value='';$('ipOutput').replaceChildren();$('ipStatus').textContent=records?'발표자료 연결 · 전제 근거 선택':'발표자료 미연결';}
 export function setPremiseStatements(next){records=next;clear();$('ipConsent').checked=false;$('ipConsent').disabled=!records;$('ipFile').disabled=true;}
 function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리오·단위의 연속 발표 '+r.rows.length+'쌍 · 연결되지 않은 메모 '+r.unlinkedNotes+'건');for(const x of r.rows){const d=add(root,'details');add(d,'summary',x.after.institution+' · '+x.after.ticker+' · '+x.after.target+' · '+x.after.scenario);add(d,'p',x.before.id+' · '+x.before.publishedAt+' · '+x.before.value+' → '+x.after.id+' · '+x.after.publishedAt+' · '+x.after.value+' · 수치 차이 '+(x.change??'미확인')+' '+x.after.unit);if(!x.premises.length)add(d,'p','발표 당시 전제 근거 미확보');add(d,'p','8개 전제 주제 중 양쪽 비교 '+x.coverage.compared+'개 · 문구 변경 '+x.coverage.changed+'개 · 비교 불가 '+x.coverage.unknown+'개 (누락된 실제 위험으로 단정하지 않음)');const reasons={missing:'근거 미입력','source-mismatch':'원문 주소 불일치',late:'발표 이후 가용',declared:'연결 선언'};for(const v of x.topicAudit.filter(t=>t.state==='unknown'))add(d,'p',labels[v.topic]+' · 직전 '+reasons[v.beforeStatus]+' / 변경 '+reasons[v.afterStatus]);for(const p of x.premises){add(d,'h4',labels[p.topic]+' · '+labels[p.state]);for(const [k,v] of [['직전',p.before],['변경',p.after]]){add(d,'p',k+': '+(v?v.premise+' · 변경 이유 '+(v.revisionReason??'미확인')+' · 가용 '+v.availableAt:'미확인'));if(v){const a=add(d,'a','선언 원문');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}}}
+ const common=add(root,'section');common.dataset.commonPremiseWindows='true';
+ add(common,'h3','월별 그룹 전제 문구 변경 비교');add(common,'p','같은 UTC월·목표·시나리오·단위별 입력 비교. 실제 공통 위험이나 동시 하향 신호로 해석하지 않습니다. 전체 '+r.commonTopicWindows.length+'개 비교창 · 최대 50개 표시.');
+ for(const w of r.commonTopicWindows.slice(0,50)){
+  const c=add(common,'article');c.className='claim';c.dataset.commonPremiseWindow=w.month;
+  add(c,'h4',w.month+' · '+w.ticker+' · '+w.target+' ('+w.precision+') · '+w.scenario+' · '+w.unit+(w.unit==='return_pct'?' · 기준 '+(w.baseDate??'미확인')+' / '+(w.baseValue??'미확인'):''));
+  add(c,'p','수치 수정 비교 '+w.comparableGroups+' / '+w.receivedGroups+'개 그룹 · 하향 '+w.downGroups+'개 · 제외 '+w.excluded.length+'개');
+  for(const x of w.excluded)add(c,'p','제외 '+x.groupId+' · '+(x.reason==='multiple-pairs'?'복수 수정쌍':'수치 수정 미확인')+' · '+x.statementIds.join(', '));
+  for(const t of w.topics){
+   const e=add(c,'p',labels[t.topic]+' · 문구 변경 '+t.changed+' / 비교 '+t.compared+' · 미확인 '+t.unknown+' · 하향 중 문구 변경 '+t.downAndChanged+' / 비교 '+t.downCompared);e.dataset.commonPremiseTopic=t.topic;
+  }
+ }
  $('ipStatus').textContent='입력 전망 전제 비교 · 원문 및 인과관계 미검증 · 자동 전망 변경 없음';}
 function reset(){clear();$('ipConsent').checked=false;$('ipFile').disabled=true;}
 $('ipConsent').onchange=()=>{clear();$('ipFile').disabled=!active()||!records||!$('ipConsent').checked;};
