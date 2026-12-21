@@ -1,0 +1,19 @@
+name: Phase2 914-915 cohort denominator
+on:
+  push:
+    branches: [verify/phase2-residual-914-915-cohort-denominator-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-market-case-compare.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/market-case-scope.browser.test.mjs

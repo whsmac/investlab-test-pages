@@ -5,6 +5,7 @@ import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const req=(v,m)=>{if(!v)throw Error(m);},day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&instant(d+'T00:00:00Z')!==null;
 const ratio=(n,d)=>d?n/d:null,ms=86400000;
+const alertMetrics=(tp,fp)=>({knownAlertCount:tp+fp,precision:ratio(tp,tp+fp),falseDiscoveryRate:ratio(fp,tp+fp)});
 export const DIRECTION_COHORT_FORMAT='INVESTLAB_DIRECTION_COHORT_LOCAL_V1';
 export function validateDirectionCohort(plan,p,{asOf}){
  if(plan===undefined)return;
@@ -49,7 +50,7 @@ export function compoundDirectionCase(plan,snapshots,signals){
 function compoundMetrics(rows,key){
  const count=(o,s)=>rows.filter(r=>r.outcome===o&&r[key]===s).length;
  const tp=count('event','present'),fn=count('event','absent'),fp=count('control','present'),tn=count('control','absent');
- return {tp,fn,fp,tn,recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),falsePositiveRate:ratio(fp,fp+tn)};
+ return {tp,fn,fp,tn,...alertMetrics(tp,fp),recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),falsePositiveRate:ratio(fp,fp+tn)};
 }
 function summarizeCompound(plan,audit,cases){
  if(!plan.compound)return null;
@@ -104,7 +105,7 @@ export function summarizeDirectionCohort(plan,cases){
   const count=(o,s)=>rows.filter(x=>x.outcome===o&&x.state===s).length;
   const tp=count('event','present'),fn=count('event','absent'),fp=count('control','present'),tn=count('control','absent'),unknownEvent=count('event','unknown'),unknownControl=count('control','unknown');
   const e=tp+fn+unknownEvent,c=fp+tn+unknownControl;
-  return {indicatorId:r.indicatorId,label:cases[0].directionSignals.find(s=>s.indicatorId===r.indicatorId).label,tp,fn,fp,tn,unknownEvent,unknownControl,eventCount:e,controlCount:c,coverage:ratio(tp+fn+fp+tn,e+c),recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),falsePositiveRate:ratio(fp,fp+tn),recallBounds:e?[tp/e,(tp+unknownEvent)/e]:null,falsePositiveBounds:c?[fp/c,(fp+unknownControl)/c]:null};
+  return {indicatorId:r.indicatorId,label:cases[0].directionSignals.find(s=>s.indicatorId===r.indicatorId).label,tp,fn,fp,tn,unknownEvent,unknownControl,eventCount:e,controlCount:c,...alertMetrics(tp,fp),coverage:ratio(tp+fn+fp+tn,e+c),recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),falsePositiveRate:ratio(fp,fp+tn),recallBounds:e?[tp/e,(tp+unknownEvent)/e]:null,falsePositiveBounds:c?[fp/c,(fp+unknownControl)/c]:null};
  });
- return {status:'selected-cohort-research',plannedCount:audit.length,eligibleCount:eligible.length,audit,metrics,compound:summarizeCompound(plan,audit,cases),diagnostics:diagnosticReview(plan,audit,cases),developmentThrough:plan.developmentThrough,evaluationFrom:plan.evaluationFrom,evaluationTo:plan.evaluationTo,actualPerformanceVerified:false,preregistrationVerified:false,calendarVerified:false,independentSample:false,sourceVerified:false,modelEligible:false,actualAlertsEnabled:false};
+ return {status:'selected-cohort-research',plannedCount:audit.length,eligibleCount:eligible.length,statusCounts:Object.fromEntries(['eligible','outcome-unknown','outside-evaluation','overlap-excluded','overlap-unresolved'].map(k=>[k,audit.filter(a=>a.status===k).length])),audit,metrics,compound:summarizeCompound(plan,audit,cases),diagnostics:diagnosticReview(plan,audit,cases),developmentThrough:plan.developmentThrough,evaluationFrom:plan.evaluationFrom,evaluationTo:plan.evaluationTo,actualPerformanceVerified:false,preregistrationVerified:false,calendarVerified:false,independentSample:false,sourceVerified:false,modelEligible:false,actualAlertsEnabled:false};
 }
