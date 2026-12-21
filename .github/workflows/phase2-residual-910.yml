@@ -1,0 +1,19 @@
+name: Phase2 910 event risk evidence details
+on:
+  push:
+    branches: [verify/phase2-residual-910-event-risk-source-detail-20261221]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/phase2-event-risk-study.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-event-risk-domain.browser.test.mjs
