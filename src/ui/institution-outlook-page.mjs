@@ -382,11 +382,18 @@ function renderContribution(){
   const val=v=>v===null?'미확인':fmt(v)+'%p';
   const summary=line(root,'p','기여도 비교 '+r.n+'/'+r.candidates+' 구간 · 기존 동일 조건 '+r.cohortPairs+'구간 · 독립 검증 0건');summary.dataset.contributionSummary='true';
   line(root,'p','기존 오차 '+val(r.baselineMaePctPoints)+' · 기관 추가 오차 '+val(r.augmentedMaePctPoints)+' · 오차 감소 '+val(r.improvementPctPoints));
+  renderContributionOutcomes(root,r);
   line(root,'p','학습·공통입력 동일성은 선언만 확인 · 실제 학습 재현 및 인과 검증 전 · 모델 반영 불가');
   const d=document.createElement('details');line(d,'summary','구간별 비교 및 제외 사유');
   const labels={'included':'비교 포함','configuration-mismatch':'모델 구성 불일치','training-after-cutoff':'학습 기준시점 초과','evidence-missing':'증거 누락','statement-link-mismatch':'발표자료 연결 불일치','evidence-after-cutoff':'증거 가용시점 초과','input-link-mismatch':'입력 연결 불일치','overlap':'기간 중첩','duplicate-model':'모델 중복','missing-model':'모델 누락','different-cutoff':'기준시점 불일치','late-recording':'기록 지연','unpaired':'동일 조건 비교 불가','different-statement':'발표자료 불일치'};
-  for(const x of r.audit.slice(0,100))line(d,'p',x.baseDate+'~'+x.targetDate+' · '+(labels[x.status]??'비교 보류'));root.append(d);renderContributionRegimes(root,segmentInstitutionContributionByRegime(p.forecast,p.plan,r,opts),opts.horizonDays);renderContributionAge(root,segmentInstitutionContributionByAge(r),opts.horizonDays);$('contributionStatus').textContent='로컬 기여도 검토 · 원문 및 학습 독립 검증 전';
+  for(const x of r.audit.slice(0,100))line(d,'p',x.baseDate+'~'+x.targetDate+' · '+(labels[x.status]??'비교 보류')+(x.status==='included'?' · 발표 ID '+x.recordId+' · 예측 '+x.baselineSeriesId+' v'+x.baselineForecastVersion+' / '+x.augmentedSeriesId+' v'+x.augmentedForecastVersion:'')+(x.cohortDetails?.some(d=>d.status==='nonfinite-error')?' · 오차 수치 범위 초과':''));root.append(d);renderContributionRegimes(root,segmentInstitutionContributionByRegime(p.forecast,p.plan,r,opts),opts.horizonDays);renderContributionAge(root,segmentInstitutionContributionByAge(r),opts.horizonDays);$('contributionStatus').textContent='로컬 기여도 검토 · 원문 및 학습 독립 검증 전';
  }catch(e){$('contributionStatus').textContent='검토 보류: '+e.message;}
+}
+
+function renderContributionOutcomes(root,r){
+ const x=r.outcomeCounts;
+ const p=line(root,'p','동일 표본 '+r.n+'개 · 절대오차 개선 '+x.improved+' · 동일 '+x.tied+' · 악화 '+x.worsened);p.dataset.contributionOutcome='true';
+ line(root,'p','방향 적중: 양쪽 '+x.bothHit+' · 기존만 '+x.baselineOnly+' · 기관 추가만 '+x.augmentedOnly+' · 양쪽 불일치 '+x.neitherHit);
 }
 
 function renderContributionHorizons(root,review){
@@ -398,14 +405,19 @@ function renderContributionHorizons(root,review){
   const a=document.createElement('article');a.className='claim';line(a,'h4',r.horizonDays+'달력일');
   const p=line(a,'p','기여도 비교 '+r.n+'/'+r.candidates+' 구간 · '+status[r.coverageStatus]);p.dataset.contributionHorizon=String(r.horizonDays);
   line(a,'p','기존 오차 '+val(r.baselineMaePctPoints)+' · 기관 추가 오차 '+val(r.augmentedMaePctPoints)+' · 오차 감소 '+val(r.improvementPctPoints));
+  renderContributionOutcomes(a,r);
   line(a,'p','방향 적중률 '+rate(r.baselineDirectionRate)+' → '+rate(r.augmentedDirectionRate)+' · 독립 검증 0건');
   const d=document.createElement('details');line(d,'summary','구간별 비교 상태');
   const labels={'included':'비교 포함','configuration-mismatch':'모델 구성 불일치','training-after-cutoff':'학습 기준시점 초과','evidence-missing':'증거 누락','statement-link-mismatch':'발표자료 연결 불일치','evidence-after-cutoff':'증거 가용시점 초과','input-link-mismatch':'입력 연결 불일치','overlap':'기간 중첩','duplicate-model':'모델 중복','missing-model':'모델 누락','different-cutoff':'기준시점 불일치','late-recording':'기록 지연','unpaired':'동일 조건 비교 불가','different-statement':'발표자료 불일치'};
-  for(const x of r.audit.slice(0,100))line(d,'p',x.baseDate+'~'+x.targetDate+' · '+(labels[x.status]??'비교 보류'));a.append(d);root.append(a);
+  for(const x of r.audit.slice(0,100))line(d,'p',x.baseDate+'~'+x.targetDate+' · '+(labels[x.status]??'비교 보류')+(x.status==='included'?' · 발표 ID '+x.recordId+' · 예측 '+x.baselineSeriesId+' v'+x.baselineForecastVersion+' / '+x.augmentedSeriesId+' v'+x.augmentedForecastVersion:'')+(x.cohortDetails?.some(d=>d.status==='nonfinite-error')?' · 오차 수치 범위 초과':''));a.append(d);root.append(a);
  }
  const overlap=document.createElement('details');line(overlap,'summary','기간 간 표본 중첩 확인');
  for(const x of review.overlappingPairs)line(overlap,'p',x.leftDays+'일 / '+x.rightDays+'일 · 동일 목표일 '+x.sharedTargets+'개 · 중첩된 앞 기간 구간 '+x.overlappingLeftWindows+'개');
  root.append(overlap);
+ const common=document.createElement('details');line(common,'summary','동일 목표일 공통 기여도 비교');
+ line(common,'p','각 기간의 자체 기준가 대비 오차율(%p) · 동일 목표일만 사용 · 기준일·발표·입력은 서로 다를 수 있음 · 독립 표본 또는 기간 우열을 뜻하지 않음.');
+ for(const x of review.commonTargetComparisons){const p=line(common,'p',x.leftDays+'일 / '+x.rightDays+'일 · 공통 비교 '+x.n+' / 대상 '+x.candidates+'개 · 각 기간 오차 감소 '+val(x.left.improvementPctPoints)+' / '+val(x.right.improvementPctPoints));p.dataset.contributionCommonTarget=x.leftDays+'|'+x.rightDays;}
+ root.append(common);
 }
 
 function renderContributionRegimes(root,review,horizon){

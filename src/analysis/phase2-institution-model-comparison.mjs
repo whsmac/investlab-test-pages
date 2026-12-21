@@ -7,7 +7,7 @@ const req=(v,m)=>{if(!v)throw Error(m);};
 const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&instant(x+'T00:00:00Z')!==null;
 const utcDay=t=>new Date(instant(t)).toISOString().slice(0,10);
 const span=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
-const mean=a=>a.length?a.reduce((n,x)=>n+x,0)/a.length:null;
+const mean=a=>{if(!a.length)return null;const sum=a.reduce((n,x)=>n+x,0);return Number.isFinite(sum)?sum/a.length:a.reduce((n,x)=>n+x/a.length,0);};
 export function compareInstitutionForecasts(forecast,institution,opts){
  const {consent,asOf,ticker,mode,baseDate,targetDate,models,version,scenario,maxAgeDays}=opts;
  req(consent===true&&instant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&['declared-issued','historical-simulation'].includes(mode)&&day(baseDate)&&day(targetDate)&&baseDate<targetDate&&['first','latest'].includes(version)&&Array.isArray(models)&&models.length<=6&&new Set(models).size===models.length&&typeof scenario==='string'&&scenario.length>0&&[0,7,30].includes(maxAgeDays),'비교 기준 확인');
@@ -46,8 +46,9 @@ function comparePrepared(d,records,reviewRows,opts){
    else{audit.push({...entry,status:'unsupported-unit-or-baseline'});continue;}
    if(!Number.isFinite(prediction)||prediction<=0){audit.push({...entry,status:'invalid-target-value'});continue;}
    const actual=observations.get(targetDate).close,modelPrediction=f.points.at(-1).value;
-   const modelError=100*(modelPrediction-actual)/base.close,institutionError=100*(prediction-actual)/base.close;
-   rows.push({...entry,recordId:x.id,sourceUrl:x.sourceUrl,publishedAt:x.publishedAt,issuedAt:f.issuedAt,ageDays:age,modelVersion:f.modelVersion,version:f.version,baseDate,targetDate,actual,modelPrediction,institutionPrediction:prediction,modelErrorPctPoints:modelError,institutionErrorPctPoints:institutionError,flatErrorPctPoints:100*(base.close-actual)/base.close,absoluteErrorDifferencePctPoints:Math.abs(institutionError)-Math.abs(modelError),modelDirectionMatch:Math.sign(modelPrediction-base.close)===Math.sign(actual-base.close),institutionDirectionMatch:Math.sign(prediction-base.close)===Math.sign(actual-base.close)});
+   const modelError=100*(modelPrediction-actual)/base.close,institutionError=100*(prediction-actual)/base.close,flatError=100*(base.close-actual)/base.close;
+   if(![modelError,institutionError,flatError].every(Number.isFinite)){audit.push({...entry,status:'nonfinite-error'});continue;}
+   rows.push({...entry,recordId:x.id,sourceUrl:x.sourceUrl,publishedAt:x.publishedAt,seriesId:f.seriesId,issuedAt:f.issuedAt,ageDays:age,modelVersion:f.modelVersion,version:f.version,baseDate,targetDate,actual,modelPrediction,institutionPrediction:prediction,modelErrorPctPoints:modelError,institutionErrorPctPoints:institutionError,flatErrorPctPoints:flatError,absoluteErrorDifferencePctPoints:Math.abs(institutionError)-Math.abs(modelError),modelDirectionMatch:Math.sign(modelPrediction-base.close)===Math.sign(actual-base.close),institutionDirectionMatch:Math.sign(prediction-base.close)===Math.sign(actual-base.close)});
    audit.push({...entry,status:'paired'});
   }
  }
@@ -140,14 +141,15 @@ export function reviewInstitutionContribution(forecast,institution,plan,opts){
    else if(e.baselineInputHash!==f.inputHash||e.augmentedInputHash!==g.inputHash||e.baselineInputHash===e.augmentedInputHash)item.status='input-link-mismatch';
    else{
     const l=p.rows.find(r=>r.modelId===a.id),r=p.rows.find(r=>r.modelId===b.id);
-    Object.assign(item,{status:'included',recordId:p.recordId,statementPublishedAt:statement.publishedAt,statementAvailableAt:e.availableAt,inputAvailableThrough:f.inputAvailableThrough,baselineAbsoluteError:Math.abs(l.modelErrorPctPoints),augmentedAbsoluteError:Math.abs(r.modelErrorPctPoints),baselineDirectionMatch:l.modelDirectionMatch,augmentedDirectionMatch:r.modelDirectionMatch});
+    Object.assign(item,{status:'included',recordId:p.recordId,statementPublishedAt:statement.publishedAt,statementAvailableAt:e.availableAt,inputAvailableThrough:f.inputAvailableThrough,baselineSeriesId:f.seriesId,baselineForecastVersion:f.version,augmentedSeriesId:g.seriesId,augmentedForecastVersion:g.version,baselineAbsoluteError:Math.abs(l.modelErrorPctPoints),augmentedAbsoluteError:Math.abs(r.modelErrorPctPoints),baselineDirectionMatch:l.modelDirectionMatch,augmentedDirectionMatch:r.modelDirectionMatch});
     item.improvementPctPoints=item.baselineAbsoluteError-item.augmentedAbsoluteError;included.push(item);
    }
   }
   audit.push(item);
  }
  const n=included.length,baselineMae=mean(included.map(x=>x.baselineAbsoluteError)),augmentedMae=mean(included.map(x=>x.augmentedAbsoluteError));
- return {n,candidates:cohort.candidateCount,cohortPairs:cohort.n,selectedMaxAgeDays:opts.maxAgeDays,audit,baselineMaePctPoints:baselineMae,augmentedMaePctPoints:augmentedMae,improvementPctPoints:n?baselineMae-augmentedMae:null,baselineDirectionRate:mean(included.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(included.map(x=>Number(x.augmentedDirectionMatch))),minimumSampleMet:n>=50&&n===cohort.candidateCount,independentlyVerified:false,trainingEquivalenceVerified:false,commonInputEquivalenceVerified:false,actualEvaluatedPairs:0,causalityVerified:false,modelPromotionAllowed:false};
+ const outcomeCounts={improved:included.filter(x=>x.improvementPctPoints>0).length,tied:included.filter(x=>x.improvementPctPoints===0).length,worsened:included.filter(x=>x.improvementPctPoints<0).length,bothHit:included.filter(x=>x.baselineDirectionMatch&&x.augmentedDirectionMatch).length,baselineOnly:included.filter(x=>x.baselineDirectionMatch&&!x.augmentedDirectionMatch).length,augmentedOnly:included.filter(x=>!x.baselineDirectionMatch&&x.augmentedDirectionMatch).length,neitherHit:included.filter(x=>!x.baselineDirectionMatch&&!x.augmentedDirectionMatch).length};
+ return {outcomeCounts,n,candidates:cohort.candidateCount,cohortPairs:cohort.n,selectedMaxAgeDays:opts.maxAgeDays,audit,baselineMaePctPoints:baselineMae,augmentedMaePctPoints:augmentedMae,improvementPctPoints:mean(included.map(x=>x.improvementPctPoints)),baselineDirectionRate:mean(included.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(included.map(x=>Number(x.augmentedDirectionMatch))),minimumSampleMet:n>=50&&n===cohort.candidateCount,independentlyVerified:false,trainingEquivalenceVerified:false,commonInputEquivalenceVerified:false,actualEvaluatedPairs:0,causalityVerified:false,modelPromotionAllowed:false};
 }
 
 // Exact calendar-day horizons, independently evaluated. No pooled score,
@@ -170,14 +172,19 @@ export function reviewInstitutionContributionHorizons(forecast,institution,plan,
  // A period may overlap another period or reuse an outcome date. Counts
  // cannot be summed as independent samples. Expose overlaps descriptively.
  const windows=results.flatMap(r=>r.audit.filter(x=>x.status==='included').map(x=>({...x,horizonDays:r.horizonDays})));
- const overlappingPairs=[];
+ const overlappingPairs=[],commonTargetComparisons=[];
  for(let i=0;i<results.length;i++)for(let j=i+1;j<results.length;j++){
   const left=windows.filter(x=>x.horizonDays===results[i].horizonDays),right=windows.filter(x=>x.horizonDays===results[j].horizonDays);
   const sharedTargets=new Set(left.filter(x=>right.some(y=>y.targetDate===x.targetDate)).map(x=>x.targetDate)).size;
   const overlappingLeftWindows=left.filter(x=>right.some(y=>x.baseDate<y.targetDate&&y.baseDate<x.targetDate)).length;
   overlappingPairs.push({leftDays:results[i].horizonDays,rightDays:results[j].horizonDays,sharedTargets,overlappingLeftWindows});
+  const leftAudit=new Map(results[i].audit.map(x=>[x.targetDate,x])),rightAudit=new Map(results[j].audit.map(x=>[x.targetDate,x]));
+  const targets=[...new Set([...leftAudit.keys(),...rightAudit.keys()])].sort();
+  const rows=targets.map(targetDate=>{const a=leftAudit.get(targetDate),b=rightAudit.get(targetDate),paired=a?.status==='included'&&b?.status==='included';const side=x=>({baseDate:x?.baseDate??null,status:x?.status??'missing-horizon',recordId:paired?x.recordId:null,baselineAbsoluteError:paired?x.baselineAbsoluteError:null,augmentedAbsoluteError:paired?x.augmentedAbsoluteError:null,improvementPctPoints:paired?x.improvementPctPoints:null});return {targetDate,paired,left:side(a),right:side(b)};});
+  const paired=rows.filter(x=>x.paired),summarize=side=>({baselineMaePctPoints:mean(paired.map(x=>x[side].baselineAbsoluteError)),augmentedMaePctPoints:mean(paired.map(x=>x[side].augmentedAbsoluteError)),improvementPctPoints:mean(paired.map(x=>x[side].improvementPctPoints))});
+  commonTargetComparisons.push({leftDays:results[i].horizonDays,rightDays:results[j].horizonDays,candidates:rows.length,n:paired.length,left:summarize('left'),right:summarize('right'),rows});
  }
- return {results,overlappingPairs,declaredForecastSeries:d.series.length,calendarUnit:'calendar-days',tradingCalendarVerified:false,crossHorizonIndependent:false,pooledScore:null,recommendedHorizon:null,actualEvaluatedPairs:0,independentlyVerified:false,modelPromotionAllowed:false};
+ return {results,overlappingPairs,commonTargetComparisons,declaredForecastSeries:d.series.length,calendarUnit:'calendar-days',tradingCalendarVerified:false,crossHorizonIndependent:false,pooledScore:null,recommendedHorizon:null,actualEvaluatedPairs:0,independentlyVerified:false,modelPromotionAllowed:false};
 }
 
 // Classify only included paired research windows by history through their
