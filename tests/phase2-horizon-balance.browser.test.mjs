@@ -111,6 +111,10 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   }
   const audit=page.locator('#lsGroundsAudit');
   assert.equal(await audit.count(),1);
+  assert.equal(await audit.locator('details').count(),1);
+  assert.match(await audit.textContent(),/입력 출처명 1개 · 이전 판단에서 재사용 0개/);
+  assert.match(await audit.locator('details').textContent(),/fixture · 발표 조합 1개.*발표 2024-02-28T15:00:00Z.*이용 가능 2024-02-28T15:00:00Z/s);
+  assert.match(await grounds.textContent(),/지표 관측일은 이 기록에 없습니다/);
   assert.match(await audit.textContent(),/입력 2\/8개 · 출처와 발표시각 조합 1개.*악화 · 기업신용·부채.*개선 · 기업실적 성장성.*미확인 · 경기·소비/s);
   await click('rgClear');assert.equal(await audit.count(),0);
  }finally{await browser.close();}
