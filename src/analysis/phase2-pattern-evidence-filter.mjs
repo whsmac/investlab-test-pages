@@ -42,13 +42,21 @@ function snapshots(records,dates,maxAgeDays){
  return byDay;
 }
 
-export function patternEvidenceFilter(features,selected,{risk,derivatives,consent=false}={}){
+export function macroChoices(bindings){
+ return bindings.filter(x=>macroIds.has(x.seriesId)).map(x=>({id:x.seriesId,label:macroIds.get(x.seriesId),source:x.sourceId,unit:x.unit}));
+}
+export function patternEvidenceFilter(features,selected,{risk,derivatives,consent=false,macroSelection}={}){
  if(!consent)throw Error('자료 이용 동의 필요');
  const dates=features.map(x=>x.date),series=[];
  if(selected.includes('macro')){
   const p=readEventRiskPacket(risk,{consent:true});
-  const bindings=p.bindings.filter(b=>macroIds.has(b.seriesId));
+  let bindings=p.bindings.filter(b=>macroIds.has(b.seriesId));
   if(!bindings.length||new Set(bindings.map(b=>b.seriesId)).size!==bindings.length)throw Error('금리·유동성·신용 지표 출처 연결 필요');
+  if(macroSelection!==undefined){
+   if(!Array.isArray(macroSelection)||!macroSelection.length||new Set(macroSelection).size!==macroSelection.length||
+      macroSelection.some(id=>!bindings.some(b=>b.seriesId===id)))throw Error('연결된 경제지표를 한 개 이상 선택하세요.');
+   bindings=bindings.filter(b=>macroSelection.includes(b.seriesId));
+  }
   for(const b of bindings){
    if(!valid(b.unit)||!valid(b.sourceId)||!Number.isInteger(b.maxAgeDays)||b.maxAgeDays<0||b.maxAgeDays>1000)throw Error('경제지표의 단위·출처·유효기간 필요');
    series.push({label:macroIds.get(b.seriesId),source:b.sourceId,unit:b.unit,

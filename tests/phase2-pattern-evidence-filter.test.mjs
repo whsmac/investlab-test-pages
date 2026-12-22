@@ -61,3 +61,13 @@ test('future releases cannot change absence diagnostics or supply an event times
  const x=macro([obs(1),{...obs(5),availableAt:obs(7).availableAt}]).items[0];
  assert.equal(x.toPublished,obs(5).publishedAt);assert.equal(x.toAvailable,obs(7).availableAt);
 });
+test('all declared macro indicators required by default, explicit subset only',()=>{
+ const packet=risk([obs(1),obs(6)]);
+ packet.bindings.push({seriesId:'I01',sourceId:'m2',unit:'USD',maxAgeDays:45});
+ const run=macroSelection=>patternEvidenceFilter(features,['macro'],{risk:packet,consent:true,macroSelection})(date(3),date(9));
+ assert.equal(run().detail.label,'M2 통화량');
+ assert.deepEqual(run(['I13']).items.map(x=>x.source),['macro']);
+ assert.equal(run(['I01']).reason,'missing');
+ for(const x of [[],null,['I13','I13'],['I13','I02'],['I10']])assert.throws(()=>run(x),/선택/);
+ assert.equal(run().reason,'missing');
+});

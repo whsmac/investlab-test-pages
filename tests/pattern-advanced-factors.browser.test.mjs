@@ -33,6 +33,7 @@ test('822 advanced factor research on the actual screen changes search weights, 
  }
  const releases=rows.filter((_,i)=>i%5===0).map(({date},i)=>({observationDate:date,publishedAt:date+'T10:00:00Z',availableAt:date+'T11:00:00Z',firstAvailableVerified:true,evidenceRef:'fixture'+i}));
  const risk={format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I13',sourceId:'macro',unit:'points',maxAgeDays:12}],records:releases.map((r,i)=>({...r,sourceId:'macro',seriesId:'I13',versionId:'v'+i,value:i}))};
+ risk.bindings.push({seriesId:'I01',sourceId:'m2',unit:'USD',maxAgeDays:45});
  const pc={format:'INVESTLAB_PATTERN_CONTEXT_LOCAL_V1',ticker:'NDX',institution:{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[]},availability:[],risk};
  await p.locator('#pcConsent').check({timeout:5000});
  await p.locator('#pcFile').setInputFiles(json('pc.json',pc));
@@ -43,11 +44,21 @@ test('822 advanced factor research on the actual screen changes search weights, 
  await p.waitForFunction(()=>document.querySelector('#deStatus').textContent.includes('포지션'),null,{timeout:5000});
  await choose(['macro','derivatives','price']);await run();
  const evidence=p.locator('[data-pattern-evidence]');
+ const m2=p.locator('#advancedMacroChoices input[value="I01"]');
+ const credit=p.locator('#advancedMacroChoices input[value="I13"]');
+ assert.equal(await evidence.count(),0);
+ assert.match(await p.locator('#advancedFactorStatus').innerText(),/M2 통화량/);
+ await m2.uncheck({timeout:4000});await run();
+ assert.match(await p.locator('[data-macro-scope]').innerText(),/1.2개 사용.*M2 통화량/);
  assert.ok(await evidence.count()>1,await p.locator('#advancedFactorStatus').innerText());
  assert.match(await evidence.first().textContent(),/하이일드.*ES.*NQ/);
  await p.locator('#pcReuse').check();
  await p.locator('#windowSlider').evaluate(el=>{el.value='1840';el.dispatchEvent(new Event('change',{bubbles:true}));});
  assert.ok((await p.locator('#advancedFactorStatus').innerText()).includes(rows[1840].date));
+ assert.equal(await m2.isChecked(),false);
+ await credit.uncheck();assert.equal(await evidence.count(),0);await run();
+ assert.match(await p.locator('#advancedFactorStatus').innerText(),/한 개 이상 선택/);
+ await credit.check();await run();assert.ok(await evidence.count());
  await p.locator('#deConsent').uncheck();assert.equal(await evidence.count(),0);
  await choose(['macro']);await run();assert.ok(await evidence.count());
  assert.match(await evidence.first().textContent(),/버전 v.*공표 .*10:00:00Z · 가용 .*11:00:00Z/);
@@ -55,9 +66,10 @@ test('822 advanced factor research on the actual screen changes search weights, 
  await p.locator('#pcFile').setInputFiles(json('unknown.json',unknown));
  await p.waitForFunction(()=>!document.querySelector('#pcReuse').disabled,null,{timeout:5000});
  assert.equal(await evidence.count(),0);
+ assert.equal(await m2.isChecked(),true);
  await run();
  assert.match(await p.locator('#advancedFactorStatus').innerText(),/하이일드.*시작.*최초 가용 시각 미확인/);
- await p.locator('#pcConsent').uncheck();assert.equal(await evidence.count(),0);
+ await p.locator('#pcConsent').uncheck();assert.equal(await evidence.count(),0);assert.equal(await m2.count(),0);
  await run();assert.match(await p.locator('#advancedFactorStatus').innerText(),/같은 지수의 자료 연결 필요/);
  await choose(['wave']);await run();assert.deepEqual(await keys(),[]);
  assert.match(await p.locator('#advancedFactorResults').innerText(),/같은 구조 중 최근 순/);
