@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewMoveReversals,reviewReversalOverlap,compareIndexReversals} from '../src/analysis/phase2-move-reversals.mjs';
+import {reviewMoveReversals,reviewReversalOverlap,compareIndexReversals,compareRecentMoveHistory} from '../src/analysis/phase2-move-reversals.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 function run(prices,dir='down',cut=prices.length-1){
  const rows=prices.map((close,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close}));
@@ -134,4 +134,37 @@ test('calendar overlap without common closes does not create a pair, and endpoin
  assert.equal(compareIndexReversals(a,indexFixture([42])).pairs[0].count,1);
  assert.equal(compareIndexReversals(a,indexFixture([42]),false).pairs.length,0);
  b.rows.pop();assert.throws(()=>compareIndexReversals(a,b));
+});
+
+function historySample(hits,length=360){
+ let close=100;
+ return Array.from({length},(_,i)=>{
+  if(hits.includes(i))close*=.95;
+  return {date:new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),close};
+ });
+}
+test('recent hit ignores subsequent prices and compares only fully reserved earlier cases',()=>{
+ const rows=historySample([10,250,300,340]),opts={ticker:'NDX',asOf:rows[300].date};
+ const r=compareRecentMoveHistory(rows,opts);
+ assert.deepEqual(r,compareRecentMoveHistory(rows.slice(0,301),opts));
+ assert.equal(r.recent.date,opts.asOf);assert.equal(r.recent.window,1);
+ assert.deepEqual(r.cases.map(c=>c.date),[rows[10].date,rows[250].date]);
+ assert.deepEqual(r.cases[0].unknown,[20,60,240]);
+ assert.ok(Math.abs(r.cases[0].changeGapPctPoints)<1e-9);
+ assert.equal(r.samePosition,1);assert.equal(r.incompletePosition,1);
+ assert.equal(r.modelEligible,false);
+});
+test('a shared baseline close excludes even a fully observed earlier path',()=>{
+ for(const [gap,count] of [[21,0],[22,1]]){
+  const rows=historySample([250,250+gap]);
+  const r=compareRecentMoveHistory(rows,{ticker:'NDX',asOf:rows[250+gap].date});
+  assert.equal(r.cases.length,count);assert.equal(r.excludedOverlap,1-count);
+ }
+});
+test('missing prices reset averages and an empty recent period has no substitute',()=>{
+ const rows=historySample([250,300]);
+ rows[280].close=null;
+ const r=compareRecentMoveHistory(rows,{ticker:'NDX',asOf:rows[300].date});
+ assert.deepEqual(r.cases[0].unknown,[60,240]);
+ assert.equal(compareRecentMoveHistory(rows,{ticker:'NDX',asOf:'2025-01-01'}).recent,null);
 });
