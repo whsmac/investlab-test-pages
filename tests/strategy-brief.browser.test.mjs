@@ -51,6 +51,10 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  const position=periodOutput.locator('#qpMonthlyPosition');
  assert.match(await position.locator('[data-position-month="2024-01"]').textContent(),/작성 당시 · 성장 → 침체 · 위험점수 30 → 30.*보합 · 0점/);
  assert.match(await position.locator('[data-position-month="2024-02"]').textContent(),/판단 기록 없음/);
+ const stepEvidence=periodOutput.locator('#qpStepEvidence');
+ assert.equal(await stepEvidence.locator('[data-step-evidence]').count(),2);
+ assert.match(await stepEvidence.locator('[data-step-evidence="1"]').textContent(),/2024-01-10.*DEMO.*prior evidence.*2024-01-02.*later-only.*실행 정보 미입력/s);
+ assert.doesNotMatch(await stepEvidence.textContent(),/plan-only/);
  const debrief=p.locator('#qpCycleDebrief');
  assert.match(await debrief.textContent(),/둔화기.*반대 근거 확인.*선언 수익률 미확인/s);
  assert.equal(await debrief.locator('[data-trigger]').count(),3);
