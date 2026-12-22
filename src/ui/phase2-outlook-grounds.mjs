@@ -9,6 +9,32 @@ export function selectOutlookSource(source){
 }
 
 // A declared source name is not an independently verified publisher.
+function recentEvidence(groups,previous){
+ if(!previous)return null;
+ const cutoff=Date.parse(previous.asOf);
+ const result={since:previous.asOf,reused:0,alreadyAvailable:0,splitAvailability:0,
+  eligible:0,sourceNames:0,grounds:0,conflict:null};
+ const directions=new Set();
+ for(const group of groups){
+  let included=false;
+  for(const release of group.releases){
+   if(release.previousUse){result.reused++;continue;}
+   const later=release.grounds.filter(g=>Date.parse(g.availableAt)>cutoff);
+   if(!later.length){result.alreadyAvailable++;continue;}
+   // Never select just the favorable part of a shared release.
+   if(later.length!==release.grounds.length){result.splitAvailability++;continue;}
+   result.eligible++;
+   result.grounds+=later.length;
+   included=true;
+   for(const g of later)directions.add(g.direction);
+  }
+  if(included)result.sourceNames++;
+ }
+ if(result.eligible)result.conflict=directions.has('mixed')||
+  (directions.has('improving')&&directions.has('worsening'));
+ return result;
+}
+
 function auditReleases(review){
  const key=e=>JSON.stringify([e.source,Date.parse(e.publishedAt)]);
  const seen=new Map(),byGround=new Map();
@@ -38,7 +64,7 @@ function auditReleases(review){
  const groups=Array.from(sources,([source,byTime])=>({source,
   releases:[...byTime.values()].sort((a,b)=>Date.parse(a.publishedAt)-Date.parse(b.publishedAt))
  }));
- return {groups,reused:groups.reduce((n,g)=>n+g.releases.filter(x=>x.previousUse!==null).length,0),
+ return {groups,recent:recentEvidence(groups,review.previous),reused:groups.reduce((n,g)=>n+g.releases.filter(x=>x.previousUse!==null).length,0),
   independentSourcesVerified:false,observationDateVerified:false};
 }
 
@@ -138,6 +164,15 @@ export function mountOutlookGrounds(){
    add(audit,'summary','공통 기준일 근거 · 입력 '+first.backed.length+'/8개 · 출처와 발표시각 조합 '+first.publicationCount+'개'+(first.conflict?' · 근거 상충':''));
    add(audit,'p','출처와 발표시각이 같은 근거는 한 조합으로 셉니다. 서로 다른 조합도 독립 자료임을 보장하지 않습니다.');
    add(audit,'p','입력 출처명 '+first.audit.groups.length+'개 · 이전 판단에서 재사용 '+first.audit.reused+'개. 출처명은 입력 표기 그대로 구분합니다. 첫 등장은 신규 발표를 뜻하지 않습니다.');
+   const recent=first.audit.recent;
+   if(!recent)add(audit,'p','직전 판단이 없어 새로 이용 가능해진 근거를 비교할 수 없습니다.');
+   else {
+    const conflictText=v=>v===null?'비교할 근거 없음':v?'상충으로 불확실':'상충 미관측';
+    add(audit,'p','직전 판단 '+recent.since+' 이후 처음 이용 가능해진 입력 · 발표 조합 '+recent.eligible+'개 · 출처명 '+recent.sourceNames+'개 · 근거 '+recent.grounds+'/8개');
+    add(audit,'p','전체 근거는 '+conflictText(first.backed.length?first.conflict:null)+' · 직전 판단 이후 근거는 '+conflictText(recent.conflict));
+    add(audit,'p','제외한 발표 조합 · 재사용 '+recent.reused+'개 · 이전부터 이용 가능 '+recent.alreadyAvailable+'개 · 분야별 이용 가능 시각이 기준 양쪽에 걸침 '+recent.splitAvailability+'개');
+    add(audit,'p','입력한 이용 가능 시각으로 구분했습니다. 상충이 관측되지 않아도 신뢰도가 높다는 뜻은 아닙니다.');
+   }
    for(const group of first.audit.groups){
     const box=add(audit,'details');
     box.style.overflowWrap='anywhere';
