@@ -695,6 +695,20 @@ $('pfrFile').onchange=async()=>{
    for(const c of m.perClass)line(d,'p',labels[c.label]+' · 실제 '+c.actualCount+'건 · 예측 '+c.predictedCount+'건 · 포착률 '+pct(c.recall)+' · 정밀도 '+pct(c.precision));
    line(d,'p','혼동행렬: 실제 → 예측 (상승 / 횡보 / 하락)');m.matrix.forEach((a,i)=>line(d,'p',labels[PRICE_REGIMES[i]]+' → '+a.join(' / ')));
   }
+  if(r.pairs.length){
+   const box=line(root,'details','');box.id='pfrPairs';
+   line(box,'summary','같은 기간의 방향 적중 비교 · '+r.pairs.length+'쌍');
+   line(box,'p','차이는 앞 모델 적중률에서 뒤 모델 적중률을 뺀 값입니다. 여러 쌍에서 같은 기간을 사용하므로 건수를 합산하지 않습니다.');
+   for(const pair of r.pairs){
+    const item=line(box,'details','');
+    line(item,'summary',pair.left+' ↔ '+pair.right);
+    const show=(title,g)=>line(item,'p',title+' · '+(g.n?
+     '공통 '+g.n+'건 · 동시 적중 '+g.both+'건 · '+pair.left+'만 '+g.leftOnly+'건 · '+pair.right+'만 '+g.rightOnly+'건 · 모두 불일치 '+g.neither+'건 · 차이 '+fmt(g.gapPctPoints)+'%p':'비교할 기간 없음'));
+    show('전체',pair.all);
+    if(r.mode==='declared-issued')show('전 모델 발행시각 일치',pair.atIssue);
+    for(const g of pair.byActual)if(g.n)show('종료 '+labels[g.label],g);
+   }
+  }
   const states={overlap:'기간 중복',pending:'기간 미종료','missing-observation':'관측 누락 또는 시점 불일치','duplicate-model':'모델 중복','missing-model':'모델 누락','configuration-mismatch':'설정 불일치','cutoff-mismatch':'시점 불일치','link-mismatch':'예측 연결 불일치','late-recording':'기록 지연',included:'포함'};
   const audit=$('pfrAudit'),filter=document.createElement('select'),list=line(audit,'div','');
   filter.id='pfrAuditFilter';filter.setAttribute('aria-label','국면 평가 기간 필터');

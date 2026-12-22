@@ -76,6 +76,12 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await audit.innerText(),/관측 종가 최대 낙폭 -1.*2024-01-02 → 2024-01-05/);
    await p.locator('#pfrAuditFilter').selectOption('excluded');
    assert.equal(await audit.locator('details').count(),0);
+   assert.equal(await p.locator('#pfrPairs').count(),0);
+   pr.plan.models.push({...pr.plan.models[0],id:'B'});
+   pr.windows[0].predictions.push({...pr.windows[0].predictions[0],modelId:'B',seriesId:'b',regime:'DOWN'});
+   await p.locator('#pfrFile').setInputFiles(file(pr));
+   await p.locator('#pfrPairs').waitFor({state:'attached',timeout:5000});
+   assert.match(await p.locator('#pfrPairs').textContent(),/A ↔ B.*전체 · 공통 1건 · 동시 적중 0건 · A만 1건 · B만 0건 · 모두 불일치 0건 · 차이 100%p.*종료 상승/s);
    await p.locator('#pfrClear').click();assert.equal(await audit.textContent(),'');assert.equal(await p.locator('#pfrMetrics').textContent(),'');
 
    await p.locator('#fvInstitution > summary').click();

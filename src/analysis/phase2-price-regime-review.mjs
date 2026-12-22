@@ -22,6 +22,28 @@ function metrics(rows,modelId){
  const impliedCorrect=rows.filter(r=>r.endpointImplied[modelId]===r.actual).length,agreementCount=rows.filter(r=>r.endpointImplied[modelId]===r.predictions[modelId]).length;
  return {modelId,n:rows.length,correct,accuracy:rate(correct,rows.length),matrix,perClass,balancedAccuracy:perClass.every(x=>x.recall!==null)?perClass.reduce((n,x)=>n+x.recall,0)/3:null,sidewaysBenchmark:rate(rows.filter(r=>r.actual==='SIDEWAYS').length,rows.length),fixedBenchmarks:PRICE_REGIMES.map(label=>({label,accuracy:rate(rows.filter(r=>r.actual===label).length,rows.length)})),endpointImpliedCorrect:impliedCorrect,endpointImpliedAccuracy:rate(impliedCorrect,rows.length),explicitImpliedAgreementCount:agreementCount,explicitImpliedAgreementRate:rate(agreementCount,rows.length)};
 }
+// Compare every unordered model pair on exactly the same eligible windows.
+function pairedDirections(rows,models){
+ const pairs=[];
+ for(let i=0;i<models.length;i++)for(const m of models.slice(i+1)){
+  const left=models[i].id,right=m.id;
+  function tally(sample){
+   let both=0,leftOnly=0,rightOnly=0,neither=0;
+   for(const r of sample){
+    const a=r.predictions[left]===r.actual,b=r.predictions[right]===r.actual;
+    if(a&&b)both++;
+    else if(a)leftOnly++;
+    else if(b)rightOnly++;
+    else neither++;
+   }
+   const n=sample.length;
+   return {n,both,leftOnly,rightOnly,neither,gapPctPoints:n?100*(leftOnly-rightOnly)/n:null};
+  }
+  pairs.push({left,right,all:tally(rows),atIssue:tally(rows.filter(r=>r.timing==='at-issue')),
+   byActual:PRICE_REGIMES.map(label=>({label,...tally(rows.filter(r=>r.actual===label))}))});
+ }
+ return pairs;
+}
 // Only close observations strictly after the declaration and through the exact
 // target date. A pair of endpoints alone says nothing about the intervening path.
 function observedPath(prices,base,w){
@@ -122,5 +144,5 @@ export function reviewFuturePriceRegimes(forecast,p,opts={}){
   simulated:included.filter(r=>r.timing==='simulation').length,
   models:q.models.map(m=>metrics(atIssue,m.id))};
  const classCounts=PRICE_REGIMES.map(label=>({label,n:included.filter(r=>r.actual===label).length}));
- return {hitPaths,pathGroups,timing,ticker:q.ticker,mode:q.mode,horizonDays:q.horizonDays,policy:PRICE_REGIME_POLICY,plannedCount:p.windows.length,includedCount:included.length,excludedCount:p.windows.length-included.length,classCounts,models:q.models.map(m=>metrics(included,m.id)),audit,minimumSampleMet:included.length>=50&&classCounts.every(x=>x.n>=10)&&included.length===p.windows.length,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
+ return {pairs:pairedDirections(included,q.models),hitPaths,pathGroups,timing,ticker:q.ticker,mode:q.mode,horizonDays:q.horizonDays,policy:PRICE_REGIME_POLICY,plannedCount:p.windows.length,includedCount:included.length,excludedCount:p.windows.length-included.length,classCounts,models:q.models.map(m=>metrics(included,m.id)),audit,minimumSampleMet:included.length>=50&&classCounts.every(x=>x.n>=10)&&included.length===p.windows.length,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
 }
