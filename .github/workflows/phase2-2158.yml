@@ -1,0 +1,21 @@
+name: Phase 2 AI inflation
+on:
+  push:
+    branches: ['verify/phase2-2158-ai-inflation-20261223-a']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-ai-demand-cost-inflation.test.mjs tests/phase2-ai-inflation-pressure-review.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test --test-name-pattern="^private AI demand" tests/phase2-ai-inflation-panel.browser.test.mjs

@@ -15,3 +15,17 @@ test('missing pressure or inflation evidence never becomes neither or a normal o
 test('future revision cannot leak and explicit missing latest excluded',()=>{const p=packet(),before=run(p).audit[1];p.inflation.records.push({...p.inflation.records.find(r=>r.id==='core-cpi2'),id:'later',publishedAt:'2024-10-16T00:00:00Z',availableAt:'2024-10-16T00:00:00Z',value:null});const x=run(p);assert.deepEqual(x.audit[1],before);assert.equal(x.audit[2].prices[0].status,'excluded');});
 test('gap breaks persistence and pending remains unscored',()=>{const p=packet();p.productivity.design.windows.splice(1,1);p.demand.design.windows.splice(1,1);assert.equal(run(p).audit[1].downward.consecutiveQuarters,1);assert.equal(run(packet(),'2024-11-01T00:00:00Z').audit[2].status,'pending');});
 test('reject mismatched anchor, no zero lag, incorrect price unit and no consent',()=>{for(const mutate of [p=>p.demand.design.windows[0].anchorAt='2024-07-16T00:00:00Z',p=>p.demand.design.lags=[1],p=>p.inflation.series[0].unit='percent',p=>p.inflation.series[0].scopeId='scope']){const p=packet();mutate(p);assert.throws(()=>run(p));}assert.throws(()=>reviewAiInflationPressures(packet(),{asOf:'2025-02-01T00:00:00Z'}));});
+
+import {inflationDirectionPairs} from '../src/analysis/phase2-ai-inflation-pressure-review.mjs';
+test('counterexamples are paired once and flat acceleration is not a reversal',()=>{
+ const x=run(),[both]=inflationDirectionPairs(x);
+ assert.equal(both.quarters.length,2);
+ assert.equal(both.opposite.length,1);
+ assert.equal(both.opposite[0].cpi,'accelerating');
+ assert.equal(both.decelerating,1);
+ const p=packet();
+ for(const r of p.inflation.records)if(r.seriesId==='core-cpi')r.value=100;
+ const [flat]=inflationDirectionPairs(run(p));
+ assert.equal(flat.oneFlat,2);
+ assert.equal(flat.opposite.length,0);
+});

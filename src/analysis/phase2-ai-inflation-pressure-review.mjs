@@ -67,3 +67,20 @@ export function reviewAiInflationPressures(p,{consent=false,asOf}={}){
  const priceContext=roles.map(role=>{const rows=included.map(r=>r.prices.find(v=>v.role===role));return {role,count:rows.length,accelerating:rows.filter(v=>v.direction==='accelerating').length,decelerating:rows.filter(v=>v.direction==='decelerating').length,unchanged:rows.filter(v=>v.direction==='unchanged').length,downwardCounterexamples:rows.filter(v=>v.downwardCounterexample===true).length,upwardCounterexamples:rows.filter(v=>v.upwardCounterexample===true).length};});
  return {format:'INVESTLAB_AI_INFLATION_PRESSURE_REVIEW_V1',classification:a.classification,visibility:'private-local-only',asOf,scopeId:a.scopeId,plannedCount:audit.length,commonCount:included.length,coverage,patterns,priceContext,audit,patternRules:'declared productivity up and processing price down; declared demand, power and nominal capex up',counterexamplesAreDirectionalNotCausal:true,quarterlyAggregationVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,independentSampleVerified:false,causalEffectVerified:false,netPressureScoreComputed:false,inflationContributionComputed:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
+
+export function inflationDirectionPairs(review){
+ const pairs=['both','downwardOnly','upwardOnly','neither'].map(pattern=>({
+  pattern,quarters:[],accelerating:0,decelerating:0,flat:0,opposite:[],oneFlat:0
+ }));
+ for(const w of review.audit){
+  if(w.status!=='common-included')continue;
+  const down=w.downward.status==='pattern-present',up=w.upward.status==='pattern-present';
+  const pair=pairs[down?(up?0:1):(up?2:3)];
+  const [cpi,pce]=roles.map(role=>w.prices.find(x=>x.role===role).direction);
+  pair.quarters.push(w.quarter);
+  if(cpi===pce)pair[cpi==='unchanged'?'flat':cpi]++;
+  else if([cpi,pce].includes('unchanged'))pair.oneFlat++;
+  else pair.opposite.push({quarter:w.quarter,cpi,pce});
+ }
+ return pairs;
+}
