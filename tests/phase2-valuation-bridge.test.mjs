@@ -109,3 +109,25 @@ test('zero interval flow is present while missing flow blocks recalculation',()=
  assert.equal(valuationWindow(b,b.start).past,250);
  b.observations[1].flow=null;assert.throws(()=>valuationWindow(b,b.start));
 });
+import {valuationBreakdown as parts} from '../src/analysis/phase2-valuation-bridge.mjs';
+test('valuation changes reconcile flows, net performance and separately reported costs at every horizon',()=>{
+ const net=compareAllocationFeePaths(input,config,{feePct:1,consent:true});
+ const b=connectValuations(r,net,true);
+ const rows=parts(b,'mixed','optimistic');
+ const path=net.results[0].strategies.find(s=>s.strategy==='mixed').rows;
+ for(const [i,x] of rows.entries()){
+  assert.equal(x.cost,path[i].cumulativeFee);assert.ok(x.cost>0);
+  assert.equal(x.future,path[i].value-1000);
+  assert.equal(x.investment,50+x.future);assert.equal(x.change,x.investment+200);
+ }
+ assert.equal(parts(connectValuations(r,a,true),'hold','base')[0].cost,null);
+});
+test('declared bridge offset never enters investment, withdrawals and gains retain sign',()=>{
+ const b=connectValuations(r,a,true);
+ const h={...b,closing:999.995,net:-50,past:299.995};
+ const x=parts(h,'hold','pessimistic').at(-1);
+ assert.ok(Math.abs(x.offset-.005)<1e-9);
+ assert.ok(Math.abs(x.investment-179.995)<1e-9);
+ assert.equal(x.change,130);
+ assert.throws(()=>parts({...h,net:0},'hold','base'));
+});
