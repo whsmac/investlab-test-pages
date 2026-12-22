@@ -25,7 +25,15 @@ async function load(id,append){
  const n=++epoch;busy=true;sync();
  try{if(!f||!f.size||f.size>LIMIT)throw Error('파일 및 이용조건 확인');
  const raw=JSON.parse(await f.text());if(n!==epoch||!$('pclConsent').checked)return;
- const opts={consent:true,asOf:new Date().toISOString()},next=append?appendPatternClaims(packet,raw,opts):raw,result=reviewPatternClaims(next,opts);
+ const opts={consent:true,asOf:new Date().toISOString()};
+ if(!append){
+  $('pclOutput').replaceChildren();
+  if(raw?.format==='INVESTLAB_TOP_PATTERN_COHORT_LOCAL_V1'){
+   drawCohort(reviewTopPatternCohort(raw,opts));
+   return;
+  }
+ }
+ const next=append?appendPatternClaims(packet,raw,opts):raw,result=reviewPatternClaims(next,opts);
  if(new Blob([encode(next)]).size>LIMIT)throw Error('합친 연구자료 4MB 한도 초과');
  packet=next;draw(result);
  }catch(e){if(n===epoch)$('pclStatus').textContent=(append?'추가 보류 · 기존 해석 유지: ':'검토 보류: ')+e.message;}finally{if(n===epoch){busy=false;sync();}}
@@ -33,3 +41,43 @@ async function load(id,append){
 $('pclFile').onchange=()=>load('pclFile',false);$('pclAppendFile').onchange=()=>load('pclAppendFile',true);
 $('pclExport').onclick=()=>{if(!packet||busy||!$('pclConsent').checked)return;const url=URL.createObjectURL(new Blob([encode(packet)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='investlab-pattern-alternatives.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('pclConsent').checked=false;clear();
+
+import {reviewTopPatternCohort} from '../analysis/phase2-top-pattern-cohort.mjs';
+const cohortHint=add($('pclCatalog'),'p','일곱 고점 패턴의 공통 표본 비교도 아래 연구 JSON에서 열 수 있습니다. INVESTLAB_TOP_PATTERN_COHORT_LOCAL_V1 형식은 비교 전용입니다.');
+cohortHint.style.overflowWrap='anywhere';
+const pct=x=>Number.isFinite(x)?fmt(x)+'%':'산출 불가';
+const fraction=(n,d)=>d?n+'/'+d+' ('+pct(100*n/d)+')':'분모 없음';
+function drawCohort(r){
+ const root=$('pclOutput');
+ $('pclStatus').textContent=(r.classification==='synthetic'?'모의 자료':'사용자 입력 · 미검증')+' · '+r.ticker+' · 계획 '+r.plannedCount+'건 중 공통 '+r.commonCount+'건 · 하락 '+r.eventCount+'건';
+ add(root,'h3','일곱 고점 패턴의 공통 표본 비교');
+ add(root,'p','기준 종가에서 '+r.horizonSessions+'개 관측 안에 '+r.dropPct+'% 이상 하락했는지 비교합니다. 고점은 첫 하락 기준 도달 전까지 기준일을 포함한 최고 종가입니다. 사후 관측치이며 실제 시장 고점과 다를 수 있습니다.');
+ add(root,'p',(r.minimumSampleMet?'초기 표본 조건 충족':'초기 표본 조건 미달')+' · 입력자가 표시한 패턴만 사용합니다. 거래일·공개시각·계획 고정 여부와 예측력은 미검증입니다.');
+ const body=table(root,['패턴','포착 / 하락','오경보 / 비하락','오경보 / 경보','미탐 / 하락','적중 시 최초~마지막 고점까지 평균 관측 수','동률 적중','하락까지 평균 관측 수']);
+ for(const s of r.summaries){
+  row(body,[name({kind:'top',pattern:s.pattern}),fraction(s.tp,s.tp+s.fn),fraction(s.fp,s.fp+s.tn),fraction(s.fp,s.tp+s.fp),fraction(s.fn,s.tp+s.fn),s.tp?fmt(s.meanPeakLeadSessions)+' ~ '+fmt(s.meanLastPeakLeadSessions):'적중 없음',s.tiedHits,fmt(s.meanLeadSessions)]);
+ }
+ const label=add(root,'label','사례를 볼 패턴 '),pick=add(label,'select'),detail=add(root,'section');
+ pick.id='pclPattern';
+ for(const [id,title] of TOP_PATTERNS)pick.add(new Option(title,id));
+ const reasons={'pattern-input-incomplete':'패턴 자료 불충분',overlap:'기간 중복',pending:'관측 대기','baseline-unavailable':'기준가 미확보','missing-observation':'관측 누락'};
+ const missing={missing:'미입력','availability-unknown':'공개시각 불명','after-cutoff':'기준시각 이후'};
+ function render(){
+  detail.replaceChildren();
+  const s=r.summaries.find(x=>x.pattern===pick.value);
+  for(const g of s.groups)add(detail,'p',(g.state?'패턴 있음':'패턴 없음')+' '+g.count+'건 · 평균 수익률 '+pct(g.meanReturnPct)+' · 평균 최대낙폭 '+pct(g.meanMaxDrawdownPct));
+  const t=table(detail,['기준일','판정 또는 제외 사유','최초 고점','마지막 고점','하락 도달','수익률','최대낙폭']);
+  for(const a of r.audit){
+   if(a.status!=='common-included'){
+    const why=a.patterns.filter(x=>x.status!=='included').map(x=>name({kind:'top',pattern:x.pattern})+' '+missing[x.status]);
+    row(t,[a.anchor,[reasons[a.status]??'평가 제외',...why].join(' · '),'—','—','—','—','—']);
+    continue;
+   }
+   const yes=a.patterns.find(x=>x.pattern===pick.value).state;
+   const result=yes?(a.actualDownside?'포착':'오경보'):(a.actualDownside?'미탐':'비하락 일치');
+   row(t,[a.anchor,result,a.preDropPeakDate??'—',a.lastPeakDate??'—',a.firstDownsideDate??'—',pct(a.returnPct),pct(a.maxDrawdownPct)]);
+  }
+ }
+ pick.onchange=render;
+ render();
+}

@@ -32,14 +32,23 @@ export function reviewTopPatternCohort(p,{consent=false,asOf}={}){
  for(const r of outcome.audit){
   const w=windows.get(r.anchor),cut=instant(w.inputAvailableThrough);
   const evidence=patterns.map(pattern=>{const s=signals.get(r.anchor+'|'+pattern);const status=!s||s.state===null?'missing':s.a===null?'availability-unknown':s.t>cut||s.a>cut?'after-cutoff':'included';return {pattern,status,state:status==='included'?s.state:null,id:status==='included'?s.id:null}});
-  const row={anchor:r.anchor,end:r.end,status:r.status,patterns:evidence,actualDownside:null,returnPct:null,maxDrawdownPct:null,firstDownsideDate:null,leadSessions:null,leadCalendarDays:null,preDropPeakDate:null,peakLeadSessions:null};
+  const row={anchor:r.anchor,end:r.end,status:r.status,patterns:evidence,actualDownside:null,returnPct:null,maxDrawdownPct:null,firstDownsideDate:null,leadSessions:null,leadCalendarDays:null,preDropPeakDate:null,peakLeadSessions:null,lastPeakLeadSessions:null,lastPeakDate:null,peakCount:null};
   if(r.status==='paired'){
    if(evidence.some(x=>x.status!=='included'))row.status='pattern-input-incomplete';
    else{
     row.status='common-included';row.actualDownside=r.actual;row.firstDownsideDate=r.firstHitDate;row.leadSessions=r.firstHitSession;
     const base=obs.get(r.anchor).close,closes=[base,...w.sessions.map(d=>obs.get(d).close)];let peak=base,mdd=0;for(const v of closes){peak=Math.max(peak,v);mdd=Math.min(mdd,100*(v/peak-1))}
     row.returnPct=100*(closes.at(-1)/base-1);row.maxDrawdownPct=mdd;
-    if(r.actual){row.leadCalendarDays=(Date.parse(r.firstHitDate)-Date.parse(r.anchor))/86400000;const pre=closes.slice(0,r.firstHitSession);const peakIndex=pre.indexOf(Math.max(...pre));row.preDropPeakDate=peakIndex===0?r.anchor:w.sessions[peakIndex-1];row.peakLeadSessions=peakIndex}
+    if(r.actual){
+     row.leadCalendarDays=(Date.parse(r.firstHitDate)-Date.parse(r.anchor))/86400000;
+     const pre=closes.slice(0,r.firstHitSession),highest=Math.max(...pre);
+     const dates=[r.anchor,...w.sessions];
+     row.peakLeadSessions=pre.indexOf(highest);
+     row.lastPeakLeadSessions=pre.lastIndexOf(highest);
+     row.preDropPeakDate=dates[row.peakLeadSessions];
+     row.lastPeakDate=dates[row.lastPeakLeadSessions];
+     row.peakCount=pre.filter(x=>x===highest).length;
+    }
     common.push(row)
    }
   }
@@ -47,6 +56,6 @@ export function reviewTopPatternCohort(p,{consent=false,asOf}={}){
  }
  const paired=common.map(r=>({actual:r.actualDownside,firstHitSession:r.leadSessions,models:r.patterns.map(s=>({modelId:s.pattern,probability:Number(s.state),warning:s.state}))}));
  const metrics=warningMetrics(patterns.map(id=>({id,version:'declared-pattern'})),paired);
- const summaries=metrics.map(m=>{const yes=common.filter(r=>r.patterns.find(s=>s.pattern===m.modelId).state),no=common.filter(r=>!r.patterns.find(s=>s.pattern===m.modelId).state),hits=yes.filter(r=>r.actualDownside);return {pattern:m.modelId,n:m.n,tp:m.tp,fp:m.fp,tn:m.tn,fn:m.fn,precision:m.precision,recall:m.recall,falsePositiveRate:m.falsePositiveRate,falseDiscoveryRate:m.falseDiscoveryRate,missRate:m.missRate,meanLeadSessions:m.meanLeadSessions,meanLeadCalendarDays:mean(hits.map(r=>r.leadCalendarDays)),meanPeakLeadSessions:mean(hits.map(r=>r.peakLeadSessions)),groups:[yes,no].map((rows,i)=>({state:i===0,count:rows.length,meanReturnPct:mean(rows.map(r=>r.returnPct)),meanMaxDrawdownPct:mean(rows.map(r=>r.maxDrawdownPct))})),counterexamples:[...yes.filter(r=>!r.actualDownside),...no.filter(r=>r.actualDownside)].map(r=>r.anchor)}});
+ const summaries=metrics.map(m=>{const yes=common.filter(r=>r.patterns.find(s=>s.pattern===m.modelId).state),no=common.filter(r=>!r.patterns.find(s=>s.pattern===m.modelId).state),hits=yes.filter(r=>r.actualDownside);return {pattern:m.modelId,n:m.n,tp:m.tp,fp:m.fp,tn:m.tn,fn:m.fn,precision:m.precision,recall:m.recall,falsePositiveRate:m.falsePositiveRate,falseDiscoveryRate:m.falseDiscoveryRate,missRate:m.missRate,meanLeadSessions:m.meanLeadSessions,meanLeadCalendarDays:mean(hits.map(r=>r.leadCalendarDays)),meanPeakLeadSessions:mean(hits.map(r=>r.peakLeadSessions)),meanLastPeakLeadSessions:mean(hits.map(r=>r.lastPeakLeadSessions)),tiedHits:hits.filter(r=>r.peakCount>1).length,groups:[yes,no].map((rows,i)=>({state:i===0,count:rows.length,meanReturnPct:mean(rows.map(r=>r.returnPct)),meanMaxDrawdownPct:mean(rows.map(r=>r.maxDrawdownPct))})),counterexamples:[...yes.filter(r=>!r.actualDownside),...no.filter(r=>r.actualDownside)].map(r=>r.anchor)}});
  return {format:'INVESTLAB_TOP_PATTERN_COHORT_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,ticker:q.ticker,horizonSessions:q.horizon,dropPct:q.dropPct,plannedCount:audit.length,commonCount:common.length,eventCount:common.filter(r=>r.actualDownside).length,minimumSampleMet:common.length>=50&&common.filter(r=>r.actualDownside).length>=10&&common.filter(r=>!r.actualDownside).length>=10&&common.length===audit.length,summaries,audit,peakDefinition:'maximum-declared-close-before-first-anchor-relative-drop',peakIsRetrospectiveProxy:true,patternRecognitionVerified:false,planLockVerified:false,calendarVerified:false,firstAvailableVerified:false,sourceIdentityVerified:false,actualEvaluatedWindows:0,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
 }
