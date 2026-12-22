@@ -1,6 +1,6 @@
 // Local replay of existing Phase 1 index and auxiliary split-adjusted histories.
 import {readFile} from 'node:fs/promises';
-import {discoverPeakRebound,recoveryCaseReview,reviewApproachOutcomes} from '../src/analysis/phase2-peak-rebound.mjs';
+import {reviewFailureTiming,discoverPeakRebound,recoveryCaseReview,reviewApproachOutcomes} from '../src/analysis/phase2-peak-rebound.mjs';
 const data=JSON.parse(await readFile(process.argv[2],'utf8'));
 for(const ticker of ['NDX','SPX','TQQQ']){
  const s=data.series[ticker];
@@ -16,6 +16,6 @@ for(const ticker of ['NDX','SPX','TQQQ']){
    open:byEnd('open'),gaps:byEnd('gap-interrupted'),rebound:cases.filter(c=>c.rebound).length,
    failureCandidates:afterFailure.length,subsequentRecovery:afterFailure.filter(c=>c.recoveryDate).length,
    subsequentLowerLow:afterFailure.filter(c=>c.status==='lower-low').length,controls,
-   approaches:d.approaches.length,...reviewApproachOutcomes(d,s.rows)}));
+   timing:reviewFailureTiming(d,s.rows),approaches:d.approaches.length,...reviewApproachOutcomes(d,s.rows)}));
  }
 }

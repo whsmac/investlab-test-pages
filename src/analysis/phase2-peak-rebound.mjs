@@ -222,3 +222,28 @@ export function reviewApproachOutcomes(discovery,rows){
  });
  return {periods,modelEligible:false,actualAlerts:0,calendarVerified:false};
 }
+
+// Competing outcomes stop at the first terminal observation of this episode.
+// Keep all lower lows in the denominator, including jumps past the candidate.
+export function reviewFailureTiming(discovery,rows){
+ const index=new Map(rows.map((r,i)=>[r.date,i]));
+ const {cases,excluded}=recoveryCaseReview(discovery,rows);
+ const breaks=cases.filter(c=>c.status==='lower-low');
+ const candidates=cases.filter(c=>c.failure).map(c=>{
+  const elapsed=index.get(c.through)-index.get(c.failure);
+  const resolved=c.status==='lower-low'||c.status==='recovered';
+  req(Number.isInteger(elapsed)&&elapsed>=(resolved?1:0),'반등 실패 후보 관측 순서 오류');
+  return {date:c.failure,through:c.through,status:c.status,elapsed,resolved};
+ });
+ const periods=[1,3,5,10,20].map(horizon=>{
+  const counts={horizon,broken:0,recovered:0,neither:0,short:0};
+  for(const c of candidates){
+   if(c.resolved&&c.elapsed<=horizon)counts[c.status==='lower-low'?'broken':'recovered']++;
+   else if(c.elapsed>=horizon)counts.neither++;
+   else counts.short++;
+  }
+  return counts;
+ });
+ return {candidates,periods,excluded,lowerLows:breaks.length,withoutCandidate:breaks.filter(c=>!c.failure).length,
+  modelEligible:false,actualAlerts:0,calendarVerified:false};
+}
