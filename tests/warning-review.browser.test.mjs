@@ -31,7 +31,11 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#scLocalFile').setInputFiles(file(ablation));
  await p.waitForFunction(()=>document.querySelector('#scLocalStatus').textContent.includes('공통 1/1건'));
  assert.match(await p.locator('#scLocalMetrics').textContent(),/Brier 감소 -0.72/);assert.match(await p.locator('#scLocalMetrics').textContent(),/기술적 분석 \(A\)/);assert.match(await p.locator('#scLocalMetrics').textContent(),/거시경제 결합 \(B\)/);assert.match(await p.locator('#scLocalStatus').textContent(),/나스닥100 \(NDX\)/);
- const changes=p.locator("#scDecisionChanges");await changes.locator("summary").click();assert.match(await changes.locator("[data-signal-scope=all]").innerText(),/포착 상실 1.*비급락 표본 없음/s);
+ const changes=p.locator("#scDecisionChanges");await changes.locator(":scope > summary").click();assert.match(await changes.locator("[data-signal-scope=all]").innerText(),/포착 상실 1.*비급락 표본 없음/s);
+ const stateDetail=changes.locator('[data-signal-scope=atIssue] details');
+ await stateDetail.locator('summary').click();
+ assert.match(await stateDetail.locator('[data-signal-state=met]').innerText(),/충족 · 1건 .*포착 상실 1 .*비급락 표본 없음 .*Brier 감소 -0.72/);
+ assert.match(await stateDetail.locator('[data-signal-state=unmet]').innerText(),/미충족 · 0건/);
  const evidenceAudit=p.locator('#scLocalAudit > details');
  assert.equal(await evidenceAudit.count(),1);
  assert.match(await evidenceAudit.textContent(),/발행 입력시점 2024-01-02T22:00:00Z · 자료 마감 2024-01-02T21:00:00Z/);

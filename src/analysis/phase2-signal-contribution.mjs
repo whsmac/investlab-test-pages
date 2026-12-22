@@ -77,7 +77,12 @@ export function signalDecisionChanges(audit){
    recallChange:events?(event.added-event.lost)/events:null,
    falsePositiveRateChange:n>events?(quiet.added-quiet.lost)/(n-events):null};
  }
- return {all:summarize(included),atIssue:summarize(included.filter(x=>x.timing==='at-issue')),
+ const byTiming={};
+ for(const timing of ['at-issue','delayed','simulation']){
+  const rows=included.filter(x=>x.timing===timing);
+  byTiming[timing]={met:summarize(rows.filter(x=>x.state===true)),unmet:summarize(rows.filter(x=>x.state===false))};
+ }
+ return {byTiming,all:summarize(included),atIssue:summarize(included.filter(x=>x.timing==='at-issue')),
   delayed:summarize(included.filter(x=>x.timing==='delayed')),
   simulation:summarize(included.filter(x=>x.timing==='simulation')),
   met:summarize(included.filter(x=>x.state)),unmet:summarize(included.filter(x=>!x.state))};

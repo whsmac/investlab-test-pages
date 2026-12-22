@@ -44,3 +44,21 @@ test('strict recording and simulated periods never mix or reinstate late evidenc
  p[0].plan.mode='historical-simulation';const y=run(p).changes;
  assert.equal(y.simulation.n,1);assert.equal(y.atIssue.n,0);assert.equal(y.atIssue.changedGain,null);
 });
+test('24-22 state by recording time conserves the admitted cohort and its score',()=>{
+ const p=fixture();p[0].issues[0].recordedAt=day(1)+'T22:00:01Z';
+ const r=run(p),groups=r.changes.byTiming,parts=Object.values(groups).flatMap(Object.values);
+ assert.equal(groups.delayed.met.event.added,1);
+ assert.equal(groups['at-issue'].unmet.quietCount,1);
+ assert.equal(groups['at-issue'].met.n,0);
+ assert.equal(groups.delayed.met.falsePositiveRateChange,null);
+ assert.equal(groups['at-issue'].unmet.recallChange,null);
+ assert.equal(parts.reduce((n,x)=>n+x.n,0),r.n);
+ assert.ok(Math.abs(parts.reduce((n,x)=>n+x.n*(x.changedGain+x.unchangedGain),0)/r.n-r.brierImprovement)<1e-12);
+ p[1].evidence.reverse();assert.deepEqual(run(p).changes.byTiming,groups);
+ p[1].evidence[1].availableAt=day(1)+'T21:00:01Z';
+ assert.equal(run(p).changes.byTiming.delayed.met.n,0);
+ p[0].plan.mode='historical-simulation';
+ const sim=run(p).changes.byTiming;
+ assert.equal(sim.simulation.unmet.n,1);assert.equal(sim['at-issue'].unmet.n,0);
+ assert.equal(sim.simulation.met.changedGain,null);
+});
