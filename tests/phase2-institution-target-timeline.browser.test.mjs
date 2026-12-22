@@ -19,6 +19,8 @@ test('B target chart and selected table stay synchronized, period span, observed
  await p.locator('#institutionRevisionErrors').waitFor({state:'visible'});await p.locator('#institutionActualFile').setInputFiles({name:'paired-close.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close\n2023-12-29,115\n2024-06-18,110\n2024-06-19,110\n2024-06-21,110\n2024-06-24,100\n2024-06-27,104\n2024-06-28,105\n')});
  await p.waitForFunction(()=>document.querySelector('[data-revision-pair-summary]')?.textContent.includes('비교 1 / 후보 1건'));
  await p.locator('#institutionRevisionErrors details summary').filter({hasText:/^목표일별 비교 근거 및 제외 사유$/}).click();assert.match(await p.locator('[data-revision-pair-target="2024-06-28"]').innerText(),/목표일 당일\/이후 발표 제외 1건/);assert.match(await p.locator('#institutionRevisionErrors').innerText(),/독립 검증 0건/);
+ assert.match(await p.locator('[data-revision-changes="2024-06-28"]').innerText(),/개선 1회 · 악화 0회 · 동일 0회/);
+ assert.match(await p.locator('#institutionRevisionErrors').innerText(),/최종 발표도 최소 오차/);
  await p.waitForFunction(()=>document.querySelector('[data-direction-pair-summary]')?.textContent.includes('방향 비교 1 / 오차 비교 1 / 전체 후보 1건'));
  await p.locator('#institutionRevisionDirections details summary').click();assert.match(await p.locator('[data-direction-pair-target="2024-06-28"]').innerText(),/기준 2023-12-29 \/ 115 · 관측 하락 · 최초 상승 \(불일치\) · 수정 하락 \(적중\)/);
  const timing=p.locator('[data-drop-threshold="5"]');await p.waitForFunction(()=>document.querySelector('[data-drop-threshold="5"] [data-drop-timing-summary]')?.textContent.includes('하락 이전 1 / 이후 0'));

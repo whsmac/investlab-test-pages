@@ -348,3 +348,24 @@ test('joint revision excludes explicit baseline gaps without changing error elig
  const x=jointCase(115,110,null);
  assert.equal(x.n,0);assert.equal(x.missingDirection,1);assert.deepEqual(x.rows,[]);
 });
+test('revision improvement followed by reversal remains one target and excludes hidden and late steps',()=>{
+ const mid={...a,id:'middle',publishedAt:'2024-02-01T12:00:00Z',value:105};
+ const late={...a,id:'late',publishedAt:'2024-06-28T00:00:00Z',value:105};
+ const summary=o=>summarizeInstitutionRevisionErrors(view([b,late,mid,a],o),{includeTrail:true}).groups[0];
+ const g=summary({}),x=g.rows[0].trailSummary;
+ assert.equal(g.n,1);assert.equal(g.unchanged,1);
+ assert.deepEqual([x.usable,x.improved,x.worsened,x.tied,x.unpaired],[3,1,1,0,0]);
+ assert.equal(x.firstBestAt,mid.publishedAt);
+ assert.ok(Math.abs(x.lastGapPP-500/105)<1e-10);
+ const y=summary({since:b.publishedAt}).rows[0].trailSummary;
+ assert.equal(y.firstBestAt,null);assert.equal(y.lastGapPP,null);assert.equal(y.worsened,0);
+ assert.equal(summary({observations:[]}).rows[0].trailSummary,undefined);
+});
+test('tied errors preserve earliest time and an ambiguous middle interrupts all adjacent comparisons',()=>{
+ const m={...a,id:'middle',publishedAt:'2024-02-01T12:00:00Z',value:105};
+ const read=rows=>summarizeInstitutionRevisionErrors(view(rows),{includeTrail:true}).groups[0].rows[0].trailSummary;
+ const tied=read([b,a]);
+ assert.equal(tied.firstBestAt,a.publishedAt);assert.equal(tied.bestCount,2);assert.equal(tied.tied,1);
+ const x=read([a,m,{...m,id:'other',value:106},b]);
+ assert.deepEqual([x.usable,x.unpaired,x.improved,x.worsened,x.tied],[2,3,0,0,0]);
+});
