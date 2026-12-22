@@ -22,8 +22,15 @@ export function summarizeNotebookClaimTypes(record){
 }
 // Evidence dates are declared by the author. Never infer a market date or official timestamp
 // from another date or imply that the source was verified.
+function evidenceDateGaps(e,market){
+ const utc=s=>s==null?null:new Date(instant(s)).toISOString().slice(0,10);
+ const gap=(a,b)=>a&&b?(Date.parse(b)-Date.parse(a))/86400000:null;
+ const official=e.officialRelease===true?utc(e.publishedAt):null,available=utc(e.availableAt);
+ return {economicToMarket:gap(e.economicTurningDate,market),economicToOfficial:gap(e.economicTurningDate,official),
+  marketToOfficial:gap(market,official),marketToAvailable:gap(market,available),officialToAvailable:gap(official,available)};
+}
 export function notebookEventDates(record){
- return {marketEventDate:record.event.date,items:record.evidence.filter(e=>Object.hasOwn(e,'economicTurningDate')||e.officialRelease===true).map(e=>({evidenceId:e.id,economicTurningDate:e.economicTurningDate??null,declaredPublishedAt:e.publishedAt,declaredOfficialReleaseAt:e.officialRelease===true?e.publishedAt:null,availableAt:e.availableAt,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion})),economicTurningVerified:false,officialReleaseVerified:false,calendarVerified:false,modelEligible:false};
+ return {marketEventDate:record.event.date,items:record.evidence.filter(e=>Object.hasOwn(e,'economicTurningDate')||e.officialRelease===true).map(e=>({evidenceId:e.id,gaps:evidenceDateGaps(e,record.event.date),economicTurningDate:e.economicTurningDate??null,declaredPublishedAt:e.publishedAt,declaredOfficialReleaseAt:e.officialRelease===true?e.publishedAt:null,availableAt:e.availableAt,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion})),economicTurningVerified:false,officialReleaseVerified:false,calendarVerified:false,modelEligible:false};
 }
 const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));

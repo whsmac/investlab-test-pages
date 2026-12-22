@@ -515,3 +515,10 @@ test('24-30 compare full declared paths separately from targets and block partia
  b.links=[];
  assert.equal(read(),null);
 });
+
+test('declared timing gaps use UTC calendar days across leap day without inferring official status',()=>{
+ const a={...ev('a'),economicTurningDate:'2024-02-28',officialRelease:true,publishedAt:'2024-03-01T01:00:00+09:00',availableAt:'2024-03-01T12:00:00Z'};
+ const {items}=notebookEventDates({event:{date:'2024-03-01'},evidence:[a,{...ev('b'),economicTurningDate:'2023-12-01'}]});
+ assert.deepEqual(items[0].gaps,{economicToMarket:2,economicToOfficial:1,marketToOfficial:-1,marketToAvailable:0,officialToAvailable:1});
+ assert.equal(items[1].gaps.marketToAvailable,null);assert.equal(items[1].gaps.marketToOfficial,null);
+});

@@ -30,7 +30,7 @@ export function eventRiskStudy(raw,{consent=false,eventDate,asOf}={}){
  req(day(eventDate)&&eventDate>RESEARCH_START&&parseResearchInstant(asOf)!==null&&Date.parse(eventDate+'T00:00:00Z')<=parseResearchInstant(asOf),'2000년 이후 사건 이전 연구범위 또는 조회시각 오류');
  const p=readEventRiskPacket(raw,{consent});
  const scope=eventRiskCheckpointScope(eventDate);
- const t=buildRiskTimeline(p.records,{bindings:p.bindings,checkpoints:scope.filter(c=>c.inScope).map(({label,asOf})=>({label,asOf}))});
+ const t=buildRiskTimeline(p.records,{includeHistory:true,bindings:p.bindings,checkpoints:scope.filter(c=>c.inScope).map(({label,asOf})=>({label,asOf}))});
  const firstChange=new Map();
  // Compare only adjacent eligible checkpoints; the first checkpoint is not a new release.
  for(const [index,s] of t.snapshots.entries()){
