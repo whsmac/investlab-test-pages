@@ -169,3 +169,42 @@ test('a previously seen publication cannot become new after an older record',()=
  const g=institution([releaseRow(5,5),releaseRow(6,1),releaseRow(8,5,'growth','one','mixed',8)]);
  assert.deepEqual([g.eligible,g.excluded],[0,2]);
 });
+
+import {regimeCaseContext} from '../src/analysis/phase2-regime-checkpoints.mjs';
+function linkedFixture(){
+ const history=view([row(5,10),row(10,20)]);
+ const rows=Array.from({length:180},(_,i)=>({date:new Date(Date.UTC(2024,0,10)+86400000*(i-160)).toISOString().slice(0,10),close:100+i}));
+ const prices={ticker:'NDX',baseDate:'2024-01-29',rows};
+ const packet={ticker:'NDX',comparisonDate:prices.baseDate,anchors:[60,150,160,161].map(i=>({date:rows[i].date})),risk:{bindings:[],records:[]}};
+ return {history,prices,packet};
+}
+test('selected prior patterns omit later anchors, overlapping paths and same-day prices',()=>{
+ const {history,prices,packet}=linkedFixture();
+ const r=regimeCaseContext(history,prices,packet);
+ assert.equal(r.domains.length,16);assert.equal(r.cases.length,2);
+ assert.deepEqual(r.cases[0].paths.map(p=>p.steps),[19,59]);
+ assert.ok(r.cases[1].paths.every(p=>p.status==='overlap'&&p.gap===undefined));
+ prices.rows.slice(160).forEach(x=>x.close=null);
+ assert.deepEqual(regimeCaseContext(history,prices,packet),r);
+ prices.rows[159].close=null;
+ assert.ok(regimeCaseContext(history,prices,packet).cases[0].paths.every(p=>p.status==='missing'));
+});
+test('case input must match price context, date, ticker and selected judgment cutoff',()=>{
+ const {history,prices,packet}=linkedFixture();
+ for(const p of [null,{...packet,ticker:'SPX'},{...packet,comparisonDate:'2024-01-11'}])
+  assert.equal(regimeCaseContext(history,prices,p),null);
+ packet.comparisonDate=prices.baseDate='2024-01-09';
+ assert.equal(regimeCaseContext(history,prices,packet),null);
+});
+test('risk reconstruction uses exact declared time, excludes later revisions and hides stale inputs',()=>{
+ const {history,prices,packet}=linkedFixture();
+ const binding={seriesId:'I10',sourceId:'fixture',unit:'points',maxAgeDays:10};
+ packet.risk.bindings=[binding];
+ packet.risk.records=[1,4,10,11].map((d,i)=>({seriesId:'I10',sourceId:'fixture',observationDate:date(Math.min(d,10)).slice(0,10),publishedAt:date(d),availableAt:date(d),value:[10,11,8,99][i],versionId:'v'+d,firstAvailableVerified:true,evidenceRef:'test'}));
+ const read=()=>regimeCaseContext(history,prices,packet).domains.flatMap(d=>d.indicators);
+ const [x]=read();assert.deepEqual([x.previous,x.direction,x.value],['increasing','decreasing',8]);
+ packet.risk.records[2].availableAt='2024-01-10T12:00:01Z';
+ assert.equal(read()[0].value,11);
+ binding.maxAgeDays=3;
+ assert.equal(read().length,0);
+});

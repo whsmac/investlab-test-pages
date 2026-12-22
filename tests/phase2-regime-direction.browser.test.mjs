@@ -35,7 +35,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  assert.match(await basisAt.innerText(),/변화 속도 2점/);
  assert.doesNotMatch(await basisAt.textContent(),/2024-01-16|둔화/);
  assert.equal(await basisAt.locator('[data-check-ground]').count(),8);
- await outcomeAt.locator('summary').click();
+ await outcomeAt.locator(':scope > summary').click();
  assert.match(await outcomeAt.innerText(),/후보 변경/);
  await checkpoint.selectOption('2');
  assert.equal(await outcomeAt.evaluate(el=>el.open),false);
@@ -92,7 +92,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgCheckpoints > summary').click();
  await checkpoint.selectOption('0');
  assert.doesNotMatch(await basisAt.textContent(),/2024-01-09|25%/);
- await outcomeAt.locator('summary').click();
+ await outcomeAt.locator(':scope > summary').click();
  assert.match(await outcomeAt.locator('[data-check-market]').innerText(),/2024-01-07 80 → 2024-01-08 100 · 관측점 수익률 25%/);
  await page.locator('#rgAfterGroups > summary').click();
  const group5=page.locator('#rgAfterGroups [data-outcome-horizon="5"]');
@@ -137,7 +137,13 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  const study={format:'INVESTLAB_CASE_COMPARE_LOCAL_V1',ticker:'NDX',comparisonDate:'2024-01-31',horizon:5,thresholdPct:10,anchors:[{id:'drop',date:'2024-01-06'},{id:'control',date:'2024-01-23'}],rules:[{indicatorId:'I10',direction:'increasing'}],risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[],records:[]}};
  const caseUpload=v=>page.locator('#lhCaseFile').setInputFiles({name:'synthetic-case.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(v))});
  await caseUpload(study);const drop=page.locator('[data-long-case-id="drop"]');await drop.waitFor({state:'visible'});assert.match(await drop.innerText(),/하락 기준 충족 · 방향 일치율 미확인/);assert.match(await page.locator('[data-long-case-id="control"]').innerText(),/대조/);
+ await page.locator('#rgCheckpoints > summary').click();
+ await page.locator('#rgCheckpointOutcome > summary').click();
+ await page.locator('#rgCaseLink > summary').click();
+ const domains=page.locator('#rgCaseLink [data-regime-domain]');await domains.first().waitFor();assert.equal(await domains.count(),16);
+ const linkText=await page.locator('#rgCaseLink').innerText();assert.match(linkText,/2024-01-06 이전/);assert.doesNotMatch(linkText,/2024-01-23/);
  await caseUpload({...study,comparisonDate:'2024-01-30'});await page.waitForFunction(()=>document.querySelector('#lhCaseStatus').textContent.includes('비교 보류'));assert.equal(await drop.count(),0);
+ assert.equal(await domains.count(),0);
  await caseUpload(study);await drop.waitFor({state:'visible'});await page.locator('#lhConsent').uncheck();assert.equal(await post.count(),0);assert.equal(await page.locator('#rgAfterGroups').count(),0);assert.equal(await drop.count(),0);assert.equal(await marketCompare.getAttribute('data-regime-market-status'),'price-source-missing');assert.equal(await evalPanel.isVisible(),false);assert.equal(await marketCompare.locator('[data-regime-market-price]').count(),0);await page.locator('#rgClear').click();assert.equal(await marketCompare.count(),0);assert.equal(await page.locator('#lhCaseFile').isDisabled(),true);
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await c.close();}}
