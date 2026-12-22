@@ -137,6 +137,30 @@ function mountFollowUp(root,current,review,next,labels,valid){
     add(node,'p','이전 '+labels[c.before]+' · '+(c.priorEvidence??'근거 미입력'));
     add(node,'p','다음 '+labels[c.after]+' · '+(c.nextEvidence??'근거 미입력'));
    }
+   if(x.executions.length){
+    const summary=add(out,'details');summary.id='qpExecutionCompare';
+    const count=x.executions.filter(v=>v.comparable).length;
+    add(summary,'summary','종목별 실행 비교 · 비교 가능 '+count+' / '+x.executions.length+'종목');
+    add(summary,'p','수량은 추가매수 기준입니다. 차이는 실행 입력에서 계획을 뺀 값입니다. 미입력 단계와 계획에 없는 종목은 0으로 계산하지 않습니다.');
+    for(const v of x.executions){
+     add(summary,'h4',v.instrument);
+     for(const [name,s] of [['이전',v.before],['다음',v.after]]){
+      if(!s){add(summary,'p',name+' · 매수 계획 없음');continue;}
+      add(summary,'p',name+' 목표 '+number(s.planned)+' · 배정 '+number(s.allocated)+'원');
+      if(s.missing){
+       add(summary,'p','미입력 '+s.missing+'단계 · 최종 합계 보류');
+       if(s.excessQuantity||s.excessSpend)add(summary,'p','입력분만으로 확인한 최소 초과 · 수량 '+number(s.excessQuantity)+' · 지출 '+number(s.excessSpend)+'원');
+      }else{
+       add(summary,'p','실행 입력 '+number(s.quantity)+' · 지출 '+number(s.spent)+'원');
+       add(summary,'p','계획 대비 수량 '+number(s.quantityGap)+' · 지출 '+number(s.spendingGap)+'원');
+      }
+     }
+     if(v.comparable){
+      add(summary,'p','다음 − 이전 · 매수 수량 '+number(v.quantityChange)+' · 지출 '+number(v.spendingChange)+'원');
+      add(summary,'p','계획 대비 차이의 변화 · 수량 '+number(v.quantityGapChange)+' · 지출 '+number(v.spendingGapChange)+'원');
+     }
+    }
+   }
    const gap=n=>n===null?'미확인':number(n)+'%p';
    add(out,'p','다음 기간 − 이전 기간 · 선언 수익률 차이 '+gap(x.returnGap)+' · 낙폭 완화 '+gap(x.drawdownRelief));
    add(out,'p','다음 기간 자체 기준 · 수익 목표 '+(x.laterGoal===null?'미확인':x.laterGoal?'충족':'미충족')+

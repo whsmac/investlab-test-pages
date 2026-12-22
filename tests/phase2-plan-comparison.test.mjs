@@ -148,3 +148,26 @@ test('both identities and publication boundaries are mandatory',()=>{
  assert.throws(()=>comparePeriodReviews(p,r,{...next,recordedAt:r.reviewedAt},later,opts));
  assert.throws(()=>comparePeriodReviews(p,r,next,later,{...opts,consent:false}));
 });
+
+test('22-30 execution changes distinguish an explicit zero from a missing stage or removed instrument',()=>{
+ const n={...next,steps:[{...p.steps[0],date:'2024-04-10'}]};
+ const end={...later,executions:[{quantity:0,spentKrw:0}]};
+ const first={...r,executions:[{quantity:6,spentKrw:750},null]};
+ const pending=comparePeriodReviews(p,first,n,end,opts).executions[0];
+ assert.equal(pending.before.excessSpend,50);assert.equal(pending.before.excessQuantity,1);
+ assert.equal(pending.before.spent,null);assert.equal(pending.after.spent,0);
+ assert.equal(pending.spendingChange,null);
+ const completed={...first,executions:[first.executions[0],end.executions[0]]};
+ const x=comparePeriodReviews(p,completed,n,end,opts).executions[0];
+ assert.deepEqual([x.quantityChange,x.spendingChange,x.quantityGapChange,x.spendingGapChange],[-6,-750,-3,-350]);
+ const removed=comparePeriodReviews(p,completed,next,later,opts).executions[0];
+ assert.equal(removed.after,null);assert.equal(removed.quantityChange,null);
+});
+test('22-30 one incomplete instrument does not suppress a separate complete execution pair',()=>{
+ const a={...p,steps:[p.steps[0],{...p.steps[1],instrument:'B'}]};
+ const b={...next,steps:[{...p.steps[0],instrument:'B',date:'2024-04-11'},{...p.steps[1],date:'2024-05-11'}]};
+ const end={...later,executions:[null,{quantity:3,spentKrw:310}]};
+ const [x,y]=comparePeriodReviews(a,r,b,end,opts).executions;
+ assert.equal(x.instrument,'DEMO');assert.equal(x.quantityChange,2);assert.equal(x.spendingChange,160);
+ assert.equal(y.instrument,'B');assert.equal(y.comparable,false);
+});

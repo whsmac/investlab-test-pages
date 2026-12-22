@@ -40,8 +40,10 @@ const r={format:REVIEW_FORMAT,planId:plan.id,planVersion:1,reviewedAt:'2024-04-0
  await load('qpFollowFile',second);
  await check('qpFollowResult','충족 여부 반전');
  assert.match(await el('qpFollowResult').innerText(),/미확인 후 판정 입력.*조건 변경으로 직접 비교 제외.*수익률 차이 -6%p.*낙폭 완화 2%p/s);
+ await el('qpExecutionCompare').locator('summary').click();
+ assert.match(await el('qpExecutionCompare').innerText(),/비교 가능 0 . 1종목.*미입력 1단계.*다음 · 매수 계획 없음/s);
  await load('qpFollowFile',{...second,planVersion:4});
- await check('qpFollowResult','비교 보류');
+ await check('qpFollowResult','비교 보류');assert.equal(await el('qpExecutionCompare').count(),0);
  assert.doesNotMatch(await el('qpFollowResult').innerText(),/declared source/);
  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+4?[]:[...document.querySelectorAll('body *')].filter(x=>x.getBoundingClientRect().right>innerWidth+4).slice(0,8).map(x=>[x.tagName,x.id,x.className,x.parentElement.id,Math.ceil(x.getBoundingClientRect().right)]));
  assert.deepEqual(overflow,[],JSON.stringify(overflow));

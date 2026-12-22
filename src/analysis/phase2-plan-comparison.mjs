@@ -65,7 +65,10 @@ function priorFit(review,previous,next){
 }
 
 export function compareNextPlan(current,review,next,options){
- const a=reviewQuarterPlan(current,review,options),b=validateQuarterPlan(next,options);
+ return compareValidatedPeriods(reviewQuarterPlan(current,review,options),validateQuarterPlan(next,options));
+}
+function compareValidatedPeriods(a,b){
+ const current=a.plan,review=a.review,next=b.plan;
  if(next.start!==a.period.next||next.months!==current.months||next.ticker!==current.ticker)
   throw Error('같은 지수와 주기의 바로 다음 기간만 비교할 수 있습니다.');
  if(current.id===next.id&&next.version<=current.version)
@@ -109,9 +112,10 @@ function revisionSchedule(left,right){
 // Two separately validated end reports. Only unchanged wording can be
 // compared directly. Neither report is an input to the simulated strategy.
 export function comparePeriodReviews(current,review,next,nextReview,options){
- const pair=compareNextPlan(current,review,next,options);
- if(!pair.reviewedEarlier)throw Error('이전 검토가 다음 계획 작성보다 앞서야 합니다.');
+ const earlier=reviewQuarterPlan(current,review,options);
  const later=reviewQuarterPlan(next,nextReview,options);
+ const pair=compareValidatedPeriods(earlier,later);
+ if(!pair.reviewedEarlier)throw Error('이전 검토가 다음 계획 작성보다 앞서야 합니다.');
  const conditions=pair.conditions.map(c=>{
   const after=later.review.conditions[c.key];
   const transition=c.changed?'reworded':
@@ -121,7 +125,26 @@ export function comparePeriodReviews(current,review,next,nextReview,options){
    priorEvidence:c.evidence,nextEvidence:after.evidence};
  });
  const difference=(a,b)=>a===null||b===null?null:b-a;
- return {conditions,reviewedAt:later.review.reviewedAt,
+ // Compare only within one instrument. A missing plan is not a zero fill.
+ const snapshot=(summary,instrument)=>{
+  const t=summary.targets.find(x=>x.instrument===instrument);
+  if(!t)return null;
+  const b=summary.byInstrument.find(x=>x.instrument===instrument);
+  return {planned:t.plannedQuantity,allocated:b.allocatedKrw,missing:t.unknownCount,
+   quantity:t.totalQuantity,spent:t.unknownCount?null:b.knownKrw,
+   quantityGap:t.quantityDifference,spendingGap:b.differenceKrw,
+   excessQuantity:Math.max(0,t.knownQuantity-t.plannedQuantity),excessSpend:b.minimumExcessKrw};
+ };
+ const executions=pair.targets.map(({instrument})=>{
+  const before=snapshot(earlier.executionSummary,instrument),after=snapshot(later.executionSummary,instrument);
+  const comparable=!!before&&!!after&&!before.missing&&!after.missing;
+  return {instrument,before,after,comparable,
+   quantityChange:comparable?after.quantity-before.quantity:null,
+   spendingChange:comparable?after.spent-before.spent:null,
+   quantityGapChange:comparable?after.quantityGap-before.quantityGap:null,
+   spendingGapChange:comparable?after.spendingGap-before.spendingGap:null};
+ });
+ return {executions,conditions,reviewedAt:later.review.reviewedAt,
   returnGap:difference(review.returnPct,nextReview.returnPct),
   drawdownRelief:difference(review.maxDrawdownPct,nextReview.maxDrawdownPct),
   laterGoal:later.goalMet,laterBreach:later.lossLimitExceeded};
