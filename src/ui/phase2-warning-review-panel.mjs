@@ -3,6 +3,7 @@ import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from '.
 import {reviewSignalContribution} from '../analysis/phase2-signal-contribution.mjs';
 import {reviewWarningDecisionUtility} from '../analysis/phase2-warning-decision-utility.mjs';
 import {reviewLocalWarningRegimes} from '../analysis/phase2-warning-regime.mjs';
+import {reviewSignalHoldoutContribution} from '../analysis/phase2-signal-holdout-contribution.mjs';
 const $=id=>document.getElementById(id);
 let epoch=0,warningPacket=null,warningAsOf=null,signalEpoch=0;
 const line=(r,tag,s)=>{const x=document.createElement(tag);x.textContent=s;r.append(x);return x;};
@@ -36,12 +37,20 @@ function showTiming(root,r){
 function clear(){++epoch;warningPacket=null;warningAsOf=null;clearContribution();clearUtility(true);$('wrFile').value='';$('wrStatus').textContent='로컬 검토자료 미연결 · 실제 평가 0건';$('wrMetrics').replaceChildren();$('wrAudit').replaceChildren();$('rgStatus').textContent='급락 검토 JSON 미연결 · 실제 평가 0건';$('rgSegments').replaceChildren();$('rgAudit').replaceChildren();}
 $('wrConsent').onchange=()=>{clear();$('wrFile').disabled=!$('wrConsent').checked;};
 $('wrClear').onclick=()=>{$('wrConsent').checked=false;$('wrFile').disabled=true;clear();};
+const fileHelp=document.createElement('p');
+fileHelp.textContent='기존 위험 예측 파일 또는 개발·검증 기간을 분리한 예측·경보 통합 JSON을 선택하세요. 통합 파일은 별도 지표 파일이 필요 없습니다.';
+$('wrFile').closest('label').after(fileHelp);
 $('wrFile').onchange=async()=>{
  const f=$('wrFile').files[0];clear();const token=epoch;
  try{
   if(!f||f.size>8000000||!$('wrConsent').checked)throw Error('파일 및 이용조건 확인');
   const p=JSON.parse(await f.text());if(token!==epoch||!$('wrConsent').checked)return;
-  const asOf=new Date().toISOString(),regimes=reviewLocalWarningRegimes(p,{consent:true,asOf}),r=regimes.base;
+  const asOf=new Date().toISOString();
+  if(p?.format==='INVESTLAB_SIGNAL_HOLDOUT_LOCAL_V1'){
+   renderHoldout(reviewSignalHoldoutContribution(p,{consent:true,asOf}),p.design);
+   return;
+  }
+  const regimes=reviewLocalWarningRegimes(p,{consent:true,asOf}),r=regimes.base;
   warningPacket=p;warningAsOf=asOf;$('scLocalFile').disabled=false;clearUtility(false);
   $('wrStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · '+researchObservationPeriod(r.horizon)+' 내 기준 종가 대비 -'+r.dropPct+'% · 후보 경보 기준 '+pct(r.decisionThreshold)+' · 공통 '+r.pairedCount+'/'+r.plannedCount+'건 (급락 '+r.eventCount+' / 미충족 '+r.nonEventCount+') · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족')+' · 실제 평가 0건';
   showTiming($('wrMetrics'),r);
@@ -225,8 +234,8 @@ function mountPeriods(root,base,asOf,token){
  };
 }
 
-function renderSignalChanges(root,r){
- const box=line(root,'details','');box.id='scDecisionChanges';
+function renderSignalChanges(root,r,id="scDecisionChanges"){
+ const box=line(root,'details','');box.id=id;
  line(box,'summary','추가 지표로 달라진 급락 포착과 오경보');
  line(box,'p','동일 기간에 같은 경보 기준을 적용했습니다. 지표 조건별 집계와 기록 시점별 집계는 서로 겹칩니다. 실제 발행과 인과관계는 미검증입니다.');
  const scopes=r.mode==='historical-simulation'?[['simulation','과거 모의']]:
@@ -240,4 +249,31 @@ function renderSignalChanges(root,r){
   line(s,'p',x.quietCount?'비급락 '+x.quietCount+'건 · 새 오경보 '+b.added+' · 해소 '+b.lost+' · 양쪽 오경보 '+b.both+' · 양쪽 미경보 '+b.neither:'비급락 표본 없음');
   line(s,'p','Brier 감소 기여 · 경보 판단 변경 '+num(x.changedGain)+' · 판단 유지 '+num(x.unchangedGain)+' (각각 이 묶음 전체 건수 기준)');
  }
+}
+
+function renderHoldout(r,design){
+ const root=$('wrMetrics');
+ const pp=x=>x===null?'미확인':num(x*100)+'%p';
+ $('wrStatus').textContent=researchIndexLabel(r.ticker)+' · '+r.signalId+' · '+(r.classification==='synthetic'?'합성 자료':'사용자 자료 (미검증)')+' · '+(r.mode==='historical-simulation'?'과거 모의':'발행 입력자료')+' · 실제 평가 0건';
+ line(root,'p','설계 고정 입력시각 '+design.lockedAt+' · 고정 시각과 최초 가용성은 독립 검증 전입니다. 개발과 검증 기간의 결과는 합산하지 않습니다.');
+ line(root,'p','예측과 경보가 모두 연결된 기간만 비교합니다. 평균 절대오차와 Brier는 감소가 개선이며, 오경보율은 증가하면 악화입니다.');
+ for(const s of r.summaries){
+  const area=line(root,'section','');area.dataset.signalSplit=s.split;
+  line(area,'h4',(s.split==='development'?'개발 기간':'별도 검증 기간')+' · '+design[s.split+'From']+' ~ '+design[s.split+'To']);
+  line(area,'p','공통 '+s.n+'/'+s.planned+'건 · 급락 '+s.eventCount+' · 비급락 '+s.nonEventCount+' · '+(s.declaredMinimumMet?'입력 최소 조건 충족':'표본 부족 또는 누락'));
+  if(!s.n)continue;
+  for(const [i,m] of s.forecasts.entries()){
+   line(area,'p',(i?'추가 후 ':'추가 전 ')+researchModelLabel(m.modelId)+' · 평균 절대오차 '+num(m.maePctPoints)+'%p · 방향 일치 '+pct(m.directionRate)+' · Brier '+num(s.warning[i].brier));
+  }
+  line(area,'p','평균 절대오차 감소 '+num(s.maeImprovement)+'%p · 방향 일치율 변화 '+pp(s.directionRateImprovement)+' · Brier 감소 '+num(s.brierImprovement));
+  line(area,'p','포착률 변화 '+pp(s.recallChange)+' · 오경보율 변화 '+pp(s.falsePositiveRateChange));
+  renderSignalChanges(area,{mode:r.mode,changes:s.changes},'scChanges-'+s.split);
+ }
+ const reasons={...status,'outside-or-crosses-split':'기간 밖 또는 경계 통과','issue-not-after-lock':'설계 고정 이전 발행',
+  'missing-or-duplicate-forecast':'예측 누락 또는 중복','forecast-link-mismatch':'예측과 경보 연결 불일치',
+  'observation-link-mismatch':'관측 자료 불일치','training-after-cutoff':'학습자료 마감 초과','evidence-missing':'지표 증거 누락','evidence-after-cutoff':'지표 사후 확보','input-link-mismatch':'입력 해시 불일치'};
+ const excluded=r.audit.filter(x=>x.status!=='included');
+ const detail=line($('wrAudit'),'details','');
+ line(detail,'summary','공통 비교 제외 '+excluded.length+'건');
+ for(const x of excluded)line(detail,'p',x.anchor+' ~ '+x.end+' · '+(reasons[x.status]??x.status));
 }
