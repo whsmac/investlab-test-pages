@@ -116,6 +116,9 @@ test('827 explicit pattern episode history is preserved on date change, private 
  await set(1500,1536);await open();await p.locator('#freezePattern').click();assert.equal(await p.locator('#saveEpisodeReview').isDisabled(),true);await p.locator('#reviewFrozenPath').click();assert.equal(await p.locator('#saveEpisodeReview').isDisabled(),true);
  await set(1502,1538);await open();await p.locator('#reviewFrozenPath').click();await p.locator('#saveEpisodeReview').click();await p.locator('#saveEpisodeReview').click();assert.equal(await p.locator('#savedEpisodeRows tr').count(),1);assert.match(await p.locator('#savedEpisodeRows').innerText(),/기준일 종료/);
  await set(1504,1540);await open();assert.equal(await p.locator('#saveEpisodeReview').isDisabled(),true);assert.equal(await p.locator('#savedEpisodeRows tr').count(),1);await p.locator('#reviewFrozenPath').click();await p.locator('#saveEpisodeReview').click();assert.equal(await p.locator('#savedEpisodeRows tr').count(),2);assert.match(await p.locator('#savedEpisodeRows tr').last().innerText(),/반대 방향 이탈.*범위 복귀 관측/);
+ const resolution=p.locator('#episodeResolution');
+ await resolution.locator('summary').click();
+ assert.match(await resolution.innerText(),/하단 시작 1건 .*지속 1일.*1회 후 · 복귀 0 · 반대편 전환 0 · 계속 이탈 1 · 미확인 0.*3회 후 · 복귀 0 · 반대편 전환 1.*상단 시작 1건 .*직접 전환 1건.*1회 후 · 복귀 1/s);
  await p.locator('#episodeContext > summary').click();
  await p.locator('#episodeContextConsent').check();
  const packet={format:'INVESTLAB_PATTERN_CONTEXT_LOCAL_V1',ticker:'NDX',institution:{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[]},availability:[],risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[],records:[]}};
@@ -141,7 +144,7 @@ test('827 explicit pattern episode history is preserved on date change, private 
  await p.locator('#episodeContextConsent').uncheck();
  assert.equal(await timeline.count(),0);
  const pending=p.waitForEvent('download');await p.locator('#exportPatternArchive').click();const archive=JSON.parse(await readFile(await (await pending).path(),'utf8'));assert.equal(archive.format,'INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V2');assert.equal(archive.episodeHistory.length,2);assert.equal(archive.modelEligible,false);
- await p.locator('#clearPattern').click();assert.equal(await p.locator('#savedEpisodeRows tr').count(),0);await p.locator('#patternSnapshotFile').setInputFiles({name:'private-synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(archive))});await p.waitForFunction(()=>document.querySelectorAll('#savedEpisodeRows tr').length===2);assert.equal(await p.locator('#saveEpisodeReview').isDisabled(),true);assert.equal(await p.locator('#savedEpisodeRows tr').first().getAttribute('data-saved-as-of'),rows[1538].date);assert.equal(await p.locator('#savedEpisodeRows tr').last().getAttribute('data-saved-as-of'),rows[1540].date);assert.deepEqual(errors,[]);
+ await p.locator('#clearPattern').click();assert.equal(await resolution.count(),0);assert.equal(await p.locator('#savedEpisodeRows tr').count(),0);await p.locator('#patternSnapshotFile').setInputFiles({name:'private-synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(archive))});await p.waitForFunction(()=>document.querySelectorAll('#savedEpisodeRows tr').length===2);assert.equal(await p.locator('#saveEpisodeReview').isDisabled(),true);assert.equal(await p.locator('#savedEpisodeRows tr').first().getAttribute('data-saved-as-of'),rows[1538].date);assert.equal(await p.locator('#savedEpisodeRows tr').last().getAttribute('data-saved-as-of'),rows[1540].date);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await b.close();}
 });
 
