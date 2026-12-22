@@ -52,6 +52,8 @@ for(const width of [320,1280])test('1000 shock case and prior checkpoints '+widt
   await timing.evaluate(el=>{for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});
   assert.match(await timing.locator('[data-shock-timing="a"]').innerText(),/기간 내 미도달/);
   assert.match(await timing.locator('[data-shock-timing="b"]').innerText(),/후속 기간 부족/);
+  assert.match(await timing.locator('[data-shock-exposure="a"]').innerText(),/하락 기준 해당 0회.*재진입 0회/);
+  assert.equal(await timing.locator('[data-shock-exposure="b"]').count(),0);
   assert.equal(await timing.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
   const release=page.locator('#lhReleaseTiming');
   await release.locator(':scope > summary').click();

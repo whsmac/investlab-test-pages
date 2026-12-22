@@ -40,6 +40,15 @@ export function replayShockPaths(history,cases,cutoff=history.asOf){
    return {...row,paths:{NDX,SPX},timing};
   });
   const matched=rows.filter(x=>x.paths);
+  // Earliest complete paired window wins, including a shared endpoint.
+  let through='';
+  const disjoint=[];
+  for(const x of [...matched].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id))){
+   if(x.timing.some(t=>[t.NDX,t.SPX].some(v=>v.status!=='complete')))continue;
+   const {from,to}=x.timing[0].NDX;
+   if(from<=through)continue;
+   through=to;disjoint.push(x);
+  }
   const counts=[5,10,15,20].map((threshold,i)=>{
    const phases={};
    for(const part of ['before','after']){
@@ -56,9 +65,16 @@ export function replayShockPaths(history,cases,cutoff=history.asOf){
     for(const x of matched)groups[x.timing[i][ticker].phase??'unavailable']++;
     timing[ticker]=groups;
    }
-   return {threshold,...phases,timing};
+   const exposure={};
+   for(const ticker of ['NDX','SPX']){
+    const items=disjoint.map(x=>x.timing[i][ticker].exposure);
+    exposure[ticker]={cases:items.length,reached:items.filter(x=>x.observations>0).length,
+     reentered:items.filter(x=>x.reentries>0).length,open:items.filter(x=>x.open).length,
+     longest:items.length?Math.max(...items.map(x=>x.longest)):null};
+   }
+   return {threshold,...phases,timing,exposure};
   });
-  return {horizon,matched:matched.length,rows,counts};
+  return {horizon,matched:matched.length,disjointIds:disjoint.map(x=>x.id),rows,counts};
  });
  return {periods,calendarVerified:false,finalDdayVerified:false,preEventEvidenceEligible:false,
   causalAttribution:false,actualAlertEvaluations:0,modelEligible:false};
