@@ -56,7 +56,9 @@ test('344 event risk-domain detail for selected structural case',async()=>{
  assert.match(await page.locator('[data-checkpoint-pair="I10"]').textContent(),/D-7 → D-1 · 5 → 7 · 차이 2/);
  assert.match(await page.locator('#erCohorts summary').textContent(),/신규 관측 2개.*공표시각 일치 0묶음.*가용시각 일치 0묶음/);
  assert.match(await page.locator('[data-first-risk-change="I10"]').innerText(),/D-30.*상승/);
+ assert.match(await page.locator('[data-direction-pairs="D-1"]').textContent(),/비교 가능 1개.*상승 → 상승 · 새 관측/s);
  await heat.locator('button[data-checkpoint="D-90"]').click();
+ assert.equal(await page.locator('[data-direction-pairs]').count(),0);
  assert.equal(await page.locator('[data-first-risk-change]').count(),0);
  assert.equal(await page.locator('[data-checkpoint-pair]').count(),0);
  assert.match(await page.locator('#erDetail').textContent(),/첫 기준시점/);
