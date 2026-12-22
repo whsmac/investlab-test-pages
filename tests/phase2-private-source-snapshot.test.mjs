@@ -195,3 +195,20 @@ test('TFF agreement totals match eligible pairs even with a gap',()=>{
   assert.equal(Object.values(r.agreement.weekly[root]).reduce((a,b)=>a+b,0),r.weekly.opposite);
  }
 });
+test('TFF compares rates per day, not total moves across unequal spans',()=>{
+ const rows=[...paired('2026-12-14',10,60),...paired('2026-12-16',12,56),...paired('2026-12-21',17,51)];
+ const r=runs(tffDoc(rows),windowTff);
+ assert.equal(r.pace.semiweekly.ES.steady,1);
+ assert.equal(r.pace.semiweekly.NQ.slower,1);
+ assert.doesNotThrow(()=>JSON.stringify(r));
+});
+test('TFF faster falls and rises are distinct from reversals and flat intervals',()=>{
+ const rows=[...startTff,...midTff,...paired('2026-11-17',16,4),...paired('2026-11-24',16,6)];
+ const r=runs(tffDoc(rows),windowTff);
+ assert.deepEqual(r.pace.weekly.ES,{faster:1,slower:0,steady:0,reversal:0,includesFlat:1});
+ assert.deepEqual(r.pace.weekly.NQ,{faster:1,slower:0,steady:0,reversal:1,includesFlat:0});
+});
+test('TFF never compares pace across missing weeks or a cadence boundary',()=>{
+ const rows=[...startTff,...midTff,...paired('2026-12-01',10,10),...paired('2026-12-08',5,5),...paired('2026-12-14',4,4),...paired('2026-12-16',3,3)];
+ assert.deepEqual(runs(tffDoc(rows),windowTff).pace,runs([],windowTff).pace);
+});
