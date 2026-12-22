@@ -244,3 +244,21 @@ test('prior-range warmup is used only within the same segment and ignores later 
  const empty=discoverMoves(d,{...options,from:d[4].date}).coverage;
  assert.equal(empty.windows[3].first,null);assert.equal(empty.completeWindowCounts[3],0);
 });
+
+test('manual study drawdown can cross the anchor but each subperiod resets its running peak',()=>{
+ const d=rows([90,120,100,80,110,30]);
+ const o={ticker:'NDX',from:d[0].date,date:d[2].date,to:d[4].date};
+ const {before,after,whole}=createManualEventCandidate(d,o).spans;
+ assert.deepEqual([before.intervals,after.intervals,whole.intervals],[2,2,4]);
+ assert.deepEqual([whole.peakDate,whole.troughDate],[d[1].date,d[3].date]);
+ assert.equal(after.peakDate,d[2].date);
+ assert.ok(Math.abs(after.maxDrawdownPct+20)<1e-9);
+ assert.ok(Math.abs((1+before.returnPct/100)*(1+after.returnPct/100)-(1+whole.returnPct/100))<1e-12);
+ assert.deepEqual(createManualEventCandidate(d.slice(0,5),o).spans.whole,whole);
+});
+test('a single observed date has no measurable return and flat prices have no decline dates',()=>{
+ const d=rows([100,100]);
+ const a=createManualEventCandidate(d,{ticker:'SPX',from:d[0].date,date:d[0].date,to:d[1].date});
+ assert.equal(a.spans.before.returnPct,null);assert.equal(a.spans.before.maxDrawdownPct,null);
+ assert.deepEqual([a.spans.after.maxDrawdownPct,a.spans.after.troughDate],[0,null]);
+});
