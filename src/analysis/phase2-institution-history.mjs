@@ -1,7 +1,7 @@
 // D5/D6: local supplied statements, not independently verified forecasts or empirical performance.
 import {readInstitutionPacket,afterInstitutionTarget,premiseWording} from './phase2-institution-outlook.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
-import {splitEventRows} from './phase2-event-discovery.mjs';
+import {RESEARCH_START,splitEventRows} from './phase2-event-discovery.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const instant=parseResearchInstant;
 const key=r=>JSON.stringify([r.groupId,r.institution,r.ticker,r.target,r.precision,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);
@@ -45,7 +45,7 @@ export function buildInstitutionHistory(records,{asOf,ticker,unit='index_points'
   histories.push({id,groupId:sample.groupId,institution:sample.institution,target:sample.target,precision:sample.precision,scenario:sample.scenario,unit,firstSuppliedId:first.records.length===1?first.records[0].id:null,latestSuppliedId:last.records.length===1?last.records[0].id:null,entries,forecastPath:null,sourceVerified:false,modelEligible:false});
  }
  histories.sort((a,b)=>instant(b.entries.at(-1).record.publishedAt)-instant(a.entries.at(-1).record.publishedAt)||a.id.localeCompare(b.id));
- return {histories,suppliedGroupCount:new Set(histories.map(h=>h.groupId)).size,verifiedGroupCount:0,sourceVerified:false,performanceVerified:false,forecastPath:null,modelEligible:false};
+ return {histories,...(calendar?{calendar}:{}),suppliedGroupCount:new Set(histories.map(h=>h.groupId)).size,verifiedGroupCount:0,sourceVerified:false,performanceVerified:false,forecastPath:null,modelEligible:false};
 }
 
 // Descriptive local error by calendar days remaining to the exact target.
@@ -231,11 +231,27 @@ function publicationWindows(runs,cutoffDay){
 // Retrospective temporal association, not verified warning skill.
 // Each visible prior-target downward revision is a separate research candidate;
 // an observed decline can be associated with several revisions, not several events.
+// A conflicting close splits the observation run. Removing the row would
+// invent a return between the two surrounding sessions.
+function eventSessions(history,observations,cutoffDay){
+ splitEventRows(observations);
+ const rows=[];
+ let closedCloseCount=0;
+ for(const row of observations){
+  if(row.date>=cutoffDay||row.date<RESEARCH_START)continue;
+  if(history.calendar&&row.close!==null&&['closed','weekend'].includes(scheduledDay(row.date,history.calendar))){
+   rows.push({date:row.date,close:null});
+   closedCloseCount++;
+  }else rows.push(row);
+ }
+ const runs=splitEventRows(rows);
+ return {runs,closedCloseCount,observedCloseCount:runs.reduce((n,run)=>n+run.length,0)};
+}
+
 export function reviewInstitutionDropTiming(history,observations,{asOf,threshold=5}={}){
  const cutoff=instant(asOf),utcDay=t=>new Date(instant(t)).toISOString().slice(0,10),days=(a,b)=>(Date.parse(a)-Date.parse(b))/86400000;
  req(cutoff!==null&&[3,5].includes(threshold),'급락 비교 기준 오류');
- splitEventRows(observations);
- const cutoffDay=utcDay(asOf),runs=splitEventRows(observations.filter(r=>r.date<cutoffDay)),events=[];
+ const cutoffDay=utcDay(asOf),{runs}=eventSessions(history,observations,cutoffDay),events=[];
  for(const run of runs)for(let i=1;i<run.length;i++){
   const prev=run[i-1],cur=run[i],returnPct=100*(cur.close/prev.close-1);
   if(Number.isFinite(returnPct)&&returnPct<=-threshold+1e-10)events.push({date:cur.date,baseDate:prev.date,returnPct});
@@ -450,8 +466,7 @@ export function reviewInstitutionEventTiming(history,observations,{asOf,threshol
  const cutoff=instant(asOf);
  req(cutoff!==null&&[3,5].includes(threshold),'시장 이벤트 비교 기준 오류');
  const day=t=>new Date(t).toISOString().slice(0,10),cutoffDay=day(cutoff),days=(a,b)=>(Date.parse(a)-Date.parse(b))/86400000;
- splitEventRows(observations);
- const runs=splitEventRows(observations.filter(r=>r.date<cutoffDay)),events=[];
+ const {runs}=eventSessions(history,observations,cutoffDay),events=[];
  for(const run of runs)for(let i=1;i<run.length;i++){
   const a=run[i-1],b=run[i],returnPct=100*(b.close/a.close-1);
   if(Number.isFinite(returnPct)&&Math.abs(returnPct)+1e-10>=threshold)events.push({baseDate:a.date,date:b.date,returnPct,direction:returnPct>0?'up':'down'});
@@ -490,8 +505,7 @@ export function reviewInstitutionEventPaths(history,observations,{asOf}={}){
 function eventPathsFromTiming(history,observations,asOf,timing){
  const cutoff=instant(asOf);req(cutoff!==null,'시장 흐름 비교 기준 오류');
  const day=t=>new Date(t).toISOString().slice(0,10),cutoffDay=day(cutoff),gap=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
- splitEventRows(observations);
- const runs=splitEventRows(observations.filter(r=>r.date<cutoffDay)),flat=[],byDate=new Map();
+ const {runs}=eventSessions(history,observations,cutoffDay),flat=[],byDate=new Map();
  for(const run of runs)run.forEach((row,i)=>{const x={row,run,i};flat.push(x);byDate.set(row.date,x);});
  const lower=(date,inclusive)=>{let lo=0,hi=flat.length;while(lo<hi){const m=(lo+hi)>>1;if(flat[m].row.date<date||inclusive&&flat[m].row.date===date)lo=m+1;else hi=m;}return lo;};
  const windows=[1,3,5,10,20];
@@ -586,8 +600,7 @@ export function auditInstitutionEventPerformance(history,observations,{asOf}={})
 function eventAuditFromPerformance(history,observations,asOf,review){
  const cutoff=instant(asOf);req(cutoff!==null,'이벤트 검증 기준 오류');
  const utc=t=>new Date(t).toISOString().slice(0,10),cutoffDay=utc(cutoff),dayMs=86400000;
- splitEventRows(observations);
- const runs=splitEventRows(observations.filter(r=>r.date<cutoffDay));
+ const {runs}=eventSessions(history,observations,cutoffDay);
  const records=new Map(history.histories.flatMap(h=>h.entries.map(e=>[e.record.id,e.record])));
  const panels=review.results.map(panel=>{
   const pairs=[],events=new Map(),excludedReasons={};
@@ -625,7 +638,8 @@ export function buildInstitutionEventResearch(history,observations,{asOf}={}){
  const performance=eventPerformanceFromTiming(history,observations,asOf,timing);
  const audit=eventAuditFromPerformance(history,observations,asOf,performance);
  const anchor=performance.results[0],groups=anchor?.groups??[];
- const overview={historyCount:history.histories.length,observedCloseCount:observations.filter(x=>x.date<cutoffDay&&x.close!==null).length,exactTargetCandidates:groups.reduce((n,g)=>n+g.candidates,0),errorPairs:groups.reduce((n,g)=>n+g.errorPairs,0),directionPairs:groups.reduce((n,g)=>n+g.directionPairs,0),eventCounts:timing.map(t=>({threshold:t.threshold,observedEventCount:t.observedEventCount})),actualEvaluatedPairs:0,modelEligible:false};
+ const {observedCloseCount,closedCloseCount}=eventSessions(history,observations,cutoffDay);
+ const overview={historyCount:history.histories.length,observedCloseCount,closedCloseCount,exactTargetCandidates:groups.reduce((n,g)=>n+g.candidates,0),errorPairs:groups.reduce((n,g)=>n+g.errorPairs,0),directionPairs:groups.reduce((n,g)=>n+g.directionPairs,0),eventCounts:timing.map(t=>({threshold:t.threshold,observedEventCount:t.observedEventCount})),actualEvaluatedPairs:0,modelEligible:false};
  return {overview,timing,paths,performance,audit,retrospectiveOnly:true,independentlyVerified:false,modelEligible:false};
 }
 

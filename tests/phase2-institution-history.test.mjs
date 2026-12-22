@@ -434,3 +434,26 @@ test('27 invalid direction baseline does not suppress valid errors or fall back 
  assert.equal(x.rows[0].directionStatus,'direction-base-closed');
  assert.equal(x.localReview.records[0].outcome.baseDate,null);
 });
+
+import {boundedSessions} from '../src/analysis/phase2-bounded-sessions.mjs';
+test('27 closed price breaks both event directions, drop timing and path anchors without bridging',()=>{
+ const observations=[{date:'2024-06-18',close:110},{date:'2024-06-19',close:70},{date:'2024-06-21',close:100},{date:'2024-06-28',close:100}];
+ const rows=[a,{...b,publishedAt:'2024-06-20T12:00:00Z'}],h=view(rows,{observations,calendar:boundedSessions});
+ const result=buildInstitutionEventResearch(h,observations,opts);
+ assert.equal(result.overview.closedCloseCount,1);
+ assert.equal(result.overview.observedCloseCount,3);
+ assert.deepEqual(result.timing.map(t=>t.observedEventCount),[0,0]);
+ assert.equal(reviewInstitutionDropTiming(h,observations,opts).observedDropCount,0);
+ assert.equal(result.paths.groups[0].statements.find(s=>s.recordId==='b').windows[0].status,'anchor-gap');
+ assert.equal(result.overview.errorPairs,1);
+ assert.equal(observations[1].close,70);
+});
+test('27 session exclusions respect cutoff, explicit gaps and early closes',()=>{
+ const observations=[{date:'2024-07-02',close:100},{date:'2024-07-03',close:95},{date:'2024-07-04',close:null},{date:'2024-07-05',close:110},{date:'2024-07-06',close:60},{date:'2024-07-07',close:50}];
+ const asOf='2024-07-07T12:00:00Z',h=view([a],{calendar:boundedSessions,asOf,observations});
+ const x=buildInstitutionEventResearch(h,observations,{asOf});
+ assert.equal(x.overview.observedCloseCount,3);
+ assert.equal(x.overview.closedCloseCount,1);
+ assert.deepEqual(x.timing.map(t=>t.observedEventCount),[1,1]);
+ assert.equal(reviewInstitutionDropTiming(h,observations,{asOf}).observedDropCount,1);
+});
