@@ -35,6 +35,17 @@ test('1090 error direction and cutoffs across chart widths',async()=>{
    assert.match(await observed.innerText(),/입력 출처 fixture · 가용 시각 2024-01-12T21:00:00Z/);
    assert.match(await observed.innerText(),/후속 관측 부족 · 1·3·5·10·20관측점/);
    const before=await p.locator('#fvRows').textContent();
+   await p.locator('#feEvidence').selectOption('earlier');
+   assert.equal(await pathView.count(),0);
+   assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);
+   await p.locator('#feRelatedOnly').check();
+   assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);
+   assert.equal(await observed.count(),0);
+   await p.locator('#feEvidence').selectOption('later');
+   assert.equal(await pathView.count(),1);
+   assert.equal(await p.locator('#fvRows').textContent(),before);
+   await p.locator('#feRelatedOnly').uncheck();
+   await p.locator('#feEvidence').selectOption('all');
    await p.locator('#feImportance').selectOption('unknown');
    assert.equal(await pathView.count(),0);
    assert.match(await observed.innerText(),/이후 1관측점 .6달력일. · 2024-01-11/);

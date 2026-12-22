@@ -27,3 +27,27 @@ test('chronological grouping uses all observations before display pagination',()
  assert.equal(r.total,62);assert.equal(r.paths.length,61);assert.equal(r.paths[0].first.seriesId,'s60');
  assert.equal(r.paths[0].largest.date,'2024-01-05');
 });
+import {filterErrorEvidence} from '../src/analysis/phase2-event-error-paths.mjs';
+const view={events:[e],errors:[point(4,3),point(5,2),point(6,1)],relatedOnly:true};
+test('one source can follow, coincide with or precede different errors',()=>{
+ for(const [i,phase] of ['later','same','earlier'].entries()){
+  const r=filterErrorEvidence(view,phase);
+  assert.deepEqual(r.evidenceCounts,{earlier:1,same:1,later:1});
+  assert.deepEqual(r.errors.map(x=>x.related.length),view.errors.map((_,j)=>+(j===i)));
+  assert.equal(eventErrorPaths(e,r.errors).paths[0].first.date,view.errors[i].date);
+  assert.deepEqual(r.errors.map(x=>x.increasePctPoints),[3,2,1]);
+ }
+ assert.deepEqual(view.errors.map(x=>x.related.length),[1,1,1]);
+});
+test('unrelated events retained only in full list, filtered references never revived',()=>{
+ const v={...view,errors:[point(4,1)]};
+ assert.equal(filterErrorEvidence(v,'earlier').events.length,0);
+ assert.equal(filterErrorEvidence({...v,relatedOnly:false},'earlier').events.length,1);
+ assert.equal(filterErrorEvidence({...v,events:[]},'all').errors[0].related.length,0);
+ assert.throws(()=>filterErrorEvidence(v,'future'));
+});
+test('delayed confirmation also blocks earlier designation',()=>{
+ const r=filterErrorEvidence({...view,events:[{...e,confirmationDate:'2024-01-06'}]},'earlier');
+ assert.deepEqual(r.evidenceCounts,{earlier:0,same:1,later:2});
+ assert.equal(r.events.length,0);
+});
