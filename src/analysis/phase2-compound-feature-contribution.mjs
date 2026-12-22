@@ -30,10 +30,9 @@ export function reviewCompoundFeatureContribution(p,{consent=false,asOf}={}){
  const evidence=new Map(),links=new Map();
  for(const e of p.evidence){req(exact(e,['anchor','feature','definitionHash','evidenceHash','availableAt','sourceUrl'])&&windows.has(e.anchor)&&added.includes(e.feature)&&e.definitionHash===d.definitions[e.feature],'feature identity');const key=e.anchor+'|'+e.feature;req(!evidence.has(key),'duplicate feature');if(e.evidenceHash===null)req(e.availableAt===null&&e.sourceUrl===null,'missing declaration');else{req(hash(e.evidenceHash)&&instant(e.availableAt)!==null&&instant(e.availableAt)<=now,'feature availability');source(e.sourceUrl,p.classification)}evidence.set(key,e)}
  for(const l of p.links){req(exact(l,['anchor','commonInputHash','inputHashes','featureHashes'])&&windows.has(l.anchor)&&!links.has(l.anchor)&&hash(l.commonInputHash)&&exact(l.inputHashes,variants)&&variants.every(k=>hash(l.inputHashes[k]))&&exact(l.featureHashes,added)&&added.every(k=>hash(l.featureHashes[k])),'declared input linkage');links.set(l.anchor,l)}
- const audit=[],paired={development:[],holdout:[]};let reserved='';
+ const audit=[],paired={development:[],holdout:[]};
  for(const r of w.audit){
   const z={anchor:r.anchor,end:r.end,split:null,status:r.status,excludedFeatures:[],errors:[]};audit.push(z);
-  if(r.anchor<reserved){z.status='overlap';continue}reserved=r.end;
   if(r.anchor>=d.developmentFrom&&r.end<=d.developmentTo)z.split='development';else if(r.anchor>=d.holdoutFrom&&r.end<=d.holdoutTo)z.split='holdout';else{z.status='outside-or-crosses-split';continue}
   if(r.status!=='paired')continue;
   const window=windows.get(r.anchor),cut=instant(window.inputAvailableThrough);
