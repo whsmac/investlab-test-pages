@@ -171,6 +171,22 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-06/);
    assert.match(await p.locator('#feDetail').textContent(),/직전 표시 관측값 미확보 · 변화율 산출 보류/);
    assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'true');
+   const near=p.locator('#fvChart [data-fe-marker="2024-01-05"]');
+   await near.press('Enter');
+   const popup=p.locator('#linkedEventPopup');
+   assert.equal(await popup.locator('[data-choose-event]').count(),2);
+   const choose=popup.locator('[data-choose-event="NDX|DD-2024-01-05"]');
+   assert.ok((await choose.boundingBox()).height>=44);
+   if(width<=390)await choose.tap();else await choose.click();
+   assert.equal(await popup.count(),0);
+   assert.equal(await p.locator('#feSelected').inputValue(),'NDX|DD-2024-01-05');
+   assert.equal(await p.locator('#fvDate').inputValue(),'2024-01-05');
+   assert.equal(await p.locator('#fvChart [data-fv-date-cursor]').getAttribute('data-selected-date'),'2024-01-05');
+   await near.press('Space');
+   await popup.locator('[data-choose-event="NDX|DD-2024-01-06"]').click();
+   assert.equal(await p.locator('#feSelected').inputValue(),'NDX|DD-2024-01-06');
+   assert.equal(await p.locator('#fvDate').inputValue(),'');
+   assert.equal(await p.locator('#fvChart [data-fv-date-cursor]').getAttribute('visibility'),'hidden');
    await p.locator('#fvEvents > summary').click();
    const far=p.locator('#fvChart [data-fe-marker="2024-01-12"]');
    if(width<=390)await far.tap();else await far.click();{const pop=p.locator('#linkedEventPopup');assert.equal(await pop.isVisible(),true);assert.equal(await pop.locator('[data-popup-event-key="NDX|DD-2024-01-12"]').count(),1);const lineage=pop.locator('[data-popup-lineage-key]').first();await p.waitForFunction(()=>document.querySelector('#linkedEventPopup [data-popup-lineage-key]')?.dataset.lineageState==='available');assert.match(await lineage.getAttribute('data-packet-hash'),/^[0-9a-f]{64}$/);assert.match(await lineage.getAttribute('data-event-hash'),/^[0-9a-f]{64}$/);assert.match(await pop.locator('[data-popup-event-link="NDX|DD-2024-01-12"]').getAttribute('href'),/event=DD-2024-01-12/);await pop.getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await pop.count(),0);}
