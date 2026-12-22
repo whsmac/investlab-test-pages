@@ -98,3 +98,22 @@ test('1113 missing stages fail closed and zero terminal price never creates a fi
  assert.throws(()=>comparePortfolioPaths({...fixture,plan:[10,,40]}),/투입/);
  assert.throws(()=>comparePortfolioPaths({...fixture,scenarios:{...fixture.scenarios,base:[p(0),,p(0)]}}),/경로/);
 });
+
+test('1121 tightest return and drawdown can bind in different paths and ties are retained',()=>{
+ const scenarios={optimistic:[p(-50),p(5),p(30)],base:[p(0),p(0),p(10)],pessimistic:[p(0),p(0),p(10)]};
+ const r=pairMarketPaths(outlook(3),comparePortfolioPaths({...fixture,goalPct:6,lossLimitPct:30,scenarios}));
+ const hold=r.margins.find(x=>x.strategy==='hold');
+ assert.equal(hold.both,3);
+ assert.deepEqual(hold.goal,{points:0,scenarios:['base','pessimistic']});
+ assert.deepEqual(hold.risk,{points:0,scenarios:['optimistic']});
+ const other=r.margins.find(x=>x.strategy==='initial');
+ approx(other.goal.points,1);approx(other.risk.points,-5);assert.equal(other.both,2);
+});
+test('1121 fee-only breach counts even if all cumulative endpoints recover',()=>{
+ const path=[p(30),p(30),p(30)];
+ const r=pairMarketPaths(outlook(3),comparePortfolioPaths({...fixture,feePct:2,lossLimitPct:0,scenarios:{base:path,pessimistic:path,optimistic:path}}));
+ const x=r.margins.find(y=>y.strategy==='initial');
+ assert.equal(x.both,0);assert.ok(x.goal.points>0);
+ approx(x.risk.points,-100*2/1.02/1000);
+ assert.deepEqual(x.risk.scenarios,['optimistic','base','pessimistic']);
+});
