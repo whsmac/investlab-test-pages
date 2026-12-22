@@ -38,10 +38,13 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    await p.waitForFunction(()=>document.querySelector('#fiRows').textContent.includes('기관 절대오차 감소 13%p'),null,{timeout:6000});
    assert.match(await p.locator('#fiRows').textContent(),/목표지수 90 → 발행 당시 103.*절대오차 우열 역전/s);
    assert.match(await timing.textContent(),/시각 조건 충족 0[/]1건/);
+   const cut=p.locator('#fcCutoffChanges');
+   assert.match(await cut.textContent(),/마감 후 발표 1구간 중 대조 가능 1구간.*절대오차 감소 13%p/s);
    inst.records[0].publishedAt='2024-01-02T21:00:00Z';
    await p.locator('#fiFile').setInputFiles(file(inst));
    await timing.filter({hasText:'시각 조건 충족 1/1건'}).waitFor({state:'attached',timeout:6000});
    await timing.locator('summary').first().click();
+   assert.equal(await cut.count(),0);
    assert.equal(await timing.locator('[data-input-comparison]').count(),2);
    assert.match(await p.locator('#fiRows').textContent(),/개별 대조 시각 조건 충족 2[/]2건/);
    assert.match(await p.locator('#fcSampleScope').innerText(),/공통 1건 → 시각 조건 충족 1건/);

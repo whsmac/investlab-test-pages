@@ -265,6 +265,31 @@ export function segmentInstitutionContributionByAge(review){
 
 // Keep each originally chosen statement. Do not search for an older
 // replacement when its publication falls after the common input cutoff.
+// A shared institution release is one event regardless of model count.
+// Keep the diagnostic outside the strict sample, even when earlier data exist.
+function cutoffWindows(paired){
+ const reasons={},events=[];
+ let improved=0,worsened=0,tied=0;
+ for(const window of paired){
+  const first=window.rows[0],revision=first.revision;
+  if(!revision)continue;
+  const delayed=window.rows.filter(r=>instant(r.issuedAt)!==instant(r.recordedAt)).map(r=>r.modelId);
+  const event={baseDate:window.baseDate,targetDate:window.targetDate,delayed,status:revision.status};
+  events.push(event);
+  if(revision.status!=='compared'){
+   reasons[revision.status]=(reasons[revision.status]??0)+1;
+   continue;
+  }
+  const {gain,before,after,publishedAt,afterCutoffCount}=revision;
+  if(Math.abs(gain)<=1e-9)tied++;
+  else if(gain>0)improved++;
+  else worsened++;
+  Object.assign(event,{gain,before,after,publishedAt,afterCutoffCount,
+   selectedAt:first.publishedAt,inputThrough:first.inputThrough,
+   reversals:window.rows.filter(r=>r.revision.reversed).map(r=>r.modelId)});
+ }
+ return {events,reasons,improved,worsened,tied,compared:improved+worsened+tied};
+}
 function compareInputTiming(audit,paired,metrics){
  const counts={included:0,lateStatement:0,delayedRecord:0,both:0};
  const windows=audit.filter(x=>x.status==='paired').map(({baseDate,targetDate,timing:t})=>{
@@ -307,5 +332,5 @@ function compareInputTiming(audit,paired,metrics){
   return {modelId,change:{error:change(m.improvementPctPoints,strict.improvement),
    direction:change(direction,strict.directionDifference)}};
  });
- return {counts,windows,comparisons,excluded,sensitivity,availabilityVerified:false,aggregateRankingAllowed:false};
+ return {cutoff:cutoffWindows(paired),counts,windows,comparisons,excluded,sensitivity,availabilityVerified:false,aggregateRankingAllowed:false};
 }
