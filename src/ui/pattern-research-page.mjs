@@ -91,14 +91,21 @@ function currentEventRows(){const s=series();return s&&range?s.rows.filter(r=>r.
 function drawHistoryEvents(rows,cases,opts){const events=historicalEvents.review($('symbol').value,rows,range?.end);linkedDisplayEvents=events;drawMappedHistory($('longChart'),rows,cases,{...opts,events,onEventSelect:selectHistoricalEvent,getSelectedCaseId:()=>selectedDetailId});refreshExpandedPatternMaps();return events;}
 function refreshHistoricalEvents(){refreshRangeEvents();refreshIndexConfluenceEvents();const events=historicalEvents.review($('symbol').value,currentEventRows(),range?.end);linkedDisplayEvents=events;updateCaseEventMarkers(events,selectHistoricalEvent);for(const id of ['longChart','partialRecentMap','partialLongMap'])updateMappedHistoryEvents($(id),events,selectHistoricalEvent);technicalController?.setEvents(events,selectHistoricalEvent);closeLinkedFollowupPopup();refreshFollowupHistoricalEvents();}
 const patternRefRequested=location.hash.startsWith('#patternCase='),patternRef=parsePatternReopen(location.hash);
-let reopenStatus=null,reopenButton=null;
+let reopenStatus=null,reopenButton=null,reopenMore=null;
 if(patternRefRequested){
  const panel=document.createElement('section');panel.id='patternReopenPanel';panel.className='panel';const h=document.createElement('h2');h.textContent='선언된 유사사례 조회 조건';const p=document.createElement('p');p.textContent=patternRef?displayResearchTicker(patternRef.ticker)+' · 비교 '+patternRef.queryStart+' ~ '+patternRef.queryEnd+' · 검색 시작 '+patternRef.searchFrom+' · '+patternRef.horizon+' 관측일 · 과거 '+patternRef.start+' ~ '+patternRef.end+' · 결과 '+patternRef.outcomeEnd:'잘못된 조회 조건 · 자동 적용하지 않습니다.';
  const caution=document.createElement('p');caution.textContent='원래 비교 기준·이평선·거리 가중치·자료 버전은 전달되지 않습니다. 이용권을 확인한 로컬 시세를 직접 선택한 후 현재 기준으로 재검색합니다. 날짜가 일치해도 원본 동일성은 미검증입니다.';
  reopenButton=document.createElement('button');reopenButton.type='button';reopenButton.id='patternReopenApply';reopenButton.textContent='선언 날짜로 재검색하고 사례 대조';reopenButton.disabled=true;
- reopenStatus=document.createElement('p');reopenStatus.id='patternReopenStatus';reopenStatus.setAttribute('role','status');reopenStatus.textContent=patternRef?'수동 시세 파일 선택 대기':'조회 조건 보류';panel.append(h,p,caution,reopenButton,reopenStatus);$('question').before(panel);
+ reopenMore=document.createElement('button');reopenMore.type='button';reopenMore.id='patternReopenMore';
+ reopenMore.textContent='사례 수를 20건으로 늘려 다시 대조';reopenMore.hidden=true;
+ reopenMore.onclick=()=>{
+  if(reopenMore.hidden||reopenButton.disabled)return;
+  $('caseCount').value='20';
+  reopenButton.click();
+ };
+ reopenStatus=document.createElement('p');reopenStatus.id='patternReopenStatus';reopenStatus.setAttribute('role','status');reopenStatus.textContent=patternRef?'수동 시세 파일 선택 대기':'조회 조건 보류';panel.append(h,p,caution,reopenButton,reopenStatus,reopenMore);$('question').before(panel);
 }
-function refreshReopen(){if(!reopenButton)return;reopenButton.disabled=!patternRef||dataOrigin!=='local'||!data;reopenStatus.textContent=patternRef?(reopenButton.disabled?'수동 시세 파일 선택 대기':'현재 로컬 파일에서 명시적 재검색 가능'):'조회 조건 보류';}
+function refreshReopen(){if(!reopenButton)return;reopenMore.hidden=true;reopenButton.disabled=!patternRef||dataOrigin!=='local'||!data;reopenStatus.textContent=patternRef?(reopenButton.disabled?'수동 시세 파일 선택 대기':'현재 로컬 파일에서 명시적 재검색 가능'):'조회 조건 보류';}
 const preset=new URLSearchParams(location.search).get('ticker');const excludedPreset=!!preset&&!isPredictionTicker(preset);if(isPredictionTicker(preset)&&!patternRefRequested)$('symbol').value=preset;if(patternRef)$('symbol').value=patternRef.ticker;
 function cutoff(){return range?patternSearchFrom(range.end,Number($('lookback').value)):'2000-01-01';}
 function series(){if(!isPredictionTicker($('symbol').value))return null;const s=data?.series[$('symbol').value];return s?.status==='ok'?s:null;}
@@ -165,7 +172,11 @@ if(reopenButton)reopenButton.onclick=()=>{
   clear();$('symbol').value=patternRef.ticker;$('lookback').value=String(prep.lookback);$('horizon').value=String(prep.horizon);syncRange(prep.range);sourceText();$('analyze').click();
   const hit=findReopenedPattern(full,patternRef,{ticker:$('symbol').value,searchFrom:cutoff()});
   $('researchTab-compare').click();if(hit.coordinateMatch){$('researchCaseDetails').open=true;selectCase(String(hit.index+1),true);reopenStatus.textContent='동일 날짜 후보 '+(hit.index+1)+'번 선택 · 원본 및 모델 조건 동일성 미검증';}
-  else{reopenStatus.textContent='동일 날짜 후보 미선택 · 기본 표시 후보는 선언 사례가 아님';}
+  else{
+   const limit=Number($('caseCount').value);
+   reopenMore.hidden=limit>=20||full.matches.length<limit;
+   reopenStatus.textContent='동일 날짜 후보 미선택 · 기본 표시 후보는 선언 사례가 아님 · 대조 '+full.matches.length+'건'+(reopenMore.hidden?'':' · 더 많은 후보를 검색할 수 있습니다.');
+  }
  }catch(e){reopenStatus.textContent='조회 조건 재검색 보류: '+e.message;}
 };
 function selectCase(id,scroll=false){const c=cases.find(c=>c.id===id);if(!c)return;selectedDetailId=id;syncContextCase();$('openCasePopup').disabled=false;for(const b of document.querySelectorAll('[data-detail-case]'))b.setAttribute('aria-pressed',String(b.dataset.detailCase===id));for(const marker of document.querySelectorAll('[data-case]'))marker.setAttribute('aria-pressed',String(marker.getAttribute('data-case')===id));showCase(c,features,cases,$('symbol').value,{events:linkedDisplayEvents,onEventSelect:selectHistoricalEvent});projectCaseExpandedMarkers(expandedProjector,selectExpandedDetail);if(scroll)$('caseDetail').scrollIntoView({block:'start'});}
