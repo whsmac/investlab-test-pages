@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "0a0b42f6af243195685b162869e25e01d7094485",
+  "verifiedDevHead": "d426c81e2602d4dcb17520cb0a62810e19ebde03",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8796,6 +8796,82 @@
       "remaining": [
         "입력 이력 3~240개 범위. 공식 달력 전체 인증·운영수용 별도."
       ]
+    },
+    {
+      "id": "22-41",
+      "scope": "발행 선언과 과거 모의의 성과 구분, 자료 마감·중간 및 최종 판정과 사후 기록 제외.",
+      "remaining": [
+        "발행 및 입력자료 최초 가용시각 독립 인증·영구 저장·운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-review.mjs",
+          "blob": "954543522667b7fc6f701b93b8d97bfab2ea13c2"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "84ac80c1a6e022c4f28f9ee213f14c00ebe49dac"
+        },
+        {
+          "path": "tests/phase2-forecast-review.test.mjs",
+          "blob": "fed5efc6001a478ad0ad627e220f2e3c8f92bdc2"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "fe7c52c241fef00a9e8a8e9ccecc41460f4ed3b4"
+        }
+      ],
+      "ci": {
+        "runId": 51185758867,
+        "jobId": 158091706266,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact bb33c2f3e03257dbe929228282bb8cc04b9a9393 · 66 unit tests and 1 Chromium suite passed."
+      },
+      "stage": "D5",
+      "original": "실제 예측성과와 과거 모의예측성과 구분; 기존 보존 요지: 실제 예측성과와 과거 모의예측 구분; 원문 상세조건: 당시 이용 가능 자료만 모의예측에 사용; 개발 이전 모의예측을 실제 예측실적으로 표시 금지, 자료 부족 명시, 기간 미종료 중간/최종 평가 구분",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "22-46",
+      "scope": "현재 후보와 방향의 관측 지속기간, 동일 후보 내 점수 변화속도·가속도와 후보 전환 구간 분리.",
+      "remaining": [
+        "입력 판단 사이 실제 국면 연속성, 자동 국면 분류·위험점수 산정 및 운영수용은 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-regime-review.mjs",
+          "blob": "50bc4f8f03aa502500cb090fedf860566eca0f9a"
+        },
+        {
+          "path": "src/ui/phase2-regime-panel.mjs",
+          "blob": "4459ed5c4672a16a656bb0069ac32c0f9d9db1c1"
+        },
+        {
+          "path": "tests/phase2-regime-review.test.mjs",
+          "blob": "355f1fa0aa268b2a909bce934ada2bcd38f862a4"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "48a5f835d96cbdd84724b952657e637168ce2b3f"
+        }
+      ],
+      "ci": {
+        "runId": 51186009568,
+        "jobId": 158092574292,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 91db4010e81f5096858a4c2d7dc49514ee0571e3 · 8 unit tests and 1 Chromium suite passed."
+      },
+      "stage": "D5",
+      "original": "시장환경 변화 속도 및 지속기간 분석; 원문 상세조건: 개선/악화 속도 및 현재 국면 지속기간 분석; 수준만으로 판단 금지",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -8828,12 +8904,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 192,
+    "developmentCompletionVerified": 194,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 192,
+      "A": 194,
       "B": 142,
-      "C": 153,
+      "C": 151,
       "D": 48
     }
   },
