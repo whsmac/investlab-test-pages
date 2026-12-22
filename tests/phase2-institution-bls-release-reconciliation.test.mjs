@@ -30,3 +30,26 @@ test('static browser catalog equals the reviewed repository subset; reissue not 
  assert.deepEqual(BLS_LOCAL_METADATA,{releaseSamples:{format:a.format,historyComplete:a.historyComplete,firstAvailableVerified:a.firstAvailableVerified,records:a.records.filter(x=>x.kind==='employment')},alfredEvidence:{format:b.format,releases:b.releases.filter(x=>x.indicatorId==='I18'&&x.seriesId==='UNRATE'),gates:{actualTimelineEligible:b.gates.actualTimelineEligible}},laborSources:{format:c.format,sources:c.sources.filter(x=>x.id==='UNEMP'),knownCorrection:c.knownCorrection}});
  const x=reconcileBlsReleaseMetadata(fixture(),{...opts,asOf:'2020-03-07T00:00:00Z'});assert.equal(x.rows[0].archiveReissuedDate,null);assert.equal(x.rows[0].status,'release-metadata-match');
 });
+test('availability appears only from the declared instant',()=>{
+ const a=fixture(),r=a.releases[0],at=asOf=>reconcileBlsReleaseMetadata(a,{...opts,asOf}).rows[0].declaredAvailabilityAt;
+ r.availableAt='2020-03-10T09:00:00+09:00';
+ assert.equal(at('2020-03-09T23:59:59.999Z'),null);
+ assert.equal(at('2020-03-10T00:00:00Z'),r.availableAt);
+ r.availableAt=null;assert.equal(at(opts.asOf),null);
+});
+test('date-only notices wait through the final millisecond UTC',()=>{
+ const at=asOf=>reconcileBlsReleaseMetadata(fixture(),{...opts,asOf});
+ assert.equal(at('2020-09-23T23:59:59.999Z').rows[0].archiveReissuedDate,null);
+ assert.equal(at('2020-09-24T00:00:00Z').rows[0].archiveReissuedDate,'2020-09-23');
+ assert.equal(at('2024-01-10T23:59:59.999Z').correctionNotice,null);
+ assert.equal(at('2024-01-11T00:00:00Z').correctionNotice.dateLabel,'2024-01-10');
+ const laborSources=structuredClone(opts.laborSources);laborSources.knownCorrection.dateLabel='2024-02-31';
+ assert.throws(()=>reconcileBlsReleaseMetadata(fixture(),{...opts,laborSources}),/correction metadata/);
+});
+test('URL and release instant compare independently only for matching definitions',()=>{
+ const a=fixture(),r=a.releases[0],pair=()=>{const x=reconcileBlsReleaseMetadata(a,opts).rows[0];return [x.urlMatches,x.timeMatches]};
+ r.publishedAt='2020-03-06T08:30:00-05:00';assert.deepEqual(pair(),[true,true]);
+ r.sourceUrl='https://example.org/other';assert.deepEqual(pair(),[false,true]);
+ r.publishedAt='2020-03-06T13:29:00Z';assert.deepEqual(pair(),[false,false]);
+ a.series[0].seasonalAdjustment='NSA';assert.deepEqual(pair(),[null,null]);
+});

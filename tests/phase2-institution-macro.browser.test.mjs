@@ -47,6 +47,13 @@ test('private macro crosscheck on actual institution page, explicit time, classi
  const bp={...fixture,series:[bs],forecasts:[bf],releases:[br,{...br,id:'r2',edition:2,publishedAt:'2020-09-23T13:30:00Z',availableAt:'2020-09-23T13:30:00Z'}],windows:[{...w,seriesId:bs.id,period:bf.period,cutoffAt:'2020-03-05T12:00:00Z'}]};
  await load(bp);await p.locator('#imBlsMetadata').waitFor({state:'visible'});assert.match(await p.locator('#imBlsMetadata').innerText(),/발표 메타데이터 일치 1건/);assert.match(await p.locator('#imBlsMetadata').innerText(),/수정 발표 계보 미확인 1건/);assert.match(await p.locator('#imBlsMetadata').innerText(),/독립 실증 0건/);
  await p.locator('#imBlsMetadata summary').click();assert.match(await p.locator('#imBlsMetadata').innerText(),/2020-09-23/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#imAsOf').fill('2020-03-08T00:00:00Z');
+ await load({...bp,releases:[{...br,availableAt:'2020-03-10T00:00:00Z'}]});
+ await p.locator('#imBlsMetadata summary').click();
+ const details=await p.locator('#imBlsMetadata').innerText();
+ assert.match(details,/출처 주소 일치 · 발표 시각 일치/);
+ assert.match(details,/기준시각까지 미확인/);
+ assert.doesNotMatch(details,/2020-03-10|2020-09-23|2024-01-10/);
  await p.locator('#imAsOf').fill('2020-03-07T00:00:00Z');await load(bp);await p.locator('#imBlsMetadata').waitFor({state:'visible'});await p.locator('#imBlsMetadata summary').click();assert.doesNotMatch(await p.locator('#imBlsMetadata').innerText(),/2020-09-23|2024-01-10/);
  await p.locator('#imAsOf').fill('2024-02-20T00:00:00Z');assert.equal(await p.locator('#imResult').innerText(),'');
  await load({...fixture,classification:'user-supplied-unverified'});await p.waitForFunction(()=>document.querySelector('#imStatus').textContent.includes('사용자 제공 미검증'));
