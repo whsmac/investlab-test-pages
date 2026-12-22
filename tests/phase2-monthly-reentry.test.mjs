@@ -51,3 +51,28 @@ test('first nonoverlapping observation pairs and same-sample benchmark',()=>{
  assert.deepEqual(scoreMonthly(cases,3),{eligible:1,overlap:1,pending:0,hits:1,rising:0,flat:0,down:1,reentered:1});
  assert.throws(()=>scoreMonthly(cases,2));
 });
+
+import {monthlyOutcomeReview as inspect} from '../src/analysis/phase2-monthly-reentry.mjs';
+test('MA reentry and recovery of the confirmation price are different events',()=>{
+ const x=inspect(monthlyReentry(rows,opts),1);
+ assert.equal(x.down.reentered.below,1);assert.equal(x.down.fell,1);assert.equal(x.down.returned,0);
+ assert.equal(x.audit[0].outcome.firstReturn,null);
+ const equal=rows.map(r=>r.date==='2020-07-15'?{...r,close:120}:r);
+ const y=inspect(monthlyReentry(equal,opts),1);
+ assert.equal(y.down.returned,1);assert.equal(y.down.relapsed,1);
+ assert.equal(y.audit[0].outcome.firstReturn,'2020-07-15');
+});
+test('selected horizon cannot inherit a later reentry or later losses',()=>{
+ const changed=rows.map(r=>r.date==='2020-07-31'?{...r,close:95}:r);
+ const x=inspect(monthlyReentry(changed,opts),1);
+ assert.equal(x.audit[0].outcome.reentryKnown,null);
+ assert.equal(x.down.notReentered.below,1);
+ assert.deepEqual(x,inspect(monthlyReentry(changed,{...opts,asOf:'2020-08-01'}),1));
+});
+test('overlap audit is chronological and shares the endpoint with the following window',()=>{
+ const cases=monthlyReentry(rows,{...opts,to:'2020-07-31'});
+ const a=inspect(cases,3);assert.deepEqual(a,inspect([...cases].reverse(),3));
+ assert.equal(a.audit[1].overlaps,cases[0].date);
+ assert.equal(inspect(cases,1).scores.eligible,2);
+ assert.equal(inspect(cases,1).scores.down,1);
+});

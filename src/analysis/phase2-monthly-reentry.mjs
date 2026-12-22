@@ -16,7 +16,7 @@ export function monthlyReentry(rows,{ticker,from,to,asOf=to}){
   const e=history.events.find(x=>x.date===s.date);
   if(!e||e.date>to)continue;
   const {group,index}=positions.get(e.confirmationDate);
-  let recovery=null,last=0;
+  let recovery=null,last=0,firstBelow=null,firstReturn=null;
   const outcomes=[];
   let peak=group[index].close,mdd=0,j=index;
   for(let n=1;i+n<history.series.length;n++){
@@ -28,11 +28,14 @@ export function monthlyReentry(rows,{ticker,from,to,asOf=to}){
    if(horizons.includes(n)){
     while(j<end.index){
      const price=group[++j].close;
+     if(price<group[index].close)firstBelow??=group[j].date;
+     else if(firstBelow)firstReturn??=group[j].date;
      peak=Math.max(peak,price);
      mdd=Math.min(mdd,100*(price/peak-1));
     }
     const change=100*(group[j].close/group[index].close-1);
-    outcomes.push({months:n,end:t.confirmationDate,change,mdd,
+    outcomes.push({months:n,end:t.confirmationDate,change,mdd,firstBelow,firstReturn,
+     reentryKnown:recovery?.known??null,
      hit:e.direction==='down'?change<0:change>0,reentered:e.direction==='down'?!!recovery:null});
    }
    if(n>=12&&(recovery||e.direction==='up'))break;
@@ -42,21 +45,40 @@ export function monthlyReentry(rows,{ticker,from,to,asOf=to}){
  return cases;
 }
 
+// Preserve the existing score API while sharing one date-based selection
+// across directional accuracy, reentry and confirmation-close recovery.
 export function scoreMonthly(cases,months){
+ return monthlyOutcomeReview(cases,months).scores;
+}
+export function monthlyOutcomeReview(cases,months){
  if(!horizons.includes(months))throw Error('월수 오류');
  const scores={eligible:0,overlap:0,pending:0,hits:0,rising:0,flat:0,down:0,reentered:0};
- let until='';
- for(const c of cases){
+ const totals=()=>({above:0,equal:0,below:0});
+ const down={reentered:totals(),notReentered:totals(),fell:0,returned:0,relapsed:0};
+ const audit=[];
+ let last=null;
+ const sorted=[...cases].sort((a,b)=>a.known.localeCompare(b.known)||a.date.localeCompare(b.date));
+ for(const c of sorted){
   const o=c.outcomes.find(x=>x.months===months);
-  if(!o){scores.pending++;continue;}
-  if(c.known<until){scores.overlap++;continue;}
-  until=o.end;
+  const row={date:c.date,known:c.known,direction:c.direction,outcome:o??null,status:'included'};
+  audit.push(row);
+  if(!o){scores.pending++;row.status='pending';continue;}
+  if(last&&c.known<last.outcome.end){scores.overlap++;row.status='overlap';row.overlaps=last.date;continue;}
+  last=row;
   scores.eligible++;
   if(o.hit)scores.hits++;
   if(o.change>0)scores.rising++;
   if(o.change===0)scores.flat++;
-  if(c.direction==='down')scores.down++;
+  if(c.direction!=='down')continue;
+  scores.down++;
   if(o.reentered)scores.reentered++;
+  const g=o.reentered?down.reentered:down.notReentered;
+  g[o.change>0?'above':o.change<0?'below':'equal']++;
+  if(o.firstBelow)down.fell++;
+  if(o.firstReturn){
+   down.returned++;
+   if(o.change<0)down.relapsed++;
+  }
  }
- return scores;
+ return {scores,down,audit};
 }
