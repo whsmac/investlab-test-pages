@@ -764,6 +764,10 @@ async function checkPolicyContrast(page,risk){
  await page.locator('#ptFile').setInputFiles({name:'synthetic-transition.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(transition))});
  await page.waitForFunction(()=>document.querySelectorAll('#ptRows tr').length===2);
  assert.match(await page.locator('#ptStatus').innerText(),/실증 미검증/);
+ const cohort=page.locator('#ptCohorts [data-kind="hold"]');
+ await cohort.locator(':scope > summary').click();
+ assert.match(await cohort.locator('[data-period="5"]').innerText(),/기간별 · 2건.*60회 공통 · 1건/s);
+ assert.match(await cohort.locator('[data-period="20"]').innerText(),/중첩 제외 1건.*synthetic-hold 제외/s);
  await page.getByRole('button',{name:'synthetic-hold',exact:true}).click();
  assert.match(await page.locator('#ptDetail').innerText(),/earlier-hold/);
  await page.locator('#ptDetail details summary').click();
@@ -806,6 +810,7 @@ async function checkPolicyContrast(page,risk){
  assert.equal(Object.keys(ref).length,7);
  await page.locator('#ptConsent').uncheck();
  assert.equal(await page.locator('#ptRows tr').count(),0);
+ assert.equal(await page.locator('#ptCohorts').textContent(),'');
  assert.equal(await page.locator('#pcOutput').innerText(),'');
  assert.equal(await page.locator('#pcExport').isDisabled(),true);
  assert.equal(await page.locator('#ptDetail').innerText(),'');
