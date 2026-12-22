@@ -1,4 +1,4 @@
-import {regimeCheckpoints,inspectRegimeCheckpoint} from '../analysis/phase2-regime-checkpoints.mjs';
+import {regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -83,6 +83,18 @@ function renderCheckpoints(root,review){
   }
   add(after,'summary','다음 기록과 대조하기 · 사후 검토');
   add(after,'p',f.asOf?f.asOf+' · '+fmt(f.elapsed)+'일 뒤 · '+(REGIME_LABELS[f.candidate]??'후보 미확인')+' · '+({changed:'후보 변경',same:'같은 후보',unknown:'한쪽 후보 미확보로 비교 보류'})[f.outcome]:'다음 기록이 없어 비교를 보류합니다.');
+  const observed=regimeAfterPrices(review,p.id,readLongResearchPriceContext());
+  if(observed){
+   const follow=add(after,'section','');follow.id='rgAfterPrices';
+   add(follow,'h4','판단 이후 '+review.ticker+' 시장 흐름');
+   add(follow,'p',observed.start?'판단 당일을 제외한 첫 관측 종가 '+observed.start+' 기준입니다.':'판단 후 7일 이내 첫 종가가 없어 계산을 보류합니다.');
+   for(const x of observed.periods){
+    const text=x.status==='observed'?x.end+' · 변화율 '+fmt(x.change)+'% · 최대 낙폭 '+fmt(x.drawdown)+'%'+(x.bottom?' ('+x.bottom+')':''):
+     ({gap:'중간 관측 공백',pending:'후속 관측 부족',missing:'시작 종가 확인 필요'})[x.status];
+    add(follow,'p',x.n+'관측 후 · '+text).dataset.afterWindow=String(x.n);
+   }
+   add(follow,'p','제공된 관측 간격을 셉니다. 국면별 예상 등락을 임의로 부여하지 않으므로 적중률은 계산하지 않습니다.');
+  }
   if(next){
    const pair=inspectRegimeCheckpoint(review,next.id).history;
    const m=compareRegimeMarketDirection(pair,readLongResearchPriceContext());
@@ -94,6 +106,31 @@ function renderCheckpoints(root,review){
   }
  }
  select.selectedIndex=points.length-1;select.onchange=draw;draw();
+ const context=readLongResearchPriceContext();
+ if(context?.ticker===review.ticker){
+  const aggregate=add(panel,'details','');aggregate.id='rgAfterGroups';
+  add(aggregate,'summary','국면 후보별 이후 흐름 · 중복 기간 제외');
+  add(aggregate,'p','같은 지수와 방법에서 기간별로 먼저 기록된 완전한 구간을 사용합니다. 끝과 시작 관측일이 같아도 중복으로 제외합니다. 국면 후보의 적중률이나 미래 전망을 뜻하지 않습니다.');
+  aggregate.ontoggle=()=>{
+   if(!aggregate.open||aggregate.dataset.ready||!aggregate.isConnected)return;
+   const groups=summarizeRegimeOutcomes(review,context);
+   aggregate.dataset.ready='true';
+   for(const g of groups){
+    const e=g.excluded;
+    const article=add(aggregate,'article','');article.dataset.outcomeHorizon=String(g.n);
+    add(article,'h4',g.n+'관측 후 · 포함 '+g.groups.reduce((n,x)=>n+x.count,0)+' / '+g.total+'건');
+    add(article,'p','제외 · 후보 없음 '+e.unknown+' · 시작 종가 부족 '+e.missing+' · 공백 '+e.gap+' · 기간 부족 '+e.pending+' · 중복 '+e.overlap);
+    for(const x of g.groups){
+     const list=add(article,'details','');
+     add(list,'summary',REGIME_LABELS[x.candidate]+' '+x.count+'건 · 변화율 중앙값 '+fmt(x.median)+'% · 가장 큰 낙폭 '+fmt(x.worst)+'%');
+     list.ontoggle=()=>{
+      if(!list.open||list.childElementCount>1)return;
+      for(const v of x.samples)add(list,'p',v.asOf+' 판단 · '+v.start+' ~ '+v.end+' · 변화율 '+fmt(v.change)+'% · 최대 낙폭 '+fmt(v.drawdown)+'%');
+     };
+    }
+   }
+  };
+ }
  const group=add(panel,'details','');
  add(group,'summary','전체 이력에서 위험점수 변화 후 후보가 바뀐 횟수');
  add(group,'p','각 판단 직전의 점수 변화와 바로 다음 후보를 비교합니다. 기록 간격은 일정하지 않으며 후보 변경은 실제 시장 전환이나 적중을 뜻하지 않습니다.');
