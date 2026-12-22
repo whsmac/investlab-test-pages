@@ -1,3 +1,4 @@
+import {scheduledDay} from './phase2-bounded-sessions.mjs';
 import {frozenPathEpisodes} from './phase2-pattern-tracking.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from './phase2-institution-outlook.mjs';
@@ -11,6 +12,15 @@ const req=(x,m)=>{if(!x)throw Error(m);};
 export function patternWindow(rows,{endIndex=rows.length-1,length=20}={}){
  req(Array.isArray(rows)&&Number.isInteger(length)&&length>=3&&length<=240&&Number.isInteger(endIndex)&&endIndex>=length-1&&endIndex<rows.length,'관측 구간 오류 (3~240 관측 거래일)');
  return {startIndex:endIndex-length+1,endIndex,length,start:rows[endIndex-length+1].date,end:rows[endIndex].date,latest:endIndex===rows.length-1};
+}
+export function patternPeriod(rows,endIndex,length){
+ req(PATTERN_PERIODS.includes(length),'기간 선택 오류');
+ req(endIndex>=length-1,'적용된 종료일까지 관측일이 부족합니다.');
+ return patternWindow(rows,{endIndex,length});
+}
+export function patternDayLabel(date){
+ if(!calendarDay(date))return '';
+ return {outside:'예정표 범위 밖',weekend:'주말',closed:'휴장 예정일',early:'조기 종료일',scheduled:'거래 예정일'}[scheduledDay(date)]??'';
 }
 export function patternWindowByDates(rows,start,end){
  req(calendarDay(start)&&calendarDay(end),'시작일과 종료일을 정확히 입력하세요.');

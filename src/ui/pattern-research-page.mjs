@@ -14,7 +14,7 @@ import {setDerivativeQueryEnd} from './phase2-derivative-evidence-panel.mjs';
 import {drawPatternRangeEditor,updatePatternRangeEvents} from './phase2-pattern-range-editor.mjs';
 import {summarizePatternFollowup} from '../analysis/phase2-pattern-followup.mjs';
 import {summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
-import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,reviewOutcomeRepeat,patternWindow,patternWindowByDates,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
+import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,reviewOutcomeRepeat,patternWindow,patternWindowByDates,patternPeriod,patternDayLabel,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
 import {initIndexForwardPanel} from './index-forward-panel.mjs';
 import {renderIndexConfluence,refreshIndexConfluenceEvents} from './index-confluence-panel.mjs';
 import {isPredictionTicker} from '../analysis/prediction-scope.mjs';
@@ -102,17 +102,37 @@ function cutoff(){return range?patternSearchFrom(range.end,Number($('lookback').
 function series(){if(!isPredictionTicker($('symbol').value))return null;const s=data?.series[$('symbol').value];return s?.status==='ok'?s:null;}
 function describe(){const label=$('symbol').selectedOptions[0].textContent;$('question').textContent=label+' · '+(range?range.start+' ~ '+range.end+' ('+range.length+' 관측 거래일)':$('window').selectedOptions[0].textContent)+' · 이후 '+$('horizon').selectedOptions[0].textContent+' · 최대 '+$('caseCount').value+'개 비중복 사례 · 기존 실험 거리 기준 8 이하 (작을수록 유사)';}
 function describeCommittedRange(){
- return range.start+' ~ '+range.end+' · '+range.length+' 관측 거래일 · '+(range.latest?'최신 구간 (입력 자료 기준) · '+$('symbol').value+' 마지막 종가일 기준':'과거 기준일 연구 (당시 자료 가용성 미검증)');
+ return range.start+' ~ '+range.end+' · '+range.length+' 관측 거래일 · 예정표 기준 시작 '+patternDayLabel(range.start)+' / 종료 '+patternDayLabel(range.end)+' · '+(range.latest?'최신 구간 (입력 자료 기준) · '+$('symbol').value+' 마지막 종가일 기준':'과거 기준일 연구 (당시 자료 가용성 미검증)');
 }
 function pendingDates(){
  return range&&($('windowStart').value!==range.start||$('windowEnd').value!==range.end);
 }
+const periodButtons=PATTERN_PERIODS.map(length=>{
+ const button=document.createElement('button');
+ button.type='button';button.disabled=true;button.value=String(length);
+ const label=Array.from($('window').options).find(o=>o.value===button.value).textContent;
+ button.textContent=label+' ('+length+'일)';
+ button.onclick=()=>{
+  if(!range||pendingDates())return;
+  const next=patternPeriod(series().rows,range.endIndex,length);
+  clear(true);syncRange(next,true);runRangeAnalysis();
+ };
+ $('patternPeriods').append(button);
+ return button;
+});
+function refreshPeriods(){
+ for(const button of periodButtons){
+  button.disabled=!range||!!pendingDates()||range.endIndex+1<Number(button.value);
+  button.setAttribute('aria-pressed',String(range?.length===Number(button.value)));
+ }
+}
 function previewDates(){
+ refreshPeriods();
  if(!range)return;
  $('latestWindow').disabled=range.latest&&!!full&&!pendingDates();
  $('windowStatus').textContent=(pendingDates()?'날짜 편집 중 · 직접 지정한 기간 분석을 눌러 적용하세요. 적용 중인 기간 ':'')+describeCommittedRange();
 }
-function syncRange(next,preserveRange=false){clearAdvancedFactors(preserveRange);range=next;const s=series(),ready=!!s&&!!range;setDerivativeQueryEnd(ready?range.end:null,{clearPacket:!ready});setOptionQuery(ready?range.end:null,$('symbol').value,{clearPacket:!ready});drawPatternRangeEditor($('rangeEditorChart'),s?.rows??[],range,next=>{clear(true);syncRange(next,true);runRangeAnalysis();});refreshRangeEvents();for(const id of ['windowStart','windowEnd','applyWindow','windowSlider','latestWindow','prevWindow','nextWindow'])$(id).disabled=!ready;if(!ready){$('windowStatus').textContent='시세 자료 미연결';$('windowStart').value='';$('windowEnd').value='';return;}
+function syncRange(next,preserveRange=false){clearAdvancedFactors(preserveRange);range=next;refreshPeriods();const s=series(),ready=!!s&&!!range;setDerivativeQueryEnd(ready?range.end:null,{clearPacket:!ready});setOptionQuery(ready?range.end:null,$('symbol').value,{clearPacket:!ready});drawPatternRangeEditor($('rangeEditorChart'),s?.rows??[],range,next=>{clear(true);syncRange(next,true);runRangeAnalysis();});refreshRangeEvents();for(const id of ['windowStart','windowEnd','applyWindow','windowSlider','latestWindow','prevWindow','nextWindow'])$(id).disabled=!ready;if(!ready){$('windowStatus').textContent='시세 자료 미연결';$('windowStart').value='';$('windowEnd').value='';return;}
  const rows=s.rows;$('windowStart').min=$('windowEnd').min=rows[0].date;$('windowStart').max=$('windowEnd').max=rows.at(-1).date;$('windowStart').value=range.start;$('windowEnd').value=range.end;$('windowSlider').min=String(range.length-1);$('windowSlider').max=String(rows.length-1);$('windowSlider').value=String(range.endIndex);$('prevWindow').disabled=range.endIndex===range.length-1;$('nextWindow').disabled=range.latest;$('latestWindow').disabled=range.latest;
  $('window').value=PATTERN_PERIODS.includes(range.length)?String(range.length):'custom';previewDates();describe();}
 function resetRange(length=Number($('window').value)||20){const s=series();syncRange(s?patternWindow(s.rows,{length:Math.min(length,s.rows.length)}):null);}
@@ -245,7 +265,13 @@ const clear=(preserveRange=false)=>{episodeSample=null;setResearchComposeSelecti
 const add=(label,value)=>{const div=document.createElement('div');div.className='metric';const s=document.createElement('span'),b=document.createElement('strong');s.textContent=label;b.textContent=value;div.append(s,b);$('metrics').append(div);};
 function caseButton(root,c){const b=document.createElement('button');b.type='button';b.dataset.detailCase=c.id;b.setAttribute('aria-pressed','false');b.style.borderLeft='4px solid '+c.color;const a=document.createElement('strong'),s=document.createElement('small');a.textContent=c.id+' · '+c.queryStart+' ~ '+c.queryEnd;s.textContent='↔ '+c.start+' ~ '+c.end+' · 거리 '+fmt(c.distancePct,2);b.append(a,s);b.onclick=()=>selectCase(c.id,true);root.append(b);}
 $('file').addEventListener('change',async()=>{const token=++generation;data=null;dataOrigin=null;refreshReopen();syncRange(null);clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';try{const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');const next=validateResearchDataset(JSON.parse(await file.text()),{maxRows:12000});if(token!==generation)return;data=next;dataOrigin='local';resetRange();sourceText();$('analyze').disabled=false;charts();refreshReopen();}catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}});
-for(const id of ['symbol','window','horizon','threshold','lookback','method','partLength','maProfile','caseCount'])$(id).addEventListener('change',()=>{const prev=range;clear();if(id==='symbol')resetRange();if(id==='window'){const s=series(),length=Number($('window').value);if(s&&Number.isInteger(length)&&length<=s.rows.length)syncRange(patternWindow(s.rows,{length,endIndex:Math.max(length-1,prev?.endIndex??s.rows.length-1)}));else resetRange();}describe();if(data)sourceText();charts();$('status').textContent='조건 변경 · 다시 분석하세요.';});
+for(const id of ['symbol','window','horizon','threshold','lookback','method','partLength','maProfile','caseCount'])$(id).addEventListener('change',()=>{const prev=range;
+ if(id==='window'&&prev&&(pendingDates()||prev.endIndex+1<Number($('window').value))){
+  $('window').value=PATTERN_PERIODS.includes(prev.length)?String(prev.length):'custom';
+  $('windowStatus').textContent=pendingDates()?'먼저 편집 중인 날짜를 적용하세요.':'적용된 종료일까지 관측일이 부족합니다. '+describeCommittedRange();
+  return;
+ }
+ clear();if(id==='symbol')resetRange();if(id==='window'){const s=series(),length=Number($('window').value);if(s&&Number.isInteger(length)&&length<=s.rows.length)syncRange(patternWindow(s.rows,{length,endIndex:Math.max(length-1,prev?.endIndex??s.rows.length-1)}));else resetRange();}describe();if(data)sourceText();charts();$('status').textContent='조건 변경 · 다시 분석하세요.';});
 $('analyze').onclick=()=>{if(!data)return;if(pendingDates()){previewDates();$('windowStatus').scrollIntoView({block:'nearest'});return;}clear(rangeReanalysis);try{
  const sym=$('symbol').value,s=series();if(!s||!range){$('status').textContent='해당 종목 시세 확보 실패';charts();return;}
  const maPeriods=$('maProfile').value==='requested'?REQUESTED_MA_PERIODS:MA_PERIODS;
@@ -296,10 +322,11 @@ $('applyWindow').onclick=()=>{
  let next;
  try{next=patternWindowByDates(series().rows,$('windowStart').value,$('windowEnd').value);}
  catch(e){
+  const hint=[$('windowStart').value,$('windowEnd').value].map(d=>[d,patternDayLabel(d)]).filter(([,v])=>['주말','휴장 예정일'].includes(v)).map(([d,v])=>d+' '+v).join(' · ');
   $('windowStart').value=range.start;
   $('windowEnd').value=range.end;
   previewDates();
-  $('windowStatus').textContent='변경하지 않았습니다. '+e.message+' · 적용 중인 기간 '+describeCommittedRange();
+  $('windowStatus').textContent='변경하지 않았습니다. '+(hint?hint+' · ':'')+e.message+' · 적용 중인 기간 '+describeCommittedRange();
   return;
  }
  clear(true);syncRange(next,true);runRangeAnalysis();
