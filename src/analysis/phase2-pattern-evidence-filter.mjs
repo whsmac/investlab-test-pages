@@ -12,24 +12,32 @@ const valid=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=500;
 // Sweep available releases once. A stale, null or ambiguous latest value cannot be
 // replaced by a usable older observation. Revisions become visible only upon release.
 function snapshots(records,dates,maxAgeDays){
- const known=records.filter(r=>r.firstAvailableVerified===true&&r.observationDate>='2000-01-01'&&
+ const known=records.filter(r=>r.observationDate>='2000-01-01'&&
   /^\d{4}-\d{2}-\d{2}$/.test(r.observationDate)&&instant(r.observationDate+'T00:00:00Z')!==null&&
   instant(r.publishedAt)!==null&&instant(r.availableAt)!==null&&utc(r.observationDate)<=instant(r.publishedAt)&&
   instant(r.publishedAt)<=instant(r.availableAt)).sort((a,b)=>instant(a.availableAt)-instant(b.availableAt));
  const byDay=new Map();
- let j=0,latest='',versions=[],value=null;
+ let j=0,latest='',versions=[],value=null,issue='absent',unverified=false;
  for(const date of dates){
   const cutoff=utc(date)-1;
   let changed=false;
   while(j<known.length&&instant(known[j].availableAt)<=cutoff){
    const r=known[j++];
+   if(r.firstAvailableVerified!==true){unverified=true;continue;}
    if(r.observationDate<latest)continue;
    if(r.observationDate>latest){latest=r.observationDate;versions=[];}
    versions.push(r);changed=true;
   }
-  if(changed)value=versions.every(r=>valid(r.versionId)&&valid(r.evidenceRef))?
-   selectObservationVintages(versions,new Date(cutoff).toISOString()).selected[0]??null:null;
-  if(value&&(maxAgeDays===null||Math.floor((cutoff-utc(latest))/86400000)<=maxAgeDays))byDay.set(date,value);
+  if(changed){
+   const result=versions.every(r=>valid(r.versionId)&&valid(r.evidenceRef))?
+    selectObservationVintages(versions,new Date(cutoff).toISOString()):null;
+   value=result?.selected[0]??null;
+   issue=result?.reviewGroups[0]?.status??'invalid-identity';
+  }
+  const ageDays=Math.floor((cutoff-utc(latest))/86400000);
+  if(!value)byDay.set(date,{issue:!latest&&unverified?'unverified':issue});
+  else if(maxAgeDays!==null&&ageDays>maxAgeDays)byDay.set(date,{issue:'stale',ageDays,maxAgeDays});
+  else byDay.set(date,value);
  }
  return byDay;
 }
@@ -61,16 +69,18 @@ export function patternEvidenceFilter(features,selected,{risk,derivatives,consen
   const items=[];
   for(const s of series){
    const a=s.values.get(start),b=s.values.get(end);
-   if(!a||!b)return {reason:'missing'};
-   if(a.observationDate>=b.observationDate)return {reason:'reused'};
+   for(const [endpoint,row] of [['start',a],['end',b]]){
+    if(!row||row.issue)return {reason:'missing',detail:{label:s.label,endpoint,issue:row?.issue??'absent',ageDays:row?.ageDays,maxAgeDays:row?.maxAgeDays}};
+   }
+   if(a.observationDate>=b.observationDate)return {reason:'reused',detail:{label:s.label,issue:a.versionId===b.versionId?'same':'revision'}};
    if(s.label==='ES'||s.label==='NQ'){
-    if(b.observationDate<start)return {reason:'missing'};
+    if(b.observationDate<start)return {reason:'missing',detail:{label:s.label,endpoint:'end',issue:'pre-window'}};
     const dates=a.observationDate+'|'+b.observationDate;
     if(pair&&dates!==pair)return {reason:'asynchronous'};
     pair=dates;
    }
    items.push({label:s.label,source:s.source,unit:s.unit,from:a.observationDate,to:b.observationDate,
-    fromAvailable:a.availableAt,toAvailable:b.availableAt,fromVersion:a.versionId,toVersion:b.versionId,
+    fromPublished:a.publishedAt,toPublished:b.publishedAt,fromAvailable:a.availableAt,toAvailable:b.availableAt,fromVersion:a.versionId,toVersion:b.versionId,
     direction:Math.sign(b.value-a.value)});
   }
   return {items,key:items.map(x=>x.direction).join('|')};
