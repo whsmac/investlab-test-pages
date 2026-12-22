@@ -1,6 +1,6 @@
 import {describeAllocationGoalFit} from '../analysis/phase2-allocation-strategies.mjs';
 
-let latest=null;
+let latest=null,baseline=null;
 let output=null;
 let valuationOutput=null;
 export function currentAllocationForHistory(panel){
@@ -11,7 +11,8 @@ export function forgetValuationPanel(){
  valuationOutput?.replaceChildren();
  valuationOutput=null;
 }
-export function setAllocationPreview(result){
+export function setAllocationPreview(result,gross=null){
+ baseline=gross;
  forgetValuationPanel();
  latest=result;
  output?.replaceChildren();
@@ -42,7 +43,7 @@ export function mountQuarterAlternatives(root,plan,labels,hasConsent){
   output=panel;
   panel.replaceChildren();
   try{
-   const {rows,groups}=quarterConstraints(plan,latest,hasConsent());
+   const {rows,groups,effects}=quarterCostComparison(plan,latest,baseline,hasConsent());
    const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
    add(panel,'p',plan.ticker+' · '+plan.start+' → '+latest.targetDate+' (다음 분기 첫날) · 가상 시작액 '+fmt(latest.total)+'원 · '+(latest.transactionCostsIncluded?'가상 비용 '+fmt(latest.feePct)+'%':'비용 미반영'));
    add(panel,'p','계획 목표 '+fmt(plan.goalPct)+'% · 허용낙폭 '+fmt(plan.lossLimitPct)+'% · 입력한 세 평가 시점 기준입니다. 중간 낙폭과 실제 분기 실적은 별도입니다.');
@@ -55,6 +56,7 @@ export function mountQuarterAlternatives(root,plan,labels,hasConsent){
     for(const cell of [{optimistic:'낙관',base:'기준',pessimistic:'비관'}[x.scenario],x.strategy==='mixed'?'성장·방어 혼합':labels[x.strategy],fmt(x.returnPct)+'%',x.goalMet?'충족':'미달',fmt(x.drawdown)+'%',x.overLimit?'초과':'이내',fmt(x.difference),fmt(x.cash)])add(tr,'td',cell);
    }
    renderConstraints(panel,groups,labels,add,fmt);
+   renderCostEffects(panel,effects,labels,add,fmt);
    renderReserve(panel,plan,latest,labels,add,fmt,groups);
    add(panel,'p','실적·유동성·신용 변화 조건은 계획에서 직접 검토합니다. 추가 매수 예산과 주문은 실행하지 않습니다.');
   }catch(e){panel.textContent=e.message;}
@@ -125,5 +127,42 @@ function renderConstraints(panel,groups,labels,add,fmt){
    add(box,'p','목표 '+(x.goalMet?'충족':'미달')+' · 목표 대비 '+fmt(x.goalGap)+'%p · 낙폭 '+(x.overLimit?'초과':'이내')+' · 한도 여유 '+fmt(x.lossRoom)+'%p');
    add(box,'p',x.first?'첫 현금 부족 '+where(x.first)+' · 최대 부족 '+where(x.peak)+' '+fmt(x.peak.gap)+'원':'단계·평가 시점 현금 부족 없음');
   }
+ }
+}
+
+// The caller supplies gross and net from the same compareAllocationThresholds run.
+export function quarterCostComparison(plan,result,gross,consent){
+ const current=quarterConstraints(plan,result,consent);
+ if(!result.transactionCostsIncluded)return {...current,effects:null};
+ if(!gross||gross.transactionCostsIncluded||['total','reserveFloor','targetDate'].some(k=>gross[k]!==result[k]))
+  throw Error('같은 계산의 비용 제외 경로가 필요합니다.');
+ const before=quarterConstraints(plan,gross,consent);
+ const effects=current.groups.flatMap(g=>g.paths.map(net=>{
+  const free=before.groups.find(x=>x.strategy===g.strategy)?.paths.find(x=>x.scenario===net.scenario);
+  if(!free)throw Error('동일 전략과 시장 경로를 확인하세요.');
+  const changes=[];
+  for(const [label,a,b] of [['목표',free.goalMet,net.goalMet],['낙폭 한도',!free.overLimit,!net.overLimit],['현금 여력',!free.first,!net.first]]){
+   if(a!==b)changes.push(label+(b?' 충족 전환':' 미충족 전환'));
+  }
+  return {strategy:g.strategy,scenario:net.scenario,changes,metBefore:free.met,metAfter:net.met,
+   returnDelta:net.goalGap-free.goalGap,roomDelta:net.lossRoom-free.lossRoom,
+   shortBefore:free.peak?.gap??0,shortAfter:net.peak?.gap??0};
+ }));
+ return {...current,effects};
+}
+function renderCostEffects(panel,effects,labels,add,fmt){
+ const box=add(panel,'details');box.id='qpCostEffects';
+ if(!effects){
+  add(box,'summary','매매비용률 미입력 · 비용 영향 미확인');
+  add(box,'p','비용을 제외하는 경우에는 0을 직접 입력해 다시 계산하세요.');
+  return;
+ }
+ add(box,'summary','가상 비용 반영 전후 · 세부 판정 변화 '+effects.filter(x=>x.changes.length).length+'/'+effects.length+'건');
+ add(box,'p','전략과 시장 경로별로 같은 계획을 비교합니다. 별도로 입력한 추가매수 단계에는 비용을 더하지 않습니다.');
+ for(const x of effects){
+  const title=(x.strategy==='mixed'?'성장·방어 혼합':labels[x.strategy])+' · '+({optimistic:'낙관',base:'기준',pessimistic:'비관'})[x.scenario];
+  const state=v=>v?'충족':'미충족';
+  add(box,'h5',title+' · 동시 충족 여부 '+state(x.metBefore)+' → '+state(x.metAfter));
+  add(box,'p',(x.changes.join(' · ')||'세부 판정 유지')+' · 수익률 변화 '+fmt(x.returnDelta)+'%p · 낙폭 여유 변화 '+fmt(x.roomDelta)+'%p · 최대 현금 부족액 '+fmt(x.shortBefore)+'원 → '+fmt(x.shortAfter)+'원');
  }
 }
