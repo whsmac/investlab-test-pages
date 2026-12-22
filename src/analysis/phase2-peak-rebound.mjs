@@ -299,3 +299,45 @@ export function reviewPeakRetests(discovery,rows){
  }
  return {cases,counts,direct,unreached,modelEligible:false};
 }
+
+import {cashCounterfactual,checkCashAssumptions} from './phase2-cash-counterfactual.mjs';
+// Anchor on the first observable retest, never select by a later resolution.
+// A completed episode does not censor subsequent prices in the fixed window.
+export function reviewRetestDelay(discovery,rows,{horizon=10,scenario=null}={}){
+ req([5,10,20].includes(horizon),'재접근 관측 기간 오류');
+ if(scenario!==null)checkCashAssumptions(scenario);
+ const anchors=reviewPeakRetests(discovery,rows).cases.map(c=>c.date).sort();
+ const positions=new Map();
+ for(const g of splitEventRows(rows.filter(r=>r.date<=discovery.through))){
+  g.forEach((r,i)=>positions.set(r.date,{g,i}));
+ }
+ const samples=[];
+ let overlap=0,missing=0,reserved='';
+ for(const date of anchors){
+  if(date<=reserved){overlap++;continue;}
+  const {g,i}=positions.get(date);
+  const end=g[i+horizon];
+  if(!end){missing++;continue;}
+  reserved=end.date;
+  const ref=g[i].close,open=g[i+1].open;
+  const gapPct=Number.isFinite(open)&&open>0?pct(open,ref):null;
+  const delays=[1,3,5].filter(d=>d<horizon).map(delay=>{
+   const execution=g[i+delay],base=execution.close;
+   const prices=g.slice(i+delay,i+horizon+1).map(r=>r.close);
+   return {delay,date:execution.date,movePct:pct(base,ref),remainingPct:pct(end.close,base),
+    downsidePct:pct(Math.min(...prices),base),upsidePct:pct(Math.max(...prices),base),
+    cash:scenario===null?null:cashCounterfactual(ref,base,end.close,scenario)};
+  });
+  samples.push({date,end:end.date,gapPct,holdPct:pct(end.close,ref),delays});
+ }
+ const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+ const gaps=samples.filter(x=>x.gapPct!==null);
+ const summary=[1,3,5].filter(d=>d<horizon).map((delay,j)=>{
+  const a=samples.map(x=>x.delays[j]);
+  const avg=k=>mean(a.map(x=>x[k]));
+  return {delay,fall:a.filter(x=>x.remainingPct<0).length,rise:a.filter(x=>x.remainingPct>0).length,
+   flat:a.filter(x=>x.remainingPct===0).length,downsidePct:avg('downsidePct'),upsidePct:avg('upsidePct'),
+   remainingPct:avg('remainingPct'),deltaPct:scenario===null?null:mean(a.map(x=>x.cash.deltaVsHoldPct))};
+ });
+ return {horizon,total:anchors.length,missing,overlap,samples,summary,gapCount:gaps.length,meanGapPct:mean(gaps.map(x=>x.gapPct)),modelEligible:false,actualAlerts:0};
+}

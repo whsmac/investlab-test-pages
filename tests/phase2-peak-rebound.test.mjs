@@ -161,3 +161,39 @@ test('skip direct recovery, keep unresolved prefix distinct from lower low',()=>
  assert.equal(retest([91]).unreached,1);
  assert.equal(retest([95,...Array(40).fill(96)]).counts.expired,1);
 });
+import {reviewRetestDelay} from '../src/analysis/phase2-peak-rebound.mjs';
+function delayed(tail,scenario=null,cut=0,open=null){
+ const d=rows([...Array(21).fill(100),90,95,...tail]);
+ d[23].open=open;
+ return reviewRetestDelay(discoverPeakRebound(d,{...config(d),to:d.at(-1-cut).date}),d,{horizon:5,scenario});
+}
+const sale={cashPct:100,feeBps:0,adverseFillBps:0};
+test('fixed window keeps later declines after recovery, separate gap and close',()=>{
+ const r=delayed([100,110,90,95,90],sale,0,96);
+ assert.equal(r.samples.length,1);
+ assert.ok(Math.abs(r.meanGapPct-100/95)<1e-9);
+ assert.deepEqual(r.summary.map(x=>[x.delay,x.fall,x.flat]),[[1,1,0],[3,0,1]]);
+ assert.ok(Math.abs(r.summary[0].deltaPct-1000/95)<1e-9);
+ assert.ok(Math.abs(r.summary[0].downsidePct+10)<1e-9);
+ assert.ok(Math.abs(r.summary[0].upsidePct-10)<1e-9);
+ assert.equal(r.actualAlerts,0);
+});
+test('missing, cutoff and null gap never supply prices',()=>{
+ for(const x of [delayed([96,97,null,98,99]),delayed([96,97,98,99,100],null,1)]){
+  assert.equal(x.missing,1);assert.equal(x.summary[0].remainingPct,null);
+ }
+ const x=delayed([96,97,98,99,100]);
+ assert.equal(x.meanGapPct,null);assert.equal(x.summary[0].deltaPct,null);
+});
+test('opportunity cost and proportional one-way expenses, zero sale equals hold',()=>{
+ const path=[95,96,97,99,105];
+ const x=delayed(path,{...sale,cashPct:50,feeBps:100,adverseFillBps:100});
+ assert.ok(Math.abs(x.samples[0].delays[0].cash.costPct-0.995)<1e-9);
+ assert.ok(x.summary[0].deltaPct<0);
+ assert.equal(delayed(path,{...sale,cashPct:0}).summary[0].deltaPct,0);
+ assert.throws(()=>delayed(path,{...sale,feeBps:-1}));
+});
+test('a second retest at the first endpoint is excluded from both delays',()=>{
+ const x=delayed([100,100,100,90,95,98,100,100,100,100]);
+ assert.deepEqual([x.total,x.overlap,x.samples.length],[2,1,1]);
+});
