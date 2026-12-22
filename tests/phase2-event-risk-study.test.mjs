@@ -26,3 +26,17 @@ test('909 comparison revision and same observation dates are not evidence of sim
  const r=eventRiskStudy({...raw,bindings,records},opts),v=r.snapshots[3].indicators.find(i=>i.id==='I10');assert.equal(v.checkpointUpdate,'comparison-revised');assert.ok(Number.isFinite(v.accelerationPerCalendarDaySquared));
  const last=r.snapshots.at(-1);assert.deepEqual(last.newObservationDateGroups,[{observationDate:'2020-01-25',indicatorIds:['I10','I11']}]);assert.equal(last.sameObservationDateGroups,1);assert.equal(last.releaseSimultaneityVerified,false);assert.equal(last.riskCooccurrenceVerified,false);
 });
+
+test('checkpoint pairs compare visible values including revisions, no future substitution or bridging',()=>{
+ const records=[row('2019-10-01',1),row('2019-11-01',3),row('2019-12-01',5),row('2019-12-01',6,'2020-01-05',{versionId:'v2'}),row('2020-01-20',9),row('2020-01-20',null,'2020-01-24',{versionId:'v2'}),row('2020-01-29',10)];
+ const pairs=eventRiskStudy({...raw,records},opts).snapshots.map(s=>s.indicators.find(i=>i.id==='I10').checkpointComparison);
+ assert.deepEqual(pairs.map(x=>x.delta),[null,2,0,1,null,null]);
+ assert.deepEqual([pairs[1].previousValue,pairs[1].currentValue],[3,5]);
+ assert.deepEqual([pairs[3].previousLabel,pairs[3].previousValue,pairs[3].currentValue],['D-30',5,6]);
+ assert.equal(pairs[5].previousValue,null);
+});
+test('only the adjacent in-scope checkpoint can supply a comparison',()=>{
+ const r=eventRiskStudy({...raw,records:[row('2000-01-01',0)]},{...opts,eventDate:'2000-01-03'});
+ const x=r.snapshots[0].indicators.find(i=>i.id==='I10').checkpointComparison;
+ assert.deepEqual([x.previousLabel,x.previousValue,x.currentValue,x.delta],[null,null,0,null]);
+});
