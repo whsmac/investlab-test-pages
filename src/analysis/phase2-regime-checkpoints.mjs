@@ -384,15 +384,29 @@ export function compareJointReleases(review,maxDays=null){
   summary.paired++;
   const relation=[a.direction,b.direction].includes('mixed')?'mixed':a.direction===b.direction?'same':'different';
   const outcome=!next?'pending':!item.candidate||!next.candidate?'unknown':item.candidate===next.candidate?'same':'changed';
+  const lag=time(b.availableAt)-time(a.availableAt);
+  const ready=lag>0?b.availableAt:a.availableAt;
+  const phase=!prev.candidate||!item.candidate?'unknown':prev.candidate===item.candidate?'stable':'already-changed';
   rows.push({asOf:item.asOf,earnings:a.direction,institution:b.direction,relation,outcome,
-   followup:next?.asOf??null,ready:[a,b].sort((x,y)=>time(y.availableAt)-time(x.availableAt))[0].availableAt});
+   followup:next?.asOf??null,ready,phase,prior:prev.candidate,current:item.candidate,next:next?.candidate??null,
+   order:lag===0?'together':lag>0?'earnings-first':'institution-first',
+   separationHours:Math.abs(lag)/3600000,readyToAssessmentHours:(time(item.asOf)-time(ready))/3600000,
+   followupDays:next?days(item,next):null});
  }
  const groups=['same','different','mixed'].map(relation=>{
   const sample=rows.filter(x=>x.relation===relation);
   const count=k=>sample.filter(x=>x.outcome===k).length;
   return {relation,changed:count('changed'),comparable:count('changed')+count('same'),unknown:count('unknown'),pending:count('pending')};
  });
- return {rows,summary,groups};
+ const sequences=['earnings-first','institution-first','together'].map(order=>{
+  const sample=rows.filter(x=>x.order===order);
+  const stable=sample.filter(x=>x.phase==='stable');
+  const count=outcome=>stable.filter(x=>x.outcome===outcome).length;
+  return {order,n:sample.length,alreadyChanged:sample.filter(x=>x.phase==='already-changed').length,
+   unknown:sample.filter(x=>x.phase==='unknown').length+count('unknown'),pending:count('pending'),
+   comparable:count('same')+count('changed'),changed:count('changed')};
+ });
+ return {rows,summary,groups,sequences};
 }
 
 // Publication age is measured at the chosen assessment. A late arrival does

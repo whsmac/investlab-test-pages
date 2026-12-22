@@ -64,6 +64,9 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  const routes=page.locator('[data-release-paths=institution]');await routes.locator('summary').click();assert.match(await routes.innerText(),/다음 판단에서 변경 1건 .*비교 가능 1건.*성장 → 둔화 · 1건 · 판단 간격 10일/s);
  const jointBox=page.locator('#rgGapUpdates [data-joint-releases]');await jointBox.locator('summary').first().click();
  assert.match(await jointBox.innerText(),/비교 대상 2건.*방향 일치 · 다음 후보 변경 1건 \/ 비교 가능 1건.*후속 대기 1건/s);
+ assert.match(await jointBox.locator('[data-joint-order="together"]').innerText(),/같은 시각 · 후보 유지 후 변경 1 \/ 비교 1건 · 이미 변경 1건/);
+ await jointBox.locator('details > summary').click();
+ assert.match(await jointBox.innerText(),/가용 간격 0시간.*성장 → 성장 → 둔화 · 다음 판단까지 10일/s);
  const gap=[speeds[0],{...speeds[1],riskScore:null,candidate:null},speeds[2]];
  await page.locator('#rgFile').setInputFiles({name:'synthetic-gap.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:gap}))});
  await page.waitForFunction(()=>document.querySelector('[data-regime-speed]')?.textContent.includes('현재 변화 속도 미확인'));
