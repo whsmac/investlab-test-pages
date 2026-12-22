@@ -140,7 +140,10 @@ export function summarizeInstitutionRevisionErrors(history,{includeTrail=false}=
 // declared baseline or proof of point-in-time availability.
 export function summarizeInstitutionRevisionDirections(history,observations){
  splitEventRows(observations);
- const paired=summarizeInstitutionRevisionErrors(history),directions=['up','down','flat'];
+ return directionsFromPairs(summarizeInstitutionRevisionErrors(history),observations);
+}
+function directionsFromPairs(paired,observations){
+ const directions=['up','down','flat'];
  const direction=(value,base)=>value>base?'up':value<base?'down':'flat';
  const groups=paired.groups.map(g=>{
   const rows=g.rows.map(p=>{
@@ -228,14 +231,32 @@ export function reviewInstitutionDropTiming(history,observations,{asOf,threshold
 // Consolidate the same local calculations used in detail panels. Denominators
 // are deliberately separate: horizon targets may recur across bands, and drop
 // timing counts revisions, not independently verified warnings.
+// Compare error and direction on precisely the same targets within a department and scenario.
+function jointRevisionOutcomes(revision,direction){
+ const id=r=>JSON.stringify([r.target,r.firstId,r.revisionId]);
+ const matched=new Map(direction.rows.filter(r=>r.status==='paired-direction-local').map(r=>[id(r),r]));
+ const cells=['smaller','equal','larger'].map(error=>({error,gained:0,lost:0,bothHit:0,bothMiss:0}));
+ const rows=[];
+ for(const p of revision.rows){
+  const d=matched.get(id(p));
+  if(!d||p.status!=='paired-local')continue;
+  const before=Math.abs(p.firstValue-p.observedClose),after=Math.abs(p.revisionValue-p.observedClose);
+  const cell=cells[after<before?0:after===before?1:2];
+  const outcome=d.firstHit?(d.revisionHit?'bothHit':'lost'):(d.revisionHit?'gained':'bothMiss');
+  cell[outcome]++;
+  rows.push({target:p.target,firstId:p.firstId,revisionId:p.revisionId,error:cell.error,outcome});
+ }
+ return {n:rows.length,missingDirection:revision.n-rows.length,cells,rows};
+}
+
 export function buildInstitutionPerformanceSummary(history,observations,{asOf}={}){
- const horizon=summarizeInstitutionHorizonErrors(history),revision=summarizeInstitutionRevisionErrors(history,{includeTrail:true}),direction=summarizeInstitutionRevisionDirections(history,observations),drops=[3,5].map(threshold=>reviewInstitutionDropTiming(history,observations,{asOf,threshold}));
+ const horizon=summarizeInstitutionHorizonErrors(history),revision=summarizeInstitutionRevisionErrors(history,{includeTrail:true}),direction=directionsFromPairs(revision,observations),drops=[3,5].map(threshold=>reviewInstitutionDropTiming(history,observations,{asOf,threshold}));
  const key=g=>JSON.stringify([g.groupId,g.institution,g.scenario]),index=result=>new Map(result.groups.map(g=>[key(g),g]));
  const revisions=index(revision),directions=index(direction),dropIndexes=drops.map(index);
  const countStatus=n=>n===0?'no-pairs':n<50?'limited-pairs':'count-reference-met-unverified';
  const groups=horizon.groups.map(g=>{
   const k=key(g),r=revisions.get(k),d=directions.get(k);
-  return {groupId:g.groupId,institution:g.institution,scenario:g.scenario,exactTargetCount:r.candidates,
+  return {groupId:g.groupId,institution:g.institution,scenario:g.scenario,exactTargetCount:r.candidates,joint:jointRevisionOutcomes(r,d),
    horizonBands:g.bands.map(b=>({id:b.id,candidates:b.candidates,n:b.n,meanAbsoluteErrorPct:b.meanAbsoluteErrorPct,sampleStatus:countStatus(b.n)})),
    revision:{n:r.n,candidates:r.candidates,firstMaePct:r.firstMaePct,revisionMaePct:r.revisionMaePct,meanImprovementPctPoints:r.meanImprovementPctPoints,sampleStatus:countStatus(r.n)},
    direction:{n:d.n,errorPairedCount:d.errorPairedCount,firstHits:d.firstHits,revisionHits:d.revisionHits,firstHitRate:d.firstHitRate,revisionHitRate:d.revisionHitRate,sampleStatus:countStatus(d.n)},

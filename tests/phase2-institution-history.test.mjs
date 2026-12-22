@@ -327,3 +327,24 @@ test('event observation counts omit overlapping, gapped and cutoff-day returns',
  const w=reviewInstitutionEventTiming(h,observations,{asOf}).groups[0].rows[0].window;
  assert.deepEqual([w.priorIntervals,w.nextIntervals,w.end,w.pending],[1,1,'2024-06-12',true]);
 });
+
+function jointCase(first,revision,base=100){
+ const observations=[{date:'2023-12-29',close:base},...opts.observations];
+ const history=view([{...a,value:first},{...b,value:revision}],{observations});
+ return buildInstitutionPerformanceSummary(history,observations,{asOf:opts.asOf}).groups[0].joint;
+}
+test('joint revision keeps a smaller miss with lost direction separate from a gain',()=>{
+ const x=jointCase(120,99),y=jointCase(99,120);
+ assert.equal(x.cells[0].lost,1);
+ assert.equal(y.cells[2].gained,1);
+ assert.deepEqual(x.rows,[{target:a.target,firstId:'a',revisionId:'b',error:'smaller',outcome:'lost'}]);
+});
+test('joint revision preserves equal distances and flat outcomes',()=>{
+ assert.equal(jointCase(100,110).cells[1].gained,1);
+ assert.equal(jointCase(105,105,105).cells[1].bothHit,1);
+ assert.equal(jointCase(90,95).cells[0].bothMiss,1);
+});
+test('joint revision excludes explicit baseline gaps without changing error eligibility',()=>{
+ const x=jointCase(115,110,null);
+ assert.equal(x.n,0);assert.equal(x.missingDirection,1);assert.deepEqual(x.rows,[]);
+});
