@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+
+for(const width of [320,1280])test('1000 shock case and prior checkpoints '+width,async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+ try{
+  const page=await browser.newPage({viewport:{width,height:900}});
+  page.setDefaultTimeout(7000);
+  await page.route('**/*',async route=>{
+   const u=new URL(route.request().url()),p=u.pathname;
+   if(u.origin!=='http://offline.test')return route.abort();
+   if(p==='/')return route.fulfill({contentType:'text/html',body:await readFile('long-risk-research.html')});
+   if(/^\/(src|assets)\/[a-zA-Z0-9._/-]+\.(mjs|js|css)$/.test(p)){
+    try{return await route.fulfill({contentType:p.endsWith('.css')?'text/css':'application/javascript',body:await readFile('.'+p)});}catch{}
+   }
+   return route.abort();
+  });
+  await page.goto('http://offline.test/');
+  await page.waitForSelector('#lsBalances',{state:'attached'});
+  const set=(id,v)=>page.evaluate(([id,v])=>{
+   const x=document.getElementById(id);x.value=String(v);
+   for(const name of ['input','change'])x.dispatchEvent(new Event(name,{bubbles:true}));
+  },[id,v]);
+  const click=id=>page.locator('#'+id).evaluate(x=>x.click());
+
+  await set('lsDate','2024-01-01');
+  await set('lhSource','example');
+  await click('lhConsent');
+  const rows=Array.from({length:731},(_,i)=>new Date(Date.UTC(2022,0,1+i)).toISOString().slice(0,10)+','+(100+i/50));
+  await page.locator('#lhFile').setInputFiles({name:'index.csv',mimeType:'text/csv',buffer:Buffer.from(['Date,Close',...rows].join('\n'))});
+  await page.waitForFunction(()=>!document.getElementById('lhCaseConsent').disabled);
+  await click('lhCaseConsent');
+  await page.waitForFunction(()=>!document.getElementById('lhCaseFile').disabled);
+  const records=['2022-09-30','2022-12-31','2023-09-30','2023-12-31'].map((d,i)=>({
+   seriesId:'I13',sourceId:'example',observationDate:d,value:[2,5,8,6][i],versionId:d,publishedAt:d+'T12:00:00Z',availableAt:d+'T12:00:00Z',evidenceRef:'example',firstAvailableVerified:true
+  }));
+  const packet={format:'INVESTLAB_CASE_COMPARE_LOCAL_V1',ticker:'NDX',comparisonDate:'2024-01-01',horizon:5,thresholdPct:5,
+   anchors:[{id:'a',date:'2023-01-01'},{id:'b',date:'2023-12-28'}],rules:[{indicatorId:'I13',direction:'increasing'}],
+   risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I13',sourceId:'example',unit:'bp',maxAgeDays:10}],records}};
+  await page.locator('#lhCaseFile').setInputFiles({name:'cases.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+  const a=await page.locator('[data-shock-id="a"]').textContent();
+  assert.match(a,/방향 다름/);
+  assert.match(a,/60개 관측일 · 수익률/);
+  assert.match(await page.locator('[data-shock-id="b"]').textContent(),/기간 중첩/);
+  await click('lhConsent');
+  assert.equal(await page.locator('#lhShockContext').count(),0);
+ }finally{await browser.close();}
+});
