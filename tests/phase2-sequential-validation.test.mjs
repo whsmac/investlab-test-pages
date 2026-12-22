@@ -29,3 +29,20 @@ test('pre-split events unseen during development stay excluded, same-day pre-clo
  assert.equal(r.partitions[0].excludedHikes.pending,1);
  assert.equal(r.rows[0].date,date(12));
 });
+test('hike-balanced accuracy and single omission range separate long and short event exposure',()=>{
+ const v=validateSequential({...packet(event(5),event(11)),split:date(24)},data,opt);
+ const [a,b]=v.partitions;
+ assert.ok(Math.abs(a.deltaAccuracy+1/3)<1e-10);
+ assert.equal(a.byHike.delta,-0.5);
+ assert.deepEqual(a.byHike.omissionRange,[-1,0]);
+ assert.deepEqual(a.byHike.events.map(e=>[e.n,e.missed,e.lostLead]),[[1,1,1],[2,0,null]]);
+ assert.equal(b.byHike.delta,null);assert.equal(b.byHike.omissionRange,null);
+ assert.equal(v.modelEligible,false);
+});
+test('one avoided false alarm can offset a miss without hiding either',()=>{
+ const risk={...p.risk,records:records.map(x=>x.seriesId==='I13'&&x.observationDate===date(11)?{...x,value:-2}:x)};
+ const a=validateSequential({...packet(event(5)),risk},data,opt).partitions[0].byHike;
+ assert.equal(a.delta,0);assert.equal(a.omissionRange,null);
+ assert.equal(a.events[0].avoided,1);assert.equal(a.events[0].missed,1);
+ assert.equal(validateSequential(p,data,opt).partitions[0].byHike,null);
+});

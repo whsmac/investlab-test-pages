@@ -18,6 +18,27 @@ function metrics(rows,key){
  const leads=rows.filter(r=>r.outcome&&r[key]).map(r=>r.leadObservations);
  return {...c,n:rows.length,accuracy:ratio(c.tp+c.tn,rows.length),precision:ratio(c.tp,c.tp+c.fp),recall:ratio(c.tp,c.tp+c.fn),falseAlarmRate:ratio(c.fp,c.fp+c.tn),missRate:ratio(c.fn,c.fn+c.tp),meanLeadObservations:mean(leads),meanLeadCalendarDays:mean(rows.filter(r=>r.outcome&&r[key]).map(r=>r.leadCalendarDays)),meanReturnPct:mean(rows.filter(r=>r[key]).map(r=>r.returnPct)),meanDrawdownPct:mean(rows.filter(r=>r[key]).map(r=>r.maxDrawdownPct))};
 }
+// Conjunction can remove a baseline signal but cannot introduce one.
+// Give every represented hike one vote, regardless of the number of windows.
+function byHike(paired){
+ const groups=new Map();
+ for(const r of paired){
+  if(!groups.has(r.hikeId))groups.set(r.hikeId,[]);
+  groups.get(r.hikeId).push(r);
+ }
+ const events=[...groups].map(([id,rows])=>{
+  const dropped=rows.filter(r=>r.baseline&&!r.combined);
+  const missed=dropped.filter(r=>r.outcome),avoided=dropped.length-missed.length;
+  return {id,n:rows.length,avoided,missed:missed.length,
+   lostLead:mean(missed.map(r=>r.leadObservations)),
+   delta:(avoided-missed.length)/rows.length,
+   droppedReturn:mean(dropped.map(r=>r.returnPct)),droppedDrawdown:mean(dropped.map(r=>r.maxDrawdownPct))};
+ });
+ const sum=events.reduce((s,e)=>s+e.delta,0);
+ const omitted=events.length>1?events.map(e=>(sum-e.delta)/(events.length-1)):[];
+ return {events,delta:mean(events.map(e=>e.delta)),
+  omissionRange:omitted.length?[Math.min(...omitted),Math.max(...omitted)]:null};
+}
 export function validateSequential(p,data,{consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null&&exact(p,['format','ticker','start','split','end','horizon','thresholdPct','outcome','baseline','additional','risk','hikes','hikeLookbackDays'])&&p.format===VALIDATION_FORMAT&&['NDX','SPX'].includes(p.ticker)&&[p.start,p.split,p.end].every(day)&&p.start>='2000-01-01'&&p.start<p.split&&p.split<p.end&&cutoff(p.end)+ms<=instant(asOf)&&[5,10,20,60].includes(p.horizon)&&Number.isFinite(p.thresholdPct)&&p.thresholdPct>0&&p.thresholdPct<=50&&['decline','rise'].includes(p.outcome),'순차 검증 조건 오류');
  const rules=[p.baseline,...(Array.isArray(p.additional)?p.additional:[])];req(Array.isArray(p.additional)&&p.additional.length>=1&&rules.length<=5&&rules.every(x=>exact(x,['indicatorId','direction'])&&ids.has(x.indicatorId)&&['increasing','decreasing','unchanged'].includes(x.direction))&&new Set(rules.map(x=>x.indicatorId)).size===rules.length,'기준 및 추가 지표 조건 오류');
@@ -59,7 +80,7 @@ export function validateSequential(p,data,{consent=false,asOf}={}){
  }
  const partitions=['development','holdout'].map(part=>{
   const all=rows.filter(r=>r.part===part),paired=all.filter(r=>r.outcome!==null&&r.baseline!==null&&r.combined!==null),base=metrics(paired,'baseline'),combined=metrics(paired,'combined');
-  return {part,excludedHikes:exclusions[part],pairedHikeCount:hikes?new Set(paired.map(r=>r.hikeId)).size:null,total:all.length,incomplete:all.filter(r=>r.outcome===null).length,unknownSignal:all.filter(r=>r.outcome!==null&&(r.baseline===null||r.combined===null)).length,paired:paired.length,baseline:base,combined,deltaAccuracy:base.accuracy===null?null:combined.accuracy-base.accuracy,deltaFalseAlarmRate:base.falseAlarmRate===null?null:combined.falseAlarmRate-base.falseAlarmRate};
+  return {part,byHike:hikes?byHike(paired):null,excludedHikes:exclusions[part],pairedHikeCount:hikes?new Set(paired.map(r=>r.hikeId)).size:null,total:all.length,incomplete:all.filter(r=>r.outcome===null).length,unknownSignal:all.filter(r=>r.outcome!==null&&(r.baseline===null||r.combined===null)).length,paired:paired.length,baseline:base,combined,deltaAccuracy:base.accuracy===null?null:combined.accuracy-base.accuracy,deltaFalseAlarmRate:base.falseAlarmRate===null?null:combined.falseAlarmRate-base.falseAlarmRate};
  });
  return {ticker:p.ticker,start:p.start,split:p.split,end:p.end,horizon:p.horizon,thresholdPct:p.thresholdPct,outcome:p.outcome,hikeRestricted:hikes!==null,rules,rows,partitions,sourceVerified:false,calendarVerified:false,independentSample:false,preRegisteredVerified:false,modelEligible:false,operationalAlert:false};
 }
