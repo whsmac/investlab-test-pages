@@ -1,0 +1,78 @@
+// Read-only, date-specific matching. No grades, model weights or presumed market direction.
+import {readDerivativePacket} from './phase2-derivative-evidence.mjs';
+import {readEventRiskPacket} from './phase2-event-risk-study.mjs';
+import {CORE_INDICATORS} from './phase2-core-indicators.mjs';
+import {selectObservationVintages} from './phase2-vintage-selection.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+
+const macroIds=new Map(CORE_INDICATORS.filter(i=>['R01','R02','R04'].includes(i.domainId)).map(i=>[i.id,i.label]));
+const utc=date=>Date.parse(date+'T00:00:00Z');
+const valid=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=500;
+
+// Sweep available releases once. A stale, null or ambiguous latest value cannot be
+// replaced by a usable older observation. Revisions become visible only upon release.
+function snapshots(records,dates,maxAgeDays){
+ const known=records.filter(r=>r.firstAvailableVerified===true&&r.observationDate>='2000-01-01'&&
+  /^\d{4}-\d{2}-\d{2}$/.test(r.observationDate)&&instant(r.observationDate+'T00:00:00Z')!==null&&
+  instant(r.publishedAt)!==null&&instant(r.availableAt)!==null&&utc(r.observationDate)<=instant(r.publishedAt)&&
+  instant(r.publishedAt)<=instant(r.availableAt)).sort((a,b)=>instant(a.availableAt)-instant(b.availableAt));
+ const byDay=new Map();
+ let j=0,latest='',versions=[],value=null;
+ for(const date of dates){
+  const cutoff=utc(date)-1;
+  let changed=false;
+  while(j<known.length&&instant(known[j].availableAt)<=cutoff){
+   const r=known[j++];
+   if(r.observationDate<latest)continue;
+   if(r.observationDate>latest){latest=r.observationDate;versions=[];}
+   versions.push(r);changed=true;
+  }
+  if(changed)value=versions.every(r=>valid(r.versionId)&&valid(r.evidenceRef))?
+   selectObservationVintages(versions,new Date(cutoff).toISOString()).selected[0]??null:null;
+  if(value&&(maxAgeDays===null||Math.floor((cutoff-utc(latest))/86400000)<=maxAgeDays))byDay.set(date,value);
+ }
+ return byDay;
+}
+
+export function patternEvidenceFilter(features,selected,{risk,derivatives,consent=false}={}){
+ if(!consent)throw Error('자료 이용 동의 필요');
+ const dates=features.map(x=>x.date),series=[];
+ if(selected.includes('macro')){
+  const p=readEventRiskPacket(risk,{consent:true});
+  const bindings=p.bindings.filter(b=>macroIds.has(b.seriesId));
+  if(!bindings.length||new Set(bindings.map(b=>b.seriesId)).size!==bindings.length)throw Error('금리·유동성·신용 지표 출처 연결 필요');
+  for(const b of bindings){
+   if(!valid(b.unit)||!valid(b.sourceId)||!Number.isInteger(b.maxAgeDays)||b.maxAgeDays<0||b.maxAgeDays>1000)throw Error('경제지표의 단위·출처·유효기간 필요');
+   series.push({label:macroIds.get(b.seriesId),source:b.sourceId,unit:b.unit,
+    values:snapshots(p.records.filter(x=>x.seriesId===b.seriesId&&x.sourceId===b.sourceId),dates,b.maxAgeDays)});
+  }
+ }
+ if(selected.includes('derivatives')){
+  const {positions}=readDerivativePacket(derivatives,{consent:true});
+  for(const root of ['ES','NQ']){
+   const net=positions.filter(x=>x.root===root&&x.sourceId==='CFTC'&&x.scope==='futures-only'&&x.category==='asset-manager')
+    .map(x=>({...x,seriesId:root,versionId:x.observationDate,value:Number.isSafeInteger(x.long)&&Number.isSafeInteger(x.short)?x.long-x.short:null}));
+   series.push({label:root,source:'CFTC',unit:'계약',values:snapshots(net,dates,null)});
+  }
+ }
+ if(!series.length)throw Error('연결할 비교 조건 필요');
+ return (start,end)=>{
+  let pair=null;
+  const items=[];
+  for(const s of series){
+   const a=s.values.get(start),b=s.values.get(end);
+   if(!a||!b)return {reason:'missing'};
+   if(a.observationDate>=b.observationDate)return {reason:'reused'};
+   if(s.label==='ES'||s.label==='NQ'){
+    if(b.observationDate<start)return {reason:'missing'};
+    const dates=a.observationDate+'|'+b.observationDate;
+    if(pair&&dates!==pair)return {reason:'asynchronous'};
+    pair=dates;
+   }
+   items.push({label:s.label,source:s.source,unit:s.unit,from:a.observationDate,to:b.observationDate,
+    fromAvailable:a.availableAt,toAvailable:b.availableAt,fromVersion:a.versionId,toVersion:b.versionId,
+    direction:Math.sign(b.value-a.value)});
+  }
+  return {items,key:items.map(x=>x.direction).join('|')};
+ };
+}

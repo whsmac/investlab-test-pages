@@ -52,11 +52,11 @@ export function patternCalendarCycle(start,end){
  }
  return {dates,kinds,key:kinds.join('|'),institutionActivityVerified:false};
 }
-export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,horizon=20,queryEnd,excludeFrom,searchFrom,method='technical',maPeriods=MA_PERIODS,maxMatches=30,minMatches=20,maxDistancePct=8,crashThresholdPct=10,selectedFactors}={}){
+export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,horizon=20,queryEnd,excludeFrom,searchFrom,method='technical',maPeriods=MA_PERIODS,maxMatches=30,minMatches=20,maxDistancePct=8,crashThresholdPct=10,selectedFactors,evidenceFilter=null}={}){
  if(!['index_close','split_adjusted_close'].includes(priceBasis)||!['technical','price'].includes(method)||!day(asOf)||!Number.isInteger(window)||window<3||window>240||!Number.isInteger(horizon)||horizon<1||horizon>240||!Number.isInteger(maxMatches)||!Number.isInteger(minMatches)||minMatches<1||maxMatches<minMatches||maxMatches>100||!positive(maxDistancePct)||!positive(crashThresholdPct)||crashThresholdPct>=100)throw Error('복합 연구 조건 오류');
  if(!Array.isArray(maPeriods)||!maPeriods.length||new Set(maPeriods).size!==maPeriods.length||maPeriods.some(n=>!RESEARCH_MA_PERIODS.includes(n)))throw Error('이평선 연구 기간 오류');
  const strict=selectedFactors!==undefined;
- if(strict&&(!Array.isArray(selectedFactors)||!selectedFactors.length||new Set(selectedFactors).size!==selectedFactors.length||selectedFactors.some(x=>!['price','moving-average','volume','wave','institution-cycle'].includes(x))||method!=='technical'))throw Error('고급 비교 조건 오류');
+ if(strict&&(!Array.isArray(selectedFactors)||!selectedFactors.length||new Set(selectedFactors).size!==selectedFactors.length||selectedFactors.some(x=>!['price','moving-average','volume','wave','institution-cycle','macro','derivatives'].includes(x))||method!=='technical'))throw Error('고급 비교 조건 오류');
  const end=features.findLastIndex(r=>r.date<=(queryEnd??asOf)&&r.date<=asOf),start=end-window+1,exclude=excludeFrom?features.findIndex(r=>r.date>=excludeFrom):start;
  const base={asOf,observedThrough:features[end]?.date??null,queryStart:features[start]?.date??null,queryEnd:features[end]?.date??null,window,horizon,priceBasis,crashThresholdPct,minMatches,maxDistancePct,method,notificationsEnabled:false};
  const empty=status=>({...base,status,candidateCount:0,matchCount:0,matches:[],statistics:null,weights:{},periods:[],volumeUsed:false});
@@ -66,6 +66,11 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
  const query=features.slice(start,end+1),periods=method==='technical'&&(!strict||selectedFactors.includes('moving-average'))?maPeriods.filter(n=>query.every(r=>finite(r.gap[n])&&finite(r.slope[n]))):[];
  const volumeUsed=method==='technical'&&(!strict||selectedFactors.includes('volume'))&&priceBasis!=='index_close'&&query.every(r=>positive(r.relativeVolume));
  if(strict&&((selectedFactors.includes('moving-average')&&periods.length!==maPeriods.length)||(selectedFactors.includes('volume')&&!volumeUsed)))return empty('MISSING_SELECTED_FEATURES');
+ const requiresEvidence=strict&&selectedFactors.some(x=>x==='macro'||x==='derivatives');
+ if(requiresEvidence!==(typeof evidenceFilter==='function'))throw Error('시점별 비교 근거 필요');
+ const evidence=requiresEvidence?evidenceFilter(query[0].date,query.at(-1).date):null;
+ if(evidence?.reason)return {...empty('NO_POINT_IN_TIME_EVIDENCE'),reason:evidence.reason};
+ const excludedEvidence={missing:0,reused:0,asynchronous:0,different:0};
  const waveSelected=strict&&selectedFactors.includes('wave');
  const wave=waveSelected?confirmedWindowWave(query):null;
  if(waveSelected&&!wave)return empty('NO_CONFIRMED_WAVE');
@@ -89,6 +94,11 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
    if(!shape){noPivot++;continue;}
    if(shape.key!==wave.key){otherWave++;continue;}
   }
+  if(evidence){
+   const x=evidenceFilter(history[0].date,history.at(-1).date);
+   if(x.reason){excludedEvidence[x.reason]++;continue;}
+   if(x.key!==evidence.key){excludedEvidence.different++;continue;}
+  }
   candidateCount++;
   const {distancePct,components}=patternDistance(history,query,periods,volumeUsed,weights);
   if(distancePct<=maxDistancePct)candidates.push({a,b,out,distancePct,components});
@@ -102,8 +112,8 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
  }
  const selectionAudit={outside:candidateCount-candidates.length,overlap,selected:chosen.length,unexamined:candidates.length-overlap-chosen.length};
  const matches=chosen.map(({a,b,out,distancePct,components},i)=>{let peak=0,trough=0,dd=0;const futurePathPct=[];for(let k=b+1;k<=out;k++){const v=features[k].log-features[b].log;peak=Math.max(peak,v);trough=Math.min(trough,v);dd=Math.min(dd,v-peak);futurePathPct.push(pct(v));}
-  return {rank:i+1,queryStart:query[0].date,queryEnd:query.at(-1).date,start:features[a].date,end:features[b].date,outcomeEnd:features[out].date,distancePct,components,historyPathPct:features.slice(a,b+1).map(r=>pct(r.log-features[b].log)),futurePathPct,forwardReturnPct:futurePathPct.at(-1),worstFromStartPct:pct(trough),maxDrawdownPct:pct(dd),crashObserved:pct(trough)<=-crashThresholdPct};});
- const result={...base,...(wave?{wave,noPivot,otherWave,waveOnly:selectedFactors.length===1}:{}),...(cycle?{cycle,otherCycle}:{}),...(wave||cycle?{filterOnly:total===0}:{}),selectionAudit,weights,periods,volumeUsed,candidateCount,matchCount:matches.length,matches,queryPathPct:query.map(r=>pct(r.log-query.at(-1).log)),status:matches.length>=minMatches?'RESEARCH_ONLY':'INSUFFICIENT_MATCHES',statistics:null};
+  return {...(evidence?{evidence:evidenceFilter(features[a].date,features[b].date).items}:{}),rank:i+1,queryStart:query[0].date,queryEnd:query.at(-1).date,start:features[a].date,end:features[b].date,outcomeEnd:features[out].date,distancePct,components,historyPathPct:features.slice(a,b+1).map(r=>pct(r.log-features[b].log)),futurePathPct,forwardReturnPct:futurePathPct.at(-1),worstFromStartPct:pct(trough),maxDrawdownPct:pct(dd),crashObserved:pct(trough)<=-crashThresholdPct};});
+ const result={...base,...(wave?{wave,noPivot,otherWave,waveOnly:selectedFactors.length===1}:{}),...(cycle?{cycle,otherCycle}:{}),...(evidence?{evidence:evidence.items,excludedEvidence}:{}),...(wave||cycle||evidence?{filterOnly:total===0}:{}),selectionAudit,weights,periods,volumeUsed,candidateCount,matchCount:matches.length,matches,queryPathPct:query.map(r=>pct(r.log-query.at(-1).log)),status:matches.length>=minMatches?'RESEARCH_ONLY':'INSUFFICIENT_MATCHES',statistics:null};
  if(matches.length>=minMatches){const returns=matches.map(m=>m.forwardReturnPct),crashCount=matches.filter(m=>m.crashObserved).length;result.statistics={crashCount,observedCrashFrequencyPct:100*crashCount/matches.length,positiveCount:returns.filter(v=>v>0).length,medianReturnPct:q(returns,.5),p10ReturnPct:q(returns,.1),p90ReturnPct:q(returns,.9),medianWorstFromStartPct:q(matches.map(m=>m.worstFromStartPct),.5),medianPathPct:Array.from({length:horizon},(_,i)=>q(matches.map(m=>m.futurePathPct[i]),.5))};}
  return result;
 }
@@ -119,6 +129,7 @@ export function partialPatternMatches(features,options,full,partLength=5){
 // Re-score an original case even if absent from the latest top-N search. Descriptive only.
 export function fixedPatternDistances(features,result,originalCases){
  if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(result?.status)||!Array.isArray(originalCases))throw Error('완료된 분석과 최초 사례 필요');
+ if(result.evidence)throw Error('근거 연결 사례는 시점별 재검색 필요');
  const start=features.findIndex(x=>x.date===result.queryStart),end=features.findIndex(x=>x.date===result.queryEnd),{window,horizon,periods,volumeUsed,weights}=result;
  if(start<0||end-start+1!==window||features[start].segment!==features[end].segment)throw Error('현재 관측 구간 불일치');
  const query=features.slice(start,end+1),valid=xs=>xs.every(r=>finite(r.log)&&periods.every(n=>finite(r.gap[n])&&finite(r.slope[n]))&&(!volumeUsed||positive(r.relativeVolume)));

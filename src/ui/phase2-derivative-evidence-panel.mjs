@@ -4,7 +4,10 @@ const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:
 const cat={'dealer':'딜러','asset-manager':'자산운용사','leveraged-funds':'레버리지 펀드','other-reportables':'기타 보고 대상','nonreportable':'비보고 대상'};
 let packet=null,end=null,epoch=0;
 function wipe(){for(const id of ['deFutures','dePositions','deCurves','deRatios','deCurvePoints','deMaturities','deRolls','deTheory'])$(id).replaceChildren();}
-function reset(){++epoch;packet=null;$('deFile').value='';wipe();$('deStatus').textContent='파생상품 자료 미연결';}
+export function derivativePatternInput(){
+ return $('deConsent').checked&&packet?{format:packet.format,positions:packet.positions,futures:[],volatility:[]}:null;
+}
+function reset(){++epoch;document.dispatchEvent(new Event('derivative-evidence-cleared'));packet=null;$('deFile').value='';wipe();$('deStatus').textContent='파생상품 자료 미연결';}
 export function setDerivativeQueryEnd(date,{clearPacket=false}={}){end=date;if(clearPacket){reset();$('deConsent').checked=false;$('deFile').disabled=true;}render();}
 function row(id,values){const tr=add($(id),'tr');for(const v of values)add(tr,'td',String(v??'—'));}
 function render(){
