@@ -210,3 +210,30 @@ test('conflicting previous releases and delayed records cannot be silently subst
  assert.equal(x.compared,0);assert.deepEqual(x.events[0].delayed,['A']);
  assert.equal(x.events[0].gain,undefined);
 });
+import {institutionBenchmarkPairs} from '../src/analysis/phase2-institution-model-comparison.mjs';
+function strictFixture(){
+ const p=fixture();
+ for(const r of p[1].records)r.publishedAt=r.publishedAt.replace('21:30','21:00');
+ return p;
+}
+test('institution and own use the same flat or annual benchmark with ties excluded',()=>{
+ const c=run(strictFixture()),flat=institutionBenchmarkPairs(c);
+ assert.deepEqual(institutionBenchmarkPairs(c,0),flat);
+ const [a,b]=flat.map(x=>x.summary);
+ assert.deepEqual(a.counts,{both:0,modelOnly:0,institutionOnly:1,neither:1});
+ assert.deepEqual(b.counts,{both:1,modelOnly:1,institutionOnly:0,neither:0});
+ const growth=institutionBenchmarkPairs(c,10)[0].summary;
+ const g=100*(Math.pow(1.1,10/365)-1);
+ assert.ok(Math.abs(growth.rows[0].baseline-(5-g))<1e-9);
+ assert.ok(Math.abs(growth.rows[1].baseline-(4+g))<1e-9);
+ assert.deepEqual(growth.rows.map(r=>r.targetDate),a.rows.map(r=>r.targetDate));
+ assert.throws(()=>institutionBenchmarkPairs(c,101));
+});
+test('benchmark does not restore late statements or aggregate mixed versions',()=>{
+ assert.ok(institutionBenchmarkPairs(run()).every(x=>x.summary===null));
+ const p=strictFixture();p[0].forecasts[0].modelVersion='v2';
+ p[1].records[0].publishedAt=day(1)+'T21:00:01Z';
+ const [a,b]=institutionBenchmarkPairs(run(p),5);
+ assert.equal(a.reason,'mixed');assert.equal(a.summary,null);
+ assert.equal(b.summary.n,1);assert.equal(b.summary.rows[0].baseDate,day(14));
+});

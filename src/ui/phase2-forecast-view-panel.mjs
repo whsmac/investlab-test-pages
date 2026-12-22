@@ -19,7 +19,7 @@ import {buildHypothesisContributionPacket,listContributionPlanCandidates} from '
 import {reviewFuturePriceRegimes,PRICE_REGIMES} from '../analysis/phase2-price-regime-review.mjs';
 import {reviewIndexContribution} from '../analysis/phase2-index-contribution.mjs';
 import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision.mjs';
-import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
+import {institutionBenchmarkPairs,compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
 import {forecastEventContext,eventDateForecasts,eventFlankErrors,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
@@ -580,7 +580,10 @@ $('fiAge').onchange=institutionCompare;$('fiScenario').onchange=institutionCompa
 const growthLabel=document.createElement('label');growthLabel.textContent='단순 연간 상승률 가정 % (선택, 0~100)';
 const growthInput=document.createElement('input');growthInput.id='fpGrowth';growthInput.type='number';growthInput.min='0';growthInput.max='100';growthInput.step='any';growthLabel.append(growthInput);$('fpScope').before(growthLabel);
 const growthNote=document.createElement('p');growthNote.className='muted';growthNote.textContent='직접 입력한 가상 연간 상승률을 365일 복리로 환산합니다. 결과에 맞춰 추정한 값이 아니며 사전등록·실제 성과는 검증되지 않았습니다.';$('fpScope').before(growthNote);
-growthInput.oninput=()=>{paired();sessionsPanel.sync();};
+growthInput.oninput=()=>{
+ paired();sessionsPanel.sync();
+ $('fcBenchmarks')?.dispatchEvent(new Event('benchmarkchange'));
+};
 function paired(){
  pairedSessionRows=null;
  const root=$('fpMetrics'),trend=$('fpTrend'),audit=$('fpAudit');
@@ -998,6 +1001,31 @@ function renderInstitutionTiming(root,r,states){
    compare('방향 적중률 차이',effect.direction);
    line(group,'p','같은 예측을 두 표본에서 집계한 결과입니다. 표본 변경에 따른 차이로 모델 개선이나 선행성을 판정하지 않습니다.');
   }
+ }
+ if(c.included){
+  const box=line(block,'section','');box.id='fcBenchmarks';
+  function update(){
+   box.replaceChildren();
+   line(box,'h4','같은 기간에 단순 예측보다 오차가 작았나요?');
+   line(box,'p','자체와 기관 모두 같은 시각 조건을 적용합니다. 동률은 개선에 포함하지 않습니다. 연간 상승률은 모델 비교의 입력값을 사용합니다.');
+   const input=$('fpGrowth');
+   const rates=[null];
+   if(input&&!input.validity.valid)line(box,'p','연간 상승률 범위를 확인하세요. 보합만 표시합니다.');
+   else if(input?.value)rates.push(Number(input.value));
+   for(const rate of rates){
+    if(rate===0){line(box,'p','연 0%는 보합과 같아 한 번만 표시합니다.');continue;}
+    const label=rate===null?'보합':'가상 연 '+fmt(rate)+'% 상승';
+    for(const x of institutionBenchmarkPairs(r,rate)){
+     if(!x.summary)continue;
+     const {n,counts,mae,own,external,expected}=x.summary;
+     const row=line(box,'div','');row.dataset.simplePair=x.modelId;
+     line(row,'strong',model(x.modelId)+' · '+label+' · '+n+'구간');
+     line(row,'p','기간 가정 '+fmt(expected)+'% · 기준 평균 절대오차 '+fmt(mae)+'%p · 자체 감소 '+fmt(own)+'%p · 기관 감소 '+fmt(external)+'%p');
+     line(row,'p','둘 다 개선 '+counts.both+' · 자체만 '+counts.modelOnly+' · 기관만 '+counts.institutionOnly+' · 둘 다 개선 없음 '+counts.neither);
+    }
+   }
+  }
+  box.addEventListener('benchmarkchange',update);update();
  }
  const cut=t.cutoff;
  if(cut.events.length){

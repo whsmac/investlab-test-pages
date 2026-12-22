@@ -1,3 +1,4 @@
+import {annualAssumptionReturn} from './phase2-forecast-paired.mjs';
 // Local as-of comparison: institutions' supplied statements are not authenticated forecasts.
 import {classifyLocalRegime,LOCAL_REGIME_POLICY,REGIME_BUCKETS} from './phase2-warning-regime.mjs';
 import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
@@ -333,4 +334,27 @@ function compareInputTiming(audit,paired,metrics){
    direction:change(direction,strict.directionDifference)}};
  });
  return {cutoff:cutoffWindows(paired),counts,windows,comparisons,excluded,sensitivity,availabilityVerified:false,aggregateRankingAllowed:false};
+}
+
+// Reuse the strict, non-overlapping selection. No backfill after a model
+// misses a cutoff and no pooling versions across incomparable settings.
+export function institutionBenchmarkPairs(cohort,annualGrowthPct=null){
+ const expected=annualGrowthPct===null?0:annualAssumptionReturn(annualGrowthPct,cohort.horizonDays);
+ const keys=new Set(cohort.timing.windows.filter(w=>w.status==='included').map(w=>w.baseDate+'|'+w.targetDate));
+ const windows=cohort.paired.filter(p=>keys.has(p.baseDate+'|'+p.targetDate));
+ return cohort.timing.comparisons.map(({modelId,stats,reason})=>{
+  if(!stats)return {modelId,reason,summary:null};
+  req(windows.length===stats.n&&keys.size===stats.n,'공통 비교 기간 확인');
+  const counts={both:0,modelOnly:0,institutionOnly:0,neither:0};
+  const rows=windows.map(p=>{
+   const r=p.rows.find(x=>x.modelId===modelId);
+   const baseline=Math.abs(r.flatErrorPctPoints+expected);
+   const own=baseline-Math.abs(r.modelErrorPctPoints),external=baseline-Math.abs(r.institutionErrorPctPoints);
+   const result=own>1e-9?(external>1e-9?'both':'modelOnly'):(external>1e-9?'institutionOnly':'neither');
+   counts[result]++;
+   return {baseDate:p.baseDate,targetDate:p.targetDate,baseline,own,external,result};
+  });
+  return {modelId,reason:null,summary:{expected,n:rows.length,counts,rows,
+   mae:mean(rows.map(x=>x.baseline)),own:mean(rows.map(x=>x.own)),external:mean(rows.map(x=>x.external))}};
+ });
 }
