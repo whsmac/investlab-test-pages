@@ -1,3 +1,4 @@
+import {boundedSessions,scheduledDay} from './phase2-bounded-sessions.mjs';
 import {priorObservation,indexRows} from '../ledger/pilot-portfolio-history.mjs';
 import {SAVED_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
 import {commonPriceWindow} from './phase2-allocation-replay.mjs';
@@ -122,24 +123,16 @@ export function marketWindow(prices){
 
 // Reuse the bounded exchange schedule from round 280, never extrapolate it.
 export async function attachSessionCoverage(runs){
- let packet;
- try{
-  packet=(await import('../../docs/phase2/bls-bounded-calendar-rights-review-20261215.json',{with:{type:'json'}})).default;
- }catch{
-  return runs.map(r=>({...r,schedule:{status:'unavailable'}}));
- }
- const {scope,calendar}=packet;
- if(packet.format!=='INVESTLAB_BOUNDED_EXCHANGE_CALENDAR_RIGHTS_REVIEW_V1'||!calendar.boundedScheduleMatch)throw Error('거래일 자료 형식 오류');
- const closed=new Set(calendar.closures),early=new Set(calendar.earlyCloses);
+ const {from:start,to:end,early}=boundedSessions;
  return runs.map(r=>{
   const from=r.dates[0],to=r.target;
-  if(from<scope.start||to>scope.end)return {...r,schedule:{status:'outside',from:scope.start,to:scope.end}};
+  if(from<start||to>end)return {...r,schedule:{status:'outside',from:start,to:end}};
   const expected=[];
   for(let d=Date.parse(from);d<=Date.parse(to);d+=86400000){
    const date=new Date(d),key=date.toISOString().slice(0,10);
-   if(date.getUTCDay()%6!==0&&!closed.has(key))expected.push(key);
+   if(['scheduled','early'].includes(scheduledDay(key)))expected.push(key);
   }
   if(expected.length!==r.dates.length||expected.some((d,i)=>d!==r.dates[i]))throw Error(from+' 구간에서 예정 거래일과 공통 종가일이 다릅니다.');
-  return {...r,schedule:{status:'matched',count:expected.length,early:expected.filter(d=>early.has(d)).length}};
+  return {...r,schedule:{status:'matched',count:expected.length,early:expected.filter(d=>early.includes(d)).length}};
  });
 }

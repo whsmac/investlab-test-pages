@@ -112,8 +112,21 @@ function showInstitutionEvaluations(r){
  const output=add(evaluationRoot,'div');output.id='lhInstitutionEvaluationOutput';
  function draw(){output.replaceChildren();evaluationSelected=select.value;const g=r.candidates.find(x=>x.id===select.value);if(!g)return;
   add(output,'p',g.institution+' · '+g.target+' · '+(g.evaluationStage==='interim'?'중간 점검: 최종 오차 계산 금지':'최종 평가 구간: 정확 목표일 관측 확보 시만 비교')).dataset.lhEvaluationStage=g.evaluationStage;
+  const dayLabels={unavailable:'예정표 미연결',outside:'예정표 범위 밖',scheduled:'예정 거래일',early:'조기 종료 예정일',weekend:'주말 휴장',closed:'거래소 휴장'};
+  if(g.targetContext){
+   const x=g.targetContext;
+   const observation={absent:'날짜 없음',missing:'종가 결측',observed:'종가 입력됨'};
+   add(output,'p','목표일 · '+dayLabels[x.schedule]+' · '+observation[x.state]).dataset.targetSchedule=x.schedule;
+   if(x.state!=='observed'||x.closed)add(output,'p','조회 범위 내 이전 관측일 '+(x.previous||'없음')+' · 다음 관측일 '+(x.next||'없음')+' · 목표일 종가 대체 금지');
+  }
+  if(g.referenceContext)add(output,'p','중간 참조 후보일 · '+dayLabels[g.referenceContext.schedule]);
+  if(g.comparison){
+   const x=g.comparison;
+   const label=x.stage==='final'?'최종 절대오차':'중간 참조 종가와의 절대 거리';
+   add(output,'p','최초 대비 마지막 제공 전망 · '+label+' '+(x.difference===0?'동일':fmt(Math.abs(x.difference))+'점 '+(x.difference>0?'감소':'증가'))).dataset.revisionDistance=x.stage;
+  }
   const wrap=add(output,'div');wrap.className='wave-scroll';const table=add(wrap,'table'),head=add(add(table,'thead'),'tr'),body=add(table,'tbody');
-  const states={'ambiguous-publication':'발표시각 상충','final-target-precision-unresolved':'목표일 정밀도 미확정','final-local':'최종 로컬 비교','target-close-missing':'정확 목표일 종가 미확보','reference-missing':'참조 종가 미확보','reference-gap':'최근 제공 종가 결측','reference-stale':'참조 종가 7일 초과','reference-not-after-publication':'발표 이후 참조일 미확보','interim-reference-only':'중간 참조 (최종 오차 아님)'};
+  const states={'closed-date-conflict':'휴장일과 입력 종가 상충 · 평가 보류','closed-reference':'휴장일 입력 · 중간 참조 보류','closed-target':'목표일 휴장 · 평가 보류','ambiguous-publication':'발표시각 상충','final-target-precision-unresolved':'목표일 정밀도 미확정','final-local':'최종 로컬 비교','target-close-missing':'정확 목표일 종가 미확보','reference-missing':'참조 종가 미확보','reference-gap':'최근 제공 종가 결측','reference-stale':'참조 종가 7일 초과','reference-not-after-publication':'발표 이후 참조일 미확보','interim-reference-only':'중간 참조 (최종 오차 아님)'};
   for(const h of ['발표 시각','구분','제공 목표 지수','목표 변경 지수점','중간 참조일·종가','목표까지 차이 (중간)','목표일 종가 (최종)','최종 오차','상태'])add(head,'th',h);
   for(const e of g.entries){const tr=add(body,'tr');tr.dataset.lhEvaluationRecord=e.id;const role=e.role==='first-supplied'&&g.entries.length===1?'최초·최종 제공':({'first-supplied':'최초 제공','latest-supplied':'최종 제공',revision:'수정'})[e.role];for(const value of [e.publishedAt,role,fmt(e.targetValue),fmt(e.change),e.referenceDate?e.referenceDate+' · '+fmt(e.referenceClose):'미확인',fmt(e.distanceToTargetPoints),fmt(e.actualValue),fmt(e.finalErrorPoints),states[e.status]??e.status])add(tr,'td',value);}
   add(output,'p','원문·가용시각·거래일 미검증. 중간 차이는 목표 지수－최근 제공 종가이며 전망 오차 또는 월별 전망 경로가 아닙니다. 최초 및 수정 기록은 공급 파일 내에서만 보존·조회합니다.');

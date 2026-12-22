@@ -10,6 +10,7 @@ import {showExpandedCandidatePopup} from './expanded-candidate-history-overlay.m
 import {renderInstitutionTimeline,clearInstitutionTimeline,configureInstitutionPublicationEvents,clearInstitutionExpandedReferences,renderInstitutionRevisionSelection} from './phase2-institution-target-timeline-panel.mjs';
 import {PRIORITY_GROUPS} from '../analysis/phase2-institution-registry.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
+import {boundedSessions} from '../analysis/phase2-bounded-sessions.mjs';
 import {buildInstitutionHistory,buildInstitutionPerformanceSummary,buildInstitutionEventResearch,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements,reviewInstitutionUnitConversion} from '../analysis/phase2-institution-outlook.mjs';
@@ -81,7 +82,7 @@ $('institutionConsent').onchange=()=>{++epoch;records=[];loaded=false;setPremise
 $('institutionFile').onchange=async()=>{clearInstitutionExpandedReferences();const token=++epoch;records=[];loaded=false;setPremiseStatements(null);show();try{const f=$('institutionFile').files[0];if(!activeReview()||!f||!f.size||f.size>1000000||!$('institutionConsent').checked)throw Error('자료 확인 필요');const raw=JSON.parse(await readText(f));if(token!==epoch||!activeReview()||!$('institutionConsent').checked)return;records=readInstitutionPacket(raw,{consent:true});loaded=true;setPremiseStatements(records);show(true);}catch(e){if(token===epoch)$('institutionReviewStatus').textContent='자료 읽기 실패 · 형식 및 출처 확인 필요';}finally{if(token===epoch)$('institutionFile').value='';}};
 for(const id of ['institutionTicker','institutionUnit','institutionTarget'])$(id).onchange=()=>show(id!=='institutionTarget');
 
-const outcomeLabels={'target-precision-unresolved':'목표일 정밀도 확인 필요','qualitative':'정성 전망','target-not-completed':'목표일 미도래 또는 당일','not-prior-day-publication':'목표일 당일·이후 발표','ambiguous-publication':'동시 발표 확인 필요','target-close-missing':'해당일 종가 미확보','baseline-unconfirmed':'수익률 기준값 미확인','local-comparison-only':'로컬 비교 · 검증 전'};
+const outcomeLabels={'closed-target':'목표일 휴장 · 평가 보류','closed-date-conflict':'휴장일과 입력 종가 상충 · 평가 보류','target-precision-unresolved':'목표일 정밀도 확인 필요','qualitative':'정성 전망','target-not-completed':'목표일 미도래 또는 당일','not-prior-day-publication':'목표일 당일·이후 발표','ambiguous-publication':'동시 발표 확인 필요','target-close-missing':'해당일 종가 미확보','baseline-unconfirmed':'수익률 기준값 미확인','local-comparison-only':'로컬 비교 · 검증 전'};
 const roles={'first-supplied':'확보 자료 중 최초','revision':'수정 이력','latest-supplied':'확보 자료 중 최신'};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const svg=(tag,attrs={},value)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
@@ -89,7 +90,7 @@ function publicationSince(asOf){return institutionPublicationSince(asOf,Number($
 function renderHistory(opts,page=0){
  const root=$('institutionHistoryRows');root.replaceChildren();
  const since=publicationSince(opts.asOf);
- const r=buildInstitutionHistory(records,{...opts,target:$('institutionTarget').value,since,observations:actualRows});
+ const r=buildInstitutionHistory(records,{...opts,calendar:boundedSessions,target:$('institutionTarget').value,since,observations:actualRows});
  // Publication dates are not market event times. Keep a separate date-only strip.
  const selectionEnabled=select.value==='comparison'&&!root.hidden;
  let selectedHistories=r.histories;
