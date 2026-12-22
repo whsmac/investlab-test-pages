@@ -41,3 +41,29 @@ test('real existing producers feed a deterministic local research preset',()=>{
  assert.equal(full.actualPerformanceVerified,false);assert.equal(full.databaseWrites,0);
  assert.throws(()=>discoverStructuralRisk(d,{...opts(),minFamilies:1}));
 });
+
+import {priorStructuralCases} from '../src/analysis/phase2-structural-risk-discovery.mjs';
+const example=(i,n=i)=>({id:String(i),ticker:'NDX',families:['price-shock','trend-structure'],firstObservationDate:rows[i].date,qualificationDate:rows[n].date,qualificationClose:100,follow:[5,20,60].map(sessions=>({sessions,status:'observed',date:rows[n+sessions].date,returnPct:i-10,maxDrawdownPct:-i}))});
+test('prior structural cases exclude same-day disclosure and future outcomes, even before qualification',()=>{
+ const selected=example(30,33),same=example(25),later=example(26);
+ const h=priorStructuralCases(selected,[same,later,selected,example(60)],rows);
+ assert.equal(h.priorCount,2);
+ assert.equal(h.horizons[0].incomplete,2);
+ assert.equal(h.horizons[0].medianReturnPct,null);
+ assert.equal(h.intervals,3);
+});
+test('prior structural cases isolate ticker and families and resolve overlapping endpoints per horizon',()=>{
+ const first=example(2);first.families.reverse();
+ const h=priorStructuralCases(example(100),[example(12),example(7),first,{...example(40),ticker:'SPX'},{...example(41),families:['peak-rebound','price-shock']}],rows);
+ assert.equal(h.changePerInterval,null);
+ assert.equal(h.priorCount,3);
+ assert.deepEqual(h.horizons.map(r=>r.overlap),[1,2,2]);
+ assert.equal(h.horizons[0].medianReturnPct,-3);
+ assert.equal(h.horizons[0].medianDrawdownPct,-7);
+ assert.equal(h.horizons[1].cases[0].first,first.firstObservationDate);
+});
+test('structural speed uses observed intervals, not elapsed dates or future close',()=>{
+ const prices=rows.map((r,i)=>({...r,close:i===1?125:i===4?500:100}));
+ assert.ok(Math.abs(priorStructuralCases(example(1,3),[],prices).changePerInterval+10)<1e-9);
+ assert.throws(()=>priorStructuralCases(example(1,4),[],prices));
+});

@@ -21,6 +21,8 @@ test('structural risk read-only lookup, qualification-date outcome and reset on 
  assert.match(await page.locator('#structRiskStatus').innerText(),/실제 경보 아님/);
  const first=page.locator('#structRiskOutput button').first();assert.equal(await first.innerText(),expected[0].qualificationDate);
  await first.click();const detail=await page.locator('#structRiskDetail').innerText();
+ await page.locator('#structRiskPrior > summary').click();
+ assert.match(await page.locator('#structRiskPrior').innerText(),/같은 지수.*5회 후.*20회 후.*60회 후/s);
  assert.ok(detail.includes(expected[0].firstObservationDate));assert.match(detail,/충족일 이후 수익률 및 최대낙폭/);
  assert.equal(await page.locator('#structRiskDetail tbody tr').count(),6);assert.equal(await page.locator('#edDetail').isHidden(),true);
  assert.equal(await page.locator('#evtTab1').getAttribute('aria-selected'),'true');
