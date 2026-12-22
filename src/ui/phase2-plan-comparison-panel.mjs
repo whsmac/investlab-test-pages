@@ -61,6 +61,18 @@ function render(root,result,left,right,labels){
    else add(root,'p','이전 실행 입력 − 이전 계획 · 수량 '+number(x.quantityGap)+' · 지출 '+number(x.spentGap)+'원');
   }
  }
+ if(result.schedule&&result.stepsChanged){
+  const {peak,rows}=result.schedule;
+  const detail=add(root,'details');detail.id='qpRevisionSchedule';
+  const signed=n=>(n>0?'+':'')+number(n);
+  add(detail,'summary',peak?'누적 배정 차이가 가장 큰 날 '+peak.date+' · '+signed(peak.delta)+'원':'전체 누적 배정액 동일 · 종목별 변화 보기');
+  add(detail,'p','이전 → 수정 계획의 날짜별 누적 목표입니다. 차이는 수정 계획에서 이전 계획을 뺀 값이며 실제 집행액과 구분합니다. 최대 차이 동률은 첫 날짜를 표시합니다.');
+  for(const r of rows){
+   add(detail,'h5',r.date+' · '+pair(number(r.budget.before),number(r.budget.after))+'원 · 차이 '+signed(r.delta)+'원');
+   if(!r.changes.length)add(detail,'p','종목별 누적 수량과 배정액 동일');
+   for(const c of r.changes)add(detail,'p',c.instrument+' · 수량 '+pair(number(c.quantity.before),number(c.quantity.after))+' · 배정 '+pair(number(c.budget.before),number(c.budget.after))+'원');
+  }
+ }
  if(result.stepsChanged){
   for(const [plan,label] of [[left,'비교 전'],[right,'비교 후']]){
    add(root,'h4',label+' 매수 단계 '+plan.steps.length+'건');

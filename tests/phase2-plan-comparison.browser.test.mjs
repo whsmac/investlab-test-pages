@@ -15,8 +15,15 @@ const r={format:REVIEW_FORMAT,planId:plan.id,planVersion:1,reviewedAt:'2024-04-0
  await open('qpEarlierFile');await load('qpEarlierFile',plan);
  await check('qpEarlierResult','버전 번호');
  assert.match(await el('qpEarlierResult').innerText(),/credit test → revised assumption/);
+ const shifted=structuredClone(plan);shifted.steps[0].date='2024-01-15';
+ await load('qpEarlierFile',shifted);
+ await check('qpEarlierResult','누적 배정 차이가 가장 큰 날 2024-01-10 · +300원');
+ await el('qpRevisionSchedule').locator('summary').click();
+ assert.match(await el('qpRevisionSchedule').innerText(),/DEMO · 수량 0 → 2 · 배정 0 → 300원/);
+ assert.match(await el('qpRevisionSchedule').innerText(),/2024-01-15 · 300 → 300원 · 차이 0원/);
+ assert.equal(await el('qpRevisionSchedule').evaluate(e=>e.scrollWidth>e.clientWidth+4),false);
  await load('qpEarlierFile',{...plan,id:'other'});
- await check('qpEarlierResult','비교 보류');
+ await check('qpEarlierResult','비교 보류');assert.equal(await el('qpRevisionSchedule').count(),0);
  assert.doesNotMatch(await el('qpEarlierResult').innerText(),/revised assumption/);
  const review={...r,planVersion:3};
  await load('qpReviewFile',review);
