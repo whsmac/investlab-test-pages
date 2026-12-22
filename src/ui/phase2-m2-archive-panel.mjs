@@ -66,9 +66,16 @@ export function renderM2Pace(root,add,pace){
  add(box,'p','같은 방향이 이어진 기간은 최대 36개월입니다. 자료 공백이나 조회 한도에서 멈춘 경우 최소 기간만 표시합니다. 두 시점을 비교할 수 없는 달 '+(pace.length-paired.length)+'개입니다.')
  const fmt=x=>x===null?'미확인':Math.abs(x)>1e-9&&Math.abs(x)<.0005?(x<0?'음수':'양수')+' 0.0005%p 미만':x.toLocaleString('ko-KR',{maximumFractionDigits:3})+'%p'
  const describe=x=>!x?'미확인':(['둔화','보합','가속'][x.direction+1])+' '+x.months+'개월'+(x.stop==='different'?'':' 이상')+' · 전월 대비 '+fmt(x.changePp)+' · 속도 차이 '+fmt(x.accelerationPp)
+ const releases=pace.filter(x=>x.release)
+ add(box,'p','직전 관측월의 첫 기록과 비교 가능한 '+releases.length+'쌍 중 수정분을 합치면 방향 분류가 달라지는 경우 '+releases.filter(x=>x.release.changed).length+'쌍입니다.')
+ add(box,'p','첫 기록 사이의 차이 = 같은 보관본의 증가율 변화 + 직전 관측월 증가율 수정분입니다. 월이 빠지거나 첫 기록일이 같으면 비교를 보류합니다.')
+ add(box,'p','당해 수준과 전년 기저의 기여는 두 값을 교체하는 순서에 따라 생기는 차이를 절반씩 나눈 산술 분해입니다.')
  for(const row of pace){
   add(box,'h5',row.month+(row.initial&&row.current&&row.initial.direction!==row.current.direction?' · 분류 변경':''))
   add(box,'p','첫 기록일 '+row.recordDate+' · '+describe(row.initial))
+  if(row.initial)add(box,'p','첫 기록 기준 당해 수준 기여 '+fmt(row.initial.levelEffect)+' · 전년 기저 기여 '+fmt(row.initial.baseEffect))
+  const r=row.release
+  add(box,'p',r?'직전 첫 기록 '+r.from+' 대비 '+fmt(r.difference)+' · 직전 관측월 수정분 '+fmt(r.revision)+(r.changed?' · 수정 포함 시 방향 분류 변경':''):'직전 첫 기록과 비교 보류')
   add(box,'p','조회 기준일 · '+describe(row.current))
  }
 }

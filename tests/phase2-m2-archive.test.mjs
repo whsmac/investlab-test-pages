@@ -112,8 +112,8 @@ test('pace compares both annual rates in the end month vintage and freezes the e
  const before=m2GrowthReview(read,'2022-03-01').pace[0]
  const after=m2GrowthReview(read,'2022-03-02').pace[0]
  assert.deepEqual(before.current,after.initial)
- assert.deepEqual(after.initial,{months:3,direction:1,stop:'missing',changePp:3,accelerationPp:1})
- assert.deepEqual(after.current,{months:1,direction:-1,stop:'different',changePp:-2,accelerationPp:-9})
+ assert.deepEqual(after.initial,{previousPct:3,levelEffect:3,baseEffect:0,months:3,direction:1,stop:'missing',changePp:3,accelerationPp:1})
+ assert.deepEqual(after.current,{previousPct:8,levelEffect:-2,baseEffect:0,months:1,direction:-1,stop:'different',changePp:-2,accelerationPp:-9})
  const text=[]
  renderM2Pace({},(_,tag,value)=>text.push(value),[after])
  assert.match(text.join(' '),/분류 변경 1\/1건.*가속 3개월 이상.*둔화 1개월/)
@@ -125,4 +125,25 @@ test('no skip across missing month, no acceleration with a single difference, ze
  assert.deepEqual([flat.months,flat.direction,flat.accelerationPp],[1,0,null])
  assert.equal(run(Array(60).fill(100)).stop,'limit')
  assert.equal(run(Array(60).fill(100)).months,36)
+})
+test('prior month revision can reverse the sign between successive first records',()=>{
+ const read=date=>{
+  const {observed}=paceSample([...Array(12).fill(100),110,108],{'2021-01':105})(date)
+  observed.at(-1).firstDate='2022-03-02'
+  if(date<'2022-03-02')observed.pop()
+  return {observed}
+ }
+ const x=m2GrowthReview(read,'2022-03-02').pace[0]
+ assert.equal(x.initial.changePp,3)
+ assert.deepEqual(x.release,{from:'2022-03-01',revision:-5,difference:-2,changed:true})
+ const parts=[]
+ renderM2Pace({},(_,tag,t)=>parts.push(t),[x])
+ assert.match(parts.join(' '),/직전 관측월 수정분 -5%p · 수정 포함 시 방향 분류 변경/)
+})
+test('falling comparison base can offset a decline in current levels',()=>{
+ const read=paceSample([100,80,...Array(10).fill(100),100,96])
+ const x=m2GrowthReview(read,'2022-03-01').pace[0]
+ assert.equal(x.release,null)
+ assert.ok(x.initial.levelEffect<0&&x.initial.baseEffect>0)
+ assert.ok(Math.abs(x.initial.levelEffect+x.initial.baseEffect-20)<1e-9)
 })
