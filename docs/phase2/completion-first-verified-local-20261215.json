@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "d5bd9c634bba6cfe53c2b2f29b2e96192c0a6ee9",
+  "verifiedDevHead": "6521fe161042f1cc9b4e7ab2441c9282ed416317",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8278,6 +8278,44 @@
       "remaining": [
         "실제 개인 계좌 성과, 공식 거래일·실제 체결, 운영수용 별도"
       ]
+    },
+    {
+      "id": "22-23",
+      "stage": "D5",
+      "original": "3개월·6개월·1년·2년·3년 자산 변화 연구; 기존 보존 요지: 3개월·6개월·1년·2년·3년 자산 변화 연구; 원문 상세조건: 3개월·6개월·1년·2년·3년별 평가액/수익률 시나리오; 가상 수치는 실제 예측모델 결과 아님",
+      "scope": "3·6·12·24·36개월 동일 출발 자산에서 낙관·기준·비관 가정별 현재 및 변경 평가액과 누적 수익률 비교",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-horizon-balance-panel.mjs",
+          "blob": "a1f5046077280301dc47e0b92b8dfd4d20d7490c"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "caa1ea06e2a5918329db76cf7893a9f009df255b"
+        },
+        {
+          "path": "tests/phase2-horizon-balance.browser.test.mjs",
+          "blob": "f4cb6275504169b1e28763a98d38a1e8a56bec09"
+        },
+        {
+          "path": "docs/phase2/research/residual-993-horizon-balance-20261222.md",
+          "blob": "84883c6014017c1fc8beeff543e05b0cf47860a7"
+        }
+      ],
+      "ci": {
+        "runId": 50964575987,
+        "jobId": 157334953119,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "7 scenario tests and Chromium 320/1280 full long-risk-research screen."
+      },
+      "remaining": [
+        "실제 개인 계좌 성과, 공식 거래일·실제 체결, 운영수용 별도"
+      ]
     }
   ],
   "pending": [
@@ -8310,12 +8348,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 181,
+    "developmentCompletionVerified": 182,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 181,
+      "A": 182,
       "B": 142,
-      "C": 164,
+      "C": 163,
       "D": 48
     }
   },
