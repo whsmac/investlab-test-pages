@@ -23,8 +23,8 @@ test('daily comparison reconstructed from actual trades and closes, not fabricat
 test('previous close before start and missing prices are not presented as a comparison',()=>{const before=new Map([...market].map(([t,r])=>[t,r.slice(0,1)]));const rows=strategyHistory(s,ledger,before,{end:date});assert.equal(rows[0].valueUsd,null);assert.equal(rows[0].benchmarkUsd,undefined);const missing=new Map(market);missing.delete('USD');assert.equal(strategyHistory(s,ledger,missing,{end:date})[0].valueUsd,null)});
 test('closed history preserves new cash comparison values',()=>{const history=strategyHistory(s,ledger,market,{end:date}),r=evaluateStrategy(p,q);const closed=closeStrategy(p,r,{endedAt:'2026-11-28T00:00:00Z',history});assert.deepEqual(strategyHistory(closed,{entries:[]},new Map()),history)});
 
-test('actual strategy rejects all prices preceding execution day, even one stale ticker',()=>{const old=new Map([...q].map(([t,v])=>[t,{...v,date:'2026-11-25'}]));assert.throws(()=>assertActualStrategyQuoteDates(p,old));const current=new Map([...q].map(([t,v])=>[t,{...v,date}]));assert.equal(assertActualStrategyQuoteDates(p,current),true);current.set('USD',{price:41.88,date:'2026-11-25'});assert.throws(()=>assertActualStrategyQuoteDates(p,current))});
-test('latest actual close prices produce isolated 94 shares and equal-capital loss',()=>{const close=new Map([['TSLA',400],['TQQQ',48.85],['QLD',71.75],['USD',41.88]].map(([t,price])=>[t,{price,date}]));assertActualStrategyQuoteDates(p,close);const r=evaluateStrategy(p,close),c=actualDecision(p,r,close);assert.equal(r.quantity,94);near(r.valueUsd,37910.59);near(c.comparison.holdUsd,38000);near(c.comparison.rawDifferenceUsd,-89.41);near(c.comparison.relativeUsd,-673.89)});
+test('actual strategy rejects all prices preceding execution day, even one stale ticker',()=>{const old=new Map([...q].map(([t,v])=>[t,{...v,date:'2026-11-25'}]));assert.throws(()=>assertActualStrategyQuoteDates(p,old,{asOf:date}));const current=new Map([...q].map(([t,v])=>[t,{...v,date}]));assert.equal(assertActualStrategyQuoteDates(p,current,{asOf:date}),true);current.set('USD',{price:41.88,date:'2026-11-25'});assert.throws(()=>assertActualStrategyQuoteDates(p,current,{asOf:date}))});
+test('latest actual close prices produce isolated 94 shares and equal-capital loss',()=>{const close=new Map([['TSLA',400],['TQQQ',48.85],['QLD',71.75],['USD',41.88]].map(([t,price])=>[t,{price,date}]));assertActualStrategyQuoteDates(p,close,{asOf:date});const r=evaluateStrategy(p,close),c=actualDecision(p,r,close);assert.equal(r.quantity,94);near(r.valueUsd,37910.59);near(c.comparison.holdUsd,38000);near(c.comparison.rawDifferenceUsd,-89.41);near(c.comparison.relativeUsd,-673.89)});
 
 test('external cash is matched on Hold side; deposit alone cannot improve relative USD performance',()=>{
  const origin={actualOrigin:{quantity:10,extraCash:50}};
@@ -59,4 +59,12 @@ test('history includes only allocated flows on or before observation, including 
  assert.equal(selected.allocations.length,5);assert.equal(strategy.allocations.length,0);
  const closed=closeStrategy(p,evaluateStrategy(p,q),{endedAt:'2025-01-06T00:00:00Z',history:h});
  assert.deepEqual(strategyHistory(closed,{entries:[]},new Map()),h);
+});
+
+test('comparison cutoff includes seven days and excludes day eight or a single future quote',()=>{
+ const dated=new Map([...q].map(([symbol,v])=>[symbol,{...v,date}]));
+ assert.equal(assertActualStrategyQuoteDates(p,dated,{asOf:'2026-12-04'}),true);
+ assert.throws(()=>assertActualStrategyQuoteDates(p,dated,{asOf:'2026-12-05'}),/7일 초과/);
+ dated.set('USD',{price:41.88,date:'2026-11-28'});
+ assert.throws(()=>assertActualStrategyQuoteDates(p,dated,{asOf:date}),/미확인: USD /);
 });

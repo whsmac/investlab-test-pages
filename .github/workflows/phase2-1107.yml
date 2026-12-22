@@ -1,0 +1,21 @@
+name: Phase 2 account valuation
+on:
+  push:
+    branches: ['verify/phase2-1107-valuation-20261222']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/account-scenario-presentation.test.mjs tests/account-switch-valuation-regression.test.mjs tests/pilot-etf-portfolio-prices.test.mjs tests/pilot-personal-current-quotes.test.mjs tests/portfolio-display-currency.test.mjs tests/portfolio-simulator-snapshot-integration.test.mjs tests/test-simulator-online-account-auto.test.mjs tests/pilot-managed-symbols-usd-display.test.mjs tests/test-ledger-handoff-cash-isolation.test.mjs tests/holding-valuation-preview.test.mjs tests/pilot-shared-personal-quotes.test.mjs tests/portfolio-valuation-preview.test.mjs tests/strategy-tracker-cash-comparison.test.mjs tests/test-simulator-ledger-session-safety.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test tests/simulator-terminal-stress.browser.test.mjs

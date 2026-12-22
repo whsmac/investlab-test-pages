@@ -13,7 +13,7 @@ class Element {
 }
 const elements=new Map();
 global.document={
- getElementById:(id)=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);},
+ getElementById:(id)=>{if(id==="cashConversion")return null;if(!elements.has(id))elements.set(id,new Element());return elements.get(id);},
  querySelector:()=>{if(!elements.has("total-label"))elements.set("total-label",new Element());return elements.get("total-label");},
  createElement:()=>new Element(),
  createElementNS:()=>new Element()

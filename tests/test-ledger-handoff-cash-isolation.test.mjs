@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../virtual-trade-simulator.html',import.meta.url),'utf8');
 test('TEST ledger handoff excludes stale browser cash and discloses unknown cash',()=>{
  const start=html.indexOf('byId("testOnlineSimulatorApply").addEventListener');
- const end=html.indexOf('function portfolioJson()',start);
+ const end=html.indexOf('function portfolioJson(',start);
  assert.ok(start>=0&&end>start);
  const handler=html.slice(start,end);
  assert.match(handler,/byId\("cash"\)\.value="0"/);

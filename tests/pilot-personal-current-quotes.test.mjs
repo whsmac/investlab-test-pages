@@ -33,26 +33,27 @@ test('display formatting and exact portfolio calculation remain distinct',()=>{
  const allocation=buildPortfolioAllocation({data:ledger,prices,fx:1300,selected:'ALL',displayCurrency:'USD'});
  assert.equal(allocation.total,222*390.456);assert.match(allocation.notice,/현재 시세/);
 });
-test('actual page has explicit opt-in and effective quote overlay, no credential persistence',()=>{
+test('actual page uses shared owner-checked settings and effective quote overlay, no credential persistence',()=>{
  const html=readFileSync(new URL('../my-portfolio.html',import.meta.url),'utf8');
  const dashboard=readFileSync(new URL('../src/ui/pilot-portfolio-dashboard.mjs',import.meta.url),'utf8');
- assert.match(html,/id="personalQuoteKey" type="password"/);
- assert.match(html,/personalQuoteConsent'\)\.checked/);
+ assert.doesNotMatch(html,/id="personalQuoteKey"/);
+ assert.match(html,/fetchSharedPersonalQuotes\(\{client,userId:owner,tickers:sharedQuoteUniverse\(tickers\)/);
+ assert.match(html,/if\(request!==personalQuoteRequest\|\|owner!==displayedCloudLedgerOwnerId\|\|owner!==personalQuoteOwner\)return/);
  assert.match(html,/prices:effectivePortfolioPrices\(prices,personalQuotes\)/);
- assert.match(html,/personalQuoteKey='';personalQuoteOwner=null;personalQuotes.clear/);
+ assert.match(html,/personalQuoteOwner=null;personalQuotes.clear/);
  assert.doesNotMatch(html,/(localStorage|sessionStorage)\.setItem\([^;\n]*personalQuote/);
  assert.match(dashboard,/formatPortfolioNumber\(h.qty\)/);
- assert.match(dashboard,/tableMoney\(fromUsd\(Number\(q.close\)\),1\)/);
+ assert.match(dashboard,/tableMoney\(fromUsd\(Number\(q.close\)\),mode==='USD'\?1:0\)/);
  assert.match(dashboard,/h.qty\*Number\(q.close\)/);
 });
 
 test('both screens use same current quote adapter; disconnected simulator retains closing price and exact computation',()=>{
  const html=readFileSync(new URL('../virtual-trade-simulator.html',import.meta.url),'utf8');
- assert.match(html,/fetchPersonalQuotes\(\{tickers,key:simQuoteKey/);
+ assert.match(html,/fetchSharedPersonalQuotes\(\{client:connection.client,userId:owner,tickers:sharedQuoteUniverse/);
  assert.match(html,/effectivePortfolioPrices\(closes,simulatorPersonalQuotes\)/);
  assert.match(html,/formatPortfolioNumber\(cost,1\)/);
  assert.match(html,/Number\(p.quantity\)\*price/);
- assert.match(html,/simQuoteKey='';simQuoteOwner=null;simulatorPersonalQuotes.clear/);
+ assert.match(html,/simQuoteOwner=null;simulatorPersonalQuotes.clear/);
  assert.match(html,/currentQuoteDates.set\(ticker,row.date\)/);
  assert.doesNotMatch(html,/(localStorage|sessionStorage)\.setItem\([^;\n]*simQuoteKey/);
 });

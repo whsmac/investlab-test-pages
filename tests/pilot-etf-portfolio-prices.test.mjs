@@ -13,7 +13,7 @@ const report=()=>({mode:'PILOT_ETF_CLOSING_QUOTES_V1',source:'Yahoo Finance',
  }))});
 const origin='https://whsmac.github.io/investlab-test-pages/my-portfolio.html';
 test('fixed public ETF quote list distinguishes USD ETF from portfolio dollar cash',()=>{
- assert.deepEqual(ETF_SYMBOLS,['BITU','TQQQ','USD']);
+ assert.deepEqual(ETF_SYMBOLS,['BITU','TQQQ','USD','QLD']);
  const prices=parsePublishedEtfCloses(report(),{now:date});
  assert.equal(prices.size,3);
  assert.equal(prices.get('USD').close,51.75);
@@ -36,10 +36,10 @@ test('must be same-origin, a real JSON response and credential-free',async()=>{
   return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>report()};
  }});
  assert.equal(quotes.size,3);
- assert.deepEqual(seen,[{url:'https://whsmac.github.io/investlab-test-pages/data/portfolio-etf-quotes.json',
-  opts:{cache:'no-store',credentials:'omit',redirect:'error'}}]);
+ assert.deepEqual(seen,['portfolio-etf-quotes.json','portfolio-public-history.json'].map(file=>({url:'https://whsmac.github.io/investlab-test-pages/data/'+file,
+  opts:{cache:'no-store',credentials:'omit',redirect:'error'}})));
  await assert.rejects(()=>loadPublishedEtfCloses({origin:'https://evil.test/investlab-test-pages/my-portfolio.html'}),/허용되지 않은/);
- await assert.rejects(()=>loadPublishedEtfCloses({origin,fetcher:async()=>({ok:false,status:404}),now:date}),/HTTP 404/);
+ await assert.rejects(()=>loadPublishedEtfCloses({origin,fetcher:async()=>({ok:false,status:404}),now:date}),/유효한 ETF 공개종가 없음/);
 });
 test('weekend grace period does not mislabel an old closing price as live',()=>{
  const before=report();
@@ -90,4 +90,17 @@ test('Pilot pages keep target prices separate from public market quotes',()=>{
  assert.match(simulator,/loadPublishedEtfCloses\(\{origin:location\.href\}\)/);
  assert.match(simulator,/Do not use it to overwrite/);
  assert.match(portfolio,/ETF 시세/);
+});
+
+test('published history fills QLD and supersedes only older closes, with no third source',async()=>{
+ const history={format:'PILOT_PUBLIC_HISTORY_V1',source:'Yahoo Finance / Federal Reserve H.10 DEXKOUS',database_writes:0,
+  rows:[['QLD',70,2,24],['USD',50,1,22],['TQQQ',73,1,24]].map(([ticker,price,split_factor,d])=>({ticker,date:'2026-11-'+d,as_traded_close:price,close:price/split_factor,split_factor}))};
+ const quotes=await loadPublishedEtfCloses({origin,now:date,fetcher:async url=>({ok:true,headers:{get:()=> 'application/json'},json:async()=>url.endsWith('history.json')?history:report()})});
+ assert.equal(quotes.get('QLD').close,70);
+ assert.equal(quotes.get('USD').close,51.75);
+ assert.equal(quotes.get('TQQQ').close,73);
+ const four=report();
+ four.quotes.push({...four.quotes[0],ticker:'QLD',close_price:'70'});
+ four.quote_count=4;
+ assert.equal(parsePublishedEtfCloses(four,{now:date}).size,4);
 });

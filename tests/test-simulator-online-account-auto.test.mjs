@@ -24,13 +24,16 @@ test('only authenticated TEST owner ledger is read for automatic opening',()=>{
  assert.match(html,/projectLedger\(ledger,accountId\)/);
  assert.match(html,/window\.addEventListener\('pageshow',\(\)=>\{void refreshOnlineAccountLedger\(\);\}\)/);
 });
-test('existing simulator draft, explicit handoff and user editing block automatic overwrite',()=>{
- assert.match(html,/mayAutoApplyTestLedger\(\{/);
- assert.match(html,/hasDraft:Boolean\(activeSimulatorOwnerId&&localStorage\.getItem\(ownerStorageKey\(DRAFT_KEY\)\)\)/);
- assert.match(html,/ownerChanged:onlineLedgerOwnerChanged/);
+test('only the verified owner can refresh balances while the draft preserves strategies and prices',()=>{
+ assert.match(html,/if\(activeSimulatorOwnerId!==userId\)return;\s*if\(verify\.error/);
+ assert.match(html,/localStorage\.getItem\(ownerStorageKey\(DRAFT_KEY\)\)/);
+ assert.match(html,/if\(opening&&!onlineLedgerOwnerChanged\)/);
+ const apply=html.slice(html.indexOf('function applySelectedOnlineAccountToSimulator(){'),html.indexOf("byId('pilotLedgerAccount').addEventListener('change'"));
+ assert.match(apply,/portfolioState\.positions=opening\.positions\.map/);
+ assert.doesNotMatch(apply,/strategyState\s*=|portfolioState\.prices\s*=|\.prices\.splice\(/);
  assert.match(html,/onlineLedgerUserEdited=true/);
  assert.match(html,/scheduleWorkingDraft\(\);void refreshCurrentQuotes\(\);/);
- assert.match(html,/저장된 임시작업은 자동으로 덮어쓰지 않습니다/);
+ assert.match(html,/가상 전략과 가정 가격은 유지합니다/);
  assert.match(html,/실제 원장 변경 없음/);
  assert.match(html,/ownerStorageKey\(SCENARIO_STORAGE_KEY\)/);
  assert.match(html,/id="adoptLegacySimulator"/);
