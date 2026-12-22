@@ -48,3 +48,23 @@ test('missing first cutoff, recording order, pending and retrospective outcomes 
  assert.equal(latest().initialGain,null);
  q.observations.pop();assert.equal(latest().flatGain,null);
 });
+test('22-41 target release boundary blocks endpoint credit but retains a retrospective chart',()=>{
+ const q=p(),target=q.observations.at(-1);
+ const result=recordedAt=>reviewForecasts({...q,forecasts:[{...r,recordedAt}]},opt).rows[0];
+ assert.equal(result('2024-01-12T20:59:59Z').finalErrorPoints,5);
+ for(const stamp of [target.availableAt,'2024-01-13T06:00:00+09:00','2024-01-12T21:00:01Z']){
+  const x=result(stamp);
+  assert.equal(x.status,'retrospective-only');
+  assert.equal(x.points.at(-1).errorPoints,5);
+  for(const key of ['finalErrorPoints','finalErrorReturnPctPoints','directionMatch','flatBaselineErrorPoints'])assert.equal(x[key],null);
+  assert.equal(x.comparison.flatGain,null);
+ }
+ const sim=reviewForecasts(q,{...opt,mode:'historical-simulation'});
+ assert.equal(sim.rows[0].finalErrorPoints,5);assert.equal(sim.actualForecastCount,0);
+});
+test('22-41 a retrospective revision cannot overwrite a timely initial result',()=>{
+ const q=structuredClone(p());q.forecasts[0].recordedAt=q.observations.at(-1).availableAt;
+ const x=reviewForecasts(q,{...opt,version:'all'});
+ assert.deepEqual(x.rows.map(s=>s.finalErrorPoints),[5,null]);
+ assert.equal(x.rows[1].comparison.initialGain,null);
+});

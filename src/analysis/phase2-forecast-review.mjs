@@ -79,9 +79,13 @@ export function reviewForecasts(packet,{consent=false,asOf,ticker,mode,baseDate=
     return {date:p.date,predicted:p.value,observed,errorPoints:observed===null?null:p.value-observed,
             errorReturnPctPoints:observed===null||!baseMatches?null:100*(p.value-observed)/r.baseClose};
    });
-   const last=points.at(-1),mature=r.targetDate<utcDay(asOf)&&last.observed!==null&&!!baseMatches;
-   const status=!baseMatches?'baseline-unconfirmed':mature?'local-target-comparison':r.targetDate>=utcDay(asOf)?'pending-target':'missing-target-observation';
-   rows.push({comparison:endpointComparison(a[0],r,base,obs.get(r.targetDate),mature),seriesId:r.seriesId,version:r.version,modelId:r.modelId,modelVersion:r.modelVersion,parametersHash:r.parametersHash,inputHash:r.inputHash,issuedAt:r.issuedAt,recordedAt:r.recordedAt,baseDate:r.baseDate,targetDate:r.targetDate,mode:r.mode,status,recordingDelayed:utcDay(r.recordedAt)!==utcDay(r.issuedAt),points,finalErrorPoints:mature?last.errorPoints:null,finalErrorReturnPctPoints:mature?last.errorReturnPctPoints:null,directionMatch:mature?Math.sign(last.predicted-r.baseClose)===Math.sign(last.observed-r.baseClose):null,flatBaselineErrorPoints:mature?r.baseClose-last.observed:null});
+   const last=points.at(-1),target=obs.get(r.targetDate);
+   // Preserve the chart for retrospective inspection, but never award a
+   // declared forecast an endpoint score once its target was available.
+   const retrospective=recordingCategory(r,target)==='after-outcome';
+   const mature=!retrospective&&r.targetDate<utcDay(asOf)&&last.observed!==null&&!!baseMatches;
+   const status=!baseMatches?'baseline-unconfirmed':retrospective?'retrospective-only':mature?'local-target-comparison':r.targetDate>=utcDay(asOf)?'pending-target':'missing-target-observation';
+   rows.push({comparison:endpointComparison(a[0],r,base,target,mature),seriesId:r.seriesId,version:r.version,modelId:r.modelId,modelVersion:r.modelVersion,parametersHash:r.parametersHash,inputHash:r.inputHash,issuedAt:r.issuedAt,recordedAt:r.recordedAt,baseDate:r.baseDate,targetDate:r.targetDate,mode:r.mode,status,recordingDelayed:utcDay(r.recordedAt)!==utcDay(r.issuedAt),points,finalErrorPoints:mature?last.errorPoints:null,finalErrorReturnPctPoints:mature?last.errorReturnPctPoints:null,directionMatch:mature?Math.sign(last.predicted-r.baseClose)===Math.sign(last.observed-r.baseClose):null,flatBaselineErrorPoints:mature?r.baseClose-last.observed:null});
   }
  }
  return {rows,baseDates:[...new Set(series.map(a=>a[0].baseDate))].sort(),mode,ticker,actualForecastCount:0,independentlyVerified:false,modelPromotionAllowed:false};

@@ -41,7 +41,7 @@ function showModelProfiles(){
  const root=$('fvProfileRows');root.replaceChildren();
  for(const d of RESEARCH_MODEL_DEFINITIONS){const a=line(root,'article','');a.setAttribute('data-research-model',d.id);line(a,'h4',model(d.id));line(a,'p',profileText(d));line(a,'p','정의 버전 '+d.definitionVersion+' · 실제 구현 및 성과 검증 전');for(const c of researchModelTopics(d.id).components)line(a,'p',c.label+' '+c.weight+'% · 대표 연구대상: '+c.examples);line(a,'p','대표 연구대상은 당시 실제 사용 지표 목록이 아닙니다.');}
 }
-const statuses={'baseline-unconfirmed':'기준 지수 미확인','local-target-comparison':'목표일 로컬 비교','pending-target':'목표일 미종료','missing-target-observation':'목표일 관측 미확보'};
+const statuses={'retrospective-only':'결과 공개 후 기록 · 최종 성과 제외','baseline-unconfirmed':'기준 지수 미확인','local-target-comparison':'목표일 로컬 비교','pending-target':'목표일 미종료','missing-target-observation':'목표일 관측 미확보'};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확보';
 const line=(root,tag,text)=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
@@ -779,9 +779,9 @@ function render(){
     target.scrollIntoView({block:'center'});
    };
    line(a,'p','예측 기준 '+s.baseDate+' · 목표 '+s.targetDate+' · 발행 입력 '+s.issuedAt+' · 기록 입력 '+s.recordedAt);if(s.recordingDelayed)line(a,'p',s.mode==='declared-issued'?'발행일 이후 입력 기록 (UTC) · 공통 발행 성과 비교 제외 · 사후 입력 비교용':'과거 모의예측 사후 기록 (UTC) · 실제 발행 성과 아님');
-   line(a,'p',s.targetInView?'목표 오차 '+fmt(s.finalErrorPoints)+' 포인트 / '+fmt(s.finalErrorReturnPctPoints)+' %p · 방향 '+(s.directionMatch===null?'미확인':s.directionMatch?'일치':'불일치')+' · 단순 보합 오차 '+fmt(s.flatBaselineErrorPoints)+' 포인트':'목표일이 조회범위 밖이므로 최종 성과 표시 보류');
+   line(a,'p',s.status==='retrospective-only'?'종가 공개와 동시에 또는 이후 기록했습니다. 그래프에서 사후 대조만 가능합니다.':s.targetInView?'목표 오차 '+fmt(s.finalErrorPoints)+' 포인트 / '+fmt(s.finalErrorReturnPctPoints)+' %p · 방향 '+(s.directionMatch===null?'미확인':s.directionMatch?'일치':'불일치')+' · 단순 보합 오차 '+fmt(s.flatBaselineErrorPoints)+' 포인트':'목표일이 조회범위 밖이므로 최종 성과 표시 보류');
    const cmp=s.comparison;
-   const label={simulation:'과거 모의 · 실제 발행 아님','at-issue':'발행·기록 시각 일치 (입력값)','same-day':'발행 당일 지연 기록',later:'발행일 이후 기록','after-outcome':'목표 종가 가용 이후 입력 · 사후 대조만 가능'};
+   const label={simulation:'과거 모의 · 실제 발행 아님','at-issue':'발행·기록 시각 일치 (입력값)','same-day':'발행 당일 지연 기록',later:'발행일 이후 기록','after-outcome':'목표 종가 공개 시각과 같거나 이후 입력 · 사후 대조만 가능'};
    const comparison=line(a,'div','');comparison.dataset.fvComparison=s.seriesId+'|'+s.version;
    line(comparison,'p',(s.version===1?'최초 기록':'수정 기록')+' · '+label[cmp.timing]);
    if(s.targetInView&&cmp.flatGain!==null){
