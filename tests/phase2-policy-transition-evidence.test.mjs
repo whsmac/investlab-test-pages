@@ -12,3 +12,31 @@ test('exact pre-publication cutoff, category disagreement and declared lead time
 test('schema, duplicate id, timestamp order, consent and future selected event fail closed',()=>{
  const r=rec('a');assert.throws(()=>readTransitionEvidence(packet([r])));assert.throws(()=>readTransitionEvidence(packet([r,r]),opts));assert.throws(()=>readTransitionEvidence(packet([{...r,availableAt:'2020-01-10T08:00:00Z'}]),opts));assert.throws(()=>readTransitionEvidence(packet([{...r,category:'unsupported'}]),opts));assert.throws(()=>readTransitionEvidence(packet([{...r,account:'private'}]),opts));assert.throws(()=>reviewTransitionEvidence(packet([r]),event,{...opts,asOf:'2020-01-01T00:00:00Z'}));
 });
+
+const at=(hour,assessment,id=String(hour))=>rec(id,{availableAt:'2020-01-10T'+hour+':00:00Z',assessment});
+const trace=(records,decisionAt=null)=>reviewTransitionEvidence(packet(records),{...event,decisionAt},opts).categories[0];
+test('instant ties across offsets remain one conflict with no artificial reversal',()=>{
+ const records=[at(10,'supports'),at(11,'counter'),rec('tie',{availableAt:'2020-01-10T06:00:00-05:00'}),at(12,'counter')];
+ const {sequence:s,beforeDecision}=trace(records);
+ assert.deepEqual(s,trace(records.reverse()).sequence);
+ assert.equal(s.points.length,3);assert.equal(s.simultaneous,1);assert.equal(s.reversals,0);
+ assert.equal(beforeDecision,null);
+});
+test('evidence at decision time is prior to publication only, later disclosures cannot change prior sequence',()=>{
+ const decision='2020-01-10T12:00:00Z';
+ const prior=[at(10,'counter'),at(11,'supports')];
+ const c=trace([...prior,at(12,'counter'),at(13,'supports'),at(19,'counter')],decision);
+ assert.deepEqual(c.beforeDecision,trace(prior,decision).beforeDecision);
+ assert.equal(c.beforeDecision.reversals,1);assert.equal(c.sequence.reversals,3);
+ assert.equal(c.sequence.points[2].decisionPhase,'at-or-after');
+ assert.equal(c.sequence.points.length,4);
+});
+test('neutral breaks continuity, unverified availability and future decision do not fill it',()=>{
+ const c=trace([at(10,'counter'),at(11,'neutral'),at(12,'supports'),{...at(13,'counter'),firstAvailableVerified:false}],'2020-01-16T00:00:00Z');
+ assert.equal(c.sequence.reversals,0);assert.equal(c.sequence.points.length,3);
+ assert.equal(c.beforeDecision,null);assert.equal(c.sequence.points[0].decisionPhase,'unknown');
+});
+test('zero eligible before decision differs from missing decision time',()=>{
+ const c=trace([at(10,'supports')],'2020-01-10T10:00:00Z');
+ assert.deepEqual(c.beforeDecision.points,[]);assert.equal(c.sequence.points.length,1);
+});

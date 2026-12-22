@@ -791,9 +791,13 @@ async function checkPolicyContrast(page,risk){
  await page.locator('#ptEvDetail tr').first().waitFor({state:'visible'});
  assert.match(await page.locator('#ptEvRows tr').first().innerText(),/상충 선언/);
  assert.equal(await page.locator('#ptEvDetail tr').count(),2);
+ await page.locator('#ptEvFlow summary').click();
+ assert.match(await page.locator('#ptEvFlow').innerText(),/가용 시점 2개 · 동시 상충 0회 · 연속 시점 방향 반전 1회.*결정 전 여부 보류/s);
+ assert.doesNotMatch(await page.locator('#ptEvFlow').innerText(),/T19:00/);
  assert.doesNotMatch(await page.locator('#ptEvDetail').innerText(),/fixture-late/);
  await page.locator('#ptEvClear').click();
  assert.equal(await page.locator('#ptEvDetail tr').count(),0);
+ assert.equal(await page.locator('#ptEvFlow').textContent(),'');
  assert.equal(await page.locator('#ptEvFile').isDisabled(),true);
  await page.locator('#pcStudy summary').click();
  await page.locator('#pcId').fill('synthetic-research');
