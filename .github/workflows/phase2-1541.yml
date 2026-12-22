@@ -1,0 +1,18 @@
+name: Phase 2 TFF pace
+on:
+  push:
+    branches: ['verify/phase2-1541-tff-pace-20261223-a']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-private-source-snapshot.test.mjs

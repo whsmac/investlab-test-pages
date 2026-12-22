@@ -221,13 +221,25 @@ export function reviewTffPositionRuns(documents,{ownerId,from,to}={}){
  const counts=()=>({bothUp:0,bothDown:0,opposite:0,oneOrBothFlat:0});
  const agreement=()=>({sameDirection:0,oppositeDirection:0,interestOnly:0,shareFlat:0,bothFlat:0});
  const comparison=()=>({ES:agreement(),NQ:agreement()});
- const result={from,to,agreement:{weekly:comparison(),semiweekly:comparison()},observedDates:dates.size,pairedDates:0,missingSide:0,conflicts:0,zeroInterest:0,
+ const paceCounts=()=>({faster:0,slower:0,steady:0,reversal:0,includesFlat:0});
+ const pacePair=()=>({ES:paceCounts(),NQ:paceCounts()});
+ const result={from,to,pace:{weekly:pacePair(),semiweekly:pacePair()},agreement:{weekly:comparison(),semiweekly:comparison()},observedDates:dates.size,pairedDates:0,missingSide:0,conflicts:0,zeroInterest:0,
   transitionBreaks:0,irregularIntervals:0,weekly:counts(),semiweekly:counts(),current:{ES:null,NQ:null},
   descriptiveOnly:true,rawValuesIncluded:false,actualOrders:false,firstAvailableVerified:false,
   historicalPointInTimeEligible:false,modelEligible:false};
- // Exact cross products avoid rounding away small changes in large positions.
- const change=([a,b,c],[x,y,z])=>Math.sign(Number(BigInt(y-z)*BigInt(a)-BigInt(b-c)*BigInt(x)));
- let previous=null;
+ // Exact signed change of net share per calendar day. Retain fractions
+ // internally so equal rates on two- and five-day intervals remain equal.
+ function rate([a,b,c],[x,y,z],days){
+  const numerator=BigInt(y-z)*BigInt(a)-BigInt(b-c)*BigInt(x);
+  return {numerator,denominator:BigInt(a)*BigInt(x)*BigInt(days),direction:Math.sign(Number(numerator))};
+ }
+ function compareRates(before,after){
+  if(!before.direction||!after.direction)return 'includesFlat';
+  if(before.direction!==after.direction)return 'reversal';
+  const delta=(after.numerator*before.denominator-before.numerator*after.denominator)*BigInt(after.direction);
+  return delta>0n?'faster':delta<0n?'slower':'steady';
+ }
+ let previous=null,priorRates=null;
  for(const date of [...dates.keys()].sort()){
   const pair=dates.get(date);
   const {ES,NQ}=pair;
@@ -246,9 +258,17 @@ export function reviewTffPositionRuns(documents,{ownerId,from,to}={}){
     else result.irregularIntervals++;
    }
   }
-  if(!linked)result.current={ES:null,NQ:null};
+  if(!linked){result.current={ES:null,NQ:null};priorRates=null;}
   else {
-   const es=change(previous.pair.ES,ES),nq=change(previous.pair.NQ,NQ);
+   const span=(Date.parse(date)-Date.parse(previous.date))/86400000;
+   const rates={ES:rate(previous.pair.ES,ES,span),NQ:rate(previous.pair.NQ,NQ,span)};
+   const es=rates.ES.direction,nq=rates.NQ.direction;
+   if(priorRates){
+    for(const root of ['ES','NQ']){
+     result.pace[weekly?'weekly':'semiweekly'][root][compareRates(priorRates[root],rates[root])]++;
+    }
+   }
+   priorRates=rates;
    const bucket=result[weekly?'weekly':'semiweekly'];
    bucket[!es||!nq?'oneOrBothFlat':es!==nq?'opposite':es>0?'bothUp':'bothDown']++;
    for(const [root,direction] of [['ES',es],['NQ',nq]]){
