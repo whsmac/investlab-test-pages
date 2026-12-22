@@ -56,6 +56,12 @@ for(const w of [320,390,1280])test(w+' auto focus follows both last closes, not 
  const panel=p.locator('[data-move-reversals="NDX"]');
  await panel.locator('summary').click();
  assert.match(await panel.innerText(),/일시 반등 후 저점 이탈/);
+ const overlap=panel.locator('[data-reversal-overlap]');
+ await overlap.locator('summary').first().click();
+ await overlap.locator('select').selectOption('follow');
+ assert.match(await overlap.innerText(),/중복 제외.*단독 관측 부족.*남은 사례/);
+ await overlap.locator('details summary').first().click();
+ assert.match(await overlap.innerText(),/상승 · 제외 전 → 후/);
  for(const side of ["down","up"]){
   const timing=panel.locator("[data-turn-timing="+side+"]");
   assert.match(await timing.innerText(),/첫 반전 후 경과.*반전 후 3관측일.*반전 후 10관측일.*추적 기한 종료/s);

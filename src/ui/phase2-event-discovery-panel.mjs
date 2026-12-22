@@ -687,13 +687,15 @@ function renderReentry(parent,rows,options){
  draw();
 }
 
-import {reviewMoveReversals} from '../analysis/phase2-move-reversals.mjs';
+import {reviewMoveReversals,reviewReversalOverlap} from '../analysis/phase2-move-reversals.mjs';
 function renderReversals(area,review,ticker,dir){
  const box=append(area,'details','');
  box.dataset.moveReversals=ticker;
+ 
  append(box,'summary','일시 반등·되돌림과 반대 사례 · 20관측일 추적');
  append(box,'p','방향별 첫 충족일을 선택하고 이후 20관측일 안의 같은 방향 후보는 건너뜁니다. 같은 날은 가장 짧은 충족 기간을 씁니다. 상승·하락 표본은 서로 겹칠 수 있습니다.');
  append(box,'p','하락 뒤 하루 +'+review.threshold+'% 이상 반등하면 직전까지의 저점을 고정합니다. 변동 전 종가를 회복하기 전에 이 저점을 깨면 일시 반등입니다. 상승 뒤에는 같은 폭의 하락과 고점 재돌파를 비교합니다. 실제 원인과 예측력은 미확정입니다.');
+ renderReversalOverlap(box,review,dir);
  for(const s of review.sides){
   if(dir!=='both'&&dir!==s.direction)continue;
   const down=s.direction==='down',name=down?'하락':'상승',c=s.counts;
@@ -846,4 +848,37 @@ function renderPriorDeclines(root,rows,options){
   }
   pick.onchange=draw;draw();
  };
+}
+
+function renderReversalOverlap(box,review,dir){
+ const panel=append(box,'details','');panel.dataset.reversalOverlap='true';
+ append(panel,'summary','관측 구간 중복과 제외 전후 결과');
+ append(panel,'p','선택 방향 안에서 같은 날짜를 하나라도 공유하면 연결합니다. 결과가 일찍 나와도 20관측일을 예약합니다. 연결된 사례는 전부 제외한 뒤 관측이 짧은 단독 사례를 뺍니다. 시간상 겹침만으로 원인이나 독립성을 판단할 수 없습니다.');
+ const label=append(panel,'label','중복 범위 '),pick=append(label,'select','');
+ append(pick,'option','변동 전 기준일부터').value='full';
+ append(pick,'option','충족일부터').value='follow';
+ const out=append(panel,'div','');out.style.overflowWrap='anywhere';
+ const side=d=>d==='down'?'하락':'상승';
+ function show(){
+  out.replaceChildren();
+  const x=reviewReversalOverlap(review,pick.value==='full');
+  append(out,'p','전체 '+x.total+'건 · 중복 제외 '+x.excludedOverlap+'건 · 단독 관측 부족 '+x.excludedShort+'건 · 남은 사례 '+x.retained+'건');
+  append(out,'p','중복 묶음 '+x.sharedGroups+'개 · 그중 상승·하락 혼합 '+x.mixedGroups+'개');
+  for(const {direction,before,after} of x.sides){
+   if(dir!=='both'&&dir!==direction)continue;
+   append(out,'h5',side(direction)+' · 제외 전 → 후');
+   for(const [k,title] of Object.entries({total:'추적',temporary:direction==='down'?'일시 반등 후 저점 이탈':'일시 하락 후 고점 돌파',restored:'반전 후 기준 복귀',gradual:'기준폭 반전 없이 복귀',noTurn:'반전 없음',pending:'반전 후 미결',incomplete:'미결 및 관측 부족'})){
+    append(out,'p',title+' '+before[k]+' → '+after[k]+'건');
+   }
+  }
+  const list=append(out,'details','');append(list,'summary','기간과 충족일 확인');
+  list.ontoggle=()=>{
+   if(!list.open||list.childElementCount>1)return;
+   for(const g of x.groups){
+    const status=g.members.length>1?'중복 제외':g.members[0].full?'유지':'관측 부족';
+    append(list,'p',g.start+' ~ '+g.end+' · '+status+' · '+g.members.map(m=>side(m.direction)+' '+m.date).join(' / '));
+   }
+  };
+ }
+ pick.onchange=show;panel.ontoggle=()=>{if(panel.open&&!out.childElementCount)show();};
 }
