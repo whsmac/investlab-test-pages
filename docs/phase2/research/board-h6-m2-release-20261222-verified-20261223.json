@@ -1,0 +1,24 @@
+{
+  "checkedOnKST": "2026-12-23",
+  "releaseDate": "2026-12-22",
+  "source": "Federal Reserve Board H.6 Table 1",
+  "sourceUrl": "https://www.federalreserve.gov/releases/h6/20261222/",
+  "scheduleUrl": "https://www.federalreserve.gov/newsevents/2026-december.htm",
+  "rightsUrl": "https://www.federalreserve.gov/disclaimer.htm",
+  "measure": "M2 seasonally adjusted monthly average",
+  "unit": "USD billions",
+  "observationMonths": [
+    "2025-07",
+    "2026-11"
+  ],
+  "rowCount": 17,
+  "priorReleasesChecked": 36,
+  "preflight": "new-content",
+  "inserted": 1,
+  "exactMatches": 1,
+  "priorDocumentsUnchanged": true,
+  "publishedAt": null,
+  "verifiedAvailableAt": null,
+  "historicalPointInTimeEligible": false,
+  "modelEligible": false
+}
