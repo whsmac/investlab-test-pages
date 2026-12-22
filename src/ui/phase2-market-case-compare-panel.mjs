@@ -1,12 +1,13 @@
-import {compareMarketCases,cohortMembers,replayCasePoint} from '../analysis/phase2-market-case-compare.mjs';
+import {notebookEventResearchState,notebookEventSummaries,onNotebookSummaryChange} from './phase2-event-notebook-panel.mjs';
+import {compareCaseConditions,compareMarketCases,cohortMembers,replayCasePoint} from '../analysis/phase2-market-case-compare.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={event:'하락 기준 충족',control:'하락 기준 미충족 (대조)',unknown:'미확인',same:'동일 방향',match:'일치',different:'불일치',common:'선택 사건 공통', 'single-case':'선택 사건 중 1건',some:'일부 사건',none:'일치 없음',insufficient:'분류 보류',increasing:'증가',decreasing:'감소',unchanged:'유지'};
 const outcomeStatus={'missing-anchor':'기준일 미확보','cutoff-limited':'비교 기준일 제한','insufficient-followup':'후속 관측 부족','numeric-limit':'수치 범위 초과',complete:'완결'};
 const cohortStatus={'eligible':'비교 가능','outcome-unknown':'결과 미확인','outside-evaluation':'검증기간 밖','overlap-excluded':'중첩 제외','overlap-unresolved':'중첩 미확인 제외'};
 const overlapLabel=c=>c.overlap?'관측 중첩':c.overlapUnresolved?'중첩 미확인':'제공 관측창 중첩 없음';
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
-let data=null,epoch=0;
-function clear(){++epoch;$('mcFile').value='';$('mcOutput').replaceChildren();$('mcStatus').textContent=data?'지수 자료 연결 · 비교 JSON 선택':'지수 자료 미연결';}
+let data=null,epoch=0,refreshCaseNotes=null;
+function clear(){closeCaseNotes();refreshCaseNotes=null;++epoch;$('mcFile').value='';$('mcOutput').replaceChildren();$('mcStatus').textContent=data?'지수 자료 연결 · 비교 JSON 선택':'지수 자료 미연결';}
 export function setMarketCaseData(next){data=next;clear();$('mcConsent').checked=false;$('mcConsent').disabled=!data;$('mcFile').disabled=true;}
 function table(root,headers){const w=add(root,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const s of headers)add(h,'th',s);return add(t,'tbody');}
 function row(body,vals){const tr=add(body,'tr');for(const s of vals)add(tr,'td',String(s));}
@@ -18,6 +19,7 @@ function render(r){
  const priority=add(root,'section');priority.id='mcMobileSummary';add(priority,'h3','사례별 주요 결과');
  const detailButtons=new Map();
  for(const c of r.cases){const card=add(priority,'article');card.dataset.mcPriorityCase=c.id;add(card,'h4',c.id+' · '+c.date);add(card,'p',labels[c.outcome]+' ('+outcomeStatus[c.outcomeStatus]+') · 최저 종가 기준 변화 '+(c.minReturnPct===null?'미확인':fmt(c.minReturnPct)+'%'));add(card,'p','관측 '+c.observed+'/'+r.horizon+'개 · '+overlapLabel(c)+' · 방향 일치율 '+(c.pathComparison.descriptiveAgreementPct===null?'미확인':fmt(c.pathComparison.descriptiveAgreementPct)+'%'));const btn=add(card,'button','세부 연구 펼쳐보기');btn.type='button';detailButtons.set(c.id,btn);}
+ renderCaseConditions(root,r);
  const s=table(root,['지표','원수치 조건','하락군 일치/불일치/미확인','대조군 일치/불일치/미확인','선택 사건 분류','비교 기준일 D-1']);
  for(const x of r.summary)row(s,[x.label,labels[x.direction],...['event','control'].map(k=>['match','different','unknown'].map(v=>x[k][v]).join('/')),labels[x.pattern],labels[x.current]]);
  renderSensitivity(root,r);
@@ -142,4 +144,64 @@ function renderAudit(root,r){
   if(point.compound)add(body,'p','복합 조건 · '+state[point.compound]);
  }
  selected.onchange=when.onchange=show;show();
+}
+
+function closeCaseNotes(){
+ const d=$('mcNoteDialog');if(d){d.close();d.remove();}
+}
+onNotebookSummaryChange(()=>{closeCaseNotes();refreshCaseNotes?.();});
+function renderCaseConditions(root,r){
+ const box=add(root,'details');box.id='mcConditions';box.style.overflowWrap='anywhere';
+ add(box,'summary','과거와 비교 기준일의 조건 대조 · 연결 연구노트');
+ const choose=label=>{
+  const s=add(add(box,'label',label+' '),'select');s.style.cssText='max-width:100%;min-height:44px';return s;
+ };
+ const cases=choose('과거 사례'),offset=choose('사전 시점');
+ r.cases.forEach((c,i)=>{add(cases,'option',c.date+' '+c.id).value=i;});
+ for(const p of r.current.rules[0].points)add(offset,'option','D-'+p.days).value=p.days;
+ offset.value='1';
+ const notes=add(box,'section'),out=add(box,'div');
+ const selected=()=>({...r.cases[cases.selectedIndex],ticker:r.ticker});
+ refreshCaseNotes=()=>{
+  notes.replaceChildren();
+  const e=selected(),state=notebookEventResearchState(e);
+  const count=state.active+state.completed;
+  if(!count){add(notes,'p',state.connected?'지수·사건 ID·날짜가 모두 일치하는 노트 없음':'로컬 연구노트 미연결');return;}
+  const open=add(notes,'button','연결 연구노트 '+count+'건 보기');open.type='button';open.style.minHeight='44px';
+  open.onclick=()=>{
+   const records=notebookEventSummaries(selected());
+   if(!records.length||!$('mcConsent').checked)return;
+   closeCaseNotes();
+   const dialog=add(document.body,'dialog');dialog.id='mcNoteDialog';
+   dialog.style.cssText='box-sizing:border-box;width:min(92vw,640px);max-height:80vh;overflow:auto;overflow-wrap:anywhere';
+   dialog.setAttribute('aria-label','연결 연구노트');
+   const close=add(dialog,'button','닫기');close.type='button';close.onclick=closeCaseNotes;
+   add(dialog,'h3',e.ticker+' · '+e.date+' · '+e.id);
+   add(dialog,'p','현재 연결된 로컬 기록입니다. 당시 신호와 성과 계산에는 사용하지 않습니다.');
+   for(const v of records){
+    add(dialog,'h4',v.title);
+    add(dialog,'p',v.id+' · '+v.status+' · v'+v.version+' · 근거 '+v.evidenceCount+'건');
+   }
+   dialog.onclose=()=>dialog.remove();dialog.showModal();
+  };
+ };
+ function show(){
+  closeCaseNotes();refreshCaseNotes();out.replaceChildren();
+  const i=cases.selectedIndex,j=offset.selectedIndex,c=r.cases[i];
+  const rows=compareCaseConditions(r,i,Number(offset.value));
+  const stamp=s=>s.inScope?s.asOf.slice(0,10):'연구 범위 밖';
+  add(out,'p','과거 '+stamp(c.checkpointScope[j])+' / 비교 '+stamp(r.current.checkpointScope[j])+' · UTC 일말 기준');
+  const categories={both:'양쪽 충족',past:'과거만 충족',current:'비교 기준일만 충족',neither:'양쪽 미충족',unknown:'비교 보류'};
+  for(const [key,label] of Object.entries(categories)){
+   const members=rows.filter(x=>x.category===key);if(!members.length)continue;
+   add(out,'h4',label+' · '+members.length+'개');
+   for(const v of members){
+    const rule=r.summary.find(x=>x.indicatorId===v.indicatorId);
+    const desc=p=>p.state==='unknown'?'미확인':labels[p.direction]+' ('+p.observationDate+')';
+    add(out,'p',rule.label+' · 조건 '+labels[rule.direction]+' · '+desc(v.past)+' / '+desc(v.current));
+    if(v.sharedObservation||v.sharedReference)add(out,'p',[v.sharedObservation?'동일 관측일':'',v.sharedReference?'동일 근거 ID':'','독립 사례로 해석 주의'].filter(Boolean).join(' · '));
+   }
+  }
+ }
+ cases.onchange=offset.onchange=show;show();
 }

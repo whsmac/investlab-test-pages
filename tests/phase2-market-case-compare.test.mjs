@@ -201,3 +201,18 @@ test('checkpoint replay masks later vintages and post-event prices and rejects a
  c.directionSignals[0].points[0].availableAt=opt.asOf;
  assert.throws(()=>replayCasePoint(c,0));
 });
+
+import {compareCaseConditions} from '../src/analysis/phase2-market-case-compare.mjs';
+test('checkpoint conditions separate shared observations from independent-looking matches and gaps',()=>{
+ const p=structuredClone(packet);p.risk.records=p.risk.records.filter(x=>x.observationDate<=date(2));
+ const r=compareMarketCases(p,data,opt),[x,y]=compareCaseConditions(r,0,1);
+ assert.equal(x.category,'both');assert.equal(x.sharedObservation,true);assert.equal(x.sharedReference,true);
+ assert.equal(y.category,'unknown');assert.equal(compareCaseConditions(r,0,90)[0].category,'unknown');
+ assert.throws(()=>compareCaseConditions(r,0,3));
+});
+test('only one side meeting the declared condition swaps with the rule direction',()=>{
+ const p=structuredClone(packet);p.risk.records.find(v=>v.observationDate===date(29)).value=1;
+ const get=()=>compareCaseConditions(compareMarketCases(p,data,opt),0,1)[0].category;
+ assert.equal(get(),'past');p.rules[0].direction='decreasing';assert.equal(get(),'current');
+ p.rules[0].direction='unchanged';assert.equal(get(),'neither');
+});
