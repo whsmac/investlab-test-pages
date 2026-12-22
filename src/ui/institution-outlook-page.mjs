@@ -242,7 +242,7 @@ function renderRevisionDirections(root,result){
  line(section,'h3','최초·수정 전망 방향 적중 비교 (로컬 연구)');
  line(section,'p','최초 발표 UTC 날짜 이전의 최신 입력 관측 종가(최대 7달력일)를 두 전망의 공통 연구 기준으로 사용합니다. 기관이 실제 사용한 기준가격 또는 당시 입수 가능성·거래일 검증이 아닙니다. 상승·하락·보합(정확히 동일) 구분, 수정 시점부터의 예측이나 급락 사전 적중을 뜻하지 않습니다. 독립 검증 0건.');
  const labels={up:'상승',down:'하락',flat:'보합'},rate=(hits,n)=>n?hits+'/'+n+'건 ('+fmt(100*hits/n)+'%)':'미확인';
- const status={'direction-base-missing':'최초 발표 전 기준 종가 없음','direction-base-gap':'최근 기준 관측 결측','direction-base-stale':'최근 기준 관측 7일 초과','no-prior-publication':'목표일 전 발표 없음','no-prior-revision':'목표일 전 수정 없음','revision-outside-range':'수정 발표 조회기간 밖','outcome-unconfirmed':'종가 불일치','nonfinite-error':'수치 범위 초과',...outcomeLabels};
+ const status={'direction-base-closed':'방향 기준일 휴장 · 방향 비교 보류','direction-base-missing':'최초 발표 전 기준 종가 없음','direction-base-gap':'최근 기준 관측 결측','direction-base-stale':'최근 기준 관측 7일 초과','no-prior-publication':'목표일 전 발표 없음','no-prior-revision':'목표일 전 수정 없음','revision-outside-range':'수정 발표 조회기간 밖','outcome-unconfirmed':'종가 불일치','nonfinite-error':'수치 범위 초과',...outcomeLabels};
  for(const g of result.groups.slice(0,20)){
   const a=document.createElement('article');a.className='claim';line(a,'h4',g.institution+' · '+g.groupId+' · '+g.scenario);
   const p=line(a,'p','방향 비교 '+g.n+' / 오차 비교 '+g.errorPairedCount+' / 전체 후보 '+g.candidates+'건 · 최초 '+rate(g.firstHits,g.n)+' · 수정 '+rate(g.revisionHits,g.n));p.dataset.directionPairSummary='true';
@@ -354,12 +354,12 @@ function renderExternalComparison(opts,since){
  };
  line(root,'p','정확한 목표일과 지수 포인트가 있는 외부 주장 '+x.localReview.records.length+'건을 로컬 검토용 JSON으로 저장합니다. 재입력은 기존 원본 백업을 사용하세요.');
  line(root,'p','정확한 일자/지수 포인트 외 제외: 기관 '+x.excluded.institution+'건 / 분석가 '+x.excluded.analyst+'건 · '+(x.n<50?'표본 부족 또는 없음':'건수 참고선 충족 · 독립성 미검증'));
- const labels={'no-common-publication-day':'공통 발표일 없음','ambiguous-publication':'동시 발표 모호','target-not-completed':'목표일 미도래','target-close-missing':'목표일 종가 미확보','nonfinite-error':'수치 범위 초과','paired-local':'로컬 비교'};
+ const labels={'closed-date-conflict':'휴장일과 입력 종가 상충 · 평가 보류','closed-target':'목표일 휴장 · 평가 보류','no-common-publication-day':'공통 발표일 없음','ambiguous-publication':'동시 발표 모호','target-not-completed':'목표일 미도래','target-close-missing':'목표일 종가 미확보','nonfinite-error':'수치 범위 초과','paired-local':'로컬 비교'};
  for(const r of x.rows.slice(0,100)){
   const d=document.createElement('article');d.className='claim';const h=line(d,'h4',r.target+' · '+labels[r.status]);h.dataset.externalPairTarget=r.target;
   if(r.publicationDay)line(d,'p','공통 UTC 발표일 '+r.publicationDay);
   if(r.institutionId!==null){line(d,'p','기관 '+r.institutionPublishedAt+' / '+fmt(r.institutionValue)+' · 외부 '+r.analystPublishedAt+' / '+fmt(r.analystValue)+' ('+r.platform+')');line(d,'p','기관 원본: '+r.institutionSource);line(d,'p','외부 원본: '+r.analystSource);}
-  if(r.status==='paired-local')line(d,'p','입력 종가 '+fmt(r.observedClose)+' · 오차율 '+pct(r.institutionErrorPct)+' / '+pct(r.analystErrorPct)+' · 방향 기준 '+(r.baseDate??'미확인'));
+  if(r.status==='paired-local')line(d,'p','입력 종가 '+fmt(r.observedClose)+' · 오차율 '+pct(r.institutionErrorPct)+' / '+pct(r.analystErrorPct)+' · 방향 기준 '+(r.directionStatus==='direction-base-closed'?'휴장일 · 방향 비교 보류':r.baseDate??'미확인'));
   root.append(d);
  }
  if(x.rows.length>100)line(root,'p','최대 100개 목표일 표시');

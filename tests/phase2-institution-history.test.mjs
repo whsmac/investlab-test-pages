@@ -409,3 +409,28 @@ test('matched error gap reverses on exchange and target-day outcomes remain hidd
  assert.equal(early.localReview.records[0].outcome,null);
  assert.equal(early.localReview.records[0].verification.status,'target-not-completed');
 });
+
+test('27 closed target excludes both external scores and evidence availability but preserves sources',()=>{
+ const r={...a,target:'2024-06-19'},packet=ext([{...r,id:'external'}]);
+ for(const observations of [[],[{date:r.target,close:105}]]){
+  const status=observations.length?'closed-date-conflict':'closed-target',options={consent:true,asOf:opts.asOf,ticker:'SPX'};
+  const result=compareExternalAnalystForecasts([r],packet,observations,options);
+  assert.equal(result.n,0);
+  assert.equal(result.rows[0].status,status);
+  assert.equal(result.localReview.records[0].outcome,null);
+  assert.equal(result.localReview.records[0].evidence.url,r.sourceUrl);
+  const audit=reviewForecastEvidenceReadiness([r],packet,observations,options);
+  assert.deepEqual(audit.rows.map(x=>[x.outcomeStatus,x.localOutcomeAvailable]),[[status,false],[status,false]]);
+ }
+});
+test('27 invalid direction baseline does not suppress valid errors or fall back to older closes',()=>{
+ const r={...a,publishedAt:'2024-06-20T12:00:00Z'},later={...b,publishedAt:'2024-06-24T12:00:00Z'};
+ const observations=[{date:'2024-06-18',close:99},{date:'2024-06-19',close:101},...opts.observations];
+ const group=summarizeInstitutionRevisionDirections(view([r,later],{observations}),observations).groups[0];
+ assert.equal(group.n,0);assert.equal(group.errorPairedCount,1);
+ assert.equal(group.rows[0].status,'direction-base-closed');
+ const x=compareExternalAnalystForecasts([r],ext([{...r,id:'e'}]),observations,{consent:true,asOf:opts.asOf,ticker:'SPX'});
+ assert.equal(x.n,1);assert.equal(x.directionN,0);
+ assert.equal(x.rows[0].directionStatus,'direction-base-closed');
+ assert.equal(x.localReview.records[0].outcome.baseDate,null);
+});
