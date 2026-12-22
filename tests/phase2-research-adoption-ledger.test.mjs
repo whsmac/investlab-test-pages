@@ -31,3 +31,26 @@ test('registration after lock and late outcomes preserve the review but flag mis
  const a=run(p).attempts[0];assert.equal(a.timing.registeredByLock,false);assert.equal(a.timing.developmentKnown,1);
  assert.equal(a.timingChecksPassed,false);assert.equal(a.development.n,2);
 });
+
+test('weak holdout signals retain directional evidence and sample holds together',()=>{
+ const p=ledger(),e=p.attempts[0].evidence;
+ e.warning.issues[2].probability=.9;e.warning.issues[7].probability=.9;
+ const a=run(p).attempts[0],rate=a.effects.find(x=>x.key==='falsePositiveRateChange');
+ assert.equal(rate.direction,'worse');assert.equal(rate.reversal,true);
+ assert.deepEqual(a.reasons,['development-small','holdout-small']);
+ assert.equal(a.outcome,'insufficient');
+ e.ablation.evidence.pop();
+ const b=run(p).attempts[0];assert.ok(b.reasons.includes('holdout-missing'));
+ assert.ok(b.reasons.includes('undefined-metric'));
+ assert.equal(b.effects.find(x=>x.key===rate.key).direction,'unknown');
+});
+test('reused windows retain the earliest attempt and all overlapping observation dates',()=>{
+ const p=secondReview(),third=structuredClone(p.attempts[1]);
+ third.id='third';third.reviewedAt='2024-02-05T00:00:00Z';p.attempts.push(third);
+ p.history.push(event(3,'review',{attemptId:'third',recordedAt:'2024-02-06T00:00:00Z'}));
+ const x=run(p);const last=x.attempts[2];
+ assert.equal(last.timing.reuse.length,2);assert.ok(last.reasons.includes('reuse'));
+ assert.equal(last.timing.reuse[0].matches.length,5);
+ assert.deepEqual(last.timing.reuse[0].matches[0],{date:'2024-01-17',attemptId:'attempt',anchor:'2024-01-16',split:'holdout'});
+ assert.equal(x.modelEligible,false);
+});
