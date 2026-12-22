@@ -24,10 +24,10 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
   req(issue>prev&&issue<=now&&input<=issue,'평가 시점 순서 오류');
   windows.set(w.id,w);prev=issue;
  }
- const pred=new Map();
+ const pred=new Map(),predictionKey=(windowId,modelId)=>JSON.stringify([windowId,modelId]);
  for(const x of packet.predictions){
   req(exact(x,['windowId','modelId','seriesId','version','direction','recordedAt'])&&windows.has(x.windowId)&&models.has(x.modelId)&&text(x.seriesId)&&Number.isInteger(x.version)&&directions.includes(x.direction)&&instant(x.recordedAt)!==null,'명시적 수정방향 예측 오류');
-  const w=windows.get(x.windowId),m=models.get(x.modelId),f=fmap.get(x.seriesId+'|'+x.version),key=x.windowId+'|'+x.modelId;
+  const w=windows.get(x.windowId),m=models.get(x.modelId),f=fmap.get(x.seriesId+'|'+x.version),key=predictionKey(x.windowId,x.modelId);
   req(!pred.has(key)&&f&&f.ticker===p.ticker&&f.mode==='declared-issued'&&f.modelId===m.id&&f.modelVersion===m.version&&f.parametersHash===m.parametersHash&&instant(f.issuedAt)===instant(w.issuedAt)&&instant(f.inputAvailableThrough)===instant(w.inputAvailableThrough),'연결 모델/버전/시점 불일치');
   req(instant(x.recordedAt)>=instant(w.issuedAt)&&instant(x.recordedAt)>=instant(f.recordedAt)&&instant(x.recordedAt)<=now&&new Date(instant(x.recordedAt)).toISOString().slice(0,10)===new Date(instant(w.issuedAt)).toISOString().slice(0,10),'예측 기록은 발행일 내 필요');
   pred.set(key,{...x,forecast:f});
@@ -43,7 +43,7 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
   const before=comparable.filter(x=>instant(x.publishedAt)<=issue).sort((a,b)=>instant(b.publishedAt)-instant(a.publishedAt));
   if(!before.length||before[0].id!==ref.id||before.filter(x=>instant(x.publishedAt)===instant(before[0].publishedAt)).length!==1){add('reference-not-unique-latest');continue;}
   if(deadline>now){add('pending');continue;}
-  const group=p.models.map(m=>pred.get(w.id+'|'+m.id));
+  const group=p.models.map(m=>pred.get(predictionKey(w.id,m.id)));
   if(group.some(x=>!x)){add('missing-prediction');continue;}
   if(group.some(x=>x.forecast.targetDate!==ref.target)){add('target-mismatch');continue;}
   const after=comparable.filter(x=>instant(x.publishedAt)>issue&&instant(x.publishedAt)<=deadline).sort((a,b)=>instant(a.publishedAt)-instant(b.publishedAt));
@@ -53,11 +53,22 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
   if(group.some(x=>instant(x.recordedAt)>=nextTime)){add('recorded-after-statement');continue;}
   const actual=next.value>ref.value?'up':next.value<ref.value?'down':'unchanged';
   Object.assign(a,{actual,target:ref.target,referenceValue:ref.value,nextValue:next.value,nextId:next.id,nextPublishedAt:next.publishedAt,sourceUrl:next.sourceUrl,leadHours:(nextTime-issue)/3600000,issueLeadHours:(nextTime-issue)/3600000,models:group.map(x=>({modelId:x.modelId,direction:x.direction,seriesId:x.seriesId,version:x.version,recordedAt:x.recordedAt,recordedLeadHours:(nextTime-instant(x.recordedAt))/3600000,correct:x.direction===actual}))});
+  a.recordedAtIssue=a.models.every(x=>instant(x.recordedAt)===issue);
+  a.commonLeadHours=Math.min(...a.models.map(x=>x.recordedLeadHours));
   add('paired');paired.push(a);
  }
- const metrics=p.models.map(m=>{
-  const a=paired.map(r=>({r,x:r.models.find(x=>x.modelId===m.id)})),hits=a.filter(z=>z.x.correct),changes=a.filter(z=>z.r.actual!=='unchanged'),changeHits=changes.filter(z=>z.x.correct);
-  return {modelId:m.id,version:m.version,n:a.length,correct:hits.length,accuracy:a.length?hits.length/a.length:null,changedCount:changes.length,changedCorrect:changeHits.length,changedAccuracy:changes.length?changeHits.length/changes.length:null,meanCorrectChangeLeadHours:mean(changeHits.map(z=>z.x.recordedLeadHours)),meanCorrectChangeIssueLeadHours:mean(changeHits.map(z=>z.r.issueLeadHours)),byDirection:directions.map(direction=>({direction,n:a.filter(z=>z.r.actual===direction).length,correct:a.filter(z=>z.r.actual===direction&&z.x.correct).length}))};
+ // Preserve window exclusions before deriving the all-model issue-time subset.
+ function score(sample){
+ return p.models.map(m=>{
+  const a=sample.map(r=>({r,x:r.models.find(x=>x.modelId===m.id)})),hits=a.filter(z=>z.x.correct),changes=a.filter(z=>z.r.actual!=='unchanged'),changeHits=changes.filter(z=>z.x.correct);
+  const maintainCorrect=a.length-changes.length;
+  const onlyModel=changeHits.length,onlyMaintain=maintainCorrect-(hits.length-onlyModel);
+  return {maintainCorrect,onlyModel,onlyMaintain,bothCorrect:maintainCorrect-onlyMaintain,
+   bothWrong:changes.length-onlyModel,accuracyDeltaPP:a.length?100*(onlyModel-onlyMaintain)/a.length:null,
+   modelId:m.id,version:m.version,n:a.length,correct:hits.length,accuracy:a.length?hits.length/a.length:null,changedCount:changes.length,changedCorrect:changeHits.length,changedAccuracy:changes.length?changeHits.length/changes.length:null,meanCorrectChangeLeadHours:mean(changeHits.map(z=>z.x.recordedLeadHours)),meanCorrectChangeIssueLeadHours:mean(changeHits.map(z=>z.r.issueLeadHours)),byDirection:directions.map(direction=>({direction,n:a.filter(z=>z.r.actual===direction).length,correct:a.filter(z=>z.r.actual===direction&&z.x.correct).length}))};
  });
- return {ticker:p.ticker,institution:p.institution,groupId:p.groupId,scenario:p.scenario,horizonDays:p.horizonDays,plannedCount:p.windows.length,pairedCount:paired.length,observedNoStatementCount:audit.filter(a=>a.status==='no-statement-observed').length,audit,metrics,independentlyVerified:false,planPreregistrationVerified:false,publicationCoverageVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
+ }
+ const timely=paired.filter(row=>row.recordedAtIssue);
+ const atIssue={n:timely.length,delayed:paired.length-timely.length,metrics:score(timely)};
+ return {metrics:score(paired),atIssue,ticker:p.ticker,institution:p.institution,groupId:p.groupId,scenario:p.scenario,horizonDays:p.horizonDays,plannedCount:p.windows.length,pairedCount:paired.length,observedNoStatementCount:audit.filter(a=>a.status==='no-statement-observed').length,audit,independentlyVerified:false,planPreregistrationVerified:false,publicationCoverageVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
 }
