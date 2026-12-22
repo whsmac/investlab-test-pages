@@ -6,6 +6,19 @@ const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&instant(v+'T00:00:00Z')!==null;
 const diff=(a,b)=>a===null||b===null?null:b-a;
+// Net rate differences can hide offsetting changes in the underlying events.
+function changes(rows,original,candidate,threshold){
+ const out={n:rows.length,recovered:0,lost:0,removed:0,added:0,examples:[]};
+ for(const r of rows){
+  const before=r.models.find(x=>x.modelId===original).warning;
+  const after=r.models.find(x=>x.modelId===candidate).probability>=threshold;
+  if(before===after)continue;
+  const kind=r.actual?(after?'recovered':'lost'):(after?'added':'removed');
+  out[kind]++;
+  out.examples.push({anchor:r.anchor,kind,session:r.firstHitSession});
+ }
+ return out;
+}
 export const DIRECTIONAL_RULE_REVIEW_FORMAT='INVESTLAB_DIRECTIONAL_RULE_REVIEW_LOCAL_V1';
 export function compareDirectionalRule(packet,plan,{asOf,consent=false}={}){
  const base=reviewDirectionalWarningCohort(packet,{asOf,consent});
@@ -16,7 +29,7 @@ export function compareDirectionalRule(packet,plan,{asOf,consent=false}={}){
  const modified=paired.map(r=>({...r,models:r.models.map(m=>({...m,warning:m.probability>=plan.proposedThreshold}))}));
  const before=warningMetrics(packet.plan.models,paired),after=warningMetrics(packet.plan.models,modified),eventCount=paired.filter(x=>x.actual).length;
  const enough=paired.length>=50&&eventCount>=10&&paired.length-eventCount>=10;
- return {ticker:base.ticker,direction:base.direction,mode:base.mode,horizon:base.horizon,movePct:base.movePct,plan:structuredClone(plan),originalThreshold:base.decisionThreshold,proposedThreshold:plan.proposedThreshold,plannedCount:eligible.length,pairedCount:paired.length,eventCount,nonEventCount:paired.length-eventCount,minimumSampleMet:enough,audit:eligible.map(r=>({anchor:r.anchor,end:r.end,status:r.status})),comparisons:before.map((b,i)=>({modelId:b.modelId,version:b.version,before:b,after:after[i],recallChange:diff(b.recall,after[i].recall),falsePositiveRateChange:diff(b.falsePositiveRate,after[i].falsePositiveRate),precisionChange:diff(b.precision,after[i].precision)})),status:enough?'descriptive-review':'insufficient-sample',planPreregistrationVerified:false,independentHoldoutVerified:false,sourceVerified:false,approvalRequired:true,approvalGranted:false,appliedThreshold:base.decisionThreshold,actualAlertsEnabled:false,modelPromotionAllowed:false};
+ return {ticker:base.ticker,direction:base.direction,mode:base.mode,horizon:base.horizon,movePct:base.movePct,plan:structuredClone(plan),originalThreshold:base.decisionThreshold,proposedThreshold:plan.proposedThreshold,plannedCount:eligible.length,pairedCount:paired.length,eventCount,nonEventCount:paired.length-eventCount,minimumSampleMet:enough,audit:eligible.map(r=>({anchor:r.anchor,end:r.end,status:r.status})),comparisons:before.map((b,i)=>({modelId:b.modelId,version:b.version,changes:changes(paired,b.modelId,b.modelId,plan.proposedThreshold),before:b,after:after[i],recallChange:diff(b.recall,after[i].recall),falsePositiveRateChange:diff(b.falsePositiveRate,after[i].falsePositiveRate),precisionChange:diff(b.precision,after[i].precision)})),status:enough?'descriptive-review':'insufficient-sample',planPreregistrationVerified:false,independentHoldoutVerified:false,sourceVerified:false,approvalRequired:true,approvalGranted:false,appliedThreshold:base.decisionThreshold,actualAlertsEnabled:false,modelPromotionAllowed:false};
 }
 
 // D10 residual 85: versioned candidate research, not a model approval or tuning engine.
@@ -45,7 +58,7 @@ export function compareWarningModelVersions(packet,plan,{asOf,consent=false}={})
    return {anchor:r.anchor,end:r.end,status,actual:r.actual,firstHitSession:r.firstHitSession,models:status==='paired'?r.models.filter(x=>models.some(m=>m.id===x.modelId)):[],originalInputs:{baseline:a?.inputHash??null,candidate:b?.inputHash??null}};
   });
   const paired=audit.filter(r=>r.status==='paired'),n=paired.length,e=paired.filter(r=>r.actual).length,[before,after]=warningMetrics(models,paired);
-  return {plannedCount:audit.length,pairedCount:n,eventCount:e,nonEventCount:n-e,audit,before,after,recallChange:diff(before.recall,after.recall),falsePositiveRateChange:diff(before.falsePositiveRate,after.falsePositiveRate),brierChange:diff(before.brier,after.brier),complete:n===audit.length,minimumSampleMet:n>=50&&e>=10&&n-e>=10};
+  return {changes:changes(paired,plan.baseline.id,plan.candidate.id,q.decisionThreshold),plannedCount:audit.length,pairedCount:n,eventCount:e,nonEventCount:n-e,audit,before,after,recallChange:diff(before.recall,after.recall),falsePositiveRateChange:diff(before.falsePositiveRate,after.falsePositiveRate),brierChange:diff(before.brier,after.brier),complete:n===audit.length,minimumSampleMet:n>=50&&e>=10&&n-e>=10};
  }
  const development=review(dev),evaluation=review(ev),closed=plan.evaluationTo<new Date(instant(asOf)).toISOString().slice(0,10);
  const descriptiveGate=development.complete&&evaluation.complete&&evaluation.minimumSampleMet&&closed&&q.mode==='declared-issued';
