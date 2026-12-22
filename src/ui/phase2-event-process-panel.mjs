@@ -1,6 +1,6 @@
 import {reviewRecoveryEvidence} from "../analysis/phase2-event-notebook.mjs";
 let recoveryRows=[];
-import {reviewEventProcess,PROCESS_STAGES,compareEventProcessRevisions,readEventProcessHistory,exportEventProcessHistory,MAX_PROCESS_VERSIONS,prepareProcessStageRevision} from '../analysis/phase2-event-process.mjs';
+import {processHistoryRange,reviewEventProcess,PROCESS_STAGES,compareEventProcessRevisions,readEventProcessHistory,exportEventProcessHistory,MAX_PROCESS_VERSIONS,prepareProcessStageRevision} from '../analysis/phase2-event-process.mjs';
 import {linkProcessSnapshot} from './phase2-event-notebook-panel.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 let event=null,epoch=0,history=[],pending=null,selectedIndex=null;
@@ -35,7 +35,7 @@ function drawFactorRoles(root,r){
 }
 function draw(r){const root=$('epOutput');root.replaceChildren();add(root,'p',r.event.ticker+' · '+r.event.date+' · '+({unknown:'유형 미확인','gradual-hypothesis':'점진적 위험 가설','sudden-hypothesis':'돌발사건 가설'}[r.caseType]));add(root,'p',r.earliest?'입력된 사전 지지 근거 중 최초 가용일 '+r.earliest.availableAt+' · 사건일 전 '+r.leadCalendarDays+' 달력일 · '+r.earliest.id:'입력된 사전 지지 근거 없음 (실제 위험 부재 아님)');const v=r.priorReview;add(root,'p','사전 기준 '+v.cutoffAt+' (사건일 UTC 자정 이전) · 사전 단계 고유 근거 '+v.distinctEvidenceCount+'건');add(root,'p','사전 가용 선언: 지지 '+v.supports+'건 · 반대 '+v.contradicts+'건 · 맥락 '+v.context+'건 / 가용 미확인 '+v.missingAvailability+'건 · 당일 또는 이후 '+v.sameDayOrLater+'건');add(root,'p','사전 근거의 선언 URL '+v.declaredUrlCount+'개 · URL/버전 '+v.declaredUrlVersionCount+'개 · 지지·반대 혼재 URL '+v.mixedStanceUrlCount+'개 (독립 출처 수 또는 인과 검증 아님)');drawStageTiming(root,r.priorTiming);drawPriorSequence(root,r.priorSequence);drawRecovery(root,reviewRecoveryEvidence(r,recoveryRows));drawFactorRoles(root,r.factorRoles);drawEvidenceQuality(root,r.evidenceQuality);for(const s of r.stages){const d=add(root,'details');d.open=true;add(d,'summary',s.label+' · '+({hypothesis:'검토 가설',unknown:'미확인','not-applicable':'미적용 가설'}[s.status]));if(s.note)add(d,'p',s.note);for(const e of s.evidence){const box=add(d,'div');add(box,'p',e.id+' · '+e.domainId+' / '+(e.indicatorId??'분야 근거')+' · '+({supports:'지지',contradicts:'반대',context:'맥락'}[e.stance])+' · '+(e.declaredPrior?'사전 가용 선언':'사전 가용 미확인/사후'));add(box,'p',e.claim);add(box,'p','관측 '+e.observedDate+' · 공개 '+e.publishedAt+' · 가용 '+(e.availableAt??'미확인')+' · 버전 '+e.sourceVersion);const a=add(box,'a','사용자 선언 원문 출처');a.href=e.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}$('epStatus').textContent='6단계 입력 가설 검토 · 원문·가용시각·인과 독립 검증 전 · 실제 최초 징후 및 예측 아님';}
 function showVersion(i){const v=history[i];if(!v||!$('epConsent').checked)return;selectedIndex=i;$('epNotebookStatus').textContent='연결 대상: 심층연구 v'+(i+1);controls();draw(v.review);$('epStatus').textContent+=' · 기록 v'+(i+1)+' / 최신 비교 기준 v'+history.length+' · '+(v.restored?'백업 선언 기록 ':'현재 탭 등록 ')+v.asOf;}
-function renderHistory(){loadStageEditor();const root=$('epHistory');root.replaceChildren();history.forEach((v,i)=>{const d=add(root,'div');const b=add(d,'button','기록 v'+(i+1)+' 보기'+(i===history.length-1?' (최신 비교 기준)':''));b.type='button';b.className='secondary';b.onclick=()=>showVersion(i);add(d,'p',(v.restored?'복원된 선언 시각 ':'현재 탭 등록 ')+v.asOf+(v.diff?' · 신규 근거 '+v.diff.added.length+'건 · 변경 단계 '+v.diff.changedStages.length+'개':' · 최초 입력'));});}
+function renderHistory(){loadStageEditor();const root=$('epHistory');root.replaceChildren();history.forEach((v,i)=>{const d=add(root,'div');const b=add(d,'button','기록 v'+(i+1)+' 보기'+(i===history.length-1?' (최신 비교 기준)':''));b.type='button';b.className='secondary';b.onclick=()=>showVersion(i);add(d,'p',(v.restored?'복원된 선언 시각 ':'현재 탭 등록 ')+v.asOf+(v.diff?' · 신규 근거 '+v.diff.added.length+'건 · 변경 단계 '+v.diff.changedStages.length+'개':' · 최초 입력'));});appendRange(root);}
 function drawDiff(r){const root=$('epRevisionOutput');root.replaceChildren();add(root,'p','이전 '+r.previousAsOf+' → 새 입력 '+r.asOf+' · '+(r.reviewRequired?'재검토 필요':'내용 변경 없음'));add(root,'p','신규 근거 '+r.added.length+'건 · 변경 단계 '+r.changedStages.length+'개'+(r.caseTypeChanged?' · 사건 유형 가설 변경':''));const labels=new Map(PROCESS_STAGES);if(r.changedStages.length)add(root,'p','변경 단계: '+r.changedStages.map(x=>labels.get(x)).join(' · '));for(const e of r.added)add(root,'p',e.id+' · '+({supports:'지지',contradicts:'반대',context:'맥락'}[e.stance])+' · '+e.domainId+' · 버전 '+e.sourceVersion+' · 가용 '+(e.availableAt??'미확인')+' · '+(e.declaredPreEvent?'사건 전 가용 선언':'사건 전 가용 미확인/사후')+' · 이전 연구에서 확인되지 않은 신규 입력');drawReviewCandidate(root,r.reviewCandidate);drawEvidenceQuality(root,r.evidenceQuality);if(r.evidenceQuality.newDuplicateCount)add(root,'p','신규 입력 중 동일 선언 중복 '+r.evidenceQuality.newDuplicateCount+'건 · 기존 기록과 구분');const a=r.previousReview,b=r.currentReview;add(root,'p','사전 단계 가용 선언: 지지 '+a.supports+' → '+b.supports+'건 · 반대 '+a.contradicts+' → '+b.contradicts+'건 · 맥락 '+a.context+' → '+b.context+'건');add(root,'p','독립 원문 검증·자동 재분석·모델 반영·실제 경보 없음');}
 $('epConsent').onchange=clear;$('epClear').onclick=()=>{$('epConsent').checked=false;clear();};
 $('epFile').onchange=async()=>{const f=$('epFile').files[0],n=++epoch;$('epFile').value='';try{if(!f||f.size>1000000||!event||!$('epConsent').checked||history.length)throw Error('사건과 파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(n!==epoch||!event||!$('epConsent').checked||history.length)return;const asOf=new Date().toISOString(),review=reviewEventProcess(p,{event,consent:true,asOf});history=[{packet:p,asOf,review,diff:null}];renderHistory();showVersion(0);$('epRevisionStatus').textContent='새 근거를 포함한 전체 연구 JSON을 선택하세요.';controls();}catch(e){if(n===epoch)$('epStatus').textContent='검토 보류: '+e.message;}};
@@ -103,3 +103,42 @@ function drawRecovery(root,x){
  const label={unknown:'가용일 미상','no-window':'가격 구간 없음',outside:'관측 종료 후',prior:'사건 전',event:'사건 당일','before-drop':'하락 기준 도달 전',drop:'하락 기준 도달일',pending:'하락 후 회복 미관측',between:'하락 후 회복 전',same:'회복 당일',after:'회복 후'};
  for(const item of x.items)add(box,'p',[item.ids.join(' / '),({supports:'지지',contradicts:'반대',context:'참고'})[item.stance],item.date,label[item.timing],item.otherRoles.length?item.otherRoles.map(k=>role[k]).join('·')+' 근거 재사용':'회복 단계만'].filter(Boolean).join(' · '));
 }
+
+function appendRange(root){
+ if(history.length<2)return;
+ const panel=add(root,'details','');panel.dataset.processRange='local';
+ add(panel,'summary','연구 기록 구간 비교');
+ function pick(label,start,end){
+  const s=add(add(panel,'label',label+' '),'select','');
+  for(let n=start;n<=end;n++)add(s,'option','v'+n).value=String(n);
+  s.onchange=refresh;return s;
+ }
+ const from=pick('시작 기록',1,history.length-1),to=pick('종료 기록',2,history.length);
+ to.value=String(history.length);
+ const out=add(panel,'div','');out.setAttribute('aria-live','polite');
+ const names=new Map(PROCESS_STAGES);
+ const state={hypothesis:'가설',unknown:'미확인','not-applicable':'미적용'};
+ function refresh(){
+  out.replaceChildren();
+  if(!$('epConsent').checked||!root.contains(panel))return;
+  for(const option of to.options)option.disabled=Number(option.value)<=Number(from.value);
+  if(Number(to.value)<=Number(from.value))to.value=String(Number(from.value)+1);
+  const x=processHistoryRange(history,Number(from.value),Number(to.value));
+  add(out,'p','v'+x.from+' → v'+x.to+' · 사건 유형 변경 '+x.typeChanges+'회'+(x.typeRestored?' · 시작 유형으로 복귀':''));
+  for(const s of x.stages)add(out,'p',names.get(s.id)+' · 내용 변경 '+s.edits+'회 · 동일 근거 연결만 변경 '+s.linkOnly+'회'+(s.restored?' · 시작 상태로 복귀':''));
+  for(const step of x.steps){
+   const row=add(out,'details','');
+   add(row,'summary','v'+step.version+' · 추가 근거 '+step.added+'건 · 변경 단계 '+step.changes.length+'개');
+   add(row,'p',step.asOf+(step.caseTypeChanged?' · 사건 유형 변경':''));
+   for(const change of step.changes){
+    add(row,'h5',names.get(change.id));
+    add(row,'p','이전 '+state[change.oldStatus]+' · '+(change.oldNote??'내용 없음'));
+    add(row,'p','변경 '+state[change.newStatus]+' · '+(change.newNote??'내용 없음'));
+    if(change.addedIds.length)add(row,'p','연결 '+change.addedIds.join(', '));
+    if(change.removedIds.length)add(row,'p','해제 '+change.removedIds.join(', '));
+   }
+  }
+ }
+ panel.ontoggle=()=>{if(panel.open&&!out.childElementCount)refresh();};
+}
+
