@@ -1,3 +1,4 @@
+import {overviewPatternLink} from '../analysis/overview-case-reopen.mjs';
 import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {overviewCaseList,readOverviewCase,CASE_MA_PERIODS} from '../analysis/overview-case-detail.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
@@ -37,6 +38,16 @@ export function renderOverviewCaseChooser(root,snapshot,overview,{sample=false}=
    dialog.append(el('p','과거 기준 종가 '+num(d.anchorClose)+' · 현재 기준 종가 '+num(d.currentClose)+' · 과거 이후 종료 '+fmt(d.terminal)+' · 기간 중 최대 상승 '+fmt(d.maxRise)+' / 하락 '+fmt(d.maxDrop)+' · 고점 대비 최대 낙폭 '+fmt(d.mdd)));
    const wrap=el('div');wrap.className='overview-scroll';const t=el('table'),rows=[['비교 항목','과거 기준','현재 기준'],['종가',num(d.anchorClose),num(d.currentClose)],...CASE_MA_PERIODS.map(n=>[n+'일 이동평균',num(d.caseMA?.[n]),num(d.currentMA?.[n])]),['거래량','미확인 (입력 규격 미포함)','미확인 (입력 규격 미포함)'],['VIX',num(d.caseEnvironment?.vix),num(d.currentEnvironment?.vix)],['미국 10년물 금리',fmt(d.caseEnvironment?.yieldPct),fmt(d.currentEnvironment?.yieldPct)],['VIX·금리 관측일',d.caseEnvironment?.dailyDate??'미확인',d.currentEnvironment?.dailyDate??'미확인'],['M2 전년 동월 증가율',fmt(d.caseEnvironment?.m2YoyPct),fmt(d.currentEnvironment?.m2YoyPct)],['M2 문서 발표일',d.caseEnvironment?.m2DocumentDate??'미확인',d.currentEnvironment?.m2DocumentDate??'미확인'],['M2 관측기간 종료일',d.caseEnvironment?.m2PeriodEnd??'미확인',d.currentEnvironment?.m2PeriodEnd??'미확인']];
    rows.forEach((vs,i)=>{const tr=el('tr');for(const x of vs)tr.append(el(i?'td':'th',x));t.append(tr);});wrap.append(t);dialog.append(el('h3','당시와 현재의 지표 비교'),wrap,el('p','240일선은 비교용 추가 지표이며 현재 모델의 가중치에 포함되지 않습니다. 거래일 달력·경제자료 최초 이용가능 시점 미검증.'));
+   for(const [label,env] of [['과거',d.caseEnvironment],['현재',d.currentEnvironment]]){
+    const held=[(!env||env.dailyHeld)&&'일별 지표',(!env||env.monthlyHeld)&&'M2'].filter(Boolean);
+    if(held.length)dialog.append(el('p',label+' · '+held.join(', ')+' 표시 보류 · 자료 또는 날짜 누락, 날짜 순서 오류, 기준일 이후 자료는 사용하지 않습니다.'));
+   }
+   const href=overviewPatternLink(d,{sample});
+   if(href){
+    const research=el('a','유사패턴에서 같은 날짜 다시 찾기');
+    research.href=href;research.id='moCasePattern';research.target='_blank';research.rel='noopener noreferrer';
+    dialog.append(research,el('p','같은 시세 파일을 직접 선택한 뒤 최대 40년 범위에서 2000년 이후를 다시 검색합니다. 과거 구간과 후속 종료일까지 일치할 때만 같은 날짜 후보로 표시합니다. 순위와 분석 조건은 달라질 수 있습니다.'));
+   }else if(!sample)dialog.append(el('p','유사패턴에서 지원하는 기간과 날짜가 맞지 않아 재검색을 보류합니다.'));
    const link=el('a','공동 지식센터 열기');link.href='knowledge-center.html';link.target='_blank';link.rel='noopener noreferrer';dialog.append(el('h3','관련 연구자료'),el('p','합성 공동자료의 지수와 과거 사례 기준일까지의 등록·발표일 조건을 연결합니다. 사건 의미 일치나 실제 당시 지식 보유 여부는 검증하지 않습니다.'),link);
    attachSharedLookup(link,'08',{ticker:d.ticker,cutoff:r.end,triggerId:'moCaseKnowledge'});
    document.body.append(dialog);

@@ -3,6 +3,16 @@ const finite=Number.isFinite,req=(ok,m)=>{if(!ok)throw Error(m);},pct=(a,b)=>100
 export const CASE_MA_PERIODS=Object.freeze([20,60,120,240]);
 const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
 const macro=e=>e?{dailyDate:e.dailyDate,vix:e.vix,yieldPct:e.yieldPct,m2DocumentDate:e.m2DocumentDate,m2PeriodEnd:e.m2PeriodEnd,m2YoyPct:e.m2YoyPct,sourceVerified:false}:null;
+// Descriptive date guard only. Calendar dates cannot establish intraday availability.
+function environmentAt(row){
+ const e=row.environment;
+ if(!e)return null;
+ const daily=validDay(e.dailyDate)&&e.dailyDate<=row.date;
+ const monthly=validDay(e.m2DocumentDate)&&validDay(e.m2PeriodEnd)&&e.m2PeriodEnd<=e.m2DocumentDate&&e.m2DocumentDate<=row.date;
+ return {dailyDate:daily?e.dailyDate:null,vix:daily&&finite(e.vix)?e.vix:null,yieldPct:daily&&finite(e.yieldPct)?e.yieldPct:null,
+  m2DocumentDate:monthly?e.m2DocumentDate:null,m2PeriodEnd:monthly?e.m2PeriodEnd:null,m2YoyPct:monthly&&finite(e.m2YoyPct)?e.m2YoyPct:null,
+  dailyHeld:!daily,monthlyHeld:!monthly,sourceVerified:false};
+}
 export function createOverviewCaseCollector(features,rawRows){
  const dates=new Map(features.map((r,i)=>[r.date,i])),rawIndex=new Map(rawRows.map((r,i)=>[r.date,i])),needed=new Set();
  // 240-day SMA is descriptive only. Missing supplied sessions invalidate it.
@@ -49,5 +59,5 @@ export function readOverviewCase(snapshot,periodId,modelId,rank){
  const actual=historical.map(r=>({date:r.date,close:r.close,...Object.fromEntries(CASE_MA_PERIODS.map(n=>['ma'+n,r.ma?.[n]??null]))}));
  const comparison=historical.map((r,i)=>({date:i<p.window-1?'D'+(i-p.window+1):i===p.window-1?'D0':'D+'+(i-p.window+1),historical:100*(r.close/anchor.close),current:i<p.window?100*(current[i].close/last.close):null,pastDate:r.date,currentDate:i<p.window?current[i].date:null}));
  let peak=100,mdd=0;for(const x of c.futurePathPct){peak=Math.max(peak,100+x);mdd=Math.min(mdd,100*((100+x)/peak-1));}
- return {ticker:snapshot.ticker,periodId,modelId,rank,caseCount:cases.length,aggregated:!!p.models.find(m=>m.id===modelId)?.medianPath,caseRef:c,currentStart:current[0].date,currentEnd:last.date,actual,comparison,anchorIndex:p.window-1,anchorClose:anchor.close,currentClose:last.close,caseEnvironment:anchor.environment,currentEnvironment:last.environment,caseMA:anchor.ma,currentMA:last.ma,terminal:c.futurePathPct.at(-1),maxRise:Math.max(0,...c.futurePathPct),maxDrop:Math.min(0,...c.futurePathPct),mdd,volumeAvailable:false,calendarVerified:false,modelEligible:false};
+ return {ticker:snapshot.ticker,periodId,modelId,rank,caseCount:cases.length,aggregated:!!p.models.find(m=>m.id===modelId)?.medianPath,caseRef:c,currentStart:current[0].date,currentEnd:last.date,actual,comparison,anchorIndex:p.window-1,anchorClose:anchor.close,currentClose:last.close,caseEnvironment:environmentAt(anchor),currentEnvironment:environmentAt(last),caseMA:anchor.ma,currentMA:last.ma,terminal:c.futurePathPct.at(-1),maxRise:Math.max(0,...c.futurePathPct),maxDrop:Math.min(0,...c.futurePathPct),mdd,volumeAvailable:false,calendarVerified:false,modelEligible:false};
 }

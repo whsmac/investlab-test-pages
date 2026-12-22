@@ -8,3 +8,37 @@ test('reject changed outcome, overlap, mismatched sample count and missing evide
 test('same data shared across model references, 240-day warmup and missing price guard',()=>{const rows=Array.from({length:500},(_,i)=>({date:new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),close:i===20?null:100+i,segment:0,ma:{}}));const f=rows.filter(r=>r.close!==null),m={start:f[240].date,end:f[242].date,outcomeEnd:f[244].date,score:1,components:[1,1,1],futurePathPct:[100*(f[243].close/f[242].close-1),100*(f[244].close/f[242].close-1)]};const col=createOverviewCaseCollector(f,rows);col.collect({asOf:f.at(-1).date,window:3,horizon:2,models:{A:{matchCount:1,matches:[m]},B:{matchCount:1,matches:[m]}}});assert.equal(col.evidence().length,8);assert.equal(col.evidence()[0].ma[240],null);assert.ok(col.evidence().at(-1).ma[240]>0);});
 
 test('rejects invalid or non-increasing interior observation dates even if endpoints match',()=>{for(const [index,date] of [[1,'2024-01-01'],[1,'2024-02-30'],[3,'2024-01-02'],[8,'2024-01-10']]){const s=make();s.caseEvidence.find(x=>x.index===index).date=date;assert.throws(()=>readOverviewCase(s,'short','A',1));}});
+
+import {overviewPatternLink} from '../src/analysis/overview-case-reopen.mjs';
+import {parsePatternReopen,preparePatternReopen,findReopenedPattern} from '../src/analysis/pattern-reopen-context.mjs';
+test('historical and current dates independently gate daily and monthly evidence',()=>{
+ const s=make();
+ const e={dailyDate:'2024-01-04',yieldPct:0,m2DocumentDate:'2024-01-03',m2PeriodEnd:'2023-12-31',m2YoyPct:0};
+ for(const row of s.caseEvidence)row.environment=e;
+ const d=readOverviewCase(s,'short','A',1);
+ assert.equal(d.caseEnvironment.yieldPct,null);
+ assert.equal(d.currentEnvironment.yieldPct,0);
+ assert.equal(d.caseEnvironment.m2YoyPct,0);
+ assert.equal(d.currentEnvironment.sourceVerified,false);
+ for(const m2PeriodEnd of ['2024-01-04','2023-02-29',null]){
+  e.m2PeriodEnd=m2PeriodEnd;
+  const x=readOverviewCase(s,'short','A',1);
+  assert.equal(x.currentEnvironment.m2YoyPct,null);
+  assert.equal(x.currentEnvironment.yieldPct,0);
+ }
+});
+test('overview sends coordinates only and reopening requires all three historical dates',()=>{
+ const d=readOverviewCase(make(),'short','A',1);
+ assert.equal(overviewPatternLink(d),null);
+ const rows=Array.from({length:14},(_,i)=>({date:'2024-01-'+String(i+1).padStart(2,'0')}));
+ const match={...d.caseRef,outcomeEnd:rows[7].date,futurePathPct:[1,2,3,4,5]};
+ const example={...d,currentStart:rows[11].date,currentEnd:rows[13].date,caseRef:match};
+ assert.equal(overviewPatternLink(example,{sample:true}),null);
+ const url=overviewPatternLink(example);
+ assert.doesNotMatch(url,/rank|price|score|model|close|components/i);
+ const x=parsePatternReopen(new URL(url,'https://research.invalid/').hash);
+ assert.equal(preparePatternReopen(rows,x).range.length,3);
+ const find=outcomeEnd=>findReopenedPattern({...x,matches:[{...match,outcomeEnd}]},x,{ticker:x.ticker,searchFrom:x.searchFrom});
+ assert.equal(find(rows[8].date).coordinateMatch,false);
+ assert.equal(find(rows[7].date).coordinateMatch,true);
+});
