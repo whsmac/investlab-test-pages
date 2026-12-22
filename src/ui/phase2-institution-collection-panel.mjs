@@ -15,6 +15,8 @@ function show(){
  const sum=r.collectionSummary,summary=line(root,'section','');summary.id='icAcquisitionSummary';
  line(summary,'h3','자료 확보 현황 (입력 기록)');
  line(summary,'p','자동 확보 '+sum.automaticCount+'건 · 수동 확보 '+sum.manualCount+'건 · 최근 7일 신규 '+sum.recentCount+'건 · 검토 대기 '+sum.reviewPendingCount+'건');
+ const recent=line(summary,'p','최근 7일 등록 '+sum.recentSubmissions+'건 중 기존 버전 재제출 '+sum.priorVersionResubmitted+'건 · 같은 요청·버전 최초 등록일로 신규 구분');
+ recent.dataset.collectionRecent='true';
  const coverage=line(summary,'p','요청 정의 '+sum.requestCount+'건 · 상태 입력 '+sum.checkedRequestCount+'건 · 현재 보존 버전 '+sum.retainedRequestCount+'건 · 미점검 '+sum.stateCounts['not-checked']+'건');coverage.dataset.collectionCoverage='true';
  const audit=line(summary,'details','');line(audit,'summary','현재 요청 상태 및 누적 입력 이력');
  line(audit,'p','현재 요청마다 한 상태만 집계 · 과거 입력 이력은 현재 보존 자료 수와 별개 · 실제 수집·검증 증거 아님');
@@ -22,7 +24,7 @@ function show(){
  const events=line(audit,'p','과거 상태 입력 '+sum.eventCount+'건 · 자동 확보 선언 '+sum.eventCounts['auto-acquired']+' · 수동 제출 '+sum.eventCounts['manual-submitted']+' · 검토 반려 '+sum.eventCounts.rejected+' · 일시 실패 '+sum.eventCounts['transient-failure']);events.dataset.collectionEvents='true';
  line(summary,'p','최근 7일: '+sum.recentFrom+' 초과 ~ '+sum.asOf+' 이하 · 반려된 버전 제외 · 실제 수집 독립 검증 전');
  const g=line(summary,'details','');line(g,'summary','기관 그룹별 최근 확보 자료');
- for(const x of sum.groups){const item=line(g,'article','');line(item,'h4',x.groupId);line(item,'p','출처 '+x.sourceCount+' · 자동 '+x.automaticCount+' · 수동 '+x.manualCount+' · 최근 7일 '+x.recentCount+' · 수동 요청 '+x.manualRequestCount);line(item,'p','요청 '+x.requestCount+' · 상태 입력 '+x.checkedRequestCount+' · 현재 보존 '+x.retainedRequestCount+' · 누적 상태 입력 '+x.eventCount+' · 미점검 '+x.stateCounts['not-checked']);line(item,'p',x.latest?'최근 '+x.latest.title+' · '+x.latest.acquiredAt+' · '+labels[x.latest.state]:'확보 입력 기록 없음');}
+ for(const x of sum.groups){const item=line(g,'article','');line(item,'h4',x.groupId);line(item,'p','출처 '+x.sourceCount+' · 자동 '+x.automaticCount+' · 수동 '+x.manualCount+' · 최근 7일 '+x.recentCount+' · 기존 버전 재제출 '+x.priorVersionResubmitted+' · 수동 요청 '+x.manualRequestCount);line(item,'p','요청 '+x.requestCount+' · 상태 입력 '+x.checkedRequestCount+' · 현재 보존 '+x.retainedRequestCount+' · 누적 상태 입력 '+x.eventCount+' · 미점검 '+x.stateCounts['not-checked']);line(item,'p',x.latest?'최근 '+x.latest.title+' · '+x.latest.acquiredAt+' · '+labels[x.latest.state]:'확보 입력 기록 없음');}
  if(!r.manualRequests.length)line(root,'p','현재 입력 기록에 수동 확보 요청 후보 없음 (실제 수집 성공을 의미하지 않음)');
  for(const j of r.manualRequests){const a=document.createElement('article');a.className='claim';line(a,'h3',j.title);line(a,'p',j.sourceName+' · 중요 · '+j.manualRequest.requestId);line(a,'p','발표일 '+(j.publishedAt??'미확인')+' · 최근 상태기록 '+(j.lastAttemptAt??'미확인'));line(a,'p','필요 자료: '+j.needed+' · 활용 목적: '+j.purpose);line(a,'p','실패 이유: '+j.manualRequest.reason);const link=line(a,'a','원문 확인');link.href=j.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';line(a,'p','이용권한 범위에서만 수동 확보. 유료 구매 및 접근 제한 우회 금지. 사건 연구에 필요한 파일은 시장 이벤트 연구 → 선택 사건 → 연구노트 → 중요자료 수집실패에서 동일 상태 JSON을 선택한 뒤 참고파일로 직접 추가하세요.');root.append(a);}
  if(fedStatus){
@@ -51,7 +53,7 @@ function show(){
  }else line(orig,'p','원본 목록 입력 없음 · 원문 검증 0건');
  const d=line(root,'details','');line(d,'summary','등록 수집처 및 입력 상태 보기');
  for(const s of r.sources){line(d,'p',s.name+' · '+cadence[s.cadence]+' · '+(s.rights==='authorized'?'권리 확인 입력값 (독립 검증 전)':'자동수집 권리 미확인/제한'));}
- for(const j of r.results){const item=line(d,'article','');item.dataset.collectionJob=j.id;line(item,'p',j.id+' · '+j.title+' · '+labels[j.state]+' · 실패 횟수 '+j.attempts+' · 버전 '+(j.versionRef??'미확인'));if(j.nonpublicationEvidence){const e=j.nonpublicationEvidence;line(item,'p','해당 자료 미발표 명시 원문: '+e.quote+' · 확인 입력 시점 '+e.at+' · 이후 발표 여부 미확인');const link=line(item,'a','입력 근거 원문');link.href=e.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';}else if(!j.versionRef)line(item,'p','자료 미확보 · 미발표 여부 단정 불가');}
+ for(const j of r.results){const item=line(d,'article','');item.dataset.collectionJob=j.id;line(item,'p',j.id+' · '+j.title+' · '+labels[j.state]+' · 실패 횟수 '+j.attempts+' · 버전 '+(j.versionRef??'미확인'));if(j.resubmissions)line(item,'p','현재 버전 최초 등록 '+j.firstSubmittedAt+' · 재제출 '+j.resubmissions+'회');if(j.nonpublicationEvidence){const e=j.nonpublicationEvidence;line(item,'p','해당 자료 미발표 명시 원문: '+e.quote+' · 확인 입력 시점 '+e.at+' · 이후 발표 여부 미확인');const link=line(item,'a','입력 근거 원문');link.href=e.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';}else if(!j.versionRef)line(item,'p','자료 미확보 · 미발표 여부 단정 불가');}
 }
 function clear(){++epoch;packet=empty();fedStatus=null;originalList=null;$('icFile').value='';show();}
 function reset(){$('icConsent').checked=false;clear();}
