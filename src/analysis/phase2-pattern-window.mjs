@@ -108,7 +108,9 @@ export function reviewPatternContext(packet,result,{ticker,caseIndex=0,asOf,cons
  req([c.start,c.end,c.outcomeEnd].every(calendarDay)&&c.start<=c.end&&c.end<c.outcomeEnd&&c.outcomeEnd<result.queryStart,'과거 사례 및 후속 기간 분리 오류');
  const roles=[['historical-start',c.start],['historical-end',c.end],['historical-followup',c.outcomeEnd],['current-start',result.queryStart],['current-end',result.queryEnd]];
  const snapshots=patternContextSnapshots(packet,ticker,roles);
- return {ticker,caseIndex,snapshots,comparisons:[compareContext(snapshots[0],snapshots[1]),compareContext(snapshots[1],snapshots[2]),compareContext(snapshots[3],snapshots[4])],sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false};
+ // Pair matching endpoints only. Historical follow-up is retrospective.
+ const aligned=[compareContext(snapshots[0],snapshots[3]),compareContext(snapshots[1],snapshots[4])];
+ return {ticker,caseIndex,snapshots,aligned,comparisons:[compareContext(snapshots[0],snapshots[1]),compareContext(snapshots[1],snapshots[2]),compareContext(snapshots[3],snapshots[4])],sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false};
 }
 
 function patternContextSnapshots(packet,ticker,roles){

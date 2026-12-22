@@ -165,7 +165,7 @@ if(reopenButton)reopenButton.onclick=()=>{
   else{reopenStatus.textContent='동일 날짜 후보 미선택 · 기본 표시 후보는 선언 사례가 아님';}
  }catch(e){reopenStatus.textContent='조회 조건 재검색 보류: '+e.message;}
 };
-function selectCase(id,scroll=false){const c=cases.find(c=>c.id===id);if(!c)return;selectedDetailId=id;$('openCasePopup').disabled=false;for(const b of document.querySelectorAll('[data-detail-case]'))b.setAttribute('aria-pressed',String(b.dataset.detailCase===id));for(const marker of document.querySelectorAll('[data-case]'))marker.setAttribute('aria-pressed',String(marker.getAttribute('data-case')===id));showCase(c,features,cases,$('symbol').value,{events:linkedDisplayEvents,onEventSelect:selectHistoricalEvent});projectCaseExpandedMarkers(expandedProjector,selectExpandedDetail);if(scroll)$('caseDetail').scrollIntoView({block:'start'});}
+function selectCase(id,scroll=false){const c=cases.find(c=>c.id===id);if(!c)return;selectedDetailId=id;syncContextCase();$('openCasePopup').disabled=false;for(const b of document.querySelectorAll('[data-detail-case]'))b.setAttribute('aria-pressed',String(b.dataset.detailCase===id));for(const marker of document.querySelectorAll('[data-case]'))marker.setAttribute('aria-pressed',String(marker.getAttribute('data-case')===id));showCase(c,features,cases,$('symbol').value,{events:linkedDisplayEvents,onEventSelect:selectHistoricalEvent});projectCaseExpandedMarkers(expandedProjector,selectExpandedDetail);if(scroll)$('caseDetail').scrollIntoView({block:'start'});}
 function charts(){renderIndexConfluence(range&&!range.latest?null:data,$('symbol').value,pairedMarkerOpts);const s=series(),rows=currentEventRows();$('longStatus').textContent=rows.length?rows[0].date+' ~ '+rows.at(-1).date+' · '+rows.length+'거래일 · '+s.priceBasis+' · USD / 지수 포인트':'공개 시세 없음';const events=drawHistoryEvents(rows,cases.filter(c=>!c.id.startsWith('P')),{onSelect:id=>selectCase(id,true),queryRange:range});const parts=cases.filter(c=>c.id.startsWith('P')&&c.primary);if(parts.length){const parent=$('recentMap');parent.replaceChildren();const recent=document.createElement('div'),p=document.createElement('div');recent.id='partialRecentMap';p.id='partialLongMap';parent.append(recent,p);drawMappedHistory(recent,rows.filter(r=>r.date>=full.queryStart),parts,{recent:true,onSelect:id=>selectCase(id,true),events,onEventSelect:selectHistoricalEvent,getSelectedCaseId:()=>selectedDetailId});drawMappedHistory(p,rows,parts,{onSelect:id=>selectCase(id,true),events,onEventSelect:selectHistoricalEvent,getSelectedCaseId:()=>selectedDetailId});$('mapLegend').textContent='상단: 전체 선택 사례 및 현재 흰색 구간. 아래: 현재 부분 구간과 과거 대표 사례 P1… 대응. 번호를 누르면 상세 비교.';}else{$('recentMap').replaceChildren();$('mapLegend').textContent=cases.length?'전체 선택 사례 · 현재 흰색 구간 · 번호를 누르면 상세 비교':'';}technicalController=drawTechnicalChart($('technicalChart'),$('technicalControls'),s?.rows.filter(r=>!range||r.date<=range.end)??[],$('symbol').value,{initialCount:range?.length??20,researchDates:true,events,onEventSelect:selectHistoricalEvent,expandedEvents:expandedDisplayEvents,onExpandedSelect:selectExpandedDetail,expandedProjector});}
 function sourceText(){
  const label=dataOrigin==='local'?'로컬 입력자료 (실제·가상 여부 미확인)':'1단계 게시 시세';
@@ -210,24 +210,59 @@ $('pkPreview').onclick=()=>{pkDraft=null;$('pkText').textContent='';$('pkSave').
 $('pkSave').onclick=()=>{if(!pkDraft||!$('pkConsent').checked)return;const u=URL.createObjectURL(new Blob([JSON.stringify(pkDraft,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-pattern-case-'+pkDraft.case.queryEnd+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);invalidatePatternExport();$('pkStatus').textContent='연구 요약 파일 생성 · 서버 전송 없음';};
 
 function clearContext(preserveRange=false){invalidatePatternExport();++pcEpoch;const keep=preserveRange===true&&pcValid&&pcPacket&&pcSourceData===data&&pcPacket.ticker===$('symbol').value&&$('pcConsent').checked&&$('pcReuse').checked;if(!keep){pcPacket=null;pcSourceData=null;pcValid=false;$('pcReuse').checked=false;$('pcReuse').disabled=true;}$('pcFile').value='';$('pcFile').disabled=true;$('pcCase').replaceChildren();$('pcCase').disabled=true;$('pcResults').replaceChildren();$('pcStatus').textContent=keep?'변경 구간 재계산 대기 · 같은 자료만 재사용':'자료 미연결';}
-function contextOptions(){const select=$('pcCase');select.replaceChildren();for(const [i,c] of (full?.matches??[]).entries()){const o=document.createElement('option');o.value=String(i);o.textContent=(i+1)+'번 '+c.start+' ~ '+c.end;select.append(o);}const ready=$('pcConsent').checked&&['NDX','SPX'].includes($('symbol').value)&&!!select.options.length;select.disabled=!ready;$('pcFile').disabled=!ready;}
-function renderIndicatorComparison(d,c,add,table,row){
+function contextOptions(){const select=$('pcCase');select.replaceChildren();for(const [i,c] of (full?.matches??[]).entries()){const o=document.createElement('option');o.value=String(i);o.textContent=(i+1)+'번 '+c.start+' ~ '+c.end;select.append(o);}const ready=$('pcConsent').checked&&['NDX','SPX'].includes($('symbol').value)&&!!select.options.length;select.disabled=!ready;$('pcFile').disabled=!ready;
+ if(ready&&selectedDetailId)syncContextCase();
+}
+function syncContextCase(){
+ const select=$('pcCase');
+ if(select.disabled||!full)return;
+ const selected=cases.find(c=>c.id===selectedDetailId);
+ const index=selected&&!selected.id.startsWith('P')?full.matches.findIndex(m=>
+  m.start===selected.start&&m.end===selected.end&&m.outcomeEnd===selected.outcomeEnd):-1;
+ if(select.selectedIndex===index)return;
+ select.selectedIndex=index;
+ invalidatePatternExport();
+ $('pcResults').replaceChildren();
+ if(index<0){
+  $('pcStatus').textContent='부분 패턴 선택 중 · 전체 구간 사례를 선택하면 기관·경제환경 비교를 표시합니다.';
+  return;
+ }
+ if(pcPacket)renderContext();
+ else $('pcStatus').textContent='선택 사례 '+(index+1)+'번 · 비교 자료를 선택하세요.';
+}
+function renderIndicatorComparison(d,c,add,table,row,columns=['최초','비교']){
  const labels={'new-observation':'새 관측',revision:'같은 관측일의 수정본',reused:'같은 근거 재사용',missing:'비교 자료 부족',incompatible:'출처·단위 불일치','older-observation':'관측일 역전',conflict:'같은 버전의 근거 충돌'};
  add(d,'p','각 날짜 UTC 0시까지 가용하다고 입력된 자료를 비교합니다. 같은 근거의 재사용과 수정본은 새 관측으로 세지 않습니다. 이탈 원인은 미확정입니다.');
- const t=table(d,['지표','최초','비교','비교 근거','새 관측 차이','수정 차이','단위']);
+ const t=table(d,['지표',...columns,'비교 근거','새 관측 차이','수정 차이','단위']);
  for(const i of c.indicators){
   const tr=row(t,[i.label,fmt(i.from,3),fmt(i.to,3),labels[i.basis],fmt(i.change,3),fmt(i.revision,3),i.unit??'미확인']);
   tr.dataset.comparisonBasis=i.basis;
  }
 }
 function renderContext(){const root=$('pcResults');root.replaceChildren();if(!pcPacket)return;
+ if($('pcCase').selectedIndex<0){
+  $('pcStatus').textContent='전체 구간 사례를 선택하면 기관·경제환경 비교를 표시합니다.';
+  return;
+ }
  try{const r=reviewPatternContext(pcPacket,full,{ticker:$('symbol').value,caseIndex:Number($('pcCase').value),asOf:new Date().toISOString(),consent:$('pcConsent').checked});
  pcValid=true;pcSourceData=data;$('pcReuse').disabled=false;
  const add=(p,t,v='')=>{const n=document.createElement(t);n.textContent=v;p.append(n);return n;};
  const table=(p,headers)=>{const w=add(p,'div');w.className='wave-scroll scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of headers)add(h,'th',x);return add(t,'tbody');};
  const row=(b,values)=>{const tr=add(b,'tr');for(const x of values)add(tr,'td',String(x));return tr;};
  const names={'historical-start':'과거 형성 시작 전','historical-end':'과거 형성 종료일 시작 전','historical-followup':'과거 후속 종료일 시작 전 (사후)','current-start':'현재 시작 전','current-end':'현재 종료일 시작 전'};
- $('pcStatus').textContent='선택 사례 '+(r.caseIndex+1)+'번 · '+full.queryEnd+' 기준 · 5개 시점 비교 · 원본·가용시점 미인증 · 실제 이탈 원인 미확인';
+ $('pcStatus').textContent='선택 사례 '+(r.caseIndex+1)+'번 · '+full.matches[r.caseIndex].start+' ~ '+full.matches[r.caseIndex].end+' · '+full.queryEnd+' 기준 · 5개 시점 비교 · 원본·가용시점 미인증 · 실제 이탈 원인 미확인';
+ const aligned=add(root,'section');
+ aligned.id='pcAligned';
+ add(aligned,'h3','과거 사례와 선택 구간의 경제환경');
+ add(aligned,'p','과거 후속 결과를 제외하고 시작일끼리, 종료일끼리 비교합니다. 표의 차이는 선택 구간에서 과거 사례 값을 뺀 값입니다.');
+ for(const pair of r.aligned){
+  const past=r.snapshots.find(s=>s.role===pair.from),current=r.snapshots.find(s=>s.role===pair.to);
+  const box=add(aligned,'details');
+  const count=pair.indicators.filter(i=>i.change!==null).length;
+  add(box,'summary',(pair.from==='historical-start'?'시작일':'종료일')+' · '+past.date+' ↔ '+current.date+' · 새 관측 비교 '+count+'개');
+  add(box,'p','각 시점까지 가용한 기관 발표 누계 · 과거 '+past.statementCount+'건 / 선택 구간 '+current.statementCount+'건');
+  renderIndicatorComparison(box,pair,add,table,row,['과거 사례','선택 구간']);
+ }
  for(const s of r.snapshots){const d=add(root,'details');add(d,'summary',names[s.role]+' · '+s.date+' · 선언 가용 발표 '+s.statementCount+'건');
  const t=table(d,['기관','발표일','가용시점','목표','전망','직전 발표 차이','출처']);
  for(const x of s.latest.slice(0,100)){const a=x.record,tr=row(t,[a.institution,a.publishedAt,x.availability.availableAt,a.target+' ('+a.scenario+')',a.value+' '+a.unit,fmt(x.change,3)+' '+(x.changeUnit??''),'']);const l=add(tr.lastElementChild,'a','원문');l.href=a.sourceUrl;l.target='_blank';l.rel='noopener noreferrer';l.referrerPolicy='no-referrer';}
@@ -239,7 +274,14 @@ function renderContext(){const root=$('pcResults');root.replaceChildren();if(!pc
 }
 $('pcConsent').onchange=()=>{clearContext();contextOptions();};
 $('pcClear').onclick=()=>{$('pcConsent').checked=false;clearContext();};
-$('pcCase').onchange=renderContext;
+$('pcCase').onchange=()=>{
+ const index=$('pcCase').selectedIndex;
+ if(index<0||!full?.matches[index])return;
+ selectCase(String(index+1));
+ invalidatePatternExport();
+ if(pcPacket)renderContext();
+ else $('pcStatus').textContent='선택 사례 '+(index+1)+'번 · 비교 자료를 선택하세요.';
+};
 $('pcFile').onchange=async()=>{invalidatePatternExport();const f=$('pcFile').files[0],g=++pcEpoch;pcPacket=null;pcValid=false;pcSourceData=null;$('pcReuse').checked=false;$('pcReuse').disabled=true;$('pcResults').replaceChildren();try{if(!f||f.size>4000000||!$('pcConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(g!==pcEpoch||!$('pcConsent').checked)return;invalidatePatternExport();pcPacket=p;renderContext();}catch(e){if(g===pcEpoch)$('pcStatus').textContent='검토 보류: '+e.message;}};
 function clearAdvancedFactors(preserveRange=false){ if(preserveRange!==true)advancedActive=false;$('advancedFactorStatus').textContent='선택 조건 분석 전';$('advancedFactorResults').replaceChildren(); }
 for(const f of ADVANCED_PATTERN_FACTORS){

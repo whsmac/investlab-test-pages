@@ -1,0 +1,21 @@
+name: Phase 2 offline episode review
+on:
+  push:
+    branches: ['verify/phase2-1020-case-20261222-aligned']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-pattern-window.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern='828 committed' tests/pattern-research.browser.test.mjs

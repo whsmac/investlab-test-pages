@@ -52,6 +52,15 @@ test('residual 90: availability gates revisions, selected historical followup se
  assert.equal(r.causality,null);assert.equal(r.modelEligible,false);
  packet.institution.records.pop();packet.availability.pop();packet.risk.records.pop();assert.deepEqual(reviewPatternContext(packet,result,contextOpt),r);
 });
+test('aligned comparisons exclude later historical releases and do not carry stale endpoints',()=>{
+ const {packet,result}=contextFixture();
+ const read=()=>reviewPatternContext(packet,result,contextOpt).aligned;
+ assert.deepEqual(read().map(x=>[x.from,x.to]),[['historical-start','current-start'],['historical-end','current-end']]);
+ const values=()=>read().map(x=>x.indicators.find(i=>i.id==='I10'));
+ assert.deepEqual(values().map(i=>[i.from,i.to,i.change]),[[10,20,10],[15,null,null]]);
+ packet.risk.bindings[0].maxAgeDays=60;
+ assert.deepEqual(values().map(i=>[i.from,i.to,i.change]),[[10,20,10],[15,20,5]]);
+});
 test('residual 90: consent, exact availability metadata, cutoff, matching index and historical separation required',()=>{
  const {packet,result}=contextFixture();
  assert.throws(()=>reviewPatternContext(packet,result,{...contextOpt,consent:false}));
