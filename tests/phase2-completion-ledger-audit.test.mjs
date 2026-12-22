@@ -93,3 +93,18 @@ test('23-186 the 2131–2141 evidence batch links implementation and tests witho
   assert.equal(row.operationalAcceptance,'pending');
  }
 });
+test('23-192 source group links exact monthly jobs without inheriting sibling evidence',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const row=index.get('23-192');
+ const group=row.sourceGroups.find(g=>g.path==='docs/phase2/requirements/source-23-187-192-response.md');
+ assert.deepEqual(group.requirements.map(r=>r.id),[187,188,189,190,191,192].map(n=>'23-'+n));
+ for(const [n,job] of [[187,157974348072],[189,157974348072],[190,157975654451],[191,157977221366]]){
+  const id='23-'+n;
+  assert.ok(group.requirements.find(r=>r.id===id).partialJobIds.includes(job));
+  const e=index.get(id).partialEvidence.find(e=>e.ci.jobId===job);
+  assert.ok(e.paths.some(f=>f.path.startsWith('src/')));
+  assert.ok(e.paths.some(f=>f.path.startsWith('tests/')));
+  assert.ok(!row.partialEvidence.some(e=>e.ci.jobId===job));
+ }
+ assert.ok(!index.get('23-188').partialEvidence.some(e=>e.ci.jobId===157974348072));
+});
