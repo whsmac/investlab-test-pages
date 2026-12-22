@@ -41,6 +41,14 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  await p.locator('#qpReviewFile').setInputFiles({name:'review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(endReport))});
  await p.locator('#qpPeriodCompare').evaluate(e=>e.click(),null,{timeout:5000});
  const periodOutput=p.locator('#qpPeriodEvidence');
+ const debrief=p.locator('#qpCycleDebrief');
+ assert.match(await debrief.textContent(),/둔화기.*반대 근거 확인.*선언 수익률 미확인/s);
+ assert.equal(await debrief.locator('[data-trigger]').count(),3);
+ assert.match(await debrief.locator('[data-trigger=credit]').textContent(),/plan-only.*마지막 달 · 해당 판단의 근거 미확인/s);
+ await p.selectOption('#qpCycle','recovery-preparation');
+ assert.equal(await periodOutput.textContent(),'');
+ await p.locator('#qpPeriodCompare').evaluate(e=>e.click());
+ assert.match(await debrief.textContent(),/회복 준비기.*선언 수량 미확인/s);
  const changes=periodOutput.locator("#qpConditionChanges");assert.equal(await changes.locator("[data-plan-comparison]").count(),3);
  assert.match(await changes.locator("[data-plan-comparison=credit]").textContent(),/악화 → 미확인 · 마지막 달 판단 없음 · 사용자 검토 미확인/);
  assert.match(await periodOutput.locator('#qpMonthlyReleases').textContent(),/2024-01 · 인용 2회 · 발표 조합 2개 · 처음 인용 1개 · 이전 이력 재사용 1개/);
@@ -51,6 +59,9 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  await p.locator('#rgClear').evaluate(e=>e.click());
  assert.equal(await periodOutput.textContent(),'');
  assert.equal(await cycle.textContent(),'');
+ await p.locator('#qpPeriodCompare').evaluate(e=>e.click());
+ assert.match(await debrief.textContent(),/회복 준비기/);
+ assert.doesNotMatch(await debrief.textContent(),/plan-only|later-only/);
  const match=p.locator('#qpMatchBrief'),review=p.locator('#qpBriefReview');
  await match.evaluate(e=>e.click());
  assert.match(await review.textContent(),/다릅니다/);
