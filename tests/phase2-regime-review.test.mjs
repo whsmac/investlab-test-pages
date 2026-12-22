@@ -208,3 +208,18 @@ test('risk reconstruction uses exact declared time, excludes later revisions and
  binding.maxAgeDays=3;
  assert.equal(read().length,0);
 });
+
+import {regimeSourceSensitivity} from '../src/analysis/phase2-regime-checkpoints.mjs';
+test('removing a source excludes all its publications while retaining internal disagreement elsewhere',()=>{
+ const e=(ground,source,direction,d)=>({ground,source,direction,publishedAt:date(d),availableAt:date(d+1),note:'test'});
+ const h=view([row(12,10,'growth',{evidence:[e('credit','A','improving',1),e('earnings','A','improving',3),e('flows','B','improving',4),e('technical','B','worsening',4)]})]);
+ const before=JSON.stringify(h),[a,b]=regimeSourceSensitivity(h);
+ assert.deepEqual([a.publications,a.minAge,a.maxAge,a.maxDelay,a.remainingPublications,a.counts.mixed,a.conflicting],[2,9,11,1,1,1,true]);
+ assert.deepEqual([b.publications,b.remainingGrounds,b.counts.improving,b.conflicting],[1,2,2,false]);
+ assert.equal(JSON.stringify(h),before);
+});
+test('absence is distinct from agreement and future evidence is excluded',()=>{
+ assert.deepEqual(regimeSourceSensitivity(view([row(1,5)])),[]);
+ const [a]=regimeSourceSensitivity(view([releaseRow(2,1),releaseRow(5,4,'growth','other')],{asOf:date(3)}));
+ assert.equal(a.remainingGrounds,0);assert.equal(a.remainingSources,0);
+});

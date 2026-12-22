@@ -1,4 +1,4 @@
-import {regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
+import {regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -72,6 +72,19 @@ function renderCheckpoints(root,review){
   add(prior,'p','동일 후보 '+h.candidateCoverage.pointCount+'회 · 관측 구간 '+fmt(h.observedCandidateSpanDays)+'일 · 최대 관측 간격 '+fmt(h.candidateCoverage.maxGapDays)+'일 · 연속 지속 여부 미확인');
   add(prior,'p','근거 '+(8-b.missing)+'/8 · 출처와 발표시각 기준 '+b.publications+'개 묶음 · '+(b.conflicting?'상충으로 불확실':b.missing?'자료 부족':'입력 확인')+' · 독립성 및 신뢰도 미검증');
   add(prior,'p','발표 묶음별 개선 '+b.counts.improving+' · 악화 '+b.counts.worsening+' · 보합 '+b.counts.unchanged+' · 혼재 '+b.counts.mixed);
+  const sensitivity=regimeSourceSensitivity(h);
+  if(sensitivity.length){
+   const check=add(prior,'details','');check.id='rgSourceCheck';
+   add(check,'summary','출처별 의존도 · 한 곳씩 제외해 보기 ('+sensitivity.length+'곳)');
+   add(check,'p','입력한 출처명이 같으면 발표 시각이 달라도 함께 제외합니다. 다른 이름이 독립된 출처임을 보장하지 않습니다. 실제 신뢰도는 미확인입니다.');
+   for(const x of sensitivity){
+    const item=add(check,'section','');item.dataset.sourceReview='true';
+    add(item,'h4',x.source+' · '+x.publications+'개 발표 · '+x.grounds.join(', '));
+    add(item,'p','판단 당시 발표 후 '+fmt(x.minAge)+'~'+fmt(x.maxAge)+'일 · 발표부터 가용까지 최장 '+fmt(x.maxDelay)+'일');
+    add(item,'p','이 출처 제외 시 '+x.remainingSources+'곳 · 근거 '+x.remainingGrounds+'/8 · 발표 '+x.remainingPublications+'개 · '+(!x.remainingGrounds?'남은 근거 없음':x.conflicting?'상충으로 불확실':'남은 입력에서 상충 미관측'));
+    if(x.remainingGrounds)add(item,'p','발표별 개선 '+x.counts.improving+' · 악화 '+x.counts.worsening+' · 보합 '+x.counts.unchanged+' · 혼재 '+x.counts.mixed);
+   }
+  }
   for(const g of b.fields){
    const item=add(prior,'details','');item.dataset.checkGround=g.id;
    add(item,'summary',g.label+' · '+(labels[g.prior]??'미확보')+' → '+(labels[g.current?.direction]??'미확보')+' · '+reason[g.state]);
