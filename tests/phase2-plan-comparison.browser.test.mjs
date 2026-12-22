@@ -35,11 +35,19 @@ const r={format:REVIEW_FORMAT,planId:plan.id,planVersion:1,reviewedAt:'2024-04-0
  assert.match(await el('qpNextResult').innerText(),/이전 검토 충족/);
  assert.match(await el('qpNextResult').innerText(),/기간 중 작성.*이전 기간 검토 시각.*이전 조건의 검토 근거 · declared source.*변경된 조건에 적용하지 않습니다/s);
  assert.match(await el('qpNextResult').innerText(),/이전 기준 · 수익 여유 1%p.*낙폭 여유 -2%p.*다음 기준 · 수익 여유 -1%p.*낙폭 여유 0%p.*판정이 바뀐 조건 · 수익 목표, 낙폭 한도/s);
+ const second={...r,planId:'next',reviewedAt:'2024-07-01T00:00:00Z',executions:[],returnPct:0,maxDrawdownPct:-30,
+  conditions:{earnings:r.conditions.credit,liquidity:r.conditions.earnings,credit:r.conditions.earnings}};
+ await load('qpFollowFile',second);
+ await check('qpFollowResult','충족 여부 반전');
+ assert.match(await el('qpFollowResult').innerText(),/미확인 후 판정 입력.*조건 변경으로 직접 비교 제외.*수익률 차이 -6%p.*낙폭 완화 2%p/s);
+ await load('qpFollowFile',{...second,planVersion:4});
+ await check('qpFollowResult','비교 보류');
+ assert.doesNotMatch(await el('qpFollowResult').innerText(),/declared source/);
  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+4?[]:[...document.querySelectorAll('body *')].filter(x=>x.getBoundingClientRect().right>innerWidth+4).slice(0,8).map(x=>[x.tagName,x.id,x.className,x.parentElement.id,Math.ceil(x.getBoundingClientRect().right)]));
  assert.deepEqual(overflow,[],JSON.stringify(overflow));
  await el('qpNextClear').click();assert.equal(await el('qpNextResult').textContent(),'');
  await load('qpNextFile',{...next,recordedAt:review.reviewedAt});
- await check('qpNextResult','비교에서 제외');
+ await check('qpNextResult','비교에서 제외');assert.equal(await el('qpFollowFile').count(),0);
  assert.match(await el('qpNextResult').innerText(),/작성 시각이 같습니다/);
  assert.doesNotMatch(await el('qpNextResult').innerText(),/declared source|declared counterevidence/);
  assert.doesNotMatch(await el('qpNextResult').innerText(),/이전 검토 충족/);

@@ -1,4 +1,4 @@
-import {compareEarlierPlan,compareNextPlan} from '../analysis/phase2-plan-comparison.mjs';
+import {comparePeriodReviews,compareEarlierPlan,compareNextPlan} from '../analysis/phase2-plan-comparison.mjs';
 
 function add(root,tag,text=''){
  const el=document.createElement(tag);
@@ -101,8 +101,48 @@ export function mountPlanComparison(parent,current,labels,allowed,review=null){
    const other=JSON.parse(raw),options={consent:true,asOf:new Date().toISOString()};
    const result=review?compareNextPlan(current,review,other,options):compareEarlierPlan(current,other,options);
    render(out,result,result.previous??current,result.next??current,labels);
+   if(result.reviewedEarlier)mountFollowUp(out,current,review,other,labels,valid);
   }catch(e){
    if(valid())out.textContent=e instanceof SyntaxError?'계획 JSON 형식을 확인하세요.':'비교 보류 · '+e.message;
   }finally{if(valid())file.value='';}
+ };
+}
+
+function mountFollowUp(root,current,review,next,labels,valid){
+ const input=add(add(root,'label','다음 기간 종료 검토 JSON (선택)'),'input');
+ input.type='file';input.accept='.json,application/json';input.id='qpFollowFile';
+ input.style.maxWidth='100%';
+ const clear=add(root,'button','다음 검토 지우기');clear.type='button';
+ const out=add(root,'section');out.id='qpFollowResult';
+ const states={reworded:'조건 변경으로 직접 비교 제외',unresolved:'계속 미확인',resolved:'미확인 후 판정 입력',
+  unconfirmed:'다음 검토 미확인',same:'판정 유지',reversed:'충족 여부 반전'};
+ let sequence=0;
+ clear.onclick=()=>{sequence++;input.value='';out.replaceChildren();};
+ input.onchange=async()=>{
+  const file=input.files[0],token=++sequence;
+  const active=()=>valid()&&input.isConnected&&token===sequence;
+  out.replaceChildren();
+  if(!file||!active())return;
+  try{
+   if(file.size>65536)throw Error('검토 파일은 64KB 이하로 선택하세요.');
+   const raw=await file.text();
+   if(!active())return;
+   const x=comparePeriodReviews(current,review,next,JSON.parse(raw),{consent:true,asOf:new Date().toISOString()});
+   add(out,'h4','연속 두 기간의 종료 검토');
+   add(out,'p',current.start+' → '+next.start+' · 다음 검토 '+x.reviewedAt);
+   add(out,'p','조건 문구가 같을 때만 판정 변화를 구분합니다. 두 기간의 시장 환경이 달라 전략 변경 효과로 단정할 수 없습니다.');
+   for(const c of x.conditions){
+    const node=add(out,'div');node.dataset.followCondition=c.key;
+    add(node,'strong',labels[c.key]+' · '+states[c.transition]);
+    add(node,'p','이전 '+labels[c.before]+' · '+(c.priorEvidence??'근거 미입력'));
+    add(node,'p','다음 '+labels[c.after]+' · '+(c.nextEvidence??'근거 미입력'));
+   }
+   const gap=n=>n===null?'미확인':number(n)+'%p';
+   add(out,'p','다음 기간 − 이전 기간 · 선언 수익률 차이 '+gap(x.returnGap)+' · 낙폭 완화 '+gap(x.drawdownRelief));
+   add(out,'p','다음 기간 자체 기준 · 수익 목표 '+(x.laterGoal===null?'미확인':x.laterGoal?'충족':'미충족')+
+    ' · 낙폭 한도 '+(x.laterBreach===null?'미확인':x.laterBreach?'초과':'이내'));
+  }catch(e){
+   if(active())out.textContent=e instanceof SyntaxError?'검토 JSON 형식을 확인하세요.':'비교 보류 · '+e.message;
+  }finally{if(active())input.value='';}
  };
 }

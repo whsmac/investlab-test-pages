@@ -105,3 +105,25 @@ function revisionSchedule(left,right){
  return {rows,peak:peak?{date:peak.date,delta:peak.delta}:null};
 }
 
+
+// Two separately validated end reports. Only unchanged wording can be
+// compared directly. Neither report is an input to the simulated strategy.
+export function comparePeriodReviews(current,review,next,nextReview,options){
+ const pair=compareNextPlan(current,review,next,options);
+ if(!pair.reviewedEarlier)throw Error('이전 검토가 다음 계획 작성보다 앞서야 합니다.');
+ const later=reviewQuarterPlan(next,nextReview,options);
+ const conditions=pair.conditions.map(c=>{
+  const after=later.review.conditions[c.key];
+  const transition=c.changed?'reworded':
+   c.status==='unknown'?(after.status==='unknown'?'unresolved':'resolved'):
+   after.status==='unknown'?'unconfirmed':c.status===after.status?'same':'reversed';
+  return {key:c.key,transition,before:c.status,after:after.status,
+   priorEvidence:c.evidence,nextEvidence:after.evidence};
+ });
+ const difference=(a,b)=>a===null||b===null?null:b-a;
+ return {conditions,reviewedAt:later.review.reviewedAt,
+  returnGap:difference(review.returnPct,nextReview.returnPct),
+  drawdownRelief:difference(review.maxDrawdownPct,nextReview.maxDrawdownPct),
+  laterGoal:later.goalMet,laterBreach:later.lossLimitExceeded};
+}
+
