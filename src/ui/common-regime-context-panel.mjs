@@ -33,6 +33,19 @@ export function attachRegimeContextReview(dialog){
  const href=patternReopenLink(x.packet,{asOf:new Date().toISOString(),consent:true});if(href){const link=el('a','09번 선언된 사례 조회 조건 다시 열기');link.href=href;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';d.append(link);}a.append(d);
  }
  if(!row.relatedPatterns.length)a.append(el('p','연관 개별 09번 사례 미확보'));
+ for(const g of row.forecastResults){
+  const d=el('details');d.className='rgCommonResults';
+  const reason=g.status==='nonfinite'?'계산 범위 초과':g.status==='observation-conflict'?'기준가·실측값 또는 출처와 가용 시각 불일치':g.status==='multiple-versions'?'동일 모델의 복수 기록':null;
+  d.append(el('summary','12번 모델 비교 · '+g.baseDate+' → '+g.targetDate+' · '+(g.mode==='declared-issued'?'발행 선언':'과거 모의')+' · '+(reason?'비교 보류':g.models.length+'개 모델')),
+   el('p','발행 '+g.issuedAt+' · 입력 기준 '+g.inputThrough));
+  if(reason)d.append(el('p',reason+' · 개별 사례에서 원본을 확인하세요.'));
+  else{
+   d.append(el('p','실측 수익률 '+g.actualReturnPct.toFixed(2)+'% · 실측 가용 선언 '+phase[g.outcomePhase]+' (UTC)'));
+   for(const m of g.models)d.append(el('p',model(m.modelId)+' '+m.modelVersion+' · '+m.seriesId+' 버전 '+m.version+' · 예측 '+m.predictedReturnPct.toFixed(2)+'% · 오차 '+m.errorPctPoints.toFixed(2)+'%p · 방향 '+(m.directionMatch?'일치':'불일치')));
+   d.append(el('p','동일 관측 기준의 사후 비교입니다. 단일 사례로 모델 순위나 미래 확률을 판단할 수 없습니다.'));
+  }
+  a.append(d);
+ }
  for(const x of row.relatedCases){const v=x.packet.case,d=el('details');d.className='rgForecastCase';d.append(el('summary','12번 · '+model(v.modelId)+' '+v.modelVersion+' · '+v.mode+' · '+v.targetDate+' · 오차 '+x.errorPctPoints.toFixed(2)+'%p'+(x.confirmationAfterTarget?' · 목표일 이후 확인':'')),el('p','사례 '+v.seriesId+' · 버전 '+v.version),el('p','기준일 '+v.baseDate+' · 목표일 '+v.targetDate),el('p','발행 선언 '+v.issuedAt+' · 기록 '+v.recordedAt),el('p','입력 가용 선언 '+v.inputAvailableThrough+' · 실측 가용 선언 '+v.targetAvailableAt),el('p','기준 '+v.baseClose+' · 예측 '+v.predictedClose+' · 실측 '+v.observedClose+' · 오차 '+x.errorPoints.toFixed(2)+' 포인트'),el('p','발행·실측·원본 독립 검증 전'));
  d.append(el('p','UTC 기준 예측 기록 · '+phase[x.recordPhase]+' / 실측 가용 선언 · '+phase[x.outcomePhase]));
  const save=el('button','개별 예측 사례 요약 JSON 저장');save.type='button';save.className='rgForecastSave';

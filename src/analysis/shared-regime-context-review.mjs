@@ -71,7 +71,39 @@ export function reviewRegimeContext(p,{asOf,consent=false,days=30}={}){
   const contextDates=[...relatedRefs.map(x=>x.reference.asOf),...relatedPatterns.map(x=>x.packet.case.queryEnd),...relatedLongScenarios.map(x=>x.context.baseDate)];
   const contextTiming={before:0,during:0,after:0};
   for(const d of contextDates)contextTiming[phase(d)]++;
-  return {event:e,contextTiming,relatedRefs,relatedCases,relatedPatterns,relatedLongScenarios,actualRegime:null,trendReversalVerified:false,causalityVerified:false,actualProbability:null};
+  return {event:e,forecastResults:commonForecastResults(relatedCases),contextTiming,relatedRefs,relatedCases,relatedPatterns,relatedLongScenarios,actualRegime:null,trendReversalVerified:false,causalityVerified:false,actualProbability:null};
  });
  return {rows,asOf,coverage:review.coverage,windowCalendarDays:7,actualAlertsEnabled:false,modelEligible:false,popupEligible:false,notices:[]};
+}
+
+// Compare only the same forecast opportunity and observed vintage. Keep all
+// original files available even when a model has multiple candidate versions.
+function commonForecastResults(cases){
+ const groups=new Map();
+ for(const item of cases){
+  const c=item.packet.case;
+  const key=JSON.stringify([c.ticker,c.mode,c.baseDate,c.targetDate,instant(c.issuedAt),instant(c.inputAvailableThrough)]);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(item);
+ }
+ const results=[];
+ for(const items of groups.values()){
+  if(items.length<2)continue;
+  const first=items[0].packet.case;
+  const same=items.every(({packet:{case:c}})=>c.baseClose===first.baseClose&&c.observedClose===first.observedClose&&
+   c.baseSourceRef===first.baseSourceRef&&c.targetSourceRef===first.targetSourceRef&&
+   instant(c.baseAvailableAt)===instant(first.baseAvailableAt)&&instant(c.targetAvailableAt)===instant(first.targetAvailableAt));
+  const unique=new Set(items.map(x=>x.packet.case.modelId)).size===items.length;
+  const finite=items.every(x=>[x.actualReturnPct,x.predictedReturnPct,x.errorPctPoints].every(Number.isFinite));
+  const status=!finite?'nonfinite':!same?'observation-conflict':!unique?'multiple-versions':'comparable';
+  const models=status==='comparable'?items.map(x=>{
+   const c=x.packet.case;
+   return {modelId:c.modelId,modelVersion:c.modelVersion,seriesId:c.seriesId,version:c.version,
+    predictedReturnPct:x.predictedReturnPct,errorPctPoints:x.errorPctPoints,directionMatch:x.directionMatch};
+  }).sort((a,b)=>a.modelId.localeCompare(b.modelId)):[];
+  results.push({baseDate:first.baseDate,targetDate:first.targetDate,mode:first.mode,issuedAt:new Date(instant(first.issuedAt)).toISOString(),
+   inputThrough:new Date(instant(first.inputAvailableThrough)).toISOString(),outcomePhase:items[0].outcomePhase,
+   status,models,actualReturnPct:models.length?items[0].actualReturnPct:null,rankingAllowed:false});
+ }
+ return results.sort((a,b)=>b.targetDate.localeCompare(a.targetDate)||b.issuedAt.localeCompare(a.issuedAt)||b.inputThrough.localeCompare(a.inputThrough)||a.mode.localeCompare(b.mode));
 }
