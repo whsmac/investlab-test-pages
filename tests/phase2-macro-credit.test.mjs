@@ -7,3 +7,29 @@ const opts={consent:true,asOf:'2024-03-01T00:00:00Z'};
 test('separate CDX, synchronized yield spread and competing policy-cut hypotheses',()=>{const r=reviewMacroCredit(packet(),opts);assert.ok(Math.abs(r.snapshots[1].spreadBp-16)<1e-9);assert.deepEqual(r.combined,{spread:true,index:true,credit:true});assert.equal(r.all,true);assert.deepEqual(r.templates.map(x=>x.state),[true,false,true,false]);assert.ok(Math.abs(r.indexReturnPct-(-300/70))<1e-9);assert.deepEqual(reviewMacroCredit(packet(true),opts).templates.map(x=>x.state),[false,true,false,true]);assert.equal(r.actualRegime,null);assert.equal(r.modelEligible,false);});
 test('missing CDX never substituted, mismatched yield dates and future data excluded',()=>{const p=packet();p.extras.records=p.extras.records.filter(v=>v.seriesId!=='cdx-ig');p.risk.records=p.risk.records.filter(v=>!(v.seriesId==='I07'&&v.observationDate===b));const r=reviewMacroCredit(p,opts);assert.equal(r.combined.credit,null);assert.equal(r.combined.spread,null);assert.equal(r.all,null);const q=packet();q.extras.records.push(rec('inflation-yoy',b,99,{versionId:'later',availableAt:'2024-02-03T00:00:00Z'}));assert.equal(reviewMacroCredit(q,opts).changes.find(x=>x.id==='inflation-yoy').after.value,2.5);assert.throws(()=>reviewMacroCredit(q,{...opts,consent:false}));});
 test('stale and ambiguous latest do not silently fall back; wrong units rejected',()=>{const p=packet();p.extras.bindings.find(x=>x.seriesId==='cdx-ig').maxAgeDays=0;p.extras.records=p.extras.records.filter(x=>!(x.seriesId==='cdx-ig'&&x.observationDate===b));assert.equal(reviewMacroCredit(p,opts).combined.credit,null);const q=packet();q.extras.records.push(rec('cdx-ig',b,99,{versionId:'different'}));assert.equal(reviewMacroCredit(q,opts).combined.credit,null);q.extras.bindings.find(x=>x.seriesId==='cdx-ig').unit='percent';assert.throws(()=>reviewMacroCredit(q,opts));});
+test('curve changes reconcile both legs and distinguish joint threshold entry and exit',()=>{
+ const p=packet(),r=reviewMacroCredit(p,opts);
+ assert.deepEqual([r.previousAll,r.all,r.transition],[false,true,'entered']);
+ assert.deepEqual(r.alignment,[true,true]);
+ assert.ok(Math.abs(r.curve.longContributionBp+r.curve.shortContributionBp-r.spreadChangeBp)<1e-9);
+ assert.deepEqual(r.transitions.map(x=>x.state),['unchanged','entered','entered']);
+ p.thresholds.indexBelow=7100;
+ for(const x of p.extras.records)if(x.seriesId==='cdx-ig')x.value=x.observationDate===a?81:80;
+ assert.equal(reviewMacroCredit(p,opts).transition,'exited');
+});
+test('same-day revisions change levels without introducing a new observation or transition',()=>{
+ const p=packet();p.extras.records=p.extras.records.filter(x=>x.seriesId!=='cdx-ig'||x.observationDate===a);
+ assert.equal(reviewMacroCredit(p,opts).transitions[2].basis,'reused');
+ p.extras.records.push(rec('cdx-ig',a,90,{versionId:'revised',publishedAt:p.to,availableAt:p.to}));
+ const r=reviewMacroCredit(p,opts);
+ assert.deepEqual([r.all,r.transition,r.alignment[1]],[true,'uncomparable',false]);
+ assert.equal(r.changes.find(x=>x.id==='cdx-ig').delta,null);
+ assert.equal(r.transitions[2].state,'revision');
+});
+test('missing yield leg and threshold equality are not inferred as joint crossings',()=>{
+ const p=packet();p.risk.records=p.risk.records.filter(x=>x.seriesId!=='I08'||x.observationDate===a);
+ p.thresholds.indexBelow=6700;
+ const r=reviewMacroCredit(p,opts);
+ assert.equal(r.curve,null);assert.equal(r.transition,'unknown');assert.equal(r.combined.index,false);
+ assert.equal(r.alignment[1],null);
+});
