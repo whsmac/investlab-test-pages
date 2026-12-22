@@ -33,7 +33,7 @@ export function reviewPolicyTransitions(packet,{consent=false,ticker,rows,asOf}=
   if(parseResearchInstant(e.publishedAt)>cutoff)return {...base,status:'future-publication'};
   const g=groups.find(s=>s.some(r=>r.date===e.preCloseDate)),i=g?.findIndex(r=>r.date===e.preCloseDate);
   if(!g||g[i+1]?.date!==e.firstAffectedDate||e.firstAffectedDate>=today)return base;
-  const anchor=g[i].close,prior=g.slice(Math.max(0,i-19),i+1),pre=prior.length===20?{lowNotRenewed:Math.min(...prior.slice(10).map(r=>r.close))>=Math.min(...prior.slice(0,10).map(r=>r.close)),aboveMA20:anchor>prior.reduce((s,r)=>s+r.close/20,0),priorLow:Math.min(...prior.map(r=>r.close))}:null;
+  const anchor=g[i].close,prior=g.slice(Math.max(0,i-19),i+1),pre=prior.length===20?{...transitionBefore(g,i),lowNotRenewed:Math.min(...prior.slice(10).map(r=>r.close))>=Math.min(...prior.slice(0,10).map(r=>r.close)),aboveMA20:anchor>prior.reduce((s,r)=>s+r.close/20,0),priorLow:Math.min(...prior.map(r=>r.close))}:null;
   const post=g.slice(i+1,i+61).filter(r=>r.date<today);
   let streak=0,first=null;
   for(let j=0;j<post.length;j++){streak=post[j].close>=anchor*1.02?streak+1:0;if(streak===3&&first===null)first=j+1;}
@@ -51,4 +51,34 @@ export function reviewPolicyTransitions(packet,{consent=false,ticker,rows,asOf}=
  });
  for(const a of cases)if(a.endDate)a.overlap=cases.some(b=>a!==b&&b.endDate&&a.preCloseDate<b.endDate&&b.preCloseDate<a.endDate);
  return {ticker,cases,sourceVerified:false,calendarVerified:false,currentAnchorLinked:false,empiricallyValidated:false,modelEligible:false,operationalAlert:false,independentSample:false};
+}
+
+// Two disjoint blocks of ten closes; volatility uses the corresponding
+// ten close-to-close returns and therefore needs one extra starting close.
+function transitionBefore(g,i){
+ const recent=g.slice(i-19,i+1).map(x=>x.close);
+ const earlier=recent.slice(0,10),later=recent.slice(10);
+ const result={highChange:pct(Math.max(...later),Math.max(...earlier)),
+  lowChange:pct(Math.min(...later),Math.min(...earlier)),
+  volatility:null,maRun:null};
+ let count=0;
+ for(let j=i;j>=Math.max(19,i-10);j--){
+  const ma=g.slice(j-19,j+1).reduce((s,r)=>s+r.close/20,0);
+  if(g[j].close<=ma){
+   result.maRun={count,from:count?g[j+1].date:null,lowerBound:false};
+   break;
+  }
+  count++;
+ }
+ if(!result.maRun)result.maRun={count,from:g[i-count+1].date,lowerBound:true};
+ if(i<20)return result;
+ const levels=g.slice(i-20,i+1).map(x=>x.close);
+ const returns=levels.slice(1).map((x,j)=>pct(x,levels[j]));
+ const sd=a=>{
+  const mean=a.reduce((s,n)=>s+n,0)/a.length;
+  return Math.sqrt(a.reduce((s,n)=>s+(n-mean)**2,0)/a.length);
+ };
+ const prior=sd(returns.slice(0,10)),current=sd(returns.slice(10));
+ if([prior,current].every(Number.isFinite))result.volatility={prior,current};
+ return result;
 }
