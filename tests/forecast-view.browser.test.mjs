@@ -167,6 +167,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),2);
    assert.match(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').textContent(),/1\+/);
    await p.locator('#feSelected').selectOption('NDX|DD-2024-01-06');
+   assert.equal(await p.locator("#fvDate").inputValue(),"");assert.equal(await p.locator("#fvDetail").textContent(),"");assert.match(await p.locator("#feDetail").textContent(),/해당 날짜의 지수·예측 입력 없음/);
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-06/);
    assert.match(await p.locator('#feDetail').textContent(),/직전 표시 관측값 미확보 · 변화율 산출 보류/);
    assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'true');
@@ -175,6 +176,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    if(width<=390)await far.tap();else await far.click();{const pop=p.locator('#linkedEventPopup');assert.equal(await pop.isVisible(),true);assert.equal(await pop.locator('[data-popup-event-key="NDX|DD-2024-01-12"]').count(),1);const lineage=pop.locator('[data-popup-lineage-key]').first();await p.waitForFunction(()=>document.querySelector('#linkedEventPopup [data-popup-lineage-key]')?.dataset.lineageState==='available');assert.match(await lineage.getAttribute('data-packet-hash'),/^[0-9a-f]{64}$/);assert.match(await lineage.getAttribute('data-event-hash'),/^[0-9a-f]{64}$/);assert.match(await pop.locator('[data-popup-event-link="NDX|DD-2024-01-12"]').getAttribute('href'),/event=DD-2024-01-12/);await pop.getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await pop.count(),0);}
    assert.equal(await p.locator('#fvEvents').evaluate(e=>e.open),true);
    assert.equal(await p.locator('#feSelected').inputValue(),'NDX|DD-2024-01-12');
+   assert.equal(await p.locator("#fvDate").inputValue(),"2024-01-12");assert.match(await p.locator("#fvDetail").textContent(),/입력 관측지수 105/);
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-12/);
    assert.equal(await far.getAttribute('aria-pressed'),'true');
    assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'false');
@@ -182,6 +184,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fvFrom').fill('2024-01-06');assert.equal(await p.locator('#feSelected option').count(),2);assert.doesNotMatch(await p.locator('#feSelected').textContent(),/2024-01-05/);assert.match(await p.locator('#feSelected').textContent(),/2024-01-06/);
    await p.locator('#fvTo').fill('2024-01-08');assert.equal(await p.locator('#feSelected option').count(),1);assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);assert.equal(await p.locator('#fvChart [data-fe-marker]').getAttribute('data-fe-marker'),'2024-01-06');assert.match(await p.locator('#fvChart').textContent(),/지수·예측값 미확보 · 사건 날짜만 표시/);assert.equal(await p.locator('#fvChart [data-fv-point],#fvChart [data-fv-observation-date],#fvChart [data-fv-observed],#fvChart [data-fv-forecast]').count(),0);assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-06/);
    await p.locator('#fvFrom').fill('2024-01-02');await p.locator('#fvTo').fill('2024-01-12');assert.equal(await p.locator('#feSelected option').count(),3);
+   await p.locator("#feConfirmation").selectOption("snapshot");assert.equal(await p.locator("#feSelected option").count(),0);assert.equal(await p.locator("#fvChart [data-fe-marker]").count(),0);assert.match(await p.locator("#feStatus").textContent(),/자료 기준일 초과 3건/);
+   await p.locator("#feConfirmation").selectOption("confirmed");assert.equal(await p.locator("#feSelected option").count(),3);await p.locator("#feConfirmation").selectOption("retrospective");
    await p.locator('#feImportance').selectOption('all');await p.locator('#feFile').setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 1건'));
    await p.locator('#feRelatedOnly').check();assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);assert.equal(await p.locator('#feSelected').isDisabled(),true);assert.match(await p.locator('#feStatus').textContent(),/오차 관련만/);
    await p.locator('#feRelatedOnly').uncheck();assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);

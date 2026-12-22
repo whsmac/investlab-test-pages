@@ -18,9 +18,9 @@ export function validateEventAnchorSet(packets,{latestDate}={}){
 }
 // Scoped research candidate reference, not a permanent identifier or source-version proof.
 export function eventAnchorKey(ticker,id){req(['NDX','SPX'].includes(ticker)&&typeof id==='string'&&/^(DD|UP|MA)-/.test(id)&&day(id.slice(3)),'사건 참조 범위 오류');return ticker+'|'+id;}
-export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all',windowDays=3,relatedOnly=false}={}){
+export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all',windowDays=3,relatedOnly=false,confirmation='retrospective'}={}){
  const t=parseResearchInstant(asOf);
- req(t!==null&&['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&['all','decline','surge','weekly','none'].includes(kind)&&[1,3,7].includes(windowDays)&&typeof relatedOnly==='boolean','이벤트 조회 조건 오류');
+ req(['retrospective','confirmed','snapshot'].includes(confirmation)&&t!==null&&['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&['all','decline','surge','weekly','none'].includes(kind)&&[1,3,7].includes(windowDays)&&typeof relatedOnly==='boolean','이벤트 조회 조건 오류');
  req(Array.isArray(packets)&&packets.length<=6,'이벤트 파일 최대 6개');
  const today=kstDay(t),yesterday=new Date(Date.parse(today)-DAY).toISOString().slice(0,10);
  const through=to<yesterday?to:yesterday,events=[],coverage=[],researchFrom=from<RESEARCH_START?RESEARCH_START:from;
@@ -38,7 +38,14 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
   }
  }
  events.sort((a,b)=>a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
- const numbered=events.map((e,i)=>({...e,number:i+1}));
+ // Keep original numbering stable when filtering a retrospective list.
+ const excluded={confirmation:0,snapshot:0};
+ const numbered=events.map((e,i)=>({...e,number:i+1})).filter(e=>{
+  if(confirmation==='retrospective')return true;
+  if(e.confirmationDate>through){excluded.confirmation++;return false;}
+  if(confirmation==='snapshot'&&e.sourceAsOf>through){excluded.snapshot++;return false;}
+  return true;
+ });
  const errors=[];
  for(const s of view.series){
   let prior=null,missingBetween=0;
@@ -64,7 +71,7 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
  errors.sort((a,b)=>b.increasePctPoints-a.increasePctPoints||a.date.localeCompare(b.date)||a.seriesId.localeCompare(b.seriesId));
  const relatedKeys=new Set(errors.flatMap(r=>r.related.map(e=>e.key)));
  const visible=relatedOnly?numbered.filter(e=>relatedKeys.has(e.key)):numbered;
- return {events:visible,totalEventCount:numbered.length,relatedOnly,coverage,errors,through,windowDays,firstAvailableVerified:false,causalityVerified:false,modelEligible:false};
+ return {confirmation,excluded,events:visible,totalEventCount:numbered.length,relatedOnly,coverage,errors,through,windowDays,firstAvailableVerified:false,causalityVerified:false,modelEligible:false};
 }
 
 // Derive from the filtered references only. A source snapshot's date is

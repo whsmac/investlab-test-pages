@@ -172,7 +172,7 @@ function drawForecastWindow(v,root,from,to){
    const dot=svg('g',{'data-fe-marker':first.date,'data-marker-family':family,'data-fe-keys':JSON.stringify(items.map(e=>e.key)),role:'button',tabindex:0,'aria-label':items.map(e=>e.number+'번 '+e.date).join(', '),'aria-pressed':'false'});
    dot.append(svg('rect',{x:xx-14,y:0,width:28,height:28,fill:'transparent'}),svg('circle',{cx:xx,cy:yy,r:10,fill:style.color,stroke:'transparent','stroke-width':2}),svg('text',{x:xx,y:yy+3,'font-size':9,'text-anchor':'middle',fill:'#111827','pointer-events':'none'},style.symbol+String(first.number)+(items.length>1?'+':'')));
    dot.append(svg('title',{},items.map(e=>e.number+' · '+e.id).join(', ')));
-   const activate=()=>{if(!items.some(e=>e.key===$('feSelected').value))$('feSelected').value=first.key;$('fvEvents').open=true;$('feSelected').focus({preventScroll:true});eventDetail();showEventReferencePopup($('fvTicker').value,items,anchors);};
+   const activate=()=>{if(!items.some(e=>e.key===$('feSelected').value))$('feSelected').value=first.key;$('fvEvents').open=true;$('feSelected').focus({preventScroll:true});selectEventDate();showEventReferencePopup($('fvTicker').value,items,anchors);};
    dot.addEventListener('click',activate);dot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
    g.append(dot);
   }
@@ -250,10 +250,36 @@ function clearEvents(){
  $('feDetail').replaceChildren();$('feErrors').replaceChildren();refreshReferenceNotebook();
 }
 function syncEventMarkers(){for(const g of $('fvChart').querySelectorAll('[data-fe-marker]')){const active=JSON.parse(g.getAttribute('data-fe-keys')).includes($('feSelected').value);g.setAttribute('aria-pressed',String(active));g.querySelector('circle').setAttribute('stroke',active?'#edf2ff':'transparent');}}
+// A user selection may move the date. Passive filter refreshes never overwrite a saved chart date.
+function selectEventDate(){
+ const event=eventView?.events.find(x=>x.key===$('feSelected').value);
+ if(event){
+  $('fvDate').value=view.dates.includes(event.date)?event.date:'';
+  details();
+ }
+ eventDetail();
+}
 function eventDetail(){
  const root=$('feDetail');root.replaceChildren();syncEventMarkers();updateForecastCompose();refreshReferenceNotebook();
  const e=eventView?.events.find(x=>x.key===$('feSelected').value);if(!e)return;
  line(root,'p',e.number+'. '+eventNames[e.kind]+' · '+e.id);
+ const late=e.confirmationDate>eventView.through;
+ if(late)line(root,'p','조회 종료 후 확인된 사건 · 당시에는 미확정');
+ if(e.sourceAsOf>eventView.through)line(root,'p','조회 종료 후 자료로 사후 대조 · 당시 공개 여부 미확인');
+ const dates=[[e.date,'관측일']];
+ if(e.confirmationDate!==e.date)dates.push([e.confirmationDate,'확인일']);
+ for(const [date,label] of dates){
+  if(date>eventView.through||!view.dates.includes(date)){
+   line(root,'p',label+' '+date+(date>eventView.through?' · 조회 범위 밖':' · 해당 날짜의 지수·예측 입력 없음'));
+   continue;
+  }
+  const go=line(root,'button',label+' '+date+' 상세 보기');
+  go.type='button';go.dataset.feJump=date;
+  go.onclick=()=>{
+   if(!go.isConnected||!view?.dates.includes(date))return;
+   $('fvDate').value=date;details();$('fvDate').focus();
+  };
+ }
  line(root,'p','일일 변동 중요도 · '+e.importance+(e.importance==='미확인'?' · 직전 달력일과 당일 관측값이 모두 필요합니다.':' · 종가 변동폭 기준'));
  line(root,'p','관측일 '+e.date+' · 확인일 '+e.confirmationDate+' · 해당일 입력 지수 '+fmt(e.observed));
  if(e.priorObservedDate&&Date.parse(e.date)-Date.parse(e.priorObservedDate)>7*86400000)line(root,'p','직전 관측과 7일 초과 공백 · 변화율 산출 보류');
@@ -318,16 +344,17 @@ function events(v){
  const prev=$('feSelected').value;$('feSelected').replaceChildren();$('feSelected').disabled=true;
  if(!anchors.length){$('feStatus').textContent=eventWarning||'이벤트 자료 미연결';return;}
  try{
-  eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),relatedOnly:$('feRelatedOnly').checked});
+  eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),confirmation:$('feConfirmation').value,relatedOnly:$('feRelatedOnly').checked});
   if(referenceRecords&&$('feNoteConsent').checked&&$('fvConsent').checked&&$('feDomain').value!=='all')eventView=filterNotebookEventDomains(eventView,$('fvTicker').value,referenceDomains,$('feDomain').value);
   eventView=screenForecastEvents(eventView,$('fvTicker').value,$('feImportance').value);
   eventView=filterErrorEvidence(eventView,$('feEvidence').value);
   const r=eventView;$('feStatus').textContent='연결 후보 '+r.events.length+'건'+(r.relatedOnly?' / 전체 '+r.totalEventCount+'건 (오차 관련만)':'')+(r.declaredDomain?' · 선언 분야 '+r.declaredDomain+' '+r.events.length+'/'+r.domainCandidateCount+'건':'')+' · '+$('fvFrom').value+' ~ '+r.through+' (조회 종료일과 한국시간 어제 중 이른 날까지) · 원인/독립 검증 없음'+(r.coverage.length?' · 자료범위 '+r.coverage.map(x=>x.mode+' '+x.from+'~'+x.to).join(' / '):' · 선택 유형 자료 미연결 또는 숨김');
+  if(r.confirmation!=='retrospective')$('feStatus').textContent+=' · 시점 제외(분야·중요도 적용 전) 확인일 초과 '+r.excluded.confirmation+'건 · 자료 기준일 초과 '+r.excluded.snapshot+'건 · 최초 공개시각 미검증';
   const counts=r.importanceCounts;
   $('feStatus').textContent+=' · 중요도 선택 전 주요 이상 '+counts.major+'건 · 기준 미만 '+counts.other+'건 · 미확인 '+counts.unknown+'건'+(counts.unknown&&r.importanceLevel==='major'?' · 미확인은 전체 연구 대상에서 조회하세요.':'');
   const evidence=r.evidenceCounts;
   $('feStatus').textContent+=' · 시점 선택 전 연결 기록 (경로별 중복 포함) · 확대 전 '+evidence.earlier+'건 · 당일 '+evidence.same+'건 · 이후 '+evidence.later+'건';
-  for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind],e.key));
+  for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind]+(e.confirmationDate>r.through?' · 종료 후 확인':e.sourceAsOf>r.through?' · 사후 자료':''),e.key));
   if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
   let count=0;
@@ -377,8 +404,14 @@ $('feFile').onchange=async()=>{
  }catch(e){if(token===eventEpoch){eventWarning='이벤트 등록 보류: '+e.message;$('feStatus').textContent=eventWarning;refreshEvents();}}
 };
 $('feClear').onclick=()=>{clearEvents();refreshEvents();};
+const cutoffLabel=document.createElement('label');
+cutoffLabel.textContent='사건 확인 범위';
+const cutoffSelect=line(cutoffLabel,'select','');cutoffSelect.id='feConfirmation';
+for(const [key,name] of [['retrospective','사후 확인 포함'],['confirmed','종료일까지 확인'],['snapshot','확인일과 자료 기준일 모두 종료일 이내']])cutoffSelect.append(new Option(name,key));
+$('feImportance').closest('label').after(cutoffLabel);
+cutoffSelect.onchange=refreshEvents;
 const markerTypeRoot=document.createElement('div');$('feShowMarkers').closest('label').after(markerTypeRoot);mountMarkerTypes(markerTypeRoot,['move-down','move-up','structure'],hiddenMarkerTypes,()=>{if(view)chart(view);});
-$('feShowMarkers').onchange=()=>{if(view)chart(view);};$('feKind').onchange=refreshEvents;$('feImportance').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feEvidence').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
+$('feShowMarkers').onchange=()=>{if(view)chart(view);};$('feKind').onchange=refreshEvents;$('feImportance').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feEvidence').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=selectEventDate;
 
 
 let institutionPacket=null,institutionEpoch=0,institutionWarning='';
