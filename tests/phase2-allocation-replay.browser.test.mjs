@@ -113,8 +113,12 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 750원 → 기준일 1,000원/);
  await page.selectOption('#spChartMode','change');
  assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 0원 → 기준일 50원/);
+ const offsets=page.locator('#spFlowDirections');
+ assert.match(await offsets.textContent(),/선택 구간 2개 · 방향 반대 1개 · 순입출금만큼 변화 1개.*평가액 증감 -50원 · 순입출금 -100원 · 투자 변화 50원/s);
  await page.selectOption('#spChartFrom','2023-12-15');
- assert.match(await page.locator('#spChartFlows summary').textContent(),/순입출금 300원 · 투자 변화 0원/);
+ assert.match(await offsets.textContent(),/선택 구간 1개 · 방향 반대 0개/);
+ assert.doesNotMatch(await offsets.textContent(),/2023-12-01/);
+ assert.match(await page.locator('#spChartFlows > summary').textContent(),/순입출금 300원 · 투자 변화 0원/);
  assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 0원 → 기준일 0원/);
  await page.selectOption('#spChartFrom','2023-12-01');
  assert.match(await page.locator('#spChartFlows').textContent(),/순출금 구간 합계 -100원/);

@@ -109,18 +109,26 @@ export function compareValuationPaths(bridge,selected,reference,scenario,mode){
 export function valuationWindow(bridge,start){
  const index=bridge.observations.findIndex(x=>x.date===start);
  if(index<0||index>=bridge.observations.length-1)throw Error('과거 평가 구간을 선택하세요.');
+ const offsets=[];
  let net=0,past=0,increases=0,decreases=0;
  const observations=bridge.observations.slice(index).map((x,i,rows)=>{
   if(!i)return {...x,flow:null,change:0};
   if(!Number.isFinite(x.flow))throw Error('구간 순입출금 미확인');
   net+=x.flow;
   increases+=Math.max(x.flow,0);decreases+=Math.min(x.flow,0);
-  past+=x.value-rows[i-1].value-x.flow;
+  const change=x.value-rows[i-1].value,investment=change-x.flow;
+  past+=investment;
+  // Use the original interval amounts even when a different start is chosen.
+  const sign=v=>Math.abs(v)<1e-7?0:Math.sign(v);
+  if(sign(change)!==sign(investment)){
+   const kind=!sign(investment)?'flow-only':!sign(change)?'cancelled':'opposite';
+   offsets.push({from:rows[i-1].date,to:x.date,change,flow:x.flow,investment,kind});
+  }
   return {...x,change:past};
  });
  const opening=observations[0].value;
  if(!near(opening+net+past,bridge.closing))throw Error('구간 평가액과 순입출금 확인 필요');
- return {...bridge,observations,start,opening,net,past,increases,decreases};
+ return {...bridge,observations,start,opening,net,past,increases,decreases,offsets};
 }
 
 // Preserve the allowed start mismatch outside of both performance components.
