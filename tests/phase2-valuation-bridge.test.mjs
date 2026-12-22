@@ -131,3 +131,24 @@ test('declared bridge offset never enters investment, withdrawals and gains reta
  assert.equal(x.change,130);
  assert.throws(()=>parts({...h,net:0},'hold','base'));
 });
+test('absolute spread and crossing are separate, signed changes telescope',()=>{
+ const b=connectValuations(r,a,true);
+ for(const row of b.rows.filter(x=>x.scenario==='base'&&['hold','mixed'].includes(x.strategy)))
+  row.path.forEach((p,i)=>p.value=1000+(row.strategy==='mixed'?[10,-4,4][i]:0));
+ const v=compareValuationPaths(b,'mixed','hold','base','value');
+ assert.deepEqual(v.intervals.map(x=>x.step),[10,-14,8]);
+ assert.deepEqual(v.intervals.map(x=>x.width),['wider','narrower','stable']);
+ assert.deepEqual(v.intervals.map(x=>x.switched),[false,true,true]);
+ assert.ok(v.intervals.every(x=>x.costDelta===null));
+ assert.equal(v.intervals.reduce((n,x)=>n+x.step,0),v.deltas.at(-1).delta);
+});
+test('swapping the strategies reverses signed fee and value changes without changing the width',()=>{
+ const b=connectValuations(r,compareAllocationFeePaths(input,config,{feePct:1,consent:true}),true);
+ const x=compareValuationPaths(b,'periodic','hold','optimistic','value');
+ const y=compareValuationPaths(b,'hold','periodic','optimistic','change');
+ x.intervals.forEach((p,i)=>{
+  assert.equal(p.width,y.intervals[i].width);
+  assert.ok(p.costDelta>0&&p.costDelta+y.intervals[i].costDelta===0);
+  assert.equal(p.step+y.intervals[i].step,0);
+ });
+});
