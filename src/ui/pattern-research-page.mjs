@@ -304,9 +304,22 @@ $('advancedFactorRun').onclick=()=>{
  const r=compareAdvancedPatternFactors(f,selections,{evidence,maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),searchFrom:cutoff(),maxMatches:Number($('caseCount').value),minMatches:3});
  const root=$('advancedFactorResults');
  const reasons={missing:'가용 자료 부족·유효기간 초과',reused:'동일 관측 재사용 또는 수정본만 존재',asynchronous:'ES·NQ 기준일 불일치',different:'변화 방향 불일치'};
- if(r.status==='NO_POINT_IN_TIME_EVIDENCE'){advancedActive=true;throw Error(reasons[r.reason]);}
+ if(r.status==='NO_POINT_IN_TIME_EVIDENCE'){
+  advancedActive=true;
+  const d=r.detail,issues={absent:'마감 전 확인 가능한 자료 없음',unverified:'최초 가용 시각 미확인',stale:'유효기간 경과',
+   'invalid-identity':'버전 또는 근거 식별자 누락','missing-value':'최근 관측값 누락','invalid-value':'유효하지 않은 값',
+   'ambiguous-latest':'동시각의 서로 다른 최신 버전','conflicting-version':'동일 버전 내용 충돌',
+   same:'시작과 종료에 동일한 관측 재사용',revision:'같은 관측일의 수정본만 존재','pre-window':'구간 내 신규 포지션 관측 없음'};
+  if(!d)throw Error(reasons[r.reason]);
+  const at=d.endpoint==='start'?'시작 '+r.queryStart:d.endpoint==='end'?'종료 '+r.queryEnd:'양 끝 비교';
+  const age=d.issue==='stale'?' (전일 기준 '+d.ageDays+'일, 허용 '+d.maxAgeDays+'일)':'';
+  throw Error(d.label+' · '+at+' · '+(issues[d.issue]||reasons[r.reason])+age);
+ }
  if(r.status==='NO_CONFIRMED_WAVE'){advancedActive=true;throw Error('구간 안에서 확인된 3% 파동 전환 없음 · 다른 조건으로 대체하지 않습니다.');}
- if(r.status==='UNCONNECTED_FACTORS')throw Error('자료 연결 미완료: '+r.missing.map(id=>ADVANCED_PATTERN_FACTORS.find(x=>x.id===id).label).join(', '));
+ if(r.status==='UNCONNECTED_FACTORS'){
+  const guide={macro:'기관 전망·위험분야 비교에서 같은 지수의 자료 연결 필요',derivatives:'선물 연구에서 CFTC 자산운용사 ES·NQ 선물 전용 자료 연결 필요'};
+  throw Error('자료 연결 미완료: '+r.missing.map(id=>guide[id]??ADVANCED_PATTERN_FACTORS.find(x=>x.id===id).label).join(', '));
+ }
  if(r.status==='MISSING_SELECTED_FEATURES')throw Error('선택 요소 관측자료 부족 또는 지수 거래량 미제공 · 대체 없음');
  if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(r.status))throw Error('선택 구간 연구자료 부족: '+r.status);
  advancedActive=true;$('advancedFactorStatus').textContent='별도 연구 '+r.queryStart+' ~ '+r.queryEnd+' · 실제 '+r.matchCount+'개 사례 / 후보 '+r.candidateCount+' · 독립 검증 전';
@@ -315,7 +328,7 @@ $('advancedFactorRun').onclick=()=>{
   const summary=document.createElement('summary');summary.textContent=title+' · 관측일과 자료 가용 시각';box.append(summary);
   for(const x of items){
    const p=document.createElement('p');
-   p.textContent=x.label+' ('+x.source+' · '+x.unit+') · '+(x.direction>0?'증가':x.direction<0?'감소':'불변')+' · '+x.from+' (가용 '+x.fromAvailable+') → '+x.to+' (가용 '+x.toAvailable+')';
+   p.textContent=x.label+' ('+x.source+' · '+x.unit+') · '+(x.direction>0?'증가':x.direction<0?'감소':'불변')+' · '+x.from+' (버전 '+x.fromVersion+' · 공표 '+x.fromPublished+' · 가용 '+x.fromAvailable+') → '+x.to+' (버전 '+x.toVersion+' · 공표 '+x.toPublished+' · 가용 '+x.toAvailable+')';
    box.append(p);
   }
   root.append(box);

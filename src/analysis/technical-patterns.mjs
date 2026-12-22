@@ -69,7 +69,7 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
  const requiresEvidence=strict&&selectedFactors.some(x=>x==='macro'||x==='derivatives');
  if(requiresEvidence!==(typeof evidenceFilter==='function'))throw Error('시점별 비교 근거 필요');
  const evidence=requiresEvidence?evidenceFilter(query[0].date,query.at(-1).date):null;
- if(evidence?.reason)return {...empty('NO_POINT_IN_TIME_EVIDENCE'),reason:evidence.reason};
+ if(evidence?.reason)return {...empty('NO_POINT_IN_TIME_EVIDENCE'),reason:evidence.reason,detail:evidence.detail};
  const excludedEvidence={missing:0,reused:0,asynchronous:0,different:0};
  const waveSelected=strict&&selectedFactors.includes('wave');
  const wave=waveSelected?confirmedWindowWave(query):null;

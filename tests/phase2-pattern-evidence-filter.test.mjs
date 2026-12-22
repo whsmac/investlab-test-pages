@@ -46,3 +46,18 @@ test('joint direction filter precedes top N and excludes missing history without
  for(const m of r.matches){assert.equal(m.evidence.length,3);assert.ok(m.outcomeEnd<r.queryStart);assert.ok(m.evidence.every(x=>x.to<m.end&&x.from<m.start));}
  evidence.consent=false;assert.throws(run,/동의/);
 });
+test('endpoint diagnostic distinguishes stale, missing, conflicting and unverified',()=>{
+ const stale=macro([obs(-20),obs(6)]).detail;
+ assert.deepEqual([stale.endpoint,stale.issue,stale.maxAgeDays],['start','stale',7]);
+ assert.equal(macro([{...obs(1),firstAvailableVerified:false}]).detail.issue,'unverified');
+ assert.equal(macro([obs(1),{...obs(6),value:null}]).detail.issue,'missing-value');
+ assert.equal(macro([obs(1),obs(6),{...obs(6),value:8}]).detail.issue,'conflicting-version');
+ assert.equal(macro([obs(1),obs(6),{...obs(6),versionId:'alt'}]).detail.issue,'ambiguous-latest');
+});
+test('future releases cannot change absence diagnostics or supply an event timestamp',()=>{
+ assert.deepEqual(macro([]),macro([{...obs(11),firstAvailableVerified:false},obs(14)]));
+ assert.equal(macro([obs(1)]).detail.issue,'same');
+ assert.equal(macro([obs(1),{...obs(1),versionId:'rev',availableAt:obs(5).availableAt}]).detail.issue,'revision');
+ const x=macro([obs(1),{...obs(5),availableAt:obs(7).availableAt}]).items[0];
+ assert.equal(x.toPublished,obs(5).publishedAt);assert.equal(x.toAvailable,obs(7).availableAt);
+});
