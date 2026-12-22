@@ -121,3 +121,23 @@ test('recovery competes with rebreak, a prefix at candidate time has no known re
  assert.ok(run(28).periods.every(x=>x.recovered===1&&x.broken===0));
  assert.equal(run(26).candidates[0].date,run(28).candidates[0].date);
 });
+
+import {reviewFailureDelay} from '../src/analysis/phase2-peak-rebound.mjs';
+test('strictly positive remaining lead and delayed close basis, with no outcome beyond cutoff',()=>{
+ const d=data();
+ const run=n=>reviewFailureDelay(discoverPeakRebound(d,config(d.slice(0,n))),d);
+ const [one,three]=run(d.length).periods;
+ assert.equal(one.broken[0].remaining,1);
+ assert.ok(Math.abs(one.broken[0].movePct-100*(84/92-1))<1e-8);
+ assert.equal(three.lateBreak,1);assert.equal(three.broken.length,0);
+ assert.ok(run(-1).periods.every(x=>x.unresolved===1&&!x.broken.length));
+});
+test('resolution at delay is late and recovery does not count as a break',()=>{
+ const run=path=>{
+  const d=rows([...Array(21).fill(100),90,85,93,97,93,...path]);
+  return reviewFailureDelay(discoverPeakRebound(d,config(d)),d).periods[0];
+ };
+ assert.equal(run([84]).lateBreak,1);assert.equal(run([100]).lateRecovery,1);
+ const r=run([96,100]);assert.equal(r.broken.length,0);
+ assert.ok(Math.abs(r.recovered[0].movePct-100*(100/96-1))<1e-8);
+});
