@@ -31,11 +31,16 @@ function observedPath(prices,base,w){
   const mid=(lo+hi)>>1;
   if(prices[mid].date<=start)lo=mid+1;else hi=mid;
  }
+ const first={UP:null,DOWN:null};
  let peak=base,low=base,high=base,drawdown=0,peakDate=null,troughDate=null,count=0;
  for(let i=lo;i<prices.length&&prices[i].date<=w.targetDate;i++){
   const p=prices[i];
   if(instant(p.availableAt)<=issued)continue;
   count++;
+  if(p.date<w.targetDate){
+   const direction=classifyFuturePriceRegime(base.close,p.close);
+   if(direction!=='SIDEWAYS'&&!first[direction])first[direction]=p.date;
+  }
   if(p.close>peak.close)peak=p;
   if(p.close<low.close)low=p;
   if(p.close>high.close)high=p;
@@ -43,7 +48,7 @@ function observedPath(prices,base,w){
   if(change<drawdown){drawdown=change;peakDate=peak.date;troughDate=p.date;}
  }
  if(count<2)return null;
- return {count:count+1,peakDate,troughDate,drawdown,
+ return {first,count:count+1,peakDate,troughDate,drawdown,
   lowDate:low.date,lowPct:100*(low.close/base.close-1),
   highDate:high.date,highPct:100*(high.close/base.close-1)};
 }
@@ -88,10 +93,22 @@ export function reviewFuturePriceRegimes(forecast,p,opts={}){
   r.path=observedPath(prices,base,w);
   included.push(r);add('included');
  }
+ // One window, one category. The target close is excluded from intermediate hits.
+ const pathGroups=PRICE_REGIMES.map(actual=>{
+  const rows=included.filter(r=>r.actual===actual);
+  const counts={actual,total:rows.length,observed:0,upOnly:0,downOnly:0,both:0,neither:0,missing:0};
+  for(const r of rows){
+   if(!r.path){counts.missing++;continue;}
+   counts.observed++;
+   const {UP,DOWN}=r.path.first;
+   counts[UP?(DOWN?'both':'upOnly'):(DOWN?'downOnly':'neither')]++;
+  }
+  return counts;
+ });
  const atIssue=included.filter(r=>r.timing==='at-issue');
  const timing={atIssue:atIssue.length,laterSameDay:included.filter(r=>r.timing==='later-same-day').length,
   simulated:included.filter(r=>r.timing==='simulation').length,
   models:q.models.map(m=>metrics(atIssue,m.id))};
  const classCounts=PRICE_REGIMES.map(label=>({label,n:included.filter(r=>r.actual===label).length}));
- return {timing,ticker:q.ticker,mode:q.mode,horizonDays:q.horizonDays,policy:PRICE_REGIME_POLICY,plannedCount:p.windows.length,includedCount:included.length,excludedCount:p.windows.length-included.length,classCounts,models:q.models.map(m=>metrics(included,m.id)),audit,minimumSampleMet:included.length>=50&&classCounts.every(x=>x.n>=10)&&included.length===p.windows.length,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
+ return {pathGroups,timing,ticker:q.ticker,mode:q.mode,horizonDays:q.horizonDays,policy:PRICE_REGIME_POLICY,plannedCount:p.windows.length,includedCount:included.length,excludedCount:p.windows.length-included.length,classCounts,models:q.models.map(m=>metrics(included,m.id)),audit,minimumSampleMet:included.length>=50&&classCounts.every(x=>x.n>=10)&&included.length===p.windows.length,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
 }
