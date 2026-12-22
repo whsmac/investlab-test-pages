@@ -159,3 +159,40 @@ test('annual assumption uses the same dates for every comparison',()=>{
  const r=pairedForecastReview(packet(),{...opt,annualGrowthPct:12});
  split(r)[0].metrics.forEach((m,i)=>assert.ok(Math.abs(m.comparisons[1].gain-r.metrics[i].growthImprovementPctPoints)<1e-10));
 });
+
+function revisedPair(){
+ const p=packet();
+ p.forecasts.push(...p.forecasts.slice(0,2).map((f,i)=>({...f,version:2,revisionOf:1,
+  issuedAt:'2024-01-05T22:00:00Z',recordedAt:'2024-01-05T22:00:00Z',
+  inputAvailableThrough:'2024-01-05T21:00:00Z',inputHash:'b'.repeat(64),
+  parametersHash:i?h:'c'.repeat(64),points:[{date:f.targetDate,value:i?99:105}]})));
+ return p;
+}
+const latestPair=(p,extra={})=>pairedForecastReview(p,{...opt,version:'latest',...extra});
+test('paired revisions freeze both calendar windows and compare to fixed assumptions',()=>{
+ const p=revisedPair(),r=latestPair(p,{annualGrowthPct:0}),[w,held]=r.revisionWindows;
+ assert.equal(r.n,2);assert.equal(w.timing,'at-issue');assert.equal(w.shiftHours,72);
+ assert.deepEqual(w.benchmarks,{flat:5,growth:5});
+ assert.deepEqual(w.models.map(m=>[m.initial,m.final,m.gain,m.settingChanged,m.inputChanged]),[[5,0,5,true,true],[2,6,-4,false,true]]);
+ assert.equal(held.status,'unrevised');assert.equal(held.models,undefined);
+ assert.equal(pairedForecastReview(p,opt).revisionWindows,undefined);
+ assert.equal(latestPair(p).revisionWindows[0].benchmarks.growth,undefined);
+});
+test('initial mismatches cannot enter latest revision comparison',()=>{
+ for(const [field,value,status] of [['issuedAt','2024-01-02T21:30:00Z','cutoff'],['inputAvailableThrough','2024-01-02T20:59:00Z','unavailable'],['inputAvailableThrough','2024-01-02T21:30:00Z','cutoff'],['recordedAt','2024-01-03T00:00:00Z','late']]){
+  const p=revisedPair();p.forecasts[0][field]=value;
+  const r=latestPair(p);assert.equal(r.n,2);assert.equal(r.revisionWindows[0].status,status);
+ }
+});
+test('initial delay, simulated revisions and identical input cutoffs stay explicit',()=>{
+ const p=revisedPair();p.forecasts[0].recordedAt='2024-01-02T22:00:01Z';
+ for(const f of p.forecasts.slice(4))f.inputAvailableThrough=p.forecasts[0].inputAvailableThrough;
+ const w=latestPair(p).revisionWindows[0];assert.equal(w.timing,'same-day');assert.equal(w.shiftHours,0);
+ for(const f of p.forecasts)f.mode='historical-simulation';
+ assert.equal(latestPair(p,{mode:'historical-simulation'}).revisionWindows[0].timing,'simulation');
+});
+test('no fallback on mismatched latest cutoffs or a missing revision',()=>{
+ const p=revisedPair();p.forecasts[4].inputAvailableThrough='2024-01-05T20:00:00Z';
+ assert.deepEqual(latestPair(p).revisionWindows.map(x=>x.targetDate),['2024-01-25']);
+ p.forecasts.pop();assert.equal(latestPair(p).audit[0].status,'different-cutoff');
+});

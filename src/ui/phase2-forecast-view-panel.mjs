@@ -425,6 +425,7 @@ function paired(){
   line(root,'p','제공된 후보 중 시간순 최초 기간을 먼저 고정합니다. 자료 누락 시 겹치는 후속 기간으로 대체하지 않습니다. 전체 후보 확보·사전 등록은 미검증입니다.');
   renderGainSensitivity(root,r);
   renderConfigurationReview(root,r);
+  if(r.revisionWindows)renderRevisionWindows(root,r);
   const timingBox=line(root,'details','');timingBox.id='fpRecordingScope';
   line(timingBox,'summary','발행시각 일치 '+r.timing.atIssue+'건 · 당일 지연 포함 '+r.timing.sameDay+'건 · 모의 '+r.timing.simulation+'건');
   line(timingBox,'p','선택한 모든 모델의 기록시각이 각 발행시각과 일치한 기간만 따로 비교합니다. 입력 시각의 일치만으로 실제 발행을 인증하지 않습니다.');
@@ -791,6 +792,29 @@ function renderConfigurationReview(root,review){
     line(box,'p','개선분 '+fmt(x.saved)+'%p · 방향 불일치 초과분 '+fmt(x.missCost)+'%p ('+x.misses+'건) · 방향 일치 초과분 '+fmt(x.magnitudeCost)+'%p ('+(x.losses-x.misses)+'건)');
     const w=x.worst;
     if(w)line(box,'p','최대 악화 '+w.baseDate+' ~ '+w.targetDate+' · 실제 '+(['하락','보합','상승'][w.observedSign+1])+' · '+(w.signedError>0?'과대':'과소')+' 예측 · 오차 차이 '+fmt(-w.gain)+'%p');
+   }
+  }
+ }
+}
+
+function renderRevisionWindows(root,r){
+ const panel=line(root,'details','');panel.id='fpRevisionWindows';
+ const count=r.revisionWindows.filter(w=>w.status==='compared').length;
+ line(panel,'summary','최초와 최신의 오차 변화 · '+count+'/'+r.n+'기간');
+ line(panel,'p','최신 공통 기간 중 모든 모델이 수정되고 최초 발행시각과 자료 기준도 모델 간 일치한 기간입니다. 수정 시점에는 정보가 늘 수 있어 오차 감소만으로 모델 개선을 판정하지 않습니다.');
+ const reason={unrevised:'일부 또는 전체 미수정',unavailable:'최초 기준값 또는 기록 순서 확인 필요',cutoff:'최초 시각 조건 불일치',late:'최초 기록 지연',invalid:'오차 확인 필요'};
+ const timing={'at-issue':'발행시각 일치','same-day':'당일 지연 포함',simulation:'과거 모의'};
+ for(const w of r.revisionWindows){
+  const box=line(panel,'details','');box.dataset.fpRevision=w.status;
+  line(box,'summary',w.baseDate+' ~ '+w.targetDate+' · '+(reason[w.status]??timing[w.timing]));
+  if(w.status!=='compared')continue;
+  line(box,'p','자료 기준시각 변화 '+fmt(w.shiftHours)+'시간');
+  for(const m of w.models){
+   line(box,'h5',model(m.modelId)+' · '+(m.settingChanged?'설정 변경':'설정 동일')+' · '+(m.inputChanged?'입력 해시 변경':'입력 해시 동일'));
+   line(box,'p','절대오차 '+fmt(m.initial)+' → '+fmt(m.final)+'%p · '+(m.gain===0?'동일':fmt(Math.abs(m.gain))+'%p '+(m.gain>0?'감소':'증가')));
+   for(const [name,value] of Object.entries(w.benchmarks)){
+    const rank=error=>error===value?'동률':error<value?'우세':'열세';
+    line(box,'p',(name==='flat'?'보합':'가상 상승')+' 오차 '+fmt(value)+'%p 대비 '+rank(m.initial)+' → '+rank(m.final));
    }
   }
  }
