@@ -203,6 +203,23 @@ caseFile.onchange=async()=>{const f=caseFile.files[0],token=++caseGeneration,ctx
  const q=r.summary;caseStatus.textContent='로컬 선택 사례 연구 · '+r.baseDate+' · 실제 출처·거래일 미검증';
  add(caseOutput,'p','하락군 '+q.event+'건 / 대조군 '+q.control+'건 완전 비교 · 자료 부족 '+q.incomplete+'건 · 기간 중첩 '+q.overlapExcluded+'건 · 결과 미확인 '+q.unknownOutcome+'건 (항목 중복 가능)');
  for(const c of r.cases){const line=add(caseOutput,'p',c.id+' · '+c.date+' · '+({event:'하락 기준 충족',control:'대조',unknown:'결과 미확인'})[c.outcome]+' · 방향 일치율 '+(c.agreementPct===null?'미확인':fmt(c.agreementPct)+'%')+' · 미확인 관측점 '+c.unknownChecks+'/'+c.expectedChecks+(c.overlap?' · 기간 중첩':'') );line.dataset.longCaseId=c.id;}
+ const context=add(caseOutput,'details','');context.id='lhShockContext';
+ add(context,'summary','사건 전 지수 경로와 구조 지표 변화 속도');
+ add(context,'p','과거 / 비교 기준 순서입니다. 사건 당일과 이후 가격은 제외하며 날짜가 겹치는 비교는 생략합니다. 사건의 원인이나 재발 확률을 나타내지 않습니다.');
+ for(const c of r.shockContext){
+  const section=add(context,'article','');section.dataset.shockId=c.id;
+  add(section,'h4',c.id+' · '+c.date+' 이전 / '+r.baseDate+' 이전');
+  for(const p of c.prices){
+   const prefix=p.window+'개 관측일 · ';
+   add(section,'p',prefix+(p.gap===null?(p.status==='overlap'?'기간 중첩':'가격 비교 보류'):
+    '수익률 '+fmt(p.pastReturn)+'% / '+fmt(p.currentReturn)+'% · 최대낙폭 '+fmt(p.pastDrawdown)+'% / '+fmt(p.currentDrawdown)+'% · 시작값 100 기준 평균 절대 차이 '+fmt(p.gap)));
+  }
+  if(!c.paired.length)add(section,'p','서로 겹치지 않는 동일 지표·출처·단위·기간의 비교 자료 부족');
+  for(const x of c.paired){
+   const speed=p=>p.speed.toLocaleString('ko-KR',{maximumSignificantDigits:5})+' ('+p.from+' ~ '+p.to+')';
+   add(section,'p',x.label+' · '+x.period+' · '+x.unit+'/30일 · '+speed(x.past)+' / '+speed(x.current)+' · '+(x.sameDirection?'방향 일치':'방향 다름'));
+  }
+ }
  add(caseOutput,'p','D-90·60·30·14·7·1의 기술적 비교이며 실제 금융위기 발생확률, 인과 또는 전망 조정값이 아닙니다.');
  }catch{if(token===caseGeneration){caseOutput.replaceChildren();caseStatus.textContent='비교 보류: 지수·기준일·파일 형식·이용조건 확인';}}};
 clearModel();clearInstitution();clearCaseStudy();
