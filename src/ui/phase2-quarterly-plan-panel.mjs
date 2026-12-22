@@ -12,11 +12,80 @@ function clear(){++epoch;current=null;$('qpOutput').replaceChildren();$('qpRevie
 function num(e){if(e.value.trim()===''||!e.validity.valid||!Number.isFinite(Number(e.value)))throw Error('숫자 입력 확인');return Number(e.value);}
 function field(parent,label,type='text'){const l=add(parent,'label',label),n=add(l,type==='textarea'?'textarea':'input');if(type!=='textarea')n.type=type;n.maxLength=500;if(type==='number'){n.step='any';n.min='0';}return n;}
 function step(){if($('qpSteps').children.length>=6)return;const d=add($('qpSteps'),'fieldset');add(d,'legend','추가매수 단계 '+$('qpSteps').children.length);d.className='wave-controls';field(d,'계획일','date');field(d,'가상 종목 ID');field(d,'추가 목표수량','number');field(d,'예산 원','number');field(d,'실행 전 검토조건');}
-function showPlan(v){current=v.plan;const root=$('qpOutput');root.replaceChildren();add(root,'p',v.plan.id+' · 버전 '+v.plan.version+' · '+v.plan.ticker+' · '+v.period.start+' ~ '+v.period.end+' · 선언시각 '+v.plan.recordedAt);add(root,'p','시장 가설: '+labels[v.plan.regime]+' · 연구 참조 '+(v.plan.researchRef??'미연결')+' (사용자 선언)');add(root,'p','시장환경: '+v.plan.environment+' · 취약점: '+v.plan.vulnerability);add(root,'p','전략 대안: '+v.plan.alternatives.map(k=>k==='mixed'?'성장·방어 혼합':labels[k]).join(', '));for(const k of CONDITION_IDS)add(root,'p',labels[k]+' 검토조건: '+v.plan.conditions[k]);add(root,'p','가상 배정 예산 '+fmt(v.plannedBudgetKrw)+'원 · 미배정 '+fmt(v.unallocatedBudgetKrw)+'원 · 목표 수익률 '+fmt(v.plan.goalPct)+'% · 허용낙폭 '+fmt(v.plan.lossLimitPct)+'%');for(const s of v.plan.steps)add(root,'p',s.date+' · '+s.instrument+' · '+fmt(s.quantity)+' · '+fmt(s.budgetKrw)+'원 · '+s.condition);for(const s of v.targets)add(root,'p',s.instrument+' 추가 목표수량 합계 '+fmt(s.additionalQuantity));const topics=add(root,'details');add(topics,'summary','선언한 시장 가설별 7개 전략 연구 질문');for(const t of regimeResearchQuestions(v.plan.regime)){add(topics,'h3',t.label);add(topics,'p',t.question);}mountPlanComparison(root,v.plan,labels,()=>$('qpConsent').checked&&current===v.plan);mountPlanCycle(root,v,labels,()=>$("qpConsent").checked&&current===v.plan);mountPrivateBrief(root,v,()=>$("qpConsent").checked&&current===v.plan);mountQuarterAlternatives(root,current,labels,()=>$('qpConsent').checked&&current===v.plan);$('qpExport').disabled=false;$('qpReviewFile').disabled=false;$('qpStatus').textContent='개인 로컬 계획 · 선언시각/시장자료 미검증 · 자동매매 없음';}
+function showPlan(v){current=v.plan;const root=$('qpOutput');root.replaceChildren();add(root,'p',v.plan.id+' · 버전 '+v.plan.version+' · '+v.plan.ticker+' · '+v.period.start+' ~ '+v.period.end+' · 선언시각 '+v.plan.recordedAt);add(root,'p','시장 가설: '+labels[v.plan.regime]+' · 연구 참조 '+(v.plan.researchRef??'미연결')+' (사용자 선언)');add(root,'p','시장환경: '+v.plan.environment+' · 취약점: '+v.plan.vulnerability);add(root,'p','전략 대안: '+v.plan.alternatives.map(k=>k==='mixed'?'성장·방어 혼합':labels[k]).join(', '));for(const k of CONDITION_IDS)add(root,'p',labels[k]+' 검토조건: '+v.plan.conditions[k]);add(root,'p','가상 배정 예산 '+fmt(v.plannedBudgetKrw)+'원 · 미배정 '+fmt(v.unallocatedBudgetKrw)+'원 · 목표 수익률 '+fmt(v.plan.goalPct)+'% · 허용낙폭 '+fmt(v.plan.lossLimitPct)+'%');for(const s of v.plan.steps)add(root,'p',s.date+' · '+s.instrument+' · '+fmt(s.quantity)+' · '+fmt(s.budgetKrw)+'원 · '+s.condition);for(const s of v.targets)add(root,'p',s.instrument+' 추가 목표수량 합계 '+fmt(s.additionalQuantity));const topics=add(root,'details');add(topics,'summary','선언한 시장 가설별 7개 전략 연구 질문');for(const t of regimeResearchQuestions(v.plan.regime)){add(topics,'h3',t.label);add(topics,'p',t.question);}mountPlanComparison(root,v.plan,labels,()=>$('qpConsent').checked&&current===v.plan);mountPlanCycle(root,v,labels,()=>$("qpConsent").checked&&current===v.plan);mountPrivateBrief(root,v,()=>$("qpConsent").checked&&current===v.plan);mountQuarterAlternatives(root,current,labels,()=>$('qpConsent').checked&&current===v.plan);mountManualReview(root,v);$('qpExport').disabled=false;$('qpReviewFile').disabled=false;$('qpStatus').textContent='개인 로컬 계획 · 선언시각/시장자료 미검증 · 자동매매 없음';}
 function create(){clear();try{if(!$('qpConsent').checked)throw Error('개인자료 이용조건 확인');const p={format:PLAN_FORMAT,id:$('qpId').value.trim(),version:num($('qpVersion')),recordedAt:new Date().toISOString(),ticker:$('qpTicker').value,start:$('qpStart').value,months:Number($('qpMonths').value),regime:$('qpRegime').value,researchRef:$('qpRef').value.trim()||null,environment:$('qpEnvironment').value.trim(),vulnerability:$('qpVulnerability').value.trim(),alternatives:[...$('qpAlternatives').querySelectorAll('input:checked')].map(x=>x.value),conditions:Object.fromEntries(CONDITION_IDS.map(k=>[k,$('qp-'+k).value.trim()])),budgetKrw:num($('qpBudget')),goalPct:num($('qpGoal')),lossLimitPct:num($('qpLoss')),steps:[...$('qpSteps').children].map(d=>{const [date,instrument,quantity,budget,condition]=d.querySelectorAll('input');return {date:date.value,instrument:instrument.value.trim(),quantity:num(quantity),budgetKrw:num(budget),condition:condition.value.trim()};})};showPlan(validateQuarterPlan(p,{consent:true,asOf:new Date().toISOString()}));}catch(e){$('qpStatus').textContent='계획 보류: '+e.message;}}
 function exportPlan(){if(!current||!$('qpConsent').checked)return;const u=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-private-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 $('qpFile').onchange=async()=>{const f=$('qpFile').files[0];clear();const n=epoch;try{if(!f||f.size>65536||!$('qpConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(n!==epoch||!$('qpConsent').checked)return;showPlan(validateQuarterPlan(p,{consent:true,asOf:new Date().toISOString()}));}catch(e){if(n===epoch)$('qpStatus').textContent='계획 보류: '+e.message;}};
-$('qpReviewFile').onchange=async()=>{const f=$('qpReviewFile').files[0],n=++epoch;const root=$('qpReviewOutput');root.replaceChildren();try{if(!current||!f||f.size>65536||!$('qpConsent').checked)throw Error('계획과 검토 파일 확인');const p=JSON.parse(await f.text());if(n!==epoch||!current||!$('qpConsent').checked)return;const r=reviewQuarterPlan(current,p,{consent:true,asOf:new Date().toISOString()});add(root,'p','기간 종료 후 선언 실적 · 실제 계좌 미검증 · 수익률 '+fmt(r.review.returnPct)+'% · 최대낙폭 '+fmt(r.review.maxDrawdownPct)+'%');add(root,'p','목표 '+(r.goalMet===null?'미확인':r.goalMet?'충족':'미충족')+' · 허용낙폭 '+(r.lossLimitExceeded===null?'미확인':r.lossLimitExceeded?'초과':'이내'));for(const k of CONDITION_IDS)add(root,'p',labels[k]+': '+labels[r.review.conditions[k].status]+' · '+(r.review.conditions[k].evidence??'근거 미입력'));for(const s of r.steps)add(root,'p',s.instrument+' · 수량차 '+fmt(s.quantityDifference)+' · 예산차 '+fmt(s.budgetDifferenceKrw)+'원');const x=r.executionSummary;const summary=add(root,'section');add(summary,'h3','기간 전체 선언 결과');add(summary,'p','입력 '+x.reportedCount+'/'+x.stepCount+'단계 · 미확인 '+x.unknownCount+'단계 · 입력된 지출 합계 '+fmt(x.spentKnownKrw)+'원');add(summary,'p','전체 지출 '+fmt(x.totalSpentKrw)+'원 · 계획 배정 예산 대비 차이 '+fmt(x.planBudgetDifferenceKrw)+'원 · 전체 기간 예산 잔액(가정) '+fmt(x.remainingPeriodBudgetKrw)+'원'+(x.knownAlreadyExceedsPeriodBudget?' · 입력된 지출만으로 기간 예산 초과':''));for(const t of x.targets)add(summary,'p',t.instrument+' · 목표 '+fmt(t.plannedQuantity)+' · 입력 수량 합계 '+fmt(t.knownQuantity)+' · 전체 수량 '+fmt(t.totalQuantity)+' · 목표 대비 '+fmt(t.quantityDifference)+' · 미확인 '+t.unknownCount+'단계');add(summary,'p','미입력은 0으로 간주하지 않습니다. 선언 결과이며 실제 계좌 잔액·거래 실적이 아닙니다.');mountQuarterOutcome(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPeriodEvidence(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPlanComparison(root,current,labels,()=>$('qpConsent').checked&&n===epoch,r.review);}catch(e){if(n===epoch)add(root,'p','검토 보류: '+e.message);}};
+function mountManualReview(root,v){
+ const box=add(root,'details');box.id='qpManual';
+ add(box,'summary','기간 종료 후 검토 결과 직접 입력');
+ add(box,'p','검토 가능일 '+v.period.next+' 00시(UTC)부터 입력할 수 있습니다. 빈칸은 미확인입니다. 실행하지 않은 단계는 수량과 지출에 모두 0을 입력하세요.');
+ const form=add(box,'div');form.className='wave-controls';
+ const metric=(caption,id,min,max)=>{
+  const x=field(form,caption,'number');x.id=id;x.min=String(min);x.max=String(max);return x;
+ };
+ const gain=metric('기간 수익률 (%)','qpActualReturn',-100,10000);
+ const loss=metric('최대 낙폭 (%, 0 또는 음수)','qpActualLoss',-100,0);
+ const conditions=CONDITION_IDS.map(key=>{
+  const label=add(form,'label',labels[key]+' · '+v.plan.conditions[key]);
+  const select=add(label,'select');select.id='qpStatus-'+key;
+  for(const status of ['unknown','met','not-met'])add(select,'option',labels[status]).value=status;
+  const note=field(form,labels[key]+' 검토 근거','textarea');note.id='qpNote-'+key;
+  return {key,select,note};
+ });
+ const steps=v.plan.steps.map((s,i)=>{
+  const title=(i+1)+'단계 · '+s.date+' · '+s.instrument;
+  return {quantity:metric(title+' 실행 수량','qpQty'+i,0,1e15),
+   spent:metric(title+' 지출 (원)','qpSpent'+i,0,1e15)};
+ });
+ const button=add(box,'button','검토 결과 확인');button.type='button';button.id='qpManualApply';
+ const message=add(box,'p');message.setAttribute('role','status');
+ const valid=()=>box.isConnected&&current===v.plan&&$('qpConsent').checked;
+ function invalidate(){
+  if(!valid())return;
+  ++epoch;$('qpReviewFile').value='';$('qpReviewOutput').replaceChildren();message.textContent='';
+ }
+ form.addEventListener('input',invalidate);
+ form.addEventListener('change',invalidate);
+ const read=x=>x.value===''&&!x.validity.badInput?null:num(x);
+ button.onclick=()=>{
+  if(!valid())return;
+  invalidate();
+  try{
+   const review={format:REVIEW_FORMAT,planId:current.id,planVersion:current.version,
+    reviewedAt:new Date().toISOString(),returnPct:read(gain),maxDrawdownPct:read(loss),
+    conditions:Object.fromEntries(conditions.map(({key,select,note})=>{
+     const evidence=note.value.trim()||null;
+     if(select.value!=='unknown'&&!evidence)throw Error(labels[key]+' 검토 근거를 입력하세요.');
+     return [key,{status:select.value,evidence}];
+    })),
+    executions:steps.map(({quantity,spent},i)=>{
+     const q=read(quantity),s=read(spent);
+     if(q===null&&s===null)return null;
+     if(q===null||s===null)throw Error((i+1)+'단계 수량과 지출을 함께 입력하세요.');
+     return {quantity:q,spentKrw:s};
+    })};
+   showReview(review,epoch);
+   message.textContent='직접 입력한 검토를 아래에 표시했습니다. 입력을 바꾸면 다시 확인하세요.';
+  }catch(e){message.textContent='검토 보류 · '+e.message;}
+ };
+}
+function showReview(p,n){
+ const root=$('qpReviewOutput');
+ const r=reviewQuarterPlan(current,p,{consent:true,asOf:new Date().toISOString()});add(root,'p','기간 종료 후 선언 실적 · 실제 계좌 미검증 · 수익률 '+fmt(r.review.returnPct)+'% · 최대낙폭 '+fmt(r.review.maxDrawdownPct)+'%');add(root,'p','목표 '+(r.goalMet===null?'미확인':r.goalMet?'충족':'미충족')+' · 허용낙폭 '+(r.lossLimitExceeded===null?'미확인':r.lossLimitExceeded?'초과':'이내'));for(const k of CONDITION_IDS)add(root,'p',labels[k]+': '+labels[r.review.conditions[k].status]+' · '+(r.review.conditions[k].evidence??'근거 미입력'));for(const s of r.steps)add(root,'p',s.instrument+' · 수량차 '+fmt(s.quantityDifference)+' · 예산차 '+fmt(s.budgetDifferenceKrw)+'원');const x=r.executionSummary;const summary=add(root,'section');add(summary,'h3','기간 전체 선언 결과');add(summary,'p','입력 '+x.reportedCount+'/'+x.stepCount+'단계 · 미확인 '+x.unknownCount+'단계 · 입력된 지출 합계 '+fmt(x.spentKnownKrw)+'원');add(summary,'p','전체 지출 '+fmt(x.totalSpentKrw)+'원 · 계획 배정 예산 대비 차이 '+fmt(x.planBudgetDifferenceKrw)+'원 · 전체 기간 예산 잔액(가정) '+fmt(x.remainingPeriodBudgetKrw)+'원'+(x.knownAlreadyExceedsPeriodBudget?' · 입력된 지출만으로 기간 예산 초과':''));for(const t of x.targets)add(summary,'p',t.instrument+' · 목표 '+fmt(t.plannedQuantity)+' · 입력 수량 합계 '+fmt(t.knownQuantity)+' · 전체 수량 '+fmt(t.totalQuantity)+' · 목표 대비 '+fmt(t.quantityDifference)+' · 미확인 '+t.unknownCount+'단계');add(summary,'p','미입력은 0으로 간주하지 않습니다. 선언 결과이며 실제 계좌 잔액·거래 실적이 아닙니다.');mountQuarterOutcome(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPeriodEvidence(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPlanComparison(root,current,labels,()=>$('qpConsent').checked&&n===epoch,r.review);
+ add(root,'p','검토 시각 '+r.review.reviewedAt+' · 입력 기록이며 작성 시각은 인증되지 않았습니다.');
+ const save=add(root,'button','개인 검토 JSON 저장 (공유 금지)');save.type='button';save.id='qpReviewSave';
+ save.onclick=()=>{
+  if(!save.isConnected||n!==epoch||!$('qpConsent').checked)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(r.review,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='INVESTLAB-private-review.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+}
+$('qpReviewFile').onchange=async()=>{const f=$('qpReviewFile').files[0],n=++epoch;const root=$('qpReviewOutput');root.replaceChildren();try{if(!current||!f||f.size>65536||!$('qpConsent').checked)throw Error('계획과 검토 파일 확인');const p=JSON.parse(await f.text());if(n!==epoch||!current||!$('qpConsent').checked)return;showReview(p,n);
+ const manual=$('qpManual');
+ if(manual){manual.open=false;manual.querySelector('[role=status]').textContent='파일 검토 결과가 표시 중입니다. 직접 입력한 내용은 별도입니다.';}
+ }catch(e){if(n===epoch)add(root,'p','검토 보류: '+e.message);}};
 function reset(){clear();$('qpConsent').checked=false;$('qpFile').disabled=true;for(const e of $('qpDraft').querySelectorAll('input,textarea')){if(e.type==='checkbox')e.checked=false;else e.value='';}$('qpVersion').value='1';$('qpMonths').value='3';$('qpTicker').value='NDX';$('qpRegime').value='unknown';$('qpSteps').replaceChildren();}
 for(const k of STRATEGY_IDS){const l=add($('qpAlternatives'),'label'),i=add(l,'input');i.type='checkbox';i.value=k;l.append(document.createTextNode(' '+(k==='mixed'?'성장·방어 혼합':labels[k])));}
 for(const k of CONDITION_IDS){const n=field($('qpConditions'),labels[k]+' 전략 변경조건','textarea');n.id='qp-'+k;}
