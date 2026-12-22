@@ -1,0 +1,27 @@
+name: Phase2 1016 timing
+on:
+  push:
+    branches: ['verify/phase2-1016-latest-20261222']
+permissions:
+  contents: read
+jobs:
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-pattern-window.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-pattern-dates.browser.test.mjs
+      - name: Replay existing Phase 1 public history in offline browser
+        run: |
+          export INVESTLAB_LOCAL_PATTERN_HISTORY="$RUNNER_TEMP/published.json"
+          curl -fsS https://whsmac.github.io/investlab-test-pages/research/public-price-history.json -o "$INVESTLAB_LOCAL_PATTERN_HISTORY"
+          test "$(git hash-object "$INVESTLAB_LOCAL_PATTERN_HISTORY")" = ed7764a2a76f3c9e9a3c3d52c8814cc10cfbe075
+          node --test tests/phase2-pattern-dates.browser.test.mjs
