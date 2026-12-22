@@ -9,7 +9,7 @@ const colors=['#80b6ff','#f3bc68','#74d5b4','#d6a0ff','#ff8e98','#a6d66e','#f4a7
 const labels={'threshold-met':'하락 기준 충족','threshold-not-met':'기준 미충족','incomplete':'기간 미확보'};
 let visibleReview=null,visibleIds=[];
 let review=null,ids=[],packet=null,epoch=0,currentContext=null;
-function resetEvidence(){++epoch;packet=null;$('rhRiskFile').value='';$('rhRiskSeries').replaceChildren();$('rhRiskSeries').disabled=true;$('rhRiskRows').replaceChildren();$('rhRiskCases').replaceChildren();$('rhCompoundRules').replaceChildren();$('rhCompoundRows').replaceChildren();$('rhCompoundStatus').textContent='복합 조건 미연결';$('rhRiskStatus').textContent='위험자료 미연결';}
+function resetEvidence(){document.querySelector('[data-hike-transitions]')?.remove();++epoch;packet=null;$('rhRiskFile').value='';$('rhRiskSeries').replaceChildren();$('rhRiskSeries').disabled=true;$('rhRiskRows').replaceChildren();$('rhRiskCases').replaceChildren();$('rhCompoundRules').replaceChildren();$('rhCompoundRows').replaceChildren();$('rhCompoundStatus').textContent='복합 조건 미연결';$('rhRiskStatus').textContent='위험자료 미연결';}
 export function setHikeComparison(next,{clearPacket=false,current=null}={}){
  currentContext=current;$('rhCurrentAnchor').value='';$('rhCurrentStatus').textContent='현재 비교 기준일 미선택';review=next;ids=next?.cases.filter(c=>c.path.length).slice(0,5).map(c=>c.id)??[];
  if(clearPacket){resetEvidence();$('rhRiskConsent').checked=false;$('rhRiskFile').disabled=true;}
@@ -40,7 +40,25 @@ function draw(){visibleReview=null;visibleIds=[];for(const id of ['rhPathChart',
  let segment=[];const flush=()=>{if(segment.length>1)g.append(svg('polyline',{points:segment.map(z=>x(z.offset)+','+y(z.median)).join(' '),fill:'none',stroke:'#edf3ff','stroke-width':2.8,'data-hike-median':'true'}));segment=[];};for(const d of r.distribution){if(d.median===null)flush();else segment.push(d);}flush();$('rhPathChart').append(g);
  for(const d of r.distribution.filter(z=>[-60,-20,-5,0,5,10,20,60,end].includes(z.offset))){const tr=add($('rhPathRows'),'tr');for(const v of [d.offset,d.n+'/'+visibleIds.length,fmt(d.median)])add(tr,'td',String(v));}drawEvidence();
 }
-function drawEvidence(){for(const id of ['rhRiskRows','rhRiskCases','rhCompoundRows'])$(id).replaceChildren();if(!visibleReview||!visibleIds.length||!packet||!$('rhRiskConsent').checked||!$('rhRiskSeries').value){$('rhCompoundStatus').textContent='복합 조건 미연결';$('rhRiskStatus').textContent='위험자료 및 지표 선택 필요';return;}
+function drawTransitions(r){
+ const box=document.createElement('div');$('rhCompoundStatus').after(box);
+ box.dataset.hikeTransitions='';
+ box.style.cssText='display:block;overflow-wrap:anywhere';
+ const line=(root,s)=>{const n=add(root,'span',s);n.style.display='block';return n;};
+ line(box,'두 시점 모두 모든 조건을 확인한 사례만 비교합니다. 중첩을 먼저 제외합니다. 양쪽 일치는 중간 기간의 지속을 보장하지 않습니다.');
+ const states={both:'양쪽 일치',lost:'일치 해제',gained:'일치 전환',neither:'양쪽 불일치',unknown:'미확인'};
+ const updates={same:'동일 자료',changed:'비교 자료 변경',new:'새 관측',unknown:'미확인'};
+ for(const t of [...r.transitions].reverse()){
+  const block=add(box,'details');block.open=t.to===1;add(block,'summary','발표 '+t.from+'일 전 → '+t.to+'일 전');
+  for(const g of t.groups)line(block,labels[g.status]+' · 공통 '+g.paired+'건 · 일치 전환 '+g.gained+' · 해제 '+g.lost+' · 양쪽 일치 '+g.both+' · 양쪽 불일치 '+g.neither+' · 중첩 제외 '+g.overlap+' · 미확인 '+g.unknown);
+  for(const row of t.rows){
+   const item=line(block,row.id+' · '+labels[row.status]+' · '+states[row.state]+(row.overlap?' · 중첩 제외':''));
+   const match=v=>v===null?'미확인':v?'일치':'불일치';
+   for(const x of row.changes)line(item,x.seriesId+' '+match(x.from)+' → '+match(x.to)+' · '+updates[x.update]+' · 일당 변화 '+fmt(x.rate)+' · 같은 방향 기간(일) '+fmt(x.streakDays));
+  }
+ }
+}
+function drawEvidence(){document.querySelector('[data-hike-transitions]')?.remove();$('rhCompoundStatus').textContent='복합 조건 미연결';for(const id of ['rhRiskRows','rhRiskCases','rhCompoundRows'])$(id).replaceChildren();if(!visibleReview||!visibleIds.length||!packet||!$('rhRiskConsent').checked||!$('rhRiskSeries').value){$('rhCompoundStatus').textContent='복합 조건 미연결';$('rhRiskStatus').textContent='위험자료 및 지표 선택 필요';return;}
  try{const r=compareHikeEvidence(visibleReview,packet,{consent:true,ids:visibleIds,seriesId:$('rhRiskSeries').value,rawDirection:$('rhRiskDirection').value});
  $('rhRiskStatus').textContent='선택 사례의 원수치 방향 비교 · 최초 관측 시점은 실제 신호 시작일 아님 · 위험점수/확률 없음';
  for(const s of r.summary)for(const a of s.groups){const tr=add($('rhRiskRows'),'tr');for(const v of [s.leadDays,labels[a.status],a.total,a.matched,a.oppositeOrFlat,a.unknown,a.overlap])add(tr,'td',String(v));}
@@ -50,7 +68,7 @@ function drawEvidence(){for(const id of ['rhRiskRows','rhRiskCases','rhCompoundR
 }
 function drawCompound(){const root=$('rhCompoundRows');root.replaceChildren();const rules=[{seriesId:$('rhRiskSeries').value,rawDirection:$('rhRiskDirection').value}];for(const group of $('rhCompoundRules').children){const [series,direction]=group.querySelectorAll('select');if(series.value)rules.push({seriesId:series.value,rawDirection:direction.value});}
  if(rules.length<2){$('rhCompoundStatus').textContent='추가 지표를 선택하세요.';return;}
- try{const r=compareCompoundHikeEvidence(visibleReview,packet,{consent:true,ids:visibleIds,rules});$('rhCompoundStatus').textContent='서로 다른 '+rules.length+'개 지표의 동일 기준시각 조건 비교 · 연구후보';for(const s of r.summary)for(const a of s.groups){const tr=add(root,'tr');for(const v of [s.leadDays,labels[a.status],a.total,a.allMatched,a.notAllMatched,a.unknown])add(tr,'td',String(v));}}
+ try{const r=compareCompoundHikeEvidence(visibleReview,packet,{consent:true,ids:visibleIds,rules});$('rhCompoundStatus').textContent='서로 다른 '+rules.length+'개 지표의 동일 기준시각 조건 비교 · 연구후보';drawTransitions(r);for(const s of r.summary)for(const a of s.groups){const tr=add(root,'tr');for(const v of [s.leadDays,labels[a.status],a.total,a.allMatched,a.notAllMatched,a.unknown])add(tr,'td',String(v));}}
  catch(e){$('rhCompoundStatus').textContent='비교 보류: '+e.message;}
 }
 function compoundControls(bindings){const root=$('rhCompoundRules');root.replaceChildren();for(let i=0;i<Math.min(4,Math.max(0,bindings.length-1));i++){const row=add(root,'div'),l=add(row,'label','추가 지표 '+(i+1)),s=add(l,'select');s.append(new Option('선택 안 함',''));for(const b of bindings)s.append(new Option(b.seriesId+' · '+b.unit,b.seriesId));const ld=add(row,'label','원수치 방향'),d=add(ld,'select');d.append(new Option('증가','increasing'),new Option('감소','decreasing'));s.onchange=d.onchange=drawEvidence;}}

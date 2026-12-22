@@ -10,3 +10,31 @@ test('requires explicit bound direction and consent, preserves selected cases',(
 
 import {compareCompoundHikeEvidence} from '../src/analysis/phase2-hike-evidence-comparison.mjs';
 test('compound criteria require all known, separate mismatches and missing, no fitted weights',()=>{const other=[row('2020-01-20',5),row('2020-01-30',4),row('2020-02-20',5),row('2020-02-28',6)].map(r=>({...r,seriesId:'I11'}));const p={...raw,bindings:[...raw.bindings,{seriesId:'I11',sourceId:'fixture',unit:'points',maxAgeDays:15}],records:[...raw.records,...other]};const rules=[{seriesId:'I10',rawDirection:'increasing'},{seriesId:'I11',rawDirection:'decreasing'}];const result=compareCompoundHikeEvidence(review,p,{...opts,rules});assert.deepEqual(result.cases.slice(0,3).map(c=>c.checkpoints.at(-1).allMatch),[true,false,null]);assert.equal(result.summary.at(-1).groups[2].unknown,1);assert.equal(result.modelEligible,false);assert.throws(()=>compareCompoundHikeEvidence(review,p,{...opts,rules:[rules[0],rules[0]]}));});
+
+const rules=['I10','I11'].map(seriesId=>({seriesId,rawDirection:'increasing'}));
+function transition(records,events=review.cases){
+ const bindings=rules.map(({seriesId})=>({...raw.bindings[0],seriesId}));
+ const packet={...raw,bindings,records:bindings.flatMap(({seriesId})=>records.map(r=>({...r,seriesId})))};
+ return compareCompoundHikeEvidence({cases:events},packet,{...opts,rules,ids:events.map(e=>e.id)}).transitions.at(-1);
+}
+test('paired cohorts exclude overlapping controls before missing data and omit unfinished outcomes',()=>{
+ const t=transition([row('2020-01-15',10),row('2020-01-24',5),row('2020-01-29',12)]);
+ assert.deepEqual([t.from,t.to],[7,1]);
+ assert.equal(t.groups[0].gained,1);assert.equal(t.groups[0].paired,1);
+ assert.equal(t.groups[1].overlap,1);assert.equal(t.groups[1].unknown,0);
+ assert.equal(t.rows[0].changes[0].update,'new');
+ assert.equal(t.rows[2].state,'unknown');assert.equal(t.rows.length,3);
+});
+test('a correction to the prior value can reverse the pair without a new observation',()=>{
+ const data=[row('2020-01-15',10),row('2020-01-24',15)];
+ const same=transition(data);
+ assert.equal(same.rows[0].changes[0].update,'same');assert.equal(same.groups[0].both,1);
+ const t=transition([...data,row('2020-01-15',18,'2020-01-30',{versionId:'v2'})]);
+ assert.equal(t.groups[0].lost,1);assert.equal(t.rows[0].changes[0].update,'changed');
+});
+test('future corrections cannot fill a missing snapshot or leak into an earlier pair',()=>{
+ const data=[row('2020-01-23',10),row('2020-01-30',15)];
+ const t=transition(data);
+ assert.equal(t.groups[0].unknown,1);assert.equal(t.groups[0].paired,0);
+ assert.deepEqual(transition([...data,row('2020-01-30',1,'2020-02-01',{versionId:'v2'})]),t);
+});
