@@ -1,6 +1,6 @@
 import {reviewExternalOutlookHistory} from '../analysis/phase2-external-outlook-history.mjs';
 import {reviewExternalRiskLink} from '../analysis/phase2-external-risk-link.mjs';
-import {seedBloomberg2027Catalog,reviewExternalScenarioCatalog} from '../analysis/phase2-external-scenario-catalog.mjs';
+import {catalogOverlap,seedBloomberg2027Catalog,reviewExternalScenarioCatalog} from '../analysis/phase2-external-scenario-catalog.mjs';
 import {reviewExternalAcquisition} from '../analysis/phase2-external-acquisition.mjs';
 import {parseResearchInstant as instant} from '../analysis/phase2-common-contracts.mjs';
 const $=id=>document.getElementById(id),consent=$('ecConsent'),cut=$('ecAsOf'),file=$('ecFile'),root=$('ecResults'),status=$('ecStatus'),seed=$('ecSeed');
@@ -21,6 +21,18 @@ function render(raw,asOf){
   const r=reviewExternalScenarioCatalog(raw,opts);status.textContent=classification[r.classification]+' · 독립 검증 0건 · 자동수집 미가동';
   add(root,'p','출처 등록 '+r.documents.length+'건 · 기본 전망 '+r.baselines.length+'개 · 위험 연구 '+r.risks.length+'개');
   for(const d of r.documents){const a=add(root,'article','');add(a,'h3',d.id+' · '+d.sourceId);add(a,'p','발표일 '+d.publicationDate+' · 정확한 시각 '+(d.publicationInstant??'미확인'));add(a,'p',d.access==='original-unavailable'?'원문 접근 실패 기록 · 원문/재게재 동일성 미검증':'원문 접근 가능 선언 · 독립 검증 전');add(a,'p','재게재 후보 '+d.candidateLinks.length+'개 · 실제 확보 아님');const link=add(a,'a','원문 링크 (외부 사이트)');link.href=d.originalUrl;link.target='_blank';link.rel='noopener noreferrer';}
+  for(const doc of r.documents){
+   const m=catalogOverlap(r,doc.id),area=add(root,'details','');
+   area.dataset.catalogOverlap=doc.id;
+   add(area,'summary',doc.id+' · 지표 연결 '+m.mappings+'건 · 고유 지표 '+m.uniqueIndicators+'개');
+   add(area,'p','등록일 '+doc.recordedDate+' · 수치 보류 '+m.withheld+'/'+m.baselineCount+'개 · 재게재 후보는 독립 근거에 포함하지 않습니다.');
+   add(area,'p','여러 경로에 연결된 지표입니다. 실제 관측이나 충격 발생 건수를 뜻하지 않습니다.');
+   for(const x of m.shared)add(area,'p',x.id+' · '+x.labels.join(' / '));
+   for(const url of doc.candidateLinks){
+    const link=add(add(area,'p',''),'a',new URL(url).hostname+' · 재게재 후보 (미확인)');
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+   }
+  }
   for(const b of r.baselines)add(root,'p',b.year+'년 '+labels[b.metric]+' · '+(b.value===null?'수치 보류 (출처·정의·권리 확인 필요)':String(b.value)+'% (로컬 선언)'));
   const d=add(root,'details','');add(d,'summary','독립 위험 연구 분류 '+r.risks.length+'개');for(const x of r.risks)add(d,'p',x.label+' · '+x.domains.join(', ')+' · '+x.indicators.join(', ')+' · 영향 미검증');
  }else if(raw.format==='INVESTLAB_EXTERNAL_ACQUISITION_LOCAL_V1'){
@@ -64,6 +76,12 @@ function render(raw,asOf){
   add(root,'p','등록 위험 '+r.registeredRiskCount+'개 · 연구 '+r.studiedRiskCount+'개 · 고유 관측 근거 '+r.uniqueEvidenceCount+'개 · 공유 근거 '+r.sharedEvidence.length+'개');
   const st={'not-studied':'미연구','incomplete-local-evidence':'입력 근거 부족','declared-conditions-reviewed':'선언 조건 검토'};
   const roles={leading:'선행',transmission:'전이',mitigation:'완화',counter:'반대'};
+  if(r.reusedRegistration)add(root,'p',r.document.id+' · 기존 등록 재사용 · 원문 및 전망 수치 미확인');
+  for(const shared of r.sharedEvidence){
+   const d=add(root,'details','');d.dataset.sharedEvidence='true';
+   add(d,'summary','한 관측 근거를 공유한 경로 '+shared.paths.length+'개 · 중복 합산 제외');
+   for(const u of shared.uses)add(d,'p',u.label+' · '+u.indicatorId+' · '+roles[u.role]+' · '+({increasing:'증가',decreasing:'감소',unchanged:'유지'})[u.direction]+' 조건 '+(u.state==='match'?'일치':'불일치'));
+  }
   const states={match:'일치',different:'불일치',unknown:'미확인'};
   for(const x of r.rows){const a=add(root,'details','');add(a,'summary',x.label+' · '+st[x.state]);add(a,'p','분야 '+x.domains.join(', ')+' · 지표 '+x.indicators.join(', '));if(x.hypothesis){add(a,'p','가설: '+x.hypothesis);add(a,'p','전이: '+x.transmission);add(a,'p','완화: '+x.mitigation);add(a,'p','긍정적 대안: '+x.positiveAlternative);}for(const c of x.conditions)add(a,'p',c.label+' · '+roles[c.role]+' · '+states[c.state]);if(x.conditions.length)add(a,'p','조건 '+x.conditions.length+'개 · 경로 고유 관측 근거 '+x.uniqueEvidenceCount+'개 (독립 실증 아님)');for(const v of x.reusedIndicators)add(a,'p','역할 중복 지표 '+v.indicatorId+' · '+v.roles.map(k=>roles[k]).join(' / ')+' · 별도 관측 근거로 중복 계산하지 않음');if(x.untestedIndicators.length)add(a,'p','미검토 지표: '+x.untestedIndicators.join(', '));add(a,'p','지수 영향·인과 미검증');}
  }else throw Error('unsupported format');
@@ -72,7 +90,23 @@ function fail(){root.replaceChildren();file.value='';status.textContent='자료 
 consent.addEventListener('change',()=>{if(!consent.checked)reset();else controls()});
 cut.addEventListener('input',()=>{clear(valid()?'연구자료를 선택하세요':'유효한 과거 또는 현재 기준시각을 입력하세요');controls()});
 $('ecClear').addEventListener('click',reset);
-seed.addEventListener('click',()=>{clear();try{if(!valid())throw Error();render(seedBloomberg2027Catalog(),cut.value)}catch{fail()}});
+seed.addEventListener('click',()=>{clear();try{if(!valid())throw Error();render(seedBloomberg2027Catalog(),cut.value);
+ add(root,'p','기존 위험 경로 연구 JSON을 이 출처와 비교하려면 아래에서 선택하세요. 기존 등록 기록만 재사용하며 원문을 요청하지 않습니다.');
+ const label=add(root,'label','SRC-23-004에 로컬 연구 연결 ');
+ const input=add(label,'input','');input.type='file';input.accept='.json,application/json';input.id='ecRegisteredStudy';
+ input.onchange=async()=>{
+  if(!valid()||!input.isConnected)return;
+  const id=++epoch,f=input.files[0],asOf=cut.value;
+  input.value='';file.value='';
+  try{
+   if(!f||!f.size||f.size>2000000)throw Error();
+   const bytes=await f.arrayBuffer();
+   if(id!==epoch||!valid()||asOf!==cut.value||!input.isConnected)return;
+   const study=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+   root.replaceChildren();
+   render({format:'INVESTLAB_EXTERNAL_RISK_LINK_LOCAL_V1',classification:'user-supplied-unverified',documentId:'SRC-23-004',study},asOf);
+  }catch{if(id===epoch)fail()}
+ }}catch{fail()}});
 file.addEventListener('change',async()=>{const id=++epoch,f=file.files[0],asOf=cut.value;root.replaceChildren();status.textContent='자료 검토 중';try{if(!valid()||!f||!f.size||f.size>2000000)throw Error();const bytes=await f.arrayBuffer();if(id!==epoch||!valid()||asOf!==cut.value)return;const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));render(raw,asOf)}catch{if(id===epoch)fail()}});
 function tab(){const hidden=!['comparison','collection'].includes($('institutionTab').value);section.hidden=hidden;if(hidden)reset()}
 $('institutionTab').addEventListener('change',()=>{reset();tab()});new MutationObserver(records=>{if(!panel.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
