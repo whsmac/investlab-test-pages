@@ -67,3 +67,19 @@ test('408-409 pre-input regime groups reconcile to fixed cohort and exclude late
  const l=pairedForecastReview(late,opt);assert.equal(l.n,2);assert.equal(l.paired[0].regime.reason,'late-history');assert.equal(l.regimeReview.unknownCount,2);
  const mixed=structuredClone(p);mixed.forecasts[2].modelVersion='v2';assert.equal(pairedForecastReview(mixed,opt).regimeReview.segments.find(x=>x.bucket==='UP_LOWER').metrics[0].maePctPoints,null);
 });
+test('one late model excludes the period across models and both benchmark denominators',()=>{
+ const p=packet();
+ p.forecasts[3].recordedAt='2024-01-15T22:00:01Z';
+ const r=pairedForecastReview(p,{...opt,annualGrowthPct:10});
+ assert.equal(r.n,2);
+ assert.equal(r.timing.atIssue,1);assert.equal(r.timing.sameDay,1);
+ assert.deepEqual(r.timing.metrics.map(x=>x.mae),[5,2]);
+ assert.deepEqual(r.timing.metrics.map(x=>x.flatGain),[0,3]);
+ for(const m of r.timing.metrics)assert.equal(m.growthGain,Math.abs(r.paired[0].growthBenchmark.errorPctPoints)-m.mae);
+ p.forecasts[2].modelVersion='v2';
+ assert.equal(pairedForecastReview(p,opt).timing.metrics[0].mae,null);
+ for(const f of p.forecasts)f.mode='historical-simulation';
+ const s=pairedForecastReview(p,{...opt,mode:'historical-simulation'});
+ assert.equal(s.timing.simulation,2);assert.equal(s.timing.atIssue,0);
+ assert.ok(s.timing.metrics.every(m=>m.flatGain===null));
+});

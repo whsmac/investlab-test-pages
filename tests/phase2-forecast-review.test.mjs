@@ -25,3 +25,26 @@ test('equivalent offset instants use the same UTC issue and review date',()=>{
  assert.equal(b.status,'pending-target');assert.equal(b.finalErrorPoints,null);
  assert.equal(reviewForecasts(p(),{...opt,mode:'historical-simulation'}).rows[0].recordingDelayed,true);
 });
+test('point differences compare each revision to the original on the same target, not prior revision',()=>{
+ const q=p();
+ q.forecasts.push({...rev,version:3,revisionOf:2,issuedAt:'2024-01-08T12:00:00Z',recordedAt:'2024-01-08T12:00:01Z',points:[{date:r.targetDate,value:98}]});
+ const a=reviewForecasts(q,{...opt,version:'all'}).rows;
+ assert.deepEqual(a.map(x=>x.comparison.flatGain),[0,4,-2]);
+ assert.deepEqual(a.map(x=>x.comparison.initialGain),[null,4,-2]);
+ assert.equal(a[2].comparison.timing,'same-day');
+ assert.deepEqual(reviewForecasts(q,{...opt,version:'latest'}).rows[0].comparison,a[2].comparison);
+ assert.equal(reviewForecasts(q,{...opt,mode:'historical-simulation'}).rows[0].comparison.timing,'simulation');
+});
+test('missing first cutoff, recording order, pending and retrospective outcomes cannot gain credit',()=>{
+ const q=structuredClone(p()),latest=()=>reviewForecasts(q,{...opt,version:'latest'}).rows[0].comparison;
+ q.forecasts[1].inputAvailableThrough='2024-01-02T20:00:00Z';
+ assert.equal(latest().initialStatus,'missing-baseline');
+ q.forecasts[1].inputAvailableThrough=r.inputAvailableThrough;
+ q.forecasts[1].recordedAt=q.forecasts[0].recordedAt='2024-01-06T11:00:00Z';
+ assert.equal(latest().initialStatus,'unconfirmed-order');
+ q.forecasts[0].recordedAt=q.observations.at(-1).availableAt;
+ assert.equal(latest().timing,'after-outcome');
+ assert.equal(latest().flatGain,null);
+ assert.equal(latest().initialGain,null);
+ q.observations.pop();assert.equal(latest().flatGain,null);
+});
