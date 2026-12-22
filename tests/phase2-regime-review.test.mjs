@@ -304,3 +304,23 @@ test('shared endpoint or latest vintage never counts as independent direction ag
  add(7,7,14);assert.equal(check().overlap,1);assert.equal(check().same,0);
  add(9,9,20);assert.equal(check().same,1);assert.equal(check().overlap,0);
 });
+import {regimeCaseSamples as samples} from '../src/analysis/phase2-regime-checkpoints.mjs';
+test('rank independent of outcome and evidence, overlap includes the anchor, stable ties',()=>{
+ const item=(n,start,gap)=>({date:date(n),paths:[{window:20,status:'complete',gap,start:date(start),currentStart:date(25)}]});
+ const a=item(8,1,3),b=item(12,8,1),c=item(16,11,1),d=item(25,23,0);
+ const [r,long]=samples([a,c,b,d]);
+ assert.deepEqual(r.kept.map(x=>x.date),[date(12)]);
+ assert.equal(r.excluded.filter(x=>x.withDate===b.date).length,2);
+ assert.equal(r.excluded.find(x=>x.date===d.date).reason,'current');
+ assert.equal(long.excluded.length,4);
+ a.outcome='event';b.outcome='control';
+ assert.deepEqual(samples([b,c,d,a])[0].kept,r.kept);
+});
+test('independent price windows sharing indicator history count only the closer case for that indicator',()=>{
+ const item=(n,start,end,gap,status)=>({date:date(n),paths:[{window:60,status:'complete',gap,start:date(n-1),currentStart:date(29)}],
+  evidence:{rows:[{id:'I13',status,historical:{start:date(start),end:date(end)}}]}});
+ const s=samples([item(10,1,5,2,'same'),item(14,5,8,1,'different'),item(19,9,12,3,'same')])[1];
+ assert.equal(s.kept.length,3);
+ const g=s.indicators[0];assert.deepEqual([g.same,g.different,g.used.length],[1,1,2]);
+ assert.deepEqual(g.duplicates,[{date:date(10),withDate:date(14)}]);
+});

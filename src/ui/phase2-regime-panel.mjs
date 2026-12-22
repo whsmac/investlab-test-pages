@@ -134,6 +134,7 @@ function renderCheckpoints(root,review){
       add(box,'p',x.domain+' · '+x.label+' · '+text);
      }
     }
+    renderCaseSamples(output,result.samples);
     if(!result.cases.length)add(output,'p','판단일보다 앞선 선택 사례 없음');
     for(const c of result.cases)for(const x of c.paths)add(output,'p',c.date+' 이전 '+x.window+'개 관측 · '+(x.status==='complete'?x.past+' / '+x.current+' · 평균 절대 차이 '+fmt(x.gap)+'점 · 방향 일치 '+x.steps+'/'+(x.window-1):x.status==='overlap'?'기간 중첩':'관측 부족 또는 공백'));
    }catch{output.replaceChildren();add(output,'p','시점 또는 사례 자료 확인 필요');}
@@ -311,4 +312,21 @@ function mountGapSensitivity(root,r,rateText){
    }
   };
  };
+}
+
+function renderCaseSamples(root,samples){
+ add(root,'h4','기간 중복을 뺀 사례와 지표 방향');
+ add(root,'p','가격 경로의 평균 절대 차이가 작은 순으로, 동률이면 이른 사례부터 남깁니다. 사례일을 포함해 기간이 겹치면 제외합니다. 같은 지표의 관측 구간 중복도 따로 뺍니다.');
+ add(root,'p','현재 판단 하나와 여러 과거 사례의 비교입니다. 관측 길이별 결과를 합산하거나 발생 확률로 해석하지 않습니다.');
+ for(const s of samples){
+  const box=add(root,'details','');box.dataset.regimeSample=s.window;
+  add(box,'summary',s.window+'개 관측 · 채택 '+s.kept.length+'건 · 제외 '+s.excluded.length+'건');
+  for(const x of s.kept)add(box,'p',x.date+' · 평균 절대 차이 '+fmt(x.gap)+'점');
+  for(const x of s.excluded)add(box,'p',x.date+' · '+(x.withDate?x.withDate+' 사례와 중첩':x.reason==='current'?'선택 판단 구간과 중첩':'가격 관측 부족 또는 공백'));
+  if(!s.indicators.length)add(box,'p','비교할 지표 방향 없음');
+  for(const g of s.indicators){
+   add(box,'p',g.domain+' · '+g.label+' · 방향 일치 '+g.same+'/'+g.used.length+'건 · 지표 기간 중복 '+g.duplicates.length+'건');
+   for(const x of g.duplicates)add(box,'p',x.date+' 지표 제외 · '+x.withDate+' 사례와 관측 기간 중첩');
+  }
+ }
 }
