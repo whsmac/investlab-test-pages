@@ -37,6 +37,13 @@ export function eventRiskStudy(raw,{consent=false,eventDate,asOf}={}){
   const cohort=new Map();
   for(const i of s.indicators){
    i.checkpointUpdate=updateKind(i,prior.get(i.id),!!previous);
+   // Compare what was visible at the adjacent checkpoint, not the
+   // previous observation in today's vintage. Never bridge an unavailable cell.
+   const old=prior.get(i.id);
+   const delta=usable(old)&&usable(i)?i.latest.value-old.latest.value:null;
+   i.checkpointComparison={previousLabel:previous?.label??null,previousStatus:old?.status??null,
+    previousValue:usable(old)?old.latest.value:null,currentValue:usable(i)?i.latest.value:null,
+    delta:Number.isFinite(delta)?delta:null};
    if(i.checkpointUpdate==='new-observation'){
     const k=i.latest.observationDate;if(!cohort.has(k))cohort.set(k,[]);cohort.get(k).push(i.id);
    }

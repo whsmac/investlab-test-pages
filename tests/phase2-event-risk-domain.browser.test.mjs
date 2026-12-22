@@ -42,8 +42,17 @@ test('344 event risk-domain detail for selected structural case',async()=>{
  const risk={format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:['I10','I11'].map(seriesId=>({seriesId,sourceId:'synthetic-risk',unit:'points',maxAgeDays:100})),records:[rr('I10',100,1),rr('I10',40,2),rr('I10',20,5),rr('I11',20,3),rr('I10',6,7),rr('I11',6,8,1)]};
  await page.locator('#erFile').setInputFiles({name:'synthetic-risk.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(risk))});await page.waitForFunction(()=>!document.querySelector('#erDomain').disabled);
  await page.locator('#erDomain').selectOption('R03');assert.match(await page.locator('#erDetail').textContent(),/동일 날짜 묶음 1개.*동시성 미검증/);assert.match(await page.locator('#erIndicators tr').first().textContent(),/새 관측일/);assert.match(await page.locator('#erMatrix tr[data-risk-domain="R03"] td').last().textContent(),/새 2/);assert.equal(await page.locator('#erIndicators tr').first().locator('td').count(),14);const evidence=page.locator('#erIndicators tr').first().locator('details');await evidence.locator('summary').click();assert.match(await evidence.innerText(),/선택 관측.*판 v1/);assert.match(await evidence.innerText(),/직전 비교 관측.*판 v1/);assert.ok((await evidence.innerText()).includes(date(6)+'T12:00:00Z'));assert.ok((await evidence.innerText()).includes(date(20)+'T12:00:00Z'));assert.match(await evidence.innerText(),/독립 미검증/);await page.locator('#erCheckpoint').selectOption('D-7');const earlier=page.locator('#erIndicators tr').first().locator('details');await earlier.locator('summary').click();assert.ok((await earlier.innerText()).includes(date(20)+'T12:00:00Z'));assert.ok(!(await earlier.innerText()).includes(date(6)+'T12:00:00Z'));
+ const heat=page.locator('#erMatrix tr[data-risk-domain="R03"]');
+ await heat.locator('button[data-checkpoint="D-1"]').click();
+ assert.equal(await page.locator('#erCheckpoint').inputValue(),'D-1');
+ assert.equal(await page.locator('#erDomain').inputValue(),'R03');
+ assert.equal(await page.locator('#erMatrix [aria-pressed=true]').count(),1);
+ assert.match(await page.locator('[data-checkpoint-pair="I10"]').textContent(),/D-7 → D-1 · 5 → 7 · 차이 2/);
+ await heat.locator('button[data-checkpoint="D-90"]').click();
+ assert.equal(await page.locator('[data-checkpoint-pair]').count(),0);
+ assert.match(await page.locator('#erDetail').textContent(),/첫 기준시점/);
  await page.evaluate(async()=>{const m=await import('/src/ui/phase2-event-risk-study-panel.mjs');m.setRiskStudyEvent({date:'2000-01-03',ticker:'NDX',id:'synthetic-boundary'});});
- assert.equal(await page.locator('#erCheckpoint option').count(),1);assert.equal(await page.locator('#erMatrix td[data-scope="outside-research-period"]').count(),80);
+ assert.equal(await page.locator('#erMatrix button').count(),16);assert.equal(await page.locator('#erCheckpoint option').count(),1);assert.equal(await page.locator('#erMatrix td[data-scope="outside-research-period"]').count(),80);
  assert.match(await page.locator('#erStatus').textContent(),/2000년 이전 기준시점 제외/);
  await page.locator('#erConsent').uncheck();assert.equal(await page.locator('#erIndicators tr').count(),0);assert.equal(await page.locator('#erDomain').isDisabled(),true);
  
