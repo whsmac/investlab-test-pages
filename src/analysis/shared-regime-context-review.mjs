@@ -60,10 +60,18 @@ export function reviewRegimeContext(p,{asOf,consent=false,days=30}={}){
  const rows=review.rows.map(e=>{
   const near=(d)=>Math.abs(Date.parse(d)-Date.parse(e.observationDate))<=7*86400000;
   const relatedRefs=refs.filter(x=>x.reference.ticker===e.ticker&&near(x.reference.asOf)).map(x=>({...x,timing:x.reference.asOf<e.observationDate?'before-observation':x.reference.asOf>e.confirmationDate?'after-confirmation':'same-or-between-dates',availableAtEvent:null,independentSourceVerified:false}));
-  const relatedCases=cases.filter(x=>x.packet.case.ticker===e.ticker&&near(x.packet.case.targetDate)).map(x=>({...x,confirmationAfterTarget:e.confirmationDate>x.packet.case.targetDate}));
+  const phase=d=>d<e.observationDate?'before':d>e.confirmationDate?'after':'during';
+  const utc=t=>new Date(instant(t)).toISOString().slice(0,10);
+  const relatedCases=cases.filter(x=>x.packet.case.ticker===e.ticker&&near(x.packet.case.targetDate)).map(x=>({...x,confirmationAfterTarget:e.confirmationDate>x.packet.case.targetDate,
+   recordPhase:x.packet.case.mode==='declared-issued'?phase(utc(x.packet.case.recordedAt)):'simulation',
+   outcomePhase:phase(utc(x.packet.case.targetAvailableAt)),availableAtEvent:null}));
   const relatedPatterns=patterns.filter(x=>x.packet.case.ticker===e.ticker&&near(x.packet.case.queryEnd)).map(x=>({...x,timing:x.packet.case.queryEnd<e.observationDate?'before-observation':x.packet.case.queryEnd>e.confirmationDate?'after-confirmation':'same-or-between-dates',availableAtEvent:null,independentSourceVerified:false}));
   const relatedLongScenarios=longScenarios.filter(x=>x.context.ticker===e.ticker&&near(x.context.baseDate)).map(x=>({...x,timing:x.context.baseDate<e.observationDate?'before-observation':x.context.baseDate>e.confirmationDate?'after-confirmation':'same-or-between-dates',availableAtEvent:null,independentSourceVerified:false}));
-  return {event:e,relatedRefs,relatedCases,relatedPatterns,relatedLongScenarios,actualRegime:null,trendReversalVerified:false,causalityVerified:false,actualProbability:null};
+  // Dates refer to the linked research, not to independently verified publication.
+  const contextDates=[...relatedRefs.map(x=>x.reference.asOf),...relatedPatterns.map(x=>x.packet.case.queryEnd),...relatedLongScenarios.map(x=>x.context.baseDate)];
+  const contextTiming={before:0,during:0,after:0};
+  for(const d of contextDates)contextTiming[phase(d)]++;
+  return {event:e,contextTiming,relatedRefs,relatedCases,relatedPatterns,relatedLongScenarios,actualRegime:null,trendReversalVerified:false,causalityVerified:false,actualProbability:null};
  });
  return {rows,asOf,coverage:review.coverage,windowCalendarDays:7,actualAlertsEnabled:false,modelEligible:false,popupEligible:false,notices:[]};
 }
