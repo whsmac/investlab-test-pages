@@ -108,17 +108,35 @@ function comparePairDomains(ndx,spx,aligned,shared){
  const by=new Map(spx.latest.indicators.map(i=>[i.id,i]));
  const view=i=>({status:i.status,value:i.status==='available-for-review'?i.latest.value:null,
   unit:i.unit,source:i.sourceId,date:i.latestObservationDate,version:i.latest?.versionId,
-  availableAt:i.latest?.availableAt,evidence:i.latest?.evidenceRef});
+  publishedAt:i.latest?.publishedAt,availableAt:i.latest?.availableAt,evidence:i.latest?.evidenceRef,
+  direction:i.status==='available-for-review'?i.rawDirection:null,
+  prior:i.status==='available-for-review'&&i.prior?{date:i.prior.observationDate,value:i.prior.value,
+   publishedAt:i.prior.publishedAt,availableAt:i.prior.availableAt,version:i.prior.versionId,evidence:i.prior.evidenceRef}:null});
+ function compareChange(a,b,state){
+  if(state!=='shared')return {status:'latest-'+state,agree:null};
+  if(!a.prior||!b.prior||!a.direction||!b.direction)return {status:'missing-prior',agree:null};
+  const x=a.prior,y=b.prior;
+  const metadata=(u,v)=>instant(u.publishedAt)===instant(v.publishedAt)&&u.evidence===v.evidence;
+  let status='same-inputs';
+  if(!metadata(a,b))status='latest-metadata';
+  else if(x.date!==y.date)status='prior-date';
+  else if(x.version!==y.version)status='prior-version';
+  else if(instant(x.availableAt)!==instant(y.availableAt)||!metadata(x,y))status='prior-metadata';
+  else if(x.value!==y.value)status='prior-conflict';
+  return {status,agree:a.direction===b.direction};
+ }
  return ndx.latest.domains.map(d=>{
   const rows=ndx.latest.indicators.filter(i=>i.domainId===d.id).map(i=>{
    const a=view(i),b=view(by.get(i.id)),s=common.get(i.id);
    const state=!aligned?'unaligned':a.value===null||b.value===null?'missing':
     s?(s.valuesAgree?'shared':'conflict'):'distinct';
-   return {id:i.id,label:i.label,ndx:a,spx:b,state};
+   return {id:i.id,label:i.label,ndx:a,spx:b,state,change:compareChange(a,b,state)};
   });
   const count=k=>rows.filter(r=>r.state===k).length;
   return {id:d.id,label:d.label,rows,shared:count('shared'),conflicts:count('conflict'),
-   missing:count('missing'),distinct:count('distinct'),unaligned:count('unaligned')};
+   missing:count('missing'),distinct:count('distinct'),unaligned:count('unaligned'),
+   opposite:rows.filter(r=>r.change.agree===false).length,
+   changedBasis:rows.filter(r=>r.state==='shared'&&r.change.status!=='same-inputs').length};
  });
 }
 export function reviewIndexRiskPair(packets,{consent=false,now}={}){

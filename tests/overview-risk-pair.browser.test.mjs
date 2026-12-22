@@ -14,6 +14,18 @@ test('831 actual overview dual-index review remains independent, handles mismatc
  assert.match(await fields.first().innerText(),/같은 식별·수치 불일치/);
  await p.locator('#orPairSort').selectOption('registry');
  assert.equal(await fields.first().getAttribute('data-pair-domain'),'R01');
+ b.records.at(-1).value=a.records.at(-1).value;
+ b.records.at(-3).value=3;
+ await load([f('ndx.json',a),f('spx.json',b)]);
+ await p.waitForFunction(()=>document.querySelector('#orPairDomains')?.textContent.includes('같은 직전 자료의 수치 불일치'),null,{timeout:7000});
+ await p.locator('#orPairSort').selectOption('opposite');
+ assert.match(await fields.first().locator('summary').innerText(),/증감 방향 다름 1/);
+ await fields.first().locator('summary').click();
+ assert.match(await fields.first().innerText(),/직전 3 %/);
+ for(const width of [1280,390,320]){
+  await p.setViewportSize({width,height:850});
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ }
  b.checkpoints.pop();b.assessments.pop();await load([f('ndx.json',a),f('spx.json',b)]);await p.waitForFunction(()=>document.querySelector('#orPairStatus').textContent.includes('기준시각 불일치'));assert.equal(await p.locator('[data-or-pair-ticker]').count(),2);
  assert.equal(await p.locator('#orPairSort').isDisabled(),true);
  assert.match(await fields.first().locator('summary').innerText(),/기준시각 불일치/);
