@@ -45,7 +45,12 @@ export function reviewPolicyTransitions(packet,{consent=false,ticker,rows,asOf}=
    // A confirmation at the final observation is not evidence of continued holding.
    const confirmed=first!==null&&first<=n,after=confirmed?w.slice(first):[],breakDate=after.find(r=>r.close<anchor)?.date??null;
    const recoveryPath=!confirmed?'not-confirmed':breakDate?'anchor-broken':after.length===0?'confirmed-at-end':w.at(-1).close>=anchor*1.02?'held-at-end':'mixed';
-   return {observations:n,status:'observed',returnPct:pct(w.at(-1).close,anchor),maxDrawdownPct:mdd,renewedLow:pre===null?null:w.some(r=>r.close<pre.priorLow),endDate:w.at(-1).date,recoveryPath,confirmationOffset:confirmed?first:null,firstAnchorBreakDate:breakDate};
+   const firstLow=pre?w.find(r=>r.close<pre.priorLow)?.date??null:null;
+   const afterLow=pre&&confirmed?after.find(r=>r.close<pre.priorLow)?.date??null:null;
+   const sequence={firstLow,afterLow,confirmation:confirmed?w[first-1].date:null,
+    priorLowKnown:pre!==null,followCount:confirmed?n-first:null,
+    beforeLow:pre&&confirmed?w.slice(0,first-1).find(r=>r.close<pre.priorLow)?.date??null:null};
+   return {observations:n,status:'observed',sequence,returnPct:pct(w.at(-1).close,anchor),maxDrawdownPct:mdd,renewedLow:pre===null?null:firstLow!==null,endDate:w.at(-1).date,recoveryPath,confirmationOffset:confirmed?first:null,firstAnchorBreakDate:breakDate};
   });
   return {...base,status:post.length===60?'observed':'incomplete',pre,recovery,windows,endDate:post.at(-1)?.date??null};
  });
