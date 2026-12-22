@@ -132,7 +132,8 @@ export function summarizeRegimeOutcomes(review,context){
 }
 
 // Each ground is a separate comparison. Never pool correlated publications.
-export function compareRegimeUpdates(review){
+export function compareRegimeUpdates(review,maxDays=null){
+ if(maxDays!==null&&(!Number.isSafeInteger(maxDays)||maxDays<1))throw Error('관측 간격 확인 필요');
  const records=review.records.filter(r=>time(r.asOf)>=floor);
  const {points}=regimeCheckpoints(review);
  const groups=REGIME_GROUNDS.map(({id,label})=>({id,label,eligible:0,excluded:0,directions:[]}));
@@ -151,6 +152,16 @@ export function compareRegimeUpdates(review){
     group.directions.push(bucket);
    }
    const {outcome,elapsed}=points[i].followup;
+   if(maxDays!==null){
+    bucket.beforeGap??=0;bucket.afterGap??=0;bucket.skippedChanges??=0;
+    const before=days(records[i-1],records[i])>maxDays;
+    const after=elapsed!==null&&elapsed>maxDays;
+    if(before||after){
+     if(before)bucket.beforeGap++;else bucket.afterGap++;
+     if(outcome==='changed')bucket.skippedChanges++;
+     return;
+    }
+   }
    bucket[outcome]++;
    if(outcome==='changed'||outcome==='same'){
     bucket.comparable++;

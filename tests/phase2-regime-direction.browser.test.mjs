@@ -32,7 +32,9 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgGapReview > summary').click();
  const limit=page.locator('#rgGapDays'),gapText=page.locator('#rgGapOutput');
  await limit.fill('7');assert.match(await gapText.innerText(),/간격 초과 1건.*최근 속도 미확인/s);
+ await page.locator('#rgGapApply').click();assert.match(await page.locator('#rgGapUpdates').innerText(),/비교할 새 발표가 없습니다/);
  await limit.fill('10');assert.match(await gapText.innerText(),/동일 방향 15일.*최근 속도 \+3점/s);
+ assert.equal(await page.locator('#rgGapUpdates').textContent(),'');
  await limit.fill('0');assert.doesNotMatch(await gapText.innerText(),/최근 속도/);
  await page.locator('#rgCheckpoints > summary').click();
  const checkpoint=page.locator('#rgCheckpointSelect'),basisAt=page.locator('#rgCheckpointBasis'),outcomeAt=page.locator('#rgCheckpointOutcome');
@@ -45,6 +47,11 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await checkpoint.selectOption('2');
  assert.equal(await outcomeAt.evaluate(el=>el.open),false);
  assert.match(await line.innerText(),/60/);
+ const announcements=speeds.map(x=>({...x,evidence:[{ground:'credit',direction:'worsening',publishedAt:x.asOf,availableAt:x.asOf,source:'test',note:'test'}]}));
+ await page.locator('#rgFile').setInputFiles({name:'updates.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:announcements}))});
+ await page.waitForFunction(()=>document.querySelector('[data-regime-evidence-summary]')?.textContent.includes('판단 근거 1/8'));
+ await page.locator('#rgGapReview > summary').click();await limit.fill('7');await page.locator('#rgGapApply').click();
+ assert.match(await page.locator('#rgGapUpdates').innerText(),/새 발표 2건.*직전 공백 1건 · 직후 공백 1건 · 공백으로 제외된 후보 변경 1건/s);
  const gap=[speeds[0],{...speeds[1],riskScore:null,candidate:null},speeds[2]];
  await page.locator('#rgFile').setInputFiles({name:'synthetic-gap.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:gap}))});
  await page.waitForFunction(()=>document.querySelector('[data-regime-speed]')?.textContent.includes('현재 변화 속도 미확인'));

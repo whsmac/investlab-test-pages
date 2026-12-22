@@ -248,3 +248,17 @@ test('unknown labels and absent scores are independent',()=>{
  const y=gaps(view([row(1,0),row(2,null)]),3);
  assert.equal(y.rate,null);assert.equal(y.candidateDays,1);
 });
+test('release comparison removes each long gap once, preserving the unfiltered view',()=>{
+ const rows=[releaseRow(1,1),releaseRow(3,2),releaseRow(10,9,'slowing'),releaseRow(20,19),releaseRow(22,21),releaseRow(24,23,'slowing')];
+ const r=view(rows),g=compareRegimeUpdates(r,2).find(x=>x.id==='institution'),b=g.directions[0];
+ assert.deepEqual([b.beforeGap,b.afterGap,b.comparable,b.pending,b.unknown],[2,1,1,1,0]);
+ assert.equal(b.changed,1);assert.equal(b.skippedChanges,2);
+ assert.equal(b.beforeGap+b.afterGap+b.comparable+b.pending+b.unknown,g.eligible);
+ assert.equal(institution(rows).directions[0].changed,3);
+ assert.throws(()=>compareRegimeUpdates(r,0));
+});
+test('a later candidate cannot replace an unknown immediate follow-up',()=>{
+ const rows=[releaseRow(1,1),releaseRow(3,3),releaseRow(4,4,null),releaseRow(5,5,'slowing')];
+ const g=compareRegimeUpdates(view(rows),2).find(x=>x.id==='institution');
+ assert.equal(g.directions[0].unknown,2);assert.equal(g.directions[0].changed,0);
+});
