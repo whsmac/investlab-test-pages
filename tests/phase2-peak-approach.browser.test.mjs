@@ -22,6 +22,10 @@ test('pre-correction approaches remain distinct from rebound cases on narrow and
  assert.match(await study.innerText(),/1관측일 · 둔화 1[/]/);
  assert.match(await study.innerText(),/20관측일 · 둔화 비교 보류/);
  assert.match(await study.innerText(),/고점 .*직전 .*최근/);
+ const retest=p.locator('[data-peak-retest="NDX"]');
+ await retest.locator('summary').click({timeout:7000});
+ assert.match(await retest.innerText(),/재접근 1건 · 초과 0건 · 동률 0건 · 저점 재이탈 1건/);
+ assert.ok((await retest.innerText()).includes(rows[113].date));
  const lead=p.locator('[data-failure-timing="NDX"]');
  await lead.locator('summary').click({timeout:7000});
  assert.match(await lead.innerText(),/저점 재이탈 1건 중 사전 후보 없음 0건/);

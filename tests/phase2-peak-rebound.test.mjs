@@ -141,3 +141,23 @@ test('resolution at delay is late and recovery does not count as a break',()=>{
  const r=run([96,100]);assert.equal(r.broken.length,0);
  assert.ok(Math.abs(r.recovered[0].movePct-100*(100/96-1))<1e-8);
 });
+import {reviewPeakRetests} from '../src/analysis/phase2-peak-rebound.mjs';
+const retest=(tail,offset=0)=>{
+ const d=rows([...Array(21).fill(100),90,...tail]);
+ return reviewPeakRetests(discoverPeakRebound(d,{...config(d),to:d.at(-1-offset).date}),d);
+};
+test('retest includes exact lower boundary once and ends at first equality',()=>{
+ const r=retest([95,94,96,100,103]);
+ assert.equal(r.cases.length,1);
+ assert.equal(r.cases[0].date,'2020-01-23');
+ assert.equal(r.counts.equal,1);
+ assert.equal(r.counts.above,0);
+ assert.equal(retest([95,101]).counts.above,1);
+});
+test('skip direct recovery, keep unresolved prefix distinct from lower low',()=>{
+ assert.equal(retest([94.99,101]).direct,1);
+ assert.equal(retest([95,89],1).counts.open,1);
+ assert.equal(retest([95,89]).counts['lower-low'],1);
+ assert.equal(retest([91]).unreached,1);
+ assert.equal(retest([95,...Array(40).fill(96)]).counts.expired,1);
+});

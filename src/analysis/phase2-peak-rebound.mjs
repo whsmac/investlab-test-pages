@@ -273,3 +273,29 @@ export function reviewFailureDelay(discovery,rows){
  return {periods,withoutCandidate:review.withoutCandidate,excluded:review.excluded,
   lowerLows:review.lowerLows,modelEligible:false,actualAlerts:0};
 }
+
+// Freeze the original peak. Stop at the same episode boundary as recoveryCaseReview.
+export function reviewPeakRetests(discovery,rows){
+ const index=new Map(rows.map((r,i)=>[r.date,i]));
+ const cases=[];
+ const counts={above:0,equal:0,'lower-low':0,expired:0,open:0,'gap-interrupted':0};
+ let direct=0,unreached=0;
+ for(const e of discovery.episodes){
+  if(!discovery.events.some(x=>x.episodeId===e.id&&x.kind==='first-decline'))continue;
+  const end=index.get(e.observedThrough),start=index.get(e.startDate);
+  req(Number.isInteger(start)&&Number.isInteger(end)&&start<=end&&e.observedThrough<=discovery.through,'재접근 관측 범위 오류');
+  const floor=e.peakClose*(1-discovery.settings.nearPeakPct/100);
+  let first=null;
+  for(let i=start+1;i<=end;i++){
+   if(rows[i].close>=floor&&rows[i].close<e.peakClose){first=i;break;}
+  }
+  if(first===null){
+   if(e.status==='recovered')direct++;else unreached++;
+   continue;
+  }
+  const outcome=e.status==='recovered'?(rows[end].close>e.peakClose?'above':'equal'):e.status;
+  counts[outcome]++;
+  cases.push({peak:e.peakDate,start:e.startDate,date:rows[first].date,distancePct:pct(rows[first].close,e.peakClose),through:e.observedThrough,outcome});
+ }
+ return {cases,counts,direct,unreached,modelEligible:false};
+}
