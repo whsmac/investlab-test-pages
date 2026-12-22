@@ -269,6 +269,7 @@ function renderHoldout(r,design){
   line(area,'p','포착률 변화 '+pp(s.recallChange)+' · 오경보율 변화 '+pp(s.falsePositiveRateChange));
   renderSignalChanges(area,{mode:r.mode,changes:s.changes},'scChanges-'+s.split);
  }
+ renderLockComparison(root,r,pp);
  const reasons={...status,'outside-or-crosses-split':'기간 밖 또는 경계 통과','issue-not-after-lock':'설계 고정 이전 발행',
   'missing-or-duplicate-forecast':'예측 누락 또는 중복','forecast-link-mismatch':'예측과 경보 연결 불일치',
   'observation-link-mismatch':'관측 자료 불일치','training-after-cutoff':'학습자료 마감 초과','evidence-missing':'지표 증거 누락','evidence-after-cutoff':'지표 사후 확보','input-link-mismatch':'입력 해시 불일치'};
@@ -276,4 +277,20 @@ function renderHoldout(r,design){
  const detail=line($('wrAudit'),'details','');
  line(detail,'summary','공통 비교 제외 '+excluded.length+'건');
  for(const x of excluded)line(detail,'p',x.anchor+' ~ '+x.end+' · '+(reasons[x.status]??x.status));
+}
+
+function renderLockComparison(root,r,pp){
+ const box=line(root,'details','');box.id='scLockComparison';
+ const s=r.atLock;
+ line(box,'summary','설계 고정 당시 비교 가능한 개발 표본 '+s.n+'/'+r.summaries[0].n+'건');
+ line(box,'p','사후 공통 개발 표본에서 고정 시각까지 기록된 예측·경보와 모든 종가가 있고 평가 종료일이 지난 기간만 다시 계산합니다. 입력 시각은 독립 검증 전입니다.');
+ const reason={'record-late':'예측 또는 경보 기록 지연','close-late':'기간 중 종가 가용 지연','not-mature':'평가 종료일 미경과'};
+ for(const x of r.audit)if(reason[x.lockStatus])line(box,'p',x.anchor+' ~ '+x.end+' · '+reason[x.lockStatus]);
+ if(!s.n||!r.summaries[1].n){line(box,'p','비교할 공통 표본 부족');return;}
+ line(box,'p','지표 추가 효과 · 설계 고정 당시 개발 표본 → 별도 검증 표본. 양수는 개선입니다. 표본 구성 차이가 있어 모델 채택 근거로 쓰지 않습니다.');
+ const labels={maeImprovement:'평균 절대오차 감소',directionRateImprovement:'방향 일치율 증가',brierImprovement:'Brier 감소',recallChange:'포착률 증가',falsePositiveRateChange:'오경보율 감소'};
+ for(const c of r.comparisons){
+  const show=x=>x===null?'미확인':c.key==='maeImprovement'?num(x)+'%p':c.key==='brierImprovement'?num(x):pp(x);
+  line(box,'p',labels[c.key]+' · '+show(c.before)+' → '+show(c.after)+(c.reversal?' · 개선·악화 반전':''));
+ }
 }

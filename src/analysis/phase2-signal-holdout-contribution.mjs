@@ -38,16 +38,35 @@ export function reviewSignalHoldoutContribution(p,{consent=false,asOf}={}){
   const selected=rows.map(x=>x[0]);
   if(selected.some((x,k)=>{const o=raw.get(x.seriesId),i=issues.get(r.anchor+'|'+ids[k]),v=variants[k];return x.status!=='local-target-comparison'||o.modelVersion!==v.version||o.parametersHash!==v.parametersHash||o.inputHash!==i.inputHash||instant(o.issuedAt)!==instant(window.issuedAt)||instant(o.inputAvailableThrough)!==instant(window.inputAvailableThrough)||o.baseClose!==i.referenceClose||w.mode==='declared-issued'&&instant(o.recordedAt)>=Date.parse(window.sessions[0]+'T00:00:00Z')})){z.status='forecast-link-mismatch';audit.push(z);continue}
   if([r.anchor,r.end].some(date=>{const x=obs.get(date),y=wo.get(date);return !x||!y||x.close!==y.close||x.sourceRef!==y.sourceRef||instant(x.availableAt)!==instant(y.availableAt)})){z.status='observation-link-mismatch';audit.push(z);continue}
+  if(z.split==='development'){
+   // A delayed intermediate close may change the first crossing even if both
+   // endpoint closes were available. Respect the original UTC maturity guard.
+   const lock=instant(d.lockedAt);
+   const recorded=Math.max(...selected.map(x=>instant(x.recordedAt)),
+    ...ids.map(id=>instant(issues.get(r.anchor+'|'+id).recordedAt)));
+   const available=Math.max(...window.sessions.map(date=>instant(wo.get(date).availableAt)));
+   z.lockStatus=recorded>lock?'record-late':available>lock?'close-late':
+    r.end>=new Date(lock).toISOString().slice(0,10)?'not-mature':'ready';
+  }
   z.timing=w.mode==='historical-simulation'?'simulation':
    r.timing==='at-issue'&&selected.every(x=>instant(x.recordedAt)===instant(x.issuedAt))?'at-issue':'delayed';
   z.status='included';z.actualWarningEvent=r.actual;z.errors=selected.map(x=>({modelId:x.modelId,errorPctPoints:x.finalErrorReturnPctPoints,directionMatch:x.directionMatch}));paired[z.split].push({row:r,z});audit.push(z);
  }
- const summaries=Object.entries(paired).map(([split,rows])=>{
+ const summarize=([split,rows])=>{
   const n=rows.length,events=rows.filter(x=>x.row.actual).length,warning=warningMetrics(variants,rows.map(x=>x.row));
   const forecasts=ids.map(modelId=>{const errors=rows.map(x=>x.z.errors.find(e=>e.modelId===modelId));return {modelId,n,maePctPoints:mean(errors.map(e=>Math.abs(e.errorPctPoints))),meanSignedErrorPctPoints:mean(errors.map(e=>e.errorPctPoints)),directionRate:mean(errors.map(e=>Number(e.directionMatch)))}});
   const planned=audit.filter(x=>x.split===split).length;
   const changes=signalDecisionChanges(rows.map(({row,z})=>({...ab.get(row.anchor),timing:z.timing})));
   return {split,changes,planned,n,eventCount:events,nonEventCount:n-events,excluded:planned-n,declaredMinimumMet:n>=d.minimumWindows&&events>=d.minimumEvents&&n-events>=d.minimumEvents&&n===planned,forecasts,warning,maeImprovement:diff(forecasts[0].maePctPoints,forecasts[1].maePctPoints),directionRateImprovement:diff(forecasts[1].directionRate,forecasts[0].directionRate),brierImprovement:diff(warning[0].brier,warning[1].brier),recallChange:diff(warning[1].recall,warning[0].recall),falsePositiveRateChange:diff(warning[1].falsePositiveRate,warning[0].falsePositiveRate),missRateChange:diff(warning[1].missRate,warning[0].missRate)}
+ };
+ const summaries=Object.entries(paired).map(summarize);
+ const atLock=summarize(['development',paired.development.filter(x=>x.z.lockStatus==='ready')]);
+ const validation=summaries[1];
+ const comparisons=['maeImprovement','directionRateImprovement','brierImprovement','recallChange','falsePositiveRateChange'].map(key=>{
+  const scale=key==='falsePositiveRateChange'?-1:1;
+  const normalize=x=>x===null?null:Math.abs(x)<1e-12?0:x*scale;
+  const before=normalize(atLock[key]),after=normalize(validation[key]);
+  return {key,before,after,reversal:before===null||after===null?null:before*after<0};
  });
- return {format:'INVESTLAB_SIGNAL_HOLDOUT_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,ticker:w.ticker,mode:w.mode,horizonSessions:w.horizon,registryCount:core.length,domainCount:domains.length,signalId:p.ablation.signal.id,designHash:d.designHash,plannedCount:audit.length,summaries,audit,commonForecastWarningCohort:true,declaredSplitNotIndependentAttestation:true,trainingEquivalenceVerified:false,designLockVerified:false,calendarVerified:false,firstAvailableVerified:false,sourceIdentityVerified:false,statisticalSufficiencyVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
+ return {atLock,comparisons,format:'INVESTLAB_SIGNAL_HOLDOUT_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,ticker:w.ticker,mode:w.mode,horizonSessions:w.horizon,registryCount:core.length,domainCount:domains.length,signalId:p.ablation.signal.id,designHash:d.designHash,plannedCount:audit.length,summaries,audit,commonForecastWarningCohort:true,declaredSplitNotIndependentAttestation:true,trainingEquivalenceVerified:false,designLockVerified:false,calendarVerified:false,firstAvailableVerified:false,sourceIdentityVerified:false,statisticalSufficiencyVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
 }
