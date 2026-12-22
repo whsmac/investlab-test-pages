@@ -2,7 +2,7 @@ import {instruments,compareStressWindows,publishedFx,attachSessionCoverage} from
 import {setAllocationPreview} from './phase2-quarter-alternatives.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {rankStrategyOutcomes} from '../simulator/strategy-outcome-ranking.mjs';
-import {replayAllocation,replayAllocationPeriods,allocationTradeoff} from '../analysis/phase2-allocation-replay.mjs';
+import {replayAllocationBlocks,replayAllocation,replayAllocationPeriods,allocationTradeoff} from '../analysis/phase2-allocation-replay.mjs';
 import {compareAllocationThresholds,describeMixedAllocation,describeCashReserveFormation,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 import {readPortfolioPathInputs} from './phase2-portfolio-paths-panel.mjs';
@@ -125,6 +125,10 @@ for(const event of ['input','change'])$('portfolioPaths').addEventListener(event
 for(const id of ['lsClear','ppClear','asClear'])$(id).addEventListener('click',()=>{invalidateReplay();file.value='';date.value='';term.value='3';});
 run.onclick=()=>calculateReplay(false);
 allPeriods.onclick=()=>calculateReplay(true);
+const blocksButton=document.createElement('button');
+blocksButton.id='arBlocks';blocksButton.type='button';blocksButton.textContent='선택 기간을 반복해 비교';
+allPeriods.after(blocksButton);
+blocksButton.onclick=()=>calculateReplay('blocks');
 async function calculateReplay(all){
  invalidateReplay();
  const current=generation;
@@ -138,6 +142,7 @@ async function calculateReplay(all){
   const content=await f.text();
   if(current!==generation)return;
   const history=JSON.parse(content);
+  if(all==='blocks')return renderBlocks(out,replayAllocationBlocks(history,input,settings,fee),input);
   if(all)return renderPeriods(out,replayAllocationPeriods(history,input,settings,fee),input,fee);
   const r=replayAllocation(history,input,settings,fee);
   add(out,'p',r.baseDate+' ~ '+r.end+' · 공통 관측 '+r.observations+'일 · 가상 매매비용률 '+fmt(fee,4)+'%');
@@ -341,3 +346,19 @@ function mountCycles(){
  }
 }
 mountCycles();
+
+function renderBlocks(root,r,input){
+ add(root,'h4',input.months+'개월씩 공통 비교 '+r.included+' / '+r.blocks.length+'구간');
+ add(root,'p','목표일 다음 나스닥100 관측일부터 같은 초기 자산으로 다시 시작합니다. 연속 운용 수익률과 실제 경기 국면을 뜻하지 않습니다.');
+ add(root,'p','기간 수익률 '+fmt(input.goalPct)+'% 이상과 종가 기준 낙폭 한도 '+fmt(input.lossLimitPct)+'% 이내를 함께 확인합니다.');
+ if(r.stopped)add(root,'p',r.stopped);
+ if(r.summary.length){
+  const body=table(root,['전략','두 조건 충족','낙폭 초과','평균 수익률','최대 낙폭','최대 낙폭 구간 시작']);
+  for(const x of r.summary)row(body,[labels[x.strategy],x.met+'회',x.breaches+'회',fmt(x.meanReturn)+'%',fmt(x.worstDrawdown)+'%',x.worstStart]);
+ }else add(root,'p','구간이 둘 미만이라 반복 성과 집계를 보류합니다.');
+ for(const b of r.blocks){
+  if(!b.rows.length){add(root,'p',b.base+' ~ '+b.target+' 제외 · '+b.reason);continue}
+  const d=add(root,'details');add(d,'summary',b.base+' ~ '+b.end+' · 목표일 '+b.target);
+  for(const x of b.rows)add(d,'p',labels[x.strategy]+' · 수익률 '+fmt(x.returnPct)+'% · 최대 낙폭 '+fmt(x.drawdownPct)+'% · 첫 초과 '+(x.firstBreach??'없음')+' · 장기보유 대비 '+fmt(x.delta,0)+'원');
+ }
+}
