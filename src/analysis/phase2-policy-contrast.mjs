@@ -1,4 +1,4 @@
-import {scenarioTargetDate} from './phase2-scenario-calendar.mjs';
+import {LONG_HORIZONS,scenarioTargetDate} from './phase2-scenario-calendar.mjs';
 // Descriptive comparison only; 2018/2022 are calendar cohorts, not regime labels.
 import {currentHikeComparisonPath} from './phase2-rate-hike-study.mjs';
 import {splitEventRows} from './phase2-event-discovery.mjs';
@@ -26,13 +26,18 @@ export function readPolicyReference(p,{asOf,consent=false}={}){
 export function matchPolicyReference(p,{asOf,consent=false,ticker,baseDate,months=null}={}){
  const ref=readPolicyReference(p,{asOf,consent});
  const matched=ref.ticker===ticker&&ref.baseDate===baseDate;
- const targetDate=matched&&months!==null?scenarioTargetDate(baseDate,months):null;
  const cutoffDate=nyDate(instant(ref.cutoff));
- const timing=targetDate===null?null:{targetDate,cutoffDate,
-  phase:cutoffDate<targetDate?'during':cutoffDate===targetDate?'target-day':'after',
-  elapsedDays:(Date.parse(cutoffDate)-Date.parse(baseDate))/86400000,
-  remainingDays:Math.max(0,(Date.parse(targetDate)-Date.parse(cutoffDate))/86400000)};
- return {reference:ref,matched,timing,priorEvidenceEligible:false,sourceVerified:false,priceAnchorVerified:false,forecast:null,probability:null,modelEligible:false};
+ const horizons=matched&&months!==null?LONG_HORIZONS.map(period=>{
+  const targetDate=scenarioTargetDate(baseDate,period);
+  const days=(Date.parse(targetDate)-Date.parse(cutoffDate))/86400000;
+  return {months:period,targetDate,cutoffDate,
+   phase:days>0?'during':days===0?'target-day':'after',
+   elapsedDays:(Date.parse(cutoffDate)-Date.parse(baseDate))/86400000,
+   remainingDays:Math.max(0,days),pastDays:Math.max(0,-days)};
+ }):[];
+ const timing=horizons.find(h=>h.months===months)??null;
+ if(matched&&months!==null)req(timing,'기준일 또는 전망기간 오류');
+ return {reference:ref,matched,timing,horizons,priorEvidenceEligible:false,sourceVerified:false,priceAnchorVerified:false,forecast:null,probability:null,modelEligible:false};
 }
 // No intraday decision time is declared. Freeze the last instant before the NY reference day.
 function priorBoundary(date){
