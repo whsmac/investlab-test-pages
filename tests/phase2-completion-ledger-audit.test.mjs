@@ -228,3 +228,14 @@ test('fixed alert horizons and rule research remain separate from operational no
   assert.equal(record.actualAcceptanceInferred,false);
  }
 });
+test('risk transition, easing and directional preview retain only their own D2 evidence',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const jobs=[158062001576,158063094980,158064025511,158065190413,158066240633];
+ const groups=[[51,52],[57],[53,54,59],[56],[55]];
+ for(let id=51;id<=59;id++){
+  const record=index.get('25-'+id);
+  assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)),
+   jobs.filter((j,i)=>groups[i].includes(id)));
+  assert.equal(record.actualAcceptanceInferred,false);
+ }
+});
