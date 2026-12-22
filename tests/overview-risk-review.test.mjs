@@ -98,3 +98,40 @@ test('pair domains partition all 40 indicators and withhold unmatched checkpoint
  b.assessments.pop();b.checkpoints.pop();
  assert.ok(read().every(d=>d.unaligned===d.rows.length&&d.conflicts===0));
 });
+
+import {compareDomainDeclarations} from '../src/analysis/overview-risk-review.mjs';
+function declarationPair(){
+ const current=componentFixture(),prior=structuredClone(current);
+ prior.checkpoints.pop();
+ prior.componentReview.recordedAt=prior.componentReview.asOf=prior.checkpoints.at(-1).asOf;
+ prior.records=prior.records.filter(x=>x.availableAt<=prior.componentReview.asOf);
+ return [prior,current];
+}
+const comparePair=pair=>compareDomainDeclarations(...pair.map(p=>reviewOverviewRisk(p,opts)));
+test('two prior declarations show entries, exits and five contributions without promotion',()=>{
+ const pair=declarationPair();
+ pair[1].componentReview.domains[0].components.level=0;
+ const r=comparePair(pair);
+ assert.equal(r.rows.length,16);assert.equal(r.actualRanking,null);assert.equal(r.modelEligible,false);
+ assert.deepEqual(r.rows.filter(x=>x.membership==='entered').map(x=>x.id),['R06']);
+ const d=r.rows.find(x=>x.id==='R01');assert.equal(d.membership,'left');
+ assert.equal(d.first,1);assert.equal(d.last,16);assert.equal(d.delta,-30);
+ assert.equal(d.components.reduce((sum,c)=>sum+c.delta,0),d.delta);
+ assert.equal(r.rows.find(x=>x.id==='R06').delta,0);
+});
+test('boundary ties, changed methods, backfilled and inconsistent records cannot prove transitions',()=>{
+ const tie=declarationPair();tie[0].componentReview.domains[5].components.level=80;
+ assert.ok(comparePair(tie).rows.every(x=>x.membership==='withheld'));
+ for(const [reason,edit] of [
+  ['method',a=>a.componentReview.method='alternate'],
+  ['late',(a,b)=>a.componentReview.recordedAt=b.componentReview.asOf],
+  ['coverage',a=>a.componentReview.domains[0].components.speed=null],
+  ['source',a=>a.bindings[0].unit='other'],
+  ['conflict',a=>a.records[2].value=77],
+  ['ticker',a=>a.ticker=a.componentReview.ticker='SPX']
+ ]){
+  const pair=declarationPair();edit(...pair);
+  const r=comparePair(pair);assert.equal(r.reason,reason);assert.deepEqual(r.rows,[]);
+ }
+ assert.equal(comparePair(declarationPair().reverse()).reason,'order');
+});

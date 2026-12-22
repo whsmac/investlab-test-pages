@@ -131,3 +131,40 @@ export function reviewIndexRiskPair(packets,{consent=false,now}={}){
  if(aligned)for(const i of ndx.latest.indicators){const k=identity(i),j=k&&by.get(k);if(j)shared.push({indicatorId:i.id,label:i.label,sourceId:i.sourceId,observationDate:i.latestObservationDate,versionId:i.latest.versionId,valuesAgree:i.latest.value===j.latest.value});}
  return {aligned,asOf:aligned?ndx.asOf:null,reviews,shared,domainEvidence:comparePairDomains(ndx,spx,aligned,shared),sourceIndependenceVerified:false,actualCombinedScore:null,actualCombinedLevel:'판단 보류',actualConfidence:null,modelEligible:false,actualAlertsEnabled:false};
 }
+
+// Compare two reviewed local declarations. Never infer actual alert levels or rank incomplete domains.
+export function compareDomainDeclarations(previous,current){
+ const a=previous.componentReview,b=current.componentReview;
+ const withheld=reason=>({reason,rows:[],actualRanking:null,modelEligible:false});
+ if(a.ticker!==b.ticker)return withheld('ticker');
+ if(instant(a.asOf)>=instant(b.asOf))return withheld('order');
+ if(!a.method||!b.method||a.method!==b.method)return withheld('method');
+ if(instant(a.recordedAt)>=instant(b.asOf))return withheld('late');
+ if([a,b].some(v=>v.comparableCount!==16))return withheld('coverage');
+ const old=new Map(previous.latest.indicators.map(i=>[i.id,i]));
+ for(const next of current.latest.indicators){
+  const prior=old.get(next.id);
+  if(!prior||next.sourceId!==prior.sourceId||next.unit!==prior.unit)return withheld('source');
+  if(next.latest.observationDate<prior.latest.observationDate)return withheld('regression');
+  for(const x of [prior.latest,prior.prior])for(const y of [next.latest,next.prior]){
+   if(x&&y&&x.observationDate===y.observationDate&&x.versionId===y.versionId&&
+    (x.value!==y.value||instant(x.availableAt)!==instant(y.availableAt)||instant(x.publishedAt)!==instant(y.publishedAt)||x.evidenceRef!==y.evidenceRef))return withheld('conflict');
+  }
+ }
+ const tie=a.boundaryTie||b.boundaryTie;
+ const scoreRank=(view,d)=>1+view.domains.filter(x=>x.researchScore-d.researchScore>=1e-9).length;
+ const rows=b.domains.map(d=>{
+  const was=a.domains.find(x=>x.id===d.id);
+  const first=scoreRank(a,was),last=scoreRank(b,d);
+  const components=Object.entries(b.weights).map(([key,weight])=>({
+   key,weight,before:was.components[key],after:d.components[key],
+   delta:(d.components[key]-was.components[key])*weight/100
+  }));
+  return {id:d.id,label:d.label,first,last,before:was.researchScore,after:d.researchScore,
+   delta:d.researchScore-was.researchScore,components,
+   membership:tie?'withheld':first<=5?(last<=5?'retained':'left'):(last<=5?'entered':'outside')};
+ }).sort((x,y)=>x.last-y.last||x.id.localeCompare(y.id));
+ return {reason:null,from:a.asOf,to:b.asOf,previousRecordedAt:a.recordedAt,
+  delayed:instant(a.recordedAt)!==instant(a.asOf)||instant(b.recordedAt)!==instant(b.asOf),
+  tie,rows,actualRanking:null,modelEligible:false};
+}

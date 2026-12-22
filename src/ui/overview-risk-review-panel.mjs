@@ -1,4 +1,4 @@
-import {reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
+import {compareDomainDeclarations,reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
 import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {reviewCompoundRiskCandidate,reviewDeclaredRapidRule} from '../analysis/shared-compound-risk-candidate.mjs';
@@ -130,6 +130,7 @@ function render(r,sample,compound){
  component.append(el('h3','분야별 구성점수 · 연구용 선언값'),el('p','현재 수준 30% · 속도 25% · 가속도 15% · 지속기간 15% · 동시 발생 15%'),el('p','비교 가능 '+cr.comparableCount+'/16 · '+({ 'not-declared':'구성점수 미제공',incomplete:'전체 비교 보류', 'boundary-tie':'5위 경계 동점 · 상위 5개 선정 보류', 'research-ranking':'선언 연구점수 상위 5개 (실제 위험 순위 아님)' }[cr.status])),el('p','실제 위험수준·독립성·표준화 기준·경보 미검증. 자료 부족을 0점으로 처리하지 않습니다.'));
  if(cr.method)component.append(el('p','선언 방법: '+cr.method+' · 기록 '+cr.recordedAt));
  if(cr.topFive.length)component.append(table(['연구 분야 (상세 열기)','선언 가중점수'],cr.topFive.map(d=>{const b=el('button',d.label);b.type='button';b.dataset.riskDetail=d.id;b.onclick=()=>{const target=$('orDomains')?.querySelector('details[data-risk-domain="'+d.id+'"]');if(target){target.open=true;target.querySelector('summary').focus();target.scrollIntoView({block:'start'});}};return [b,num(d.researchScore)];})));
+ if(!sample&&cr.comparableCount===16)mountDomainComparison(component,r);
  out.append(component);
  const dr=r.directionReview,direction=el('section');direction.id='orDirectionReview';
  direction.append(el('h3','지표별 방향 가설 및 지속성 연구'),el('p',dr.status==='not-declared'?'방향 가설 미제공 · 판단 보류':'사용자 선언 방향 가설 '+dr.rules.length+'개 · 실제 위험방향/경보 아님'),el('p','서로 다른 새 관측만 집계합니다. 자료 누락, 수정, 과도한 간격은 연속성 판단을 중단합니다. 실제 금융충격 검증 전입니다.'));
@@ -227,3 +228,46 @@ pairRun.onclick=async()=>{clearPair('자료 확인 중');const token=pairEpoch;t
  pairOut.append(el('p','지수별 독립 검토이며 공통 점수·순위·발령·실제 위험·신뢰도 산정 없음.'));
  }catch(e){if(token===pairEpoch)clearPair('검토 보류: '+e.message);}finally{if(token===pairEpoch)pairRun.disabled=!pairConsent.checked||pairFiles.files.length!==2;}};
 resetPair();
+
+function mountDomainComparison(root,current){
+ const box=el('details');box.id='orDomainChanges';
+ const label=el('label','이전 위험평가 JSON '),file=el('input');
+ file.type='file';file.accept='.json,application/json';file.style.maxWidth='100%';label.append(file);
+ const clear=el('button','이전 자료 지우기');clear.type='button';
+ const status=el('p');status.setAttribute('role','status');
+ const result=el('div');result.id='orDomainChangeRows';
+ box.append(el('summary','이전 기록과 상위 5개 분야 변화 비교'),
+  el('p','같은 지수와 산정 방법으로 기록한 자료를 선택하세요. 두 시점의 선언값 차이만 비교하며 실제 경보로 사용하지 않습니다.'),label,clear,status,result);
+ root.append(box);
+ let seq=0;
+ clear.onclick=()=>{seq++;file.value='';result.replaceChildren();status.textContent='';};
+ const names={level:'현재 수준',speed:'변화 속도',acceleration:'가속도',duration:'지속기간',cooccurrence:'동시 발생'};
+ const reasons={ticker:'지수 불일치',order:'현재보다 앞선 기준시각 필요',method:'산정 방법 누락 또는 불일치',late:'이전 자료가 현재 기준시각 전에 기록되지 않음',coverage:'16개 분야 근거 부족',source:'지표 출처 또는 단위 불일치',conflict:'같은 관측일·버전의 지표 근거 충돌',regression:'지표의 최신 관측일이 이전보다 오래됨'};
+ const membership={entered:'진입',left:'이탈',retained:'유지',outside:'상위 5개 밖',withheld:'선정 보류'};
+ const change=v=>Math.abs(v)<1e-9?'변화 없음':num(Math.abs(v))+'점 '+(v>0?'상승':'하락');
+ file.onchange=async()=>{
+  const request=++seq;
+  result.replaceChildren();status.textContent='';
+  const f=file.files[0];if(!f)return;
+  const active=()=>request===seq&&box.isConnected&&$('orConsent').checked;
+  try{
+   if(f.size>MAX_RISK_REVIEW_BYTES)throw Error();
+   const raw=await f.text();if(!active())return;
+   const prior=reviewOverviewRisk(JSON.parse(raw),{consent:true,now:new Date().toISOString()});
+   const x=compareDomainDeclarations(prior,current);
+   if(x.reason){status.textContent='비교 보류 · '+reasons[x.reason];return;}
+   status.textContent=x.from+' → '+x.to+' · 이전 기록 '+x.previousRecordedAt+(x.delayed?' · 시차가 있는 기록 포함':' · 두 기록 모두 기준시각 일치');
+   const members=key=>x.rows.filter(d=>d.membership===key).map(d=>d.label).join(', ')||'없음';
+   if(x.tie)result.append(el('p','5위 경계 동점 · 두 시점의 상위 5개 진입·이탈 판정 보류'));
+   else for(const key of ['entered','left','retained'])result.append(el('p',membership[key]+' · '+members(key)));
+   result.append(el('p','현재 연구점수 순서입니다. 동점은 같은 순위이며 세부 항목은 가중치 적용 후 점수 차이입니다.'));
+   for(const d of x.rows){
+    const card=el('details');card.dataset.changeDomain=d.id;
+    card.append(el('summary',d.label+' · '+membership[d.membership]+' · '+d.first+'위 → '+d.last+'위 · '+change(d.delta)),
+     el('p','선언 가중점수 '+num(d.before)+' → '+num(d.after)));
+    for(const c of d.components)card.append(el('p',names[c.key]+' '+c.weight+'% · '+num(c.before)+' → '+num(c.after)+' · '+change(c.delta)));
+    result.append(card);
+   }
+  }catch{if(active()){result.replaceChildren();status.textContent='이전 자료의 형식과 근거를 확인하세요.';}}
+ };
+}
