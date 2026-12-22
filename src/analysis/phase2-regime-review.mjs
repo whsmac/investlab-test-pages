@@ -122,3 +122,31 @@ export function compareRegimeMarketDirection(review,context=null){
  const divergence=priceDirection==='up'&&review.riskDirection==='worsening'?'price-up-risk-worsening':priceDirection==='down'&&review.riskDirection==='improving'?'price-down-risk-improving':null;
  return {...base,status:'paired-local',previousClose:prev.value,currentClose:cur.value,priceReturnPct,priceDirection,divergence};
 }
+
+// Restrict only the trailing run. A missing score is not a reason to discard
+// a supplied regime label, and a missing label does not create a transition.
+export function regimeGapSensitivity(review,maxDays){
+ req(Number.isInteger(maxDays)&&maxDays>0,'관측 간격은 양의 정수 일수로 입력하세요.');
+ const rows=review.records;
+ let first=0,breaks=0,comparable=0,changed=0,excludedChanges=0,missing=0;
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i];
+  const gap=duration(a.asOf,b.asOf)>maxDays;
+  if(gap){first=i;breaks++;}
+  if(!a.candidate||!b.candidate){if(!gap)missing++;continue;}
+  if(gap){if(a.candidate!==b.candidate)excludedChanges++;continue;}
+  comparable++;
+  if(a.candidate!==b.candidate)changed++;
+ }
+ const tail=rows.slice(first);
+ const latest=tail.at(-1),prev=tail.at(-2);
+ const span=start=>start&&latest?duration(instant(start)<instant(tail[0].asOf)?tail[0].asOf:start,latest.asOf):null;
+ return {maxDays,breaks,comparable,changed,excludedChanges,missing,
+  trailingCount:tail.length,latestAgeDays:review.latestAgeDays,
+  stale:latest?review.latestAgeDays>maxDays:null,
+  candidateDays:span(review.observedCandidateStart),
+  directionDays:prev?span(review.observedDirectionStart):null,
+  rate:prev?review.riskChangePerDay:null,
+  rateChange:tail.length>=3?review.rateChange:null,
+  transition:prev?.candidate&&latest.candidate?prev.candidate!==latest.candidate:null};
+}
