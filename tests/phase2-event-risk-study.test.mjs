@@ -40,3 +40,22 @@ test('only the adjacent in-scope checkpoint can supply a comparison',()=>{
  const x=r.snapshots[0].indicators.find(i=>i.id==='I10').checkpointComparison;
  assert.deepEqual([x.previousLabel,x.previousValue,x.currentValue,x.delta],[null,null,0,null]);
 });
+
+import {groupNewRiskObservations} from '../src/analysis/phase2-event-risk-study.mjs';
+test('first non-flat checkpoint waits for both vintages, and does not move after later data',()=>{
+ const records=[row('2020-01-01',3,'2020-01-22'),row('2020-01-15',5),row('2020-01-26',1)];
+ const x=eventRiskStudy({...raw,records},opts).snapshots.map(s=>s.indicators.find(i=>i.id==='I10').firstVisibleChange);
+ assert.ok(x.slice(0,4).every(v=>v===null));
+ assert.deepEqual(x[4],{label:'D-7',observed:'2020-01-15',availableAt:'2020-01-22T12:00:00.000Z',leadHours:228,direction:'increasing'});
+ assert.deepEqual(x[5],x[4]);
+});
+test('equal observation dates do not imply equal publication or equal availability, repeated values stay out',()=>{
+ const bindings=[...raw.bindings,{...raw.bindings[0],seriesId:'I11'}];
+ const records=[row('2020-01-01',5),row('2020-01-01',10,'2020-01-01',{seriesId:'I11'}),row('2020-01-25',6,'2020-01-26',{availableAt:'2020-01-27T12:00:00Z'}),row('2020-01-25',12,'2020-01-27',{seriesId:'I11',availableAt:'2020-01-27T21:00:00+09:00'})];
+ const r=eventRiskStudy({...raw,bindings,records},opts);
+ const x=groupNewRiskObservations(r.snapshots.at(-1).indicators);
+ assert.deepEqual([x.count,x.observed.length,x.published.length,x.available.length],[2,1,0,1]);
+ assert.deepEqual(x.available[0].ids,['I10','I11']);
+ assert.equal(groupNewRiskObservations(r.snapshots.at(-2).indicators).count,0);
+ assert.equal(groupNewRiskObservations(r.snapshots.at(-1).indicators.filter(i=>i.id==='I10')).available.length,0);
+});

@@ -31,6 +31,7 @@ export function eventRiskStudy(raw,{consent=false,eventDate,asOf}={}){
  const p=readEventRiskPacket(raw,{consent});
  const scope=eventRiskCheckpointScope(eventDate);
  const t=buildRiskTimeline(p.records,{bindings:p.bindings,checkpoints:scope.filter(c=>c.inScope).map(({label,asOf})=>({label,asOf}))});
+ const firstChange=new Map();
  // Compare only adjacent eligible checkpoints; the first checkpoint is not a new release.
  for(const [index,s] of t.snapshots.entries()){
   const previous=t.snapshots[index-1],prior=new Map(previous?.indicators.map(i=>[i.id,i])??[]);
@@ -44,6 +45,15 @@ export function eventRiskStudy(raw,{consent=false,eventDate,asOf}={}){
    i.checkpointComparison={previousLabel:previous?.label??null,previousStatus:old?.status??null,
     previousValue:usable(old)?old.latest.value:null,currentValue:usable(i)?i.latest.value:null,
     delta:Number.isFinite(delta)?delta:null};
+   // A revised prior observation can become available later than the latest one.
+   // Freeze the first checkpoint where a non-flat change could be inspected.
+   if(usable(i)&&i.prior&&Number.isFinite(i.change)&&i.change!==0&&!firstChange.has(i.id)){
+    const at=Math.max(parseResearchInstant(i.latest.availableAt),parseResearchInstant(i.prior.availableAt));
+    const cutoff=Date.parse(eventDate+'T00:00:00Z');
+    firstChange.set(i.id,Object.freeze({label:s.label,observed:i.latest.observationDate,
+     availableAt:new Date(at).toISOString(),leadHours:(cutoff-at)/3600000,direction:i.rawDirection}));
+   }
+   i.firstVisibleChange=firstChange.get(i.id)??null;
    if(i.checkpointUpdate==='new-observation'){
     const k=i.latest.observationDate;if(!cohort.has(k))cohort.set(k,[]);cohort.get(k).push(i.id);
    }
@@ -61,4 +71,21 @@ export function eventRiskStudy(raw,{consent=false,eventDate,asOf}={}){
   return {scope:'in-scope',updates,available:a.availableForReview,stale:a.stale,unavailable:a.unavailable,increasing:members.filter(i=>i.rawDirection==='increasing').length,decreasing:members.filter(i=>i.rawDirection==='decreasing').length,unchanged:members.filter(i=>i.rawDirection==='unchanged').length,unknown:members.filter(i=>i.rawDirection===null).length,riskScore:null};
  })}));
  return {...t,eventDate,checkpointScope:scope,domains,independentlyVerified:false,actualRiskScore:null};
+}
+
+// Use only new observed dates among the displayed indicators. Equal timestamps
+// describe user-supplied records and do not establish independent signals.
+export function groupNewRiskObservations(members){
+ const fresh=members.filter(i=>i.checkpointUpdate==='new-observation');
+ function group(key){
+  const buckets=new Map();
+  for(const i of fresh){
+   const k=key(i.latest);
+   if(!buckets.has(k))buckets.set(k,[]);
+   buckets.get(k).push(i.id);
+  }
+  return [...buckets].filter(([,ids])=>ids.length>1).map(([at,ids])=>({at,ids:ids.sort()})).sort((a,b)=>a.at.localeCompare(b.at));
+ }
+ const utc=s=>new Date(parseResearchInstant(s)).toISOString();
+ return {count:fresh.length,observed:group(x=>x.observationDate),published:group(x=>utc(x.publishedAt)),available:group(x=>utc(x.availableAt))};
 }
