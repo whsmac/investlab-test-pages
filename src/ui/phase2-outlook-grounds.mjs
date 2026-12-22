@@ -22,6 +22,17 @@ export function outlookGrounds({baseDate,ticker,months},source){
  return result;
 }
 
+// Keep cumulative index assumptions distinct from realised or issued forecasts.
+export function horizonGroundsSummary(scenario,notes,source){
+ const {assessment,long}=outlookGrounds(scenario,source);
+ const rows=scenario.rows.map(x=>x.indexReturnPct);
+ const backed=assessment?.evidence.filter(g=>g.record).map(g=>g.label)??[];
+ const gap=Number.isFinite(rows[0])&&Number.isFinite(rows[2])?rows[0]-rows[2]:null;
+ return {months:scenario.months,target:scenario.targetDate,long,rows,gap,notes:notes.map(x=>x.trim()),
+  score:assessment?.score??null,at:assessment?.at??null,method:assessment?.method??null,
+  conflict:assessment?.conflict??false,backed,modelEligible:false};
+}
+
 export function mountOutlookGrounds(){
  const get=id=>document.getElementById(id);
  function add(root,tag,text=''){
@@ -56,7 +67,44 @@ export function mountOutlookGrounds(){
    add(context,'p',label+' · '+(record?[directions[record.direction],record.source,record.availableAt,record.note].join(' · '):'미확인'));
   }
  }
- refresh=refreshContext;
+ const matrix=add(detail,'div');matrix.id='lsGroundsMatrix';
+ const saved=new Map();
+ function drawMatrix(){
+  matrix.replaceChildren();
+  if(!saved.size)return;
+  add(matrix,'h4',get('lsTicker').value+' · '+get('lsDate').value+' 기준 기간별 판단 비교');
+  add(matrix,'p','이 화면에서 계산한 누적 등락률 가정입니다. 위험점수는 기준일의 입력 판단이며 목표일 위험 예측이 아닙니다. 낙관과 비관의 차이는 %p로 표시합니다.');
+  for(const long of [false,true]){
+   const terms=LONG_HORIZONS.filter(m=>(m>=24)===long);
+   if(!terms.some(m=>saved.has(m)))continue;
+   add(matrix,'h5',long?'장기 산업구조와 투자환경':'중기 위험과 판단');
+   const wrap=add(matrix,'div');wrap.className='wave-scroll';
+   const table=add(wrap,'table'),head=add(add(table,'thead'),'tr');
+   for(const v of ['기간','목표일','낙관 %','기준 %','비관 %','차이 %p','기준일 위험점수','연결 근거',...(long?['산업구조','장기 환경']:['위험 근거','핵심 판단']),'재검토 조건'])add(head,'th',v);
+   const body=add(table,'tbody');
+   for(const m of terms){
+    const r=saved.get(m);
+    if(!r)continue;
+    const tr=add(body,'tr');tr.dataset.months=String(m);
+    const score=r.score===null?'미확인':r.score+(r.conflict?' · 상충':'');
+    const numeric=x=>x===null?'미입력':x.toLocaleString('ko-KR',{maximumFractionDigits:3});
+    for(const v of [m+'개월',r.target,...r.rows.map(numeric),numeric(r.gap),score,
+      r.at?[r.at,r.method,r.backed.join(' · ')||'세부 근거 없음'].join(' · '):'미연결',...r.notes.map(v=>v||'미입력')])add(tr,'td',v);
+   }
+  }
+ }
+ function invalidateTerm(){
+  report.replaceChildren();
+  if(saved.delete(Number(get('lsHorizon').value)))drawMatrix();
+ }
+ function clearMatrix(){saved.clear();matrix.replaceChildren();}
+ for(const n of notes)n.field.addEventListener('input',invalidateTerm);
+ for(const key of ['optimistic','base','pessimistic']){
+  for(const event of ['input','change'])get('ls-'+key+'-index').addEventListener(event,invalidateTerm);
+ }
+ for(const id of ['lsDate','lsTicker','lsLevel'])for(const event of ['input','change'])get(id).addEventListener(event,clearMatrix);
+ get('lsClear').addEventListener('click',clearMatrix);
+ refresh=()=>{clearMatrix();refreshContext();};
  function reset(){
   for(const n of notes)n.field.value='';
   refreshContext();
@@ -69,6 +117,8 @@ export function mountOutlookGrounds(){
  return {
   clear:()=>report.replaceChildren(),
   show:r=>{
+   saved.set(r.months,horizonGroundsSummary(r,notes.map(n=>n.field.value),selected));
+   drawMatrix();
    report.replaceChildren();
    add(report,'h4',r.ticker+' · '+r.months+'개월 · '+r.targetDate+' 목표일 가정');
    for(const n of notes)add(report,'p',n.caption.textContent+' · '+(n.field.value.trim()||'미입력'));
