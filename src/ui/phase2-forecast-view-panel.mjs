@@ -1180,6 +1180,7 @@ function renderRevisionWindows(root,r){
  const count=r.revisionWindows.filter(w=>w.status==='compared').length;
  line(panel,'summary','최초와 최신의 오차 변화 · '+count+'/'+r.n+'기간');
  line(panel,'p','최신 공통 기간 중 모든 모델이 수정되고 최초 발행시각과 자료 기준도 모델 간 일치한 기간입니다. 수정 시점에는 정보가 늘 수 있어 오차 감소만으로 모델 개선을 판정하지 않습니다.');
+ if(r.growthBenchmark)line(panel,'p','동시 미달은 두 기준보다 절대오차가 모두 큰 경우입니다. 한 기준과 동률이 되어도 동시 미달은 해소됩니다.');
  const reason={unrevised:'일부 또는 전체 미수정',unavailable:'최초 기준값 또는 기록 순서 확인 필요',cutoff:'최초 시각 조건 불일치',late:'최초 기록 지연',invalid:'오차 확인 필요'};
  const timing={'at-issue':'발행시각 일치','same-day':'당일 지연 포함',simulation:'과거 모의'};
  for(const w of r.revisionWindows){
@@ -1190,8 +1191,13 @@ function renderRevisionWindows(root,r){
   for(const m of w.models){
    line(box,'h5',model(m.modelId)+' · '+(m.settingChanged?'설정 변경':'설정 동일')+' · '+(m.inputChanged?'입력 해시 변경':'입력 해시 동일'));
    line(box,'p','절대오차 '+fmt(m.initial)+' → '+fmt(m.final)+'%p · '+(m.gain===0?'동일':fmt(Math.abs(m.gain))+'%p '+(m.gain>0?'감소':'증가')));
+   if(m.transition){
+    const labels={resolved:'해소',persistent:'지속',new:'신규 발생',neither:'두 시점 모두 해당 없음'};
+    const result=line(box,'p','보합·가상 상승 동시 미달 · '+labels[m.transition]);
+    result.dataset.jointTransition=m.transition;
+   }
    for(const [name,value] of Object.entries(w.benchmarks)){
-    const rank=error=>error===value?'동률':error<value?'우세':'열세';
+    const rank=error=>Math.abs(error-value)<=1e-9?'동률':error<value?'우세':'열세';
     line(box,'p',(name==='flat'?'보합':'가상 상승')+' 오차 '+fmt(value)+'%p 대비 '+rank(m.initial)+' → '+rank(m.final));
    }
   }

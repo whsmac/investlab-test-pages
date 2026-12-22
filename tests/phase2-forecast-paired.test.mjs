@@ -261,3 +261,21 @@ test('no overlap pooling across timing or silently shrinking to eligible models'
  p.forecasts[0].modelVersion='mixed';
  assert.deepEqual(overlap(p),[]);
 });
+
+test('a tie is not a joint miss, new and persistent misses stay separate',()=>{
+ const p=revisedPair();
+ const states=()=>latestPair(p,{annualGrowthPct:10}).revisionWindows[0].models.map(x=>x.transition);
+ assert.deepEqual(states(),['neither','new']);
+ p.forecasts[0].points[0].value=111;
+ p.forecasts[1].points[0].value=98;
+ assert.deepEqual(states(),['resolved','persistent']);
+ p.forecasts[4].points[0].value=110;
+ assert.deepEqual(states(),['resolved','persistent']);
+});
+test('transition requires two benchmarks and eligible vintages, including explicit zero growth',()=>{
+ const p=revisedPair();
+ assert.equal(latestPair(p).revisionWindows[0].models[0].transition,null);
+ const [w,held]=latestPair(p,{annualGrowthPct:0}).revisionWindows;
+ assert.equal(w.models[1].transition,'new');
+ assert.equal(held.models,undefined);
+});
