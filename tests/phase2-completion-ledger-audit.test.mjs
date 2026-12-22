@@ -187,3 +187,14 @@ test('peak and warning evidence retains 231 and 232 without extending to unconfi
   assert.match(evidence[0].ci.test,/^Exact candidate [a-f0-9]{40} · 단위/);
  }
 });
+test('existing outlook catalog and submission evidence covers only 237..239, never unconfirmed 240',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const jobs=[158027655474,158028876598,158030292325];
+ for(let id=237;id<=239;id++){
+  const record=index.get('23-'+id);
+  assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)).sort(),
+   id===237?[jobs[0],jobs[2]]:[jobs[id===239?1:0]]);
+  assert.equal(record.actualAcceptanceInferred,false);
+ }
+ assert.ok(!ledger.verifiedSubcriteria.some(x=>jobs.includes(x.ci?.jobId)&&x.ids.includes('23-240')));
+});

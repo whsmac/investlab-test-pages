@@ -20238,6 +20238,118 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2175-warning-cost-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "23-237",
+        "23-238"
+      ],
+      "stage": "D5/D4",
+      "scope": "# 2177차 · 23-237·238 기존 2027 전망 등록 재사용과 복합 위험 중복 구분 · 기준 279383a. 기존 제공 링크와 SRC-23-004 원문 URL·등록일·재게재 후보 3개를 대조했다. 기존 위험 경로 JSON만으로 저장된 출처 등록을 다시 연결한다. 8개 독립 연구 분류의 지표 연결 30건 중 고유 지표 21개, 복수 경로 공통 지표 8개다. 실제 근거는 식별자별 한 번만 집계하고 공유 경로별 선행·전이·완화·반대 조건을 구분한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-external-scenario-catalog.mjs",
+          "blob": "d59455fddea9d576bf31de22d051cdf757e6d596"
+        },
+        {
+          "path": "src/analysis/phase2-external-risk-link.mjs",
+          "blob": "bb3025fb7c92e8752aeca0fbbc4895de1fd2491e"
+        },
+        {
+          "path": "src/ui/phase2-external-catalog-panel.mjs",
+          "blob": "d0215e48ec3051b0dcb12c3ac3c83e0d2cc6e90e"
+        },
+        {
+          "path": "tests/phase2-external-scenario-catalog.test.mjs",
+          "blob": "bbf11c1042a5045a07e37a67d186ae275896a193"
+        },
+        {
+          "path": "tests/phase2-external-risk-link.test.mjs",
+          "blob": "b9750a4e826fbc8f21b7d641f3f999d395b9772a"
+        },
+        {
+          "path": "tests/phase2-external-history-risk.browser.test.mjs",
+          "blob": "a37e9f07678806a80219ca8512dd44f804224e20"
+        }
+      ],
+      "ci": {
+        "runId": 51167254785,
+        "jobId": 158027655474,
+        "test": "Exact candidate 5f71735d16350268efbed004aef0ec7ec6b7eaab · 단위 14건과 Chromium 2건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2177-existing-outlook-reuse-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-239"
+      ],
+      "stage": "D6",
+      "scope": "# 2178차 · 23-239 기존 등록·제출 우선 검토와 이용 범위 구분 · 기준 e64a597. 등록 이력과 실제 제출 이력을 구별하고 동일 버전 재요청을 억제한다. 반려·검토 대기·확인 이력과 현재 유효한 이용 범위를 구분하고, 허용 기한이 끝나면 기존 확인 기록을 유지하면서 만료된 범위만 다시 표시한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-external-acquisition.mjs",
+          "blob": "2291cae59da3338e6619aec163bd49a2f963ade5"
+        },
+        {
+          "path": "src/ui/phase2-external-catalog-panel.mjs",
+          "blob": "4f6ff4768a9fb027d3148ba6b97982bcc161f815"
+        },
+        {
+          "path": "tests/phase2-external-acquisition.test.mjs",
+          "blob": "af8d7c01631d93f4220e789f1ac05fb6184fa3a7"
+        },
+        {
+          "path": "tests/phase2-external-history-risk.browser.test.mjs",
+          "blob": "cd223316b5a7276c468e9f2dff47a77b102c0d0f"
+        }
+      ],
+      "ci": {
+        "runId": 51167608936,
+        "jobId": 158028876598,
+        "test": "Exact candidate 654c95199479b55b0ff267e2a0f7622d3fa2b5f7 · 단위 24건과 Chromium 2건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2178-existing-submissions-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-237"
+      ],
+      "stage": "D5",
+      "scope": "# 2179차 · 23-237 기존 출처 식별과 링크 중복 제외 · 기준 1f20cce. SRC-23-004와 원문 경로, 출처, 게시일 및 등록일을 함께 대조한다. 같은 매체의 다른 기사로 바꾸거나 등록일을 앞당긴 입력을 거절한다. UTM 등 추적 매개변수와 끝 슬래시만 다른 링크를 별도 근거로 세지 않는다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-external-scenario-catalog.mjs",
+          "blob": "a7439473ac548c44fd5fec8f9d1abe7c31c58939"
+        },
+        {
+          "path": "tests/phase2-external-scenario-catalog.test.mjs",
+          "blob": "1539c247e21e6ec09d90109631d910ffe2458c27"
+        }
+      ],
+      "ci": {
+        "runId": 51168014957,
+        "jobId": 158030292325,
+        "test": "Exact candidate a630b334357f415a5153944ce848a5a76b263eea · 단위 8건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2179-outlook-identity-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
