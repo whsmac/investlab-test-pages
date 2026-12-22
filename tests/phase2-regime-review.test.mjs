@@ -456,3 +456,30 @@ test('unchanged releases and expired releases never supply opposing pairs',()=>{
  assert.equal(a.conflicting,false);assert.deepEqual(a.conflicts.pairs,[]);
  assert.equal(a.conflicts.releases.length,2);
 });
+
+test('joint release order follows availability instead of publication and keeps the original assessment clock',()=>{
+ const middle=both(5,'other',2);middle.evidence[1].availableAt=date(3);
+ const last=both(10,'other',8,'worsening','slowing');
+ last.evidence[0].publishedAt=date(7);last.evidence[0].availableAt=date(8);
+ const x=joint(view([both(1),middle,last]));
+ assert.deepEqual(x.rows.map(r=>[r.order,r.phase,r.separationHours,r.readyToAssessmentHours,r.followupDays]),[
+  ['earnings-first','stable',48,0,5],['institution-first','already-changed',48,0,null]]);
+ assert.equal(x.sequences[0].changed,1);assert.equal(x.sequences[1].alreadyChanged,1);
+ assert.equal(x.sequences[1].comparable,0);
+});
+test('joint release sequence separates unresolved, current changes and pending with exact cutoff',()=>{
+ const entries=[both(1),both(2),both(3,'other',3,'improving',null),both(4),both(5)];
+ const x=joint(view(entries)).sequences[2];
+ assert.deepEqual([x.n,x.unknown,x.pending,x.comparable],[4,3,1,0]);
+ const y=joint(view(entries,{asOf:date(2)})).sequences[2];
+ assert.deepEqual([y.n,y.pending,y.unknown],[1,1,0]);
+});
+test('joint release sequence never fills gaps and distinguishes an availability tie from lag to assessment',()=>{
+ const middle=both(5);
+ for(const e of middle.evidence)e.publishedAt=e.availableAt=date(4);
+ middle.evidence[1].availableAt='2024-01-04T21:00:00+09:00';
+ const h=view([both(1),middle,both(10)]);
+ assert.equal(joint(h,4).sequences[2].n,0);
+ const x=joint(h,5).rows[0];
+ assert.deepEqual([x.order,x.readyToAssessmentHours,x.separationHours],['together',24,0]);
+});

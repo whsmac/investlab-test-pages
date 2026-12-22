@@ -339,7 +339,7 @@ function renderCaseSamples(root,samples){
 }
 
 function renderJointReleases(root,review,limit){
- const {summary:s,groups,rows}=compareJointReleases(review,limit);
+ const {summary:s,groups,rows,sequences}=compareJointReleases(review,limit);
  const box=add(root,'details','');box.dataset.jointReleases='true';
  add(box,'summary','기업 실적과 기관 전망 동시 갱신 · 비교 대상 '+s.paired+'건');
  add(box,'p','직전 판단 이후 새로 가용해진 두 발표를 한 판단으로 셉니다. 입력 출처명이 달라도 독립성을 보장하지 않습니다.');
@@ -348,8 +348,19 @@ function renderJointReleases(root,review,limit){
  if(!rows.length)return;
  const relation={same:'방향 일치',different:'방향 다름',mixed:'혼재 포함'};
  for(const g of groups)add(box,'p',relation[g.relation]+' · 다음 후보 변경 '+g.changed+'건 / 비교 가능 '+g.comparable+'건 · 후보 누락 '+g.unknown+'건 · 후속 대기 '+g.pending+'건');
+ const order={'earnings-first':'실적 먼저','institution-first':'기관 전망 먼저',together:'같은 시각'};
+ const phase={stable:'후보 유지','already-changed':'이미 변경',unknown:'직전 또는 현재 후보 미확인'};
+ add(box,'p','두 발표가 모두 가용해진 뒤에도 직전 국면 후보가 유지된 사례만 다음 판단과 비교합니다. 가용 순서는 실제 전환 원인을 뜻하지 않습니다.');
+ for(const x of sequences.filter(g=>g.n)){
+  const text=order[x.order]+' · 후보 유지 후 변경 '+x.changed+' / 비교 '+x.comparable+'건 · 이미 변경 '+x.alreadyChanged+'건 · 미확인 '+x.unknown+'건 · 유지 후 대기 '+x.pending+'건';
+  add(box,'p',text).dataset.jointOrder=x.order;
+ }
  const detail=add(box,'details','');add(detail,'summary','판단별 입력 근거와 후속 상태');
- for(const x of rows)add(detail,'p',x.asOf+' · 두 발표 가용 '+x.ready+' · 실적 '+labels[x.earnings]+' · 기관 '+labels[x.institution]+' · '+(x.followup??'')+' '+({changed:'후보 변경',same:'유지',unknown:'후보 누락',pending:'후속 대기'})[x.outcome]);
+ for(const x of rows){
+  add(detail,'p',x.asOf+' · 두 발표 가용 '+x.ready+' · 실적 '+labels[x.earnings]+' · 기관 '+labels[x.institution]+' · '+(x.followup??'')+' '+({changed:'후보 변경',same:'유지',unknown:'후보 누락',pending:'후속 대기'})[x.outcome]);
+  add(detail,'p',order[x.order]+' · 가용 간격 '+fmt(x.separationHours)+'시간 · 양쪽 가용 후 판단까지 '+fmt(x.readyToAssessmentHours)+'시간 · '+phase[x.phase]);
+  add(detail,'p',[x.prior,x.current,x.next].map(k=>REGIME_LABELS[k]??'미확인').join(' → ')+(x.followupDays===null?' · 후속 대기':' · 다음 판단까지 '+fmt(x.followupDays)+'일'));
+ }
 }
 
 function mountAgeCheck(root,h){
