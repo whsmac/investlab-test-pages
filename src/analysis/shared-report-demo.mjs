@@ -118,3 +118,24 @@ export function searchSharedReports(archive,{kind='',from='',to='',query=''}={})
  const q=query.trim().toLowerCase();
  return archive.filter(r=>(!kind||r.kind===kind)&&(!from||r.end>=from)&&(!to||r.start<=to)&&(!q||[r.label,r.agenda,...r.records.map(x=>x.title+' '+x.body)].join(' ').toLowerCase().includes(q))).sort((a,b)=>instant(b.asOf)-instant(a.asOf)||b.version-a.version);
 }
+
+// Build a screen-only index from the same verified snapshot. No separate storage or ranking.
+export function readDailyHeadlines(raw,{consent=false}={}){
+ const report=readSharedReport(raw,{consent});
+ req(report.kind==='daily','일간 보고서 필요');
+ const by=new Map(report.records.map(x=>[x.id,x]));
+ const items=report.selectedIds.map((id,index)=>{
+  const row=by.get(id),day=kstAlertDay(row.created_at);
+  const type=day<report.end?'earlier':row.parent_ids.length?'followup':'original';
+  return {id,index,type,day,published:row.published_date,title:row.title||row.body.slice(0,70)};
+ });
+ const groups=new Map();
+ for(const ref of report.references){
+  const key=JSON.stringify([ref.ticker,ref.horizon,ref.model]);
+  const prev=groups.get(key);
+  if(!prev||prev.asOf<ref.asOf)groups.set(key,{...ref,conflict:false});
+  else if(prev.asOf===ref.asOf&&(prev.historicalMedianPct!==ref.historicalMedianPct||prev.matchCount!==ref.matchCount))prev.conflict=true;
+ }
+ const latest=[...groups.values()].map(x=>x.conflict?{...x,historicalMedianPct:null,matchCount:null}:x);
+ return {report,items,latest};
+}

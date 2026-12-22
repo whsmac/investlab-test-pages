@@ -101,6 +101,11 @@ const dailyInput=p.locator('#dailyReportFile'),dailyResult=p.locator('#dailyRepo
 assert.equal(await dailyInput.isDisabled(),true);await p.locator('#dailyReportConsent').check();
 async function loadDaily(buffer,name='daily.json'){await dailyInput.setInputFiles({name,mimeType:'application/json',buffer});}
 await loadDaily(raw);await p.waitForFunction(()=>document.querySelector('#dailyReportStatus').textContent.includes('선택한 일간'));
+const dailyLinks=dailyResult.locator('[data-daily-index] a');
+assert.equal(await dailyLinks.count(),JSON.parse(raw.toString()).selectedIds.length);
+await dailyLinks.first().click();
+assert.equal(await dailyResult.locator('[data-report-selected-id][open]').count(),1);
+assert.equal(await dailyResult.locator('[data-report-selected-id] > summary:focus').count(),1);
 assert.match(await dailyResult.innerText(),/v2/);assert.match(await p.locator('#dailyReportStatus').innerText(),/실제 최신 헤드라인 아님/);
 assert.equal(await p.locator('#marketRiskState').innerText(),'판단 보류');
 assert.equal(await p.locator('#dailyHeadlines button').count(),1);assert.equal(await p.locator('#dailyReportClear').count(),1);

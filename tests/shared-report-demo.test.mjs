@@ -82,3 +82,24 @@ test('443-444 older original alone round trips without expanded discussion and k
 });
 
 test('456-457 weekly and monthly draft retains explicit order, selected evidence, manual agenda and cutoff without auto publication',()=>{for(const kind of ['weekly','monthly']){const q=assembleSharedReport({...opts,kind,includeDiscussion:true,agenda:'합성 토의 안건',selectedIds:[id(2),id(1)],stances:{[id(2)]:'counter',[id(1)]:'support'}},{consent:true});assert.deepEqual(q.selectedIds,[id(2),id(1)]);assert.deepEqual(q.records.map(x=>x.id),[id(1),id(2)]);assert.equal(q.records[1].body,'반론');assert.equal(q.agenda,'합성 토의 안건');assert.equal(q.rootCount,1);assert.equal(q.synthetic,true);assert.equal(q.actualDelivery,false);assert.equal(q.modelEligible,false);assert.deepEqual(readSharedReport(q,{consent:true}),q);const empty=assembleSharedReport({...opts,kind,selectedIds:[],stances:{},agenda:''},{consent:true});assert.equal(empty.records.length,0);assert.equal(empty.rootCount,0);assert.equal(empty.agenda,'');assert.equal(empty.latestMarketReview,'insufficient');assert.equal(empty.actualDelivery,false);}});
+import {readDailyHeadlines} from '../src/analysis/shared-report-demo.mjs';
+test('25-47 daily registration uses KST, separating discussion and an older selected original',()=>{
+ const r=assembleSharedReport(opts,{consent:true});
+ const view=readDailyHeadlines(r,{consent:true});
+ assert.deepEqual(view.items.map(x=>[x.id,x.type,x.day,x.published]),[[id(2),'followup','2026-12-14',null],[id(1),'earlier','2026-12-01',null]]);
+ assert.throws(()=>readDailyHeadlines(r));
+ assert.throws(()=>readDailyHeadlines({...r,actualDelivery:true},{consent:true}));
+ assert.throws(()=>readDailyHeadlines(assembleSharedReport({...opts,kind:'weekly'},{consent:true}),{consent:true}));
+});
+test('26-2 latest dated references are scoped by index, horizon and model, never averaged on conflict',()=>{
+ const ref={format:'INVESTLAB_RESEARCH_SCENARIO_REFERENCE_V1',ticker:'NDX',model:'A',horizon:20,asOf:'2024-01-10',historicalMedianPct:3,matchCount:20,sample:true};
+ const later={...ref,asOf:'2024-01-11',historicalMedianPct:5};
+ const references=[ref,{...ref,ticker:'SPX'},{...ref,horizon:63},{...ref,model:'B'},later,later];
+ const read=refs=>readDailyHeadlines(assembleSharedReport({...opts,references:refs},{consent:true}),{consent:true}).latest;
+ assert.equal(read(references).length,4);
+ assert.equal(read(references)[0].historicalMedianPct,5);
+ for(const list of [references,[...references].reverse()]){
+  const x=read([...list,{...later,matchCount:22}]).find(x=>x.ticker==='NDX'&&x.horizon===20&&x.model==='A');
+  assert.equal(x.conflict,true);assert.equal(x.historicalMedianPct,null);assert.equal(x.matchCount,null);
+ }
+});
