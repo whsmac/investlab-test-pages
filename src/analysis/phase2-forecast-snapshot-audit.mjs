@@ -46,7 +46,8 @@ export function compareForecastSnapshots(prior,current,{consent=false,asOf}={}){
  const forecast=compare(rows(a),rows(b),forecastKey,x=>({seriesId:x.seriesId,version:x.version,mode:x.mode,ticker:x.ticker}));
  const observation=compare(a.observations,b.observations,observationKey,x=>({ticker:x.ticker,date:x.date}));
  const first=forecast.audit.filter(x=>x.version===1&&x.status!=='added'),modes=['declared-issued','historical-simulation'].map(mode=>({mode,unchanged:forecast.audit.filter(x=>x.mode===mode&&x.status==='unchanged').length,changed:forecast.audit.filter(x=>x.mode===mode&&x.status==='changed').length,missing:forecast.audit.filter(x=>x.mode===mode&&x.status==='missing').length,added:forecast.audit.filter(x=>x.mode===mode&&x.status==='added').length}));
- return {pathEdits:pathEdits(a,b,forecast.audit),impact:observationImpact(a,b,forecast,observation,asOf),forecast,observation,modes,lineage:compareSeries(a,b,forecast.audit),priorFirstCount:first.length,retainedFirstCount:first.filter(x=>x.status==='unchanged').length,priorForecastContentRetained:forecast.priorCount>0&&forecast.counts.changed===0&&forecast.counts.missing===0,
+ const lineage=compareSeries(a,b,forecast.audit);
+ return {pathEdits:pathEdits(a,b,forecast.audit),impact:observationImpact(a,b,forecast,observation,asOf),forecast,observation,modes,lineage,modelChanges:modelChanges(b,lineage),priorFirstCount:first.length,retainedFirstCount:first.filter(x=>x.status==='unchanged').length,priorForecastContentRetained:forecast.priorCount>0&&forecast.counts.changed===0&&forecast.counts.missing===0,
  priorObservationContentRetained:observation.priorCount>0&&observation.counts.changed===0&&observation.counts.missing===0,independentlyVerified:false,immutableArchive:false,chronologyVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
 }
 
@@ -127,5 +128,24 @@ function revisionPath(prev,next){
  return {elapsed:prev.points.length-future.size,priorOnly:future.size-common.length,
   currentOnly:next.points.length-common.length,common,up,down,flat:common.length-up-down,
   targetDelta:common.at(-1).delta};
+}
+
+
+function modelChanges(data,lineage){
+ const retained=new Map(lineage.series.filter(s=>s.status==='same'||s.status==='extended').map(s=>[s.seriesId,s.priorVersions]));
+ const changes=[];
+ for(const group of data.series){
+  const {seriesId,ticker,modelId,mode}=group[0];
+  if(!retained.has(seriesId))continue;
+  for(let i=1;i<group.length;i++){
+   const a=group[i-1],b=group[i];
+   const label=a.modelVersion!==b.modelVersion,settings=a.parametersHash!==b.parametersHash;
+   if(!label&&!settings)continue;
+   changes.push({seriesId,ticker,modelId,mode,version:b.version,appended:b.version>retained.get(seriesId),
+    issuedAt:b.issuedAt,recordedAt:b.recordedAt,from:a.modelVersion,to:b.modelVersion,
+    kind:label?(settings?'both':'label'):'settings',inputChanged:a.inputHash!==b.inputHash});
+  }
+ }
+ return changes.sort((a,b)=>instant(b.issuedAt)-instant(a.issuedAt)||a.seriesId.localeCompare(b.seriesId));
 }
 

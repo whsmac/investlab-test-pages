@@ -41,6 +41,7 @@ export function mountForecastSnapshotAudit(root,{getSource}){
    }
   }
   el(output,'p','관측값 별도: '+count(r.observation));
+  renderModelChanges(output,r.modelChanges,mode);
   renderPathEdits(output,r.pathEdits);
   renderImpact(output,r.impact);
   for(const [key,label] of [['forecast','예측 버전 차이'],['observation','관측 자료 차이']]){const d=el(output,'details');el(d,'summary',label);const changed=r[key].audit.filter(x=>x.status!=='unchanged');for(const x of changed.slice(0,100))el(d,'p',(key==='forecast'?x.seriesId+' v'+x.version+' · '+x.mode:x.ticker+' '+x.date)+' · '+labels[x.status]+(x.changedFields.length?' · 변경 필드 '+x.changedFields.join(', '):''));if(!changed.length)el(d,'p','차이 없음');if(changed.length>100)el(d,'p','처음 100건 표시');}
@@ -107,3 +108,31 @@ function pointList(d,rows,kind){
   more.onclick=append;
   d.ontoggle=()=>{if(d.open&&!cursor)append();};
  }
+
+function renderModelChanges(root,rows,mode){
+ if(!rows.length)return;
+ const d=el(root,'details');d.id='fvModelChanges';d.style.overflowWrap='anywhere';
+ const labels={settings:'버전명 유지·설정 변경',label:'버전명 변경·설정 유지',both:'버전명과 설정 변경'};
+ el(d,'summary','모델 변경 이력 '+rows.length+'건 · 이번에 추가 '+rows.filter(x=>x.appended).length+'건');
+ el(d,'p','기존 버전이 모두 일치하는 계열에서 직전 수정 단계와 비교합니다. 설정은 파일의 식별값으로 대조합니다. 발행 시각은 실제 모델 적용일을 증명하지 않습니다.');
+ const filter=el(d,'select');filter.setAttribute('aria-label','모델 변경 유형');
+ for(const [value,label] of Object.entries({all:'전체 변경',...labels}))el(filter,'option',label).value=value;
+ const list=el(d,'ol'),more=el(d,'button','다음 20건 보기');more.type='button';
+ let chosen=[],cursor=0;
+ function append(){
+  for(const x of chosen.slice(cursor,cursor+20)){
+   const li=el(list,'li',x.ticker+' · '+x.seriesId+' v'+x.version+' · '+mode(x.mode)+(x.appended?' · 이번에 추가':' · 기존 기록'));
+   el(li,'p',x.modelId+' · '+x.from+' → '+x.to+' · '+labels[x.kind]+(x.inputChanged?' · 입력 변경':' · 입력 유지'));
+   el(li,'p','발행 '+x.issuedAt+' · 기록 '+x.recordedAt);
+   cursor++;
+  }
+  more.hidden=cursor>=chosen.length;
+ }
+ function refresh(){
+  list.replaceChildren();cursor=0;
+  chosen=rows.filter(x=>filter.value==='all'||x.kind===filter.value);
+  if(!chosen.length)el(list,'li','해당 변경 없음');
+  append();
+ }
+ filter.onchange=refresh;more.onclick=append;refresh();
+}
