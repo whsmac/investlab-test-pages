@@ -11,6 +11,14 @@ for(const width of [1280,390,320])test('886 summary marks unreported totals and 
  await page.goto('http://offline.test/');await page.locator('#qp-earnings').waitFor({state:'attached'});await page.locator('#quarterlyPlan>details').first().locator('summary').first().click();await page.locator('#qpConsent').check();await page.locator('#qpFile').setInputFiles(file(plan));await page.waitForFunction(()=>!document.querySelector('#qpReviewFile').disabled);
  await page.locator('#qpReviewFile').setInputFiles(file(review));await page.waitForFunction(()=>document.querySelector('#qpReviewOutput').textContent.includes('기간 전체 선언 결과'));let text=await page.locator('#qpReviewOutput').innerText();assert.match(text,/미확인 1단계/);assert.match(text,/전체 지출 미확인/);assert.match(text,/입력된 지출 합계 150원/);
  await page.locator('#qpReviewFile').setInputFiles(file({...review,executions:[review.executions[0],{quantity:0,spentKrw:0}]}));await page.waitForFunction(()=>document.querySelector('#qpReviewOutput').textContent.includes('전체 지출 150원'));text=await page.locator('#qpReviewOutput').innerText();assert.match(text,/미확인 0단계/);assert.match(text,/850원/);
+ const breakdown=page.locator('#qpReviewOutput details').filter({hasText:'종목·예정일별 지출 비교'}).last();
+ await breakdown.locator('summary').first().click();
+ assert.match(await breakdown.innerText(),/DEMO · 배정 700원 · 입력 지출 150원 · 550원 미사용/);
+ assert.match(await breakdown.innerText(),/2024-02-10 · 배정 400원 · 입력 지출 0원 · 400원 미사용/);
+ await page.locator('#qpReviewFile').setInputFiles(file({...review,executions:[{quantity:2,spentKrw:701},null]}));
+ await page.getByText('종목·예정일별 지출 비교 · 배정 초과 1종목 · 일부 미입력',{exact:true}).click();
+ assert.match(await breakdown.innerText(),/최소 1원 초과/);
+ assert.match(await breakdown.innerText(),/차이 미확인/);
  const el=id=>page.locator('#'+id);
  await page.locator('#qpManual>summary').click();
  await el('qpActualReturn').fill('0');

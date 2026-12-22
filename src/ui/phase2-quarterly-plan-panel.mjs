@@ -91,7 +91,21 @@ function mountManualReview(root,v){
 }
 function showReview(p,n,original=null){
  const root=$('qpReviewOutput');
- const r=reviewQuarterPlan(current,p,{consent:true,asOf:new Date().toISOString()});add(root,'p','기간 종료 후 선언 실적 · 실제 계좌 미검증 · 수익률 '+fmt(r.review.returnPct)+'% · 최대낙폭 '+fmt(r.review.maxDrawdownPct)+'%');add(root,'p','목표 '+(r.goalMet===null?'미확인':r.goalMet?'충족':'미충족')+' · 허용낙폭 '+(r.lossLimitExceeded===null?'미확인':r.lossLimitExceeded?'초과':'이내'));for(const k of CONDITION_IDS)add(root,'p',labels[k]+': '+labels[r.review.conditions[k].status]+' · '+(r.review.conditions[k].evidence??'근거 미입력'));for(const s of r.steps)add(root,'p',s.instrument+' · 수량차 '+fmt(s.quantityDifference)+' · 예산차 '+fmt(s.budgetDifferenceKrw)+'원');const x=r.executionSummary;const summary=add(root,'section');add(summary,'h3','기간 전체 선언 결과');add(summary,'p','입력 '+x.reportedCount+'/'+x.stepCount+'단계 · 미확인 '+x.unknownCount+'단계 · 입력된 지출 합계 '+fmt(x.spentKnownKrw)+'원');add(summary,'p','전체 지출 '+fmt(x.totalSpentKrw)+'원 · 계획 배정 예산 대비 차이 '+fmt(x.planBudgetDifferenceKrw)+'원 · 전체 기간 예산 잔액(가정) '+fmt(x.remainingPeriodBudgetKrw)+'원'+(x.knownAlreadyExceedsPeriodBudget?' · 입력된 지출만으로 기간 예산 초과':''));for(const t of x.targets)add(summary,'p',t.instrument+' · 목표 '+fmt(t.plannedQuantity)+' · 입력 수량 합계 '+fmt(t.knownQuantity)+' · 전체 수량 '+fmt(t.totalQuantity)+' · 목표 대비 '+fmt(t.quantityDifference)+' · 미확인 '+t.unknownCount+'단계');add(summary,'p','미입력은 0으로 간주하지 않습니다. 선언 결과이며 실제 계좌 잔액·거래 실적이 아닙니다.');mountQuarterOutcome(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPeriodEvidence(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPlanComparison(root,current,labels,()=>$('qpConsent').checked&&n===epoch,r.review);
+ const r=reviewQuarterPlan(current,p,{consent:true,asOf:new Date().toISOString()});add(root,'p','기간 종료 후 선언 실적 · 실제 계좌 미검증 · 수익률 '+fmt(r.review.returnPct)+'% · 최대낙폭 '+fmt(r.review.maxDrawdownPct)+'%');add(root,'p','목표 '+(r.goalMet===null?'미확인':r.goalMet?'충족':'미충족')+' · 허용낙폭 '+(r.lossLimitExceeded===null?'미확인':r.lossLimitExceeded?'초과':'이내'));for(const k of CONDITION_IDS)add(root,'p',labels[k]+': '+labels[r.review.conditions[k].status]+' · '+(r.review.conditions[k].evidence??'근거 미입력'));for(const s of r.steps)add(root,'p',s.instrument+' · 수량차 '+fmt(s.quantityDifference)+' · 예산차 '+fmt(s.budgetDifferenceKrw)+'원');const x=r.executionSummary;const summary=add(root,'section');add(summary,'h3','기간 전체 선언 결과');add(summary,'p','입력 '+x.reportedCount+'/'+x.stepCount+'단계 · 미확인 '+x.unknownCount+'단계 · 입력된 지출 합계 '+fmt(x.spentKnownKrw)+'원');add(summary,'p','전체 지출 '+fmt(x.totalSpentKrw)+'원 · 계획 배정 예산 대비 차이 '+fmt(x.planBudgetDifferenceKrw)+'원 · 전체 기간 예산 잔액(가정) '+fmt(x.remainingPeriodBudgetKrw)+'원'+(x.knownAlreadyExceedsPeriodBudget?' · 입력된 지출만으로 기간 예산 초과':''));for(const t of x.targets)add(summary,'p',t.instrument+' · 목표 '+fmt(t.plannedQuantity)+' · 입력 수량 합계 '+fmt(t.knownQuantity)+' · 전체 수량 '+fmt(t.totalQuantity)+' · 목표 대비 '+fmt(t.quantityDifference)+' · 미확인 '+t.unknownCount+'단계');if(x.stepCount){
+  const detail=add(summary,'details');
+  const exceeded=x.byInstrument.filter(g=>g.minimumExcessKrw>0).length;
+  add(detail,'summary','종목·예정일별 지출 비교 · 배정 초과 '+exceeded+'종목'+(x.unknownCount?' · 일부 미입력':''));
+  add(detail,'p','같은 지출을 두 기준으로 나누어 봅니다. 날짜는 계획에 적은 매수 예정일입니다.');
+  for(const [title,groups] of [['종목별',x.byInstrument],['매수 예정일별',x.byPlannedDate]]){
+   add(detail,'h5',title);
+   for(const g of groups){
+    const result=g.unknownCount?'미입력 '+g.unknownCount+'단계'+(g.minimumExcessKrw?' · 최소 '+fmt(g.minimumExcessKrw)+'원 초과':' · 차이 미확인'):
+     g.differenceKrw===0?'배정 일치':fmt(Math.abs(g.differenceKrw))+'원 '+(g.differenceKrw>0?'초과':'미사용');
+    add(detail,'p',(g.instrument??g.date)+' · 배정 '+fmt(g.allocatedKrw)+'원 · '+(g.unknownCount?'입력분 합계 ':'입력 지출 ')+fmt(g.knownKrw)+'원 · '+result);
+   }
+  }
+ }
+ add(summary,'p','미입력은 0으로 간주하지 않습니다. 선언 결과이며 실제 계좌 잔액·거래 실적이 아닙니다.');mountQuarterOutcome(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPeriodEvidence(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPlanComparison(root,current,labels,()=>$('qpConsent').checked&&n===epoch,r.review);
  add(root,'p','검토 시각 '+r.review.reviewedAt+' · 입력 기록이며 작성 시각은 인증되지 않았습니다.');
  if(original){
   const changes=[];
