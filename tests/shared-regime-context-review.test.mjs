@@ -32,3 +32,23 @@ test('unknown root field remains rejected',()=>assert.throws(()=>reviewRegimeCon
 
 test('individual producer packets combine without inventing or modifying source metadata',()=>{const p=pattern(),l=longPacket(),raw=[e,c,p.packet,l.packet],out=combineRegimeProducerPackets(raw,{consent:true});assert.deepEqual(out.patternCases,[p]);assert.deepEqual(out.longScenarios,[l]);assert.deepEqual(out.events,[e]);assert.deepEqual(out.cases,[c]);const row=reviewRegimeContext(out,opt).rows[0];assert.equal(row.relatedPatterns.length,1);assert.equal(row.relatedCases.length,1);assert.equal(row.relatedLongScenarios.length,1);assert.equal(row.actualProbability,null);assert.deepEqual(combineRegimeProducerPackets([fixture()],{consent:true}),fixture());});
 test('individual file gates reject mixed bundle, unknown type, no event, duplicate source and absent consent',()=>{for(const packets of [[fixture(),e],[{}],[c],[e,fixture()]])assert.throws(()=>combineRegimeProducerPackets(packets,{consent:true}));assert.throws(()=>combineRegimeProducerPackets([e],{}));assert.throws(()=>reviewRegimeContext(combineRegimeProducerPackets([e,c,c],{consent:true}),opt));});
+test('25-55 linked reference dates do not imply earlier availability of a result',()=>{
+ const p=structuredClone(fixture());
+ p.cases[0].case.targetAvailableAt='2024-01-16T00:00:00Z';
+ const run=()=>reviewRegimeContext(p,opt).rows[0];
+ const x=run(),y=x.relatedCases[0];
+ assert.deepEqual(x.contextTiming,{before:1,during:0,after:0});
+ assert.equal(y.recordPhase,'before');assert.equal(y.outcomePhase,'after');
+ assert.equal(y.availableAtEvent,null);assert.equal(x.trendReversalVerified,false);
+ p.cases[0].case.mode='historical-simulation';
+ assert.equal(run().relatedCases[0].recordPhase,'simulation');
+});
+test('25-55 both date boundaries are inside the observation-to-confirmation window',()=>{
+ for(const [date,phase] of [['2024-01-11','before'],['2024-01-12','during'],['2024-01-15','during'],['2024-01-16','after']]){
+  const p=structuredClone(fixture());p.references[0].reference.asOf=date;
+  const x=reviewRegimeContext(p,opt).rows[0];
+  assert.equal(x.contextTiming[phase],1);
+  assert.equal(Object.values(x.contextTiming).reduce((a,b)=>a+b),1);
+  assert.equal(x.relatedRefs[0].availableAtEvent,null);
+ }
+});
