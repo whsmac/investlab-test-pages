@@ -19,7 +19,7 @@ import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
 import {FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
-import {reviewFailureTiming,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
+import {reviewPeakRetests,reviewFailureTiming,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
 import {reviewCompoundIntersection,groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
@@ -67,6 +67,14 @@ function renderRecoveryCases(area,peak,rows){
  }
  if(!cases.length)return;
  const labels={recovered:'전고점 회복','lower-low':'저점 재이탈',expired:'관측 기한 종료','gap-interrupted':'자료 공백',open:'진행 중'};
+ const retest=reviewPeakRetests(peak,rows),n=retest.counts;
+ const ret=append(panel,'details','');
+ ret.dataset.peakRetest=peak.ticker;
+ append(ret,'summary','조정 후 전고점 재접근 '+retest.cases.length+'건 · 초과 '+n.above+'건 · 동률 '+n.equal+'건 · 저점 재이탈 '+n['lower-low']+'건');
+ append(ret,'p','조정 시작 당시 전고점보다 낮고 '+cfg.nearPeakPct+'% 이내인 첫 종가부터 추적합니다. 탄력 둔화 여부와 무관하며 전고점에 닿으면 추적을 끝냅니다. 동률 이후 돌파는 집계하지 않습니다.');
+ append(ret,'p','기한 종료 '+n.expired+'건 · 진행 중 '+n.open+'건 · 자료 공백 '+n['gap-interrupted']+'건 · 접근 구간을 건너뛴 회복 '+retest.direct+'건 · 재접근과 회복 모두 미관측 '+retest.unreached+'건');
+ const outcomes={...labels,above:'전고점 초과',equal:'전고점 동률'};
+ for(const x of retest.cases.slice().reverse())append(ret,'p','전고점 '+x.peak+' · 조정 '+x.start+' · 재접근 '+x.date+' ('+fmt(x.distancePct)+'%) · '+x.through+' '+outcomes[x.outcome]);
  const review=reviewFailureTiming(peak,rows);
  const leadPanel=append(panel,'details','');
  leadPanel.dataset.failureTiming=peak.ticker;
