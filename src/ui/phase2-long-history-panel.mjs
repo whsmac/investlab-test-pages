@@ -1,3 +1,4 @@
+import {reviewShockReleases} from '../analysis/phase2-shock-releases.mjs';
 import {mountHistoricalEventOverlay,drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {mountExpandedCandidateHistoryOverlay} from './expanded-candidate-history-overlay.mjs';
 import {buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitutions,reviewLongHistoryInstitutionRevisions,reviewLongHistoryInstitutionEvaluations,reviewLongHistoryCases} from '../analysis/phase2-long-history.mjs';
@@ -212,7 +213,8 @@ caseConsent.onchange=clearCaseStudy;caseClear.onclick=clearCaseStudy;
 caseFile.onchange=async()=>{const f=caseFile.files[0],token=++caseGeneration,ctx=history,baseDate=$('lsDate').value;caseOutput.replaceChildren();caseStatus.textContent='자료 검토 중';
  if(!f||!ctx||!caseConsent.checked){clearCaseStudy();return;}
  try{if(f.size>4000000)throw Error();const raw=await f.text();if(token!==caseGeneration||!caseConsent.checked||history!==ctx)return;
- const r=reviewLongHistoryCases(globalThis.INVESTLAB_RESEARCH.strictParse(raw),{ticker:ctx.ticker,baseDate,rows:ctx.rows,consent:true,asOf:new Date().toISOString()});
+ const packet=globalThis.INVESTLAB_RESEARCH.strictParse(raw);
+ const r=reviewLongHistoryCases(packet,{ticker:ctx.ticker,baseDate,rows:ctx.rows,consent:true,asOf:new Date().toISOString()});
  const q=r.summary;caseStatus.textContent='로컬 선택 사례 연구 · '+r.baseDate+' · 실제 출처·거래일 미검증';
  add(caseOutput,'p','하락군 '+q.event+'건 / 대조군 '+q.control+'건 완전 비교 · 자료 부족 '+q.incomplete+'건 · 기간 중첩 '+q.overlapExcluded+'건 · 결과 미확인 '+q.unknownOutcome+'건 (항목 중복 가능)');
  for(const c of r.cases){const line=add(caseOutput,'p',c.id+' · '+c.date+' · '+({event:'하락 기준 충족',control:'대조',unknown:'결과 미확인'})[c.outcome]+' · 방향 일치율 '+(c.agreementPct===null?'미확인':fmt(c.agreementPct)+'%')+' · 미확인 관측점 '+c.unknownChecks+'/'+c.expectedChecks+(c.overlap?' · 기간 중첩':'') );line.dataset.longCaseId=c.id;}
@@ -244,6 +246,39 @@ caseFile.onchange=async()=>{const f=caseFile.files[0],token=++caseGeneration,ctx
   const el=add(timing,'p',c.id+' · '+c.date+' · '+description+(c.overlap?' · 구간 중첩':''));
   el.dataset.shockTiming=c.id;
  }
+ const releases=add(caseOutput,'details');releases.id='lhReleaseTiming';
+ add(releases,'summary','지표별 방향과 발표·가용시각 대조');
+ add(releases,'p','각 점검일의 UTC 자정 직전까지 확인 가능한 자료로 조건을 비교합니다. 최초 일치는 점검일 중 처음이며 실제 신호 발생일이나 장중 순서는 미확인입니다. 변동성 분야는 제외합니다.');
+ const menu=add(releases,'select');menu.setAttribute('aria-label','검토할 금융충격 후보');menu.style.maxWidth='100%';
+ for(const c of r.cases)menu.append(new Option(c.id+' · '+c.date,c.date));
+ const output=add(releases,'div');output.setAttribute('role','status');
+ function drawReleases(){
+  if(!releases.open||!caseConsent.checked||token!==caseGeneration||!releases.isConnected)return;
+  if(output.dataset.date===menu.value)return;
+  output.replaceChildren();delete output.dataset.date;
+  try{
+   const groups=reviewShockReleases(packet,menu.value);
+   const direction={increasing:'증가',decreasing:'감소',unchanged:'보합'};
+   const changes={initial:'첫 비교 가능 기록',new:'새 관측일',revision:'최신값 수정','prior-revision':'직전값 수정',carried:'같은 자료 유지'};
+   const phase={before:'후보일 전','same-day':'후보일 당일',after:'후보일 후'};
+   const reasons={'unbound-source':'출처 미연결','no-eligible-vintage':'당시 가용한 자료 없음','latest-unusable':'최신 자료 충돌 또는 결측','stale-observation':'허용 기간 경과','missing-prior':'비교할 직전값 미확보'};
+   if(!groups.length)add(output,'p','비교 가능한 지표 조건 없음');
+   for(const g of groups){
+    const card=add(output,'article');card.dataset.releaseSeries=g.id;
+    add(card,'h4',g.label+' · '+direction[g.direction]+' 조건');
+    add(card,'p','후보일 전 일치 점검일 '+(g.preEventMatches.join(', ')||'없음')+' · 전체 최초 일치 '+(g.firstMatch??'미관측')+' · 판단 보류 '+g.unknown+'/'+g.points.length+'건');
+    const list=add(card,'details');add(list,'summary','점검일별 근거');
+    for(const p of g.points){
+     const row=add(list,'div');row.dataset.checkpoint=p.label;
+     if(p.state==='unknown'){add(row,'p',p.label+' · 보류 · '+(reasons[p.reason]??'자료 부족'));continue;}
+     add(row,'p',p.label+' · '+direction[p.direction]+' · '+(p.state==='match'?'일치':'불일치')+' · '+changes[p.update]);
+     add(row,'p',p.priorDate+' → '+p.observationDate+' · 두 값 중 나중에 가용한 자료의 관측일 '+p.inputDate+' · 발표 '+p.publishedAt+' · 가용 '+p.availableAt+' ('+phase[p.availabilityPhase]+')');
+    }
+   }
+   output.dataset.date=menu.value;
+  }catch{output.replaceChildren();add(output,'p','시간 또는 지표 조건을 확인할 수 없어 비교를 보류합니다.');}
+ }
+ releases.ontoggle=drawReleases;menu.onchange=drawReleases;
  add(caseOutput,'p','D-90·60·30·14·7·1의 기술적 비교이며 실제 금융위기 발생확률, 인과 또는 전망 조정값이 아닙니다.');
  }catch{if(token===caseGeneration){caseOutput.replaceChildren();caseStatus.textContent='비교 보류: 지수·기준일·파일 형식·이용조건 확인';}}};
 clearModel();clearInstitution();clearCaseStudy();
