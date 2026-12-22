@@ -193,6 +193,21 @@ export function compareRegimeUpdates(review,maxDays=null){
    bucket[outcome]++;
    if(outcome==='changed'||outcome==='same'){
     bucket.comparable++;
+      if(maxDays!==null){
+       // Compare changes after a stable candidate separately from a change
+       // already visible when the publication was recorded.
+       const prior=records[i-1].candidate,start=records[i].candidate,next=records[i+1].candidate;
+       const phase=!prior?'unknown':prior===start?'stable':'already-changed';
+       bucket.paths??=[];
+       let path=bucket.paths.find(p=>p.phase===phase&&p.start===start&&p.next===next);
+       if(!path){
+        path={phase,start,next,count:0,minDays:elapsed,maxDays:elapsed};
+        bucket.paths.push(path);
+       }
+       path.count++;
+       path.minDays=Math.min(path.minDays,elapsed);
+       path.maxDays=Math.max(path.maxDays,elapsed);
+      }
     bucket.minDays=Math.min(bucket.minDays??elapsed,elapsed);
     bucket.maxDays=Math.max(bucket.maxDays??elapsed,elapsed);
    }

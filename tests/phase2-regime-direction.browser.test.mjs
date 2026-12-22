@@ -61,6 +61,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.waitForFunction(()=>document.querySelector('[data-regime-evidence-summary]')?.textContent.includes('판단 근거 2/8'));
  await page.locator('#rgGapReview > summary').click();await limit.fill('10');await page.locator('#rgGapApply').click();
  assert.match(await page.locator('#rgRuns').innerText(),/직전 다른 후보 확인.*속도 비교 0건/s);
+ const routes=page.locator('[data-release-paths=institution]');await routes.locator('summary').click();assert.match(await routes.innerText(),/다음 판단에서 변경 1건 .*비교 가능 1건.*성장 → 둔화 · 1건 · 판단 간격 10일/s);
  const jointBox=page.locator('#rgGapUpdates [data-joint-releases]');await jointBox.locator('summary').first().click();
  assert.match(await jointBox.innerText(),/비교 대상 2건.*방향 일치 · 다음 후보 변경 1건 \/ 비교 가능 1건.*후속 대기 1건/s);
  const gap=[speeds[0],{...speeds[1],riskScore:null,candidate:null},speeds[2]];
