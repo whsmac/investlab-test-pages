@@ -17,7 +17,7 @@ export function compareInstitutionForecasts(forecast,institution,opts){
 }
 function comparePrepared(d,records,reviewRows,opts){
  const {asOf,ticker,mode,baseDate,targetDate,models,scenario,maxAgeDays}=opts;
- const scoped=records.filter(x=>x.ticker===ticker&&x.scenario===scenario);
+ const scoped=records.filter(x=>x.ticker===ticker&&x.scenario===scenario&&instant(x.publishedAt)<=instant(asOf));
  const groups=new Map();
  for(const x of scoped){const k=JSON.stringify([x.groupId,x.institution]);const a=groups.get(k)??[];a.push(x);groups.set(k,a);}
  const raw=new Map(d.series.flatMap(a=>a.map(x=>[x.seriesId+'|'+x.version,x])));
@@ -48,11 +48,16 @@ function comparePrepared(d,records,reviewRows,opts){
    const actual=observations.get(targetDate).close,modelPrediction=f.points.at(-1).value;
    const modelError=100*(modelPrediction-actual)/base.close,institutionError=100*(prediction-actual)/base.close,flatError=100*(base.close-actual)/base.close;
    if(![modelError,institutionError,flatError].every(Number.isFinite)){audit.push({...entry,status:'nonfinite-error'});continue;}
-   rows.push({...entry,recordId:x.id,sourceUrl:x.sourceUrl,publishedAt:x.publishedAt,seriesId:f.seriesId,issuedAt:f.issuedAt,ageDays:age,modelVersion:f.modelVersion,version:f.version,baseDate,targetDate,actual,modelPrediction,institutionPrediction:prediction,modelErrorPctPoints:modelError,institutionErrorPctPoints:institutionError,flatErrorPctPoints:flatError,absoluteErrorDifferencePctPoints:Math.abs(institutionError)-Math.abs(modelError),modelDirectionMatch:Math.sign(modelPrediction-base.close)===Math.sign(actual-base.close),institutionDirectionMatch:Math.sign(prediction-base.close)===Math.sign(actual-base.close)});
+   const afterInput=instant(x.publishedAt)>instant(f.inputAvailableThrough);
+   const delayed=instant(f.recordedAt)!==instant(f.issuedAt);
+   const timing=afterInput?(delayed?'both':'lateStatement'):(delayed?'delayedRecord':'included');
+   rows.push({...entry,timing,inputThrough:f.inputAvailableThrough,recordedAt:f.recordedAt,recordId:x.id,sourceUrl:x.sourceUrl,publishedAt:x.publishedAt,seriesId:f.seriesId,issuedAt:f.issuedAt,ageDays:age,modelVersion:f.modelVersion,version:f.version,baseDate,targetDate,actual,modelPrediction,institutionPrediction:prediction,modelErrorPctPoints:modelError,institutionErrorPctPoints:institutionError,flatErrorPctPoints:flatError,absoluteErrorDifferencePctPoints:Math.abs(institutionError)-Math.abs(modelError),modelDirectionMatch:Math.sign(modelPrediction-base.close)===Math.sign(actual-base.close),institutionDirectionMatch:Math.sign(prediction-base.close)===Math.sign(actual-base.close)});
    audit.push({...entry,status:'paired'});
   }
  }
- return {rows,audit,scenario,maxAgeDays,scopedGroupCount:groups.size,unresolvedPrecisionCount:scoped.filter(x=>x.precision!=='day').length,modelEligible:false,independentlyVerified:false,actualEvaluatedPairs:0,aggregateRankingAllowed:false};
+ const inputTiming={included:0,lateStatement:0,delayedRecord:0,both:0};
+ for(const row of rows)inputTiming[row.timing]++;
+ return {rows,audit,scenario,maxAgeDays,inputTiming,scopedGroupCount:groups.size,unresolvedPrecisionCount:scoped.filter(x=>x.precision!=='day').length,modelEligible:false,independentlyVerified:false,actualEvaluatedPairs:0,aggregateRankingAllowed:false};
 }
 
 // One explicitly selected institution/department, all selected models on identical windows.
@@ -61,7 +66,7 @@ export function compareInstitutionCohort(forecast,institution,opts){
  const {consent,asOf,ticker,mode,models,version,scenario,maxAgeDays,groupId,institutionName,horizonDays,from,to}=opts;
  req(consent===true&&instant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&mode==='declared-issued'&&['first','latest'].includes(version)&&Array.isArray(models)&&models.length>=1&&models.length<=6&&new Set(models).size===models.length&&models.every(x=>typeof x==='string')&&typeof scenario==='string'&&scenario.length>0&&typeof groupId==='string'&&typeof institutionName==='string'&&[0,7,30].includes(maxAgeDays)&&Number.isInteger(horizonDays)&&horizonDays>0&&horizonDays<=3660&&day(from)&&day(to)&&from<=to,'누적 비교 기준 확인');
  const d=readForecastReview(forecast,opts);
- const records=readInstitutionPacket(institution,{consent}).filter(x=>x.ticker===ticker&&x.scenario===scenario&&x.groupId===groupId&&x.institution===institutionName);
+ const records=readInstitutionPacket(institution,{consent}).filter(x=>x.ticker===ticker&&x.scenario===scenario&&x.groupId===groupId&&x.institution===institutionName&&instant(x.publishedAt)<=instant(asOf));
  req(records.length>0,'선택 기관/부문 자료 없음');
  const result=reviewForecasts(forecast,{consent,asOf,ticker,mode,version});
  const raw=new Map(d.series.flatMap(a=>a.map(x=>[x.seriesId+'|'+x.version,x])));
