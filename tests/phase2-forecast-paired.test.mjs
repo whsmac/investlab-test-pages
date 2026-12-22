@@ -237,3 +237,27 @@ test('overshooting a rise is counted once per window and reconciles with joint t
  assert.equal(jointLoss(p)[0].pattern,'overshoot');
  for(const x of outcomes(p))assert.equal(x.groups.flatMap(c=>c.windows).filter(w=>w.pattern).length,x.worseBoth);
 });
+
+import {jointLossOverlap} from '../src/analysis/phase2-forecast-paired.mjs';
+const overlap=(p,extra={})=>jointLossOverlap(pairedForecastReview(p,{...opt,annualGrowthPct:10,...extra}));
+test('joint loss overlap does not count ties and is independent of model order',()=>{
+ const p=packet();
+ assert.deepEqual(overlap(p)[0].counts,{all:0,some:0,one:1,none:1});
+ p.forecasts[3].points[0].value=105;
+ assert.deepEqual(overlap(p)[0].counts,{all:1,some:0,one:0,none:1});
+ assert.deepEqual(overlap(p),overlap(p,{models:['B','A']}));
+});
+test('partial overlap across three models counts one window once',()=>{
+ const p=packet();
+ p.forecasts.push(f('C','2024-01-02','2024-01-12',105),f('C','2024-01-15','2024-01-25',101));
+ const [x]=overlap(p,{models:['C','A','B']});
+ assert.deepEqual(x.counts,{all:0,some:1,one:0,none:1});
+ assert.deepEqual(x.rows[1].losses.map(y=>y.modelId),['A','C']);
+});
+test('no overlap pooling across timing or silently shrinking to eligible models',()=>{
+ const p=packet();p.forecasts[0].recordedAt='2024-01-02T22:01:00Z';
+ assert.equal(overlap(p).length,2);
+ assert.deepEqual(overlap(p,{annualGrowthPct:null}),[]);
+ p.forecasts[0].modelVersion='mixed';
+ assert.deepEqual(overlap(p),[]);
+});
