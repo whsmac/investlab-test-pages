@@ -61,3 +61,31 @@ export function inspectRegimeCheckpoint(review,id){
  const history=reviewRegimeHistory(scoped.slice(0,index+1),{ticker:review.ticker,methodVersion:review.methodVersion,asOf:row.asOf});
  return {history,basis:evidenceAt(history.latest,history.previous)};
 }
+
+import {splitEventRows} from './phase2-event-discovery.mjs';
+import {drawdownRows,drawdownSummary} from '../market/pilot-visual-performance.mjs';
+
+// Ex-post observations are separate from assessment inputs. No inferred
+// mapping from an economic regime label to an index return direction.
+export function regimeAfterPrices(review,id,context){
+ const assessment=review.records.find(r=>r.id===id);
+ if(!assessment||time(assessment.asOf)<floor||time(assessment.asOf)>time(review.asOf))throw Error('조회 가능한 판단 기록 없음');
+ if(!context||context.ticker!==review.ticker)return null;
+ const day=new Date(time(assessment.asOf)).toISOString().slice(0,10);
+ const today=new Date(time(review.asOf)).toISOString().slice(0,10);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(context.baseDate)||time(context.baseDate+'T00:00:00Z')===null)throw Error('시장 검토 기준일 오류');
+ const available=context.rows.filter(r=>r.date>day&&r.date<=context.baseDate&&r.date<today);
+ const runs=splitEventRows(available);
+ const first=available[0];
+ const missing=!first||first.close===null||Date.parse(first.date)-Date.parse(day)>7*86400000;
+ const series=missing?[]:runs[0].slice(0,61);
+ const periods=[5,20,60].map(n=>{
+  const end=series[n];
+  if(!end)return {n,status:missing?'missing':available.length>series.length?'gap':'pending'};
+  const change=100*(end.close/first.close-1);
+  if(!Number.isFinite(change))throw Error('종가 변화율 확인');
+  const dd=drawdownSummary(drawdownRows(series.slice(0,n+1),[['portfolio','close']]),end.date);
+  return {n,status:'observed',end:end.date,change,drawdown:dd.mdd,bottom:dd.mdd<0?dd.mddDate:null};
+ });
+ return {start:missing?null:first.date,periods,modelEligible:false,accuracy:null};
+}

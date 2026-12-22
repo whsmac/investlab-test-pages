@@ -1,4 +1,4 @@
-import {regimeCheckpoints,inspectRegimeCheckpoint} from '../analysis/phase2-regime-checkpoints.mjs';
+import {regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -83,6 +83,18 @@ function renderCheckpoints(root,review){
   }
   add(after,'summary','다음 기록과 대조하기 · 사후 검토');
   add(after,'p',f.asOf?f.asOf+' · '+fmt(f.elapsed)+'일 뒤 · '+(REGIME_LABELS[f.candidate]??'후보 미확인')+' · '+({changed:'후보 변경',same:'같은 후보',unknown:'한쪽 후보 미확보로 비교 보류'})[f.outcome]:'다음 기록이 없어 비교를 보류합니다.');
+  const observed=regimeAfterPrices(review,p.id,readLongResearchPriceContext());
+  if(observed){
+   const follow=add(after,'section','');follow.id='rgAfterPrices';
+   add(follow,'h4','판단 이후 '+review.ticker+' 시장 흐름');
+   add(follow,'p',observed.start?'판단 당일을 제외한 첫 관측 종가 '+observed.start+' 기준입니다.':'판단 후 7일 이내 첫 종가가 없어 계산을 보류합니다.');
+   for(const x of observed.periods){
+    const text=x.status==='observed'?x.end+' · 변화율 '+fmt(x.change)+'% · 최대 낙폭 '+fmt(x.drawdown)+'%'+(x.bottom?' ('+x.bottom+')':''):
+     ({gap:'중간 관측 공백',pending:'후속 관측 부족',missing:'시작 종가 확인 필요'})[x.status];
+    add(follow,'p',x.n+'관측 후 · '+text).dataset.afterWindow=String(x.n);
+   }
+   add(follow,'p','제공된 관측 간격을 셉니다. 국면별 예상 등락을 임의로 부여하지 않으므로 적중률은 계산하지 않습니다.');
+  }
   if(next){
    const pair=inspectRegimeCheckpoint(review,next.id).history;
    const m=compareRegimeMarketDirection(pair,readLongResearchPriceContext());

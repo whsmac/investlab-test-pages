@@ -88,6 +88,12 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  assert.doesNotMatch(await basisAt.textContent(),/2024-01-09|25%/);
  await outcomeAt.locator('summary').click();
  assert.match(await outcomeAt.locator('[data-check-market]').innerText(),/2024-01-07 80 → 2024-01-08 100 · 관측점 수익률 25%/);
+ const post=page.locator('#rgAfterPrices');
+ assert.match(await post.innerText(),/2024-01-09 기준/);
+ assert.match(await post.locator('[data-after-window="5"]').innerText(),/2024-01-14.*최대 낙폭 0%/);
+ assert.match(await post.locator('[data-after-window="20"]').innerText(),/2024-01-29.*-20%.*2024-01-17/);
+ assert.match(await post.locator('[data-after-window="60"]').innerText(),/후속 관측 부족/);
+ assert.doesNotMatch(await basisAt.innerText(),/2024-01-29/);
  await page.locator('#rgTicker').selectOption('SPX');assert.equal(await marketCompare.count(),0);await page.locator('#rgTicker').selectOption('NDX');assert.equal(await marketCompare.getAttribute('data-regime-market-status'),'paired-local');
  assert.equal(await page.locator('#lhPast').inputValue(),'1');assert.equal(await page.locator('#lhFuture').inputValue(),'3');assert.deepEqual(await page.locator('#lhPast option').evaluateAll(xs=>xs.map(x=>x.value)),['1','2']);assert.deepEqual(await page.locator('#lhFuture option').evaluateAll(xs=>xs.map(x=>x.value)),['1','2','3']);assert.deepEqual(await page.locator('#lsHorizon option').evaluateAll(xs=>xs.map(x=>x.value)),['3','6','12','24','36']);
  await page.locator('#lsHorizon').selectOption('36');await page.locator('#lsLevel').fill('100');await page.locator('#ls-base-index').fill('10');await page.locator('#lsRun').click();assert.equal(await page.locator('#lhChart [data-scenario-point="base"]').count(),1);assert.match(await page.locator('#lhStatus').innerText(),/2023-01-31 ~ 2027-01-31/);
@@ -119,7 +125,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  const caseUpload=v=>page.locator('#lhCaseFile').setInputFiles({name:'synthetic-case.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(v))});
  await caseUpload(study);const drop=page.locator('[data-long-case-id="drop"]');await drop.waitFor({state:'visible'});assert.match(await drop.innerText(),/하락 기준 충족 · 방향 일치율 미확인/);assert.match(await page.locator('[data-long-case-id="control"]').innerText(),/대조/);
  await caseUpload({...study,comparisonDate:'2024-01-30'});await page.waitForFunction(()=>document.querySelector('#lhCaseStatus').textContent.includes('비교 보류'));assert.equal(await drop.count(),0);
- await caseUpload(study);await drop.waitFor({state:'visible'});await page.locator('#lhConsent').uncheck();assert.equal(await drop.count(),0);assert.equal(await marketCompare.getAttribute('data-regime-market-status'),'price-source-missing');assert.equal(await evalPanel.isVisible(),false);assert.equal(await marketCompare.locator('[data-regime-market-price]').count(),0);await page.locator('#rgClear').click();assert.equal(await marketCompare.count(),0);assert.equal(await page.locator('#lhCaseFile').isDisabled(),true);
+ await caseUpload(study);await drop.waitFor({state:'visible'});await page.locator('#lhConsent').uncheck();assert.equal(await post.count(),0);assert.equal(await drop.count(),0);assert.equal(await marketCompare.getAttribute('data-regime-market-status'),'price-source-missing');assert.equal(await evalPanel.isVisible(),false);assert.equal(await marketCompare.locator('[data-regime-market-price]').count(),0);await page.locator('#rgClear').click();assert.equal(await marketCompare.count(),0);assert.equal(await page.locator('#lhCaseFile').isDisabled(),true);
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await c.close();}}
  }finally{await browser.close();}

@@ -109,3 +109,31 @@ test('publication groups distinguish disagreement, revisions, delayed availabili
  assert.equal(field('flows').state,'updated');assert.equal(field('technical').current,null);
  assert.equal(field('economy').ageDays,1);
 });
+
+import {regimeAfterPrices} from '../src/analysis/phase2-regime-checkpoints.mjs';
+test('1130 post-review prices begin after the UTC assessment date, end before the review day and never change the judgment',()=>{
+ const review=view([row(1,25),row(4,55)]);
+ const before=structuredClone(review);
+ const rows=Array.from({length:31},(_,i)=>({date:date(i+1).slice(0,10),close:i===0?900:i===4?75:i===6?110:100}));
+ const context={rows,ticker:'NDX',baseDate:'2024-01-31'};
+ const get=()=>regimeAfterPrices(review,'r1',context);
+ const series=get();
+ assert.equal(series.start,'2024-01-02');
+ const [a,b,c]=series.periods;
+ assert.ok(Math.abs(a.change-10)<1e-8);
+ assert.equal(a.drawdown,-25);assert.equal(a.bottom,'2024-01-05');assert.equal(b.end,'2024-01-22');
+ assert.equal(c.status,'pending');assert.equal(series.accuracy,null);
+ rows[29].close=1;assert.deepEqual(get(),series);assert.deepEqual(review,before);
+ context.baseDate='2024-01-21';assert.equal(get().periods[1].status,'pending');
+ assert.equal(regimeAfterPrices(review,'r1',{...context,ticker:'SPX'}),null);
+ assert.throws(()=>regimeAfterPrices(review,'unknown',context));
+});
+test('1130 null and long gaps do not restart a more favorable post-assessment window',()=>{
+ const r=view([row(1,45)]);
+ const rows=Array.from({length:27},(_,i)=>({date:date(i+2).slice(0,10),close:100}));
+ const run=rows=>regimeAfterPrices(r,'r1',{ticker:'NDX',baseDate:'2024-01-29',rows});
+ assert.equal(run(rows.slice(7)).start,null);
+ assert.equal(run([rows[0],...rows.slice(8)]).periods[0].status,'gap');
+ rows[6].close=null;assert.deepEqual(run(rows).periods.map(x=>x.status),['observed','gap','gap']);
+ rows[0].close=null;assert.equal(run(rows).start,null);
+});
