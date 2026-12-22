@@ -22,7 +22,7 @@ import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision
 import {institutionBenchmarkPairs,compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
-import {forecastEventContext,eventDateForecasts,eventFlankErrors,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
+import {forecastEventContext,eventDateForecasts,eventFlankErrors,eventErrorContinuity,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
 import {revisionTransitionGroups,jointLossOverlap,pairedBenchmarkOutcomes,pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
@@ -327,7 +327,8 @@ function eventDetail(){
    const description=row.status==='prior'?'방향 '+(row.matches?'일치':'불일치')+' · 예상−관측 '+fmt(row.error)+' %p · 기록 '+row.recordedAt:reasons[row.status];
    line(rows,'p',model(row.modelId)+' v'+row.version+' · '+description).style.overflowWrap='anywhere';
   }
-  for(const [i,pair] of eventFlankErrors(view,path,comparison).entries()){
+  const flanks=eventFlankErrors(view,path,comparison);
+  for(const [i,pair] of flanks.entries()){
    const label=i===0?'직전 관측일 → 사건일':'사건일 → 다음 관측일';
    if(!pair){line(rows,'p',label+' · 연결 가능한 인접 관측값 없음');continue;}
    line(rows,'h5',label+' · '+pair.from+' ~ '+pair.to);
@@ -335,6 +336,17 @@ function eventDetail(){
    for(const x of pair.rows){
     const delta=Math.abs(x.increase)<1e-10?'동일':fmt(Math.abs(x.increase))+' %p '+(x.increase>0?'확대':'축소');
     line(rows,'p',model(x.modelId)+' v'+x.version+' · 절대오차 '+fmt(x.before)+' → '+fmt(x.after)+' %p · '+delta);
+   }
+  }
+  const continuity=eventErrorContinuity(flanks);
+  line(rows,'h5','사건 전후 세 관측일의 절대오차');
+  if(!continuity)line(rows,'p','인접 관측일 부족으로 전후 비교 보류');
+  else if(!continuity.rows.length)line(rows,'p','두 구간에 공통인 예측 버전 없음');
+  else{
+   const states={noOnset:'사건일 확대 없음',wider:'추가 확대',unchanged:'확대폭 유지',partial:'일부 축소',recovered:'사건 전 수준 이하로 축소'};
+   line(rows,'p','세 시점 공통 '+continuity.rows.length+'/'+comparison.rows.length+'개 버전 · 사건의 인과 효과는 확인되지 않았습니다.');
+   for(const x of continuity.rows){
+    line(rows,'p',model(x.modelId)+' · '+x.seriesId+' v'+x.version+' · '+[x.prior,x.event,x.next].map(n=>fmt(n)).join(' → ')+' %p · '+states[x.state]).style.overflowWrap='anywhere';
    }
   }
   line(rows,'p','두 종가 모두 공개되기 전의 같은 버전만 비교합니다. 인접 관측일은 공식 거래일과 다를 수 있습니다.');

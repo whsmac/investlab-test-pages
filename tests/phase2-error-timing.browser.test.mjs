@@ -26,6 +26,7 @@ test('1090 error direction and cutoffs across chart widths',async()=>{
    assert.match(await comparison.innerText(),/방향 일치 · 예상−관측 5 %p/);
    assert.match(await comparison.innerText(),/방향 일치 · 예상−관측 -2 %p/);
    assert.match(await comparison.innerText(),/비교 가능한 경로 없음 · 0[/]2개 버전/);assert.match(await comparison.innerText(),/사건일 → 다음 관측일 · 연결 가능한 인접 관측값 없음/);
+   assert.match(await comparison.innerText(),/인접 관측일 부족으로 전후 비교 보류/);
    assert.equal(await comparison.evaluate(e=>e.scrollWidth>e.clientWidth+4),false);
    const pathView=p.locator('#feDetail [data-error-path="b"]');
    await p.locator('#feDetail details > summary').click({timeout:5000});
