@@ -5,6 +5,24 @@ const instant=s=>Date.parse(s);
 const identity=m=>JSON.stringify([m.id,m.version,m.parametersHash]);
 const sameObservation=(a,b)=>a&&b&&a.date===b.date&&a.close===b.close&&a.sourceRef===b.sourceRef&&instant(a.availableAt)===instant(b.availableAt);
 // Input closes are already aligned by the caller. No calendar interpolation.
+function thresholdPath(reference,closes,threshold){
+ let first=null,exit=null,recovered=null,entries=0,streak=0,longest=0,hitCount=0;
+ for(const [index,close] of closes.entries()){
+  const session=index+1;
+  if(100*(1-close/reference)>=threshold-1e-10){
+   if(!streak)entries++;
+   first??=session;
+   hitCount++;
+   longest=Math.max(longest,++streak);
+  }else{
+   if(streak)exit??=session;
+   if(first!==null&&close>=reference)recovered??=session;
+   streak=0;
+  }
+ }
+ return {threshold,first,exit,recovered,entries,hitCount,longest,atEnd:streak>0,
+  recoveryWait:recovered===null?null:recovered-first};
+}
 export function observedWarningLosses(reference,closes){
  req(Number.isFinite(reference)&&reference>0&&Array.isArray(closes)&&closes.length>0,'기준 종가와 관측 구간 필요');
  let low=reference,peak=reference,drawdown=0;
@@ -13,12 +31,19 @@ export function observedWarningLosses(reference,closes){
   low=Math.min(low,close);peak=Math.max(peak,close);
   drawdown=Math.max(drawdown,100*(1-close/peak));
  }
- return {anchorLossPct:100*(1-low/reference),peakToTroughPct:drawdown};
+ return {anchorLossPct:100*(1-low/reference),peakToTroughPct:drawdown,
+  paths:[5,10,15,20].map(t=>thresholdPath(reference,closes,t))};
 }
 export function countObservedLosses(periods){
- return [5,10,15,20].map(threshold=>({threshold,n:periods.length,
-  fromAnchor:periods.filter(x=>x.anchorLossPct>=threshold-1e-10).length,
-  fromPeak:periods.filter(x=>x.peakToTroughPct>=threshold-1e-10).length}));
+ return [5,10,15,20].map((threshold,i)=>{
+  const hits=periods.map(x=>x.paths[i]).filter(p=>p.first!==null);
+  const count=predicate=>hits.filter(predicate).length;
+  return {threshold,n:periods.length,fromAnchor:hits.length,
+   fromPeak:periods.filter(x=>x.peakToTroughPct>=threshold-1e-10).length,
+   exited:count(p=>p.exit!==null),reentered:count(p=>p.entries>1),
+   recovered:count(p=>p.recovered!==null),unresolved:count(p=>p.recovered===null),
+   atEnd:count(p=>p.atEnd)};
+ });
 }
 export function reviewWarningMultiHorizon(packets,options={}){
  req(Array.isArray(packets)&&packets.length>=2&&packets.length<=8,'복수 기간 자료 범위 오류');
@@ -38,7 +63,10 @@ export function reviewWarningMultiHorizon(packets,options={}){
   // Close-only losses: anchor-relative minimum and chronological peak-to-trough are distinct.
   const periods=entries.map((e,i)=>{
    const x=e.windows.get(anchor);
-   return {horizon:e.r.horizon,end:rows[i].end,...observedWarningLosses(e.observed.get(anchor).close,x.sessions.map(d=>e.observed.get(d).close))};
+   const loss=observedWarningLosses(e.observed.get(anchor).close,x.sessions.map(d=>e.observed.get(d).close));
+   const date=n=>n===null?null:x.sessions[n-1];
+   const paths=loss.paths.map(p=>({...p,firstDate:date(p.first),exitDate:date(p.exit),recoveryDate:date(p.recovered)}));
+   return {horizon:e.r.horizon,end:rows[i].end,...loss,paths};
   });
   common.push({anchor,rows,periods});audit.push({anchor,status:'common'});
  }

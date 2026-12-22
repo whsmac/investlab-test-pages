@@ -55,3 +55,23 @@ test('a delayed model in one horizon excludes the same anchor in every timing su
  a.plan.mode=b.plan.mode='historical-simulation';
  assert.equal(reviewWarningMultiHorizon([a,b],opts).atIssueCount,0);
 });
+
+test('a threshold exit is not full recovery, consecutive hits are one episode',()=>{
+ const loss=observedWarningLosses(100,[90,89,91,90,100,90]);
+ const p=loss.paths[1];
+ assert.deepEqual([p.first,p.exit,p.recovered,p.recoveryWait],[1,3,5,4]);
+ assert.deepEqual([p.entries,p.longest,p.hitCount,p.atEnd],[3,2,4,true]);
+ const t=countObservedLosses([loss,observedWarningLosses(100,[110,99,90]),observedWarningLosses(100,[90,99]),observedWarningLosses(100,[100,110])])[1];
+ assert.deepEqual([t.fromAnchor,t.exited,t.reentered,t.recovered,t.unresolved,t.atEnd],[3,2,1,1,2,2]);
+});
+test('only the observation prefix of each horizon may supply recovery dates',()=>{
+ const a=fixture(5),b=fixture(10);
+ for(const q of [a,b])for(const o of q.observations){
+  if(o.date===d(5))o.close=90;
+  if(o.date===d(6))o.close=95;
+ }
+ const [short,long]=reviewWarningMultiHorizon([b,a],opts).rows[0].periods.map(p=>p.paths[1]);
+ assert.equal(short.firstDate,d(5));assert.equal(short.exitDate,null);assert.equal(short.recoveryDate,null);
+ assert.equal(long.exitDate,d(6));assert.equal(long.recoveryDate,d(7));
+ assert.equal(long.entries,2);
+});

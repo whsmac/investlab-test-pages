@@ -72,6 +72,12 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(await results.locator('[data-horizon="10"]').innerText(),/20% 이상 · 기준일 대비 0[/]1건 · 고점 대비 1[/]1건/);
  assert.match(await results.locator('[data-horizon="5"]').innerText(),/10% 이상 · 기준일 대비 1[/]1건/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ const rebound=results.locator('[data-loss-review="10"]');
+ await rebound.locator('summary').click();
+ assert.match(await rebound.innerText(),/10% 하락 · 해당 1건 · 하락선 위로 반등 1건 · 재진입 0건 · 기준일 종가 회복 1건/);
+ assert.match(await rebound.innerText(),/20% 하락 · 해당 구간 없음/);
+ assert.match(await results.textContent(),/기준일 종가 첫 회복 2024-01-05 .*1관측일/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  await periods.getByRole('button',{name:'추가 기간 지우기'}).click();
  assert.equal(await results.textContent(),'');
  await extra.setInputFiles(file(fixture));
