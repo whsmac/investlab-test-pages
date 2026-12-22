@@ -25,14 +25,31 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   },[id,v]);
   const click=id=>page.locator('#'+id).evaluate(x=>x.click());
   await set('lsDate','2024-02-29');await set('lsTotal',100000);await set('lsCash',20000);await set('lsTarget',50);
+  const past={id:'prior',ticker:'NDX',asOf:'2024-02-28T15:00:00Z',methodVersion:'test',candidate:'growth',riskScore:0,evidence:[]};
+  const packet={format:'INVESTLAB_REGIME_LOCAL_V1',records:[past,{...past,id:'later',asOf:'2024-02-28T15:00:01Z',riskScore:95}]};
+  await click('rgConsent');
+  await page.locator('#rgFile').setInputFiles({name:'records.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+  await page.waitForFunction(()=>document.querySelector('#rgMethod').value==='test');
+  const grounds=page.locator('#lsGrounds');
+  await grounds.evaluate(x=>x.open=true);
   for(const [i,m] of [3,6,12,24,36].entries()){
    await set('lsHorizon',m);
    for(const [s,n] of [['optimistic',10],['base',0],['pessimistic',-20]]){
     await set('ls-'+s+'-asset',n);await set('ls-'+s+'-index',n);
    }
+   const first=grounds.locator('textarea').first();
+   assert.equal(await first.inputValue(),'');
+   assert.match(await grounds.textContent(),m>=24?/산업구조 변화 가정/:/위험수준과 근거/);
+   assert.match(await grounds.textContent(),/위험점수 0 ·/);
+   assert.doesNotMatch(await grounds.textContent(),/위험점수 95/);
+   await first.evaluate((e,m)=>{e.value='sample-'+m;e.dispatchEvent(new Event('input'));},m);
    await click('lsRun');
+   assert.ok((await page.locator('#lsGroundsReport').textContent()).includes('sample-'+m));
    assert.equal(await page.locator('#lsBalances tr[data-months]').count(),3*(i+1),await page.locator('#lsStatus').textContent());
   }
+  await click('rgClear');
+  assert.doesNotMatch(await grounds.textContent(),/위험점수 0 ·/);
+  assert.equal(await page.locator('#lsGroundsReport').textContent(),'');
   const result=await page.locator('#lsBalances').textContent();
   assert.match(result,/2025-02-28/);assert.match(result,/2027-02-28/);
   assert.match(result,/108,000원 · 8%105,000원 · 5%/);
