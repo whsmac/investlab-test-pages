@@ -148,6 +148,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  const constraints=page.locator("#qpConstraints");assert.equal(await constraints.locator("details").count(),2);
  await constraints.locator("summary").first().click();
  assert.match(await constraints.innerText(),/동시 충족.*낙관.*목표 대비.*한도 여유.*비관/s);
+ assert.match(await constraints.innerText(),/부족 시작 2024-01-10 1단계.*마지막 평가까지 부족.*예비금 자체 부족 0원.*추가매수 예산 부족 550원/s);
  await page.locator("#qpReserve > summary").click();
  assert.equal(await page.locator("#qpReserve [data-scenario]").count(),6);
  assert.equal(await page.locator("#qpReserve [data-reserve-step]").count(),12);
