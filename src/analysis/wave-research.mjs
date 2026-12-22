@@ -67,3 +67,19 @@ export function analyzeWaves(input={}){
 export function analyzeWaveScales(input){
   return WAVE_POLICY.thresholdsPct.map(thresholdPct=>analyzeWaves({...input,thresholdPct}));
 }
+
+// Supplied close windows only, without inferring an official session calendar.
+// Alternating pivots are fully described by first kind and count.
+export function confirmedWindowWave(rows){
+ req(Array.isArray(rows)&&rows.length>=3&&rows.length<=240,'파동 비교 구간 오류');
+ const input=rows.map(({date,close},index)=>{
+  req(validDate(date)&&date>='2000-01-01'&&Number.isFinite(close)&&close>0&&
+   (!index||(date>rows[index-1].date&&Date.parse(date)-Date.parse(rows[index-1].date)<=7*86400000)),'파동 비교 관측 오류');
+  return {date,close,index};
+ });
+ const thresholdPct=WAVE_POLICY.thresholdsPct[0];
+ const {pivots}=segmentWaves(input,thresholdPct);
+ if(!pivots.length)return null;
+ return {key:pivots[0].kind+'-'+pivots.length,first:pivots[0].kind,count:pivots.length,
+  last:pivots.at(-1).kind,confirmedDate:pivots.at(-1).confirmedDate,thresholdPct};
+}

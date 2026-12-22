@@ -17,3 +17,33 @@ test('strict selected factors govern actual distance and fail closed without req
  assert.throws(()=>run([]));assert.throws(()=>run(['price','price']));
  const baseline=compareTechnicalPatterns(features,{...opt,method:'price'});assert.deepEqual(price.matches,baseline.matches);
 });
+import {confirmedWindowWave} from '../src/analysis/wave-research.mjs';
+test('only confirmed turns inside the window count and 3% is inclusive',()=>{
+ const series=[100,100,103,105,104,100].map((close,i)=>({...rows[i],close}));
+ assert.equal(confirmedWindowWave(series.slice(0,3)).key,'LOW-1');
+ assert.equal(confirmedWindowWave(series.slice(0,5)).confirmedDate,series[2].date);
+ assert.equal(confirmedWindowWave(series).key,'LOW-2');
+ assert.equal(confirmedWindowWave(series.map(r=>({...r,close:100}))),null);
+});
+test('filter before ranking, maintain weights and never use future confirmations',()=>{
+ const f=buildTechnicalFeatures(rows,{maPeriods:opt.maPeriods});
+ const q={...opt,queryEnd:rows[460].date};
+ const run=x=>compareAdvancedPatternFactors(x,['wave','price'],q);
+ const r=run(f);
+ assert.deepEqual(r,run(f.slice(0,461)));
+ assert.equal(r.weights.price,1);assert.ok(r.otherWave>0&&r.matchCount>0);
+ for(const m of r.matches){
+  const w=confirmedWindowWave(rows.filter(x=>x.date>=m.start&&x.date<=m.end));
+  assert.equal(w.key,r.wave.key);assert.ok(w.confirmedDate<=m.end&&m.outcomeEnd<r.queryStart);
+ }
+});
+test('pure structural matches ordered by recency, no fallback to price',()=>{
+ const f=buildTechnicalFeatures(rows,{maPeriods:opt.maPeriods});
+ const run=x=>compareAdvancedPatternFactors(x,['wave'],opt);
+ const r=run(f);
+ assert.ok(r.waveOnly&&r.matches.length>=2&&r.matches[0].end>r.matches[1].end);
+ assert.ok(Object.values(r.weights).every(x=>x===0));
+ const flat=buildTechnicalFeatures(rows.map(x=>({...x,close:100})));
+ assert.equal(run(flat).status,'NO_CONFIRMED_WAVE');
+ assert.equal(compareAdvancedPatternFactors(f,['wave','macro'],opt).status,'UNCONNECTED_FACTORS');
+});
