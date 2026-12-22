@@ -39,3 +39,19 @@ test('902 common plan coverage and exact session prefix are required',()=>{
  const c=fixture(5);c.plan.windows[0].sessions=[2,3,4,5,6].map(d);c.observations.push({date:d(6),close:100,availableAt:d(6)+'T21:00:00Z',sourceRef:'fixture'});
  const v=reviewWarningMultiHorizon([c,b],opts);assert.equal(v.audit[0].status,'scope-mismatch');
 });
+
+import {observedWarningLosses,countObservedLosses} from '../src/analysis/phase2-warning-multihorizon.mjs';
+test('anchor thresholds exclude peak-only falls and include exact boundaries',()=>{
+ const rows=[observedWarningLosses(100,[120,96]),observedWarningLosses(100,[95,90,85,80]),observedWarningLosses(100,[95,100])];
+ assert.deepEqual(countObservedLosses(rows).map(t=>[t.threshold,t.n,t.fromAnchor,t.fromPeak]),[[5,3,2,3],[10,3,1,2],[15,3,1,2],[20,3,1,2]]);
+ assert.throws(()=>observedWarningLosses(100,[101,null,89]));
+});
+test('a delayed model in one horizon excludes the same anchor in every timing subset',()=>{
+ const a=fixture(5),b=fixture(10);b.issues[1].recordedAt=d(0)+'T22:00:01Z';
+ const r=reviewWarningMultiHorizon([b,a],opts);
+ assert.equal(r.commonCount,2);assert.equal(r.atIssueCount,1);
+ for(const p of r.periods)assert.deepEqual(p.atIssueMetrics.map(m=>m.n),[1,1]);
+ assert.deepEqual(r.periods.map(p=>p.thresholds[3].fromAnchor),[0,2]);
+ a.plan.mode=b.plan.mode='historical-simulation';
+ assert.equal(reviewWarningMultiHorizon([a,b],opts).atIssueCount,0);
+});

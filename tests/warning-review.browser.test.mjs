@@ -61,6 +61,22 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(await firstAlert.innerText(),/평균 47.00시간/);
  assert.match(await p.locator('#wrMetrics article').last().innerText(),/경보 적중률 미확인 · 경보 없음/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ const periods=p.locator('#wrPeriods'),extra=periods.locator('input'),results=p.locator('#wrPeriodsResult');
+ await periods.locator('summary').click();
+ const more=['2024-01-10','2024-01-11','2024-01-12','2024-01-15','2024-01-16'];
+ const longWarning={...fixture,plan:{...fixture.plan,horizon:10,windows:[{...fixture.plan.windows[0],sessions:[...sessions,...more]}]},
+ observations:[...fixture.observations,...more.map((date,i)=>({date,close:i===0?120:96,sourceRef:'fixture',availableAt:date+'T21:00:00Z'}))]};
+ await extra.setInputFiles(file(longWarning));
+ await results.locator('[data-horizon="10"]').waitFor({state:'visible',timeout:7000});
+ assert.match(await periods.innerText(),/공통 기준일 1[/]1건/);
+ assert.match(await results.locator('[data-horizon="10"]').innerText(),/20% 이상 · 기준일 대비 0[/]1건 · 고점 대비 1[/]1건/);
+ assert.match(await results.locator('[data-horizon="5"]').innerText(),/10% 이상 · 기준일 대비 1[/]1건/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await periods.getByRole('button',{name:'추가 기간 지우기'}).click();
+ assert.equal(await results.textContent(),'');
+ await extra.setInputFiles(file(fixture));
+ await p.waitForFunction(()=>document.querySelector('#wrPeriods [role=status]').textContent.includes('기간 비교 보류'),null,{timeout:6000});
+ assert.equal(await results.textContent(),'');assert.match(await firstAlert.textContent(),/포착 1/);
  const history=Array.from({length:60},(_,i)=>{const date=new Date(Date.parse(anchor)-(60-i)*86400000).toISOString().slice(0,10);return {date,close:90+i/6,availableAt:date+'T21:00:00Z',sourceRef:'fixture'};});
  await p.locator('#wrFile').setInputFiles(file({...fixture,observations:[...history,...fixture.observations]}));
  await p.waitForFunction(()=>document.querySelector('#rgStatus').textContent.includes('환경 분류 1건 / 미확인 0건'));
