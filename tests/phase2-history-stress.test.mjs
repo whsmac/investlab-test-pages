@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {historyStress,compareStressWindows} from '../src/analysis/phase2-history-stress.mjs';
+import {historyStress,compareStressWindows,publishedFx} from '../src/analysis/phase2-history-stress.mjs';
 const rows=Array.from({length:100},(_,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close:i===20?60:100}));
 const data={series:{NDX:{rows},TQQQ:{rows},SPX:{rows:rows.map(r=>({...r,close:10}))},TSLA:{rows:rows.map(r=>({...r,close:r.close===60?150:100}))}}};
 const run=(opts={},h=data)=>historyStress(h,{baseDate:'2024-01-01',months:3,amounts:{TQQQ:800},cash:200,benchmark:'NDX',...opts});
@@ -48,4 +48,38 @@ test('identical capital and horizon, separate FX, no leaked position overrides',
 });
 test('duplicate start or incomplete alternative cannot produce a partial comparison',()=>{
  for(const d of ['2024-01-01','2024-02-01'])assert.throws(()=>compareStressWindows(data,settings,[{baseDate:d}]));
+});
+const dailyFx=rows.map(({date},i)=>({ticker:'USDKRW',date,close:i===20?500:i===91?1100:1000}));
+test('whole daily KRW path excludes cash from FX and never doubles the terminal change',()=>{
+ const fxRows=publishedFx({format:'PILOT_PUBLIC_HISTORY_V1',rows:[...dailyFx,{ticker:'USD',date:rows[0].date,close:3}]});
+ const {total,assets}=run({fxRows});
+ assert.equal(total.values[20],440);
+ assert.ok(Math.abs(total.mdd+56)<1e-8);
+ assert.equal(assets[0].values[20],240);
+ assert.ok(Math.abs(total.end-1080)<1e-8);
+ assert.equal(total.end,total.values.at(-1));
+ assert.throws(()=>run({fxRows,fxPct:2}));
+});
+test('date lookup never looks ahead or continues after seven days',()=>{
+ const r=run({fxRows:dailyFx.filter((_,i)=>i===0||i>=8)});
+ assert.equal(r.rates[7].date,rows[0].date);
+ assert.throws(()=>run({fxRows:dailyFx.slice(1)}));
+ assert.throws(()=>run({fxRows:dailyFx.filter((_,i)=>i===0||i>=9)}));
+});
+test('price and currency contributions reconcile for each independently rebased window',()=>{
+ const fxRows=dailyFx.map((x,i)=>({...x,close:1000+i}));
+ const h=structuredClone(data);h.series.TQQQ.rows[91].close=80;
+ const [a,b]=compareStressWindows(h,{...settings,fxPct:0,fxRows},[{baseDate:'2024-01-02'}]);
+ assert.equal(a.total.price,-160);
+ assert.ok(Math.abs(a.total.fx-640*0.091)<1e-8);
+ assert.ok(Math.abs(b.total.end-(200+800*1092/1001))<1e-8);
+});
+test('retained checkpoint detects a shared missing session or observed closure',()=>{
+ for(const [baseDate,benchmark,d,closed] of [['2025-01-01','NDX','2025-01-09',true],['2026-10-01','SPX','2026-11-27',false]]){
+  const all=rows.map((r,i)=>({...r,date:new Date(Date.parse(baseDate)+i*86400000).toISOString().slice(0,10)}));
+  const h=rows=>({series:{[benchmark]:{rows},TQQQ:{rows}}});
+  const omit=all.filter(r=>r.date!==d);
+  assert.equal(run({baseDate,benchmark},h(closed?omit:all)).checkpoints.length,1);
+  assert.throws(()=>run({baseDate,benchmark},h(closed?all:omit)),/거래일/);
+ }
 });

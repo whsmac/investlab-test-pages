@@ -43,6 +43,15 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.match(await summary.last().innerText(),/2024-01-02.*-40/);
  await page.locator('#hsDate1').fill('');
  assert.equal(await page.locator('#hsOutput').textContent(),'');
+ const fx={format:'PILOT_PUBLIC_HISTORY_V1',rows:rows.map(({date},i)=>({ticker:'USDKRW',date,close:i===20?500:1000}))};
+ await page.locator('#hsFxFile').setInputFiles({name:'portfolio-public-history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fx))});
+ assert.ok(await page.locator('#hsFx').isDisabled());
+ await page.locator('#hsRun').click();
+ await page.locator('#hsOutput table').first().waitFor();
+ assert.match(await page.locator('#hsOutput tbody tr').first().innerText(),/-56/);
+ await page.locator('#hsFxFile').setInputFiles([]);
+ assert.equal(await page.locator('#hsOutput').textContent(),'');
+ assert.ok(await page.locator('#hsFx').isEnabled());
  await page.locator('#arRun').click();
  await page.waitForFunction(()=>document.querySelector('#arOutput').textContent.length>0);
  assert.equal(await page.locator('#arOutput tbody tr').count(),6,await page.locator('#arOutput').innerText());
