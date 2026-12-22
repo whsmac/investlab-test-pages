@@ -166,18 +166,8 @@ export function summarizeInstitutionRevisionDirections(history,observations){
  return {groups,baselineRule:'latest-supplied-prior-utc-day-max-7-calendar-days',independentlyVerified:false,calendarVerified:false,historicalAvailabilityVerified:false,actualEvaluatedPairs:0,rankingAllowed:false,modelEligible:false};
 }
 
-// Retrospective temporal association, not verified warning skill.
-// Each visible prior-target downward revision is a separate research candidate;
-// an observed decline can be associated with several revisions, not several events.
-export function reviewInstitutionDropTiming(history,observations,{asOf,threshold=5}={}){
- const cutoff=instant(asOf),utcDay=t=>new Date(instant(t)).toISOString().slice(0,10),days=(a,b)=>(Date.parse(a)-Date.parse(b))/86400000;
- req(cutoff!==null&&[3,5].includes(threshold),'급락 비교 기준 오류');
- splitEventRows(observations);
- const cutoffDay=utcDay(asOf),runs=splitEventRows(observations.filter(r=>r.date<cutoffDay)),events=[];
- for(const run of runs)for(let i=1;i<run.length;i++){
-  const prev=run[i-1],cur=run[i],returnPct=100*(cur.close/prev.close-1);
-  if(Number.isFinite(returnPct)&&returnPct<=-threshold+1e-10)events.push({date:cur.date,baseDate:prev.date,returnPct});
- }
+function publicationWindows(runs,cutoffDay){
+ const days=(a,b)=>(Date.parse(a)-Date.parse(b))/86400000;
  // The two sides are separate. A revision may follow one fall and precede another.
  // Count only returns with both closes strictly inside the same side of publication.
  const starts=[],ends=[];
@@ -199,6 +189,22 @@ export function reviewInstitutionDropTiming(history,observations,{asOf,threshold
    priorIntervals:span(shift(pub,-30),shift(pub,-1)),nextIntervals:end>pub?span(shift(pub,1),end):0,
    targetLimited:target<shift(pub,30),pending:cutoffDay<=[target,shift(pub,30)].sort()[0]};
  }
+ return observationWindow;
+}
+
+// Retrospective temporal association, not verified warning skill.
+// Each visible prior-target downward revision is a separate research candidate;
+// an observed decline can be associated with several revisions, not several events.
+export function reviewInstitutionDropTiming(history,observations,{asOf,threshold=5}={}){
+ const cutoff=instant(asOf),utcDay=t=>new Date(instant(t)).toISOString().slice(0,10),days=(a,b)=>(Date.parse(a)-Date.parse(b))/86400000;
+ req(cutoff!==null&&[3,5].includes(threshold),'급락 비교 기준 오류');
+ splitEventRows(observations);
+ const cutoffDay=utcDay(asOf),runs=splitEventRows(observations.filter(r=>r.date<cutoffDay)),events=[];
+ for(const run of runs)for(let i=1;i<run.length;i++){
+  const prev=run[i-1],cur=run[i],returnPct=100*(cur.close/prev.close-1);
+  if(Number.isFinite(returnPct)&&returnPct<=-threshold+1e-10)events.push({date:cur.date,baseDate:prev.date,returnPct});
+ }
+ const observationWindow=publicationWindows(runs,cutoffDay);
  const groups=new Map();
  for(const h of history.histories){
   if(h.unit!=='index_points'||h.precision!=='day')continue;
@@ -372,6 +378,7 @@ export function reviewInstitutionEventTiming(history,observations,{asOf,threshol
   const a=run[i-1],b=run[i],returnPct=100*(b.close/a.close-1);
   if(Number.isFinite(returnPct)&&Math.abs(returnPct)+1e-10>=threshold)events.push({baseDate:a.date,date:b.date,returnPct,direction:returnPct>0?'up':'down'});
  }
+ const observationWindow=publicationWindows(runs,cutoffDay);
  const groups=new Map();
  for(const h of history.histories){
   if(h.unit!=='index_points'||h.precision!=='day')continue;
@@ -381,10 +388,11 @@ export function reviewInstitutionEventTiming(history,observations,{asOf,threshol
    if(!e.visible||t>cutoff)continue;
    const row={recordId:e.record.id,target:h.target,publishedAt:e.record.publishedAt,value:e.record.value,sourceUrl:e.record.sourceUrl,role:e.role==='first-supplied'?'first-supplied':'revision',changePoints:e.change};
    if(publication>=h.target||e.ambiguous||row.role==='revision'&&!Number.isFinite(e.change)){g.excluded.push({...row,reason:publication>=h.target?'not-prior-day-publication':e.ambiguous?'ambiguous-publication':'revision-change-unconfirmed'});continue;}
+   row.window=observationWindow(publication,h.target);
    row.revisionDirection=row.role==='first-supplied'?null:e.change>0?'up':e.change<0?'down':'unchanged';
    row.links=['up','down'].map(direction=>{
     const eligible=events.filter(x=>x.direction===direction&&x.date<=h.target);
-    const prior=eligible.filter(x=>x.date<publication&&days(publication,x.date)<=30).at(-1)??null;
+    const prior=eligible.filter(x=>x.date<publication&&days(publication,x.baseDate)<=30).at(-1)??null;
     const overlap=eligible.find(x=>x.baseDate<=publication&&x.date>=publication&&days(x.date,publication)<=30)??null;
     const next=eligible.find(x=>x.baseDate>publication&&days(x.date,publication)<=30)??null;
     return {direction,prior,overlap,next,lagCalendarDays:prior?days(publication,prior.date):null,leadCalendarDays:next?days(next.date,publication):null};

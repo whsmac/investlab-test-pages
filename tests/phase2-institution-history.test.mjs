@@ -304,3 +304,26 @@ test('coverage separates simultaneous, late and unfinished statements from zero 
  const r=view([a,{...a,id:'x'}, {...b,value:105},{...a,id:'late',publishedAt:'2024-06-28T12:00:00Z'},{...b,id:'later',target:'2024-07-01'}]);
  assert.deepEqual(summarizeInstitutionCoverage(r.histories),{total:5,precision:{day:5,month:0,year:0},comparable:1,pending:{'ambiguous-publication':2,'not-prior-day-publication':1,'target-not-completed':1}});
 });
+
+test('publication windows require both prior closes to be inside thirty days for either direction and threshold',()=>{
+ const records=[a,{...b,value:90,publishedAt:'2024-06-01T12:00:00Z'}];
+ for(const threshold of [3,5])for(const side of [1,-1]){
+  const observations=[{date:'2024-05-01',close:100},{date:'2024-05-02',close:100+side*threshold}];
+  const read=()=>reviewInstitutionEventTiming(view(records,{observations}),observations,{asOf:opts.asOf,threshold}).groups[0].rows[1];
+  assert.equal(read().window.priorIntervals,0);
+  assert.ok(read().links.every(link=>link.prior===null));
+  observations[0].date='2024-05-02';observations[1].date='2024-05-03';
+  const row=read();
+  assert.equal(row.links.find(link=>link.direction===(side===1?'up':'down')).prior.baseDate,'2024-05-02');
+  assert.equal(row.window.priorIntervals,1);
+  assert.equal(row.window.targetLimited,true);
+  assert.equal(row.window.end,'2024-06-28');
+ }
+});
+test('event observation counts omit overlapping, gapped and cutoff-day returns',()=>{
+ const observations=['2024-05-29','2024-05-30','2024-06-01','2024-06-02','2024-06-03','2024-06-12','2024-06-13'].map(date=>({date,close:100}));
+ const asOf='2024-06-13T10:00:00Z';
+ const h=view([{...a,publishedAt:'2024-06-01T00:00:00Z'}],{observations,asOf});
+ const w=reviewInstitutionEventTiming(h,observations,{asOf}).groups[0].rows[0].window;
+ assert.deepEqual([w.priorIntervals,w.nextIntervals,w.end,w.pending],[1,1,'2024-06-12',true]);
+});
