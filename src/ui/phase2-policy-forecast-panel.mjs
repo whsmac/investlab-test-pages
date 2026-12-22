@@ -14,7 +14,7 @@ function reset(){clear();consent.checked=false;controls();}
 function table(parent,headers){const wrap=add(parent,'div');wrap.className='institution-summary-scroll';const t=add(wrap,'table'),tr=add(add(t,'thead'),'tr');for(const s of headers)add(tr,'th',s).scope='col';return add(t,'tbody');}
 function row(t,values){const tr=add(t,'tr');for(const v of values)add(tr,'td',String(v));}
 function drawRate(r){add(root,'p','동일 연말 목표범위 중간값 · bp · 비교 차이는 더 낮은 선언 정밀도로 반올림합니다. 회의 확률, 선물가격 환산 및 통합 컨센서스 산출 없음.');for(const [k,n] of Object.entries(r.coverage))add(root,'p',label(k)+' '+n+'건');
- for(const w of r.audit){const d=add(root,'details');add(d,'summary',w.targetYear+'년 · '+w.anchorAt+' · '+label(w.status));const t=table(d,['출처','종류','상태','금리 (bp)','정밀도 (bp)','발표시각','가용시각','경과일']);for(const x of w.sources)row(t,[x.sourceId,label(x.kind),label(x.status),fmt(x.valueBp),fmt(x.precisionBp),val(x.publishedAt),val(x.availableAt),fmt(x.ageDays)]);const q=table(d,['출처','비교 상태','SEP 대비 (bp)','비교 정밀도 (bp)','동시 발표']);for(const x of w.comparisons)row(q,[x.sourceId,label(x.status),fmt(x.differenceBp),fmt(x.comparisonPrecisionBp),x.exactSamePublicationInstant===true?'예':x.exactSamePublicationInstant===false?'아니오':'미확인']);}}
+ for(const w of r.audit){const d=add(root,'details');add(d,'summary',w.targetYear+'년 · '+w.anchorAt+' · '+label(w.status));const t=table(d,['출처','종류','상태','금리 (bp)','정밀도 (bp)','발표시각','가용시각','경과일']);for(const x of w.sources)row(t,[x.sourceId,label(x.kind),label(x.status),fmt(x.valueBp),fmt(x.precisionBp),val(x.publishedAt),val(x.availableAt),fmt(x.ageDays)]);if(w.institutionChanges)drawInstitutionChanges(d,w.institutionChanges);const q=table(d,['출처','비교 상태','SEP 대비 (bp)','비교 정밀도 (bp)','동시 발표']);for(const x of w.comparisons)row(q,[x.sourceId,label(x.status),fmt(x.differenceBp),fmt(x.comparisonPrecisionBp),x.exactSamePublicationInstant===true?'예':x.exactSamePublicationInstant===false?'아니오':'미확인']);}}
 function drawTiming(r,v){add(root,'p','인상 후 동결은 인상 종료 확정이 아닙니다. 입력된 결정 전수와 최초 가용성은 미검증입니다. 수정 전망의 범위 확대와 적중 변화를 함께 표시합니다. 기관 순위 없음.');
  for(const [k,n] of Object.entries(r.coverage))add(root,'p',label(k)+' '+n+'건');
  for(const w of r.audit){const d=add(root,'details');add(d,'summary',w.windowId+' · '+label(w.kind)+' · '+label(w.status));add(d,'p','선언 결정일 '+val(w.firstDeclaredDate)+' · 기준 '+w.anchorAt+' · 종료 '+w.endAt);drawMovement(d,w.movement);const t=table(d,['기관','상태','최초 ID','최신 ID','최신 예상 시작','최신 예상 종료','결과','범위 밖 일수']);for(const x of w.forecasts)row(t,[x.sourceId,label(x.status),val(x.firstForecastId),val(x.latestForecastId),val(x.expectedFrom),val(x.expectedTo),label(x.comparison),fmt(x.distanceOutsideIntervalDays)]);}
@@ -41,4 +41,16 @@ function drawMovement(parent,m){
  for(const x of m.pairs)row(t,[x.sourceId,names[x.direction],x.from,x.to,fmt(x.elapsedDays),fmt(x.midpointDaysPerDay),x.latestAt]);
  add(section,'p','예상 범위가 달라진 기관 중 최신 발표 시각이 같은 묶음 '+m.simultaneous.length+'개 · 실제 수정이 일어난 시각과 다를 수 있습니다.');
  for(const g of m.simultaneous)add(section,'p',g.at+' · '+names[g.direction]+' · '+g.sources.join(', '));
+}
+
+function drawInstitutionChanges(parent,changes){
+ const section=add(parent,'section');section.dataset.institutionChanges='true';
+ const labels={up:'상향',down:'하향',mixed:'방향 혼재',unchanged:'신규 발표 · 수치 유지',
+  reused:'기존 발표 재사용',gap:'관측 공백','precision-changed':'표시 정밀도 변경'};
+ add(section,'h4','기관별 연말 전망 변화');
+ add(section,'p','같은 대상 연도의 직전 기준시점 '+changes.fromAnchor+'과 비교합니다. 발표 간 하루당 변화는 두 발표 사이의 평균입니다.');
+ const t=table(section,['기관','이전 ID','현재 ID','상태','변화 (bp)','발표 간격 (일)','하루당 변화 (bp)']);
+ for(const x of changes.rows)row(t,[x.sourceId,val(x.fromId),val(x.toId),labels[x.status],
+  ...[x.changeBp,x.elapsedDays,x.bpPerDay].map(n=>n===null?'—':fmt(n))]);
+ for(const g of changes.simultaneous)add(section,'p','같은 시각에 발표한 변경 전망 · '+g.at+' · '+labels[g.direction]+' · '+g.sources.join(', '));
 }
