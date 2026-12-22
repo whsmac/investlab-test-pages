@@ -28,6 +28,7 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  await p.locator('#qpReviewFile').setInputFiles({name:'review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(endReport))});
  await p.locator('#qpPeriodCompare').evaluate(e=>e.click(),null,{timeout:5000});
  const periodOutput=p.locator('#qpPeriodEvidence');
+ assert.match(await periodOutput.locator('#qpMonthlyReleases').textContent(),/2024-01 · 인용 2회 · 발표 조합 2개 · 처음 인용 1개 · 이전 이력 재사용 1개/);
  const monthly=periodOutput.locator("[data-plan-ground=credit]").first();assert.match(await monthly.textContent(),/월중 방향 변경 1회.*처음 본 발표 1건.*이전 발표 재사용 1회.*개선 → 악화/s);
  assert.match(await periodOutput.textContent(),/later-only/);
  assert.match(await periodOutput.textContent(),/2024-02 · 판단 기록 없음/);

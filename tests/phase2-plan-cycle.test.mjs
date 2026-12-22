@@ -85,3 +85,26 @@ test('previous citations do not inflate monthly publication counts',()=>{
  const prior=snapshot('before',p.recordedAt),r=jan(1);r.evidence=prior.evidence;
  const [a]=paths([prior,r]);assert.deepEqual([a.firstSeen,a.reused],[0,1]);
 });
+
+test('shared publication across plan conditions counts once, with field counts intact',()=>{
+ const r=jan(1);
+ r.evidence.push({...r.evidence[0],ground:'credit',publishedAt:'2024-01-01T21:00:00+09:00'});
+ const a=periodEvidence(checked,{...review,records:[r,jan(2,'worsening',1)]},true).months[0];
+ assert.deepEqual(a.releases,{citations:3,distinct:1,shared:1,reused:0,firstSeen:1});
+ assert.equal(a.paths[0].changes[0].type,'reinterpretation');
+});
+test('cross-condition reuse spans a missing month and prior planning inputs',()=>{
+ const old=snapshot('before',p.recordedAt);
+ const first=jan(3);first.evidence=[{...old.evidence[0],ground:'credit'}];
+ const last=snapshot('last','2024-03-01T00:00:00Z');
+ last.evidence=[{...first.evidence[0],ground:'liquidity'}];
+ const months=periodEvidence(checked,{...review,records:[last,first,old]},true).months;
+ assert.deepEqual(months.map(m=>m.releases.reused),[1,0,1]);
+ assert.deepEqual(months.map(m=>m.releases.firstSeen),[0,0,0]);
+});
+test('different sources remain distinct and unrelated fields do not inflate plan evidence',()=>{
+ const r=jan(4);
+ r.evidence.push({...r.evidence[0],ground:'liquidity',source:'other'},{...r.evidence[0],ground:'flows'});
+ const a=periodEvidence(checked,{...review,records:[r]},true).months[0];
+ assert.deepEqual(a.releases,{citations:2,distinct:2,shared:0,reused:0,firstSeen:2});
+});

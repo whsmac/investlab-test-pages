@@ -94,14 +94,36 @@ export function periodEvidence(v,history,consent){
   if(time(row.asOf)>at&&time(row.asOf)>=start)break;
   for(const e of row.evidence)seen.get(e.ground)?.add(publicationKey(e));
  }
+ const previousReleases=new Set([...seen.values()].flatMap(keys=>[...keys]));
  for(let i=0;i<period.months;i++){
   const d=new Date(start);d.setUTCMonth(d.getUTCMonth()+i);
   const month=d.toISOString().slice(0,7);d.setUTCMonth(d.getUTCMonth()+1);
   const group=rows.filter(r=>time(r.asOf)>at&&new Date(time(r.asOf)).toISOString().slice(0,7)===month);
   const last=group.at(-1);
-  months.push({month,beforePlan:+d<=at,count:group.length,asOf:last?.asOf??null,grounds:conditionSnapshot(last),paths:CONDITION_IDS.map(id=>monthlyGroundPath(group,id,seen.get(id)))});
+  const releases=monthlyReleases(group,previousReleases);
+  months.push({month,releases,beforePlan:+d<=at,count:group.length,asOf:last?.asOf??null,grounds:conditionSnapshot(last),paths:CONDITION_IDS.map(id=>monthlyGroundPath(group,id,seen.get(id)))});
  }
  return {method:history.methodVersion,baselineAt:baseline?.asOf??null,baseline:conditionSnapshot(baseline),months};
+}
+
+// Counts cover the three plan conditions together, not all market opinions.
+function monthlyReleases(rows,previous){
+ const groups=new Map();
+ let citations=0;
+ for(const row of rows)for(const e of row.evidence){
+  if(!CONDITION_IDS.includes(e.ground))continue;
+  citations++;
+  const key=publicationKey(e);
+  if(!groups.has(key))groups.set(key,new Set());
+  groups.get(key).add(e.ground);
+ }
+ let shared=0,reused=0;
+ for(const [key,grounds] of groups){
+  if(grounds.size>1)shared++;
+  if(previous.has(key))reused++;
+  previous.add(key);
+ }
+ return {citations,distinct:groups.size,shared,reused,firstSeen:groups.size-reused};
 }
 
 export function mountPeriodEvidence(root,v,labels,allowed){
@@ -115,6 +137,15 @@ export function mountPeriodEvidence(root,v,labels,allowed){
    if(!data){add(out,'p','같은 지수의 국면 기록과 판단 방법을 선택하세요.');return;}
    add(out,'h4','기간 종료 후 대조 · '+data.method);
    add(out,'p','작성 후 계획 기간 내 매월 마지막 입력 판단을 사용합니다(UTC). 입력 의견으로 조건 충족 여부를 자동 판정하지 않습니다.');
+   const combined=add(out,'details','');
+   combined.id='qpMonthlyReleases';
+   add(combined,'summary','실적·유동성·신용위험의 월별 공통 근거');
+   add(combined,'p','세 조건에서 출처명과 발표시각이 같은 인용은 매월 한 번만 셉니다. 처음 인용한 시점과 실제 공표 시점은 다를 수 있습니다.');
+   for(const m of data.months){
+    const x=m.releases;
+    const prior=m.beforePlan?'계획 작성 전':!m.count?'판단 기록 없음':!x.citations?'세 조건 근거 없음':null;
+    add(combined,'p',m.month+' · '+(prior??('인용 '+x.citations+'회 · 발표 조합 '+x.distinct+'개 · 처음 인용 '+x.firstSeen+'개 · 이전 이력 재사용 '+x.reused+'개 · 전체 조합 중 여러 조건에 사용 '+x.shared+'개')));
+   }
    for(const [i,id] of CONDITION_IDS.entries()){
     const status=v.review.conditions[id];
     add(out,'h5',labels[id]+' · '+v.plan.conditions[id]);
