@@ -47,3 +47,29 @@ test('pure structural matches ordered by recency, no fallback to price',()=>{
  assert.equal(run(flat).status,'NO_CONFIRMED_WAVE');
  assert.equal(compareAdvancedPatternFactors(f,['wave','macro'],opt).status,'UNCONNECTED_FACTORS');
 });
+import {patternCalendarCycle} from '../src/analysis/technical-patterns.mjs';
+test('calendar boundaries include leap day and weekend, never double count year end',()=>{
+ const x=patternCalendarCycle('2023-12-29','2024-03-31');
+ assert.deepEqual(x.dates,['2023-12-31','2024-01-31','2024-02-29','2024-03-31']);
+ assert.deepEqual(x.kinds,['year','month','month','quarter']);
+ assert.equal(x.institutionActivityVerified,false);
+ assert.equal(patternCalendarCycle('2024-03-01','2024-03-29').key,'');
+ assert.equal(patternCalendarCycle('2024-03-31','2024-04-01').key,'quarter');
+ assert.throws(()=>patternCalendarCycle('2023-02-29','2023-03-01'));
+});
+test('combined calendar and wave restrictions precede distance and overlap selection',()=>{
+ const f=buildTechnicalFeatures(rows,{maPeriods:opt.maPeriods});
+ const run=selected=>compareAdvancedPatternFactors(f,selected,opt);
+ const x=run(['institution-cycle','wave','price']);
+ assert.ok(x.otherCycle>0&&x.matchCount>0);
+ assert.equal(x.weights.price,1);
+ for(const m of x.matches){
+  assert.equal(patternCalendarCycle(m.start,m.end).key,x.cycle.key);
+  assert.equal(confirmedWindowWave(rows.filter(r=>r.date>=m.start&&r.date<=m.end)).key,x.wave.key);
+  assert.ok(m.outcomeEnd<x.queryStart);
+ }
+ const y=run(['institution-cycle']);
+ assert.equal(y.filterOnly,true);
+ assert.ok(y.matches[0].end>y.matches[1].end);
+ assert.equal(run(['institution-cycle','institution-flow']).status,'UNCONNECTED_FACTORS');
+});
