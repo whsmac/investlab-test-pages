@@ -1,3 +1,4 @@
+import {regimeCheckpoints,inspectRegimeCheckpoint} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -49,6 +50,55 @@ function renderRegimePositions(root,r){
  const wrap=add(section,'div','');wrap.className='regime-chart';wrap.append(chart);
  add(section,'p','큰 테두리 점: 마지막 입력. 분류 행은 순서나 높낮이의 의미가 없고 관측 사이 경과를 이어 그리지 않습니다. 미확인도 별도 행에 표시합니다. 실제 지수·위험점수 그래프와 별개입니다.');
 }
+ const marketReasons={'assessment-pair-missing':'직전 판단 미확보','assessment-score-missing':'판단 점수 미확보','price-source-missing':'아래 과거 지수 CSV 미연결','ticker-mismatch':'지수 불일치','date-scope-mismatch':'연구 기준일 또는 2000년 이후 범위 불일치','same-assessment-day':'같은 UTC 날짜 판단','previous-close-missing':'직전 기준 종가 미확보','current-close-missing':'현재 기준 종가 미확보','previous-close-gap':'직전 기준 결측','current-close-gap':'현재 기준 결측','previous-close-stale':'직전 기준 종가 7일 초과','current-close-stale':'현재 기준 종가 7일 초과','same-price-observation':'동일 종가 관측일','nonfinite':'수치 범위 오류'};
+function renderCheckpoints(root,review){
+ const {points,summary}=regimeCheckpoints(review);
+ if(!points.length)return;
+ const panel=add(root,'details','');panel.id='rgCheckpoints';
+ add(panel,'summary','과거 판단 시점별 근거와 다음 국면 비교');
+ add(panel,'p','2000년 이후 같은 지수·판단 방법의 입력 기록입니다. 이 선택은 현재 전략과 전망에 반영되지 않습니다.');
+ const select=add(panel,'select','');select.id='rgCheckpointSelect';
+ select.setAttribute('aria-label','과거 판단 기준시각');select.style.maxWidth='100%';
+ for(const [i,p] of points.entries())select.append(new Option(p.asOf,String(i)));
+ const prior=add(panel,'section',''),after=add(panel,'details','');
+ prior.id='rgCheckpointBasis';after.id='rgCheckpointOutcome';
+ const reason={missing:'미입력',first:'직전 근거 없음','source-change':'출처 변경',reused:'동일 발표 재사용',reinterpretation:'동일 발표 해석 변경',older:'이전 자료로 회귀',updated:'같은 출처의 후속 발표'};
+ function draw(){
+  const p=points[select.selectedIndex],f=p.followup,next=points[select.selectedIndex+1];
+  const {history:h,basis:b}=inspectRegimeCheckpoint(review,p.id);
+  prior.replaceChildren();after.replaceChildren();after.open=false;
+  add(prior,'h4',p.asOf+' · '+(REGIME_LABELS[p.candidate]??'후보 미확인'));
+  add(prior,'p','위험점수 '+fmt(h.riskScore)+' · '+labels[p.direction]+' · 변화 속도 '+fmt(h.riskChangePerDay)+'점/일 · 가속도 '+fmt(h.observedAcceleration)+'점/일²');
+  add(prior,'p','동일 후보 '+h.candidateCoverage.pointCount+'회 · 관측 구간 '+fmt(h.observedCandidateSpanDays)+'일 · 최대 관측 간격 '+fmt(h.candidateCoverage.maxGapDays)+'일 · 연속 지속 여부 미확인');
+  add(prior,'p','근거 '+(8-b.missing)+'/8 · 출처와 발표시각 기준 '+b.publications+'개 묶음 · '+(b.conflicting?'상충으로 불확실':b.missing?'자료 부족':'입력 확인')+' · 독립성 및 신뢰도 미검증');
+  add(prior,'p','발표 묶음별 개선 '+b.counts.improving+' · 악화 '+b.counts.worsening+' · 보합 '+b.counts.unchanged+' · 혼재 '+b.counts.mixed);
+  for(const g of b.fields){
+   const item=add(prior,'details','');item.dataset.checkGround=g.id;
+   add(item,'summary',g.label+' · '+(labels[g.prior]??'미확보')+' → '+(labels[g.current?.direction]??'미확보')+' · '+reason[g.state]);
+   if(g.current){
+    add(item,'p',g.current.source+' · 발표 '+g.current.publishedAt+' · 가용 '+g.current.availableAt+' · 경과 '+fmt(g.ageDays)+'일');
+    if(h.previous)add(item,'p',g.newlyAvailable?'직전 판단 이후 가용':'직전 판단 때 이미 가용한 자료');
+    add(item,'p',g.current.note);
+   }else add(item,'p','현재 근거 없음 · 이전 기록을 이월하지 않습니다.');
+  }
+  add(after,'summary','다음 기록과 대조하기 · 사후 검토');
+  add(after,'p',f.asOf?f.asOf+' · '+fmt(f.elapsed)+'일 뒤 · '+(REGIME_LABELS[f.candidate]??'후보 미확인')+' · '+({changed:'후보 변경',same:'같은 후보',unknown:'한쪽 후보 미확보로 비교 보류'})[f.outcome]:'다음 기록이 없어 비교를 보류합니다.');
+  if(next){
+   const pair=inspectRegimeCheckpoint(review,next.id).history;
+   const m=compareRegimeMarketDirection(pair,readLongResearchPriceContext());
+   const msg=m.status==='paired-local'
+    ?m.previousClose.date+' '+fmt(m.previousClose.close)+' → '+m.currentClose.date+' '+fmt(m.currentClose.close)+' · 관측점 수익률 '+fmt(m.priceReturnPct)+'%'
+    :'비교 보류 · '+(marketReasons[m.status]??'조건 미확인');
+   add(after,'p',msg).dataset.checkMarket=m.status;
+   if(m.status==='paired-local')add(after,'p','두 판단의 UTC 날짜보다 앞선 제공 종가(각 7일 이내)입니다. 가용시각은 미확인으로, 매매 수익률이나 예측 적중률로 사용하지 않습니다.');
+  }
+ }
+ select.selectedIndex=points.length-1;select.onchange=draw;draw();
+ const group=add(panel,'details','');
+ add(group,'summary','전체 이력에서 위험점수 변화 후 후보가 바뀐 횟수');
+ add(group,'p','각 판단 직전의 점수 변화와 바로 다음 후보를 비교합니다. 기록 간격은 일정하지 않으며 후보 변경은 실제 시장 전환이나 적중을 뜻하지 않습니다.');
+ for(const s of summary)add(group,'p',labels[s.direction]+' · 후보 변경 '+s.changed+'건 / 비교 가능 '+s.comparable+'건 · 후보 누락 '+s.unknown+'건 · 후속 대기 '+s.pending+'건');
+}
 function render(){
  setCycleSource(null);selectOutlookSource(null);
  const root=$('rgResult');root.replaceChildren();drawConcept(conceptDetail,buildRegimeConcept());$('rgStatus').textContent='현재 시장 국면 판단 보류 · 검증 자료 미연결';
@@ -59,18 +109,18 @@ function render(){
  if(!r.latest){$('rgStatus').textContent='해당 조건의 확보 기록 없음';return;}
  $('rgStatus').textContent='입력 연구판단 · '+r.latest.asOf+' · '+method+' · 실제 시장 국면 미확정';drawConcept(conceptDetail,buildRegimeConcept(r));
  add(root,'h3','입력 국면 후보: '+(REGIME_LABELS[r.suppliedCandidate]??'미확인'));
- renderRegimePositions(root,r);
+ renderRegimePositions(root,r);renderCheckpoints(root,r);
  add(root,'p','검토 기준 '+r.asOf+' · 마지막 입력 판단 이후 '+fmt(r.latestAgeDays)+'일 경과 · 점수 비교 간격 '+fmt(r.comparisonSpanDays)+'일 · 오래된 입력도 현재 시장 판단으로 승격하지 않습니다.');
  const directionText=r.riskChange===null?'비교 불가 (직전 또는 현재 점수 미확보)':fmt(r.previous.riskScore)+' → '+fmt(r.riskScore)+'점 · '+(r.riskChange>0?'+':'')+fmt(r.riskChange)+'점 · '+labels[r.riskDirection];
  const directionLine=add(root,'p','입력 위험점수 '+fmt(r.riskScore)+' / 100 · '+directionText);directionLine.dataset.regimeRiskDirection=r.riskDirection??'missing';
  add(root,'p','점수 상승은 입력 위험의 악화, 점수 하락은 개선을 뜻합니다. 동일한 현재 점수라도 방향은 다를 수 있으며 실제 주가 방향이나 급락 확률이 아닙니다.');
  const market=compareRegimeMarketDirection(r,readLongResearchPriceContext()),marketPanel=add(root,'section','');marketPanel.id='rgMarketDirectionCompare';marketPanel.dataset.regimeMarketStatus=market.status;
  add(marketPanel,'h3','입력 위험 방향과 제공 시장 종가 비교');
- const status={'assessment-pair-missing':'직전 판단 미확보','assessment-score-missing':'판단 점수 미확보','price-source-missing':'아래 과거 지수 CSV 미연결','ticker-mismatch':'지수 불일치','date-scope-mismatch':'연구 기준일 또는 2000년 이후 범위 불일치','same-assessment-day':'같은 UTC 날짜 판단','previous-close-missing':'직전 기준 종가 미확보','current-close-missing':'현재 기준 종가 미확보','previous-close-gap':'직전 기준 결측','current-close-gap':'현재 기준 결측','previous-close-stale':'직전 기준 종가 7일 초과','current-close-stale':'현재 기준 종가 7일 초과','same-price-observation':'동일 종가 관측일','nonfinite':'수치 범위 오류'};
+
  if(market.status==='paired-local'){
   add(marketPanel,'p',market.previousClose.date+' '+fmt(market.previousClose.close)+' → '+market.currentClose.date+' '+fmt(market.currentClose.close)+' · 관측점 수익률 '+fmt(market.priceReturnPct)+'% · '+({up:'상승',down:'하락',flat:'보합'}[market.priceDirection])).dataset.regimeMarketPrice=market.priceDirection;
   add(marketPanel,'p',market.divergence==='price-up-risk-worsening'?'제공 종가 상승과 입력 위험 악화가 동시에 관측됨':market.divergence==='price-down-risk-improving'?'제공 종가 하락과 입력 위험 개선이 동시에 관측됨':'제공 종가 방향과 입력 위험 방향을 별개 비교').dataset.regimeMarketDivergence=market.divergence??'none';
- }else add(marketPanel,'p','비교 보류 · '+(status[market.status]??'조건 미확인'));
+ }else add(marketPanel,'p','비교 보류 · '+(marketReasons[market.status]??'조건 미확인'));
  add(marketPanel,'p','각 판단 UTC 날짜 직전의 가장 가까운 제공 종가(7일 이내, 당일·결측 대체 제외) 두 점만 비교합니다. 실제 원문·거래일·가용시각·인과·미래 방향은 미검증입니다.');
 
  const rateText=v=>Number.isFinite(v)?(v>0?'+':'')+fmt(v)+'점/일':'미확인';
