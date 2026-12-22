@@ -1,0 +1,50 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {PLAN_FORMAT,REVIEW_FORMAT,planPeriod,validateQuarterPlan,reviewQuarterPlan,publicDiscussionTopics,regimeResearchQuestions} from '../src/analysis/phase2-quarterly-plan.mjs';
+const p={format:PLAN_FORMAT,id:'synthetic-quarter',version:1,recordedAt:'2023-12-31T00:00:00Z',ticker:'NDX',start:'2024-01-01',months:3,regime:'unknown',researchRef:null,environment:'synthetic private environment',vulnerability:'private concentration',alternatives:['hold','dip-staged'],conditions:{earnings:'earnings test',liquidity:'liquidity test',credit:'credit test'},budgetKrw:1000,goalPct:5,lossLimitPct:30,steps:[{date:'2024-01-10',instrument:'DEMO',quantity:2,budgetKrw:300,condition:'prior evidence'},{date:'2024-02-10',instrument:'DEMO',quantity:3,budgetKrw:400,condition:'review again'}]};
+const r={format:REVIEW_FORMAT,planId:p.id,planVersion:1,reviewedAt:'2024-04-01T00:00:00Z',returnPct:6,maxDrawdownPct:-32,conditions:{earnings:{status:'met',evidence:'declared source'},liquidity:{status:'unknown',evidence:null},credit:{status:'not-met',evidence:'declared counterevidence'}},executions:[{quantity:1,spentKrw:150},null]};
+import {compareEarlierPlan,compareNextPlan} from '../src/analysis/phase2-plan-comparison.mjs';
+const opts={consent:true,asOf:'2025-02-01T00:00:00Z'};
+const revision={...p,version:3,recordedAt:'2024-01-02T00:00:00Z',alternatives:['hold','risk-cash'],
+ conditions:{...p.conditions,credit:'changed'},steps:p.steps.map(s=>({...s,condition:'updated'}))};
+const next={...p,id:'next',start:'2024-04-01',recordedAt:'2024-04-02T00:00:00Z',steps:[]};
+test('earlier comparison exposes gaps, condition-only step changes and stable quantities',()=>{
+ const x=compareEarlierPlan(revision,p,opts);
+ assert.equal(x.skippedVersions,1);assert.deepEqual(x.added,['risk-cash']);assert.deepEqual(x.removed,['dip-staged']);
+ assert.equal(x.stepsChanged,true);assert.equal(x.targets[0].changed,false);
+ assert.deepEqual(x.conditions.map(z=>z.changed),[false,false,true]);
+});
+test('earlier revision requires consent, same identity, earlier version and timestamp',()=>{
+ for(const q of [{id:'other'},{ticker:'SPX'},{version:3},{recordedAt:revision.recordedAt},{months:1,steps:[]}]){
+  assert.throws(()=>compareEarlierPlan(revision,{...p,...q},opts));
+ }
+ assert.throws(()=>compareEarlierPlan(revision,p,{...opts,consent:false}));
+});
+test('only strictly earlier review can supply outcomes, even when offsets differ',()=>{
+ for(const reviewedAt of ['2024-04-02T09:00:00+09:00','2024-04-03T00:00:00Z']){
+  const x=compareNextPlan(p,{...r,reviewedAt},next,opts);
+  assert.equal(x.reviewedEarlier,false);assert.ok(x.conditions.every(c=>c.status===null));
+  assert.equal(x.targets[0].previousMissing,null);assert.equal(x.previousSpent,null);
+ }
+});
+test('partial executions cannot supply a total, explicit zero survives',()=>{
+ const x=compareNextPlan(p,r,next,opts);
+ assert.equal(x.previousSpent,null);assert.equal(x.targets[0].previousTotal,null);
+ assert.equal(x.targets[0].previousMissing,1);assert.equal(x.targets[0].after,0);
+ assert.deepEqual(x.conditions.map(c=>c.status),['met','unknown','not-met']);
+ const z=compareNextPlan(p,{...r,executions:p.steps.map(()=>({quantity:0,spentKrw:0}))},next,opts);
+ assert.equal(z.previousSpent,0);assert.equal(z.targets[0].previousTotal,0);
+ assert.equal(z.previousBudgetRemaining,1000);assert.equal(z.next.budgetKrw,1000);
+});
+test('reject skipped period, changed scope, duplicate identity and mismatched review',()=>{
+ for(const q of [{start:'2024-07-01'},{ticker:'SPX'},{months:1},{id:p.id},{recordedAt:p.recordedAt}]){
+  assert.throws(()=>compareNextPlan(p,r,{...next,...q},opts));
+ }
+ assert.throws(()=>compareNextPlan(p,{...r,planVersion:2},next,opts));
+});
+test('monthly and quarterly year boundary',()=>{
+ for(const months of [1,3]){
+  const q={...p,months,start:months===1?'2024-12-01':'2024-10-01',steps:[]};
+  const y=compareNextPlan(q,{...r,executions:[],reviewedAt:'2025-01-01T00:00:00Z'},{...next,months,start:'2025-01-01',recordedAt:'2025-01-02T00:00:00Z'},opts);
+  assert.equal(y.reviewedEarlier,true);
+ }
+});

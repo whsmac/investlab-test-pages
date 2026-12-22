@@ -62,3 +62,17 @@
 #lhInstitutionEvaluation,#lhInstitutionEvaluationOutput,#lhInstitutionEvaluation .wave-scroll{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;white-space:normal}#lhInstitutionEvaluation select{min-width:0;max-width:100%;min-height:44px}#lhInstitutionEvaluation .wave-scroll{overflow-x:auto}#lhInstitutionEvaluation table{min-width:1000px}
 
 #hrScenarioConditions,#hrStructuralCompare,#hrStructuralCompare article,#hrStructuralCompare .hr-structural-grid{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;box-sizing:border-box}#hrScenarioConditions select,#hrScenarioConditions textarea{min-width:0;max-width:100%;min-height:44px;box-sizing:border-box}#hrScenarioConditions textarea{width:100%}#hrStructuralCompare .hr-structural-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#hrStructuralCompare .hr-structural-grid>div{min-width:0;padding:8px;border:1px solid #41536c;border-radius:8px;overflow-wrap:anywhere}@media(max-width:520px){#hrStructuralCompare .hr-structural-grid{grid-template-columns:minmax(0,1fr);}}
+
+#quarterlyPlan, #quarterlyPlan :is(details, fieldset, label, div, section, summary, p, button, input, textarea, select) {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+#quarterlyPlan :is(summary,button,label) {white-space:normal}
+#quarterlyPlan :is(summary,button,input[type=file]) {min-height:44px}
+#quarterlyPlan input[type=file] {display:block;width:100%}
+@media (max-width:520px) {
+  #quarterlyPlan .wave-controls {grid-template-columns:minmax(0,1fr)}
+  #quarterlyPlan input:not([type=checkbox]), #quarterlyPlan textarea {width:100%}
+}
