@@ -48,7 +48,10 @@ test('344 event risk-domain detail for selected structural case',async()=>{
  assert.equal(await page.locator('#erDomain').inputValue(),'R03');
  assert.equal(await page.locator('#erMatrix [aria-pressed=true]').count(),1);
  assert.match(await page.locator('[data-checkpoint-pair="I10"]').textContent(),/D-7 → D-1 · 5 → 7 · 차이 2/);
+ assert.match(await page.locator('#erCohorts summary').textContent(),/신규 관측 2개.*공표시각 일치 0묶음.*가용시각 일치 0묶음/);
+ assert.match(await page.locator('[data-first-risk-change="I10"]').innerText(),/D-30.*상승/);
  await heat.locator('button[data-checkpoint="D-90"]').click();
+ assert.equal(await page.locator('[data-first-risk-change]').count(),0);
  assert.equal(await page.locator('[data-checkpoint-pair]').count(),0);
  assert.match(await page.locator('#erDetail').textContent(),/첫 기준시점/);
  await page.evaluate(async()=>{const m=await import('/src/ui/phase2-event-risk-study-panel.mjs');m.setRiskStudyEvent({date:'2000-01-03',ticker:'NDX',id:'synthetic-boundary'});});
