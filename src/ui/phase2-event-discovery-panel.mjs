@@ -19,7 +19,7 @@ import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
 import {FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
-import {reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
+import {reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
 import {reviewCompoundIntersection,groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
@@ -51,6 +51,20 @@ function renderRecoveryCases(area,peak,rows){
  const recovered=cases.filter(c=>c.recoveryDate);
  append(panel,'summary',indexLabel(peak.ticker)+' · 하락 시작 '+cases.length+'건 · 전고점 회복 '+recovered.length+'건');
  append(panel,'p','선택 기간 안에 처음 하락 기준을 충족한 모든 방향의 사례입니다. 기간 전 시작 '+excluded+'건 제외. 반등부터 전고점 회복까지의 관측일 차이는 사후 집계이며 예측력은 미확인입니다. 저점 재이탈 시 해당 구간 추적을 끝냅니다.');
+ const timing=append(panel,'details','');timing.dataset.approaches=peak.ticker;
+ append(timing,'summary','조정 시작 전 고점 접근 · 상승 탄력 둔화와 그 외 비교');
+ const cfg=peak.settings;
+ append(timing,'p','진행 중인 조정이 없고 직전 '+cfg.lookback+'개 종가 고점보다 낮으면서 '+cfg.nearPeakPct+'% 이내인 상승일 중 최근 '+cfg.momentumDays+'관측일 수익률이 양수인 날입니다. 직전 같은 길이보다 수익률이 작으면 둔화로 구분합니다.');
+ append(timing,'p','각 기간에서 먼저 관측한 접근일을 고정합니다. 이후 이동 고점 대비 '+cfg.correctionPct+'% 첫 조정 건수 / 비교 가능 구간을 표시합니다. 반등 중 둔화와 구별하며 실제 경보나 하락 확률로 사용하지 않습니다.');
+ const ratio=x=>x.n?x.hits+'/'+x.n+'건':'비교 보류';
+ for(const x of reviewApproachOutcomes(peak,rows).periods){
+  append(timing,'p',x.horizon+'관측일 · 둔화 '+ratio(x.slowing)+' · 그 외 '+ratio(x.other)+' · 기간 중복 '+(x.slowing.overlap+x.other.overlap)+'건 · 후속 부족 '+(x.slowing.missing+x.other.missing)+'건');
+ }
+ const samples=append(timing,'details','');
+ append(samples,'summary','최근 고점 접근일과 근거 · 최대 20건');
+ for(const p of peak.approaches.slice(-20).reverse()){
+  append(samples,'p',p.date+' · '+(p.slowing?'둔화':'그 외')+' · 고점 '+p.peakDate+' 대비 '+fmt(p.peakDistancePct)+'% · 직전 '+fmt(p.previous)+'% → 최근 '+fmt(p.current)+'%');
+ }
  if(!cases.length)return;
  const labels={recovered:'전고점 회복','lower-low':'저점 재이탈',expired:'관측 기한 종료','gap-interrupted':'자료 공백',open:'진행 중'};
  const study=reviewFirstLargeGain(peak,rows);

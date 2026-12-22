@@ -79,3 +79,27 @@ test('large gain cutoffs are ticker-specific, direct recovery counts and gaps ce
  const interrupted=run([90,93,null,100],'NDX');
  assert.equal(interrupted.outcome,'unresolved');assert.equal(interrupted.status,'gap-interrupted');
 });
+
+import {reviewApproachOutcomes} from '../src/analysis/phase2-peak-rebound.mjs';
+test('approach evidence is unchanged by a later decline or a new high, and excludes rebound dates',()=>{
+ const d=rows([...Array(20).fill(100),93,95,97,98,99,90,85,94,97,98,99]);
+ const at=discoverPeakRebound(d,{...config(d),to:d[24].date}),full=discoverPeakRebound(d,config(d));
+ const control=discoverPeakRebound(rows([...d.slice(0,25).map(r=>r.close),101]),config(d));
+ assert.deepEqual(full.approaches,at.approaches);assert.deepEqual(control.approaches,at.approaches);
+ assert.equal(at.approaches.at(-1).slowing,true);
+ assert.equal(reviewApproachOutcomes(at,d).periods[0].slowing.missing,1);
+ assert.equal(reviewApproachOutcomes(full,d).periods[0].slowing.hits,1);
+ assert.equal(reviewApproachOutcomes(control,d).periods[0].slowing.hits,0);
+ assert.ok(full.approaches.every(p=>p.date<d[25].date));
+});
+test('all eligible approaches partition by outcome availability and overlap across both groups',()=>{
+ const d=rows([...Array(20).fill(100),93,95,97,98,99,null,90,85,100]);
+ const a=discoverPeakRebound(d,config(d));
+ const result=reviewApproachOutcomes(a,d);
+ assert.ok(a.approaches.length>=2);
+ for(const {slowing,other} of result.periods){
+  assert.equal([slowing,other].reduce((n,b)=>n+b.n+b.missing+b.overlap,0),a.approaches.length);
+  assert.equal(slowing.hits+other.hits,0);
+ }
+ assert.ok(result.periods.at(-1).other.overlap+result.periods.at(-1).slowing.overlap>0);
+});
