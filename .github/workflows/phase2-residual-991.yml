@@ -1,0 +1,21 @@
+name: Phase2 991-992 allocation research
+on:
+  push:
+    branches: ['verify/phase2-991-992-allocation-20261222']
+permissions:
+  contents: read
+jobs:
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-allocation-replay.test.mjs tests/phase2-allocation-strategies.test.mjs tests/simulator-strategy-outcome-ranking.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-allocation-replay.browser.test.mjs

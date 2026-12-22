@@ -1,3 +1,6 @@
+import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {rankStrategyOutcomes} from '../simulator/strategy-outcome-ranking.mjs';
+import {replayAllocation,allocationTradeoff} from '../analysis/phase2-allocation-replay.mjs';
 import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,describeCashReserveFormation,describeAllocationGoalFit,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 import {readPortfolioPathInputs} from './phase2-portfolio-paths-panel.mjs';
@@ -14,11 +17,22 @@ function states(){const root=$('asStates');root.replaceChildren();const m=portfo
 function reset(){for(const id of ids)$(id).value='';$('asEvery').value='1';states();}
 function render(){clear();try{
  const input=readPortfolioPathInputs({usePlan:false});
- const config={fixedCashPct:number('asFixed'),riskCashPct:{low:number('asLow'),neutral:number('asNeutral'),high:number('asHigh')},riskStates:Object.fromEntries(PATH_SCENARIOS.map(k=>[k,[0,1,2].map(i=>$('as-'+k+'-'+i).value)])),dipThresholds:[number('asDip1'),number('asDip2')],mixWeights:{growth:number('asGrowth'),defensive:number('asDefensive'),leveraged:number('asLeveraged'),cash:number('asCash')},rebalanceEvery:Number($('asEvery').value)};
+ const config={...readSettings(),riskStates:Object.fromEntries(PATH_SCENARIOS.map(k=>[k,[0,1,2].map(i=>$('as-'+k+'-'+i).value)]))};
  const r=compareAllocationStrategies(input,config),root=$('asOutput');
  const fee=$('asFeePct').value.trim()===''?null:compareAllocationFeeSensitivity(input,config,{feePct:number('asFeePct'),consent:true});
  const net=fee?compareAllocationFeePaths(input,config,{feePct:fee.feePct,consent:true}):null;
  add(root,'p',r.ticker+' · '+r.baseDate+' → '+r.targetDate+' · 가상 초기 총액 '+fmt(r.total,0)+'원 · 최소 현금 '+fmt(r.reserveFloor,0)+'원');
+ const effect=add(root,'details');effect.id='asTradeoff';effect.open=true;
+ add(effect,'summary','장기보유 대비 손실 감소와 상승 기회비용');
+ add(effect,'p',(net?'가상 비용 반영 '+fmt(net.feePct,4)+'%':'비용 미반영')+' · 같은 초기 총액을 기준으로 만기 손실과 이익을 분리합니다. 손실 감소가 음수이면 손실이 늘었습니다. 순차이는 손실 감소와 추가 이익을 더하고 상승 포기액을 뺀 값입니다.');
+ const impacts=table(effect,['경로','전략','손실 감소(원)','추가 이익(원)','상승 포기액(원)','순차이(원)']);
+ for(const path of (net??r).results){
+  const hold=path.strategies.find(x=>x.strategy==='hold');
+  for(const s of path.strategies.filter(x=>x!==hold)){
+   const a=allocationTradeoff(r.total,hold.finalValue,s.finalValue);
+   row(impacts,[paths[path.scenario],labels[s.strategy],fmt(a.lossReduction,0),fmt(Math.max(0,a.gainChange),0),fmt(a.forgoneGain,0),fmt(s.differenceVsHold,0)]);
+  }
+ }
  const b=table(root,['경로','전략','최종 평가액 원','수익률 %','관측 MDD %','최종 현금 원','최종 현금 %','유지 대비 원','최초 매매액 원','이후 매매액 원','총 매매액 원','목표 충족','허용낙폭 초과']);
  for(const p of r.results)for(const s of p.strategies)row(b,[paths[p.scenario],labels[s.strategy],fmt(s.finalValue,0),fmt(s.finalReturnPct),fmt(s.maxDrawdownPct),fmt(s.remainingCash,0),fmt(s.rows.at(-1).cashPct),fmt(s.differenceVsHold,0),fmt(s.initialTurnover,0),fmt(s.subsequentTurnover,0),fmt(s.totalTurnover,0),s.goalMet?'예':'아니오',s.lossLimitExceeded?'예':'아니오']);
  for(const p of r.results){const d=add(root,'details');add(d,'summary',paths[p.scenario]+' 단계별 전략 상세');const t=table(d,['경과 월','전략','평가액 원','현금 원','가용 현금 원','현금 부족 원','관측 고점 대비 %','가상 매매액 원','행동','이전 위험 가정','이전 하락폭 %']);for(let i=0;i<3;i++)for(const s of p.strategies){const x=s.rows[i];row(t,[x.month,labels[s.strategy],fmt(x.value,0),fmt(x.cash,0),fmt(x.availableToBuy,0),fmt(x.floorShortfall,0),fmt(x.drawdownPct),fmt(x.turnover,0),actions[x.action],x.signal===null?'—':risk[x.signal],s.strategy==='dip-staged'?fmt(x.priorDrawdownPct):'—']);}}
@@ -54,3 +68,59 @@ function render(){clear();try{
 $('portfolioPaths').addEventListener('input',clear);$('portfolioPaths').addEventListener('change',clear);
 for(const id of ['lsTicker','lsDate','lsHorizon']){$(id).addEventListener('input',clear);$(id).addEventListener('change',states);}
 $('lsClear').addEventListener('click',reset);$('ppClear').addEventListener('click',reset);$('asClear').onclick=reset;$('asRun').onclick=render;reset();
+
+function readSettings(){return {fixedCashPct:number('asFixed'),riskCashPct:{low:number('asLow'),neutral:number('asNeutral'),high:number('asHigh')},dipThresholds:[number('asDip1'),number('asDip2')],mixWeights:{growth:number('asGrowth'),defensive:number('asDefensive'),leveraged:number('asLeveraged'),cash:number('asCash')},rebalanceEvery:Number($('asEvery').value)};}
+
+const replay=document.createElement('details');
+$('asOutput').before(replay);
+add(replay,'summary','과거 시장에서 여섯 전략 비교');
+add(replay,'p','기존 1단계 public-price-history.json을 이 기기에서 읽습니다. 위 자산별 평가액·현금·하한·목표·허용낙폭·매수 대상 및 전략 설정을 사용합니다. 가상 전망 경로는 입력하지 않아도 됩니다.');
+add(replay,'p','성장 칸은 나스닥100, 방어 칸은 S&P500, 레버리지 칸은 TQQQ로 대체합니다. S&P500도 주식 위험이 있습니다. 환율 고정, 세금·배당·현금 이자 제외. 실제 보유 성과나 향후 전망이 아닙니다.');
+const file=add(add(replay,'label','1단계 게시 이력 '),'input');
+file.type='file';file.accept='.json';file.id='arHistory';
+const date=add(add(replay,'label','시작 관측일 '),'input');date.type='date';date.id='arDate';
+const term=add(add(replay,'label','비교 기간 '),'select');term.id='arMonths';
+for(const n of [3,6,12,24,36])add(term,'option',n+'개월').value=String(n);
+add(replay,'p','기간을 3등분해 각 목표일 이하 마지막 공통 종가로 조정합니다. 위험 연동은 직전 시점까지 매수 대상의 기간 내 일별 고점 대비 하락률을 두 하락 기준과 비교합니다. 시작 상태는 낮음입니다. 분할매수는 기존 세 시점 기준을 유지합니다.');
+const run=add(replay,'button','과거 전략 비교');run.type='button';run.id='arRun';
+const out=add(replay,'div');out.id='arOutput';out.setAttribute('role','status');
+let generation=0;
+function invalidateReplay(event){if(event&&out.contains(event.target))return;generation++;out.replaceChildren();}
+for(const event of ['input','change'])$('portfolioPaths').addEventListener(event,invalidateReplay);
+for(const id of ['lsClear','ppClear','asClear'])$(id).addEventListener('click',()=>{invalidateReplay();file.value='';date.value='';term.value='3';});
+run.onclick=async()=>{
+ invalidateReplay();
+ const current=generation;
+ try{
+  const f=file.files[0];
+  if(!f||f.size>32*1024*1024)throw Error('기존 게시 이력 JSON을 선택하세요 (32MB 이내).');
+  const input={baseDate:date.value,months:Number(term.value),assets:{growth:number('ppGrowth'),defensive:number('ppDefensive'),leveraged:number('ppLeveraged')},
+   cash:number('ppCash'),reserveFloor:number('ppFloor'),goalPct:number('ppGoal'),lossLimitPct:number('ppLimit'),buyAsset:$('ppBuy').value};
+  if(!$('asFeePct').value.trim())throw Error('가상 매매비용률을 입력하세요. 비용 제외 시 0을 입력하세요.');
+  const settings=readSettings(),fee=number('asFeePct');
+  const content=await f.text();
+  if(current!==generation)return;
+  const r=replayAllocation(JSON.parse(content),input,settings,fee);
+  add(out,'p',r.baseDate+' ~ '+r.end+' · 공통 관측 '+r.observations+'일 · 가상 매매비용률 '+fmt(fee,4)+'%');
+  add(out,'p','조정일 '+r.checkpoints.join(' / ')+' · 직전 위험 상태 '+r.states.map(x=>risk[x]).join(' → '));
+  const sort=add(add(out,'label','결과 정렬 '),'select');sort.id='arSort';
+  for(const [v,t] of [['original','기본 순서'],['value','최종 평가액순'],['cash','남은 현금순']])add(sort,'option',t).value=v;
+  const body=table(out,['전략','최종 평가액(원)','수익률','보유 대비(원)','손실 감소(원)','상승 포기액(원)','일별 최대낙폭','보유 대비 낙폭 완화(%p)','최대낙폭일','허용낙폭 초과','가상 비용(원)','남은 현금(원)']);
+  function drawTable(){
+   body.replaceChildren();
+   const ordered=sort.value==='original'?r.strategies:rankStrategyOutcomes(r.strategies.map(s=>({...s,terminalValue:s.finalValue,final:{cash:s.remainingCash}})),sort.value);
+   for(const s of ordered)row(body,[labels[s.strategy],fmt(s.finalValue,0),fmt(s.finalReturnPct)+'%',fmt(s.differenceVsHold,0),fmt(s.lossReduction,0),fmt(s.forgoneGain,0),fmt(s.dailyDrawdownPct)+'%',fmt(s.drawdownRelief),s.worst??'낙폭 없음',s.breached?'초과':'이내',fmt(s.totalFee,0),fmt(s.remainingCash,0)]);
+  }
+  drawTable();sort.onchange=drawTable;
+  const choice=add(add(out,'label','장기보유와 비교할 전략 '),'select');choice.id='arCompare';
+  for(const s of r.strategies.slice(1))add(choice,'option',labels[s.strategy]).value=s.strategy;
+  const chart=add(out,'div');chart.id='arChart';
+  function draw(){
+   const selected=r.strategies.find(s=>s.strategy===choice.value);
+   const points=selected.daily.map((x,i)=>({date:x.date,active:x.returnPct,hold:r.strategies[0].daily[i].returnPct}));
+   drawTrackerChart(chart,points,[{key:'hold',label:'장기보유 %'},{key:'active',label:labels[selected.strategy]+' %'}],{title:'장기보유와 전략별 누적 수익률',researchDates:true,digits:2});
+  }
+  draw();choice.onchange=draw;
+  add(out,'p','낙폭 완화가 음수이면 장기보유보다 더 크게 하락했습니다. 상승 포기액은 장기보유 이익 중 얻지 못한 부분입니다. 시작일과 조정일은 가상 비용 차감 후 평가합니다.');
+ }catch(e){if(current===generation)out.textContent=e instanceof SyntaxError?'게시 이력 JSON을 확인하세요.':e.message;}
+};
