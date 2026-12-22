@@ -16,8 +16,8 @@ for(const s of SOURCES){const li=document.createElement('li'),a=document.createE
 for(const x of CLAIMS)option($('claimType'),x,labels[x]);for(const x of DIRECTIONS)option($('direction'),x,labels[x]);
 function invalidatePreview(){$('shareResult').textContent='';$('shareConsent').checked=false;}
 function selected(){return report?activeEntries(report).find(r=>r.id+'|'+r.version===$('reviewEntry').value):null;}
-const relationLabels={same_url:'동일 문서 URL 후보',declared_origin:'사용자 지정 공통 원출처',ai_derivative:'AI 원본 연결',same_record:'동일 자료의 다른 버전'};
-function renderLineage(){const root=$('lineageGroups');root.replaceChildren();if(!report)return;const rows=activeEntries(report).filter(r=>annotations[r.id+'|'+r.version]).map(entry=>({entry,annotation:annotations[entry.id+'|'+entry.version]}));const x=lineageGroups(rows);for(const g of x.groups){const a=document.createElement('article'),h=document.createElement('h3');h.textContent=g.status==='related_candidate'?'관련 출처 후보 묶음 · '+g.members.length+'개':'원출처 관계 미확인 · 1개';a.append(h);for(const m of g.members){const p=document.createElement('p');p.textContent=m.title+' · '+labels[m.direction]+(m.derived?' · AI 파생 해석':'')+(m.originUrl?' · 지정 원출처: '+m.originUrl:'');a.append(p);}for(const l of g.links){const p=document.createElement('p');p.textContent=g.members.find(m=>m.key===l.from).title+' ↔ '+g.members.find(m=>m.key===l.to).title+' · '+l.reasons.map(r=>relationLabels[r]).join(' / ');a.append(p);}if(g.conflictingDirections){const p=document.createElement('p');p.textContent='상반된 해석 유지';a.append(p);}root.append(a);}if(rows.length){const p=document.createElement('p');p.textContent='독립 증거 수: 미확인 · 묶음 수는 독립 출처 수가 아님';root.append(p);}}
+const relationLabels={same_url:'동일 문서 URL 후보',declared_origin:'사용자 지정 공통 원출처',ai_derivative:'AI 원본 연결',shared_ai_parent:'같은 버전의 AI 원자료 참조',same_record:'동일 자료의 다른 버전'};
+function renderLineage(){const root=$('lineageGroups');root.replaceChildren();if(!report)return;const rows=activeEntries(report).filter(r=>annotations[r.id+'|'+r.version]).map(entry=>({entry,annotation:annotations[entry.id+'|'+entry.version]}));const x=lineageGroups(rows);for(const g of x.groups){const a=document.createElement('article'),h=document.createElement('h3');h.textContent=g.status==='related_candidate'?'관련 출처 후보 묶음 · '+g.members.length+'개':'원출처 관계 미확인 · 1개';a.append(h);for(const m of g.members){const p=document.createElement('p');p.textContent=m.title+' · '+labels[m.direction]+(m.derived?' · AI 파생 해석':'')+(m.originUrl?' · 지정 원출처: '+m.originUrl:'');a.append(p);drawReferences(a,m,g.members);}for(const l of g.links){const p=document.createElement('p');p.textContent=g.members.find(m=>m.key===l.from).title+' ↔ '+g.members.find(m=>m.key===l.to).title+' · '+l.reasons.map(r=>relationLabels[r]).join(' / ');a.append(p);}if(g.conflictingDirections){const p=document.createElement('p');p.textContent='상반된 해석 유지';a.append(p);}root.append(a);}if(rows.length){const p=document.createElement('p');p.textContent='독립 증거 수: 미확인 · 묶음 수는 독립 출처 수가 아님';root.append(p);}}
 function renderStoredOutcomes(){
  const root=$('storedOutcomes');root.replaceChildren();const r=selected();if(!r)return;
  for(const batch of archive.batches)for(const item of batch.items){
@@ -70,3 +70,18 @@ $('compoundRun').onclick=()=>archiveAction(async()=>{
  for(const r of x.rows)compoundText(root,'p',r.date+' · '+domainLabels[r.topic]+' · '+r.title+' · '+r.key.split('|').at(-1)+'번 버전 · 출처 후보 묶음 '+r.sourceGroup+' · '+r.labels.map(l=>labels[l.signal]+' / '+labels[l.direction]).join(' ; ')+(r.expiredAtCutoff?' · 유효기간 경과 (과거 맥락)':'')+(r.aiDerived?' · AI 파생':'')+(r.reviewAfterCutoff?' · 사후 검토 포함':'')+(r.currentReview?' · 현재 탭 검토':''));
  compoundText(root,'p','자료 버전 수는 실제 사건 수가 아니며, 방향별 수는 같은 자료에서 중복될 수 있습니다. 기록일 간격은 지속기간이 아니며, 공통 출처가 확인되지 않아도 독립성은 미확인입니다. 위험 점수·예측·경보 없음.');
  };});
+
+function drawReferences(parent,member,members){
+ const labels={missing:'검토 목록에 원자료 없음',candidate:'직접 연결 후보',ambiguous:'원자료 후보 여러 건 · 선택 보류',cycle:'순환 참조 · 원자료 판정 보류','same-document':'자체 문서 주소 · 별도 근거 미확인'};
+ for(const ref of member.references){
+  const line=document.createElement('p');
+  line.dataset.referenceState=ref.status;line.style.overflowWrap='anywhere';
+  const tag=ref.kind==='ai-parent'?'AI 원자료 '+ref.parent:'인용 원문';
+  line.textContent=tag+' · '+labels[ref.status];
+  if(ref.candidates.length){
+   const names=ref.candidates.map(id=>members.find(x=>x.key===id)?.title+' ('+id+')');
+   line.textContent+=' · '+names.join(', ');
+  }
+  parent.append(line);
+ }
+}

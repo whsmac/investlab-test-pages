@@ -32,6 +32,48 @@ export function lineageGroups(rows){
  const roots=rows.map((_,i)=>i),edges=[];
  const root=i=>{while(roots[i]!==i)i=roots[i];return i;};
  for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){const reasons=relationship(rows[i],rows[j]);if(reasons.length){roots[root(j)]=root(i);edges.push({from:keys[i],to:keys[j],reasons});}}
+ const references=referenceReview(rows);
  const groups=new Map();for(let i=0;i<rows.length;i++){const k=root(i),a=groups.get(k)??[];a.push(rows[i]);groups.set(k,a);}
- return {groups:[...groups.values()].map(a=>{const members=a.map(r=>({key:key(r.entry),title:r.entry.title,claim:r.annotation.claim,direction:r.annotation.direction,sourceUrl:r.entry.sourceUrl||'',originUrl:r.annotation.originUrl||'',derived:r.entry.kind==='ai_response'||r.annotation.claim==='ai_interpretation'}));const ids=new Set(members.map(x=>x.key));return {members,links:edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),status:members.length>1?'related_candidate':'unresolved_single',conflictingDirections:members.some(x=>x.direction==='risk_increase')&&members.some(x=>x.direction==='risk_ease')};}),recordCount:rows.length,independentSourcesVerified:false,verifiedIndependentCount:null,modelEligible:false};
+ return {groups:[...groups.values()].map(a=>{const members=a.map(r=>({key:key(r.entry),references:references.get(key(r.entry)),title:r.entry.title,claim:r.annotation.claim,direction:r.annotation.direction,sourceUrl:r.entry.sourceUrl||'',originUrl:r.annotation.originUrl||'',derived:r.entry.kind==='ai_response'||r.annotation.claim==='ai_interpretation'}));const ids=new Set(members.map(x=>x.key));return {members,links:edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),status:members.length>1?'related_candidate':'unresolved_single',conflictingDirections:members.some(x=>x.direction==='risk_increase')&&members.some(x=>x.direction==='risk_ease')};}),recordCount:rows.length,independentSourcesVerified:false,verifiedIndependentCount:null,modelEligible:false};
+}
+
+// Direct references within reviewed versions only. Group membership alone
+// is not a citation and must not supply a missing version.
+function referenceReview(rows){
+ const urls=new Map(),keys=new Set(rows.map(r=>key(r.entry)));
+ for(const {entry} of rows){
+  const u=sourceKey(entry.sourceUrl);
+  if(!u)continue;
+  if(!urls.has(u))urls.set(u,[]);
+  urls.get(u).push(key(entry));
+ }
+ const refs=new Map();
+ for(const {entry,annotation} of rows){
+  const id=key(entry),origin=sourceKey(annotation.originUrl),items=[];
+  if(origin){
+   const candidates=(urls.get(origin)??[]).filter(k=>k!==id).sort();
+   const status=candidates.length>1?'ambiguous':candidates.length?'candidate':
+    origin===sourceKey(entry.sourceUrl)?'same-document':'missing';
+   items.push({kind:'citation',status,candidates});
+  }
+  if(entry.kind==='ai_response'&&entry.related){
+   const parent=key(entry.related),found=keys.has(parent);
+   items.push({kind:'ai-parent',status:found?'candidate':'missing',parent,candidates:found?[parent]:[]});
+  }
+  refs.set(id,items);
+ }
+ // Traverse only unambiguous direct links. Do not promote any candidate
+ // to an authenticated origin, even if the chain has a single endpoint.
+ const graph=new Map([...refs].map(([id,items])=>[id,items.filter(x=>x.status==='candidate').map(x=>x.candidates[0])]));
+ for(const [id,items] of refs)for(const item of items){
+  if(item.status!=='candidate')continue;
+  const pending=[...item.candidates],seen=new Set();
+  while(pending.length){
+   const k=pending.pop();
+   if(k===id){item.status='cycle';break;}
+   if(seen.has(k))continue;
+   seen.add(k);pending.push(...graph.get(k));
+  }
+ }
+ return refs;
 }
