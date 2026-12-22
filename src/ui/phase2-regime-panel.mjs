@@ -1,4 +1,4 @@
-import {regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
+import {compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -135,6 +135,17 @@ function renderCheckpoints(root,review){
  add(group,'summary','전체 이력에서 위험점수 변화 후 후보가 바뀐 횟수');
  add(group,'p','각 판단 직전의 점수 변화와 바로 다음 후보를 비교합니다. 기록 간격은 일정하지 않으며 후보 변경은 실제 시장 전환이나 적중을 뜻하지 않습니다.');
  for(const s of summary)add(group,'p',labels[s.direction]+' · 후보 변경 '+s.changed+'건 / 비교 가능 '+s.comparable+'건 · 후보 누락 '+s.unknown+'건 · 후속 대기 '+s.pending+'건');
+ const updates=add(panel,'details','');updates.id='rgUpdateReview';
+ add(updates,'summary','새 발표 뒤 국면 후보 변경 · 전체 이력 사후 비교');
+ add(updates,'p','직전 판단 뒤에 이용할 수 있게 된 같은 출처의 후속 발표만 집계합니다. 첫 판단은 제외하며, 발표 방향은 입력된 해석입니다. 분야별로 같은 발표가 포함될 수 있어 합산하지 않습니다.');
+ add(updates,'p','바로 다음 판단과 비교합니다. 간격은 비교 가능한 판단 사이의 일수입니다. 실제 국면 전환이나 선행성이 확인된 것은 아닙니다.');
+ for(const g of compareRegimeUpdates(review)){
+  add(updates,'h4',g.label+' · 새 발표 '+g.eligible+'건 · 제외 '+g.excluded+'건');
+  for(const b of g.directions){
+   const span=b.comparable?' · 간격 '+fmt(b.minDays)+'~'+fmt(b.maxDays)+'일':'';
+   add(updates,'p',labels[b.direction]+' · 후보 변경 '+b.changed+'건 / 비교 가능 '+b.comparable+'건 · 후보 누락 '+b.unknown+'건 · 후속 대기 '+b.pending+'건'+span);
+  }
+ }
 }
 function render(){
  setCycleSource(null);selectOutlookSource(null);

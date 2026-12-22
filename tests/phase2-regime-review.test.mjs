@@ -152,3 +152,20 @@ test('1131 disjoint observations across candidate labels; independent horizon sa
  for(const g of [a,b,c])assert.equal(g.groups.reduce((n,x)=>n+x.count,0)+Object.values(g.excluded).reduce((x,y)=>x+y,0),g.total);
  assert.equal(summarizeRegimeOutcomes(review,null),null);
 });
+
+import {compareRegimeUpdates} from '../src/analysis/phase2-regime-checkpoints.mjs';
+const releaseRow=(day,pub,candidate='growth',source='one',direction='improving',available=pub)=>
+ row(day,null,candidate,{evidence:[{ground:'institution',direction,publishedAt:date(pub),availableAt:date(available),source,note:'fixture'}]});
+const institution=records=>compareRegimeUpdates(view(records)).find(g=>g.id==='institution');
+test('next candidate only, irregular intervals, missing candidates and pending are separate',()=>{
+ const g=institution([releaseRow(1,1),releaseRow(3,2),releaseRow(7,6,'slowing'),releaseRow(9,8,'slowing'),releaseRow(10,10,null),releaseRow(13,12)]);
+ assert.deepEqual(g.directions,[{direction:'improving',changed:1,same:1,unknown:2,pending:1,comparable:2,minDays:2,maxDays:4}]);
+});
+test('reject reinterpretation, changed source, already available and older publications',()=>{
+ const g=institution([releaseRow(1,1),releaseRow(3,1,'growth','one','mixed'),releaseRow(4,3,'growth','two'),releaseRow(6,4,'growth','two'),releaseRow(8,2,'growth','two','improving',7),releaseRow(10,9,'growth','two','mixed')]);
+ assert.deepEqual([g.excluded,g.eligible,g.directions[0].direction],[4,1,'mixed']);
+});
+test('a previously seen publication cannot become new after an older record',()=>{
+ const g=institution([releaseRow(5,5),releaseRow(6,1),releaseRow(8,5,'growth','one','mixed',8)]);
+ assert.deepEqual([g.eligible,g.excluded],[0,2]);
+});
