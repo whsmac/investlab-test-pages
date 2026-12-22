@@ -98,3 +98,29 @@ test('703 stage and union timing distinguishes earliest observation from earlies
  });
 
 test('706 direct stage revision preserves original, other stages, evidence and exact case; permits explicit unknown/not-applicable but not invented evidence or no consent',()=>{const original=JSON.stringify(p),options={...opt,previousAsOf:opt.asOf,asOf:'2020-04-02T00:00:00Z'},r=prepareProcessStageRevision(p,'recovery',{status:'hypothesis',note:'synthetic recovery question',evidenceIds:['prior','counter']},options);assert.equal(JSON.stringify(p),original);assert.deepEqual(r.packet.evidence,p.evidence);assert.deepEqual(Object.keys(r.packet.stages).filter(k=>JSON.stringify(r.packet.stages[k])!==JSON.stringify(p.stages[k])),['recovery']);assert.deepEqual(r.diff.changedStages,['recovery']);assert.equal(r.diff.added.length,0);assert.equal(r.review.stages.at(-1).status,'hypothesis');assert.equal(r.review.modelEligible,false);assert.equal(r.review.causalityVerified,false);for(const change of [{status:'hypothesis',note:'synthetic',evidenceIds:['unknown-id']},{status:'not-applicable',note:null,evidenceIds:[]},{status:'unknown',note:null,evidenceIds:['prior']},{status:'hypothesis',note:'synthetic',evidenceIds:['prior','prior']},{status:'unknown',note:null,evidenceIds:[],eventId:'edited'}])assert.throws(()=>prepareProcessStageRevision(p,'recovery',change,options));assert.throws(()=>prepareProcessStageRevision(p,'invented',{status:'unknown',note:null,evidenceIds:[]},options));assert.throws(()=>prepareProcessStageRevision(p,'recovery',{status:'unknown',note:null,evidenceIds:[]},{...options,consent:false}));assert.throws(()=>prepareProcessStageRevision(p,'recovery',{status:'unknown',note:null,evidenceIds:[]},{...options,event:{...event,id:'other'}}));const same=prepareProcessStageRevision(p,'recovery',p.stages.recovery,options);assert.equal(same.diff.reviewRequired,false);const noApply=prepareProcessStageRevision(p,'recovery',{status:'not-applicable',note:'synthetic external case',evidenceIds:[]},options);assert.equal(noApply.review.stages.at(-1).status,'not-applicable');const undo=prepareProcessStageRevision(r.packet,'recovery',{status:'unknown',note:null,evidenceIds:[]},{...options,previousAsOf:options.asOf,asOf:'2020-04-03T00:00:00Z'});assert.deepEqual(undo.packet.evidence,p.evidence);assert.deepEqual(undo.diff.reviewCandidate.removedCounterRefs,[{stageId:'recovery',evidenceId:'counter'}]);});
+
+test('availability sequence excludes retrospective declarations and does not leak later support',()=>{
+ const {timeline,unique}=reviewEventProcess(p,opt).priorSequence;
+ assert.equal(unique,2);assert.equal(timeline.length,2);
+ assert.deepEqual(timeline[0].supported,[]);assert.deepEqual(timeline[0].opposed,['structure']);
+ assert.deepEqual(timeline[1].supported,['structure','early']);
+ assert.equal(timeline[1].shared,1);assert.deepEqual(timeline[1].conflict,['structure']);
+});
+test('simultaneous counterevidence, exact copies and multiple stage links are order invariant',()=>{
+ const q=structuredClone(p);
+ q.evidence[2].availableAt='2020-02-02T09:00:00+09:00';
+ q.evidence.push({...q.evidence[0],id:'copy'});
+ q.stages.compound={status:'hypothesis',note:'link',evidenceIds:['copy']};
+ const x=reviewEventProcess(q,opt).priorSequence;
+ assert.equal(x.timeline.length,1);assert.equal(x.unique,2);
+ assert.deepEqual(x.timeline[0].counts,{supports:1,contradicts:1,context:0});
+ assert.deepEqual(x.timeline[0].supported,['structure','early','compound']);
+ assert.equal(x.timeline[0].shared,1);
+ q.evidence.reverse();assert.deepEqual(reviewEventProcess(q,opt).priorSequence,x);
+});
+test('no presumed stages from unlinked declarations or a later-stage link',()=>{
+ const q=structuredClone(p);
+ for(const id of ['structure','early'])q.stages[id]={status:'unknown',note:null,evidenceIds:[]};
+ q.stages.trigger.evidenceIds.push('prior');
+ assert.deepEqual(reviewEventProcess(q,opt).priorSequence.timeline,[]);
+});

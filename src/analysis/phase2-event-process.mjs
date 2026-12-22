@@ -64,7 +64,7 @@ export function reviewEventProcess(p,{event,consent=false,asOf}={}){
  const earliest=prior[0]??null,leadCalendarDays=earliest?Math.round((cutoff-Date.parse(new Date(instant(earliest.availableAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000):null;
  const evidenceQuality=describeProcessEvidence(p);
  const factorRoles=describeFactorRoles(stages,ids,evidenceQuality,event.date);
- return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,priorTiming,evidenceQuality,factorRoles,sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
+ return {event:{...event},caseType:p.caseType,stages,earliest,leadCalendarDays,priorEvidenceCount:prior.length,priorReview,priorTiming,priorSequence:priorSequence(preStages,evidenceQuality),evidenceQuality,factorRoles,sourceVerified:false,causalityVerified:false,actualFirstSignalKnown:false,modelEligible:false};
 }
 
  // User-declared research roles, not a causal classification or assumed sequence.
@@ -196,3 +196,39 @@ function classifyProcessReview(previous,next,added,changedStages,quality){
  const status=material?'research-review-candidate':reasons.length?'record-quality-review':'no-change';
  return {status,reasons,stageChanges,addedRows,newlyLinkedContrary,removedCounterRefs,automaticCandidateClassification:true,automaticReanalysis:false,sourceVerified:false,modelEligible:false,alertEligible:false};
 }
+
+// Group by exact declared availability before inspecting the order of support
+// and contrary evidence. Simultaneous declarations never imply precedence.
+function priorSequence(stages,quality){
+ const canonical=new Map(quality.rows.map(x=>[x.id,x.canonicalId]));
+ const records=new Map();
+ for(const stage of stages)for(const e of stage.evidence){
+  if(!e.declaredPrior)continue;
+  const key=canonical.get(e.id);
+  if(!records.has(key))records.set(key,{at:instant(e.availableAt),stance:e.stance,roles:new Set()});
+  records.get(key).roles.add(stage.id);
+ }
+ const instants=new Map();
+ for(const r of records.values()){
+  if(!instants.has(r.at))instants.set(r.at,[]);
+  instants.get(r.at).push(r);
+ }
+ const covered=new Set(),opposed=new Set(),timeline=[];
+ for(const at of [...instants.keys()].sort((a,b)=>a-b)){
+  const counts={supports:0,contradicts:0,context:0};
+  const batch=instants.get(at);
+  for(const r of batch){
+   counts[r.stance]++;
+   for(const id of r.roles){
+    if(r.stance==='supports')covered.add(id);
+    if(r.stance==='contradicts')opposed.add(id);
+   }
+  }
+  const ids=stages.map(s=>s.id);
+  timeline.push({at:new Date(at).toISOString(),counts,shared:batch.filter(x=>x.roles.size>1).length,
+   supported:ids.filter(id=>covered.has(id)),opposed:ids.filter(id=>opposed.has(id)),
+   conflict:ids.filter(id=>covered.has(id)&&opposed.has(id))});
+ }
+ return {timeline,unique:records.size,independenceVerified:false};
+}
+
