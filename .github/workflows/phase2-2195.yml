@@ -1,0 +1,21 @@
+name: Phase 2 requirements evidence
+on:
+  push:
+    branches: ['verify/phase2-2195-requirements-evidence-20261223-a']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-completion-ledger-audit.test.mjs tests/audit-phase2-requirements.test.mjs
+      - run: |
+          node scripts/audit-phase2-requirements.mjs --id 25-55 > /tmp/requirement.json
+          node -e "const r=require('/tmp/requirement.json'); if(r.rows!==587||r.mappingRows!==587||r.issues.length||!r.approvedTextPreserved||!r.correspondence.sourceGroups.some(g=>g.requirements?.some(x=>x.id==='25-55'&&x.partialJobIds.includes(158066240633))))process.exit(1)"
