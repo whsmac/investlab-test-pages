@@ -328,10 +328,24 @@ export function reviewRetestDelay(discovery,rows,{horizon=10,scenario=null}={}){
     downsidePct:pct(Math.min(...prices),base),upsidePct:pct(Math.max(...prices),base),
     cash:scenario===null?null:cashCounterfactual(ref,base,end.close,scenario)};
   });
-  samples.push({date,end:end.date,gapPct,holdPct:pct(end.close,ref),delays});
+  const cash=gapPct===null||scenario===null?null:cashCounterfactual(ref,open,end.close,scenario);
+  const opening=gapPct===null?null:{date:g[i+1].date,intradayPct:pct(g[i+1].close,open),cash,
+   openMinusClosePct:cash?cash.deltaVsHoldPct-delays[0].cash.deltaVsHoldPct:null};
+  samples.push({date,end:end.date,gapPct,opening,holdPct:pct(end.close,ref),delays});
  }
  const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
- const gaps=samples.filter(x=>x.gapPct!==null);
+ const gaps=samples.filter(x=>x.opening!==null);
+ // Keep both fills on exactly the same dates, including the terminal observation.
+ const openingComparison={count:gaps.length,omitted:samples.length-gaps.length,
+  intradayPct:mean(gaps.map(x=>x.opening.intradayPct)),
+  cash:scenario===null||!gaps.length?null:{
+   openDeltaPct:mean(gaps.map(x=>x.opening.cash.deltaVsHoldPct)),
+   closeDeltaPct:mean(gaps.map(x=>x.delays[0].cash.deltaVsHoldPct)),
+   differencePct:mean(gaps.map(x=>x.opening.openMinusClosePct)),
+   higher:gaps.filter(x=>x.opening.openMinusClosePct>1e-10).length,
+   lower:gaps.filter(x=>x.opening.openMinusClosePct< -1e-10).length,
+   tied:gaps.filter(x=>Math.abs(x.opening.openMinusClosePct)<=1e-10).length
+  }};
  const summary=[1,3,5].filter(d=>d<horizon).map((delay,j)=>{
   const a=samples.map(x=>x.delays[j]);
   const avg=k=>mean(a.map(x=>x[k]));
@@ -339,5 +353,5 @@ export function reviewRetestDelay(discovery,rows,{horizon=10,scenario=null}={}){
    flat:a.filter(x=>x.remainingPct===0).length,downsidePct:avg('downsidePct'),upsidePct:avg('upsidePct'),
    remainingPct:avg('remainingPct'),deltaPct:scenario===null?null:mean(a.map(x=>x.cash.deltaVsHoldPct))};
  });
- return {horizon,total:anchors.length,missing,overlap,samples,summary,gapCount:gaps.length,meanGapPct:mean(gaps.map(x=>x.gapPct)),modelEligible:false,actualAlerts:0};
+ return {horizon,total:anchors.length,missing,overlap,samples,summary,openingComparison,gapCount:gaps.length,meanGapPct:mean(gaps.map(x=>x.gapPct)),modelEligible:false,actualAlerts:0};
 }

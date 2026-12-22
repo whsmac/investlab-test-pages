@@ -667,6 +667,15 @@ function renderRetestDelay(panel,peak,rows){
   append(out,'p','공통 표본 '+r.samples.length+'건 / 재접근 '+r.total+'건 · 기간 중복 '+r.overlap+'건 · 후속 부족 '+r.missing+'건');
   if(!r.samples.length)return;
   append(out,'p','다음 시가 갭 평균 '+percent(r.meanGapPct)+' · 시가 확보 '+r.gapCount+'건');
+  const pair=r.openingComparison;
+  append(out,'p','다음 관측일 시가·종가 비교 '+pair.count+'건 · 시가 누락 제외 '+pair.omitted+'건');
+  if(pair.count)append(out,'p','시가에서 당일 종가까지 평균 '+percent(pair.intradayPct));
+  if(pair.cash){
+   const c=pair.cash;
+   append(out,'p','같은 사례에서 계속 보유 대비 평균 차이 · 시가 전환 '+fmt(c.openDeltaPct)+'%p · 종가 전환 '+fmt(c.closeDeltaPct)+'%p');
+   append(out,'p','시가 전환 − 종가 전환 '+fmt(c.differencePct)+'%p · 시가 전환이 높은 경우 '+c.higher+'건 · 낮은 경우 '+c.lower+'건 · 동률 '+c.tied+'건');
+   append(out,'p','두 가격 모두 가상 전환 기준입니다. 실제 체결가와 다를 수 있으며 세금과 재진입은 반영하지 않습니다.');
+  }
   append(out,'p','지연 종가부터 종료일까지의 등락과 지연 종가 대비 최저·최고 변화를 사례별로 구한 평균입니다.');
   for(const x of r.summary){
    append(out,'h5',x.delay+'관측점 뒤 종가 기준');
@@ -678,6 +687,7 @@ function renderRetestDelay(panel,peak,rows){
   for(const x of r.samples){
    append(detail,'h5',x.date+' ~ '+x.end);
    append(detail,'p','시가 갭 '+percent(x.gapPct)+' · 계속 보유 '+percent(x.holdPct));
+   if(x.opening)append(detail,'p',x.opening.date+' 시가 → 종가 '+percent(x.opening.intradayPct)+(x.opening.cash?' · 시가 전환 비용 영향 '+fmt(x.opening.cash.costPct)+'%p · 보유 대비 '+fmt(x.opening.cash.deltaVsHoldPct)+'%p · 종가 전환 대비 '+fmt(x.opening.openMinusClosePct)+'%p':''));
    for(const y of x.delays)append(detail,'p',y.date+'까지 '+percent(y.movePct)+' · 이후 '+percent(y.remainingPct)+(y.cash?' · 비용 영향 '+fmt(y.cash.costPct)+'%p · 보유 대비 '+fmt(y.cash.deltaVsHoldPct)+'%p':''));
   }
  }
