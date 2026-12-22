@@ -453,7 +453,21 @@ export function regimeAgeReview(history,maxDays){
  });
  const retained=r.evidence.filter((_,i)=>!items[i].excluded);
  const after=evidenceAt({...r,evidence:retained},null);
- return {items,conflicts:publicationConflicts(retained),remaining:retained.length,publications:after.publications,
+ // Apply the age rule first. An expired publication must never reappear
+ // when removing a source. Empty evidence cannot resolve a disagreement.
+ const bySource=regimeSourceSensitivity({latest:{...r,evidence:retained}}).map(x=>({
+  ...x,conflicting:x.remainingGrounds?x.conflicting:null,
+  effect:!x.remainingGrounds?'empty':x.conflicting?'persists':after.conflicting?'sensitive':'clear'
+ }));
+ // These are input thresholds at a fixed assessment, not a timeline of releases.
+ const limits=[...new Set(items.map(x=>Math.ceil(x.age)))].sort((a,b)=>a-b);
+ const thresholds=limits.map(days=>{
+  const evidence=r.evidence.filter((_,i)=>items[i].age<=days);
+  const result=evidenceAt({...r,evidence},null);
+  return {days,grounds:evidence.length,publications:result.publications,
+   sources:new Set(evidence.map(e=>e.source)).size,conflicting:result.conflicting};
+ });
+ return {items,bySource,thresholds,conflicts:publicationConflicts(retained),remaining:retained.length,publications:after.publications,
   sources:new Set(retained.map(e=>e.source)).size,counts:after.counts,
   conflicting:retained.length?after.conflicting:null,
   late:items.filter(x=>x.lateArrival).length,confidenceScore:null};

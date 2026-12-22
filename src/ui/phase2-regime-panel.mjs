@@ -405,6 +405,21 @@ function mountAgeCheck(root,h){
   add(out,'p','남은 근거 '+a.remaining+'/8 · 출처 '+a.sources+'곳 · 발표 '+a.publications+'개 · '+state);
   add(out,'p','발표 경과일 초과 '+(a.items.length-a.remaining)+'개 · 이 중 가용시각 기준으로만 기간 이내 '+a.late+'개');
   if(a.remaining)add(out,'p','발표별 개선 '+a.counts.improving+' · 악화 '+a.counts.worsening+' · 보합 '+a.counts.unchanged+' · 혼재 '+a.counts.mixed);
+  if(a.bySource.length){
+   const d=add(out,'details','');d.id='rgAgeSources';
+   add(d,'summary','기간 안의 출처를 하나씩 제외한 결과');
+   add(d,'p','출처명 기준으로 해당 발표를 모두 제외합니다. 상충이 보이지 않아도 정확성이나 출처 독립성을 보증하지 않습니다.');
+   const effects={empty:'판단 근거 없음',persists:'상충 지속',sensitive:'이 출처 제외 시 상충 미관측',clear:'제외 전후 상충 미관측'};
+   for(const x of a.bySource){
+    add(d,'p',x.source+' 제외 · 남은 출처 '+x.remainingSources+'곳 · 발표 '+x.remainingPublications+'개 · 근거 '+x.remainingGrounds+'개 · '+effects[x.effect]);
+   }
+  }
+  if(a.thresholds.length){
+   const limits=add(out,'details','');limits.id='rgAgeThresholds';
+   add(limits,'summary','허용 일수에 따라 포함 자료가 달라지는 지점');
+   add(limits,'p','같은 판단 시각에서 허용 일수만 바꾼 비교입니다. 선택한 한도 밖의 발표는 원래 결과에 반영하지 않습니다.');
+   for(const x of a.thresholds)add(limits,'p',x.days+'일 허용 · 근거 '+x.grounds+'개 · 출처 '+x.sources+'곳 · 발표 '+x.publications+'개 · '+(x.conflicting?'상충':'상충 미관측'));
+  }
   for(const x of a.items){
    const name=REGIME_GROUNDS.find(g=>g.id===x.ground).label;
    add(out,'p',name+' · '+(x.excluded?'제외':'포함')+' · 발표 후 '+fmt(x.age)+'일 · 가용 후 '+fmt(x.sinceAvailable)+'일 · 발표에서 가용까지 '+fmt(x.delay)+'일');
