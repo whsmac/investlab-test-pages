@@ -24,3 +24,27 @@ test('889 lead time follows each explicit direction recording, not earlier issue
  p[2].predictions[1].direction='down';const wrong=run(p);assert.equal(wrong.metrics[1].meanCorrectChangeLeadHours,null);
  assert.equal(r.independentlyVerified,false);assert.equal(r.actualEvaluatedPairs,0);
 });
+
+test('one second late for one model removes the entire window only from the synchronized sample',()=>{
+ const p=fixture();
+ p[0].forecasts.push({...f,seriesId:'b',modelId:'B'});
+ p[2].plan.models.push({id:'B',version:'v1',parametersHash:h});
+ p[2].predictions.push({...p[2].predictions[0],modelId:'B',seriesId:'b',recordedAt:'2024-01-02T22:00:01Z',direction:'down'});
+ const r=run(p);
+ assert.equal(r.atIssue.delayed,1);assert.deepEqual(r.atIssue.metrics.map(m=>m.n),[0,0]);
+ assert.deepEqual(r.metrics.map(m=>m.n),[1,1]);
+ assert.equal(r.audit[0].commonLeadHours,72-1/3600);
+ assert.equal(r.metrics[0].onlyModel,1);assert.equal(r.metrics[1].bothWrong,1);
+ assert.equal(r.atIssue.metrics[0].accuracyDeltaPP,null);
+ p[2].predictions[1].recordedAt=issuedAt;
+ assert.deepEqual(run(p).atIssue.metrics.map(m=>m.accuracyDeltaPP),[100,0]);
+});
+test('maintenance baseline requires a real supplied unchanged statement',()=>{
+ const p=fixture();p[1].records[1].value=x.value;
+ const m=run(p).atIssue.metrics[0];
+ assert.equal(m.onlyMaintain,1);assert.equal(m.accuracyDeltaPP,-100);
+ p[2].predictions[0].direction='unchanged';assert.equal(run(p).metrics[0].bothCorrect,1);
+ p[1].records.pop();
+ const r=run(p);assert.equal(r.atIssue.n,0);assert.equal(r.metrics[0].maintainCorrect,0);
+ assert.equal(r.observedNoStatementCount,1);assert.equal(r.atIssue.delayed,0);
+});

@@ -96,6 +96,11 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.waitForFunction(()=>document.querySelector('#irvStatus').textContent.includes('비교 1/1건'));assert.match(await p.locator('#irvStatus').innerText(),/나스닥100|S&P500/);
    assert.match(await p.locator('#irvMetrics').textContent(),/방향 일치 1\/1건/);
    assert.match(await p.locator('#irvMetrics').textContent(),/기록시각 기준\) 71시간 · 발행 선언 기준 72시간/);
+   assert.match(await p.locator('#irvMetrics').textContent(),/유지 가정 일치 0[/]1건 · 일치율 차이 100%p.*발행시각 일치 기간 · 비교 가능 기간 없음/);
+   assert.match(await p.locator('#irvAudit').textContent(),/마지막 모델 기록부터 후속 발표까지 71시간/);
+   revision.predictions[0].recordedAt=r.issuedAt;
+   await p.locator('#irvFile').setInputFiles(file(revision));
+   await p.waitForFunction(()=>document.querySelector('#irvMetrics').textContent.includes('발행시각 일치 기간 · 예상 일치 1/1건'),null,{timeout:6000});
    await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);assert.equal(await p.locator('#fcMetrics article').count(),0);assert.equal(await p.locator('#irvMetrics article').count(),0);assert.equal(await p.locator('#irvFile').isDisabled(),true);
 
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
