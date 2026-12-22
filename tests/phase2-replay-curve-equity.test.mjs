@@ -30,3 +30,27 @@ test('no silent vintage selection or analysis without consent',()=>{
  assert.throws(()=>replayCurveEquity(input[0],input[1]));
  input[1].push(input[1][0]);assert.throws(()=>replayCurveEquity(...input),/duplicate/);
 });
+
+test('fixed follow-up sample never admits short paths or shares endpoints',()=>{
+ const p=fixture(sequence(82));p[2].followup=true;
+ const r=replayCurveEquity(...p).followup;
+ assert.deepEqual(r.events.map(e=>[e.start,e.anchor,e.changes[2].end]),[[date(0),date(20),date(40)],[date(41),date(61),date(81)]]);
+ assert.deepEqual(r.events[0].changes.map(x=>x.end),[date(25),date(30),date(40)]);
+ assert.ok(Math.abs(r.events[0].changes[0].ndx-500/520)<1e-10);
+ assert.equal(r.sensitivity[0].starts,41);
+ assert.deepEqual(r.sensitivity[0].nonemptyCountRange,[1,2]);
+ assert.equal(r.sensitivity[0].horizons[1].ndx.signReversal,false);
+ assert.equal(r.sensitivity[1].horizons[1].ndx.signReversal,null);
+ p[2].to=date(40);assert.equal(replayCurveEquity(...p).followup.sensitivity[0].horizons[0].ndx.signReversal,null);
+ p[2].to=date(39);const short=replayCurveEquity(...p).followup;
+ assert.equal(short.events.length,0);assert.equal(short.groups[0].horizons[0].ndx,null);
+});
+test('sensitivity flags sign changes without pooling or changing the reference',()=>{
+ const p=fixture(sequence(64));p[2].followup=true;
+ const before=replayCurveEquity(...p).followup;
+ p[0].series.NDX.rows[41].close=400;
+ const after=replayCurveEquity(...p).followup;
+ assert.deepEqual(after.events,before.events);assert.equal(after.pooled,false);
+ assert.equal(after.sensitivity[0].horizons[2].ndx.signReversal,true);
+ assert.equal(after.sensitivity[0].horizons[2].spx.signReversal,false);
+});
