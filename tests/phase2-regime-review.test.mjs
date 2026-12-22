@@ -413,3 +413,22 @@ test('open entry, single observations, missing latest candidate and as-of isolat
  assert.equal(x.medianDays,0);assert.equal(x.medianRate,null);
  assert.throws(()=>runs(view(cycleRows()),0));
 });
+
+const pathsOf=(records,maxDays=4)=>compareRegimeUpdates(view(records),maxDays).find(x=>x.id==='institution').directions[0];
+test('stable candidates, concurrent changes and unknown prior histories have separate paths',()=>{
+ const b=pathsOf([releaseRow(1,1,null),releaseRow(2,2),releaseRow(3,3),releaseRow(5,5,'slowing'),releaseRow(7,7,'recovery')]);
+ assert.deepEqual(b.paths.map(p=>[p.phase,p.start,p.next,p.count]),[
+  ['unknown','growth','growth',1],['stable','growth','slowing',1],['already-changed','slowing','recovery',1]]);
+ assert.equal(b.paths.reduce((s,p)=>s+p.count,0),b.comparable);
+ assert.equal(b.changed,2);assert.equal(b.pending,1);
+});
+test('path elapsed bounds count unchanged candidates and exclude gaps before or after',()=>{
+ const rows=[1,2,3,6,10,18,19].map(d=>releaseRow(d,d));
+ const b=pathsOf(rows);
+ assert.deepEqual(b.paths,[{phase:'stable',start:'growth',next:'growth',count:3,minDays:1,maxDays:4}]);
+ assert.equal(b.afterGap,1);assert.equal(b.beforeGap,1);assert.equal(b.pending,1);
+});
+test('missing immediate followup, reused publications and pending are never lead paths',()=>{
+ const b=pathsOf([releaseRow(1,1),releaseRow(2,2),releaseRow(3,2,null),releaseRow(4,4)]);
+ assert.equal(b.paths,undefined);assert.equal(b.unknown,1);assert.equal(b.pending,1);
+});

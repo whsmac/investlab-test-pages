@@ -313,6 +313,7 @@ function mountGapSensitivity(root,r,rateText){
     add(summary,'h4',g.label+' · 새 발표 '+g.eligible+'건');
     for(const b of g.directions){
      add(summary,'p',labels[b.direction]+' · 후보 변경 '+b.changed+'건 / 비교 가능 '+b.comparable+'건 · 후보 누락 '+b.unknown+'건 · 후속 대기 '+b.pending+'건');
+     renderReleasePaths(summary,b,g.id);
      add(summary,'p','직전 공백 '+b.beforeGap+'건 · 직후 공백 '+b.afterGap+'건 · 공백으로 제외된 후보 변경 '+b.skippedChanges+'건');
     }
    }
@@ -405,5 +406,24 @@ function renderRegimeRuns(out,x,rateText){
  for(const h of x.history){
   const m=pairs.get(h.from);
   add(detail,'p',h.from+' ~ '+h.to+' · '+fmt(h.span)+'일 · '+(m?m.to+'까지 '+rateText(m.rate):'속도 비교 보류'));
+ }
+}
+
+function renderReleasePaths(root,bucket,ground){
+ if(!bucket.paths?.length)return;
+ const box=add(root,'details','');box.dataset.releasePaths=ground;
+ const paths=bucket.paths.filter(p=>p.phase==='stable');
+ const count=a=>a.reduce((n,p)=>n+p.count,0);
+ const changed=count(paths.filter(p=>p.start!==p.next));
+ add(box,'summary','발표 반영 시 후보 유지 후 다음 판단에서 변경 '+changed+'건 / 비교 가능 '+count(paths)+'건');
+ add(box,'p','직전부터 후보가 유지된 경우만 위 분모에 포함합니다. 기간은 발표를 반영한 판단부터 바로 다음 판단까지입니다. 실제 전환 시점이나 인과관계는 확인되지 않았습니다.');
+ for(const [key,title] of [['stable','직전과 동일'],['already-changed','발표 반영 시 이미 변경'],['unknown','직전 후보 미확인']]){
+  const group=bucket.paths.filter(p=>p.phase===key);
+  if(!group.length)continue;
+  add(box,'h5',title+' · '+count(group)+'건');
+  for(const p of group){
+   const span=fmt(p.minDays)+(p.minDays===p.maxDays?'':' ~ '+fmt(p.maxDays));
+   add(box,'p',REGIME_LABELS[p.start]+' → '+REGIME_LABELS[p.next]+' · '+p.count+'건 · 판단 간격 '+span+'일');
+  }
  }
 }
