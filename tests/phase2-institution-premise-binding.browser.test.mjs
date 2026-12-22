@@ -31,10 +31,17 @@ test('premise original binding, missing evidence audit and clearing on PC/mobile
    assert.match(timing,/경기 · 수정 발표 뒤 가용 · 비교 제외/);
    const common=p.locator('[data-common-premise-window="2024-02"]');assert.match(await common.innerText(),/수치 수정 비교 1 \/ 1개 그룹 · 하향 0개/);assert.match(await common.locator('[data-common-premise-topic="rates"]').innerText(),/문구 변경 1 \/ 비교 1 · 미확인 0/);assert.match(await common.locator('[data-common-premise-topic="credit"]').innerText(),/문구 변경 0 \/ 비교 0 · 미확인 1/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+   const third={...b,id:'c',publishedAt:'2024-03-01T12:00:00Z',sourceUrl:'https://example.org/c',value:104};
+   await p.locator('#institutionFile').setInputFiles(file('three.json',{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[third,b,a]}));
+   await p.locator('#ipConsent').check();
+   await p.locator('#ipFile').setInputFiles(file('three-notes.json',{...payload,notes:[...payload.notes,note(third,'rates','synthetic first')]}));
+   const trail=p.locator('[data-premise-trail="observed"]');
+   await trail.locator('summary').click();
+   assert.match(await trail.innerText(),/발표 순서 a → b → c.*절대오차 8 → 4포인트.*금리 · 변경 후 최초 문구로 복귀 · 변경 발표 b, c/s);
    await p.locator('#institutionActualConsent').uncheck();
    assert.equal(await p.locator('#ipOutput').textContent(),'');
    await p.locator('#ipFile').setInputFiles(file('without-close.json',payload));
-   await p.locator('[data-premise-outcome="unlinked"]').waitFor({state:'attached'});
+   await p.locator('[data-premise-outcome="unlinked]').first().waitFor({state:'attached'});
    assert.doesNotMatch(await p.locator('#ipOutput').textContent(),/목표일 종가 108/);
    await p.locator('#institutionPremises > details > summary').click();assert.equal(await p.locator('#ipOutput').textContent(),'');assert.equal(await p.locator('#ipConsent').isChecked(),false);
    assert.equal(await p.locator('#ipFile').isDisabled(),true);assert.equal(await p.locator('#institutionConsent').isChecked(),true);

@@ -137,3 +137,28 @@ test('premise outcome uses adjacent revisions without changing topic eligibility
  const r=premiseReviewWithRecords([a,b,{...b,id:'c',value:104,publishedAt:'2024-03-01T12:00:00Z'}],market,'2025-01-01T00:00:00Z');
  assert.deepEqual(r.rows.map(x=>[x.outcome.reduction,x.coverage.unknown]),[[6,8],[-2,8]]);
 });
+
+const third={...b,id:'c',publishedAt:'2024-03-01T12:00:00Z',value:104};
+const trailPacket={format:PREMISE_FORMAT,notes:[a,b,third].map(r=>note(r.id,'rates',r===b?'low':'high',r.publishedAt))};
+const trailReview=(records=[third,a,b],packet=trailPacket,asOf='2025-01-01T00:00:00Z')=>reviewInstitutionPremises(packet,records,{market,asOf,consent:true});
+test('premise trail captures a restored original phrase once for the same target',()=>{
+ const r=trailReview();
+ assert.equal(r.rows.length,2);assert.equal(r.trails.length,1);
+ const t=r.trails[0];
+ assert.deepEqual(t.ids,['a','b','c']);
+ assert.deepEqual(t.changes[0],{topic:'rates',state:'restored',revisions:['b','c']});
+ assert.deepEqual(t.outcome,{status:'paired',close:108,before:8,after:4,reduction:4});
+});
+test('premise trail never bridges unavailable or simultaneous middle publications',()=>{
+ const gap={...trailPacket,notes:trailPacket.notes.filter(n=>n.statementId!=='b')};
+ assert.deepEqual(trailReview(undefined,gap).trails[0].changes[0],{topic:'rates',state:'unknown'});
+ const t=trailReview([a,b,{...b,id:'duplicate'},third]).trails[0];
+ assert.equal(t.status,'conflict');assert.ok(!t.changes&&!t.outcome);
+});
+test('premise trail excludes target-day, future and different-scenario revisions',()=>{
+ const after={...third,id:'post',publishedAt:'2024-12-31T00:00:00Z'};
+ assert.equal(trailReview([a,b,after]).trails.length,0);
+ assert.equal(trailReview([a,b,{...third,scenario:'other'}]).trails.length,0);
+ assert.equal(trailReview(undefined,undefined,b.publishedAt).trails.length,0);
+ assert.deepEqual(trailReview([a,b,third,after]).trails,trailReview().trails);
+});
