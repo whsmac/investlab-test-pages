@@ -59,6 +59,22 @@ for(const w of [320,390,1280])test(w+' auto focus follows both last closes, not 
  assert.equal(await study.locator('option').count(),12);
  assert.match(await study.innerText(),/대조군 중 오경보.*선행 하락 중 오경보.*급락 중 미탐/);
  await study.locator('summary').first().click();
+ for(const ticker of ['NDX','SPX']){
+  const history=p.locator('[data-recent-history="'+ticker+'"]');
+  assert.equal(await history.locator('select').count(),0);
+  await history.locator(':scope > summary').click();
+  await history.locator('select').waitFor({state:'visible',timeout:6000});
+  assert.ok((await history.innerText()).includes(input.series[ticker].last));
+  const initial=await history.locator('[data-history-case]').count();
+  assert.ok(initial>0);
+  await history.locator('select').selectOption('same');
+  assert.equal(await history.locator('[data-history-case]:not([data-equal="3"])').count(),0);
+  await history.locator('select').selectOption('all');
+  assert.equal(await history.locator('[data-history-case]').count(),initial);
+  assert.equal(await history.evaluate(el=>el.scrollWidth>el.clientWidth+4),false);
+  await history.locator(':scope > summary').click();
+ }
+ assert.equal(count(),1);
  const panel=p.locator('[data-move-reversals="NDX"]');
  await panel.locator(':scope > summary').click();
  assert.match(await panel.innerText(),/일시 반등 후 저점 이탈/);
