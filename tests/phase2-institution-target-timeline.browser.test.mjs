@@ -63,6 +63,18 @@ test('B target chart and selected table stay synchronized, period span, observed
  await p.waitForFunction(()=>document.querySelector('[data-external-pair-summary]')?.textContent.includes('오차 비교 1/1'));
  const evidence=p.locator('#institutionEvidenceReadiness');assert.match(await evidence.locator('[data-evidence-group="institution"]').innerText(),/기록 3건 · 로컬 결과 비교 가능 2건/);assert.match(await evidence.locator('[data-evidence-group="external-analyst"]').innerText(),/기록 1건 · 로컬 결과 비교 가능 1건/);assert.match(await evidence.innerText(),/모델 반영 가능 0건/);
  assert.match(await external.innerText(),/외부 분석가 External fixture/);assert.match(await external.innerText(),/독립 검증 0건/);assert.match(await p.locator('#institutionReviewStatus').innerText(),/입력 금융그룹 1개/);
+ assert.match(await external.innerText(),/절대오차가 작은 목표일/);
+ const reviewDownload=p.waitForEvent("download");
+ await p.locator("#externalPairSave").click();
+ const reviewFile=await reviewDownload;
+ assert.equal(reviewFile.suggestedFilename(),"investlab-external-pair-review.json");
+ const report=JSON.parse(await readFile(await reviewFile.path(),"utf8"));
+ assert.equal(report.records.length,1);
+ assert.equal(report.records[0].verification.status,"paired-local");
+ assert.equal(report.records[0].claim.id,"external1");
+ assert.equal(report.records[0].evidence.url,ext.sourceUrl);
+ assert.equal(report.records[0].institution.id,ext.id);
+ assert.ok(Number.isFinite(report.records[0].outcome.close));
  await p.locator('#externalEditor summary').click();
  await p.locator('#externalPublishedAt').fill('2024-03-01T12:00:00Z');await p.locator('#externalTarget').fill('2024-06-28');await p.locator('#externalValue').fill('108');await p.locator('#externalSourceTitle').fill('revision fixture');await p.locator('#externalSourceUrl').fill('https://example.org/revision');
  await p.locator('#externalAppend').click();assert.equal(await p.locator('[data-external-archive-id]').count(),2);assert.match(await p.locator('[data-external-archive-id]').first().textContent(),/S&P500 \(SPX\)/);assert.match(await p.locator('#externalArchiveRows').innerText(),/수정 이력/);
