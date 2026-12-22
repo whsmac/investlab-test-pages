@@ -15,8 +15,11 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('2개 버전'));
    await p.locator('#fvInstitution > summary').click();
    const inst={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[{id:'i1',groupId:'g',institution:'Fixture institution',ticker:'NDX',publishedAt:'2024-01-02T21:30:00Z',target:'2024-01-12',precision:'day',scenario:'base',unit:'index_points',value:103,baseDate:null,baseValue:null,sourceUrl:'https://example.org/report',sourceTitle:'Fixture'}]};
+   inst.records.push({...inst.records[0],id:'future',groupId:'future',scenario:'future',publishedAt:'2099-01-01T00:00:00Z',target:'2099-01-12'});
    await p.locator('#fiConsent').check();await p.locator('#fiFile').setInputFiles(file(inst));
    await p.waitForFunction(()=>document.querySelector('#fiStatus').textContent.includes('로컬 대조 2건'));
+   assert.equal(await p.locator('#fiScenario option').filter({hasText:'future'}).count(),0);
+   assert.match(await p.locator('#fiRows').textContent(),/개별 대조 시각 조건 충족 0[/]2건.*입력 마감 후 기관 발표/s);
    assert.match(await p.locator('#fiRows').textContent(),/기관 오차 -2 %p/);
    await p.locator('#fiRows details').first().locator('summary').click();
    assert.match(await p.locator('#fiRows details').first().innerText(),/기관 대비 절대오차 감소 -3 %p/);
@@ -34,6 +37,7 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    await timing.filter({hasText:'시각 조건 충족 1/1건'}).waitFor({state:'attached',timeout:6000});
    await timing.locator('summary').first().click();
    assert.equal(await timing.locator('[data-input-comparison]').count(),2);
+   assert.match(await p.locator('#fiRows').textContent(),/개별 대조 시각 조건 충족 2[/]2건/);
    assert.match(await p.locator('#fcSampleScope').innerText(),/공통 1건 → 시각 조건 충족 1건/);
    assert.match(await timing.innerText(),/자체 5 · 기관 2 · 보합 5/);
    assert.match(await timing.innerText(),/기관 대비 감소 -3/);

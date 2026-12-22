@@ -434,8 +434,13 @@ function institutionCompare(){
  try{
   const r=compareInstitutionForecasts(packet,institutionPacket,{consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value,baseDate:$('fvBase').value,targetDate:$('fvTarget').value,models:[...chosen],version:$('fvVersion').value,scenario:$('fiScenario').value,maxAgeDays:Number($('fiAge').value)});
   $('fiStatus').textContent='로컬 대조 '+r.rows.length+'건 · 대상 기관/부문 '+r.scopedGroupCount+'개 · 목표일 불명확 자료 '+r.unresolvedPrecisionCount+'건 · 독립 검증 0건';
+  const t=r.inputTiming;
+  const status={included:'시각 조건 충족',lateStatement:'입력 마감 후 기관 발표',delayedRecord:'자체 기록 지연',both:'입력 마감 후 기관 발표 및 자체 기록 지연'};
+  line($('fiRows'),'p','개별 대조 시각 조건 충족 '+t.included+'/'+r.rows.length+'건 · 마감 후 발표만 '+t.lateStatement+'건 · 기록 지연만 '+t.delayedRecord+'건 · 두 사유 모두 '+t.both+'건');
+  line($('fiRows'),'p','각 모델의 입력 마감까지 발표되고 발행과 기록 시각이 같은 경우를 셉니다. 실제 수신 여부는 미확인입니다. 전 모델 공통 표본은 누적 비교에서 확인하세요.');
   for(const a of r.rows.slice(0,100)){
-   const d=line($('fiRows'),'details','');line(d,'summary',a.institution+' · '+model(a.modelId)+' v'+a.version);
+   const d=line($('fiRows'),'details','');line(d,'summary',a.institution+' · '+model(a.modelId)+' v'+a.version+' · '+status[a.timing]);
+   line(d,'p','입력 마감 '+a.inputThrough+' · 자체 기록 '+a.recordedAt);
    line(d,'p','목표 '+a.targetDate+' · 입력 관측 '+fmt(a.actual)+' · 자체 '+fmt(a.modelPrediction)+' · 기관 '+fmt(a.institutionPrediction));
    line(d,'p','자체 오차 '+fmt(a.modelErrorPctPoints)+' %p · 기관 오차 '+fmt(a.institutionErrorPctPoints)+' %p · 보합 오차 '+fmt(a.flatErrorPctPoints)+' %p');
    line(d,'p','기관 대비 절대오차 감소 '+fmt(a.absoluteErrorDifferencePctPoints)+' %p · 자체 방향 '+(a.modelDirectionMatch?'일치':'불일치')+' · 기관 방향 '+(a.institutionDirectionMatch?'일치':'불일치'));
@@ -453,7 +458,9 @@ $('fiFile').onchange=async()=>{
  try{
   if(!f||f.size>4000000||!packet||!$('fiConsent').checked)throw Error('예측 자료 및 기관 이용조건 확인');
   const p=JSON.parse(await f.text());if(token!==institutionEpoch||!packet||!$('fiConsent').checked)return;
-  const rows=readInstitutionPacket(p,{consent:true});institutionPacket=p;clearRevision();options('fiScenario',[...new Set(rows.map(x=>x.scenario))].sort());$('fcFrom').value=$('fpFrom').value;$('fcTo').value=$('fpTo').value;institutionCompare();
+  const rows=readInstitutionPacket(p,{consent:true}).filter(x=>Date.parse(x.publishedAt)<=Date.parse(asOf));
+  if(!rows.length)throw Error('조회 시점까지 발표된 기관 자료가 없습니다.');
+  institutionPacket={...p,records:rows};clearRevision();options('fiScenario',[...new Set(rows.map(x=>x.scenario))].sort());$('fcFrom').value=$('fpFrom').value;$('fcTo').value=$('fpTo').value;institutionCompare();
  }catch(e){if(token===institutionEpoch){institutionWarning='기관 등록 보류: '+e.message;institutionCompare();}}
  finally{if(token===institutionEpoch)$('fiFile').value='';}
 };

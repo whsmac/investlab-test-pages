@@ -11,3 +11,24 @@ test('future revision excluded, latest prior selected and same-time ambiguity no
 test('stale and imprecise targets excluded; date tolerance explicit',()=>{const old={...x,publishedAt:'2024-01-01T22:00:00Z'};assert.equal(compareInstitutionForecasts(forecast(),packet([old]),opt).audit[0].status,'stale');assert.equal(compareInstitutionForecasts(forecast(),packet([old]),{...opt,maxAgeDays:7}).rows.length,1);const r=compareInstitutionForecasts(forecast(),packet([{...x,target:'2024-01',precision:'month'}]),opt);assert.equal(r.rows.length,0);assert.equal(r.unresolvedPrecisionCount,1);});
 test('returns converted only with matching available baseline; qualitative revision blocks earlier numeric',()=>{let a={...x,unit:'return_pct',value:3,baseDate,baseValue:100};assert.equal(compareInstitutionForecasts(forecast(),packet([a]),opt).rows[0].institutionPrediction,103);assert.equal(compareInstitutionForecasts(forecast(),packet([{...a,baseValue:101}]),opt).audit[0].status,'unsupported-unit-or-baseline');assert.equal(compareInstitutionForecasts(forecast(),packet([x,{...x,id:'i2',publishedAt:baseDate+'T21:45:00Z',unit:'qualitative',value:'up'}]),opt).rows.length,0);});
 test('simulation, late recorded model, missing outcome and duplicate model excluded',()=>{let p=forecast();p.forecasts=[{...f,mode:'historical-simulation'}];assert.equal(compareInstitutionForecasts(p,packet(),{...opt,mode:'historical-simulation'}).audit[0].status,'simulation-excluded');p=forecast();p.forecasts=[{...f,recordedAt:'2024-01-13T00:00:00Z'}];assert.equal(compareInstitutionForecasts(p,packet(),opt).rows.length,0);p=forecast();p.observations.pop();assert.equal(compareInstitutionForecasts(p,packet(),opt).rows.length,0);p=forecast();p.forecasts.push({...f,seriesId:'duplicate'});assert.equal(compareInstitutionForecasts(p,packet(),opt).audit[0].status,'duplicate-model');});
+
+test('single comparison keeps the selected issue and excludes future institutions from coverage',()=>{
+ const future={...x,id:'future',groupId:'future',publishedAt:'2024-02-01T00:00:00.001Z',precision:'month',target:'2024-03'};
+ const earlier={...x,id:'old',publishedAt:f.inputAvailableThrough};
+ const a=compareInstitutionForecasts(forecast(),packet([future,x,earlier]),opt);
+ assert.deepEqual(a,compareInstitutionForecasts(forecast(),packet([x,earlier]),opt));
+ assert.equal(a.rows[0].recordId,x.id);assert.equal(a.rows[0].timing,'lateStatement');
+ assert.equal(a.inputTiming.included,0);
+});
+test('per model input cutoff, record delay and overlap use absolute time',()=>{
+ for(const late of [true,false])for(const delayed of [true,false]){
+  const p=forecast();
+  p.forecasts=[{...f,recordedAt:delayed?baseDate+'T22:00:00.001Z':'2024-01-03T07:00:00+09:00'}];
+  const stated={...x,publishedAt:late?'2024-01-03T06:00:00.001+09:00':'2024-01-03T06:00:00+09:00'};
+  const a=compareInstitutionForecasts(p,packet([stated]),opt);
+  const key=late?(delayed?'both':'lateStatement'):(delayed?'delayedRecord':'included');
+  assert.equal(a.inputTiming[key],1);assert.equal(a.rows[0].timing,key);
+  assert.equal(Object.values(a.inputTiming).reduce((x,y)=>x+y,0),1);
+  assert.equal(a.rows[0].absoluteErrorDifferencePctPoints,-3);
+ }
+});
