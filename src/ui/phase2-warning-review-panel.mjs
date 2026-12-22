@@ -3,6 +3,7 @@ import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from '.
 import {reviewSignalContribution} from '../analysis/phase2-signal-contribution.mjs';
 import {reviewWarningDecisionUtility} from '../analysis/phase2-warning-decision-utility.mjs';
 import {reviewLocalWarningRegimes} from '../analysis/phase2-warning-regime.mjs';
+import {reviewResearchAdoptionLedger} from '../analysis/phase2-research-adoption-ledger.mjs';
 import {reviewSignalHoldoutContribution} from '../analysis/phase2-signal-holdout-contribution.mjs';
 const $=id=>document.getElementById(id);
 let epoch=0,warningPacket=null,warningAsOf=null,signalEpoch=0;
@@ -38,7 +39,7 @@ function clear(){++epoch;warningPacket=null;warningAsOf=null;clearContribution()
 $('wrConsent').onchange=()=>{clear();$('wrFile').disabled=!$('wrConsent').checked;};
 $('wrClear').onclick=()=>{$('wrConsent').checked=false;$('wrFile').disabled=true;clear();};
 const fileHelp=document.createElement('p');
-fileHelp.textContent='기존 위험 예측 파일 또는 개발·검증 기간을 분리한 예측·경보 통합 JSON을 선택하세요. 통합 파일은 별도 지표 파일이 필요 없습니다.';
+fileHelp.textContent='위험 예측, 개발·검증 기간을 나눈 예측·경보 통합 자료 또는 연구 검토 이력 JSON을 선택하세요. 통합 파일은 별도 지표 파일이 필요 없습니다.';
 $('wrFile').closest('label').after(fileHelp);
 $('wrFile').onchange=async()=>{
  const f=$('wrFile').files[0];clear();const token=epoch;
@@ -46,6 +47,10 @@ $('wrFile').onchange=async()=>{
   if(!f||f.size>8000000||!$('wrConsent').checked)throw Error('파일 및 이용조건 확인');
   const p=JSON.parse(await f.text());if(token!==epoch||!$('wrConsent').checked)return;
   const asOf=new Date().toISOString();
+  if(p?.format==='INVESTLAB_RESEARCH_ADOPTION_LOCAL_V1'){
+   renderResearchHistory(reviewResearchAdoptionLedger(p,{consent:true,asOf}));
+   return;
+  }
   if(p?.format==='INVESTLAB_SIGNAL_HOLDOUT_LOCAL_V1'){
    renderHoldout(reviewSignalHoldoutContribution(p,{consent:true,asOf}),p.design);
    return;
@@ -292,5 +297,31 @@ function renderLockComparison(root,r,pp){
  for(const c of r.comparisons){
   const show=x=>x===null?'미확인':c.key==='maeImprovement'?num(x)+'%p':c.key==='brierImprovement'?num(x):pp(x);
   line(box,'p',labels[c.key]+' · '+show(c.before)+' → '+show(c.after)+(c.reversal?' · 개선·악화 반전':''));
+ }
+}
+
+function renderResearchHistory(r){
+ const root=$('wrMetrics'),c=r.candidate;
+ $('wrStatus').textContent='연구 검토 이력 · '+(r.classification==='synthetic'?'합성 자료':'사용자 자료 (미검증)')+' · '+r.attempts.length+'회 · 모델 적용 없음';
+ line(root,'h4',c.signalId+' · '+c.baselineModelId+' → 후보 '+c.candidateModelId+' '+c.proposedVersion);
+ line(root,'p','후보 등록 '+c.registeredAt+' · '+c.hypothesis);
+ line(root,'p','기존 모델 6개·핵심지표 40개·위험분야 16개 유지. 입력한 이력은 실제 승인이나 적용을 증명하지 않습니다.');
+ const outcomes={insufficient:'판정 근거 부족','tradeoff-or-worse':'일부 성과 악화','descriptive-improvement':'표본 내 개선','no-improvement':'개선 미관측'};
+ const actions={review:'검토','retain-research':'연구 보존','request-approval':'승인 요청 기록','withdraw-request':'요청 철회','record-external-reference':'외부 참조 기록 (미검증)'};
+ for(const a of r.attempts){
+  const box=line(root,'details','');box.dataset.researchAttempt=a.id;
+  line(box,'summary',a.reviewedAt+' · '+researchIndexLabel(a.ticker)+' · '+outcomes[a.outcome]);
+  line(box,'p',(a.mode==='historical-simulation'?'과거 모의':'발행 입력자료')+' · 설계 고정 시점까지 등록 '+(a.timing.registeredByLock?'예':'아니요'));
+  line(box,'p','설계 고정 당시 개발 결과 '+a.timing.developmentKnown+'/'+a.development.n+'건 · 검증 기간 종료 '+(a.closed?'예':'아니요')+' · 표본 기준 '+(a.coverage?'충족':'미달'));
+  line(box,'p','앞선 검토와 같은 지수의 결과 관측일이 겹치는 검증 기간 '+a.timing.holdoutReused.length+'건 · 중복이 없어도 독립성 미확인');
+  if(a.timing.holdoutReused.length)line(box,'p','중복 기간 기준일 '+a.timing.holdoutReused.join(', '));
+  for(const s of [a.development,a.holdout]){
+   const title=s.split==='development'?'개발':'검증';
+   line(box,'p',title+' 공통 '+s.n+'/'+s.planned+'건'+(s.n?' · 평균 절대오차 감소 '+num(s.maeImprovement)+'%p · Brier 감소 '+num(s.brierImprovement):' · 비교 불가'));
+  }
+  const detail=line(box,'details','');line(detail,'summary','설계·이력 확인');
+  detail.style.overflowWrap='anywhere';
+  line(detail,'p','설계 해시 '+a.designHash);
+  for(const e of r.history.filter(e=>e.attemptId===a.id))line(detail,'p',e.sequence+' · '+e.recordedAt+' · '+actions[e.action]+' · '+e.reason+(e.proposedEffectiveDate?' · 제안일 '+e.proposedEffectiveDate:''));
  }
 }
