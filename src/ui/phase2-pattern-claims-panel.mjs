@@ -29,6 +29,12 @@ async function load(id,append){
  const opts={consent:true,asOf:new Date().toISOString()};
  if(!append){
   $('pclOutput').replaceChildren();
+  if(raw?.format==='INVESTLAB_COMPOUND_FEATURE_LOCAL_V1'){
+   const {reviewCompoundFeatureContribution}=await import('../analysis/phase2-compound-feature-contribution.mjs');
+   if(n!==epoch||!$('pclConsent').checked)return;
+   drawFeatures(reviewCompoundFeatureContribution(raw,opts));
+   return;
+  }
   if(raw?.format==='INVESTLAB_TOP_PATTERN_COHORT_LOCAL_V1'){
    drawCohort(reviewTopPatternCohort(raw,opts));
    return;
@@ -110,4 +116,37 @@ function drawWavePairs(root,r){
  }
  pick.onchange=drawPair;
  drawPair();
+}
+
+cohortHint.textContent+=' 복합 기여도는 INVESTLAB_COMPOUND_FEATURE_LOCAL_V1 형식을 사용합니다.';
+function drawFeatures(r){
+ const root=$('pclOutput');
+ $('pclStatus').textContent=(r.classification==='synthetic'?'모의 자료':'사용자 입력 · 미검증')+' · '+r.ticker+' · 전체 계획 '+r.plannedCount+'건';
+ const names={baseline:'기준','wave-pattern':'파동·패턴',ma:'이동평균선',volume:'거래량',risk:'위험분야·핵심지표',compound:'전체 결합'};
+ add(root,'h3','동일 기간의 여섯 조건 비교');
+ add(root,'p','위험 '+r.domainCount+'개 분야와 핵심지표 '+r.registryCount+'개를 포함합니다. 기준 대비 개선은 양수, 악화는 음수입니다. 파동과 패턴 각각의 효과나 인과관계는 확인할 수 없습니다.');
+ add(root,'p','입력된 전망과 경보의 사후 비교입니다. 학습 조건, 실제 자료 공개시각과 검증 구간의 독립성은 미확인입니다.');
+ const points=x=>Number.isFinite(x)?fmt(x*100):'산출 불가';
+ const score=x=>Number.isFinite(x)?x.toFixed(4):'산출 불가';
+ for(const s of r.summaries){
+  const panel=add(root,'section');
+  panel.dataset.featureSplit=s.split;
+  add(panel,'h4',(s.split==='holdout'?'검증':'개발')+' 구간 · 공통 '+s.n+' / 계획 '+s.planned+'건');
+  add(panel,'p','하락 '+s.eventCount+'건 · 비하락 '+s.nonEventCount+'건 · '+(s.minimumSampleMet?'초기 표본 조건 충족':'초기 표본 조건 미달'));
+  if(!s.n){add(panel,'p','비교 가능한 공통 표본 없음');continue;}
+  const t=table(panel,['조건','평균 절대오차 (%p)','오차 감소 (%p)','방향 일치 개선 (%p)','확률오차 감소 (Brier)','포착률 개선 (%p)','오경보율 감소 (%p)']);
+  for(const v of s.results)row(t,[names[v.variant],fmt(v.mae),fmt(v.maeImprovement),points(v.directionImprovement),score(v.brierImprovement),points(v.recallChange),points(v.falsePositiveRateChange===null?null:-v.falsePositiveRateChange)]);
+  const detail=add(panel,'details');
+  add(detail,'summary','각 조건에 비해 전체 결합이 개선된 정도');
+  const comparison=table(detail,['비교 대상','절대오차 감소 (%p)','확률오차 감소 (Brier)']);
+  for(const g of s.compoundVsGroups)row(comparison,[names[g.group],fmt(g.maeImprovement),score(g.brierImprovement)]);
+ }
+ const excluded=r.audit.filter(x=>x.status!=='included');
+ const reasons={overlap:'기간 중복',pending:'후속 관측 대기','outside-or-crosses-split':'기간 밖 또는 경계 통과','input-before-lock':'설계 고정 이전 입력','incomplete-common-features':'공통 조건 불충분','input-link-mismatch':'입력 불일치','missing-or-duplicate-forecast':'전망 누락 또는 중복','forecast-link-mismatch':'전망 연결 불일치','observation-link-mismatch':'종가 연결 불일치','baseline-unavailable':'기준 종가 미확보','missing-observation':'종가 누락','missing-issue':'경보 기록 누락','reference-mismatch':'기준가 불일치'};
+ const missing={missing:'누락',late:'시각 초과',unlinked:'연결 불일치'};
+ if(excluded.length){
+  const detail=add(root,'details');
+  add(detail,'summary','계획 중 제외 '+excluded.length+'건');
+  for(const x of excluded)add(detail,'p',[x.anchor+' ~ '+x.end,reasons[x.status]??'평가 보류',...x.excludedFeatures.map(f=>f.feature+' '+missing[f.status])].join(' · '));
+ }
 }
