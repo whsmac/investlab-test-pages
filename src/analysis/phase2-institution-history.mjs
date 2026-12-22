@@ -542,3 +542,21 @@ export function buildInstitutionEventResearch(history,observations,{asOf}={}){
  const overview={historyCount:history.histories.length,observedCloseCount:observations.filter(x=>x.date<cutoffDay&&x.close!==null).length,exactTargetCandidates:groups.reduce((n,g)=>n+g.candidates,0),errorPairs:groups.reduce((n,g)=>n+g.errorPairs,0),directionPairs:groups.reduce((n,g)=>n+g.directionPairs,0),eventCounts:timing.map(t=>({threshold:t.threshold,observedEventCount:t.observedEventCount})),actualEvaluatedPairs:0,modelEligible:false};
  return {overview,timing,paths,performance,audit,retrospectiveOnly:true,independentlyVerified:false,modelEligible:false};
 }
+
+// Count supplied statements, including revisions. Never use this as a score sample.
+export function summarizeInstitutionCoverage(histories){
+ const precision={day:0,month:0,year:0},pending=new Map();
+ let total=0,comparable=0;
+ for(const h of histories)for(const e of h.entries){
+  if(!e.visible)continue;
+  total++;
+  precision[h.precision]++;
+  if(e.outcomeStatus==='local-comparison-only'&&h.precision==='day'&&Number.isFinite(e.error)&&Number.isFinite(e.actualValue)){
+   comparable++;
+   continue;
+  }
+  const reason=e.outcomeStatus==='local-comparison-only'?'invalid-outcome':e.outcomeStatus;
+  pending.set(reason,(pending.get(reason)??0)+1);
+ }
+ return {total,precision,comparable,pending:Object.fromEntries(pending)};
+}

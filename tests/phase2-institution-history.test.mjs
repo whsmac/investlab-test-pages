@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,auditInstitutionEventPerformance,buildInstitutionEventResearch,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
+import {summarizeInstitutionCoverage,buildInstitutionHistory,summarizeInstitutionHorizonErrors,summarizeInstitutionRevisionErrors,summarizeInstitutionRevisionDirections,reviewInstitutionDropTiming,reviewInstitutionEventTiming,reviewInstitutionEventPaths,reviewInstitutionEventPerformance,auditInstitutionEventPerformance,buildInstitutionEventResearch,buildInstitutionPerformanceSummary,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../src/analysis/phase2-institution-history.mjs';
 const a={id:'a',groupId:'g',institution:'fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-03-01T12:00:00Z',value:110};
 const opts={ticker:'SPX',asOf:'2024-07-01T00:00:00Z',observations:[{date:'2024-06-28',close:105}]};
@@ -289,4 +289,18 @@ test('ambiguous intermediate releases interrupt adjacent changes, not the endpoi
  assert.equal(r.steps[1].absoluteErrorPct,null);assert.equal(r.steps[2].absoluteErrorPct,null);
  assert.equal(r.steps[3].fromPriorPP,null);assert.equal(r.steps[3].hoursSincePrior,null);
  assert.equal(r.steps[3].fromFirstPP,0);
+});
+
+test('coverage counts visible publications before pagination without backfilling dates',()=>{
+ const records=[a,b,{...b,id:'m',precision:'month',target:'2024-06'},{...b,id:'y',precision:'year',target:'2024'},
+  {...b,id:'missing',target:'2024-06-27'},{...b,id:'future',publishedAt:'2024-08-01T00:00:00Z'}];
+ const result=summarizeInstitutionCoverage(view(records,{since:b.publishedAt}).histories);
+ assert.deepEqual(result,{total:4,precision:{day:2,month:1,year:1},comparable:1,pending:{'target-precision-unresolved':2,'target-close-missing':1}});
+ const many=Array.from({length:25},(_,i)=>({...a,id:'x'+i,groupId:'g'+i}));
+ assert.equal(summarizeInstitutionCoverage(view(many).histories).comparable,25);
+ assert.equal(summarizeInstitutionCoverage([]).total,0);
+});
+test('coverage separates simultaneous, late and unfinished statements from zero error',()=>{
+ const r=view([a,{...a,id:'x'}, {...b,value:105},{...a,id:'late',publishedAt:'2024-06-28T12:00:00Z'},{...b,id:'later',target:'2024-07-01'}]);
+ assert.deepEqual(summarizeInstitutionCoverage(r.histories),{total:5,precision:{day:5,month:0,year:0},comparable:1,pending:{'ambiguous-publication':2,'not-prior-day-publication':1,'target-not-completed':1}});
 });
