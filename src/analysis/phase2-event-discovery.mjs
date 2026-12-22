@@ -274,3 +274,21 @@ export function reviewIndexThresholds(rows,{ticker,from,to,windows=EVENT_WINDOWS
   return {ticker,window,threshold,n,sdPct:n>1?Math.sqrt(m2/(n-1)):null,up,down,hitRatePct:n?100*(up+down)/n:null,common3,common5};
  });
 }
+
+// Use the same price windows as the event chart. Read no closes past the
+// specified end and do not fill a missing anchor with a nearby observation.
+export function manualEventLevels(rows,event){
+ const range=manualEventPeriod(event);
+ req(range,'지정 사건 기간 확인 필요');
+ const {from,date,to}=range;
+ const g=splitEventRows(rows.filter(r=>r.date<=to)).find(a=>a.some(r=>r.date===from));
+ req(g&&g.some(r=>r.date===date)&&g.at(-1).date===to,'지정 기간 중 자료 공백');
+ const targets=new Set([from,date,to]);
+ return displayEventMovingAverages(g,EVENT_MAS).filter(r=>targets.has(r.date)).map(r=>({
+  date:r.date,close:r.close,roles:Object.keys(range).filter(k=>range[k]===r.date),
+  averages:EVENT_MAS.map(n=>{
+   const mean=r['ma'+n];
+   return {n,mean,distancePct:mean===null?null:pct(r.close,mean)};
+  })
+ }));
+}

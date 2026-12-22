@@ -262,3 +262,22 @@ test('a single observed date has no measurable return and flat prices have no de
  assert.equal(a.spans.before.returnPct,null);assert.equal(a.spans.before.maxDrawdownPct,null);
  assert.deepEqual([a.spans.after.maxDrawdownPct,a.spans.after.troughDate],[0,null]);
 });
+
+import {manualEventLevels} from '../src/analysis/phase2-event-discovery.mjs';
+test('manual anchor averages include their own close, deduplicate dates and respect the end',()=>{
+ const d=rows([10,20,30,40,50,60,999]);
+ const e=createManualEventCandidate(d,{ticker:'NDX',from:d[4].date,date:d[4].date,to:d[5].date});
+ const x=manualEventLevels(d,e);
+ assert.deepEqual(x.map(a=>a.roles),[['from','date'],['to']]);
+ assert.deepEqual(x.map(a=>a.averages[0].mean),[30,40]);
+ assert.equal(x[0].averages[1].distancePct,null);
+ assert.equal(x[1].averages[0].distancePct,50);
+ assert.deepEqual(x,manualEventLevels(d.slice(0,6),e));
+});
+test('manual levels prohibit crossing gaps and discard warmup before a gap',()=>{
+ const d=rows([100,100,100,100,null,100,100,110]);
+ const e=createManualEventCandidate(d,{ticker:'SPX',from:d[5].date,date:d[6].date,to:d[7].date});
+ assert.equal(manualEventLevels(d,e)[2].averages[0].mean,null);
+ d[6].close=null;
+ assert.throws(()=>manualEventLevels(d,e));
+});
