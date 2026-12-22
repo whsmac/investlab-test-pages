@@ -87,6 +87,17 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    await p.waitForFunction(()=>document.querySelector('#irvMetrics').textContent.includes('발행시각 일치 기간 · 예상 일치 1/1건'),null,{timeout:6000});
    assert.match(await review.locator('[data-common-lead="72"]').textContent(),/72시간 이상 · 1건/);
    assert.match(await review.locator('[data-lead-band="72"]').textContent(),/168시간 미만 · 1건/);
+   assert.equal(await p.locator('#irvPairs').count(),0);
+   const duo=structuredClone(revision);
+   duo.plan.models.push({...duo.plan.models[0],id:'B'});
+   duo.predictions.push({...duo.predictions[0],seriesId:'b',modelId:'B',direction:'down'});
+   await p.locator('#irvFile').setInputFiles(file(duo));
+   const pairs=p.locator('#irvPairs');
+   await pairs.locator('summary').click({timeout:6000});
+   assert.match(await pairs.innerText(),/앞 모델만 적중 1.*앞 − 뒤 100%p.*상향과 하향으로 엇갈림 1.*오경보 비교 보류/s);
+   duo.predictions[1].recordedAt='2024-01-02T23:00:00Z';
+   await p.locator('#irvFile').setInputFiles(file(duo));
+   await p.waitForFunction(()=>document.querySelector('#irvPairs')?.textContent.includes('전 모델 발행시각 일치 · 공통 기간 없음'),null,{timeout:6000});
    revised.records[0].scenarioCondition='first premise';revised.records[1].scenarioCondition='changed premise';
    await p.locator('#fiFile').setInputFiles(file(revised));
    await p.waitForFunction(()=>!document.querySelector('#irvFile').disabled&&!document.querySelector('[data-revision-review]'),null,{timeout:6000});

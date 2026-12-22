@@ -495,6 +495,22 @@ $('irvFile').onchange=async()=>{
    againstMaintain(a,'발행시각 일치 기간',r.atIssue.metrics[i]);
    renderRevisionErrors(a,m,r.atIssue.metrics[i],r.leads.map(x=>({hours:x.hours,metric:x.metrics[i]})),r.leadBands.map(x=>({lower:x.lower,upper:x.upper,metric:x.metrics[i]})));
   }
+  if(r.pairs.length){
+   const panel=line($('irvMetrics'),'details','');panel.id='irvPairs';
+   line(panel,'summary','같은 발표에 대한 모델 간 예상 비교');
+   line(panel,'p','같은 기간을 여러 모델 쌍에서 사용합니다. 모델 쌍별 건수를 합산하지 않습니다.');
+   for(const [i,pair] of r.pairs.entries()){
+    const section=line(panel,'article','');
+    line(section,'h4',model(pair.left)+' / '+model(pair.right));
+    for(const [name,x] of [['전체',pair],['전 모델 발행시각 일치',r.atIssue.pairs[i]]]){
+     const c=x.counts,g=x.conflicts,f=x.falseAlarms;
+     if(!x.n){line(section,'p',name+' · 공통 기간 없음');continue;}
+     line(section,'p',name+' '+x.n+'건 · 앞 모델만 적중 '+c.leftOnly+' · 뒤 모델만 적중 '+c.rightOnly+' · 모두 적중 '+c.both+' · 모두 미적중 '+c.neither+' · 앞 − 뒤 '+fmt(x.differencePP)+'%p');
+     line(section,'p','상향과 하향으로 엇갈림 '+g.opposite+' · 수정과 유지로 엇갈림 '+g.changeVsHold);
+     line(section,'p',x.unchanged?'실제 유지 '+x.unchanged+'건 중 수정 오경보 · 앞 모델만 '+f.leftOnly+' · 뒤 모델만 '+f.rightOnly+' · 양쪽 '+f.both+' · 오경보 없음 '+f.neither:'실제 유지 발표가 없어 오경보 비교 보류');
+    }
+   }
+  }
   const names={up:'상향',down:'하향',unchanged:'유지'},states={'paired':'비교 포함','overlap':'기간 중복','reference-unconfirmed':'기준 발표 미확인','reference-not-unique-latest':'기준 최신 발표 불일치','pending':'기간 미종료','missing-prediction':'명시적 예측 누락','target-mismatch':'목표일 불일치','no-statement-observed':'후속 발표 미확보','next-statement-unconfirmed':'후속 발표 중복/단위 오류','recorded-after-statement':'발표 전 기록 미확인'};
   for(const a of r.audit.slice(0,100)){
    const d=line($('irvAudit'),'details','');line(d,'summary',a.windowId+' · '+states[a.status]);
