@@ -56,7 +56,7 @@ export function mountValuationChart(parent,original,strategies,labels){
   reference.parentElement.hidden=!paired;
   for(const opt of reference.options)opt.disabled=opt.value===strategy.value;
   if(strategy.value===reference.value)reference.value=Object.keys(strategies).find(k=>k!==strategy.value);
-  const {history,paths,deltas,intervals}=paired?
+  const {history,paths,deltas,intervals,recovery}=paired?
    compareValuationPaths(bridge,strategy.value,reference.value,scenario.value,mode.value):
    valuationChartData(bridge,strategy.value,mode.value);
   const parts=make(body,'details');parts.id='spChartParts';
@@ -123,6 +123,19 @@ export function mountValuationChart(parent,original,strategies,labels){
   if(paired){
    const output=make(body,'div');output.id='spChartDeltas';
    make(output,'strong',strategies[strategy.value]+' − '+strategies[reference.value]+' · 가상 평가 차액');
+   if(recovery){
+    const panel=make(output,'section');
+    panel.id='spLossRecovery';
+    make(panel,'strong','입출금 제외 누적 손실 회복 비교');
+    make(panel,'p','기준일 손실 '+fmt(-bridge.past)+'원 · 가상 손익을 더해 0원 이상이 된 첫 전망 시점과 이후 관측 결과입니다.');
+    for(const x of recovery){
+     const status=!x.first?'전망 기간 내 회복 미관측':
+      !x.laterCount?'종료 시점 첫 회복 · 이후 관측 없음':
+      !x.atEnd?'회복 후 종료 시점 손실':
+      x.relapsed?'다시 손실 후 종료 시점 재회복':'이후 관측 시점 모두 0원 이상';
+     make(panel,'p',strategies[x.strategy]+' · '+(x.first?x.first+' · ':'')+status);
+    }
+   }
    for(const [i,x] of deltas.slice(1).entries()){
     const delta=Math.abs(x.delta)<1e-7?0:x.delta;
     const part=intervals[i];
