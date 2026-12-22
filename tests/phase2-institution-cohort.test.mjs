@@ -168,3 +168,26 @@ test('an input-time subset cannot lift a mixed configuration hold',()=>{
  const t=run(p).timing;assert.equal(t.counts.included,1);
  assert.equal(t.comparisons[0].reason,'mixed');assert.equal(t.comparisons[1].stats.n,1);
 });
+
+test('same forecasts can reverse relative absolute errors on a stricter sample without changing the parent score',()=>{
+ const p=fixture();
+ p[1].records[0].publishedAt=day(1)+'T21:00:00Z';
+ p[1].records[0].value=99;
+ const r=run(p);
+ const x=r.timing.sensitivity[0].change;
+ assert.equal(r.n,2);assert.equal(r.timing.counts.included,1);
+ assert.deepEqual(x.error,{full:-0.5,filtered:1,difference:1.5,reversed:true});
+ assert.equal(r.metrics[0].improvementPctPoints,-0.5);
+ assert.equal(x.direction.filtered,100);
+ assert.equal(r.timing.aggregateRankingAllowed,false);
+});
+test('cohort exclusions are per window, empty and mixed samples suppress sensitivity',()=>{
+ const p=fixture();p[0].forecasts.pop();p[1].records.shift();
+ const r=run(p);
+ assert.deepEqual(r.timing.excluded,{unpaired:1,'missing-model':1});
+ assert.equal(r.timing.sensitivity[0].change,null);
+ const mixed=fixture();mixed[0].forecasts[0].modelVersion='v2';
+ mixed[1].records[1].publishedAt=day(14)+'T21:00:00Z';
+ const t=run(mixed).timing;
+ assert.equal(t.sensitivity[0].change,null);assert.ok(t.sensitivity[1].change);
+});

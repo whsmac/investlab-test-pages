@@ -27,12 +27,14 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    await timing.locator('summary').first().click({timeout:6000});
    assert.match(await timing.innerText(),/시각 조건 충족 0\/1건/);
    assert.match(await timing.innerText(),/마감 후 발표만 1건/);
+   assert.match(await p.locator('#fcSampleScope').innerText(),/입력 후보 1건 → 공통 1건 → 시각 조건 충족 0건/);
    assert.equal(await timing.locator('[data-input-comparison]').count(),0);
    inst.records[0].publishedAt='2024-01-02T21:00:00Z';
    await p.locator('#fiFile').setInputFiles(file(inst));
    await timing.filter({hasText:'시각 조건 충족 1/1건'}).waitFor({state:'attached',timeout:6000});
    await timing.locator('summary').first().click();
    assert.equal(await timing.locator('[data-input-comparison]').count(),2);
+   assert.match(await p.locator('#fcSampleScope').innerText(),/공통 1건 → 시각 조건 충족 1건/);
    assert.match(await timing.innerText(),/자체 5 · 기관 2 · 보합 5/);
    assert.match(await timing.innerText(),/기관 대비 감소 -3/);
    await timing.locator('details summary').click();
