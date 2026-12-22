@@ -36,6 +36,13 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  assert.match(await cycle.textContent(),/둔화기/);
  assert.doesNotMatch(await cycle.textContent(),/침체/);
  assert.match(await cycle.textContent(),/plan-only/);
+ const ground=p.locator('#qpPlanGroundReview');
+ await ground.locator('summary').click();
+ await p.locator('#qpPlanAgeDays').fill('0');
+ assert.match(await ground.innerText(),/기간 이내 근거 1\/3 · 발표 1개 · 출처 1곳 · 상충 미관측/);
+ assert.match(await ground.innerText(),/sample 제외 시 · 판단 근거 없음/);
+ await p.locator('#qpPlanAgeDays').fill('-1');
+ assert.doesNotMatch(await ground.innerText(),/기간 이내 근거/);
  assert.doesNotMatch(await cycle.textContent(),/later-only/);
  const endReport={format:'INVESTLAB_QUARTERLY_REVIEW_LOCAL_V1',planId:plan.id,planVersion:1,reviewedAt:'2024-04-02T00:00:00Z',returnPct:null,maxDrawdownPct:null,executions:[null,null],conditions:Object.fromEntries(['earnings','liquidity','credit'].map(id=>[id,{status:'unknown',evidence:null}]))};
  await p.locator('#qpReviewFile').setInputFiles({name:'review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(endReport))});

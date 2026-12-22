@@ -149,3 +149,28 @@ test('review evidence and unresolved notes never follow the direction of a marke
  assert.equal(x.conditions[2].final,null);
  assert.equal(cycleDebrief(value,'growth',{...history,ticker:'SPX'},true).conditions[0].initial,null);
 });
+
+import {planGroundReview} from '../src/ui/phase2-plan-cycle.mjs';
+test('plan clock ages earlier assessments without importing later releases or non-plan grounds',()=>{
+ const old=snapshot('past','2023-12-29T00:00:00Z');
+ old.evidence.push({...old.evidence[0],ground:'valuation',direction:'worsening'});
+ const h={...review,records:[old,snapshot('future',after.asOf,'liquidity')]};
+ const x=planGroundReview(v,'slowing',h,true,1);
+ assert.equal(x.gapDays,2);assert.equal(x.conflicting,null);
+ assert.deepEqual(x.selected.map(r=>r.state),['expired','missing','missing']);
+ assert.equal(x.selected[0].direction,null);
+ const y=planGroundReview(v,'growth',h,true,2);
+ assert.deepEqual([y.remaining,y.conflicting,y.publications,y.sources],[1,false,1,1]);
+ assert.equal(y.bySource[0].effect,'empty');
+});
+test('shared release conflict, no assessment, wrong index and revoked consent',()=>{
+ const old=snapshot('old',p.recordedAt);
+ old.evidence.push({...old.evidence[0],ground:'credit',direction:'worsening'});
+ const h={...review,records:[old,after]};
+ const x=planGroundReview(v,'slowing',h,true,0);
+ assert.deepEqual([x.remaining,x.conflicting,x.publications,x.gapDays],[2,true,1,0]);
+ assert.equal(planGroundReview(v,'growth',{...h,ticker:'SPX'},true,3),null);
+ assert.equal(planGroundReview(v,'growth',{...h,records:[after]},true,3),null);
+ assert.throws(()=>planGroundReview(v,'growth',h,false,3));
+ assert.throws(()=>planGroundReview(v,'growth',h,true,-1));
+});
