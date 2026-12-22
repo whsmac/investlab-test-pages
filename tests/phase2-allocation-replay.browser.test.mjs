@@ -85,6 +85,11 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator('#qpFile').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
  await page.locator('#qpCompare').click();
  assert.equal(await page.locator('#qpCompared tbody tr').count(),6,await page.locator('#qpCompared').textContent());
+ await page.locator("#qpReserve > summary").click();
+ assert.equal(await page.locator("#qpReserve [data-scenario]").count(),6);
+ assert.equal(await page.locator("#qpReserve [data-reserve-step]").count(),12);
+ await page.locator("#qpReserve [data-scenario]").first().locator("summary").click();
+ assert.match(await page.locator("#qpReserve").innerText(),/2024-02-10.*2024-02-01.*누계 700원/);
  await page.locator('#asHigh').fill('45');
  assert.equal(await page.locator('#spLinked').textContent(),'');
  await page.locator('#spConsent').uncheck();

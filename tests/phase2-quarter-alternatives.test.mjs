@@ -21,3 +21,22 @@ test('reject mismatched baseline and revoked access',()=>{
  assert.throws(()=>comparePlanAlternatives(plan,null,true));
  assert.throws(()=>comparePlanAlternatives(plan,result,false));
 });
+
+import {planReserveChecks} from '../src/analysis/phase2-plan-reserve.mjs';
+const funding={...plan,steps:['01-01','01-31','02-01','02-02','02-02','03-31'].map((day,i)=>({date:'2024-'+day,instrument:'DEMO',budgetKrw:[50,50,1,100,50,50][i]}))};
+const sample={initialCash:200,rows:[{month:1,cash:350},{month:2,cash:80},{month:3,cash:10000}]};
+test('reserve retained across simultaneous stages and same-day checkpoints excluded',()=>{
+ const x=planReserveChecks(funding,result,sample);
+ assert.deepEqual(x.steps.map(s=>s.available),[100,100,100,250,250,0]);
+ assert.deepEqual(x.steps.map(s=>s.shortage),[0,0,1,0,1,301]);
+ assert.equal(x.steps[5].reserveGap,20);assert.equal(x.firstShort,3);
+ assert.equal(x.maxShortage,301);assert.equal(x.actualOrders,false);
+});
+test('future path cash does not change early availability and missing values are never zero',()=>{
+ const changed=structuredClone(sample);changed.rows[2].cash=0;
+ assert.deepEqual(planReserveChecks(funding,result,changed),planReserveChecks(funding,result,sample));
+ changed.rows[1].cash=null;
+ assert.throws(()=>planReserveChecks(funding,result,changed));
+ assert.throws(()=>planReserveChecks({...funding,steps:[...funding.steps].reverse()},result,sample));
+ assert.equal(planReserveChecks({...funding,steps:[]},result,sample).firstShort,null);
+});
