@@ -130,3 +130,21 @@ test('23-193 through 202 local research evidence retains the tested versions by 
  }
  assert.equal(jobs.size,5);
 });
+test('23-203 through 218 keep both SEP studies and only the matching research jobs',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const batches=[[203],[203],[204],[205],[206,207],[208,209],[210,211],[212,213],[214,215],[216],[217,218]];
+ const jobs=[157988405843,157989562216,157991045271,157993948516,157995240404,157996525406,157997873141,157999257568,158000639900,158001761902,158003823924];
+ assert.equal(new Set(jobs).size,batches.length);
+ for(let id=203;id<=218;id++){
+  const record=index.get('23-'+id);
+  assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)).sort(),
+   jobs.filter((j,i)=>batches[i].includes(id)).sort());
+  assert.equal(record.actualAcceptanceInferred,false);
+ }
+ for(const job of jobs){
+  const evidence=ledger.verifiedSubcriteria.filter(e=>e.ci?.jobId===job);
+  assert.equal(evidence.length,1);
+  assert.equal(evidence[0].developmentCompletion,'partial-evidence-only');
+  assert.match(evidence[0].ci.test,/^Exact candidate [a-f0-9]{40} · 단위/);
+ }
+});
