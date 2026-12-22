@@ -95,9 +95,16 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    const pairs=p.locator('#irvPairs');
    await pairs.locator('summary').click({timeout:6000});
    assert.match(await pairs.innerText(),/앞 모델만 적중 1.*앞 − 뒤 100%p.*상향과 하향으로 엇갈림 1.*오경보 비교 보류/s);
+   const bands=p.locator('#irvPairBands');
+   assert.match(await bands.innerText(),/72시간 이상 168시간 미만 · 1건.*상향과 하향 1/s);
+   await p.locator('#irvPairReason').selectOption('alarm');
+   assert.match(await bands.innerText(),/해당 기간 없음/);
    duo.predictions[1].recordedAt='2024-01-02T23:00:00Z';
    await p.locator('#irvFile').setInputFiles(file(duo));
    await p.waitForFunction(()=>document.querySelector('#irvPairs')?.textContent.includes('전 모델 발행시각 일치 · 공통 기간 없음'),null,{timeout:6000});
+   assert.match(await bands.textContent(),/24시간 이상 72시간 미만 · 1건/);
+   assert.equal(await p.locator('#irvPairReason').inputValue(),'conflict');
+   assert.match(await bands.textContent(),/마지막 기록 기준 71시간.*상향.*72시간.*하향.*71시간/s);
    revised.records[0].scenarioCondition='first premise';revised.records[1].scenarioCondition='changed premise';
    await p.locator('#fiFile').setInputFiles(file(revised));
    await p.waitForFunction(()=>!document.querySelector('#irvFile').disabled&&!document.querySelector('[data-revision-review]'),null,{timeout:6000});
@@ -107,7 +114,7 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    assert.match(await p.locator('#irvStatus').textContent(),/비교 1[/]1건/);
    assert.match(await p.locator("#irvMetrics").textContent(),/조건 문구 일치 0건 · 다름 1건 · 미입력 포함 0건/);
    await p.locator('#fiClear').click();
-   assert.equal(await timing.count(),0);assert.deepEqual(errors,[]);
+   assert.equal(await bands.count(),0);assert.equal(await timing.count(),0);assert.deepEqual(errors,[]);
   }finally{await c.close();}
  }}finally{await b.close();}
 });

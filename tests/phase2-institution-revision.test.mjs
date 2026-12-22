@@ -132,3 +132,22 @@ test('false changes require an observed unchanged statement, not a missing follo
  p[1].records.pop();
  const c=run(p).pairs[0];assert.equal(c.n,0);assert.equal(c.unchanged,0);assert.equal(c.falseAlarms.both,0);
 });
+test('last recording fixes a single common band, including for pairs without the delayed model',()=>{
+ const p=duo();
+ p[0].forecasts.push({...f,seriesId:'c',modelId:'C'});
+ p[2].plan.models.push({...p[2].plan.models[0],id:'C'});
+ p[2].predictions.push({...p[2].predictions[0],seriesId:'c',modelId:'C',recordedAt:'2024-01-02T22:00:01Z'});
+ const v=run(p),band=v.leadBands.find(x=>x.lower===24);
+ assert.deepEqual(band.windowIds,['w1']);assert.equal(band.pairs.length,3);
+ assert.deepEqual(band.pairs,v.pairs);
+ assert.equal(band.pairs[0].leftFalsePct,null);
+ assert.equal(v.leadBands.flatMap(x=>x.windowIds).length,1);
+});
+test('unchanged announcement supplies the common denominator and order swaps rates',()=>{
+ const p=duo('unchanged');p[1].records[1].value=x.value;
+ const compare=()=>run(p).leadBands.find(x=>x.n).pairs[0];
+ const a=compare();assert.deepEqual([a.leftFalsePct,a.rightFalsePct],[100,0]);
+ p[2].plan.models.reverse();
+ const b=compare();assert.deepEqual([b.leftFalsePct,b.rightFalsePct],[0,100]);
+ p[1].records.pop();assert.ok(run(p).leadBands.every(b=>b.pairs[0].leftFalsePct===null));
+});
