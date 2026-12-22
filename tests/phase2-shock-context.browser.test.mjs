@@ -44,7 +44,13 @@ for(const width of [320,1280])test('1000 shock case and prior checkpoints '+widt
   assert.match(a,/방향 다름/);
   assert.match(a,/60개 관측일 · 수익률/);
   assert.match(await page.locator('[data-shock-id="b"]').textContent(),/기간 중첩/);
+  const timing=page.locator('#lhShockTiming');
+  await timing.evaluate(el=>{for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});
+  assert.match(await timing.locator('[data-shock-timing="a"]').innerText(),/기간 내 미도달/);
+  assert.match(await timing.locator('[data-shock-timing="b"]').innerText(),/후속 기간 부족/);
+  assert.equal(await timing.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
   await click('lhConsent');
+  assert.equal(await timing.count(),0);
   assert.equal(await page.locator('#lhShockContext').count(),0);
  }finally{await browser.close();}
 });

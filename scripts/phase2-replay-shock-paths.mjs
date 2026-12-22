@@ -1,4 +1,5 @@
 // Local A-01 case review. Source dates are research candidates, never as-of signals.
+import {shockThresholdTiming,shockPublicationTiming} from '../src/analysis/phase2-shock-timing.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {reviewShockAnchorWindows} from './review-shock-anchor-windows.mjs';
@@ -19,7 +20,9 @@ function phases(rows,index,n){
   candidateReturnPct:100*(candidate.close/previous.close-1),
   after:segment(rows.slice(index,index+n+1))};
 }
-export function replayShockPaths(history,cases){
+export function replayShockPaths(history,cases,cutoff=history.asOf){
+ if(cutoff===undefined)cutoff=new Date(Math.max(...['NDX','SPX'].map(t=>Date.parse(history.series[t].rows.at(-1).date)))+86400000).toISOString().slice(0,10);
+ if(typeof cutoff!=='string'||!Number.isFinite(Date.parse(cutoff))||new Date(cutoff).toISOString().slice(0,10)!==cutoff)throw Error('비교 마감일 오류');
  const alignment=reviewShockAnchorWindows(history,cases);
  const series=['NDX','SPX'].map(t=>history.series[t].rows);
  const positions=series.map(rows=>new Map(rows.map((r,i)=>[r.date,i])));
@@ -27,10 +30,14 @@ export function replayShockPaths(history,cases){
   const rows=alignment.rows.map((r,i)=>{
    const date=cases[i].anchor?.date??null;
    const status=r.pairedWindows?.[horizon].status??r.status;
-   const row={id:r.id,date,status,kind:r.anchorKind??null,paths:null};
+   const row={id:r.id,date,status,publication:shockPublicationTiming(cases[i].anchor),kind:r.anchorKind??null,paths:null};
    if(status!=='observed-dates-match')return row;
+   if(series.some((s,k)=>s[positions[k].get(date)+horizon].date>=cutoff))return {...row,status:'cutoff-limited'};
    const [NDX,SPX]=series.map((rows,k)=>phases(rows,positions[k].get(date),horizon));
-   return {...row,paths:{NDX,SPX}};
+   const timing=[5,10,15,20].map(threshold=>({
+    threshold,...Object.fromEntries(['NDX','SPX'].map((ticker,k)=>[ticker,shockThresholdTiming(series[k],date,horizon,threshold,cutoff)]))
+   }));
+   return {...row,paths:{NDX,SPX},timing};
   });
   const matched=rows.filter(x=>x.paths);
   const counts=[5,10,15,20].map((threshold,i)=>{
@@ -43,7 +50,13 @@ export function replayShockPaths(history,cases){
     }
     phases[part]=buckets;
    }
-   return {threshold,...phases};
+   const timing={};
+   for(const ticker of ['NDX','SPX']){
+    const groups={before:0,'same-day':0,after:0,none:0,unavailable:0};
+    for(const x of matched)groups[x.timing[i][ticker].phase??'unavailable']++;
+    timing[ticker]=groups;
+   }
+   return {threshold,...phases,timing};
   });
   return {horizon,matched:matched.length,rows,counts};
  });

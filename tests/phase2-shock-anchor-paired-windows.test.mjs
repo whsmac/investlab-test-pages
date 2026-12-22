@@ -57,3 +57,26 @@ test('candidate day and later prices cannot affect the preceding observations',(
  h.series.NDX.rows[75].close=50;h.series.NDX.rows[76].close=40;
  assert.deepEqual(before(),prior);
 });
+
+import {shockThresholdTiming,shockPublicationTiming} from '../src/analysis/phase2-shock-timing.mjs';
+test('a single reference distinguishes earlier, same-day and later hits without resetting the base',()=>{
+ for(const [offset,phase] of [[-2,'before'],[0,'same-day'],[1,'after']]){
+  const rows=series('NDX',days).rows;
+  rows[75+offset].close=95;rows[80].close=80;
+  const t=shockThresholdTiming(rows,date,5,5,days[81]);
+  assert.equal(t.phase,phase);assert.equal(t.offset,offset);assert.equal(t.firstDate,days[75+offset]);
+  assert.equal(shockThresholdTiming(rows,date,5,5,days[80]).phase,null);
+  rows[77].close=null;assert.equal(shockThresholdTiming(rows,date,5,5,days[81]).status,'gap');
+ }
+});
+test('cutoff and retrospective evidence do not enter lead statistics',()=>{
+ const h=history(days,days);
+ assert.equal(replayShockPaths(h,cases,days[80]).periods[0].matched,0);
+ const a=cases[0].anchor;
+ assert.equal(shockPublicationTiming(a),'announcement-date');
+ assert.equal(shockPublicationTiming({...a,kind:'retrospective-event-candidate',publicationDate:null}),'retrospective-undated');
+ assert.equal(shockPublicationTiming({...a,publicationInstantVerified:true,publicationInstant:date+'T12:00:00Z'}),'announcement-instant');
+ const r=replayShockPaths(h,cases);
+ assert.equal(r.periods[0].counts[0].timing.NDX.none,1);
+ assert.equal(r.preEventEvidenceEligible,false);
+});

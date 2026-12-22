@@ -1,3 +1,4 @@
+import {shockThresholdTiming} from './phase2-shock-timing.mjs';
 import {shockContext} from './phase2-shock-context.mjs';
 // D5 22-33~35: date-scaled observed history and discrete scenario endpoints.
 // No interpolated forecast paths; no inference of publication availability.
@@ -106,7 +107,10 @@ export function reviewLongHistoryCases(packet,{ticker,baseDate,rows,consent=fals
  splitEventRows(rows);
  const data={series:{[ticker]:{status:'ok',rows:rows.filter(r=>r.date<=baseDate)}}};
  const result=compareMarketCases(packet,data,{consent:true,asOf:baseDate+'T00:00:00Z'});
- return {shockContext:shockContext(packet,result),ticker,baseDate,horizon:result.horizon,thresholdPct:result.thresholdPct,summary:result.pathComparisonSummary,cases:result.cases.map(c=>({id:c.id,date:c.date,outcome:c.outcome,observed:c.observed,minReturnPct:c.minReturnPct,overlap:c.overlap,agreementPct:c.pathComparison.descriptiveAgreementPct,domainCount:c.pathComparison.domainCount,sourceGroupCount:c.pathComparison.sourceGroupCount,unknownChecks:c.pathComparison.unknownChecks,expectedChecks:c.pathComparison.expectedChecks})),sourceVerified:false,calendarVerified:false,modelEligible:false,forecastAdjustment:null,probability:null};
+ const shockTiming=result.cases.map(c=>({id:c.id,date:c.date,
+  timing:shockThresholdTiming(rows,c.date,result.horizon,result.thresholdPct,baseDate)}));
+ for(const a of shockTiming)a.overlap=a.timing.status==='complete'&&shockTiming.some(b=>a!==b&&b.timing.status==='complete'&&a.timing.from<=b.timing.to&&a.timing.to>=b.timing.from);
+ return {shockTiming,shockContext:shockContext(packet,result),ticker,baseDate,horizon:result.horizon,thresholdPct:result.thresholdPct,summary:result.pathComparisonSummary,cases:result.cases.map(c=>({id:c.id,date:c.date,outcome:c.outcome,observed:c.observed,minReturnPct:c.minReturnPct,overlap:c.overlap,agreementPct:c.pathComparison.descriptiveAgreementPct,domainCount:c.pathComparison.domainCount,sourceGroupCount:c.pathComparison.sourceGroupCount,unknownChecks:c.pathComparison.unknownChecks,expectedChecks:c.pathComparison.expectedChecks})),sourceVerified:false,calendarVerified:false,modelEligible:false,forecastAdjustment:null,probability:null};
 }
 
 function observationContext(observations,calendar){

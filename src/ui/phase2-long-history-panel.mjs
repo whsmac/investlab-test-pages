@@ -233,6 +233,17 @@ caseFile.onchange=async()=>{const f=caseFile.files[0],token=++caseGeneration,ctx
    add(section,'p',x.label+' · '+x.period+' · '+x.unit+'/30일 · '+speed(x.past)+' / '+speed(x.current)+' · '+(x.sameDirection?'방향 일치':'방향 다름'));
   }
  }
+ const timing=add(caseOutput,'details','');timing.id='lhShockTiming';
+ add(timing,'summary','후보일 전후 첫 하락 시점 · 사후 비교');
+ add(timing,'p','후보일 '+r.horizon+'관측일 전 종가를 기준으로 후보일 후 '+r.horizon+'관측일까지 '+r.thresholdPct+'% 이상 하락한 첫날을 찾습니다. 위 하락군 판정은 후보일 종가를 기준으로 합니다. 장중 순서와 실제 경보 선행 여부는 미확인입니다.');
+ const reasons={'missing-anchor':'후보일 종가 없음','short-history':'이전 기간 부족','short-followup':'비교 기준일 전 후속 기간 부족',gap:'종가 누락 또는 관측 간격 초과'};
+ for(const c of r.shockTiming){
+  const x=c.timing;
+  const description=x.status!=='complete'?reasons[x.status]:x.phase==='none'?'기간 내 미도달':
+   x.firstDate+' · '+(x.offset===0?'후보일 당일':'후보일 '+Math.abs(x.offset)+'관측일 '+(x.offset<0?'전':'후'));
+  const el=add(timing,'p',c.id+' · '+c.date+' · '+description+(c.overlap?' · 구간 중첩':''));
+  el.dataset.shockTiming=c.id;
+ }
  add(caseOutput,'p','D-90·60·30·14·7·1의 기술적 비교이며 실제 금융위기 발생확률, 인과 또는 전망 조정값이 아닙니다.');
  }catch{if(token===caseGeneration){caseOutput.replaceChildren();caseStatus.textContent='비교 보류: 지수·기준일·파일 형식·이용조건 확인';}}};
 clearModel();clearInstitution();clearCaseStudy();
