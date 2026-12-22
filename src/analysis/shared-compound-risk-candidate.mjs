@@ -60,12 +60,16 @@ function reviewDomainOverlap(risk,timeline){
 
 // Same existing review gate; explicit researcher-entered threshold is not calibrated or operational.
 export function reviewDeclaredRapidRule(change,rapidRule=null){
- const base={match:null,actualRapidDeterioration:null,modelEligible:false,actualAlertsEnabled:false};
+ const base={match:null,previousMatch:null,transition:null,actualRapidDeterioration:null,modelEligible:false,actualAlertsEnabled:false};
  if(rapidRule===null)return {...base,status:'not-declared',reason:'no-rule'};
  req(rapidRule&&typeof rapidRule==='object'&&!Array.isArray(rapidRule)&&Object.keys(rapidRule).length===2&&Object.hasOwn(rapidRule,'minIncreasePointsPerDay')&&Object.hasOwn(rapidRule,'maxElapsedDays')&&Number.isFinite(rapidRule.minIncreasePointsPerDay)&&rapidRule.minIncreasePointsPerDay>0&&Number.isInteger(rapidRule.maxElapsedDays)&&rapidRule.maxElapsedDays>=1&&rapidRule.maxElapsedDays<=30,'급속 변화 연구 기준 오류');
  if(change?.status!=='review-candidate'||!Number.isFinite(change.elapsedDays)||change.elapsedDays<=0||!Number.isFinite(change.scoreChangePerCalendarDay))return {...base,status:'insufficient',reason:change?.reason??'comparison-unavailable'};
  if(change.elapsedDays>rapidRule.maxElapsedDays)return {...base,status:'insufficient',reason:'elapsed-window-exceeded'};
- return {...base,status:'research-comparison',reason:'explicit-uncalibrated-rule',match:change.scoreChangePerCalendarDay>=rapidRule.minIncreasePointsPerDay};
+ const match=change.scoreChangePerCalendarDay>=rapidRule.minIncreasePointsPerDay;
+ const previousMatch=Number.isFinite(change.previousScoreChangePerCalendarDay)&&change.previousElapsedDays>0&&change.previousElapsedDays<=rapidRule.maxElapsedDays
+  ?change.previousScoreChangePerCalendarDay>=rapidRule.minIncreasePointsPerDay:null;
+ const transition=previousMatch===null?null:match?(previousMatch?'continued':'entered'):(previousMatch?'exited':'outside');
+ return {...base,status:'research-comparison',reason:'explicit-uncalibrated-rule',match,previousMatch,transition};
 }
 
 export function reviewCompoundRiskCandidate(packet,{asOf,consent=false,maxAgeDays=7,rapidRule=null}={}){
@@ -88,7 +92,21 @@ export function reviewCompoundRiskCandidate(packet,{asOf,consent=false,maxAgeDay
  const groups=new Map();for(const [i,r] of rows.entries()){const k=root(i),g=groups.get(k)??[];g.push(r.indicatorId);groups.set(k,g);}
  const domains=now.domains.map(d=>({...d,supportIndicatorIds:rows.filter(r=>r.domainId===d.id&&r.supportNote!==null).map(r=>r.indicatorId),counterIndicatorIds:rows.filter(r=>r.domainId===d.id&&r.counterNote!==null).map(r=>r.indicatorId),newObservationSupportIds:rows.filter(r=>r.domainId===d.id&&r.supportNote!==null&&r.advancedObservation).map(r=>r.indicatorId),riskDirection:null}));
  const supportive=domains.filter(d=>d.newObservationSupportIds.length>0);
+ // Reuse the full lineage, including links through counterevidence. Only new
+ // supporting observations contribute to the pair comparison itself.
+ const lineage=new Map();
+ for(const [id,ids] of groups)for(const indicator of ids)lineage.set(indicator,id);
+ const sourceSets=supportive.map(d=>new Set(d.newObservationSupportIds.map(id=>lineage.get(id))));
+ const pairs=[];
+ for(let i=0;i<supportive.length;i++)for(let j=i+1;j<supportive.length;j++){
+  const left=sourceSets[i],right=sourceSets[j];
+  const shared=[...left].filter(x=>right.has(x)).length;
+  const relation=!shared?'disjoint':shared===left.size&&shared===right.size?'same':'partial';
+  pairs.push({left:supportive[i].id,right:supportive[j].id,shared,relation});
+ }
+ const supportOverlap={groupCount:new Set(sourceSets.flatMap(x=>[...x])).size,pairs,
+  comparable:change.status==='review-candidate',independenceVerified:false};
  const comparable=change.status==='review-candidate';
  const rapidReviewMatch=rapidReview.match;
- return {overlap:reviewDomainOverlap(risk,timeline),change,rows,domains,sourceGroups:[...groups.values()],supportingDomainsWithNewObservations:supportive.map(d=>d.id),compoundReviewCandidate:comparable&&change.scoreDirection==='increased'&&supportive.length>=2,rapidRule:rapidRule?{...rapidRule}:null,rapidReviewMatch,rapidReview,rapidDeterioration:null,independentDomainRiskCount:null,independentSourcesVerified:false,riskScore:null,actualAlertsEnabled:false,popupEligible:false,modelEligible:false,notice:null};
+ return {supportOverlap,overlap:reviewDomainOverlap(risk,timeline),change,rows,domains,sourceGroups:[...groups.values()],supportingDomainsWithNewObservations:supportive.map(d=>d.id),compoundReviewCandidate:comparable&&change.scoreDirection==='increased'&&supportive.length>=2,rapidRule:rapidRule?{...rapidRule}:null,rapidReviewMatch,rapidReview,rapidDeterioration:null,independentDomainRiskCount:null,independentSourcesVerified:false,riskScore:null,actualAlertsEnabled:false,popupEligible:false,modelEligible:false,notice:null};
 }

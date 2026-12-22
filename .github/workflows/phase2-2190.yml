@@ -1,0 +1,21 @@
+name: Phase 2 risk timing and overlap
+on:
+  push:
+    branches: ['verify/phase2-2190-risk-20261223-c']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/shared-risk-change-candidate.test.mjs tests/shared-compound-risk-candidate.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test tests/overview-risk-review.browser.test.mjs

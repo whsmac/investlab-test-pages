@@ -138,3 +138,25 @@ test('active rule rotation is not continuous evidence for one indicator; incompl
  assert.equal(b.trace.length,1);assert.equal(b.priorityEligible,false);
  assert.equal(b.maxGapDays,null);assert.equal(b.peers[0].eligible,1);
 });
+test('25-51 compare both rates against one rule without treating an omitted earlier interval as a new breach',()=>{
+ const rule={minIncreasePointsPerDay:1,maxElapsedDays:30};
+ const {change}=reviewCompoundRiskCandidate(fixture(),opts);
+ assert.equal(change.previousElapsedDays,31);
+ assert.equal(reviewDeclaredRapidRule(change,rule).transition,null);
+ for(const [prior,current,expected] of [[1,1,'continued'],[0,1,'entered'],[1,-1,'exited'],[-1,0,'outside']]){
+  const r=reviewDeclaredRapidRule({...change,previousElapsedDays:30,previousScoreChangePerCalendarDay:prior,scoreChangePerCalendarDay:current},rule);
+  assert.equal(r.transition,expected);assert.equal(r.actualAlertsEnabled,false);
+ }
+ assert.equal(reviewDeclaredRapidRule({...change,elapsedDays:31},rule).transition,null);
+});
+test('25-52 new support alone determines group count and shared sources never imply independence',()=>{
+ const p=fixture(),run=()=>reviewCompoundRiskCandidate(p,opts).supportOverlap;
+ const x=run();assert.equal(x.groupCount,1);
+ assert.deepEqual(x.pairs,[{left:'R03',right:'R04',shared:1,relation:'same'}]);
+ for(const r of p.records)if(r.seriesId==='I13')r.evidenceRef='separate';
+ const y=run();assert.equal(y.groupCount,2);assert.equal(y.pairs[0].relation,'disjoint');
+ assert.equal(y.independenceVerified,false);
+ p.records.reverse();assert.deepEqual(run(),y);
+ p.assessments.at(-1).support.pop();
+ assert.equal(run().groupCount,1);assert.deepEqual(run().pairs,[]);
+});
