@@ -208,3 +208,13 @@ test('event change and fixed forecast versions retain distinct D7 evidence',()=>
   assert.equal(record.actualAcceptanceInferred,false);
  }
 });
+test('prior signal and notebook hypothesis audits do not promote neighbouring requests',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const jobs=[158040068577,158041322462];
+ for(const id of [21,22,23,24,25]){
+  const record=index.get('24-'+id);
+  assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)),
+   id===22?[jobs[0]]:id===24?jobs:[]);
+  assert.equal(record.actualAcceptanceInferred,false);
+ }
+});

@@ -20416,6 +20416,97 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. residual-2182-event-observation-gaps-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "24-22",
+        "24-24"
+      ],
+      "stage": "D7",
+      "scope": "# 2184차 · 24-22·24 사전 징후와 반대 근거의 시간 구분 · 기준 efb99da. 24-22는 기존 적격 표본 안에서 발행시각 일치·기록 지연·과거 모의별로 지표 충족/미충족을 교차 분리했다. 신규 포착·포착 상실·오경보·Brier 감소를 각 묶음에서 확인한다. 24-24는 선택 사건 및 과거 사건의 반대 근거에서 자료 가용과 노트 기록이 모두 선택일 UTC 0시 전인지 표시한다. 이후 기록과 가용시각 미확인은 사전 판단에서 제외한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-signal-contribution.mjs",
+          "blob": "692581ff4e3bc5d37fd01dbea9e9d969753ed48f"
+        },
+        {
+          "path": "src/ui/phase2-warning-review-panel.mjs",
+          "blob": "61b1534e8114f8e747fcb2d3209e730b3ed15fa9"
+        },
+        {
+          "path": "tests/phase2-signal-contribution.test.mjs",
+          "blob": "d5231a1447af41f00d4afca96237e538e4144a0d"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "2e7b1c6c8f4da86f43b719385e3a9268f6c5eba3"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "c012e4774cadd8fd5001ca8fecc3893dde6e4fbd"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "acf0f82f8d0cc8eb60ca8c8403de08e6745c00b3"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "5018fd18c270f7a2805e4ba4e89f86fdf1609774"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "dd707f14d4f37beb1ced15141cf00be5f93aa511"
+        }
+      ],
+      "ci": {
+        "runId": 51170873067,
+        "jobId": 158040068577,
+        "test": "Exact candidate de523f24f04a9245b369098c90c84f5e674fa152 · 단위 27건과 Chromium 2건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2184-signal-claim-timing-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "24-24"
+      ],
+      "stage": "D7",
+      "scope": "# 2185차 · 24-24 가설 최초 등록과 후속 반대 근거 비교 · 기준 a9d8dac. 선택 사건의 같은 연구노트에서 명시한 원인 가설만 분야와 문구로 구분한다. 가설을 최초로 등록한 버전까지의 지지·반대 건수와 현재 누적 건수, 출처 주소 수 및 출처 판본을 보여 준다. 사건 연구노트 생성은 사건 당일부터 가능하므로 최초 등록도 사후 연구로 표시한다. 선택을 변경하거나 동의를 해제하면 기존 비교를 지운다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "ff55e31fe893e71963ab0279b442d07343ee0080"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "6cfe2f5a05ec66e43ef3b2846b8dda2634583d73"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "de1bd85059abde7e46f551ac9458ddc487a052eb"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "746e925041190ce9cfdbc0e39dbd4e46470fbb3f"
+        }
+      ],
+      "ci": {
+        "runId": 51171235031,
+        "jobId": 158041322462,
+        "test": "Exact candidate 7ad1807e2e60451eed0bc2a6578faab2c50e89bb · 단위 5건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2185-hypothesis-history-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
