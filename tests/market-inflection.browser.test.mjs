@@ -779,6 +779,8 @@ async function checkPolicyContrast(page,risk){
  assert.match(await cohort.locator('[data-period="20"]').innerText(),/중첩 제외 1건.*synthetic-hold 제외/s);
  await page.getByRole('button',{name:'synthetic-hold',exact:true}).click();
  assert.match(await page.locator('#ptDetail').innerText(),/earlier-hold/);
+ assert.match(await page.locator('#ptPriorCohorts').innerText(),/5회 · 채택 1건.*10회 · 채택 1건.*20회 · 채택 0건.*60회 · 채택 0건/s);
+ assert.doesNotMatch(await page.locator('#ptPriorCohorts').innerText(),/synthetic-hold/);
  await page.locator('#ptDetail details summary').click();
  assert.match(await page.locator('#ptDetail details').innerText(),/5 관측일/);
  assert.doesNotMatch(await page.locator('#ptDetail details').innerText(),/20 관측일/);

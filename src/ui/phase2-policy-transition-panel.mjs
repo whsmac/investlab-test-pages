@@ -18,7 +18,9 @@ function detail(c,review){transitionEvidence.select(c);const p=$('ptDetail');p.r
  add(p,'p','고정 탐색 기준: 기준 종가 대비 +2% 이상 3회 연속 확인. 각 완결 관측창에서 확인 이후 기준가 하회, 종료일 확인, 종료 +2% 이상 및 혼합 경로를 구분합니다. 미완결 기간은 판정하지 않으며 지속 회복/예측 성능이 검증된 기준이 아닙니다.');
  const w=add(p,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of ['관측일','수익률 %','MDD %','이전 20일 종가 저점 이탈','종료일','반등 경로 (관측)','후보 확인 간격','확인 후 최초 기준가 하회'])add(h,'th',x);const body=add(t,'tbody');for(const v of c.windows){const tr=add(body,'tr');for(const x of [v.observations,fmt(v.returnPct),fmt(v.maxDrawdownPct),yn(v.renewedLow),v.endDate??'—',pathLabel[v.recoveryPath]??'미확인',v.confirmationOffset??'—',v.firstAnchorBreakDate??'—'])add(tr,'td',String(x));}
  renderTransitionOrder(p,c);
- const past=findEarlierPolicyCases(review,c.id);add(p,'h4','관련 과거 통화정책 전환 연구 자동 호출');add(p,'p','같은 선언 유형의 이전 사례 최대 10건. 선택 발표일 이전 종료된 관측 결과만 표시. 유사도·인과 검증 없음.');if(!past.length)add(p,'p','연결 가능한 이전 사례 미확보');for(const x of past){const d=add(p,'details');add(d,'summary',x.id+' · '+x.publishedAt);add(d,'p',x.windows.length?x.windows.map(w=>w.observations+' 관측일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'% · '+w.endDate).join(' · '):'당시 종료된 후속 구간 미확보');const a=add(d,'a','선언 원문');a.href=x.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}
+ const past=findEarlierPolicyCases(review,c.id);add(p,'h4','관련 과거 통화정책 전환 연구 자동 호출');add(p,'p','같은 선언 유형의 이전 사례 최대 10건. 선택 발표일 이전 종료된 관측 결과만 표시. 유사도·인과 검증 없음.');if(!past.length)add(p,'p','연결 가능한 이전 사례 미확보');
+ else renderPriorCohorts(p,past);
+ for(const x of past){const d=add(p,'details');add(d,'summary',x.id+' · '+x.publishedAt);add(d,'p',x.windows.length?x.windows.map(w=>w.observations+' 관측일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'% · '+w.endDate).join(' · '):'당시 종료된 후속 구간 미확보');const a=add(d,'a','선언 원문');a.href=x.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}
 }
 function render(){cohortRoot.replaceChildren();transitionEvidence.select(null);setPolicyContrastReview(null); $('ptRows').replaceChildren();$('ptDetail').replaceChildren();if(!packet||!data||!$('ptConsent').checked){$('ptStatus').textContent='가격 또는 정책 자료 미연결';return;}
  try{const ticker=$('ptTicker').value,series=data.series?.[ticker],segments=series?.segments??(series?.rows?[series.rows]:[]),rows=[];for(const s of segments){if(rows.length&&s.length){const gap=new Date(Date.parse(rows.at(-1).date)+86400000).toISOString().slice(0,10);if(gap<s[0].date)rows.push({date:gap,close:null});else throw Error('자료 구간 경계 확인 필요');}rows.push(...s);}
@@ -113,4 +115,18 @@ function renderSigns(root,review,kind){
   add(result,'p','선택 사례의 관측 결과입니다. 예측력이나 지속 회복이 확정된 것은 아닙니다.');
  }
  refresh();
+}
+
+// Use the very same ten (or fewer) cases shown below, already cut at the selected NY day.
+function renderPriorCohorts(parent,past){
+ const box=add(parent,'section');box.id='ptPriorCohorts';
+ add(box,'h4','선택 발표일 전에 끝난 이전 사례');
+ add(box,'p','뉴욕 발표일 당일 종가는 제외합니다. 기간별로 기준 종가부터 겹치지 않는 앞선 사례를 채택합니다.');
+ const [group]=transitionCohorts({cases:past});
+ for(const {observations,available:s,overlaps,incomplete} of group.windows){
+  add(box,'h5',observations+'회 · 채택 '+s.ids.length+'건 · 중첩 제외 '+overlaps.length+'건 · 당시 미확보 '+incomplete+'건');
+  if(!s.ids.length)continue;
+  add(box,'p',s.ids.join(', ')+' · 변화율 중앙값 '+fmt(s.median)+'% · 가장 큰 낙폭 '+fmt(s.worst)+'%');
+  add(box,'p',Object.entries(s.paths).map(([key,n])=>pathLabel[key]+' '+n+'건').join(' · '));
+ }
 }
