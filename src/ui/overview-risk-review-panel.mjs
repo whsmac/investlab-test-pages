@@ -121,7 +121,7 @@ function render(r,sample,compound){
   for(const p of overlap.pairs){if(!p.jointEpisodeCount)continue;episodeDetails.append(el('h4',p.leftLabel+' · '+p.rightLabel),el('p','관측구간 '+p.jointEpisodeCount+'개 · 최장 관측 간격 '+num(p.longestObservedJointSpanDays)+'일'));for(const e of p.jointEpisodes)episodeDetails.append(el('p',e.firstObservedAt+' ~ '+e.lastObservedAt+' · '+e.checks+'개 표본 · '+num(e.observedSpanDays)+'일 · '+reasonLabels[e.closureReason]+(e.nextCheckAt?' ('+e.nextCheckAt+')':'')));}
   if(!overlap.pairs.some(p=>p.jointEpisodeCount))episodeDetails.append(el('p','동시 활성 관측구간 없음'));overlapSection.append(episodeDetails);
  }
- review.append(overlapSection);
+ review.append(overlapSection);mountDomainEvidence(review,overlap);
  out.append(review);
  const link=el('a','내 투자현황에서 가상 현금전환 비교');link.href='my-portfolio.html#cashConversion';link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';out.append(el('p','개인 보유 및 평가액은 로그인된 내 투자현황에서만 비교합니다. 위험점수·개인정보는 링크로 전달하지 않습니다.'),link);
  const latest=r.latest,available=latest.indicators.filter(i=>i.status==='available-for-review').length;
@@ -278,4 +278,28 @@ function mountDomainComparison(root,current){
    }
   }catch{if(active()){result.replaceChildren();status.textContent='이전 자료의 형식과 근거를 확인하세요.';}}
  };
+}
+
+import {currentDomainEvidence} from '../analysis/phase2-long-domain-persistence.mjs';
+function mountDomainEvidence(root,overlap){
+ const rows=currentDomainEvidence(overlap);
+ if(!rows.length)return;
+ const section=el('details');section.id='orDomainEvidence';
+ section.append(el('summary','누적 관측기간과 함께 활성화된 분야'),
+  el('p','마지막 기록을 기준으로 선언한 모든 조건을 검토할 수 있고 하나 이상 활성인 구간입니다. 새 관측이 있는 점검이 2회 이상인 분야를 첫·마지막 새 관측 점검 간격순으로 표시합니다. 변동성 분야는 제외하며, 표본 사이의 연속 지속과 인과관계는 미확인입니다.'));
+ for(const r of rows){
+  const d=el('details');d.dataset.activeDomain=r.domainId;
+  const status=r.priorityEligible?'새 관측 점검 간격 '+num(r.current.freshSpanDays)+'일':r.current?'새 관측 점검 2회 미만':r.state==='incomplete'?'자료 부족':'마지막 점검에서 활성 없음';
+  d.append(el('summary',r.label+' · '+status),el('p','전체 '+r.plannedChecks+'회 · 비교 가능 '+r.comparableChecks+'회 · 그중 활성 '+r.activeCompleteChecks+'회 · 자료 부족 '+r.incompleteChecks+'회'));
+  if(r.current){
+   d.append(el('p',r.current.firstObservedAt+' → '+r.current.lastObservedAt+' · 현재 구간 '+r.current.checks+'회 · 새 관측 점검 '+r.current.freshChecks+'회 · 최대 점검 간격 '+(r.maxGapDays===null?'비교 불가':num(r.maxGapDays)+'일')),
+    el('p','모든 점검에서 활성인 지표 · '+(r.throughout.join(', ')||'없음 · 활성 지표 구성 변경')),
+    table(['점검시각','활성 지표','새 관측이 있는 활성 지표'],r.trace.map(p=>[p.asOf,p.active.join(', '),p.fresh.join(', ')||'없음'])));
+   if(r.peers.length)d.append(el('h5','마지막 활성 구간의 타 분야 비교'),
+    el('p','양쪽 모두 새 관측이 있어도 같은 출처일 수 있습니다. 독립 증거로 합산하지 않습니다.'),
+    table(['분야','동시 활성 / 비교 가능','양쪽 새 관측 동시 활성','자료 부족'],r.peers.map(p=>[p.label,p.eligible?p.joint+' / '+p.eligible:'비교 보류',p.eligible?String(p.fresh):'미확인',String(p.unknown)])));
+  }
+  section.append(d);
+ }
+ root.append(section);
 }

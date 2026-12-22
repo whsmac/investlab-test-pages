@@ -113,3 +113,28 @@ test('806 missing checkpoint closes domain episode; partial active remains insuf
  assert.equal(dq.state,'incomplete');assert.equal(dq.current,null);assert.equal(dq.priorityEligible,false);assert.equal(dq.comparableChecks,0);assert.deepEqual(dq.episodes,[]);
  const f=sampleOverviewRisk();const z=reviewLongCompoundRisk({ticker:'NDX',baseDate:'2024-04-02',months:3},f,{consent:true}).domainPersistence;assert.equal(z.status,'not-declared');assert.deepEqual(z.rows,[]);
 });
+
+import {currentDomainEvidence} from '../src/analysis/phase2-long-domain-persistence.mjs';
+function domainEvidenceFixture(){
+ const p=overlapFixture();
+ for(const b of [...p.bindings,...p.records])if(b.seriesId==='I10'){b.seriesId='I08';b.sourceId='demo-rate';}
+ Object.assign(p.directionReview.rules[0],{indicatorId:'I08',sourceId:'demo-rate'});
+ return reviewCompoundRiskCandidate(p,overlapOpts).overlap;
+}
+test('active domain peer counts restrict fresh evidence to current complete sample',()=>{
+ const o=domainEvidenceFixture(),rows=currentDomainEvidence(o);
+ assert.deepEqual(rows.map(r=>r.domainId),['R02','R04']);
+ const [r]=rows;assert.equal(r.trace.length,3);assert.equal(r.current.freshChecks,2);
+ assert.deepEqual(r.throughout,['I08']);assert.equal(r.maxGapDays,1);
+ const [peer]=r.peers;assert.deepEqual([peer.eligible,peer.joint,peer.fresh,peer.unknown],[3,3,2,0]);
+ assert.deepEqual(currentDomainEvidence(reviewCompoundRiskCandidate(overlapFixture(),overlapOpts).overlap)[0].peers,[]);
+});
+test('active rule rotation is not continuous evidence for one indicator; incomplete checks break the run',()=>{
+ const o=domainEvidenceFixture(),point=(k,id)=>o.checkpoints[k].domains.find(d=>d.id===id);
+ point(2,'R02').activeIndicators=['I07'];
+ point(2,'R04').complete=false;
+ const rows=currentDomainEvidence(o),a=rows.find(r=>r.domainId==='R02'),b=rows.find(r=>r.domainId==='R04');
+ assert.deepEqual(a.throughout,[]);assert.equal(a.peers[0].unknown,1);
+ assert.equal(b.trace.length,1);assert.equal(b.priorityEligible,false);
+ assert.equal(b.maxGapDays,null);assert.equal(b.peers[0].eligible,1);
+});
