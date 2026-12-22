@@ -2,7 +2,17 @@ import {describeAllocationGoalFit} from '../analysis/phase2-allocation-strategie
 
 let latest=null;
 let output=null;
+let valuationOutput=null;
+export function currentAllocationForHistory(panel){
+ valuationOutput=panel;
+ return latest;
+}
+export function forgetValuationPanel(){
+ valuationOutput?.replaceChildren();
+ valuationOutput=null;
+}
 export function setAllocationPreview(result){
+ forgetValuationPanel();
  latest=result;
  output?.replaceChildren();
  output=null;
