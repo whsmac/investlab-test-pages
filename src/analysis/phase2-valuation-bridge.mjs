@@ -28,7 +28,7 @@ export function connectValuations(review,allocation,consent){
   return {scenario:p.scenario,strategy:s.strategy,path,future,final:s.finalValue,
    returnPct:s.finalReturnPct,vsHold:s.differenceVsHold};
  }));
- const observations=h.rows.map(r=>({date:r.date,value:r.valueKrw,change:r.cumulativeInvestmentChangeKrw}));
+ const observations=h.rows.map(r=>({date:r.date,value:r.valueKrw,flow:r.externalNetFlowKrw,change:r.cumulativeInvestmentChangeKrw}));
  return {observations,simulationStart:allocation.total,start:h.firstDate,end:h.lastDate,opening:h.initialValueKrw,net:h.netFlowKrw,
   past:h.investmentChangeKrw,closing:h.lastValueKrw,target:review.targetDate,
   feePct:allocation.transactionCostsIncluded?allocation.feePct:null,rows,
@@ -79,4 +79,23 @@ export function compareValuationPaths(bridge,selected,reference,scenario,mode){
  });
  if(deltas.at(-1).date!==bridge.target)throw Error('목표일 확인');
  return {history:a.history,paths,deltas,mode,actualPerformanceVerified:false};
+}
+
+// Recompute from original interval flows, never from rounded chart values.
+// The first selected valuation already includes the flow leading into it.
+export function valuationWindow(bridge,start){
+ const index=bridge.observations.findIndex(x=>x.date===start);
+ if(index<0||index>=bridge.observations.length-1)throw Error('과거 평가 구간을 선택하세요.');
+ let net=0,past=0,increases=0,decreases=0;
+ const observations=bridge.observations.slice(index).map((x,i,rows)=>{
+  if(!i)return {...x,flow:null,change:0};
+  if(!Number.isFinite(x.flow))throw Error('구간 순입출금 미확인');
+  net+=x.flow;
+  increases+=Math.max(x.flow,0);decreases+=Math.min(x.flow,0);
+  past+=x.value-rows[i-1].value-x.flow;
+  return {...x,change:past};
+ });
+ const opening=observations[0].value;
+ if(!near(opening+net+past,bridge.closing))throw Error('구간 평가액과 순입출금 확인 필요');
+ return {...bridge,observations,start,opening,net,past,increases,decreases};
 }
