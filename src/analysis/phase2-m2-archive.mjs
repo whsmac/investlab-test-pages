@@ -110,3 +110,33 @@ export function reviewBoardM2(p,cutoff){
  }
  return {releases,rows,comparisons,changes,observed:[...latest.values()],modelEligible:false,firstAvailableVerified:false}
 }
+
+// Compare the same pair of calendar months in two archived snapshots.
+// Never mix the first stored values of two unrelated release dates.
+export function m2GrowthReview(read,cutoff){
+ const current=read(cutoff).observed
+ const byMonth=new Map(current.map(x=>[x.month,x]))
+ const cache=new Map()
+ const recent=current.slice(-36).reverse()
+ function growth(row,n){
+  const d=new Date(row.month+'-01T00:00:00Z')
+  d.setUTCMonth(d.getUTCMonth()-n)
+  const start=d.toISOString().slice(0,7)
+  const end=row.month,recordDate=row.firstDate
+  const base={months:n,start,end,recordDate,initialPct:null,asOfPct:null,revisionPp:null}
+  if(start<'2000-01'||!byMonth.has(start))return base
+  const pct=(a,b)=>{
+   if(!a||!b)return null
+   const change=100*((Number(b.asOf)-Number(a.asOf))/Number(a.asOf))
+   return Number.isFinite(change)?change:null
+  }
+  const asOfPct=pct(byMonth.get(start),row)
+  if(!cache.has(recordDate))cache.set(recordDate,new Map(read(recordDate).observed.map(x=>[x.month,x])))
+  const first=cache.get(recordDate)
+  const initialPct=pct(first.get(start),first.get(end))
+  const revisionPp=initialPct===null||asOfPct===null?null:asOfPct-initialPct
+  return {...base,initialPct,asOfPct,revisionPp:Number.isFinite(revisionPp)?revisionPp:null}
+ }
+ return {cutoff,recent,terms:recent.length?[3,6,12,24,36].map(n=>growth(recent[0],n)):[],
+  annual:recent.map(r=>growth(r,12)),firstAvailableVerified:false,modelEligible:false}
+}

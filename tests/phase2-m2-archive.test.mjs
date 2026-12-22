@@ -78,3 +78,27 @@ test('new monthly releases, replay, gaps, and changed same-day evidence',async()
  assert.equal((await run({...a,rows:a.rows.map(([m])=>[m,'3.0'])})).status,'correction-review')
  assert.equal((await run(release('2021-08-01',2))).status,'period-review')
 })
+
+import {m2GrowthReview} from '../src/analysis/phase2-m2-archive.mjs'
+const priorRows=csv('2020-01-01,8.0,2020-02-15,2020-12-31','2020-01-01,10.0,2021-01-01,2021-03-14','2020-01-01,12.0,2021-03-15,')
+const snapshots=d=>reviewM2Archive([priorRows,csv(early,late)],d)
+test('both endpoints use the same recorded date, later changes in either month remain separate',()=>{
+ const before=m2GrowthReview(snapshots,'2021-03-11')
+ assert.equal(before.annual[0].initialPct,20)
+ assert.equal(before.annual[0].revisionPp,0)
+ const mid=m2GrowthReview(snapshots,'2021-03-12')
+ assert.equal(mid.annual[0].revisionPp,10)
+ const r=m2GrowthReview(snapshots,'2021-03-15')
+ assert.equal(r.annual[0].initialPct,20)
+ assert.ok(Math.abs(r.annual[0].revisionPp-(100/12-20))<1e-10)
+ assert.deepEqual(r.terms.map(x=>x.months),[3,6,12,24,36])
+ assert.deepEqual(r.annual[0],r.terms[2])
+ assert.equal(r.terms[1].asOfPct,null)
+ assert.equal(r.modelEligible,false)
+})
+test('late prior-month evidence cannot backfill the first record date or turn missing into zero',()=>{
+ const read=d=>reviewM2Archive([csv('2020-01-01,13.0,2021-03-15,'),csv(early,late)],d)
+ const r=m2GrowthReview(read,'2021-03-15').annual[0]
+ assert.equal(r.initialPct,null);assert.equal(r.asOfPct,0);assert.equal(r.revisionPp,null)
+ assert.deepEqual(m2GrowthReview(read,'2000-01-01').terms,[])
+})
