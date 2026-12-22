@@ -847,3 +847,41 @@ const risk={format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I10',sou
  }finally{await c.close();}
  }}finally{await b.close();}
 });
+
+test('24-30 notebook target and complete path rendering',async()=>{
+ const b=await chromium.launch();try{for(const width of [1280,390,320]){
+ const c=await b.newContext({viewport:{width,height:850},hasTouch:width<=390});try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const page=await c.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(root+'market-inflection-research.html');
+ assert.equal(await page.locator('#results').isHidden(),true);
+ await page.locator('#file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+ await page.locator('#results').waitFor({state:'visible'});
+ assert.equal(await page.locator('#edScopeMonths').inputValue(),'36');assert.equal(await page.locator('#edChartMonths').inputValue(),'3');assert.equal(await page.locator('#edListMonths').inputValue(),'1');
+ await page.locator('#evtTab2').click();
+ if(!await page.locator("#nbConsent").isVisible())await page.locator("#nbStudy > details > summary").click({timeout:5000});
+ await page.locator('#nbConsent').check();
+ const [notebook,bundle]=eventContributionFixture();
+ const load=(id,value)=>page.locator('#'+id).setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+ await load('nbFile',notebook);
+ await page.waitForFunction(()=>document.querySelector('#nbSummary').textContent.includes('변경 3개'));
+ await page.locator('#nbContributionFile').locator('xpath=ancestor::details[1]/summary').click();
+ const out=page.locator('#nbContributionOutput');
+ await load('nbContributionFile',bundle);
+ await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('전체 경로 MAE'));
+ assert.match(await out.innerText(),/4.50 → 1.50%p/);
+ await out.locator('summary').click();
+ assert.match(await out.innerText(),/계획점 모두 비교 2[/]2/);
+ assert.equal(await out.evaluate(e=>e.scrollWidth>e.clientWidth+4),false);
+ bundle.forecast.forecasts[1].points.shift();
+ await load('nbContributionFile',bundle);
+ await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('전체 경로 비교 보류'));
+ assert.match(await out.innerText(),/목표일 MAE 5.00 → 2.00%p/);
+ assert.doesNotMatch(await out.textContent(),/4.50 → 1.50/);
+ bundle.links=[];
+ await load('nbContributionFile',bundle);
+ await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('계획 전체 연결 전까지'));
+ assert.doesNotMatch(await out.textContent(),/MAE/);
+ assert.deepEqual(errors,[]);
+ }finally{await c.close();}
+ }}finally{await b.close();}
+});

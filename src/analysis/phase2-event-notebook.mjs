@@ -576,7 +576,16 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
   });
   const linkedCount=audit.filter(x=>x.status==='linked-local').length,complete=linkedCount===windows.length;
   // Do not publish a favorable selected subset when any preregistered window is missing.
-  return {formatVersion:strict?2:1,declaredOriginalsCompared:strict,plannedCount:windows.length,linkedCount,audit,holdout:clone(holdout),comparison:complete?{target:result.target,path:result.path,minimumSampleMet:result.minimumSampleMet}:null,localComparisonOnly:true,holdoutIndependentlyVerified:false,planPreregistrationVerified:false,sourceVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,alertEligible:false};
+  return {formatVersion:strict?2:1,declaredOriginalsCompared:strict,plannedCount:windows.length,linkedCount,audit,holdout:clone(holdout),comparison:complete?{
+   target:result.target,path:result.path.n===windows.length?result.path:null,
+   completePaths:result.path.n,minimumSampleMet:result.minimumSampleMet,
+   intervals:result.audit.map(row=>({
+    baseDate:row.baseDate,targetDate:row.targetDate,
+    directionBefore:row.baselineDirection,directionAfter:row.augmentedDirection,
+    targetGain:Math.abs(row.baselineError)-Math.abs(row.augmentedError),
+    pathStatus:row.pathStatus,comparedPoints:row.comparedPoints,plannedPoints:row.plannedPoints
+   }))
+  }:null,localComparisonOnly:true,holdoutIndependentlyVerified:false,planPreregistrationVerified:false,sourceVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,alertEligible:false};
  }
 
 // Derived lineage only: replay the notebook and keep each follow-up tied to
