@@ -38,3 +38,28 @@ test('808 remaining cash and optional target quantity at each staged decline wit
  const n=compareCashDeployment({...base,steps});assert.equal(n.targetUnits,null);assert.equal(n.rows[0].targetGap,null);assert.equal(n.rows[0].targetReachableAtStepPrice,null);near(n.finalValue,r.finalValue);
  for(const targetUnits of [-1,Infinity,NaN,'10'])assert.throws(()=>compareCashDeployment({...base,steps,targetUnits}));
 });
+const recoverPath=points=>compareCashDeployment({...base,steps:points.map(([returnFromStartPct,reservePct=0])=>({returnFromStartPct,reservePct}))});
+test('touch after decline, purchase on recovery and subsequent rebreak',()=>{
+ const a=recoverPath([[-20,50],[0,50]]);
+ const b=recoverPath([[-20,50],[0,50],[10],[0],[-5]]);
+ assert.deepEqual(a.recoveries,b.recoveries);
+ assert.equal(b.unrecoveredFrom,5);
+ const [x]=b.recoveries;
+ near(x.priorUnits,9.25);near(x.added,1);near(x.units,10.25);
+ near(x.value,1025);near(x.vsFull,25);near(x.lots[1].profit,0);
+});
+test('initial rise is not recovery and multiple recoveries use cumulative lot effects',()=>{
+ assert.deepEqual(recoverPath([[5],[0],[12]]).recoveries,[]);
+ const x=recoverPath([[10,25],[-50,25],[5],[-10,25],[-5],[0,25]]);
+ assert.deepEqual(x.recoveries.map(r=>[r.below,r.step]),[[2,3],[4,6]]);
+ assert.equal(x.unrecoveredFrom,null);
+ for(const r of x.recoveries){
+  near(r.lots.reduce((a,b)=>a+b.profit,0),r.vsCash);
+  near(r.unitsVsFull*r.price+r.cash,r.vsFull);
+  assert.ok(r.lots[0].profit<0);
+ }
+});
+test('price recovery and principal recovery can differ',()=>{
+ const r=recoverPath([[100,100],[-10],[0]]).recoveries[0];
+ assert.equal(r.value,900);assert.equal(r.vsCash,-100);
+});

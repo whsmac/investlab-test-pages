@@ -26,11 +26,27 @@ export function compareCashDeployment({total,cash,initialPrice,steps,targetUnits
   return {step:i+1,price,returnFromStartPct:s.returnFromStartPct,reservePct:s.reservePct,purchase,units,cash:remaining,value,controlValue,difference:value-controlValue,maxAdditionalUnits,targetGap,targetCashNeeded,targetCashShortfall,targetMet:targetGap===null?null:targetGap===0,targetReachableAtStepPrice:targetGap===null?null:targetCashShortfall<=1e-12*Math.max(1,targetCashNeeded)};
  });
  const last=rows.at(-1),buyHoldUnits=total/initialPrice,buyHoldValue=buyHoldUnits*last.price;
+ // A recovery requires an earlier observation below the original price.
+ // Separate units bought on the recovery step from profit earned up to it.
+ const recoveries=[];
+ let below=null;
+ for(const r of rows){
+  if(r.returnFromStartPct<0){below??=r.step;continue;}
+  if(below===null)continue;
+  const priorUnits=rows[r.step-2].units;
+  const lots=rows.slice(0,r.step).filter(x=>x.purchase>0).map(x=>({
+   step:x.step,units:x.purchase/x.price,profit:x.purchase*(r.price/x.price-1)
+  }));
+  recoveries.push({below,step:r.step,price:r.price,priorUnits,added:r.purchase/r.price,
+   units:r.units,cash:r.cash,value:r.value,vsCash:r.difference,vsFull:r.value-buyHoldUnits*r.price,
+   unitsVsCash:r.units-initialUnits,unitsVsFull:r.units-buyHoldUnits,lots});
+  below=null;
+ }
  const comparisons=[
   {strategy:'staged',units,remainingCash:remaining,value:last.value},
   {strategy:'cash-held',units:initialUnits,remainingCash:cash,value:last.controlValue},
   {strategy:'fully-invested',units:buyHoldUnits,remainingCash:0,value:buyHoldValue}
  ].map(x=>({...x,returnPct:100*(x.value/total-1),unitDifferenceVsCashHeld:x.units-initialUnits,unitDifferenceVsFullyInvested:x.units-buyHoldUnits,valueDifferenceVsCashHeld:x.value-last.controlValue,valueDifferenceVsFullyInvested:x.value-buyHoldValue}));
 
- return {total,targetUnits,initialCash:cash,initialUnits,rows,finalUnits:units,remainingCash:remaining,finalValue:last.value,controlValue:last.controlValue,fullyInvestedValue:buyHoldValue,unitChange:units-initialUnits,finalReturnPct:100*(last.value/total-1),comparisons,recoveredInitialPrice:last.price>=initialPrice,maxDrawdownPct:mdd,controlMaxDrawdownPct:controlMdd,assumptionOnly:true,modelEligible:false,actualOrders:false};
+ return {total,recoveries,unrecoveredFrom:below,targetUnits,initialCash:cash,initialUnits,rows,finalUnits:units,remainingCash:remaining,finalValue:last.value,controlValue:last.controlValue,fullyInvestedValue:buyHoldValue,unitChange:units-initialUnits,finalReturnPct:100*(last.value/total-1),comparisons,recoveredInitialPrice:last.price>=initialPrice,maxDrawdownPct:mdd,controlMaxDrawdownPct:controlMdd,assumptionOnly:true,modelEligible:false,actualOrders:false};
 }

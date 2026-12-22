@@ -17,6 +17,21 @@ $('cdRun').onclick=()=>{clearOutput();try{
  const root=$('cdResult');el(root,'p','최종 평가액 '+fmt(r.finalValue,0)+'원 · 최초 현금 유지 '+fmt(r.controlValue,0)+'원 · 최초 전액투자 '+fmt(r.fullyInvestedValue,0)+'원');
  el(root,'p','최종 수량 '+fmt(r.finalUnits,6)+' (증가 '+fmt(r.unitChange,6)+') · 남은 현금 '+fmt(r.remainingCash,0)+'원 · 수익률 '+fmt(r.finalReturnPct)+'%');
  el(root,'p','입력 단계 기준 최대낙폭 '+fmt(r.maxDrawdownPct)+'% · 최초 현금 유지 '+fmt(r.controlMaxDrawdownPct)+'%');
+ const recovery=el(root,'details');recovery.id='cdRecovery';
+ el(recovery,'summary','최초 단가 회복 '+r.recoveries.length+'회 · 수량과 평가액');
+ el(recovery,'p','최초 단가 아래로 내려갔다가 다시 그 이상이 된 첫 입력 단계만 셉니다. 이전 고점이나 계좌 원금 회복과는 다를 수 있습니다.');
+ for(const x of r.recoveries){
+  el(recovery,'h5',x.below+'단계 하락 → '+x.step+'단계 회복 · 단가 '+fmt(x.price,4)+'원');
+  el(recovery,'p','매수 전 수량 '+fmt(x.priorUnits,6)+' · 해당 단계 추가 '+fmt(x.added,6)+' · 매수 후 수량 '+fmt(x.units,6)+' · 잔여 현금 '+fmt(x.cash,4)+'원 · 평가액 '+fmt(x.value,4)+'원');
+  el(recovery,'p','최초 현금 유지 대비 수량 차이 '+fmt(x.unitsVsCash,6)+' · 평가액 차이 '+fmt(x.vsCash,4)+'원');
+  el(recovery,'p','최초 전액투자 대비 수량 차이 '+fmt(x.unitsVsFull,6)+' · 평가액 차이 '+fmt(x.vsFull,4)+'원');
+  if(x.lots.length){
+   el(recovery,'p','최초 현금 유지 대비 누적 차액의 구성입니다. 회복 단계에서 산 수량의 평가손익은 0원입니다. 회복 시점 간 금액은 합산하지 않습니다.');
+   for(const lot of x.lots)el(recovery,'p',lot.step+'단계 매수 '+fmt(lot.units,6)+' · 회복 시 평가손익 '+fmt(lot.profit,4)+'원');
+  }
+ }
+ if(r.unrecoveredFrom!==null)el(recovery,'p',r.unrecoveredFrom+'단계부터 마지막 입력까지 최초 단가 미회복');
+ else if(!r.recoveries.length)el(recovery,'p','최초 단가 아래로 하락한 단계가 없습니다.');
  const comparison=el(root,'details');comparison.id='cdQuantityComparison';el(comparison,'summary','전략별 최종 수량·평가액 비교');
  el(comparison,'p',r.recoveredInitialPrice?'마지막 가상 단가가 최초 단가 이상입니다.':'마지막 가상 단가가 최초 단가 미만입니다. 회복을 가정하지 않습니다.');
  const ct=el(comparison,'table'),ch=el(el(ct,'thead'),'tr'),cb=el(ct,'tbody');
