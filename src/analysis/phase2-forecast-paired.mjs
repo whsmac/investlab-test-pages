@@ -50,7 +50,8 @@ export function pairedForecastReview(packet,opts){
     const flat=errors[0].flatErrorPctPoints,actualReturnPct=-flat;
     const past=observations.filter(o=>o.date<=baseDate).slice(-61);
     const regime=past.some((o,i)=>i>0&&span(past[i-1].date,o.date)>7)?{bucket:'UNKNOWN',reason:'history-gap',trendReturnPct:null,volPct:null,historyFrom:null,historyThrough:null}:classifyLocalRegime(observations,{anchor:baseDate,inputAvailableThrough:first.inputAvailableThrough});
-    paired.push({baseDate,targetDate,errors,regime,...(growthReturnPct===null?{}:{growthBenchmark:{predictedReturnPct:growthReturnPct,actualReturnPct,errorPctPoints:growthReturnPct-actualReturnPct,directionMatch:Math.sign(growthReturnPct)===Math.sign(actualReturnPct)}})});
+    const timing=opts.mode==='historical-simulation'?'simulation':selected.every(r=>r.comparison.timing==='at-issue')?'at-issue':'same-day';
+    paired.push({baseDate,targetDate,errors,regime,timing,...(growthReturnPct===null?{}:{growthBenchmark:{predictedReturnPct:growthReturnPct,actualReturnPct,errorPctPoints:growthReturnPct-actualReturnPct,directionMatch:Math.sign(growthReturnPct)===Math.sign(actualReturnPct)}})});
    }
   }
   audit.push(item);
@@ -69,13 +70,25 @@ export function pairedForecastReview(packet,opts){
    improvementPctPoints:stable&&n?mean(a.map(x=>Math.abs(x.flatErrorPctPoints)))-mean(errors):null,
    ...(growthBenchmark?{growthImprovementPctPoints:stable&&n?growthBenchmark.maePctPoints-mean(errors):null}:{})};
  });
+ // Apply the time filter to entire cohorts after overlap reservation.
+ const strict=paired.filter(p=>p.timing==='at-issue');
+ const timing={atIssue:strict.length,sameDay:paired.filter(p=>p.timing==='same-day').length,
+  simulation:paired.filter(p=>p.timing==='simulation').length,
+  metrics:models.map((modelId,i)=>{
+   const result={modelId,mae:null,flatGain:null,growthGain:null};
+   if(!strict.length||mixed.includes(modelId))return result;
+   const mae=mean(strict.map(p=>Math.abs(p.errors[i].errorPctPoints)));
+   const flat=mean(strict.map(p=>Math.abs(p.errors[i].flatErrorPctPoints)));
+   const growth=growthBenchmark?mean(strict.map(p=>Math.abs(p.growthBenchmark.errorPctPoints))):null;
+   return {...result,mae,flatGain:flat-mae,growthGain:growth===null?null:growth-mae};
+  })};
  const regimeSegments=REGIME_BUCKETS.map(bucket=>{
   const rows=paired.filter(p=>p.regime.bucket===bucket),n=rows.length;
   return {bucket,n,minimumSampleMet:bucket!=='UNKNOWN'&&n>=50,flatMaePctPoints:mean(rows.map(p=>Math.abs(p.errors[0].flatErrorPctPoints))),growthMaePctPoints:growthBenchmark?mean(rows.map(p=>Math.abs(p.growthBenchmark.errorPctPoints))):null,metrics:models.map(modelId=>{const stable=!mixed.includes(modelId),a=rows.map(p=>p.errors.find(e=>e.modelId===modelId));return {modelId,n,stableConfiguration:stable,maePctPoints:stable?mean(a.map(x=>Math.abs(x.errorPctPoints))):null,directionRate:stable?mean(a.map(x=>Number(x.directionMatch))):null};})};
  });
  const regimeReview={policy:LOCAL_REGIME_POLICY,segments:regimeSegments,unknownCount:regimeSegments.find(s=>s.bucket==='UNKNOWN').n,calendarVerified:false,regimePredictionAccuracy:null,actualEvaluatedPairs:0};
  // Provisional threshold for descriptive review only; not proof of statistical sufficiency.
- return {n,regimeReview,...(growthBenchmark?{growthBenchmark}:{}),candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,
+ return {n,timing,regimeReview,...(growthBenchmark?{growthBenchmark}:{}),candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,
   horizonDays,horizonBasis:'calendar-days',selectionRule:'earliest-supplied-window-reserved-before-completeness',candidateUniverse:'supplied-union-only',planPreregistrationVerified:false,version,mode:opts.mode,ticker:opts.ticker,
   independentlyVerified:false,calendarVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
 }

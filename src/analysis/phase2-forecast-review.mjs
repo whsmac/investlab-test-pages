@@ -41,6 +41,29 @@ export function readForecastReview(packet,{consent=false,asOf}={}){
  }
  return {series:[...bySeries.values()],observations:[...observations.values()],independentlyVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
 }
+function recordingCategory(record,target){
+ if(record.mode==='historical-simulation')return 'simulation';
+ if(target&&instant(record.recordedAt)>=instant(target.availableAt))return 'after-outcome';
+ return instant(record.issuedAt)===instant(record.recordedAt)?'at-issue':
+  utcDay(record.recordedAt)===utcDay(record.issuedAt)?'same-day':'later';
+}
+function endpointComparison(first,r,base,target,mature){
+ const timing=recordingCategory(r,target),initialTiming=recordingCategory(first,target);
+ const result={timing,initialTiming,flatGain:null,initialGain:null,initialStatus:'unavailable',firstVersion:first.modelVersion};
+ if(!mature||timing==='after-outcome')return result;
+ const error=Math.abs(r.points.at(-1).value-target.close);
+ result.flatGain=Math.abs(base.close-target.close)-error;
+ if(r.version===1){result.initialStatus='original';return result;}
+ if(instant(base.availableAt)>instant(first.inputAvailableThrough)){
+  result.initialStatus='missing-baseline';return result;
+ }
+ if(r.mode==='declared-issued'&&instant(first.recordedAt)>instant(r.issuedAt)){
+  result.initialStatus='unconfirmed-order';return result;
+ }
+ result.initialGain=Math.abs(first.points.at(-1).value-target.close)-error;
+ result.initialStatus='compared';
+ return result;
+}
 export function reviewForecasts(packet,{consent=false,asOf,ticker,mode,baseDate=null,version='first'}={}){
  req(['NDX','SPX'].includes(ticker)&&modes.includes(mode)&&['first','latest','all'].includes(version)&&(baseDate===null||day(baseDate)),'조회 조건 오류');
  const data=readForecastReview(packet,{consent,asOf}),obs=new Map(data.observations.filter(o=>o.ticker===ticker).map(o=>[o.date,o]));
@@ -58,7 +81,7 @@ export function reviewForecasts(packet,{consent=false,asOf,ticker,mode,baseDate=
    });
    const last=points.at(-1),mature=r.targetDate<utcDay(asOf)&&last.observed!==null&&!!baseMatches;
    const status=!baseMatches?'baseline-unconfirmed':mature?'local-target-comparison':r.targetDate>=utcDay(asOf)?'pending-target':'missing-target-observation';
-   rows.push({seriesId:r.seriesId,version:r.version,modelId:r.modelId,modelVersion:r.modelVersion,parametersHash:r.parametersHash,inputHash:r.inputHash,issuedAt:r.issuedAt,recordedAt:r.recordedAt,baseDate:r.baseDate,targetDate:r.targetDate,mode:r.mode,status,recordingDelayed:utcDay(r.recordedAt)!==utcDay(r.issuedAt),points,finalErrorPoints:mature?last.errorPoints:null,finalErrorReturnPctPoints:mature?last.errorReturnPctPoints:null,directionMatch:mature?Math.sign(last.predicted-r.baseClose)===Math.sign(last.observed-r.baseClose):null,flatBaselineErrorPoints:mature?r.baseClose-last.observed:null});
+   rows.push({comparison:endpointComparison(a[0],r,base,obs.get(r.targetDate),mature),seriesId:r.seriesId,version:r.version,modelId:r.modelId,modelVersion:r.modelVersion,parametersHash:r.parametersHash,inputHash:r.inputHash,issuedAt:r.issuedAt,recordedAt:r.recordedAt,baseDate:r.baseDate,targetDate:r.targetDate,mode:r.mode,status,recordingDelayed:utcDay(r.recordedAt)!==utcDay(r.issuedAt),points,finalErrorPoints:mature?last.errorPoints:null,finalErrorReturnPctPoints:mature?last.errorReturnPctPoints:null,directionMatch:mature?Math.sign(last.predicted-r.baseClose)===Math.sign(last.observed-r.baseClose):null,flatBaselineErrorPoints:mature?r.baseClose-last.observed:null});
   }
  }
  return {rows,baseDates:[...new Set(series.map(a=>a[0].baseDate))].sort(),mode,ticker,actualForecastCount:0,independentlyVerified:false,modelPromotionAllowed:false};

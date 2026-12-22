@@ -393,6 +393,15 @@ function paired(){
   pairedSessionRows=r.paired.map(({baseDate,targetDate})=>({baseDate,targetDate}));
   $('fpStatus').textContent='동일 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 기준 50건)')+' · 독립 검증 0건';
   line(root,'p','제공된 후보 중 시간순 최초 기간을 먼저 고정합니다. 자료 누락 시 겹치는 후속 기간으로 대체하지 않습니다. 전체 후보 확보·사전 등록은 미검증입니다.');
+  const timingBox=line(root,'details','');timingBox.id='fpRecordingScope';
+  line(timingBox,'summary','발행시각 일치 '+r.timing.atIssue+'건 · 당일 지연 포함 '+r.timing.sameDay+'건 · 모의 '+r.timing.simulation+'건');
+  line(timingBox,'p','선택한 모든 모델의 기록시각이 각 발행시각과 일치한 기간만 따로 비교합니다. 입력 시각의 일치만으로 실제 발행을 인증하지 않습니다.');
+  if(!r.timing.atIssue)line(timingBox,'p','일치 표본 없음 · 별도 비교 보류');
+  else for(const x of r.timing.metrics){
+   const gain=v=>v===0?'동일':fmt(Math.abs(v))+' %p '+(v>0?'감소':'증가');
+   line(timingBox,'p',model(x.modelId)+' · '+(x.mae===null?'설정 혼합 · 비교 보류':'평균 절대오차 '+fmt(x.mae)+' %p · 보합 대비 '+gain(x.flatGain)+(x.growthGain===null?'':' · 가상 상승 대비 '+gain(x.growthGain))));
+  }
+  line(root,'h4','전체 공통 표본 · '+($('fvMode').value==='historical-simulation'?'과거 모의':'당일 지연 입력 포함'));
   for(const m of r.metrics){
    const card=line(root,'article','');card.dataset.fpMetricModel=m.modelId;card.dataset.fpSampleCount=String(m.n);
    line(card,'h4',model(m.modelId)+' · '+(m.modelVersion??'버전 비교 보류')+' · 공통 표본 '+m.n+'건');
@@ -444,6 +453,19 @@ function render(){
   for(const s of v.series){const a=line($('fvRows'),'details','');a.dataset.fvRecordKey=s.seriesId+'|'+s.version;line(a,'summary',model(s.modelId)+' · v'+s.version+' · '+statuses[s.status]);
    line(a,'p','예측 기준 '+s.baseDate+' · 목표 '+s.targetDate+' · 발행 입력 '+s.issuedAt+' · 기록 입력 '+s.recordedAt);if(s.recordingDelayed)line(a,'p',s.mode==='declared-issued'?'발행일 이후 입력 기록 (UTC) · 공통 발행 성과 비교 제외 · 사후 입력 비교용':'과거 모의예측 사후 기록 (UTC) · 실제 발행 성과 아님');
    line(a,'p',s.targetInView?'목표 오차 '+fmt(s.finalErrorPoints)+' 포인트 / '+fmt(s.finalErrorReturnPctPoints)+' %p · 방향 '+(s.directionMatch===null?'미확인':s.directionMatch?'일치':'불일치')+' · 단순 보합 오차 '+fmt(s.flatBaselineErrorPoints)+' 포인트':'목표일이 조회범위 밖이므로 최종 성과 표시 보류');
+   const cmp=s.comparison;
+   const label={simulation:'과거 모의 · 실제 발행 아님','at-issue':'발행·기록 시각 일치 (입력값)','same-day':'발행 당일 지연 기록',later:'발행일 이후 기록','after-outcome':'목표 종가 가용 이후 입력 · 사후 대조만 가능'};
+   const comparison=line(a,'div','');comparison.dataset.fvComparison=s.seriesId+'|'+s.version;
+   line(comparison,'p',(s.version===1?'최초 기록':'수정 기록')+' · '+label[cmp.timing]);
+   if(s.targetInView&&cmp.flatGain!==null){
+    const describeGain=v=>v===0?'동일':fmt(Math.abs(v))+' 포인트 '+(v>0?'감소':'증가');
+    line(comparison,'p','기준 종가 보합 대비 절대오차 '+describeGain(cmp.flatGain));
+    if(s.version>1){
+     line(comparison,'p','최초 모델 '+cmp.firstVersion+' · '+label[cmp.initialTiming]);
+     line(comparison,'p',cmp.initialStatus==='compared'?'최초 전망 대비 절대오차 '+describeGain(cmp.initialGain)+' · 수정 시점과 남은 기간이 달라 우열 판정 보류':
+      cmp.initialStatus==='unconfirmed-order'?'최초 전망이 수정 발행 뒤에 기록되어 비교 보류':'최초 기준 종가의 당시 가용 여부 미확인 · 비교 보류');
+    }
+   }
    const interim=forecastInterimSummary(s,asOf);const middle=line(a,'p','중간 입력점 비교 '+interim.comparedPoints+'/'+interim.plannedVisiblePoints+'건 · 미확보 '+interim.missingPoints+'건 · 평균 절대오차 '+fmt(interim.maePctPoints)+' %p'+(interim.firstDate?' · '+interim.firstDate+' ~ '+interim.lastDate:'')+' · 목표일 최종성과와 별도');middle.dataset.fvInterim=s.seriesId+'|'+s.version;
    line(a,'p','모델 버전 '+s.modelVersion+' · 입력 해시 '+s.inputHash+' · 설정 해시 '+s.parametersHash);
    const localConfig=line(a,'div','');localConfig.dataset.fvParameterRecord=s.seriesId+'|'+s.version;
