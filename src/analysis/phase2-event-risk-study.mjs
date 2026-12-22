@@ -41,6 +41,16 @@ export function eventRiskStudy(raw,{consent=false,eventDate,asOf}={}){
    // Compare what was visible at the adjacent checkpoint, not the
    // previous observation in today's vintage. Never bridge an unavailable cell.
    const old=prior.get(i.id);
+   // Compare directions as seen at each cutoff. A carry is not a confirmation.
+   const comparable=usable(old)&&usable(i)&&old.prior&&i.prior;
+   i.directionPair=comparable?{
+    from:old.rawDirection,to:i.rawDirection,
+    state:i.checkpointUpdate==='carried'?'carried':
+     [old.rawDirection,i.rawDirection].includes('unchanged')?'flat':
+     old.rawDirection===i.rawDirection?'same':'opposite',
+    basis:i.checkpointUpdate,
+    availableAt:new Date(Math.max(parseResearchInstant(i.latest.availableAt),parseResearchInstant(i.prior.availableAt))).toISOString()
+   }:null;
    const delta=usable(old)&&usable(i)?i.latest.value-old.latest.value:null;
    i.checkpointComparison={previousLabel:previous?.label??null,previousStatus:old?.status??null,
     previousValue:usable(old)?old.latest.value:null,currentValue:usable(i)?i.latest.value:null,

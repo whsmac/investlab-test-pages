@@ -76,3 +76,19 @@ test('conflicting latest editions never enable a history-based fallback',()=>{
  const x=eventRiskStudy({...raw,records:[...raw.records,bad]},opts);
  assert.equal(x.snapshots.at(-1).indicators.find(i=>i.id==='I10').latest,null);
 });
+
+test('old observation revision can flip direction with no new observation and no change in latest level',()=>{
+ const base=[row('2020-01-10',2),row('2020-01-18',4)];
+ const run=records=>eventRiskStudy({...raw,records},opts).snapshots.at(-1).indicators.find(i=>i.id==='I10');
+ assert.equal(run(base).directionPair.state,'carried');
+ const x=run([...base,row('2020-01-10',7,'2020-01-29',{versionId:'v2'})]);
+ assert.equal(x.checkpointComparison.delta,0);
+ assert.deepEqual(x.directionPair,{from:'increasing',to:'decreasing',state:'opposite',basis:'comparison-revised',availableAt:'2020-01-29T12:00:00.000Z'});
+ assert.deepEqual(run([...base,row('2020-01-10',7,'2020-02-01',{versionId:'v2'})]).directionPair,run(base).directionPair);
+});
+test('no direction pair across stale or missing data, flat is not a reversal',()=>{
+ const records=[row('2020-01-10',2),row('2020-01-18',4),row('2020-01-31',4)];
+ const run=maxAgeDays=>eventRiskStudy({...raw,records,bindings:[{...raw.bindings[0],maxAgeDays}]},opts).snapshots.at(-1).indicators.find(i=>i.id==='I10');
+ assert.equal(run(90).directionPair.state,'flat');
+ assert.equal(run(3).directionPair,null);
+});

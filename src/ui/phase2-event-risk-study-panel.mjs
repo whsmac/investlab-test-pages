@@ -63,6 +63,21 @@ function render(){
    const panel=document.createElement('details');panel.id='erCohorts';$('erDetail').after(panel);
    add(panel,'summary','선택 범위 신규 관측 '+cohort.count+'개 · 공표시각 일치 '+cohort.published.length+'묶음 · 가용시각 일치 '+cohort.available.length+'묶음');
    add(panel,'p','두 지표 이상 일치한 경우만 표시합니다. 최초 기준값·수정·재개·유지는 제외합니다. 같은 시각에 이용할 수 있었다고 위험이 동시에 발생한 것은 아닙니다.');
+   if(s!==r.snapshots[0]){
+    const pairs=members.filter(i=>i.directionPair);
+    const section=add(panel,'section','');
+    section.dataset.directionPairs=s.label;
+    add(section,'h4','직전 기준시점과 원수치 방향 비교');
+    add(section,'p','비교 가능 '+pairs.length+'개 · 비교 불가 '+(members.length-pairs.length)+'개 · 동일 자료 유지 '+pairs.filter(i=>i.directionPair.state==='carried').length+'개');
+    const direction={increasing:'상승',decreasing:'하락',unchanged:'보합'};
+    const basis={'new-observation':'새 관측','latest-revised':'최신값 수정','comparison-revised':'비교 자료 수정'};
+    for(const i of pairs){
+     const x=i.directionPair;
+     if(x.state==='carried')continue;
+     add(section,'p',i.label+' · '+direction[x.from]+' → '+direction[x.to]+' · '+basis[x.basis]+(x.state==='opposite'?' · 방향 반전':'')+' · 두 값 가용 '+x.availableAt);
+    }
+    add(section,'p','보합을 거친 변화는 반전으로 세지 않습니다. 원수치의 방향은 정책 효과나 위험 판단을 뜻하지 않습니다.');
+   }
    const names=new Map(members.map(i=>[i.id,i.label]));
    for(const [label,groups] of [['관측일',cohort.observed],['공표시각',cohort.published],['가용시각',cohort.available]]){
     for(const g of groups)add(panel,'p',label+' '+g.at+' · '+g.ids.map(id=>names.get(id)).join(' / '));
