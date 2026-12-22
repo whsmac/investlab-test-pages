@@ -1,3 +1,4 @@
+import {scenarioTargetDate} from './phase2-scenario-calendar.mjs';
 // Descriptive comparison only; 2018/2022 are calendar cohorts, not regime labels.
 import {currentHikeComparisonPath} from './phase2-rate-hike-study.mjs';
 import {splitEventRows} from './phase2-event-discovery.mjs';
@@ -22,9 +23,16 @@ export function readPolicyReference(p,{asOf,consent=false}={}){
  req(Array.isArray(p.caseIds)&&p.caseIds.length>=1&&p.caseIds.length<=20&&new Set(p.caseIds).size===p.caseIds.length&&p.caseIds.every(token),'사례 ID 조건 오류');
  return {...p,caseIds:[...p.caseIds]};
 }
-export function matchPolicyReference(p,{asOf,consent=false,ticker,baseDate}={}){
+export function matchPolicyReference(p,{asOf,consent=false,ticker,baseDate,months=null}={}){
  const ref=readPolicyReference(p,{asOf,consent});
- return {reference:ref,matched:ref.ticker===ticker&&ref.baseDate===baseDate,sourceVerified:false,priceAnchorVerified:false,forecast:null,probability:null,modelEligible:false};
+ const matched=ref.ticker===ticker&&ref.baseDate===baseDate;
+ const targetDate=matched&&months!==null?scenarioTargetDate(baseDate,months):null;
+ const cutoffDate=nyDate(instant(ref.cutoff));
+ const timing=targetDate===null?null:{targetDate,cutoffDate,
+  phase:cutoffDate<targetDate?'during':cutoffDate===targetDate?'target-day':'after',
+  elapsedDays:(Date.parse(cutoffDate)-Date.parse(baseDate))/86400000,
+  remainingDays:Math.max(0,(Date.parse(targetDate)-Date.parse(cutoffDate))/86400000)};
+ return {reference:ref,matched,timing,priorEvidenceEligible:false,sourceVerified:false,priceAnchorVerified:false,forecast:null,probability:null,modelEligible:false};
 }
 export function comparePolicyEnvironments(review,packet,reference,{consent=false,asOf}={}){
  const ref=readPolicyReference(reference,{asOf,consent}),p=readEventRiskPacket(packet,{consent});
@@ -48,7 +56,7 @@ export function comparePolicyEnvironments(review,packet,reference,{consent=false
  });
  // Only selected completed follow-up intervals can establish observed overlap.
  for(const a of cases)if(a.to)a.overlap=cases.some(b=>b!==a&&b.to&&a.from<=b.to&&b.from<=a.to);
- return {reference:ref,cases,current,paths:POLICY_PATHS,missingDimensions:['물가 직접 지표','정책 제약 정성 판독','거래일·현재 지수 기준점 검증'],sourceVerified:false,independentSample:false,currentAnchorVerified:false,classification:null,probability:null,modelEligible:false,operationalAlert:false};
+ return {reference:ref,cases,nonPriorIds:cases.filter(c=>!c.prior).map(c=>c.id),current,paths:POLICY_PATHS,missingDimensions:['물가 직접 지표','정책 제약 정성 판독','거래일·현재 지수 기준점 검증'],sourceVerified:false,independentSample:false,currentAnchorVerified:false,classification:null,probability:null,modelEligible:false,operationalAlert:false};
 }
 
 // Same elapsed descriptive comparison, independent of the risk timeline.

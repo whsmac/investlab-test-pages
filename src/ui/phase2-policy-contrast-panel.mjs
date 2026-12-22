@@ -25,6 +25,10 @@ function render(){invalidate();try{
  for(const e of c.evidence){const tr=add(t,'tr');for(const x of [e.historical.label,fmt(e.historical.value)+' '+(e.historical.unit??'')+' / '+(dir[e.historical.direction]??'미확인')+' · '+(e.historical.observationDate??'—'),fmt(e.current.value)+' '+(e.current.unit??'')+' / '+(dir[e.current.direction]??'미확인')+' · '+(e.current.observationDate??'—'),{same:'같음',different:'다름',unknown:'미확인'}[e.relation]])add(tr,'td',x);}}
  for(const p of r.paths){add(root,'h3',p.label);add(root,'p','검토 조건: '+p.condition+' · 반대 근거: '+p.counter);}
  add(root,'p','미연결: '+r.missingDimensions.join(' · ')+' · 자동 분류·확률·목표지수 없음');
+ if(r.nonPriorIds.length){
+  $('pcStatus').textContent='참조 저장 보류 · 과거 비교에서 제외된 사례 선택을 해제하거나 기준일을 확인하세요. '+r.nonPriorIds.join(', ');
+  return;
+ }
  result=r;$('pcExport').disabled=false;$('pcStatus').textContent='입력 자료 비교 · 실제 출처 및 현재 기준점 미검증';
  }catch(e){$('pcStatus').textContent='연구 보류: '+e.message;}}
 $('pcConsent').onchange=()=>{forget();$('pcFile').disabled=!$('pcConsent').checked;};$('pcClear').onclick=()=>{forget();$('pcConsent').checked=false;$('pcFile').disabled=true;for(const id of ['pcId','pcVersion','pcDate','pcCutoff'])$(id).value='';for(const i of $('pcChoose').querySelectorAll('input'))i.checked=false;};
