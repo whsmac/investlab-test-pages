@@ -54,6 +54,18 @@ export function reviewInstitutionMacro(raw,{consent=false,asOf}={}){
 
 // Compare two explicitly named supplied participants on the union of planned
 // windows, with no source authentication or assumption that either is a model.
+// Average absolute errors within each target period before averaging periods.
+// Repeated cutoffs for one target do not add independent outcome periods.
+function periodWeighted(rows){
+ const periods=new Map();
+ for(const row of rows){
+  if(!periods.has(row.period))periods.set(row.period,[]);
+  periods.get(row.period).push(row);
+ }
+ const groups=[...periods.values()];
+ return {count:groups.length,mae:(i,k)=>mean(groups.map(period=>mean(period.map(r=>Math.abs(r.participants[i][k])))))};
+}
+
 export function compareMacroCommonWindows(result,participants){
  req(Array.isArray(participants)&&participants.length===2&&participants.every(x=>text(x))&&new Set(participants).size===2&&result?.sourceVerified===false&&Array.isArray(result.audit),'공통 비교 참여자 오류');
  const known=new Set(result.audit.map(x=>x.institution));
@@ -76,9 +88,13 @@ export function compareMacroCommonWindows(result,participants){
     participants:w.sides.map((x,i)=>({name:participants[i],forecastId:first?x.forecastId:null,firstError:first?x.first.signedError:null,latestError:latest?x.latest.signedError:null}))};
   });
   const first=rows.filter(x=>x.status==='paired-first'),both=first.filter(x=>x.latestStatus==='paired-latest');
-  const unique=new Set(first.map(x=>x.period)).size;
+  const allPeriods=periodWeighted(first),matchedPeriods=periodWeighted(both);
+  const unique=allPeriods.count;
   return {seriesId:g.seriesId,scenario:g.scenario,unit:g.unit,planned:rows.length,pairedFirst:first.length,pairedBoth:both.length,uniquePeriods:unique,repeatedPeriodWindows:first.length-unique,
-   metrics:participants.map((name,i)=>({name,firstMae:mean(first.map(x=>Math.abs(x.participants[i].firstError))),matchedFirstMae:mean(both.map(x=>Math.abs(x.participants[i].firstError))),matchedLatestMae:mean(both.map(x=>Math.abs(x.participants[i].latestError)))})),rows};
+   matchedPeriods:matchedPeriods.count,
+   metrics:participants.map((name,i)=>({name,periodFirstMae:allPeriods.mae(i,'firstError'),
+    periodMatchedFirstMae:matchedPeriods.mae(i,'firstError'),periodMatchedLatestMae:matchedPeriods.mae(i,'latestError'),
+    firstMae:mean(first.map(x=>Math.abs(x.participants[i].firstError))),matchedFirstMae:mean(both.map(x=>Math.abs(x.participants[i].firstError))),matchedLatestMae:mean(both.map(x=>Math.abs(x.participants[i].latestError)))})),rows};
  });
  return {participants:[...participants],summaries,independentlyVerified:false,actualEvaluatedPairs:0,rankingAllowed:false,modelEligible:false,operationalAlert:false};
 }

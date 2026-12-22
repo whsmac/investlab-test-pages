@@ -61,3 +61,21 @@ test('missing and late forecasts cannot be counted as a common observation, and 
  const z=compareMacroCommonWindows(run(p),['Fixture','B']);assert.equal(z.summaries.length,2);assert.equal(z.summaries.find(g=>g.seriesId==='GDP-Q').pairedFirst,0);
  assert.throws(()=>compareMacroCommonWindows(run(p),['Fixture','Fixture']));assert.throws(()=>compareMacroCommonWindows(run(p),['Fixture','unknown']));
 });
+test('one vote per target period, preserve first-only windows and distinguish zero from missing',()=>{
+ const audit=[];
+ for(const institution of ['Fixture','Other']){
+  for(const [period,cutoffAt,error] of [['2024-01','2024-02-01',-2],['2024-01','2024-02-02',2],['2024-02','2024-03-01',8]]){
+   const first={releaseId:period,edition:1,value:5,signedError:institution==='Fixture'?error:0};
+   audit.push({seriesId:'CPI',scenario:'base',institution,period,cutoffAt:cutoffAt+'T00:00:00Z',
+    status:'paired-first',first,latest:period==='2024-02'?null:{...first,edition:2,signedError:1}});
+  }
+ }
+ const data={audit,summaries:[{seriesId:'CPI',unit:'pct'}],sourceVerified:false};
+ const run=()=>compareMacroCommonWindows(data,['Fixture','Other']).summaries[0];
+ const g=run(),m=g.metrics[0];
+ assert.deepEqual([g.uniquePeriods,g.matchedPeriods,m.firstMae,m.periodFirstMae,m.periodMatchedFirstMae,m.periodMatchedLatestMae],[2,1,4,5,2,1]);
+ assert.equal(g.metrics[1].periodFirstMae,0);
+ for(const x of audit)x.latest=null;
+ assert.equal(run().metrics[1].periodMatchedFirstMae,null);
+ assert.equal(run().matchedPeriods,0);
+});

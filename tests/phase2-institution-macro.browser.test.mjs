@@ -20,7 +20,10 @@ test('private macro crosscheck on actual institution page, explicit time, classi
  assert.equal(await p.locator('#imBlsMetadata').count(),0);
  const shared=structuredClone(fixture);shared.windows.push({...w,id:'own-window',institution:'Own supplied',cutoffAt:'2024-02-12T21:00:00+09:00'});shared.forecasts.push({...f,id:'own-f',institution:'Own supplied',value:3.3});
  await load(shared);await p.locator('#imCommonA').waitFor();await p.locator('#imCommonA').selectOption('Fixture A');await p.locator('#imCommonB').selectOption('Own supplied');
- const common=p.locator('#imCommonOutput');assert.match(await common.innerText(),/계획 합집합 2건 · 공통 최초 1건 · 공통 최초·최신 1건/);assert.match(await common.innerText(),/Fixture A · 공통 최초 평균절대오차 0.2/);assert.match(await common.innerText(),/Own supplied · 공통 최초 평균절대오차 0.1/);await common.locator('summary').click();assert.match(await common.innerText(),/계획 비교창 누락/);
+ const common=p.locator('#imCommonOutput');assert.match(await common.innerText(),/계획 합집합 2건 · 공통 최초 1건 · 공통 최초·최신 1건/);assert.match(await common.innerText(),/Fixture A · 공통 최초 평균절대오차 0.2/);assert.match(await common.innerText(),/Own supplied · 공통 최초 평균절대오차 0.1/);assert.equal(await common.locator('[data-period-weighted]').count(),2);
+ assert.match(await common.innerText(),/기간별 동일 가중 · 최초 1개 기간/);
+ assert.match(await common.innerText(),/Fixture A · 기간별 최초 평균절대오차 0.2/);
+ await common.locator('summary').click();assert.match(await common.innerText(),/계획 비교창 누락/);
  await p.locator('#imCommonB').selectOption('Fixture A');assert.match(await common.innerText(),/서로 다른 두 참여자/);assert.doesNotMatch(await common.innerText(),/평균절대오차/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
 
  const bs={id:'LNS14000000',provider:'BLS',metric:'unemployment rate',frequency:'monthly',unit:'percent',basis:'civilian U-3',seasonalAdjustment:'SA'};
