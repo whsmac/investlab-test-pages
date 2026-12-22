@@ -197,3 +197,19 @@ test('24-21 only the common version distinguishes sustained, partial and complet
  }
  assert.equal(track([{to:'d',rows:[{...a,before:4}]},{from:'d',rows:[{...a,before:3}]}]).rows[0].state,'noOnset');
 });
+test('24-19 exact seven-day boundary, longer gaps retain provenance only',()=>{
+ const read=date=>forecastEventContext([packet],{...view,observed:[...view.observed,{date,value:80}]},{...opt,from:'2023-12-28'}).events[0];
+ assert.equal(read('2023-12-29').observedChangePct,25);
+ const x=read('2023-12-28');
+ assert.equal(x.observedChangePct,null);assert.equal(x.priorObservedDate,'2023-12-28');
+ assert.equal(x.observed,100);assert.equal(x.causalImpactVerified,false);
+});
+test('24-19 explicit missing observation interrupts change but keeps event and error measures',()=>{
+ for(const value of [null,0,NaN]){
+  const r=forecastEventContext([packet],{...view,observed:[{date:'2024-01-03',value:80},{date:'2024-01-04',value},...view.observed]},opt);
+  assert.equal(r.events[0].priorObservedDate,null);
+  assert.equal(r.events[0].observedChangePct,null);
+  assert.equal(r.events[0].observed,100);
+  assert.deepEqual(r.errors,forecastEventContext([packet],view,opt).errors);
+ }
+});

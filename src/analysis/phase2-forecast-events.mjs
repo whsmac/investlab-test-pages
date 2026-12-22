@@ -26,15 +26,23 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
  const through=to<yesterday?to:yesterday,events=[],coverage=[],researchFrom=from<RESEARCH_START?RESEARCH_START:from;
  validateEventAnchorSet(packets,{latestDate:today});
  // Only supplied observations inside the current chart range, never a fabricated previous session.
- const observedRows=view.observed.filter(o=>o.date>=researchFrom&&o.date<=through&&Number.isFinite(o.value)&&o.value>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
- const observedByDate=new Map(observedRows.map((o,i)=>[o.date,{value:o.value,prior:observedRows[i-1]??null}]));
+ const observedRows=view.observed.filter(o=>o.date>=researchFrom&&o.date<=through).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const observedByDate=new Map();
+ let previous=null;
+ for(const o of observedRows){
+  if(!Number.isFinite(o.value)||o.value<=0){previous=null;continue;}
+  const elapsed=previous?Date.parse(o.date)-Date.parse(previous.date):0;
+  const change=elapsed>0&&elapsed<=7*DAY?(o.value/previous.value-1)*100:null;
+  observedByDate.set(o.date,{value:o.value,prior:previous,change});
+  previous=o;
+ }
  for(const p of packets){
   if(p.ticker!==ticker||kind==='none'||(kind!=='all'&&p.mode!==kind)||p.last_observation<RESEARCH_START||through<researchFrom)continue;
   coverage.push({mode:p.mode,from:p.first_observation<RESEARCH_START?RESEARCH_START:p.first_observation,to:p.last_observation,source:p.source,calendar:p.calendar});
   for(const e of p.events){
    if(e.observation_date<researchFrom||e.observation_date>through||e.context_cutoff_date>yesterday)continue;
    const observed=observedByDate.get(e.observation_date),prior=observed?.prior;
-   events.push({key:eventAnchorKey(p.ticker,e.id),id:e.id,date:e.observation_date,confirmationDate:e.context_cutoff_date,kind:e.kind,source:p.source,calendar:p.calendar,sourceAsOf:p.data_as_of,sourceFirstDate:p.first_observation,sourceLastDate:p.last_observation,observed:observed?.value??null,priorObservedDate:prior?.date??null,priorObservedValue:prior?.value??null,observedChangePct:prior?(observed.value/prior.value-1)*100:null,causalImpactVerified:false});
+   events.push({key:eventAnchorKey(p.ticker,e.id),id:e.id,date:e.observation_date,confirmationDate:e.context_cutoff_date,kind:e.kind,source:p.source,calendar:p.calendar,sourceAsOf:p.data_as_of,sourceFirstDate:p.first_observation,sourceLastDate:p.last_observation,observed:observed?.value??null,priorObservedDate:prior?.date??null,priorObservedValue:prior?.value??null,observedChangePct:observed?.change??null,causalImpactVerified:false});
   }
  }
  events.sort((a,b)=>a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
