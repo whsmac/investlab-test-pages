@@ -82,11 +82,19 @@ export function discoverMoves(rows,{ticker,from,to,asOf,windows=[1,3,5,10,20],th
  req(thresholdProfile===null||thresholdProfile==='initial-index-window','초기 기준 프로필 오류');
  req(['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from>=RESEARCH_START&&from<=to&&Array.isArray(windows)&&windows.length&&new Set(windows).size===windows.length&&windows.every(n=>EVENT_WINDOWS.includes(n))&&Array.isArray(thresholds)&&thresholds.length&&new Set(thresholds).size===thresholds.length&&thresholds.every(n=>Number.isFinite(n)&&n>=1&&n<=15)&&['both','up','down'].includes(direction),'변동 탐색 조건 오류');
  const hits=[],events=[],coverage={observations:0,completeWindowCounts:Object.fromEntries(windows.map(n=>[n,0]))};
- for(const group of splitEventRows(eventObservationRows(rows,to,asOf))){
+ // Retain pre-range observations for warmup without counting them as endpoints.
+ coverage.windows=Object.fromEntries(windows.map(n=>[n,{first:null,last:null,initial:0,afterGap:0,priorBase:0}]));
+ const segments=splitEventRows(eventObservationRows(rows,to,asOf));
+ for(const [segment,group] of segments.entries()){
   const byDirection={up:[],down:[]};
   for(let i=0;i<group.length;i++){
    if(group[i].date<from||group[i].date>to)continue;coverage.observations++;
-   for(const n of windows){if(i<n)continue;coverage.completeWindowCounts[n]++;
+   for(const n of windows){
+    const scope=coverage.windows[n];
+    if(i<n){if(segment===0)scope.initial++;else scope.afterGap++;continue;}
+    coverage.completeWindowCounts[n]++;
+    scope.first??=group[i].date;scope.last=group[i].date;
+    if(group[i-n].date<from)scope.priorBase++;
     const value=pct(group[i].close,group[i-n].close),dir=value>=0?'up':'down';
     if(direction!=='both'&&dir!==direction)continue;
     for(const threshold of thresholdProfile==='initial-index-window'?[initialIndexWindowThreshold(ticker,n)]:thresholds){if(Math.abs(value)+1e-9<threshold)continue;

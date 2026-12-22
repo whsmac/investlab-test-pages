@@ -43,6 +43,10 @@ for(const w of [320,390,1280])test(w+' auto focus follows both last closes, not 
   assert.ok(Number(await el.getAttribute('data-focus-count'))>650);
  }
  assert.ok(await p.locator('#edRows button').count()>0);
+ const coverage=p.locator('[data-move-coverage="NDX"]');
+ await coverage.locator('summary').click();
+ assert.match(await coverage.innerText(),/계산 가능.*첫 계산일.*조건 충족.*초기 이력 부족.*공백 후 이력 부족/s);
+ await coverage.locator('summary').click();
  const panel=p.locator('[data-move-reversals="NDX"]');
  await panel.locator('summary').click();
  assert.match(await panel.innerText(),/일시 반등 후 저점 이탈/);
