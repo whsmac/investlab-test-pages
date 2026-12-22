@@ -115,7 +115,17 @@ export function periodEvidence(v,history,consent){
   const releases=monthlyReleases(group,previousReleases);
   months.push({month,releases,beforePlan:+d<=at,count:group.length,asOf:last?.asOf??null,grounds:conditionSnapshot(last),paths:CONDITION_IDS.map(id=>monthlyGroundPath(group,id,seen.get(id)))});
  }
- return {method:history.methodVersion,baselineAt:baseline?.asOf??null,baseline:conditionSnapshot(baseline),months};
+ const final=months.at(-1);
+ const comparisons=CONDITION_IDS.map((id,i)=>{
+  const before=baseline?.evidence.find(e=>e.ground===id),after=final.grounds[i].input;
+  const status=!final.count?'emptyMonth':!after?'missingEnd':!before?'missingStart':
+   before.source!==after.source?'differentSource':publicationKey(before)===publicationKey(after)?'sameRelease':
+   time(after.publishedAt)<time(before.publishedAt)?'olderRelease':'laterRelease';
+  return {id,status,from:before?.direction??null,to:after?.direction??null,
+   timing:!after?null:time(after.availableAt)<=at?'available':time(after.publishedAt)<=at?'delayed':'published',
+   reviewed:review.conditions[id].status};
+ });
+ return {comparisons,method:history.methodVersion,baselineAt:baseline?.asOf??null,baseline:conditionSnapshot(baseline),months};
 }
 
 // Counts cover the three plan conditions together, not all market opinions.
@@ -149,6 +159,19 @@ export function mountPeriodEvidence(root,v,labels,allowed){
    if(!data){add(out,'p','같은 지수의 국면 기록과 판단 방법을 선택하세요.');return;}
    add(out,'h4','기간 종료 후 대조 · '+data.method);
    add(out,'p','작성 후 계획 기간 내 매월 마지막 입력 판단을 사용합니다(UTC). 입력 의견으로 조건 충족 여부를 자동 판정하지 않습니다.');
+   const final=data.months.at(-1);
+   const summary=add(out,'section','');summary.id='qpConditionChanges';
+   add(summary,'h5','작성 당시와 마지막 달의 변경조건');
+   add(summary,'p','작성 당시 판단 '+(data.baselineAt??'미확인')+' · '+final.month+' 마지막 판단 '+(final.asOf??'미확인'));
+   const reason={emptyMonth:'마지막 달 판단 없음',missingEnd:'마지막 판단에 근거 없음',missingStart:'작성 당시 근거 없음',differentSource:'출처 변경',sameRelease:'동일 발표',olderRelease:'더 오래된 발표',laterRelease:'후속 발표'};
+   const timing={available:'작성 당시 이미 가용',delayed:'작성 시점까지 공표됐으나 이후 가용',published:'작성 후 공표'};
+   for(const c of data.comparisons){
+    const result={met:'충족','not-met':'미충족',unknown:'미확인'}[c.reviewed];
+    const text=labels[c.id]+' · '+(directions[c.from]??'미확인')+' → '+(directions[c.to]??'미확인')+' · '+reason[c.status];
+    const row=add(summary,'p',text+(c.timing?' · '+timing[c.timing]:'')+' · 사용자 검토 '+result);
+    row.dataset.planComparison=c.id;
+   }
+   add(summary,'p','마지막 달에 근거가 없으면 이전 달의 판단을 가져오지 않습니다. 두 시점 사이의 변동은 아래 월별 기록에서 확인하세요.');
    const combined=add(out,'details','');
    combined.id='qpMonthlyReleases';
    add(combined,'summary','실적·유동성·신용위험의 월별 공통 근거');
