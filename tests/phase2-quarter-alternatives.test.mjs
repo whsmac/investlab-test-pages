@@ -197,3 +197,30 @@ test('cash-only constraint keeps peak shortage separate from performance misses'
  const tight=quarterConstraints(funding,result,true).coverage;
  assert.ok(tight.rows.every(x=>x.performance.includes('hold')&&!x.cashOnly.some(y=>y.strategy==='hold')));
 });
+
+import {outcomeRelation} from '../src/ui/phase2-quarter-alternatives.mjs';
+test('return and depth must refer to the same path, with symmetric ties and missing values',()=>{
+ assert.equal(outcomeRelation(2,1),'higherDeeper');
+ assert.equal(outcomeRelation(-2,-1),'lowerShallower');
+ assert.equal(outcomeRelation(0,-2),'reported');
+ assert.equal(outcomeRelation(0,2),'scenario');
+ assert.equal(outcomeRelation(2,0),'reported');
+ assert.equal(outcomeRelation(-2,0),'scenario');
+ assert.equal(outcomeRelation(-1e-12,0),'tie');
+ assert.equal(outcomeRelation(null,0),'missing');
+ assert.equal(outcomeRelation(0,null),'missing');
+});
+test('retrospective comparisons retain cash failure on the matching strategy and scenario',()=>{
+ const gross=compareAllocationStrategies(input,config);
+ const v={...reviewed,plan:{...reviewed.plan,steps:funding.steps,goalPct:-100,lossLimitPct:100}};
+ const data=quarterOutcome(v,result,gross,true);
+ assert.ok(data.rows.every(r=>r.relation==='missing'));
+ const hold=data.rows.filter(r=>r.strategy==='hold');
+ assert.equal(hold.length,3);
+ assert.ok(hold.every(r=>r.peakShortage===201&&!r.constraintsMet));
+ const sample=hold[0];
+ const report={...v.review,returnPct:sample.returnPct,maxDrawdownPct:sample.drawdown};
+ const row=quarterOutcome({...v,review:report},result,gross,true).rows.find(r=>r.scenario===sample.scenario&&r.strategy==='hold');
+ assert.equal(row.relation,'tie');
+ assert.equal(row.constraintsMet,false);
+});

@@ -166,6 +166,13 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator('#qpOutcome').click();
  assert.match(await page.locator('#qpOutcomeResult').innerText(),/분기 시작 전 작성.*기업 실적.*reported.*유동성.*미확인.*수익률 차이 미확인/s);
  assert.equal(await page.locator('#qpOutcomeResult h5').count(),6);
+ const outcomes=page.locator('#qpOutcomeResult');
+ assert.equal(await outcomes.locator('[data-outcome-relation="missing"]').count(),6);
+ assert.match(await outcomes.innerText(),/최대 현금 부족/);
+ await page.locator('#qpReviewFile').setInputFiles({name:'complete.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...outcome,returnPct:0}))});
+ await page.locator('#qpOutcome').click();
+ assert.equal(await outcomes.locator('[data-outcome-relation]').count(),6);
+ assert.equal(await outcomes.locator('[data-outcome-relation="missing"]').count(),0);
  const monthPlan={...plan,months:1,steps:plan.steps.slice(0,1)};
  await page.locator('#qpFile').setInputFiles({name:'monthly.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(monthPlan))});
  await page.locator('#qpCompare').filter({hasText:'월간 계획'}).click();

@@ -263,16 +263,19 @@ export function quarterOutcome(v,result,gross,consent){
  if(consent!==true||!review||review.planId!==plan.id||review.planVersion!==plan.version||
     !(Date.parse(review.reviewedAt)>=Date.parse(period.next+'T00:00:00Z')))
   throw Error('동일 계획의 기간 종료 후 검토가 필요합니다.');
- const {rows,effects}=quarterCostComparison(plan,result,gross,consent);
+ const {rows,effects,groups}=quarterCostComparison(plan,result,gross,consent);
  if(endDate(plan,result)!==period.next)throw Error('계획과 가상 경로의 종료 기준이 다릅니다.');
  return {beforeStart:Date.parse(plan.recordedAt)<Date.parse(plan.start+'T00:00:00Z'),
   rows:rows.map(x=>{
    // Rows are scenario-first, whereas fee effects are strategy-first.
    const effect=effects?.find(e=>e.strategy===x.strategy&&e.scenario===x.scenario);
    if(effects&&!effect)throw Error('전략별 비용 영향 연결 오류');
-   return {...x,changes:effect?.changes??null,
-    returnGap:review.returnPct===null?null:review.returnPct-x.returnPct,
-    depthGap:review.maxDrawdownPct===null?null:x.drawdown-review.maxDrawdownPct};
+   const path=groups.find(g=>g.strategy===x.strategy).paths.find(p=>p.scenario===x.scenario);
+   const returnGap=review.returnPct===null?null:review.returnPct-x.returnPct;
+   const depthGap=review.maxDrawdownPct===null?null:x.drawdown-review.maxDrawdownPct;
+   return {...x,changes:effect?.changes??null,returnGap,depthGap,
+    relation:outcomeRelation(returnGap,depthGap),peakShortage:path.peak?.gap??0,
+    constraintsMet:path.met};
   })};
 }
 export function mountQuarterOutcome(root,v,labels,allowed){
@@ -296,13 +299,32 @@ export function mountQuarterOutcome(root,v,labels,allowed){
    }
    add(panel,'p','수익률 차이는 입력 수익률에서 가상 수익률을 뺀 값입니다. 낙폭 깊이 차이가 양수면 입력 낙폭이 더 큽니다. 가상 낙폭은 평가 시점 기준이라 관측 간격이 다를 수 있습니다.');
    add(panel,'p',latest.transactionCostsIncluded?'가상 비용률 '+latest.feePct+'%':'가상 비용률 미입력');
+   const relation={missing:'수익률 또는 낙폭 미입력 · 두 지표 대조 보류',tie:'두 지표 모두 같음',
+    reported:'입력 실적이 한 지표 이상 앞서고 나머지도 같거나 앞섬',scenario:'가상 경로가 한 지표 이상 앞서고 나머지도 같거나 앞섬',
+    higherDeeper:'입력 수익률이 높고 낙폭도 더 깊음',lowerShallower:'입력 수익률이 낮고 낙폭은 더 얕음'};
+   add(panel,'p','같은 경로에서 수익률은 높을수록, 낙폭은 얕을수록 앞선 것으로 표시합니다. 계획 제약 충족 여부는 가상 경로만 평가합니다.');
    for(const x of data.rows){
     const name=x.strategy==='mixed'?'성장·방어 혼합':labels[x.strategy];
     const scenario={optimistic:'낙관',base:'기준',pessimistic:'비관'}[x.scenario];
     add(panel,'h5',name+' · '+scenario);
     add(panel,'p','수익률 차이 '+fmt(x.returnGap)+' · 낙폭 깊이 차이 '+fmt(x.depthGap));
+    const comparison=add(panel,'p',relation[x.relation]+' · 가상 계획 제약 '+(x.constraintsMet?'충족':'미충족')+
+     (x.peakShortage>0?' · 최대 현금 부족 '+x.peakShortage.toLocaleString('ko-KR',{maximumFractionDigits:2})+'원':''));
+    comparison.dataset.outcomeRelation=x.relation;
     add(panel,'p','비용 영향 · '+(x.changes===null?'미확인':x.changes.join(' · ')||'세부 판정 유지'));
    }
   }catch(e){panel.textContent=e.message;}
  };
 }
+
+// A positive depth gap means the reported drawdown was deeper.
+export function outcomeRelation(returnGap,depthGap){
+ if(!Number.isFinite(returnGap)||!Number.isFinite(depthGap))return 'missing';
+ const sign=x=>Math.abs(x)<=1e-9?0:Math.sign(x);
+ const gain=sign(returnGap),defense=-sign(depthGap);
+ if(!gain&&!defense)return 'tie';
+ if(gain>=0&&defense>=0)return 'reported';
+ if(gain<=0&&defense<=0)return 'scenario';
+ return gain>0?'higherDeeper':'lowerShallower';
+}
+
