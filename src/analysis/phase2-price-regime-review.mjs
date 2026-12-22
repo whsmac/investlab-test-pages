@@ -22,6 +22,31 @@ function metrics(rows,modelId){
  const impliedCorrect=rows.filter(r=>r.endpointImplied[modelId]===r.actual).length,agreementCount=rows.filter(r=>r.endpointImplied[modelId]===r.predictions[modelId]).length;
  return {modelId,n:rows.length,correct,accuracy:rate(correct,rows.length),matrix,perClass,balancedAccuracy:perClass.every(x=>x.recall!==null)?perClass.reduce((n,x)=>n+x.recall,0)/3:null,sidewaysBenchmark:rate(rows.filter(r=>r.actual==='SIDEWAYS').length,rows.length),fixedBenchmarks:PRICE_REGIMES.map(label=>({label,accuracy:rate(rows.filter(r=>r.actual===label).length,rows.length)})),endpointImpliedCorrect:impliedCorrect,endpointImpliedAccuracy:rate(impliedCorrect,rows.length),explicitImpliedAgreementCount:agreementCount,explicitImpliedAgreementRate:rate(agreementCount,rows.length)};
 }
+// Only close observations strictly after the declaration and through the exact
+// target date. A pair of endpoints alone says nothing about the intervening path.
+function observedPath(prices,base,w){
+ const issued=instant(w.issuedAt),start=utc(w.issuedAt);
+ let lo=0,hi=prices.length;
+ while(lo<hi){
+  const mid=(lo+hi)>>1;
+  if(prices[mid].date<=start)lo=mid+1;else hi=mid;
+ }
+ let peak=base,low=base,high=base,drawdown=0,peakDate=null,troughDate=null,count=0;
+ for(let i=lo;i<prices.length&&prices[i].date<=w.targetDate;i++){
+  const p=prices[i];
+  if(instant(p.availableAt)<=issued)continue;
+  count++;
+  if(p.close>peak.close)peak=p;
+  if(p.close<low.close)low=p;
+  if(p.close>high.close)high=p;
+  const change=100*(p.close/peak.close-1);
+  if(change<drawdown){drawdown=change;peakDate=peak.date;troughDate=p.date;}
+ }
+ if(count<2)return null;
+ return {count:count+1,peakDate,troughDate,drawdown,
+  lowDate:low.date,lowPct:100*(low.close/base.close-1),
+  highDate:high.date,highPct:100*(high.close/base.close-1)};
+}
 export function reviewFuturePriceRegimes(forecast,p,opts={}){
  const d=readForecastReview(forecast,opts),now=instant(opts.asOf);
  req(exact(p,['format','plan','windows'])&&p.format==='INVESTLAB_PRICE_REGIME_LOCAL_V1','시장 국면 자료 형식 오류');
@@ -30,6 +55,7 @@ export function reviewFuturePriceRegimes(forecast,p,opts={}){
  req(Array.isArray(q.models)&&q.models.length>=1&&q.models.length<=6&&q.models.every(m=>exact(m,['id','version','parametersHash'])&&id(m.id)&&id(m.version)&&hash(m.parametersHash))&&new Set(q.models.map(m=>m.id)).size===q.models.length,'모델 설정 오류');
  req(Array.isArray(p.windows)&&p.windows.length<=1000,'평가 기간 범위 오류');
  const obs=new Map(d.observations.filter(o=>o.ticker===q.ticker).map(o=>[o.date,o]));
+ const prices=[...obs.values()].sort((a,b)=>a.date.localeCompare(b.date));
  const groups=new Map();
  for(const [f] of d.series){if(f.ticker!==q.ticker||f.mode!==q.mode||!q.models.some(m=>m.id===f.modelId))continue;const k=[f.baseDate,f.targetDate,f.modelId].join('|');const a=groups.get(k)??[];a.push(f);groups.set(k,a);}
  let prev='',reservedEnd='';const audit=[],included=[];
@@ -37,7 +63,7 @@ export function reviewFuturePriceRegimes(forecast,p,opts={}){
   req(exact(w,['baseDate','targetDate','issuedAt','inputAvailableThrough','predictions'])&&day(w.baseDate)&&day(w.targetDate)&&w.baseDate>prev&&(Date.parse(w.targetDate)-Date.parse(w.baseDate))/86400000===q.horizonDays&&instant(w.issuedAt)!==null&&instant(w.inputAvailableThrough)!==null&&instant(w.inputAvailableThrough)<=instant(w.issuedAt)&&instant(w.issuedAt)<=now&&utc(w.issuedAt)>=w.baseDate&&utc(w.issuedAt)<w.targetDate,'계획 시점 오류');
   prev=w.baseDate;
   req(Array.isArray(w.predictions)&&w.predictions.length<=q.models.length&&w.predictions.every(x=>exact(x,['modelId','seriesId','inputHash','issuedAt','recordedAt','regime'])&&q.models.some(m=>m.id===x.modelId)&&id(x.seriesId)&&hash(x.inputHash)&&PRICE_REGIMES.includes(x.regime)&&instant(x.issuedAt)!==null&&instant(x.recordedAt)!==null&&instant(x.issuedAt)<=instant(x.recordedAt)&&instant(x.recordedAt)<=now)&&new Set(w.predictions.map(x=>x.modelId)).size===w.predictions.length,'명시적 국면 예측 오류');
-  const r={baseDate:w.baseDate,targetDate:w.targetDate,status:null,actual:null,actualReturnPct:null,predictions:Object.create(null),endpointImplied:Object.create(null)};
+  const r={baseDate:w.baseDate,targetDate:w.targetDate,issuedAt:w.issuedAt,recordedAt:null,timing:null,path:null,status:null,actual:null,actualReturnPct:null,predictions:Object.create(null),endpointImplied:Object.create(null)};
   const add=s=>{r.status=s;audit.push(r);};
   if(w.baseDate<reservedEnd){add('overlap');continue;}reservedEnd=w.targetDate;
   if(w.targetDate>=utc(opts.asOf)){add('pending');continue;}
@@ -57,8 +83,15 @@ export function reviewFuturePriceRegimes(forecast,p,opts={}){
   }
   if(fail){r.predictions=Object.create(null);r.endpointImplied=Object.create(null);add(fail);continue;}
   r.actual=classifyFuturePriceRegime(base.close,target.close);r.actualReturnPct=100*(target.close/base.close-1);
+  r.recordedAt=w.predictions.reduce((a,x)=>instant(x.recordedAt)>instant(a)?x.recordedAt:a,w.issuedAt);
+  r.timing=q.mode==='historical-simulation'?'simulation':instant(r.recordedAt)===instant(r.issuedAt)?'at-issue':'later-same-day';
+  r.path=observedPath(prices,base,w);
   included.push(r);add('included');
  }
+ const atIssue=included.filter(r=>r.timing==='at-issue');
+ const timing={atIssue:atIssue.length,laterSameDay:included.filter(r=>r.timing==='later-same-day').length,
+  simulated:included.filter(r=>r.timing==='simulation').length,
+  models:q.models.map(m=>metrics(atIssue,m.id))};
  const classCounts=PRICE_REGIMES.map(label=>({label,n:included.filter(r=>r.actual===label).length}));
- return {ticker:q.ticker,mode:q.mode,horizonDays:q.horizonDays,policy:PRICE_REGIME_POLICY,plannedCount:p.windows.length,includedCount:included.length,excludedCount:p.windows.length-included.length,classCounts,models:q.models.map(m=>metrics(included,m.id)),audit,minimumSampleMet:included.length>=50&&classCounts.every(x=>x.n>=10)&&included.length===p.windows.length,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
+ return {timing,ticker:q.ticker,mode:q.mode,horizonDays:q.horizonDays,policy:PRICE_REGIME_POLICY,plannedCount:p.windows.length,includedCount:included.length,excludedCount:p.windows.length-included.length,classCounts,models:q.models.map(m=>metrics(included,m.id)),audit,minimumSampleMet:included.length>=50&&classCounts.every(x=>x.n>=10)&&included.length===p.windows.length,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
 }
