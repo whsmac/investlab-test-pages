@@ -19,6 +19,10 @@ test('premise original binding, missing evidence audit and clearing on PC/mobile
    await p.locator('#ipFile').setInputFiles(file('premises.json',payload));await p.waitForFunction(()=>document.querySelector('#ipStatus').textContent.includes('입력 전망 전제 비교'));
    const row=p.locator('#ipOutput details');await row.locator('summary').click();
    const result=await row.innerText();assert.match(result,/양쪽 비교 1개 · 문구 변경 1개 · 비교 불가 7개/);assert.match(result,/신용 · 직전 원문 주소 불일치 \/ 변경 연결 선언/);assert.match(result,/경기 · 직전 근거 미입력 \/ 변경 발표 이후 가용/);assert.match(result,/synthetic revised/);assert.doesNotMatch(result,/hidden wrong source|hidden late content/);assert.equal(await row.locator('a').count(),3);
+   const timing=await row.locator('[data-premise-timing="b"]').innerText();
+   assert.match(timing,/문구 변경 1개 중 수정 이유 기재 0개/);
+   assert.match(timing,/금리 · 직전 발표 후 수정 발표까지 가용/);
+   assert.match(timing,/경기 · 수정 발표 뒤 가용 · 비교 제외/);
    const common=p.locator('[data-common-premise-window="2024-02"]');assert.match(await common.innerText(),/수치 수정 비교 1 \/ 1개 그룹 · 하향 0개/);assert.match(await common.locator('[data-common-premise-topic="rates"]').innerText(),/문구 변경 1 \/ 비교 1 · 미확인 0/);assert.match(await common.locator('[data-common-premise-topic="credit"]').innerText(),/문구 변경 0 \/ 비교 0 · 미확인 1/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
    await p.locator('#institutionPremises > details > summary').click();assert.equal(await p.locator('#ipOutput').textContent(),'');assert.equal(await p.locator('#ipConsent').isChecked(),false);
