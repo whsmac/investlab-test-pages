@@ -498,6 +498,7 @@ function render(){
   const area=document.createElement('section');const chartTitle=append(area,'h3',indexLabel(ticker)+' · '+(chartMonths==='all'?'전체 확보기간 조회':'초기 '+chartMonths+'개월 조회'));if(peakSelected)renderRecoveryCases(area,peak,rows);if(move){if(!compoundSelected){
    const review=reviewMoveReversals(rows,move,{ticker,asOf});
    reversalInputs[ticker]={review,rows};renderReversals(area,review,ticker,dir);
+   renderRecentHistory(area,rows,ticker,to);
   }const profile=append(area,'p',indexLabel(ticker)+' 탐색 기준 '+(thresholdProfile?windows.map(n=>n+' 관측일 ±'+initialIndexWindowThreshold(ticker,n)+'%').join(' / ')+' · 초기 제안값':thresholds.map(n=>'±'+n+'%').join(' / '))+' · 충족 '+move.hits.length+'건 · 연구용 선택 기준, 최적화·예측 검증 전');profile.dataset.eventThresholdProfile=ticker;profile.dataset.thresholdMode=thresholdProfile??$('edThreshold').value;profile.dataset.hitCount=String(move.hits.length);if(thresholdProfile)renderThresholdStudy(area,rows,{ticker,from:start,to,windows});const counts=describeMoveCounts(move),context=append(area,'p','선택 조건 집계: 충족 '+counts.conditionHits+'건 · 고유 변동구간 '+counts.uniqueIntervals+'개 · 고유 관측일 '+counts.uniqueDates+'일 · 시간 통합 후보 '+counts.temporalClusters+'건 (상승 '+counts.upClusters+' / 하락 '+counts.downClusters+') · 실제 독립 사건 수 미확인');context.dataset.moveCountContext=ticker;for(const k of ['conditionHits','uniqueIntervals','uniqueDates','temporalClusters','upClusters','downClusters'])context.dataset[k]=String(counts[k]);context.dataset.independentEvents='unknown';
    if(scope===36){const dates=rows.filter(r=>Number.isFinite(r.close)&&r.date<=asOf).map(r=>r.date),previousThrough=dates.at(-2);const btn=append(area,'button','직전 관측일 대비 신규 후보 확인');btn.type='button';btn.disabled=!previousThrough||dates.at(-1)!==asOf;btn.dataset.rollingReplayButton=ticker;const result=append(area,'p','동일 입력자료의 두 기준일을 비교합니다. 실제 이전 저장본이나 자동 등록은 아닙니다.');result.dataset.rollingReplay=ticker;result.setAttribute('role','status');btn.onclick=()=>{
      try{
@@ -691,7 +692,7 @@ function renderReentry(parent,rows,options){
  draw();
 }
 
-import {reviewMoveReversals,reviewReversalOverlap,compareIndexReversals} from '../analysis/phase2-move-reversals.mjs';
+import {reviewMoveReversals,reviewReversalOverlap,compareIndexReversals,compareRecentMoveHistory} from '../analysis/phase2-move-reversals.mjs';
 function renderReversals(area,review,ticker,dir){
  const box=append(area,'details','');
  box.dataset.moveReversals=ticker;
@@ -916,4 +917,48 @@ function renderIndexReversals(root,inputs){
   }
  }
  select.onchange=draw;box.ontoggle=()=>{if(box.open&&!out.childElementCount)draw();};
+}
+
+function renderRecentHistory(area,rows,ticker,asOf){
+ const box=append(area,'details','');
+ box.dataset.recentHistory=ticker;
+ box.style.overflowWrap='anywhere';
+ append(box,'summary',indexLabel(ticker)+' · 최근 변동과 과거 이동평균선 위치 비교');
+ box.ontoggle=()=>{
+  if(!box.open||box.childElementCount>1)return;
+  append(box,'p','종료일 '+asOf+' 기준 최근 36개월의 마지막 변동을 찾습니다. 목록 필터와 별도로 지수별 초기 기준과 양방향을 사용하며 같은 날은 짧은 기간부터 선택합니다.');
+  const r=compareRecentMoveHistory(rows,{ticker,asOf});
+  if(!r.recent){append(box,'p','기간 내 초기 기준을 충족한 변동이 없습니다.');return;}
+  const h=r.recent;
+  const signed=x=>(x>0?'+':'')+x.toFixed(2);
+  const position=values=>values.map((v,i)=>r.periods[i]+'일선 '+(v===null?'미확인':v>0?'위':v<0?'아래':'동일')).join(' · ');
+  append(box,'h4',h.baseDate+' ~ '+h.date+' · '+h.window+'관측일 '+signed(h.returnPct)+'%');
+  append(box,'p',position(h.position));
+  append(box,'p','2000년 이후 입력에서 첫 충족부터 20개 후속 관측을 확보하고 같은 방향·기간만 비교합니다. 최근 기준 종가일을 공유하는 구간도 제외합니다.');
+  append(box,'p','과거 '+r.cases.length+'건 · 세 위치 일치 '+r.samePosition+'건 · 이평선 자료 부족 '+r.incompletePosition+'건');
+  append(box,'p','같은 방향·기간의 우선 사례 중 후속 관측 부족 '+r.excludedIncomplete+'건 · 최근 구간 중복 '+r.excludedOverlap+'건');
+  append(box,'p','비교는 가격 위치에 한정됩니다. 발생 원인과 향후 수익률은 판단하지 않습니다.');
+  if(!r.cases.length)return;
+  const label=append(box,'label','표시할 과거 사례 ');
+  const pick=append(label,'select','');
+  for(const [key,text] of [['all','전체'],['same','세 위치 일치'],['different','확인된 위치 차이 있음'],['unknown','자료 부족 포함']])append(pick,'option',text).value=key;
+  const result=append(box,'div','');
+  result.setAttribute('aria-live','polite');
+  function show(limit=10){
+   result.replaceChildren();
+   const items=r.cases.filter(c=>pick.value==='all'||(pick.value==='same'?c.equal.length===3:pick.value==='different'?c.different.length:c.unknown.length)).reverse();
+   append(result,'p','조건에 맞는 과거 사례 '+items.length+'건 · 최근순');
+   for(const c of items.slice(0,limit)){
+    const card=append(result,'details','');
+    card.dataset.historyCase=c.date;card.dataset.equal=c.equal.length;
+    append(card,'summary',c.date+' · '+signed(c.returnPct)+'% · 일치 '+c.equal.length+'개 · 미확인 '+c.unknown.length+'개');
+    append(card,'p',position(c.position));
+    append(card,'p','최근 변동률 − 과거 변동률 '+signed(c.changeGapPctPoints)+'%p · 과거 기준일 '+c.start+' · 후속 관측 종료 '+c.end);
+   }
+   if(items.length>limit){
+    const more=append(result,'button','과거 사례 더 보기');more.type='button';more.onclick=()=>show(limit+10);
+   }
+  }
+  pick.onchange=()=>show();show();
+ };
 }
