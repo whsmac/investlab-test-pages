@@ -1,4 +1,5 @@
 // Compare two caller-supplied, validated local snapshots. This is not an immutable archive or proof of issuance.
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {readForecastReview} from './phase2-forecast-review.mjs';
 const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
@@ -44,6 +45,42 @@ export function compareForecastSnapshots(prior,current,{consent=false,asOf}={}){
  const forecast=compare(rows(a),rows(b),forecastKey,x=>({seriesId:x.seriesId,version:x.version,mode:x.mode,ticker:x.ticker}));
  const observation=compare(a.observations,b.observations,observationKey,x=>({ticker:x.ticker,date:x.date}));
  const first=forecast.audit.filter(x=>x.version===1&&x.status!=='added'),modes=['declared-issued','historical-simulation'].map(mode=>({mode,unchanged:forecast.audit.filter(x=>x.mode===mode&&x.status==='unchanged').length,changed:forecast.audit.filter(x=>x.mode===mode&&x.status==='changed').length,missing:forecast.audit.filter(x=>x.mode===mode&&x.status==='missing').length,added:forecast.audit.filter(x=>x.mode===mode&&x.status==='added').length}));
- return {forecast,observation,modes,lineage:compareSeries(a,b,forecast.audit),priorFirstCount:first.length,retainedFirstCount:first.filter(x=>x.status==='unchanged').length,priorForecastContentRetained:forecast.priorCount>0&&forecast.counts.changed===0&&forecast.counts.missing===0,
+ return {impact:observationImpact(a,b,forecast,observation,asOf),forecast,observation,modes,lineage:compareSeries(a,b,forecast.audit),priorFirstCount:first.length,retainedFirstCount:first.filter(x=>x.status==='unchanged').length,priorForecastContentRetained:forecast.priorCount>0&&forecast.counts.changed===0&&forecast.counts.missing===0,
  priorObservationContentRetained:observation.priorCount>0&&observation.counts.changed===0&&observation.counts.missing===0,independentlyVerified:false,immutableArchive:false,chronologyVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
+}
+
+// Only identical forecast versions isolate the effect of an observation edit.
+// Both files are evaluated at the same review instant, not their presumed creation dates.
+function observationImpact(prior,current,forecast,observation,asOf){
+ const changed=new Map(observation.audit.filter(x=>x.status!=='unchanged').map(x=>[observationKey(x),x]));
+ if(!changed.size)return [];
+ const index=d=>new Map(d.observations.map(x=>[observationKey(x),x]));
+ const a=index(prior),b=index(current);
+ const retained=new Set(forecast.audit.filter(x=>x.status==='unchanged').map(forecastKey));
+ const cutoff=new Date(instant(asOf)).toISOString().slice(0,10);
+ const result=[];
+ for(const f of rows(prior)){
+  if(!retained.has(forecastKey(f)))continue;
+  const base=f.ticker+'|'+f.baseDate,target=f.ticker+'|'+f.targetDate;
+  if(!changed.has(base)&&!changed.has(target))continue;
+  const evaluate=data=>{
+   const origin=data.get(base),last=data.get(target);
+   const state={base:origin?.close??null,close:last?.close??null,error:null,hit:null};
+   if(!origin||origin.close!==f.baseClose||instant(origin.availableAt)>instant(f.inputAvailableThrough))
+    return {...state,status:'baseline'};
+   if(f.targetDate>=cutoff)return {...state,status:'pending'};
+   if(!last)return {...state,status:'missing'};
+   if(f.mode==='declared-issued'&&instant(f.recordedAt)>=instant(last.availableAt))
+    return {...state,status:'retrospective'};
+   const prediction=f.points.at(-1).value,error=Math.abs(100*(prediction-last.close)/origin.close);
+   if(!Number.isFinite(error))return {...state,status:'invalid'};
+   return {...state,status:'available',error,hit:Math.sign(prediction-origin.close)===Math.sign(last.close-origin.close)};
+  };
+  const before=evaluate(a),after=evaluate(b);
+  const comparable=before.error!==null&&after.error!==null;
+  result.push({seriesId:f.seriesId,version:f.version,mode:f.mode,ticker:f.ticker,baseDate:f.baseDate,targetDate:f.targetDate,
+   baseChange:changed.get(base)??null,targetChange:changed.get(target)??null,before,after,
+   errorChange:comparable?after.error-before.error:null,directionChanged:comparable?before.hit!==after.hit:null});
+ }
+ return result;
 }
