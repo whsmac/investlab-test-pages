@@ -78,4 +78,14 @@ function renderImpact(root,s){
   add(area,'p',d.recoveredAt?'첫 회복 시 이전 고점 초과액 '+fmt(Math.abs(d.gapToPeak),2)+'원':'마지막 관측에서 이전 고점까지 부족액 '+fmt(d.gapToPeak,2)+'원');
   if(d.firstBelowAgain)add(area,'p','첫 회복 뒤 이전 고점 재하회 '+d.firstBelowAgain);
  }
+ if(d.versusPeak){
+  const v=d.versusPeak;
+  const box=add(area,'details');box.id='spPeakOffset';
+  add(box,'summary','전체 고점 당시보다 평가액이 낮은 종목 '+v.behind.length+'개');
+  add(box,'p',v.from+' 전체 고점일과 '+v.to+(d.recoveredAt?' 첫 회복일':' 마지막 관측일')+'의 원화 평가액을 비교합니다. 개별 종목 최고가와는 다를 수 있습니다.');
+  add(box,'p','상승 종목 '+(v.ahead.join(', ')||'없음')+' · 하락 종목 '+(v.behind.join(', ')||'없음'));
+  add(box,'p','현금 포함 증가액 '+fmt(v.gains,2)+'원 · 감소액 '+fmt(v.losses,2)+'원 · 서로 상쇄된 금액 '+fmt(v.offset,2)+'원 · 순변화 '+fmt(v.change,2)+'원');
+  const body=table(box,['항목','고점일 환율 기준 가격 효과 원','환율 효과 원','고점일 대비 차액 원']);
+  for(const item of v.items)row(body,[item.id===null?'현금(원화·달러)':'종목 '+item.id,fmt(item.price,2),fmt(item.fx,2),fmt(item.change,2)]);
+ }
 }
