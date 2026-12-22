@@ -1,4 +1,4 @@
-import {compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
+import {regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -74,6 +74,7 @@ function renderCheckpoints(root,review){
   add(prior,'p','발표 묶음별 개선 '+b.counts.improving+' · 악화 '+b.counts.worsening+' · 보합 '+b.counts.unchanged+' · 혼재 '+b.counts.mixed);
   const sensitivity=regimeSourceSensitivity(h);
   if(sensitivity.length){
+   mountAgeCheck(prior,h);
    const check=add(prior,'details','');check.id='rgSourceCheck';
    add(check,'summary','출처별 의존도 · 한 곳씩 제외해 보기 ('+sensitivity.length+'곳)');
    add(check,'p','입력한 출처명이 같으면 발표 시각이 달라도 함께 제외합니다. 다른 이름이 독립된 출처임을 보장하지 않습니다. 실제 신뢰도는 미확인입니다.');
@@ -345,4 +346,28 @@ function renderJointReleases(root,review,limit){
  for(const g of groups)add(box,'p',relation[g.relation]+' · 다음 후보 변경 '+g.changed+'건 / 비교 가능 '+g.comparable+'건 · 후보 누락 '+g.unknown+'건 · 후속 대기 '+g.pending+'건');
  const detail=add(box,'details','');add(detail,'summary','판단별 입력 근거와 후속 상태');
  for(const x of rows)add(detail,'p',x.asOf+' · 두 발표 가용 '+x.ready+' · 실적 '+labels[x.earnings]+' · 기관 '+labels[x.institution]+' · '+(x.followup??'')+' '+({changed:'후보 변경',same:'유지',unknown:'후보 누락',pending:'후속 대기'})[x.outcome]);
+}
+
+function mountAgeCheck(root,h){
+ const box=add(root,'details','');box.id='rgAgeReview';
+ add(box,'summary','발표 후 경과일에 따른 근거 비교');
+ add(box,'p','선택한 판단 시각을 기준으로 24시간을 하루로 계산합니다. 가용시각이 늦어도 발표일은 바뀌지 않습니다. 원래 판단과 신뢰도는 변경하지 않습니다.');
+ const input=add(add(box,'label','발표 후 최대 경과일 '),'input','');
+ input.type='number';input.min='0';input.step='1';input.id='rgAgeLimit';
+ const out=add(box,'div','');out.id='rgAgeResult';out.setAttribute('aria-live','polite');
+ input.oninput=()=>{
+  out.replaceChildren();
+  if(!input.validity.valid||!Number.isSafeInteger(input.valueAsNumber)){
+   add(out,'p','0 이상의 정수를 입력하세요.');return;
+  }
+  const a=regimeAgeReview(h,input.valueAsNumber);
+  const state=a.conflicting===null?'판단할 근거 없음':a.conflicting?'상충으로 불확실':'남은 입력에서 상충 미관측';
+  add(out,'p','남은 근거 '+a.remaining+'/8 · 출처 '+a.sources+'곳 · 발표 '+a.publications+'개 · '+state);
+  add(out,'p','발표 경과일 초과 '+(a.items.length-a.remaining)+'개 · 이 중 가용시각 기준으로만 기간 이내 '+a.late+'개');
+  if(a.remaining)add(out,'p','발표별 개선 '+a.counts.improving+' · 악화 '+a.counts.worsening+' · 보합 '+a.counts.unchanged+' · 혼재 '+a.counts.mixed);
+  for(const x of a.items){
+   const name=REGIME_GROUNDS.find(g=>g.id===x.ground).label;
+   add(out,'p',name+' · '+(x.excluded?'제외':'포함')+' · 발표 후 '+fmt(x.age)+'일 · 가용 후 '+fmt(x.sinceAvailable)+'일 · 발표에서 가용까지 '+fmt(x.delay)+'일');
+  }
+ };
 }

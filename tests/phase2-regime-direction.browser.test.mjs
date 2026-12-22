@@ -71,11 +71,17 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgCheckpoints > summary').click();
  await page.locator('#rgSourceCheck > summary').click();
  const audit=page.locator('#rgSourceCheck');
+ await page.locator('#rgAgeReview > summary').click();
+ const ageLimit=page.locator('#rgAgeLimit'),ageOut=page.locator('#rgAgeResult');
+ await ageLimit.fill('10');assert.match(await ageOut.innerText(),/남은 근거 3\/8.*발표 2개.*상충으로 불확실/s);
+ await ageLimit.fill('9');assert.match(await ageOut.innerText(),/판단할 근거 없음/);
+ await ageLimit.fill('-1');assert.doesNotMatch(await ageOut.innerText(),/남은 근거/);
  assert.equal(await audit.locator('[data-source-review]').count(),2);
  assert.match(await audit.innerText(),/근거 1\/8 · 발표 1개 · 남은 입력에서 상충 미관측/);
  assert.match(await audit.innerText(),/근거 2\/8 · 발표 1개 · 상충으로 불확실/);
  await checkpoint.selectOption('0');
  assert.equal(await audit.locator('[data-source-review]').count(),1);
+ assert.equal(await ageOut.textContent(),'');
  assert.doesNotMatch(await audit.textContent(),/other synthetic fixture/);
  await checkpoint.selectOption('1');
  await page.locator('#rgUpdateReview > summary').click();
