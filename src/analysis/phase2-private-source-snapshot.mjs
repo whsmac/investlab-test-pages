@@ -1,3 +1,4 @@
+import {TFF_TRANSITION_OBSERVATION} from './phase2-us-five-monitoring.mjs';
 import {reviewBoardM2} from './phase2-m2-archive.mjs';
 // Private descriptive-only source snapshot contract. No collection, credentials, storage or model access.
 const FORMAT='INVESTLAB_PRIVATE_SOURCE_SNAPSHOT_V1';
@@ -199,4 +200,64 @@ export function reviewFedWeeklyChanges(documents,{ownerId}={}){
   return {left,right,n,first:changes[0]?.[0]??null,last:changes.at(-1)?.[0]??null,
    correlation:Number.isFinite(r)?Number(r.toFixed(6)):null,modelEligible:false};
  });
+}
+
+// Compare changes in asset managers' net position / open interest on common
+// observation dates. Neither observation cadence nor position changes prove trades.
+export function reviewTffPositionRuns(documents,{ownerId,from,to}={}){
+ req(day(from)&&day(to)&&from<=to,'TFF observation window');
+ summarizePrivateSourceSnapshots(documents,{ownerId});
+ const dates=new Map();
+ for(const {payload:p} of documents){
+  if(p.format!==FORMAT||p.sourceProvider!=='CFTC')continue;
+  for(const {series,date,values} of decode(p)){
+   if(date<from||date>to)continue;
+   const pair=dates.get(date)??{};
+   if(!(series in pair))pair[series]=values;
+   else if(!equal(pair[series],values))pair[series]=null;
+   dates.set(date,pair);
+  }
+ }
+ const counts=()=>({bothUp:0,bothDown:0,opposite:0,oneOrBothFlat:0});
+ const result={from,to,observedDates:dates.size,pairedDates:0,missingSide:0,conflicts:0,zeroInterest:0,
+  transitionBreaks:0,irregularIntervals:0,weekly:counts(),semiweekly:counts(),current:{ES:null,NQ:null},
+  descriptiveOnly:true,rawValuesIncluded:false,actualOrders:false,firstAvailableVerified:false,
+  historicalPointInTimeEligible:false,modelEligible:false};
+ // Exact cross products avoid rounding away small changes in large positions.
+ const change=([a,b,c],[x,y,z])=>Math.sign(Number(BigInt(y-z)*BigInt(a)-BigInt(b-c)*BigInt(x)));
+ let previous=null;
+ for(const date of [...dates.keys()].sort()){
+  const pair=dates.get(date);
+  const {ES,NQ}=pair;
+  const invalid=ES===null||NQ===null?'conflicts':!ES||!NQ?'missingSide':
+   !ES[0]||!NQ[0]?'zeroInterest':null;
+  const weekly=date<TFF_TRANSITION_OBSERVATION;
+  const weekday=new Date(date).getUTCDay();
+  let linked=false;
+  if(invalid)result[invalid]++;
+  else {
+   result.pairedDates++;
+   if(previous){
+    const days=(Date.parse(date)-Date.parse(previous.date))/86400000;
+    if(weekly!==previous.weekly)result.transitionBreaks++;
+    else if(weekly?days===7&&weekday===2:(weekday===3&&days===2)||(weekday===1&&days===5))linked=true;
+    else result.irregularIntervals++;
+   }
+  }
+  if(!linked)result.current={ES:null,NQ:null};
+  else {
+   const es=change(previous.pair.ES,ES),nq=change(previous.pair.NQ,NQ);
+   const bucket=result[weekly?'weekly':'semiweekly'];
+   bucket[!es||!nq?'oneOrBothFlat':es!==nq?'opposite':es>0?'bothUp':'bothDown']++;
+   for(const [root,direction] of [['ES',es],['NQ',nq]]){
+    const last=result.current[root];
+    const prior=last?.direction===direction?last:null;
+    const start=prior?.start??previous.date;
+    result.current[root]=direction?{direction,start,end:date,changes:(prior?.changes??0)+1,
+     calendarDays:(Date.parse(date)-Date.parse(start))/86400000}:null;
+   }
+  }
+  previous=invalid?null:{date,pair,weekly};
+ }
+ return result;
 }
