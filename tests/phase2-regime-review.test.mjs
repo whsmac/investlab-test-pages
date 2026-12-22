@@ -505,3 +505,35 @@ test('outcome evidence keeps missing, single and multiple sources separate with 
  assert.deepEqual(g.byEvidence.map(x=>[x.status,x.count,x.negative]),[['missing',1,1],['single',1,0],['multiple',1,0]]);
  assert.equal(g.byEvidence.reduce((n,x)=>n+x.count,0),g.count);
 });
+
+function earlierRelease(){const r=both(3);r.evidence[0].publishedAt=date(1);return r;}
+function splitRelease(available=3){
+ const r=both(6);
+ r.evidence[0].publishedAt=date(2);
+ r.evidence.push({...r.evidence[0],ground:'credit',availableAt:date(available)});
+ return r;
+}
+test('one release straddling the prior assessment cannot count even through a different field',()=>{
+ const rows=[earlierRelease(),splitRelease()];
+ const fields=inspectRegimeCheckpoint(view(rows),rows[1].id).basis.fields;
+ assert.deepEqual(fields.filter(x=>x.splitAvailability).map(x=>x.id).sort(),['credit','institution']);
+ assert.equal(fields.find(x=>x.id==='institution').newlyAvailable,true);
+ assert.equal(institution(rows).eligible,0);
+ const x=joint(view(rows));
+ assert.equal(x.summary.earningsOnly,1);
+ assert.equal(x.summary.paired,0);
+});
+test('different times after the cutoff remain eligible, order and later outcomes do not affect classification',()=>{
+ const r=splitRelease(4);
+ const rows=[earlierRelease(),r];
+ assert.equal(institution(rows).eligible,1);
+ assert.equal(joint(view(rows)).summary.paired,1);
+ r.evidence.reverse();
+ assert.equal(joint(view([...rows,both(8)],{asOf:date(6)})).summary.paired,1);
+});
+test('a different source with the same timestamp cannot suppress a new release',()=>{
+ const r=splitRelease();
+ r.evidence[2].source='different';
+ assert.equal(institution([earlierRelease(),r]).eligible,1);
+ assert.equal(joint(view([earlierRelease(),r])).summary.paired,1);
+});

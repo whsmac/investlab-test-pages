@@ -92,6 +92,7 @@ function renderCheckpoints(root,review){
    if(g.current){
     add(item,'p',g.current.source+' · 발표 '+g.current.publishedAt+' · 가용 '+g.current.availableAt+' · 경과 '+fmt(g.ageDays)+'일');
     if(h.previous)add(item,'p',g.newlyAvailable?'직전 판단 이후 가용':'직전 판단 때 이미 가용한 자료');
+    if(g.splitAvailability)add(item,'p','같은 발표의 분야별 이용 가능 시각이 직전 판단 양쪽에 걸쳐 새 발표 비교에서 제외했습니다.');
     add(item,'p',g.current.note);
    }else add(item,'p','현재 근거 없음 · 이전 기록을 이월하지 않습니다.');
   }
@@ -199,7 +200,7 @@ function renderCheckpoints(root,review){
  for(const s of summary)add(group,'p',labels[s.direction]+' · 후보 변경 '+s.changed+'건 / 비교 가능 '+s.comparable+'건 · 후보 누락 '+s.unknown+'건 · 후속 대기 '+s.pending+'건');
  const updates=add(panel,'details','');updates.id='rgUpdateReview';
  add(updates,'summary','새 발표 뒤 국면 후보 변경 · 전체 이력 사후 비교');
- add(updates,'p','직전 판단 뒤에 이용할 수 있게 된 같은 출처의 후속 발표만 집계합니다. 첫 판단은 제외하며, 발표 방향은 입력된 해석입니다. 분야별로 같은 발표가 포함될 수 있어 합산하지 않습니다.');
+ add(updates,'p','직전 판단 뒤에 이용할 수 있게 된 같은 출처의 후속 발표만 집계합니다. 첫 판단과 직전 판단 전후로 이용 가능 시각이 나뉜 발표는 제외합니다. 발표 방향은 입력된 해석입니다. 분야별로 같은 발표가 포함될 수 있어 합산하지 않습니다.');
  add(updates,'p','바로 다음 판단과 비교합니다. 간격은 비교 가능한 판단 사이의 일수입니다. 실제 국면 전환이나 선행성이 확인된 것은 아닙니다.');
  renderJointReleases(updates,review,null);
  for(const g of compareRegimeUpdates(review)){

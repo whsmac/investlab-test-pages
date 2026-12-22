@@ -15,6 +15,13 @@ function basis(current,previous){
 }
 function evidenceAt(current,previous){
  const groups=new Map();
+ // Availability belongs to a field, but new-release counts must exclude
+ // the entire publication when its fields straddle the prior assessment.
+ const earlier=new Set(),later=new Set();
+ if(previous)for(const e of current.evidence){
+  const target=time(e.availableAt)>time(previous.asOf)?later:earlier;
+  target.add(publication(e));
+ }
  const fields=REGIME_GROUNDS.map(({id,label})=>{
   const now=current.evidence.find(e=>e.ground===id),before=previous?.evidence.find(e=>e.ground===id);
   const state=basis(now,before);
@@ -25,6 +32,7 @@ function evidenceAt(current,previous){
   }
   return {id,label,state,prior:before?.direction??null,current:now??null,
    ageDays:now?(time(current.asOf)-time(now.availableAt))/86400000:null,
+   splitAvailability:!!now&&earlier.has(publication(now))&&later.has(publication(now)),
    newlyAvailable:!!(previous&&now&&time(now.availableAt)>time(previous.asOf))};
  });
  const counts={improving:0,worsening:0,unchanged:0,mixed:0};
@@ -179,7 +187,7 @@ export function regimeOutcomeComparison(review,context){
  return {independent,paired,count:paired.reduce((n,g)=>n+g.count,0),total:entries.length,accuracy:null};
 }
 
-const newRelease=(field,seen)=>field.state==='updated'&&field.newlyAvailable&&!seen.has(publication(field.current));
+const newRelease=(field,seen)=>field.state==='updated'&&!field.splitAvailability&&field.newlyAvailable&&!seen.has(publication(field.current));
 // Each ground is a separate comparison. Never pool correlated publications.
 export function compareRegimeUpdates(review,maxDays=null){
  if(maxDays!==null&&(!Number.isSafeInteger(maxDays)||maxDays<1))throw Error('관측 간격 확인 필요');
