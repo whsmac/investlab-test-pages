@@ -120,6 +120,9 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  const split=p.locator('[data-signal-split=holdout]');
  await split.waitFor({state:'attached',timeout:6000});
  assert.match(await split.textContent(),/공통 2.2건.*평균 절대오차 감소 5.50%p.*신규 포착 1/s);
+ const sensitivity=split.locator('[data-contribution-sensitivity]');
+ await sensitivity.locator('summary').click();
+ assert.match(await sensitivity.innerText(),/공통 2건.*평균 절대오차.*동률 전환 1건.*Brier/s);
  assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
  assert.equal(await p.locator('#wuRun').isDisabled(),true);
  splitPacket.warning.observations[2].availableAt="2024-01-15T00:00:00.001Z";
@@ -127,6 +130,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#wrFile').setInputFiles(file(splitPacket));
  await p.waitForFunction(()=>document.querySelector('#wrAudit').textContent.includes('예측과 경보 연결 불일치'));
  assert.match(await p.locator("#scLockComparison").textContent(),/개발 표본 1.2건.*종가 가용 지연.*포착률 증가 · 미확인/s);
+ assert.match(await split.locator('[data-contribution-sensitivity]').textContent(),/한 건 제외 비교 보류/);
  assert.match(await split.textContent(),/공통 1.2건.*포착률 변화 미확인/s);
  assert.match(await p.locator('[data-signal-split=development]').textContent(),/공통 2.2건/);
  await p.locator("#wrFile").setInputFiles(file(ledger()));const attempt=p.locator("[data-research-attempt=attempt]");await attempt.waitFor({state:"attached",timeout:6000});assert.match(await attempt.textContent(),/판정 근거 부족.*개발 결과 2.2건.*검증 공통 2.2건/s);assert.equal(await split.count(),0);

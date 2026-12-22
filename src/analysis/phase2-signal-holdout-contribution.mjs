@@ -23,13 +23,14 @@ export function reviewSignalHoldoutContribution(p,{consent=false,asOf}={}){
  req(f.series.every(s=>s[0].ticker===w.ticker&&s[0].mode===w.mode&&ids.includes(s[0].modelId)),'forecast cohort identity');
  const raw=new Map(f.series.map(s=>[s[0].seriesId,s[0]])),obs=new Map(f.observations.filter(o=>o.ticker===w.ticker).map(o=>[o.date,o])),wo=new Map(p.warning.observations.map(o=>[o.date,o])),windows=new Map(p.warning.plan.windows.map(x=>[x.anchor,x])),issues=new Map(p.warning.issues.map(i=>[i.anchor+'|'+i.modelId,i])),ab=new Map(a.audit.map(x=>[x.anchor,x]));
  const audit=[],paired={development:[],holdout:[]};
- let reservedEnd='';
+
  for(const r of w.audit){
   const z={anchor:r.anchor,end:r.end,split:null,status:r.status};
-  if(r.anchor<reservedEnd){z.status='overlap';audit.push(z);continue}reservedEnd=r.end;
+  // Keep the warning cohort's original reservations, including missing windows.
+  // Attribute overlaps to their split before counting planned vs admitted.
   if(r.anchor>=d.developmentFrom&&r.end<=d.developmentTo)z.split='development';
   else if(r.anchor>=d.holdoutFrom&&r.end<=d.holdoutTo)z.split='holdout';
-  else{z.status='outside-or-crosses-split';audit.push(z);continue}
+  else{z.status=r.status==='overlap'?'overlap':'outside-or-crosses-split';audit.push(z);continue}
   if(r.status!=='paired'||ab.get(r.anchor)?.status!=='included'){z.status=ab.get(r.anchor)?.status??r.status;audit.push(z);continue}
   const window=windows.get(r.anchor);
   if(z.split==='holdout'&&instant(window.issuedAt)<=instant(d.lockedAt)){z.status='issue-not-after-lock';audit.push(z);continue}
@@ -57,7 +58,12 @@ export function reviewSignalHoldoutContribution(p,{consent=false,asOf}={}){
   const forecasts=ids.map(modelId=>{const errors=rows.map(x=>x.z.errors.find(e=>e.modelId===modelId));return {modelId,n,maePctPoints:mean(errors.map(e=>Math.abs(e.errorPctPoints))),meanSignedErrorPctPoints:mean(errors.map(e=>e.errorPctPoints)),directionRate:mean(errors.map(e=>Number(e.directionMatch)))}});
   const planned=audit.filter(x=>x.split===split).length;
   const changes=signalDecisionChanges(rows.map(({row,z})=>({...ab.get(row.anchor),timing:z.timing})));
-  return {split,changes,planned,n,eventCount:events,nonEventCount:n-events,excluded:planned-n,declaredMinimumMet:n>=d.minimumWindows&&events>=d.minimumEvents&&n-events>=d.minimumEvents&&n===planned,forecasts,warning,maeImprovement:diff(forecasts[0].maePctPoints,forecasts[1].maePctPoints),directionRateImprovement:diff(forecasts[1].directionRate,forecasts[0].directionRate),brierImprovement:diff(warning[0].brier,warning[1].brier),recallChange:diff(warning[1].recall,warning[0].recall),falsePositiveRateChange:diff(warning[1].falsePositiveRate,warning[0].falsePositiveRate),missRateChange:diff(warning[1].missRate,warning[0].missRate)}
+  const effects=rows.map(({row,z})=>({
+   anchor:z.anchor,end:z.end,timing:z.timing,
+   mae:Math.abs(z.errors[0].errorPctPoints)-Math.abs(z.errors[1].errorPctPoints),
+   brier:ab.get(row.anchor).brierImprovement
+  }));
+  return {split,changes,sensitivity:effectSensitivity(effects),planned,n,eventCount:events,nonEventCount:n-events,excluded:planned-n,declaredMinimumMet:n>=d.minimumWindows&&events>=d.minimumEvents&&n-events>=d.minimumEvents&&n===planned,forecasts,warning,maeImprovement:diff(forecasts[0].maePctPoints,forecasts[1].maePctPoints),directionRateImprovement:diff(forecasts[1].directionRate,forecasts[0].directionRate),brierImprovement:diff(warning[0].brier,warning[1].brier),recallChange:diff(warning[1].recall,warning[0].recall),falsePositiveRateChange:diff(warning[1].falsePositiveRate,warning[0].falsePositiveRate),missRateChange:diff(warning[1].missRate,warning[0].missRate)}
  };
  const summaries=Object.entries(paired).map(summarize);
  const atLock=summarize(['development',paired.development.filter(x=>x.z.lockStatus==='ready')]);
@@ -69,4 +75,29 @@ export function reviewSignalHoldoutContribution(p,{consent=false,asOf}={}){
   return {key,before,after,reversal:before===null||after===null?null:before*after<0};
  });
  return {atLock,comparisons,format:'INVESTLAB_SIGNAL_HOLDOUT_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,ticker:w.ticker,mode:w.mode,horizonSessions:w.horizon,registryCount:core.length,domainCount:domains.length,signalId:p.ablation.signal.id,designHash:d.designHash,plannedCount:audit.length,summaries,audit,commonForecastWarningCohort:true,declaredSplitNotIndependentAttestation:true,trainingEquivalenceVerified:false,designLockVerified:false,calendarVerified:false,firstAvailableVerified:false,sourceIdentityVerified:false,statisticalSufficiencyVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
+}
+
+// Leave one admitted window out without admitting overlapping replacements.
+// Positive means lower error for the augmented model, for both measures.
+function effectSensitivity(effects){
+ const n=effects.length;
+ const sign=x=>Math.abs(x)<=1e-12?0:Math.sign(x);
+ function metric(name){
+  const total=effects.reduce((sum,r)=>sum+r[name],0);
+  const full=n?total/n:null;
+  if(n<2)return {full,min:null,max:null,reversals:[],ties:[],departures:[]};
+  const base=sign(full),reversals=[],ties=[],departures=[];
+  let min=Infinity,max=-Infinity;
+  for(const x of effects){
+   const remaining=(total-x[name])/(n-1),direction=sign(remaining);
+   min=Math.min(min,remaining);max=Math.max(max,remaining);
+   const item={anchor:x.anchor,end:x.end,remaining};
+   if(base*direction<0)reversals.push(item);
+   else if(base&&!direction)ties.push(item);
+   else if(!base&&direction)departures.push(item);
+  }
+  return {full,min,max,reversals,ties,departures};
+ }
+ const discordant=effects.filter(x=>sign(x.mae)*sign(x.brier)<0);
+ return {n,mae:metric('mae'),brier:metric('brier'),discordant};
 }

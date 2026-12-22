@@ -265,6 +265,7 @@ function renderHoldout(r,design){
   }
   line(area,'p','평균 절대오차 감소 '+num(s.maeImprovement)+'%p · 방향 일치율 변화 '+pp(s.directionRateImprovement)+' · Brier 감소 '+num(s.brierImprovement));
   line(area,'p','포착률 변화 '+pp(s.recallChange)+' · 오경보율 변화 '+pp(s.falsePositiveRateChange));
+  renderSensitivity(area,s.sensitivity);
   renderSignalChanges(area,{mode:r.mode,changes:s.changes},'scChanges-'+s.split);
  }
  renderLockComparison(root,r,pp);
@@ -284,6 +285,7 @@ function renderLockComparison(root,r,pp){
  line(box,'p','사후 공통 개발 표본에서 고정 시각까지 기록된 예측·경보와 모든 종가가 있고 평가 종료일이 지난 기간만 다시 계산합니다. 입력 시각은 독립 검증 전입니다.');
  const reason={'record-late':'예측 또는 경보 기록 지연','close-late':'기간 중 종가 가용 지연','not-mature':'평가 종료일 미경과'};
  for(const x of r.audit)if(reason[x.lockStatus])line(box,'p',x.anchor+' ~ '+x.end+' · '+reason[x.lockStatus]);
+ if(s.n)renderSensitivity(box,s.sensitivity);
  if(!s.n||!r.summaries[1].n){line(box,'p','비교할 공통 표본 부족');return;}
  line(box,'p','지표 추가 효과 · 설계 고정 당시 개발 표본 → 별도 검증 표본. 양수는 개선입니다. 표본 구성 차이가 있어 모델 채택 근거로 쓰지 않습니다.');
  const labels={maeImprovement:'평균 절대오차 감소',directionRateImprovement:'방향 일치율 증가',brierImprovement:'Brier 감소',recallChange:'포착률 증가',falsePositiveRateChange:'오경보율 감소'};
@@ -317,4 +319,21 @@ function renderResearchHistory(r){
   line(detail,'p','설계 해시 '+a.designHash);
   for(const e of r.history.filter(e=>e.attemptId===a.id))line(detail,'p',e.sequence+' · '+e.recordedAt+' · '+actions[e.action]+' · '+e.reason+(e.proposedEffectiveDate?' · 제안일 '+e.proposedEffectiveDate:''));
  }
+}
+
+function renderSensitivity(parent,x){
+ const detail=line(parent,'details','');detail.dataset.contributionSensitivity='local';
+ detail.style.overflowWrap='anywhere';
+ line(detail,'summary','한 기간씩 제외한 기여도 · 공통 '+x.n+'건');
+ line(detail,'p','양수는 오차 감소입니다. 제외한 기간을 다른 기간으로 채우지 않습니다. 통계적 유의성이나 모델 채택을 판정하지 않습니다.');
+ if(x.n<2)line(detail,'p','남는 표본이 없어 한 건 제외 비교 보류');
+ else for(const [name,m,unit] of [['평균 절대오차',x.mae,'%p'],['Brier',x.brier,'']]){
+  line(detail,'h5',name+' 감소 · 전체 '+num(m.full)+unit);
+  line(detail,'p','한 건 제외 범위 '+num(m.min)+unit+' ~ '+num(m.max)+unit+' · 부호 반전 '+m.reversals.length+'건 · 동률 전환 '+m.ties.length+'건 · 동률 해소 '+m.departures.length+'건');
+  for(const [label,rows] of [['반전',m.reversals],['동률 전환',m.ties],['동률 해소',m.departures]]){
+   for(const r of rows)line(detail,'p',r.anchor+' ~ '+r.end+' 제외 · '+label+' · '+num(r.remaining)+unit);
+  }
+ }
+ line(detail,'p','목표 지수와 급락 확률의 오차 변화 방향이 서로 다른 기간 '+x.discordant.length+'건');
+ for(const r of x.discordant)line(detail,'p',r.anchor+' ~ '+r.end+' · 절대오차 감소 '+num(r.mae)+'%p · Brier 감소 '+num(r.brier));
 }
