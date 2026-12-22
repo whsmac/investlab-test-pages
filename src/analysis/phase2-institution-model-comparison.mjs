@@ -90,6 +90,11 @@ export function compareInstitutionCohort(forecast,institution,opts){
     else if(new Set(r.rows.map(x=>x.recordId)).size!==1)item.status='different-statement';
     else{
      item.status='paired';
+     item.timing={
+      publishedAt:r.rows[0].publishedAt,inputThrough:first.inputAvailableThrough,issuedAt:first.issuedAt,
+      afterInput:instant(r.rows[0].publishedAt)>instant(first.inputAvailableThrough),
+      delayed:f.filter(x=>instant(x.recordedAt)!==instant(x.issuedAt)).map(x=>x.modelId)
+     };
      for(const x of f)configs.get(x.modelId).add(JSON.stringify([x.modelVersion,x.parametersHash]));
      paired.push({baseDate,targetDate,recordId:r.rows[0].recordId,publishedAt:r.rows[0].publishedAt,ageDays:r.rows[0].ageDays,rows:r.rows});
     }
@@ -103,7 +108,8 @@ export function compareInstitutionCohort(forecast,institution,opts){
   const own=stable?mean(a.map(r=>Math.abs(r.modelErrorPctPoints))):null,external=mean(a.map(r=>Math.abs(r.institutionErrorPctPoints)));
   return {modelId,n,stableConfiguration:stable,modelVersion:stable&&n?a[0].modelVersion:null,modelMaePctPoints:own,institutionMaePctPoints:external,flatMaePctPoints:mean(a.map(r=>Math.abs(r.flatErrorPctPoints))),modelDirectionRate:stable?mean(a.map(r=>Number(r.modelDirectionMatch))):null,institutionDirectionRate:mean(a.map(r=>Number(r.institutionDirectionMatch))),modelMeanSignedErrorPctPoints:stable?mean(a.map(r=>r.modelErrorPctPoints)):null,improvementPctPoints:own===null||external===null?null:external-own};
  });
- return {n,candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,groupId,institutionName,horizonDays,scenario,version,maxAgeDays,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedPairs:0,aggregateRankingAllowed:false};
+ const timing=compareInputTiming(audit,paired,metrics);
+ return {timing,n,candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,groupId,institutionName,horizonDays,scenario,version,maxAgeDays,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedPairs:0,aggregateRankingAllowed:false};
 }
 
 // Declared single-feature addition, using the existing non-overlapping
@@ -226,4 +232,38 @@ export function segmentInstitutionContributionByAge(review){
  });
  const staleExcluded=review.audit.filter(x=>x.status==='unpaired'&&x.cohortDetails?.some(d=>d.status==='stale')).length;
  return {segments,assignments,pairedCount:assignments.length,candidateCount:review.candidates,staleExcluded,selectedMaxAgeDays:review.selectedMaxAgeDays,independentlyVerified:false,availabilityVerified:false,validityPeriodVerified:false,recommendedMaxAgeDays:null,actualEvaluatedPairs:0,modelPromotionAllowed:false};
+}
+
+// Keep each originally chosen statement. Do not search for an older
+// replacement when its publication falls after the common input cutoff.
+function compareInputTiming(audit,paired,metrics){
+ const counts={included:0,lateStatement:0,delayedRecord:0,both:0};
+ const windows=audit.filter(x=>x.status==='paired').map(({baseDate,targetDate,timing:t})=>{
+  const status=t.afterInput?(t.delayed.length?'both':'lateStatement'):(t.delayed.length?'delayedRecord':'included');
+  counts[status]++;
+  return {baseDate,targetDate,...t,status};
+ });
+ const inside=new Set(windows.filter(w=>w.status==='included').map(w=>w.baseDate));
+ const selected=paired.filter(x=>inside.has(x.baseDate));
+ const comparisons=metrics.map(m=>{
+  const modelId=m.modelId;
+  // A small subset must not override a configuration hold on the parent set.
+  if(!m.stableConfiguration||!selected.length)
+   return {modelId,reason:m.stableConfiguration?'empty':'mixed',stats:null};
+  const rows=selected.map(p=>p.rows.find(x=>x.modelId===modelId));
+  const accuracy={modelOnly:0,institutionOnly:0,both:0,neither:0};
+  const smaller={model:0,institution:0,equal:0};
+  for(const r of rows){
+   const diff=r.absoluteErrorDifferencePctPoints;
+   smaller[Math.abs(diff)<=1e-9?'equal':diff>0?'model':'institution']++;
+   accuracy[r.modelDirectionMatch?(r.institutionDirectionMatch?'both':'modelOnly'):
+    r.institutionDirectionMatch?'institutionOnly':'neither']++;
+  }
+  const model=mean(rows.map(r=>Math.abs(r.modelErrorPctPoints)));
+  const institution=mean(rows.map(r=>Math.abs(r.institutionErrorPctPoints)));
+  return {modelId,reason:null,stats:{n:rows.length,model,institution,
+   improvement:institution-model,flat:mean(rows.map(r=>Math.abs(r.flatErrorPctPoints))),
+   smaller,accuracy,directionDifference:100*(accuracy.modelOnly-accuracy.institutionOnly)/rows.length}};
+ });
+ return {counts,windows,comparisons,availabilityVerified:false,aggregateRankingAllowed:false};
 }
