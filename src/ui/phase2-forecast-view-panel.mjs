@@ -1,3 +1,4 @@
+import {eventErrorPaths} from '../analysis/phase2-event-error-paths.mjs';
 import {reviewNotebook,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookReferenceRecall,notebookDeclaredDomainIndex,filterNotebookEventDomains} from '../analysis/phase2-event-notebook.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
@@ -237,11 +238,35 @@ function eventDetail(){
  line(root,'p','출처 '+e.source+' · '+e.calendar+' · 최초 가용성/원인 미확인');
  line(root,'p','사건 참조 '+e.key+' · 사건 원본 식별자 '+e.id+' · 자료 기준일 '+e.sourceAsOf+' · 원본 관측 범위 '+e.sourceFirstDate+' ~ '+e.sourceLastDate);
  line(root,'p','시장 영향 추정 및 실제 사건 원인 미확인 · 위 변화율은 입력 관측값 비교이며 인과효과가 아닙니다.');
- const linked=eventView.errors.filter(r=>r.related.some(x=>x.key===e.key));
- const d=line(root,'details','');line(d,'summary','관련 오차 증가 기록 '+linked.length+'건 (시점 후보)');
- if(!linked.length)line(d,'p','현재 선택 자료에서 연결 후보 없음 · 사건 영향 부재를 뜻하지 않음');
- for(const r of linked.slice(0,50)){const relation=r.related.find(x=>x.key===e.key);line(d,'p',model(r.modelId)+' v'+r.version+' · '+r.previousDate+' → '+r.date+' · 절대오차 증가 '+fmt(r.increasePctPoints)+' %p'+(relation.confirmationAfterError?' · 오차 발생 이후 사건 확인':''));}
- if(linked.length>50)line(d,'p','최초 50건 표시 · 조회 범위를 좁혀 확인');
+ const {paths,total}=eventErrorPaths(e,eventView.errors);
+ const d=line(root,'details','');line(d,'summary','관련 오차 증가 기록 '+total+'건 (시점 후보)');
+ if(!total)line(d,'p','현재 선택 자료에서 연결 후보 없음 · 사건 영향 부재를 뜻하지 않음');
+ else{
+  line(d,'p','선택 범위에서 '+paths.length+'개 경로·버전을 구분합니다. 최초는 관측된 첫 확대일이며 중간 자료가 없을 때 실제 시작일은 알 수 없습니다. 최대 증가폭 동률은 이른 날짜를 표시합니다.');
+  line(d,'p','사건 관측일부터 확대일까지 달력일 기준입니다. 같은 날의 선후관계와 당시 자료 이용 가능 여부, 인과관계는 미확인입니다.');
+  const position={prior:'직전 비교일 또는 이전',between:'두 비교일 사이',same:'확대 당일'};
+  const timing={earlier:'확대 전',same:'확대 당일',later:'확대 후'};
+  const list=line(d,'div','');
+  const more=line(d,'button','경로 더 보기');
+  more.type='button';
+  let offset=0;
+  function showPaths(){
+   for(const {first,largest,items} of paths.slice(offset,offset+10)){
+    const section=line(list,'section','');
+    section.dataset.errorPath=first.seriesId;
+    section.style.overflowWrap='anywhere';
+    line(section,'h5',model(first.modelId)+' · '+first.seriesId+' v'+first.version+' · '+items.length+'건');
+    line(section,'p','최초 확대 '+first.date+' (관측 후 '+first.lagDays+'일) · 최대 증가 '+largest.date+' (+'+fmt(largest.increasePctPoints)+' %p)');
+    for(const r of items){
+     line(section,'p',r.previousDate+' → '+r.date+' · 절대오차 증가 '+fmt(r.increasePctPoints)+' %p · 사건 관측 '+position[r.position]+' · 확인 '+timing[r.confirmation]+' · 자료 기준 '+timing[r.snapshot]+(r.missingBetween?' · 중간 오차 미확보 '+r.missingBetween+'개':''));
+    }
+   }
+   offset+=10;
+   more.hidden=offset>=paths.length;
+  }
+  more.onclick=showPaths;
+  showPaths();
+ }
  const link=line(root,'a','11번 이벤트 연구에서 동일 식별자 조회');const mode=e.kind.startsWith('weekly_')?'weekly':e.kind;link.href='market-inflection-research.html#'+new URLSearchParams({ticker:$('fvTicker').value,mode,event:e.id}).toString();link.target='_blank';link.rel='noopener noreferrer';
 }
 function events(v){
@@ -258,7 +283,9 @@ function events(v){
   for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind],e.key));
   if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
-  for(const e of r.errors.slice(0,50)){
+  let count=0;
+  function showErrors(){
+  for(const e of r.errors.slice(count,count+50)){
    const d=line($('feErrors'),'details','');line(d,'summary',model(e.modelId)+' v'+e.version+' · '+e.date+' · +'+fmt(e.increasePctPoints)+' %p');
    line(d,'p',e.previousDate+' → '+e.date+' · 절대오차 '+fmt(e.previousAbsPctPoints)+' → '+fmt(e.absPctPoints)+' %p');
    line(d,'p',e.elapsedCalendarDays+' 달력일 간격 · 중간 오차 미확보 '+e.missingBetween+'개 (거래일 및 연속 경로 미검증)');
@@ -280,7 +307,14 @@ function events(v){
    if(timeline.length)line(d,'p','같은 날의 선후관계와 당시 자료 이용 가능 여부는 미확인입니다. 시간상 겹침만으로 원인을 판단하지 않습니다.');
    line(d,'p',e.related.length?'관련 시점 후보 '+e.related.map(x=>'#'+x.number+(x.confirmationAfterError?' (오차 이후 확인)':'')).join(', '):'선택 자료에서 관련 시점 후보 없음 (사건 부재를 의미하지 않음)');
   }
-  if(r.errors.length>50)line($('feErrors'),'p','최대 50건 표시 · 범위를 좁혀 조회');
+  count+=50;
+  if(count<r.errors.length){
+   const more=line($('feErrors'),'button','오차 기록 더 보기 · 남은 '+(r.errors.length-count)+'건');
+   more.type='button';
+   more.onclick=()=>{more.remove();showErrors();};
+  }
+  }
+  showErrors();
  }catch(e){eventView=null;$('feStatus').textContent='이벤트 연결 보류: '+e.message;}
 }
 function refreshEvents(){if(view){events(view);chart(view);updateForecastCompose();}}
