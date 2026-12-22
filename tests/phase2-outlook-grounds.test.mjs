@@ -89,3 +89,34 @@ test('no assessment and empty grounds on a zero assessment remain distinct',()=>
  assert.equal(empty.publicationCount,0);assert.equal(empty.score,0);assert.equal(empty.evidenceLabels.length,8);
  assert.equal(missing.publicationCount,null);assert.deepEqual(missing.evidenceLabels,[]);
 });
+
+const ground=(ground,source,publishedAt='2024-02-01T00:00:00Z',availableAt=at)=>({
+ ground,source,publishedAt,availableAt,note:'local',direction:'improving'
+});
+const audited=records=>outlookGrounds(context,{...source,records}).assessment.audit;
+test('one declaration with multiple release times and a shared timestamp across sources',()=>{
+ const evidence=[ground('credit','A'),ground('earnings','A','2024-02-01T09:00:00+09:00','2024-02-02T00:00:00Z'),
+  ground('flows','A',at),ground('technical','B')];
+ const a=audited([{...rec,evidence}]);
+ assert.equal(a.groups.length,2);
+ assert.deepEqual(a.groups.map(g=>g.releases.length),[2,1]);
+ assert.equal(a.groups[0].releases[0].grounds.length,2);
+ assert.equal(new Set(a.groups[0].releases[0].grounds.map(x=>x.availableAt)).size,2);
+ assert.equal(a.independentSourcesVerified,false);
+ assert.equal(a.observationDateVerified,false);
+});
+test('reuse follows the release across gaps, changing grounds and time offsets',()=>{
+ const old='2024-02-12T12:00:00Z';
+ const prior={...rec,id:'old',asOf:old,evidence:[ground('credit','A',undefined,old)]};
+ const current={...rec,evidence:[ground('flows','A','2024-02-01T09:00:00+09:00'),ground('technical','A')]};
+ const a=audited([current,{...rec,id:'gap',asOf:'2024-02-20T00:00:00Z'},prior]);
+ assert.equal(a.reused,1);
+ assert.equal(a.groups[0].releases[0].previousUse,old);
+});
+test('other versions, indices and future assessments cannot supply prior use',()=>{
+ const current={...rec,evidence:[ground('credit','A')]};
+ const a=audited([current,{...current,id:'b',ticker:'NDX'},{...current,id:'c',methodVersion:'other'},
+  {...source.records[1],evidence:current.evidence}]);
+ assert.equal(a.reused,0);assert.equal(a.groups[0].releases[0].previousUse,null);
+ assert.deepEqual(audited([rec]).groups,[]);
+});

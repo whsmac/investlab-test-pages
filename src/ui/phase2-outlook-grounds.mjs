@@ -8,6 +8,30 @@ export function selectOutlookSource(source){
  refresh?.();
 }
 
+// A declared source name is not an independently verified publisher.
+function auditReleases(review){
+ const key=e=>JSON.stringify([e.source,Date.parse(e.publishedAt)]);
+ const seen=new Map();
+ for(const r of review.records.slice(0,-1)){
+  for(const e of r.evidence)seen.set(key(e),r.asOf);
+ }
+ const sources=new Map();
+ for(const {label,record:e} of review.evidence){
+  if(!e)continue;
+  if(!sources.has(e.source))sources.set(e.source,new Map());
+  const releases=sources.get(e.source),id=key(e);
+  if(!releases.has(id))releases.set(id,{
+   publishedAt:e.publishedAt,previousUse:seen.get(id)??null,grounds:[]
+  });
+  releases.get(id).grounds.push({label,direction:e.direction,availableAt:e.availableAt});
+ }
+ const groups=Array.from(sources,([source,byTime])=>({source,
+  releases:[...byTime.values()].sort((a,b)=>Date.parse(a.publishedAt)-Date.parse(b.publishedAt))
+ }));
+ return {groups,reused:groups.reduce((n,g)=>n+g.releases.filter(x=>x.previousUse!==null).length,0),
+  independentSourcesVerified:false,observationDateVerified:false};
+}
+
 export function outlookGrounds({baseDate,ticker,months},source){
  if(!LONG_HORIZONS.includes(months))throw Error('전망기간 오류');
  const long=months>=24;
@@ -18,7 +42,7 @@ export function outlookGrounds({baseDate,ticker,months},source){
  const r=reviewRegimeHistory(source.records,{ticker,methodVersion:source.methodVersion,asOf});
  if(!r.latest)return result;
  const order=long?['earnings','economy','credit','liquidity','valuation','institution','technical','flows']:r.evidence.map(g=>g.id);
- result.assessment={at:r.latest.asOf,method:r.methodVersion,score:r.riskScore,change:r.riskChange,conflict:r.conflict,identity:r.evidenceIdentity,
+ result.assessment={at:r.latest.asOf,method:r.methodVersion,score:r.riskScore,change:r.riskChange,conflict:r.conflict,identity:r.evidenceIdentity,audit:auditReleases(r),
   evidence:order.map(id=>r.evidence.find(g=>g.id===id))};
  return result;
 }
@@ -32,7 +56,7 @@ export function horizonGroundsSummary(scenario,notes,source){
  const gap=Number.isFinite(rows[0])&&Number.isFinite(rows[2])?rows[0]-rows[2]:null;
  return {ticker:scenario.ticker,baseDate:scenario.baseDate,indexLevel:scenario.indexLevel,target:scenario.targetDate,targetDate:scenario.targetDate,months:scenario.months,long,rows,gap,notes:notes.map(x=>x.trim()),
   score:assessment?.score??null,at:assessment?.at??null,method:assessment?.method??null,
-  conflict:assessment?.conflict??false,backed,evidenceLabels,publicationCount:assessment?.identity.uniqueDeclaredPublicationCount??null,modelEligible:false};
+  audit:assessment?.audit??null,conflict:assessment?.conflict??false,backed,evidenceLabels,publicationCount:assessment?.identity.uniqueDeclaredPublicationCount??null,modelEligible:false};
 }
 
 export function mountOutlookGrounds(){
@@ -65,8 +89,10 @@ export function mountOutlookGrounds(){
   add(context,'p',ticker+' · '+baseDate+' 한국시간 0시까지의 입력 기록만 반영합니다. 메모는 작성자의 가정이며 당시 발행 자료로 인정하지 않습니다.');
   if(!a){add(context,'p','해당 시점의 국면 자료 미연결 · 위험수준 미확인');return;}
   add(context,'p','입력 판단 '+a.at+' · 방법 '+a.method+' · 위험점수 '+(a.score??'미확인')+' · 이전 대비 '+(a.change===null?'미확인':a.change.toFixed(2))+(a.conflict?' · 근거 상충':''));
+  add(context,'p','입력 출처명 '+a.audit.groups.length+'개 · 발표 조합 '+a.identity.uniqueDeclaredPublicationCount+'개 · 이전 판단에서 재사용 '+a.audit.reused+'개 · 독립성 미확인');
+  add(context,'p','발표와 이용 가능 시각은 입력값입니다. 지표 관측일은 이 기록에 없습니다.');
   for(const {label,record} of a.evidence){
-   add(context,'p',label+' · '+(record?[directions[record.direction],record.source,record.availableAt,record.note].join(' · '):'미확인'));
+   add(context,'p',label+' · '+(record?[directions[record.direction],record.source,'발표 '+record.publishedAt,'이용 가능 '+record.availableAt,record.note].join(' · '):'미확인'));
   }
  }
  const matrix=add(detail,'div');matrix.id='lsGroundsMatrix';
@@ -101,6 +127,17 @@ export function mountOutlookGrounds(){
    audit.id='lsGroundsAudit';
    add(audit,'summary','공통 기준일 근거 · 입력 '+first.backed.length+'/8개 · 출처와 발표시각 조합 '+first.publicationCount+'개'+(first.conflict?' · 근거 상충':''));
    add(audit,'p','출처와 발표시각이 같은 근거는 한 조합으로 셉니다. 서로 다른 조합도 독립 자료임을 보장하지 않습니다.');
+   add(audit,'p','입력 출처명 '+first.audit.groups.length+'개 · 이전 판단에서 재사용 '+first.audit.reused+'개. 출처명은 입력 표기 그대로 구분합니다. 첫 등장은 신규 발표를 뜻하지 않습니다.');
+   for(const group of first.audit.groups){
+    const box=add(audit,'details');
+    box.style.overflowWrap='anywhere';
+    add(box,'summary',group.source+' · 발표 조합 '+group.releases.length+'개');
+    for(const item of group.releases){
+     const status=item.previousUse?'마지막 사용 판단 '+item.previousUse:'선택한 이력에서 첫 등장';
+     add(box,'p','발표 '+item.publishedAt+' · '+status);
+     for(const g of item.grounds)add(box,'p',g.label+' · '+directions[g.direction]+' · 이용 가능 '+g.availableAt);
+    }
+   }
    for(const direction of ['worsening','improving','mixed','unchanged',null]){
     const labels=first.evidenceLabels.filter(x=>x.direction===direction).map(x=>x.label);
     if(labels.length)add(audit,'p',(directions[direction]??'미확인')+' · '+labels.join(', '));
