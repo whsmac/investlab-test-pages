@@ -83,6 +83,15 @@ function renderRecoveryCases(area,peak,rows){
  append(leadPanel,'p','저점 재이탈 '+review.lowerLows+'건 중 사전 후보 없음 '+review.withoutCandidate+'건 · 반등 실패 후보 총 '+review.candidates.length+'건 · 조회 전 시작 제외 '+review.excluded+'건');
  append(leadPanel,'p','후보일 다음부터 같은 조정 구간의 첫 결과만 셉니다. 기간 안에 결과가 확인되면 추적을 끝냅니다. 공백이나 기한 종료로 기간을 채우지 못한 경우는 별도입니다. 종가 관측 기준이며 실제 알림 가능 시각은 미확인입니다.');
  for(const x of review.periods)append(leadPanel,'p',x.horizon+'관측일 이내 · 재이탈 '+x.broken+' · 회복 '+x.recovered+' · 둘 다 없음 '+x.neither+' · 관측 부족 '+x.short);
+ const flow=append(leadPanel,'details','');
+ flow.dataset.failureIntervals=peak.ticker;
+ append(flow,'summary','구간별 첫 재이탈·회복과 관측 중단');
+ append(flow,'p','직전 구간까지 두 결과가 모두 없었던 후보만 다음 구간에 포함합니다. 공백·기한 종료·조회 종료는 해당 구간을 채우지 못한 첫 시점에 한 번만 셉니다.');
+ for(const x of review.intervals){
+  const title=x.start===x.end?'제'+x.end+'관측일':x.start+'~'+x.end+'관측일';
+  append(flow,'p',title+' · 시작 '+x.entering+'건 · 첫 재이탈 '+x.broken+'건 · 첫 회복 '+x.recovered+'건 · 결과 없이 구간 완료 '+x.continuing+'건');
+  if(x.stop.gap+x.stop.expired+x.stop.open)append(flow,'p','관측 부족 · 공백 '+x.stop.gap+'건 · 기한 종료 '+x.stop.expired+'건 · 조회 종료 '+x.stop.open+'건');
+ }
  for(const c of review.candidates.slice(-20).reverse())append(leadPanel,'p',c.date+' → '+c.through+' · '+labels[c.status]+' · '+c.elapsed+'관측일 경과');
  const lag=append(leadPanel,'details','');
  lag.dataset.failureDelay=peak.ticker;
