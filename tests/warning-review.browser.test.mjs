@@ -133,7 +133,11 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(await split.locator('[data-contribution-sensitivity]').textContent(),/한 건 제외 비교 보류/);
  assert.match(await split.textContent(),/공통 1.2건.*포착률 변화 미확인/s);
  assert.match(await p.locator('[data-signal-split=development]').textContent(),/공통 2.2건/);
- await p.locator("#wrFile").setInputFiles(file(ledger()));const attempt=p.locator("[data-research-attempt=attempt]");await attempt.waitFor({state:"attached",timeout:6000});assert.match(await attempt.textContent(),/판정 근거 부족.*개발 결과 2.2건.*검증 공통 2.2건/s);assert.equal(await split.count(),0);
+ await p.locator("#wrFile").setInputFiles(file(ledger()));const attempt=p.locator("[data-research-attempt=attempt]");await attempt.waitFor({state:"attached",timeout:6000});assert.match(await attempt.textContent(),/판정 근거 부족.*개발 결과 2.2건.*검증 공통 2.2건/s);await attempt.locator(':scope > summary').click();
+ const basis=attempt.locator('[data-attempt-evidence]');
+ await basis.locator(':scope > summary').click();
+ assert.match(await basis.innerText(),/개발 표본 부족.*검증 표본 부족.*평균 절대오차 감소.*포착률 증가.*오경보율 감소/s);
+ assert.equal(await split.count(),0);
  await p.locator('#wrConsent').uncheck();assert.equal(await split.count(),0);assert.equal(await p.locator('#wrFile').isDisabled(),true);
  assert.equal(await attempt.count(),0);
  assert.equal(await p.locator('#wrAudit').textContent(),'');assert.equal(await p.locator('#wuRun').isDisabled(),true);assert.equal(await p.locator('#wuResult').textContent(),'');assert.equal(await p.locator('#wu-cashPct').inputValue(),'');assert.equal(await p.locator('#rgSegments tr').count(),0);assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
