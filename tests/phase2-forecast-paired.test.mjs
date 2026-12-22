@@ -216,3 +216,24 @@ test('joint reference separates recording delays and simulation, excludes mixed 
  p.forecasts[0].modelVersion='other';
  assert.deepEqual(outcomes(p,{mode:'historical-simulation'}).map(x=>[x.modelId,x.timing,x.n]),[['B','simulation',2]]);
 });
+
+const jointLoss=data=>outcomes(data)[0].groups.flatMap(g=>g.windows).filter(w=>w.pattern);
+test('dual losses distinguish a direction miss from overshooting a decline',()=>{
+ const p=packet();
+ const [x]=jointLoss(p);
+ assert.deepEqual([x.pattern,x.actualReturnPct,x.predictedReturnPct],['opposite',-4,2]);
+ p.forecasts[2].points[0].value=90;
+ const [y]=jointLoss(p);
+ assert.deepEqual([y.pattern,y.actualReturnPct,y.predictedReturnPct],['overshoot',-4,-10]);
+});
+test('flat outcome stands alone and a tie against one reference is excluded',()=>{
+ const p=packet();p.observations[3].close=100;
+ assert.deepEqual(jointLoss(p).map(w=>w.pattern),['flatActual']);
+ p.forecasts[2].points[0].value=100;
+ assert.deepEqual(jointLoss(p),[]);
+});
+test('overshooting a rise is counted once per window and reconciles with joint totals',()=>{
+ const p=packet();p.forecasts[0].points[0].value=120;
+ assert.equal(jointLoss(p)[0].pattern,'overshoot');
+ for(const x of outcomes(p))assert.equal(x.groups.flatMap(c=>c.windows).filter(w=>w.pattern).length,x.worseBoth);
+});
