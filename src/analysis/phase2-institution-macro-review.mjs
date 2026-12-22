@@ -42,12 +42,29 @@ export function reviewInstitutionMacro(raw,{consent=false,asOf}={}){
    if(last.av!==null&&last.av<=now&&last.value!==null&&rs.every(x=>x.av!==null&&x.av<=now))a.latest=observe(last);
    a.latestStatus=a.latest?(a.latest.edition===1?'first-only':'revised'):'latest-unavailable';
    a.revisionDelta=a.latest?a.latest.value-a.first.value:null;
+   // Keep the declared initial issue fixed even if it arrived out of order.
+   const earliest=Math.min(...fs.map(x=>x.pub));
+   const initial=fs.filter(x=>x.pub===earliest);
+   a.changeStatus=initial.length!==1?'ambiguous-initial':initial[0].av>cut?'initial-unavailable':
+     initial[0].id===f.id?'single-issue':'reissued';
+   if(a.changeStatus==='reissued'){
+     const old=initial[0];
+     const gain=y=>Math.abs(old.value-y.value)-y.absoluteError;
+     a.change={id:old.id,value:old.value,publishedAt:old.publishedAt,availableAt:old.availableAt,
+       sourceVersion:old.sourceVersion,sourceUrl:old.sourceUrl,delta:f.value-old.value,
+       firstGain:gain(a.first),revisedGain:a.latestStatus==='revised'?gain(a.latest):null};
+   }
    finish('paired-first');paired.push(a);
  }
  const groups=new Map();
  for(const w of windows.values()){const k=key(w.institution,w.seriesId,w.scenario),g=groups.get(k)??{institution:w.institution,seriesId:w.seriesId,scenario:w.scenario,planned:0,rows:[]};g.planned++;groups.set(k,g);}
  for(const a of paired)groups.get(key(a.institution,a.seriesId,a.scenario)).rows.push(a);
- const summaries=[...groups.values()].map(g=>{const same=g.rows.filter(x=>x.latest),unique=new Set(g.rows.map(x=>x.period));return {institution:g.institution,seriesId:g.seriesId,scenario:g.scenario,unit:series.get(g.seriesId).unit,planned:g.planned,pairedFirst:g.rows.length,pairedBoth:same.length,firstOnly:same.filter(x=>x.latestStatus==='first-only').length,revised:same.filter(x=>x.latestStatus==='revised').length,latestUnavailable:g.rows.length-same.length,uniquePeriods:unique.size,repeatedPeriodWindows:g.rows.length-unique.size,firstMae:mean(g.rows.map(x=>x.first.absoluteError)),matchedFirstMae:mean(same.map(x=>x.first.absoluteError)),matchedLatestMae:mean(same.map(x=>x.latest.absoluteError)),matchedMeanRevision:mean(same.map(x=>x.revisionDelta))};});
+ const summaries=[...groups.values()].map(g=>{const same=g.rows.filter(x=>x.latest),unique=new Set(g.rows.map(x=>x.period));
+   const changes=g.rows.filter(x=>x.change),matched=changes.filter(x=>x.change.revisedGain!==null);
+   return {reissued:changes.length,matchedReissued:matched.length,
+     firstGain:mean(changes.map(x=>x.change.firstGain)),
+     matchedFirstGain:mean(matched.map(x=>x.change.firstGain)),
+     matchedRevisedGain:mean(matched.map(x=>x.change.revisedGain)),institution:g.institution,seriesId:g.seriesId,scenario:g.scenario,unit:series.get(g.seriesId).unit,planned:g.planned,pairedFirst:g.rows.length,pairedBoth:same.length,firstOnly:same.filter(x=>x.latestStatus==='first-only').length,revised:same.filter(x=>x.latestStatus==='revised').length,latestUnavailable:g.rows.length-same.length,uniquePeriods:unique.size,repeatedPeriodWindows:g.rows.length-unique.size,firstMae:mean(g.rows.map(x=>x.first.absoluteError)),matchedFirstMae:mean(same.map(x=>x.first.absoluteError)),matchedLatestMae:mean(same.map(x=>x.latest.absoluteError)),matchedMeanRevision:mean(same.map(x=>x.revisionDelta))};});
  return {classification:raw.classification,asOf,planned:windows.size,pairedFirst:paired.length,pairedBoth:paired.filter(x=>x.latest).length,audit,summaries,sourceVerified:false,firstAvailableVerified:false,releaseCoverageVerified:false,planPreregistrationVerified:false,actualEvaluatedPairs:0,aggregateRankingAllowed:false,modelEligible:false,operationalAlert:false,requests:0,databaseWrites:0};
 }
 
