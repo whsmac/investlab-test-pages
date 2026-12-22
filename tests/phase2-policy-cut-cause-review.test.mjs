@@ -71,3 +71,43 @@ test('overlap, unfinished prices and one-sided index gaps cannot enter the evide
  assert.deepEqual(run(p).byEvidence,[]);
  assert.deepEqual(run(packet(),'2024-04-03T00:00:00Z').byEvidence,[]);
 });
+
+test('unclosed sessions do not leak a target date or change observed overlap',()=>{
+ const p=packet(),cut='2024-04-03T15:00:00Z';
+ const r=run(p,cut);
+ assert.equal(r.audit[0].endDate,null);
+ p.sessions=p.sessions.filter(x=>x.closeAt<=cut);
+ p.prices=p.prices.filter(x=>x.publishedAt<=cut);
+ assert.deepEqual(run(p,cut),r);
+ assert.equal(r.audit[0].startDate,'2024-04-01');
+ assert.equal(r.audit[0].paired,null);
+});
+test('pending overlapping cut reserves the observed window without double counting',()=>{
+ const p=packet(),e=p.events[1];
+ e.publishedAt=e.availableAt=e.rationalePublishedAt=e.rationaleAvailableAt='2024-04-03T14:00:00Z';
+ const r=run(p,'2024-04-06T21:00:00Z');
+ assert.equal(r.commonCount,0);
+ assert.deepEqual(r.exclusions,{overlap:1,'outcome-pending-or-calendar-incomplete':1,pending:1});
+ assert.equal(r.audit[0].paired,null);
+ assert.equal(r.audit[1].endDate,null);
+});
+test('paired index swap reverses signed gaps and preserves opposite-direction counts',()=>{
+ const p=packet();p.prices.find(x=>x.id==='SPX5').close=85;
+ const first=run(p).cohorts[0].paired;
+ for(const x of p.prices){x.ticker=x.ticker==='SPX'?'NDX':'SPX';x.providerId=p.design.indexProviders[x.ticker];}
+ const second=run(p).cohorts[0].paired;
+ assert.ok(first.meanReturnGapPp>0&&first.meanDrawdownGapPp>0);
+ assert.equal(first.meanReturnGapPp,-second.meanReturnGapPp);
+ assert.equal(first.meanDrawdownGapPp,-second.meanDrawdownGapPp);
+ assert.equal(first.oppositeSigns,1);assert.equal(second.oppositeSigns,1);
+ p.prices.find(x=>x.id==='SPX5').close=100;
+ assert.equal(run(p).audit[0].paired.oppositeSigns,false);
+});
+test('one missing price exposes its date but removes both legs from paired metrics',()=>{
+ const p=packet();p.prices.find(x=>x.id==='SPX2').availableAt=null;
+ const r=run(p);
+ assert.deepEqual(r.audit[0].indices[1].missingDates,['2024-04-03']);
+ assert.equal(r.audit[0].paired,null);
+ assert.equal(r.cohorts[0].paired.meanReturnGapPp,null);
+ assert.equal(r.commonCount+Object.values(r.exclusions).reduce((a,b)=>a+b,0),r.plannedCount);
+});
