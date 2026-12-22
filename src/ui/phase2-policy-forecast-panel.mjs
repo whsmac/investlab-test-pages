@@ -27,7 +27,14 @@ function drawTiming(r,v){add(root,'p','인상 후 동결은 인상 종료 확정
  x.initial?fmt(x.initial.intervalWidthDays)+' → '+fmt(x.latest.intervalWidthDays):'—',
  x.initial?fmt(x.initial.midpointDistanceDays)+' → '+fmt(x.latest.midpointDistanceDays):'—']);}}
 consent.addEventListener('change',()=>{clear();controls();});mode.addEventListener('change',reset);cutoff.addEventListener('input',()=>{clear();controls();});$('pfClear').addEventListener('click',reset);
-file.addEventListener('change',async()=>{const f=file.files[0],cut=cutoff.value.trim(),selected=mode.value;clear();const n=epoch;try{if(!consent.checked||section.hidden||!details.open||!valid()||!f||!f.size||f.size>4000000)throw Error('invalid');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!consent.checked||cut!==cutoff.value.trim()||selected!==mode.value||section.hidden||!details.open)return;const r=selected==='rate'?reviewPolicyRateSourceComparison(p,{consent:true,asOf:cut}):reviewPolicyTransitionTiming(p,{consent:true,asOf:cut});add(root,'p',(r.classification==='synthetic'?'합성자료':'사용자 제공 미검증 자료')+' · 기준 '+r.asOf+' · 계획 '+r.plannedCount+'건');if(selected==='rate')drawRate(r);else drawTiming(r,reviewPolicyTransitionRevisions(p,{consent:true,asOf:cut}));status.textContent='계산 검토 완료 · 실제 실증 및 모델 반영 없음';}catch{if(n===epoch){root.replaceChildren();status.textContent='검토 보류: 이용조건·기준시각·파일 형식을 확인하세요.';}}});
+file.addEventListener('change',async()=>{const f=file.files[0],cut=cutoff.value.trim(),selected=mode.value;clear();const n=epoch;try{if(!consent.checked||section.hidden||!details.open||!valid()||!f||!f.size||f.size>4000000)throw Error('invalid');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!consent.checked||cut!==cutoff.value.trim()||selected!==mode.value||section.hidden||!details.open)return;if(selected==='release'){
+ const {reviewPreregisteredRelease}=await import('../analysis/phase2-preregistered-release-review.mjs');
+ if(n!==epoch||!consent.checked||section.hidden||!details.open)return;
+ drawRelease(reviewPreregisteredRelease(p,{consent:true,asOf:cut}));
+ status.textContent='계산 검토 완료 · 등록 원본과 발표 시각 미검증';
+ return;
+}
+const r=selected==='rate'?reviewPolicyRateSourceComparison(p,{consent:true,asOf:cut}):reviewPolicyTransitionTiming(p,{consent:true,asOf:cut});add(root,'p',(r.classification==='synthetic'?'합성자료':'사용자 제공 미검증 자료')+' · 기준 '+r.asOf+' · 계획 '+r.plannedCount+'건');if(selected==='rate')drawRate(r);else drawTiming(r,reviewPolicyTransitionRevisions(p,{consent:true,asOf:cut}));status.textContent='계산 검토 완료 · 실제 실증 및 모델 반영 없음';}catch{if(n===epoch){root.replaceChildren();status.textContent='검토 보류: 이용조건·기준시각·파일 형식을 확인하세요.';}}});
 function syncTab(){section.hidden=!['comparison','monetary','performance'].includes(tab.value);reset();}tab.addEventListener('change',syncTab);new MutationObserver(records=>{if(!details.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(details,{attributes:true,attributeFilter:['open'],attributeOldValue:true});window.addEventListener('pagehide',reset);syncTab();
 
 function drawMovement(parent,m){
@@ -68,4 +75,31 @@ function drawMarketGaps(parent,changes){
   const size=c.absoluteChangeBp===0?'크기 동일':Math.abs(c.absoluteChangeBp)+'bp '+(c.absoluteChangeBp>0?'확대':'축소');
   add(box,'p',prefix+update+' · '+fmt(c.before)+' → '+fmt(c.after)+'bp · '+size+(c.crossed?' · 상하 관계 역전':''));
  }
+}
+
+mode.add(new Option('경제지표 사전 등록과 발표 결과','release'));
+function drawRelease(r){
+ const a=r.originalPlan,g=r.registration;
+ const text=s=>{const el=add(root,'p',s);el.style.overflowWrap='anywhere';};
+ const condition=c=>c?'조건 충족':'조건 미충족';
+ const states={'pending-release':'발표 대기','cancelled-before-release':'발표 전 취소','release-schedule-time-unknown':'직전 예정 시각 미확인','declared-release-linked':'발표 연결'};
+ add(root,'h4',a.metric+' · '+a.period+' · '+a.unit);
+ text((r.classification==='synthetic'?'모의 자료':'사용자 입력')+' · '+r.asOf+' · '+states[r.status]);
+ text('등록 '+a.registeredAt+' · 중요도 '+({high:'높음',medium:'보통',low:'낮음'})[g.importance]);
+ text('최초 예정 '+a.scheduledAt+' · '+(r.scheduleChanged?'일정 변경':'최초 일정 유지')+' · 기준 시점의 일정 '+(r.scheduleBeforeRelease?.scheduledAt??'미확인'));
+ text('가설 · '+a.hypothesis+' · '+(a.operator==='gte'?'≥ ':'≤ ')+a.threshold);
+ text('전제 · '+g.assumptions);
+ text('재검토 조건 · '+g.reconsideration);
+ text('등록 예상치 '+val(a.expected)+' · 근거 '+val(g.expectedSourceUrl));
+ const missing={pending:'발표 대기',unavailable:'가용 자료 없음','not-declared':'자료 미등록',ambiguous:'동시 자료 상충'};
+ for(const [title,x] of [['등록 시점',r.registrationConsensus],['발표 직전',r.releaseConsensus]]){
+  text(title+' 시장 예상치 · '+(x.record?x.record.value+' · 가용 '+x.record.availableAt:missing[x.status]??'미확인'));
+ }
+ const f=r.initial;
+ if(!f){text('최초 발표값 검토 보류');return;}
+ text('최초 발표 '+f.value+' · '+condition(f.condition)+' · 가용 '+f.availableAt);
+ text('최초 발표와의 차이 (발표값 − 예상치) · 등록 예상 '+fmt(f.vsExpected)+' / 등록 시점 시장 '+fmt(f.vsRegistrationConsensus)+' / 발표 직전 시장 '+fmt(f.vsConsensus));
+ text('최초 발표 근거 · '+f.sourceUrl);
+ for(const v of r.revisions)text('수정 '+v.version+'판 · '+v.value+' · '+condition(v.condition)+' · 최초 대비 '+fmt(v.revisionFromInitial)+' · 가용 '+v.availableAt+' · 사후 비교만 적용');
+ text('전후 '+g.reactionWindowMinutes+'분 이내 반응 '+r.reactions.length+'건 · 기관 전망 수정 연결 '+r.revisionLinks.filter(l=>l.status==='linked-declared-revision').length+'건 · 인과관계 미확인');
 }

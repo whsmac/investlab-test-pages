@@ -23,6 +23,17 @@ test('institution policy forecast views preserve chronology, comparable measures
  const movement=p.locator('[data-forecast-movement]');
  assert.match(await movement.innerText(),/비교 1곳 · 제외 1곳.*앞당김.*-1.5/s);
  await load(rate());await p.waitForFunction(()=>document.getElementById('pfStatus').textContent.includes('검토 보류'));assert.equal(await p.locator('#pfOutput').innerText(),'');// Same-task close/reopen must invalidate an in-flight read and clear consent.
+await p.locator('#pfMode').selectOption('release');
+const pre=(await import('./preregistered-release-fixture.mjs')).packet();
+await p.locator('#pfAsOf').fill('2024-01-20T00:00:00Z');
+await p.locator('#pfConsent').check();await load(pre);await done();
+const release=p.locator('#pfOutput');
+assert.match(await release.innerText(),/발표 대기/);
+assert.doesNotMatch(await release.innerText(),/2024-02-02|3\.4/);
+await p.locator('#pfAsOf').fill('2024-04-01T00:00:00Z');
+await load(pre);await done();
+assert.match(await release.innerText(),/최초 발표 3\.4 · 조건 충족/);
+assert.match(await release.innerText(),/수정 2판 · 3 · 조건 미충족/);
 await p.locator('#pfMode').selectOption('rate');await p.locator('#pfAsOf').fill('2024-06-30T12:00:00Z');await p.locator('#pfConsent').check();await load(rate());await done();
 await p.evaluate(()=>{const d=document.querySelector('#policyForecastStudy > details');d.open=false;d.open=true;});
 assert.equal(await p.locator('#pfConsent').isChecked(),false);assert.equal(await p.locator('#pfFile').isDisabled(),true);assert.equal(await p.locator('#pfOutput').innerText(),'');
