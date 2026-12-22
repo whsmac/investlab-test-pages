@@ -58,7 +58,8 @@ export function reviewPolicyTransitionTiming(p,{consent=false,asOf}={}){
   // No claim of completeness: a missing or late declaration anywhere in the
   // window prevents a timing comparison, even if a later event is visible.
   if(inside.some(v=>v.a===null||v.a>cutoff)){row.status='decision-unavailable';continue;}
-  if(w.kind==='first-hold-after-hike'&&(!prior||prior.a===null||prior.a>w.start)){row.status='prior-decision-unavailable';continue;}
+  // Never inspect an unavailable prior range for chain consistency.
+  if((w.kind==='first-hold-after-hike'&&!prior)||(prior&&(prior.a===null||prior.a>w.start))){row.status='prior-decision-unavailable';continue;}
   const chain=prior?[prior,...inside]:inside;
   if(chain.some((v,i)=>v.direction==='mixed'||(i>0&&v.priorRangeBp.some((x,k)=>x!==chain[i-1].newRangeBp[k])))){row.status='inconsistent-declared-decision-chain';continue;}
   const hit=inside.find((v,i)=>w.kind==='first-cut'?v.direction==='cut':w.kind==='first-hold'?v.direction==='hold':v.direction==='hold'&&(i?inside[i-1]:prior)?.direction==='hike');

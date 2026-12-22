@@ -11,3 +11,18 @@ test('first cut distinguished from hold, interval match and later miss',()=>{con
 test('late forecasts excluded and ambiguous latest not arbitrarily resolved',()=>{const p=packet();p.forecasts[1].availableAt=stamp(6);assert.equal(run(p).audit[0].forecasts[0].latestForecastId,'f1');p.forecasts.push({...p.forecasts[0],id:'duplicate'});assert.equal(run(p).audit[0].forecasts[0].status,'ambiguous-latest');});
 test('missing outcomes, unavailable prior, chain gaps and incomplete windows never scored',()=>{const p=packet();assert.equal(run(p,stamp(24)).audit[0].status,'pending');p.decisions[2].availableAt=null;assert.equal(run(p).audit[0].status,'decision-unavailable');p.decisions[2].availableAt=stamp(20);p.decisions[0].availableAt=stamp(6);assert.equal(run(p).audit[0].status,'prior-decision-unavailable');p.decisions[0].availableAt=stamp(1);p.decisions[2].priorRangeBp=[525,550];assert.equal(run(p).audit[0].status,'inconsistent-declared-decision-chain');p.decisions=p.decisions.slice(0,1);assert.equal(run(p).audit[0].status,'no-declared-decision');});
 test('no qualifying change not a negative sample, invalid forecast interval and consent rejected',()=>{const p=packet();p.design.windows[0].kind='first-cut';p.decisions.pop();assert.equal(run(p).audit[0].status,'no-declared-qualifying-transition');assert.equal(run(p).audit[0].forecasts[0].comparison,'not-evaluated');assert.throws(()=>reviewPolicyTransitionTiming(packet(),{asOf:stamp(30)}));const q=packet();q.forecasts[0].expectedFrom=day(3);assert.throws(()=>run(q));});
+test('prior range unavailable at anchor cannot influence hold or cut scoring',()=>{
+ for(const kind of ['first-hold','first-cut']){
+  const p=packet();p.design.windows[0].kind=kind;
+  for(const time of [null,stamp(6),stamp(30)]){
+   p.decisions[0].availableAt=time;
+   const row=run(p).audit[0];
+   assert.equal(row.status,'prior-decision-unavailable');
+   assert.equal(row.forecasts[0].comparison,'not-evaluated');
+   const q=structuredClone(p);q.decisions[0].newRangeBp=[400,425];
+   assert.deepEqual(run(q).audit[0],row);
+  }
+  p.decisions[0].availableAt=stamp(5);
+  assert.equal(run(p).audit[0].status,'declared-transition-observed');
+ }
+});
