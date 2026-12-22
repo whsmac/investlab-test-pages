@@ -26,6 +26,14 @@ test('external outlook and risk link UI: local classification, withheld evidence
  const s={id:'cpi',provider:'Fixture',metric:'CPI',frequency:'monthly',unit:'percent',basis:'year-on-year',seasonalAdjustment:'NSA'},f={id:'f1',institution:'Fixture',seriesId:'cpi',period:'2024-01',scenario:'base',value:123.456,publishedAt:'2024-02-01T12:00:00Z',availableAt:'2024-02-01T12:00:00Z',sourceUrl:'https://example.org/f',sourceVersion:'1'};
  const outlook={format:'INVESTLAB_EXTERNAL_OUTLOOK_LOCAL_V1',macro:{format:'INVESTLAB_INSTITUTION_MACRO_LOCAL_V1',classification:'synthetic',series:[s],forecasts:[f],releases:[],windows:[]},sources:[{id:'fixture',groupId:'fixture',name:'Fixture',sourceUrl:'https://example.org/',cadence:'weekly',rights:'unverified',route:'none',permissionRef:null,paid:false,paidApproved:false}],metadata:[{forecastId:'f1',sourceId:'fixture',assumptionCodes:['base']}],market:[]};
  await load(outlook);await p.waitForFunction(()=>document.querySelector('#ecStatus').textContent.includes('실제 모델 미반영'));assert.match(await p.locator('#ecResults').innerText(),/이용권한 검토 필요/);await p.locator('#ecResults article details summary').click();assert.doesNotMatch(await p.locator('#ecResults').innerText(),/123\.456/);assert.match(await p.locator('#ecResults').innerText(),/전망 비교 불가/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ const pending=structuredClone(outlook);
+ pending.sources[0].rights='authorized';pending.sources[0].permissionRef='fixture';
+ pending.macro.forecasts[0].availableAt='2027-01-01T00:00:00Z';
+ await load(pending);
+ await p.locator('#ecResults article details summary').filter({hasText:'가용시각 검토 필요'}).click();
+ const hidden=await p.locator('#ecResults').innerText();
+ assert.match(hidden,/검토시각까지 미확인/);
+ assert.doesNotMatch(hidden,/2027-01-01|123\.456/);
  const paired=structuredClone(outlook);paired.macro.windows=[{id:'w1',institution:'Fixture',seriesId:'cpi',period:'2024-01',scenario:'base',cutoffAt:'2024-02-02T12:00:00Z'}];paired.macro.releases=[{id:'r1',seriesId:'cpi',period:'2024-01',edition:1,value:120,publishedAt:'2024-02-13T12:00:00Z',availableAt:'2024-02-13T12:00:00Z',sourceUrl:'https://example.org/r',sourceVersion:'v1'},{id:'r2',seriesId:'cpi',period:'2024-01',edition:2,value:121,publishedAt:'2024-03-13T12:00:00Z',availableAt:'2024-03-13T12:00:00Z',sourceUrl:'https://example.org/r',sourceVersion:'v2'}];
  paired.sources[0].rights='authorized';paired.sources[0].permissionRef='fixture-only';await load(paired);await p.locator('[data-outlook-comparisons] summary').click();const compare=p.locator('[data-outlook-window="w1"]');assert.match(await compare.innerText(),/기준시각 2024-02-02T12:00:00Z/);assert.match(await compare.innerText(),/선택 전망 123\.456 %/);assert.match(await compare.innerText(),/최초 발표 120 %.*r1/);assert.match(await compare.innerText(),/최신 수정 발표 121 %.*r2/);assert.match(await compare.innerText(),/실제 성과 아님/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  const coverage=p.locator('[data-outlook-coverage]');
@@ -37,6 +45,7 @@ test('external outlook and risk link UI: local classification, withheld evidence
  change.metadata.push({forecastId:'second',sourceId:'fixture',assumptionCodes:[]});
  await load(change);await p.locator('[data-outlook-comparisons] summary').click();
  assert.match(await compare.locator('[data-premise-comparison]').innerText(),/제외 전제 base.*최초 실측 1 %p 감소.*수정 실측 1 %p 증가.*방향이 바뀝니다/s);
+ assert.match(await compare.innerText(),/통계 2개 판 · 인접 판 오차 개선 방향 반전 1회/);
  const trail=structuredClone(change);
  trail.macro.forecasts.push({...f,id:'middle',publishedAt:'2024-02-01T18:00:00Z',availableAt:'2024-02-01T18:00:00Z',sourceVersion:'mid',value:120});
  trail.metadata.push({forecastId:'middle',sourceId:'fixture',assumptionCodes:['rates']});
