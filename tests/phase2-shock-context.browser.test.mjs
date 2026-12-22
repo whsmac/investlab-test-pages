@@ -49,7 +49,18 @@ for(const width of [320,1280])test('1000 shock case and prior checkpoints '+widt
   assert.match(await timing.locator('[data-shock-timing="a"]').innerText(),/기간 내 미도달/);
   assert.match(await timing.locator('[data-shock-timing="b"]').innerText(),/후속 기간 부족/);
   assert.equal(await timing.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
+  const release=page.locator('#lhReleaseTiming');
+  await release.locator(':scope > summary').click();
+  const card=release.locator('[data-release-series="I13"]');
+  await card.locator('summary').click();
+  assert.match(await card.innerText(),/전체 최초 일치 D-1/);
+  assert.match(await card.locator('[data-checkpoint="D0"]').innerText(),/같은 자료 유지/);
+  await release.locator('select').selectOption('2023-12-28');
+  assert.doesNotMatch(await card.textContent(),/2022-12-31T12:00:00Z/);
+  assert.match(await card.textContent(),/판단 보류/);
+  assert.equal(await release.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
   await click('lhConsent');
+  assert.equal(await release.count(),0);
   assert.equal(await timing.count(),0);
   assert.equal(await page.locator('#lhShockContext').count(),0);
  }finally{await browser.close();}
