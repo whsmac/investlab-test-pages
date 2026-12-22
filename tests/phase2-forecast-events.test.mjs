@@ -89,3 +89,25 @@ test('incomplete, unchanged or shrinking endpoint errors have no increase explan
  for(const v of [null,NaN,Infinity,0,-1,undefined])assert.equal(parts(100,v,101,109),null);
  assert.equal(parts(100,105,101,104),null);assert.equal(parts(100,105,102,105),null);
 });
+
+test('24-17 confirmation and snapshot cutoffs precede error linking and include equality',()=>{
+ const read=(to,confirmation)=>forecastEventContext([packet],view,{...opt,to,confirmation});
+ const early=read('2024-01-06','confirmed');
+ assert.equal(early.events.length,0);
+ assert.deepEqual(early.errors[0].related,[]);
+ assert.deepEqual(early.excluded,{confirmation:1,snapshot:0});
+ assert.equal(read('2024-01-06','retrospective').events.length,1);
+ assert.equal(read('2024-01-08','confirmed').events.length,1);
+ assert.deepEqual(read('2024-01-12','snapshot').excluded,{confirmation:1,snapshot:1});
+ const same=read('2024-01-15','snapshot');
+ assert.equal(same.events.length,2);
+ assert.equal(same.firstAvailableVerified,false);
+ assert.equal(same.errors[0].related[0].confirmationAfterError,true);
+ assert.throws(()=>read('2024-01-15','other'));
+});
+test('Korea midnight still limits confirmation even when requested end is later',()=>{
+ const before=forecastEventContext([packet],view,{...opt,asOf:'2024-01-15T14:59:59Z',confirmation:'snapshot'});
+ assert.equal(before.through,'2024-01-14');
+ assert.equal(before.events.length,0);
+ assert.equal(forecastEventContext([packet],view,{...opt,asOf:'2024-01-15T15:00:00Z',confirmation:'snapshot'}).events.length,2);
+});
