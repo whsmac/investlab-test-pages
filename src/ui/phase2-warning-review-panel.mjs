@@ -1,3 +1,4 @@
+import {reviewWarningMultiHorizon} from '../analysis/phase2-warning-multihorizon.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {reviewSignalContribution} from '../analysis/phase2-signal-contribution.mjs';
 import {reviewWarningDecisionUtility} from '../analysis/phase2-warning-decision-utility.mjs';
@@ -73,6 +74,7 @@ $('wrFile').onchange=async()=>{
    for(const m of s.metrics)line(detail,'p',researchModelLabel(m.modelId)+' · '+m.version+' · 포착 '+pct(m.recall)+' · 미탐 '+pct(m.missRate)+' · 오경보 '+pct(m.falsePositiveRate)+' · Brier '+num(m.brier)+' · 선행 관측일 '+num(m.meanLeadSessions)+' (포착 '+m.leadCount+'건)');
   }
   for(const a of regimes.assignments.slice(0,100))line($('rgAudit'),'p',a.anchor+' · '+names[a.bucket]+' · '+reason[a.reason]+' · 60구간 수익률 '+num(a.trendReturnPct)+'% · 20구간 연율화 변동성 '+num(a.volPct)+'%');
+  mountPeriods($('wrMetrics'),p,asOf,token);
   if(regimes.assignments.length>100)line($('rgAudit'),'p','최초 100건 표시');
 
  }catch(e){if(token===epoch)$('wrStatus').textContent='등록 보류: '+e.message;}
@@ -147,3 +149,61 @@ utilityRun.onclick=()=>{
 };
 clear();
 
+
+function mountPeriods(root,base,asOf,token){
+ const box=line(root,'details','');box.id='wrPeriods';
+ line(box,'summary','같은 기준일로 여러 기간의 급락과 낙폭 비교');
+ line(box,'p','현재 '+base.plan.horizon+'관측일 자료와 같은 지수·모델·기준을 사용하는 다른 기간의 검토 파일을 선택하세요. 기간별 결과를 합산하지 않습니다.');
+ const label=line(box,'label','추가 기간 JSON 선택 ');
+ const files=line(label,'input','');files.type='file';files.multiple=true;files.accept='.json,application/json';
+ files.style.maxWidth='100%';
+ const reset=line(box,'button','추가 기간 지우기');reset.type='button';
+ const status=line(box,'p','');status.setAttribute('role','status');
+ const out=line(box,'div','');out.id='wrPeriodsResult';
+ let revision=0;
+ reset.onclick=()=>{revision++;files.value='';status.textContent='';out.replaceChildren();};
+ files.onchange=async()=>{
+  const selected=[...files.files],seq=++revision;
+  const active=()=>seq===revision&&epoch===token&&$('wrConsent').checked&&box.isConnected;
+  out.replaceChildren();status.textContent='';
+  if(!selected.length)return;
+  try{
+   if(selected.length>7||selected.some(f=>f.size>8000000))throw Error('기간별 8MB 이하, 추가 7개까지 선택하세요.');
+   const packets=[base];
+   for(const f of selected){
+    const text=await f.text();if(!active())return;
+    try{packets.push(JSON.parse(text));}catch{throw Error('추가 파일의 JSON 형식을 확인하세요.');}
+   }
+   const result=reviewWarningMultiHorizon(packets,{consent:true,asOf});
+   status.textContent='공통 기준일 '+result.commonCount+'/'+result.plannedAnchorCount+'건 · 모든 기간과 모델의 발행시각 일치 '+result.atIssueCount+'건 · 실제 평가 0건';
+   for(const [key,name] of [['missing-plan','일부 기간 계획 없음'],['not-paired','일부 기간 평가 보류'],['scope-mismatch','시각·관측 자료 불일치']]){
+    const n=result.audit.filter(a=>a.status===key).length;
+    if(n)line(out,'p',name+' '+n+'건');
+   }
+   if(!result.commonCount)return;
+   line(out,'p','기준일 종가에서 최저 종가까지의 하락과 관측 중 고점에서 이후 저점까지의 낙폭을 구분합니다. 각 기준은 중복될 수 있습니다. 경보 평가는 원래 설정한 '+result.dropPct+'% 하락에만 적용합니다.');
+   for(const period of result.periods){
+    const block=line(out,'section','');block.dataset.horizon=period.horizon;
+    line(block,'h4',period.horizon+'관측일 · 개별 '+period.originalPairedCount+'건 중 공통 '+period.commonCount+'건');
+    for(const t of period.thresholds)line(block,'p',t.threshold+'% 이상 · 기준일 대비 '+t.fromAnchor+'/'+t.n+'건 · 고점 대비 '+t.fromPeak+'/'+t.n+'건');
+    for(const [i,m] of period.metrics.entries()){
+     const d=line(block,'details','');
+     line(d,'summary',researchModelLabel(m.modelId)+' · '+m.version+' · 포착 '+m.tp+'건 · 오경보 '+m.fp+'건');
+     showRates(d,m);
+     if(result.atIssueCount&&result.atIssueCount<result.commonCount){
+      line(d,'h5','전 기간 발행시각 일치 '+result.atIssueCount+'건');
+      showRates(d,period.atIssueMetrics[i]);
+     }
+    }
+   }
+   const history=line(out,'details','');line(history,'summary','공통 기준일별 관측 결과');
+   for(const row of result.rows.slice(0,100)){
+    line(history,'h5',row.anchor);
+    for(const x of row.periods)line(history,'p',x.horizon+'관측일 · '+x.end+'까지 · 기준일 대비 '+num(x.anchorLossPct)+'% · 고점 대비 '+num(x.peakToTroughPct)+'%');
+   }
+   if(result.rows.length>100)line(history,'p','앞 100건만 표시합니다. 집계에는 전체를 사용합니다.');
+  }catch(e){
+   if(active()){out.replaceChildren();status.textContent='기간 비교 보류 · '+e.message;}
+  }
+ };
+}
