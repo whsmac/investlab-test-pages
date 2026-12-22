@@ -340,7 +340,7 @@ export function compareExternalAnalystForecasts(institutions,raw,observations,{c
   const ia=choose(aa),ib=choose(bb),f=ia[0],g=ib[0];
   row.publicationDay=day;
   if(ia.filter(x=>instant(x.publishedAt)===instant(f.publishedAt)).length!==1||ib.filter(x=>instant(x.publishedAt)===instant(g.publishedAt)).length!==1){row.status='ambiguous-publication';continue;}
-  Object.assign(row,{institutionId:f.id,analystId:g.id,institutionPublishedAt:f.publishedAt,analystPublishedAt:g.publishedAt,institutionValue:f.value,analystValue:g.value,institutionSource:f.sourceUrl,analystSource:g.sourceUrl,platform:g.platform});
+  Object.assign(row,{institutionId:f.id,analystId:g.id,institutionPublishedAt:f.publishedAt,analystPublishedAt:g.publishedAt,institutionValue:f.value,analystValue:g.value,institutionSource:f.sourceUrl,institutionTitle:f.sourceTitle,analystSource:g.sourceUrl,platform:g.platform});
   if(date>=cutoffDay){row.status='target-not-completed';continue;}
   if(!actual.has(date)){row.status='target-close-missing';continue;}
   const close=actual.get(date),x=100*(f.value-close)/close,y=100*(g.value-close)/close;
@@ -353,7 +353,29 @@ export function compareExternalAnalystForecasts(institutions,raw,observations,{c
   }
  }
  const paired=rows.filter(x=>x.status==='paired-local'),direction=paired.filter(x=>x.institutionHit!==null),mean=xs=>xs.length?xs.reduce((a,v)=>a+v/xs.length,0):null;
- return {selection:p,candidates:rows.length,n:paired.length,directionN:direction.length,institutionMaePct:mean(paired.map(x=>Math.abs(x.institutionErrorPct))),analystMaePct:mean(paired.map(x=>Math.abs(x.analystErrorPct))),institutionDirectionRate:mean(direction.map(x=>Number(x.institutionHit))),analystDirectionRate:mean(direction.map(x=>Number(x.analystHit))),excluded,rows,independentlyVerified:false,actualEvaluatedPairs:0,publicationTimeEquivalenceVerified:false,rankingAllowed:false,modelEligible:false};
+ const errorWins={institution:0,analyst:0,tie:0};
+ const directionHits={institutionOnly:0,analystOnly:0,both:0,neither:0};
+ for(const row of paired){
+  const delta=Math.abs(row.institutionErrorPct)-Math.abs(row.analystErrorPct);
+  row.absoluteErrorGap=delta;
+  errorWins[Math.abs(delta)<1e-10?'tie':delta<0?'institution':'analyst']++;
+ }
+ for(const row of direction)directionHits[row.institutionHit?(row.analystHit?'both':'institutionOnly'):(row.analystHit?'analystOnly':'neither')]++;
+ const byTarget=new Map(rows.map(r=>[r.target,r]));
+ const reviewRecords=b.filter(c=>lower===null||instant(c.publishedAt)>=lower).map(c=>{
+  const row=byTarget.get(c.target);
+  const selected=row.analystId===c.id;
+  const pairedClaim=selected&&row.status==='paired-local';
+  return {
+   claim:{id:c.id,platform:c.platform,publishedAt:c.publishedAt,target:c.target,value:c.value,unit:c.unit},
+   evidence:{title:c.sourceTitle,url:c.sourceUrl},
+   verification:{status:utcDay(c.publishedAt)>=c.target?'not-before-target':selected||row.analystId===null?row.status:'not-selected',selected,sourceVerified:false,availabilityVerified:false},
+   institution:selected?{id:row.institutionId,title:row.institutionTitle,url:row.institutionSource,publishedAt:row.institutionPublishedAt,value:row.institutionValue}:null,
+   outcome:pairedClaim?{close:row.observedClose,baseDate:row.baseDate,baseClose:row.baseClose??null,analystErrorPct:row.analystErrorPct,institutionErrorPct:row.institutionErrorPct,analystHit:row.analystHit,institutionHit:row.institutionHit,absoluteErrorGap:row.absoluteErrorGap}:null
+  };
+ });
+ const localReview={format:'INVESTLAB_EXTERNAL_PAIR_REVIEW_V1',visibility:'private-local-only',ticker,asOf,since,target,selection:p,records:reviewRecords,independentlyVerified:false,modelEligible:false,rankingAllowed:false};
+ return {localReview,errorWins,directionHits,selection:p,candidates:rows.length,n:paired.length,directionN:direction.length,institutionMaePct:mean(paired.map(x=>Math.abs(x.institutionErrorPct))),analystMaePct:mean(paired.map(x=>Math.abs(x.analystErrorPct))),institutionDirectionRate:mean(direction.map(x=>Number(x.institutionHit))),analystDirectionRate:mean(direction.map(x=>Number(x.analystHit))),excluded,rows,independentlyVerified:false,actualEvaluatedPairs:0,publicationTimeEquivalenceVerified:false,rankingAllowed:false,modelEligible:false};
 }
 
 // Manual entries are append-only local statements, not corrections of a

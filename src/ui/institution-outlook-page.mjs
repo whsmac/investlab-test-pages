@@ -340,6 +340,19 @@ function renderExternalComparison(opts,since){
  line(root,'h4',p.institution+' ('+p.institutionGroupId+') / 외부 분석가 '+p.analyst+' ('+p.analystId+') · '+p.scenario);
  const summary=line(root,'p','오차 비교 '+x.n+'/'+x.candidates+' 목표일 · 방향 비교 '+x.directionN+'/'+x.n+'건 · 독립 검증 0건');summary.dataset.externalPairSummary='true';
  line(root,'p','평균 절대오차 기관 '+pct(x.institutionMaePct)+' / 분석가 '+pct(x.analystMaePct)+' · 방향 적중률 기관 '+rate(x.institutionDirectionRate)+' / 분석가 '+rate(x.analystDirectionRate));
+ const wins=x.errorWins,hits=x.directionHits;
+ line(root,'p','절대오차가 작은 목표일 · 기관 '+wins.institution+'건 / 분석가 '+wins.analyst+'건 / 동률 '+wins.tie+'건');
+ line(root,'p','방향 적중 · 기관만 '+hits.institutionOnly+'건 / 분석가만 '+hits.analystOnly+'건 / 양쪽 '+hits.both+'건 / 모두 미적중 '+hits.neither+'건');
+ line(root,'p','같은 UTC 날짜에도 발표 시각이 달라 정보 조건이 다를 수 있습니다. 순위 판정에는 사용하지 않습니다.');
+ const save=line(root,'button','현재 범위의 주장·근거·검증상태·결과 저장');
+ save.type='button';save.id='externalPairSave';save.disabled=!x.localReview.records.length;
+ save.onclick=()=>{
+  if(!save.isConnected||!activeReview()||!externalRaw||!$('externalAnalystConsent').checked)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(x.localReview)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='investlab-external-pair-review.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ line(root,'p','정확한 목표일과 지수 포인트가 있는 외부 주장 '+x.localReview.records.length+'건을 로컬 검토용 JSON으로 저장합니다. 재입력은 기존 원본 백업을 사용하세요.');
  line(root,'p','정확한 일자/지수 포인트 외 제외: 기관 '+x.excluded.institution+'건 / 분석가 '+x.excluded.analyst+'건 · '+(x.n<50?'표본 부족 또는 없음':'건수 참고선 충족 · 독립성 미검증'));
  const labels={'no-common-publication-day':'공통 발표일 없음','ambiguous-publication':'동시 발표 모호','target-not-completed':'목표일 미도래','target-close-missing':'목표일 종가 미확보','nonfinite-error':'수치 범위 초과','paired-local':'로컬 비교'};
  for(const r of x.rows.slice(0,100)){

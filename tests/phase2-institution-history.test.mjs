@@ -387,3 +387,25 @@ test('temporary wording change is visible even when cropped, post-target text ca
  assert.equal(compare(mid).status,'paired-local');
  assert.equal(compare({...mid,publishedAt:'2024-06-28T00:00:00Z'}).wording,'same');
 });
+test('external pair review keeps unselected claims separate and withholds direction without a base',()=>{
+ const external=ext([{...a,id:'e',value:110},{...b,id:'e2',value:105}]);
+ const x=compareExternalAnalystForecasts([a,b],external,opts.observations,{consent:true,asOf:opts.asOf,ticker:'SPX'});
+ assert.deepEqual(x.errorWins,{institution:0,analyst:0,tie:1});
+ assert.deepEqual(Object.values(x.directionHits),[0,0,0,0]);
+ const pick=id=>x.localReview.records.find(r=>r.claim.id===id);
+ assert.equal(pick('e').outcome.analystHit,null);
+ assert.equal(pick('e').evidence.title,a.sourceTitle);
+ assert.equal(pick('e2').verification.status,'not-selected');
+ assert.equal(pick('e2').outcome,null);
+});
+test('matched error gap reverses on exchange and target-day outcomes remain hidden',()=>{
+ const score=(left,right,asOf=opts.asOf)=>compareExternalAnalystForecasts([{...a,value:left}],ext([{...a,id:'e',value:right}]),[{date:'2023-12-29',close:115},...opts.observations],{consent:true,asOf,ticker:'SPX'});
+ const x=score(120,110),y=score(110,120);
+ assert.equal(x.directionHits.analystOnly,1);
+ assert.equal(y.directionHits.institutionOnly,1);
+ assert.equal(x.rows[0].absoluteErrorGap,-y.rows[0].absoluteErrorGap);
+ const early=score(120,110,'2024-06-28T23:59:59Z');
+ assert.equal(early.n,0);
+ assert.equal(early.localReview.records[0].outcome,null);
+ assert.equal(early.localReview.records[0].verification.status,'target-not-completed');
+});
