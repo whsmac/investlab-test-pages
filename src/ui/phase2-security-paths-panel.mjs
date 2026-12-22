@@ -17,17 +17,26 @@ function attachHistory(root){
   try{
    const b=connectValuations(result,currentAllocationForHistory(panel),$('spConsent').checked);
    add(panel,'h3','과거 입력 평가액 → 전략별 가상 평가액');
-   add(panel,'p',b.start+' 시작 '+fmt(b.opening)+'원 · 순외부입출금 '+fmt(b.net)+'원 · 입출금 제외 변화 '+fmt(b.past)+'원 → '+b.end+' 평가액 '+fmt(b.closing)+'원');
-   add(panel,'p',result.ticker+' · '+b.target+' 목표일 · '+(b.feePct===null?'비용 미반영':'가상 비용 '+fmt(b.feePct,4)+'% 반영')+' · 추가 입출금 없음');
+   const info=add(panel,'div'),tables=document.createElement('div');
+   tables.id='spRangeTables';
    add(panel,'p','미래 구간은 자산배분 화면의 동일한 자산군 경로를 사용합니다. 종목 파일에서는 과거 평가 이력만 연결합니다. 과거 원금 변동과 가상 손익을 합쳐 실제 수익률로 표시하지 않습니다.');
-   mountValuationChart(panel,b,strategies,labels);
-   for(const [key,label] of Object.entries(labels)){
-    const rows=b.rows.filter(r=>r.scenario===key);
-    const group=add(panel,'details');group.open=key==='base';
-    add(group,'summary',label+' 시나리오');
-    const t=table(group,['전략',...rows[0].path.map(x=>x.month+'개월 원'),'미래 손익 원','미래 수익률 %','장기보유 대비 원']);
-    for(const x of rows)row(t,[strategies[x.strategy],...x.path.map(y=>fmt(y.value)),fmt(x.future),fmt(x.returnPct,2),fmt(x.vsHold)]);
+   function updateRange(view){
+    const opened=new Set([...tables.querySelectorAll('details[open]')].map(x=>x.dataset.scenario));
+    const first=!tables.childElementCount;
+    info.replaceChildren();tables.replaceChildren();
+    if(!view)return;
+    add(info,'p',view.start+' 시작 '+fmt(view.opening)+'원 · 순외부입출금 '+fmt(view.net)+'원 · 입출금 제외 변화 '+fmt(view.past)+'원 → '+view.end+' 평가액 '+fmt(view.closing)+'원');
+    add(info,'p',result.ticker+' · '+view.target+' 조회 종료일 · '+(view.feePct===null?'비용 미반영':'가상 비용 '+fmt(view.feePct,4)+'% 반영')+' · 추가 입출금 없음');
+    for(const [key,label] of Object.entries(labels)){
+     const rows=view.rows.filter(r=>r.scenario===key);
+     const group=add(tables,'details');group.dataset.scenario=key;group.open=first?key==='base':opened.has(key);
+     add(group,'summary',label+' 시나리오 · '+view.target+'까지');
+     const t=table(group,['전략',...rows[0].path.map(x=>x.month+'개월 원'),'미래 손익 원','미래 수익률 %','장기보유 대비 원','과거 투자 변화와 미래 손익 합계 원']);
+     for(const x of rows)row(t,[strategies[x.strategy],...x.path.map(y=>fmt(y.value)),fmt(x.future),fmt(x.returnPct,2),fmt(x.vsHold),fmt(view.past+x.future)]);
+    }
    }
+   mountValuationChart(panel,b,strategies,labels,updateRange);
+   panel.append(tables);
   }catch(e){panel.textContent=e.message;}
  };
 }

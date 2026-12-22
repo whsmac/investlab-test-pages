@@ -75,7 +75,7 @@ export function compareValuationPaths(bridge,selected,reference,scenario,mode){
  const boundary=a.history.at(-1);
  const paths=[a,b].map((data,i)=>{
   const rows=data.paths.filter(x=>x.scenario===scenario);
-  if(rows.length!==1||rows[0].points.length!==4)throw Error('동일 시나리오 경로 확인');
+  if(rows.length!==1||rows[0].points.length!==(bridge[visibleStages]??3)+1)throw Error('동일 시나리오 경로 확인');
   return {strategy:i?reference:selected,scenario,points:[boundary,...rows[0].points.slice(1)]};
  });
  // Subtract unrounded evaluation amounts before any display-mode offsets.
@@ -175,4 +175,38 @@ function recoveryAtCheckpoints(bridge,row){
   atEnd:reached.at(-1),
   laterCount:first<0?0:row.path.length-first-1
  };
+}
+
+// Use the first observed valuation inside the calendar window. With no
+// interval in range, expose the nearest complete interval and label it.
+export function historyPreset(bridge,years){
+ if(![1,2].includes(years))throw Error('과거 1년 또는 2년을 선택하세요.');
+ const boundary=valuationDate(bridge.end,-12*years);
+ const dates=bridge.observations.slice(0,-1);
+ const first=dates.find(x=>x.date>=boundary);
+ if(!dates.length)throw Error('과거 평가점 부족');
+ return {boundary,start:(first??dates.at(-1)).date,available:!!first};
+}
+
+const visibleStages=Symbol('visibleStages');
+export function valuationRange(original,start,month){
+ const window=valuationWindow(original,start);
+ const schedule=original.rows[0]?.path;
+ if(schedule?.length!==3||!schedule.some(x=>x.month===month))throw Error('입력된 전망 시점을 선택하세요.');
+ const count=schedule.findIndex(x=>x.month===month)+1;
+ const rows=original.rows.map(row=>{
+  if(row.path.length!==3||row.path.some((p,i)=>p.month!==schedule[i].month||
+   p.date!==valuationDate(original.end,p.month)||p.month<1||(i&&p.month<=row.path[i-1].month))||
+   row.path.at(-1).date!==original.target)throw Error('전략별 전망 평가일이 다릅니다.');
+  const path=row.path.slice(0,count),final=path.at(-1).value;
+  // A chart prefix is not a newly simulated strategy.
+  return {strategy:row.strategy,scenario:row.scenario,initialCost:row.initialCost,path,final,future:final-window.simulationStart};
+ });
+ for(const row of rows){
+  const controls=rows.filter(x=>x.scenario===row.scenario&&x.strategy==='hold');
+  if(controls.length!==1||!(window.simulationStart>0))throw Error('장기보유 비교 기준 확인 필요');
+  row.vsHold=row.final-controls[0].final;
+  row.returnPct=100*row.future/window.simulationStart;
+ }
+ return {...window,rows,target:schedule[count-1].date,[visibleStages]:count};
 }
