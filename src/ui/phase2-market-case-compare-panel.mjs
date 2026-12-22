@@ -20,6 +20,7 @@ function render(r){
  for(const c of r.cases){const card=add(priority,'article');card.dataset.mcPriorityCase=c.id;add(card,'h4',c.id+' · '+c.date);add(card,'p',labels[c.outcome]+' ('+outcomeStatus[c.outcomeStatus]+') · 최저 종가 기준 변화 '+(c.minReturnPct===null?'미확인':fmt(c.minReturnPct)+'%'));add(card,'p','관측 '+c.observed+'/'+r.horizon+'개 · '+overlapLabel(c)+' · 방향 일치율 '+(c.pathComparison.descriptiveAgreementPct===null?'미확인':fmt(c.pathComparison.descriptiveAgreementPct)+'%'));const btn=add(card,'button','세부 연구 펼쳐보기');btn.type='button';detailButtons.set(c.id,btn);}
  const s=table(root,['지표','원수치 조건','하락군 일치/불일치/미확인','대조군 일치/불일치/미확인','선택 사건 분류','비교 기준일 D-1']);
  for(const x of r.summary)row(s,[x.label,labels[x.direction],...['event','control'].map(k=>['match','different','unknown'].map(v=>x[k][v]).join('/')),labels[x.pattern],labels[x.current]]);
+ renderSensitivity(root,r);
  const dc=r.directionCohort;const cr=add(root,'section');cr.id='mcDirectionCohort';add(cr,'h3','선행징후 탐지성과 · 선택 사례 연구');
  if(!dc)add(cr,'p','고정 방향 가설 및 검증 계획 미제공 · 판단 보류');
  else{add(cr,'p','개발 종료 '+dc.developmentThrough+' · 검증 '+dc.evaluationFrom+' ~ '+dc.evaluationTo+' · 비교 가능 '+dc.eligibleCount+'/'+dc.plannedCount+'건');add(cr,'p',Object.entries(dc.statusCounts).map(([k,v])=>cohortStatus[k]+' '+v+'건').join(' · '));add(cr,'p','D-1 활성 조건 기준 · 미확인 별도 · 선택 표본/자료/거래일 독립 검증 전 · 실제 성과 아님');add(cr,'p','오경보율 = 대조군 중 오경보 / 확인된 대조군 · 경보 중 오경보 비율 = 오경보 / 확인된 활성 경보 · 활성 0건은 미확인');const rate=v=>v===null?'미확인':fmt(100*v)+'%',bounds=v=>v?v.map(rate).join(' ~ '):'미확인';const mt=table(cr,['지표','적중/미탐','오경보/정상 대조','미확인 사건/대조','탐지율','미탐률','오경보율','확인된 활성 경보','경보 중 하락군 비율','경보 중 오경보 비율','자료 확보율','미확인 포함 탐지율 범위','미확인 포함 오경보율 범위']);for(const m of dc.metrics)row(mt,[m.label,m.tp+'/'+m.fn,m.fp+'/'+m.tn,m.unknownEvent+'/'+m.unknownControl,rate(m.recall),rate(m.missRate),rate(m.falsePositiveRate),m.knownAlertCount,rate(m.precision),rate(m.falseDiscoveryRate),rate(m.coverage),bounds(m.recallBounds),bounds(m.falsePositiveBounds)]);const at=table(cr,['사례','지표','검증 상태','D-1 조건','최초 활성 체크포인트','마지막 활성 구간 시작 체크포인트','최초 하락 기준 충족일','선행 달력일']);for(const a of dc.audit)for(const s of a.signals)row(at,[a.id,s.label,cohortStatus[a.status],({'present':'활성','absent':'비활성','unknown':'미확인'})[s.state],s.firstActiveAt??'미확인',s.activeRunStartAt??'미확인',a.firstBreachDate??'미확인',fmt(s.leadCalendarDays)]);}
@@ -72,3 +73,19 @@ function render(r){
  $('mcStatus').textContent='선택 사례 및 대조군 연구 · 실제 자료/거래일/표본 독립성 미검증 · 확률/경보 없음';
 }
 $('mcConsent').onchange=()=>{clear();$('mcFile').disabled=!data||!$('mcConsent').checked;};$('mcClear').onclick=()=>{clear();$('mcConsent').checked=false;$('mcFile').disabled=true;};$('mcFile').onchange=async()=>{const f=$('mcFile').files[0];clear();const n=epoch;try{if(!f||f.size>4000000||!data||!$('mcConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(await f.text());if(n!==epoch||!data||!$('mcConsent').checked)return;render(compareMarketCases(p,data,{consent:true,asOf:new Date().toISOString()}));}catch(e){if(n===epoch)$('mcStatus').textContent='비교 보류: '+e.message;}};setMarketCaseData(null);
+
+function renderSensitivity(root,r){
+ const box=add(root,'details');box.id='mcSensitivity';box.style.overflowWrap='anywhere';
+ add(box,'summary','중첩·결과 미확인 제외 전후 비교 · 제외 '+r.excluded.length+'건');
+ add(box,'p','제공된 관측 구간 기준입니다. 하락 사례가 두 건 미만이거나 방향을 모르는 하락 사례가 있으면 분류를 보류합니다. 독립성이나 예측력은 확인되지 않았습니다.');
+ for(const item of r.excluded)add(box,'p',item.id+' · '+cohortStatus[item.reason]);
+ const contrast={'also-control':'대조군에도 일치 사례 있음','no-control-match':'선택 대조군 일치 없음',unknown:'대조군 일치 여부 미확인'};
+ for(const x of r.summary){
+  const v=x.sensitivity;
+  add(box,'h4',x.label+' '+labels[x.direction]+' · '+labels[x.pattern]+' → '+labels[v.pattern]);
+  add(box,'p',contrast[v.contrast]);
+  for(const [name,group] of [['하락군',v.drops],['대조군',v.controls]]){
+   add(box,'p',name+' · '+['match','different','unknown'].map(k=>labels[k]+' '+group[k].length+'건'+(group[k].length?' ('+group[k].join(', ')+')':'')).join(' · '));
+  }
+ }
+}

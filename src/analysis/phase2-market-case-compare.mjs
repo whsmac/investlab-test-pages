@@ -116,13 +116,24 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
  const current={date:p.comparisonDate,anchorPresent:loc.has(p.comparisonDate),pricePaths:[20,60].map(n=>priorPricePath(loc.get(p.comparisonDate),n)),...evidence(p.comparisonDate)};
  for(const c of cases)c.currentRelations=c.rules.map((r,j)=>{const h=r.points.at(-1),n=current.rules[j].points.at(-1);return {indicatorId:r.indicatorId,relation:h.state==='unknown'||n.state==='unknown'||h.sourceId!==n.sourceId||h.unit!==n.unit?'unknown':h.direction===n.direction?'same':'different'};});
  for(const c of cases){c.pathComparison=compareEvidencePaths(c,current);c.pricePathComparison=comparePricePaths(c.pricePaths,current.pricePaths);}
+ const clean=cases.filter(x=>!x.overlap&&!x.overlapUnresolved&&x.outcome!=='unknown');
+ const excluded=cases.filter(x=>!clean.includes(x)).map(x=>({id:x.id,reason:x.overlap?'overlap-excluded':x.overlapUnresolved?'overlap-unresolved':'outcome-unknown'}));
+ const classify=(n,m,u)=>n<2||u?'insufficient':m===n?'common':m===1?'single-case':m>1?'some':'none';
  const summary=p.rules.map((rule,j)=>{
   const event=cases.filter(c=>c.outcome==='event'),control=cases.filter(c=>c.outcome==='control');
   const count=group=>Object.fromEntries(['match','different','unknown'].map(k=>[k,group.filter(c=>c.rules[j].state===k).length]));
   const e=count(event),c=count(control);
   // Do not call a singleton specific when any event case is unknown, or call a shared condition predictive.
-  const pattern=event.length<2||e.unknown?'insufficient':e.match===event.length?'common':e.match===1?'single-case':e.match>1?'some':'none';
-  return {...rule,label:registry.get(rule.indicatorId).label,event:e,control:c,pattern,current:current.rules[j].state};
+  const pattern=classify(event.length,e.match,e.unknown);
+  const members=kind=>{
+   const group=clean.filter(x=>x.outcome===kind);
+   return Object.fromEntries(['match','different','unknown'].map(state=>[state,group.filter(x=>x.rules[j].state===state).map(x=>x.id).sort()]));
+  };
+  const drops=members('event'),controls=members('control');
+  const filtered=classify(drops.match.length+drops.different.length+drops.unknown.length,drops.match.length,drops.unknown.length);
+  const contrast=controls.match.length?'also-control':controls.unknown.length||!controls.different.length?'unknown':'no-control-match';
+  const sensitivity={drops,controls,pattern:filtered,contrast};
+  return {...rule,label:registry.get(rule.indicatorId).label,event:e,control:c,pattern,sensitivity,current:current.rules[j].state};
  });
- return {ticker:p.ticker,comparisonDate:p.comparisonDate,horizon:p.horizon,thresholdPct:p.thresholdPct,cases,current,summary,directionCohort:summarizeDirectionCohort(p.directionCohort,cases),pathComparisonSummary:{status:'selected-case-descriptive',event:cases.filter(c=>c.outcome==='event'&&!c.overlap&&!c.overlapUnresolved&&c.pathComparison.complete).length,control:cases.filter(c=>c.outcome==='control'&&!c.overlap&&!c.overlapUnresolved&&c.pathComparison.complete).length,incomplete:cases.filter(c=>!c.pathComparison.complete).length,overlapExcluded:cases.filter(c=>c.overlap).length,overlapUnresolved:cases.filter(c=>c.overlapUnresolved&&!c.overlap).length,unknownOutcome:cases.filter(c=>c.outcome==='unknown').length,ranking:null,probability:null},sourceVerified:false,calendarVerified:false,independentSample:false,actualCurrentVerified:false,modelEligible:false,probability:null};
+ return {ticker:p.ticker,comparisonDate:p.comparisonDate,horizon:p.horizon,thresholdPct:p.thresholdPct,cases,current,summary,excluded,directionCohort:summarizeDirectionCohort(p.directionCohort,cases),pathComparisonSummary:{status:'selected-case-descriptive',event:cases.filter(c=>c.outcome==='event'&&!c.overlap&&!c.overlapUnresolved&&c.pathComparison.complete).length,control:cases.filter(c=>c.outcome==='control'&&!c.overlap&&!c.overlapUnresolved&&c.pathComparison.complete).length,incomplete:cases.filter(c=>!c.pathComparison.complete).length,overlapExcluded:cases.filter(c=>c.overlap).length,overlapUnresolved:cases.filter(c=>c.overlapUnresolved&&!c.overlap).length,unknownOutcome:cases.filter(c=>c.outcome==='unknown').length,ranking:null,probability:null},sourceVerified:false,calendarVerified:false,independentSample:false,actualCurrentVerified:false,modelEligible:false,probability:null};
 }
