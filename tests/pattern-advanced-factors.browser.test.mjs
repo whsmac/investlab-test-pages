@@ -24,13 +24,16 @@ test('822 advanced factor research on the actual screen changes search weights, 
  await choose(['price','volume']);await run();assert.match(await p.locator('#advancedFactorStatus').innerText(),/지수 거래량 미제공/);assert.deepEqual(await keys(),[]);
  await choose(['price','institution-flow']);await run();assert.match(await p.locator('#advancedFactorStatus').innerText(),/기관 투자동향/);assert.deepEqual(await keys(),[]);
  assert.equal(await p.locator('#topCases').textContent(),main);
+ await choose(['institution-cycle']);await run();assert.deepEqual(await keys(),[]);
+ assert.match(await p.locator('[data-advanced-cycle]').innerText(),/기관 성과평가·실제 매매는 미확인/);
  await choose(['wave']);await run();assert.deepEqual(await keys(),[]);
  assert.match(await p.locator('#advancedFactorResults').innerText(),/같은 구조 중 최근 순/);
- await choose(['price','wave']);await run();assert.deepEqual(await keys(),['price']);
+ await choose(['price','wave','institution-cycle']);await run();assert.deepEqual(await keys(),['price']);
  await p.locator('#windowSlider').evaluate(el=>{el.value='1800';el.dispatchEvent(new Event('input',{bubbles:true}));});
  assert.equal(await p.locator('[data-advanced-wave]').count(),0);
  await p.locator('#windowSlider').evaluate(el=>el.dispatchEvent(new Event('change',{bubbles:true})));
  assert.equal(await p.locator('[data-advanced-wave]').count(),1);
+ assert.equal(await p.locator('[data-advanced-cycle]').count(),1);
  assert.ok((await p.locator('#advancedFactorStatus').innerText()).includes(rows[1800].date));
  await p.locator('#windowEnd').fill(rows[1799].date);await run();
  assert.match(await p.locator('#advancedFactorStatus').innerText(),/날짜 편집 중/);

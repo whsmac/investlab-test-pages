@@ -301,13 +301,20 @@ $('advancedFactorRun').onclick=()=>{
  if(r.status==='MISSING_SELECTED_FEATURES')throw Error('선택 요소 관측자료 부족 또는 지수 거래량 미제공 · 대체 없음');
  if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(r.status))throw Error('선택 구간 연구자료 부족: '+r.status);
  advancedActive=true;$('advancedFactorStatus').textContent='별도 연구 '+r.queryStart+' ~ '+r.queryEnd+' · 실제 '+r.matchCount+'개 사례 / 후보 '+r.candidateCount+' · 독립 검증 전';
+ if(r.cycle){
+  const p=document.createElement('p');p.dataset.advancedCycle=r.cycle.key;
+  const labels={year:'연말',quarter:'분기말',month:'월말'};
+  const dates=r.cycle.dates.map((date,i)=>date+' '+labels[r.cycle.kinds[i]]);
+  p.textContent='달력 경계 · '+(dates.join(' → ')||'기간 안에 없음')+' · 다른 경계 순서·개수 '+r.otherCycle+'개 제외 · '+(r.filterOnly?'일치 사례 최근 순':'일치 사례 거리순')+' · 휴일 포함, 연말·분기말은 한 번만 분류합니다. 마지막 거래일·기관 성과평가·실제 매매는 미확인입니다.';
+  root.append(p);
+ }
  if(r.wave){
   const w=r.wave,p=document.createElement('p');p.dataset.advancedWave=w.key;
-  p.textContent='종가 '+w.thresholdPct+'% 전환 · '+(w.first==='HIGH'?'고점':'저점')+'부터 교대로 '+w.count+'개 · 마지막 확인 '+w.confirmedDate+' · 미확정 '+r.noPivot+'개 제외 · 다른 순서·개수 '+r.otherWave+'개 제외 · '+(r.waveOnly?'같은 구조 중 최근 순':'같은 구조 안에서 선택 요소의 거리순');
+  p.textContent='종가 '+w.thresholdPct+'% 전환 · '+(w.first==='HIGH'?'고점':'저점')+'부터 교대로 '+w.count+'개 · 마지막 확인 '+w.confirmedDate+' · 미확정 '+r.noPivot+'개 제외 · 다른 순서·개수 '+r.otherWave+'개 제외 · '+(r.filterOnly?'같은 구조 중 최근 순':'같은 구조 안에서 선택 요소의 거리순');
   root.append(p);
  }
  for(const [key,value] of Object.entries(r.weights)){if(!value)continue;const p=document.createElement('p');p.dataset.advancedWeight=key;p.textContent=({price:'주가',gap:'이평 이격',slope:'이평 기울기',order:'이평 배열',volume:'거래량'}[key])+': '+fmt(value*100)+'% (실험 가중치)';root.append(p);}
- for(const m of r.matches){const p=document.createElement('p');p.dataset.advancedCase=m.start+'|'+m.end;p.textContent=m.start+' ~ '+m.end+' · 결과 관측 종료 '+m.outcomeEnd+(r.waveOnly?'':' · 거리 '+fmt(m.distancePct,3))+' · 이후 '+fmt(m.forwardReturnPct)+'%';root.append(p);}
+ for(const m of r.matches){const p=document.createElement('p');p.dataset.advancedCase=m.start+'|'+m.end;p.textContent=m.start+' ~ '+m.end+' · 결과 관측 종료 '+m.outcomeEnd+(r.filterOnly?'':' · 거리 '+fmt(m.distancePct,3))+' · 이후 '+fmt(m.forwardReturnPct)+'%';root.append(p);}
  const p=document.createElement('p');p.textContent=r.statistics?'과거 사례 중앙 수익률 '+fmt(r.statistics.medianReturnPct)+'% · 실제 미래 확률 아님':'최소 3개 표본 부족 · 집계 보류';root.append(p);
  }catch(e){$('advancedFactorStatus').textContent='검색 보류: '+e.message;}};
 
