@@ -75,6 +75,11 @@ function renderCommon(result,defs){
    add(a,'h4',d.metric+' · '+g.scenario+' · '+d.basis+' · '+units[g.unit]);
    add(a,'p','계획 합집합 '+g.planned+'건 · 공통 최초 '+g.pairedFirst+'건 · 공통 최초·최신 '+g.pairedBoth+'건 · 고유 기간 '+g.uniquePeriods+'개 · 반복 기간 창 '+g.repeatedPeriodWindows+'개');
    for(const m of g.metrics)add(a,'p',m.name+' · 공통 최초 평균절대오차 '+fmt(m.firstMae)+' · 동일 최초·최신 표본 최초 오차 '+fmt(m.matchedFirstMae)+' · 최신 오차 '+fmt(m.matchedLatestMae)+' (원자료 단위)');
+   add(a,'p','기간별 동일 가중 · 최초 '+g.uniquePeriods+'개 기간 / 최초와 최신 모두 있는 '+g.matchedPeriods+'개 기간. 같은 대상 기간에 여러 전망이 있으면 먼저 절대오차를 평균합니다.');
+   for(const m of g.metrics){
+    const row=add(a,'p',m.name+' · 기간별 최초 평균절대오차 '+fmt(m.periodFirstMae)+' · 동일 표본 최초 '+fmt(m.periodMatchedFirstMae)+' → 최신 '+fmt(m.periodMatchedLatestMae)+' (원자료 단위)');
+    row.dataset.periodWeighted='true';
+   }
    const detail=add(a,'details','');add(detail,'summary','공통 비교창 및 제외 근거');
    for(const x of g.rows.slice(0,100)){add(detail,'p',x.period+' · '+x.cutoffAt+' · '+reasons[x.status]+' · '+(x.latestStatus==='paired-latest'?'최신 발표 비교 가능':'최신 비교 불가'));for(const [i,m] of x.participants.entries())add(detail,'p',m.name+' · '+(labels[x.sideStatuses[i]]??reasons[x.sideStatuses[i]])+' · 최초 오차 '+fmt(m.firstError)+' · 최신 오차 '+fmt(m.latestError));}
    if(g.rows.length>100)add(detail,'p','최초 100개 비교창 표시');
