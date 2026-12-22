@@ -152,3 +152,36 @@ test('missing path, pending recovery and invalid anchors stay distinct',()=>{
  assert.throws(()=>reviewRecoveryEvidence(r,prices(100,95).slice(1)));
  assert.throws(()=>reviewRecoveryEvidence(r,prices(100).concat(prices(101))));
 });
+
+const comparisonOptions={...opt,previousAsOf:opt.asOf,asOf:'2020-04-02T00:00:00Z'};
+const duplicateCounter=()=>({...p.evidence.find(x=>x.id==='counter'),id:'copy'});
+test('switching to an equivalent counter link preserves the argument and each uploaded ID',()=>{
+ const q=structuredClone(p);q.evidence.push(duplicateCounter());
+ q.stages.structure.evidenceIds=['prior','copy','hindsight'];
+ const result=compareEventProcessRevisions(p,q,comparisonOptions),c=result.reviewCandidate;
+ assert.equal(c.status,'record-quality-review');assert.deepEqual(c.removedCounterRefs,[]);
+ assert.deepEqual(c.addedCounterRefs,[]);assert.deepEqual(c.stageChanges[0].removedReferenceIds,['counter']);
+ assert.equal(result.currentReview.contradicts,1);
+ const restored=readEventProcessHistory(exportEventProcessHistory([{packet:p,asOf:opt.asOf},{packet:q,asOf:comparisonOptions.asOf}],comparisonOptions),comparisonOptions);
+ assert.deepEqual(restored.history[1].diff.reviewCandidate,c);
+ assert.deepEqual(restored.history[1].packet,q);
+});
+test('counts use exact declarations across and within stages without deleting links',()=>{
+ const q=structuredClone(p);q.evidence.push(duplicateCounter(),{...q.evidence[0],id:'support-copy'});
+ q.stages.structure.evidenceIds.push('copy','support-copy');q.stages.early.evidenceIds.push('copy');
+ const r=reviewEventProcess(q,opt);
+ assert.deepEqual(r.priorReview,reviewEventProcess(p,opt).priorReview);
+ assert.equal(r.priorTiming.stages[0].contraryCount,1);assert.equal(r.priorTiming.stages[0].supportCount,1);
+ assert.equal(r.stages[0].evidence.length,5);
+ const c=compareEventProcessRevisions(p,q,comparisonOptions).reviewCandidate;
+ assert.deepEqual(c.addedCounterRefs,[{stageId:'early',evidenceId:'copy'}]);
+ assert.deepEqual(c.newlyLinkedContrary,['copy']);
+});
+test('a new contrary version is a real change and two stage links count once',()=>{
+ const q=structuredClone(p);q.evidence.push({...duplicateCounter(),sourceVersion:'v2'});
+ q.stages.structure.evidenceIds=['copy'];q.stages.early.evidenceIds.push('copy');
+ const c=compareEventProcessRevisions(p,q,comparisonOptions).reviewCandidate;
+ assert.deepEqual(c.removedCounterRefs,[{stageId:'structure',evidenceId:'counter'}]);
+ assert.equal(c.addedCounterRefs.length,2);assert.deepEqual(c.newlyLinkedContrary,['copy']);
+ assert.equal(c.status,'research-review-candidate');
+});
