@@ -44,3 +44,19 @@ export function reviewExternalScenarioCatalog(p,{consent=false,asOf}={}){
  const documents=[...docs.values()].map(d=>({...clone(d),automaticGate:automaticGate(sources.get(d.sourceId)),identityVerified:false,rightsVerified:false,actualCollectionEnabled:false}));
  return {format:'INVESTLAB_EXTERNAL_SCENARIO_CATALOG_REVIEW_V1',classification:p.classification,asOf,documents,baselines,risks,sourceVerified:false,firstAvailableVerified:false,rightsVerified:false,modelEligible:false,alertEligible:false,actualCollectionEnabled:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
+
+// One catalog per registered document. Reposts are leads, not independent sources.
+export function catalogOverlap(review,documentId){
+ const doc=review.documents.find(x=>x.id===documentId);
+ req(doc,'unknown catalog document');
+ const rows=review.risks.filter(x=>x.documentId===documentId);
+ const indicators=new Map();
+ for(const row of rows)for(const id of row.indicators){
+  if(!indicators.has(id))indicators.set(id,[]);
+  indicators.get(id).push(row.label);
+ }
+ const baseline=review.baselines.filter(x=>x.documentId===documentId);
+ return {documentId,mappings:rows.reduce((n,x)=>n+x.indicators.length,0),
+  uniqueIndicators:indicators.size,shared:[...indicators].filter(([,labels])=>labels.length>1).map(([id,labels])=>({id,labels})),
+  withheld:baseline.filter(b=>b.value===null).length,baselineCount:baseline.length};
+}

@@ -7,3 +7,12 @@ function declared(){const p=seed();p.classification='synthetic';Object.assign(p.
 test('explicit local declaration remains neither source-verified nor actual forecast',()=>{const p=declared(),r=review(p,opts);assert.equal(r.baselines[0].value,12);assert.equal(r.baselines[0].status,'local-declaration-only');assert.equal(r.baselines[0].sourceVerified,false);assert.equal(r.documents[0].automaticGate.allowed,false);for(const mutate of [q=>q.documents[0].publicationInstant=null,q=>q.baselines[0].definitionId=null,q=>q.sources[0].rights='unverified',q=>q.sources[0].paid=true,q=>q.documents[0].identity='excerpt-candidate']){const q=declared();mutate(q);assert.equal(review(q,opts).baselines[0].value,null)}});
 test('duplicates, mismatched source, invalid risk or unit and unknown fields rejected',()=>{for(const mutate of [p=>p.baselines.push(p.baselines[0]),p=>p.risks.push(p.risks[0]),p=>p.risks[0].id='unknown',p=>p.documents[0].originalUrl='https://other.example/',p=>p.baselines[0].unit='points',p=>p.documents[0].articleBody='fixture']){const p=seed();mutate(p);assert.throws(()=>review(p,opts))}});
 test('consent and date-level knowledge cutoff enforced',()=>{assert.throws(()=>review(seed(),{...opts,consent:false}));assert.throws(()=>review(seed(),{...opts,asOf:'2026-12-13T00:00:00Z'}))});
+
+import {catalogOverlap} from '../src/analysis/phase2-external-scenario-catalog.mjs';
+test('registered 2027 outlook keeps reposts separate from mappings and independent evidence',()=>{
+ const r=review(seed(),opts),x=catalogOverlap(r,'SRC-23-004');
+ assert.deepEqual([x.mappings,x.uniqueIndicators,x.shared.length,x.withheld],[30,21,8,4]);
+ assert.equal(x.shared.find(g=>g.id==='I40').labels.length,3);
+ assert.equal(r.documents[0].candidateLinks.length,3);
+ assert.throws(()=>catalogOverlap(r,'other'));
+});

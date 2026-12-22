@@ -25,3 +25,18 @@ test('reused indicator with missing or late observation remains unknown in all d
  const p=fixture();p.study.paths=[{...path('oil'),conditions:[{indicatorId:'I20',direction:'increasing',role:'leading'},{indicatorId:'I20',direction:'decreasing',role:'counter'}]}];
  const r=review(p,opts),x=r.rows.find(x=>x.id==='oil');assert.equal(x.uniqueEvidenceCount,0);assert.deepEqual(x.conditions.map(v=>v.state),['unknown','unknown']);assert.equal(x.state,'incomplete-local-evidence');assert.deepEqual(x.untestedIndicators,['I37']);
 });
+
+test('registered reference reuses all mappings with no copied catalog or source promotion',()=>{
+ const {catalog,registeredAt,...input}=fixture(),r=review(input,opts);
+ assert.equal(r.reusedRegistration,true);assert.deepEqual(r.rows,review(fixture(),opts).rows);
+ assert.equal(r.uniqueEvidenceCount,1);assert.equal(r.sharedEvidence.length,1);
+ assert.deepEqual(r.sharedEvidence[0].uses.map(x=>[x.path,x.role,x.state]),[['ai-capex','leading','match'],['fed','counter','different']]);
+ assert.equal(r.registrationVerified,false);assert.equal(r.actualRiskScore,null);
+ assert.equal(r.requests,0);assert.equal(r.databaseWrites,0);
+});
+test('registration cannot be backdated or substituted; unknown evidence stays out of shared counts',()=>{
+ const {catalog,registeredAt,...input}=fixture();
+ for(const x of [{registeredAt},{documentId:'another'},{catalog:null},{study:{...input.study,cutoff:'2026-12-14T12:00:00Z'}}])assert.throws(()=>review({...input,...x},opts));
+ input.study.risk.records=[];
+ assert.deepEqual(review(input,opts).sharedEvidence,[]);
+});
