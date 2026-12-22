@@ -57,3 +57,26 @@ export function valuationChartData(bridge,strategy,mode){
  if(paths.length!==3||history.length<2)throw Error('전략 또는 과거 평가점 부족');
  return {history,paths,mode,actualPerformanceVerified:false};
 }
+
+// Keep a single historical series and compare two allocations under one path.
+export function compareValuationPaths(bridge,selected,reference,scenario,mode){
+ if(selected===reference||!['optimistic','base','pessimistic'].includes(scenario))throw Error('서로 다른 두 전략과 동일한 시장 가정을 선택하세요.');
+ const a=valuationChartData(bridge,selected,mode);
+ const b=valuationChartData(bridge,reference,mode);
+ const boundary=a.history.at(-1);
+ const paths=[a,b].map((data,i)=>{
+  const rows=data.paths.filter(x=>x.scenario===scenario);
+  if(rows.length!==1||rows[0].points.length!==4)throw Error('동일 시나리오 경로 확인');
+  return {strategy:i?reference:selected,scenario,points:[boundary,...rows[0].points.slice(1)]};
+ });
+ // Subtract unrounded evaluation amounts before any display-mode offsets.
+ const raw=[selected,reference].map(k=>bridge.rows.find(r=>r.scenario===scenario&&r.strategy===k).path);
+ const deltas=paths[0].points.map((x,i)=>{
+  const y=paths[1].points[i];
+  if(x.date!==y.date||!Number.isFinite(x.value)||!Number.isFinite(y.value)||
+    (i>0&&x.date<=paths[0].points[i-1].date))throw Error('같은 날짜의 평가액을 확인하세요.');
+  return {date:x.date,delta:i===0?0:raw[0][i-1].value-raw[1][i-1].value};
+ });
+ if(deltas.at(-1).date!==bridge.target)throw Error('목표일 확인');
+ return {history:a.history,paths,deltas,mode,actualPerformanceVerified:false};
+}

@@ -58,3 +58,35 @@ test('non-month-end drift prevented, invalid intermediate prices and months with
   assert.throws(()=>connectValuations(r,changed,true));
  }
 });
+
+import {compareValuationPaths} from '../src/analysis/phase2-valuation-bridge.mjs';
+test('1128 two strategies share historical cash flows, fees and dates without charging twice',()=>{
+ for(const feePct of [0,2]){
+  const net=compareAllocationFeePaths(input,config,{feePct,consent:true});
+  const b=connectValuations(r,net,true);
+  for(const scenario of ['optimistic','base','pessimistic']){
+   const pair=(mode,x='mixed',y='hold')=>compareValuationPaths(b,x,y,scenario,mode);
+   const value=pair('value'),change=pair('change'),reverse=pair('value','hold','mixed');
+   assert.equal(value.history.at(-1).value,1000);
+   assert.equal(change.history.at(-1).value,50);
+   assert.ok(change.paths.every(row=>row.points[0]===change.history.at(-1)));
+   assert.equal(change.deltas[0].delta,0);
+   for(const [i,x] of value.deltas.entries()){
+    assert.ok(Math.abs(x.delta-change.deltas[i].delta)<1e-8);
+    assert.ok(Math.abs(x.delta+reverse.deltas[i].delta)<1e-8);
+   }
+   const expected=b.rows.find(row=>row.strategy==='mixed'&&row.scenario===scenario);
+   assert.ok(Math.abs(expected.vsHold-change.deltas.at(-1).delta)<1e-8);
+  }
+ }
+});
+test('1128 block duplicate strategies, missing scenarios, inconsistent dates or amounts',()=>{
+ const b=connectValuations(r,a,true);
+ const pair=()=>compareValuationPaths(b,'mixed','hold','base','value');
+ assert.throws(()=>compareValuationPaths(b,'hold','hold','base','value'));
+ const x=b.rows.find(row=>row.strategy==='mixed'&&row.scenario==='base');
+ const point=x.path[0],date=point.date;
+ point.date='2024-02-02';assert.throws(pair);
+ point.date=date;point.value=NaN;assert.throws(pair);
+ x.scenario='optimistic';assert.throws(pair);
+});

@@ -1,4 +1,4 @@
-import {valuationChartData} from '../analysis/phase2-valuation-bridge.mjs';
+import {valuationChartData,compareValuationPaths} from '../analysis/phase2-valuation-bridge.mjs';
 const styles={optimistic:['#4bd5a5','9 4'],base:['#ffcc67','4 3'],pessimistic:['#ff899f','2 4']};
 const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
 const axis=n=>new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:1}).format(n);
@@ -20,12 +20,21 @@ export function mountValuationChart(parent,bridge,strategies,labels){
  };
  const strategy=choose('spChartStrategy','전략 ',strategies);
  const mode=choose('spChartMode','표시 기준 ',{value:'평가액',change:'순입출금 제외 누적 변화액'});
+ const scenario=choose('spChartMarket','시장 가정 ',{all:'세 가정 함께 보기',...labels});
+ const reference=choose('spChartReference','비교할 전략 ',strategies);
+ make(root,'p','시장 가정 하나를 고르면 같은 가정에서 두 전략을 비교합니다.');
  const body=make(root,'div');body.setAttribute('aria-live','polite');
  function draw(){
   body.replaceChildren();
-  const {history,paths}=valuationChartData(bridge,strategy.value,mode.value);
+  const paired=scenario.value!=='all';
+  reference.parentElement.hidden=!paired;
+  for(const opt of reference.options)opt.disabled=opt.value===strategy.value;
+  if(strategy.value===reference.value)reference.value=Object.keys(strategies).find(k=>k!==strategy.value);
+  const {history,paths,deltas}=paired?
+   compareValuationPaths(bridge,strategy.value,reference.value,scenario.value,mode.value):
+   valuationChartData(bridge,strategy.value,mode.value);
   const unit=mode.value==='value'?'평가액':'순입출금 제외 누적 변화액';
-  const title=strategies[strategy.value]+' · '+unit+'(원)';
+  const title=(paired?labels[scenario.value]+' · '+strategies[strategy.value]+' 대 '+strategies[reference.value]:strategies[strategy.value])+' · '+unit+'(원)';
   make(body,'p',title+' · 실선은 입력 이력, 세로선 이후 점선은 가상 경로입니다. 선 사이의 일별 가격은 확인되지 않았습니다.');
   const data=[...history,...paths.flatMap(p=>p.points)];
   const low=Math.min(...data.map(p=>p.value)),high=Math.max(...data.map(p=>p.value));
@@ -54,17 +63,28 @@ export function mountValuationChart(parent,bridge,strategies,labels){
   }
   line(history,'#8fcfff','none','과거');
   make(body,'p','입력 시작 '+fmt(history[0].value)+'원 → 기준일 '+fmt(history.at(-1).value)+'원');
-  for(const {scenario,points} of paths){
-   const [color,dash]=styles[scenario];
-   line(points,color,dash,labels[scenario]);
+  for(const [i,path] of paths.entries()){
+   const {points}=path;
+   const name=paired?strategies[path.strategy]:labels[path.scenario];
+   const [color,dash]=paired?[styles.optimistic,styles.base][i]:styles[path.scenario];
+   line(points,color,dash,name);
    const p=make(body,'p');
    const key=vector(p,'svg',{width:36,height:16,'aria-hidden':true});
    vector(key,'line',{x1:0,x2:35,y1:9,y2:9,stroke:color,'stroke-width':3,'stroke-dasharray':dash});
-   make(p,'strong',' '+labels[scenario]+' · ');
+   make(p,'strong',' '+name+' · ');
    p.append(points.slice(1).map(q=>q.date+' '+fmt(q.value)+'원').join(' → '));
+  }
+  if(paired){
+   const output=make(body,'div');output.id='spChartDeltas';
+   make(output,'strong',strategies[strategy.value]+' − '+strategies[reference.value]+' · 가상 평가 차액');
+   for(const x of deltas.slice(1)){
+    const delta=Math.abs(x.delta)<1e-7?0:x.delta;
+    make(output,'p',x.date+' · '+(delta>0?'+':'')+fmt(delta)+'원');
+   }
+   make(output,'p','두 전략의 과거 평가 이력과 순입출금이 같아 표시 기준을 바꿔도 차액은 같습니다.');
   }
   if(mode.value==='change')make(body,'p','첫 평가일을 0원으로 두고 평가액 변화에서 순외부입출금을 뺍니다. 기준일 이후에는 가상 손익만 더합니다. 실제 수익률은 산출하지 않습니다.');
  }
- strategy.onchange=mode.onchange=draw;
+ strategy.onchange=mode.onchange=scenario.onchange=reference.onchange=draw;
  draw();
 }
