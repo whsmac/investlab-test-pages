@@ -129,6 +129,8 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  const diff=page.locator('#spChartDeltas');
  await page.locator('#spChartParts summary').click();assert.equal(await page.locator('#spChartParts h5').count(),2);assert.match(await page.locator('#spChartParts').innerText(),/순입출금 200원.*과거 투자 변화 50원.*가상 비용 누계 0원/s);
  const text=await diff.innerText();
+ assert.equal(text.split("초기 배분 비용 차이 0원").length-1,1);
+ assert.equal(text.split("구간 추가 비용 차이 0원").length-1,3);
  assert.match(text,/직전 대비 차액 변화.*격차.*누적 비용 차이 0원/s);
  assert.match(text,/성장·방어 혼합 − 장기보유.*2024-04-01/s);
  await page.selectOption('#spChartMode','value');

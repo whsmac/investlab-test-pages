@@ -152,3 +152,32 @@ test('swapping the strategies reverses signed fee and value changes without chan
   assert.equal(p.step+y.intervals[i].step,0);
  });
 });
+
+test('initial allocation plus incremental differences reconciles to every cumulative cost gap',()=>{
+ const net=compareAllocationFeePaths(input,config,{feePct:1,consent:true});
+ const bridge=connectValuations(r,net,true);
+ const compare=(x,y)=>compareValuationPaths(bridge,x,y,'optimistic','value').intervals;
+ const forward=compare('periodic','hold'),reverse=compare('hold','periodic');
+ let gap=forward[0].initialCostDelta;
+ assert.ok(gap>0);assert.equal(gap,-reverse[0].initialCostDelta);
+ for(const [i,x] of forward.entries()){
+  if(i)assert.equal(x.initialCostDelta,null);
+  gap+=x.periodCostDelta;
+  assert.ok(Math.abs(gap-x.costDelta)<1e-8);
+  assert.equal(x.periodCostDelta+reverse[i].periodCostDelta,0);
+ }
+});
+test('no fee assumption and explicit zero remain distinct at every checkpoint',()=>{
+ for(const [allocation,expected] of [[a,null],[compareAllocationFeePaths(input,config,{feePct:0,consent:true}),0]]){
+  const x=compareValuationPaths(connectValuations(r,allocation,true),'mixed','hold','base','change');
+  assert.equal(x.intervals[0].initialCostDelta,expected);
+  assert.ok(x.intervals.every(t=>t.periodCostDelta===expected));
+ }
+});
+test('invalid or decreasing cumulative costs cannot appear as a fee advantage',()=>{
+ for(const change of [s=>s.initialFee=null,s=>s.rows[1].cumulativeFee=-1,s=>s.rows[0].fee+=1,s=>s.totalFee+=1]){
+  const net=compareAllocationFeePaths(input,config,{feePct:1,consent:true});
+  change(net.results[0].strategies[0]);
+  assert.throws(()=>connectValuations(r,net,true),/비용/);
+ }
+});
