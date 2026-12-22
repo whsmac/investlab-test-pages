@@ -63,12 +63,34 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
   const a=sample.map(r=>({r,x:r.models.find(x=>x.modelId===m.id)})),hits=a.filter(z=>z.x.correct),changes=a.filter(z=>z.r.actual!=='unchanged'),changeHits=changes.filter(z=>z.x.correct);
   const maintainCorrect=a.length-changes.length;
   const onlyModel=changeHits.length,onlyMaintain=maintainCorrect-(hits.length-onlyModel);
-  return {maintainCorrect,onlyModel,onlyMaintain,bothCorrect:maintainCorrect-onlyMaintain,
+  return {outcomes:revisionOutcomes(a),maintainCorrect,onlyModel,onlyMaintain,bothCorrect:maintainCorrect-onlyMaintain,
    bothWrong:changes.length-onlyModel,accuracyDeltaPP:a.length?100*(onlyModel-onlyMaintain)/a.length:null,
    modelId:m.id,version:m.version,n:a.length,correct:hits.length,accuracy:a.length?hits.length/a.length:null,changedCount:changes.length,changedCorrect:changeHits.length,changedAccuracy:changes.length?changeHits.length/changes.length:null,meanCorrectChangeLeadHours:mean(changeHits.map(z=>z.x.recordedLeadHours)),meanCorrectChangeIssueLeadHours:mean(changeHits.map(z=>z.r.issueLeadHours)),byDirection:directions.map(direction=>({direction,n:a.filter(z=>z.r.actual===direction).length,correct:a.filter(z=>z.r.actual===direction&&z.x.correct).length}))};
  });
  }
  const timely=paired.filter(row=>row.recordedAtIssue);
  const atIssue={n:timely.length,delayed:paired.length-timely.length,metrics:score(timely)};
- return {metrics:score(paired),atIssue,ticker:p.ticker,institution:p.institution,groupId:p.groupId,scenario:p.scenario,horizonDays:p.horizonDays,plannedCount:p.windows.length,pairedCount:paired.length,observedNoStatementCount:audit.filter(a=>a.status==='no-statement-observed').length,audit,independentlyVerified:false,planPreregistrationVerified:false,publicationCoverageVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
+ const leads=[24,72,168].filter(hours=>hours<=24*p.horizonDays).map(hours=>{
+  const eligible=paired.filter(row=>row.commonLeadHours>=hours);
+  return {hours,n:eligible.length,excluded:paired.length-eligible.length,metrics:score(eligible)};
+ });
+ return {leads,metrics:score(paired),atIssue,ticker:p.ticker,institution:p.institution,groupId:p.groupId,scenario:p.scenario,horizonDays:p.horizonDays,plannedCount:p.windows.length,pairedCount:paired.length,observedNoStatementCount:audit.filter(a=>a.status==='no-statement-observed').length,audit,independentlyVerified:false,planPreregistrationVerified:false,publicationCoverageVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
+}
+
+// Classify errors in the next *observed* statement, not the index return.
+// Use a common lead cutoff across all models so a late record cannot give
+// a different evaluation sample to each model.
+function revisionOutcomes(entries){
+ const counts={correctChange:0,opposite:0,missed:0,falseChange:0,correctHold:0};
+ const matrix=directions.map(actual=>({actual,...Object.fromEntries(directions.map(k=>[k,0]))}));
+ for(const {r,x} of entries){
+  matrix.find(row=>row.actual===r.actual)[x.direction]++;
+  if(r.actual==='unchanged')counts[x.correct?'correctHold':'falseChange']++;
+  else counts[x.correct?'correctChange':x.direction==='unchanged'?'missed':'opposite']++;
+ }
+ const expected=counts.correctChange+counts.opposite+counts.falseChange;
+ const changed=counts.correctChange+counts.opposite+counts.missed;
+ return {n:entries.length,counts,matrix,expected,changed,
+  precision:expected?counts.correctChange/expected:null,
+  recall:changed?counts.correctChange/changed:null};
 }

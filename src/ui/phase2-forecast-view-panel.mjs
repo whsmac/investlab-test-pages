@@ -324,6 +324,7 @@ $('irvFile').onchange=async()=>{
   for(const [i,m] of r.metrics.entries()){const a=line($('irvMetrics'),'article','');line(a,'h4',model(m.modelId)+' · '+m.version);line(a,'p','방향 일치 '+m.correct+'/'+m.n+'건 · '+fmt(m.accuracy===null?null:m.accuracy*100)+'% · 수정 방향 일치 '+m.changedCorrect+'/'+m.changedCount+'건 · 평균 적중 선행 (수정방향 기록시각 기준) '+fmt(m.meanCorrectChangeLeadHours)+'시간 · 발행 선언 기준 '+fmt(m.meanCorrectChangeIssueLeadHours)+'시간');
    againstMaintain(a,'전체 공통 기간',m);
    againstMaintain(a,'발행시각 일치 기간',r.atIssue.metrics[i]);
+   renderRevisionErrors(a,m,r.atIssue.metrics[i],r.leads.map(x=>({hours:x.hours,metric:x.metrics[i]})));
   }
   const names={up:'상향',down:'하향',unchanged:'유지'},states={'paired':'비교 포함','overlap':'기간 중복','reference-unconfirmed':'기준 발표 미확인','reference-not-unique-latest':'기준 최신 발표 불일치','pending':'기간 미종료','missing-prediction':'명시적 예측 누락','target-mismatch':'목표일 불일치','no-statement-observed':'후속 발표 미확보','next-statement-unconfirmed':'후속 발표 중복/단위 오류','recorded-after-statement':'발표 전 기록 미확인'};
   for(const a of r.audit.slice(0,100)){
@@ -708,4 +709,24 @@ function renderInstitutionTiming(root,r){
  }
  if(t.windows.length>100)line(audit,'p','처음 100건만 표시합니다. 기간을 좁혀 확인하세요.');
  line(block,'p','발표와 기록은 입력된 시각입니다. 실제 수신 시각이나 모델 사용 여부를 입증하지 않으며 순위를 매기지 않습니다.');
+}
+
+function renderRevisionErrors(parent,all,timely,leads){
+ const d=line(parent,'details','');d.dataset.revisionReview=all.modelId;
+ line(d,'summary','목표 수정 방향별 결과와 공통 선행시간');
+ line(d,'p','기관의 다음 발표에서 목표가 바뀌었는지를 비교합니다. 후속 발표가 없으면 제외합니다. 마지막 모델 기록부터 발표까지의 경과시간을 사용하며 시간별 표본은 서로 겹칩니다.');
+ const labels={up:'상향',down:'하향',unchanged:'유지'};
+ for(const x of all.outcomes.matrix)line(d,'p','실제 '+labels[x.actual]+' · 예상 상향 '+x.up+'건 · 하향 '+x.down+'건 · 유지 '+x.unchanged+'건');
+ function show(title,metric){
+  const row=line(d,'div','');
+  const {counts:c,n,precision,recall,expected,changed}=metric.outcomes;
+  line(row,'strong',title+' · '+n+'건');
+  if(!n)return row;
+  line(row,'p','수정 방향 적중 '+c.correctChange+' · 반대 방향 예상 '+c.opposite+' · 수정 미탐 '+c.missed+' · 유지인데 수정 예상 '+c.falseChange+' · 유지 적중 '+c.correctHold);
+  const rate=(v,k)=>v===null?'분모 없음':c.correctChange+'/'+k+'건 ('+fmt(100*v)+'%)';
+  line(row,'p','수정 예상 중 방향 적중 '+rate(precision,expected)+' · 실제 수정 중 방향 적중 '+rate(recall,changed));
+  return row;
+ }
+ show('전체',all);show('발행시각 일치',timely);
+ for(const {hours,metric} of leads)show('공통 '+hours+'시간 이상',metric).dataset.commonLead=hours;
 }

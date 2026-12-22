@@ -48,3 +48,36 @@ test('maintenance baseline requires a real supplied unchanged statement',()=>{
  const r=run(p);assert.equal(r.atIssue.n,0);assert.equal(r.metrics[0].maintainCorrect,0);
  assert.equal(r.observedNoStatementCount,1);assert.equal(r.atIssue.delayed,0);
 });
+
+test('all nine actual and forecast direction pairs occupy exactly one outcome',()=>{
+ for(const [value,actual] of [[101,'down'],[103,'unchanged'],[107,'up']]){
+  for(const direction of ['up','down','unchanged']){
+   const p=fixture();p[1].records[1].value=value;p[2].predictions[0].direction=direction;
+   const x=run(p).metrics[0].outcomes;
+   const key=actual==='unchanged'?(direction==='unchanged'?'correctHold':'falseChange'):
+    direction===actual?'correctChange':direction==='unchanged'?'missed':'opposite';
+   assert.equal(x.counts[key],1);assert.equal(Object.values(x.counts).reduce((a,b)=>a+b),1);
+   assert.equal(x.matrix.find(r=>r.actual===actual)[direction],1);
+   assert.equal(x.precision,direction==='unchanged'?null:Number(key==='correctChange'));
+   assert.equal(x.recall,actual==='unchanged'?null:Number(key==='correctChange'));
+  }
+ }
+});
+test('common lead includes exact 72 hours and drops every model when one is a second late',()=>{
+ const p=fixture(),other={...f,seriesId:'b',modelId:'B'};
+ p[0].forecasts.push(other);
+ p[2].plan.models.push({...p[2].plan.models[0],id:'B'});
+ p[2].predictions.push({...p[2].predictions[0],seriesId:'b',modelId:'B',direction:'down'});
+ assert.deepEqual(run(p).leads.map(x=>x.n),[1,1,0]);
+ p[2].predictions[1].recordedAt='2024-01-02T22:00:01Z';
+ const v=run(p);assert.deepEqual(v.leads.map(x=>x.n),[1,0,0]);
+ assert.deepEqual(v.leads[1].metrics.map(x=>x.n),[0,0]);
+ assert.equal(v.leads[0].metrics[1].outcomes.counts.opposite,1);
+ assert.equal(v.atIssue.n,0);
+});
+test('missing announcement contributes neither maintenance nor false change',()=>{
+ const p=fixture();p[1].records.pop();
+ const r=run(p);assert.equal(r.observedNoStatementCount,1);
+ assert.ok(r.leads.every(x=>x.n===0&&x.metrics[0].outcomes.precision===null));
+ assert.equal(r.metrics[0].outcomes.counts.falseChange,0);
+});
