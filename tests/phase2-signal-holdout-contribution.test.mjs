@@ -24,3 +24,25 @@ test('a delayed forecast or warning separates the entire pair from strict record
  assert.equal(a.changes.atIssue.n,2);assert.equal(b.changes.atIssue.n,0);
  assert.equal(b.changes.delayed.n,2);assert.equal(b.changes.simulation.n,0);
 });
+
+test('intermediate close arriving one millisecond after lock removes only lock-time comparison',()=>{
+ const p=packet(),o=p.warning.observations[2];o.availableAt=p.design.lockedAt;
+ assert.equal(run(p).atLock.n,2);
+ o.availableAt=day(14)+'T00:00:00.001Z';
+ const r=run(p);assert.equal(r.audit[0].lockStatus,'close-late');
+ assert.equal(r.atLock.n,1);assert.equal(r.atLock.declaredMinimumMet,false);
+ assert.equal(r.comparisons.find(x=>x.key==='recallChange').reversal,null);
+ assert.deepEqual(r.summaries.map(s=>s.n),[2,2]);
+});
+test('simulation created after lock and unfinished UTC date cannot count as prior evidence',()=>{
+ const p=packet();p.forecast.forecasts[0].recordedAt=day(16)+'T00:00:00Z';
+ p.design.lockedAt=day(13)+'T23:59:59Z';
+ const r=run(p);assert.deepEqual(r.audit.slice(0,2).map(x=>x.lockStatus),['record-late','not-mature']);
+ assert.equal(r.atLock.n,0);assert.ok(r.comparisons.every(c=>c.reversal===null));
+});
+test('lower false positive rate is an improvement and ties never count as reversals',()=>{
+ const p=packet();p.warning.issues[2].probability=.9;p.warning.issues[7].probability=.9;
+ const c=run(p).comparisons.find(x=>x.key==='falsePositiveRateChange');
+ assert.deepEqual([c.before,c.after,c.reversal],[1,-1,true]);
+ assert.equal(run().comparisons.find(x=>x.key===c.key).reversal,false);
+});

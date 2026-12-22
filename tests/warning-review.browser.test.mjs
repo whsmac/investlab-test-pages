@@ -118,9 +118,11 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(await split.textContent(),/공통 2.2건.*평균 절대오차 감소 5.50%p.*신규 포착 1/s);
  assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
  assert.equal(await p.locator('#wuRun').isDisabled(),true);
+ splitPacket.warning.observations[2].availableAt="2024-01-15T00:00:00.001Z";
  splitPacket.forecast.forecasts[4].inputHash='b'.repeat(64);
  await p.locator('#wrFile').setInputFiles(file(splitPacket));
  await p.waitForFunction(()=>document.querySelector('#wrAudit').textContent.includes('예측과 경보 연결 불일치'));
+ assert.match(await p.locator("#scLockComparison").textContent(),/개발 표본 1.2건.*종가 가용 지연.*포착률 증가 · 미확인/s);
  assert.match(await split.textContent(),/공통 1.2건.*포착률 변화 미확인/s);
  assert.match(await p.locator('[data-signal-split=development]').textContent(),/공통 2.2건/);
  await p.locator('#wrConsent').uncheck();assert.equal(await split.count(),0);assert.equal(await p.locator('#wrFile').isDisabled(),true);
