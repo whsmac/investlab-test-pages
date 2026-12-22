@@ -651,6 +651,13 @@ function renderReversals(area,review,ticker,dir){
   append(box,'p','같은 사례를 5·10·20관측일에 다시 봅니다. 첫 결과가 나오면 그 결과를 유지합니다. 관측 부족은 중간 공백과 기준일까지의 자료 부족으로 구분합니다.');
   const summary=append(box,'div','');summary.dataset.movePeriods=s.direction;
   for(const p of s.periods)append(summary,'p',p.n+'관측일 · '+Object.entries(stages).map(([k,v])=>v+' '+p.counts[k]+'건').join(' · '));
+  const timing=append(box,'section','');timing.dataset.turnTiming=s.direction;
+  append(timing,'h5','첫 반전 후 경과 · '+s.timing.n+'건');
+  append(timing,'p','반전일은 0일입니다. 결과별 중앙값은 해당 결과가 확인된 사례만 사용합니다. 최초 충족일 이후 20관측일을 넘겨 추적하지 않습니다.');
+  for(const g of s.timing.groups)append(timing,'p',labels[g.outcome]+' '+g.n+'건 · 중앙값 '+(g.median===null?'미확인':fmt(g.median)+'관측일'));
+  for(const {n,counts:t} of s.timing.follow){
+   append(timing,'p','반전 후 '+n+'관측일 이내 · 기준 복귀 '+t.restored+'건 · '+(down?'저점 이탈 ':'고점 돌파 ')+t.temporary+'건 · 둘 다 없음 '+t.neither+'건 · 추적 기한 종료 '+t.limit+'건 · 공백 '+t.gap+'건 · 자료 부족 '+t.short+'건');
+  }
   const wrap=append(box,'div','');wrap.style.overflowX='auto';
   const table=append(wrap,'table',''),head=append(append(table,'thead',''),'tr',''),body=append(table,'tbody','');
   table.dataset.moveSide=s.direction;

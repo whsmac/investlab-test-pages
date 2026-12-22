@@ -25,7 +25,7 @@ export function reviewMoveReversals(rows,move,{ticker,asOf}){
     const base=g[i-h.window];
     if(base?.date!==h.baseDate)throw Error('변동 기준일 연결 오류');
     through=i+horizon;
-    let extreme=g[i],turn=null;
+    let extreme=g[i],turn=null,ended=null;
     const last=Math.min(through,g.length-1);
     const c={date:h.date,window:h.window,baseDate:h.baseDate,returnPct:h.returnPct,
      turn:null,end:g[last].date,outcome:last<through?'short':'noTurn'};
@@ -33,14 +33,14 @@ export function reviewMoveReversals(rows,move,{ticker,asOf}){
      const r=g[j],change=100*(r.close/g[j-1].close-1);
      if(!turn&&sign*change+1e-9>=threshold){
       turn={date:r.date,change,extremeDate:extreme.date,extremeClose:extreme.close};
-      c.turn=turn;
+      c.turn=turn;c.turnOffset=j-i;
       if(last===through)c.outcome='pending';
      }
      if(sign*(r.close-base.close)>=0){
-      c.outcome=turn?'restored':'gradual';c.end=r.date;break;
+      c.outcome=turn?'restored':'gradual';c.end=r.date;ended=j;break;
      }
      if(sign*(r.close-extreme.close)<0){
-      if(turn){c.outcome='temporary';c.end=r.date;break;}
+      if(turn){c.outcome='temporary';c.end=r.date;ended=j;break;}
       extreme=r;
      }
     }
@@ -54,6 +54,10 @@ export function reviewMoveReversals(rows,move,{ticker,asOf}){
       c.turn&&c.turn.date<=end?'pending':'noTurn';
      return {n,end,outcome};
     });
+    if(c.turn){
+     c.followed=(ended??last)-i-c.turnOffset;
+     c.lag=resolved?ended-i-c.turnOffset:null;
+    }
     cases.push(c);
    }
   }
@@ -65,7 +69,30 @@ export function reviewMoveReversals(rows,move,{ticker,asOf}){
    for(const c of cases)totals[c.checkpoints[index].outcome]++;
    return {n,counts:totals};
   });
-  return {direction,hits,dates:byDate.size,overlap,cases,counts,periods};
+  return {direction,hits,dates:byDate.size,overlap,cases,counts,periods,timing:turnTiming(cases,horizon)};
  });
  return {threshold,horizon,sides,causality:null,modelEligible:false};
 }
+
+// Count elapsed observations from the first qualifying turn, respecting
+// the original reservation. Same-day recoveries have a lag of zero.
+function turnTiming(cases,horizon){
+ const turned=cases.filter(c=>c.turn);
+ const groups=['restored','temporary'].map(outcome=>{
+  const lags=turned.filter(c=>c.outcome===outcome).map(c=>c.lag).sort((a,b)=>a-b);
+  const n=lags.length;
+  return {outcome,n,median:n?(lags[Math.floor((n-1)/2)]+lags[Math.floor(n/2)])/2:null};
+ });
+ const follow=[3,5,10].map(n=>{
+  const counts={restored:0,temporary:0,neither:0,limit:0,gap:0,short:0};
+  for(const c of turned){
+   if(c.lag!==null&&c.lag<=n)counts[c.outcome]++;
+   else if(c.followed>=n)counts.neither++;
+   else if(c.turnOffset+c.followed===horizon)counts.limit++;
+   else counts[c.checkpoints.at(-1).outcome]++;
+  }
+  return {n,counts};
+ });
+ return {n:turned.length,groups,follow};
+}
+
