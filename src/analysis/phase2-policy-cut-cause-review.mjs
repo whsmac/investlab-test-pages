@@ -55,6 +55,8 @@ export function reviewPolicyCutCauses(p,{consent=false,asOf}={}){
   row.completeEvidence=row.evidence.every(x=>x.status==='included');
   row.productivityStabilityPattern=row.completeEvidence?changes['labor-productivity']>0&&changes['core-inflation-yoy']<=0&&changes['unemployment-rate']<=0&&changes['high-yield-oas']<=0:null;
   row.employmentCreditStressPattern=row.completeEvidence?changes['unemployment-rate']>0&&changes['high-yield-oas']>0:null;
+  row.evidencePattern=!row.completeEvidence?'incomplete':row.productivityStabilityPattern?'productivity-stability':
+   row.employmentCreditStressPattern?'employment-credit-stress':'neither';
   const first=sessions.findIndex(s=>s.t>=e.t),i=first-1,j=i+d.horizonSessions;
   if(i<0){row.status='missing-pre-event-close';return row}
   row.startDate=sessions[i].date;row.endDate=sessions[j]?.date??null;
@@ -71,8 +73,19 @@ export function reviewPolicyCutCauses(p,{consent=false,asOf}={}){
  });
  // Mark both members of any overlap; never silently pick the better outcome.
  for(let i=0;i<audit.length;i++)for(let j=i+1;j<audit.length;j++){const a=audit[i],b=audit[j];if(a.startDate&&b.startDate&&a.endDate&&b.endDate&&a.startDate<=b.endDate&&b.startDate<=a.endDate){a.overlap=b.overlap=true}}
+ // Keep declared causes unchanged. These are descriptive pre-event conditions,
+ // never a reclassification based on later index performance.
  const common=audit.filter(r=>r.status==='common-included'&&!r.overlap);
  const cohorts=['productivity-soft-landing','other-soft-landing','soft-landing-unspecified','cut-recession','emergency-cut-crisis'];
  const summarize=rows=>cohorts.map(cohort=>{const a=rows.filter(r=>r.cohort===cohort);return {cohort,count:a.length,completeEvidenceCount:a.filter(r=>r.completeEvidence).length,productivityStabilityCount:a.filter(r=>r.productivityStabilityPattern===true).length,employmentCreditStressCount:a.filter(r=>r.employmentCreditStressPattern===true).length,indices:tickers.map(ticker=>{const xs=a.map(r=>r.indices.find(x=>x.ticker===ticker)),rec=xs.filter(x=>x.recoveryStatus==='recovered');return {ticker,count:xs.length,meanReturnPct:mean(xs.map(x=>x.returnPct)),meanMaxDrawdownPct:mean(xs.map(x=>x.maxDrawdownPct)),noBelowAnchorCount:xs.filter(x=>x.recoveryStatus==='no-below-anchor-close').length,recoveredCount:rec.length,notRecoveredCount:xs.filter(x=>x.recoveryStatus==='not-recovered-in-window').length,meanRecoverySessionsFromTrough:mean(rec.map(x=>x.recoverySessionsFromTrough))}})}});
- return {format:'INVESTLAB_POLICY_CUT_CAUSE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,taxonomy:{...POLICY_CAUSES},horizonSessions:d.horizonSessions,plannedCount:audit.length,commonCount:common.length,overlapExcludedCount:audit.filter(x=>x.status==='common-included'&&x.overlap).length,coverage:Object.fromEntries([...new Set(audit.map(r=>r.status))].map(s=>[s,audit.filter(r=>r.status===s).length])),cohorts:summarize(common),completeEvidenceCohorts:summarize(common.filter(r=>r.completeEvidence)),audit,holdNotConfirmedCycleEnd:true,forecastRetreatNotDecision:true,classificationIsDeclaredNotInferred:true,patternNotCausalProof:true,recoveryMeasuredFromFullWindowTrough:true,sourceIdentityVerified:false,firstAvailableVerified:false,calendarVerified:false,empiricalValidityVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+ const byEvidence=[];
+ for(const pattern of ['productivity-stability','employment-credit-stress','neither','incomplete']){
+  const subset=common.filter(r=>r.evidencePattern===pattern);
+  for(const group of summarize(subset)){
+   if(!group.count)continue;
+   const ids=subset.filter(r=>r.cohort===group.cohort).map(r=>r.eventId);
+   byEvidence.push({...group,pattern,ids});
+  }
+ }
+ return {byEvidence,format:'INVESTLAB_POLICY_CUT_CAUSE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,taxonomy:{...POLICY_CAUSES},horizonSessions:d.horizonSessions,plannedCount:audit.length,commonCount:common.length,overlapExcludedCount:audit.filter(x=>x.status==='common-included'&&x.overlap).length,coverage:Object.fromEntries([...new Set(audit.map(r=>r.status))].map(s=>[s,audit.filter(r=>r.status===s).length])),cohorts:summarize(common),completeEvidenceCohorts:summarize(common.filter(r=>r.completeEvidence)),audit,holdNotConfirmedCycleEnd:true,forecastRetreatNotDecision:true,classificationIsDeclaredNotInferred:true,patternNotCausalProof:true,recoveryMeasuredFromFullWindowTrough:true,sourceIdentityVerified:false,firstAvailableVerified:false,calendarVerified:false,empiricalValidityVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
