@@ -152,3 +152,20 @@ test('915 planned cohort status counts reconcile without double counting or trea
  assert.equal(Object.values(x.statusCounts).reduce((a,b)=>a+b,0),x.plannedCount);
  assert.equal(x.metrics[0].eventCount+x.metrics[0].controlCount,x.eligibleCount);
 });
+
+test('selected common direction is visible in controls and missing directions block classification',()=>{
+ const x=compareMarketCases(packet,data,opt);
+ const a=x.summary[0].sensitivity,b=x.summary[1].sensitivity;
+ assert.deepEqual(a.drops.match,['drop1','drop2']);assert.equal(a.pattern,'common');
+ assert.equal(a.contrast,'also-control');assert.deepEqual(a.controls.match,['control']);
+ assert.equal(b.pattern,'insufficient');assert.equal(b.contrast,'unknown');
+ assert.deepEqual(x.excluded,[{id:'partial',reason:'outcome-unknown'}]);
+});
+test('overlapping drops are both removed before identifying a case-specific direction',()=>{
+ const q={...packet,anchors:[...packet.anchors,{id:'overlap',date:date(4)}]};
+ const x=compareMarketCases(q,data,opt);
+ assert.equal(x.summary[0].pattern,'common');
+ assert.equal(x.summary[0].sensitivity.pattern,'insufficient');
+ assert.deepEqual(x.summary[0].sensitivity.drops.match,['drop2']);
+ assert.deepEqual(x.excluded.filter(e=>e.reason==='overlap-excluded').map(e=>e.id).sort(),['drop1','overlap']);
+});
