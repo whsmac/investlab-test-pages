@@ -87,12 +87,12 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    await p.waitForFunction(()=>document.querySelector('#irvMetrics').textContent.includes('발행시각 일치 기간 · 예상 일치 1/1건'),null,{timeout:6000});
    assert.match(await review.locator('[data-common-lead="72"]').textContent(),/72시간 이상 · 1건/);
    assert.match(await review.locator('[data-lead-band="72"]').textContent(),/168시간 미만 · 1건/);
-   revised.records[1].scenarioCondition='changed premise';
+   revised.records[0].scenarioCondition='first premise';revised.records[1].scenarioCondition='changed premise';
    await p.locator('#fiFile').setInputFiles(file(revised));
    await p.waitForFunction(()=>!document.querySelector('#irvFile').disabled&&!document.querySelector('[data-revision-review]'),null,{timeout:6000});
    await p.locator('#irvFile').setInputFiles(file(revision));
-   await p.waitForFunction(()=>document.querySelector('#irvAudit').textContent.includes('시나리오 조건 변경으로 제외'),null,{timeout:6000});
-   assert.match(await p.locator('#irvAudit').textContent(),/changed premise/);
+   await p.waitForFunction(()=>document.querySelector('#irvAudit').textContent.includes('시나리오 조건 문구 · 다름'),null,{timeout:6000});
+   assert.match(await p.locator('#irvMetrics').textContent(),/조건 문구 일치 기간 · 비교 가능 기간 없음/);
    assert.match(await p.locator('#irvStatus').textContent(),/비교 0[/]1건/);
    await p.locator('#fiClear').click();
    assert.equal(await timing.count(),0);assert.deepEqual(errors,[]);

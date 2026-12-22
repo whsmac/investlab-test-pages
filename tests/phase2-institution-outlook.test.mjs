@@ -51,3 +51,10 @@ test('859 optional scenario condition retains exact source wording, omitted lega
  for(const invalid of ['', '   ', 42, ['condition'], {}, 'x'.repeat(2001),'\u0000'])assert.throws(()=>readInstitutionPacket(packet([{...v,scenarioCondition:invalid}]),{consent:true}),/시나리오 조건 오류/);
  assert.throws(()=>readInstitutionPacket(packet([{...v,unexpected:'no'}]),{consent:true}));
 });
+test('wording changes preserve immediate previous publication and converted delta',()=>{
+ const rows=[base,{...base,id:'mid',publishedAt:'2026-11-15T00:00:00Z',scenarioCondition:'other'}, {...base,id:'end',publishedAt:'2026-12-01T00:00:00Z',value:110}];
+ const current=view(rows).latest[0];
+ assert.equal(current.revisionStatus,'comparable-local');assert.equal(current.change,10);
+ const converted=reviewInstitutionUnitConversion(rows,{consent:true,ticker:'SPX',asOf:'2026-12-14T00:00:00Z',referenceDate:'2026-10-30',observations:[{date:'2026-10-30',close:100}]});
+ assert.equal(converted.rows[0].previousRecordId,'mid');assert.equal(converted.rows[0].targetChange,10);
+});
