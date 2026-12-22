@@ -1,3 +1,4 @@
+import {boundedSessions} from '../analysis/phase2-bounded-sessions.mjs';
 import {reviewInstitutionPremises,reviewInstitutionDirections,DIRECTION_FORMAT,reviewInstitutionPublishedPaths,PUBLISHED_PATH_FORMAT,reviewInstitutionAvailability,AVAILABILITY_FORMAT} from '../analysis/phase2-evidence-crosschecks.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={rates:'금리',inflation:'물가',growth:'경기',earnings:'실적',credit:'신용',liquidity:'유동성',valuation:'밸류에이션',other:'기타',same:'동일 문구',changed:'문구 변경',unknown:'미확인'};
@@ -6,6 +7,26 @@ const disclosure=$('institutionPremises').querySelector('details'),section=$('in
 const active=()=>disclosure.open&&!section.hidden&&$('institutionConsent').checked&&!['flows','collection'].includes($('institutionTab').value);
 function clear(){++epoch;$('ipFile').value='';$('ipOutput').replaceChildren();$('ipStatus').textContent=records?'발표자료 연결 · 전제 근거 선택':'발표자료 미연결';}
 export function setPremiseStatements(next){records=next;clear();$('ipConsent').checked=false;$('ipConsent').disabled=!records;$('ipFile').disabled=true;}
+let market=null;
+export function setPremiseMarket(next){
+ market=next;
+ clear();
+}
+function drawPremiseOutcome(root,pair){
+ const o=pair.outcome;
+ const reasons={scope:'정확한 목표일의 지수 전망만 비교',unlinked:'해당 지수 종가 미연결',
+  'target-not-completed':'목표일 미종료','not-prior-day-publication':'목표일 당일 또는 이후 발표',
+  'target-close-missing':'목표일 종가 없음','closed-target':'휴장일','closed-date-conflict':'휴장일과 종가 충돌'};
+ if(o.status!=='paired'){
+  add(root,'p','사후 오차 비교 보류 · '+(reasons[o.status]??'비교 근거 미확인')).dataset.premiseOutcome=o.status;
+  return;
+ }
+ const fmt=x=>x.toLocaleString('ko-KR',{maximumFractionDigits:4});
+ const change=o.reduction>0?'감소':o.reduction<0?'증가':'동일';
+ const text='사후 비교 · 목표일 종가 '+fmt(o.close)+' · 절대오차 '+fmt(o.before)+' → '+fmt(o.after)+'포인트 · '+change+' '+fmt(Math.abs(o.reduction))+'포인트';
+ add(root,'p',text).dataset.premiseOutcome='paired';
+ add(root,'p','종가 출처 '+market.source+' · 변경 이유와 오차 사이의 인과관계는 미확인입니다.');
+}
 function drawPremiseTiming(root,pair){
  const panel=add(root,'section');
  panel.dataset.premiseTiming=pair.after.id;
@@ -21,7 +42,7 @@ function drawPremiseTiming(root,pair){
  }
  add(panel,'p','입력한 가용 시각 기준입니다. 당시 실제 반영 여부와 수정 원인은 확인되지 않았습니다.');
 }
-function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리오·단위의 연속 발표 '+r.rows.length+'쌍 · 연결되지 않은 메모 '+r.unlinkedNotes+'건');for(const x of r.rows){const d=add(root,'details');add(d,'summary',x.after.institution+' · '+x.after.ticker+' · '+x.after.target+' · '+x.after.scenario);add(d,'p',x.before.id+' · '+x.before.publishedAt+' · '+x.before.value+' → '+x.after.id+' · '+x.after.publishedAt+' · '+x.after.value+' · 수치 차이 '+(x.change??'미확인')+' '+x.after.unit);if(!x.premises.length)add(d,'p','발표 당시 전제 근거 미확보');add(d,'p','8개 전제 주제 중 양쪽 비교 '+x.coverage.compared+'개 · 문구 변경 '+x.coverage.changed+'개 · 비교 불가 '+x.coverage.unknown+'개 (누락된 실제 위험으로 단정하지 않음)');drawPremiseTiming(d,x);const reasons={missing:'근거 미입력','source-mismatch':'원문 주소 불일치',late:'발표 이후 가용',declared:'연결 선언'};for(const v of x.topicAudit.filter(t=>t.state==='unknown'))add(d,'p',labels[v.topic]+' · 직전 '+reasons[v.beforeStatus]+' / 변경 '+reasons[v.afterStatus]);for(const p of x.premises){add(d,'h4',labels[p.topic]+' · '+labels[p.state]);for(const [k,v] of [['직전',p.before],['변경',p.after]]){add(d,'p',k+': '+(v?v.premise+' · 변경 이유 '+(v.revisionReason??'미확인')+' · 가용 '+v.availableAt:'미확인'));if(v){const a=add(d,'a','선언 원문');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}}}
+function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리오·단위의 연속 발표 '+r.rows.length+'쌍 · 연결되지 않은 메모 '+r.unlinkedNotes+'건');for(const x of r.rows){const d=add(root,'details');add(d,'summary',x.after.institution+' · '+x.after.ticker+' · '+x.after.target+' · '+x.after.scenario);add(d,'p',x.before.id+' · '+x.before.publishedAt+' · '+x.before.value+' → '+x.after.id+' · '+x.after.publishedAt+' · '+x.after.value+' · 수치 차이 '+(x.change??'미확인')+' '+x.after.unit);if(!x.premises.length)add(d,'p','발표 당시 전제 근거 미확보');add(d,'p','8개 전제 주제 중 양쪽 비교 '+x.coverage.compared+'개 · 문구 변경 '+x.coverage.changed+'개 · 비교 불가 '+x.coverage.unknown+'개 (누락된 실제 위험으로 단정하지 않음)');drawPremiseOutcome(d,x);drawPremiseTiming(d,x);const reasons={missing:'근거 미입력','source-mismatch':'원문 주소 불일치',late:'발표 이후 가용',declared:'연결 선언'};for(const v of x.topicAudit.filter(t=>t.state==='unknown'))add(d,'p',labels[v.topic]+' · 직전 '+reasons[v.beforeStatus]+' / 변경 '+reasons[v.afterStatus]);for(const p of x.premises){add(d,'h4',labels[p.topic]+' · '+labels[p.state]);for(const [k,v] of [['직전',p.before],['변경',p.after]]){add(d,'p',k+': '+(v?v.premise+' · 변경 이유 '+(v.revisionReason??'미확인')+' · 가용 '+v.availableAt:'미확인'));if(v){const a=add(d,'a','선언 원문');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}}}
  const common=add(root,'section');common.dataset.commonPremiseWindows='true';
  add(common,'h3','월별 그룹 전제 문구 변경 비교');add(common,'p','같은 UTC월·목표·시나리오·단위별 입력 비교. 실제 공통 위험이나 동시 하향 신호로 해석하지 않습니다. 전체 '+r.commonTopicWindows.length+'개 비교창 · 최대 50개 표시.');
  for(const w of r.commonTopicWindows.slice(0,50)){
@@ -37,7 +58,7 @@ function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리
 function reset(){clear();$('ipConsent').checked=false;$('ipFile').disabled=true;}
 $('ipConsent').onchange=()=>{clear();$('ipFile').disabled=!active()||!records||!$('ipConsent').checked;};
 $('ipClear').onclick=reset;
-$('ipFile').onchange=async()=>{const f=$('ipFile').files[0];clear();const n=epoch;try{if(!active()||!f||!f.size||f.size>1000000||!records||!$('ipConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!active()||!records||!$('ipConsent').checked)return;const opts={consent:true,asOf:new Date().toISOString()};if(p.format===DIRECTION_FORMAT)drawDirections(reviewInstitutionDirections(p,records,opts));else if(p.format===PUBLISHED_PATH_FORMAT)drawPublishedPaths(reviewInstitutionPublishedPaths(p,records,opts));else if(p.format===AVAILABILITY_FORMAT)drawAvailability(reviewInstitutionAvailability(p,records,opts));else draw(reviewInstitutionPremises(p,records,opts));}catch(e){if(n===epoch&&active())$('ipStatus').textContent='검토 보류: '+e.message;}finally{if(n===epoch)$('ipFile').value='';}};
+$('ipFile').onchange=async()=>{const f=$('ipFile').files[0];clear();const n=epoch;try{if(!active()||!f||!f.size||f.size>1000000||!records||!$('ipConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!active()||!records||!$('ipConsent').checked)return;const opts={consent:true,asOf:new Date().toISOString()};if(p.format===DIRECTION_FORMAT)drawDirections(reviewInstitutionDirections(p,records,opts));else if(p.format===PUBLISHED_PATH_FORMAT)drawPublishedPaths(reviewInstitutionPublishedPaths(p,records,opts));else if(p.format===AVAILABILITY_FORMAT)drawAvailability(reviewInstitutionAvailability(p,records,opts));else draw(reviewInstitutionPremises(p,records,{...opts,calendar:boundedSessions,market:$('institutionActualConsent').checked&&market?.ticker===$('institutionTicker').value?market:null}));}catch(e){if(n===epoch&&active())$('ipStatus').textContent='검토 보류: '+e.message;}finally{if(n===epoch)$('ipFile').value='';}};
 new MutationObserver(changes=>{if(!disclosure.open||changes.some(x=>x.oldValue!==null))reset();}).observe(disclosure,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);
 setPremiseStatements(null);

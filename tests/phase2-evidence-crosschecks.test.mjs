@@ -116,3 +116,24 @@ test('premise timing excludes mismatched sources and never backfills late prior 
  const t=r.rows[0].timing[0];
  assert.equal(t.window,'unknown');assert.equal(t.delayedPrevious,false);assert.equal(t.reasonDeclared,false);
 });
+
+const market={ticker:'SPX',consent:true,rows:[{date:'2024-12-30',close:109},{date:a.target,close:108}]};
+function outcome(m=market,asOf='2025-01-01T00:00:00Z',revision=b){
+ return premiseReviewWithRecords([a,revision],m,asOf).rows[0].outcome;
+}
+function premiseReviewWithRecords(records,market,asOf){
+ return reviewInstitutionPremises({format:PREMISE_FORMAT,notes:[]},records,{asOf,market,consent:true});
+}
+test('premise outcome uses actual target only after UTC day and separates revision timing',()=>{
+ assert.deepEqual(outcome(),{status:'paired',close:108,before:8,after:2,reduction:6});
+ assert.deepEqual(outcome(market,'2024-12-31T23:59:59Z'),{status:'target-not-completed'});
+ assert.equal(outcome(market,undefined,{...b,publishedAt:'2024-12-31T00:00:00Z'}).status,'not-prior-day-publication');
+ assert.deepEqual(outcome({...market,rows:market.rows.slice(0,1)}),{status:'target-close-missing'});
+});
+test('premise outcome requires matching ticker and explicit local close consent',()=>{
+ for(const m of [null,{...market,consent:false},{...market,ticker:'NDX'}])assert.deepEqual(outcome(m),{status:'unlinked'});
+});
+test('premise outcome uses adjacent revisions without changing topic eligibility',()=>{
+ const r=premiseReviewWithRecords([a,b,{...b,id:'c',value:104,publishedAt:'2024-03-01T12:00:00Z'}],market,'2025-01-01T00:00:00Z');
+ assert.deepEqual(r.rows.map(x=>[x.outcome.reduction,x.coverage.unknown]),[[6,8],[-2,8]]);
+});
