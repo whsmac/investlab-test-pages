@@ -30,3 +30,33 @@ export function compareStructuralPeriods(packet,current){
   return {months,priorAsOf:asOf,currentAsOf:packet.asOf,expected:rows.length,comparable:rows.filter(r=>r.status==='comparable').length,sameObservation:rows.filter(r=>r.status==='same-observation').length,domains:RISK_DOMAINS.filter(d=>roles.has(d.id)).map(d=>({id:d.id,label:d.label,rows:rows.filter(r=>r.domainId===d.id)})),sourceVerified:false,riskScore:null,forecastAdjustment:null,modelEligible:false};
  });
 }
+
+// Compare disjoint increments in original units per 30 calendar days.
+// Each endpoint retains the vintage that was available at its own cutoff.
+export function structuralPace(periods){
+ const lookup=new Map(periods.map(p=>[p.months,new Map(p.domains.flatMap(d=>d.rows.map(row=>[row.id,row])))]));
+ function rate(a,b){
+  if(!a||!b||a.status!=='available-for-review'||b.status!=='available-for-review'||!a.unit||a.unit!==b.unit||
+     !Number.isFinite(a.value)||!Number.isFinite(b.value))return null;
+  const days=(Date.parse(b.observationDate)-Date.parse(a.observationDate))/86400000;
+  const speed=(b.value-a.value)*30/days;
+  return days>0&&Number.isFinite(speed)?{from:a.observationDate,to:b.observationDate,days,speed}:null;
+ }
+ return selected.flatMap(i=>{
+  const point=m=>lookup.get(m)?.get(i.id)?.older;
+  const now=lookup.get(3)?.get(i.id)?.now;
+  if(!now||!point(3)||!point(6))return [];
+  const recent=rate(point(3),now),prior=rate(point(6),point(3)),early=rate(point(12),point(6));
+  if(!recent&&!prior&&!early)return [];
+  let trend='missing';
+  if(recent&&prior){
+   const a=prior.speed,b=recent.speed;
+   if(b===0)trend='flat';
+   else if(a===0)trend='started';
+   else if(Math.sign(a)!==Math.sign(b))trend='reversed';
+   else if(Math.abs(b)===Math.abs(a))trend='steady';
+   else trend=Math.abs(b)>Math.abs(a)?'faster':'slower';
+  }
+  return [{id:i.id,label:i.label,domainId:i.domainId,unit:now.unit??point(3).unit??point(6).unit,early,prior,recent,trend}];
+ });
+}

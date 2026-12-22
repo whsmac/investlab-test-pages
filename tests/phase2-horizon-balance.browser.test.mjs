@@ -47,6 +47,17 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
    assert.ok((await page.locator('#lsGroundsReport').textContent()).includes('sample-'+m));
    assert.equal(await page.locator('#lsBalances tr[data-months]').count(),3*(i+1),await page.locator('#lsStatus').textContent());
   }
+  const records=['2023-08-29','2023-11-29','2024-02-29'].map((d,i)=>({
+   seriesId:'I13',sourceId:'example',observationDate:d,value:[11,13,10][i],versionId:'v1',publishedAt:d+'T12:00:00Z',availableAt:d+'T12:00:00Z',evidenceRef:'example',firstAvailableVerified:true
+  }));
+  const history={format:'INVESTLAB_LONG_RISK_LOCAL_V1',kind:'synthetic',ticker:'NDX',asOf:'2024-02-29T18:00:00Z',bindings:[{seriesId:'I13',sourceId:'example',unit:'bp',maxAgeDays:10}],records};
+  await click('lsRiskConsent');
+  await page.locator('#lsRiskFile').setInputFiles({name:'risk.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(history))});
+  const pace=page.locator('#lsPace [data-pace="I13"]');
+  assert.match(await pace.textContent(),/방향 전환/);
+  assert.match(await pace.textContent(),/2023-11-29 → 2024-02-29/);
+  await click('lsRiskConsent');
+  assert.equal(await pace.count(),0);
   await click('rgClear');
   assert.doesNotMatch(await grounds.textContent(),/위험점수 0 ·/);
   assert.equal(await page.locator('#lsGroundsReport').textContent(),'');
