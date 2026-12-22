@@ -42,3 +42,31 @@ test('885 buy fees are self-funded within the same deployment budget; zero match
  assert.equal(net.actualFees,false);assert.equal(net.actualOrders,false);assert.equal(net.intraperiodDrawdownKnown,false);
  for(const feePct of [-1,6,NaN,null])assert.throws(()=>comparePortfolioPaths({...fixture,feePct}));
 });
+
+import {pairMarketPaths} from '../src/analysis/phase2-portfolio-paths.mjs';
+import {buildLongScenario,LONG_HORIZONS} from '../src/analysis/phase2-long-scenarios.mjs';
+const outlook=months=>buildLongScenario({ticker:'NDX',baseDate:fixture.baseDate,months,assumptions:[
+ {scenario:'base',indexReturnPct:0,assetReturnPct:null},{scenario:'pessimistic',indexReturnPct:null,assetReturnPct:null},
+ {scenario:'optimistic',indexReturnPct:10,assetReturnPct:null}]});
+test('1110 separate index context, goal and first breach across all cumulative periods',()=>{
+ for(const months of LONG_HORIZONS){
+  const paths=comparePortfolioPaths({...fixture,months});
+  const market=outlook(months);
+  market.rows.reverse();
+  const result=pairMarketPaths(market,paths);
+  assert.equal(result.rows.length,9);
+  const staged=result.rows.find(x=>x.scenario==='base'&&x.strategy==='staged');
+  approx(staged.returnPct,6.25);approx(staged.deltaWon,62.5);
+  assert.equal(staged.indexReturnPct,0);assert.equal(staged.goalMet,true);
+  assert.equal(staged.breachMonth,2*months/3);
+  assert.equal(result.rows.find(x=>x.scenario==='pessimistic').indexReturnPct,null);
+  assert.equal(result.rows[0].breachMonth,null);
+ }
+});
+test('1110 initial fee breach, incompatible horizons and duplicate cases',()=>{
+ const paths=comparePortfolioPaths({...fixture,feePct:2,lossLimitPct:0});
+ const market=outlook(3);
+ assert.equal(pairMarketPaths(market,paths).rows.find(x=>x.strategy==='initial').breachMonth,0);
+ for(const patch of [{ticker:'SPX'},{baseDate:'2024-01-30'},{months:6},{targetDate:'2024-05-01'},{rows:[market.rows[0],...market.rows.slice(0,2)]}])
+  assert.throws(()=>pairMarketPaths({...market,...patch},paths));
+});

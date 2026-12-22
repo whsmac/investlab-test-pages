@@ -42,3 +42,33 @@ export function comparePortfolioPaths({ticker,baseDate,months,assets,cash,reserv
  });
  return {ticker,baseDate,months,targetDate,total,deployable,reserveFloor,goalPct,lossLimitPct,results,assumptionOnly:true,modelEligible:false,actualOrders:false,actualHoldings:false,intraperiodDrawdownKnown:false,...(costMode?{transactionCostsIncluded:true,feePct,actualFees:false,taxesIncluded:false}:{})};
 }
+
+// Pair cumulative endpoints only. Index moves are context, never KRW asset inputs.
+export function pairMarketPaths(market,paths){
+ req(market?.basis==='user-assumption'&&paths?.assumptionOnly===true&&
+  ['NDX','SPX'].includes(market.ticker)&&
+  ['ticker','baseDate','months','targetDate'].every(k=>market[k]===paths[k])&&
+  market.targetDate===scenarioTargetDate(market.baseDate,market.months),'지수·기준일·전망기간·목표일 확인');
+ const keyed=(rows,keys,field)=>{
+  req(Array.isArray(rows)&&rows.length===keys.length&&keys.every(k=>rows.some(r=>r?.[field]===k)),'경로 누락 또는 중복');
+  return new Map(rows.map(r=>[r[field],r]));
+ };
+ const assumptions=keyed(market.rows,PATH_SCENARIOS,'scenario');
+ const simulations=keyed(paths.results,PATH_SCENARIOS,'scenario');
+ const rows=[];
+ for(const scenario of PATH_SCENARIOS){
+  const {indexReturnPct}=assumptions.get(scenario);
+  req(indexReturnPct===null||ret(indexReturnPct),'지수 가정 오류');
+  const strategies=keyed(simulations.get(scenario).strategies,['hold','initial','staged'],'strategy');
+  for(const [strategy,s] of strategies){
+   const first=s.rows.find(r=>-r.drawdownPct>paths.lossLimitPct+1e-9);
+   const initialBreach=s.initialFee>0&&100*s.initialFee/paths.total>paths.lossLimitPct+1e-9;
+   const breachMonth=initialBreach?0:first?.month??null;
+   req([s.finalReturnPct,s.maxDrawdownPct,s.differenceVsHold,s.remainingCash].every(Number.isFinite)&&
+    (breachMonth!==null)===s.lossLimitExceeded,'단계별 평가 확인');
+   rows.push({scenario,indexReturnPct,strategy,returnPct:s.finalReturnPct,deltaWon:s.differenceVsHold,
+    cash:s.remainingCash,drawdownPct:s.maxDrawdownPct,goalMet:s.goalMet,breachMonth});
+  }
+ }
+ return {months:paths.months,targetDate:paths.targetDate,rows};
+}
