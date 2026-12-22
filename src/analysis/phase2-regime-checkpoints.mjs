@@ -410,8 +410,33 @@ export function regimeAgeReview(history,maxDays){
  });
  const retained=r.evidence.filter((_,i)=>!items[i].excluded);
  const after=evidenceAt({...r,evidence:retained},null);
- return {items,remaining:retained.length,publications:after.publications,
+ return {items,conflicts:publicationConflicts(retained),remaining:retained.length,publications:after.publications,
   sources:new Set(retained.map(e=>e.source)).size,counts:after.counts,
   conflicting:retained.length?after.conflicting:null,
   late:items.filter(x=>x.lateArrival).length,confidenceScore:null};
+}
+
+// Explain disagreement at the publication level, never as votes per ground.
+function publicationConflicts(retained){
+ const groups=new Map();
+ for(const e of retained){
+  const key=publication(e);
+  if(!groups.has(key))groups.set(key,{source:e.source,publishedAt:e.publishedAt,fields:[]});
+  groups.get(key).fields.push({ground:e.ground,direction:e.direction});
+ }
+ const releases=Array.from(groups.values(),g=>{
+  const directions=new Set(g.fields.map(e=>e.direction));
+  return {...g,direction:directions.size>1?'mixed':g.fields[0].direction,
+   disagreement:directions.size>1};
+ });
+ const pairs=[];
+ for(const [i,a] of releases.entries()){
+  if(!['improving','worsening'].includes(a.direction))continue;
+  for(let j=i+1;j<releases.length;j++){
+   const b=releases[j];
+   if(b.direction===(a.direction==='improving'?'worsening':'improving'))
+    pairs.push({i,j,sameSource:a.source===b.source});
+  }
+ }
+ return {releases,pairs};
 }

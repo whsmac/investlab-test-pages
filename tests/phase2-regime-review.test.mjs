@@ -432,3 +432,27 @@ test('missing immediate followup, reused publications and pending are never lead
  const b=pathsOf([releaseRow(1,1),releaseRow(2,2),releaseRow(3,2,null),releaseRow(4,4)]);
  assert.equal(b.paths,undefined);assert.equal(b.unknown,1);assert.equal(b.pending,1);
 });
+
+test('one publication has one direction in comparisons even when several grounds reuse it',()=>{
+ const x=both(12,'one',10,'worsening');
+ x.evidence.push({...x.evidence[0],ground:'credit'},{...x.evidence[1],ground:'technical',source:'other'});
+ const {releases,pairs}=ageReview(view([x]),2).conflicts;
+ assert.equal(releases.length,3);assert.equal(releases[0].fields.length,2);
+ assert.deepEqual(pairs,[{i:0,j:1,sameSource:true},{i:0,j:2,sameSource:false}]);
+ assert.equal(ageReview(view([x]),1).conflicts.pairs.length,0);
+});
+test('mixed directions within a release stay separate from a supplied mixed opinion',()=>{
+ const x=both(12,'one',12,'worsening');
+ x.evidence.push({...x.evidence[0],ground:'credit',direction:'mixed',source:'other'});
+ const a=ageReview(view([x]),0);
+ assert.equal(a.conflicting,true);assert.equal(a.confidenceScore,null);
+ assert.deepEqual(a.conflicts.releases.map(v=>[v.direction,v.disagreement]),[['mixed',true],['mixed',false]]);
+ assert.deepEqual(a.conflicts.pairs,[]);
+});
+test('unchanged releases and expired releases never supply opposing pairs',()=>{
+ const x=both(12,'other',11,'unchanged');
+ x.evidence.push({...x.evidence[0],ground:'credit',publishedAt:date(3),direction:'worsening'});
+ const a=ageReview(view([x]),1);
+ assert.equal(a.conflicting,false);assert.deepEqual(a.conflicts.pairs,[]);
+ assert.equal(a.conflicts.releases.length,2);
+});

@@ -365,6 +365,7 @@ function mountAgeCheck(root,h){
    add(out,'p','0 이상의 정수를 입력하세요.');return;
   }
   const a=regimeAgeReview(h,input.valueAsNumber);
+  renderPublicationConflicts(out,a);
   const state=a.conflicting===null?'판단할 근거 없음':a.conflicting?'상충으로 불확실':'남은 입력에서 상충 미관측';
   add(out,'p','남은 근거 '+a.remaining+'/8 · 출처 '+a.sources+'곳 · 발표 '+a.publications+'개 · '+state);
   add(out,'p','발표 경과일 초과 '+(a.items.length-a.remaining)+'개 · 이 중 가용시각 기준으로만 기간 이내 '+a.late+'개');
@@ -426,4 +427,19 @@ function renderReleasePaths(root,bucket,ground){
    add(box,'p',REGIME_LABELS[p.start]+' → '+REGIME_LABELS[p.next]+' · '+p.count+'건 · 판단 간격 '+span+'일');
   }
  }
+}
+
+function renderPublicationConflicts(root,a){
+ if(!a.remaining)return;
+ const {releases,pairs}=a.conflicts;
+ const box=add(root,'details','');box.id='rgPublicationConflicts';
+ const same=pairs.filter(x=>x.sameSource).length;
+ add(box,'summary','발표 안에서 방향 불일치 '+releases.filter(x=>x.disagreement).length+'건 · 발표 간 개선·악화 대립 '+pairs.length+'쌍');
+ add(box,'p','같은 출처의 다른 발표 '+same+'쌍 · 다른 출처 '+(pairs.length-same)+'쌍. 한 발표는 여러 쌍에 속할 수 있습니다. 쌍 수를 독립 표본 수나 신뢰도로 사용하지 않습니다.');
+ for(const [i,x] of releases.entries()){
+  add(box,'h5','발표 '+(i+1)+' · '+x.source+' · '+x.publishedAt);
+  add(box,'p',x.fields.map(e=>REGIME_GROUNDS.find(g=>g.id===e.ground).label+' '+labels[e.direction]).join(' · '));
+  if(x.direction==='mixed')add(box,'p',(x.disagreement?'한 발표에서 근거별 방향이 다름':'입력 자체가 상충')+' · 발표 간 방향 비교 제외');
+ }
+ for(const p of pairs)add(box,'p','발표 '+(p.i+1)+' ↔ 발표 '+(p.j+1)+' · '+(p.sameSource?'같은 출처':'다른 출처'));
 }
