@@ -1,0 +1,21 @@
+name: Phase2 995 brief
+on:
+  push:
+    branches: ['verify/phase2-995-brief-20261222']
+permissions:
+  contents: read
+jobs:
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-quarterly-plan.test.mjs tests/phase2-brief-agenda.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/strategy-brief.browser.test.mjs
