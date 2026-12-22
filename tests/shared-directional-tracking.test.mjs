@@ -13,3 +13,38 @@ test('late snapshot, duplicate and out-of-plan data, missing consent rejected',(
 test('observation import bound to original index, date and horizon',()=>{const s=createDirectionalTracking(fixture(),opt),p={format:'INVESTLAB_TRACKING_OBSERVATIONS_LOCAL_V1',ticker:'NDX',anchor,horizon:20,observations:obs()};assert.equal(readTrackingObservationPacket(s,p,{asOf,consent:true}).checkpoints.length,3);for(const bad of [{ticker:'SPX'},{anchor:day(1)},{horizon:10},{privateData:'x'}])assert.throws(()=>readTrackingObservationPacket(s,{...p,...bad},{asOf,consent:true}));});
 
 test('833 six approved checkpoints plus distinct exact legacy horizon; missing last rows do not poison earlier standard observation',()=>{for(const [ticker,horizon] of [['NDX',63],['SPX',252]]){const p=fixture(),sdates=Array.from({length:horizon},(_,i)=>day(i+1));p.plan={...p.plan,ticker,horizon,windows:[{...p.plan.windows[0],sessions:sdates}]};const s=createDirectionalTracking(p,opt);const observations=sdates.slice(0,horizon-1).map(date=>({date,close:110,availableAt:date+'T21:00:00Z',sourceRef:'fixture'}));const r=readTrackingObservationPacket(s,{format:'INVESTLAB_TRACKING_OBSERVATIONS_LOCAL_V1',ticker,anchor,horizon,observations},{asOf:day(horizon+1)+'T00:00:00Z',consent:true});assert.deepEqual(r.checkpoints.map(x=>x.count),horizon===63?[5,10,20,60,63]:[5,10,20,60,120,240,252]);assert.equal(r.checkpoints.at(-2).end,sdates[r.checkpoints.at(-2).count-1]);assert.equal(r.checkpoints.at(-2).status,'observed-candidate');assert.equal(r.checkpoints.at(-1).status,'missing-observation');assert.equal(r.checkpoints.at(-1).terminalReturnPct,null);assert.equal(r.actualTrackedAlerts,0);assert.equal(r.calendarVerified,false);assert.equal(r.modelEligible,false);}});
+test('25-67 pending sessions are not missing, earlier gaps survive until backfilled',()=>{
+ const s=createDirectionalTracking(fixture(),opt),o=obs().slice(0,7);
+ const run=rows=>reviewDirectionalTracking(s,rows,{asOf:day(8)+'T00:00:00Z',consent:true});
+ const x=run(o);
+ assert.deepEqual(x.checkpoints.map(c=>[c.missingCount,c.openCount]),[[0,0],[0,3],[0,13]]);
+ assert.equal(x.checkpoints[1].movement,null);assert.deepEqual(x.decisions,[]);
+ const y=run(o.slice(1));assert.ok(y.checkpoints.every(c=>c.firstMissing===day(1)&&!c.movement));
+ assert.deepEqual(run(o.reverse()),x);
+});
+test('25-67 interval return uses the previous close, first tied extremes and late data availability',()=>{
+ const s=createDirectionalTracking(fixture(),opt),o=obs();
+ o[0].availableAt=day(7)+'T00:00:00Z';o[9].close=90;
+ const [a,b,c]=reviewDirectionalTracking(s,o,{asOf,consent:true}).checkpoints;
+ assert.equal(a.movement.knownAt,day(7)+'T00:00:00.000Z');
+ assert.equal(a.movement.minimumDate,day(3));assert.equal(a.movement.maximumDate,day(1));
+ assert.equal(b.movement.intervalStart,day(5));
+ assert.ok(Math.abs(b.movement.intervalReturnPct-100*(90/105-1))<1e-10);
+ assert.deepEqual([a,b,c].map(x=>x.movement.state),['inside-only','at-end','inside-only']);
+ assert.equal(c.movement.firstHit,day(3));
+});
+test('25-68 one fixed horizon, both directions, boundary and lead distinct from confirmation',()=>{
+ for(const direction of ['up','down']){
+  const p=fixture();p.plan.direction=direction;p.issues[0].probability=.5;
+  const s=createDirectionalTracking(p,opt),o=obs();o.forEach(x=>x.close=100);
+  const run=()=>reviewDirectionalTracking(s,o,{asOf,consent:true});
+  const quiet=run();assert.deepEqual(quiet.decisions.map(x=>x.result),['false-alarm','correct-negative']);
+  assert.ok(quiet.decisions.every(x=>x.leadHours===null&&x.hoursToConfirmation===null));
+  o[0].availableAt=day(9)+'T22:00:00Z';o[2].close=direction==='up'?110:90;
+  const r=run();assert.deepEqual(r.decisions.map(x=>x.result),['hit','miss']);
+  assert.equal(r.decisions[0].leadHours,71);assert.equal(r.decisions[0].hoursToConfirmation,216);
+  assert.equal(r.decisions[1].leadHours,null);assert.equal(r.actualTrackedAlerts,0);
+  assert.equal(r.cohort.pairedCount,1);
+  o.pop();assert.deepEqual(run().decisions,[]);
+ }
+});
