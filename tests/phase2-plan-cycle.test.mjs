@@ -108,3 +108,25 @@ test('different sources remain distinct and unrelated fields do not inflate plan
  const a=periodEvidence(checked,{...review,records:[r]},true).months[0];
  assert.deepEqual(a.releases,{citations:2,distinct:2,shared:0,reused:0,firstSeen:2});
 });
+
+const compareEnd=records=>periodEvidence(checked,{...review,records},true).comparisons[0];
+test('quarter-end evidence does not backfill an empty month or an omitted final condition',()=>{
+ const a=snapshot('a',p.recordedAt),b=snapshot('b','2024-03-03T10:00:00Z');
+ assert.equal(compareEnd([a,jan(3)]).status,'emptyMonth');
+ const x=compareEnd([a,b,snapshot('c','2024-03-31T23:59:59Z','credit')]);
+ assert.deepEqual([x.status,x.to,x.reviewed],['missingEnd',null,'unknown']);
+ assert.equal(compareEnd([b]).status,'missingStart');
+});
+test('reinterpretation, delayed availability and after-period release are separated',()=>{
+ const a=snapshot('a',p.recordedAt),b=snapshot('b','2024-03-31T23:59:59Z');
+ b.evidence=[{...a.evidence[0],direction:'worsening'}];
+ const x=compareEnd([b,a,snapshot('future','2024-04-01T00:00:00Z')]);
+ assert.deepEqual([x.status,x.timing,x.from,x.to,x.reviewed],['sameRelease','available','improving','worsening','unknown']);
+ b.evidence[0].availableAt=b.asOf;
+ assert.equal(compareEnd([a,b]).timing,'delayed');
+ b.evidence[0].publishedAt=b.asOf;
+ assert.equal(compareEnd([a,b]).status,'laterRelease');
+ assert.equal(compareEnd([a,b]).timing,'published');
+ b.evidence[0].source='other';
+ assert.equal(compareEnd([a,b]).status,'differentSource');
+});
