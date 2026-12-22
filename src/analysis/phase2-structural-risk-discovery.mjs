@@ -69,12 +69,14 @@ export function priorStructuralCases(selected,items,rows){
  const key=c=>[...c.families].sort().join('|');
  const prior=items.filter(c=>c.ticker===selected.ticker&&c.qualificationDate<selected.firstObservationDate&&key(c)===key(selected))
   .sort((a,b)=>a.firstObservationDate.localeCompare(b.firstObservationDate)||a.id.localeCompare(b.id));
- const horizons=[5,20,60].map(sessions=>{
+ const steps=[5,20,60];
+ const observed=f=>f?.status==='observed'&&f.date&&f.date<selected.firstObservationDate&&Number.isFinite(f.returnPct)&&Number.isFinite(f.maxDrawdownPct);
+ const horizons=steps.map(sessions=>{
   const cases=[];
   let incomplete=0,overlap=0,last=null;
   for(const c of prior){
    const f=c.follow.find(v=>v.sessions===sessions);
-   if(f?.status!=='observed'||!f.date||f.date>=selected.firstObservationDate){incomplete++;continue;}
+   if(!observed(f)){incomplete++;continue;}
    if(last&&c.firstObservationDate<=last){overlap++;continue;}
    cases.push({first:c.firstObservationDate,qualified:c.qualificationDate,end:f.date,returnPct:f.returnPct,maxDrawdownPct:f.maxDrawdownPct});
    last=f.date;
@@ -85,5 +87,30 @@ export function priorStructuralCases(selected,items,rows){
   };
   return {sessions,cases,incomplete,overlap,medianReturnPct:median('returnPct'),medianDrawdownPct:median('maxDrawdownPct')};
  });
- return {intervals,changePct,changePerInterval:intervals?changePct/intervals:null,priorCount:prior.length,horizons,modelEligible:false};
+ // Select once using the entire span. Separate greedy samples need not be nested.
+ const common={cases:[],incomplete:0,overlap:0};
+ let through=null;
+ for(const c of prior){
+  const path=steps.map(n=>c.follow.find(f=>f.sessions===n));
+  if(!path.every((f,i)=>observed(f)&&f.date>(i?path[i-1].date:c.qualificationDate))){
+   common.incomplete++;
+   continue;
+  }
+  if(through&&c.firstObservationDate<=through){common.overlap++;continue;}
+  through=path.at(-1).date;
+  common.cases.push({first:c.firstObservationDate,qualified:c.qualificationDate,
+   path:path.map(({sessions,date,returnPct,maxDrawdownPct})=>({sessions,date,returnPct,maxDrawdownPct}))});
+ }
+ common.transitions=steps.slice(1).map((to,i)=>{
+  const counts={from:steps[i],to,turnedPositive:0,turnedNegative:0,sameSign:0,touchesZero:0};
+  for(const {path} of common.cases){
+   const a=path[i].returnPct,b=path[i+1].returnPct;
+   if(a===0||b===0)counts.touchesZero++;
+   else if(Math.sign(a)===Math.sign(b))counts.sameSign++;
+   else if(b>0)counts.turnedPositive++;
+   else counts.turnedNegative++;
+  }
+  return counts;
+ });
+ return {common,intervals,changePct,changePerInterval:intervals?changePct/intervals:null,priorCount:prior.length,horizons,modelEligible:false};
 }

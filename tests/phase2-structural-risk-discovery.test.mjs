@@ -67,3 +67,26 @@ test('structural speed uses observed intervals, not elapsed dates or future clos
  assert.ok(Math.abs(priorStructuralCases(example(1,3),[],prices).changePerInterval+10)<1e-9);
  assert.throws(()=>priorStructuralCases(example(1,4),[],prices));
 });
+
+test('common structural paths reselect disjoint spans instead of intersecting separate samples',()=>{
+ const items=[example(1),example(60),example(62)];
+ const h=priorStructuralCases(example(150),items,rows);
+ assert.deepEqual(h.horizons[0].cases.map(c=>c.first),[1,60].map(i=>rows[i].date));
+ assert.deepEqual(h.common.cases.map(c=>c.first),[1,62].map(i=>rows[i].date));
+ assert.equal(h.common.overlap,1);
+});
+test('common structural paths reject incomplete intermediate results and boundary dates',()=>{
+ const missing=example(1);missing.follow.splice(1,1);
+ const h=priorStructuralCases(example(150),[missing,example(90)],rows);
+ assert.equal(h.common.incomplete,2);
+ assert.equal(h.common.cases.length,0);
+});
+test('common structural paths distinguish zero, either sign change and persistence',()=>{
+ const items=[example(1),example(65),example(130)];
+ [[-1,2,-3],[1,-1,-2],[0,1,0]].forEach((values,i)=>values.forEach((v,j)=>items[i].follow[j].returnPct=v));
+ const h=priorStructuralCases(example(210),items,rows);
+ assert.deepEqual(h.common.transitions,[
+  {from:5,to:20,turnedPositive:1,turnedNegative:1,sameSign:0,touchesZero:1},
+  {from:20,to:60,turnedPositive:0,turnedNegative:1,sameSign:1,touchesZero:1}
+ ]);
+});
