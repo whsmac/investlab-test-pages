@@ -50,3 +50,24 @@ test('availability unknown stays visible as a count and prevents use',()=>{
  assert.equal(v.summary.canUse,false);assert.equal(v.summary.unknown,1);assert.equal(v.summary.supports,0);
  assert.throws(()=>captureForecastReferences(context,choices,unknown,opts));
 });
+
+test('report earliest conflicting or missing version without counting incomparable evidence',()=>{
+ const p=captureForecastReferences({...context,baseDate:'2024-04-02',cutoff:'2024-04-02T20:00:00Z'},[{...choices[0],version:2}],latest,opts);
+ const saved=JSON.stringify(p);
+ const changed={...first,reason:'changed'};
+ for(const [after,status,mismatch,missing] of [
+  [null,'not-compared',null,null],[emptyNotebook(),'missing',null,1],[nb,'missing',null,2],
+  [appendNotebook(emptyNotebook(),changed,opts),'changed-prefix',1,null],
+  [appendNotebook(nb,{...newer,reason:'changed'},opts),'changed-prefix',2,null]
+ ]){
+  const r=reviewForecastReferences(p,after,opts),x=r.rows[0];
+  assert.deepEqual([x.status,x.firstMismatchVersion,x.firstMissingVersion],[status,mismatch,missing]);
+  assert.deepEqual([x.comparisonAvailable,x.addedEvidence,x.newCounterEvidence],[false,null,null]);
+  assert.equal(r.reviewNeeded,after!==null);
+ }
+ assert.equal(JSON.stringify(p),saved);
+});
+test('matching selected history allows genuine zero counts',()=>{
+ const x=reviewForecastReferences(captureForecastReferences(context,choices,nb,opts),nb,opts).rows[0];
+ assert.deepEqual([x.comparisonAvailable,x.addedEvidence,x.newCounterEvidence],[true,0,0]);
+});
