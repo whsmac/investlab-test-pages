@@ -15,6 +15,15 @@ const https=s=>{try{const u=new URL(s);return str(s)&&u.protocol==='https:'&&!u.
 const optsOK=o=>o?.consent===true&&instant(o.asOf)!==null;
 export const PREMISE_FORMAT='INVESTLAB_INSTITUTION_PREMISES_LOCAL_V1';
 const topics=['rates','inflation','growth','earnings','credit','liquidity','valuation','other'];
+function premiseOutcome(a,b,connected){
+ if(b.record.unit!=='index_points'||b.record.precision!=='day')return {status:'scope'};
+ if(!connected)return {status:'unlinked'};
+ if(b.outcomeStatus!=='local-comparison-only')return {status:b.outcomeStatus};
+ if(a.outcomeStatus!=='local-comparison-only'||a.actualValue!==b.actualValue)return {status:'unconfirmed'};
+ const before=Math.abs(a.error),after=Math.abs(b.error);
+ if(!Number.isFinite(before)||!Number.isFinite(after))return {status:'unconfirmed'};
+ return {status:'paired',close:b.actualValue,before,after,reduction:before-after};
+}
 export function reviewInstitutionPremises(p,records,opts){
  req(optsOK(opts)&&exact(p,['format','notes'])&&p.format===PREMISE_FORMAT&&Array.isArray(p.notes)&&p.notes.length<=1000,'전망 전제 입력 오류');
  const now=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>instant(r.publishedAt)<=now);
@@ -29,7 +38,8 @@ export function reviewInstitutionPremises(p,records,opts){
   return {status,evidence:status==='declared'?{...n}:null};
  };
  for(const ticker of ['NDX','SPX'])for(const unit of ['index_points','return_pct','qualitative']){
-  const h=buildInstitutionHistory(rows,{asOf:opts.asOf,ticker,unit});
+  const connected=unit==='index_points'&&opts.market?.ticker===ticker&&opts.market?.consent===true&&Array.isArray(opts.market.rows)&&opts.market.rows.length>0;
+  const h=buildInstitutionHistory(rows,{asOf:opts.asOf,ticker,unit,observations:connected?opts.market.rows:[],calendar:opts.calendar});
   for(const g of h.histories){for(let i=1;i<g.entries.length;i++){
    const a=g.entries[i-1],b=g.entries[i];if(a.ambiguous||b.ambiguous){commonCandidates.push({before:a.record,after:b.record,change:null});continue;}
    const topicsCompared=topics.map(topic=>{
@@ -46,7 +56,7 @@ export function reviewInstitutionPremises(p,records,opts){
     const delayedPrevious=t.beforeStatus==='late'&&instant(prior.availableAt)<=instant(b.record.publishedAt);
     return {topic:t.topic,window,delayedPrevious,reasonDeclared:!!t.after?.revisionReason,changed:t.state==='changed'};
    });
-   const pair={before:a.record,after:b.record,change:b.change,premises,topicAudit,timing,
+   const pair={before:a.record,after:b.record,change:b.change,premises,topicAudit,timing,outcome:premiseOutcome(a,b,connected),
     coverage:{compared:topicAudit.filter(x=>x.state!=='unknown').length,changed:topicAudit.filter(x=>x.state==='changed').length,unknown:topicAudit.filter(x=>x.state==='unknown').length}};result.push(pair);commonCandidates.push(pair);
   }}
  }
