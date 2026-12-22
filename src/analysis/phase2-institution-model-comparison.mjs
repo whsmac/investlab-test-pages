@@ -15,6 +15,29 @@ export function compareInstitutionForecasts(forecast,institution,opts){
  const r=reviewForecasts(forecast,{consent,asOf,ticker,mode,baseDate,version});
  return comparePrepared(d,records,r.rows,opts);
 }
+// Retrospective diagnostic only. Never use the earlier declaration to
+// replace the selected publication or restore an excluded forecast pair.
+function cutoffRevision(matching,f,base,actual,modelError,maxAgeDays){
+ const current=matching[0],cutoff=instant(f.inputAvailableThrough);
+ if(instant(current.publishedAt)<=cutoff)return null;
+ const prior=matching.find(x=>instant(x.publishedAt)<=cutoff);
+ if(!prior)return {status:'missing'};
+ if(matching.filter(x=>instant(x.publishedAt)===instant(prior.publishedAt)).length!==1)
+  return {status:'ambiguous'};
+ if(span(utcDay(prior.publishedAt),utcDay(f.issuedAt))>maxAgeDays)return {status:'stale'};
+ if(current.unit!==prior.unit||(current.scenarioCondition??null)!==(prior.scenarioCondition??null))return {status:'scope'};
+ if(prior.unit==='return_pct'&&(prior.baseDate!==f.baseDate||prior.baseValue!==base.close||
+    instant(base.availableAt)>instant(prior.publishedAt)))return {status:'baseline'};
+ const target=x=>x.unit==='index_points'?x.value:base.close*(1+x.value/100);
+ const before=target(prior),after=target(current);
+ const error=v=>Math.abs(100*(v-actual)/base.close);
+ const gain=error(before)-error(after);
+ if(!Number.isFinite(gain)||!Number.isFinite(before)||before<=0)return {status:'invalid'};
+ const sign=v=>Math.abs(v)<=1e-9?0:Math.sign(v);
+ const lead=v=>sign(error(v)-Math.abs(modelError));
+ return {status:'compared',publishedAt:prior.publishedAt,recordId:prior.id,before,after,gain,
+  reversed:lead(before)*lead(after)<0,afterCutoffCount:matching.filter(x=>instant(x.publishedAt)>cutoff).length};
+}
 function comparePrepared(d,records,reviewRows,opts){
  const {asOf,ticker,mode,baseDate,targetDate,models,scenario,maxAgeDays}=opts;
  const scoped=records.filter(x=>x.ticker===ticker&&x.scenario===scenario&&instant(x.publishedAt)<=instant(asOf));
@@ -51,7 +74,8 @@ function comparePrepared(d,records,reviewRows,opts){
    const afterInput=instant(x.publishedAt)>instant(f.inputAvailableThrough);
    const delayed=instant(f.recordedAt)!==instant(f.issuedAt);
    const timing=afterInput?(delayed?'both':'lateStatement'):(delayed?'delayedRecord':'included');
-   rows.push({...entry,timing,inputThrough:f.inputAvailableThrough,recordedAt:f.recordedAt,recordId:x.id,sourceUrl:x.sourceUrl,publishedAt:x.publishedAt,seriesId:f.seriesId,issuedAt:f.issuedAt,ageDays:age,modelVersion:f.modelVersion,version:f.version,baseDate,targetDate,actual,modelPrediction,institutionPrediction:prediction,modelErrorPctPoints:modelError,institutionErrorPctPoints:institutionError,flatErrorPctPoints:flatError,absoluteErrorDifferencePctPoints:Math.abs(institutionError)-Math.abs(modelError),modelDirectionMatch:Math.sign(modelPrediction-base.close)===Math.sign(actual-base.close),institutionDirectionMatch:Math.sign(prediction-base.close)===Math.sign(actual-base.close)});
+   const revision=cutoffRevision(matching,f,base,actual,modelError,maxAgeDays);
+   rows.push({...entry,timing,revision,inputThrough:f.inputAvailableThrough,recordedAt:f.recordedAt,recordId:x.id,sourceUrl:x.sourceUrl,publishedAt:x.publishedAt,seriesId:f.seriesId,issuedAt:f.issuedAt,ageDays:age,modelVersion:f.modelVersion,version:f.version,baseDate,targetDate,actual,modelPrediction,institutionPrediction:prediction,modelErrorPctPoints:modelError,institutionErrorPctPoints:institutionError,flatErrorPctPoints:flatError,absoluteErrorDifferencePctPoints:Math.abs(institutionError)-Math.abs(modelError),modelDirectionMatch:Math.sign(modelPrediction-base.close)===Math.sign(actual-base.close),institutionDirectionMatch:Math.sign(prediction-base.close)===Math.sign(actual-base.close)});
    audit.push({...entry,status:'paired'});
   }
  }

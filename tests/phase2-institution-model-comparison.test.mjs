@@ -32,3 +32,30 @@ test('per model input cutoff, record delay and overlap use absolute time',()=>{
   assert.equal(a.rows[0].absoluteErrorDifferencePctPoints,-3);
  }
 });
+
+const atInput={...x,id:'earlier',publishedAt:f.inputAvailableThrough,value:90};
+const compareRevision=(records,options=opt)=>compareInstitutionForecasts(forecast(),packet(records),options).rows[0];
+test('post-input diagnostic retains selected issue, prior at exact cutoff and strict timing exclusion',()=>{
+ const middle={...x,id:'middle',publishedAt:baseDate+'T21:10:00Z',value:100};
+ const a=compareRevision([x,middle,atInput]);
+ assert.equal(a.recordId,x.id);assert.equal(a.timing,'lateStatement');
+ assert.deepEqual(a.revision,{status:'compared',publishedAt:atInput.publishedAt,recordId:'earlier',
+  before:90,after:103,gain:13,reversed:true,afterCutoffCount:2});
+ assert.equal(compareRevision([atInput]).revision,null);
+ assert.equal(compareRevision([x,{...atInput,value:110}]).revision.reversed,false);
+});
+test('no fallback through a conflicting, stale, missing or incomparable pre-cutoff announcement',()=>{
+ for(const [prior,status] of [[[],'missing'],[[atInput,{...atInput,id:'duplicate'}],'ambiguous'],
+  [[{...atInput,publishedAt:'2024-01-01T21:00:00Z'}],'stale'],[[{...atInput,scenarioCondition:'other'}],'scope']]){
+  const a=compareRevision([...prior,x]);
+  assert.deepEqual(a.revision,{status});assert.equal(a.recordId,x.id);
+ }
+});
+test('percentage revisions require the same available base, and widening errors remain negative',()=>{
+ const prior={...atInput,unit:'return_pct',baseDate,baseValue:100,value:5};
+ const current={...x,unit:'return_pct',baseDate,baseValue:100,value:-5};
+ const a=compareRevision([prior,current]);
+ assert.equal(a.revision.gain,-10);assert.equal(a.revision.reversed,true);
+ assert.equal(compareRevision([{...prior,baseValue:110},current]).revision.status,'baseline');
+ assert.equal(compareRevision([{...prior,publishedAt:baseDate+'T20:59:59Z'},current]).revision.status,'baseline');
+});
