@@ -125,3 +125,22 @@ test('FX interaction is valued at trough holdings, cash held in won',()=>{
  const flat=rows.map(x=>({...x,close:100}));
  assert.equal(run({}, {series:{NDX:{rows},TQQQ:{rows:flat}}}).decline,null);
 });
+function ratePath(fn){
+ return publishedFx({format:'PILOT_PUBLIC_HISTORY_V1',rows:rows.map(({date},i)=>({ticker:'USDKRW',date,close:fn(i)}))});
+}
+test('independent FX peaks differ from comparisons made over exactly the same dates',()=>{
+ const x=run({fxRows:ratePath(i=>i===50?400:1000)}).fxComparison;
+ assert.equal(x.same,false);assert.equal(x.daily.trough,rows[50].date);assert.equal(x.fixed.trough,rows[20].date);
+ assert.ok(Math.abs(x.delta+16)<1e-8);
+ assert.equal(x.dailyWindow.fixedPct,0);assert.equal(x.fixedWindow.delta,0);
+ assert.ok(Math.abs(x.dailyWindow.delta+48)<1e-8);
+});
+test('terminal FX only is not a daily observation, flat and one-sided drawdowns',()=>{
+ assert.equal(run({fxPct:15}).fxComparison,null);
+ const h={series:{NDX:{rows},TQQQ:{rows:rows.map(x=>({...x,close:1}))}}};
+ const flat=run({fxRows:ratePath(()=>1000)},h).fxComparison;
+ assert.equal(flat.dailyWindow,null);assert.equal(flat.fixedWindow,null);
+ const fx=run({fxRows:ratePath(i=>i>=50?900:1000)},h).fxComparison;
+ assert.equal(fx.fixedWindow,null);assert.equal(fx.daily.recovered,null);
+ assert.equal(fx.dailyWindow.fixedPct,0);assert.equal(fx.same,false);
+});

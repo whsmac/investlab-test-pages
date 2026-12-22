@@ -56,6 +56,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator('#hsRun').click();
  await page.locator('#hsOutput table').first().waitFor();
  assert.match(await page.locator('#hsOutput tbody tr').first().innerText(),/-56/);
+ await page.locator("#hsOutput [data-fx-drawdowns] summary").click();assert.match(await page.locator("#hsOutput [data-fx-drawdowns]").innerText(),/환율 고정 -32% → 일별 환율 -56%.*공통 구간.*차이 -24%p/s);
  await page.locator("#hsOutput [data-decline] summary").click();assert.match(await page.locator("#hsOutput [data-decline] tbody").innerText(),/-320.*-240.*-560.*-56/s);
  await page.locator('#hsFxFile').setInputFiles([]);
  assert.equal(await page.locator('#hsOutput').textContent(),'');
