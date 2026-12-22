@@ -79,3 +79,28 @@ test('pending or excluded forecasts never contribute to path counts',()=>{
  const q=fixture();q[0].observations.pop();
  assert.ok(reviewFuturePriceRegimes(...q,{...opts,asOf:'2024-01-10T00:00:00Z'}).pathGroups.every(g=>g.total===0));
 });
+
+test('explicit hits distinguish adverse moves from missing observations and misses',()=>{
+ const [a,b]=pathReview([95,94,105]).hitPaths;
+ assert.deepEqual(a.groups[0],{label:'UP',hits:1,observed:1,excursions:1,share:1,missing:0});
+ assert.ok(b.groups.every(g=>g.share===null&&g.hits===0));
+ const unavailable=pathReview([]).hitPaths[0].groups[0];
+ assert.equal(unavailable.share,null);assert.equal(unavailable.missing,1);
+ assert.equal(pathReview([100]).hitPaths[0].groups[0].share,0);
+});
+test('down hit uses upside threshold and never the numeric direction in place of the explicit one',()=>{
+ const [a,b]=pathReview([105,106],95).hitPaths;
+ assert.equal(b.groups[2].share,1);assert.equal(a.groups[2].hits,0);
+ assert.equal(pathReview([95],95).hitPaths[1].groups[2].share,0);
+});
+test('sideways hit counts a two-sided excursion once, model order is irrelevant',()=>{
+ const p=fixture();
+ p[1].windows[0].predictions[0].regime='SIDEWAYS';
+ p[0].observations[1].close=100;
+ for(const [date,close] of [['2024-01-04',105],['2024-01-06',95]]){
+  p[0].observations.push({date,close,ticker:'NDX',availableAt:date+'T21:00:00Z',sourceRef:'fixture'});
+ }
+ const a=run(p).hitPaths;
+ assert.equal(a[0].groups[1].excursions,1);
+ p[1].plan.models.reverse();assert.deepEqual(run(p).hitPaths.reverse(),a);
+});

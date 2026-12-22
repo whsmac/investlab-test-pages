@@ -105,10 +105,22 @@ export function reviewFuturePriceRegimes(forecast,p,opts={}){
   }
   return counts;
  });
+ // Only correct explicit predictions have a matching endpoint direction.
+ // Never treat missing intermediate observations as a clean path.
+ const hitPaths=q.models.map(({id:modelId})=>({
+  modelId,groups:PRICE_REGIMES.map(label=>{
+   const hits=included.filter(r=>r.actual===label&&r.predictions[modelId]===label);
+   const observed=hits.filter(r=>r.path);
+   const excursions=observed.filter(({path:{first}})=>label==='UP'?first.DOWN:
+    label==='DOWN'?first.UP:first.UP||first.DOWN).length;
+   return {label,hits:hits.length,observed:observed.length,missing:hits.length-observed.length,
+    excursions,share:rate(excursions,observed.length)};
+  })
+ }));
  const atIssue=included.filter(r=>r.timing==='at-issue');
  const timing={atIssue:atIssue.length,laterSameDay:included.filter(r=>r.timing==='later-same-day').length,
   simulated:included.filter(r=>r.timing==='simulation').length,
   models:q.models.map(m=>metrics(atIssue,m.id))};
  const classCounts=PRICE_REGIMES.map(label=>({label,n:included.filter(r=>r.actual===label).length}));
- return {pathGroups,timing,ticker:q.ticker,mode:q.mode,horizonDays:q.horizonDays,policy:PRICE_REGIME_POLICY,plannedCount:p.windows.length,includedCount:included.length,excludedCount:p.windows.length-included.length,classCounts,models:q.models.map(m=>metrics(included,m.id)),audit,minimumSampleMet:included.length>=50&&classCounts.every(x=>x.n>=10)&&included.length===p.windows.length,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
+ return {hitPaths,pathGroups,timing,ticker:q.ticker,mode:q.mode,horizonDays:q.horizonDays,policy:PRICE_REGIME_POLICY,plannedCount:p.windows.length,includedCount:included.length,excludedCount:p.windows.length-included.length,classCounts,models:q.models.map(m=>metrics(included,m.id)),audit,minimumSampleMet:included.length>=50&&classCounts.every(x=>x.n>=10)&&included.length===p.windows.length,independentlyVerified:false,calendarVerified:false,planPreregistrationVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
 }

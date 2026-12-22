@@ -71,6 +71,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#pfrLocal').getByText('표본 및 제외 근거',{exact:true}).click();
    await audit.locator('summary').first().click();
    assert.match(await p.locator('#pfrPaths').textContent(),/중간 종가 확보 1[/]1건.*종료 상승 1건.*양쪽 미관측 1건/s);
+   assert.match(await p.locator('#pfrPaths').textContent(),/A · 상승 적중 1건 · 중간 기준 도달 0[/]1건 .*중간 종가 미확보 0건/);
    assert.match(await audit.innerText(),/목표일 전 첫 관측 · [＋+]5% 이상 미관측 · −5% 이하 미관측/);
    assert.match(await audit.innerText(),/관측 종가 최대 낙폭 -1.*2024-01-02 → 2024-01-05/);
    await p.locator('#pfrAuditFilter').selectOption('excluded');
