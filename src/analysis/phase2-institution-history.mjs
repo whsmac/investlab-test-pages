@@ -6,7 +6,8 @@ const req=(v,m)=>{if(!v)throw Error(m);};
 const instant=parseResearchInstant;
 const key=r=>JSON.stringify([r.groupId,r.institution,r.ticker,r.target,r.precision,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);
 const numeric=r=>r.unit!=='qualitative';
-import {scheduledDay} from './phase2-bounded-sessions.mjs';
+import {boundedSessions,scheduledDay} from './phase2-bounded-sessions.mjs';
+const closedSession=date=>['weekend','closed'].includes(scheduledDay(date,boundedSessions));
 export function buildInstitutionHistory(records,{asOf,ticker,unit='index_points',target='',since=null,observations=[],calendar=null}={}){
  const cutoff=instant(asOf),lower=since===null?null:instant(since);
  req(cutoff!==null&&(since===null||lower!==null&&lower<=cutoff)&&['NDX','SPX'].includes(ticker)&&['index_points','return_pct','qualitative'].includes(unit)&&typeof target==='string','비교 기준 오류');
@@ -188,6 +189,7 @@ function directionsFromPairs(paired,observations){
    const base=observations[lo-1];
    if(!base){r.status='direction-base-missing';return r;}
    r.baseDate=base.date;
+   if(closedSession(base.date)){r.status='direction-base-closed';return r;}
    if(base.close===null){r.status='direction-base-gap';return r;}
    if((Date.parse(day)-Date.parse(base.date))/86400000>7){r.status='direction-base-stale';return r;}
    r.baseClose=base.close;
@@ -342,12 +344,14 @@ export function compareExternalAnalystForecasts(institutions,raw,observations,{c
   if(ia.filter(x=>instant(x.publishedAt)===instant(f.publishedAt)).length!==1||ib.filter(x=>instant(x.publishedAt)===instant(g.publishedAt)).length!==1){row.status='ambiguous-publication';continue;}
   Object.assign(row,{institutionId:f.id,analystId:g.id,institutionPublishedAt:f.publishedAt,analystPublishedAt:g.publishedAt,institutionValue:f.value,analystValue:g.value,institutionSource:f.sourceUrl,institutionTitle:f.sourceTitle,analystSource:g.sourceUrl,platform:g.platform});
   if(date>=cutoffDay){row.status='target-not-completed';continue;}
+  if(closedSession(date)){row.status=actual.has(date)?'closed-date-conflict':'closed-target';continue;}
   if(!actual.has(date)){row.status='target-close-missing';continue;}
   const close=actual.get(date),x=100*(f.value-close)/close,y=100*(g.value-close)/close;
   if(!Number.isFinite(x)||!Number.isFinite(y)){row.status='nonfinite-error';continue;}
   Object.assign(row,{status:'paired-local',observedClose:close,institutionErrorPct:x,analystErrorPct:y});
   const base=observations.filter(o=>o.date<day).at(-1);
-  if(base&&base.close!==null&&(Date.parse(day)-Date.parse(base.date))/86400000<=7){
+  if(base&&closedSession(base.date))row.directionStatus='direction-base-closed';
+  else if(base&&base.close!==null&&(Date.parse(day)-Date.parse(base.date))/86400000<=7){
    const sign=v=>Math.sign(v-base.close);
    Object.assign(row,{baseDate:base.date,baseClose:base.close,institutionHit:sign(f.value)===sign(close),analystHit:sign(g.value)===sign(close)});
   }
@@ -413,7 +417,7 @@ export function listExternalAnalystStatements(raw,{consent=false}={}){
 // unique across the two packets. No input can grant verification/model use.
 export function reviewForecastEvidenceReadiness(institutions,externalRaw,observations,{consent=false,asOf,ticker,unit='index_points',target='',since=null}={}){
  req(consent===true,'자료 이용 확인 필요');
- const opts={asOf,ticker,unit,target,since,observations};
+ const opts={asOf,ticker,unit,target,since,observations,calendar:boundedSessions};
  const institutionHistory=buildInstitutionHistory(institutions,opts);
  let externalHistory={histories:[]};
  if(externalRaw!==null){
