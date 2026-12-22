@@ -13,9 +13,10 @@ export function reviewRiskChangeCandidate(packet,{asOf,consent=false,maxAgeDays=
  if(current.assessment.method!==prior.assessment.method)return {...base,status:'insufficient',reason:'method-changed'};
  const elapsedDays=(instant(current.asOf)-instant(prior.asOf))/86400000;
  if(elapsedDays<=0||instant(current.assessment.recordedAt)<instant(prior.assessment.recordedAt))return {...base,status:'insufficient',reason:'record-order-unconfirmed'};
+ if(r.reviewPoints.slice(-2).some(p=>p.delayed))return {...base,status:'insufficient',reason:'late-assessment'};
  const delta=current.score-prior.score,rate=delta/elapsedDays;
  const earlier=r.history.at(-3),priorElapsed=earlier?(instant(prior.asOf)-instant(earlier.asOf))/86400000:null;
- const priorRate=earlier?.assessment&&earlier.assessment.method===prior.assessment.method&&instant(prior.assessment.recordedAt)>=instant(earlier.assessment.recordedAt)&&priorElapsed>0?(prior.score-earlier.score)/priorElapsed:null;
+ const priorRate=earlier?.assessment&&!r.reviewPoints.at(-3).delayed&&earlier.assessment.method===prior.assessment.method&&instant(prior.assessment.recordedAt)>=instant(earlier.assessment.recordedAt)&&priorElapsed>0?(prior.score-earlier.score)/priorElapsed:null;
  const accelerationSpan=Number.isFinite(priorRate)?(elapsedDays+priorElapsed)/2:null;
  const acceleration=accelerationSpan>0?(rate-priorRate)/accelerationSpan:null;
  const levelChange=current.level===prior.level?'unchanged':delta>0?'increased':'decreased';

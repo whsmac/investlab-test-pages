@@ -17,3 +17,14 @@ test('score acceleration requires three adjacent comparable assessments and chro
  p.assessments.splice(1,1);
  assert.equal(reviewRiskChangeCandidate(p,opt).scoreAccelerationPerCalendarDaySquared,null);
 });
+test('retrospective assessments cannot feed a contemporaneous rate or acceleration',()=>{
+ const p=fixture();
+ p.assessments[1].recordedAt='2024-02-03T00:00:00Z';
+ const x=reviewRiskChangeCandidate(p,opt);
+ assert.equal(x.declaredScoreChange,-20);
+ assert.equal(x.scoreAccelerationPerCalendarDaySquared,null);
+ p.assessments[2].recordedAt='2024-03-05T00:00:00Z';
+ const y=reviewRiskChangeCandidate(p,opt);
+ assert.equal(y.reason,'late-assessment');
+ assert.equal(y.declaredScoreChange,null);
+});

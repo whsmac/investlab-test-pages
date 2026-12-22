@@ -13,6 +13,27 @@ export function researchRiskLevel(score){
  if(!finite(score)||score<0||score>100)return '판단 보류';
  return ['정상','관심','주의','경고','심각'][Math.min(4,Math.floor(score/20))];
 }
+// Only adjacent, comparable assessments may form a run. Elapsed time is
+// between sampled checkpoints, never an issued or continuously observed duration.
+export function riskReviewPoints(history){
+ const points=[];
+ for(const [index,h] of history.entries()){
+  const prior=history[index-1],a=h.assessment,b=prior?.assessment;
+  const delayed=!!a&&instant(a.recordedAt)>instant(h.asOf);
+  const reason=!a?'missing':delayed?'late':!prior?'first':!b?'gap':
+   instant(b.recordedAt)>instant(prior.asOf)?'prior-late':a.method!==b.method?'method':null;
+  const comparable=reason===null;
+  const continuing=comparable&&prior.level===h.level;
+  const start=continuing?points.at(-1).start:h.asOf;
+  points.push({index,asOf:h.asOf,reason,delayed,comparable,
+   level:a&&!delayed?h.level:'판단 보류',score:a&&!delayed?h.score:null,
+   delta:comparable?h.score-prior.score:null,
+   transition:comparable?[prior.level,h.level]:null,
+   start:a&&!delayed?start:null,checks:!a||delayed?0:continuing?points.at(-1).checks+1:1,
+   elapsedDays:!a||delayed?null:(instant(h.asOf)-instant(start))/day});
+ }
+ return points;
+}
 function threeMonths(t){const d=new Date(t),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-3);d.setUTCDate(Math.min(n,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return +d;}
 // Descriptive evidence availability, explicitly separate from risk score and ranking.
 // A complete input packet is not an independently verified or calibrated confidence estimate.
@@ -55,13 +76,11 @@ export function reviewOverviewRisk(packet,{consent=false,now}={}){
   const v=s.indicators.find(x=>x.id===i.id),o=v.latest;
   return {asOf:s.asOf,status:v.status,value:v.status==='available-for-review'?o.value:null,recordedValue:o?.value??null,observationDate:v.latestObservationDate??null,publishedAt:o?.publishedAt??null,availableAt:o?.availableAt??null,versionId:o?.versionId??null,evidenceRef:o?.evidenceRef??null,sourceVerified:false};
  })}));
- const current=history.at(-1),level=current.level;
- // Do not claim continuous duration between sampled checkpoints or backdate issuance.
- let streak=0;for(let i=history.length-1;i>=0&&history[i].assessment&&history[i].level===level;i--)streak++;
+ const current=history.at(-1),reviewPoints=riskReviewPoints(history);
  const componentReview=reviewRiskComponents(packet.componentReview,{ticker:packet.ticker,snapshot:latest,now});
  const directionReview=reviewIndicatorDirections(packet.directionReview,{ticker:packet.ticker,snapshots:timeline.snapshots,now});
  const confidenceEvidence=reviewConfidenceEvidence({ticker:packet.ticker,latest,history,current,componentReview,directionReview});
- return {ticker:packet.ticker,asOf:latest.asOf,history,indicatorHistory,latest,current,componentReview,directionReview,confidenceEvidence,consecutiveRecordedChecks:streak,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
+ return {ticker:packet.ticker,asOf:latest.asOf,history,indicatorHistory,latest,current,componentReview,directionReview,confidenceEvidence,reviewPoints,consecutiveRecordedChecks:reviewPoints.at(-1).checks,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
 }
 export function sampleOverviewRisk(){
  const dates=['2024-01-02','2024-02-02','2024-03-04','2024-04-02'],asOf=d=>d+'T22:00:00Z';
