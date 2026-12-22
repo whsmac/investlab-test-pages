@@ -1,0 +1,18 @@
+name: Phase 2 forecast queue
+on:
+  push:
+    branches: ['verify/phase2-1119-queue-20261222']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/current-briefing-responsibility.test.mjs tests/phase2-completion-ledger-audit.test.mjs tests/phase2-us-five-monitoring.test.mjs tests/us-five-monitoring-panel.test.mjs tests/us-five-monitoring-plan.test.mjs

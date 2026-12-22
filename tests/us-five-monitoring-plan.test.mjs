@@ -84,7 +84,21 @@ test('845 bounded one-time acquisition closed; original records/rights/holds pre
  const a=JSON.parse(read('docs/phase2/us-five-one-time-approval-845-20261220.json'));assert.equal(a.baseHead,'306b465b512aba9ffc52a96b0d7c93fa4c57e9ae');assert.equal(a.state,'consumed-closed-no-reuse');assert.equal(a.futureCollectionAuthorized,false);assert.deepEqual(a.scope.map(x=>x.actualNumericRows),[0,4,0,0,0]);assert.equal(new Set(a.scope[0].documentReleaseDates).size,36);assert.equal(a.scope[0].revisionNoticeDates.length,3);assert.deepEqual(a.scope[1].observationDates,['2026-12-14','2026-12-16']);assert.equal(a.scope[1].completeThreeYearPublicationEvidence,false);assert.equal(a.rawFinancialValuesInGitHub,false);assert.equal(a.actualPointInTimeResearch,false);assert.equal(m.validation.actualDataCollected,true);assert.equal(m.approvalHistory.futureCollectionRequiresNewApproval,true);assert.ok(a.scope.every(x=>x.modelEligible===false));assert.equal(a.developmentCompletionDelta,0);assert.equal(a.operationalAcceptance,0);
 });
 
-test('854 queue routing preserves all requirements and keeps completion/operation strict',()=>{const counts={};for(const row of q)counts[row[4]]=(counts[row[4]]||0)+1;assert.deepEqual(counts,{"P0-verified":150,"P4-approval-dependent":112,"P3-empirical-research":245,"P5-preserve-collaboration":28,"P5-preserve-superseded":1,"P5-preserve-unconfirmed":51});assert.equal(ledger.counts.developmentCompletionVerified,150);assert.equal(ledger.counts.operationalAcceptanceVerified,0);});
+test('current queue matches verified development IDs and preserves the 854 P4 and P5 boundaries',()=>{
+ const counts={};
+ for(const row of q)counts[row[4]]=(counts[row[4]]||0)+1;
+ const verified=ledger.verified.map(x=>x.id).sort();
+ assert.equal(verified.length,new Set(verified).size);
+ assert.deepEqual(q.filter(x=>x[4]==='P0-verified').map(x=>x[1]).sort(),verified);
+ assert.equal(verified.length,ledger.counts.developmentCompletionVerified);
+ assert.ok(ledger.verified.every(x=>x.ci.result==='success'&&x.operationalAcceptance==='pending'));
+ assert.deepEqual(counts,{
+  'P0-verified':verified.length,'P4-approval-dependent':112,
+  'P3-empirical-research':587-verified.length-112-80,
+  'P5-preserve-collaboration':28,'P5-preserve-superseded':1,'P5-preserve-unconfirmed':51
+ });
+ assert.equal(ledger.counts.operationalAcceptanceVerified,0);
+});
 
 test('846 current B decision preserves consumed 845 scope, no 13F or new acquisition',()=>{const d=m.institutionSourceDecision;assert.equal(d.choice,'B');assert.deepEqual(d.routeIds,['CFTC-TFF-ES','CFTC-TFF-NQ']);assert.deepEqual(d.contractCodes,['13874A','209742']);assert.equal(d.contractScope,'futures-only');assert.equal(d.participantCategory,'asset-manager-institutional');assert.equal(d.excluded13F,true);for(const k of ['newCollectionAuthorized','recurringCollectionAuthorized','actualDailyCashFlow'])assert.equal(d[k],false);assert.equal(d.previousApprovalState,'consumed-closed-no-reuse');assert.equal(m.progress.thisRoundActualCollection,false);assert.equal(m.validation.thisRoundActualCollection,false);assert.match(plan,/B안 확정/);});
 
