@@ -36,6 +36,7 @@ function detail(){const root=$('spDetail');root.replaceChildren();if(!result)ret
  const b=table(root,['종목 ID','계산 방식','통화','입력 수량 (유지)','현지 단가','평가액 원','가격효과 원','환율효과 원']);
  for(const a of s.final.instruments)row(b,[a.id,a.mode==='direct'?'직접 입력':'이상적 일별 재설정',a.currency,fmt(a.quantity,8),fmt(a.price,4),fmt(a.valueKrw),fmt(a.priceEffectKrw),fmt(a.fxEffectKrw)]);
  add(root,'p','마지막 입력 현금: 원화 '+fmt(s.final.krwCash)+'원 · 달러 '+fmt(s.final.usdCash,2)+' USD · 환율 '+fmt(s.final.fxKrwPerUsd,4)+'원/USD · 환산 '+fmt(s.final.cashKrw)+'원 (실제 잔고 아님)');
+ renderImpact(root,s);
  add(root,'h3','입력 관측 경로 (최근 최대 60개 표시)');
  const t=table(root,['관측일','평가액 원','현금 원','가격효과 원','환율효과 원','수익률 %','고점 대비 %']);for(const a of s.rows.slice(-60))row(t,[a.date,fmt(a.valueKrw),fmt(a.cashKrw),fmt(a.priceEffectKrw),fmt(a.fxEffectKrw),fmt(a.returnPct,2),fmt(a.drawdownPct,2)]);
 }
@@ -53,3 +54,20 @@ $('spConsent').onchange=()=>{clear();$('spFile').disabled=!$('spConsent').checke
 $('spFile').onchange=async()=>{const f=$('spFile').files[0];clear();const n=epoch;try{if(!f||f.size>4000000||!$('spConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(await f.text());if(n!==epoch||!$('spConsent').checked)return;result=reviewSecurityPaths(p,{consent:true,ticker:$('lsTicker').value,baseDate:$('lsDate').value,months:Number($('lsHorizon').value)});render();}catch(e){if(n===epoch)$('spStatus').textContent='계산 보류: '+e.message;}};
 for(const id of ['lsTicker','lsDate','lsHorizon'])for(const ev of ['input','change'])$(id).addEventListener(ev,clear);
 $('lsClear').addEventListener('click',()=>{clear();$('spConsent').checked=false;$('spFile').disabled=true;});
+
+function renderImpact(root,s){
+ const area=add(root,'section');area.id='spImpact';
+ add(area,'h3',labels[s.name]+' · 전체 손익과 종목별 기여');
+ add(area,'p','같은 구간의 시작 평가액 대비 기여도입니다. 가격 변화는 구간 시작 환율로 계산하고 환율 변화는 마지막 보유액에 적용합니다.');
+ function show(title,x){
+  add(area,'h4',title+' · '+x.from+' ~ '+x.to);
+  add(area,'p','손실 합계 '+fmt(x.losses,2)+'원 · 이익 합계 '+fmt(x.gains,2)+'원 · 순변화 '+fmt(x.change,2)+'원');
+  const body=table(area,['항목','가격 효과 원','환율 효과 원','순변화 원','기여도 %p']);
+  for(const a of x.items)row(body,[a.id===null?'현금(원화·달러)':'종목 '+a.id,fmt(a.price,2),fmt(a.fx,2),fmt(a.change,2),fmt(a.points,4)]);
+ }
+ show(s.targetDateMatched?'기준일에서 목표일':'기준일에서 마지막 관측일',s.finalImpact);
+ if(!s.drawdown){add(area,'p','입력 관측점에서 낙폭 없음');return}
+ const d=s.drawdown;
+ show('전체 자산의 최대 낙폭 구간',d.impact);
+ add(area,'p',(d.requiredPct===null?'저점 평가액 0원 · 회복률 계산 불가':'저점에서 고점 회복에 필요한 상승률 '+fmt(d.requiredPct,2)+'%')+' · '+(d.recoveredAt?'첫 고점 회복 관측 '+d.recoveredAt:'이후 고점 회복 미관측'));
+}
