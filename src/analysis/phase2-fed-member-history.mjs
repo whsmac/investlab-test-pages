@@ -55,3 +55,24 @@ export function reviewFedMemberHistory(p,{consent=false,asOf}={}){
  }
  return {format:'INVESTLAB_FED_MEMBER_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,declaredCount:p.records.length,visibleCount:visible.length,excluded,members,sourceIdentityVerified:false,firstAvailableVerified:false,votingRosterVerified:false,stanceClassificationVerified:false,individualSepIdentityInferred:false,actualPolicyLeadVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
+
+// Descriptive intervals between published statements. Votes do not extend a run.
+export function fedStanceIntervals(member){
+ const available=new Map(member.records.map(r=>[r.id,instant(r.availableAt)]));
+ let previous=null,run=null;
+ return member.stanceHistory.map(h=>{
+  if(h.status!=='declared'){previous=null;run=null;return null;}
+  const time=instant(h.publishedAt),score=h.stance==='hawkish'?h.strength:h.stance==='dovish'?-h.strength:0;
+  const known=h.evidenceIds.reduce((latest,id)=>Math.max(latest,available.get(id)),time);
+  const days=previous?(time-previous.time)/86400000:null;
+  const delta=previous?score-previous.score:null;
+  if(!previous||previous.stance!==h.stance)run={start:time,count:0,known};
+  run.count++;
+  run.known=Math.max(run.known,known);
+  const result={days,delta,perDay:days?delta/days:null,
+   since:new Date(run.start).toISOString(),spanDays:(time-run.start)/86400000,
+   observations:run.count,inputsAvailableAt:new Date(Math.max(run.known,previous?.known??known)).toISOString()};
+  previous={time,score,known,stance:h.stance};
+  return result;
+ });
+}
