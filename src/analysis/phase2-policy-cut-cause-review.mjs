@@ -57,13 +57,15 @@ export function reviewPolicyCutCauses(p,{consent=false,asOf}={}){
   row.employmentCreditStressPattern=row.completeEvidence?changes['unemployment-rate']>0&&changes['high-yield-oas']>0:null;
   row.evidencePattern=!row.completeEvidence?'incomplete':row.productivityStabilityPattern?'productivity-stability':
    row.employmentCreditStressPattern?'employment-credit-stress':'neither';
-  const first=sessions.findIndex(s=>s.t>=e.t),i=first-1,j=i+d.horizonSessions;
+  // Only completed sessions are visible. An event after the last close is pending.
+  const i=sessions.findLastIndex(s=>s.t<e.t),j=i+d.horizonSessions;
   if(i<0){row.status='missing-pre-event-close';return row}
-  row.startDate=sessions[i].date;row.endDate=sessions[j]?.date??null;
+  row.startDate=sessions[i].date;
   if(!sessions[j]||sessions[j].t>cutoff){row.status='outcome-pending-or-calendar-incomplete';return row}
+  row.endDate=sessions[j].date;
   row.indices=tickers.map(ticker=>{
    const ss=sessions.slice(i,j+1),v=ss.map(s=>close(ticker,s)),missing=ss.filter((s,k)=>v[k]===null).map(s=>s.date);
-   const x={ticker,status:missing.length?'incomplete':'included',missing,returnPct:null,maxDrawdownPct:null,troughDate:null,recoveryStatus:null,recoverySessionsFromTrough:null,recoveryDate:null};
+   const x={ticker,missingDates:missing,status:missing.length?'incomplete':'included',missing,returnPct:null,maxDrawdownPct:null,troughDate:null,recoveryStatus:null,recoverySessionsFromTrough:null,recoveryDate:null};
    if(missing.length)return x;
    const base=v[0];let peak=base,mdd=0,trough=0;for(let k=1;k<v.length;k++){peak=Math.max(peak,v[k]);mdd=Math.min(mdd,100*(v[k]/peak-1));if(v[k]<v[trough])trough=k}
    x.returnPct=100*(v.at(-1)/base-1);x.maxDrawdownPct=mdd;x.troughDate=ss[trough].date;
@@ -72,12 +74,30 @@ export function reviewPolicyCutCauses(p,{consent=false,asOf}={}){
   row.status=row.indices.every(x=>x.status==='included')?'common-included':'index-input-incomplete';return row;
  });
  // Mark both members of any overlap; never silently pick the better outcome.
- for(let i=0;i<audit.length;i++)for(let j=i+1;j<audit.length;j++){const a=audit[i],b=audit[j];if(a.startDate&&b.startDate&&a.endDate&&b.endDate&&a.startDate<=b.endDate&&b.startDate<=a.endDate){a.overlap=b.overlap=true}}
+ const through=sessions.findLast(s=>s.t<=cutoff)?.date;
+ for(let i=0;i<audit.length;i++)for(let j=i+1;j<audit.length;j++){
+  const a=audit[i],b=audit[j];
+  if(a.startDate&&b.startDate&&a.startDate<=(b.endDate??through)&&b.startDate<=(a.endDate??through)){
+   a.overlap=b.overlap=true;
+  }
+ }
+ const exclusions={};
+ for(const row of audit){
+  row.exclusion=row.status!=='common-included'?row.status:row.overlap?'overlap':null;
+  if(row.exclusion)exclusions[row.exclusion]=(exclusions[row.exclusion]??0)+1;
+  row.paired=null;
+  if(row.exclusion)continue;
+  const [ndx,spx]=row.indices;
+  row.paired={returnGapPp:ndx.returnPct-spx.returnPct,drawdownGapPp:ndx.maxDrawdownPct-spx.maxDrawdownPct,
+   oppositeSigns:ndx.returnPct*spx.returnPct<0};
+ }
  // Keep declared causes unchanged. These are descriptive pre-event conditions,
  // never a reclassification based on later index performance.
- const common=audit.filter(r=>r.status==='common-included'&&!r.overlap);
+ const common=audit.filter(r=>!r.exclusion);
  const cohorts=['productivity-soft-landing','other-soft-landing','soft-landing-unspecified','cut-recession','emergency-cut-crisis'];
- const summarize=rows=>cohorts.map(cohort=>{const a=rows.filter(r=>r.cohort===cohort);return {cohort,count:a.length,completeEvidenceCount:a.filter(r=>r.completeEvidence).length,productivityStabilityCount:a.filter(r=>r.productivityStabilityPattern===true).length,employmentCreditStressCount:a.filter(r=>r.employmentCreditStressPattern===true).length,indices:tickers.map(ticker=>{const xs=a.map(r=>r.indices.find(x=>x.ticker===ticker)),rec=xs.filter(x=>x.recoveryStatus==='recovered');return {ticker,count:xs.length,meanReturnPct:mean(xs.map(x=>x.returnPct)),meanMaxDrawdownPct:mean(xs.map(x=>x.maxDrawdownPct)),noBelowAnchorCount:xs.filter(x=>x.recoveryStatus==='no-below-anchor-close').length,recoveredCount:rec.length,notRecoveredCount:xs.filter(x=>x.recoveryStatus==='not-recovered-in-window').length,meanRecoverySessionsFromTrough:mean(rec.map(x=>x.recoverySessionsFromTrough))}})}});
+ const summarize=rows=>cohorts.map(cohort=>{const a=rows.filter(r=>r.cohort===cohort);return {cohort,count:a.length,
+  paired:{meanReturnGapPp:mean(a.map(r=>r.paired.returnGapPp)),meanDrawdownGapPp:mean(a.map(r=>r.paired.drawdownGapPp)),oppositeSigns:a.filter(r=>r.paired.oppositeSigns).length},
+  completeEvidenceCount:a.filter(r=>r.completeEvidence).length,productivityStabilityCount:a.filter(r=>r.productivityStabilityPattern===true).length,employmentCreditStressCount:a.filter(r=>r.employmentCreditStressPattern===true).length,indices:tickers.map(ticker=>{const xs=a.map(r=>r.indices.find(x=>x.ticker===ticker)),rec=xs.filter(x=>x.recoveryStatus==='recovered');return {ticker,count:xs.length,meanReturnPct:mean(xs.map(x=>x.returnPct)),meanMaxDrawdownPct:mean(xs.map(x=>x.maxDrawdownPct)),noBelowAnchorCount:xs.filter(x=>x.recoveryStatus==='no-below-anchor-close').length,recoveredCount:rec.length,notRecoveredCount:xs.filter(x=>x.recoveryStatus==='not-recovered-in-window').length,meanRecoverySessionsFromTrough:mean(rec.map(x=>x.recoverySessionsFromTrough))}})}});
  const byEvidence=[];
  for(const pattern of ['productivity-stability','employment-credit-stress','neither','incomplete']){
   const subset=common.filter(r=>r.evidencePattern===pattern);
@@ -87,5 +107,5 @@ export function reviewPolicyCutCauses(p,{consent=false,asOf}={}){
    byEvidence.push({...group,pattern,ids});
   }
  }
- return {byEvidence,format:'INVESTLAB_POLICY_CUT_CAUSE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,taxonomy:{...POLICY_CAUSES},horizonSessions:d.horizonSessions,plannedCount:audit.length,commonCount:common.length,overlapExcludedCount:audit.filter(x=>x.status==='common-included'&&x.overlap).length,coverage:Object.fromEntries([...new Set(audit.map(r=>r.status))].map(s=>[s,audit.filter(r=>r.status===s).length])),cohorts:summarize(common),completeEvidenceCohorts:summarize(common.filter(r=>r.completeEvidence)),audit,holdNotConfirmedCycleEnd:true,forecastRetreatNotDecision:true,classificationIsDeclaredNotInferred:true,patternNotCausalProof:true,recoveryMeasuredFromFullWindowTrough:true,sourceIdentityVerified:false,firstAvailableVerified:false,calendarVerified:false,empiricalValidityVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+ return {byEvidence,exclusions,format:'INVESTLAB_POLICY_CUT_CAUSE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,taxonomy:{...POLICY_CAUSES},horizonSessions:d.horizonSessions,plannedCount:audit.length,commonCount:common.length,overlapExcludedCount:audit.filter(x=>x.status==='common-included'&&x.overlap).length,coverage:Object.fromEntries([...new Set(audit.map(r=>r.status))].map(s=>[s,audit.filter(r=>r.status===s).length])),cohorts:summarize(common),completeEvidenceCohorts:summarize(common.filter(r=>r.completeEvidence)),audit,holdNotConfirmedCycleEnd:true,forecastRetreatNotDecision:true,classificationIsDeclaredNotInferred:true,patternNotCausalProof:true,recoveryMeasuredFromFullWindowTrough:true,sourceIdentityVerified:false,firstAvailableVerified:false,calendarVerified:false,empiricalValidityVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
