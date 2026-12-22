@@ -24,3 +24,36 @@ test('901 existing 17-case evidence inventory preserves candidate-only distincti
  const states={};for(const c of m.cases){const a=c.anchor;states[a.alignmentStatus]=(states[a.alignmentStatus]??0)+1;assert.equal(c.finalDday,null);assert.equal(c.empiricalReady,false);assert.equal(a.preEventEvidenceEligible,false);if(a.alignmentStatus==='candidate-observed'){assert.equal(a.anchorObservedDate,a.date);assert.ok(a.previousObservedDate<a.date&&a.date<a.nextObservedDate);assert.ok(a.nextObservedDate<=a.afterAnchorObservedDates[5]&&a.afterAnchorObservedDates[5]<a.afterAnchorObservedDates[20]&&a.afterAnchorObservedDates[20]<a.afterAnchorObservedDates[60]);}else{assert.equal(a.anchorObservedDate,null);assert.ok(Object.values(a.afterAnchorObservedDates).every(x=>x===null));}}
  assert.deepEqual(states,{'outside-history':3,'candidate-observed':13,'anchor-not-observed':1});
 });
+
+import {replayShockPaths} from '../scripts/phase2-replay-shock-paths.mjs';
+test('separate candidate close from both paths and use only supplied matching dates',()=>{
+ const h=history(days,days);
+ for(const s of Object.values(h.series))for(let i=75;i<s.rows.length;i++)s.rows[i].close=80;
+ h.series.NDX.rows[76].close=72;
+ const r=replayShockPaths(h,cases);
+ const x=r.periods[0],v=x.rows[0].paths;
+ assert.equal(v.NDX.before.intervals,4);assert.equal(v.NDX.before.to,days[74]);
+ assert.equal(v.NDX.before.anchorLossPct,0);assert.ok(Math.abs(v.NDX.candidateReturnPct+20)<1e-8);
+ assert.equal(v.NDX.after.intervals,5);assert.equal(v.NDX.after.from,date);
+ assert.equal(v.NDX.after.paths[1].firstDate,days[76]);assert.equal(v.NDX.after.paths[1].recoveryDate,days[77]);
+ assert.deepEqual(x.counts[1].after,{both:0,ndxOnly:1,spxOnly:0,neither:0});
+ assert.equal(x.counts[3].after.neither,1);assert.equal(r.preEventEvidenceEligible,false);
+ assert.equal(r.actualAlertEvaluations,0);
+});
+test('do not move an absent candidate, mix periods, or treat incomplete data as no decline',()=>{
+ const h=history(days,days.filter(d=>d!==days[95]));
+ const r=replayShockPaths(h,cases);
+ assert.deepEqual(r.periods.map(p=>p.matched),[1,0,0]);
+ const x=r.periods[1];assert.equal(x.rows[0].paths,null);assert.equal(x.counts[0].after.neither,0);
+ const missing=replayShockPaths(history(days,days.filter(d=>d!==date)),cases);
+ assert.ok(missing.periods.every(p=>p.matched===0&&p.rows[0].status==='anchor-unavailable'));
+ const unset=replayShockPaths(h,[{...cases[0],anchor:null}]);
+ assert.ok(unset.periods.every(p=>p.rows[0].status==='anchor-unconfirmed'));
+});
+test('candidate day and later prices cannot affect the preceding observations',()=>{
+ const h=history(days,days);
+ const before=()=>replayShockPaths(h,cases).periods.map(p=>p.rows[0].paths.NDX.before);
+ const prior=before();
+ h.series.NDX.rows[75].close=50;h.series.NDX.rows[76].close=40;
+ assert.deepEqual(before(),prior);
+});
