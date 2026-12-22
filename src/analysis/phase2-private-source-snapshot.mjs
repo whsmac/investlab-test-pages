@@ -219,7 +219,9 @@ export function reviewTffPositionRuns(documents,{ownerId,from,to}={}){
   }
  }
  const counts=()=>({bothUp:0,bothDown:0,opposite:0,oneOrBothFlat:0});
- const result={from,to,observedDates:dates.size,pairedDates:0,missingSide:0,conflicts:0,zeroInterest:0,
+ const agreement=()=>({sameDirection:0,oppositeDirection:0,interestOnly:0,shareFlat:0,bothFlat:0});
+ const comparison=()=>({ES:agreement(),NQ:agreement()});
+ const result={from,to,agreement:{weekly:comparison(),semiweekly:comparison()},observedDates:dates.size,pairedDates:0,missingSide:0,conflicts:0,zeroInterest:0,
   transitionBreaks:0,irregularIntervals:0,weekly:counts(),semiweekly:counts(),current:{ES:null,NQ:null},
   descriptiveOnly:true,rawValuesIncluded:false,actualOrders:false,firstAvailableVerified:false,
   historicalPointInTimeEligible:false,modelEligible:false};
@@ -250,6 +252,13 @@ export function reviewTffPositionRuns(documents,{ownerId,from,to}={}){
    const bucket=result[weekly?'weekly':'semiweekly'];
    bucket[!es||!nq?'oneOrBothFlat':es!==nq?'opposite':es>0?'bothUp':'bothDown']++;
    for(const [root,direction] of [['ES',es],['NQ',nq]]){
+    // Compare signs only within the same contract. OI can move the share
+    // even when the signed number of contracts remains unchanged.
+    const [,l0,s0]=previous.pair[root], [,l1,s1]=pair[root];
+    const netDirection=Math.sign((l1-s1)-(l0-s0));
+    const category=!netDirection?(direction?'interestOnly':'bothFlat'):
+     !direction?'shareFlat':direction===netDirection?'sameDirection':'oppositeDirection';
+    result.agreement[weekly?'weekly':'semiweekly'][root][category]++;
     const last=result.current[root];
     const prior=last?.direction===direction?last:null;
     const start=prior?.start??previous.date;
