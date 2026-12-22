@@ -56,3 +56,23 @@ test('volatility compares disjoint 10-return blocks and is invariant to future p
  assert.deepEqual(reviewPolicyTransitions(p([e('prior',21)]),{...opts,rows:b}).cases[0].pre,x);
  b[8].close=null;assert.equal(reviewPolicyTransitions(p([e('prior',21)]),{...opts,rows:b}).cases[0].pre,null);
 });
+
+const orderCase=(post,prior=Array(20).fill(100))=>reviewPolicyTransitions(p([e('seq',prior.length)]),
+ {...opts,rows:[...prior,...post].map((close,i)=>({date:d(i),close}))}).cases[0].windows;
+test('a later low cannot leak into a completed shorter rebound window',()=>{
+ const [a,b]=orderCase([90,103,103,103,100,99,80,105,105,105]);
+ assert.equal(a.sequence.beforeLow,d(20));assert.equal(a.sequence.confirmation,d(23));
+ assert.equal(a.sequence.afterLow,null);assert.equal(a.sequence.followCount,1);
+ assert.equal(b.sequence.afterLow,d(25));assert.equal(b.sequence.firstLow,d(20));
+});
+test('breaking anchor is not breaking a lower earlier low, equality included',()=>{
+ const [x]=orderCase([103,103,103,95,90],[90,...Array(19).fill(100)]);
+ assert.equal(x.firstAnchorBreakDate,d(23));assert.equal(x.renewedLow,false);
+ assert.equal(x.sequence.afterLow,null);
+});
+test('no comparison after last-day confirmation, incomplete window or unknown prior low',()=>{
+ const [a,b]=orderCase([99,99,103,103,103]);
+ assert.equal(a.sequence.followCount,0);assert.equal(b.sequence,undefined);
+ const [x]=orderCase([90,90,90,90,90],Array(19).fill(100));
+ assert.equal(x.sequence.priorLowKnown,false);assert.equal(x.renewedLow,null);
+});

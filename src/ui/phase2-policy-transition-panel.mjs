@@ -17,6 +17,7 @@ function detail(c,review){transitionEvidence.select(c);const p=$('ptDetail');p.r
  renderPriorSigns(p,c.pre);
  add(p,'p','고정 탐색 기준: 기준 종가 대비 +2% 이상 3회 연속 확인. 각 완결 관측창에서 확인 이후 기준가 하회, 종료일 확인, 종료 +2% 이상 및 혼합 경로를 구분합니다. 미완결 기간은 판정하지 않으며 지속 회복/예측 성능이 검증된 기준이 아닙니다.');
  const w=add(p,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of ['관측일','수익률 %','MDD %','이전 20일 종가 저점 이탈','종료일','반등 경로 (관측)','후보 확인 간격','확인 후 최초 기준가 하회'])add(h,'th',x);const body=add(t,'tbody');for(const v of c.windows){const tr=add(body,'tr');for(const x of [v.observations,fmt(v.returnPct),fmt(v.maxDrawdownPct),yn(v.renewedLow),v.endDate??'—',pathLabel[v.recoveryPath]??'미확인',v.confirmationOffset??'—',v.firstAnchorBreakDate??'—'])add(tr,'td',String(x));}
+ renderTransitionOrder(p,c);
  const past=findEarlierPolicyCases(review,c.id);add(p,'h4','관련 과거 통화정책 전환 연구 자동 호출');add(p,'p','같은 선언 유형의 이전 사례 최대 10건. 선택 발표일 이전 종료된 관측 결과만 표시. 유사도·인과 검증 없음.');if(!past.length)add(p,'p','연결 가능한 이전 사례 미확보');for(const x of past){const d=add(p,'details');add(d,'summary',x.id+' · '+x.publishedAt);add(d,'p',x.windows.length?x.windows.map(w=>w.observations+' 관측일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'% · '+w.endDate).join(' · '):'당시 종료된 후속 구간 미확보');const a=add(d,'a','선언 원문');a.href=x.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}
 }
 function render(){transitionEvidence.select(null);setPolicyContrastReview(null); $('ptRows').replaceChildren();$('ptDetail').replaceChildren();if(!packet||!data||!$('ptConsent').checked){$('ptStatus').textContent='가격 또는 정책 자료 미연결';return;}
@@ -37,4 +38,21 @@ function renderPriorSigns(root,pre){
  add(box,'p',m.count?'20일선 위 연속 '+m.count+'회'+(m.lowerBound?' 이상 · 최초 돌파일 미확인':' · 재진입 '+m.from):'기준 종가가 20일선 이하');
  add(box,'p',v?'각 10회 수익률의 표준편차 '+fmt(v.prior)+'% → '+fmt(v.current)+'% · '+(v.current<v.prior?'축소':v.current>v.prior?'확대':'동일'):'연속 종가 21개 미확보 · 변동성 비교 보류');
  add(box,'p','발표 직전까지의 관측입니다. 장중 고저점, 시장 폭, 신용 여건 및 실제 회복 여부는 이 수치만으로 판단할 수 없습니다.');
+}
+
+function renderTransitionOrder(root,c){
+ if(!c.windows.length)return;
+ const box=add(root,'section');box.id='ptOrder';
+ add(box,'h4','반등 확인 전후의 이전 저점 이탈');
+ add(box,'p','발표 전 20개 종가의 최저값을 기준으로 합니다. 기준 종가를 밑돌아도 이전 저점보다 낮지 않으면 저점 이탈로 세지 않습니다.');
+ for(const w of c.windows){
+  const x=w.sequence,row=add(box,'p');row.dataset.orderWindow=w.observations;
+  const prefix=w.observations+'회 · ';
+  if(!x){row.textContent=prefix+'후속기간 미확보';continue;}
+  if(!x.priorLowKnown){row.textContent=prefix+'이전 저점 미확인';continue;}
+  if(!x.confirmation){row.textContent=prefix+'반등 미확인 · '+(x.firstLow?'최초 저점 이탈 '+x.firstLow:'저점 이탈 없음');continue;}
+  row.textContent=prefix+(x.beforeLow?'확인 전 최초 이탈 '+x.beforeLow:'확인 전 이탈 없음')+
+   ' · 반등 확인 '+x.confirmation+' · '+(!x.followCount?'이후 관측 없음':
+    x.afterLow?'확인 후 최초 이탈 '+x.afterLow:'이후 '+x.followCount+'회 저점 이탈 없음');
+ }
 }
