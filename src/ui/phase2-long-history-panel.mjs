@@ -229,6 +229,20 @@ caseFile.onchange=async()=>{setCaseInput(null);const f=caseFile.files[0],token=+
    add(section,'p',prefix+(p.gap===null?(p.status==='overlap'?'기간 중첩':'가격 비교 보류'):
     '수익률 '+fmt(p.pastReturn)+'% / '+fmt(p.currentReturn)+'% · 최대낙폭 '+fmt(p.pastDrawdown)+'% / '+fmt(p.currentDrawdown)+'% · 시작값 100 기준 평균 절대 차이 '+fmt(p.gap)));
   }
+  const persistence=add(section,'details','');persistence.dataset.shockPersistence=c.id;
+  const {rows:spans,peers,excluded,sharedWindow}=r.shockPersistence.find(x=>x.id===c.id);
+  add(persistence,'summary','D-1 방향 지속기간 · 양쪽 조건 일치 '+spans.filter(x=>x.both).length+' / 비교 가능 '+spans.length+'개');
+  add(persistence,'p','과거와 현재 모두 입력 조건에 맞는 지표를 먼저, 같은 조건에서는 현재 관측 간격이 긴 순으로 표시합니다. 변동성 분야는 제외합니다. 관측 사이의 연속 상태나 위험 순위는 확인하지 않습니다.');
+  add(persistence,'p','자료 부족·기준 불일치 '+excluded.missing+'개 · 관측기간 중첩 '+excluded.overlap+'개 · 보합 조건 제외 '+excluded.flatRule+'개');
+  const direction={increasing:'증가',decreasing:'감소',unchanged:'보합'};
+  for(const x of spans){
+   const describe=p=>p.start+' ~ '+p.end+' · '+direction[p.direction]+' '+p.days+'일 · 최근 변화 '+p.rate.toLocaleString('ko-KR',{maximumSignificantDigits:5})+' '+x.unit+'/일';
+   add(persistence,'h5',x.domain+' · '+x.label+' · '+direction[x.direction]+' 조건');
+   add(persistence,'p','과거 '+describe(x.past));add(persistence,'p','현재 '+describe(x.current));
+  }
+  add(persistence,'p','다른 분야의 두 지표가 각각의 조건에 맞은 관측 구간에서 겹친 일수입니다. 공통 날짜가 하루뿐이면 경과일은 0입니다. 과거와 현재 구간이 교차한 '+sharedWindow+'쌍은 제외합니다.');
+  if(!peers.length)add(persistence,'p','대조 가능한 분야 간 지표 쌍 없음');
+  for(const x of peers)add(persistence,'p',x.left+' / '+x.right+' · 과거 '+x.pastDays+'일 → 현재 '+x.currentDays+'일'+(x.shared?' · 출처 또는 근거 중복':' · 독립성 미확인'));
   if(!c.paired.length)add(section,'p','서로 겹치지 않는 동일 지표·출처·단위·기간의 비교 자료 부족');
   for(const x of c.paired){
    const speed=p=>p.speed.toLocaleString('ko-KR',{maximumSignificantDigits:5})+' ('+p.from+' ~ '+p.to+')';

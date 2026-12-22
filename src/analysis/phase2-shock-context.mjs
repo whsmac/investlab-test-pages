@@ -2,7 +2,7 @@
 import {eventRiskCheckpointScope} from './phase2-event-risk-study.mjs';
 import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
 import {compareStructuralPeriods,structuralPace} from './phase2-structural-period-compare.mjs';
-import {CORE_INDICATORS} from './phase2-core-indicators.mjs';
+import {CORE_INDICATORS,RISK_DOMAINS} from './phase2-core-indicators.mjs';
 
 export function shockContext(packet,result){
  const ids=new Set(packet.rules.map(r=>r.indicatorId));
@@ -40,4 +40,52 @@ export function shockContext(packet,result){
   });
   return {id:c.id,date:c.date,paired,prices};
  });
+}
+
+// Use only D-1 snapshots. Streak spans describe observations, not continuous
+// market conditions. Never rank adverse risk by the sign of a raw series.
+const dayMs=86400000;
+function span(rule){
+ const p=rule?.points.find(x=>x.days===1);
+ if(!p||p.state==='unknown'||!p.sourceId||!p.unit||!p.observationDate||
+    !Number.isInteger(p.streakDays)||p.streakDays<=0||!Number.isFinite(p.rate))return null;
+ const start=new Date(Date.parse(p.observationDate)-p.streakDays*dayMs).toISOString().slice(0,10);
+ return {start,end:p.observationDate,days:p.streakDays,direction:p.direction,rate:p.rate,
+  matches:p.state==='match',source:p.sourceId,unit:p.unit,ref:p.evidenceRef};
+}
+function common(a,b){
+ const start=a.start>b.start?a.start:b.start;
+ const end=a.end<b.end?a.end:b.end;
+ return {days:Math.max(0,(Date.parse(end)-Date.parse(start))/dayMs),
+  shared:a.source===b.source||!!(a.ref&&a.ref===b.ref)};
+}
+function display({start,end,days,direction,rate,matches}){
+ return {start,end,days,direction,rate,matches};
+}
+export function shockPersistence(past,current){
+ const rows=[],eligible=[],excluded={missing:0,overlap:0,flatRule:0};
+ const previous=new Map(past.map(r=>[r.indicatorId,r]));
+ for(const rule of current){
+  const {indicatorId:id,domainId,label,direction}=rule;
+  if(domainId==='R03')continue;
+  if(direction==='unchanged'){excluded.flatRule++;continue;}
+  const old=previous.get(id),a=span(old),b=span(rule);
+  if(!a||!b||old.direction!==direction||a.unit!==b.unit||a.source!==b.source){excluded.missing++;continue;}
+  if(a.end>=b.start){excluded.overlap++;continue;}
+  const row={id,domainId,label,domain:RISK_DOMAINS.find(d=>d.id===domainId).label,unit:a.unit,
+   direction,past:display(a),current:display(b),both:a.matches&&b.matches};
+  rows.push(row);
+  if(row.both)eligible.push({row,a,b});
+ }
+ rows.sort((x,y)=>Number(y.both)-Number(x.both)||Number(y.current.matches)-Number(x.current.matches)||
+  y.current.days-x.current.days||x.id.localeCompare(y.id));
+ const peers=[];
+ let sharedWindow=0;
+ for(const [i,x] of eligible.entries())for(const y of eligible.slice(i+1)){
+  if(x.row.domainId===y.row.domainId)continue;
+  if(x.a.end>=y.b.start||y.a.end>=x.b.start){sharedWindow++;continue;}
+  const a=common(x.a,y.a),b=common(x.b,y.b);
+  peers.push({left:x.row.label,right:y.row.label,pastDays:a.days,currentDays:b.days,shared:a.shared||b.shared});
+ }
+ return {rows,peers,sharedWindow,excluded};
 }
