@@ -62,6 +62,11 @@ function drawReviewCandidate(root,r){
  add(box,'p',r.reasons.length?r.reasons.map(k=>reasons[k]).join(' · '):'내용 변화 없음');
  for(const s of r.stageChanges)add(box,'p',new Map(PROCESS_STAGES).get(s.id)+' · '+(s.semanticChange?'가설/근거 변경':'동일 선언 연결 변경')+' · 연결 추가 '+s.addedReferenceIds.length+'건 / 해제 '+s.removedReferenceIds.length+'건');
  add(box,'p','신규 연결 반론 '+r.newlyLinkedContrary.length+'건 · 반론 연결 해제 '+r.removedCounterRefs.length+'건. 기존 근거 원본은 보존됩니다.');
+ const stageLabels=new Map(PROCESS_STAGES);
+ for(const [label,refs] of [['반론 연결',r.addedCounterRefs],['반론 해제',r.removedCounterRefs]]){
+  for(const ref of refs)add(box,'p',label+' · '+stageLabels.get(ref.stageId)+' · '+ref.evidenceId);
+ }
+ add(box,'p','같은 내용·출처·버전·시각의 반론은 한 건으로 세고, 단계별 연결 변경은 따로 표시합니다.');
  add(box,'p','입력 파일 기준 자동 후보 분류만 수행합니다. 연구 완료/재개·모델·경보 자동 변경 없음.');
 }
 function drawPriorSequence(root,x){

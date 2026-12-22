@@ -11,6 +11,17 @@ const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&instant(d+'T00:
 const domainIds=new Set(RISK_DOMAINS.map(x=>x.id)),indicators=new Map(CORE_INDICATORS.map(x=>[x.id,x]));
 const stageIds=new Set(PROCESS_STAGES.map(x=>x[0]));
 function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1000&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}}
+const signature=e=>JSON.stringify([e.domainId,e.indicatorId,e.observedDate,instant(e.publishedAt),e.availableAt===null?null:instant(e.availableAt),e.sourceUrl,e.sourceVersion,e.claim,e.stance]);
+// Preserve all original links in stages. Select one linked ID per exact
+// declaration for counts, independent of the order of the uploaded rows.
+function uniqueLinked(rows){
+ const bySignature=new Map();
+ for(const e of rows){
+  const key=signature(e),old=bySignature.get(key);
+  if(!old||e.id<old.id)bySignature.set(key,e);
+ }
+ return [...bySignature.values()];
+}
 export function reviewEventProcess(p,{event,consent=false,asOf}={}){
  req(consent===true&&event&&isLocalResearchCandidateId(event.id,{ticker:event.ticker,date:event.date})&&['NDX','SPX'].includes(event.ticker)&&day(event.date)&&event.date>='2000-01-01'&&instant(asOf)!==null&&Date.parse(event.date+'T00:00:00Z')<=instant(asOf),'사건 및 이용조건 확인 (2000년 이후)');
  req(exact(p,['format','eventId','ticker','eventDate','caseType','evidence','stages'])&&p.format===PROCESS_FORMAT&&p.eventId===event.id&&p.ticker===event.ticker&&p.eventDate===event.date&&['gradual-hypothesis','sudden-hypothesis','unknown'].includes(p.caseType),'사건 식별자·지수·날짜 불일치');
@@ -30,7 +41,7 @@ export function reviewEventProcess(p,{event,consent=false,asOf}={}){
  });
  // Earliest supplied supporting candidate for pre-event stages only, never inferred from hindsight.
  const preStages=stages.filter(s=>['structure','early','compound'].includes(s.id));
- const preEvidence=[...new Map(preStages.flatMap(s=>s.evidence).map(e=>[e.id,e])).values()];
+ const preEvidence=uniqueLinked(preStages.flatMap(s=>s.evidence));
  const prior=preEvidence.filter(e=>e.stance==='supports'&&e.declaredPrior).sort((a,b)=>instant(a.availableAt)-instant(b.availableAt)||a.id.localeCompare(b.id));
  // Exact declared URL grouping is descriptive, not source identity or independence verification.
  const priorAll=preEvidence.filter(e=>e.declaredPrior),sources=new Map();
@@ -60,7 +71,7 @@ export function reviewEventProcess(p,{event,consent=false,asOf}={}){
   const summarize=e=>e?{id:e.id,observedDate:e.observedDate,availableAt:e.availableAt,observedLeadDays:dayLead(e.observedDate),availableLeadDays:dayLead(new Date(instant(e.availableAt)).toISOString().slice(0,10))}:null;
   return {firstObserved:summarize(firstObserved),firstAvailable:summarize(firstAvailable),firstContrary:summarize(contrary[0]),supportCount:supporters.length,contraryCount:contrary.length,missingAvailability:evidence.filter(e=>e.availableAt===null).length,sameDayOrLater:evidence.filter(e=>e.availableAt!==null&&!e.declaredPrior).length};
  };
- const priorTiming={overall:summarizeTiming(preEvidence),stages:preStages.map(s=>({id:s.id,status:s.status,...summarizeTiming(s.evidence)})),actualFirstSignalKnown:false,sourceVerified:false};
+ const priorTiming={overall:summarizeTiming(preEvidence),stages:preStages.map(s=>({id:s.id,status:s.status,...summarizeTiming(uniqueLinked(s.evidence))})),actualFirstSignalKnown:false,sourceVerified:false};
  const earliest=prior[0]??null,leadCalendarDays=earliest?Math.round((cutoff-Date.parse(new Date(instant(earliest.availableAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000):null;
  const evidenceQuality=describeProcessEvidence(p);
  const factorRoles=describeFactorRoles(stages,ids,evidenceQuality,event.date);
@@ -144,7 +155,6 @@ export function exportEventProcessHistory(history,{event,consent=false,asOf}={})
 function describeProcessEvidence(packet,previousIds=[]){
  const previous=new Set(previousIds),refs=new Map(),firstBySignature=new Map(),byObservation=new Map();
  for(const [stage,s] of Object.entries(packet.stages))for(const id of s.evidenceIds){if(!refs.has(id))refs.set(id,[]);refs.get(id).push(stage);}
- const signature=e=>JSON.stringify([e.domainId,e.indicatorId,e.observedDate,instant(e.publishedAt),e.availableAt===null?null:instant(e.availableAt),e.sourceUrl,e.sourceVersion,e.claim,e.stance]);
  const observation=e=>JSON.stringify([e.sourceUrl,e.domainId,e.indicatorId,e.observedDate]);
  const ordered=[...packet.evidence].sort((a,b)=>Number(previous.has(b.id))-Number(previous.has(a.id))||a.id.localeCompare(b.id));
  for(const e of ordered){
@@ -166,10 +176,9 @@ function describeProcessEvidence(packet,previousIds=[]){
 // Local triage of supplied changes, never a market risk score or an
 // authenticated reanalysis. Preserve all input evidence and history.
 function classifyProcessReview(previous,next,added,changedStages,quality){
- const beforeQuality=describeProcessEvidence(previous),oldRows=new Map(beforeQuality.rows.map(x=>[x.id,x])),newRows=new Map(quality.rows.map(x=>[x.id,x]));
+ const newRows=new Map(quality.rows.map(x=>[x.id,x]));
  const beforeById=new Map(previous.evidence.map(e=>[e.id,e])),afterById=new Map(next.evidence.map(e=>[e.id,e]));
- const duplicateKey=e=>JSON.stringify([e.domainId,e.indicatorId,e.observedDate,instant(e.publishedAt),e.availableAt===null?null:instant(e.availableAt),e.sourceUrl,e.sourceVersion,e.claim,e.stance]);
- const equivalentRefs=(s,byId)=>[...new Set(s.evidenceIds.map(id=>duplicateKey(byId.get(id))))].sort();
+ const equivalentRefs=(s,byId)=>[...new Set(s.evidenceIds.map(id=>signature(byId.get(id))))].sort();
  const stageChanges=changedStages.map(id=>{
   const a=previous.stages[id],b=next.stages[id];
   const semanticChange=a.status!==b.status||a.note!==b.note||JSON.stringify(equivalentRefs(a,beforeById))!==JSON.stringify(equivalentRefs(b,afterById));
@@ -180,8 +189,21 @@ function classifyProcessReview(previous,next,added,changedStages,quality){
   const classification=q.duplicate?'duplicate-declaration':!linked?'unlinked-evidence':q.sameVersionVariantIds.length?'same-version-variant':q.otherVersionCandidateIds.length?'edition-candidate':'new-linked-declaration';
   return {id:e.id,classification,linked,stance:e.stance,declaredPreEvent:e.declaredPreEvent,stageIds:q.stageIds,independentEvidenceVerified:false};
  });
- const removedCounterRefs=stageChanges.flatMap(s=>s.removedReferenceIds.filter(id=>beforeById.get(id)?.stance==='contradicts').map(id=>({stageId:s.id,evidenceId:id})));
- const newlyLinkedContrary=quality.rows.filter(q=>!q.duplicate&&afterById.get(q.id)?.stance==='contradicts'&&q.stageIds.some(id=>!(oldRows.get(q.id)?.stageIds??[]).includes(id))).map(q=>q.id);
+ // Compare linked counterevidence by content within each stage. An
+ // equivalent ID swap is audit history, not a removal or a new argument.
+ const counterRefs=(stage,byId)=>new Map(uniqueLinked(stage.evidenceIds.map(id=>byId.get(id))
+  .filter(e=>e.stance==='contradicts')).map(e=>[signature(e),e.id]));
+ const removedCounterRefs=[],addedCounterRefs=[],linked=new Map();
+ for(const {id:stageId} of stageChanges){
+  const old=counterRefs(previous.stages[stageId],beforeById);
+  const current=counterRefs(next.stages[stageId],afterById);
+  for(const [key,evidenceId] of old)if(!current.has(key))removedCounterRefs.push({stageId,evidenceId});
+  for(const [key,evidenceId] of current)if(!old.has(key)){
+   addedCounterRefs.push({stageId,evidenceId});
+   if(!linked.has(key)||evidenceId<linked.get(key))linked.set(key,evidenceId);
+  }
+ }
+ const newlyLinkedContrary=[...linked.values()].sort();
  const reasons=[];
  if(previous.caseType!==next.caseType)reasons.push('case-hypothesis-change');
  if(newlyLinkedContrary.length)reasons.push('new-linked-counterevidence');
@@ -194,7 +216,7 @@ function classifyProcessReview(previous,next,added,changedStages,quality){
  if(addedRows.some(x=>x.classification==='unlinked-evidence'))reasons.push('unlinked-evidence');
  if(stageChanges.some(s=>!s.semanticChange))reasons.push('equivalent-reference-change');
  const status=material?'research-review-candidate':reasons.length?'record-quality-review':'no-change';
- return {status,reasons,stageChanges,addedRows,newlyLinkedContrary,removedCounterRefs,automaticCandidateClassification:true,automaticReanalysis:false,sourceVerified:false,modelEligible:false,alertEligible:false};
+ return {status,reasons,stageChanges,addedRows,newlyLinkedContrary,addedCounterRefs,removedCounterRefs,automaticCandidateClassification:true,automaticReanalysis:false,sourceVerified:false,modelEligible:false,alertEligible:false};
 }
 
 // Group by exact declared availability before inspecting the order of support
