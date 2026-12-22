@@ -29,5 +29,14 @@ test('763 institution target chart uses observed-only local event references wit
  await span.first().waitFor({state:'attached',timeout:7000});
  assert.equal(await span.count(),2);
  assert.match(await span.first().textContent(),/이전 8개 . 이후 7개/);
+ const versions=[records[0],{...update,id:'mid',value:118},{...update,id:'end',publishedAt:'2024-04-15T09:00:00Z',value:120}].map(r=>({...r,target:'2024-04-19'}));
+ await p.locator('#institutionFile').setInputFiles(json('trail.json',{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:versions}));
+ const trail=p.locator('[data-revision-trail="2024-04-19"]');
+ await trail.waitFor({state:'attached',timeout:7000});
+ await p.locator('#institutionRevisionErrors article > details > summary').first().click();
+ await trail.locator('summary').click();
+ assert.equal(await trail.locator('[data-revision-step]').count(),3);
+ assert.match(await trail.locator('[data-revision-step=mid]').innerText(),/절대오차 0%/);
+ assert.match(await trail.locator('[data-revision-step=end]').innerText(),/72시간.*최초 대비 .*감소.*직전 대비 .*증가/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});
