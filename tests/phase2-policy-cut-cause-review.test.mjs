@@ -111,3 +111,13 @@ test('one missing price exposes its date but removes both legs from paired metri
  assert.equal(r.cohorts[0].paired.meanReturnGapPp,null);
  assert.equal(r.commonCount+Object.values(r.exclusions).reduce((a,b)=>a+b,0),r.plannedCount);
 });
+test('return at equality followed by a deeper low preserves both recovery dates',()=>{
+ const p=packet();
+ [100,95,100,80,90,100].forEach((v,i)=>p.prices[i].close=v);
+ const x=run(p).audit[0].indices[0];
+ assert.deepEqual([x.firstBelow,x.firstReturn,x.relapseDate,x.recoveryDate,x.endedBelow],
+ ['2024-04-02','2024-04-03','2024-04-04','2024-04-06',false]);
+ p.prices[5].close=99;
+ const y=run(p).audit[0].indices[0];
+ assert.equal(y.recoveryDate,null);assert.equal(y.endedBelow,true);
+});

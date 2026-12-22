@@ -45,3 +45,16 @@ test('future anchors are absent from quarterly sequence',()=>{
  const p=packet();p.design.windows.push({quarter:'2024-Q4',anchorAt:'2025-01-03T00:00:00Z'});
  assert.deepEqual(run(p).creditEmployment,run().creditEmployment);
 });
+import {scenarioTransitions} from '../src/analysis/phase2-compound-macro-scenarios.mjs';
+test('scenario transitions do not bridge unknown quarters or count initial visibility as entry',()=>{
+ const r=run(),id=r.audit[0].scenarios[0].id;
+ const audit=['other-observed-pattern','pattern-present','unavailable','pattern-present','other-observed-pattern'].map((status,i)=>({
+  quarter:['2023-Q4','2024-Q1','2024-Q2','2024-Q3','2025-Q1'][i],scenarios:[{id,status}]
+ }));
+ const [x]=scenarioTransitions({audit});
+ assert.deepEqual(x.entered,['2024-Q1']);
+ assert.deepEqual(x.left,[]);
+ assert.equal(x.unknown.length,4);
+ audit[4].quarter='2024-Q4';
+ assert.deepEqual(scenarioTransitions({audit})[0].left,['2024-Q4']);
+});

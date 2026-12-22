@@ -1,5 +1,5 @@
 import {reviewPolicyCutCauses,POLICY_CAUSES} from '../analysis/phase2-policy-cut-cause-review.mjs';
-import {reviewCompoundMacroScenarios} from '../analysis/phase2-compound-macro-scenarios.mjs';
+import {reviewCompoundMacroScenarios,scenarioTransitions} from '../analysis/phase2-compound-macro-scenarios.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const e=document.createElement(t);e.textContent=s;p.append(e);return e;};
 const root=$('psOutput'),status=$('psStatus'),file=$('psFile'),consent=$('psConsent'),mode=$('psMode'),cutoff=$('psAsOf');
 const names={...POLICY_CAUSES,overlap:'관측창 중첩 제외','productivity-soft-landing':'생산성 향상·연착륙형','other-soft-landing':'기타 연착륙형','soft-landing-unspecified':'연착륙 세부 원인 미확인','productivity-price-stability':'생산성 향상·물가 안정','ai-inflation-persistence':'AI 투자·물가 상승 지속 후보','credit-employment-deterioration':'신용·고용 악화','ai-expectation-collapse-candidate':'AI 기대 악화 후보','common-included':'공통 포함','incomplete':'불완전','included':'포함','excluded':'제외','pending':'기준일 이후','event-unavailable':'이벤트 가용시점 미확인','non-cut-context-only':'인하 아닌 맥락','rationale-unavailable-at-event':'당시 원인 근거 미확인','missing-pre-event-close':'이벤트 전 종가 없음','outcome-pending-or-calendar-incomplete':'후속기간 또는 달력 미완료','index-input-incomplete':'지수 자료 불완전','no-below-anchor-close':'기준 종가 하회 없음','not-recovered-in-window':'기간 내 미회복','recovered':'회복','missing-or-late':'결측/지연','no-record':'기록 없음','pattern-present':'조건 관측','other-observed-pattern':'조건 불충족','unavailable':'미확인','labor-productivity':'노동생산성','core-inflation-yoy':'핵심 물가 전년비','unemployment-rate':'실업률','high-yield-oas':'HY OAS','core-cpi':'핵심 CPI','core-pce':'핵심 PCE','ai-processing-price':'AI 처리 가격','ai-capex':'AI 명목 투자','ai-demand':'AI 수량','unemployment':'실업률','hy-oas':'HY OAS','policy-rate':'정책금리','ai-growth-expectation':'AI 성장 기대','up':'상승','down':'하락','accelerating':'가속','decelerating':'둔화','unchanged':'유지','growth-acceleration-pp':'성장률 가속도 %p','percentage-point-change':'%p','basis-point-change':'bp','quarterly-percent-change':'분기 변화 %','index-points':'지수 포인트','percent':'%p','basis-points':'bp'};
@@ -28,6 +28,10 @@ function draw(r){
    add(d,'p','관측창 '+(w.startDate??'미확인')+' ~ '+(w.endDate??'미확인')+' · 중첩 '+flag(w.overlap)+' · 근거 완비 '+flag(w.completeEvidence));add(d,'p','생산성·안정 조건 '+flag(w.productivityStabilityPattern)+' · 고용·신용 악화 조건 '+flag(w.employmentCreditStressPattern));const t=table(d,['근거','상태','변화','단위']);for(const e of w.evidence)row(t,[label(e.role),label(e.status),fmt(e.change),label(e.unit)]);const q=table(d,['지수','상태','수익률 (%)','최대낙폭 (%)','저점','회복','회복 관측일']);for(const x of w.indices)row(q,[x.ticker,label(x.status),fmt(x.returnPct),fmt(x.maxDrawdownPct),x.troughDate??'미확인',label(x.recoveryStatus),fmt(x.recoverySessionsFromTrough)]);}
  }else{
   add(root,'p','조건은 중첩 가능하며 확률이나 목표 지수로 변환하지 않습니다. 기대 하락은 붕괴 입증이 아닙니다. 복수 조건 관측 '+r.multiplePatternsCount+'개 · 전망 제외 '+r.forecastExcludedCount+'건.');
+  add(root,'h4','직전 분기와 비교한 조건 변화');
+  add(root,'p','조건별로 두 분기 모두 판단할 수 있을 때만 비교합니다. 첫 관측과 분기 공백은 보류합니다.');
+  const changes=table(root,['조건','새로 충족','충족 종료','유지 (분기)','연속 미충족 (분기)','비교 보류 (분기)']);
+  for(const x of scenarioTransitions(r))row(changes,[label(x.id),x.entered.join(', ')||'—',x.left.join(', ')||'—',x.continued.length,x.absent.length,x.unknown.length]);
   const t=table(root,['조건','공통 가용','관측','불충족','미확인']);for(const s of r.commonObserved)row(t,[label(s.id),s.availableCount,s.presentCount,s.otherCount,s.unavailableCount]);
   showCreditEmployment(root,r.creditEmployment);
   add(root,'p','전망 기간 연결 (일정만 표시) · '+r.ticker+' · '+r.baseDate);const h=table(root,['기간 (개월)','목표일','확률','목표 지수']);for(const x of r.horizons)row(h,[x.months,x.targetDate,'미산출','미산출']);
@@ -46,6 +50,9 @@ function showCutEvidence(parent,r){
  if(!r.commonCount)return;
  add(box,'p','최대낙폭은 음수로 표시합니다. 차이가 양수이면 NDX의 낙폭이 더 작습니다. 수익률이 0인 경우 부호 반대로 세지 않습니다.');
  add(box,'p','생산성·안정은 생산성 상승과 근원물가 상승률·실업률·하이일드 스프레드의 비상승입니다. 고용·신용 악화는 실업률과 스프레드가 모두 상승한 경우입니다. 네 지표 중 하나라도 부족하면 별도로 표시합니다.');
+ add(box,'p','기준 종가 첫 하회부터 추적합니다. 첫 회복 뒤 다시 하락하면 전체 기간 최저점 이후의 회복일과 다를 수 있습니다.');
+ const paths=table(box,['사건','지수','첫 하회','첫 회복','재하회','최저점 후 회복','종료 시 기준가 미만']);
+ for(const w of r.audit.filter(x=>!x.exclusion))for(const x of w.indices)row(paths,[w.eventId,x.ticker,x.firstBelow??'—',x.firstReturn??'—',x.relapseDate??'—',x.recoveryDate??'—',flag(x.endedBelow)]);
  const patterns={'productivity-stability':'생산성·안정','employment-credit-stress':'고용·신용 악화',neither:'두 조건 모두 미충족',incomplete:'지표 부족'};
  for(const group of r.byEvidence){
   const section=add(box,'section');section.dataset.pattern=group.pattern;

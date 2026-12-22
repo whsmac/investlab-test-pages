@@ -80,3 +80,27 @@ function creditEmploymentHistory(observed){
   stabilityUnknown:jointRows.filter(x=>x.stability==='unavailable').length,
   commonJoint:jointRows.filter(x=>x.common).length};
 }
+
+// Compare each hypothesis separately, without carrying a signal across a gap.
+export function scenarioTransitions(review){
+ const rows=[];
+ let prior=null;
+ for(const w of review.audit){
+  if(w.status==='pending')continue;
+  for(const s of w.scenarios){
+   const prev=prior?.scenarios.find(x=>x.id===s.id);
+   const contiguous=prior&&qnum(w.quarter)===qnum(prior.quarter)+1;
+   let state='unknown';
+   if(contiguous&&prev&&prev.status!=='unavailable'&&s.status!=='unavailable'){
+    const was=prev.status==='pattern-present',now=s.status==='pattern-present';
+    state=now?(was?'continued':'entered'):(was?'left':'absent');
+   }
+   rows.push({quarter:w.quarter,id:s.id,state});
+  }
+  prior=w;
+ }
+ return Object.keys(rulebook).map(id=>{
+  const own=rows.filter(r=>r.id===id),quarters=state=>own.filter(r=>r.state===state).map(r=>r.quarter);
+  return {id,entered:quarters('entered'),left:quarters('left'),continued:quarters('continued'),absent:quarters('absent'),unknown:quarters('unknown')};
+ });
+}
