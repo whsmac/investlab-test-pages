@@ -29,3 +29,25 @@ test('472 research cutoff preserves older anchor originals but excludes pre-2000
 });
 
  test('23-93 candidate references distinguish ticker and kind while source revisions remain separate',()=>{const date='2024-01-05',ids=['DD-','UP-','MA-'].map(prefix=>prefix+date),keys=['NDX','SPX'].flatMap(ticker=>ids.map(id=>eventAnchorKey(ticker,id)));assert.equal(new Set(keys).size,6);assert.equal(eventAnchorKey('NDX',ids[0]),'NDX|DD-'+date);assert.throws(()=>eventAnchorKey('TQQQ',ids[0]));assert.throws(()=>eventAnchorKey('NDX','DD-2024-02-30'));assert.throws(()=>eventAnchorKey('NDX','bad-'+date));const spx={...packet,ticker:'SPX'};assert.equal(forecastEventContext([packet,spx],view,opt).events[0].key,'NDX|MA-'+date);assert.equal(forecastEventContext([packet,spx],view,{...opt,ticker:'SPX'}).events[0].key,'SPX|MA-'+date);assert.throws(()=>validateEventAnchorSet([packet,{...packet,events:packet.events.slice(0,1)}],{latestDate:'2024-01-16'}),/서로 다른 자료 버전/);});
+
+import {errorEventTimeline} from '../src/analysis/phase2-forecast-events.mjs';
+test('widening preserves signed endpoints, later confirmation and independent snapshot date',()=>{
+ const {events,errors:[e]}=forecastEventContext([packet],view,opt);
+ assert.deepEqual(e.direction,{before:1,current:-3,crossed:true});
+ assert.deepEqual(e.follow,{date:'2024-01-10',absolute:2});
+ const [t]=errorEventTimeline(e,events);
+ assert.deepEqual([t.observedPhase,t.confirmedPhase,t.sourcePhase],['between','later','later']);
+ assert.equal(t.availabilityVerified,false);
+ assert.deepEqual(errorEventTimeline(e,[]),[]);
+ assert.equal(forecastEventContext([packet],view,{...opt,to:e.date}).errors[0].follow,null);
+});
+test('missing immediate point stays missing, with no replacement by a later close',()=>{
+ const v=structuredClone(view);
+ v.series[0].visiblePoints.splice(2,0,{date:'2024-01-07',errorReturnPctPoints:null});
+ assert.deepEqual(forecastEventContext([packet],v,opt).errors[0].follow,{date:'2024-01-07',absolute:null});
+});
+test('prior occurrence, same-day confirmation and a later source are distinct',()=>{
+ const {events,errors:[e]}=forecastEventContext([packet],view,opt);
+ const [x]=errorEventTimeline({...e,previousDate:'2024-01-05',date:'2024-01-08'},events);
+ assert.deepEqual([x.observedPhase,x.confirmedPhase,x.sourcePhase],['prior','same','later']);
+});
