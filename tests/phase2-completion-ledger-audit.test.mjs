@@ -60,3 +60,36 @@ test('private A-01 Cboe execution metadata has no source or derived financial va
  for(const key of ['sourceValuesPublished','derivedValuesPublished','resultFileCreated','rawDataUploaded','derivedDataUploaded','otherSourceUsed','downloadedNewData','automaticCollection','actualModelOrTradingUse'])assert.equal(m.execution[key],false);
  assert.equal(Object.keys(m.execution).length,14);assert.ok(Object.values(m.limitations).every(v=>v===false));assert.equal(m.scopeReference.path,'docs/phase2/cboe-source-rights-review-20261215.json');
 });
+
+test('23-185 approved decision text and both supersession directions are available at lookup',()=>{
+ const reg=structuredClone(conflictRegister);reg.decisions.reverse();
+ const x=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,reg);
+ for(const id of ['23-107','23-136']){
+  const row=x.get(id);assert.equal(row.resolutions[0].key,'graph-default');
+  assert.match(row.resolutions[0].resolution,/3개월/);
+  assert.deepEqual(row.supersessions,[{oldId:'23-107',newId:'23-136'}]);
+ }
+ assert.equal(index.get('23-107').resolutions,null);
+ for(const field of ['prior','resolution']){
+  const changed=structuredClone(reg);changed.decisions[0][field]+=' changed';
+  assert.throws(()=>buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,changed),/invalid approved/);
+ }
+});
+test('23-186 the 2131–2141 evidence batch links implementation and tests without promotion',()=>{
+ const r=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const ids=new Set();
+ for(const id of r.ids){
+  const row=r.get(id);
+  for(const e of row.partialEvidence.filter(e=>/^# 21(3[1-9]|4[01])차/.test(e.scope))){
+   ids.add(e.ci.jobId);
+   assert.ok(e.paths.some(x=>x.path.startsWith('tests/')));
+   assert.ok(e.paths.some(x=>x.path.startsWith('src/')));
+   assert.equal(e.ci.result,'success');assert.equal(row.actualAcceptanceInferred,false);
+  }
+ }
+ assert.equal(ids.size,11);
+ for(const id of ['23-183','23-184']){
+  const row=r.get(id);assert.ok(row.partialEvidence.some(e=>e.ci.jobId===157970803992));
+  assert.equal(row.operationalAcceptance,'pending');
+ }
+});

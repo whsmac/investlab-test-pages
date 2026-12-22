@@ -202,6 +202,10 @@ export function auditApprovedConflictRegister(trace,ledger,register){
  const issues=[],ids=new Set(parseQuotedCsv(trace).slice(1).map(r=>r[0])),seen=new Set();
  const src=register?.source;
  if(register?.format!=='INVESTLAB_APPROVED_REQUIREMENT_CONFLICT_REGISTER_V1'||src?.commit!==APPROVED_BASELINE_COMMIT||src?.blob!=='723a5ddaf067e0600c11cc5630949367fbcd4623'||src?.path!=='docs/phase2/requirements/source-23-175-186-prior-development-response.md'||src?.section!=='3. 기존 수정의견 간 충돌 및 조정사항'||!Array.isArray(register.decisions))throw Error('approved conflict register schema');
+ // Preserve the human-readable decision as well as its machine controls.
+ const textPairs=register.decisions.map(d=>[d.key,d.prior,d.resolution]).sort();
+ const fingerprint=createHash('sha256').update(JSON.stringify(textPairs)).digest('hex');
+ if(fingerprint!=='92c4351c4948fa9afeaf8238a6e0bfb40752bd86fa92bbc11181c0bb2e8f7968')issues.push('approved conflict text changed');
  const verified=new Set(ledger.verified.map(x=>x.id)),rows=[];
  for(const d of register.decisions){
   const expected=APPROVED_CONFLICT_CONTROLS[d.key];
@@ -224,17 +228,23 @@ export function auditCboeProjectScope(review){
 }
 
 // A read-only correspondence view on the original table and recorded evidence overlay; no duplicate status store.
-export function buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger){
+export function buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,register=null){
+ if(register!==null&&auditApprovedConflictRegister(trace,ledger,register).issues.length)throw Error('invalid approved conflict register');
  const keyed=(rows,key)=>{const map=new Map();for(const r of rows){const id=key(r);if(map.has(id))throw Error('ambiguous requirement '+id);map.set(id,r);}return map;};
  const originals=keyed(parseQuotedCsv(trace).slice(1),r=>r[0]),stages=keyed(parseQuotedCsv(mapping).slice(1),r=>r[0]),routes=keyed(parseQuotedCsv(triage).slice(1),r=>r[0]),verified=keyed(ledger.verified,r=>r.id),partialById=new Map();
  for(const e of ledger.verifiedSubcriteria)for(const id of e.ids){if(!partialById.has(id))partialById.set(id,[]);partialById.get(id).push(e);}
  return {ids:[...originals.keys()],get(id){
   const r=originals.get(id),m=stages.get(id);if(!r||!m)throw Error('unknown or ambiguous requirement '+id);
   const route=routes.get(id)?.[2]??null,local=verified.get(id)??null,partial=partialById.get(id)??[];
-  return {id,approvedRequirement:r[2],module:r[4],assignedStage:m[1],relatedStages:m[2],canonicalStatus:r[7],canonicalVerification:r[9],canonicalFinal:r[13],canonicalImplementationPaths:r[6].split(';').map(x=>x.trim()).filter(Boolean),canonicalEvidenceReference:r[10],canonicalRemaining:r[12],initialRoute:route,currentRoute:local?.currentRoute??route,developmentCompletion:local?'verified-local':r[7]==='대체됨'?'superseded':partial.length?'partial-evidence-only':'not-verified',operationalAcceptance:local?.operationalAcceptance??(r[13]==='대체됨'?'superseded':'pending'),verifiedLocalEvidence:local?{scope:local.scope,paths:local.evidence,ci:local.ci,remaining:local.remaining}:null,partialEvidence:partial.map(e=>({scope:e.scope,paths:e.evidence,ci:e.ci,remaining:e.remaining})),actualAcceptanceInferred:false};
+  const resolutions=register?.decisions.filter(d=>d.requirementIds.includes(id)).map(d=>({
+   key:d.key,prior:d.prior,resolution:d.resolution,relatedIds:d.requirementIds.filter(k=>k!==id),
+   source:{...register.source}
+  }))??null;
+  const supersessions=APPROVED_SUPERSESSIONS.filter(x=>x.oldId===id||x.newId===id);
+  return {id,changeHistory:r[11],resolutions,supersessions,approvedRequirement:r[2],module:r[4],assignedStage:m[1],relatedStages:m[2],canonicalStatus:r[7],canonicalVerification:r[9],canonicalFinal:r[13],canonicalImplementationPaths:r[6].split(';').map(x=>x.trim()).filter(Boolean),canonicalEvidenceReference:r[10],canonicalRemaining:r[12],initialRoute:route,currentRoute:local?.currentRoute??route,developmentCompletion:local?'verified-local':r[7]==='대체됨'?'superseded':partial.length?'partial-evidence-only':'not-verified',operationalAcceptance:local?.operationalAcceptance??(r[13]==='대체됨'?'superseded':'pending'),verifiedLocalEvidence:local?{scope:local.scope,paths:local.evidence,ci:local.ci,remaining:local.remaining}:null,partialEvidence:partial.map(e=>({scope:e.scope,paths:e.evidence,ci:e.ci,remaining:e.remaining})),actualAcceptanceInferred:false};
  }};
 }
-export function requirementCorrespondence(trace,mapping,triage,ledger,id){return buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger).get(id);}
+export function requirementCorrespondence(trace,mapping,triage,ledger,id,register=null){return buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,register).get(id);}
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
@@ -249,11 +259,12 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const triage=read('completion-first-initial-triage-20261215.csv'),ledger=JSON.parse(read('completion-first-verified-local-20261215.json'));
  r.completionOverlay=auditCompletionLedger(trace,triage,ledger);
  r.supersessions=auditApprovedSupersessions(trace,ledger);
- r.conflictRegister=auditApprovedConflictRegister(trace,ledger,JSON.parse(read('approved-requirement-conflict-register-20261216.json')));
+ const register=JSON.parse(read('approved-requirement-conflict-register-20261216.json'));
+ r.conflictRegister=auditApprovedConflictRegister(trace,ledger,register);
  r.cboeScope=auditCboeProjectScope(JSON.parse(read('cboe-source-rights-review-20261215.json')));
  r.issues.push(...r.completionOverlay.issues,...r.supersessions.issues,...r.conflictRegister.issues,...r.cboeScope.issues);
  // Optional exact requirement correspondence without changing either source table.
- const args=process.argv.slice(2);if(args.length){if(args.length!==2||args[0]!=='--id')throw Error('Usage: node scripts/audit-phase2-requirements.mjs [--id <requirement-id>]');r.correspondence=requirementCorrespondence(trace,read('integrated-execution-mapping.csv'),triage,ledger,args[1]);}
+ const args=process.argv.slice(2);if(args.length){if(args.length!==2||args[0]!=='--id')throw Error('Usage: node scripts/audit-phase2-requirements.mjs [--id <requirement-id>]');r.correspondence=requirementCorrespondence(trace,read('integrated-execution-mapping.csv'),triage,ledger,args[1],register);}
  console.log(JSON.stringify(r,null,2));if(r.issues.length)process.exitCode=1;
 }
 
