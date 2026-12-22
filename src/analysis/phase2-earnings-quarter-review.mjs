@@ -72,3 +72,29 @@ export function earningsRevisionGroups(review){
    tied:g.pairs.filter(r=>r.reduction===0).length};
  });
 }
+
+// Freeze the pre-release estimate. Keep this sensitivity check out of the
+// original estimate score and out of any accounting-quality classification.
+export function actualRevisionEffects(review){
+ const groups=new Map();
+ for(const row of review.rows){
+  const {ticker,metric,definition,unit,estimateSource,actualSource}=row;
+  const id=JSON.stringify([ticker,metric,definition,unit,estimateSource,actualSource]);
+  if(!groups.has(id))groups.set(id,{ticker,metric,definition,unit,estimateSource,actualSource,
+   unavailable:0,unrevised:0,pairs:[]});
+  const group=groups.get(id);
+  if(!Number.isFinite(row.lastError)||!Number.isFinite(row.revisedActualError)){
+   group.unavailable++;continue;
+  }
+  if(row.firstActual.revision===row.latestActual.revision){group.unrevised++;continue;}
+  const before=row.lastError,after=row.revisedActualError;
+  group.pairs.push({periodEnd:row.periodEnd,estimateVersion:row.lastEstimate.revision,
+   actualVersion:row.latestActual.revision,before,after,shift:row.revisedActualDelta,
+   absoluteChange:Math.abs(after)-Math.abs(before),changed:Math.sign(before)!==Math.sign(after)});
+ }
+ return [...groups.values()].map(g=>{
+  const n=g.pairs.length;
+  const mae=field=>n?g.pairs.reduce((sum,p)=>sum+Math.abs(p[field]),0)/n:null;
+  return {...g,changed:g.pairs.filter(x=>x.changed).length,firstMae:mae('before'),latestMae:mae('after')};
+ });
+}
