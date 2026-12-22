@@ -59,3 +59,28 @@ test('missing windows, simulations and no warnings have separate denominators',(
  const m=reviewWarningCohort(sim,opt).metrics[0];
  assert.equal(m.meanLeadSessions,2);assert.equal(m.meanHoursToAvailability,null);
 });
+test('paired alerts partition events and quiet windows with shared lead',()=>{
+ const [c]=reviewWarningCohort(fixture(),opt).comparisons;
+ assert.deepEqual(c.events,{both:1,leftOnly:0,rightOnly:1,neither:0});
+ assert.deepEqual(c.quiet,{both:0,leftOnly:1,rightOnly:0,neither:1});
+ assert.deepEqual([c.sessions,c.days,c.gaps,c.earlierByHours],[2,2,0,0]);
+});
+test('calendar gap and out-of-order receipt have separate effects',()=>{
+ const p=fixture();
+ p.plan.windows[0].sessions=[1,3,4,5,6].map(d);
+ p.observations[3].close=89;
+ p.observations[1].availableAt=d(4)+'T03:00:00Z';
+ p.issues[1].recordedAt=d(0)+'T23:00:00Z';
+ const r=reviewWarningCohort(p,opt),c=r.comparisons[0];
+ assert.deepEqual([c.sessions,c.days,c.gaps,c.late,c.earlierByHours],[2,3,1,1,1]);
+ assert.equal(r.audit[0].extraHours,6);
+ p.plan.models.reverse();
+ assert.equal(reviewWarningCohort(p,opt).comparisons[0].earlierByHours,-1);
+});
+test('simulation excludes recording lag and absent forecasts do not count as misses',()=>{
+ const p=fixture();p.plan.mode='historical-simulation';
+ assert.equal(reviewWarningCohort(p,opt).comparisons[0].earlierByHours,null);
+ p.issues.shift();
+ const [c]=reviewWarningCohort(p,opt).comparisons;
+ assert.deepEqual([c.days,c.sessions,c.events.neither,c.events.both],[null,null,0,0]);
+});

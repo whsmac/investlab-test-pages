@@ -71,6 +71,14 @@ function reviewCohort(p,{consent=false,asOf}={},direction){
    group.every(i=>instant(i.recordedAt)===instant(i.issuedAt))?'at-issue':'delayed';
   row.issuedAt=w.issuedAt;
   row.hitAvailableAt=first<0?null:observed[first].availableAt;
+  if(first>=0){
+   // The first crossing cannot be established until every preceding close is known.
+   const prefix=observed.slice(0,first+1);
+   const known=Math.max(...prefix.map(o=>instant(o.availableAt)));
+   row.confirmedAt=new Date(known).toISOString();
+   row.extraHours=(known-instant(row.hitAvailableAt))/3600000;
+   row.calendarDays=(Date.parse(row.firstHitDate)-Date.parse(row.anchor))/86400000;
+  }
   row.models=group.map(i=>({modelId:i.modelId,probability:i.probability,recordedAt:i.recordedAt,
    hoursToAvailability:first<0||row.timing==='simulation'?null:(instant(row.hitAvailableAt)-instant(i.recordedAt))/3600000,
    warning:i.probability>=q.decisionThreshold}));
@@ -84,7 +92,7 @@ function reviewCohort(p,{consent=false,asOf}={},direction){
  for(const row of audit)if(row.status!=='paired')excluded[row.status]=(excluded[row.status]??0)+1;
  const timing={atIssue:strict.length,delayed:paired.filter(r=>r.timing==='delayed').length,
   simulation:paired.filter(r=>r.timing==='simulation').length,metrics:warningMetrics(q.models,strict)};
- return {timing,excluded,ticker:q.ticker,mode:q.mode,horizon:q.horizon,dropPct:q.dropPct,decisionThreshold:q.decisionThreshold,plannedCount:q.windows.length,pairedCount:n,eventCount,nonEventCount:n-eventCount,audit,metrics,minimumSampleMet:n>=50&&eventCount>=10&&n-eventCount>=10,calendarVerified:false,planPreregistrationVerified:false,independentlyVerified:false,actualEvaluatedWindows:0,actualAlertsEnabled:false,modelPromotionAllowed:false};
+ return {comparisons:compareWarnings(q.models,paired),timing,excluded,ticker:q.ticker,mode:q.mode,horizon:q.horizon,dropPct:q.dropPct,decisionThreshold:q.decisionThreshold,plannedCount:q.windows.length,pairedCount:n,eventCount,nonEventCount:n-eventCount,audit,metrics,minimumSampleMet:n>=50&&eventCount>=10&&n-eventCount>=10,calendarVerified:false,planPreregistrationVerified:false,independentlyVerified:false,actualEvaluatedWindows:0,actualAlertsEnabled:false,modelPromotionAllowed:false};
 }
 
 // Shared metric calculation for validated common-cohort rows and their subsets.
@@ -99,4 +107,26 @@ export function warningMetrics(models,paired){
   }
   return {meanHoursToAvailability:mean(hours),availabilityCount:hours.length,modelId:m.id,version:m.version,n:paired.length,tp,fp,tn,fn,recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),precision:ratio(tp,tp+fp),falsePositiveRate:ratio(fp,fp+tn),falseDiscoveryRate:ratio(fp,tp+fp),brier:mean(brier),meanLeadSessions:mean(leads),leadCount:leads.length,leadMin:leads.length?Math.min(...leads):null,leadMax:leads.length?Math.max(...leads):null};
  });
+}
+
+// Only compare models on the same reserved windows. Each window has one shared issue time.
+function compareWarnings(models,paired){
+ const result=[];
+ const counts=()=>({both:0,leftOnly:0,rightOnly:0,neither:0});
+ for(let a=0;a<models.length;a++)for(let b=a+1;b<models.length;b++){
+  const events=counts(),quiet=counts(),common=[],recordGap=[];
+  for(const row of paired){
+   const left=row.models[a],right=row.models[b];
+   const key=left.warning?(right.warning?'both':'leftOnly'):(right.warning?'rightOnly':'neither');
+   (row.actual?events:quiet)[key]++;
+   if(!row.actual||key!=='both')continue;
+   common.push(row);
+   if(row.timing!=='simulation')recordGap.push((instant(right.recordedAt)-instant(left.recordedAt))/3600000);
+  }
+  result.push({left:models[a].id,right:models[b].id,events,quiet,
+   sessions:mean(common.map(r=>r.firstHitSession)),days:mean(common.map(r=>r.calendarDays)),
+   gaps:common.filter(r=>r.calendarDays>r.firstHitSession).length,
+   late:common.filter(r=>r.extraHours>0).length,earlierByHours:mean(recordGap)});
+ }
+ return result;
 }

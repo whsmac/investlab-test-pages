@@ -58,6 +58,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  const timing=p.locator('#wrTiming');
  await timing.locator('summary').click();
  assert.match(await timing.innerText(),/발행시각 일치 1건/);
+ const pairs=p.locator("#wrPairs");await pairs.locator("summary").click();assert.match(await pairs.innerText(),/공통 포착 없음/);
  const firstAlert=p.locator('#wrMetrics article').first();
  assert.match(await firstAlert.innerText(),/급락 포착률 100.0% · 1[/]1건/);
  assert.match(await firstAlert.innerText(),/비급락 표본 없음/);
@@ -98,6 +99,9 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.waitForFunction(()=>document.querySelector('#wrTiming')?.textContent.includes('지연 기록 포함 1건'));
  assert.match(await firstAlert.textContent(),/평균 46.00시간/);
  assert.match(await timing.textContent(),/발행시각 일치 표본 없음/);
+ await p.locator("#wrFile").setInputFiles(file({...fixture,issues:fixture.issues.map(i=>({...i,probability:.8})),observations:fixture.observations.map((o,i)=>i===1?{...o,availableAt:"2024-01-05T03:00:00Z"}:o)}));
+ await p.waitForFunction(()=>document.querySelector("#wrPairs")?.textContent.includes("공통 포착 평균 2.00관측일"));
+ assert.match(await p.locator("#wrAudit").textContent(),/앞선 종가 대기 6.00시간/);
  await p.locator('#wrFile').setInputFiles(file({...fixture,issues:fixture.issues.slice(0,1)}));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('공통 0/1건'));
  assert.match(await p.locator('#wrAudit').textContent(),/예측 누락/);

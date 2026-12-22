@@ -22,6 +22,24 @@ function showRates(root,m){
  if(m.availabilityCount)line(root,'p','포착 경보 기록부터 최초 충족 종가 가용까지 평균 '+num(m.meanHoursToAvailability)+'시간 · '+m.availabilityCount+'건');
 }
 const timingNames={'at-issue':'전 모델 발행시각 일치',delayed:'지연 기록 포함',simulation:'과거 모의'};
+function showPairs(root,r){
+ const box=line(root,'details','');box.id='wrPairs';
+ line(box,'summary','같은 기간의 경보 비교 · '+r.pairedCount+'건');
+ if(!r.pairedCount){line(box,'p','비교 가능한 기간 없음');return;}
+ line(box,'p','모델별 포착 사례가 달라도 함께 포착한 사건의 발행시각은 같습니다. 달력일은 기준일부터 세며 관측일과의 차이에는 휴장일도 포함될 수 있습니다.');
+ for(const c of r.comparisons){
+  const left=researchModelLabel(c.left),right=researchModelLabel(c.right);
+  line(box,'h4',left+' / '+right);
+  const split=(title,x,n,last)=>line(box,'p',title+' '+n+'건 · 양쪽 경보 '+x.both+'건 · '+left+'만 '+x.leftOnly+'건 · '+right+'만 '+x.rightOnly+'건 · '+last+' '+x.neither+'건');
+  if(r.eventCount)split('급락',c.events,r.eventCount,'동시 미탐');
+  else line(box,'p','급락 표본 없음');
+  if(r.nonEventCount)split('비급락 중 오경보 비교',c.quiet,r.nonEventCount,'양쪽 미경보');
+  else line(box,'p','비급락 표본 없음');
+  if(!c.events.both){line(box,'p','공통 포착 없음');continue;}
+  line(box,'p','공통 포착 평균 '+num(c.sessions)+'관측일 · '+num(c.days)+'달력일 · 일수 차이 '+c.gaps+'건 · 앞선 종가 공개 지연으로 최초 충족 확인이 늦어진 경우 '+c.late+'건');
+  if(c.earlierByHours!==null)line(box,'p',c.earlierByHours===0?'평균 기록시각 차이 없음':(c.earlierByHours>0?left:right)+' 기록이 평균 '+num(Math.abs(c.earlierByHours))+'시간 빠름');
+ }
+}
 function showTiming(root,r){
  const section=line(root,'details','');section.id='wrTiming';
  line(section,'summary','발행시각 일치 '+r.timing.atIssue+'건 · 지연 기록 포함 '+r.timing.delayed+'건 · 모의 '+r.timing.simulation+'건');
@@ -59,6 +77,7 @@ $('wrFile').onchange=async()=>{
   warningPacket=p;warningAsOf=asOf;$('scLocalFile').disabled=false;clearUtility(false);
   $('wrStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · '+researchObservationPeriod(r.horizon)+' 내 기준 종가 대비 -'+r.dropPct+'% · 후보 경보 기준 '+pct(r.decisionThreshold)+' · 공통 '+r.pairedCount+'/'+r.plannedCount+'건 (급락 '+r.eventCount+' / 미충족 '+r.nonEventCount+') · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족')+' · 실제 평가 0건';
   showTiming($('wrMetrics'),r);
+  showPairs($('wrMetrics'),r);
   for(const m of r.metrics){
    const a=line($('wrMetrics'),'article','');line(a,'h3',researchModelLabel(m.modelId)+' · '+m.version);
    line(a,'p','포착 '+m.tp+' / 미탐 '+m.fn+' / 오경보 '+m.fp+' / 기준 미충족·미경보 '+m.tn+'건');
@@ -71,6 +90,7 @@ $('wrFile').onchange=async()=>{
    const entry=line($('wrAudit'),'details','');
    line(entry,'summary',text+' · '+timingNames[a.timing]);
    line(entry,'p','발행 선언 '+a.issuedAt+(a.hitAvailableAt?' · 최초 충족 종가 가용 '+a.hitAvailableAt:''));
+   if(a.actual)line(entry,'p','기준일부터 '+a.calendarDays+'달력일 · 최초 충족 확인 가능 '+a.confirmedAt+' · 앞선 종가 대기 '+num(a.extraHours)+'시간');
    for(const m of a.models){
     const result=m.warning?(a.actual?'포착':'오경보'):(a.actual?'미탐':'기준 미충족·미경보');
     line(entry,'p',researchModelLabel(m.modelId)+' · '+result+' · 기록 '+m.recordedAt+(m.warning&&m.hoursToAvailability!==null?' · 종가 가용까지 '+num(m.hoursToAvailability)+'시간':''));
