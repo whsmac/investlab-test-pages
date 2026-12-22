@@ -1,3 +1,4 @@
+import {adjacentOutlooks,endpointRatio} from '../analysis/phase2-outlook-intervals.mjs';
 import {LONG_HORIZONS,SCENARIOS,scenarioTargetDate} from '../analysis/phase2-long-scenarios.mjs';
 
 const names={optimistic:'낙관',base:'기준',pessimistic:'비관'};
@@ -63,6 +64,26 @@ export function mountBalanceComparison(doc=document){
    }
   }
   add(section,'p','가상 비교 전용입니다. 지수와 위험자산의 등락률은 독립 입력이며 모델 예측·실계좌 성과가 아닙니다. 세금·비용·환율·현금 이자는 제외합니다. 새로고침하면 사라집니다.');
+  const pairs=adjacentOutlooks(records);
+  if(pairs.length){
+   const box=add(section,'details');box.id='lsAssetIntervals';
+   add(box,'summary','인접 목표일 사이의 자산 변화 비교');
+   add(box,'p','두 목표일의 가상 평가액을 비교합니다. 기간 중 추가 입출금이나 재배분을 가정하지 않습니다. 구성 간 차이는 변경 구성에서 현재 구성을 뺀 변화액 차이입니다.');
+   for(const {from,to} of pairs){
+    const item=add(box,'article');item.dataset.interval=from.months+'-'+to.months;
+    add(item,'h4',from.targetDate+' → '+to.targetDate);
+    for(const key of SCENARIOS){
+     const a=from.rows.find(x=>x.scenario===key).portfolio,b=to.rows.find(x=>x.scenario===key).portfolio;
+     const describe=k=>{
+      const {pct}=endpointRatio(a[k],b[k]);
+      return fmt(b[k]-a[k])+'원 · '+(pct===null?'시작액 0원으로 비율 미확인':fmt(pct)+'%');
+     };
+     add(item,'h5',names[key]);
+     add(item,'p','현재 구성 '+describe('originalEnd')+' / 변경 구성 '+describe('newEnd'));
+     add(item,'p','구성 간 변화액 차이 '+fmt((b.newEnd-a.newEnd)-(b.originalEnd-a.originalEnd))+'원');
+    }
+   }
+  }
   const button=add(section,'button','기간 비교만 비우기');button.type='button';button.onclick=clear;
  }
  return result=>{

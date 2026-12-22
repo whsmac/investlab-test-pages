@@ -37,6 +37,10 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
    for(const [s,n] of [['optimistic',10],['base',0],['pessimistic',-20]]){
     await set('ls-'+s+'-asset',n);await set('ls-'+s+'-index',n);
    }
+   if(m===24){
+    await set('ls-optimistic-index',32);
+    await set('ls-optimistic-asset',20);
+   }
    const first=grounds.locator('textarea').first();
    assert.equal(await first.inputValue(),'');
    assert.match(await grounds.textContent(),m>=24?/산업구조 변화 가정/:/위험수준과 근거/);
@@ -50,10 +54,16 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   const matrix=page.locator('#lsGroundsMatrix');
   assert.equal(await matrix.locator('tr[data-months]').count(),5);
   assert.equal(await matrix.locator('table').count(),2);
+  assert.equal(await page.locator('#lsIndexIntervals article').count(),4);
+  const middle=page.locator('#lsIndexIntervals [data-interval="12-24"]');
+  assert.match(await middle.textContent(),/낙관 · 20%.*위험 근거 · sample-12.*산업구조 · sample-24/s);
+  assert.match(await page.locator('#lsAssetIntervals [data-interval="12-24"]').textContent(),/현재 구성 8,000원.*변경 구성 5,000원.*변화액 차이 -3,000원/s);
   assert.match(await matrix.locator('tr[data-months="24"]').textContent(),/sample-24/);
   assert.doesNotMatch(await matrix.textContent(),/sample-99|위험점수 95/);
   await grounds.locator('textarea').first().evaluate(e=>{e.value='sample-99';e.dispatchEvent(new Event('input'));});
   assert.equal(await matrix.locator('tr[data-months]').count(),4);
+  assert.equal(await page.locator('#lsIndexIntervals article').count(),3);
+  assert.equal(await page.locator('#lsAssetIntervals article').count(),4);
   assert.equal(await matrix.locator('tr[data-months="36"]').count(),0);
   await click('lsRun');
   assert.match(await matrix.textContent(),/sample-99/);
@@ -82,6 +92,7 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   assert.match(result,/84,000원 · -16%90,000원 · -10%/);
   await set('ls-base-asset','');
   assert.equal(await page.locator('#lsBalances tr[data-months]').count(),12);
+  assert.equal(await page.locator('#lsAssetIntervals article').count(),3);
   await set('lsCash',0);
   assert.equal(await page.locator('#lsBalances').textContent(),'');
  }finally{await browser.close();}

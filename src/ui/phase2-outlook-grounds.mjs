@@ -1,4 +1,5 @@
 import {reviewRegimeHistory} from '../analysis/phase2-regime-review.mjs';
+import {adjacentOutlooks,endpointRatio} from '../analysis/phase2-outlook-intervals.mjs';
 import {LONG_HORIZONS} from '../analysis/phase2-long-scenarios.mjs';
 
 let selected=null,refresh=null;
@@ -28,7 +29,7 @@ export function horizonGroundsSummary(scenario,notes,source){
  const rows=scenario.rows.map(x=>x.indexReturnPct);
  const backed=assessment?.evidence.filter(g=>g.record).map(g=>g.label)??[];
  const gap=Number.isFinite(rows[0])&&Number.isFinite(rows[2])?rows[0]-rows[2]:null;
- return {months:scenario.months,target:scenario.targetDate,long,rows,gap,notes:notes.map(x=>x.trim()),
+ return {ticker:scenario.ticker,baseDate:scenario.baseDate,indexLevel:scenario.indexLevel,target:scenario.targetDate,targetDate:scenario.targetDate,months:scenario.months,long,rows,gap,notes:notes.map(x=>x.trim()),
   score:assessment?.score??null,at:assessment?.at??null,method:assessment?.method??null,
   conflict:assessment?.conflict??false,backed,modelEligible:false};
 }
@@ -88,8 +89,26 @@ export function mountOutlookGrounds(){
     const tr=add(body,'tr');tr.dataset.months=String(m);
     const score=r.score===null?'미확인':r.score+(r.conflict?' · 상충':'');
     const numeric=x=>x===null?'미입력':x.toLocaleString('ko-KR',{maximumFractionDigits:3});
-    for(const v of [m+'개월',r.target,...r.rows.map(numeric),numeric(r.gap),score,
+    for(const v of [m+'개월',r.targetDate,...r.rows.map(numeric),numeric(r.gap),score,
       r.at?[r.at,r.method,r.backed.join(' · ')||'세부 근거 없음'].join(' · '):'미연결',...r.notes.map(v=>v||'미입력')])add(tr,'td',v);
+   }
+  }
+  const pairs=adjacentOutlooks(saved);
+  if(!pairs.length)return;
+  const section=add(matrix,'details');section.id='lsIndexIntervals';
+  add(section,'summary','인접 목표일 사이의 지수 변화와 판단 근거');
+  add(section,'p','같은 이름의 가정에서 두 목표일의 지수 수준을 비교합니다. 각각의 누적 등락률을 기준일 100으로 환산합니다. 연속 경로나 실현 수익률을 예측하지 않습니다.');
+  for(const {from,to} of pairs){
+   const block=add(section,'article');block.dataset.interval=from.months+'-'+to.months;
+   add(block,'h5',from.targetDate+' → '+to.targetDate+' · '+from.months+'~'+to.months+'개월');
+   for(const [i,label] of ['낙관','기준','비관'].entries()){
+    const level=x=>x===null?null:100+x;
+    const r=endpointRatio(level(from.rows[i]),level(to.rows[i]));
+    add(block,'p',label+' · '+(r.pct===null?(r.status==='missing'?'가정 미입력':'앞 목표일 수준이 0이라 비교 불가'):r.pct.toLocaleString('ko-KR',{maximumFractionDigits:3})+'%'));
+   }
+   for(const x of [from,to]){
+    add(block,'p',x.months+'개월 · '+(x.long?'산업구조':'위험 근거')+' · '+(x.notes[0]||'미입력')+' · '+(x.long?'투자환경':'핵심 판단')+' · '+(x.notes[1]||'미입력'));
+    add(block,'p','재검토 조건 · '+(x.notes[2]||'미입력'));
    }
   }
  }
