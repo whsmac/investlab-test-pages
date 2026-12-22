@@ -20,7 +20,7 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
  const original=registry(p.registry),c=p.candidate;
  req(exact(c,['id','signalId','definitionHash','baselineModelId','candidateModelId','proposedVersion','proposedParametersHash','registeredAt','hypothesis'])&&[c.id,c.signalId,c.baselineModelId,c.candidateModelId,c.proposedVersion].every(tok)&&hash(c.definitionHash)&&hash(c.proposedParametersHash)&&instant(c.registeredAt)!==null&&instant(c.registeredAt)<=now&&note(c.hypothesis)&&!original.coreIds.includes(c.signalId)&&original.models.some(m=>m.id===c.baselineModelId)&&!original.models.some(m=>m.id===c.candidateModelId),'candidate must remain separate from declared existing models');
  req(Array.isArray(p.attempts)&&p.attempts.length<=10&&Array.isArray(p.history)&&p.history.length<=100&&new TextEncoder().encode(JSON.stringify(p)).length<=8000000,'bounded local ledger');
- const baseline=original.models.find(m=>m.id===c.baselineModelId),attempts=new Map();let prev=instant(c.registeredAt);
+ const baseline=original.models.find(m=>m.id===c.baselineModelId),attempts=new Map(),seen=new Map();let prev=instant(c.registeredAt);
  for(const a of p.attempts){
   req(exact(a,['id','reviewedAt','evidence'])&&tok(a.id)&&!attempts.has(a.id)&&instant(a.reviewedAt)!==null&&instant(a.reviewedAt)>prev&&instant(a.reviewedAt)<=now,'ordered review attempts');prev=instant(a.reviewedAt);
   const e=a.evidence;
@@ -30,9 +30,20 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
   const deltas=[holdout.maeImprovement,holdout.directionRateImprovement,holdout.brierImprovement,holdout.recallChange,holdout.falsePositiveRateChange===null?null:-holdout.falsePositiveRateChange,holdout.missRateChange===null?null:-holdout.missRateChange];
   // Fixed conservative descriptive floor, not statistical validation.
   const coverage=[development,holdout].every(x=>x.declaredMinimumMet&&x.n>=50&&x.eventCount>=10&&x.nonEventCount>=10);
-  const closed=Date.parse(e.design.holdoutTo+'T23:59:59Z')<instant(a.reviewedAt);
-  const outcome=!coverage||!closed||deltas.some(x=>x===null)?'insufficient':deltas.some(x=>x< -1e-12)?'tradeoff-or-worse':deltas.some(x=>x>1e-12)?'descriptive-improvement':'no-improvement';
-  attempts.set(a.id,{id:a.id,reviewedAt:a.reviewedAt,designHash:result.designHash,mode:result.mode,development,holdout,outcome,coverage,closed,actualVerified:false})
+  // Match actual session dates rather than declared range endpoints. A prior
+  // development result also counts as prior exposure, even under a new design.
+  const planned=new Map(e.warning.plan.windows.map(w=>[w.anchor,w.sessions]));
+  const current=result.audit.filter(z=>z.status==='included');
+  const dates=seen.get(result.ticker)??new Set();
+  const reused=current.filter(z=>z.split==='holdout'&&planned.get(z.anchor).some(d=>dates.has(d)));
+  for(const z of current)for(const d of planned.get(z.anchor))dates.add(d);
+  seen.set(result.ticker,dates);
+  const timing={registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
+   developmentKnown:result.atLock.n,holdoutReused:reused.map(z=>z.anchor)};
+  const closed=Date.parse(e.design.holdoutTo+'T00:00:00Z')+86400000<=instant(a.reviewedAt);
+  const timingChecksPassed=timing.registeredByLock&&timing.developmentKnown===development.n&&!reused.length;
+  const outcome=!timingChecksPassed||!coverage||!closed||deltas.some(x=>x===null)?'insufficient':deltas.some(x=>x< -1e-12)?'tradeoff-or-worse':deltas.some(x=>x>1e-12)?'descriptive-improvement':'no-improvement';
+  attempts.set(a.id,{id:a.id,reviewedAt:a.reviewedAt,designHash:result.designHash,mode:result.mode,ticker:result.ticker,timing,timingChecksPassed,development,holdout,outcome,coverage,closed,actualVerified:false})
  }
  const events=[],reviewed=new Set();let last=instant(c.registeredAt),latest=null,state='registered',request=null;
  for(const e of p.history){

@@ -11,3 +11,8 @@ export function packet(){
  const variant=(id,features)=>({id,version:'v1',parametersHash:h,recipeHash:h,trainingDataHash:h,trainingAvailableThrough:'2023-12-01T00:00:00Z',features});
  return {format:'INVESTLAB_SIGNAL_HOLDOUT_LOCAL_V1',classification:'synthetic',design:{developmentFrom:day(1),developmentTo:day(13),holdoutFrom:day(15),holdoutTo:day(27),lockedAt:day(14)+'T00:00:00Z',designHash:h,registryIds:CORE_INDICATORS.map(x=>x.id),domainIds:RISK_DOMAINS.map(x=>x.id),minimumWindows:2,minimumEvents:1},warning:{format:'INVESTLAB_WARNING_LOCAL_V1',plan:{ticker:'NDX',mode:'historical-simulation',horizon:5,dropPct:10,decisionThreshold:.5,models,windows},observations,issues},ablation:{format:'INVESTLAB_SIGNAL_ABLATION_LOCAL_V1',signal:{id:'candidate',label:'fixture',definitionHash:h},baseline:variant('A',['price']),augmented:variant('B',['price','candidate']),evidence},forecast:{format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts,observations:observations.map(x=>({...x,ticker:'NDX'}))}}
 }
+
+export function ledger(){
+ const e=packet(),at='2024-02-01T00:00:00Z';
+ return {format:'INVESTLAB_RESEARCH_ADOPTION_LOCAL_V1',classification:'synthetic',registry:{models:['A','C','D','E','F','G'].map(id=>({id,version:'v1',parametersHash:h})),coreIds:CORE_INDICATORS.map(x=>x.id),domainIds:RISK_DOMAINS.map(x=>x.id),weightsHash:h},candidate:{id:'research',signalId:'candidate',definitionHash:h,baselineModelId:'A',candidateModelId:'B',proposedVersion:'v1',proposedParametersHash:h,registeredAt:'2023-12-15T00:00:00Z',hypothesis:'fixture'},attempts:[{id:'attempt',reviewedAt:at,evidence:e}],history:[{sequence:1,action:'review',recordedAt:'2024-02-02T00:00:00Z',attemptId:'attempt',reason:'fixture',proposedEffectiveDate:null,reference:null}]}
+}
