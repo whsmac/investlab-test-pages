@@ -11,3 +11,25 @@ test('single forecast not paired; no independent source ranking',()=>{const x=ru
 test('unavailable revision and ambiguity exclude paired sample',()=>{const p=packet();p.forecasts[1].availableAt=stamp(6);assert.equal(run(p).sources[0].coverage['no-distinct-revision'],1);const q=packet();q.forecasts.push({...q.forecasts[0],id:'amb'});assert.equal(run(q).sources[0].coverage['ambiguous-initial'],1);});
 test('pending and missing decisions never score; future forecast cannot leak',()=>{const p=packet(),before=run(p).sources[0].audit;p.forecasts.push(forecast('later',7,20,21));assert.deepEqual(run(p).sources[0].audit,before);assert.equal(run(p,stamp(24)).sources[0].coverage.pending,1);p.decisions[1].availableAt=null;assert.equal(run(p).sources[0].coverage['decision-unavailable'],1);});
 test('worsening and unchanged absolute distance, no consent rejected',()=>{const p=packet();p.forecasts[0].expectedFrom=day(12);p.forecasts[0].expectedTo=day(12);p.forecasts[1].expectedFrom=day(15);p.forecasts[1].expectedTo=day(15);assert.equal(run(p).sources[0].summary.worsened,1);p.forecasts[0].expectedFrom=day(9);p.forecasts[0].expectedTo=day(9);assert.equal(run(p).sources[0].summary.unchanged,1);assert.throws(()=>reviewPolicyTransitionRevisions(packet(),{asOf:stamp(30)}));});
+test('widening around an unchanged midpoint gains a hit without moving closer',()=>{
+ const p=packet();p.forecasts[1]=forecast('a2',4,12,18);
+ const a=run(p).sources[0];
+ assert.equal(a.summary.gained,1);assert.equal(a.summary.gainedWider,1);
+ assert.equal(a.summary.gainedWiderWithoutCloserMidpoint,1);
+ assert.equal(a.byKind['first-hold-after-hike'].gained,1);
+ assert.equal(a.audit[0].latest.midpointDistanceDays,3);
+});
+test('hit transitions partition every pair, retain half days and exclude unpaired forecasts',()=>{
+ for(const [lo,hi,lo2,hi2,key] of [[11,12,12,13,'bothHit'],[9,10,14,15,'bothMiss'],[12,13,14,15,'lost'],[14,15,12,13,'gained']]){
+  const p=packet();p.forecasts[0]=forecast('a1',2,lo,hi);p.forecasts[1]=forecast('a2',4,lo2,hi2);
+  const [a,b]=run(p).sources;
+  for(const {summary:m} of [a,b])assert.equal(m.gained+m.lost+m.bothHit+m.bothMiss,m.pairedCount);
+  assert.equal(a.summary[key],1);assert.equal(b.summary[key],0);
+  assert.equal(a.summary.gainedWider,0);
+  assert.equal(a.audit[0].initial.midpointDistanceDays%1,0.5);
+ }
+});
+test('a closer midpoint and a wider interval may coincide',()=>{
+ const m=run().sources[0].summary;
+ assert.equal(m.gainedWider,1);assert.equal(m.gainedWiderWithoutCloserMidpoint,0);
+});

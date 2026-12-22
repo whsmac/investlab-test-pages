@@ -6,7 +6,7 @@ const req=(v,m)=>{if(!v)throw Error(m)};
 function score(actual,f){
  const a=Date.parse(actual),lo=Date.parse(f.expectedFrom),hi=Date.parse(f.expectedTo);
  const signed=a<lo?(a-lo)/DAY:a>hi?(a-hi)/DAY:0;
- return {hit:signed===0,signedOutsideDays:signed,absoluteOutsideDays:Math.abs(signed),intervalWidthDays:(hi-lo)/DAY};
+ return {midpointDistanceDays:Math.abs(a-(lo+hi)/2)/DAY,hit:signed===0,signedOutsideDays:signed,absoluteOutsideDays:Math.abs(signed),intervalWidthDays:(hi-lo)/DAY};
 }
 function summarize(rows){
  const n=rows.length,mean=(key,field)=>n?rows.reduce((s,r)=>s+r[key][field],0)/n:null;
@@ -14,7 +14,14 @@ function summarize(rows){
  const improved=rows.filter(r=>r.latest.absoluteOutsideDays<r.initial.absoluteOutsideDays).length;
  const worsened=rows.filter(r=>r.latest.absoluteOutsideDays>r.initial.absoluteOutsideDays).length;
  const metric=key=>({hits:hits(key),hitRate:n?hits(key)/n:null,meanAbsoluteOutsideDays:mean(key,'absoluteOutsideDays'),meanSignedOutsideDays:mean(key,'signedOutsideDays'),meanIntervalWidthDays:mean(key,'intervalWidthDays')});
- return {pairedCount:n,initial:metric('initial'),latest:metric('latest'),improved,worsened,unchanged:n-improved-worsened,widened:rows.filter(r=>r.latest.intervalWidthDays>r.initial.intervalWidthDays).length,narrowed:rows.filter(r=>r.latest.intervalWidthDays<r.initial.intervalWidthDays).length};
+ const gained=rows.filter(r=>!r.initial.hit&&r.latest.hit);
+ const lost=rows.filter(r=>r.initial.hit&&!r.latest.hit);
+ const gainedWider=gained.filter(r=>r.latest.intervalWidthDays>r.initial.intervalWidthDays);
+ return {gained:gained.length,lost:lost.length,
+  gainedWider:gainedWider.length,
+  gainedWiderWithoutCloserMidpoint:gainedWider.filter(r=>r.latest.midpointDistanceDays>=r.initial.midpointDistanceDays).length,
+  bothHit:hits('initial')-lost.length,bothMiss:n-hits('initial')-gained.length,
+  pairedCount:n,initial:metric('initial'),latest:metric('latest'),improved,worsened,unchanged:n-improved-worsened,widened:rows.filter(r=>r.latest.intervalWidthDays>r.initial.intervalWidthDays).length,narrowed:rows.filter(r=>r.latest.intervalWidthDays<r.initial.intervalWidthDays).length};
 }
 export function reviewPolicyTransitionRevisions(p,{consent=false,asOf}={}){
  const base=reviewPolicyTransitionTiming(p,{consent,asOf});
