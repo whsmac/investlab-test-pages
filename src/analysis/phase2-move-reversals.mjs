@@ -1,6 +1,6 @@
 // Retrospective only. Choose by first hit date and freeze the pre-turn
 // extreme. Subsequent window overlaps never change the chosen anchor.
-import {splitEventRows,initialIndexWindowThreshold} from './phase2-event-discovery.mjs';
+import {splitEventRows,initialIndexWindowThreshold,displayEventMovingAverages,discoverMoves,eventPeriodStart} from './phase2-event-discovery.mjs';
 export function reviewMoveReversals(rows,move,{ticker,asOf}){
  const threshold=initialIndexWindowThreshold(ticker,1),horizon=20;
  const visible=rows.filter(r=>r.date<=asOf);
@@ -170,4 +170,49 @@ export function compareIndexReversals(ndx,spx,includeLookback=true){
  const summary=x=>({complete:x.full.length,short:x.short,linked:x.full.filter(v=>v.links).length,
   multiple:x.full.filter(v=>v.links>1).length});
  return {ndx:summary(left),spx:summary(right),pairs,calendarOnly,independenceVerified:false};
+}
+
+// Recent reference is a raw hit, never chosen by its subsequent outcome.
+// Historical cases use the existing full-history reservation before filtering.
+export function compareRecentMoveHistory(rows,{ticker,asOf}){
+ const from=eventPeriodStart(asOf,36);
+ const visible=rows.filter(r=>r.date<=asOf);
+ const moves=discoverMoves(visible,{ticker,from:'2000-01-01',to:asOf,thresholdProfile:'initial-index-window'});
+ const recent=moves.hits.filter(h=>h.date>=from).sort((a,b)=>b.date.localeCompare(a.date)||a.window-b.window)[0];
+ const result={ticker,asOf,from,recent:null,cases:[],calendarVerified:false,independenceVerified:false,modelEligible:false};
+ if(!recent)return result;
+ const prefix=visible.filter(r=>r.date<=recent.date);
+ const periods=[20,60,240];
+ const averages=new Map(displayEventMovingAverages(prefix,periods).map(r=>[r.date,r]));
+ function position(date){
+  const row=averages.get(date);
+  return periods.map(n=>{
+   const ma=row['ma'+n];
+   if(ma===null)return null;
+   const difference=row.close/ma-1;
+   return Math.abs(difference)<1e-10?0:Math.sign(difference);
+  });
+ }
+ const focus=position(recent.date);
+ const review=reviewMoveReversals(prefix,moves,{ticker,asOf:recent.date});
+ const {first}=reviewReversalOverlap(review);
+ const returns=new Map(review.sides.find(s=>s.direction===recent.direction).cases.map(c=>[c.date,c.returnPct]));
+ const same=first.filter(c=>c.direction===recent.direction&&c.window===recent.window&&c.date<recent.date);
+ const cases=[];
+ for(const c of same){
+  if(!c.full||c.end>=recent.baseDate)continue;
+  const prior=position(c.date);
+  const equal=[],different=[],unknown=[];
+  for(const [i,n] of periods.entries()){
+   if(prior[i]===null||focus[i]===null)unknown.push(n);
+   else (prior[i]===focus[i]?equal:different).push(n);
+  }
+  const returnPct=returns.get(c.date);
+  cases.push({...c,returnPct,changeGapPctPoints:recent.returnPct-returnPct,position:prior,equal,different,unknown});
+ }
+ return {...result,recent:{...recent,position:focus},periods,cases,
+  excludedIncomplete:same.filter(c=>!c.full).length,
+  excludedOverlap:same.filter(c=>c.full&&c.end>=recent.baseDate).length,
+  samePosition:cases.filter(c=>c.equal.length===periods.length).length,
+  incompletePosition:cases.filter(c=>c.unknown.length).length};
 }
