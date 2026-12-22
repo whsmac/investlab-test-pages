@@ -1,0 +1,20 @@
+name: Phase 2 linked filters
+on:
+  push:
+    branches: ['verify/phase2-1823-linked-filters-20261223-c']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test --test-name-pattern="74[012] (exact|graph)" tests/market-inflection.browser.test.mjs

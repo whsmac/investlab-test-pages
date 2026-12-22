@@ -512,7 +512,33 @@ function render(){
   const displaySummary=append(area,'p','');displaySummary.dataset.eventDisplayScope=ticker;displaySummary.setAttribute('aria-live','polite');displaySummary.dataset.eventListFrom=listFrom??'';displaySummary.dataset.eventListTo=listTo??'';
   let requestedChartFrom=chartFrom;displaySummary.dataset.requestedChartFrom=requestedChartFrom;displaySummary.dataset.requestedChartTo=to;
   const linked=append(area,'details','');linked.dataset.graphLinkedTicker=ticker;const linkedTitle=append(linked,'summary','현재 그래프 내 사건·연구기록');const linkedTypes=append(linked,'p','');linkedTypes.dataset.graphLinkedTypes=ticker;const linkedRows=append(linked,'div','');linkedRows.dataset.graphLinkedRows=ticker;const linkedNav=append(linked,'div','');linkedNav.className='buttons';const linkedPrev=append(linkedNav,'button','이전 20건'),linkedNext=append(linkedNav,'button','다음 20건'),linkedStatus=append(linkedNav,'span','');for(const b of [linkedPrev,linkedNext])b.type='button';
-  let shownRows=[],linkedEvents=[],linkedOffset=0;
+  const controls=document.createElement('div');linkedRows.before(controls);
+  const selectFilter=(title,key)=>{
+   const input=append(append(controls,'label',title+' '),'select','');
+   input.dataset.graphFilter=key;
+   input.style.cssText='min-height:44px;max-width:100%';
+   return input;
+  };
+  const kindFilter=selectFilter('사건 유형','kind');
+  const notesFilter=selectFilter('연구노트 상태','notes');
+  for(const [key,text] of [['all','전체'],['active','진행 기록 있음'],['completed','완료 기록 있음'],['none','진행·완료 기록 없음']])
+   notesFilter.add(new Option(text,key));
+  append(controls,'p','이 목록만 좁힙니다. 한 사건에 진행 기록과 완료 기록이 함께 있을 수 있습니다.');
+  let shownRows=[],visibleEvents=[],linkedEvents=[],linkedOffset=0;
+  const noteByEvent=new Map();
+  function filterLinked(){
+   linkedOffset=0;
+   linkedEvents=visibleEvents.filter(e=>{
+    if(kindFilter.value&&typeLabel(e)!==kindFilter.value)return false;
+    const note=noteByEvent.get(e),key=notesFilter.value;
+    if(key==='all')return true;
+    if(!note)return false;
+    return key==='none'?!note.active&&!note.completed:note[key]>0;
+   });
+   linkedTitle.textContent='현재 그래프 내 사건·연구기록 ('+(linkedEvents.length===visibleEvents.length?linkedEvents.length:linkedEvents.length+' / '+visibleEvents.length)+'건)';
+   renderLinkedList();
+  }
+  kindFilter.onchange=notesFilter.onchange=filterLinked;
   function renderLinkedList(){
    linkedRows.replaceChildren();linkedPrev.disabled=linkedOffset===0;linkedNext.disabled=linkedOffset+20>=linkedEvents.length;linkedStatus.textContent=linkedEvents.length?(linkedOffset+1)+'~'+Math.min(linkedOffset+20,linkedEvents.length)+' / '+linkedEvents.length+'건':'표시 후보 없음';
    if(!linked.open)return;const connected=notebookEventResearchState(null).connected;
@@ -527,9 +553,22 @@ function render(){
   function refreshDisplaySummary(){
    const events=new Set();for(const r of shownRows)for(const e of byDay.get(r.date)??[])events.add(e);
    const inList=listItems.filter(e=>events.has(e)).length,actual=shownRows.filter(r=>Number.isFinite(r.close)),connected=notebookEventResearchState(null).connected;
-   let active=0,completed=0;if(connected)for(const e of events){const state=notebookEventResearchState(e);active+=state.active;completed+=state.completed;}
+   noteByEvent.clear();
+   notesFilter.disabled=!connected;
+   if(!connected)notesFilter.value='all';
+   let active=0,completed=0;if(connected)for(const e of events){const state=notebookEventResearchState(e);noteByEvent.set(e,state);active+=state.active;completed+=state.completed;}
    const actualFrom=actual[0]?.date??'',actualTo=actual.at(-1)?.date??'',outsideResearch=actual.filter(r=>r.date<start||r.date>to).length;
-   linkedEvents=[...events].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));if(linkedOffset>=linkedEvents.length)linkedOffset=Math.max(0,Math.floor((linkedEvents.length-1)/20)*20);const types=new Map();for(const e of linkedEvents){const label=typeLabel(e);types.set(label,(types.get(label)??0)+1);}linkedTitle.textContent='현재 그래프 내 사건·연구기록 ('+linkedEvents.length+'건)';linkedTypes.textContent=types.size?[...types].map(([label,n])=>label+' '+n+'건').join(' · ')+' · 후보별 1회 집계':'표시 기간 내 이벤트 후보 없음';linkedTypes.dataset.candidateCount=String(linkedEvents.length);linkedTypes.dataset.typeCounts=JSON.stringify([...types]);renderLinkedList();
+   visibleEvents=[...events].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+   const types=new Map();
+   for(const e of visibleEvents){const label=typeLabel(e);types.set(label,(types.get(label)??0)+1);}
+   const previous=kindFilter.value;
+   kindFilter.replaceChildren(new Option('전체 유형',''));
+   for(const [label,n] of types)kindFilter.add(new Option(label+' '+n+'건',label));
+   if(types.has(previous))kindFilter.value=previous;
+   linkedTypes.textContent=types.size?[...types].map(([label,n])=>label+' '+n+'건').join(' · ')+' · 후보별 1회 집계':'표시 기간 내 이벤트 후보 없음';
+   linkedTypes.dataset.candidateCount=String(visibleEvents.length);
+   linkedTypes.dataset.typeCounts=JSON.stringify([...types]);
+   filterLinked();
    Object.assign(displaySummary.dataset,{chartFrom:shownRows[0]?.date??'',chartTo:shownRows.at(-1)?.date??'',chartActualFrom:actualFrom,chartActualTo:actualTo,chartObservationCount:String(actual.length),chartCandidateCount:String(events.size),chartResearchFrom:start,chartResearchTo:to,chartOutsideResearchCount:String(outsideResearch),chartListOverlap:String(inList),chartNotebookConnected:String(connected),chartActiveRecords:connected?String(active):'',chartCompletedRecords:connected?String(completed):''});
    displaySummary.textContent='집중연구 후보 '+items.length+'건 · 목록 기간 후보 '+listItems.length+'건 ('+(listFrom?listFrom+' ~ '+listTo:'기간 내 유효 관측 없음')+') · 구간 후보는 마지막 관측일 기준 포함'+(shortList?' · 거래일 달력 미검증':'')+' · 기본/선택 그래프 요청 '+requestedChartFrom+' ~ '+to+' · 현재 그래프 '+(shownRows.length?shownRows[0].date+' ~ '+shownRows.at(-1).date:'표시자료 없음')+' 후보 '+events.size+'건 (목록에도 포함 '+inList+'건) · 실제 입력 관측 '+actual.length+'건'+(actual.length?' ('+actualFrom+' ~ '+actualTo+')':'')+' · 연결 연구기록 '+(connected?'진행 '+active+' / 완료 '+completed+'건 (로컬 선언)':'미연결/미확인')+' · 사건 탐색 '+start+' ~ '+to+(outsideResearch?' · 탐색범위 밖 제공 관측 '+outsideResearch+'개는 종가만 표시 (이벤트 미탐색, 사건 없음 의미 아님)':'')+' · 표시 범위만 변경, 연구기록 및 전체 통계 유지';
   }
