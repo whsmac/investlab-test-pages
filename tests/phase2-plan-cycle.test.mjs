@@ -198,3 +198,19 @@ test('late plan starts at its own baseline, excluding all prior months from comp
  assert.equal(a.position,null);
  assert.deepEqual([b.position.origin,b.position.fromAt,b.position.delta],['plan',after.asOf,20]);
 });
+
+test('scheduled UTC midnight cuts off the entire day, preserving explicit zero and unknown executions',()=>{
+ const check=reviewQuarterPlan(p,{...report,executions:[{quantity:0,spentKrw:0},null]},{consent:true,asOf:report.reviewedAt});
+ const h={...review,records:[rec,snapshot('prior','2024-01-10T08:59:59+09:00'),snapshot('midnight','2024-01-10T09:00:00+09:00','credit'),snapshot('later','2024-02-10T00:00:00Z')]};
+ const [a,b]=periodEvidence(check,h,true).steps;
+ assert.equal(a.grounds[0].input.note,'prior');assert.equal(a.count,1);
+ assert.equal(a.reported.quantity,0);assert.equal(b.reported,null);
+ assert.equal(b.grounds[2].input.note,'midnight');assert.equal(b.grounds[0].input,null);
+});
+test('plan baseline is not recycled and same-day creation cannot prove pre-day evidence',()=>{
+ const h={...review,records:[rec,snapshot('between','2023-12-31T15:00:00Z')]};
+ assert.deepEqual(periodEvidence(checked,h,true).steps.map(s=>s.status),['empty','empty']);
+ const later=reviewQuarterPlan({...p,recordedAt:'2024-01-10T01:00:00Z'},report,{consent:true,asOf:report.reviewedAt});
+ assert.equal(periodEvidence(later,h,true).steps[0].status,'sameDay');
+});
+

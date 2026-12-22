@@ -134,7 +134,7 @@ export function periodEvidence(v,history,consent){
    timing:!after?null:time(after.availableAt)<=at?'available':time(after.publishedAt)<=at?'delayed':'published',
    reviewed:review.conditions[id].status};
  });
- return {comparisons,method:history.methodVersion,baselineAt:baseline?.asOf??null,baseline:conditionSnapshot(baseline),months};
+ return {comparisons,steps:stepEvidence(v,rows,start,at),method:history.methodVersion,baselineAt:baseline?.asOf??null,baseline:conditionSnapshot(baseline),months};
 }
 
 // Counts cover the three plan conditions together, not all market opinions.
@@ -186,6 +186,7 @@ export function mountPeriodEvidence(root,v,labels,allowed){
    }
    add(summary,'p','마지막 달에 근거가 없으면 이전 달의 판단을 가져오지 않습니다. 두 시점 사이의 변동은 아래 월별 기록에서 확인하세요.');
    renderMonthPosition(out,data,add);
+   renderStepEvidence(out,data.steps,labels,add);
    const combined=add(out,'details','');
    combined.id='qpMonthlyReleases';
    add(combined,'summary','실적·유동성·신용위험의 월별 공통 근거');
@@ -367,6 +368,43 @@ function renderMonthPosition(out,data,add){
   if(x.fromAt)add(row,'p',x.fromAt+' ~ '+x.toAt+' · '+number(x.days)+'일');
   else add(row,'p',x.toAt);
   add(row,'p',x.rate===null?'속도 비교 보류':(x.delta>0?'악화':x.delta<0?'개선':'보합')+' · '+number(x.rate)+'점/일');
+ }
+}
+
+
+// Steps contain dates, not trade instants. Hold back the whole scheduled UTC
+// day and show declared executions separately from the pre-day evidence.
+function stepEvidence(v,rows,start,at){
+ return v.steps.map((step,i)=>{
+  const cutoff=Date.parse(step.date+'T00:00:00Z');
+  const base={index:i+1,date:step.date,instrument:step.instrument,condition:step.condition,
+   quantity:step.quantity,budgetKrw:step.budgetKrw,reported:step.reported};
+  if(at>=cutoff)return {...base,status:'sameDay'};
+  const eligible=rows.filter(r=>time(r.asOf)>=start&&time(r.asOf)>at&&time(r.asOf)<cutoff);
+  const last=eligible.at(-1);
+  if(!last)return {...base,status:'empty'};
+  return {...base,status:'observed',count:eligible.length,asOf:last.asOf,
+   candidate:last.candidate,riskScore:last.riskScore,ageDays:(cutoff-time(last.asOf))/86400000,
+   grounds:conditionSnapshot(last)};
+ });
+}
+
+function renderStepEvidence(out,steps,labels,add){
+ if(!steps.length)return;
+ const d=add(out,'details');d.id='qpStepEvidence';
+ add(d,'summary','추가 매수 예정일 전의 시장 판단과 단계별 검토');
+ add(d,'p','계획 작성 후 기간 안에서 예정일 0시(UTC)보다 앞선 마지막 판단입니다. 실제 거래 시각과 조건 충족 여부는 확인하지 않습니다. 같은 판단이 여러 단계에 쓰일 수 있습니다.');
+ const number=x=>x.toLocaleString('ko-KR',{maximumFractionDigits:20});
+ for(const s of steps){
+  const detail=add(d,'details');detail.dataset.stepEvidence=s.index;
+  add(detail,'summary',s.index+'단계 · '+s.date+' · '+s.instrument);
+  add(detail,'p','계획 조건 · '+s.condition);
+  add(detail,'p','목표 수량 '+number(s.quantity)+' · 계획 예산 '+number(s.budgetKrw)+'원');
+  if(s.status==='observed'){
+   add(detail,'p',s.asOf+' · '+(REGIME_LABELS[s.candidate]??'후보 미확인')+' · 위험점수 '+(s.riskScore===null?'미확인':number(s.riskScore))+' · 예정일 시작까지 '+s.ageDays.toLocaleString('ko-KR',{maximumFractionDigits:2})+'일');
+   for(const g of s.grounds)add(detail,'p',labels[g.id]+' · '+describe(g.input));
+  }else add(detail,'p',s.status==='sameDay'?'계획 작성 당일로 시점 비교 보류':'예정일 전 기간 내 새 판단 없음');
+  add(detail,'p',s.reported?'종료 후 선언 수량 '+number(s.reported.quantity)+' · 지출 '+number(s.reported.spentKrw)+'원':'종료 후 실행 정보 미입력');
  }
 }
 
