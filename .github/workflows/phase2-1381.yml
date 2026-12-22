@@ -1,0 +1,21 @@
+name: Phase 2 scenario distances
+on:
+  push:
+    branches: ['verify/phase2-1381-scenario-distances-20261222-b']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-outlook-grounds.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test --test-name-pattern='993 same baseline' tests/phase2-horizon-balance.browser.test.mjs

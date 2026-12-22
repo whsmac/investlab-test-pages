@@ -1,4 +1,4 @@
-import {adjacentOutlooks,endpointRatio} from '../analysis/phase2-outlook-intervals.mjs';
+import {adjacentOutlooks,endpointRatio,scenarioDistances} from '../analysis/phase2-outlook-intervals.mjs';
 import {LONG_HORIZONS,SCENARIOS,scenarioTargetDate} from '../analysis/phase2-long-scenarios.mjs';
 
 const names={optimistic:'낙관',base:'기준',pessimistic:'비관'};
@@ -64,6 +64,23 @@ export function mountBalanceComparison(doc=document){
    }
   }
   add(section,'p','가상 비교 전용입니다. 지수와 위험자산의 등락률은 독립 입력이며 모델 예측·실계좌 성과가 아닙니다. 세금·비용·환율·현금 이자는 제외합니다. 새로고침하면 사라집니다.');
+  const distances=add(section,'details');
+  distances.id='lsScenarioDistances';
+  add(distances,'summary','기준 시나리오에서 낙관·비관으로 바뀔 때의 자산 차이');
+  add(distances,'p','같은 목표일에서 각 구성의 기준 가정과 비교합니다. 비관 쪽 차이는 원금 손실이나 최대낙폭을 뜻하지 않습니다.');
+  for(const [i,m] of LONG_HORIZONS.entries()){
+   const record=records.get(m);
+   if(!record)continue;
+   const box=add(distances,'article');
+   box.dataset.term=String(m);
+   add(box,'h4',terms[i]+' · '+record.targetDate);
+   const {up,down}=scenarioDistances(record.rows);
+   for(const [label,d] of [['낙관 쪽 추가 금액',up],['비관 쪽 감소 금액',down]]){
+    const index=d.indexGap===null?'지수 차이 미입력':'지수 차이 '+fmt(d.indexGap)+'%p';
+    const effect=Math.round(Math.abs(d.change))===0?'원 단위 차이 없음':fmt(Math.abs(d.change),0)+'원 '+(d.change>0?'확대':'축소');
+    add(box,'p',label+' · '+index+' · 현재 '+fmt(d.current,0)+'원 → 변경 '+fmt(d.adjusted,0)+'원 · '+effect);
+   }
+  }
   const pairs=adjacentOutlooks(records);
   if(pairs.length){
    const box=add(section,'details');box.id='lsAssetIntervals';

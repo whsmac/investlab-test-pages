@@ -51,6 +51,11 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
    assert.ok((await page.locator('#lsGroundsReport').textContent()).includes('sample-'+m));
    assert.equal(await page.locator('#lsBalances tr[data-months]').count(),3*(i+1),await page.locator('#lsStatus').textContent());
   }
+  const distances=page.locator('#lsScenarioDistances');
+  assert.equal(await distances.locator('article').count(),5);
+  const twoYear=await distances.locator('[data-term="24"]').textContent();
+  assert.match(twoYear,/낙관 쪽 추가 금액 · 지수 차이 32%p · 현재 16,000원 → 변경 10,000원 · 6,000원 축소/);
+  assert.match(twoYear,/비관 쪽 감소 금액 · 지수 차이 20%p · 현재 16,000원 → 변경 10,000원 · 6,000원 축소/);
   const matrix=page.locator('#lsGroundsMatrix');
   assert.equal(await matrix.locator('tr[data-months]').count(),5);
   assert.equal(await matrix.locator('table').count(),2);
@@ -93,6 +98,7 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   await set('ls-base-asset','');
   assert.equal(await page.locator('#lsBalances tr[data-months]').count(),12);
   assert.equal(await page.locator('#lsAssetIntervals article').count(),3);
+  assert.equal(await distances.locator('[data-term="36"]').count(),0);
   await set('lsCash',0);
   assert.equal(await page.locator('#lsBalances').textContent(),'');
  }finally{await browser.close();}

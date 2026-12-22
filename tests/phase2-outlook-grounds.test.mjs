@@ -53,3 +53,23 @@ test('only calendar neighbors, identical base and matching ticker are paired reg
   data.set(12,{...make(12),...bad});assert.throws(edges);
  }
 });
+
+import {scenarioDistances} from '../src/analysis/phase2-outlook-intervals.mjs';
+import {buildLongScenario} from '../src/analysis/phase2-long-scenarios.mjs';
+const projection=(targetCashPct=50)=>buildLongScenario({...context,portfolio:{total:10000,cash:2000,targetCashPct},
+ assumptions:[['optimistic',null,30],['base',0,10],['pessimistic',-15,5]].map(([scenario,indexReturnPct,assetReturnPct])=>({scenario,indexReturnPct,assetReturnPct}))}).rows;
+test('scenario distances compare with positive base, not principal, and retain missing index separately',()=>{
+ const r=scenarioDistances(projection().reverse());
+ assert.deepEqual(r.up,{indexGap:null,current:1600,adjusted:1000,change:-600});
+ assert.deepEqual(r.down,{indexGap:15,current:400,adjusted:250,change:-150});
+});
+test('scenario distances preserve all-cash and expansion cases',()=>{
+ assert.equal(scenarioDistances(projection(100)).down.adjusted,0);
+ assert.equal(scenarioDistances(projection(0)).up.change,400);
+ assert.equal(scenarioDistances(projection(20)).down.change,0);
+});
+test('scenario distances reject duplicate scenarios and mixed allocations',()=>{
+ const [a,b,c]=projection();
+ assert.throws(()=>scenarioDistances([a,b,b]));
+ assert.throws(()=>scenarioDistances([a,b,projection(0)[2]]));
+});
