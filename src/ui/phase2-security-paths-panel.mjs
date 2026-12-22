@@ -1,10 +1,34 @@
+import {connectValuations} from '../analysis/phase2-valuation-bridge.mjs';
+import {currentAllocationForHistory,forgetValuationPanel} from './phase2-quarter-alternatives.mjs';
 import {reviewSecurityPaths} from '../analysis/phase2-security-paths.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={optimistic:'낙관',base:'기준',pessimistic:'비관'},fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:d}):'미확인';
 let result=null,epoch=0;
-function clear(){++epoch;result=null;$('spFile').value='';$('spOutput').replaceChildren();$('spDetail').replaceChildren();$('spScenario').disabled=true;$('spStatus').textContent='가상 연구 및 과거 평가자료 미연결';}
+function clear(){forgetValuationPanel();++epoch;result=null;$('spFile').value='';$('spOutput').replaceChildren();$('spDetail').replaceChildren();$('spScenario').disabled=true;$('spStatus').textContent='가상 연구 및 과거 평가자료 미연결';}
 function table(root,headers){const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table'),h=add(add(t,'thead'),'tr');for(const x of headers)add(h,'th',x);return add(t,'tbody');}
 function row(body,values){const tr=add(body,'tr');for(const v of values)add(tr,'td',String(v));}
+function attachHistory(root){
+ const button=add(root,'button','과거 평가액과 여섯 전략 연결');button.type='button';button.id='spBridge';
+ const panel=add(root,'div');panel.id='spLinked';panel.setAttribute('role','status');
+ const strategies={hold:'장기보유','fixed-cash':'일정 현금비율','risk-cash':'위험 상태 연동','dip-staged':'하락 후 분할매수',mixed:'성장·방어 혼합',periodic:'정기 리밸런싱'};
+ button.onclick=()=>{
+  panel.replaceChildren();
+  try{
+   const b=connectValuations(result,currentAllocationForHistory(panel),$('spConsent').checked);
+   add(panel,'h3','과거 입력 평가액 → 전략별 가상 평가액');
+   add(panel,'p',b.start+' 시작 '+fmt(b.opening)+'원 · 순외부입출금 '+fmt(b.net)+'원 · 입출금 제외 변화 '+fmt(b.past)+'원 → '+b.end+' 평가액 '+fmt(b.closing)+'원');
+   add(panel,'p',result.ticker+' · '+b.target+' 목표일 · '+(b.feePct===null?'비용 미반영':'가상 비용 '+fmt(b.feePct,4)+'% 반영')+' · 추가 입출금 없음');
+   add(panel,'p','미래 구간은 자산배분 화면의 동일한 자산군 경로를 사용합니다. 종목 파일에서는 과거 평가 이력만 연결합니다. 과거 원금 변동과 가상 손익을 합쳐 실제 수익률로 표시하지 않습니다.');
+   for(const [key,label] of Object.entries(labels)){
+    const rows=b.rows.filter(r=>r.scenario===key);
+    const group=add(panel,'details');group.open=key==='base';
+    add(group,'summary',label+' 시나리오');
+    const t=table(group,['전략',...rows[0].path.map(x=>x.month+'개월 원'),'미래 손익 원','미래 수익률 %','장기보유 대비 원']);
+    for(const x of rows)row(t,[strategies[x.strategy],...x.path.map(y=>fmt(y.value)),fmt(x.future),fmt(x.returnPct,2),fmt(x.vsHold)]);
+   }
+  }catch(e){panel.textContent=e.message;}
+ };
+}
 function detail(){const root=$('spDetail');root.replaceChildren();if(!result)return;const s=result.scenarios.find(x=>x.name===$('spScenario').value);if(!s)return;
  add(root,'h3',labels[s.name]+' 최종 종목별 가상 평가');
  const b=table(root,['종목 ID','계산 방식','통화','입력 수량 (유지)','현지 단가','평가액 원','가격효과 원','환율효과 원']);
@@ -20,6 +44,7 @@ function render(){const root=$('spOutput');root.replaceChildren();if(!result)ret
  add(root,'h3','과거 입력 평가액 · 순외부입출금 분리');
  add(root,'p',r.historyLink==='declared-date-value-match'?'입력 기준일과 평가액 일치 · 자료 진위 미검증':r.historyLink==='mismatch'?'과거 마지막 일자 또는 평가액 불일치 · 연결 보류':'과거 평가자료 없음');
  if(r.history.rows.length){const h0=r.history,link=r.historyLinkDetail;add(root,'p','입력 평가 기간 '+h0.firstDate+' ~ '+h0.lastDate+' · 비교 구간 '+h0.intervalCount+'개 · 기준일 '+(link.dateMatched?'일치':'불일치')+' · 기준 평가액 '+(link.valueMatched?'일치':'불일치')+' · 차이 '+fmt(link.valueDifferenceKrw,2)+'원');if(!h0.intervalCount)add(root,'p','기준 평가점만 있어 순외부입출금·투자 관련 변화·수익률은 미확인입니다.');else add(root,'p','전체 평가액 변화 '+fmt(h0.valuationChangeKrw)+'원 · 누적 순외부입출금 '+fmt(r.history.netFlowKrw)+'원 · 입출금 제외 평가액 변화 '+fmt(r.history.investmentChangeKrw)+'원 · 수익률 미산출 (입출금 시각 미검증)');const h=table(root,['날짜','입력 평가액 원','순외부입출금 원','입출금 제외 변화 원','누적 입출금 제외 변화 원']);for(const x of r.history.rows.slice(-60))row(h,[x.date,fmt(x.valueKrw),fmt(x.externalNetFlowKrw),fmt(x.investmentChangeKrw),x.investmentChangeKrw===null?'기준점':fmt(x.cumulativeInvestmentChangeKrw)]);add(root,'p','과거 입력 '+r.history.rows.length+'개 중 최근 최대 60개 표시');}
+ attachHistory(root);
  $('spScenario').disabled=false;detail();$('spStatus').textContent='가상 경로 및 입력 평가자료 계산 · 실제 계좌/시세/거래일 미검증';
 }
 $('spConsent').onchange=()=>{clear();$('spFile').disabled=!$('spConsent').checked;};$('spClear').onclick=()=>{clear();$('spConsent').checked=false;$('spFile').disabled=true;};$('spScenario').onchange=detail;
