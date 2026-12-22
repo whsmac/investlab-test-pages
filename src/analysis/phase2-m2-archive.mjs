@@ -138,9 +138,21 @@ export function m2GrowthReview(read,cutoff){
   return {...base,initialPct,asOfPct,revisionPp:Number.isFinite(revisionPp)?revisionPp:null}
  }
  const annual=recent.map(r=>growth(r,12))
- const pace=annual.map(a=>{
+ const pace=annual.map((a,i)=>{
   const first=cache.get(a.recordDate)
-  return {month:a.end,recordDate:a.recordDate,initial:measureM2Pace(first,a.end),current:measureM2Pace(byMonth,a.end)}
+  const initial=measureM2Pace(first,a.end)
+  const current=measureM2Pace(byMonth,a.end)
+  const prior=annual[i+1]
+  let release=null
+  // Comparing first records is distinct from measuring the slope within one vintage.
+  if(initial&&prior&&prior.initialPct!==null&&a.initialPct!==null&&prior.recordDate<a.recordDate&&
+     day(a.end+'-01')-day(prior.end+'-01')<=31){
+   const difference=a.initialPct-prior.initialPct
+   const revision=initial.previousPct-prior.initialPct
+   requireValid(Math.abs(difference-initial.changePp-revision)<=1e-9*Math.max(1,Math.abs(difference),Math.abs(revision)))
+   release={from:prior.recordDate,difference,revision,changed:paceSign(difference)!==initial.direction}
+  }
+  return {month:a.end,recordDate:a.recordDate,initial,current,release}
  })
  return {cutoff,recent,terms:recent.length?[3,6,12,24,36].map(n=>growth(recent[0],n)):[],
   annual,pace,firstAvailableVerified:false,modelEligible:false}
@@ -148,6 +160,7 @@ export function m2GrowthReview(read,cutoff){
 
 // Both year-on-year rates in a difference use the very same vintage.
 // Do not bridge an absent calendar month or treat a revised month as a new one.
+const paceSign=x=>Math.abs(x)<=1e-9?0:Math.sign(x)
 function measureM2Pace(snapshot,month){
  if(!snapshot)return null
  const [year,m]=month.split('-').map(Number)
@@ -160,17 +173,25 @@ function measureM2Pace(snapshot,month){
  }
  let previous=annualAt(0),direction=null,months=0,changePp=null,accelerationPp=null,stop='limit'
  if(previous===null)return null
- const sign=x=>Math.abs(x)<=1e-9?0:Math.sign(x)
+ const previousPct=annualAt(1)
  for(let i=1;i<=36;i++){
   const earlier=annualAt(i)
   if(earlier===null){stop='missing';break}
   const delta=previous-earlier
   if(!Number.isFinite(delta))return null
-  if(i===1){changePp=delta;direction=sign(delta)}
+  if(i===1){changePp=delta;direction=paceSign(delta)}
   if(i===2)accelerationPp=changePp-delta
-  if(sign(delta)!==direction){stop='different';break}
+  if(paceSign(delta)!==direction){stop='different';break}
   months++
   previous=earlier
  }
- return months?{direction,months,changePp,accelerationPp,stop}:null
+ if(!months)return null
+ // Average both orders of replacing the numerator and year-ago denominator.
+ const level=i=>Number(snapshot.get(new Date(Date.UTC(year,m-1-i,1)).toISOString().slice(0,7)).asOf)
+ const a=level(0),b=level(1),c=level(12),d=level(13)
+ const levelEffect=50*(a-b)*(1/c+1/d)
+ const baseEffect=50*(a+b)*(1/c-1/d)
+ requireValid(Number.isFinite(levelEffect)&&Number.isFinite(baseEffect)&&
+  Math.abs(levelEffect+baseEffect-changePp)<=1e-9*Math.max(1,Math.abs(levelEffect),Math.abs(baseEffect)))
+ return {direction,months,changePp,accelerationPp,stop,previousPct,levelEffect,baseEffect}
 }
