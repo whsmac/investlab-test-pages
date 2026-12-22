@@ -29,3 +29,35 @@ export function summarizeLongDomainPersistence(overlap){
  rows.sort((a,b)=>Number(b.priorityEligible)-Number(a.priorityEligible)||(a.priorityEligible&&b.priorityEligible?(b.current.freshSpanDays-a.current.freshSpanDays||b.current.freshChecks-a.current.freshChecks):0)||a.domainId.localeCompare(b.domainId));
  return {status:'research-only',excludedDomainIds:['R03'],rows,continuousDurationVerified:false,riskRanking:false,modelEligible:false};
 }
+
+// A domain can remain active while its constituent indicators rotate.
+// Distinguish new readings from repeated snapshots, and restrict peer counts
+// to the current complete run rather than the full research period.
+export function currentDomainEvidence(overlap){
+ const {rows}=summarizeLongDomainPersistence(overlap);
+ const declared=rows.filter(r=>r.declaredRules>0);
+ return declared.map(row=>{
+  if(!row.current)return {...row,trace:[],throughout:[],peers:[],maxGapDays:null};
+  const checks=overlap.checkpoints.slice(-row.current.checks);
+  const get=(c,id)=>c.domains.find(d=>d.id===id);
+  const trace=checks.map(c=>{
+   const d=get(c,row.domainId);
+   return {asOf:c.asOf,active:[...d.activeIndicators],fresh:[...d.freshIndicators]};
+  });
+  const throughout=trace[0].active.filter(id=>trace.every(p=>p.active.includes(id)));
+  const gaps=trace.slice(1).map((p,i)=>days(trace[i].asOf,p.asOf));
+  const peers=declared.filter(d=>d.domainId!==row.domainId).map(d=>{
+   let eligible=0,joint=0,fresh=0;
+   for(const c of checks){
+    const other=get(c,d.domainId);
+    if(!other.complete)continue;
+    eligible++;
+    if(other.state!=='active')continue;
+    joint++;
+    if(other.freshIndicators.length&&get(c,row.domainId).freshIndicators.length)fresh++;
+   }
+   return {id:d.domainId,label:d.label,eligible,joint,fresh,unknown:checks.length-eligible};
+  }).sort((a,b)=>b.fresh-a.fresh||b.joint-a.joint||a.id.localeCompare(b.id));
+  return {...row,trace,throughout,peers,maxGapDays:gaps.length?Math.max(...gaps):null};
+ });
+}
