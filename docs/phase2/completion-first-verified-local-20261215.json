@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "6ba7748e25a04cdc61d95a5e8082f3e5044aa264",
+  "verifiedDevHead": "0a0b42f6af243195685b162869e25e01d7094485",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8758,6 +8758,44 @@
       "remaining": [
         "전체 거래일 독립 인증 및 최초 가용시각·운영수용 별도. 인과·거래량·16분야 복합 연구와 모델 성과는 이 판정에 포함하지 않음."
       ]
+    },
+    {
+      "id": "20-7",
+      "stage": "D3",
+      "original": "임의의 분석 시작일·종료일 지정; 기존 보존 요지: 임의 시작일·종료일 지정; 원문 상세조건: 시작일/종료일 직접 입력 Pilot; 1주·2주·1개월·3개월·6개월·1년 선택 버튼, 실제 날짜 정확히 지정",
+      "scope": "입력 이력의 시작·종료일 정확 지정, 6개 기간 버튼 및 편집 중 결과 유지. 985~986·1016 두 지수 게시 이력과 2208 내장 달력의 거래일 누락·휴장일 표시.",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-pattern-window.mjs",
+          "blob": "59a31463831ae331129201f54b4354aaefbad64f"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "541caa65e999d2d012bec06fc11bb9e51bab0b00"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "blob": "4e80f328ea433e73a7cbc89c765fa6da2a647b67"
+        },
+        {
+          "path": "tests/phase2-pattern-dates.browser.test.mjs",
+          "blob": "4edfeec0a0273ecad20202fdd76981674d663d2f"
+        }
+      ],
+      "ci": {
+        "runId": 51184661068,
+        "jobId": 158087877990,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "2208 54c77f6baf056a576bc00290adae1fe13d1d8455 · 3 date and calendar tests, Chromium 320/390/1280. Published file evidence reused from job 157366513613."
+      },
+      "remaining": [
+        "입력 이력 3~240개 범위. 공식 달력 전체 인증·운영수용 별도."
+      ]
     }
   ],
   "pending": [
@@ -8790,12 +8828,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 191,
+    "developmentCompletionVerified": 192,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 191,
+      "A": 192,
       "B": 142,
-      "C": 154,
+      "C": 153,
       "D": 48
     }
   },
