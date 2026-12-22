@@ -132,3 +132,35 @@ export function compareMarketStrategies(record,selected,reference){
  return {cases,missing,selectedCount:cases.filter(x=>x.selectedMet).length,
   referenceCount:cases.filter(x=>x.referenceMet).length};
 }
+
+// Compare explicit cumulative assumptions only at shared month offsets.
+// Same month does not imply the same preceding path or purchase schedule.
+export function sharedPathMonths(records){
+ const ordered=[...records].sort((a,b)=>a.months-b.months);
+ const seen=new Set(),byMonth=new Map(),pairs=[];
+ for(const record of ordered){
+  req(!seen.has(record.months)&&record.ticker===ordered[0].ticker&&record.baseDate===ordered[0].baseDate&&
+   record.targetDate===scenarioTargetDate(record.baseDate,record.months),'같은 지수·기준일의 서로 다른 전망기간이 필요합니다.');
+  seen.add(record.months);
+  const months=portfolioPathMonths(record.months);
+  for(const [i,month] of months.entries()){
+   const earlier=byMonth.get(month)??[];
+   for(const {record:prior,index} of earlier){
+    const cases=PATH_SCENARIOS.map(scenario=>{
+     const first=prior.scenarios[scenario][index],last=record.scenarios[scenario][i];
+     const differences=[];
+     for(const asset of PATH_ASSETS){
+      const a=first[asset],b=last[asset];
+      req(ret(a)&&ret(b),'자산 경로 입력 확인');
+      if(a!==b)differences.push({asset,before:a,after:b,gap:b-a});
+     }
+     return {scenario,differences};
+    });
+    pairs.push({month,short:prior.months,long:record.months,cases});
+   }
+   earlier.push({record,index:i});byMonth.set(month,earlier);
+  }
+ }
+ return pairs.sort((a,b)=>a.month-b.month||a.short-b.short||a.long-b.long);
+}
+

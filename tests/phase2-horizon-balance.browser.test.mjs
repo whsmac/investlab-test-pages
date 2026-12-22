@@ -185,6 +185,18 @@ for(const width of [320,1280])test('1110 pair market and allocation periods '+wi
   await click('lsRun');assert.equal(await root.locator('tbody tr').count(),18);
   await set('ppPlan0',40);assert.equal(await purchases.count(),0);assert.equal(await root.locator('tbody tr').count(),9);
   await click('ppRun');assert.equal(await root.locator('tbody tr').count(),18);
+  assert.equal(await root.locator('#ppCommonMonths').count(),0);
+  await set('lsHorizon',6);await set('ls-base-index',0);await click('lsRun');
+  await page.evaluate(()=>{
+   for(const x of document.querySelectorAll('#ppPaths input')){
+    x.value=x.id==='pp-base-0-growth'?'-40':'0';
+    x.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+  });
+  await click('ppRun');
+  assert.match(await root.locator('#ppCommonMonths').innerText(),/2개월 경과 · 3개월 전망 → 6개월 전망 · 가정 차이 1\/3경로.*기준 · 성장 -50% → -40% \(10%p\)/s);
+  await set('pp-base-0-growth',-50);
+  assert.equal(await root.locator('#ppCommonMonths').count(),0);
   await set('ppFeePct','');assert.equal(await root.textContent(),'');
   await click('ppRun');assert.equal(await root.locator('tbody tr').count(),9);
   await click('lsClear');assert.equal(await root.textContent(),'');assert.deepEqual(errors,[]);
