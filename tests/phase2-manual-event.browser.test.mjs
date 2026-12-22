@@ -26,15 +26,18 @@ test('user designated event uses exact range and existing local notebook export/
  const record={domainId:'R04',indicatorId:'I13',observedDate:from,publishedAt:from+'T00:00:00Z',sourceUrl:'https://example.org/test',sourceVersion:'v1',claim:'fixture'};
  const stages=Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]));
  stages.early={status:'hypothesis',note:'early fixture',evidenceIds:['a','b']};
+ stages.recovery={status:'hypothesis',note:'recovery fixture',evidenceIds:['a']};
  const packet={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:id,ticker:'NDX',eventDate:date,caseType:'unknown',stages,
   evidence:[{...record,id:'a',availableAt:from+'T10:00:00Z',stance:'supports'},{...record,id:'b',availableAt:rows[3].date+'T00:00:00Z',stance:'contradicts'}]};
  await p.locator('#epFile').setInputFiles({name:'process.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
  const sequence=p.locator('#epPriorSequence');
  await sequence.waitFor({timeout:6000});
+ const recovery=p.locator('#epRecoveryEvidence');assert.match(await recovery.innerText(),/3% 이상 하락 미관측/);assert.match(await recovery.innerText(),/사전 근거 재사용/);
  assert.match(await sequence.innerText(),/지지와 반대가 모두 있는 단계 · 없음/);
  await sequence.locator('select').selectOption('1');
  assert.match(await sequence.innerText(),/지지와 반대가 모두 있는 단계 · 초기 이상징후/);
  await p.locator('#epConsent').uncheck();assert.equal(await sequence.count(),0);
+ assert.equal(await recovery.count(),0);
  await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();for(const [key,v] of Object.entries({nbId:'synthetic-manual',nbTitle:'synthetic local manual study',nbReason:'synthetic period'}))await p.locator('#'+key).fill(v);await p.locator('#nbApply').click();assert.match(await p.locator('#nbOutput').innerText(),/사용자 지정 연구기간: 2024-01-02 ~ 2024-01-08/);
  const pending=p.waitForEvent('download');await p.locator('#nbExport').click();const saved=JSON.parse(await readFile(await (await pending).path(),'utf8'));assert.equal(saved.entries.length,1);assert.deepEqual(saved.entries[0].event,{id,ticker:'NDX',date});
  await p.locator('#nbClear').click();await p.locator('#nbConsent').check();await p.locator('#nbFile').setInputFiles({name:'synthetic-notebook.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});await p.waitForFunction(()=>document.querySelector('#nbSummary').textContent.includes('연구 1건'));await p.locator('#nbRecord').selectOption('synthetic-manual');assert.match(await p.locator('#nbOutput').innerText(),/사용자 지정 연구기간: 2024-01-02 ~ 2024-01-08/);
