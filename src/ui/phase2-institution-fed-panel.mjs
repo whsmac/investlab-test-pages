@@ -1,3 +1,4 @@
+import {sepBandHistory} from '../analysis/phase2-stored-sep-distribution.mjs';
 import {reviewFedMemberHistory,fedStanceIntervals} from '../analysis/phase2-fed-member-history.mjs';
 import {parseFedPolicyReviewTransfer,MAX_FED_POLICY_REVIEW_BYTES} from '../analysis/phase2-fed-policy-review-transfer.mjs';
 import {parseResearchInstant} from '../analysis/phase2-common-contracts.mjs';
@@ -61,8 +62,35 @@ function renderHistory(r){
  status.textContent='개인 로컬 이력 표시 · 실제 성향 및 선행성 미검증';
 }
 consent.addEventListener('change',clear);mode.addEventListener('change',reset);cutoff.addEventListener('input',clear);$('fedClear').addEventListener('click',reset);
-file.addEventListener('change',async()=>{const f=file.files[0],cut=cutoff.value.trim(),selected=mode.value;clear();const n=epoch;try{if(!consent.checked||panel.hidden||!details.open||!valid()||!f||!f.size||f.size>(selected==='aggregate'?MAX_FED_POLICY_REVIEW_BYTES:4000000))throw Error('invalid');const text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());if(n!==epoch||!consent.checked||panel.hidden||!details.open||selected!==mode.value||cut!==cutoff.value.trim())return;if(selected==='history')renderHistory(reviewFedMemberHistory(JSON.parse(text),{consent:true,asOf:cut}));else{const r=parseFedPolicyReviewTransfer(text,{consent:true});if(parseResearchInstant(r.asOf)!==parseResearchInstant(cut))throw Error('aggregate cutoff mismatch');renderAggregate(r);}}catch{if(n===epoch){root.replaceChildren();status.textContent='표시 보류: 기준시각·자료 형식·이용조건을 확인하세요.';}}});
+file.addEventListener('change',async()=>{const f=file.files[0],cut=cutoff.value.trim(),selected=mode.value;clear();const n=epoch;try{if(!consent.checked||panel.hidden||!details.open||!valid()||!f||!f.size||f.size>(selected==='aggregate'?MAX_FED_POLICY_REVIEW_BYTES:4000000))throw Error('invalid');const text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());if(n!==epoch||!consent.checked||panel.hidden||!details.open||selected!==mode.value||cut!==cutoff.value.trim())return;if(selected==='sep')renderSep(JSON.parse(text),cut);else if(selected==='history')renderHistory(reviewFedMemberHistory(JSON.parse(text),{consent:true,asOf:cut}));else{const r=parseFedPolicyReviewTransfer(text,{consent:true});if(parseResearchInstant(r.asOf)!==parseResearchInstant(cut))throw Error('aggregate cutoff mismatch');renderAggregate(r);}}catch{if(n===epoch){root.replaceChildren();status.textContent='표시 보류: 기준시각·자료 형식·이용조건을 확인하세요.';}}});
 function syncTab(){panel.hidden=!['monetary','comparison','performance'].includes(tab.value);reset();}
 tab.addEventListener('change',syncTab);
 new MutationObserver(records=>{if(!details.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(details,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);syncTab();
+
+mode.add(new Option('점도표 · 2024년 말 금리 전망 분포','sep'));
+const sepHelp=add(file.parentElement,'span','기존 sep-policy-samples-20261215.json 파일을 선택하세요.');
+sepHelp.style.overflowWrap='anywhere';
+function showSepHelp(){sepHelp.hidden=mode.value!=='sep';}
+mode.addEventListener('change',showSepHelp);
+showSepHelp();
+function renderSep(packet,cut){
+ const asOf=new Date(parseResearchInstant(cut)).toISOString().slice(0,10);
+ const rows=sepBandHistory(packet,{asOf});
+ const fmt=x=>x.toLocaleString('ko-KR',{maximumFractionDigits:2});
+ const signed=x=>(x>0?'+':'')+fmt(x);
+ const band=x=>x.join('~')+'bp';
+ add(root,'h4','2024년 말 적정 정책금리 전망 · 익명 19개 점');
+ add(root,'p','보관한 세 발표 중 UTC 기준일 전 자료만 표시합니다. 실제 최초 공개시각은 미확인입니다. 점을 위원별로 연결하거나 회의별 확률로 해석할 수 없습니다.');
+ add(root,'p','각 발표의 중앙 구간을 기준으로 나눴습니다. 분산은 각 구간의 중간값에 인원수를 반영한 추정치입니다. 100bp는 1%p입니다.');
+ if(!rows.length)add(root,'p','기준일 전에 볼 수 있는 발표가 없습니다.');
+ for(const r of rows){
+  const box=add(root,'section');box.dataset.sepRelease=r.releaseDate;
+  add(box,'h4',r.releaseDate+' · 발표 중앙값 '+r.medianBp+'bp');
+  add(box,'p','최하단 '+band(r.lowerBand)+' · 최상단 '+band(r.upperBand));
+  add(box,'p','중앙 구간 '+band(r.medianBand)+' · 아래 '+r.below+'명 / 안 '+r.inside+'명 / 위 '+r.above+'명');
+  add(box,'p','구간 중간값 기준 분산 '+fmt(r.midpointVarianceBp2)+'bp²');
+  if(r.change)add(box,'p',r.change.from+' 대비 중앙값 '+signed(r.medianChangeBp)+'bp · 아래 '+signed(r.change.below)+'명 · 위 '+signed(r.change.above)+'명 · 분산 '+signed(r.change.varianceBp2)+'bp²');
+ }
+ status.textContent='점도표 표시 · 보관된 발표 '+rows.length+'건 · 시장 내재금리 비교 미포함';
+}
