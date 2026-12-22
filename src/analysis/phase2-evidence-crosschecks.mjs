@@ -20,6 +20,8 @@ export function reviewInstitutionPremises(p,records,opts){
  const now=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>instant(r.publishedAt)<=now);
  const notes=new Map();
  for(const n of p.notes){req(exact(n,['statementId','topic','premise','revisionReason','sourceUrl','availableAt'])&&str(n.statementId)&&topics.includes(n.topic)&&str(n.premise)&&(n.revisionReason===null||str(n.revisionReason))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'전제 근거 오류');const k=JSON.stringify([n.statementId,n.topic]);req(!notes.has(k),'동일 발표/주제 중복');notes.set(k,n);}
+ // Do not disclose future evidence even through missing/late counts.
+ for(const [key,n] of notes)if(instant(n.availableAt)>now)notes.delete(key);
  const result=[],commonCandidates=[];
  const lookup=(r,topic)=>{
   const n=notes.get(JSON.stringify([r.id,topic]));
@@ -37,11 +39,18 @@ export function reviewInstitutionPremises(p,records,opts){
    });
    const premises=topicsCompared.filter(x=>x.before||x.after);
    const topicAudit=topicsCompared.map(({topic,beforeStatus,afterStatus,state})=>({topic,beforeStatus,afterStatus,state}));
-   const pair={before:a.record,after:b.record,change:b.change,premises,topicAudit,
+   const timing=topicsCompared.map(t=>{
+    const window=!t.after?(t.afterStatus==='late'?'after-revision':'unknown'):
+     instant(t.after.availableAt)<=instant(a.record.publishedAt)?'by-previous':'between';
+    const prior=notes.get(JSON.stringify([a.record.id,t.topic]));
+    const delayedPrevious=t.beforeStatus==='late'&&instant(prior.availableAt)<=instant(b.record.publishedAt);
+    return {topic:t.topic,window,delayedPrevious,reasonDeclared:!!t.after?.revisionReason,changed:t.state==='changed'};
+   });
+   const pair={before:a.record,after:b.record,change:b.change,premises,topicAudit,timing,
     coverage:{compared:topicAudit.filter(x=>x.state!=='unknown').length,changed:topicAudit.filter(x=>x.state==='changed').length,unknown:topicAudit.filter(x=>x.state==='unknown').length}};result.push(pair);commonCandidates.push(pair);
   }}
  }
- return {rows:result,commonTopicWindows:commonTopicWindows(commonCandidates),unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
+ return {rows:result,commonTopicWindows:commonTopicWindows(commonCandidates),unlinkedNotes:[...notes.values()].filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
 }
 // Calendar-month co-occurrence of declared premise changes, not a simultaneous
 // risk signal. A group with several pairs in the same bucket is kept out, not
@@ -147,7 +156,7 @@ export function reviewInstitutionDirections(p,records,opts){
   counts[direction]++;result.push({record:r,direction,evidence,status:reason??(direction==='unclassified'?'not-explicit':'declared')});
  }
  result.sort((a,b)=>instant(b.record.publishedAt)-instant(a.record.publishedAt)||a.record.id.localeCompare(b.record.id));
- return {rows:result,counts,unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,futureStatements:rows.length-visible.length,sourceVerified:false,directionVerified:false,modelEligible:false};
+ return {rows:result,counts,unlinkedNotes:[...notes.values()].filter(n=>!rows.some(r=>r.id===n.statementId)).length,futureStatements:rows.length-visible.length,sourceVerified:false,directionVerified:false,modelEligible:false};
 }
 
  // Explicit source-published numerical ranges and dated points only; no interpolation or synthetic path.
@@ -183,7 +192,7 @@ export function reviewInstitutionAvailability(p,records,opts){
   const n=notes.get(record.id),status=!n?'missing':n.sourceUrl!==record.sourceUrl?'source-mismatch':instant(n.publishedAt)!==instant(record.publishedAt)?'publication-mismatch':instant(n.availableAt)<instant(record.publishedAt)?'before-publication':instant(n.availableAt)>cutoff?'after-cutoff':'declared-local';
   return {record,status,evidence:status==='declared-local'?{...n}:null,firstAvailabilityVerified:false,modelEligible:false};
  });
- return {rows:result,unlinkedNotes:p.notes.filter(n=>!rows.some(r=>r.id===n.statementId)).length,futureStatements:rows.length-visible.length,sourceVerified:false,firstAvailabilityVerified:false,modelEligible:false};
+ return {rows:result,unlinkedNotes:[...notes.values()].filter(n=>!rows.some(r=>r.id===n.statementId)).length,futureStatements:rows.length-visible.length,sourceVerified:false,firstAvailabilityVerified:false,modelEligible:false};
 }
 
 

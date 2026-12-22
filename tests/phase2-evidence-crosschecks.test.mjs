@@ -88,3 +88,31 @@ test('894 common UTC-month premises: group deduplication, exact scope, unknowns 
  assert.deepEqual([rates.changed,rates.compared,rates.unknown,rates.downAndChanged,rates.downCompared],[2,2,0,1,1]);assert.deepEqual([credit.changed,credit.compared,credit.unknown,credit.downCompared],[0,0,2,0]);
  assert.equal(r.commonTopicWindows.length,2);assert.equal(r.sourceVerified,false);assert.equal(r.modelEligible,false);
 });
+
+const premiseReview=(notes,o=opts)=>reviewInstitutionPremises({format:PREMISE_FORMAT,notes},[a,b],o);
+test('premise timing uses UTC boundaries and only revised reasons',()=>{
+ const x=premiseReview([
+  note('a','rates','high',a.publishedAt),
+  {...note('b','rates','low','2024-01-01T21:00:00+09:00'),revisionReason:null},
+  note('b','credit','tight',b.publishedAt),
+  note('a','credit','hidden','2024-01-01T12:00:01Z')
+ ]).rows[0];
+ assert.deepEqual(x.timing[0],{topic:'rates',window:'by-previous',reasonDeclared:false,delayedPrevious:false,changed:true});
+ const c=x.timing.find(t=>t.topic==='credit');
+ assert.equal(c.window,'between');assert.equal(c.delayedPrevious,true);assert.equal(c.changed,false);
+ assert.doesNotMatch(JSON.stringify(x),/hidden/);
+});
+test('premise timing hides future contents, counts and status until available',()=>{
+ const future=['b','unlinked'].map(id=>note(id,'rates','hidden future text','2024-02-02T00:00:00Z'));
+ const cutoff={...opts,asOf:b.publishedAt};
+ assert.deepEqual(premiseReview(future,cutoff),premiseReview([],cutoff));
+ const r=premiseReview(future);
+ assert.equal(r.unlinkedNotes,1);assert.equal(r.rows[0].timing[0].window,'after-revision');
+ assert.equal(r.rows[0].timing[0].reasonDeclared,false);
+ assert.doesNotMatch(JSON.stringify(r),/hidden future text/);
+});
+test('premise timing excludes mismatched sources and never backfills late prior notes',()=>{
+ const r=premiseReview([note('a','rates','late','2024-02-01T12:00:01Z'),{...note('b','rates','hidden',b.publishedAt),sourceUrl:'https://example.org/wrong'}]);
+ const t=r.rows[0].timing[0];
+ assert.equal(t.window,'unknown');assert.equal(t.delayedPrevious,false);assert.equal(t.reasonDeclared,false);
+});
