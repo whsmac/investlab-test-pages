@@ -40,11 +40,15 @@ export function reviewPolicyCutCauses(p,{consent=false,asOf}={}){
  }
  function close(ticker,s){const rows=(prices.get(ticker+':'+s.date)??[]).filter(r=>r.t<=cutoff&&r.a!==null&&r.a<=cutoff);if(!rows.length)return null;const latest=Math.max(...rows.map(r=>r.t)),top=rows.filter(r=>r.t===latest);return top.length===1?top[0].close:null}
  const audit=[...events.values()].sort((a,b)=>a.t-b.t).map(e=>{
-  const row={eventId:e.id,cause:e.cause,status:'pending',cohort:null,declaredContextOnly:true,evidence:[],indices:[],startDate:null,endDate:null,overlap:false};
+  const row={eventId:null,cause:null,status:'pending',cohort:null,declaredContextOnly:true,evidence:[],indices:[],startDate:null,endDate:null,overlap:false};
   if(e.t>cutoff)return row;
   if(e.a===null||e.a>cutoff){row.status='event-unavailable';return row}
+  row.eventId=e.id;
+  // The event and its explanation have separate availability clocks.
+  // Never backfill a later narrative into the event-time classification.
+  if(e.ra!==null&&e.rt<=e.t&&e.ra<=e.t)row.cause=e.cause;
   if(!e.isCut){row.status='non-cut-context-only';return row}
-  if(e.ra===null||e.rt>e.t||e.ra>e.t){row.status='rationale-unavailable-at-event';return row}
+  if(row.cause===null){row.status='rationale-unavailable-at-event';return row}
   row.cohort=e.cause==='cut-soft-landing'?(e.productivityContext===true?'productivity-soft-landing':e.productivityContext===false?'other-soft-landing':'soft-landing-unspecified'):e.cause;
   row.evidence=Object.keys(roles).map(role=>{const r=evidence.get(e.id+':'+role),ok=r&&[r.prior,r.current].every(x=>x.a!==null&&x.t<=e.t&&x.a<=e.t&&x.value!==null);return {role,unit:roles[role],status:ok?'included':r?'missing-or-late':'no-record',change:ok?r.current.value-r.prior.value:null}});
   const changes=Object.fromEntries(row.evidence.map(x=>[x.role,x.change]));
