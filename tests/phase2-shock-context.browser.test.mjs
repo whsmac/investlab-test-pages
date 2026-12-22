@@ -40,6 +40,13 @@ for(const width of [320,1280])test('1000 shock case and prior checkpoints '+widt
    anchors:[{id:'a',date:'2023-01-01'},{id:'b',date:'2023-12-28'}],rules:[{indicatorId:'I13',direction:'increasing'}],
    risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I13',sourceId:'example',unit:'bp',maxAgeDays:10}],records}};
   await page.locator('#lhCaseFile').setInputFiles({name:'cases.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+  const near=page.locator("#lhShockAnalogues");
+  await near.evaluate(el=>{for(let p=el;p;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;});
+  assert.match(await near.innerText(),/20개 관측 · 비교 1건.*1위 · a.*60개 관측/s);
+  assert.doesNotMatch(await near.innerText(),/하락 기준 도달/);
+  await near.locator("[data-analog-audit='20'] > summary").click();
+  assert.match(await near.innerText(),/포함 1건 · 하락 기준 도달 0건/);
+  assert.equal(await near.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
   const a=await page.locator('[data-shock-id="a"]').textContent();
   const spans=page.locator('[data-shock-persistence="a"]');
   await spans.evaluate(el=>{for(let p=el;p;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;});
@@ -68,6 +75,7 @@ for(const width of [320,1280])test('1000 shock case and prior checkpoints '+widt
   await click('lhConsent');
   assert.equal(await release.count(),0);
   assert.equal(await timing.count(),0);
+  assert.equal(await near.count(),0);
   assert.equal(await page.locator('#lhShockContext').count(),0);
  }finally{await browser.close();}
 });
