@@ -363,3 +363,25 @@ test('shared release remains one mixed publication and no remaining evidence is 
  assert.equal(ageReview(h,0).conflicting,null);
  assert.throws(()=>ageReview(h,-1));assert.throws(()=>ageReview(h,0.5));
 });
+import {regimeOutcomeComparison as outcomes} from '../src/analysis/phase2-regime-checkpoints.mjs';
+function pairedOutcomes(){
+ const rows=Array.from({length:90},(_,i)=>({date:new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10),close:100}));
+ const r=view([row(1,5),row(7,10,'slowing'),row(20,15)],{asOf:'2024-04-01T00:00:00Z'});
+ return {rows,r,run:()=>outcomes(r,{ticker:'NDX',baseDate:rows.at(-1).date,rows})};
+}
+test('three horizons reuse the exact same maximal disjoint 60-step sample',()=>{
+ const {rows,run}=pairedOutcomes();
+ rows[6].close=110;rows[21].close=90;rows[61].close=100;
+ const x=run();assert.equal(x.count,1);assert.equal(x.total,3);
+ assert.equal(x.paired[0].samples[0].id,'r1');
+ assert.deepEqual(x.paired[0].periods.map(p=>p.reversals),[null,1,0]);
+ assert.equal(x.independent[0].groups.length,2);assert.equal(x.accuracy,null);
+ rows[70].close=500;assert.deepEqual(run().paired,x.paired);
+});
+test('no short horizon substitution for missing or unfinished long windows',()=>{
+ const {rows,run,r}=pairedOutcomes();
+ rows[40].close=null;assert.equal(run().count,0);
+ assert.ok(run().independent[0].groups.length);
+ rows[40].close=100;r.asOf=rows[61].date+'T23:59:59Z';
+ assert.equal(run().count,0);
+});

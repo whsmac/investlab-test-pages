@@ -131,6 +131,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgAfterGroups > summary').click();
  const group5=page.locator('#rgAfterGroups [data-outcome-horizon="5"]');
  await group5.waitFor();
+ await page.locator('#rgMatchedOutcomes > summary').click();assert.match(await page.locator('#rgMatchedOutcomes').innerText(),/동일 판단.*0 [/] 2건.*비교할 판단 기록이 없습니다/s);
  assert.match(await group5.innerText(),/포함 1 \/ 2건.*중복 1/s);
  await group5.locator('summary').click();
  await group5.locator('details p').waitFor();

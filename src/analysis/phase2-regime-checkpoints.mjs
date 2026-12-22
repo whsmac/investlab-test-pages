@@ -105,11 +105,14 @@ function evaluateAfter(assessment,rows){
 
 // Earliest complete interval wins across all categories, independently per horizon.
 export function summarizeRegimeOutcomes(review,context){
+ return regimeOutcomeComparison(review,context)?.independent??null;
+}
+export function regimeOutcomeComparison(review,context){
  if(!context||context.ticker!==review.ticker)return null;
  const rows=scopedPrices(review,context);
  const entries=review.records.filter(r=>time(r.asOf)>=floor&&time(r.asOf)<=time(review.asOf))
   .sort((a,b)=>time(a.asOf)-time(b.asOf)).map(r=>({record:r,result:evaluateAfter(r,rows)}));
- return [5,20,60].map((n,i)=>{
+ const independent=[5,20,60].map((n,i)=>{
   let through='';
   const groups=new Map(),excluded={unknown:0,missing:0,gap:0,pending:0,overlap:0};
   for(const {record,result} of entries){
@@ -129,6 +132,30 @@ export function summarizeRegimeOutcomes(review,context){
   });
   return {n,groups:summaries,total:entries.length,excluded,accuracy:null,modelEligible:false};
  });
+ // Select once on the longest complete period, never intersect three
+ // independently thinned samples. All horizons have the same initial close.
+ const byId=new Map(entries.map(e=>[e.record.id,e.result]));
+ const longest=independent.at(-1);
+ const paired=longest.groups.map(g=>{
+  const samples=g.samples.map(s=>{
+   const result=byId.get(s.id);
+   if(result.periods.some(p=>p.status!=='observed'))throw Error('공통 관측 구간 불일치');
+   return {id:s.id,asOf:s.asOf,start:s.start,periods:result.periods};
+  });
+  const summarize=[5,20,60].map((n,i)=>{
+   const periods=samples.map(x=>x.periods[i]);
+   const values=periods.map(p=>p.change).sort((a,b)=>a-b);
+   const median=values[(values.length-1)>>1]/2+values[values.length>>1]/2;
+   const worst=Math.min(...periods.map(p=>p.drawdown));
+   const reversals=i===0?null:samples.filter(x=>{
+    const a=x.periods[i-1].change,b=x.periods[i].change;
+    return (a>0&&b<0)||(a<0&&b>0);
+   }).length;
+   return {n,median,worst,reversals};
+  });
+  return {candidate:g.candidate,count:samples.length,samples,periods:summarize};
+ });
+ return {independent,paired,count:paired.reduce((n,g)=>n+g.count,0),total:entries.length,accuracy:null};
 }
 
 const newRelease=(field,seen)=>field.state==='updated'&&field.newlyAvailable&&!seen.has(publication(field.current));
