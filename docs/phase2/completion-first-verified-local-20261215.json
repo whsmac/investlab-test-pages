@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "c3f719e80fed03c45c246b57453aa3d0192afff8",
+  "verifiedDevHead": "d4f0feab00d164aad001fdfc3e8455885a5cb931",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8412,6 +8412,130 @@
       "remaining": [
         "실제 개인 계좌 성과, 공식 거래일·실제 체결, 운영수용 별도"
       ]
+    },
+    {
+      "id": "22-13",
+      "stage": "D5",
+      "original": "시장 시나리오별 포트폴리오 위험 분석; 기존 보존 요지: 시장 시나리오별 포트폴리오 위험 분석; 원문 상세조건: 상승·횡보·급락 등 시나리오별 손익/위험 비교; 종목별 위험 특성, 지수 상관관계, 환율, 산업 집중도, 레버리지 ETF 변동성 및 하락 후 회복 가능성 고려",
+      "scope": "동일 구성에서 상승·횡보·급락 구간별 손익과 종목별 변동성·상관·환율·입력 위험군 집중도 및 회복 비교",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-history-stress.mjs",
+          "blob": "ea1dc9faf3c0c0df00fd9b55c708b426c4fc8b6c"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "bd617bb55ff0ed2c92ed423547c9e7f662492a51"
+        },
+        {
+          "path": "tests/phase2-history-stress.test.mjs",
+          "blob": "c2306cc6c7218059ada7977b138fd829e8a09040"
+        },
+        {
+          "path": "tests/phase2-allocation-replay.browser.test.mjs",
+          "blob": "b79119d539a309fde16589e5c07a48844c579e7f"
+        },
+        {
+          "path": "scripts/review-stress-currency.mjs",
+          "blob": "44986a77c43380cc49ac08ad55b9c5a91c78e6b7"
+        },
+        {
+          "path": "src/analysis/phase2-security-paths.mjs",
+          "blob": "0391147d5874a16376fec35c561b01180d5d411f"
+        },
+        {
+          "path": "src/ui/phase2-security-paths-panel.mjs",
+          "blob": "35ef44680875d0e0e268a22965ab237a99b31e46"
+        },
+        {
+          "path": "tests/phase2-security-paths.test.mjs",
+          "blob": "4caf006705ccf48b955962390684e040ca0c0fff"
+        },
+        {
+          "path": "docs/phase2/bls-bounded-calendar-rights-review-20261215.json",
+          "blob": "06b32ad3516febc9a8f2668866090ff72d4b3154"
+        },
+        {
+          "path": "docs/phase2/research/residual-1004-1006-daily-portfolio-risk-20261222.md",
+          "blob": "4dbf40559bbc0e32ed276433496db85e332a4b08"
+        }
+      ],
+      "ci": {
+        "runId": 50970039385,
+        "jobId": 157352928024,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "25 unit tests and Chromium 320/390/1280, daily currency and ETF path comparison"
+      },
+      "remaining": [
+        "실제 개인 계좌 성과, 예정 거래일 범위 밖의 실제 거래일·체결, 운영수용 별도"
+      ]
+    },
+    {
+      "id": "22-22",
+      "stage": "D5",
+      "original": "시장 시나리오별 종목 및 전체 자산 변화 분석; 기존 보존 요지: 시장 시나리오별 종목 및 전체 자산 변화; 원문 상세조건: 종목별 위험 특성·레버리지 상품 일별 수익률 경로·환율 고려, 일반 주식과 레버리지 ETF 동일 계산 금지; 하락 및 이후 회복 경로",
+      "scope": "종목 및 전체 원화 일별 경로와 주식·레버리지 상품 구분 및 하락 후 회복·예정 거래일 범위 내 대조",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-history-stress.mjs",
+          "blob": "ea1dc9faf3c0c0df00fd9b55c708b426c4fc8b6c"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "bd617bb55ff0ed2c92ed423547c9e7f662492a51"
+        },
+        {
+          "path": "tests/phase2-history-stress.test.mjs",
+          "blob": "c2306cc6c7218059ada7977b138fd829e8a09040"
+        },
+        {
+          "path": "tests/phase2-allocation-replay.browser.test.mjs",
+          "blob": "b79119d539a309fde16589e5c07a48844c579e7f"
+        },
+        {
+          "path": "scripts/review-stress-currency.mjs",
+          "blob": "44986a77c43380cc49ac08ad55b9c5a91c78e6b7"
+        },
+        {
+          "path": "src/analysis/phase2-security-paths.mjs",
+          "blob": "0391147d5874a16376fec35c561b01180d5d411f"
+        },
+        {
+          "path": "src/ui/phase2-security-paths-panel.mjs",
+          "blob": "35ef44680875d0e0e268a22965ab237a99b31e46"
+        },
+        {
+          "path": "tests/phase2-security-paths.test.mjs",
+          "blob": "4caf006705ccf48b955962390684e040ca0c0fff"
+        },
+        {
+          "path": "docs/phase2/bls-bounded-calendar-rights-review-20261215.json",
+          "blob": "06b32ad3516febc9a8f2668866090ff72d4b3154"
+        },
+        {
+          "path": "docs/phase2/research/residual-1004-1006-daily-portfolio-risk-20261222.md",
+          "blob": "4dbf40559bbc0e32ed276433496db85e332a4b08"
+        }
+      ],
+      "ci": {
+        "runId": 50970039385,
+        "jobId": 157352928024,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "25 unit tests and Chromium 320/390/1280, daily currency and ETF path comparison"
+      },
+      "remaining": [
+        "실제 개인 계좌 성과, 예정 거래일 범위 밖의 실제 거래일·체결, 운영수용 별도"
+      ]
     }
   ],
   "pending": [
@@ -8444,12 +8568,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 184,
+    "developmentCompletionVerified": 186,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 184,
+      "A": 186,
       "B": 142,
-      "C": 161,
+      "C": 159,
       "D": 48
     }
   },
