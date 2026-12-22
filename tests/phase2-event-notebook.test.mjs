@@ -646,3 +646,25 @@ test('24-24 prior event alone cannot backdate an opposing claim or a later inter
  assert.equal(read(null,prior).source,'unknown');
  assert.equal(read(null,prior).prior,false);
 });
+test('24-24 exact hypothesis groups retain source revisions and preserve the first hypothesis version',()=>{
+ const a=create('case','2024-03-01'),early='2024-02-28T00:00:00Z';
+ const evidence=(id,stance,patch={})=>({...ev(id,stance),claim:'one',availableAt:early,...patch});
+ a.recordedAt='2024-03-01T01:00:00Z';
+ a.evidence=[evidence('h','supports',{claimType:'hypothesis'}),evidence('early','contradicts'),
+  evidence('domain','contradicts',{domainId:'R05'}),evidence('before','supports',{claim:'two'})];
+ const b=entry('case',2,'append',{evidence:[evidence('revision','contradicts',{sourceUrl:a.evidence[0].sourceUrl,sourceVersion:'v2'}),
+  evidence('late','contradicts',{claimType:'hypothesis',claim:'two'})]});
+ const read=entries=>{
+  const {records}=reviewNotebook({format:emptyNotebook().format,entries},opts);
+  assert.deepEqual(notebookEventReviewItems(records,a.event).hypotheses,[]);
+  return notebookEventReviewItems(records,a.event,opts).hypotheses;
+ };
+ const first=read([a]);assert.equal(first.length,1);
+ const [one,two]=read([a,b]);
+ assert.deepEqual([one.support,one.counter,one.urlCount,one.initialSupport,one.initialCounter],[1,2,2,1,1]);
+ assert.deepEqual(one.entries.map(e=>e.id),['h','early','revision']);
+ assert.equal(one.entries[2].sourceVersion,'v2');
+ assert.equal(one.causalityVerified,false);
+ assert.equal(two.support,1);assert.equal(two.firstVersion,2);assert.equal(two.initialSupport,1);assert.equal(two.initialCounter,1);
+ assert.deepEqual(first,read([a]));
+});

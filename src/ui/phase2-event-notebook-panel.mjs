@@ -370,6 +370,25 @@ function renderEventReviewItems(limit=25){
  const q=r.counts;
  status.textContent='연구 '+r.researchId+' · '+labels[r.recordStatus]+' · 미검증 가설 '+q.hypotheses+'건 / 반대 근거 '+q.counterEvidence+'건 / 양쪽 해당 '+q.both+'건 / 중복 없는 입력 '+q.unique+'건 · 독립 검증 0건';
  if(!q.unique){add(root,'p','이 연구노트에 직접 등록된 해당 주장 또는 반대 근거 없음');return;}
+ if(r.hypotheses.length){
+  const panel=add(root,'details');panel.dataset.hypothesisComparison='local';
+  add(panel,'summary','원인 가설별 지지·반대 비교 '+r.hypotheses.length+'건');
+  add(panel,'p','같은 분야와 문구만 묶었습니다. 건수는 입력 수입니다. 출처 독립성과 인과관계는 미확인입니다.');
+  const list=add(panel,'section');
+  let shown=0;
+  const more=add(panel,'button','가설 25건 더 보기');more.type='button';
+  function next(){
+   for(const g of r.hypotheses.slice(shown,shown+25)){
+    const d=add(list,'details');d.style.overflowWrap='anywhere';
+    add(d,'summary',g.domainId+' · '+g.claim);
+    add(d,'p','전체 지지 '+g.support+' · 반대 '+g.counter+' · 출처 주소 '+g.urlCount+'개');
+    add(d,'p','가설 최초 등록 v'+g.firstVersion+'까지 지지 '+g.initialSupport+' · 반대 '+g.initialCounter+' · 사후 연구 기록');
+    for(const e of g.entries)add(d,'p','노트 v'+e.version+' · '+e.id+' · '+labels[e.stance]+' · 출처 판본 '+e.sourceVersion+' · '+({prior:'사건 전 가용 선언',later:'사건 당일 이후 가용',unknown:'가용 시점 미확인'})[e.sourceTiming]);
+   }
+   shown+=25;more.hidden=shown>=r.hypotheses.length;
+  }
+  more.onclick=next;next();
+ }
  const timeLabels={'unknown':'가용시점 미확인','declared-before-event':'사건일 전 가용 선언','declared-event-or-later':'사건 당일 이후 가용 선언'};
  for(const x of r.items.slice(0,limit)){
   const d=add(root,'details');d.dataset.eventReviewEvidence=x.evidenceId;
