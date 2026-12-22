@@ -540,3 +540,18 @@ test('target benefit can hide a path loss or a new wrong direction, without prom
  assert.equal(z.pathConflicts,null);assert.equal(z.intervals[0].pathGain,null);
  b.links=[];assert.equal(read().comparison,null);
 });
+
+test('AI note history scopes aliases and exact text to the chosen version prefix',()=>{
+ let p=base();
+ for(const [i,[authorLabel,text]] of [['A','one'],['B','one'],['A','two'],['hidden','later']].entries()){
+  p=appendNotebook(p,entry('recent',i+2,'annotate',{noteRef:{kind:'ai-analysis',authorLabel,text}}),opts);
+ }
+ const r=reviewNotebook(p,opts).records.find(x=>x.id==='recent');
+ const d=compareNotebookVersions(r,2,4),x=d.analysisNotes;
+ assert.equal(x.before,1);assert.equal(x.added,2);assert.equal(x.distinctTexts,2);
+ assert.deepEqual(x.authors.map(a=>[a.label,a.first,a.last,a.before,a.added]),[['A',2,4,1,1],['B',3,3,0,1]]);
+ assert.deepEqual(x.items.map(i=>[i.previousByAlias,i.firstSameText]),[[null,2],[2,null]]);
+ assert.equal(x.identityVerified,false);assert.deepEqual(d.addedEvidence,[]);
+ assert.equal(compareNotebookVersions(r,3,3).analysisNotes.added,0);
+ assert.doesNotMatch(JSON.stringify(d),/hidden|later/);
+});
