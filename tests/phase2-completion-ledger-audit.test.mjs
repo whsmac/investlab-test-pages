@@ -148,3 +148,22 @@ test('23-203 through 218 keep both SEP studies and only the matching research jo
   assert.match(evidence[0].ci.test,/^Exact candidate [a-f0-9]{40} · 단위/);
  }
 });
+test('policy research 219-226 keeps validated work separate from 220 and operational acceptance',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const batches=[[219],[221],[222,223],[224],[225],[226]];
+ const jobs=[158005695359,158008228791,158009651715,158010717082,158012127536,158013468750];
+ assert.equal(new Set(jobs).size,batches.length);
+ for(let id=219;id<=226;id++){
+  const record=index.get('23-'+id);
+  assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)).sort(),
+   jobs.filter((j,i)=>batches[i].includes(id)).sort());
+  assert.equal(record.actualAcceptanceInferred,false);
+ }
+ for(const job of jobs){
+  const evidence=ledger.verifiedSubcriteria.filter(e=>e.ci?.jobId===job);
+  assert.equal(evidence.length,1);
+  assert.equal(evidence[0].stage,['D4','D4','D4','D5','D5','D7'][jobs.indexOf(job)]);
+  assert.equal(evidence[0].developmentCompletion,'partial-evidence-only');
+  assert.match(evidence[0].ci.test,/^Exact candidate [a-f0-9]{40} · 단위/);
+ }
+});
