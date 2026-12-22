@@ -17,7 +17,7 @@ function drawRate(r){add(root,'p','동일 연말 목표범위 중간값 · bp ·
  for(const w of r.audit){const d=add(root,'details');add(d,'summary',w.targetYear+'년 · '+w.anchorAt+' · '+label(w.status));const t=table(d,['출처','종류','상태','금리 (bp)','정밀도 (bp)','발표시각','가용시각','경과일']);for(const x of w.sources)row(t,[x.sourceId,label(x.kind),label(x.status),fmt(x.valueBp),fmt(x.precisionBp),val(x.publishedAt),val(x.availableAt),fmt(x.ageDays)]);const q=table(d,['출처','비교 상태','SEP 대비 (bp)','비교 정밀도 (bp)','동시 발표']);for(const x of w.comparisons)row(q,[x.sourceId,label(x.status),fmt(x.differenceBp),fmt(x.comparisonPrecisionBp),x.exactSamePublicationInstant===true?'예':x.exactSamePublicationInstant===false?'아니오':'미확인']);}}
 function drawTiming(r,v){add(root,'p','인상 후 동결은 인상 종료 확정이 아닙니다. 입력된 결정 전수와 최초 가용성은 미검증입니다. 수정 전망의 범위 확대와 적중 변화를 함께 표시합니다. 기관 순위 없음.');
  for(const [k,n] of Object.entries(r.coverage))add(root,'p',label(k)+' '+n+'건');
- for(const w of r.audit){const d=add(root,'details');add(d,'summary',w.windowId+' · '+label(w.kind)+' · '+label(w.status));add(d,'p','선언 결정일 '+val(w.firstDeclaredDate)+' · 기준 '+w.anchorAt+' · 종료 '+w.endAt);const t=table(d,['기관','상태','최초 ID','최신 ID','최신 예상 시작','최신 예상 종료','결과','범위 밖 일수']);for(const x of w.forecasts)row(t,[x.sourceId,label(x.status),val(x.firstForecastId),val(x.latestForecastId),val(x.expectedFrom),val(x.expectedTo),label(x.comparison),fmt(x.distanceOutsideIntervalDays)]);}
+ for(const w of r.audit){const d=add(root,'details');add(d,'summary',w.windowId+' · '+label(w.kind)+' · '+label(w.status));add(d,'p','선언 결정일 '+val(w.firstDeclaredDate)+' · 기준 '+w.anchorAt+' · 종료 '+w.endAt);drawMovement(d,w.movement);const t=table(d,['기관','상태','최초 ID','최신 ID','최신 예상 시작','최신 예상 종료','결과','범위 밖 일수']);for(const x of w.forecasts)row(t,[x.sourceId,label(x.status),val(x.firstForecastId),val(x.latestForecastId),val(x.expectedFrom),val(x.expectedTo),label(x.comparison),fmt(x.distanceOutsideIntervalDays)]);}
  for(const s of v.sources){const m=s.summary;add(root,'h4',s.sourceId+' · 동일 표본 '+m.pairedCount+'건');add(root,'p','개선 '+m.improved+'건 · 악화 '+m.worsened+'건 · 동일 '+m.unchanged+'건 · 범위 확대 '+m.widened+'건 · 축소 '+m.narrowed+'건');if(m.pairedCount){
   add(root,'p','새 적중 '+m.gained+'건 · 적중 상실 '+m.lost+'건 · 모두 적중 '+m.bothHit+'건 · 모두 빗나감 '+m.bothMiss+'건');
   add(root,'p','새 적중 중 범위 확대 '+m.gainedWider+'건 · 이 중 중앙이 결정일에 가까워지지 않은 경우 '+m.gainedWiderWithoutCloserMidpoint+'건');
@@ -29,3 +29,16 @@ function drawTiming(r,v){add(root,'p','인상 후 동결은 인상 종료 확정
 consent.addEventListener('change',()=>{clear();controls();});mode.addEventListener('change',reset);cutoff.addEventListener('input',()=>{clear();controls();});$('pfClear').addEventListener('click',reset);
 file.addEventListener('change',async()=>{const f=file.files[0],cut=cutoff.value.trim(),selected=mode.value;clear();const n=epoch;try{if(!consent.checked||section.hidden||!details.open||!valid()||!f||!f.size||f.size>4000000)throw Error('invalid');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!consent.checked||cut!==cutoff.value.trim()||selected!==mode.value||section.hidden||!details.open)return;const r=selected==='rate'?reviewPolicyRateSourceComparison(p,{consent:true,asOf:cut}):reviewPolicyTransitionTiming(p,{consent:true,asOf:cut});add(root,'p',(r.classification==='synthetic'?'합성자료':'사용자 제공 미검증 자료')+' · 기준 '+r.asOf+' · 계획 '+r.plannedCount+'건');if(selected==='rate')drawRate(r);else drawTiming(r,reviewPolicyTransitionRevisions(p,{consent:true,asOf:cut}));status.textContent='계산 검토 완료 · 실제 실증 및 모델 반영 없음';}catch{if(n===epoch){root.replaceChildren();status.textContent='검토 보류: 이용조건·기준시각·파일 형식을 확인하세요.';}}});
 function syncTab(){section.hidden=!['comparison','monetary','performance'].includes(tab.value);reset();}tab.addEventListener('change',syncTab);new MutationObserver(records=>{if(!details.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(details,{attributes:true,attributeFilter:['open'],attributeOldValue:true});window.addEventListener('pagehide',reset);syncTab();
+
+function drawMovement(parent,m){
+ if(!m)return;
+ const names={earlier:'앞당김',later:'늦춤',mixed:'혼재',unchanged:'시점 동일'};
+ const section=add(parent,'section');section.dataset.forecastMovement='true';
+ add(section,'h4','기준시점까지의 전망 변화 · 비교 '+m.pairs.length+'곳 · 제외 '+m.excluded+'곳');
+ if(!m.pairs.length)return;
+ add(section,'p','최초·최신 발표를 비교합니다. 음수는 예상일을 앞당긴 경우입니다. 속도는 발표 간 하루당 예상 구간 중앙의 이동 일수입니다.');
+ const t=table(section,['기관','예상 시기','시작 이동 (일)','종료 이동 (일)','발표 간격 (일)','중앙 이동 속도','최신 발표 (UTC)']);
+ for(const x of m.pairs)row(t,[x.sourceId,names[x.direction],x.from,x.to,fmt(x.elapsedDays),fmt(x.midpointDaysPerDay),x.latestAt]);
+ add(section,'p','예상 범위가 달라진 기관 중 최신 발표 시각이 같은 묶음 '+m.simultaneous.length+'개 · 실제 수정이 일어난 시각과 다를 수 있습니다.');
+ for(const g of m.simultaneous)add(section,'p',g.at+' · '+names[g.direction]+' · '+g.sources.join(', '));
+}

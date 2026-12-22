@@ -26,3 +26,31 @@ test('prior range unavailable at anchor cannot influence hold or cut scoring',()
   assert.equal(run(p).audit[0].status,'declared-transition-observed');
  }
 });
+
+test('revision shifts freeze at anchor before outcomes, publication delay and later outcomes cannot change them',()=>{
+ const p=packet(),m=run(p,stamp(5)).audit[0].movement;
+ assert.equal(run(p,stamp(4)).audit[0].movement,undefined);
+ assert.equal(m.pairs[0].direction,'later');assert.equal(m.pairs[0].midpointDaysPerDay,2);
+ assert.deepEqual(run(p).audit[0].movement,m);
+ p.decisions=[];assert.deepEqual(run(p).audit[0].movement,m);
+ p.forecasts[1].availableAt=stamp(6);assert.equal(run(p).audit[0].movement.excluded,1);
+});
+test('exact simultaneous releases across zones, opposite shifts and unchanged ranges remain distinct',()=>{
+ const p=packet();
+ for(const [id,from,to] of [['b',8,10],['c',10,12]]){
+  p.design.sources.push(id);
+  p.forecasts.push({...forecast(id+'1',1,10,12),sourceId:id},{...forecast(id+'2',4,from,to),sourceId:id,publishedAt:'2024-06-04T08:00:00-04:00'});
+ }
+ const m=run(p).audit[0].movement;
+ assert.deepEqual(m.pairs.map(x=>x.direction),['later','earlier','unchanged']);
+ assert.deepEqual(m.simultaneous,[{at:'2024-06-04T12:00:00.000Z',sources:['b','institution-a'],direction:'mixed'}]);
+ p.forecasts[4].publishedAt='2024-06-04T11:59:59Z';
+ assert.deepEqual(run(p).audit[0].movement.simultaneous,[]);
+});
+test('an interval expanding in both directions is mixed and an ambiguous initial forecast is excluded',()=>{
+ const p=packet();p.forecasts[1]=forecast('f2',4,9,13);
+ const m=run(p).audit[0].movement;
+ assert.equal(m.pairs[0].direction,'mixed');assert.equal(m.pairs[0].midpointDaysPerDay,0);
+ p.forecasts.push(forecast('tie',2,11,13));
+ assert.deepEqual(run(p).audit[0].movement,{pairs:[],excluded:1,simultaneous:[]});
+});
