@@ -126,6 +126,18 @@ test('827 explicit pattern episode history is preserved on date change, private 
  assert.equal(await timeline.locator('[data-phase=opening] tbody tr').count(),16);
  assert.match(await timeline.innerText(),/0개 분야/);
  assert.ok(await timeline.locator('[data-phase=later]').count()>0);
+ const opening=timeline.locator('[data-phase=opening]');
+ assert.equal(await opening.locator('[data-interval-domain]').count(),16);
+ assert.equal(await opening.locator('[data-interval-basis=absent]').count(),40);
+ assert.match(await opening.locator('[data-questions]').textContent(),/R05, R07/);
+ const first=rows[1536].date;
+ packet.risk.bindings=[{seriesId:'I21',sourceId:'fixture',unit:'ratio',maxAgeDays:30}];
+ packet.risk.records=[{seriesId:'I21',sourceId:'fixture',versionId:'v1',observationDate:first,publishedAt:first+'T10:00:00Z',availableAt:first+'T12:00:00Z',firstAvailableVerified:true,value:11,evidenceRef:'early-only'}];
+ await p.locator('#episodeContextFile').setInputFiles({name:'context2.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+ const gained=opening.locator('[data-interval-domain=R07] [data-interval-basis=gained]');
+ await gained.waitFor({state:'attached',timeout:5000});
+ assert.match(await gained.textContent(),/공표 .*10:00:00Z.*가용 .*12:00:00Z.*early-only/);
+ assert.equal(await timeline.locator('[data-phase=later] [data-interval-basis=gained]').count(),0);
  await p.locator('#episodeContextConsent').uncheck();
  assert.equal(await timeline.count(),0);
  const pending=p.waitForEvent('download');await p.locator('#exportPatternArchive').click();const archive=JSON.parse(await readFile(await (await pending).path(),'utf8'));assert.equal(archive.format,'INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V2');assert.equal(archive.episodeHistory.length,2);assert.equal(archive.modelEligible,false);

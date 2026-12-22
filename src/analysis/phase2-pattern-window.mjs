@@ -153,7 +153,7 @@ function compareContext(a,b){
 const episodeQuestions=[
  ['경제환경',['R02','R04','R06','R10','R14'],'금리·신용·고용 또는 달러 여건에 변화가 있었나요?'],
  ['기관 전략',['R09','R11'],'기관 발표와 포지션 변화를 구분하세요. 매매 의도는 미확인입니다.'],
- ['기업 실적',['R05'],'이익 증가율과 현금흐름이 같은 방향으로 움직였나요?'],
+ ['기업 실적',['R05','R07'],'기업 실적과 자산 평가 수준의 변화를 구분하세요. 고평가 지표만으로 실적 악화를 판단할 수 없습니다.'],
  ['유동성',['R01','R12','R13'],'통화량·은행 자금·단기 조달 여건이 달라졌나요?'],
  ['강제 청산',['R03','R08','R09','R11'],'변동성과 수급은 간접 자료입니다. 강제 청산 여부는 미확인입니다.'],
  ['돌발사건',['R15','R16'],'원자재·공급망·지정학 지표와 실제 사건 시각을 구분하세요.']
@@ -161,12 +161,26 @@ const episodeQuestions=[
 function episodeTopics(comparison){
  return episodeQuestions.map(([label,ids,question])=>{
   const items=comparison.indicators.filter(i=>ids.includes(i.domainId));
-  return {label,question,available:items.filter(i=>i.to!==null).length,total:items.length,
+  return {label,question,domainIds:[...ids],available:items.filter(i=>i.to!==null).length,total:items.length,
    moved:items.filter(i=>i.basis==='new-observation'&&i.change!==null&&i.change!==0),
    revised:items.filter(i=>i.basis==='revision')};
  });
 }
 // Compare only distinct checkpoints. Later evidence never feeds the opening snapshot.
+function checkpointChanges(a,b){
+ const prev=new Map(a.indicators.map(i=>[i.id,i])),current=new Map(b.indicators.map(i=>[i.id,i]));
+ const changes=compareContext(a,b).indicators.map(i=>{
+  const x=prev.get(i.id),y=current.get(i.id);
+  let kind=i.basis;
+  if(kind==='missing')kind=x.value===null?(y.value===null?'absent':'gained'):'lost';
+  return {...i,kind,previous:x,current:y};
+ });
+ const count=k=>changes.filter(i=>i.kind===k).length;
+ return {from:a.date,to:b.date,releases:b.statementCount-a.statementCount,
+  newCount:count('new-observation'),revised:count('revision'),reused:count('reused'),
+  gained:count('gained'),lost:count('lost'),absent:count('absent'),
+  domains:b.domains.map(d=>({id:d.id,label:d.label,items:changes.filter(i=>i.domainId===d.id)}))};
+}
 function episodeEvidence(snapshots){
  const [baseline,start,...rest]=snapshots;
  const dates=new Map();
@@ -175,7 +189,7 @@ function episodeEvidence(snapshots){
   if(!dates.has(s.date))dates.set(s.date,{snapshot:s,roles:[]});
   dates.get(s.date).roles.push(s.role);
  }
- const describe=(a,b,roles)=>{
+ const describe=(a,b,roles,previous=a)=>{
   const comparison=compareContext(a,b);
   const domains=b.domains.map(d=>{
    const items=comparison.indicators.filter(i=>i.domainId===d.id);
@@ -186,10 +200,11 @@ function episodeEvidence(snapshots){
     missing:items.filter(i=>i.to===null).length,
     blocked:items.filter(i=>['incompatible','conflict','older-observation'].includes(i.basis)).length};
   });
-  return {from:a.date,to:b.date,roles,domains,comparison,topics:episodeTopics(comparison),releases:b.statementCount-a.statementCount};
+  return {from:a.date,to:b.date,roles,domains,comparison,interval:checkpointChanges(previous,b),topics:episodeTopics(comparison),releases:b.statementCount-a.statementCount};
  };
  return {opening:describe(baseline,start,[start.role]),
-  later:[...dates.values()].map(({snapshot,roles})=>describe(start,snapshot,roles))};
+  later:[...dates.values()].sort((a,b)=>a.snapshot.date.localeCompare(b.snapshot.date))
+   .map(({snapshot,roles},i,list)=>describe(start,snapshot,roles,i?list[i-1].snapshot:start))};
 }
 export function reviewPatternEpisodeContext(packet,baseline,prices,{ticker,priceBasis,source,asOf,episodeIndex=0,consent=false}={}){
  req(consent===true&&['NDX','SPX'].includes(ticker)&&exactContext(packet,['format','ticker','institution','availability','risk'])&&packet.format===PATTERN_CONTEXT_FORMAT&&packet.ticker===ticker,'패턴 연구자료 및 이용조건 확인');

@@ -573,6 +573,32 @@ $('patternSnapshotFile').onchange=async()=>{const token=++trackingEpoch;try{if(b
 let episodePacket=null,episodeEpoch=0;
 function clearEpisodeContext(){++episodeEpoch;episodePacket=null;$('episodeContextFile').value='';$('episodeContextFile').disabled=true;$('episodeContextSelect').replaceChildren();$('episodeContextSelect').disabled=true;$('episodeContextConsent').checked=false;$('episodeContextResults').replaceChildren();$('episodeContextStatus').textContent='이탈 구간 비교 후 자료를 연결하세요.';}
 function episodeContextOptions(review){const select=$('episodeContextSelect');for(const [i,e] of review.episodes.entries()){const o=document.createElement('option');o.value=String(i);o.textContent=(i+1)+'번 · '+e.start+' ~ '+e.lastOutsideDate;select.append(o);}select.disabled=!select.options.length||!['NDX','SPX'].includes($('symbol').value);$('episodeContextConsent').disabled=select.disabled;}
+function renderIntervalEvidence(box,x,add){
+ const section=add(box,'section');
+ section.dataset.evidenceInterval=x.from+'|'+x.to;
+ section.style.overflowWrap='anywhere';
+ add(section,'h4','직전 비교 시점부터의 변화 · '+x.from+' → '+x.to);
+ add(section,'p','새 관측 '+x.newCount+'건 · 수정 '+x.revised+'건 · 동일 관측 '+x.reused+'건 · 기관 발표 추가 '+x.releases+'건');
+ add(section,'p','검토 가능 전환 '+x.gained+'건 · 검토 불가 전환 '+x.lost+'건 · 양쪽 미확보 '+x.absent+'건');
+ const label={absent:'양쪽 미확보',gained:'검토 가능 전환',lost:'검토 불가 전환',reused:'동일 관측',revision:'수정본','new-observation':'새 관측',incompatible:'출처·단위 불일치',conflict:'버전 충돌','older-observation':'관측일 역전'};
+ const status={'unbound-source':'출처 미연결','no-eligible-vintage':'해당 시점에 이용 가능한 자료 없음','latest-unusable':'최신값 사용 불가','stale-observation':'유효기간 경과'};
+ const evidence=i=>i.value===null?(status[i.status]||'미확인'):
+  fmt(i.value,3)+' '+i.unit+' · 관측 '+i.observationDate+' · 공표 '+i.publishedAt+' · 가용 '+i.availableAt+' · '+i.sourceId+' / '+i.versionId+' / '+i.evidenceRef;
+ const detail=add(section,'details');
+ add(detail,'summary','16개 위험분야별 지표 근거');
+ for(const d of x.domains){
+  const group=add(detail,'details');
+  group.dataset.intervalDomain=d.id;
+  const count=d.items.filter(i=>!['absent','reused'].includes(i.kind)).length;
+  add(group,'summary',d.id+' '+d.label+' · 변경·보류 '+count+' / '+d.items.length);
+  for(const i of d.items){
+   const item=add(group,'details');item.dataset.intervalBasis=i.kind;
+   add(item,'summary',i.label+' · '+label[i.kind]);
+   add(item,'p',x.from+' · '+evidence(i.previous));
+   add(item,'p',x.to+' · '+evidence(i.current));
+  }
+ }
+}
 function renderEpisodeEvidence(root,evidence,names,add,table,row){
  const panel=add(root,'section');
  panel.id='episodeEvidenceTimeline';
@@ -585,6 +611,7 @@ function renderEpisodeEvidence(root,evidence,names,add,table,row){
   box.dataset.phase=opening?'opening':'later';
   add(box,'summary',(opening?'당시':'사후')+' · '+point.roles.map(r=>names[r]).join(' / ')+' · '+point.to);
   add(box,'p',point.from+' 대비 새로 확인 가능한 기관 발표 '+point.releases+'건 · '+point.domains.filter(d=>d.available).length+'개 분야에 검토 자료가 있습니다.');
+  renderIntervalEvidence(box,point.interval,add);
   const topics=add(box,'details');
   topics.dataset.questions='true';
   add(topics,'summary','이탈 원인 후보 6가지 검토');
@@ -592,12 +619,13 @@ function renderEpisodeEvidence(root,evidence,names,add,table,row){
   for(const topic of point.topics){
    const line=add(topics,'details');
    add(line,'summary',topic.label+' · 가용 '+topic.available+'/'+topic.total+' · 값 변동 '+topic.moved.length+' · 개정 '+topic.revised.length);
-   add(line,'p',topic.question);
+   add(line,'p',topic.question+' · 관련 분야 '+topic.domainIds.join(', '));
    if(topic.label==='기관 전략')add(line,'p','비교 기간 중 추가로 가용해진 기관 발표 '+point.releases+'건');
    if(!topic.available)add(line,'p','이 시점에 검토할 지표가 없습니다.');
    for(const i of topic.moved)add(line,'p',i.label+' · '+fmt(i.from,3)+' → '+fmt(i.to,3)+' '+i.unit);
    for(const i of topic.revised)add(line,'p',i.label+' · 개정 차이 '+fmt(i.revision,3)+' '+i.unit);
   }
+  add(box,'h4',point.from+' 대비 누적 비교');
   const body=table(box,['위험분야','가용 / 전체','새 관측','개정','동일 관측','비교 기준 없음','현재 미확보','비교 보류']);
   for(const d of point.domains)row(body,[d.label,d.available+' / '+d.total,d.newObservations,d.revisions,d.reused,d.newlyAvailable,d.missing,d.blocked]);
   if(!opening){
