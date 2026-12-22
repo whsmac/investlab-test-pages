@@ -406,7 +406,18 @@ test('752 forecast event selection recalls consented notebook references without
  assert.equal(await p.locator('#feNoteRows [data-notebook-reference-relation="domain"]').count(),1);assert.match(await p.locator('#feNoteRows').textContent(),/current hypothesis/);assert.doesNotMatch(await p.locator('#feNoteRows').textContent(),/wrong identity|wrong index/);assert.equal(await p.locator('#fvRows').textContent(),before);assert.equal(await p.locator('#feErrors').textContent(),errorsBefore);
  assert.equal(await p.locator('#feDomain option').count(),17);await p.locator('#feDomain').selectOption('R04');assert.match(await p.locator('#feStatus').textContent(),/선언 분야 R04 1\/2건/);assert.deepEqual(await p.locator('#feSelected option').evaluateAll(xs=>xs.map(x=>x.value)),['NDX|DD-2024-01-05']);assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);assert.equal(await p.locator('#fvRows').textContent(),before);await p.locator('#feDomain').selectOption('R02');assert.equal(await p.locator('#feSelected option').count(),0);assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),0);await p.locator('#feDomain').selectOption('all');assert.equal(await p.locator('#feSelected option').count(),2);assert.equal(await p.locator('#feErrors').textContent(),errorsBefore);
  await p.locator('#feSelected').selectOption('NDX|DD-2024-01-12');assert.match(await p.locator('#feNoteStatus').textContent(),/동일 후보.*없음/);assert.equal(await p.locator('#feNoteRows').textContent(),'');
- await p.locator('#feSelected').selectOption('NDX|DD-2024-01-05');assert.match(await p.locator('#feNoteStatus').textContent(),/동일 1건/);await p.locator('#feDomain').selectOption('R04');await p.locator('#feNoteConsent').uncheck();assert.equal(await p.locator('#feDomain').inputValue(),'all');assert.equal(await p.locator('#feDomain').isDisabled(),true);assert.equal(await p.locator('#feSelected option').count(),2);assert.equal(await p.locator('#feNoteRows').textContent(),'');assert.deepEqual(errors,[]);assert.ok(requests.every(([o,m])=>o===origin&&m==='GET'));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await p.locator('#feSelected').selectOption('NDX|DD-2024-01-05');
+ const repeated=structuredClone(notebook);
+ for(const researchId of ['past','exact'])repeated.entries.push({researchId,version:2,action:'append',recordedAt:'2024-04-02T00:00:00Z',event:null,title:null,reason:'synthetic',relatedId:null,evidence:[{id:'source',domainId:'R04',claim:'same source',sourceUrl:'https://example.org/study',sourceVersion:'v1',publishedAt:'2024-01-01T00:00:00Z',availableAt:null,stance:'contradicts'}]});
+ await p.locator('#feNoteFile').setInputFiles(file(repeated));
+ await p.locator('[data-reference-sources]').waitFor({state:'attached',timeout:6000});
+ assert.match(await p.locator('#feNoteRows').textContent(),/반복 기록 1건/);
+ assert.match(await p.locator('#feNoteRows').textContent(),/2개 사건에서 2회 인용 · 반대/);
+ assert.equal(await p.locator('#fvRows').textContent(),before);
+ await p.locator('#feNoteFile').setInputFiles(file(notebook));
+ await p.waitForFunction(()=>document.querySelector('#feNoteStatus').textContent.includes('동일 1건'));
+ assert.equal(await p.locator('[data-reference-sources]').count(),0);
+ assert.match(await p.locator('#feNoteStatus').textContent(),/동일 1건/);await p.locator('#feDomain').selectOption('R04');await p.locator('#feNoteConsent').uncheck();assert.equal(await p.locator('#feDomain').inputValue(),'all');assert.equal(await p.locator('#feDomain').isDisabled(),true);assert.equal(await p.locator('#feSelected option').count(),2);assert.equal(await p.locator('#feNoteRows').textContent(),'');assert.deepEqual(errors,[]);assert.ok(requests.every(([o,m])=>o===origin&&m==='GET'));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }finally{await c.close();}}}finally{await browser.close();}
 });
 

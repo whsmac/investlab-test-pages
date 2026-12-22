@@ -483,3 +483,18 @@ test('824 confirmed monthly follow-up classifies same exact observed daily close
 });
 
 test('840 exact notebook domain scopes display only; no same-date or different-index substitution',()=>{const record=(ticker,id,date,domainId)=>({event:{ticker,id,date},evidence:[{domainId}],versions:[]}),date='2024-01-05',id='DD-2024-01-05',records=[record('NDX',id,date,'R04'),record('NDX','other',date,'R01'),record('SPX',id,date,'R02')],events=[{id,date,key:'NDX|'+id},{id:'DD-2024-01-12',date:'2024-01-12',key:'NDX|DD-2024-01-12'}],result={events,errors:[{increasePctPoints:3,related:events.map(x=>({key:x.key}))}],totalEventCount:2};const index=notebookDeclaredDomainIndex(records,{consent:true});assert.deepEqual(filterNotebookEventDomains(result,'NDX',index,'R04').events,[events[0]]);for(const domain of ['R01','R02'])assert.equal(filterNotebookEventDomains(result,'NDX',index,domain).events.length,0);const filtered=filterNotebookEventDomains(result,'NDX',index,'R04');assert.equal(filtered.errors[0].increasePctPoints,3);assert.equal(filtered.errors[0].related.length,1);assert.equal(result.errors[0].related.length,2);assert.equal(notebookDeclaredDomainIndex(records).size,0);assert.throws(()=>notebookDeclaredDomainIndex([...records,records[0]],{consent:true}));});
+
+test('24-25 source reuse distinguishes versions, contrary positions and independent author notes',()=>{
+ const items=['old','new'].map((id,i)=>entry(id,1,'create',{event:{id:'event-'+id,ticker:'NDX',date:i?'2024-03-01':'2024-01-01'},title:id,evidence:[{...ev('same','contradicts'),claimType:'hypothesis'}]}));
+ const extra=[{...ev('same','supports'),id:'pro',claimType:'hypothesis'},{...ev('same','contradicts'),id:'other',claimType:'hypothesis',sourceVersion:'v2'}];
+ items.push(entry('new',2,'append',{evidence:extra}),entry('new',3,'annotate',{noteRef:{kind:'hypothesis',text:'synthetic same',domainId:'R04'}}));
+ const records=reviewNotebook({format:emptyNotebook().format,entries:items},opts).records;
+ const recall=notebookReferenceRecall(records,items[1].event,{consent:true});
+ const s=recall.sourceSummary;
+ assert.deepEqual([s.claims,s.urls,s.editions,s.repeated],[4,1,2,1]);
+ assert.equal(s.links.filter(x=>x?.uses===3&&x.events===2).length,3);
+ assert.equal(s.links.filter(x=>!x).length,1);
+ assert.equal(recall.items.length,5);
+ assert.equal(notebookReferenceRecall(records,items[1].event).sourceSummary,undefined);
+ assert.equal(notebookReferenceRecall(records,items[1].event,{consent:true,includeSelectedEvidence:false}).sourceSummary.repeated,0);
+});

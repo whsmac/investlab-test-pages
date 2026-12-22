@@ -91,12 +91,12 @@ export function notebookReferenceRecall(records,event,{consent=false,includeSele
    const n=v.noteRef;
    if(n&&['hypothesis','counter-evidence-claim'].includes(n.kind)&&accepts(n.domainId))items.push({relation,researchId:other.id,event:clone(other.event),title:other.title,version:v.version,recordedAt:v.recordedAt,kind:n.kind,domainId:n.domainId??null,text:n.text,relatedDate:n.relatedDate??null,category:'author-note'});
    if(relation==='selected'&&!includeSelectedEvidence)continue;
-   for(const e of v.evidence)if((e.claimType==='hypothesis'||e.stance==='contradicts')&&accepts(e.domainId))items.push({relation,researchId:other.id,event:clone(other.event),title:other.title,version:v.version,recordedAt:v.recordedAt,kind:e.claimType==='hypothesis'&&e.stance==='contradicts'?'both':e.claimType==='hypothesis'?'hypothesis':'counter-evidence',domainId:e.domainId,text:e.claim,category:'source-claim',evidenceId:e.id,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt});
+   for(const e of v.evidence)if((e.claimType==='hypothesis'||e.stance==='contradicts')&&accepts(e.domainId))items.push({relation,researchId:other.id,event:clone(other.event),title:other.title,version:v.version,recordedAt:v.recordedAt,kind:e.claimType==='hypothesis'&&e.stance==='contradicts'?'both':e.claimType==='hypothesis'?'hypothesis':'counter-evidence',domainId:e.domainId,text:e.claim,category:'source-claim',stance:e.stance,evidenceId:e.id,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt});
   }
  }
  const order={selected:0,direct:1,domain:2};
  items.sort((a,b)=>order[a.relation]-order[b.relation]||b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId)||a.version-b.version||(a.evidenceId??'').localeCompare(b.evidenceId??''));
- return {...blank,status:items.length?'matched':'no-reference-items',researchId:r.id,items,counts:{selected:items.filter(x=>x.relation==='selected').length,direct:items.filter(x=>x.relation==='direct').length,domain:items.filter(x=>x.relation==='domain').length,authorNotes:items.filter(x=>x.category==='author-note').length,sourceClaims:items.filter(x=>x.category==='source-claim').length}};
+ return {...blank,sourceSummary:referenceSourceSummary(items),status:items.length?'matched':'no-reference-items',researchId:r.id,items,counts:{selected:items.filter(x=>x.relation==='selected').length,direct:items.filter(x=>x.relation==='direct').length,domain:items.filter(x=>x.relation==='domain').length,authorNotes:items.filter(x=>x.category==='author-note').length,sourceClaims:items.filter(x=>x.category==='source-claim').length}};
 }
 export function notebookRecordProgress(record,{observationCount=0}={}){
  req(record&&Array.isArray(record.versions)&&Array.isArray(record.evidence)&&['active','completed'].includes(record.status)&&Number.isInteger(observationCount)&&observationCount>=0,'연구 진행 상태 형식 오류');
@@ -598,3 +598,29 @@ export function reviewNotebookLineage(packet,{researchId,consent=false,asOf}={})
  });
  return {researchId:record.id,event:clone(record.event),status:record.status,notebookVersions:record.versions.length,processCount:rows.length,followupCount:followVersions.length,processWithObservedOutcome:rows.filter(r=>r.observedOutcomeAvailable).length,latestLinkedNotebookVersion:rows.at(-1)?.notebookVersion??null,rows,actualEvaluatedWindows:0,sourceVerified:false,recordedTimeVerified:false,modelEligible:false,alertEligible:false};
 }
+
+// Group declarations only within the recalled selection. Do not discard counterclaims.
+function referenceSourceSummary(items){
+ const groups=new Map(),urls=new Set();
+ let claims=0,repeated=0;
+ for(const item of items){
+  if(item.category!=='source-claim')continue;
+  claims++;
+  urls.add(item.sourceUrl);
+  const key=JSON.stringify([item.sourceUrl,item.sourceVersion]);
+  if(!groups.has(key))groups.set(key,{number:groups.size+1,claims:new Set(),events:new Set(),n:0});
+  const group=groups.get(key);
+  group.n++;
+  group.events.add(item.researchId);
+  const claim=JSON.stringify([item.text,item.stance,item.kind]);
+  if(group.claims.has(claim))repeated++;
+  group.claims.add(claim);
+ }
+ const links=items.map(item=>{
+  if(item.category!=='source-claim')return null;
+  const g=groups.get(JSON.stringify([item.sourceUrl,item.sourceVersion]));
+  return {number:g.number,uses:g.n,events:g.events.size};
+ });
+ return {claims,urls:urls.size,editions:groups.size,repeated,links};
+}
+
