@@ -185,7 +185,9 @@ function renderCheckpoints(root,review){
      add(list,'summary',REGIME_LABELS[x.candidate]+' '+x.count+'건 · 변화율 중앙값 '+fmt(x.median)+'% · 가장 큰 낙폭 '+fmt(x.worst)+'%');
      list.ontoggle=()=>{
       if(!list.open||list.childElementCount>1)return;
-      for(const v of x.samples)add(list,'p',v.asOf+' 판단 · '+v.start+' ~ '+v.end+' · 변화율 '+fmt(v.change)+'% · 최대 낙폭 '+fmt(v.drawdown)+'%');
+      add(list,'p','판단 당시 근거로만 구분합니다. 다른 출처도 자료의 독립성을 보장하지 않습니다.');
+      renderEvidenceOutcomes(list,x.byEvidence,g.n);
+      for(const v of x.samples)add(list,'p',scopeLabel[v.scope.status]+' · 근거 '+v.scope.grounds+'개 / 발표 '+v.scope.publications+'개 / 출처 '+v.scope.sources+'곳 · '+v.asOf+' 판단 · '+v.start+' ~ '+v.end+' · 변화율 '+fmt(v.change)+'% · 최대 낙폭 '+fmt(v.drawdown)+'%');
      };
     }
    }
@@ -388,6 +390,13 @@ function mountAgeCheck(root,h){
  };
 }
 
+const scopeLabel={missing:'근거 없음',conflict:'상충 또는 혼재',single:'단일 출처 · 상충 미관측',multiple:'복수 출처 · 상충 미관측'};
+function renderEvidenceOutcomes(root,groups,n){
+ for(const g of groups){
+  const row=add(root,'p',n+'관측 · '+scopeLabel[g.status]+' · 하락 '+g.negative+' / '+g.count+'건 · 변화율 중앙값 '+fmt(g.median)+'% · 가장 큰 낙폭 '+fmt(g.worst)+'%');
+  row.dataset.outcomeEvidence=g.status;
+ }
+}
 function renderMatchedOutcomes(root,x){
  const box=add(root,'details','');box.id='rgMatchedOutcomes';
  add(box,'summary','동일 판단의 5·20·60관측 비교 · '+x.count+' / '+x.total+'건');
@@ -398,7 +407,9 @@ function renderMatchedOutcomes(root,x){
   add(box,'h4',REGIME_LABELS[g.candidate]+' · 공통 '+g.count+'건');
   for(const p of g.periods)add(box,'p',p.n+'관측 · 변화율 중앙값 '+fmt(p.median)+'% · 가장 큰 낙폭 '+fmt(p.worst)+'%'+(p.reversals===null?'':' · 부호 반전 '+p.reversals+'건'));
   const detail=add(box,'details','');add(detail,'summary','판단 시각별 관측값');
-  for(const s of g.samples)add(detail,'p',s.asOf+' 판단 · 시작 '+s.start+' · '+s.periods.map(p=>p.end+' '+fmt(p.change)+'%').join(' → '));
+  add(detail,'p','동일한 판단 표본을 당시 입력 근거로 구분합니다. 출처 수가 독립성이나 신뢰도를 뜻하지 않습니다.');
+  for(const p of g.periods)renderEvidenceOutcomes(detail,p.byEvidence,p.n);
+  for(const s of g.samples)add(detail,'p',scopeLabel[s.scope.status]+' · '+s.asOf+' 판단 · 시작 '+s.start+' · '+s.periods.map(p=>p.end+' '+fmt(p.change)+'%').join(' → '));
  }
 }
 

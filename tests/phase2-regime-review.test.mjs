@@ -483,3 +483,25 @@ test('joint release sequence never fills gaps and distinguishes an availability 
  const x=joint(h,5).rows[0];
  assert.deepEqual([x.order,x.readyToAssessmentHours,x.separationHours],['together',24,0]);
 });
+
+test('outcome evidence never replaces an earlier conflicted sample with a later assessment',()=>{
+ const {r,run}=pairedOutcomes();
+ const e=releaseRow(1,1).evidence[0];
+ r.records[0].evidence=[e,{...e,ground:'earnings',direction:'worsening'}];
+ const x=run();
+ const sample=x.paired[0].samples[0];
+ assert.deepEqual(sample.scope,{status:'conflict',sources:1,publications:1,grounds:2});
+ assert.ok(x.paired[0].periods.every(p=>p.byEvidence.length===1&&p.byEvidence[0].status==='conflict'));
+ r.records[1].evidence=both(7).evidence;
+ assert.deepEqual(run().paired,x.paired);
+});
+test('outcome evidence keeps missing, single and multiple sources separate with exact counts',()=>{
+ const {r,run,rows}=pairedOutcomes();
+ r.records.forEach(x=>x.candidate='growth');
+ r.records[1].evidence=releaseRow(7,7).evidence;
+ r.records[2].evidence=both(20).evidence;
+ rows[6].close=90;rows[12].close=110;
+ const g=run().independent[0].groups[0];
+ assert.deepEqual(g.byEvidence.map(x=>[x.status,x.count,x.negative]),[['missing',1,1],['single',1,0],['multiple',1,0]]);
+ assert.equal(g.byEvidence.reduce((n,x)=>n+x.count,0),g.count);
+});
