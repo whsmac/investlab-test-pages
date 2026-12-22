@@ -81,3 +81,27 @@ test('missing announcement contributes neither maintenance nor false change',()=
  assert.ok(r.leads.every(x=>x.n===0&&x.metrics[0].outcomes.precision===null));
  assert.equal(r.metrics[0].outcomes.counts.falseChange,0);
 });
+test('changed premise stops the first statement comparison without finding a better later match',()=>{
+ const p=fixture(),records=p[1].records;
+ records.push({...records[1],id:'later',publishedAt:'2024-01-06T00:00:00Z'});
+ records[1].scenarioCondition='changed';
+ const v=run(p);
+ assert.equal(v.audit[0].status,'condition-changed');
+ assert.equal(v.audit[0].nextId,'i2');
+ assert.equal(v.pairedCount,0);assert.equal(v.observedNoStatementCount,0);
+ assert.equal(v.audit[0].actual,null);
+ records[0].scenarioCondition='changed';assert.equal(run(p).pairedCount,1);
+ records[0].scenarioCondition=null;delete records[1].scenarioCondition;
+ assert.equal(run(p).pairedCount,1);
+});
+test('lead bands are disjoint including exact boundaries and never use later issue time as recording time',()=>{
+ for(const hours of [0.5,23.999,24,71.999,72,167.999,168,169]){
+  const p=fixture();
+  p[1].records[1].publishedAt=new Date(Date.parse(issuedAt)+hours*3600000).toISOString();
+  const v=run(p);
+  assert.equal(v.leadBands.reduce((s,x)=>s+x.n,0),v.pairedCount);
+  assert.equal(v.leadBands.find(x=>x.n)?.lower,hours>168?undefined:hours>=168?168:hours>=72?72:hours>=24?24:0);
+ }
+ const p=fixture();p[2].predictions[0].recordedAt='2024-01-02T23:00:00Z';
+ assert.equal(run(p).leadBands.find(x=>x.n).lower,24);
+});
