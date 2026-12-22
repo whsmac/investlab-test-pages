@@ -290,6 +290,17 @@ function renderPerformanceSummary(root,result){
   const p=line(a,'p','정확 목표일 '+g.exactTargetCount+'개 · 오차 비교 '+g.revision.n+'/'+g.revision.candidates+'쌍 · 방향 비교 '+g.direction.n+'/'+g.direction.errorPairedCount+'쌍');p.dataset.performanceSummary='true';
   line(a,'p','최초 → 수정 평균 절대오차 '+percent(g.revision.firstMaePct)+' → '+percent(g.revision.revisionMaePct)+' · '+sample[g.revision.sampleStatus]);
   line(a,'p','최초 → 수정 방향 적중률 '+rate(g.direction.firstHitRate)+' → '+rate(g.direction.revisionHitRate)+' · '+sample[g.direction.sampleStatus]);
+  const joint=document.createElement('details');
+  joint.dataset.jointRevision='true';
+  line(joint,'summary','같은 목표일의 오차와 방향 변화 · '+g.joint.n+'쌍');
+  line(joint,'p','절대오차를 비교한 쌍 중 방향 기준값 미확인 '+g.joint.missingDirection+'쌍 제외 · 최초 발표 전 종가를 공통 기준으로 사용합니다.');
+  const size={smaller:'오차 감소',equal:'오차 동일',larger:'오차 증가'};
+  const hit={gained:'수정만 적중',lost:'최초만 적중',bothHit:'모두 적중',bothMiss:'모두 빗나감'};
+  if(g.joint.n){
+   for(const c of g.joint.cells)line(joint,'p',size[c.error]+' · '+Object.entries(hit).map(([key,label])=>label+' '+c[key]+'건').join(' / '));
+   for(const r of g.joint.rows)line(joint,'p',r.target+' · '+size[r.error]+' · '+hit[r.outcome]);
+  }
+  a.append(joint);
   const details=document.createElement('details');line(details,'summary','기간별 표본 및 하락 시간 관계');
   for(const b of g.horizonBands)line(details,'p',b.id+'일 · 비교 '+b.n+'/'+b.candidates+'건 · 평균 절대오차 '+percent(b.meanAbsoluteErrorPct)+' · '+sample[b.sampleStatus]);
   for(const d of g.dropTiming)line(details,'p',d.threshold+'% 하락 기준 · 수정 후보 '+d.candidates+'건 · 이전 '+d.before+' / 이후 '+d.after+' / 중첩 '+d.uncertain+' / 미관측 '+d.unlinked+' · 연결 하락일 '+d.uniqueLinkedDropCount+'개');
