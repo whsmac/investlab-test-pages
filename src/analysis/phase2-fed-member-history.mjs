@@ -8,7 +8,7 @@ const token=x=>typeof x==='string'&&/^[A-Za-z0-9._-]{1,100}$/.test(x);
 const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&instant(x+'T00:00:00Z')!==null;
 const stances=['hawkish','neutral','dovish','unclassified'];
 const votes=['support','dissent-tighter','dissent-easier','dissent-other','not-recorded'];
-function source(s,classification){
+export function source(s,classification){
  req(str(s,2048),'source URL required');let u;try{u=new URL(s)}catch{}req(u&&u.protocol==='https:'&&!u.username&&!u.password&&!u.hash,'source URL invalid');
  if(classification==='synthetic')req(u.hostname==='example.org','synthetic evidence must use example.org');
  else req(u.hostname==='federalreserve.gov'||u.hostname.endsWith('.federalreserve.gov')||['www.newyorkfed.org','www.bostonfed.org','www.philadelphiafed.org','www.clevelandfed.org','www.richmondfed.org','www.atlantafed.org','www.chicagofed.org','www.stlouisfed.org','www.minneapolisfed.org','www.kansascityfed.org','www.dallasfed.org','www.frbsf.org'].includes(u.hostname),'declared official Fed domain required');

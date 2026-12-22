@@ -4,9 +4,70 @@ const $=id=>document.getElementById(id),add=(p,t,s='')=>{const e=document.create
 const root=$('aeOutput'),status=$('aeStatus'),file=$('aeFile'),consent=$('aeConsent'),mode=$('aeMode'),cutoff=$('aeAsOf');
 const labels={'common-included':'공통 포함','partial':'일부 포함','excluded':'제외','pending':'기준일 이후','included':'포함','explicit-missing':'명시 결측','availability-missing-or-late':'가용시각 누락/지연','no-declared-record':'선언 기록 없음','no-declared-observation':'관측 기록 없음','ambiguous-latest':'최신판 중복','quality-mismatch':'품질조건 불일치','forecast-only':'전망만 존재','inference-price':'추론 공급가격','inference-production-cost':'추론 생산원가','training-price':'학습 공급가격','training-production-cost':'학습 생산원가','enterprise-unit-production-cost':'기업 단위 생산원가','unit-labor-cost':'단위노동비용'};
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:3}):'미확인',label=x=>labels[x]??'미확인';
-let epoch=0;
+import {FED_AI_FORMAT,reviewFedAi} from '../analysis/phase2-fed-ai-register.mjs';
+let epoch=0,archive=null;
+mode.add(new Option('연준 AI 연구·보고서·연설','fed-ai'));
+const editor=document.createElement('fieldset');
+root.before(editor);
+add(editor,'legend','연준 AI 자료 수동 등록');
+const types={organization:'연구조직 관련 주장',report:'연구 보고서',speech:'연설'};
+const fields={};
+for(const [key,title] of Object.entries({kind:'자료 종류',title:'제목',sourceUrl:'연준 또는 지역 연은의 원문 주소',publishedAt:'발표시각',availableAt:'자료 가용시각',claim:'주장과 근거 요약'})){
+ const label=add(editor,'label',title+' ');
+ const input=add(label,key==='kind'?'select':key==='claim'?'textarea':'input');
+ input.id='aeFed-'+key;
+ input.style.cssText='width:100%;min-width:0;box-sizing:border-box';
+ if(key==='kind')for(const [k,t] of Object.entries(types))input.add(new Option(t,k));
+ else{
+  input.maxLength=key==='claim'?800:key==='title'?200:key==='sourceUrl'?2048:30;
+  if(key.endsWith('At'))input.placeholder='2024-01-01T12:00:00Z';
+ }
+ fields[key]=input;
+}
+editor.style.minWidth='0';
+const put=add(editor,'button','기록 추가'),save=add(editor,'button','전체 기록 JSON 저장');
+put.type=save.type='button';put.id='aeFedAdd';save.id='aeFedSave';
+add(editor,'p','공식 도메인 형식만 확인합니다. 조직·구성·발표일과 원문 내용은 미검증입니다. 연구 종류를 바꾸거나 닫기 전에 파일로 저장하세요.');
+function syncFed(){
+ editor.hidden=mode.value!=='fed-ai';
+ editor.disabled=!consent.checked;
+ save.disabled=!archive;
+ if(!editor.hidden)file.disabled=!consent.checked||!!archive;
+}
+function forgetFed(){
+ archive=null;
+ for(const [k,input] of Object.entries(fields))if(k!=='kind')input.value='';
+ syncFed();
+}
+function showFed(p,adding=false){
+ const result=reviewFedAi(p,{asOf:cutoff.value.trim(),consent:consent.checked});
+ if(adding&&!result.rows.some(r=>r.sourceUrl===p.records.at(-1).sourceUrl&&r.publishedAt===p.records.at(-1).publishedAt))throw Error('기준시각 이후 자료는 추가할 수 없습니다. 먼저 기준시각을 확인하세요.');
+ if(new Blob([JSON.stringify(p)]).size>4000000)throw Error('저장 파일 4MB 한도 초과');
+ archive=p;syncFed();root.replaceChildren();
+ status.textContent='입력 기록 '+result.rows.length+'건 표시 · 기준시각 이후 '+result.withheld+'건 보류 · 독립 검증 0건';
+ for(const r of result.rows){
+  const d=add(root,'details');
+  add(d,'summary',types[r.kind]+' · '+r.title);
+  add(d,'p','발표 '+r.publishedAt+' · 가용 '+r.availableAt);
+  add(d,'p',r.claim);
+  add(d,'p',r.sourceUrl);
+ }
+}
+put.onclick=()=>{
+ if(editor.hidden||!consent.checked)return;
+ const r=Object.fromEntries(Object.entries(fields).map(([k,x])=>[k,x.value.trim()]));
+ try{
+  ++epoch;showFed({format:FED_AI_FORMAT,records:[...(archive?.records??[]),r]},true);
+  for(const [k,x] of Object.entries(fields))if(k!=='kind')x.value='';
+ }catch(e){status.textContent='등록 보류 · '+e.message;}
+};
+save.onclick=()=>{
+ if(!archive||editor.hidden||!consent.checked)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(archive)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='investlab-fed-ai-local.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
 function clear(){++epoch;file.value='';root.replaceChildren();status.textContent='자료 미연결';}
-function reset(){clear();consent.checked=false;file.disabled=true;}
+function reset(){clear();consent.checked=false;file.disabled=true;forgetFed();}
 function table(parent,headers){const wrap=add(parent,'div');wrap.className='wave-scroll';const t=add(wrap,'table'),tr=add(add(t,'thead'),'tr');for(const s of headers)add(tr,'th',s).scope='col';return add(t,'tbody');}
 function row(t,values){const tr=add(t,'tr');for(const v of values)add(tr,'td',String(v));}
 function draw(r){
@@ -24,7 +85,13 @@ function draw(r){
  }
  status.textContent=classification+' 계산 검토 · 실제 인과·실증 미검증 · 자동 반영 없음';
 }
-consent.onchange=()=>{clear();file.disabled=!consent.checked};
-mode.onchange=reset;cutoff.oninput=()=>{clear();file.disabled=!consent.checked};$('aeClear').onclick=reset;
-file.onchange=async()=>{const f=file.files[0];clear();const n=epoch;try{if(!consent.checked||!f||f.size>4000000||!cutoff.value.trim())throw Error('조건');const p=JSON.parse(await f.text());if(n!==epoch||!consent.checked)return;const review=mode.value==='productivity'?reviewAiProductivityAssociation:reviewAiUnitCosts;draw(review(p,{consent:true,asOf:cutoff.value.trim()}));}catch{if(n===epoch){root.replaceChildren();status.textContent='검토 보류: 기준시각·파일 형식·자료 정의를 확인하세요.';}}};
+consent.onchange=()=>{clear();file.disabled=!consent.checked;forgetFed()};
+mode.onchange=reset;cutoff.oninput=()=>{
+ clear();file.disabled=!consent.checked;syncFed();
+ if(archive&&consent.checked)try{showFed(archive);}catch{status.textContent='기준시각을 확인하세요.';}
+};$('aeClear').onclick=reset;
+file.onchange=async()=>{if(archive)return;const f=file.files[0];clear();const n=epoch;try{if(!consent.checked||!f||f.size>4000000||!cutoff.value.trim())throw Error('조건');const p=JSON.parse(await f.text());if(n!==epoch||!consent.checked)return;if(mode.value==='fed-ai'){showFed(p);return;}const review=mode.value==='productivity'?reviewAiProductivityAssociation:reviewAiUnitCosts;draw(review(p,{consent:true,asOf:cutoff.value.trim()}));}catch{if(n===epoch){root.replaceChildren();status.textContent='검토 보류: 기준시각·파일 형식·자료 정의를 확인하세요.';}}};
 const panel=$('evtPanel3');if(panel)new MutationObserver(()=>{if(panel.hidden)reset()}).observe(panel,{attributes:true,attributeFilter:['hidden']});reset();
+
+window.addEventListener('pagehide',reset);
+$('aiEconomyStudy').querySelector('details').addEventListener('toggle',e=>{if(!e.target.open)reset();});
