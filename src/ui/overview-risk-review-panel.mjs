@@ -155,12 +155,15 @@ function render(r,sample,compound){
  section.append(el('h4','과거 관측 분포 비교 (현재 관측값 제외)'),el('p','2000년 이후 해당 기준시점 가용 원자료 · 동일 출처/단위 · 등록 발표주기 기준. 백분위는 위험확률이 아닙니다. 전체 과거 표본은 관측일 단위이며 자료 달력 및 계절조정 미검증.'));
  const distributionRows=[];
  for(const i of inds){const h=i.historicalDistribution;
-  for(const [label,v] of [['전체 과거',h?.pooled],['동일 달',h?.sameCalendarMonth]]){if(!v){if(label==='전체 과거')distributionRows.push([i.label,label,'미확인','미확인','미확인','미확인','미확인']);continue;}
+  for(const [label,v] of [['전체 과거',h?.pooled],['동일 달',h?.sameCalendarMonth],['동일 분기',h?.sameCalendarQuarter]]){if(!v){if(label==='전체 과거')distributionRows.push([i.label,label,'미확인','미확인','미확인','미확인','미확인']);continue;}
    const state=({'known-unusable':'가용 결측/충돌','insufficient-sample':'표본 부족','constant-baseline':'표준편차 0','numeric-overflow':'수치 검토','ambiguous-period':'동일 기간 복수 관측일','descriptive':'연구 비교 가능'})[v.status]??v.status;
    distributionRows.push([i.label,label,v.numericCount+'/'+v.expectedKnownCount+' (최소 '+v.minCount+')',v.firstDate&&v.lastDate?v.firstDate+' ~ '+v.lastDate:'미확인',num(v.percentile),num(v.sampleStdDev)+' / '+num(v.zScore),state]);
   }
  }
  section.append(table(['지표','비교 범위','표본','과거 기간','백분위','표준편차 / z값','상태'],distributionRows));
+ if(inds.some(i=>i.historicalDistribution?.sameCalendarQuarter)){
+  section.append(el('p','동일 분기는 관측일 기준으로 과거 같은 달력 분기를 비교합니다. 같은 달 표본과 중복될 수 있어 합산하지 않습니다. 한 분기에 관측일이 여럿이면 해당 계절 비교를 보류합니다.'));
+ }
  const coverageRows=inds.flatMap(i=>{const c=i.historicalDistribution?.periodCoverage;return c?[[i.label,c.basis==='calendar-quarter'?'분기':'월',c.spanPeriods,c.singleNumericPeriods,c.unusablePeriods,c.multipleDatePeriods,c.absentPeriods,c.currentPeriodEarlierDates]]:[];});
  if(coverageRows.length){section.append(el('p','최초 가용 관측기간부터 현재 관측기간 직전까지의 달력 구간 점검입니다. 미제공은 공식 발표 누락을 의미하지 않습니다.'),table(['지표','달력 단위','기간 수','단일 수치','단일 사용 불가','복수 관측일','미제공','현재 기간 이전 관측일'],coverageRows));}
  section.append(el('p','원자료 변화 방향·달력일 기준 속도/가속도만 표시합니다. 결측·충돌 시 비교 보류, 위험 악화·완화 방향이나 인과관계를 판정하지 않습니다.'));list.append(section);}

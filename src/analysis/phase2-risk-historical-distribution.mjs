@@ -35,7 +35,7 @@ function periodCoverage(prior,selected,currentDate,frequency){
  return {basis:step===3?'calendar-quarter':'calendar-month',spanPeriods,singleNumericPeriods,unusablePeriods,multipleDatePeriods,absentPeriods,currentPeriodEarlierDates,calendarVerified:false};
 }
 export function describeHistoricalDistribution({dates,selected,latest,status,frequency}){
- const base={version:HISTORICAL_DISTRIBUTION_VERSION,observationDate:latest?.observationDate??null,frequency,calendarVerified:false,seasonalAdjustmentVerified:false,riskDirection:null,riskScore:null,modelEligible:false,periodCoverage:null};
+ const base={version:HISTORICAL_DISTRIBUTION_VERSION,observationDate:latest?.observationDate??null,frequency,calendarVerified:false,seasonalAdjustmentVerified:false,riskDirection:null,riskScore:null,modelEligible:false,periodCoverage:null,sameCalendarQuarter:null};
  if(!latest||status!=='available-for-review')return {...base,status:'current-unavailable',pooled:null,sameCalendarMonth:null};
  if(latest.observationDate<MIN_DATE)return {...base,status:'outside-research-period',pooled:null,sameCalendarMonth:null};
  const prior=dates.filter(d=>d>=MIN_DATE&&d<latest.observationDate);
@@ -45,10 +45,21 @@ export function describeHistoricalDistribution({dates,selected,latest,status,fre
  const periodKey=d=>frequency==='분기'?d.slice(0,4)+'-Q'+Math.ceil(Number(d.slice(5,7))/3):d.slice(0,7);
  const counts=new Map();if(coverage)for(const d of prior){const k=periodKey(d);counts.set(k,(counts.get(k)??0)+1);}
  const seasonalDates=prior.filter(d=>d.slice(5,7)===latest.observationDate.slice(5,7));
- let seasonal=coverage?summarize(seasonalDates,selected,latest.value,MIN_SEASONAL):null;
- // Do not claim a seasonal sample size when two dates could refer to one period.
- if(seasonal&&(coverage.currentPeriodEarlierDates||seasonalDates.some(d=>counts.get(periodKey(d))>1))){
-  seasonal={...seasonal,status:'ambiguous-period',mean:null,sampleStdDev:null,percentile:null,zScore:null};
+ function seasonalSummary(sample){
+  const stats=summarize(sample,selected,latest.value,MIN_SEASONAL);
+  if(coverage.currentPeriodEarlierDates||sample.some(d=>counts.get(periodKey(d))>1)){
+   return {...stats,status:'ambiguous-period',mean:null,sampleStdDev:null,percentile:null,zScore:null};
+  }
+  return stats;
  }
- return {...base,status:'raw-distribution-review',pooled,sameCalendarMonth:seasonal,periodCoverage:coverage};
+ const sameCalendarMonth=coverage?seasonalSummary(seasonalDates):null;
+ // Calendar quarters use observation dates, never the later publication month.
+ // A quarter containing more than one observation is not a single seasonal sample.
+ let sameCalendarQuarter=null;
+ if(frequency==='분기'){
+  const key=periodKey(latest.observationDate);
+  const sample=prior.filter(d=>periodKey(d)!==key&&periodKey(d).slice(4)===key.slice(4));
+  sameCalendarQuarter=seasonalSummary(sample);
+ }
+ return {...base,status:'raw-distribution-review',pooled,sameCalendarMonth,sameCalendarQuarter,periodCoverage:coverage};
 }

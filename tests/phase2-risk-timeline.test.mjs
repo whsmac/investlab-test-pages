@@ -142,3 +142,29 @@ test('900 same-month duplicate dates suppress seasonal numeric statistics',()=>{
  const a=describeHistoricalDistribution({dates,selected,latest:selected.get(dates.at(-1)),status:'available-for-review',frequency:'월간'});
  assert.equal(a.sameCalendarMonth.status,'ambiguous-period');assert.equal(a.sameCalendarMonth.mean,null);assert.equal(a.sameCalendarMonth.percentile,null);assert.equal(a.periodCoverage.multipleDatePeriods,1);
 });
+
+test('quarterly observation dates can fall in different months without pooling other quarters',()=>{
+ const dates=['2018-01-02','2019-02-01','2020-03-01','2021-01-01','2022-03-01','2022-04-01','2023-03-01'];
+ const selected=new Map(dates.map((d,i)=>[d,{observationDate:d,value:i}]));
+ const opts={selected,latest:selected.get(dates.at(-1)),status:'available-for-review',frequency:'분기'};
+ const r=describeHistoricalDistribution({...opts,dates});
+ assert.equal(r.sameCalendarQuarter.numericCount,5);
+ assert.equal(r.sameCalendarQuarter.mean,2);
+ assert.equal(r.sameCalendarQuarter.percentile,100);
+ assert.equal(r.sameCalendarMonth.status,'insufficient-sample');
+ assert.equal(describeHistoricalDistribution({...opts,dates,frequency:'월간'}).sameCalendarQuarter,null);
+ assert.equal(describeHistoricalDistribution({...opts,dates,status:'stale-observation'}).sameCalendarQuarter,null);
+ for(const d of ['2019-01-01','2023-02-01']){
+  const q=describeHistoricalDistribution({...opts,dates:[...dates,d].sort()}).sameCalendarQuarter;
+  assert.equal(q.status,'ambiguous-period');assert.equal(q.percentile,null);assert.equal(q.zScore,null);
+ }
+});
+test('quarterly comparisons exclude future releases and change only after revision availability',()=>{
+ const make=(date,value,available=date,version='v1')=>row(date,value,available,version,{seriesId:'I16',sourceId:'eps'});
+ const rows=['2018-10-01','2019-11-01','2020-12-01','2021-10-01','2022-12-01','2023-12-01'].map((d,i)=>make(d,i));
+ rows.push(make('2019-11-01',11,'2023-12-05','v2'));
+ const result=buildRiskTimeline(rows,{...config('2023-12-01','2023-12-05'),bindings:[{seriesId:'I16',sourceId:'eps',unit:'pct',maxAgeDays:10}]});
+ const [before,after]=result.snapshots.map(s=>s.indicators.find(i=>i.id==='I16').historicalDistribution.sameCalendarQuarter);
+ assert.equal(before.mean,2);assert.equal(after.mean,4);
+ assert.equal(before.percentile,100);assert.equal(after.percentile,80);
+});
