@@ -111,6 +111,7 @@ export function periodEvidence(v,history,consent){
   if(time(row.asOf)>at&&time(row.asOf)>=start)break;
   for(const e of row.evidence)seen.get(e.ground)?.add(publicationKey(e));
  }
+ let previousMonth=baseline,origin="plan";
  const previousReleases=new Set([...seen.values()].flatMap(keys=>[...keys]));
  for(let i=0;i<period.months;i++){
   const d=new Date(start);d.setUTCMonth(d.getUTCMonth()+i);
@@ -118,7 +119,10 @@ export function periodEvidence(v,history,consent){
   const group=rows.filter(r=>time(r.asOf)>at&&new Date(time(r.asOf)).toISOString().slice(0,7)===month);
   const last=group.at(-1);
   const releases=monthlyReleases(group,previousReleases);
-  months.push({month,releases,beforePlan:+d<=at,count:group.length,asOf:last?.asOf??null,grounds:conditionSnapshot(last),paths:CONDITION_IDS.map(id=>monthlyGroundPath(group,id,seen.get(id)))});
+  const beforePlan=+d<=at;
+  const position=monthPosition(previousMonth,last,origin);
+  if(!beforePlan){previousMonth=last;origin='previous';}
+  months.push({month,releases,position,beforePlan,count:group.length,asOf:last?.asOf??null,grounds:conditionSnapshot(last),paths:CONDITION_IDS.map(id=>monthlyGroundPath(group,id,seen.get(id)))});
  }
  const final=months.at(-1);
  const comparisons=CONDITION_IDS.map((id,i)=>{
@@ -181,6 +185,7 @@ export function mountPeriodEvidence(root,v,labels,allowed){
     row.dataset.planComparison=c.id;
    }
    add(summary,'p','마지막 달에 근거가 없으면 이전 달의 판단을 가져오지 않습니다. 두 시점 사이의 변동은 아래 월별 기록에서 확인하세요.');
+   renderMonthPosition(out,data,add);
    const combined=add(out,'details','');
    combined.id='qpMonthlyReleases';
    add(combined,'summary','실적·유동성·신용위험의 월별 공통 근거');
@@ -335,3 +340,33 @@ function mountPlanGroundReview(root,v,id,labels,allowed,add){
   }catch(e){output.textContent=e.message;}
  };
 }
+
+// Compare endpoints only. The plan baseline can enter the first active month,
+// never a later one after an empty month. Missing fields remain independent.
+function monthPosition(previous,last,origin){
+ if(!last)return null;
+ const from=previous?.riskScore??null,to=last.riskScore;
+ const delta=from===null||to===null?null:to-from;
+ const days=previous?(time(last.asOf)-time(previous.asOf))/86400000:null;
+ return {origin:previous?origin:null,fromAt:previous?.asOf??null,toAt:last.asOf,
+  fromCandidate:previous?.candidate??null,toCandidate:last.candidate,
+  from,to,delta,days,rate:delta===null||!(days>0)?null:delta/days};
+}
+function renderMonthPosition(out,data,add){
+ const panel=add(out,'details');panel.id='qpMonthlyPosition';
+ add(panel,'summary','계획 작성 후 월별 국면 후보와 위험점수');
+ add(panel,'p','첫 비교는 작성 당시 판단에서 시작하며 이후에는 직전 달과 비교합니다. 각 달의 마지막 입력만 사용하며 빈 달을 건너뛰지 않습니다. 관측 사이의 흐름이나 전략의 효과를 뜻하지 않습니다.');
+ const candidate=k=>REGIME_LABELS[k]??'미확인';
+ const number=n=>n===null?'미확인':n.toLocaleString('ko-KR',{maximumSignificantDigits:5});
+ for(const m of data.months){
+  const x=m.position;
+  const row=add(panel,'div');row.dataset.positionMonth=m.month;
+  if(!x){add(row,'p',m.month+' · '+(m.beforePlan?'계획 작성 전':'판단 기록 없음'));continue;}
+  const start=x.origin==='plan'?'작성 당시':x.origin==='previous'?'직전 달':'비교 기준 없음';
+  add(row,'p',m.month+' · '+start+' · '+candidate(x.fromCandidate)+' → '+candidate(x.toCandidate)+' · 위험점수 '+number(x.from)+' → '+number(x.to));
+  if(x.fromAt)add(row,'p',x.fromAt+' ~ '+x.toAt+' · '+number(x.days)+'일');
+  else add(row,'p',x.toAt);
+  add(row,'p',x.rate===null?'속도 비교 보류':(x.delta>0?'악화':x.delta<0?'개선':'보합')+' · '+number(x.rate)+'점/일');
+ }
+}
+
