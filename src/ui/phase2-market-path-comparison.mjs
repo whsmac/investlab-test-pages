@@ -55,6 +55,12 @@ function join(){
  }
  render();
 }
+function marginText({points,scenarios}){
+ const magnitude=Math.abs(points);
+ const difference=magnitude<0.005?'0.005%p 미만':fmt(magnitude)+'%p';
+ const label=points===0?'경계 일치':difference+(points>0?' 여유':' 부족');
+ return label+' ('+scenarios.map(s=>names[s]).join('·')+')';
+}
 function render(){
  root.replaceChildren();
  if(!periods.size)return;
@@ -69,6 +75,13 @@ function render(){
   const block=add(root,'details');
   block.open=m===Number(document.getElementById('lsHorizon').value);
   add(block,'summary',m+'개월 · '+record.targetDate+' · 단계별 투입 '+record.plan+'%');
+  add(block,'p','세 자산 경로에서 여유가 가장 작은 경우를 기준으로 합니다. 목표와 낙폭은 각각 계산하며 충족 건수는 확률을 뜻하지 않습니다.');
+  for(const x of record.margins){
+   const group=add(block,'div');
+   group.dataset.marginStrategy=x.strategy;
+   add(group,'strong',names[x.strategy]+' · 목표와 낙폭 동시 충족 '+x.both+'/3');
+   add(group,'p','수익 목표 기준 '+marginText(x.goal)+' · 허용 낙폭 기준 '+marginText(x.risk));
+  }
   const wrap=add(block,'div');wrap.className='wave-scroll';
   const t=add(wrap,'table');
   const header=add(add(t,'thead'),'tr');

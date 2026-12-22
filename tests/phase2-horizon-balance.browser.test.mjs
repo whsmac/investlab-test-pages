@@ -130,6 +130,9 @@ for(const width of [320,1280])test('1110 pair market and allocation periods '+wi
   }
   assert.match(await root.locator('summary').first().textContent(),/3개월 · 2024-05-29/);
   assert.match(await root.locator('summary').last().textContent(),/12개월 · 2025-02-28/);
+  const margins=root.locator('[data-margin-strategy="staged"]');
+  assert.equal(await margins.count(),2);
+  assert.match(await margins.first().textContent(),/동시 충족 0\/3.*5%p 부족 \(낙관·비관\).*1.88%p 부족 \(기준\)/);
   const base=root.locator('tbody tr').nth(5);
   assert.deepEqual(await base.locator('td').allTextContents(),['0%','분할','6.25%','63','100','-31.88%','예','2개월']);
   assert.match(await root.locator('tbody tr').nth(6).textContent(),/미입력/);

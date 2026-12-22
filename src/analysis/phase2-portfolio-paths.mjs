@@ -90,5 +90,21 @@ export function pairMarketPaths(market,paths){
     cash:s.remainingCash,drawdownPct:s.maxDrawdownPct,goalMet:s.goalMet,breachMonth});
   }
  }
- return {months:paths.months,targetDate:paths.targetDate,rows};
+ // The limiting return and drawdown can occur on different paths.
+ const margins=['hold','initial','staged'].map(strategy=>{
+  const cases=rows.filter(x=>x.strategy===strategy);
+  const tightest=measure=>{
+   const values=cases.map(measure);
+   const min=Math.min(...values);
+   req(Number.isFinite(min),'비교 조건 확인');
+   return {points:Math.abs(min)<=1e-9?0:min,
+    scenarios:cases.filter((_,i)=>Math.abs(values[i]-min)<=1e-9).map(x=>x.scenario)};
+  };
+  const goal=tightest(x=>x.returnPct-paths.goalPct);
+  const risk=tightest(x=>paths.lossLimitPct+x.drawdownPct);
+  const both=cases.filter(x=>x.goalMet&&x.breachMonth===null).length;
+  req((both===cases.length)===(goal.points>=0&&risk.points>=0),'목표·낙폭 판정 불일치');
+  return {strategy,goal,risk,both};
+ });
+ return {months:paths.months,targetDate:paths.targetDate,rows,margins};
 }
