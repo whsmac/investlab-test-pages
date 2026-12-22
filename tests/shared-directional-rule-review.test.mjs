@@ -69,3 +69,23 @@ test('residual 87: worsening recall overrides improved specificity, missing comm
  p.issues.find(i=>i.anchor===day(12)&&i.modelId==='B').inputHash='c'.repeat(64);r=reviewWarningModelReadiness(p,plan,opt);assert.equal(r.performance,'incomplete');assert.equal(r.missingByStatus['different-input'],1);
  assert.throws(()=>reviewWarningModelReadiness(p,plan,{...opt,consent:false}));
 });
+test('raising and lowering the threshold preserve equality and isolate changed decisions',()=>{
+ const p=fixture();
+ const up=compareDirectionalRule(p,{...plan,proposedThreshold:.8},opt).comparisons[0].changes;
+ assert.deepEqual([up.lost,up.removed,up.n],[0,2,3]);
+ p.plan.decisionThreshold=.9;
+ const down=compareDirectionalRule(p,{...plan,proposedThreshold:.6},opt).comparisons[0].changes;
+ assert.deepEqual([down.recovered,down.added,down.examples[1].session],[1,2,2]);
+});
+test('equal recall can hide a recovered event and a new miss',()=>{
+ const {p,plan}=versionFixture();
+ p.observations.find(o=>o.date===day(20)).close=111;
+ p.issues.find(i=>i.anchor===day(12)&&i.modelId==='A').probability=.1;
+ p.plan.models.reverse();
+ const r=compareWarningModelVersions(p,plan,opt).evaluation;
+ assert.equal(r.recallChange,0);
+ assert.deepEqual(r.changes.examples.map(x=>x.kind),['recovered','lost']);
+ p.issues.find(i=>i.anchor===day(12)&&i.modelId==='B').inputHash='c'.repeat(64);
+ const c=compareWarningModelVersions(p,plan,opt).evaluation.changes;
+ assert.deepEqual([c.n,c.recovered,c.lost],[1,0,1]);
+});
