@@ -108,3 +108,25 @@ test('23-192 source group links exact monthly jobs without inheriting sibling ev
  }
  assert.ok(!index.get('23-188').partialEvidence.some(e=>e.ci.jobId===157974348072));
 });
+test('23-193 through 202 local research evidence retains the tested versions by requirement',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const batches=[[193,194],[195,196,197],[198],[199,200],[201,202]];
+ const jobs=new Set();
+ for(const [i,batch] of batches.entries()){
+  const entries=ledger.verifiedSubcriteria.filter(x=>x.scope.startsWith('# '+(2147+i)+'차'));
+  assert.equal(entries.length,1);
+  const [e]=entries;
+  assert.deepEqual(e.ids,batch.map(n=>'23-'+n));
+  assert.match(e.ci.test,/^Exact candidate [a-f0-9]{40} · 단위/);
+  assert.ok(e.evidence.some(f=>f.path.endsWith('.browser.test.mjs')));
+  assert.ok(e.evidence.some(f=>f.path.startsWith('src/analysis/')));
+  assert.ok(e.evidence.some(f=>f.path.startsWith('src/ui/')));
+  jobs.add(e.ci.jobId);
+  for(const id of e.ids){
+   const record=index.get(id);
+   assert.ok(record.partialEvidence.some(p=>p.ci.jobId===e.ci.jobId));
+   assert.equal(record.actualAcceptanceInferred,false);
+  }
+ }
+ assert.equal(jobs.size,5);
+});

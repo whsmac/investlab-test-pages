@@ -19196,6 +19196,204 @@
       "remaining": [
         "국면별 실증 및 운영수용 별도. docs/phase2/research/residual-2145-monthly-regime-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "23-193",
+        "23-194"
+      ],
+      "stage": "D4",
+      "scope": "# 2147차 · 23-193·194 일곱 고점 패턴 공통 표본 비교 · 기준 78dc56f. 패턴 연구의 기존 로컬 JSON 입력에 공통 표본 비교 형식을 연결했다. 패턴 유무별 수익률·최대낙폭, 비하락 중 오경보와 경보 중 오경보, 미탐, 하락 도달 및 동률 고점의 최초·마지막 관측을 구분한다. 누락·시점 지연 시 일곱 패턴에서 함께 제외한다. 고점은 첫 기준 하락 전 관측 종가의 사후 대용치다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-top-pattern-cohort.mjs",
+          "blob": "737e6a769d1a7f1df4030c3cdf35a30aa3965fdc"
+        },
+        {
+          "path": "src/ui/phase2-pattern-claims-panel.mjs",
+          "blob": "3dab67b3670c83213112efad6cdb98d074004f77"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "bd064592f694de5a494b428ef1f56807fbc0a57a"
+        },
+        {
+          "path": "tests/phase2-top-pattern-cohort.test.mjs",
+          "blob": "e1a5fc9fd3d1b5c18e00761bafbfd80e1998c16d"
+        },
+        {
+          "path": "tests/top-pattern-cohort-fixture.mjs",
+          "blob": "8eecf23c984fac64e8eb9c6527e92f95fa212851"
+        }
+      ],
+      "ci": {
+        "runId": 51153925822,
+        "jobId": 157981404728,
+        "test": "Exact candidate 0fa153539085c5dd3f02b77925d39912fc7c0cf9 · 단위 7건 및 Chromium 1건(1280·390·320px) 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2147-top-cohort-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-195",
+        "23-196",
+        "23-197"
+      ],
+      "stage": "D4",
+      "scope": "# 2148차 · 23-195~197 파동 대안의 분기점과 판정 순서 · 기준 f924c6b. 같은 입력의 파동 해석을 둘씩 비교하고 공통 판독일 수, 첫 날짜 차이와 추가 판독, 목표 방향, 최초 및 반대 조건 도달 순서를 표시한다. 조건 도달과 관측기간 완료를 분리해 나중에 결과가 뒤집히더라도 최초 판정을 보존한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-pattern-claims.mjs",
+          "blob": "58cc6fe0d28f95e9902c295c7eaa324a480d374f"
+        },
+        {
+          "path": "src/ui/phase2-pattern-claims-panel.mjs",
+          "blob": "60a0516638b802a87bf8ffad96331e932231e1da"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "9e3d3306c7fbe307cc38b74ed280604a94d1db43"
+        },
+        {
+          "path": "tests/phase2-pattern-claims.test.mjs",
+          "blob": "4a2dfff24d856ddea6b3046f594fbe8a50d6de1f"
+        }
+      ],
+      "ci": {
+        "runId": 51154211373,
+        "jobId": 157982412575,
+        "test": "Exact candidate 11d3273f8e37cc15e3f9ba5c6277e5ace8616161 · 단위 7건과 Chromium 1건(1280·390·320px) 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2148-wave-pairs-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-198"
+      ],
+      "stage": "D4",
+      "scope": "# 2149차 · 23-198 파동·패턴과 복합조건의 기여도 비교 · 기준 1e8cd70. 패턴 연구의 로컬 파일 선택에서 기존 복합 기여도 분석을 연결했다. 기준·파동과 패턴·이동평균선·거래량·위험 16분야 및 지표 40개·전체 결합의 공통 관측을 개발과 검증 구간으로 나누었다. 중복 기간이 계획 분모에서 빠지는 오류를 수정했다. 제외된 조건과 누락·지연·연결 불일치를 표시한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-compound-feature-contribution.mjs",
+          "blob": "99a3fabb040b271a66f8a8cc05cc69d69a3bd9b8"
+        },
+        {
+          "path": "src/ui/phase2-pattern-claims-panel.mjs",
+          "blob": "22f2cc4087e8c5118d474a8c57ffd2d3345fde72"
+        },
+        {
+          "path": "tests/compound-feature-fixture.mjs",
+          "blob": "49ca5eb094af1942a24a3bceb06239f2845a377c"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "90fc5f98b456f48dd23a5767a17edbfd37874114"
+        },
+        {
+          "path": "tests/phase2-compound-feature-contribution.test.mjs",
+          "blob": "4482a4a1b8fe4132d2b1d6ef63ffee4af75cb4ef"
+        }
+      ],
+      "ci": {
+        "runId": 51154561111,
+        "jobId": 157983617661,
+        "test": "Exact candidate 34e93a7c7f2afe9f5c51fc5d05bef37e1234b4fc · 단위 6건 및 Chromium 1건(1280·390·320px) 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2149-compound-effects-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-199",
+        "23-200"
+      ],
+      "stage": "D4",
+      "scope": "# 2150차 · 23-199·200 외부 분석가 대 기관의 전망과 근거 · 기준 cae0b09. 같은 UTC 발표일과 목표일을 사용한 비교에서 두 전망의 절대오차 우위·동률, 한쪽만 또는 양쪽 모두 방향 적중, 동반 미적중을 구분했다. 기존 백업과 별도로 선택 범위 내 정확한 목표일·지수 포인트 주장을 출처, 검증 상태, 상대 전망, 사후 결과와 함께 사용자가 로컬 JSON으로 저장할 수 있다. 미선택 주장은 다른 발표 결과를 상속하지 않는다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "e38cb16bce4bd444eee5143b65f20cb555d1fa19"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "d7d4c58679c1f8323334146a7d83c870f52100d4"
+        },
+        {
+          "path": "tests/phase2-institution-history.test.mjs",
+          "blob": "fdf1cc7152a3d0edb7dcd72e6cf8aec3d4659668"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "dc7da8c8c316e6867358bb8c722eb44cb6fc2d47"
+        }
+      ],
+      "ci": {
+        "runId": 51154956001,
+        "jobId": 157984964189,
+        "test": "Exact candidate 391e267d1e8326b731bea95119ba4d309d8318df · 단위 53건과 Chromium 1건(1280·768·390·320px) 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2150-external-pair-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-201",
+        "23-202"
+      ],
+      "stage": "D4",
+      "scope": "# 2151차 · 23-201·202 연준 위원의 성향 변화 속도와 반복 관측 · 기준 bfbd1fa. 국면 연구용 발언 이력에서 매파 강도는 양수, 비둘기파는 음수로 환산했다. 직전 발언 대비 변화와 발표 간격·일평균 변화, 같은 성향의 반복 횟수와 관측 기간, 계산 근거의 가용 시각을 표시한다. 투표를 발언으로 세지 않고 상충·미분류 뒤에는 새로 시작한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-fed-member-history.mjs",
+          "blob": "74b1e40fe369504749595f2fe766d9bca21ed35b"
+        },
+        {
+          "path": "src/ui/phase2-institution-fed-panel.mjs",
+          "blob": "ed37ca0d95daea713d65981f4c6b6d846eccb39c"
+        },
+        {
+          "path": "tests/phase2-fed-member-history.test.mjs",
+          "blob": "492fcee9e5f777f244a3231d635632392e5838b8"
+        },
+        {
+          "path": "tests/phase2-institution-fed-panel.browser.test.mjs",
+          "blob": "94fcf35f43fd9d12dde01ff644b74c9c9de9ddc2"
+        }
+      ],
+      "ci": {
+        "runId": 51155305619,
+        "jobId": 157986192759,
+        "test": "Exact candidate 94d96dd70c4d59e1abf87fa76ef5846f49819259 · 단위 5건 및 Chromium 1건(1280·390·320px) 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2151-fed-intervals-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
