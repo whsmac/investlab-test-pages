@@ -188,18 +188,26 @@ $('orClear').addEventListener('click',resetPair);
 function appendPairDomains(root,pair){
  const box=el('section'),list=el('div'),sort=el('select');
  box.id='orPairDomains';sort.id='orPairSort';sort.setAttribute('aria-label','두 지수 근거 대조 순서');
- for(const [key,label] of [['conflicts','수치 불일치 우선'],['missing','자료 부족 우선'],['registry','분야 번호순']])sort.append(new Option(label,key));
+ for(const [key,label] of [['conflicts','수치 불일치 우선'],['opposite','최신값 일치·증감 방향 차이 우선'],['changedBasis','증감 근거 차이·부족 우선'],['missing','자료 부족 우선'],['registry','분야 번호순']])sort.append(new Option(label,key));
  if(!pair.aligned){sort.value='registry';sort.disabled=true;}
  const labels={shared:'같은 식별·수치 일치',conflict:'같은 식별·수치 불일치',distinct:'출처·단위 또는 관측 정보 다름',missing:'자료 부족',unaligned:'기준시각 차이로 대조 보류'};
  function describe(v){
   if(v.value===null)return indicatorStatus[v.status]??'미확인';
-  return String(v.value)+' '+v.unit+' · '+v.date+' · '+v.source+' · '+v.version+' · 가용 '+v.availableAt+' · '+v.evidence;
+  const direction={increasing:'증가',decreasing:'감소',unchanged:'보합'};
+  const summary=String(v.value)+' '+v.unit+' · '+v.date+' · '+v.source+' · '+v.version+' · 발표 '+v.publishedAt+' · 가용 '+v.availableAt+' · '+v.evidence;
+  const prior=v.prior;
+  return summary+(prior?' · 직전 '+prior.value+' '+v.unit+' · '+prior.date+' · '+prior.version+' · 발표 '+prior.publishedAt+' · 가용 '+prior.availableAt+' · '+prior.evidence+' · '+(direction[v.direction]??'방향 미확인'):' · 직전값 미확보');
+ }
+ function basis(i){
+  const reasons={'same-inputs':'두 시점 근거 일치','missing-prior':'직전값 또는 방향 미확인','latest-metadata':'최신 발표시각 또는 근거 다름','prior-date':'직전 관측일 다름','prior-version':'직전 자료 버전 다름','prior-metadata':'직전 발표·가용시각 또는 근거 다름','prior-conflict':'같은 직전 자료의 수치 불일치'};
+  if(i.state!=='shared')return labels[i.state]+' · 방향 대조 보류';
+  return labels[i.state]+' · '+reasons[i.change.status]+' · '+(i.change.agree===null?'방향 대조 보류':i.change.agree?'증감 방향 일치':'증감 방향 다름');
  }
  const sections=pair.domainEvidence.map(d=>{
   const item=el('details');item.dataset.pairDomain=d.id;
-  const status=pair.aligned?'수치 불일치 '+d.conflicts+' · 정보 다름 '+d.distinct+' · 자료 부족 '+d.missing+' · 일치 '+d.shared:'기준시각 불일치';
+  const status=pair.aligned?'수치 불일치 '+d.conflicts+' · 정보 다름 '+d.distinct+' · 자료 부족 '+d.missing+' · 최신값 일치 '+d.shared+' · 그중 증감 방향 다름 '+d.opposite+' · 근거 차이·부족 '+d.changedBasis:'기준시각 불일치';
   item.append(el('summary',d.label+' · '+status),
-   table(['지표','나스닥100','S&P500','관측 대조'],d.rows.map(i=>[i.label,describe(i.ndx),describe(i.spx),labels[i.state]])));
+   table(['지표','나스닥100','S&P500','관측 대조'],d.rows.map(i=>[i.label,describe(i.ndx),describe(i.spx),basis(i)])));
   return {d,item};
  });
  function order(){
@@ -208,7 +216,7 @@ function appendPairDomains(root,pair){
   list.replaceChildren(...ordered.map(x=>x.item));
  }
  sort.onchange=order;order();
- box.append(el('h4','16개 분야별 근거 대조'),el('p','자료 상태에 따른 순서입니다. 수치가 다르면 해당 원자료를 확인하세요. 관측 정보가 달라도 독립된 근거로 단정할 수 없습니다.'),sort,list);
+ box.append(el('h4','16개 분야별 근거 대조'),el('p','최신 관측의 식별 정보와 수치가 일치할 때만 직전값과 증감 방향을 대조합니다. 증가는 지표 수치의 변화이며 위험 악화 여부는 미확정입니다.'),el('p','자료 상태에 따른 순서입니다. 수치가 다르면 해당 원자료를 확인하세요. 관측 정보가 달라도 독립된 근거로 단정할 수 없습니다.'),sort,list);
  root.append(box);
 }
 pairRun.onclick=async()=>{clearPair('자료 확인 중');const token=pairEpoch;try{

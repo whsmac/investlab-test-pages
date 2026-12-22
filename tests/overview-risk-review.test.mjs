@@ -135,3 +135,33 @@ test('boundary ties, changed methods, backfilled and inconsistent records cannot
  }
  assert.equal(comparePair(declarationPair().reverse()).reason,'order');
 });
+
+test('same latest close with different prior, revised baseline and metadata remain distinguishable',()=>{
+ const a=sampleOverviewRisk(),b=structuredClone(a);b.ticker='SPX';
+ const get=()=>reviewIndexRiskPair([a,b],opts).domainEvidence.flatMap(d=>d.rows).find(r=>r.id==='I08');
+ assert.deepEqual(get().change,{status:'same-inputs',agree:true});
+ const prior=b.records.at(-3);
+ prior.value=3;
+ assert.deepEqual(get().change,{status:'prior-conflict',agree:false});
+ prior.versionId='v2';assert.equal(get().change.status,'prior-version');
+ prior.versionId='fixture-1';prior.evidenceRef='separate';
+ assert.equal(get().change.status,'prior-metadata');
+ b.records.at(-1).publishedAt='2024-04-02T21:00:00Z';
+ assert.equal(get().change.status,'latest-metadata');
+ b.records.at(-1).publishedAt=b.records.at(-1).availableAt;
+ b.records.splice(-3,1);assert.equal(get().change.status,'prior-date');
+ b.assessments=b.assessments.slice(-1);
+ b.records=b.records.filter(r=>r.seriesId!=='I08'||r.observationDate==='2024-04-02');
+ assert.deepEqual(get().change,{status:'missing-prior',agree:null});
+ b.records.at(-1).value=12;
+ assert.equal(get().change.agree,null);
+});
+test('a later revision cannot alter the matched earlier inputs, a different cutoff withholds comparison',()=>{
+ const a=sampleOverviewRisk(),b=structuredClone(a);b.ticker='SPX';
+ const read=()=>reviewIndexRiskPair([a,b],opts).domainEvidence;
+ const initial=read();
+ b.records.push({...b.records.at(-3),value:1,versionId:'v2',publishedAt:'2024-04-02T23:00:00Z',availableAt:'2024-04-02T23:00:00Z'});
+ assert.deepEqual(read(),initial);
+ b.checkpoints.pop();b.assessments.pop();
+ assert.ok(read().every(d=>!d.opposite&&!d.changedBasis&&d.rows.every(r=>r.change.agree===null)));
+});
