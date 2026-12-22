@@ -51,3 +51,18 @@ test('prior occurrence, same-day confirmation and a later source are distinct',(
  const [x]=errorEventTimeline({...e,previousDate:'2024-01-05',date:'2024-01-08'},events);
  assert.deepEqual([x.observedPhase,x.confirmedPhase,x.sourcePhase],['prior','same','later']);
 });
+
+import {screenForecastEvents} from '../src/analysis/phase2-forecast-events.mjs';
+test('major display uses shared daily bands, stable ids, and never a multi-day change',()=>{
+ const events=[3,-2,1,8,null].map((observedChangePct,i)=>({number:i+1,key:'e'+i,date:'2024-01-05',priorObservedDate:i===3?'2024-01-02':'2024-01-04',observedChangePct}));
+ const v={events,errors:[{increasePctPoints:4,related:events.map(({key})=>({key}))}]};
+ const run=(k,l)=>screenForecastEvents(v,k,l);
+ assert.deepEqual(run('NDX','major').events.map(x=>x.number),[1]);
+ const s=run('SPX','major');
+ assert.deepEqual(s.importanceCounts,{major:2,other:1,unknown:2});
+ assert.deepEqual(s.errors[0].related.map(x=>x.key),['e0','e1']);
+ assert.deepEqual(run('SPX','unknown').events.map(x=>x.number),[4,5]);
+ assert.deepEqual(run('SPX','all').errors,v.errors);
+ assert.equal(v.events[0].importance,undefined);
+ assert.throws(()=>run('NDX','missing'));
+});
