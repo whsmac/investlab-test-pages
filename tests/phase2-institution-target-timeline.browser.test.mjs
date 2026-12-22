@@ -25,6 +25,7 @@ test('B target chart and selected table stay synchronized, period span, observed
  await timing.locator('details summary').click();assert.match(await timing.locator('[data-drop-timing-record="revision"]').innerText(),/2024-06-21~2024-06-24/);
  const eventTiming=p.locator('[data-statement-event-threshold="5"]');await p.waitForFunction(()=>document.querySelector('[data-statement-event-threshold="5"] [data-statement-event-summary]')?.textContent.includes('최초 1건 · 수정 1건 · 제외 1건'));
  await eventTiming.locator('details summary').click();assert.match(await eventTiming.locator('[data-statement-event-record="revision"]').innerText(),/하향 수정/);assert.match(await eventTiming.innerText(),/2024-06-21~2024-06-24/);
+ assert.match(await eventTiming.locator('[data-statement-window="revision"]').innerText(),/비교 가능한 종가 쌍 · 발표 전 .*발표 후 .*목표일 제한/);
  const paths=p.locator('#institutionEventPaths');await p.waitForFunction(()=>document.querySelector('#institutionEventPaths')?.textContent.includes('발표 비교 1/2건'));
  await paths.locator('details summary').first().click();const revisionPath=paths.locator('[data-event-path-statement="revision"] [data-event-path-window="1"]');assert.match(await revisionPath.innerText(),/2024-06-18~2024-06-19.*2024-06-21~2024-06-24/);
  const conditioned=p.locator('[data-event-performance="5-down"]');await p.waitForFunction(()=>document.querySelector('[data-event-performance="5-down"] [data-event-performance-summary]')?.textContent.includes('오차 비교 1쌍 · 방향 비교 1쌍'));
