@@ -801,6 +801,15 @@ test('824 monthly event shows confirmed 1 and 12 month outcome path, incomplete 
  const browser=await chromium.launch();try{for(const width of [320,1280]){const c=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');await p.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#edIndex').selectOption('NDX');await p.locator('#edListMonths').selectOption('36');await p.locator('#edKind').selectOption('monthly-ma');
+ const monthly=p.locator('[data-reentry="NDX"]');
+ await monthly.locator('summary').click();
+ const july=monthly.locator('[data-monthly-case="2020-07-31"]');
+ assert.match(await july.innerText(),/기간 내 재진입 미확인/);
+ await monthly.locator('select').selectOption('3');
+ assert.match(await july.innerText(),/재진입 확인 2020-11-01/);
+ assert.match(await monthly.locator('[data-monthly-recovery="3"]').innerText(),/기간 내 재진입 · 기준가 상회 1건/);
+ await monthly.locator('select').selectOption('1');
+ assert.doesNotMatch(await july.innerText(),/2020-11-01/);
  await p.locator('#edRows button').filter({hasText:'2020-07-31'}).click();const one=p.locator('#edFollow tr').filter({has:p.locator('td').filter({hasText:/^1개월$/})}),long=p.locator('#edFollow tr').filter({has:p.locator('td').filter({hasText:/^12개월$/})});
  assert.equal(await one.getAttribute('data-follow-direction'),'up');assert.notEqual(await long.getAttribute('data-follow-path'),'unclassified');assert.match(await long.innerText(),/2021-07-31.*확인 2021-08-01/s);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await browser.close();}
