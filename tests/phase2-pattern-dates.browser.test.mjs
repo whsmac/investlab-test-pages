@@ -34,6 +34,13 @@ for(const width of [320,390,1280])test(width+' date editing preserves the commit
   assert.ok(source.includes(ticker+' 마지막 입력 관측일 '+prices.at(-1).date));
   const gap=(Date.parse(input.asOf)-Date.parse(prices.at(-1).date))/86400000;
   if(gap>0)assert.ok(source.includes('기준일보다 '+gap+'일 전'));
+  if(!process.env.INVESTLAB_LOCAL_PATTERN_HISTORY){
+   const previous=await field('limits').textContent();
+   await field('windowStart').fill('2024-07-02');
+   await field('windowEnd').fill('2024-07-05');
+   assert.match(await field('windowStatus').textContent(),/4개 관측 · 예정 거래일 3일 · 휴장일 입력 1일 .*2024-07-04/);
+   assert.equal(await field('limits').textContent(),previous);
+  }
   const start=prices.at(-90).date,end=prices.at(-54).date;
   await field('windowStart').fill(start);await field('windowEnd').fill(end);
   assert.match(await field('windowStatus').textContent(),/날짜 편집 중/);

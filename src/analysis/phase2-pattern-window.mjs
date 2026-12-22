@@ -1,4 +1,4 @@
-import {scheduledDay} from './phase2-bounded-sessions.mjs';
+import {boundedSessions,scheduledDay} from './phase2-bounded-sessions.mjs';
 import {frozenPathEpisodes} from './phase2-pattern-tracking.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements} from './phase2-institution-outlook.mjs';
@@ -21,6 +21,27 @@ export function patternPeriod(rows,endIndex,length){
 export function patternDayLabel(date){
  if(!calendarDay(date))return '';
  return {outside:'예정표 범위 밖',weekend:'주말',closed:'휴장 예정일',early:'조기 종료일',scheduled:'거래 예정일'}[scheduledDay(date)]??'';
+}
+// Describe only the selected input span. Never round dates or fill prices.
+export function patternSessionCoverage(rows,range){
+ const {start,end,startIndex,endIndex}=range;
+ req(calendarDay(start)&&calendarDay(end)&&start<=end&&rows[startIndex]?.date===start&&rows[endIndex]?.date===end,'적용 구간과 관측일 불일치');
+ const first=start<boundedSessions.from?boundedSessions.from:start;
+ const last=end>boundedSessions.to?boundedSessions.to:end;
+ if(first>last)return null;
+ const supplied=new Set(rows.slice(startIndex,endIndex+1).map(r=>r.date));
+ const missing=[],conflicts=[];
+ let expected=0;
+ for(let t=Date.parse(first);t<=Date.parse(last);t+=86400000){
+  const date=new Date(t).toISOString().slice(0,10);
+  if(['closed','weekend'].includes(scheduledDay(date))){
+   if(supplied.has(date))conflicts.push(date);
+  }else{
+   expected++;
+   if(!supplied.has(date))missing.push(date);
+  }
+ }
+ return {first,last,partial:first!==start||last!==end,expected,missing,conflicts,calendarVerified:false};
 }
 export function patternWindowByDates(rows,start,end){
  req(calendarDay(start)&&calendarDay(end),'시작일과 종료일을 정확히 입력하세요.');

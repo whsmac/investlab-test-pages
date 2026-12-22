@@ -16,7 +16,7 @@ import {setDerivativeQueryEnd,derivativePatternInput} from './phase2-derivative-
 import {drawPatternRangeEditor,updatePatternRangeEvents} from './phase2-pattern-range-editor.mjs';
 import {summarizePatternFollowup} from '../analysis/phase2-pattern-followup.mjs';
 import {summarizeEpisodeResolution,summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
-import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,reviewOutcomeRepeat,patternWindow,patternWindowByDates,patternPeriod,patternDayLabel,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
+import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,reviewOutcomeRepeat,patternWindow,patternWindowByDates,patternPeriod,patternSessionCoverage,patternDayLabel,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
 import {initIndexForwardPanel} from './index-forward-panel.mjs';
 import {renderIndexConfluence,refreshIndexConfluenceEvents} from './index-confluence-panel.mjs';
 import {isPredictionTicker} from '../analysis/prediction-scope.mjs';
@@ -110,8 +110,17 @@ const preset=new URLSearchParams(location.search).get('ticker');const excludedPr
 function cutoff(){return range?patternSearchFrom(range.end,Number($('lookback').value)):'2000-01-01';}
 function series(){if(!isPredictionTicker($('symbol').value))return null;const s=data?.series[$('symbol').value];return s?.status==='ok'?s:null;}
 function describe(){const label=$('symbol').selectedOptions[0].textContent;$('question').textContent=label+' · '+(range?range.start+' ~ '+range.end+' ('+range.length+' 관측 거래일)':$('window').selectedOptions[0].textContent)+' · 이후 '+$('horizon').selectedOptions[0].textContent+' · 최대 '+$('caseCount').value+'개 비중복 사례 · 기존 실험 거리 기준 8 이하 (작을수록 유사)';}
+function describePatternSessions(selected){
+ if(!['NDX','SPX'].includes($('symbol').value))return '';
+ const input=series()?.rows;
+ if(input?.[selected.startIndex]?.date!==selected.start||input?.[selected.endIndex]?.date!==selected.end)return "";
+ const x=patternSessionCoverage(input,selected);
+ if(!x)return ' · 내장 달력 범위 밖';
+ const dates=(name,list)=>list.length?' · '+name+' '+list.length+'일 ('+list.slice(0,3).join(', ')+(list.length>3?' 외':'')+')':'';
+ return ' · '+(x.partial?'달력 적용 구간 '+x.first+' ~ '+x.last+' · ':'')+'예정 거래일 '+x.expected+'일'+dates('관측 누락',x.missing)+dates('휴장일 입력',x.conflicts);
+}
 function describeCommittedRange(){
- return range.start+' ~ '+range.end+' · '+range.length+' 관측 거래일 · 예정표 기준 시작 '+patternDayLabel(range.start)+' / 종료 '+patternDayLabel(range.end)+' · '+(range.latest?'최신 구간 (입력 자료 기준) · '+$('symbol').value+' 마지막 종가일 기준':'과거 기준일 연구 (당시 자료 가용성 미검증)');
+ return range.start+' ~ '+range.end+' · '+range.length+' 관측 거래일'+describePatternSessions(range)+' · 예정표 기준 시작 '+patternDayLabel(range.start)+' / 종료 '+patternDayLabel(range.end)+' · '+(range.latest?'최신 구간 (입력 자료 기준) · '+$('symbol').value+' 마지막 종가일 기준':'과거 기준일 연구 (당시 자료 가용성 미검증)');
 }
 function pendingDates(){
  return range&&($('windowStart').value!==range.start||$('windowEnd').value!==range.end);
@@ -140,7 +149,14 @@ function previewDates(){
  refreshPeriods();
  if(!range)return;
  $('latestWindow').disabled=range.latest&&!!full&&!pendingDates();
- $('windowStatus').textContent=(pendingDates()?'날짜 편집 중 · 직접 지정한 기간 분석을 눌러 적용하세요. 적용 중인 기간 ':'')+describeCommittedRange();
+ let preview='';
+ if(pendingDates()){
+  try{
+   const next=patternWindowByDates(series().rows,$('windowStart').value,$('windowEnd').value);
+   preview=next.length+'개 관측'+describePatternSessions(next)+' · 직접 지정한 기간 분석을 눌러 적용하세요.';
+  }catch(e){preview=e.message;}
+ }
+ $('windowStatus').textContent=(preview?'날짜 편집 중 · '+preview+' 적용 중인 기간 ':'')+describeCommittedRange();
 }
 function syncRange(next,preserveRange=false){clearAdvancedFactors(preserveRange);range=next;refreshPeriods();const s=series(),ready=!!s&&!!range;setDerivativeQueryEnd(ready?range.end:null,{clearPacket:!ready});setOptionQuery(ready?range.end:null,$('symbol').value,{clearPacket:!ready});drawPatternRangeEditor($('rangeEditorChart'),s?.rows??[],range,next=>{clear(true);syncRange(next,true);runRangeAnalysis();});refreshRangeEvents();for(const id of ['windowStart','windowEnd','applyWindow','windowSlider','latestWindow','prevWindow','nextWindow'])$(id).disabled=!ready;if(!ready){$('windowStatus').textContent='시세 자료 미연결';$('windowStart').value='';$('windowEnd').value='';return;}
  const rows=s.rows;$('windowStart').min=$('windowEnd').min=rows[0].date;$('windowStart').max=$('windowEnd').max=rows.at(-1).date;$('windowStart').value=range.start;$('windowEnd').value=range.end;$('windowSlider').min=String(range.length-1);$('windowSlider').max=String(rows.length-1);$('windowSlider').value=String(range.endIndex);$('prevWindow').disabled=range.endIndex===range.length-1;$('nextWindow').disabled=range.latest;$('latestWindow').disabled=range.latest;
