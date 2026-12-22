@@ -131,7 +131,23 @@ $('nbContributionFile').onchange=async()=>{const file=$('nbContributionFile').fi
  add(root,'p',r.declaredOriginalsCompared?'V2 · 선언 원본 대조 · 진위 미인증':'V1 · 기존 형식 · 원본 내용/출처 연결 미확인');
  const status={'missing-link':'연결 없음','event-mismatch':'사건 불일치','version-mismatch':'버전 불일치','retrospective-process':'사후 연구 입력 차단','evidence-mismatch':'지표 근거 불일치','base-review-blocked':'기존 평가 조건 미충족','observation-mismatch':'원본 종가/가용시각 불일치','linked-local':'로컬 연결 확인','provenance-missing':'원본 대조자료 없음','provenance-mismatch':'원본 내용/식별 불일치','observation-source-mismatch':'관측 출처 불일치'};
  for(const w of r.audit)add(root,'p',w.baseDate+' ~ '+w.targetDate+' · '+status[w.status]+' · '+w.baseStatus+' · 연구 '+(w.researchId??'미연결')+' · 심층연구 연결 노트 '+(w.processNotebookVersion===null?'미연결':'v'+w.processNotebookVersion)+' · 후속 관측 노트 '+(w.followNotebookVersion===null?'미연결':'v'+w.followNotebookVersion));
- if(r.comparison){const q=r.comparison.target;add(root,'p','동일 계획 전체 로컬 비교 · 표본 '+q.n+'건 · MAE '+q.baselineMae.toFixed(2)+' → '+q.augmentedMae.toFixed(2)+'%p · 독립 검증 전');}
+ if(r.comparison){
+  const {target:q,path,completePaths,minimumSampleMet,intervals}=r.comparison;
+  const fmt=n=>n.toFixed(2);
+  const gain=n=>Math.abs(n)<1e-10?'동일':fmt(Math.abs(n))+'%p '+(n>0?'감소':'증가');
+  add(root,'p','동일 계획 전체 로컬 비교 · 표본 '+q.n+'건 · '+(minimumSampleMet?'최소 표본 충족':'표본 부족')+' · 독립 검증 전');
+  add(root,'p','기존 → 지표 추가 · 목표일 MAE '+fmt(q.baselineMae)+' → '+fmt(q.augmentedMae)+'%p · '+gain(q.maeReduction));
+  add(root,'p','목표일 보합 예측 오차 '+fmt(q.flatMae)+'%p · 지표 추가 시 보합 대비 '+gain(q.flatMae-q.augmentedMae));
+  add(root,'p','평균 오차(예상−관측) '+fmt(q.baselineBias)+' → '+fmt(q.augmentedBias)+'%p · 방향 일치율 '+fmt(100*q.baselineDirectionRate)+' → '+fmt(100*q.augmentedDirectionRate)+'%');
+  add(root,'p',path?'목표일 포함 전체 경로 MAE '+fmt(path.baselineMae)+' → '+fmt(path.augmentedMae)+'%p · '+gain(path.maeReduction):'전체 경로 비교 보류 · 완전한 경로 '+completePaths+'/'+q.n+'건');
+  const info=add(root,'details');
+  add(info,'summary','기간별 방향과 목표일 절대오차 변화');
+  for(const w of intervals){
+   const state=w.pathStatus==='target-only'?'목표일만 계획':w.pathStatus==='incomplete-path'?'중간 입력 누락':'계획점 모두 비교';
+   add(info,'p',w.baseDate+' ~ '+w.targetDate+' · 방향 '+(w.directionBefore?'일치':'불일치')+' → '+(w.directionAfter?'일치':'불일치')+' · 절대오차 '+gain(w.targetGain)+' · '+state+' '+w.comparedPoints+'/'+w.plannedPoints);
+  }
+  add(info,'p','각 기간의 평균 절대오차(MAE)에 같은 가중치를 줍니다. 지표가 차이의 원인인지는 미확인입니다.');
+ }
  else add(root,'p','계획 전체 연결 전까지 비교 수치 표시 보류');
  add(root,'p','실제 평가 0건 · 모델 반영/알림 금지');
  }catch(e){if(n===epoch)$('nbContributionStatus').textContent='연결 보류: '+e.message;}};

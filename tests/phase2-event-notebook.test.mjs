@@ -498,3 +498,20 @@ test('24-25 source reuse distinguishes versions, contrary positions and independ
  assert.equal(notebookReferenceRecall(records,items[1].event).sourceSummary,undefined);
  assert.equal(notebookReferenceRecall(records,items[1].event,{consent:true,includeSelectedEvidence:false}).sourceSummary.repeated,0);
 });
+
+test('24-30 compare full declared paths separately from targets and block partial plans',()=>{
+ const [p,b]=eventContributionFixture();
+ const read=()=>reviewNotebookContribution(p,b,opts).comparison;
+ const full=read();
+ assert.deepEqual([full.target.maeReduction,full.path.maeReduction,full.intervals[0].targetGain],[3,3,3]);
+ b.forecast.forecasts[1].points[1].value=97;
+ const worse=read();
+ assert.deepEqual([worse.intervals[0].directionBefore,worse.intervals[0].directionAfter,worse.intervals[0].targetGain],[true,false,-3]);
+ b.forecast.forecasts[1].points.shift();
+ const partial=read();
+ assert.equal(partial.path,null);
+ assert.equal(partial.target.n,1);
+ assert.equal(partial.intervals[0].pathStatus,'incomplete-path');
+ b.links=[];
+ assert.equal(read(),null);
+});
