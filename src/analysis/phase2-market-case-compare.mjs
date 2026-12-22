@@ -137,3 +137,40 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
  });
  return {ticker:p.ticker,comparisonDate:p.comparisonDate,horizon:p.horizon,thresholdPct:p.thresholdPct,cases,current,summary,excluded,directionCohort:summarizeDirectionCohort(p.directionCohort,cases),pathComparisonSummary:{status:'selected-case-descriptive',event:cases.filter(c=>c.outcome==='event'&&!c.overlap&&!c.overlapUnresolved&&c.pathComparison.complete).length,control:cases.filter(c=>c.outcome==='control'&&!c.overlap&&!c.overlapUnresolved&&c.pathComparison.complete).length,incomplete:cases.filter(c=>!c.pathComparison.complete).length,overlapExcluded:cases.filter(c=>c.overlap).length,overlapUnresolved:cases.filter(c=>c.overlapUnresolved&&!c.overlap).length,unknownOutcome:cases.filter(c=>c.outcome==='unknown').length,ranking:null,probability:null},sourceVerified:false,calendarVerified:false,independentSample:false,actualCurrentVerified:false,modelEligible:false,probability:null};
 }
+
+// Resolve membership from the same fixed audit as the displayed metrics.
+export function cohortMembers(result,key){
+ const dc=result.directionCohort;
+ req(dc && (dc.metrics.some(x=>x.indicatorId===key)||dc.compound&&['baseline','compound'].includes(key)),'검증 조건 미확인');
+ const paired=key==='baseline'||key==='compound';
+ const pair=new Map((dc.compound?.rows??[]).map(x=>[x.id,x]));
+ const audit=new Map(dc.audit.map(x=>[x.id,x]));
+ return result.cases.map(c=>{
+  const a=audit.get(c.id),both=pair.get(c.id);
+  let bucket=a.status;
+  if(a.status==='eligible'){
+   const state=paired?both[key]:a.signals.find(x=>x.indicatorId===key).state;
+   if(paired&&(both.baseline==='unknown'||both.compound==='unknown'))bucket='unpaired';
+   else if(state==='unknown')bucket='unknown';
+   else if(a.outcome==='event')bucket=state==='present'?'tp':'fn';
+   else bucket=state==='present'?'fp':'tn';
+  }
+  return {id:c.id,date:c.date,bucket,end:c.endDate,min:c.minReturnPct,first:c.firstBreachDate,
+   margin:a.outcome==='control'?c.minReturnPct+result.thresholdPct:null};
+ });
+}
+
+// Project only one pre-event checkpoint. Never return final signal summaries or price outcomes.
+export function replayCasePoint(c,index){
+ const scope=c.checkpointScope[index];
+ req(Number.isInteger(index)&&scope?.inScope&&c.directionSignals?.length,'검증 시점 미확인');
+ const signals=c.directionSignals.map(s=>{
+  const p=s.points[index];
+  req(p.asOf===scope.asOf&&(p.availableAt===null||instant(p.availableAt)!==null&&instant(p.availableAt)<=instant(scope.asOf)),'가용시각 범위 오류');
+  return {id:s.indicatorId,state:p.state,observed:p.observationDate,available:p.availableAt,version:p.versionId,
+   percentile:p.orientedPercentile,count:p.distinctObservationCount};
+ });
+ const compound=c.compoundSignal?.points[index];
+ if(compound)req(compound.asOf===scope.asOf,'복합 시점 오류');
+ return {asOf:scope.asOf,label:scope.label,signals,compound:compound?.state??null};
+}
