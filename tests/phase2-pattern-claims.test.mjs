@@ -11,3 +11,20 @@ test('original peer hypothesis and extension are separately preserved, no invent
 test('approved user-reported initial hypothesis does not claim direct source or exact times',()=>{const p=initialPeerPatternResearch(),r=reviewPeerHypothesis(p,opts),d=peerDraft(p,opts);assert.equal(r.original.recordedAt,null);assert.equal(r.extension.recordedAt,null);assert.match(d,/동료 직접 원문 미확보/);assert.match(d,/최초 기록 시각 미확인/);assert.match(d,/기관은 경영계획/);assert.equal(r.sourceVerified,false);});
 
 test('866 append alternatives only on identical baseline, preserve originals and reject duplicate IDs or changed observations atomically',()=>{const old={...p,claims:[base]},add={...p,claims:[alternative]},before=structuredClone(old),merged=appendPatternClaims(old,add,opts);assert.deepEqual(merged,p);assert.deepEqual(old,before);assert.deepEqual(reviewPatternClaims(merged,opts).claims.map(c=>c.status),['target','invalidated']);assert.throws(()=>appendPatternClaims(old,{...add,claims:[{...alternative,id:base.id}]},opts));for(const changed of [{ticker:'SPX'},{horizon:10},{cutoff:'2024-01-06T13:00:00Z'},{priceSource:'https://example.org/other'},{observations:p.observations.map((v,i)=>i===0?{...v,close:98}:v)}])assert.throws(()=>appendPatternClaims(old,{...add,...changed},opts));assert.throws(()=>appendPatternClaims(old,{...add,claims:[{...alternative,availableAt:'2024-01-07T00:00:00Z'}]},opts));const twenty={...p,claims:Array.from({length:20},(_,i)=>({...alternative,id:'a'+i}))};assert.throws(()=>appendPatternClaims(old,twenty,opts));assert.throws(()=>appendPatternClaims(old,add,{...opts,consent:false}));assert.deepEqual(old,before);assert.deepEqual(appendPatternClaims(old,{...add,observations:add.observations.map(v=>({close:v.close,date:v.date}))},opts),p);});
+
+import {waveAlternatives} from '../src/analysis/phase2-pattern-claims.mjs';
+test('common prefix ends at the first different date even when later labels agree',()=>{
+ const b={...base,id:'b',pivots:[1,2,4,5].map(i=>({date:date(i),label:String(i>3?i-1:i)}))};
+ const [ab,ac,bc]=waveAlternatives(reviewPatternClaims({...p,claims:[base,alternative,b]},opts));
+ assert.deepEqual([ab.shared,ab.relation,ab.firstDifference,ab.opposite,ab.complete],[4,'extension','5',true,true]);
+ assert.deepEqual([ac.shared,ac.dateA,ac.dateB,bc.firstDifference],[2,date(3),date(4),'3']);
+ const [ba]=waveAlternatives(reviewPatternClaims({...p,claims:[alternative,base]},opts));
+ assert.deepEqual([ba.dateA,ba.dateB,ba.shared],[ab.dateB,ab.dateA,ab.shared]);
+});
+test('first crossing and full horizon are independent, absent pivots are never scored',()=>{
+ const r=reviewPatternClaims(p,{...opts,asOf:'2024-01-08T20:00:00Z'});
+ assert.deepEqual(r.claims.map(c=>[c.status,c.invalidateDate]),[['target',null],['invalidated',date(7)]]);
+ assert.equal(waveAlternatives(r)[0].complete,false);
+ const missing=reviewPatternClaims({...p,observations:p.observations.slice(1)},opts);
+ assert.equal(waveAlternatives(missing)[0].ready,false);
+});

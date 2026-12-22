@@ -70,3 +70,21 @@ export function peerDraft(p,opts){const r=reviewPeerHypothesis(p,opts);const par
 
 // Approved user-reported idea, not an independently obtained colleague transcript.
 export function initialPeerPatternResearch(){return {format:PEER_HYPOTHESIS_FORMAT,id:'peer-pattern-19-9',ticker:'both',original:{text:'사용자 전달 요지(동료 직접 원문 미확보): 양복 재단에 쓰는 본처럼 과거의 가이드를 따라 주가가 움직이는 반복 패턴이 나타날 수 있으며 기관의 집단적 행동과 관련될 수 있다는 경험적 가설.',recordedAt:null,sourceUrl:'https://github.com/whsmac/investlab-test-pages/blob/docs/phase2-confirmed-requirements-20261213/docs/phase2/requirements/source-24-risk-review-transcript.txt#L1176-L1180'},extension:{text:'사용자 발전 가설: 기관은 경영계획과 주어진 기간의 목표수익률에 맞추어 일정한 공식이나 실행 패턴을 설정할 수 있다. 시장환경이 달라지면 결과가 달라질 수 있다.',recordedAt:null,testCondition:'사전 고정한 유사도 조건, 비중첩 과거 사례와 후행 검증구간에서 주가·거래량·시장환경을 비교한다.',counterargument:'기관별 전략·자금흐름·시장환경의 변화와 우연한 유사성을 구분해야 한다. 기관 집단 행동의 인과는 미검증.'}};}
+
+// Compare the supplied labels only. Never infer a pivot from later prices.
+export function waveAlternatives(review){
+ const waves=review.claims.filter(c=>c.kind==='wave');
+ const pairs=[];
+ for(const [i,a] of waves.entries())for(const b of waves.slice(i+1)){
+  const limit=Math.min(a.pivots.length,b.pivots.length);
+  let shared=0;
+  while(shared<limit&&a.pivots[shared].date===b.pivots[shared].date)shared++;
+  const relation=shared<limit?'different-date':a.stage===b.stage?'same':'extension';
+  const complete=[a,b].every(c=>c.returnPct!==null);
+  const ready=[a,b].every(c=>c.status!=='missing-points');
+  pairs.push({a:a.id,b:b.id,shared,relation,firstDifference:WAVE_STAGES[shared]&&relation!=='same'?WAVE_STAGES[shared]:null,
+   dateA:a.pivots[shared]?.date??null,dateB:b.pivots[shared]?.date??null,
+   opposite:a.targetPct*b.targetPct<0,ready,complete});
+ }
+ return pairs;
+}
