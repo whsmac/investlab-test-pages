@@ -1,4 +1,4 @@
-import {reconcileBlsReleaseMetadata} from '../analysis/phase2-institution-bls-release-reconciliation.mjs';
+import {reviewMacroWithBlsMetadata} from '../analysis/phase2-institution-bls-release-reconciliation.mjs';
 import {BLS_LOCAL_METADATA} from '../analysis/phase2-institution-bls-local-catalog.mjs';
 import {reviewInstitutionMacro,compareMacroCommonWindows} from '../analysis/phase2-institution-macro-review.mjs';
 import {parseResearchInstant} from '../analysis/phase2-common-contracts.mjs';
@@ -16,9 +16,7 @@ function clear(message='자료 미연결'){++epoch;root.replaceChildren();file.v
 function controls(){asOf.disabled=!active()||!consent.checked;file.disabled=!active()||!consent.checked||!validCut();}
 function reset(){consent.checked=false;asOf.value='';clear();controls();}
 const blsLabels={'definition-mismatch':'지표 정의 불일치','revision-not-established':'수정 발표 계보 미확인','no-reviewed-release-sample':'기존 검토 표본 없음','release-metadata-mismatch':'발표 메타데이터 불일치','release-metadata-match':'발표 메타데이터 일치','not-reviewed':'대조 미실시'};
-function renderBls(raw,cut){
- if(!raw.series.some(s=>s.id==='LNS14000000'))return;
- const x=reconcileBlsReleaseMetadata(raw,{consent:true,asOf:cut,...BLS_LOCAL_METADATA});
+function renderBls(x){
  const section=add(root,'section','');section.id='imBlsMetadata';
  add(section,'h3','BLS 실업률 발표 메타데이터 대조');
  add(section,'p','기존 검토 기록만 대조 · 원본 수치 인증 및 최초 가용시점 검증 아님 · 독립 실증 0건');
@@ -29,7 +27,8 @@ function renderBls(raw,cut){
   add(item,'p','입력 발표 '+row.declaredPublishedAt+' · 기존 발표 제한 해제 시각 '+(row.reviewedEmbargoAt??'미확인'));
   add(item,'p','기존 출처 '+(row.reviewedSourceUrl??'미확인')+' · 자료 ID '+(row.metadataId??'미확인'));
   if(row.archiveReissuedDate)add(item,'p','기존 아카이브 재발행일 '+row.archiveReissuedDate+' · 수정판 계보 인증 아님');
-  add(item,'p','입력 가용시각 '+(row.declaredAvailabilityAt??'미확인')+' · 실제 최초 가용시점 미검증');
+  if(row.urlMatches!==null)add(item,'p','출처 주소 '+(row.urlMatches?'일치':'불일치')+' · 발표 시각 '+(row.timeMatches?'일치':'불일치'));
+  add(item,'p','입력 가용시각 '+(row.declaredAvailabilityAt??'기준시각까지 미확인')+' · 실제 최초 가용시점 미검증');
  }
  for(const row of x.paired)add(d,'p','비교창 '+row.windowId+' · 최초 '+blsLabels[row.firstMetadataStatus]+' · 최신 '+(row.latestMetadataStatus?blsLabels[row.latestMetadataStatus]:'비교 불가'));
  if(x.correctionNotice)add(section,'p','정정 공지 '+x.correctionNotice.dateLabel+' · '+x.correctionNotice.sourceUrl+' · 영향 기간 및 정확한 발표시각 미검증');
@@ -119,9 +118,12 @@ file.addEventListener('change',async()=>{
   const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
   if(token!==epoch||!active()||!consent.checked||cut!==asOf.value)return;
-  const result=reviewInstitutionMacro(raw,{consent:true,asOf:cut});
+  const options={consent:true,asOf:cut};
+  const {comparison:result,metadata}=raw.series?.some(s=>s.id==='LNS14000000')
+   ?reviewMacroWithBlsMetadata(raw,{...options,...BLS_LOCAL_METADATA})
+   :{comparison:reviewInstitutionMacro(raw,options)};
   render(result,raw.series,digest);
-  renderBls(raw,cut);
+  if(metadata)renderBls(metadata);
  }catch{if(token===epoch){root.replaceChildren();file.value='';status.textContent='자료 읽기 실패 · 형식, 이용 확인, 비교 기준시각 또는 파일 크기를 확인하세요.';}}
 });
 function tab(){const hidden=!['comparison','monetary','performance'].includes($('institutionTab').value);section.hidden=hidden;reset();}
