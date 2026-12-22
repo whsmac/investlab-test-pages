@@ -16,6 +16,23 @@ export function mountForecastSnapshotAudit(root,{getSource}){
  function render(r){status.textContent='로컬 파일 대조 · 실제 검증 0건';
   el(output,'p','예측 버전: '+count(r.forecast));el(output,'p','최초 버전 동일 '+r.retainedFirstCount+'/'+r.priorFirstCount+'건 · '+(!r.forecast.priorCount?'이전 예측 없음':r.priorForecastContentRetained?'이전 예측 내용과 일치':'이전 예측 변경 또는 누락'));
   for(const m of r.modes)el(output,'p',(m.mode==='declared-issued'?'선언 발행':'과거 모의예측')+' · '+count({counts:m}));
+  const audit=r.lineage;
+  const summary=el(output,'p','기존 전체 버전 보존 후 수정 '+audit.extended+'개 계열 · 수정본 '+audit.preservedExtensions+'건 · 신규 계열 '+audit.newSeries+'개 · 변경·누락 '+audit.conflicts+'개 · 발행 구분 변경 '+audit.modeChanges+'개');
+  summary.dataset.seriesAudit='true';
+  const mode=x=>x==='historical-simulation'?'과거 모의':x==='declared-issued'?'선언 발행':'없음';
+  const state={new:'신규 계열',missing:'계열 누락',rewritten:'기존 버전 변경',shortened:'후속 버전 누락',extended:'기존 버전 보존 후 수정'};
+  const history=el(output,'details');history.id='fvSeriesChanges';
+  el(history,'summary','계열별 보존 여부와 추가된 모델 버전');
+  el(history,'p','파일 간 내용만 비교합니다. 입력한 발행·기록 시각과 모델 변경 시점은 독립 검증 전입니다.');
+  for(const x of audit.series.filter(x=>x.status!=='same').sort((a,b)=>Number(b.modeChanged)-Number(a.modeChanged))){
+   const item=el(history,'details');
+   el(item,'summary',x.seriesId+' · '+state[x.status]+' · 버전 수 '+x.priorVersions+' → '+x.currentVersions+' · '+mode(x.priorMode)+' → '+mode(x.currentMode));
+   if(x.modeChanged)el(item,'p','발행 구분 변경 · 실제 발행 증거로 사용할 수 없습니다.');
+   for(const v of x.additions){
+    const model=v.previousModelVersion===null?v.modelVersion:v.previousModelVersion+' → '+v.modelVersion;
+    el(item,'p','v'+v.version+' · 모델 '+model+' · 발행 '+v.issuedAt+' · 기록 '+v.recordedAt+(v.parametersChanged?' · 설정 변경':'')+(v.inputChanged?' · 입력 변경':''));
+   }
+  }
   el(output,'p','관측값 별도: '+count(r.observation));
   for(const [key,label] of [['forecast','예측 버전 차이'],['observation','관측 자료 차이']]){const d=el(output,'details');el(d,'summary',label);const changed=r[key].audit.filter(x=>x.status!=='unchanged');for(const x of changed.slice(0,100))el(d,'p',(key==='forecast'?x.seriesId+' v'+x.version+' · '+x.mode:x.ticker+' '+x.date)+' · '+labels[x.status]+(x.changedFields.length?' · 변경 필드 '+x.changedFields.join(', '):''));if(!changed.length)el(d,'p','차이 없음');if(changed.length>100)el(d,'p','처음 100건 표시');}
  }

@@ -12,6 +12,12 @@ for(const width of [1280,390,320])test('890 forecast snapshot audit from actual 
  await p.waitForFunction(()=>!document.querySelector('#fvSnapshotConsent').disabled);await p.locator('#fvSnapshotAudit > summary').click();assert.equal(await p.locator('#fvSnapshotFile').isDisabled(),true);await p.locator('#fvSnapshotConsent').check();
  await p.locator('#fvSnapshotFile').setInputFiles(file(packet([r,sim])));await p.waitForFunction(()=>document.querySelector('#fvSnapshotResult').textContent.includes('최초 버전 동일 2/2건'));assert.match(await p.locator('#fvSnapshotResult').textContent(),/변경 0 · 누락 0 · 추가 1/);
  await p.locator('#fvSnapshotFile').setInputFiles(file(packet([{...r,points:[{date:'2024-01-12',value:111}]},sim])));await p.waitForFunction(()=>document.querySelector('#fvSnapshotResult').textContent.includes('최초 버전 동일 1/2건'));assert.match(await p.locator('#fvSnapshotResult').textContent(),/이전 예측 변경 또는 누락/);assert.match(await p.locator('#fvSnapshotResult').textContent(),/변경 필드 points/);
+ assert.match(await p.locator('[data-series-audit]').innerText(),/기존 전체 버전 보존 후 수정 0개 계열.*변경·누락 1개/);
+ await p.locator('#fvSnapshotFile').setInputFiles(file(packet([{...r,mode:'historical-simulation'},sim])));
+ await p.waitForFunction(()=>document.querySelector('[data-series-audit]')?.textContent.includes('발행 구분 변경 1개'));
+ await p.locator('#fvSeriesChanges > summary').click();
+ await p.locator('#fvSeriesChanges details summary').click();
+ assert.match(await p.locator('#fvSeriesChanges').innerText(),/과거 모의 → 선언 발행.*실제 발행 증거로 사용할 수 없습니다.*v2 · 모델 v1 → v1/s);
  await p.locator('#fvConsent').uncheck();assert.equal(await p.locator('#fvSnapshotResult').textContent(),'');assert.equal(await p.locator('#fvSnapshotConsent').isDisabled(),true);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await b.close();}
 });
