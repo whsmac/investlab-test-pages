@@ -164,3 +164,30 @@ export function eventDateForecasts(event,view){
  return {rows,prior:rows.filter(x=>x.status==='prior').length};
 }
 
+
+// Use the immediate neighbours from the existing gap-bounded observation path.
+// Keep a fixed version set and never substitute a later forecast for a missing one.
+export function eventFlankErrors(view,path,comparison){
+ if(!path.anchor)return [];
+ const anchor=comparison??eventDateForecasts({date:path.anchor.date,observed:path.anchor.close},view);
+ const next=path.follow.find(x=>x.step===1)?.point;
+ return [[path.prior,path.anchor],[path.anchor,next]].map(([from,to])=>{
+  if(!from||!to)return null;
+  const rows=[];
+  for(const [i,s] of view.series.entries()){
+   if(anchor.rows[i].status!=='prior')continue;
+   const record=parseResearchInstant(s.recordedAt);
+   const values=[];
+   for(const point of [from,to]){
+    const p=s.visiblePoints.find(x=>x.date===point.date);
+    const declared=parseResearchInstant(point.availableAt);
+    if(!p||declared===null||parseResearchInstant(p.availableAt)!==declared||
+       record>=declared||p.observed!==point.close||!Number.isFinite(p.errorReturnPctPoints))break;
+    values.push(Math.abs(p.errorReturnPctPoints));
+   }
+   if(values.length===2)rows.push({modelId:s.modelId,seriesId:s.seriesId,version:s.version,
+    before:values[0],after:values[1],increase:values[1]-values[0]});
+  }
+  return {from:from.date,to:to.date,rows,common:view.series.length>=2&&rows.length===view.series.length};
+ });
+}

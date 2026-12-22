@@ -22,7 +22,7 @@ import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision
 import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
-import {forecastEventContext,eventDateForecasts,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
+import {forecastEventContext,eventDateForecasts,eventFlankErrors,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
 import {pairedBenchmarkOutcomes,pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
@@ -327,6 +327,17 @@ function eventDetail(){
    const description=row.status==='prior'?'방향 '+(row.matches?'일치':'불일치')+' · 예상−관측 '+fmt(row.error)+' %p · 기록 '+row.recordedAt:reasons[row.status];
    line(rows,'p',model(row.modelId)+' v'+row.version+' · '+description).style.overflowWrap='anywhere';
   }
+  for(const [i,pair] of eventFlankErrors(view,path,comparison).entries()){
+   const label=i===0?'직전 관측일 → 사건일':'사건일 → 다음 관측일';
+   if(!pair){line(rows,'p',label+' · 연결 가능한 인접 관측값 없음');continue;}
+   line(rows,'h5',label+' · '+pair.from+' ~ '+pair.to);
+   line(rows,'p',(pair.common?'선택 버전 전체 공통 비교':pair.rows.length?'개별 경로만 표시 · 전체 비교 보류':'비교 가능한 경로 없음')+' · '+pair.rows.length+'/'+comparison.rows.length+'개 버전');
+   for(const x of pair.rows){
+    const delta=Math.abs(x.increase)<1e-10?'동일':fmt(Math.abs(x.increase))+' %p '+(x.increase>0?'확대':'축소');
+    line(rows,'p',model(x.modelId)+' v'+x.version+' · 절대오차 '+fmt(x.before)+' → '+fmt(x.after)+' %p · '+delta);
+   }
+  }
+  line(rows,'p','두 종가 모두 공개되기 전의 같은 버전만 비교합니다. 인접 관측일은 공식 거래일과 다를 수 있습니다.');
  }
  const {paths,total}=eventErrorPaths(e,eventView.errors);
  const d=line(root,'details','');line(d,'summary','관련 오차 증가 기록 '+total+'건 (시점 후보)');

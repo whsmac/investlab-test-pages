@@ -156,3 +156,24 @@ test('24-22 no nearest-date replacement or scoring on mismatched observations',(
  Object.assign(s.visiblePoints[0],{predicted:101,observed:100});
  assert.equal(eventDateForecasts({date:'2024-01-04',observed:99},v).rows[0].status,'missingBaseOrClose');
 });
+
+import {eventFlankErrors} from '../src/analysis/phase2-forecast-events.mjs';
+test('24-21 prior and following observations use fixed versions, no substitution or late records',()=>{
+ const [prior,anchor,next]=[4,5,8].map(i=>{
+  const date='2024-01-0'+i;return {date,close:100,availableAt:date+'T21:00:00Z'};
+ });
+ const path={prior,anchor,follow:[{step:1,point:next}]};
+ const series=['A','B'].map(modelId=>({modelId,seriesId:modelId,version:1,mode:'declared-issued',
+  confirmedBase:100,recordedAt:'2024-01-03T20:00:00Z',
+  visiblePoints:[prior,anchor,next].map(({date,availableAt},i)=>({date,availableAt,observed:100,predicted:[99,103,98][i],errorReturnPctPoints:[-1,3,-2][i]}))}));
+ const read=()=>eventFlankErrors({series},path);
+ assert.deepEqual(read().map(x=>[x.common,x.rows[0].increase]),[[true,2],[true,-1]]);
+ series[1].recordedAt=prior.availableAt;
+ assert.deepEqual(read().map(x=>x.common),[false,true]);
+ series[1].visiblePoints[2].date='2024-01-09';
+ assert.equal(read()[1].rows.length,1);
+ next.availableAt=null;
+ assert.equal(read()[1].rows.length,0);
+ path.prior=null;
+ assert.equal(read()[0],null);
+});
