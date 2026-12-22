@@ -233,6 +233,16 @@ export function buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,
  const keyed=(rows,key)=>{const map=new Map();for(const r of rows){const id=key(r);if(map.has(id))throw Error('ambiguous requirement '+id);map.set(id,r);}return map;};
  const originals=keyed(parseQuotedCsv(trace).slice(1),r=>r[0]),stages=keyed(parseQuotedCsv(mapping).slice(1),r=>r[0]),routes=keyed(parseQuotedCsv(triage).slice(1),r=>r[0]),verified=keyed(ledger.verified,r=>r.id),partialById=new Map();
  for(const e of ledger.verifiedSubcriteria)for(const id of e.ids){if(!partialById.has(id))partialById.set(id,[]);partialById.get(id).push(e);}
+ // Join by the exact source document. Related checks never count as direct evidence.
+ const documents=new Map(),sources=new Map();
+ for(const [id,row] of originals){
+  const paths=[...new Set(row[10].match(/docs\/phase2\/requirements\/[A-Za-z0-9._-]+\.(?:md|txt|csv|json)/g)??[])];
+  sources.set(id,paths);
+  for(const path of paths){
+   if(!documents.has(path))documents.set(path,[]);
+   documents.get(path).push(id);
+  }
+ }
  return {ids:[...originals.keys()],get(id){
   const r=originals.get(id),m=stages.get(id);if(!r||!m)throw Error('unknown or ambiguous requirement '+id);
   const route=routes.get(id)?.[2]??null,local=verified.get(id)??null,partial=partialById.get(id)??[];
@@ -241,7 +251,17 @@ export function buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,
    source:{...register.source}
   }))??null;
   const supersessions=APPROVED_SUPERSESSIONS.filter(x=>x.oldId===id||x.newId===id);
-  return {id,changeHistory:r[11],resolutions,supersessions,approvedRequirement:r[2],module:r[4],assignedStage:m[1],relatedStages:m[2],canonicalStatus:r[7],canonicalVerification:r[9],canonicalFinal:r[13],canonicalImplementationPaths:r[6].split(';').map(x=>x.trim()).filter(Boolean),canonicalEvidenceReference:r[10],canonicalRemaining:r[12],initialRoute:route,currentRoute:local?.currentRoute??route,developmentCompletion:local?'verified-local':r[7]==='대체됨'?'superseded':partial.length?'partial-evidence-only':'not-verified',operationalAcceptance:local?.operationalAcceptance??(r[13]==='대체됨'?'superseded':'pending'),verifiedLocalEvidence:local?{scope:local.scope,paths:local.evidence,ci:local.ci,remaining:local.remaining}:null,partialEvidence:partial.map(e=>({scope:e.scope,paths:e.evidence,ci:e.ci,remaining:e.remaining})),actualAcceptanceInferred:false};
+  const sourceGroups=sources.get(id).map(path=>{
+   const members=documents.get(path);
+   // Large confirmation registers are indexes, not a shared test scope.
+   if(path.endsWith("/source-23-1-200-confirmed-response.md"))return {path,memberCount:members.length,requirements:null};
+   const requirements=members.map(key=>({
+    id:key,verifiedLocal:verified.has(key),
+    partialJobIds:[...new Set((partialById.get(key)??[]).map(e=>e.ci.jobId))]
+   }));
+   return {path,requirements};
+  });
+  return {id,sourceGroups,changeHistory:r[11],resolutions,supersessions,approvedRequirement:r[2],module:r[4],assignedStage:m[1],relatedStages:m[2],canonicalStatus:r[7],canonicalVerification:r[9],canonicalFinal:r[13],canonicalImplementationPaths:r[6].split(';').map(x=>x.trim()).filter(Boolean),canonicalEvidenceReference:r[10],canonicalRemaining:r[12],initialRoute:route,currentRoute:local?.currentRoute??route,developmentCompletion:local?'verified-local':r[7]==='대체됨'?'superseded':partial.length?'partial-evidence-only':'not-verified',operationalAcceptance:local?.operationalAcceptance??(r[13]==='대체됨'?'superseded':'pending'),verifiedLocalEvidence:local?{scope:local.scope,paths:local.evidence,ci:local.ci,remaining:local.remaining}:null,partialEvidence:partial.map(e=>({scope:e.scope,paths:e.evidence,ci:e.ci,remaining:e.remaining})),actualAcceptanceInferred:false};
  }};
 }
 export function requirementCorrespondence(trace,mapping,triage,ledger,id,register=null){return buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,register).get(id);}
