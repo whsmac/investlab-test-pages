@@ -76,3 +76,19 @@ export function reviewAiProductivityAssociation(p,{consent=false,asOf}={}){
  const coverage={};for(const r of audit)coverage[r.status]=(coverage[r.status]??0)+1;
  return {format:'INVESTLAB_AI_PRODUCTIVITY_ASSOCIATION_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,scopeId:d.scopeId,plannedCount:audit.length,commonCount:common.length,coverage,audit,results,adoptionChangeUnit:'percentage-points',growthUnit:'quarter-over-quarter-nonannualized-percent',gdpIsNationalContextNotScopeMatched:true,gdpDirectionIsNotRecessionClassification:true,minimumCorrelationCount:3,minimumNotStatisticalAdequacy:true,definitionEquivalenceVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,independentSampleVerified:false,confoundersControlled:false,causalEffectVerified:false,optimalLagSelected:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
+
+// Hold the quarter set fixed across lags. Do not pick a lag from these comparisons.
+export function productivitySensitivity(review){
+ const common=review.audit.filter(r=>r.status==='common-included');
+ return review.results.map(result=>{
+  const rows=common.map(r=>r.lags.find(v=>v.lag===result.lag));
+  const full=result.commonIncluded.adoptionProductivityCorrelation;
+  const dropped=rows.map((_,i)=>({quarter:common[i].quarter,
+   correlation:correlation(rows.filter((_,j)=>i!==j),'productivityGrowthPct')}));
+  const valid=dropped.filter(d=>d.correlation!==null);
+  const values=valid.map(d=>d.correlation);
+  return {lag:result.lag,count:rows.length,valid:valid.length,
+   min:values.length?Math.min(...values):null,max:values.length?Math.max(...values):null,
+   reversed:full===null?[]:valid.filter(d=>d.correlation*full<0).map(d=>d.quarter)};
+ });
+}

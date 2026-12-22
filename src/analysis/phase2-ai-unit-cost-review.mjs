@@ -68,3 +68,24 @@ export function reviewAiUnitCosts(p,{consent=false,asOf}={}){
  const coverage={};for(const r of audit)coverage[r.status]=(coverage[r.status]??0)+1;
  return {format:'INVESTLAB_AI_UNIT_COST_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,plannedCount:audit.length,commonCount:common.length,coverage,audit,results,changeUnit:'quarter-over-quarter-nonannualized-percent',absoluteCrossUnitComparisonAllowed:false,supplierPriceIsProductionCost:false,forecastUsedAsObservation:false,nominalUsdNotRealCost:true,qualityEquivalenceVerified:false,scopeEquivalenceVerified:false,costAccountingVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,actualCostDeclineVerified:false,causalEffectVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
+
+// Only compare price and production cost under the same stated measurement protocol.
+export function pairedCostDirections(review){
+ const pairs=[];
+ const definitions=review.results.map(x=>x.definition);
+ for(const price of definitions.filter(x=>x.role.endsWith('-price'))){
+  for(const cost of definitions){
+   if(cost.role!==price.role.replace(/-price$/,'-production-cost')||
+      !['scopeId','qualityProtocolId','unit','currencyBasis','seasonalAdjustment'].every(k=>price[k]===cost[k]))continue;
+   const rows=[];
+   for(const w of review.audit){
+    const a=w.series.find(x=>x.seriesId===price.id),b=w.series.find(x=>x.seriesId===cost.id);
+    if(a?.status!=='included'||b?.status!=='included')continue;
+    rows.push({quarter:w.quarter,price:a.changePct,cost:b.changePct,
+     gapPp:a.changePct-b.changePct,opposite:a.changePct*b.changePct<0});
+   }
+   pairs.push({priceId:price.id,costId:cost.id,rows,oppositeCount:rows.filter(x=>x.opposite).length});
+  }
+ }
+ return pairs;
+}
