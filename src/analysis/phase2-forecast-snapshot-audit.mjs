@@ -80,7 +80,20 @@ function observationImpact(prior,current,forecast,observation,asOf){
   };
   const before=evaluate(a),after=evaluate(b);
   const comparable=before.error!==null&&after.error!==null;
-  result.push({seriesId:f.seriesId,version:f.version,mode:f.mode,ticker:f.ticker,baseDate:f.baseDate,targetDate:f.targetDate,
+  let flatComparison=null;
+  if(comparable){
+   // Positive values mean less absolute error than predicting the base close.
+   const gain=x=>{
+    const flat=Math.abs(x.close-f.baseClose),model=Math.abs(x.close-f.points.at(-1).value);
+    const diff=flat-model;
+    const pct=100*(diff/f.baseClose);
+    return Math.abs(pct)<=1e-9?0:pct; // Same tie band as the paired benchmark grid.
+   };
+   const left=gain(before),right=gain(after);
+   if(Number.isFinite(left)&&Number.isFinite(right))
+    flatComparison={before:left,after:right,reversal:(left<0&&right>0)||(left>0&&right<0)};
+  }
+  result.push({flatComparison,seriesId:f.seriesId,version:f.version,mode:f.mode,ticker:f.ticker,baseDate:f.baseDate,targetDate:f.targetDate,
    baseChange:changed.get(base)??null,targetChange:changed.get(target)??null,before,after,
    errorChange:comparable?after.error-before.error:null,directionChanged:comparable?before.hit!==after.hit:null});
  }

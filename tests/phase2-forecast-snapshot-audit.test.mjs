@@ -116,3 +116,25 @@ test('input alone, new series and rewritten history do not establish retained mo
  assert.deepEqual(changes([],[r,v]),[]);
  assert.deepEqual(changes([{...r,modelVersion:'other'}],[r,v]),[]);
 });
+
+const gain=(from,to)=>compareForecastSnapshots(packet([r],[o,{...endpoint,close:from}]),packet([r],[o,{...endpoint,close:to}]),opt).impact[0].flatComparison;
+test('a corrected close can reverse the winner with the prediction held fixed',()=>{
+ const x=gain(104,108),y=gain(108,104);
+ assert.deepEqual(x,{before:-2,after:6,reversal:true});
+ assert.equal(x.before,y.after);assert.equal(x.after,y.before);assert.equal(y.reversal,true);
+});
+test('tie, same side are not evidence of a reversal',()=>{
+ assert.deepEqual(gain(105,108),{before:0,after:6,reversal:false});
+ assert.equal(gain(104.9999999999,108).reversal,false);
+ assert.equal(gain(99,98).reversal,false);
+});
+test('no benchmark change without a comparable outcome on both sides',()=>{
+ const x=compareForecastSnapshots(packet([r],[o]),packet([r],[o,endpoint]),opt).impact[0];
+ assert.equal(x.flatComparison,null);
+});
+
+test('floating point noise at the midpoint is a tie',()=>{
+ const d={...r,points:[{date:r.targetDate,value:100.1}]};
+ const x=compareForecastSnapshots(packet([d],[o,{...endpoint,close:100.05}]),packet([d],[o,endpoint]),opt);
+ assert.equal(x.impact[0].flatComparison.before,0);
+});
