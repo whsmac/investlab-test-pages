@@ -101,8 +101,13 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  const ageLimit=page.locator('#rgAgeLimit'),ageOut=page.locator('#rgAgeResult');
  await ageLimit.fill('10');assert.match(await ageOut.innerText(),/남은 근거 3\/8.*발표 2개.*상충으로 불확실/s);
  const conflicts=page.locator('#rgPublicationConflicts');await conflicts.locator('summary').click();assert.match(await conflicts.innerText(),/발표 안에서 방향 불일치 1건.*대립 0쌍.*한 발표에서 근거별 방향이 다름/s);
+ await page.locator('#rgAgeSources > summary').click();
+ assert.match(await page.locator('#rgAgeSources').innerText(),/상충 지속/);
+ assert.match(await page.locator('#rgAgeSources').innerText(),/이 출처 제외 시 상충 미관측/);
  await ageLimit.fill('9');assert.match(await ageOut.innerText(),/판단할 근거 없음/);
  assert.equal(await conflicts.count(),0);
+ assert.equal(await page.locator('#rgAgeSources').count(),0);
+ assert.match(await page.locator('#rgAgeThresholds').textContent(),/10일 허용 · 근거 3개 · 출처 2곳 · 발표 2개 · 상충/);
  await ageLimit.fill('-1');assert.doesNotMatch(await ageOut.innerText(),/남은 근거/);
  assert.equal(await audit.locator('[data-source-review]').count(),2);
  assert.match(await audit.innerText(),/근거 1\/8 · 발표 1개 · 남은 입력에서 상충 미관측/);

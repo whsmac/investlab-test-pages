@@ -587,3 +587,27 @@ test('evidence order is immaterial, edits are conflicts, no future import or unc
  assert.throws(()=>mergeRows([],[row(31,50)]));
  assert.throws(()=>extendRegimeArchive(archiveRows([]),archiveRows([a]),{asOf:date(30)}));
 });
+
+test('source exclusions never restore expired observations or count an empty remainder as agreement',()=>{
+ const h=view([both(12,'other',2,'worsening')]);
+ const full=ageReview(h,10),short=ageReview(h,9);
+ assert.deepEqual(full.bySource.map(x=>x.effect),['sensitive','sensitive']);
+ assert.deepEqual(short.bySource.map(x=>[x.effect,x.conflicting]),[['empty',null]]);
+ assert.deepEqual(short.thresholds.map(x=>[x.days,x.publications,x.conflicting]),[[0,1,false],[10,2,true]]);
+ assert.equal(short.confidenceScore,null);
+});
+test('a partial day rounds up only for the first integer limit and a shared release enters once',()=>{
+ const r=both(12,'one',12,'worsening');
+ for(const e of r.evidence)e.publishedAt='2024-01-11T11:59:59Z';
+ const h=view([r]),x=ageReview(h,1);
+ assert.deepEqual(x.bySource,[]);
+ assert.deepEqual(x.thresholds,[{days:2,grounds:2,publications:1,sources:1,conflicting:true}]);
+ assert.equal(ageReview(h,2).bySource[0].effect,'empty');
+});
+test('a conflict within one publication remains after another source is excluded',()=>{
+ const r=both(12,'other',12,'improving');
+ r.evidence.push({...r.evidence[0],ground:'valuation',direction:'worsening'});
+ const x=ageReview(view([r]),0);
+ assert.equal(x.bySource.find(s=>s.source==='other').effect,'persists');
+ assert.equal(x.bySource.find(s=>s.source==='one').effect,'sensitive');
+});
