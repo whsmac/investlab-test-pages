@@ -86,9 +86,19 @@ clear();
 function showChanges(root,c){
  if(!c.n){line(root,'p','비교 가능한 기간 없음');return;}
  line(root,'p','미탐 해소 '+c.recovered+'건 · 새 미탐 '+c.lost+'건 · 오경보 해소 '+c.removed+'건 · 새 오경보 '+c.added+'건');
+ const times={'at-issue':'발행·기록 시각 일치',delayed:'기록 지연 포함',simulation:'과거 모의'};
+ const timing=line(root,'details','');timing.dataset.ruleTiming='local';
+ line(timing,'summary','기록 시점별 판정 변화');
+ for(const [key,label] of Object.entries(times)){
+  const x=c.byTiming[key];if(!x)continue;
+  const item=line(timing,'section','');item.dataset.ruleGroup=key;
+  line(item,'h5',label+' · 공통 '+x.n+'건');
+  line(item,'p',x.events?'사건 '+x.events+'건 · 미탐 해소 '+x.recovered+' · 새 미탐 '+x.lost:'사건 표본 없음');
+  line(item,'p',x.events<x.n?'비사건 '+(x.n-x.events)+'건 · 오경보 해소 '+x.removed+' · 새 오경보 '+x.added:'비사건 표본 없음');
+ }
  if(!c.examples.length)return;
  const box=line(root,'details','');
  line(box,'summary','판정이 바뀐 기준일 '+c.examples.length+'건'+(c.examples.length>100?' 중 처음 100건':''));
  const labels={recovered:'미탐 해소',lost:'새 미탐',removed:'오경보 해소',added:'새 오경보'};
- for(const x of c.examples.slice(0,100))line(box,'p',x.anchor+' · '+labels[x.kind]+(x.session?' · 제'+x.session+' 관측일 충족':''));
+ for(const x of c.examples.slice(0,100))line(box,'p',x.anchor+' · '+labels[x.kind]+(x.session?' · 제'+x.session+' 관측일 충족':'')+' · '+times[x.timing]);
 }
