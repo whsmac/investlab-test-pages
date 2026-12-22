@@ -143,3 +143,31 @@ test('a different publication by the same source cannot inherit a prior interpre
  const g=a.groups[0].releases[0].grounds[0];
  assert.equal(g.state,'first');assert.equal(g.previous,null);assert.equal(g.availabilityChanged,false);
 });
+
+const since='2024-02-15T00:00:00Z';
+const sinceRecord={...rec,asOf:since,id:'since'};
+test('prior boundary is exclusive and split availability excludes the complete release',()=>{
+ const evidence=[ground('credit','A',undefined,since),ground('technical','A'),
+  ground('flows','B',undefined,'2024-02-15T09:00:00+09:00'),ground('liquidity','C')];
+ const r=audited([sinceRecord,{...rec,evidence}]).recent;
+ assert.deepEqual(r,{since,reused:0,alreadyAvailable:1,splitAvailability:1,eligible:1,
+  sourceNames:1,grounds:1,conflict:false});
+});
+test('reused declarations never become new by moving their availability time',()=>{
+ const prior={...sinceRecord,evidence:[ground('credit','A',undefined,since)]};
+ const a=audited([prior,{...rec,evidence:[ground('flows','A')]}]);
+ assert.equal(a.recent.reused,1);assert.equal(a.recent.conflict,null);
+ assert.equal(a.recent.eligible,0);assert.equal(audited([rec]).recent,null);
+});
+test('conflicting fields of one newly available release are retained together',()=>{
+ const evidence=[ground('credit','A'),{...ground('flows','A'),direction:'worsening'},ground('liquidity','A',at)];
+ const r=audited([sinceRecord,{...rec,evidence}]).recent;
+ assert.equal(r.conflict,true);assert.equal(r.sourceNames,1);assert.equal(r.eligible,2);
+ assert.equal(r.grounds,3);
+ assert.equal(audited([sinceRecord,{...rec,evidence:[{...evidence[0],direction:'mixed'}]}]).recent.conflict,true);
+});
+test('excluding older evidence leaves the original conflict and risk score intact',()=>{
+ const evidence=[ground('credit','A'),{...ground('flows','B',undefined,since),direction:'worsening'}];
+ const a=outlookGrounds(context,{...source,records:[sinceRecord,{...rec,evidence}]}).assessment;
+ assert.equal(a.conflict,true);assert.equal(a.audit.recent.conflict,false);assert.equal(a.score,0);
+});

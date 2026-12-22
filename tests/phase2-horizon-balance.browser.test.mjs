@@ -116,6 +116,7 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   assert.equal(await audit.locator('details').count(),1);
   assert.match(await audit.textContent(),/입력 출처명 1개 · 이전 판단에서 재사용 1개/);
   assert.match(await audit.locator('details').textContent(),/fixture · 발표 조합 1개.*발표 2024-02-25T00:00:00Z.*이용 가능 2024-02-28T15:00:00Z/s);
+  assert.match(await audit.textContent(),/전체 근거는 상충으로 불확실 · 직전 판단 이후 근거는 비교할 근거 없음.*재사용 1개/s);
   assert.match(await audit.textContent(),/해석 방향 변경.*악화 → 개선.*이용 가능 시각이 이전 입력과 다릅니다.*해당 분야에 처음 사용/s);
   assert.match(await grounds.textContent(),/지표 관측일은 이 기록에 없습니다/);
   assert.match(await audit.textContent(),/입력 2\/8개 · 출처와 발표시각 조합 1개.*악화 · 기업신용·부채.*개선 · 기업실적 성장성.*미확인 · 경기·소비/s);
