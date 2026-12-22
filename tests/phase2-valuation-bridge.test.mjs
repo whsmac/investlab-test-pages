@@ -224,3 +224,26 @@ test('withdrawals can reverse valuation direction without an investment loss',()
  assert.equal(x.different.length,4);
  assert.deepEqual(x.turns,[]);
 });
+function recoveryFixture(values){
+ const h=review({...packet,history:[packet.history[0],{...packet.history[1],externalNetFlowKrw:310}]});
+ return connectValuations(h,compareAllocationStrategies({...input,scenarios:all(()=>values.map(growth=>({growth,defensive:0,leveraged:0})))},config),true);
+}
+test('first recovery and subsequent losses are paired by strategy, independent of display mode',()=>{
+ const b=recoveryFixture([10,0,20]);
+ const x=compareValuationPaths(b,'hold','mixed','base','value').recovery;
+ assert.deepEqual(x[0],{strategy:'hold',first:'2024-02-01',relapsed:true,atEnd:true,laterCount:2});
+ assert.deepEqual(compareValuationPaths(b,'mixed','hold','base','change').recovery,[x[1],x[0]]);
+});
+test('final-only recovery, no recovery, and relapse ending below zero are distinct',()=>{
+ const check=values=>compareValuationPaths(recoveryFixture(values),'hold','mixed','base','value').recovery[0];
+ assert.deepEqual(check([0,0,10]),{strategy:'hold',first:'2024-04-01',relapsed:false,atEnd:true,laterCount:0});
+ assert.equal(check([0,0,0]).first,null);
+ assert.equal(check([20,20,0]).atEnd,false);
+ assert.equal(check([20,20,0]).relapsed,true);
+});
+test('no prior loss means no recovery claim even if the future goes negative',()=>{
+ for(const flow of [200,250]){
+  const h=review({...packet,history:[packet.history[0],{...packet.history[1],externalNetFlowKrw:flow}]});
+  assert.equal(compareValuationPaths(connectValuations(h,a,true),'hold','mixed','pessimistic','change').recovery,null);
+ }
+});

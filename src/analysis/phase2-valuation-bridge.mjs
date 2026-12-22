@@ -101,7 +101,8 @@ export function compareValuationPaths(bridge,selected,reference,scenario,mode){
    width:Math.abs(widthChange)<1e-7?'stable':widthChange>0?'wider':'narrower',
    switched:Math.min(previous,delta)<-1e-7&&Math.max(previous,delta)>1e-7};
  });
- return {history:a.history,paths,deltas,intervals,mode,actualPerformanceVerified:false};
+ const recovery=bridge.past < -1e-7 ? paired.map(row=>recoveryAtCheckpoints(bridge,row)) : null;
+ return {history:a.history,paths,deltas,intervals,mode,recovery,actualPerformanceVerified:false};
 }
 
 // Recompute from original interval flows, never from rounded chart values.
@@ -160,4 +161,18 @@ export function valuationSigns(bridge,strategy,scenario){
    turns.push({date:cur.date,negative:sign(cur.investment)<0});
  }
  return {different,turns,rows:checkpoints.slice(1)};
+}
+
+// A recovery is meaningful only when the shared past ends below zero.
+// Final checkpoint alone cannot establish persistence.
+function recoveryAtCheckpoints(bridge,row){
+ const reached=row.path.map(p=>bridge.past+(p.value-bridge.simulationStart)>=-1e-7);
+ const first=reached.indexOf(true);
+ return {
+  strategy:row.strategy,
+  first:first<0?null:row.path[first].date,
+  relapsed:first>=0&&reached.slice(first+1).includes(false),
+  atEnd:reached.at(-1),
+  laterCount:first<0?0:row.path.length-first-1
+ };
 }
