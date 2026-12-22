@@ -729,3 +729,17 @@ export function reviewRecoveryEvidence(review,rows=[]){
  return {decline,recovery,through:rows.at(-1)?.date??null,observations:Math.max(0,rows.length-1),
   status:path?.eventCloseRecovery.status??'insufficient',items,exclusive:items.filter(x=>!x.otherRoles.length).length};
 }
+
+// Derive maturity only from a validated, contiguous local prefix. A later
+// through date by itself does not complete a window.
+export function followupProgress(record,ref,options){
+ const review=reviewNotebookFollowup(record,ref,options);
+ const extension=describeFollowupExtension(record,ref);
+ if(extension.status==='conflict')return {extension,review:null,completed:[],next:null};
+ const completed=review.outcomes.filter(x=>x.status==='observed'&&x.sessions>extension.previousCount)
+  .map(x=>({sessions:x.sessions,date:x.date}));
+ const pending=review.outcomes.find(x=>x.status!=='observed');
+ const next=pending?{sessions:pending.sessions,remaining:pending.sessions-review.observedCount}:null;
+ return {review,extension,completed,next};
+}
+
