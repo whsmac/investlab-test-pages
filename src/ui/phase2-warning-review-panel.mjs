@@ -244,6 +244,20 @@ function renderSignalChanges(root,r,id="scDecisionChanges"){
   const x=r.changes[key],s=line(box,'section','');s.dataset.signalScope=key;
   line(s,'h5',title+' · '+x.n+'건');
   if(!x.n){line(s,'p','비교 기간 없음');continue;}
+  const timing={atIssue:'at-issue',delayed:'delayed',simulation:'simulation'}[key];
+  if(timing){
+   const detail=line(s,'details','');
+   line(detail,'summary','이 기록 시점에서 지표 조건별로 보기');
+   for(const [state,label] of [['met','충족'],['unmet','미충족']]){
+    const part=r.changes.byTiming[timing][state];
+    const item=line(detail,'p','지표 '+label+' · '+part.n+'건');
+    item.dataset.signalState=state;
+    if(!part.n)continue;
+    item.append(' · '+(part.events?'급락 '+part.events+'건 중 신규 포착 '+part.event.added+' · 포착 상실 '+part.event.lost:'급락 표본 없음'),
+     ' · '+(part.quietCount?'비급락 '+part.quietCount+'건 중 새 오경보 '+part.quiet.added+' · 해소 '+part.quiet.lost:'비급락 표본 없음'),
+     ' · Brier 감소 '+num(part.changedGain+part.unchangedGain));
+   }
+  }
   const a=x.event,b=x.quiet;
   line(s,'p',x.events?'급락 '+x.events+'건 · 신규 포착 '+a.added+' · 포착 상실 '+a.lost+' · 양쪽 포착 '+a.both+' · 양쪽 미탐 '+a.neither:'급락 표본 없음');
   line(s,'p',x.quietCount?'비급락 '+x.quietCount+'건 · 새 오경보 '+b.added+' · 해소 '+b.lost+' · 양쪽 오경보 '+b.both+' · 양쪽 미경보 '+b.neither:'비급락 표본 없음');
