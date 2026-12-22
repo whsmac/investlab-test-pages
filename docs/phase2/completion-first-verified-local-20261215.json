@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "0e48009858276386465e1dcb80e689b16e8d8065",
+  "verifiedDevHead": "d5bd9c634bba6cfe53c2b2f29b2e96192c0a6ee9",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8186,6 +8186,98 @@
       "remaining": [
         "공식 거래일·최초 가용시각, 인과 및 독립 예측 성능·운영 인수 별도"
       ]
+    },
+    {
+      "id": "22-31",
+      "stage": "D5",
+      "original": "장기보유 전략과 적극적인 자산배분 전략 비교; 기존 보존 요지: 장기보유 전략과 적극적인 자산배분 전략 비교; 원문 상세조건: 6개 연구전략: 기존 자산 장기보유, 일정 현금비율, 위험수준 연동 현금 비축, 급락 시 분할매수, 성장/방어 혼합, 정기 리밸런싱; 장기보유 대비 성과 검증; 가상거래·실시간 투자전략 추적 재사용",
+      "scope": "1단계 게시 시세 9구간에서 장기보유와 다섯 배분 전략의 일별 낙폭·비용·성과 비교 및 기존 추적 차트와 가상거래 정렬 재사용",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-allocation-replay.mjs",
+          "blob": "03a3111e94e5fdfea29bef3294cf710b4f775647"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "43ea3e10c94ea0f5d3e12bad6eb3e8d1ba9b2e0d"
+        },
+        {
+          "path": "tests/phase2-allocation-replay.test.mjs",
+          "blob": "9bf4457c5643f8c043cb22b3d8e888e833d29175"
+        },
+        {
+          "path": "tests/phase2-allocation-replay.browser.test.mjs",
+          "blob": "aa5103b675f1f39eca0b554a3149fe39bf2052e6"
+        },
+        {
+          "path": "scripts/review-allocation-replay.mjs",
+          "blob": "20245d87b797dfed5213e1ad4c6a8d4741246114"
+        },
+        {
+          "path": "docs/phase2/research/residual-991-992-allocation-20261222.md",
+          "blob": "c0fa6fb7d331725af875e5fb32b05a5d339b1c97"
+        }
+      ],
+      "ci": {
+        "runId": 50964010377,
+        "jobId": 157333109286,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "45 unit tests and Chromium 320/390/1280 portfolio strategy panel scenarios."
+      },
+      "remaining": [
+        "실제 개인 계좌 성과, 공식 거래일·실제 체결, 운영수용 별도"
+      ]
+    },
+    {
+      "id": "22-15",
+      "stage": "D5",
+      "original": "자산배분 및 투자전략 변경 효과 분석; 기존 보존 요지: 자산배분 및 투자전략 변경 효과 분석; 원문 상세조건: 시장 시나리오에 따른 자산배분 및 투자전략 변경 효과 비교; 하락 손실 감소와 상승 시 포기 수익 모두 고려",
+      "scope": "세 시장 경로에서 장기보유 대비 손실 감소와 상승 포기 이익을 분리하고 가상 비용 유무별 순차이 비교",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-allocation-replay.mjs",
+          "blob": "03a3111e94e5fdfea29bef3294cf710b4f775647"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "43ea3e10c94ea0f5d3e12bad6eb3e8d1ba9b2e0d"
+        },
+        {
+          "path": "tests/phase2-allocation-replay.test.mjs",
+          "blob": "9bf4457c5643f8c043cb22b3d8e888e833d29175"
+        },
+        {
+          "path": "tests/phase2-allocation-replay.browser.test.mjs",
+          "blob": "aa5103b675f1f39eca0b554a3149fe39bf2052e6"
+        },
+        {
+          "path": "scripts/review-allocation-replay.mjs",
+          "blob": "20245d87b797dfed5213e1ad4c6a8d4741246114"
+        },
+        {
+          "path": "docs/phase2/research/residual-991-992-allocation-20261222.md",
+          "blob": "c0fa6fb7d331725af875e5fb32b05a5d339b1c97"
+        }
+      ],
+      "ci": {
+        "runId": 50964010377,
+        "jobId": 157333109286,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "45 unit tests and Chromium 320/390/1280 portfolio strategy panel scenarios."
+      },
+      "remaining": [
+        "실제 개인 계좌 성과, 공식 거래일·실제 체결, 운영수용 별도"
+      ]
     }
   ],
   "pending": [
@@ -8218,12 +8310,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 179,
+    "developmentCompletionVerified": 181,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 179,
+      "A": 181,
       "B": 142,
-      "C": 166,
+      "C": 164,
       "D": 48
     }
   },
