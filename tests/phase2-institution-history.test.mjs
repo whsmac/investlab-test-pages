@@ -369,3 +369,21 @@ test('tied errors preserve earliest time and an ambiguous middle interrupts all 
  const x=read([a,m,{...m,id:'other',value:106},b]);
  assert.deepEqual([x.usable,x.unpaired,x.improved,x.worsened,x.tied],[2,3,0,0,0]);
 });
+test('missing wording is marked without changing target or horizon comparisons',()=>{
+ const late={...b,publishedAt:'2024-06-20T12:00:00Z',scenarioCondition:'new'};
+ const h=view([a,late]),e=h.histories[0].entries[1];
+ assert.equal(e.change,10);assert.equal(e.error,5);
+ const g=summarizeInstitutionRevisionErrors(h,{includeTrail:true}).groups[0];
+ assert.equal(g.n,1);assert.equal(g.rows[0].wording,'missing');
+ const pair=summarizeInstitutionHorizonErrors(h).groups[0].commonBandPairs.find(x=>x.candidates&&x.rightBand==='91-180'&&x.leftBand==='1-30');
+ assert.equal(pair.n,1);assert.equal(pair.rows[0].wording,'missing');
+ assert.ok(pair.rows[0].leftErrorPct>0);
+});
+test('temporary wording change is visible even when cropped, post-target text cannot enter',()=>{
+ const mid={...a,id:'mid',publishedAt:'2024-02-01T12:00:00Z',scenarioCondition:'temporary'};
+ const rows=[a,b].map(x=>({...x,scenarioCondition:'original'}));
+ const compare=m=>summarizeInstitutionRevisionErrors(view([...rows,m],{since:b.publishedAt})).groups[0].rows[0];
+ assert.equal(compare(mid).wording,'different');
+ assert.equal(compare(mid).status,'paired-local');
+ assert.equal(compare({...mid,publishedAt:'2024-06-28T00:00:00Z'}).wording,'same');
+});

@@ -81,18 +81,17 @@ test('missing announcement contributes neither maintenance nor false change',()=
  assert.ok(r.leads.every(x=>x.n===0&&x.metrics[0].outcomes.precision===null));
  assert.equal(r.metrics[0].outcomes.counts.falseChange,0);
 });
-test('changed premise stops the first statement comparison without finding a better later match',()=>{
+test('wording diagnostics preserve the first publication and do not replace the main sample',()=>{
  const p=fixture(),records=p[1].records;
- records.push({...records[1],id:'later',publishedAt:'2024-01-06T00:00:00Z'});
- records[1].scenarioCondition='changed';
+ records[0].scenarioCondition='old';records[1].scenarioCondition='new';
+ records.push({...records[1],id:'later',scenarioCondition:'old',publishedAt:'2024-01-06T00:00:00Z'});
  const v=run(p);
- assert.equal(v.audit[0].status,'condition-changed');
- assert.equal(v.audit[0].nextId,'i2');
- assert.equal(v.pairedCount,0);assert.equal(v.observedNoStatementCount,0);
- assert.equal(v.audit[0].actual,null);
- records[0].scenarioCondition='changed';assert.equal(run(p).pairedCount,1);
+ assert.equal(v.audit[0].nextId,'i2');assert.equal(v.audit[0].actual,'up');
+ assert.equal(v.pairedCount,1);assert.equal(v.wording.different,1);
+ assert.equal(v.wording.metrics[0].n,0);
+ records[0].scenarioCondition='new';assert.equal(run(p).wording.metrics[0].correct,1);
  records[0].scenarioCondition=null;delete records[1].scenarioCondition;
- assert.equal(run(p).pairedCount,1);
+ assert.equal(run(p).wording.missing,1);assert.equal(run(p).pairedCount,1);
 });
 test('lead bands are disjoint including exact boundaries and never use later issue time as recording time',()=>{
  for(const hours of [0.5,23.999,24,71.999,72,167.999,168,169]){

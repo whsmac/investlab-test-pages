@@ -484,23 +484,21 @@ $('irvFile').onchange=async()=>{
   const r=reviewRevisionPredictions(packet,institutionPacket,p,{consent:true,asOf});
   $('irvStatus').textContent=r.institution+' · '+(MARKET_INDEX_NAMES[r.ticker]??r.ticker)+' · '+r.scenario+' · '+r.horizonDays+'일 이내 다음 발표 · 비교 '+r.pairedCount+'/'+r.plannedCount+'건 · 발표 미확보 '+r.observedNoStatementCount+'건 · 실제 검증 0건';
   line($('irvMetrics'),'p','모든 모델이 발행시각에 기록한 기간 '+r.atIssue.n+'건 · 지연 기록 포함 기간 '+r.atIssue.delayed+'건 · 후속 발표 미확보는 유지로 세지 않습니다.');
+  line($('irvMetrics'),'p','조건 문구 일치 '+r.wording.same+'건 · 다름 '+r.wording.different+'건 · 미입력 포함 '+r.wording.missing+'건 · 원래 비교 표본 유지');
   function againstMaintain(parent,label,m){
    const result=m.n?'예상 일치 '+m.correct+'/'+m.n+'건 · 유지 가정 일치 '+m.maintainCorrect+'/'+m.n+'건 · 일치율 차이 '+fmt(m.accuracyDeltaPP)+'%p · 예상만 적중 '+m.onlyModel+' · 유지 가정만 적중 '+m.onlyMaintain+' · 모두 적중 '+m.bothCorrect+' · 모두 불일치 '+m.bothWrong:'비교 가능 기간 없음';
    line(parent,'p',label+' · '+result);
   }
   for(const [i,m] of r.metrics.entries()){const a=line($('irvMetrics'),'article','');line(a,'h4',model(m.modelId)+' · '+m.version);line(a,'p','방향 일치 '+m.correct+'/'+m.n+'건 · '+fmt(m.accuracy===null?null:m.accuracy*100)+'% · 수정 방향 일치 '+m.changedCorrect+'/'+m.changedCount+'건 · 평균 적중 선행 (수정방향 기록시각 기준) '+fmt(m.meanCorrectChangeLeadHours)+'시간 · 발행 선언 기준 '+fmt(m.meanCorrectChangeIssueLeadHours)+'시간');
    againstMaintain(a,'전체 공통 기간',m);
+   againstMaintain(a,'조건 문구 일치 기간',r.wording.metrics[i]);
    againstMaintain(a,'발행시각 일치 기간',r.atIssue.metrics[i]);
    renderRevisionErrors(a,m,r.atIssue.metrics[i],r.leads.map(x=>({hours:x.hours,metric:x.metrics[i]})),r.leadBands.map(x=>({lower:x.lower,upper:x.upper,metric:x.metrics[i]})));
   }
-  const names={up:'상향',down:'하향',unchanged:'유지'},states={'paired':'비교 포함','overlap':'기간 중복','reference-unconfirmed':'기준 발표 미확인','reference-not-unique-latest':'기준 최신 발표 불일치','pending':'기간 미종료','missing-prediction':'명시적 예측 누락','target-mismatch':'목표일 불일치','no-statement-observed':'후속 발표 미확보','condition-changed':'시나리오 조건 변경으로 제외','next-statement-unconfirmed':'후속 발표 중복/단위 오류','recorded-after-statement':'발표 전 기록 미확인'};
+  const names={up:'상향',down:'하향',unchanged:'유지'},states={'paired':'비교 포함','overlap':'기간 중복','reference-unconfirmed':'기준 발표 미확인','reference-not-unique-latest':'기준 최신 발표 불일치','pending':'기간 미종료','missing-prediction':'명시적 예측 누락','target-mismatch':'목표일 불일치','no-statement-observed':'후속 발표 미확보','next-statement-unconfirmed':'후속 발표 중복/단위 오류','recorded-after-statement':'발표 전 기록 미확인'};
   for(const a of r.audit.slice(0,100)){
    const d=line($('irvAudit'),'details','');line(d,'summary',a.windowId+' · '+states[a.status]);
-   if(a.status==='condition-changed'){
-    line(d,'p','기준 조건 · '+(a.beforeCondition??'미입력'));
-    line(d,'p','첫 후속 발표 '+a.nextPublishedAt+' · '+a.nextId+' · 조건 '+(a.afterCondition??'미입력'));
-    line(d,'p','비교할 전제가 달라 후속 발표로 대체하지 않습니다.');
-   }
+   if(a.wording)line(d,'p','시나리오 조건 문구 · '+({same:'일치',different:'다름',missing:'미입력 포함'})[a.wording]);
    if(a.status==='paired')line(d,'p',(a.recordedAtIssue?'전 모델 발행시각 일치':'지연 기록으로 전체 비교에만 포함')+' · 마지막 모델 기록부터 후속 발표까지 '+fmt(a.commonLeadHours)+'시간');
    line(d,'p','발행 '+a.issuedAt+' · 평가 종료 '+a.deadline+' · 기준 '+a.referenceId);
    if(a.status==='paired'){line(d,'p','기관 '+fmt(a.referenceValue)+' → '+fmt(a.nextValue)+' · '+names[a.actual]+' · '+a.nextPublishedAt+' · '+a.nextId);for(const m of a.models)line(d,'p',model(m.modelId)+' · '+names[m.direction]+' · '+(m.correct?'일치':'불일치')+' · 기록 '+m.recordedAt+' · 기록시각 기준 선행 '+fmt(m.recordedLeadHours)+'시간');line(d,'p','원본 후보 '+a.sourceUrl);}
