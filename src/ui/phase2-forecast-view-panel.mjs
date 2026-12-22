@@ -648,6 +648,12 @@ function render(){
     const row=common.rows[index];
     const comparison=line(a,'p','공통 중간 관측일 '+common.dates.length+'/'+row.eligible+'건 · 평균 절대오차 '+fmt(row.mae)+' %p · 평균 오차 '+fmt(row.bias)+' %p');
     comparison.dataset.fvCommonError=s.seriesId+'|'+s.version;
+    const f=common.flat[index];
+    const flat=line(a,'details','');flat.dataset.fvCommonFlat=s.seriesId+'|'+s.version;
+    line(flat,'summary','공통 중간일 · 보합 대비 오차 감소 '+f.better+'건 · 동일 '+f.tied+'건 · 증가 '+f.worse+'건');
+    line(flat,'p','기준 종가를 유지한다고 본 평균 절대오차 '+fmt(f.mae)+' %p · 보합 오차에서 모델 오차를 뺀 값 '+fmt(f.gain)+' %p');
+    line(flat,'p','기준일 대비 상승·보합·하락 방향 일치 '+f.matched+'/'+common.dates.length+'건 · '+fmt(100*f.matched/common.dates.length)+'%');
+    line(flat,'p','목표일 성과와 별도입니다. 방향이 맞아도 변동폭을 크게 예상하면 보합보다 오차가 클 수 있습니다.');
    }
    middle.dataset.fvInterim=s.seriesId+'|'+s.version;
    if(timing.retrospective.count){

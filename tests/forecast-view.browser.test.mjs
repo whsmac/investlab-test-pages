@@ -452,6 +452,8 @@ test('common interim chart dates, signed error and range reset',async()=>{
    await box.locator('summary').click({timeout:8000});
    assert.match(await box.innerText(),/공통 중간 관측일 1건/);
    assert.match(await p.locator('[data-fv-common-error="b|1"]').textContent(),/평균 절대오차 1 %p · 평균 오차 -1 %p/);
+   const flat=p.locator('[data-fv-common-flat="b|1"]');assert.match(await flat.textContent(),/동일 1건/);assert.match(await flat.textContent(),/방향 일치 1[/]1건/);
+   assert.match(await p.locator('[data-fv-common-flat="a|1"]').textContent(),/증가 1건/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
    await box.locator('button').tap();
    assert.equal(await p.locator('#fvDate').inputValue(),'2024-01-05');
@@ -459,6 +461,7 @@ test('common interim chart dates, signed error and range reset',async()=>{
    await p.locator('#fvFrom').fill('2024-01-06');
    assert.match(await box.textContent(),/비교를 보류/);
    assert.equal(await p.locator('[data-fv-common-error]').count(),0);
+   assert.equal(await flat.count(),0);
    await p.locator('#fvConsent').uncheck();
    assert.equal(await box.count(),0);
    assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
