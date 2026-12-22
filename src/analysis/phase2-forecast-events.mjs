@@ -42,20 +42,41 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
  const errors=[];
  for(const s of view.series){
   let prior=null,missingBetween=0;
-  for(const p of s.visiblePoints){
+  for(const [i,p] of s.visiblePoints.entries()){
    if(p.date<researchFrom||p.date>through)continue;
    if(!Number.isFinite(p.errorReturnPctPoints)){if(prior)missingBetween++;continue;}
    const abs=Math.abs(p.errorReturnPctPoints);
    if(prior&&abs>prior.abs+1e-9){
     const delta=abs-prior.abs;
+    const next=s.visiblePoints[i+1];
+    // Never skip a missing next observation to claim that the gap persisted.
+    const follow=next&&next.date>p.date&&next.date<=through?{
+     date:next.date,absolute:Number.isFinite(next.errorReturnPctPoints)?Math.abs(next.errorReturnPctPoints):null
+    }:null;
+    const direction={before:prior.signed,current:p.errorReturnPctPoints,
+     crossed:prior.signed*p.errorReturnPctPoints<0};
     const related=numbered.filter(e=>e.date<=p.date&&Date.parse(p.date)-Date.parse(e.date)<=windowDays*DAY).map(e=>({key:e.key,number:e.number,confirmationAfterError:e.confirmationDate>p.date}));
-    errors.push({seriesId:s.seriesId,modelId:s.modelId,version:s.version,date:p.date,previousDate:prior.date,previousAbsPctPoints:prior.abs,absPctPoints:abs,increasePctPoints:delta,elapsedCalendarDays:(Date.parse(p.date)-Date.parse(prior.date))/DAY,missingBetween,previousObserved:prior.observed,previousPredicted:prior.predicted,observed:Number.isFinite(p.observed)?p.observed:null,predicted:Number.isFinite(p.predicted)?p.predicted:null,related});
+    errors.push({direction,follow,seriesId:s.seriesId,modelId:s.modelId,version:s.version,date:p.date,previousDate:prior.date,previousAbsPctPoints:prior.abs,absPctPoints:abs,increasePctPoints:delta,elapsedCalendarDays:(Date.parse(p.date)-Date.parse(prior.date))/DAY,missingBetween,previousObserved:prior.observed,previousPredicted:prior.predicted,observed:Number.isFinite(p.observed)?p.observed:null,predicted:Number.isFinite(p.predicted)?p.predicted:null,related});
    }
-   prior={date:p.date,abs,observed:Number.isFinite(p.observed)?p.observed:null,predicted:Number.isFinite(p.predicted)?p.predicted:null};missingBetween=0;
+   prior={date:p.date,abs,signed:p.errorReturnPctPoints,observed:Number.isFinite(p.observed)?p.observed:null,predicted:Number.isFinite(p.predicted)?p.predicted:null};missingBetween=0;
   }
  }
  errors.sort((a,b)=>b.increasePctPoints-a.increasePctPoints||a.date.localeCompare(b.date)||a.seriesId.localeCompare(b.seriesId));
  const relatedKeys=new Set(errors.flatMap(r=>r.related.map(e=>e.key)));
  const visible=relatedOnly?numbered.filter(e=>relatedKeys.has(e.key)):numbered;
  return {events:visible,totalEventCount:numbered.length,relatedOnly,coverage,errors,through,windowDays,firstAvailableVerified:false,causalityVerified:false,modelEligible:false};
+}
+
+// Derive from the filtered references only. A source snapshot's date is
+// separate from the observation and the date of event confirmation.
+export function errorEventTimeline(error,events){
+ const selected=new Map(events.map(e=>[e.key,e]));
+ return error.related.flatMap(ref=>{
+  const e=selected.get(ref.key);
+  if(!e)return [];
+  const position=date=>date<=error.previousDate?'prior':date<error.date?'between':date===error.date?'same':'later';
+  return [{number:e.number,observed:e.date,confirmed:e.confirmationDate,sourceAsOf:e.sourceAsOf,
+   observedPhase:position(e.date),confirmedPhase:position(e.confirmationDate),
+   sourcePhase:position(e.sourceAsOf),availabilityVerified:false,causalityVerified:false}];
+ });
 }

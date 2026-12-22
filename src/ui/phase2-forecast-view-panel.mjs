@@ -20,7 +20,7 @@ import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision
 import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
-import {forecastEventContext} from '../analysis/phase2-forecast-events.mjs';
+import {forecastEventContext,errorEventTimeline} from '../analysis/phase2-forecast-events.mjs';
 import {pairedForecastReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
@@ -259,6 +259,20 @@ function events(v){
    line(d,'p',e.previousDate+' → '+e.date+' · 절대오차 '+fmt(e.previousAbsPctPoints)+' → '+fmt(e.absPctPoints)+' %p');
    line(d,'p',e.elapsedCalendarDays+' 달력일 간격 · 중간 오차 미확보 '+e.missingBetween+'개 (거래일 및 연속 경로 미검증)');
    line(d,'p','직전 비교 관측 '+fmt(e.previousObserved)+' / 예측 '+fmt(e.previousPredicted)+' · 현재 비교 관측 '+fmt(e.observed)+' / 예측 '+fmt(e.predicted));
+   const signed=n=>n>0?'과대 '+fmt(n):n<0?'과소 '+fmt(-n):'일치';
+   const direction=line(d,'p','예측과 관측 차이 · '+signed(e.direction.before)+' → '+signed(e.direction.current)+' %p'+(e.direction.crossed?' · 양 끝의 오차 방향이 바뀜':''));
+   direction.dataset.errorDirection=e.seriesId;
+   const f=e.follow;
+   const follow=line(d,'p',!f?'조회 범위에 다음 예측점 없음':f.absolute===null?'다음 예측점 '+f.date+' · 관측 오차 미확보':
+    '다음 예측점 '+f.date+' · 절대오차 '+fmt(f.absolute)+' %p · '+(f.absolute<=e.previousAbsPctPoints+1e-9?'확대 전 이하':f.absolute<e.absPctPoints-1e-9?'일부 축소':f.absolute>e.absPctPoints+1e-9?'추가 확대':'유지'));
+   follow.dataset.errorFollow=e.seriesId;
+   const phases={prior:'직전 비교일 또는 이전',between:'비교일 사이',same:'확대일 당일',later:'확대일 이후'};
+   const timeline=errorEventTimeline(e,r.events);
+   for(const item of timeline){
+    const event=line(d,'p','#'+item.number+' · 관측 '+item.observed+' ('+phases[item.observedPhase]+') · 확인 '+item.confirmed+' ('+phases[item.confirmedPhase]+') · 자료 기준 '+item.sourceAsOf+' ('+phases[item.sourcePhase]+')');
+    event.dataset.errorEventTiming=item.number;
+   }
+   if(timeline.length)line(d,'p','같은 날의 선후관계와 당시 자료 이용 가능 여부는 미확인입니다. 시간상 겹침만으로 원인을 판단하지 않습니다.');
    line(d,'p',e.related.length?'관련 시점 후보 '+e.related.map(x=>'#'+x.number+(x.confirmationAfterError?' (오차 이후 확인)':'')).join(', '):'선택 자료에서 관련 시점 후보 없음 (사건 부재를 의미하지 않음)');
   }
   if(r.errors.length>50)line($('feErrors'),'p','최대 50건 표시 · 범위를 좁혀 조회');
