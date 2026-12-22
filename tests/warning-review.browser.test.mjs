@@ -29,6 +29,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#scLocalFile').setInputFiles(file(ablation));
  await p.waitForFunction(()=>document.querySelector('#scLocalStatus').textContent.includes('공통 1/1건'));
  assert.match(await p.locator('#scLocalMetrics').textContent(),/Brier 감소 -0.72/);assert.match(await p.locator('#scLocalMetrics').textContent(),/기술적 분석 \(A\)/);assert.match(await p.locator('#scLocalMetrics').textContent(),/거시경제 결합 \(B\)/);assert.match(await p.locator('#scLocalStatus').textContent(),/나스닥100 \(NDX\)/);
+ const changes=p.locator("#scDecisionChanges");await changes.locator("summary").click();assert.match(await changes.locator("[data-signal-scope=all]").innerText(),/포착 상실 1.*비급락 표본 없음/s);
  const evidenceAudit=p.locator('#scLocalAudit > details');
  assert.equal(await evidenceAudit.count(),1);
  assert.match(await evidenceAudit.textContent(),/발행 입력시점 2024-01-02T22:00:00Z · 자료 마감 2024-01-02T21:00:00Z/);
@@ -38,6 +39,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(await evidenceAudit.textContent(),/사후 입력 결과 급락 조건 충족 · 최초 2024-01-04/);
  const late={...ablation,evidence:[{...ablation.evidence[0],availableAt:'2024-01-03T21:00:00Z'}]};
  await p.locator('#scLocalFile').setInputFiles(file(late));await p.waitForFunction(()=>document.querySelector('#scLocalStatus').textContent.includes('공통 0/1건'));
+ assert.match(await changes.textContent(),/전체 공통 기간 · 0건/);assert.doesNotMatch(await changes.textContent(),/포착 상실 1/);
  assert.match(await evidenceAudit.textContent(),/지표 사후 확보/);
  assert.match(await evidenceAudit.textContent(),/공통 평가 제외/);
  assert.doesNotMatch(await evidenceAudit.textContent(),/추가 전 70.0%/);
