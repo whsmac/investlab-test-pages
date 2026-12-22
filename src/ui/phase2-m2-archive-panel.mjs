@@ -1,4 +1,4 @@
-import {archiveEnd,openM2Archive} from '../analysis/phase2-m2-archive.mjs'
+import {m2GrowthReview,archiveEnd,openM2Archive} from '../analysis/phase2-m2-archive.mjs'
 export function mountM2Archive(root,add){
  const box=add(root,'details')
  add(box,'summary','미국 M2 · 기준일별 수정 이력')
@@ -18,12 +18,20 @@ export function mountM2Archive(root,add){
   list.replaceChildren()
   if(!read)return
   try{
-   const rows=read(date.value).observed.slice(-36).reverse()
+   const {recent:rows,terms,annual}=m2GrowthReview(read,date.value)
+   if(terms.length){
+    const panel=add(list,'details')
+    add(panel,'summary',rows[0].month+' 기준 M2 기간별 증가율과 수정 영향')
+    add(panel,'p','마지막 관측월이 보관본에 처음 나타난 날과 조회 기준일 각각에서 두 달의 값을 함께 찾습니다. 최초 공표 시각이나 당시 거래 가능성을 확인한 자료가 아닙니다.')
+    add(panel,'p','누적 변화율이며 연율로 환산하지 않습니다. 수정 영향은 조회일 증가율에서 첫 기록일 증가율을 뺀 값입니다.')
+    for(const term of terms)add(panel,'p',term.months+'개월 · '+term.start+' → '+term.end+' · '+growthText(term))
+   }
    const changed=rows.filter(r=>Number(r.first)!==Number(r.asOf)).length
    status.textContent='기준일까지 최근 '+rows.length+'개월 · 첫 기록과 값이 다른 달 '+changed+'개 · 단위 십억 달러'
-   for(const row of rows){
+   for(const [i,row] of rows.entries()){
     const d=add(list,'details')
     add(d,'summary',row.month+' · '+row.asOf+' · 기록 '+row.versions+'개')
+    add(d,'p','전년 동월 대비 · '+growthText(annual[i]))
     add(d,'p','첫 기록 '+row.firstDate+' · '+row.first+' / 기준일 내 마지막 기록 '+row.asOfDate+' · '+row.asOf)
    }
   }catch{status.textContent='2000-01-01부터 '+archiveEnd+'까지의 날짜를 선택하세요.'}
@@ -40,4 +48,9 @@ export function mountM2Archive(root,add){
  }
  date.oninput=render
  clear.onclick=()=>{reset();files.value=''}
+}
+
+function growthText(x){
+ const fmt=(n,unit)=>n===null?'미확인':n.toLocaleString('ko-KR',{maximumFractionDigits:3})+unit
+ return '첫 기록일 '+x.recordDate+' 기준 '+fmt(x.initialPct,'%')+' · 조회일 기준 '+fmt(x.asOfPct,'%')+' · 수정 영향 '+fmt(x.revisionPp,'%p')
 }
