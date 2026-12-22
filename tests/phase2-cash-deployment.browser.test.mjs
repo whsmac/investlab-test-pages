@@ -1,4 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+import {emptyNotebook,appendNotebook} from '../src/analysis/phase2-event-notebook.mjs';
+import {captureForecastReferences} from '../src/analysis/phase2-forecast-references.mjs';
+function saved(policy){
+ const opts={asOf:'2024-02-01T00:00:00Z',consent:true};
+ const evidence=[{id:'ev',domainId:'R04',sourceUrl:'https://example.org/ev',sourceVersion:'v1',publishedAt:'2024-01-01T00:00:00Z',availableAt:'2024-01-02T00:00:00Z',claim:'synthetic',stance:'contradicts'}];
+ const entry={researchId:policy.researchId,version:1,action:'create',recordedAt:'2024-01-03T00:00:00Z',event:{id:policy.caseIds[0],ticker:'NDX',date:'2020-03-01'},title:'synthetic study',reason:'initial',evidence,relatedId:null};
+ const context={id:'forecast',ticker:'NDX',baseDate:policy.baseDate,months:3,cutoff:'2024-01-05T20:00:00Z',indexAssumptions:{optimistic:10,base:3,pessimistic:-10}};
+ return captureForecastReferences(context,[{researchId:entry.researchId,version:1,disposition:'used',impact:'downward',reason:'fixture'}],appendNotebook(emptyNotebook(),entry,opts),opts);
+}
 test('staged cash study runs locally, resets stale outputs, checks cumulative cash and mobile layout',async()=>{const b=await chromium.launch();try{const root=path.resolve('.'),origin='https://research.invalid';for(const width of [1280,390,320]){const c=await b.newContext({viewport:{width,height:850}});try{
  const requests=[];await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/long-risk-research.html');await p.locator('#cashDeploymentResearch summary').click();await p.locator('#cdTotal').fill('1000');await p.locator('#cdCash').fill('200');await p.locator('#cdPrice').fill('100');
@@ -8,7 +17,17 @@ test('staged cash study runs locally, resets stale outputs, checks cumulative ca
  await p.locator('#psTiming summary').click();
  assert.equal(await p.locator('#psTiming li').count(),5);
  assert.match(await p.locator('#psTiming [aria-current=true]').innerText(),/^3개월 · 2024-04-05/);
+ await p.locator('#forecastReferences > details > summary').click();
+ await p.locator('#frConsent').check();
+ await p.locator('#frPacket').setInputFiles({name:'saved.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved(policy)))});
+ const link=p.locator('#psForecastContext');
+ await link.getByText(/당시 활용 선언/).waitFor({timeout:5000});
+ assert.match(await link.innerText(),/반대 1건/);
  await p.locator('#lsHorizon').selectOption('36');
+ assert.match(await link.innerText(),/전망기간 불일치/);
+ await p.locator('#frConsent').uncheck();
+ assert.match(await link.innerText(),/참조 파일을 연결/);
+ await p.locator('#forecastReferences > details > summary').click();
  assert.match(await p.locator('#psTiming [aria-current=true]').textContent(),/^36개월 · 2027-01-05/);
  assert.match(await p.locator('#psTiming').innerText(),/2027-01-05/);
  await p.locator('#lsHorizon').selectOption('3');assert.equal(await p.locator('#ls-base-index').inputValue(),'');await p.locator('#lsTicker').selectOption('SPX');assert.match(await p.locator('#psStatus').innerText(),/불일치/);assert.equal(await p.locator('#psOutput').innerText(),'');await p.locator('#psConsent').uncheck();assert.equal(await p.locator('#psFile').isDisabled(),true);await p.locator('#policyScenarioLink summary').click();

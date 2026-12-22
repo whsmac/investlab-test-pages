@@ -1,4 +1,5 @@
-import {matchPolicyReference,readPolicyReference,POLICY_PATHS} from '../analysis/phase2-policy-contrast.mjs';
+import {savedForecastReview} from './phase2-forecast-references-panel.mjs';
+import {compareSavedPolicyContext,matchPolicyReference,readPolicyReference,POLICY_PATHS} from '../analysis/phase2-policy-contrast.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 let ref=null,epoch=0;
 function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('psStatus').textContent='정책 환경 연구 참조 미연결';return;}
@@ -6,6 +7,15 @@ function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('ps
  const x=m.reference;$('psStatus').textContent='선언 지수·기준일 일치 · 실제 자료와 기준점 미검증';
  add(root,'p',x.researchId+' · 버전 '+x.dataVersion+' · '+x.ticker+' · '+x.baseDate+' · 비교시점 '+x.cutoff+' · 사례 '+x.caseIds.join(', '));
  const t=m.timing;
+ const link=compareSavedPolicyContext(m,savedForecastReview());
+ const summary=add(root,'section','');summary.id='psForecastContext';
+ add(summary,'h4','보존 전망의 연구 근거 대조');
+ if(link.status==='retrospective'){
+  const impact={upward:'상향',downward:'하향',mixed:'상충',uncertainty:'불확실성',none:'영향 없음'};
+  add(summary,'p',link.forecastId+' · '+link.forecastCutoff+' · 사건 '+link.eventId+' · 연구 v'+link.version);
+  add(summary,'p','당시 '+(link.disposition==='used'?'활용':'미활용')+' 선언 · '+impact[link.impact]+' · 지지 '+link.supports+'건 · 반대 '+link.counter+'건 · 가용 미확인 '+link.unknown+'건');
+  add(summary,'p','정책 자료 버전과 연구 버전은 별개입니다. 뒤에 나온 정책 자료는 당시 전망에 반영하지 않습니다.');
+ }else add(summary,'p',({unlinked:'보존 전망 참조 파일을 연결하면 당시 선언을 비교할 수 있습니다.',context:'지수·기준일·전망기간 불일치',research:'보존 전망에 같은 연구 ID 없음',case:'연구 ID는 같지만 사건 ID 불일치',order:'전망 마감 이후 자료인지 확인 필요'})[link.status]);
  const scope=add(root,'section','');scope.id='psTiming';
  add(scope,'h4','사후 검토용 · 전망 기준일 이후 자료');
  add(scope,'p','목표일 '+t.targetDate+' · 자료 마감일 '+t.cutoffDate+' (뉴욕) · 기준일에서 '+t.elapsedDays+'일 경과');
@@ -28,3 +38,5 @@ $('psFile').onchange=async()=>{const f=$('psFile').files[0];forget();const n=epo
 for(const id of ['lsTicker','lsDate','lsHorizon'])for(const e of ['input','change'])$(id).addEventListener(e,render);
 $('lsClear').addEventListener('click',()=>{forget();$('psConsent').checked=false;$('psFile').disabled=true;});
 render();
+
+document.addEventListener('investlab-forecast-review-change',render);

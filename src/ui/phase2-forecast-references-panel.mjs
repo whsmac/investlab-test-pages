@@ -43,7 +43,13 @@ $('frCutoff').addEventListener('input',records);
 $('frVersion').onchange=showAvailability;
 function showChoices(){const root=$('frChoices');root.replaceChildren();for(const c of choices){const valid=candidates.some(r=>r.id===c.researchId&&r.versions.some(v=>v.version===c.version));
  const p=add(root,'p',valid?c.researchId+' v'+c.version+' · '+labels[c.disposition]+' · '+labels[c.impact]+' · '+c.reason+' ':'현재 기준시각에서 확인 불가 · 보존 전 기준시각을 복원하거나 제외하세요. ');const b=add(p,'button','제외');b.type='button';b.onclick=()=>{choices=choices.filter(x=>x.researchId!==c.researchId);showChoices();};}}
-function render(){$('frAgenda').replaceChildren();$('frAgendaRun').disabled=!packet;const root=$('frOutput');root.replaceChildren();$('frExport').disabled=!packet;if(!packet)return;const r=reviewForecastReferences(packet,notebook,opts()),c=r.context;
+let savedReview=null;
+export function savedForecastReview(){return savedReview;}
+function updateSavedReview(review){
+ savedReview=review;
+ document.dispatchEvent(new Event('investlab-forecast-review-change'));
+}
+function render(){$('frAgenda').replaceChildren();$('frAgendaRun').disabled=!packet;const root=$('frOutput');root.replaceChildren();$('frExport').disabled=!packet;if(!packet){updateSavedReview(null);return;}const r=reviewForecastReferences(packet,notebook,opts()),c=r.context;updateSavedReview(r);
  add(root,'p','보존된 가상 전망 '+c.id+' · '+c.ticker+' · '+c.baseDate+' · '+c.months+'개월 · UTC 기준 '+c.cutoff);
  add(root,'p','당시 지수 가정: 낙관 '+c.indexAssumptions.optimistic+'% · 기준 '+c.indexAssumptions.base+'% · 비관 '+c.indexAssumptions.pessimistic+'%');
  add(root,'p',r.reviewNeeded?'재검토 대상 있음 · 원래 전망 자동 수정 없음':'새 버전 여부: '+(notebook?'변경 대상 없음':'비교 자료 미연결'));
@@ -58,7 +64,7 @@ function render(){$('frAgenda').replaceChildren();$('frAgendaRun').disabled=!pac
  }
  $('frStatus').textContent='로컬 전망 참조 검토 · 실제 전망/원문/작성시각 미인증 · 자동 반영 없음';
 }
-function reset(){++epoch;notebook=null;packet=null;$('frConsent').checked=false;$('frNotebook').value='';$('frPacket').value='';$('frNotebook').disabled=$('frPacket').disabled=true;$('frForm').disabled=true;$('frOutput').replaceChildren();$('frAgenda').replaceChildren();$('frAgendaRun').disabled=true;$('frExport').disabled=true;draft();records();$('frStatus').textContent='자료 이용조건 확인 필요';}
+function reset(){updateSavedReview(null);++epoch;notebook=null;packet=null;$('frConsent').checked=false;$('frNotebook').value='';$('frPacket').value='';$('frNotebook').disabled=$('frPacket').disabled=true;$('frForm').disabled=true;$('frOutput').replaceChildren();$('frAgenda').replaceChildren();$('frAgendaRun').disabled=true;$('frExport').disabled=true;draft();records();$('frStatus').textContent='자료 이용조건 확인 필요';}
 export function setForecastScenario(r){scenario=r&&r.rows.every(x=>Number.isFinite(x.indexReturnPct))?{ticker:r.ticker,baseDate:r.baseDate,months:r.months,indexAssumptions:Object.fromEntries(r.rows.map(x=>[x.scenario,x.indexReturnPct]))}:null;draft();records();$('frScenario').textContent=scenario?'현재 가상 시나리오 '+scenario.ticker+' · '+scenario.baseDate+' · '+scenario.months+'개월':'상단 가상 시나리오 계산 후 신규 참조 기록 가능';}
 $('frConsent').onchange=()=>{if(!$('frConsent').checked){reset();return;}$('frForm').disabled=false;$('frNotebook').disabled=$('frPacket').disabled=false;$('frStatus').textContent='연구기록 또는 보존 전망 참조 파일 선택';};
 async function load(id,kind){const f=$(id).files[0],n=++epoch;$(id).value='';try{if(!f||f.size>8000000||!opts().consent)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(n!==epoch||!opts().consent)return;if(kind==='notebook'){reviewNotebook(p,opts());notebook=p;choices=[];showChoices();records();}else{if(packet)throw Error('기존 보존 참조를 저장하고 초기화한 후 다른 파일을 열 수 있습니다.');reviewForecastReferences(p,notebook,opts());packet=p;}render();if(!packet)$('frStatus').textContent='연구기록 연결 · 판단근거 선택 가능';}catch(e){if(n===epoch)$('frStatus').textContent='열기 보류: '+e.message;}}

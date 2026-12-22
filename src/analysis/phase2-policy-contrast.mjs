@@ -139,3 +139,19 @@ function policyCohorts(cases){
   return {observations:n,groups,excluded,missing:cases.filter(c=>c.prior).length-accepted.length-excluded.length};
  });
 }
+
+// Both inputs have passed their own readers. Research versions and policy
+// dataset versions are separate namespaces. Never transfer evidence or prices.
+export function compareSavedPolicyContext(match,review){
+ const blocked=status=>({status,priorEvidenceEligible:false});
+ if(!match?.matched||!match.timing||!review)return blocked('unlinked');
+ const ref=match.reference,c=review.context;
+ if(c.ticker!==ref.ticker||c.baseDate!==ref.baseDate||c.months!==match.timing.months)return blocked('context');
+ const row=review.rows.find(x=>x.researchId===ref.researchId);
+ if(!row)return blocked('research');
+ if(!ref.caseIds.includes(row.event.id))return blocked('case');
+ if(instant(ref.cutoff)<=instant(c.cutoff))return blocked('order');
+ return {...blocked('retrospective'),forecastId:c.id,forecastCutoff:c.cutoff,
+  eventId:row.event.id,version:row.version,disposition:row.disposition,impact:row.impact,
+  supports:row.atCapture.supports,counter:row.atCapture.contradicts,unknown:row.atCapture.unknown};
+}
