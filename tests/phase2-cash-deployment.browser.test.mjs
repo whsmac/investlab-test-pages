@@ -26,6 +26,13 @@ test('staged cash study runs locally, resets stale outputs, checks cumulative ca
  assert.match(recovery,/1단계 하락 → 3단계 회복/);
  assert.match(recovery,/매수 후 수량 11.25.*평가액 1,125원/);
  assert.match(recovery,/2단계 매수 2.*회복 시 평가손익 100원/);
- await fields.nth(3).fill('51');assert.equal(await p.locator('#cdResult').isHidden(),true);await p.locator('#cdRun').click();assert.match(await p.locator('#cdStatus').innerText(),/100% 이하/);await p.locator('#cdAdd').click();assert.equal(await fields.count(),8);await p.locator('#cdRemove').click();assert.equal(await fields.count(),6);await p.locator('#cdClear').click();assert.equal(await p.locator('#cdTotal').inputValue(),'');assert.equal(await p.locator('#cdTarget').inputValue(),'');assert.equal(await p.locator('#cdResult').isHidden(),true);
+ await p.locator('#cdGoal').fill('12.5');
+ assert.equal(await p.locator('#cdResult').isHidden(),true);
+ await p.locator('#cdLimit').fill('30');await p.locator('#cdRun').click();
+ await p.locator('#cdObjectives summary').click();
+ const goals=await p.locator('#cdObjectives').innerText();
+ assert.match(goals,/수량 첫 충족 2단계.*수량·원금·수익 첫 동시 충족 3단계.*낙폭 한도까지 첫 충족 미도달/s);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ await fields.nth(3).fill('51');assert.equal(await p.locator('#cdResult').isHidden(),true);await p.locator('#cdRun').click();assert.match(await p.locator('#cdStatus').innerText(),/100% 이하/);await p.locator('#cdAdd').click();assert.equal(await fields.count(),8);await p.locator('#cdRemove').click();assert.equal(await fields.count(),6);await p.locator('#cdClear').click();assert.equal(await p.locator('#cdGoal').inputValue(),'');assert.equal(await p.locator('#cdLimit').inputValue(),'');assert.equal(await p.locator('#cdTotal').inputValue(),'');assert.equal(await p.locator('#cdTarget').inputValue(),'');assert.equal(await p.locator('#cdResult').isHidden(),true);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.ok(requests.every(x=>x.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});
