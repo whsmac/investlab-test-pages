@@ -1,4 +1,4 @@
-import {reviewFedMemberHistory} from '../analysis/phase2-fed-member-history.mjs';
+import {reviewFedMemberHistory,fedStanceIntervals} from '../analysis/phase2-fed-member-history.mjs';
 import {parseFedPolicyReviewTransfer,MAX_FED_POLICY_REVIEW_BYTES} from '../analysis/phase2-fed-policy-review-transfer.mjs';
 import {parseResearchInstant} from '../analysis/phase2-common-contracts.mjs';
 const $=id=>document.getElementById(id),add=(p,t,v='')=>{const e=document.createElement(t);e.textContent=v;p.append(e);return e;};
@@ -48,7 +48,16 @@ function renderHistory(r){
  add(root,'p',(r.classification==='synthetic'?'합성 예시 자료':'사용자 제공 미검증 자료')+' · 기준 '+r.asOf+' · 선언 '+r.declaredCount+'건 · 가용 '+r.visibleCount+'건');
  add(root,'p','미래 '+r.excluded.future+'건 · 가용시각 미확인 '+r.excluded.unknownAvailability+'건 · 가용 지연 '+r.excluded.lateAvailability+'건');
  add(root,'p','발언·투표 분리 · 동시 상충 및 미분류는 이전 성향 연결을 끊습니다. 익명 SEP 개인 귀속 없음.');
- for(const m of r.members){const d=add(root,'details');add(d,'summary',m.records.at(-1).memberName+' ('+m.memberId+') · 발언 '+m.statementCount+'건 · 투표 '+m.voteCount+'건');add(d,'h4','선언 성향 이력');for(const h of m.stanceHistory){add(d,'p',h.publishedAt+' · '+label(h.status)+' · '+label(h.priorStance)+' → '+label(h.stance)+' · 강도 '+value(h.strength)+' · 변화 '+(h.changed===true?'있음':h.changed===false?'없음':'미확인')+' · 근거 '+h.evidenceIds.join(', '));}add(d,'h4','개별 발언·투표 근거');for(const x of m.records){const a=add(d,'article');add(a,'p',x.id+' · '+label(x.kind)+' · '+x.office+' · '+label(x.votingStatus));add(a,'p','발표 '+x.publishedAt+' · 가용 '+x.availableAt);add(a,'p',x.kind==='vote'?'회의 '+x.meetingDate+' · 투표 '+label(x.vote):'성향 '+label(x.stance)+' · 강도 '+value(x.strength));add(a,'p','맥락 '+x.policyContext+' · 근거 '+x.rationale+' · 불확실성 '+x.uncertainty);add(a,'p','출처 선언 '+x.sourceVersion+' · '+x.sourceUrl);}}
+ add(root,'p','매파는 양수, 비둘기파는 음수, 중립은 0점입니다. 발표 사이의 변화 속도와 같은 성향이 반복 관측된 기간을 표시합니다. 발언 사이의 성향은 미확인입니다.');
+ const number=x=>x.toLocaleString('ko-KR',{maximumSignificantDigits:4});
+ for(const m of r.members){const d=add(root,'details');add(d,'summary',m.records.at(-1).memberName+' ('+m.memberId+') · 발언 '+m.statementCount+'건 · 투표 '+m.voteCount+'건');add(d,'h4','선언 성향 이력');const intervals=fedStanceIntervals(m);
+ for(const [index,h] of m.stanceHistory.entries()){add(d,'p',h.publishedAt+' · '+label(h.status)+' · '+label(h.priorStance)+' → '+label(h.stance)+' · 강도 '+value(h.strength)+' · 변화 '+(h.changed===true?'있음':h.changed===false?'없음':'미확인')+' · 근거 '+h.evidenceIds.join(', '));
+  const a=intervals[index];
+  if(!a)continue;
+  if(a.delta!==null)add(d,'p','직전 대비 '+number(a.delta)+'점 · 발표 간격 '+number(a.days)+'일 · 하루 평균 '+number(a.perDay)+'점');
+  add(d,'p','같은 성향 '+a.observations+'회 · '+(a.observations===1?'단일 관측':number(a.spanDays)+'일에 걸쳐 관측')+' · 계산 근거 가용 '+a.inputsAvailableAt);
+ }
+ add(d,'h4','개별 발언·투표 근거');for(const x of m.records){const a=add(d,'article');add(a,'p',x.id+' · '+label(x.kind)+' · '+x.office+' · '+label(x.votingStatus));add(a,'p','발표 '+x.publishedAt+' · 가용 '+x.availableAt);add(a,'p',x.kind==='vote'?'회의 '+x.meetingDate+' · 투표 '+label(x.vote):'성향 '+label(x.stance)+' · 강도 '+value(x.strength));add(a,'p','맥락 '+x.policyContext+' · 근거 '+x.rationale+' · 불확실성 '+x.uncertainty);add(a,'p','출처 선언 '+x.sourceVersion+' · '+x.sourceUrl);}}
  status.textContent='개인 로컬 이력 표시 · 실제 성향 및 선행성 미검증';
 }
 consent.addEventListener('change',clear);mode.addEventListener('change',reset);cutoff.addEventListener('input',clear);$('fedClear').addEventListener('click',reset);
