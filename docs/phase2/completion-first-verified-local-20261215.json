@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "80fd74b3e02f66b732a6e3835440c94aa7559c39",
+  "verifiedDevHead": "3b07aa0c6cd7bca2ee9048bcddf952a448df49e1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8570,6 +8570,40 @@
       "remaining": [
         "게시 자료 이후 실시간 시장·공식 거래일 및 운영수용 별도"
       ]
+    },
+    {
+      "id": "23-37",
+      "stage": "D4",
+      "original": "최근 3년 주요 시장 변동 집중연구 기능 추가",
+      "scope": "1단계 게시 NDX·SPX 마지막 종가일별 최근 36개월 주요 시장 변동 자동 탐색과 수동 자료 우선 처리",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "f981a919be2eea83c57f904670ad13c70d398f51"
+        },
+        {
+          "path": "tests/phase2-event-published.browser.test.mjs",
+          "blob": "f4ede273a21b96b71f03ef3947361a2026332edd"
+        },
+        {
+          "path": "docs/phase2/research/residual-1075-1077-event-focus-20261222.md",
+          "blob": "34e95c6a4de836535abcf21d7dbbd43bf3be6b3a"
+        }
+      ],
+      "ci": {
+        "runId": 50999979984,
+        "jobId": 157450472305,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Event discovery units, Chromium synthetic 6 and Phase 1 published replay 3 at 320/390/1280 px"
+      },
+      "remaining": [
+        "실시간 시세·공식 거래일 인증 및 운영수용 별도"
+      ]
     }
   ],
   "pending": [
@@ -8602,12 +8636,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 187,
+    "developmentCompletionVerified": 188,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 187,
+      "A": 188,
       "B": 142,
-      "C": 158,
+      "C": 157,
       "D": 48
     }
   },

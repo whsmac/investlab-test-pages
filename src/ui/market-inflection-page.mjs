@@ -85,16 +85,57 @@ function renderExtension(s,mode,ticker){
 $('mode').onchange=()=>{clearEventLink();if(data)render();else $('method').textContent=methods[$('mode').value];};
 $('ticker').onchange=()=>{clearEventLink();if(data)render();};
 $('method').textContent=methods[$('mode').value];
-$('load').onclick=async()=>{const token=++generation;data=null;bundle=null;setEventDiscoveryData(null);reset('공개 연구 시세 읽는 중');try{const d=await loadInflectionHistory();if(token===generation){data=d;render();setEventDiscoveryData(data,bundle);}}catch{if(token===generation)reset('공개 연구 시세 미게시 또는 검증 실패');}};
-$('file').onchange=async()=>{const token=++generation;data=null;bundle=null;setEventDiscoveryData(null);reset('파일 검사 중');try{const f=$('file').files[0];if(!f||f.size>MAX_INFLECTION_BYTES)throw Error('size');const raw=JSON.parse(await f.text());const b=raw?.format===BUNDLE_FORMAT?readResearchBundle(raw,{consent:$('localConsent').checked}):null;const d=b?localInflectionHistory(b.packet,{consent:true}):raw?.format==='INVESTLAB_LOCAL_WAVE_INPUT_V1'?localInflectionHistory(raw,{consent:$('localConsent').checked}):validateInflectionHistory(raw);if(token===generation){data=d;bundle=b;if(d.local)$('ticker').value=b?.packet.ticker??raw.ticker;render();setEventDiscoveryData(data,bundle);}}catch{if(token===generation)reset('연구용 JSON 형식 또는 자료 검증 실패');}};
+// Same static Phase 1 artifact as the existing reader. Never fetch an upstream quote.
+const published=document.createElement('p');
+published.id='eventPublished';published.className='muted';published.setAttribute('role','status');
+$('load').parentElement.after(published);
+function manualInput(){
+ published.textContent='';
+ if(!data)reset('수동 자료 선택');
+ return ++generation;
+}
+async function openPublished(automatic){
+ const token=++generation;
+ data=null;bundle=null;
+ if(!automatic)setEventDiscoveryData(null);
+ reset('공개 연구 시세 읽는 중');
+ published.textContent='1단계 게시 이력 연결 중';
+ try{
+  const signal=AbortSignal.timeout(20000);
+  const d=await loadInflectionHistory((url,opts)=>fetch(url,{...opts,signal}));
+  if(token!==generation)return;
+  const available=['NDX','SPX'].filter(k=>d.series[k]?.status==='ok');
+  if(!available.length)throw Error('no index');
+  if(automatic){
+   if(!available.includes($('ticker').value))$('ticker').value=available[0];
+   $('edScopeMonths').value='36';
+  }
+  data=d;render();setEventDiscoveryData(data,null);
+  const ny=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date());
+  const dates=['NDX','SPX'].map(k=>{
+   const last=d.series[k]?.last;
+   if(!available.includes(k))return k+' 미확보';
+   const age=(Date.parse(ny)-Date.parse(last))/86400000;
+   return k+' '+last+(age>7?' (7일 초과 경과)':age<0?' (현재일 이후 자료)':'');
+  });
+  published.textContent='1단계 게시 이력 · '+(automatic?'자동 연결':'직접 연결')+' · 마지막 종가일 '+dates.join(' / ')+' · 실시간 시세 아님';
+ }catch{
+  if(token!==generation)return;
+  data=null;bundle=null;setEventDiscoveryData(null);
+  reset('공개 연구 시세 미게시 또는 검증 실패');
+  published.textContent='1단계 게시 이력을 열 수 없습니다. 다시 읽거나 로컬 JSON·CSV를 선택하세요.';
+ }
+}
+$('load').onclick=()=>openPublished(false);
+$('file').onchange=async()=>{const token=manualInput();data=null;bundle=null;setEventDiscoveryData(null);reset('파일 검사 중');try{const f=$('file').files[0];if(!f||f.size>MAX_INFLECTION_BYTES)throw Error('size');const raw=JSON.parse(await f.text());const b=raw?.format===BUNDLE_FORMAT?readResearchBundle(raw,{consent:$('localConsent').checked}):null;const d=b?localInflectionHistory(b.packet,{consent:true}):raw?.format==='INVESTLAB_LOCAL_WAVE_INPUT_V1'?localInflectionHistory(raw,{consent:$('localConsent').checked}):validateInflectionHistory(raw);if(token===generation){data=d;bundle=b;if(d.local)$('ticker').value=b?.packet.ticker??raw.ticker;render();setEventDiscoveryData(data,bundle);}}catch{if(token===generation)reset('연구용 JSON 형식 또는 자료 검증 실패');}};
 
-$('localConsent').onchange=()=>{if(!$('localConsent').checked){++generation;if(data?.local&&!data?.manual){data=null;bundle=null;setEventDiscoveryData(null);reset('개인 자료 사용 해제');}$('file').value='';}};
+$('localConsent').onchange=()=>{if(!$('localConsent').checked){if(!data)manualInput();else ++generation;if(data?.local&&!data?.manual){data=null;bundle=null;setEventDiscoveryData(null);reset('개인 자료 사용 해제');}$('file').value='';}};
 $('exportAnchors').onclick=()=>{if(data?.local)return;try{const packet=eventAnchorPacket(data,$('ticker').value,$('mode').value);const blob=new Blob([JSON.stringify(packet,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='INVESTLAB-event-anchors-'+packet.ticker+'-'+packet.mode+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{$('status').textContent='기준일 내보내기 실패';}};
 
 // Manual CSV is independent of public or bundle inputs; no browser storage/network write.
-$('edCsvConsent').onchange=()=>{++generation;$('edCsvFile').disabled=!$('edCsvConsent').checked;$('edCsvFile').value='';if(!$('edCsvConsent').checked&&data?.manual){data=null;bundle=null;setEventDiscoveryData(null);reset('수동 자료 사용 해제');$('edCsvStatus').textContent='수동 자료 연결 해제';}};
-$('edCsvFile').onchange=async()=>{const token=++generation;const file=$('edCsvFile').files[0],ticker=$('edCsvTicker').value,source=$('edCsvSource').value,volumeDefinition=$('edCsvVolumeDefinition').value,volumeUnit=$('edCsvVolumeUnit').value;try{if(!file||file.size>4000000||!$('edCsvConsent').checked)throw Error('본인 자료 및 크기 확인 필요');const next=parseManualEventCsv(await file.text(),{ticker,source,volumeDefinition,volumeUnit,consent:true});if(token!==generation||!$('edCsvConsent').checked)return;
- const old=data?.manual?data.series:{};data={...next,series:{...old,...next.series}};data.asOf=Object.values(data.series).map(s=>s.last).sort().at(-1);bundle=null;$('ticker').value=ticker;const v=describeManualVolumeCoverage(next.series[ticker]);$('edCsvStatus').textContent=ticker+' · '+next.series[ticker].first+' ~ '+next.series[ticker].last+' · '+next.series[ticker].count+' 관측값 · 서버 전송 없음'+(v?' · 입력 '+v.suppliedRows+'행: 종가·거래량 '+v.paired+' · 종가만 '+v.priceOnly+' · 거래량만 '+v.volumeOnly+' · 둘 다 결측 '+v.bothMissing+' · 동시 가용 중 거래량 0 '+v.zeroVolumePaired+' (공식 거래일 미검증)':' · 거래량 미제공');render();setEventDiscoveryData(data,bundle);
+$('edCsvConsent').onchange=()=>{if(!data)manualInput();else ++generation;$('edCsvFile').disabled=!$('edCsvConsent').checked;$('edCsvFile').value='';if(!$('edCsvConsent').checked&&data?.manual){data=null;bundle=null;setEventDiscoveryData(null);reset('수동 자료 사용 해제');$('edCsvStatus').textContent='수동 자료 연결 해제';}};
+$('edCsvFile').onchange=async()=>{const token=data?++generation:manualInput();const file=$('edCsvFile').files[0],ticker=$('edCsvTicker').value,source=$('edCsvSource').value,volumeDefinition=$('edCsvVolumeDefinition').value,volumeUnit=$('edCsvVolumeUnit').value;try{if(!file||file.size>4000000||!$('edCsvConsent').checked)throw Error('본인 자료 및 크기 확인 필요');const next=parseManualEventCsv(await file.text(),{ticker,source,volumeDefinition,volumeUnit,consent:true});if(token!==generation||!$('edCsvConsent').checked)return;
+ published.textContent='';const old=data?.manual?data.series:{};data={...next,series:{...old,...next.series}};data.asOf=Object.values(data.series).map(s=>s.last).sort().at(-1);bundle=null;$('ticker').value=ticker;const v=describeManualVolumeCoverage(next.series[ticker]);$('edCsvStatus').textContent=ticker+' · '+next.series[ticker].first+' ~ '+next.series[ticker].last+' · '+next.series[ticker].count+' 관측값 · 서버 전송 없음'+(v?' · 입력 '+v.suppliedRows+'행: 종가·거래량 '+v.paired+' · 종가만 '+v.priceOnly+' · 거래량만 '+v.volumeOnly+' · 둘 다 결측 '+v.bothMissing+' · 동시 가용 중 거래량 0 '+v.zeroVolumePaired+' (공식 거래일 미검증)':' · 거래량 미제공');render();setEventDiscoveryData(data,bundle);
  }catch(e){if(token===generation)$('edCsvStatus').textContent='등록 중단: '+e.message;}finally{if(token===generation)$('edCsvFile').value='';}};
 
 $('specialistShowMarkers').onchange=()=>{$('chart').classList.toggle('event-detail-markers-hidden',!$('specialistShowMarkers').checked);};
@@ -105,3 +146,6 @@ function setMarketMenu(open){marketMenu.hidden=!open;marketMenuToggle.setAttribu
 function syncMarketMenu(){setMarketMenu(!compactMarketMenu.matches);}
 marketMenuToggle.onclick=()=>setMarketMenu(marketMenu.hidden);
 compactMarketMenu.addEventListener('change',syncMarketMenu);syncMarketMenu();
+
+// A linked event must wait for the user's matching source, including invalid links.
+if(!linkedEvent&&!location.hash&&/^https?:$/.test(location.protocol))void openPublished(true);
