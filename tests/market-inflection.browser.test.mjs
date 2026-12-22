@@ -182,6 +182,11 @@ test('682 optional locally declared volume uses the selected event date, never s
   await p.waitForFunction(()=>document.querySelector('#edCsvStatus').textContent.includes('서버 전송 없음'));
   const open=async()=>{if(!(await p.locator('#edManualEvent').evaluate(e=>e.open)))await p.locator('#edManualEvent summary').click();await p.locator('#edManualEventTicker').selectOption('NDX');await p.locator('#edManualEventFrom').fill(rows[10].date);await p.locator('#edManualEventDate').fill(rows[20].date);await p.locator('#edManualEventTo').fill(rows[25].date);await p.locator('#edManualEventOpen').click();};
   await open();assert.match(await p.locator('#edVolumeStatus').innerText(),/합성 구성종목 집계.*합성 단위.*가용시점 미검증/);
+  await p.locator('#edManualLevels > summary').click();
+  const levels=p.locator('[data-manual-level]');
+  assert.equal(await levels.count(),3);
+  assert.match(await levels.nth(1).innerText(),/거래량 300 · 직전 평균 100.00 · 변화 200.00%/);
+  assert.match(await levels.nth(2).innerText(),/거래량 100 · 직전 평균 110.00/);
   assert.deepEqual(await p.locator('#edVolumeRows tr td').allTextContents(),[rows[20].date,'300.00','100.00','200.00','입력 관측 비교 (20/20)']);
   assert.equal(await p.locator('#edRiskRows tr').count(),16);assert.match(await p.locator('#edRiskStatus').innerText(),/독립 검증 0개/);
   await p.locator('#evtTab1').click();await upload('Date,Close\n'+rows.map(r=>r.date+','+r.close).join('\n'));await p.waitForFunction(()=>document.querySelector('#edCsvStatus').textContent.includes('서버 전송 없음')&&document.querySelector('#edDetail').hidden);
