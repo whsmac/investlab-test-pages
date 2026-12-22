@@ -61,6 +61,7 @@ export function reviewPolicyRateSourceComparison(p,{consent=false,asOf}={}){
    const diff=both?other.valueBp-sep.valueBp:null;
    row.comparisons.push({sourceId:other.sourceId,kind:other.kind,status:both?'comparable-declared':'unavailable',differenceBp:both?Math.sign(diff)*Math.round(Math.abs(diff)/precision)*precision:null,comparisonPrecisionBp:precision,exactSamePublicationInstant:both?instant(sep.publishedAt)===instant(other.publishedAt):null});
   }
+  if(prior)row.marketGapChanges=marketGapChanges(prior,row);
   row.status=row.comparisons.every(x=>x.status==='comparable-declared')?'all-sources-comparable':row.comparisons.some(x=>x.status==='comparable-declared')?'partial-comparison':'no-comparison';
  }
  const coverage={};for(const row of audit)coverage[row.status]=(coverage[row.status]??0)+1;
@@ -95,4 +96,23 @@ function compareInstitutions(prior,current){
    direction:members.every(x=>x.status===members[0].status)?members[0].status:'mixed'});
  }
  return {fromAnchor:prior.anchorAt,rows,simultaneous};
+}
+
+// Use differences at the displayed resolution, never the hidden raw spread.
+function marketGapChanges(prior,current){
+ const previous=new Map(prior.sources.map(s=>[s.sourceId,s]));
+ const prevGaps=new Map(prior.comparisons.map(c=>[c.sourceId,c]));
+ const sep=current.sources.find(s=>s.kind==='sep'),oldSep=previous.get(sep.sourceId);
+ const markets=new Map(current.sources.filter(s=>s.kind==='market').map(s=>[s.sourceId,s]));
+ return current.comparisons.filter(c=>c.kind==='market').map(c=>{
+  const old=prevGaps.get(c.sourceId),a=previous.get(c.sourceId),b=markets.get(c.sourceId);
+  const base={sourceId:c.sourceId,fromAnchor:prior.anchorAt};
+  if(old.differenceBp===null||c.differenceBp===null)return {...base,status:'gap'};
+  if(oldSep.precisionBp!==sep.precisionBp||a.precisionBp!==b.precisionBp)return {...base,status:'precision-changed'};
+  const marketUpdated=a.recordId!==b.recordId,sepUpdated=oldSep.recordId!==sep.recordId;
+  if(!marketUpdated&&!sepUpdated)return {...base,status:'reused'};
+  const before=old.differenceBp,after=c.differenceBp;
+  return {...base,status:'compared',marketUpdated,sepUpdated,before,after,
+   absoluteChangeBp:Math.abs(after)-Math.abs(before),crossed:before*after<0};
+ });
 }
