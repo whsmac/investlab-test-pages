@@ -29,3 +29,21 @@ test('deduplicate hit day, reserve 20 observations inclusive, then allow a new a
  assert.ok(s.hits>s.dates);assert.equal(s.cases.length,2);assert.equal(s.overlap,2);assert.equal(s.cases[1].date,"2024-01-23");
  assert.equal(s.cases[1].window,1);assert.equal(s.dates,s.overlap+s.cases.length);
 });
+
+test('fixed anchors do not leak a later turn or a later low into earlier checkpoints',()=>{
+ const prices=[100,90,...Array(5).fill(90),95,...Array(4).fill(95),89,101];
+ const s=run(prices);
+ assert.deepEqual(s.cases[0].checkpoints.map(x=>x.outcome),['noTurn','pending','temporary']);
+ assert.deepEqual(s.cases[0].checkpoints[0],run(prices,'down',6).cases[0].checkpoints[0]);
+ assert.deepEqual(s.cases[0].checkpoints[1],run(prices,'down',11).cases[0].checkpoints[1]);
+ for(const p of s.periods)assert.equal(Object.values(p.counts).reduce((a,b)=>a+b),s.cases.length);
+});
+test('gap is visible only after its boundary, no price beyond it repairs an incomplete window',()=>{
+ const prices=[100,90,95,null,100];
+ assert.equal(run(prices,'down',2).periods[0].counts.short,1);
+ for(const p of run(prices).periods)assert.equal(p.counts.gap,1);
+ assert.equal(run(prices).counts.short,1);
+});
+test('confirmation on the exact fifth observation is retained even when later prices are missing',()=>{
+ for(const p of run([100,110,110,110,110,110,100,null],'up').periods)assert.equal(p.counts.restored,1);
+});

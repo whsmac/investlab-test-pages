@@ -647,11 +647,15 @@ function renderReversals(area,review,ticker,dir){
   const labels={temporary:down?'일시 반등 후 저점 이탈':'일시 하락 후 고점 돌파',restored:'반전 후 기준 복귀',gradual:'기준폭 반전 없이 복귀',noTurn:'반전·복귀 없음',pending:'반전 후 미결',short:'관측 부족'};
   append(box,'h4',name+' · 충족 '+s.hits+'건 → '+s.dates+'일 · 중복 제외 '+s.overlap+'일 · 추적 '+s.cases.length+'건');
   append(box,'p',Object.entries(labels).map(([k,v])=>v+' '+c[k]+'건').join(' · '));
+  const stages={...labels,short:'기준일 현재 자료 부족',gap:'자료 공백'};
+  append(box,'p','같은 사례를 5·10·20관측일에 다시 봅니다. 첫 결과가 나오면 그 결과를 유지합니다. 관측 부족은 중간 공백과 기준일까지의 자료 부족으로 구분합니다.');
+  const summary=append(box,'div','');summary.dataset.movePeriods=s.direction;
+  for(const p of s.periods)append(summary,'p',p.n+'관측일 · '+Object.entries(stages).map(([k,v])=>v+' '+p.counts[k]+'건').join(' · '));
   const wrap=append(box,'div','');wrap.style.overflowX='auto';
   const table=append(wrap,'table',''),head=append(append(table,'thead',''),'tr',''),body=append(table,'tbody','');
   table.dataset.moveSide=s.direction;
-  for(const t of ['변동 전','충족일','변동률 %',down?'고정 저점일':'고정 고점일','첫 반전일','반전율 %','첫 결과 또는 기한 상태','확인·마지막 관측'])append(head,'th',t);
-  for(const x of [...s.cases].reverse())tr(body,[x.baseDate,x.date,fmt(x.returnPct),x.turn?.extremeDate??'—',x.turn?.date??'—',x.turn?fmt(x.turn.change):'—',labels[x.outcome],x.end]);
+  for(const t of ['변동 전','충족일','변동률 %',down?'고정 저점일':'고정 고점일','첫 반전일','반전율 %','5관측일','10관측일','20관측일','확인·마지막 관측'])append(head,'th',t);
+  for(const x of [...s.cases].reverse())tr(body,[x.baseDate,x.date,fmt(x.returnPct),x.turn?.extremeDate??'—',x.turn?.date??'—',x.turn?fmt(x.turn.change):'—',...x.checkpoints.map(p=>stages[p.outcome]),x.end]);
  }
 }
 
