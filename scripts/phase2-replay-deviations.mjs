@@ -2,9 +2,10 @@
 import {patternSearchFrom} from '../src/analysis/phase2-pattern-window.mjs';
 import {readFile} from 'node:fs/promises';
 import {prepareResearchView} from '../src/analysis/pattern-research-view.mjs';
-import {freezePatternSnapshot,frozenPathEpisodes,reviewFrozenPatternPath} from '../src/analysis/phase2-pattern-tracking.mjs';
+import {summarizeEpisodeResolution,freezePatternSnapshot,frozenPathEpisodes,reviewFrozenPatternPath} from '../src/analysis/phase2-pattern-tracking.mjs';
 import {reviewDeviationCalendar} from '../src/analysis/phase2-deviation-calendar.mjs';
-const calendar=process.argv[3]?JSON.parse(await readFile(process.argv[3],'utf8')):null;
+const resolution=process.argv[3]==='--resolution';
+const calendar=!resolution&&process.argv[3]?JSON.parse(await readFile(process.argv[3],'utf8')):null;
 const data=JSON.parse(await readFile(process.argv[2],'utf8'));
 for(const ticker of ['NDX','SPX']){
  const {rows,priceBasis}=data.series[ticker];
@@ -26,11 +27,13 @@ for(const ticker of ['NDX','SPX']){
   }
   const review=frozenPathEpisodes(baseline,observed,options);
   totals.windows++;
+  if(resolution)blocks.push(review);
   for(const e of review.episodes){
    totals[e.direction]++;
    totals.outcomes[e.endReason]=(totals.outcomes[e.endReason]??0)+1;
   }
  }
+ if(resolution)totals.resolution=summarizeEpisodeResolution(blocks);
  console.log(JSON.stringify(calendar?{ticker,windows:totals.windows,insufficient:totals.insufficient,
   comparison:reviewDeviationCalendar(blocks,calendar)}:totals));
 }

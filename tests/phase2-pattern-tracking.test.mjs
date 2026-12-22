@@ -43,3 +43,31 @@ test('count separately by session, return, opposite-side exit, and unobserved re
  assert.deepEqual(summarizeFrozenEpisodes({observedCount:20,episodes}),{above:9,below:6,within:5,returned:1,reversed:1,unresolved:3});
  assert.equal(summarizeFrozenEpisodes({observedCount:4,episodes:[]}).returned,0);
 });
+
+import {summarizeEpisodeResolution} from '../src/analysis/phase2-pattern-tracking.mjs';
+const run=(observedSessions,endReason,direction='below')=>({observedSessions,endReason,direction,start:'2026-01-08',nextObservedDate:null});
+test('episode resolution counts the first transition once on the exact boundary',()=>{
+ const [low,high]=summarizeEpisodeResolution([{episodes:[
+  {...run(3,'opposite-side'),nextObservedDate:'2026-01-11'},
+  {...run(1,'returned-within','above'),start:'2026-01-11'}
+ ]}]);
+ assert.equal(low.continued,2);
+ assert.equal(low.outcomes[0].persisting,1);
+ assert.deepEqual(low.outcomes[1],{offset:3,returned:0,reversed:1,persisting:0,unknown:0});
+ assert.equal(low.outcomes.at(-1).returned,0);
+ assert.equal(high.fromOpposite,1);
+ assert.equal(high.outcomes[0].returned,1);
+});
+test('episode resolution censors only beyond observed persistence',()=>{
+ const [low]=summarizeEpisodeResolution(['data-gap','horizon-ended','as-of-ended'].map(reason=>({episodes:[run(5,reason)]})));
+ assert.equal(low.outcomes[1].persisting,3);
+ assert.equal(low.outcomes[2].unknown,3);
+ assert.equal(low.outcomes[3].unknown,3);
+});
+test('episode resolution separates windows and conserves starts',()=>{
+ const rows=summarizeEpisodeResolution([{episodes:[{...run(1,'opposite-side'),nextObservedDate:'2026-01-08'}]},{episodes:[run(10,'returned-within','above')]},{episodes:[]}]);
+ assert.equal(rows[1].fromOpposite,0);
+ assert.equal(rows[1].outcomes[3].returned,1);
+ for(const row of rows)for(const o of row.outcomes)assert.equal(o.returned+o.reversed+o.persisting+o.unknown,row.starts);
+ assert.ok(summarizeEpisodeResolution([]).every(r=>r.starts===0));
+});

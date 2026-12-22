@@ -163,3 +163,31 @@ export function summarizeFrozenEpisodes(review){
  }
  return summary;
 }
+
+// Each frozen window starts afresh. Count the first exit from a run, never a later return.
+export function summarizeEpisodeResolution(reviews){
+ return ['below','above'].map(direction=>{
+  const runs=[];
+  let fromOpposite=0;
+  for(const {episodes} of reviews){
+   episodes.forEach((run,i)=>{
+    if(run.direction!==direction)return;
+    const prev=episodes[i-1];
+    if(prev?.endReason==='opposite-side'&&prev.nextObservedDate===run.start)fromOpposite++;
+    runs.push(run);
+   });
+  }
+  const continued=runs.reduce((n,r)=>n+r.observedSessions-1,0);
+  const outcomes=[1,3,5,10].map(offset=>{
+   const row={offset,returned:0,reversed:0,persisting:0,unknown:0};
+   for(const r of runs){
+    if(r.observedSessions>offset)row.persisting++;
+    else if(r.endReason==='returned-within')row.returned++;
+    else if(r.endReason==='opposite-side')row.reversed++;
+    else row.unknown++;
+   }
+   return row;
+  });
+  return {direction,starts:runs.length,fromOpposite,continued,outcomes};
+ });
+}
