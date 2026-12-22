@@ -265,5 +265,18 @@ function compareInputTiming(audit,paired,metrics){
    improvement:institution-model,flat:mean(rows.map(r=>Math.abs(r.flatErrorPctPoints))),
    smaller,accuracy,directionDifference:100*(accuracy.modelOnly-accuracy.institutionOnly)/rows.length}};
  });
- return {counts,windows,comparisons,availabilityVerified:false,aggregateRankingAllowed:false};
+ const excluded={};
+ for(const x of audit)if(x.status!=='paired')excluded[x.status]=(excluded[x.status]??0)+1;
+ const sensitivity=metrics.map((m,i)=>{
+  const {modelId}=m,strict=comparisons[i].stats;
+  if(!strict||!m.stableConfiguration)return {modelId,change:null};
+  const direction=100*(m.modelDirectionRate-m.institutionDirectionRate);
+  const change=(full,filtered)=>{
+   const sign=x=>Math.abs(x)<=1e-9?0:Math.sign(x);
+   return {full,filtered,difference:filtered-full,reversed:sign(full)*sign(filtered)<0};
+  };
+  return {modelId,change:{error:change(m.improvementPctPoints,strict.improvement),
+   direction:change(direction,strict.directionDifference)}};
+ });
+ return {counts,windows,comparisons,excluded,sensitivity,availabilityVerified:false,aggregateRankingAllowed:false};
 }

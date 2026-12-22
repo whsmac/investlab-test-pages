@@ -357,8 +357,9 @@ function institutionCohort(){
   const r=compareInstitutionCohort(packet,institutionPacket,{consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value,models:[...chosen],version:$('fvVersion').value,scenario:$('fiScenario').value,maxAgeDays:Number($('fiAge').value),groupId,institutionName,horizonDays:(Date.parse($('fvTarget').value)-Date.parse($('fvBase').value))/86400000,from:$('fcFrom').value,to:$('fcTo').value});
   $('fcStatus').textContent='공통 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 50건 기준)')+' · 실제 검증 0건';
   for(const m of r.metrics){const d=line(metrics,'article','');line(d,'h4',model(m.modelId)+' · '+(m.modelVersion??'합산 보류'));line(d,'p','공통 '+m.n+'건 · 자체 MAE '+fmt(m.modelMaePctPoints)+' %p · 기관 MAE '+fmt(m.institutionMaePctPoints)+' %p · 보합 MAE '+fmt(m.flatMaePctPoints)+' %p');line(d,'p','기관 대비 절대오차 감소 '+fmt(m.improvementPctPoints)+' %p · 자체 방향 '+fmt(m.modelDirectionRate===null?null:100*m.modelDirectionRate)+'% · 기관 방향 '+fmt(m.institutionDirectionRate===null?null:100*m.institutionDirectionRate)+'%');if(!m.stableConfiguration)line(d,'p','모델 버전 또는 설정 변경 혼재 · 자체 합산 보류');}
-  renderInstitutionTiming(metrics,r);
+
   const states={'paired':'포함','overlap':'기간 중복','duplicate-model':'중복 모델','missing-model':'모델 누락','different-cutoff':'발행/자료시점 불일치','late-recording':'발행일 이후 기록','unpaired':'기관 또는 모델 대조 미확보','different-statement':'기관 발표자료 불일치'};
+  renderInstitutionTiming(metrics,r,states);
   for(const a of r.audit.slice(0,100))line(audit,'p',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+(a.details.length?' · '+a.details.map(x=>institutionStatuses[x.status]??x.status).join(' / '):''));
   if(r.audit.length>100)line(audit,'p','최초 100건 표시 · 평가기간을 좁혀 조회');
  }catch(e){$('fcStatus').textContent='비교 보류: '+e.message;}
@@ -691,12 +692,16 @@ $('hcbExport').onclick=()=>{
 showModelProfiles();
 clear();
 
-function renderInstitutionTiming(root,r){
+function renderInstitutionTiming(root,r,states){
  const block=line(root,'details','');block.id='fcInputTiming';
  const t=r.timing,c=t.counts;
  line(block,'summary','입력 마감 전후 비교 · 시각 조건 충족 '+c.included+'/'+r.n+'건');
  line(block,'p','기관 발표가 공통 입력 마감까지 나왔고 모든 모델의 선언 발행시각과 기록시각이 일치하는 기간만 사용합니다. 이미 선택한 기관 발표를 과거판으로 바꾸지 않습니다.');
  line(block,'p','마감 후 발표만 '+c.lateStatement+'건 · 모델 기록 지연만 '+c.delayedRecord+'건 · 두 사유 모두 '+c.both+'건');
+ const funnel=line(block,'section','');funnel.id='fcSampleScope';
+ line(funnel,'p','입력 후보 '+r.candidateCount+'건 → 공통 '+r.n+'건 → 시각 조건 충족 '+c.included+'건');
+ line(funnel,'p','공통 표본 제외 '+(r.candidateCount-r.n)+'건'+Object.entries(t.excluded).map(([k,n])=>' · '+states[k]+' '+n+'건').join(''));
+ line(funnel,'p','입력된 모델 중 하나라도 있는 기간만 후보입니다. 같은 기간에 여러 사유가 있어도 최초 제외 사유로 한 번만 셉니다.');
  for(const x of t.comparisons){
   const title=model(x.modelId),s=x.stats;
   if(!s){line(block,'p',title+' · '+(x.reason==='mixed'?'버전·설정 혼재로 합산 보류':'비교 표본 없음'));continue;}
@@ -706,6 +711,13 @@ function renderInstitutionTiming(root,r){
   line(group,'p','절대오차가 작은 쪽 · 자체 '+s.smaller.model+'건 · 기관 '+s.smaller.institution+'건 · 동률 '+s.smaller.equal+'건');
   const a=s.accuracy;
   line(group,'p','방향 적중 · 자체만 '+a.modelOnly+'건 · 기관만 '+a.institutionOnly+'건 · 양쪽 '+a.both+'건 · 둘 다 미적중 '+a.neither+'건 · 자체−기관 '+fmt(s.directionDifference)+'%p');
+  const effect=t.sensitivity.find(v=>v.modelId===x.modelId).change;
+  if(effect&&s.n<r.n){
+   const compare=(name,y)=>line(group,'p',name+' · 공통 '+fmt(y.full)+' → 시각 조건 충족 '+fmt(y.filtered)+'%p · 차이 '+fmt(y.difference)+'%p'+(y.reversed?' · 부호 반전':''));
+   compare('기관 대비 절대오차 감소',effect.error);
+   compare('방향 적중률 차이',effect.direction);
+   line(group,'p','같은 예측을 두 표본에서 집계한 결과입니다. 표본 변경에 따른 차이로 모델 개선이나 선행성을 판정하지 않습니다.');
+  }
  }
  const audit=line(block,'details','');line(audit,'summary','기간별 발표·마감·발행 시각');
  for(const w of t.windows.slice(0,100)){
