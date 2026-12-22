@@ -624,3 +624,25 @@ test('a later date alone adds nothing and conflicting prices or source yield no 
  }
  assert.throws(()=>followupProgress(record,ref,{...opts,consent:false}));
 });
+test('24-24 prior event alone cannot backdate an opposing claim or a later interpretation',()=>{
+ const selected=create('new','2024-03-01'),past=create('old','2020-01-01');
+ const prior='2024-02-29T23:59:59Z',boundary='2024-03-01T00:00:00Z';
+ selected.evidence=[{...ev('h'),claimType:'hypothesis',availableAt:prior}];
+ const read=(availableAt,recordedAt)=>{
+  past.recordedAt=recordedAt;
+  past.evidence=[{...ev('c','contradicts'),claim:'synthetic h',availableAt}];
+  const records=reviewNotebook({format:emptyNotebook().format,entries:[past,selected]},opts).records;
+  const current=notebookEventReviewItems(records,selected.event,opts).items[0];
+  assert.equal(current.chronology.prior,false);
+  assert.equal(current.chronology.source,'prior');
+  assert.equal(current.chronology.record,'later');
+  const result=notebookOpposedPriorClaims(records,selected.event,opts);
+  assert.equal(result.modelEligible,false);
+  return result.items[0].chronology;
+ };
+ assert.deepEqual(read(prior,prior),{source:'prior',record:'prior',prior:true,causalityVerified:false});
+ assert.equal(read(prior,boundary).prior,false);
+ assert.equal(read(boundary,boundary).source,'later');
+ assert.equal(read(null,prior).source,'unknown');
+ assert.equal(read(null,prior).prior,false);
+});

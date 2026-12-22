@@ -156,6 +156,14 @@ export function notebookEventTimeline(records,event,input,{consent=false,allObse
  return {...empty,status:valid?'matched':'market-unconnected',researchId:r.id,eventResearchNumber:r.eventResearchNumber,source:valid?input.source:null,observationCount:market.length,authorNoteCount:notebookAuthorNotes(r).length,evidenceCount:r.evidence.length,progress:notebookRecordProgress(r,{observationCount:market.length}),items:[...entries.values()].sort((x,y)=>x.date.localeCompare(y.date))};
 }
 // Select direct notebook evidence only. A research completion declaration is not verification.
+// Source availability and the researcher's recorded interpretation are separate facts.
+function claimChronology(e,v,event){
+ const cutoff=instant(event.date+'T00:00:00Z');
+ const phase=t=>t===null||cutoff===null?'unknown':t<cutoff?'prior':'later';
+ const source=phase(e.availableAt===null?null:instant(e.availableAt));
+ const record=phase(instant(v.recordedAt));
+ return {source,record,prior:source==='prior'&&record==='prior',causalityVerified:false};
+}
 export function notebookEventReviewItems(records,event,{consent=false}={}){
  const empty={status:'unconnected',items:[],counts:{hypotheses:0,counterEvidence:0,both:0,unique:0},sourceVerified:false,modelEligible:false};
  if(consent!==true)return empty;
@@ -170,7 +178,7 @@ export function notebookEventReviewItems(records,event,{consent=false}={}){
   items.push({researchId:r.id,recordStatus:r.status,notebookVersion:v.version,recordedAt:v.recordedAt,
    evidenceId:e.id,domainId:e.domainId,claimType:e.claimType??'unclassified',stance:e.stance,claim:e.claim,
    sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt,
-   timing:av===null?'unknown':av<cutoff?'declared-before-event':'declared-event-or-later',hypothesis,counterEvidence});
+   chronology:claimChronology(e,v,event),timing:av===null?'unknown':av<cutoff?'declared-before-event':'declared-event-or-later',hypothesis,counterEvidence});
  }
  const counts={hypotheses:items.filter(e=>e.hypothesis).length,counterEvidence:items.filter(e=>e.counterEvidence).length,both:items.filter(e=>e.hypothesis&&e.counterEvidence).length,unique:items.length};
  return {...empty,status:items.length?'matched':'no-review-items',items,counts,researchId:r.id,recordStatus:r.status};
@@ -198,7 +206,7 @@ export function notebookOpposedPriorClaims(records,event,{consent=false}={}){
    const match=anchors.get(key(e,e.stance==='supports'?'contradicts':'supports'));
    if(!match?.length)continue;
    researchIds.add(other.id);
-   items.push({researchId:other.id,eventId:other.event.id,eventDate:other.event.date,ticker:other.event.ticker,title:other.title,recordStatus:other.status,notebookVersion:v.version,recordedAt:v.recordedAt,evidenceId:e.id,domainId:e.domainId,claim:e.claim,claimType:e.claimType??'unclassified',stance:e.stance,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt,matchedSelectedEvidence:match});
+   items.push({researchId:other.id,eventId:other.event.id,eventDate:other.event.date,ticker:other.event.ticker,title:other.title,recordStatus:other.status,notebookVersion:v.version,recordedAt:v.recordedAt,evidenceId:e.id,domainId:e.domainId,claim:e.claim,claimType:e.claimType??'unclassified',stance:e.stance,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt,matchedSelectedEvidence:match,chronology:claimChronology(e,v,event)});
   }
  }
  items.sort((a,b)=>b.eventDate.localeCompare(a.eventDate)||a.researchId.localeCompare(b.researchId)||a.notebookVersion-b.notebookVersion||a.evidenceId.localeCompare(b.evidenceId));

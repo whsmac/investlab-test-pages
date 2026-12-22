@@ -219,6 +219,13 @@ function renderLinkedEventReview(limit=25){
  }
  if(r.counterEvidence.length>limit){const button=add(root,'button','반대 근거 25건 더 보기 ('+limit+' / '+r.counterEvidence.length+')');button.type='button';button.onclick=()=>renderLinkedEventReview(limit+25);}
 }
+function showClaimChronology(root,x){
+ const phase={prior:'사건 전',later:'사건 당일 이후',unknown:'미확인'};
+ const t=x.chronology;
+ const p=add(root,'p','선택 사건일 0시(UTC) 기준 · 자료 가용 '+phase[t.source]+' · 노트 기록 '+phase[t.record]+' · '+
+  (t.prior?'두 시점 모두 사전 선언':'사전 판단 근거에서 제외')+' · 인과 미확인');
+ p.dataset.claimChronology=t.prior?'prior':'excluded';
+}
 function renderOpposedClaims(limit=25){
  const root=$('nbOpposedItems'),status=$('nbOpposedStatus');root.replaceChildren();
  const r=notebookOpposedPriorClaims(view?.records??[],event,{consent:$('nbConsent').checked&&!!view});
@@ -228,6 +235,7 @@ function renderOpposedClaims(limit=25){
   const d=add(root,'details');d.dataset.opposedEvidence=x.researchId+'|'+x.evidenceId;
   add(d,'summary',x.eventDate+' · '+x.title+' · '+labels[x.stance]+' · '+claimTypeLabels[x.claimType]);
   add(d,'p',x.domainId+' · 동일 문구: '+x.claim);
+  showClaimChronology(d,x);
   add(d,'p','현재 사건 근거 '+x.matchedSelectedEvidence.map(y=>'v'+y.notebookVersion+' '+y.evidenceId+' ('+labels[y.stance]+')').join(' / '));
   add(d,'p','과거 연구 '+x.researchId+' · 사건 '+x.eventId+' · 노트 v'+x.notebookVersion+' · 기록 '+x.recordedAt);
   add(d,'p','선언 출처 '+x.sourceUrl+' · 버전 '+x.sourceVersion+' · 공개 '+x.publishedAt+' · 가용 '+(x.availableAt??'미확인'));
@@ -367,6 +375,7 @@ function renderEventReviewItems(limit=25){
   const d=add(root,'details');d.dataset.eventReviewEvidence=x.evidenceId;
   add(d,'summary','v'+x.notebookVersion+' · '+x.evidenceId+' · '+claimTypeLabels[x.claimType]+' · '+labels[x.stance]+(x.hypothesis&&x.counterEvidence?' · 가설 및 반대 근거':''));
   add(d,'p',x.claim);
+  showClaimChronology(d,x);
   add(d,'p',x.domainId+' · '+timeLabels[x.timing]+' · 공개 '+x.publishedAt+' · 가용 '+(x.availableAt??'미확인')+' · 기록 '+x.recordedAt);
   add(d,'p','선언 출처 '+x.sourceUrl+' · 버전 '+x.sourceVersion+' · 실제 진위 및 당시 확보 미검증');
  }
