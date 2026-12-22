@@ -621,6 +621,7 @@ function renderInstitutionEventResearch(root,result,scope){
  const x=result.overview;
  line(section,'p',(scope.ticker==='NDX'?'나스닥100 (NDX)':'S&P500 (SPX)')+' · 목표 '+(scope.target||'전체')+' · 발표 조회 '+(scope.since?scope.since.slice(0,10)+' 이후':'전체'));
  const source=line(section,'p',x.observedCloseCount?'사용자 입력 종가 '+x.observedCloseCount+'건 · '+scope.source+' · 원본 미검증':'비교용 종가 미연결 · 성과 비교 보류');source.dataset.eventResearchSource='true';
+ if(x.closedCloseCount)source.textContent+=' · 휴장일 종가 '+x.closedCloseCount+'건 제외 · 해당 구간 연결 보류';
  const summary=line(section,'p','전망 이력 '+x.historyCount+'개 · 정확 목표일 비교 후보 '+x.exactTargetCandidates+'쌍 · 오차 비교 '+x.errorPairs+'쌍 · 방향 비교 '+x.directionPairs+'쌍');summary.dataset.eventResearchSummary='true';
  line(section,'p','기관/부문·시나리오별 후보 기준이며 3%/5%·상승/하락 패널을 합산하지 않습니다. 독립 검증 0건 · 연구용 · 모델 반영 불가.');
  const nav=document.createElement('nav');nav.setAttribute('aria-label','기관 전망 연구 상세 이동');nav.style.display='grid';nav.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%, 180px),1fr))';nav.style.gap='8px';
