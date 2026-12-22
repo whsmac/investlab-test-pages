@@ -5,3 +5,35 @@ test('no model path for low counts or missing models; none selected is observati
 test('invalid base, mismatched horizon and malformed path fail safely',()=>{const s=make();assert.throws(()=>buildOverviewPath({...s,close:99}));assert.throws(()=>buildOverviewPath({...s,asOf:'2024-01-04'}));assert.throws(()=>buildOverviewPath(s,{period:'long'}));s.periods[0].models[0].terminal=99;assert.equal(buildOverviewPath(s).profiles[0].available,false);s.periods[0].models[2].medianPath[0]=-100;assert.equal(buildOverviewPath(s).scenarioAvailable,false);});
 
 test('832 approved observation windows preserve actual dates and legacy factorial horizons',()=>{const s=make(),recent=Array.from({length:252},(_,i)=>({date:new Date(Date.UTC(2023,0,i+1)).toISOString().slice(0,10),close:100}));s.recent=recent;s.asOf=recent.at(-1).date;for(const n of OVERVIEW_HISTORY_SESSIONS){const r=buildOverviewPath(s,{historyCount:n});assert.equal(r.historyCount,n);assert.equal(r.historyFrom,recent.at(-n).date);assert.equal(r.anchorIndex,n-1);}assert.equal(buildOverviewPath(s,{historyCount:252}).historyCount,252);for(const [k,h,n] of [['short',20,20],['long',63,60],['half',126,120],['year',252,240]]){const x=overviewPeriodDisplay(k);assert.equal(x.horizon,h);assert.equal(x.standard,n);assert.equal(x.legacy,h!==n);}assert.equal(overviewPeriodDisplay('unknown'),null);});
+
+import {describeOverviewPaths} from '../src/analysis/overview-continuous-path.mjs';
+test('selected paths only, anchor drawdown, opposite signs and largest spread',()=>{
+ const s=make(),v=describeOverviewPaths(buildOverviewPath(s));
+ assert.deepEqual(v.models.map(m=>m.id),['A','C']);
+ assert.equal(v.firstOpposing.step,1);
+ assert.equal(v.widest.step,20);
+ assert.equal(v.widest.points,25);
+ assert.equal(v.models[0].from,null);
+ assert.equal(v.models[1].from,0);
+ assert.equal(v.models[1].to,1);
+ assert.ok(Math.abs(v.models[1].worst+5)<1e-10);
+ for(const modelIds of [[],['A'],['C','F']]){
+  const x=describeOverviewPaths(buildOverviewPath(s,{modelIds}));
+  assert.equal(x.widest,null);
+  assert.equal(x.steps.length,0);
+ }
+});
+test('peak-to-trough is relative to the peak, zero is neutral and ties use the first point',()=>{
+ const s=make(),[a,,c]=s.periods[0].models;
+ a.medianPath=[0,25,0,...Array(17).fill(25)];a.terminal=25;
+ const x=describeOverviewPaths(buildOverviewPath(s));
+ assert.equal(x.firstOpposing.step,2);
+ assert.equal(x.widest.step,2);
+ assert.ok(Math.abs(x.models[0].worst+20)<1e-9);
+ assert.deepEqual([x.models[0].from,x.models[0].to],[2,3]);
+ c.medianPath=a.medianPath.slice();c.terminal=25;
+ const same=describeOverviewPaths(buildOverviewPath(s));
+ assert.deepEqual(same.widest.lowIds,['A','C']);assert.equal(same.widest.spread,0);
+ delete a.medianPath[3];
+ assert.deepEqual(buildOverviewPath(s).active.map(m=>m.id),['C']);
+});

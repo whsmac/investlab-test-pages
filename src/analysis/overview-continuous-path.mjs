@@ -27,7 +27,7 @@ export function buildOverviewPath(snapshot,{period='short',modelIds=['A','B','C'
  const profiles=RESEARCH_MODEL_DEFINITIONS.map(d=>{
   const m=p.models.find(x=>x.id===d.id),path=m?.medianPath;
   const enough=Number.isInteger(m?.count)&&m.count>=FACTORIAL_POLICY.minMatches&&m.count<=FACTORIAL_POLICY.maxMatches;
-  const valid=Object.hasOwn(FACTORIAL_POLICY.models,d.id)&&enough&&Array.isArray(path)&&path.length===p.horizon&&path.every(x=>finite(x)&&x>-100&&finite(convert(x)))&&finite(m.terminal)&&Math.abs(m.terminal-path.at(-1))<=1e-8&&finite(m.frequency)&&m.frequency>=0&&m.frequency<=1;
+  const valid=Object.hasOwn(FACTORIAL_POLICY.models,d.id)&&enough&&Array.isArray(path)&&path.length===p.horizon&&Array.from(path).every(x=>finite(x)&&x>-100&&finite(convert(x))&&convert(x)>0)&&finite(m.terminal)&&Math.abs(m.terminal-path.at(-1))<=1e-8&&finite(m.frequency)&&m.frequency>=0&&m.frequency<=1;
   return {id:d.id,label:d.label,count:Number.isInteger(m?.count)?m.count:null,available:valid,reason:valid?'과거 유사사례 중앙 경로':m?'표본 또는 경로 부족':'연구모델 미연결',selected:modelIds.includes(d.id),terminal:valid?m.terminal:null,endIndex:valid?convert(m.terminal):null,frequency:valid?m.frequency:null,path:valid?path:null,statistics:valid?checkedOverviewSummary(m.statistics,{count:m.count,horizon:p.horizon,thresholdPct:p.thresholdPct,terminal:m.terminal,frequency:m.frequency}):null};
  });
  const active=profiles.filter(m=>m.available&&m.selected);
@@ -37,4 +37,27 @@ export function buildOverviewPath(snapshot,{period='short',modelIds=['A','B','C'
  const rows=[...observed];
  if(active.length)for(let i=0;i<p.horizon;i++)rows.push({date:'D+'+(i+1),observed:null,phase:'scenario',...Object.fromEntries(active.map(m=>[m.id,convert(m.path[i])]))});
  return {ticker:snapshot.ticker,asOf:snapshot.asOf,baseClose:snapshot.close,period,horizon:p.horizon,thresholdPct:p.thresholdPct,status:p.status,profiles,active,rows,anchorIndex:observed.length-1,historyFrom:observed[0].date,historyCount:observed.length,observedValueCount:observed.filter(r=>finite(r.observed)).length,missingObservationCount:observed.filter(r=>r.observed===null).length,scenarioAvailable:active.length>0,calendarVerified:false,modelEligible:false,actualAlertsEnabled:false};
+}
+
+// The spread across selected historical medians is not a forecast interval.
+export function describeOverviewPaths(path){
+ const {active,baseClose,horizon}=path;
+ const models=active.map(m=>{
+  let peak=0,peakStep=0,worst=0,from=null,to=null;
+  for(const [i,value] of m.path.entries()){
+   if(value>peak){peak=value;peakStep=i+1;}
+   const drop=100*((100+value)/(100+peak)-1);
+   if(drop<worst){worst=drop;from=peakStep;to=i+1;}
+  }
+  return {id:m.id,label:m.label,worst,from,to,terminal:m.terminal};
+ });
+ const steps=[];
+ if(active.length>=2)for(let i=0;i<horizon;i++){
+  const values=active.map(m=>m.path[i]),low=Math.min(...values),high=Math.max(...values);
+  const ids=x=>active.filter(m=>m.path[i]===x).map(m=>m.id);
+  steps.push({step:i+1,low,high,lowIds:ids(low),highIds:ids(high),spread:high-low,
+   points:(high-low)/100*baseClose,opposing:low<0&&high>0});
+ }
+ const widest=steps.reduce((a,b)=>!a||b.spread>a.spread?b:a,null);
+ return {models,steps,widest,firstOpposing:steps.find(x=>x.opposing)??null};
 }
