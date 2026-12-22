@@ -1,8 +1,8 @@
-import {compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
+import {regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
-import {readLongResearchPriceContext,subscribeLongResearchPriceContext} from './phase2-long-price-context.mjs';
+import {onCaseInput,readCaseInput,readLongResearchPriceContext,subscribeLongResearchPriceContext} from './phase2-long-price-context.mjs';
 const $=id=>document.getElementById(id),fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const labels={improving:'개선',worsening:'악화',unchanged:'보합',mixed:'상충',missing:'미확보'};
 let records=[],epoch=0;
@@ -83,6 +83,31 @@ function renderCheckpoints(root,review){
   }
   add(after,'summary','다음 기록과 대조하기 · 사후 검토');
   add(after,'p',f.asOf?f.asOf+' · '+fmt(f.elapsed)+'일 뒤 · '+(REGIME_LABELS[f.candidate]??'후보 미확인')+' · '+({changed:'후보 변경',same:'같은 후보',unknown:'한쪽 후보 미확보로 비교 보류'})[f.outcome]:'다음 기록이 없어 비교를 보류합니다.');
+  const linked=add(after,'details','');linked.id='rgCaseLink';
+  add(linked,'summary','판단 당시 16개 위험분야와 과거 지수 경로 비교');
+  const output=add(linked,'div','');
+  refreshCase=()=>{
+   output.replaceChildren();
+   if(!linked.open||!linked.isConnected)return;
+   try{
+    const result=regimeCaseContext(h,readLongResearchPriceContext(),readCaseInput());
+    if(!result){add(output,'p','같은 지수의 장기 이력과 사례 비교 JSON을 연결하고 판단일 이후 또는 당일을 기준일로 선택하세요.');return;}
+    add(output,'p',result.asOf+' 기준 · 선택 사례를 이용한 사후 재구성입니다. 당시 실제 판단 근거로 인정하거나 전략에 반영하지 않습니다.');
+    const raw={increasing:'증가',decreasing:'감소',unchanged:'보합'};
+    add(output,'p','직전 판단 → 선택 판단 순으로 원지표의 증감을 표시합니다. 위험의 증감을 뜻하지 않습니다.');
+    for(const d of result.domains){
+     const block=add(output,'details','');block.dataset.regimeDomain=d.id;
+     add(block,'summary',d.label+' · 가용 '+d.indicators.length+'/'+d.expected+' · 기간 초과 '+d.stale);
+     if(!d.indicators.length)add(block,'p','해당 시점 가용 자료 없음');
+     for(const x of d.indicators)add(block,'p',x.label+' · '+(raw[x.previous]??'미확인')+' → '+(raw[x.direction]??'미확인')+' · '+x.value+' '+x.unit+' · 기준 '+x.date+' · 가용 '+x.availableAt+' · '+x.source);
+    }
+    add(output,'h4','판단일 전 경로와 과거 사례일 전 경로');
+    add(output,'p','두 구간의 시작값을 100으로 맞춰 비교합니다. 날짜가 겹치거나 관측이 부족하면 계산하지 않습니다.');
+    if(!result.cases.length)add(output,'p','판단일보다 앞선 선택 사례 없음');
+    for(const c of result.cases)for(const x of c.paths)add(output,'p',c.date+' 이전 '+x.window+'개 관측 · '+(x.status==='complete'?x.past+' / '+x.current+' · 평균 절대 차이 '+fmt(x.gap)+'점 · 방향 일치 '+x.steps+'/'+(x.window-1):x.status==='overlap'?'기간 중첩':'관측 부족 또는 공백'));
+   }catch{output.replaceChildren();add(output,'p','시점 또는 사례 자료 확인 필요');}
+  };
+  linked.ontoggle=refreshCase;
   const observed=regimeAfterPrices(review,p.id,readLongResearchPriceContext());
   if(observed){
    const follow=add(after,'section','');follow.id='rgAfterPrices';
@@ -147,7 +172,10 @@ function renderCheckpoints(root,review){
   }
  }
 }
+let refreshCase=null;
+onCaseInput(()=>refreshCase?.());
 function render(){
+ refreshCase=null;
  setCycleSource(null);selectOutlookSource(null);
  const root=$('rgResult');root.replaceChildren();drawConcept(conceptDetail,buildRegimeConcept());$('rgStatus').textContent='현재 시장 국면 판단 보류 · 검증 자료 미연결';
  const method=$('rgMethod').value,ticker=$('rgTicker').value;

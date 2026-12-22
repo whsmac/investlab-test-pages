@@ -5,7 +5,7 @@ import {buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitu
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
-import {updateLongResearchPriceContext} from './phase2-long-price-context.mjs';
+import {setCaseInput,updateLongResearchPriceContext} from './phase2-long-price-context.mjs';
 const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
 const labels={optimistic:'낙관',base:'기준',pessimistic:'비관'},colors={optimistic:'#61d7a8',base:'#e9b66e',pessimistic:'#f38b9e'};
 const el=(tag,attrs={},value)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
@@ -208,9 +208,9 @@ const caseStatus=add(casePanel,'p');caseStatus.id='lhCaseStatus';caseStatus.setA
 const caseOutput=add(casePanel,'div');caseOutput.id='lhCaseOutput';caseOutput.style.overflowWrap='anywhere';
 $('lhChart').before(casePanel);
 let caseGeneration=0;
-function clearCaseStudy(){caseGeneration++;caseFile.value='';caseOutput.replaceChildren();caseFile.disabled=!history||!caseConsent.checked;caseStatus.textContent=history?'사례 연구자료 미연결':'먼저 위 지수 CSV를 등록하세요.';}
+function clearCaseStudy(){setCaseInput(null);caseGeneration++;caseFile.value='';caseOutput.replaceChildren();caseFile.disabled=!history||!caseConsent.checked;caseStatus.textContent=history?'사례 연구자료 미연결':'먼저 위 지수 CSV를 등록하세요.';}
 caseConsent.onchange=clearCaseStudy;caseClear.onclick=clearCaseStudy;
-caseFile.onchange=async()=>{const f=caseFile.files[0],token=++caseGeneration,ctx=history,baseDate=$('lsDate').value;caseOutput.replaceChildren();caseStatus.textContent='자료 검토 중';
+caseFile.onchange=async()=>{setCaseInput(null);const f=caseFile.files[0],token=++caseGeneration,ctx=history,baseDate=$('lsDate').value;caseOutput.replaceChildren();caseStatus.textContent='자료 검토 중';
  if(!f||!ctx||!caseConsent.checked){clearCaseStudy();return;}
  try{if(f.size>4000000)throw Error();const raw=await f.text();if(token!==caseGeneration||!caseConsent.checked||history!==ctx)return;
  const packet=globalThis.INVESTLAB_RESEARCH.strictParse(raw);
@@ -280,6 +280,7 @@ caseFile.onchange=async()=>{const f=caseFile.files[0],token=++caseGeneration,ctx
  }
  releases.ontoggle=drawReleases;menu.onchange=drawReleases;
  add(caseOutput,'p','D-90·60·30·14·7·1의 기술적 비교이며 실제 금융위기 발생확률, 인과 또는 전망 조정값이 아닙니다.');
+ setCaseInput(packet);
  }catch{if(token===caseGeneration){caseOutput.replaceChildren();caseStatus.textContent='비교 보류: 지수·기준일·파일 형식·이용조건 확인';}}};
 clearModel();clearInstitution();clearCaseStudy();
 render();

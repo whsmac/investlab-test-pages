@@ -42,7 +42,7 @@ function compareEvidencePaths(historical,current){
 }
 
 // Strictly pre-anchor local observation windows; never use the anchor or later closes.
-function priorPricePath(hit,n){
+export function priorPricePath(hit,n){
  const rows=hit?hit.g.slice(Math.max(0,hit.i-n),hit.i):[];
  const base={window:n,observed:rows.length,startDate:rows[0]?.date??null,endDate:rows.at(-1)?.date??null};
  const unknown={...base,status:hit?'insufficient':'missing-anchor',normalized:null,returnPct:null,maxDrawdownPct:null,maGapPct:null,maSide:null};
@@ -55,7 +55,7 @@ function priorPricePath(hit,n){
  if(!normalized.every(v=>Number.isFinite(v)&&v>0)||![returnPct,maGapPct,maxDrawdownPct].every(Number.isFinite))return {...unknown,status:'numeric-limit'};
  return {...base,status:'complete',normalized,returnPct,maxDrawdownPct,maGapPct,maSide:Math.abs(maGapPct)<1e-9?'equal':maGapPct>0?'above':'below'};
 }
-function comparePricePaths(historical,current){
+export function comparePricePaths(historical,current){
  return historical.map((h,i)=>{
   const c=current[i],complete=h.status==='complete'&&c.status==='complete';
   const overlap=!!(h.startDate&&h.endDate&&c.startDate&&c.endDate&&h.startDate<=c.endDate&&c.startDate<=h.endDate);
