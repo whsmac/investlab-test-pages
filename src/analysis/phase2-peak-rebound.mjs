@@ -247,3 +247,29 @@ export function reviewFailureTiming(discovery,rows){
  return {candidates,periods,excluded,lowerLows:breaks.length,withoutCandidate:breaks.filter(c=>!c.failure).length,
   modelEligible:false,actualAlerts:0,calendarVerified:false};
 }
+
+// Descriptive closing-price margins only. The delayed observation must
+// strictly precede resolution, even if the outcome occurs on that same day.
+export function reviewFailureDelay(discovery,rows){
+ const review=reviewFailureTiming(discovery,rows);
+ const index=new Map(rows.map((r,i)=>[r.date,i]));
+ const periods=[1,3,5].map(delay=>{
+  const broken=[],recovered=[];
+  let lateBreak=0,lateRecovery=0,unresolved=0;
+  for(const c of review.candidates){
+   if(!c.resolved){unresolved++;continue;}
+   const isBreak=c.status==='lower-low';
+   if(c.elapsed<=delay){
+    if(isBreak)lateBreak++;else lateRecovery++;
+    continue;
+   }
+   const i=index.get(c.date)+delay;
+   const end=rows[index.get(c.through)],start=rows[i];
+   (isBreak?broken:recovered).push({candidate:c.date,delayed:start.date,terminal:c.through,
+    remaining:c.elapsed-delay,movePct:pct(end.close,start.close)});
+  }
+  return {delay,broken,recovered,lateBreak,lateRecovery,unresolved};
+ });
+ return {periods,withoutCandidate:review.withoutCandidate,excluded:review.excluded,
+  lowerLows:review.lowerLows,modelEligible:false,actualAlerts:0};
+}
