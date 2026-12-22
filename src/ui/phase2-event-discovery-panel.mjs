@@ -469,6 +469,7 @@ function render(){
   coverageLine.dataset.focusIndex=ticker;coverageLine.dataset.focusFrom=start;coverageLine.dataset.focusTo=to;coverageLine.dataset.focusFirst=coverage.firstObservation??'';coverageLine.dataset.focusLast=coverage.lastObservation??'';coverageLine.dataset.focusCount=String(coverage.observations);
   const windows=$('edWindow').value==='all'?[1,3,5,10,20]:[Number($('edWindow').value)],thresholdProfile=$('edThreshold').value==='initial-index-window'?'initial-index-window':null,thresholds=thresholdProfile?[3,5]:resolveEventThresholds(ticker,$('edThreshold').value,{NDX:$('edThresholdNDX').value,SPX:$('edThresholdSPX').value}),periods=selection?selection.periods:compoundSelected?[20,50,120,200]:peakSelected?[5,20,60,120]:$('edMA').value==='core'?[20,60,120,240]:$('edMA').value==='all'?[...EVENT_MAS]:[Number($('edMA').value)];
   const move=kind==='all'||kind==='move'||compoundSelected&&chosen.has('move')?discoverMoves(rows,{ticker,from:start,to,asOf,windows,thresholds,thresholdProfile,direction:dir}):null;
+  if(move)renderWindowCoverage($('edFocusCoverage'),ticker,move);
   const ma=kind==='all'||kind==='daily-ma'||compoundSelected&&chosen.has('daily-ma')?movingAverageEvents(rows,{ticker,from:start,to,asOf,periods,confirmationWindows:compoundSelected?[1,3,5]:MA_CONFIRMATION_WINDOWS}):null;
   const monthly=kind==='all'||kind==='monthly-ma'||compoundSelected&&chosen.has('monthly-ma')?monthlyFiveMA(rows,{ticker,from:start,to,asOf}):null;
   const structure=structureSelected||compoundSelected&&chosenStructure.length?discoverMAStructure(rows,{ticker,from:start,to,periods,pairs:selection.pairs,sequenceSessions,failureSessions,kinds:compoundSelected?chosenStructure:kind==='structure'?MA_STRUCTURE_KINDS:[kind]}):null;
@@ -725,4 +726,18 @@ function renderRetestDelay(panel,peak,rows){
  }
  for(const x of [enable,horizon,...inputs])x.addEventListener('input',refresh);
  refresh();
+}
+
+function renderWindowCoverage(root,ticker,{coverage,hits}){
+ const d=append(root,'details','');d.dataset.moveCoverage=ticker;
+ append(d,'summary',indexLabel(ticker)+' · 변동 기간별 계산 가능 범위와 제외 내역');
+ append(d,'p','선택 범위의 종가 관측일을 기준으로 셉니다. 결측 표시와 7일 초과 공백을 건너뛰지 않습니다. 같은 날 여러 기준을 충족해도 기간별로 한 번만 셉니다.');
+ for(const [n,x] of Object.entries(coverage.windows)){
+  const available=coverage.completeWindowCounts[n];
+  const dates=new Set(hits.filter(h=>h.window===Number(n)).map(h=>h.date));
+  const row=append(d,'div','');row.dataset.moveWindow=n;
+  append(row,'strong',n+'관측일 변동 · 계산 가능 '+available+'/'+coverage.observations+'일');
+  append(row,'p',available?'첫 계산일 '+x.first+' · 마지막 계산일 '+x.last+' · 선택 범위 이전 종가 사용 '+x.priorBase+'일 · 조건 충족 '+dates.size+'일':'계산 가능한 기간 없음 · 충족 여부 미확인');
+  append(row,'p','초기 이력 부족 '+x.initial+'일 · 공백 후 이력 부족 '+x.afterGap+'일');
+ }
 }

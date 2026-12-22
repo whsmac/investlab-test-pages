@@ -225,3 +225,22 @@ test('23-40 no crossing missing values or long gaps, no false zero volatility',(
  assert.deepEqual([one.n,one.sdPct,one.hitRatePct,none.n,none.hitRatePct],[1,null,0,0,null]);
  assert.throws(()=>reviewIndexThresholds([],{...opts,ticker:'TSLA'}));
 });
+
+test('window coverage reconciles each numeric endpoint once despite gaps and overlapping thresholds',()=>{
+ const d=rows([100,90,80,null,70,60,50,40]);
+ const x=discoverMoves(d,{...opts,windows:[1,3]});
+ assert.deepEqual(x.coverage.windows[3],{first:d[7].date,last:d[7].date,initial:3,afterGap:3,priorBase:0});
+ for(const n of [1,3]){
+  const w=x.coverage.windows[n];
+  assert.equal(w.initial+w.afterGap+x.coverage.completeWindowCounts[n],7);
+ }
+});
+test('prior-range warmup is used only within the same segment and ignores later data',()=>{
+ const d=[...rows([100,90,80,70]),...rows([50,40,30],'2020-01-12')];
+ const options={...opts,from:d[3].date,to:d[5].date,windows:[3]};
+ const x=discoverMoves(d,options).coverage;
+ assert.deepEqual(x.windows[3],{first:d[3].date,last:d[3].date,initial:0,afterGap:2,priorBase:1});
+ assert.deepEqual(x,discoverMoves(d.slice(0,6),options).coverage);
+ const empty=discoverMoves(d,{...options,from:d[4].date}).coverage;
+ assert.equal(empty.windows[3].first,null);assert.equal(empty.completeWindowCounts[3],0);
+});
