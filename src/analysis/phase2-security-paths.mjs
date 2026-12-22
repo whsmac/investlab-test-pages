@@ -32,6 +32,8 @@ export function reviewSecurityPaths(p,{consent=false,baseDate,ticker,months}={})
  const keys=[...ids],fx0=p.fxKrwPerUsd,initialCash=p.cashKrw+p.cashUsd*fx0,initialValues=p.instruments.map(a=>a.quantity*a.price*(a.currency==='USD'?fx0:1)),initial=initialCash+initialValues.reduce((s,v)=>s+v,0);
  req(Number.isFinite(initial)&&initial>0&&initial<=1e15,'초기 평가액 범위 오류');
  req(exact(p.scenarios,SECURITY_SCENARIOS),'세 가지 경로 필요');
+ const opening={date:baseDate,valueKrw:initial,cashKrw:initialCash,fxKrwPerUsd:fx0,
+  instruments:p.instruments.map((a,i)=>({...a,valueKrw:initialValues[i]}))};
  let dates=null;
  const scenarios=SECURITY_SCENARIOS.map(name=>{
   const s=p.scenarios[name];req(Array.isArray(s)&&s.length>=1&&s.length<=1100,'경로 길이 오류');
@@ -55,11 +57,46 @@ export function reviewSecurityPaths(p,{consent=false,baseDate,ticker,months}={})
    peak=Math.max(peak,value);const dd=pct(value,peak);mdd=Math.min(mdd,dd);
    return {date:x.date,valueKrw:value,cashKrw,krwCash:p.cashKrw,usdCash:p.cashUsd,fxKrwPerUsd:x.fxKrwPerUsd,priceEffectKrw:priceEffect,fxEffectKrw:fxEffect,returnPct:pct(value,initial),drawdownPct:dd,instruments};
   });
-  return {name,rows,final:rows.at(-1),maxDrawdownPct:mdd,targetDateMatched:rows.at(-1).date===targetDate,observations:rows.length};
+  const finalImpact=impact(opening,rows.at(-1));
+  const drawdown=worstInterval(opening,rows);
+  return {name,rows,finalImpact,drawdown,final:rows.at(-1),maxDrawdownPct:mdd,targetDateMatched:rows.at(-1).date===targetDate,observations:rows.length};
  });
  const history=reviewValuationHistory(p.history,{baseDate}),last=history.rows.at(-1);
  const dateMatched=last?last.date===baseDate:null,valueMatched=last?Math.abs(last.valueKrw-initial)<=0.01:null;
  const historyLink=dateMatched&&valueMatched?'declared-date-value-match':last?'mismatch':'not-supplied';
  const historyLinkDetail={dateMatched,valueMatched,valueDifferenceKrw:last?last.valueKrw-initial:null,intervalCount:history.intervalCount,declaredOnly:true};
  return {ticker,baseDate,months,targetDate,initialKrw:initial,scenarios,history,historyLink,historyLinkDetail,assumptionOnly:true,sourceVerified:false,calendarVerified:false,dailyResetVerified:false,actualHoldings:false,actualOrders:false,modelEligible:false};
+}
+
+// Every component is marked over the same portfolio interval. Translate local
+// price moves at the opening FX rate and assign the interaction to FX.
+function impact(start,end){
+ const items=end.instruments.map((a,i)=>{
+  const prior=start.instruments[i],usd=a.currency==='USD';
+  const price=a.quantity*(a.price-prior.price)*(usd?start.fxKrwPerUsd:1);
+  const fx=usd?a.quantity*a.price*(end.fxKrwPerUsd-start.fxKrwPerUsd):0;
+  return {id:a.id,price,fx,change:a.valueKrw-prior.valueKrw};
+ });
+ const cash=end.cashKrw-start.cashKrw;
+ items.push({id:null,price:0,fx:cash,change:cash});
+ let losses=0,gains=0;
+ for(const x of items){
+  x.points=100*x.change/start.valueKrw;
+  losses+=Math.max(0,-x.change);gains+=Math.max(0,x.change);
+ }
+ const change=end.valueKrw-start.valueKrw;
+ req(Math.abs(gains-losses-change)<=1e-12*Math.max(1,start.valueKrw,end.valueKrw),'구간별 손익 합계 확인');
+ return {from:start.date,to:end.date,opening:start.valueKrw,closing:end.valueKrw,
+  change,losses,gains,items};
+}
+function worstInterval(opening,rows){
+ let high=opening,peak=null,trough=null;
+ for(const x of rows){
+  if(x.valueKrw>=high.valueKrw)high=x;
+  if(x.drawdownPct<(trough?.drawdownPct??0)){peak=high;trough=x;}
+ }
+ if(!trough)return null;
+ const recovered=rows.find(x=>x.date>trough.date&&x.valueKrw>=peak.valueKrw);
+ return {impact:impact(peak,trough),recoveredAt:recovered?.date??null,
+  requiredPct:trough.valueKrw>0?pct(peak.valueKrw,trough.valueKrw):null};
 }

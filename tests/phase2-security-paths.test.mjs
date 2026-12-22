@@ -53,3 +53,28 @@ test('888 baseline-only history not confused with zero-flow observed interval; d
  assert.throws(()=>reviewValuationHistory([{date:'1999-12-31',valueKrw:100,externalNetFlowKrw:null}],opt));
  const full=reviewSecurityPaths(packet,opt).history;approx(full.netFlowKrw+full.investmentChangeKrw,full.valuationChangeKrw);
 });
+test('synchronized drawdown components use peak rates and include USD cash exactly once',()=>{
+ const s=reviewSecurityPaths(packet,opt).scenarios[0],x=s.drawdown.impact;
+ approx(x.items[0].price,-121000);approx(x.items[0].fx,99000);
+ approx(x.items.at(-1).change,10000);
+ for(const a of [x,s.finalImpact]){
+  approx(a.gains-a.losses,a.change);
+  approx(a.items.reduce((n,r)=>n+r.points,0),100*a.change/a.opening);
+  for(const r of a.items)approx(r.price+r.fx,r.change);
+ }
+ assert.ok(x.change<0&&s.finalImpact.change>0);
+ approx(s.drawdown.requiredPct,100*(1752000/1733200-1));
+ assert.equal(s.drawdown.recoveredAt,null);
+});
+function oneSeries(values){
+ const series=values.map((A,i)=>({date:'2024-02-0'+(i+1),fxKrwPerUsd:1000,returnsPct:{A}}));
+ const data={...packet,cashKrw:0,cashUsd:0,instruments:[packet.instruments[0]],scenarios:{optimistic:series,base:series,pessimistic:series}};
+ return reviewSecurityPaths(data,opt).scenarios[0];
+}
+test('base peak, first recovery, repeated peak, no drop and total loss',()=>{
+ const d=oneSeries([-50,100,10]).drawdown;
+ assert.equal(d.impact.from,opt.baseDate);assert.equal(d.recoveredAt,'2024-02-02');
+ approx(d.requiredPct,100);assert.equal(oneSeries([0,10]).drawdown,null);
+ assert.equal(oneSeries([0,-100]).drawdown.impact.from,'2024-02-01');
+ assert.equal(oneSeries([-100,100]).drawdown.requiredPct,null);
+});
