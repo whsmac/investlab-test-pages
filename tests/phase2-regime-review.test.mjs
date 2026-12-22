@@ -611,3 +611,24 @@ test('a conflict within one publication remains after another source is excluded
  assert.equal(x.bySource.find(s=>s.source==='other').effect,'persists');
  assert.equal(x.bySource.find(s=>s.source==='one').effect,'sensitive');
 });
+
+import {regimeMonthlyContext} from '../src/analysis/phase2-regime-checkpoints.mjs';
+const monthlyPrices={ticker:'NDX',baseDate:'2024-01-31',rows:Array.from({length:215},(_,i)=>{
+ const date=new Date(Date.UTC(2023,6,1+i)).toISOString().slice(0,10);
+ return {date,close:date<'2023-12-01'?100:80};
+})};
+test('monthly regime context excludes same-day confirmation, later closes and outcomes',()=>{
+ const r=view([row(1,20),row(2,30)]);
+ const at=id=>regimeMonthlyContext(r,id,monthlyPrices);
+ assert.equal(at('r1').date,'2023-11-30');
+ assert.deepEqual(at('r2'),{status:'observed',through:'2024-01-01',date:'2023-12-31',confirmed:'2024-01-01',side:'below',direction:'down',comparable:true});
+ assert.deepEqual(regimeMonthlyContext(r,'r2',{...monthlyPrices,rows:monthlyPrices.rows.slice(0,185)}),at('r2'));
+});
+test('monthly regime context respects file scope, ticker, gaps and missing last close',()=>{
+ const r=view([row(2,20)]);
+ const check=over=>regimeMonthlyContext(r,'r2',{...monthlyPrices,...over});
+ assert.equal(check({ticker:'SPX'}),null);
+ assert.equal(check({baseDate:'2023-12-31'}).date,'2023-11-30');
+ assert.equal(check({rows:monthlyPrices.rows.filter(x=>!x.date.startsWith('2023-10'))}).status,'pending');
+ assert.equal(check({rows:monthlyPrices.rows.map(x=>x.date==='2024-01-01'?{...x,close:null}:x)}).status,'missing');
+});

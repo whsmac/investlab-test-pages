@@ -70,7 +70,7 @@ export function inspectRegimeCheckpoint(review,id){
  return {history,basis:evidenceAt(history.latest,history.previous)};
 }
 
-import {splitEventRows} from './phase2-event-discovery.mjs';
+import {monthlyFiveMA,splitEventRows} from './phase2-event-discovery.mjs';
 import {drawdownRows,drawdownSummary} from '../market/pilot-visual-performance.mjs';
 
 // Ex-post observations are separate from assessment inputs. No inferred
@@ -496,4 +496,24 @@ function publicationConflicts(retained){
   }
  }
  return {releases,pairs};
+}
+
+// Historical context only. Exclude the assessment day and all later observations,
+// including next-month confirmation, before splitting the last continuous run.
+export function regimeMonthlyContext(review,id,context){
+ const assessment=review.records.find(r=>r.id===id);
+ if(!assessment||time(assessment.asOf)<floor||time(assessment.asOf)>time(review.asOf))throw Error('조회 가능한 판단 기록 없음');
+ if(!context||context.ticker!==review.ticker)return null;
+ const day=new Date(time(assessment.asOf)).toISOString().slice(0,10);
+ const rows=context.rows.filter(r=>r.date>= '2000-01-01'&&r.date<day&&r.date<=context.baseDate);
+ const run=splitEventRows(rows).at(-1);
+ if(!run||!rows.at(-1)?.close)return {status:'missing'};
+ const through=run.at(-1).date;
+ const {series,events}=monthlyFiveMA(run,{ticker:review.ticker,from:run[0].date,to:through,asOf:through});
+ const last=series.at(-1);
+ if(!last||last.ma===null)return {status:'pending',through};
+ const crossing=events.find(e=>e.date===last.date);
+ return {status:'observed',through,date:last.date,confirmed:last.confirmationDate,
+  side:last.close>last.ma?'above':last.close<last.ma?'below':'equal',
+  direction:crossing?.direction??null,comparable:series.at(-2)?.ma!=null};
 }
