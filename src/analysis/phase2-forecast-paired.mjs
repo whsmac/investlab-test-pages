@@ -211,7 +211,10 @@ function revisionWindow(selected,original,raw,growthReturnPct){
   const f=first[i],latest=original[i];
   const initial=100*Math.abs(f.points.at(-1).value-r.points.at(-1).observed)/baseClose;
   const final=Math.abs(r.finalErrorReturnPctPoints);
-  return {modelId:r.modelId,initial,final,gain:initial-final,
+  const misses=error=>error-benchmarks.flat>1e-9&&error-benchmarks.growth>1e-9;
+  const transition=growthReturnPct===null?null:
+   misses(initial)?(misses(final)?'persistent':'resolved'):(misses(final)?'new':'neither');
+  return {modelId:r.modelId,initial,final,gain:initial-final,transition,
    settingChanged:identity(f)!==identity(latest),inputChanged:f.inputHash!==latest.inputHash};
  });
  if(models.some(m=>![m.initial,m.final].every(Number.isFinite))||

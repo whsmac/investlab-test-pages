@@ -27,5 +27,10 @@ for(const width of [1280,390,320])test('independent duration and paired sample a
  await p.locator('#fpFrom').fill('2025-01-15');
  assert.match(await windows.textContent(),/열세 → 동률/);
  assert.match(await windows.textContent(),/자료 기준시각 변화 24/);
+ assert.equal(await windows.locator("[data-joint-transition]").count(),0);
+ await p.locator("#fpGrowth").fill("10");
+ assert.equal(await windows.locator("[data-joint-transition=resolved]").count(),2);
+ await p.locator("#fpGrowth").fill("");
+ assert.equal(await windows.locator("[data-joint-transition]").count(),0);
  await p.locator('#fvVersion').selectOption('first');assert.equal(await windows.count(),0);
  assert.deepEqual(errors,[]);await ctx.close();}finally{await browser.close();}});
