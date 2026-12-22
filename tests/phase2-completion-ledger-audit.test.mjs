@@ -218,3 +218,13 @@ test('prior signal and notebook hypothesis audits do not promote neighbouring re
   assert.equal(record.actualAcceptanceInferred,false);
  }
 });
+test('fixed alert horizons and rule research remain separate from operational notification requests',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const jobs=[158044675096,158045920912];
+ for(const id of [66,67,68,69,70]){
+  const record=index.get('25-'+id);
+  assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)),
+   id===67||id===68?[jobs[0]]:id===69?[jobs[1]]:[]);
+  assert.equal(record.actualAcceptanceInferred,false);
+ }
+});

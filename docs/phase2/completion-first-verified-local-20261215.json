@@ -20507,6 +20507,81 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. residual-2185-hypothesis-history-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "25-67",
+        "25-68"
+      ],
+      "stage": "D2",
+      "scope": "# 2187차 · 25-67·68 알림 이후 관측 구간과 원래 기간 판정 · 기준 6ed39aa. 계획상 아직 종료하지 않은 날짜가 누락으로 잡히는 오류를 수정했다. 기존 기준일 대비 고점·저점과 최초 날짜, 직전 구간 종료 종가 대비 수익률, 구간 자료 가용시각을 표시한다. 급등·급락 기준을 도중에 통과한 후 벗어난 경우와 종료일 충족을 구별한다. 원래 기간이 끝나고 모두 관측되면 동일 표본 한 건만 모델별 적중·미탐·오경보·정상 미경보로 구분한다. 경보 선행시간은 최초 충족 종가와 앞선 자료가 모두 확보된 시각을 구분한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-directional-tracking.mjs",
+          "blob": "bb03feabb66ae398f3cebfef123cfc9641f282c4"
+        },
+        {
+          "path": "src/ui/directional-tracking-panel.mjs",
+          "blob": "87a6390b817d50c819e820fe497f4173da44fba9"
+        },
+        {
+          "path": "tests/shared-directional-tracking.test.mjs",
+          "blob": "bde63d68e3ed65a3bc5e96b081f8ac7d217f3475"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "8f54f59a01a35baa916107cd9fa3050e121f30a2"
+        }
+      ],
+      "ci": {
+        "runId": 51172191454,
+        "jobId": 158044675096,
+        "test": "Exact candidate 35309ef70f207cc04c1b93417b16504949e91bdd · 단위 8건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2187-alert-checkpoints-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "25-69"
+      ],
+      "stage": "D2",
+      "scope": "# 2188차 · 25-69 경보 판단기준과 모델 판본별 기록 지연 구분 · 기준 c57ee10. 동일 표본에서 기준을 바꿨을 때 미탐·오경보가 해소되거나 새로 생긴 건을 발행·기록 시각 일치, 기록 지연, 과거 모의로 구분했다. 공통 기준 비교는 모든 대상 모델에 같은 기간을 사용하고 판본 비교는 지정된 두 모델의 시각만 대조한다. 입력 불일치로 제외된 기간은 다시 집계하지 않는다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-directional-rule-review.mjs",
+          "blob": "4c7237b5db3788d969a51bcf0f5b72e72e5240ea"
+        },
+        {
+          "path": "src/ui/directional-warning-review-panel.mjs",
+          "blob": "0623a71113820a8a7bcb62e5964502d4faddca5a"
+        },
+        {
+          "path": "tests/shared-directional-rule-review.test.mjs",
+          "blob": "11f3eac06e56bde430571e87c0e741020840264d"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "0f46face87d0170cdbd033e7db5b0a94e9dbf720"
+        }
+      ],
+      "ci": {
+        "runId": 51172544325,
+        "jobId": 158045920912,
+        "test": "Exact candidate 590cb584c4576637531d18953dfb2156552812e7 · 단위 13건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2188-rule-timing-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
