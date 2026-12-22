@@ -19,6 +19,11 @@ test('external outlook and risk link UI: local classification, withheld evidence
  await coverage.locator('summary').click();
  assert.match(await coverage.innerText(),/CPI.*year-on-year.*고유 전망·실측 쌍 1개.*수정본 연결 1개/s);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ const change=structuredClone(paired);
+ change.macro.forecasts.push({...f,id:'second',publishedAt:'2024-02-02T08:00:00Z',availableAt:'2024-02-02T08:00:00Z',sourceVersion:'2',value:117.544});
+ change.metadata.push({forecastId:'second',sourceId:'fixture',assumptionCodes:[]});
+ await load(change);await p.locator('[data-outlook-comparisons] summary').click();
+ assert.match(await compare.locator('[data-premise-comparison]').innerText(),/제외 전제 base.*최초 실측 1 %p 감소.*수정 실측 1 %p 증가.*방향이 바뀝니다/s);
  const duplicate=structuredClone(paired);
  duplicate.macro.releases[1].sourceVersion='v1';
  await load(duplicate);await p.locator('[data-outlook-comparisons] summary').click();
