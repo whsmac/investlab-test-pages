@@ -13,7 +13,17 @@ export function attachForecastChangeReview(dialog){
  consent.onchange=resetFile;file.onchange=days.onchange=clear;reset.onclick=()=>{consent.checked=false;resetFile();};
  dialog.addEventListener('close',()=>{epoch++;output.replaceChildren();file.value='';},{once:true});
  run.onclick=async()=>{clear();const g=epoch;try{const f=file.files[0];if(!consent.checked||!f||f.size>8000000)throw Error('파일 및 이용조건 확인');run.disabled=true;const p=JSON.parse(await f.text());if(g!==epoch||!dialog.open||!consent.checked)return;const r=reviewForecastChanges(p,{asOf:new Date().toISOString(),consent:true,days:Number(days.value)});status.textContent='변경 후보 '+r.total+'건 · 제외 '+r.excluded.length+'건 · 실제 알림 없음';
- for(const x of r.rows){const a=el('article');a.append(el('h4',x.ticker+' · '+x.modelId+' · v'+x.previousVersion+' → v'+x.version),el('p','기준 '+x.baseDate+' · 목표 '+x.targetDate+' · '+x.previousTarget.toFixed(2)+' → '+x.currentTarget.toFixed(2)+' · 변화 '+x.changeReturnPctPoints.toFixed(2)+'%p'),el('p','기록 '+x.previousRecordedAt+' → '+x.recordedAt),el('p','모델 설정 '+(x.modelConfigurationChanged?'변경':'동일 선언')+' · 입력 해시 '+(x.inputHashChanged?'변경':'동일 선언')+' · 원인·중요도 미확인'));output.append(a);}
+ for(const x of r.rows){const a=el('article');a.append(el('h4',x.ticker+' · '+x.modelId+' · v'+x.previousVersion+' → v'+x.version),el('p','기준 '+x.baseDate+' · 목표 '+x.targetDate+' · '+x.previousTarget.toFixed(2)+' → '+x.currentTarget.toFixed(2)+' · 변화 '+x.changeReturnPctPoints.toFixed(2)+'%p'),el('p','기록 '+x.previousRecordedAt+' → '+x.recordedAt),el('p','모델 설정 '+(x.modelConfigurationChanged?'변경':'동일 선언')+' · 입력 해시 '+(x.inputHashChanged?'변경':'동일 선언')+' · 원인·중요도 미확인'));
+ const t=x.path,box=el('details');
+ box.append(el('summary','공통 경로 '+t.common+'일 중 수정 '+t.changed+'일 · 방향 반전 '+t.flips+'일'),
+  el('p','발행 '+x.previousIssuedAt+' → '+x.issuedAt),
+  el('p','최신 기록일 '+t.cutoff+'(UTC) 이후 같은 날짜만 비교 · 이전에만 '+t.previousOnly+'일 · 최신에만 '+t.currentOnly+'일'),
+  el('p','방향 반전은 기준 종가를 사이에 두고 상승과 하락 전망이 바뀐 경우입니다.'));
+ if(t.largest){
+  const m=t.largest;
+  box.append(el('p','최대 수정 '+m.date+' · '+m.previous.toFixed(2)+' → '+m.current.toFixed(2)+' · '+m.deltaPctPoints.toFixed(2)+'%p'));
+ }
+ a.append(box);output.append(a);}
  if(r.omittedCount)output.append(el('p','미표시 '+r.omittedCount+'건'));output.append(el('p','실제 전망·경보·모델 반영 없음'));const link=el('a','12번 예측성과·자료 관리 열기');link.href='model-review.html';link.target='_blank';link.rel='noopener noreferrer';output.append(link);
  }catch(e){if(g===epoch)status.textContent='검토 보류: '+e.message;}finally{if(g===epoch)run.disabled=!consent.checked||!file.files.length;}};
 }
