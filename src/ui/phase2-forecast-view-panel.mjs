@@ -445,6 +445,14 @@ function institutionCompare(){
    line(d,'p','자체 오차 '+fmt(a.modelErrorPctPoints)+' %p · 기관 오차 '+fmt(a.institutionErrorPctPoints)+' %p · 보합 오차 '+fmt(a.flatErrorPctPoints)+' %p');
    line(d,'p','기관 대비 절대오차 감소 '+fmt(a.absoluteErrorDifferencePctPoints)+' %p · 자체 방향 '+(a.modelDirectionMatch?'일치':'불일치')+' · 기관 방향 '+(a.institutionDirectionMatch?'일치':'불일치'));
    line(d,'p','자체 발행 '+a.issuedAt+' · 기관 발표 '+a.publishedAt+' · '+a.ageDays+' 달력일 차이 · '+a.recordId);
+   if(a.revision){
+    const x=a.revision;
+    const reasons={missing:'마감 당시 발표 없음',ambiguous:'마감 당시 동시 발표 충돌',stale:'이전 발표 허용기간 초과',scope:'단위 또는 시나리오 조건 변경',baseline:'수익률 기준 불일치',invalid:'환산값 확인 필요'};
+    if(x.status==='compared'){
+     line(d,'p','입력 마감 당시 '+x.publishedAt+' · '+x.recordId+' · 목표지수 '+fmt(x.before)+' → 발행 당시 '+fmt(x.after)+' · 마감 후 발표 '+x.afterCutoffCount+'건');
+     line(d,'p','기관 절대오차 감소 '+fmt(x.gain)+'%p'+(x.reversed?' · 자체 모델과 절대오차 우열 역전':'')+' · 사후 대조이며 공통 표본은 그대로 유지합니다.');
+    }else line(d,'p','마감 전후 대조 보류 · '+reasons[x.status]);
+   }
    line(d,'p','원문 후보 '+a.sourceUrl+' · 독립 검증 전');
   }
   if(r.rows.length>100)line($('fiRows'),'p','최초 100개 표시');

@@ -32,6 +32,12 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    assert.match(await timing.innerText(),/마감 후 발표만 1건/);
    assert.match(await p.locator('#fcSampleScope').innerText(),/입력 후보 1건 → 공통 1건 → 시각 조건 충족 0건/);
    assert.equal(await timing.locator('[data-input-comparison]').count(),0);
+   assert.match(await p.locator('#fiRows').textContent(),/마감 당시 발표 없음/);
+   const older={...inst.records[0],id:'prior',publishedAt:r.inputAvailableThrough,value:90};
+   await p.locator('#fiFile').setInputFiles(file({...inst,records:[older,inst.records[0]]}));
+   await p.waitForFunction(()=>document.querySelector('#fiRows').textContent.includes('기관 절대오차 감소 13%p'),null,{timeout:6000});
+   assert.match(await p.locator('#fiRows').textContent(),/목표지수 90 → 발행 당시 103.*절대오차 우열 역전/s);
+   assert.match(await timing.textContent(),/시각 조건 충족 0[/]1건/);
    inst.records[0].publishedAt='2024-01-02T21:00:00Z';
    await p.locator('#fiFile').setInputFiles(file(inst));
    await timing.filter({hasText:'시각 조건 충족 1/1건'}).waitFor({state:'attached',timeout:6000});
