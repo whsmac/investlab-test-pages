@@ -63,3 +63,27 @@ test('a non-prior selection remains visible for correction, never silently remov
  const r=comparePolicyEnvironments({...review,cases:[later,...review.cases.slice(1)]},packet,reference,options);
  assert.deepEqual(r.nonPriorIds,['s18']);assert.deepEqual(r.reference.caseIds,reference.caseIds);
 });
+
+test('NY midnight separates reference evidence from later direction reversals',()=>{
+ const first=row('2024-01-02',3),prior=row('2024-01-03',2),later=row('2024-01-04',5);
+ prior.availableAt='2024-01-05T04:59:59Z';later.availableAt='2024-01-05T05:00:00Z';
+ const input={...packet,records:[...packet.records.slice(0,2),first,prior,later]};
+ const x=comparePolicyEnvironments(review,input,reference,options);
+ assert.equal(x.priorThrough,'2024-01-05T04:59:59.999Z');
+ const e=x.cases[0].evidence.find(v=>v.historical.id==='I06');
+ assert.deepEqual([e.baseline.value,e.current.value,e.priorRelation,e.relation,e.changedRelation],[2,5,'different','same',true]);
+ assert.deepEqual(x.baseline,comparePolicyEnvironments(review,{...input,records:input.records.slice(0,-1)},reference,options).baseline);
+});
+test('NY daylight change and first evidence after anchor do not create a prior match',()=>{
+ const x=comparePolicyEnvironments(review,packet,{...reference,baseDate:'2024-03-11',cutoff:'2024-03-12T18:00:00Z'},options);
+ assert.equal(x.priorThrough,'2024-03-11T03:59:59.999Z');
+ assert.ok(x.cases[0].evidence.every(e=>e.priorRelation==='unknown'&&!e.changedRelation));
+});
+test('equal elapsed paths exclude shared endpoints without dropping visible cases',()=>{
+ const prices=['2018-01-09','2018-01-10','2018-01-11','2018-01-12','2018-01-13','2024-01-05','2024-01-06','2024-01-07'].map(date=>({date,close:100}));
+ const cases=[0,2].map(i=>({...c('h'+i,'2018'),preCloseDate:prices[i].date,firstAffectedDate:prices[i+1].date,publishedAt:prices[i+1].date+'T18:00:00Z'}));
+ const run=rows=>comparePolicyPricePaths({...review,cases},{...reference,caseIds:['h2','h0']},rows,options);
+ assert.deepEqual(run(prices).accepted,['h0']);assert.deepEqual(run(prices).overlaps,[{id:'h2',withId:'h0'}]);
+ assert.equal(run(prices).cases.length,2);
+ assert.deepEqual(run(prices.slice(0,-2)).accepted,[]);
+});
