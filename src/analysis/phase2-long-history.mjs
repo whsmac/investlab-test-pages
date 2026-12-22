@@ -3,6 +3,7 @@ import {shockContext} from './phase2-shock-context.mjs';
 // No interpolated forecast paths; no inference of publication availability.
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 import {scenarioTargetDate,SCENARIOS,LONG_HORIZONS} from './phase2-long-scenarios.mjs';
+import {boundedSessions,scheduledDay} from './phase2-bounded-sessions.mjs';
 import {buildInstitutionHistory} from './phase2-institution-history.mjs';
 import {targetSpan} from './phase2-institution-target-timeline.mjs';
 import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
@@ -108,9 +109,34 @@ export function reviewLongHistoryCases(packet,{ticker,baseDate,rows,consent=fals
  return {shockContext:shockContext(packet,result),ticker,baseDate,horizon:result.horizon,thresholdPct:result.thresholdPct,summary:result.pathComparisonSummary,cases:result.cases.map(c=>({id:c.id,date:c.date,outcome:c.outcome,observed:c.observed,minReturnPct:c.minReturnPct,overlap:c.overlap,agreementPct:c.pathComparison.descriptiveAgreementPct,domainCount:c.pathComparison.domainCount,sourceGroupCount:c.pathComparison.sourceGroupCount,unknownChecks:c.pathComparison.unknownChecks,expectedChecks:c.pathComparison.expectedChecks})),sourceVerified:false,calendarVerified:false,modelEligible:false,forecastAdjustment:null,probability:null};
 }
 
+function observationContext(observations,calendar){
+ const exact=new Map(observations.map(x=>[x.date,x.close]));
+ const dates=observations.filter(x=>x.close!==null).map(x=>x.date);
+ return function(target){
+  let lo=0,hi=dates.length;
+  while(lo<hi){const mid=(lo+hi)>>1;if(dates[mid]<target)lo=mid+1;else hi=mid;}
+  const schedule=scheduledDay(target,calendar);
+  const closed=schedule==='closed'||schedule==='weekend';
+  const state=!exact.has(target)?'absent':exact.get(target)===null?'missing':'observed';
+  return {schedule,closed,state,previous:dates[lo-1]??null,next:dates[lo+(state==='observed'?1:0)]??null};
+ };
+}
+
+function revisionComparison(entries){
+ const first=entries[0],last=entries.at(-1);
+ if(entries.length<2||first.ambiguous||last.ambiguous)return null;
+ if(first.status==='final-local'&&last.status==='final-local'){
+  return {stage:'final',difference:Math.abs(first.finalErrorPoints)-Math.abs(last.finalErrorPoints),from:first.id,to:last.id};
+ }
+ if(first.status==='interim-reference-only'&&last.status===first.status&&first.referenceDate===last.referenceDate){
+  return {stage:'interim',difference:Math.abs(first.distanceToTargetPoints)-Math.abs(last.distanceToTargetPoints),from:first.id,to:last.id};
+ }
+ return null;
+}
+
  // Period-aware review of supplied first and revised institution targets.
  // Interim reference is not a realized target or forecast error.
-export function reviewLongHistoryInstitutionEvaluations(packet,{ticker,baseDate,rows,pastYears=1,futureYears=3,asOf,consent=false}={}){
+export function reviewLongHistoryInstitutionEvaluations(packet,{ticker,baseDate,rows,pastYears=1,futureYears=3,asOf,consent=false,calendar=boundedSessions}={}){
  const v=buildLongHistoryView({ticker,baseDate,rows,pastYears,futureYears}),cutoff=parseResearchInstant(asOf);
  req(consent===true&&cutoff!==null&&time(baseDate)<=cutoff,'로컬 기관 자료 이용조건 또는 기준일 오류');
  const utcDay=t=>new Date(parseResearchInstant(t)).toISOString().slice(0,10);
@@ -129,13 +155,16 @@ export function reviewLongHistoryInstitutionEvaluations(packet,{ticker,baseDate,
  }
  excluded.sort((a,b)=>parseResearchInstant(a.publishedAt)-parseResearchInstant(b.publishedAt)||a.id.localeCompare(b.id));
  const observations=rows.filter(r=>r.date>=v.start&&r.date<baseDate);
+ const lookup=observationContext(observations,calendar);
  const reference=observations.at(-1)??null,referenceStatus=!reference?'reference-missing':reference.close===null?'reference-gap':(time(baseDate)-time(reference.date))/86400000>7?'reference-stale':'reference-local';
- const h=buildInstitutionHistory(records,{ticker,asOf:baseDate+'T00:00:00Z',observations});
+ const h=buildInstitutionHistory(records,{ticker,asOf:baseDate+'T00:00:00Z',observations,calendar});
  const candidates=h.histories.map(g=>{
   const span=targetSpan(g.target,g.precision),completed=span.end<baseDate,evaluationStage=completed?'final':'interim';
+  const targetContext=completed&&g.precision==='day'?lookup(g.target):null;
+  const referenceContext=!completed&&reference?{schedule:scheduledDay(reference.date,calendar)}:null;
   const entries=g.entries.map(e=>{
    const p=e.record,prior=referenceStatus==='reference-local'&&reference.date>utcDay(p.publishedAt);
-   const status=e.ambiguous?'ambiguous-publication':completed?g.precision!=='day'?'final-target-precision-unresolved':e.outcomeStatus==='local-comparison-only'?'final-local':e.outcomeStatus:referenceStatus!=='reference-local'?referenceStatus:!prior?'reference-not-after-publication':'interim-reference-only';
+   const status=e.ambiguous?'ambiguous-publication':completed?g.precision!=='day'?'final-target-precision-unresolved':e.outcomeStatus==='local-comparison-only'?'final-local':e.outcomeStatus:referenceStatus!=='reference-local'?referenceStatus:['closed','weekend'].includes(referenceContext.schedule)?'closed-reference':!prior?'reference-not-after-publication':'interim-reference-only';
    return {id:p.id,publishedAt:p.publishedAt,role:e.role,ambiguous:e.ambiguous,targetValue:p.value,change:e.change,status,evaluationStage,
     referenceDate:!completed&&status==='interim-reference-only'?reference.date:null,
     referenceClose:!completed&&status==='interim-reference-only'?reference.close:null,
@@ -143,7 +172,7 @@ export function reviewLongHistoryInstitutionEvaluations(packet,{ticker,baseDate,
     actualValue:status==='final-local'?e.actualValue:null,
     finalErrorPoints:status==='final-local'?e.error:null};
   });
-  return {id:g.id,institution:g.institution,groupId:g.groupId,target:g.target,precision:g.precision,scenario:g.scenario,evaluationStage,firstSuppliedId:g.firstSuppliedId,latestSuppliedId:g.latestSuppliedId,entries};
+  return {targetContext,referenceContext,comparison:revisionComparison(entries),id:g.id,institution:g.institution,groupId:g.groupId,target:g.target,precision:g.precision,scenario:g.scenario,evaluationStage,firstSuppliedId:g.firstSuppliedId,latestSuppliedId:g.latestSuppliedId,entries};
  });
  return {ticker,baseDate,candidates,excludedPublications:excluded,eligiblePublicationCount:records.length,forecastPath:null,sourceVerified:false,publicationVerified:false,calendarVerified:false,actualEvaluatedPairs:0,modelEligible:false};
 }
