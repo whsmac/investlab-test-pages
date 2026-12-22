@@ -1,3 +1,4 @@
+import {packet as holdoutFixture} from './holdout-synthetic-fixture.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
 import {createDirectionalTracking} from '../src/analysis/shared-directional-tracking.mjs';
@@ -110,7 +111,19 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#wrFile').setInputFiles(file({...fixture,issues:[...fixture.issues,fixture.issues[0]]}));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('등록 보류'));
  assert.equal(await p.locator('#wrMetrics article').count(),0);
- await p.locator('#wrConsent').uncheck();assert.equal(await p.locator('#wrFile').isDisabled(),true);
+ const splitPacket=holdoutFixture();
+ await p.locator('#wrFile').setInputFiles(file(splitPacket));
+ const split=p.locator('[data-signal-split=holdout]');
+ await split.waitFor({state:'attached',timeout:6000});
+ assert.match(await split.textContent(),/공통 2.2건.*평균 절대오차 감소 5.50%p.*신규 포착 1/s);
+ assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
+ assert.equal(await p.locator('#wuRun').isDisabled(),true);
+ splitPacket.forecast.forecasts[4].inputHash='b'.repeat(64);
+ await p.locator('#wrFile').setInputFiles(file(splitPacket));
+ await p.waitForFunction(()=>document.querySelector('#wrAudit').textContent.includes('예측과 경보 연결 불일치'));
+ assert.match(await split.textContent(),/공통 1.2건.*포착률 변화 미확인/s);
+ assert.match(await p.locator('[data-signal-split=development]').textContent(),/공통 2.2건/);
+ await p.locator('#wrConsent').uncheck();assert.equal(await split.count(),0);assert.equal(await p.locator('#wrFile').isDisabled(),true);
  assert.equal(await p.locator('#wrAudit').textContent(),'');assert.equal(await p.locator('#wuRun').isDisabled(),true);assert.equal(await p.locator('#wuResult').textContent(),'');assert.equal(await p.locator('#wu-cashPct').inputValue(),'');assert.equal(await p.locator('#rgSegments tr').count(),0);assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
  await p.locator('#directionalLocalReview > summary').click();await p.locator('#dwConsent').check();
  const {dropPct,...directionPlan}=fixture.plan;const upward={...fixture,format:'INVESTLAB_DIRECTIONAL_WARNING_LOCAL_V1',plan:{...directionPlan,direction:'up',movePct:dropPct},observations:fixture.observations.map(o=>({...o,close:o.close===89?111:o.close}))};await p.locator('#dwFile').setInputFiles(file(upward));await p.waitForFunction(()=>document.querySelector('#dwStatus').textContent.includes('공통 1/1건'));assert.match(await p.locator('#dwStatus').innerText(),/나스닥100 \(NDX\).*급등.*1주 \(5 관측일\).*실제 평가 0건/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/기술적 분석 \(A\)/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/거시경제 결합 \(B\)/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/포착 1 \/ 미탐 0/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/포착 0 \/ 미탐 1/);
