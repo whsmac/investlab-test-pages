@@ -66,3 +66,26 @@ test('major display uses shared daily bands, stable ids, and never a multi-day c
  assert.equal(v.events[0].importance,undefined);
  assert.throws(()=>run('NDX','missing'));
 });
+
+import {explainErrorIncrease} from '../src/analysis/phase2-forecast-events.mjs';
+const parts=(previousObserved,observed,previousPredicted,predicted,missingBetween=0)=>
+ explainErrorIncrease({previousObserved,observed,previousPredicted,predicted,missingBetween});
+test('forecast can offset part of a price move despite increasing absolute error',()=>{
+ const x=parts(99,105,98,103);
+ assert.deepEqual([x.observedMove,x.predictedMove,x.before,x.after,x.change],[6,5,1,2,1]);
+ assert.deepEqual([x.frozenForecast,x.frozenMarket,x.observedPart,x.predictedPart],[7,4,2,-1]);
+ assert.equal(x.orderSensitive,true);assert.equal(x.causal,false);
+});
+test('symmetric contribution arithmetic, fixed endpoints and a crossing',()=>{
+ for(const [a,b,p,q] of [[100,100,100,101],[100,105,100,100],[100,90,99,103],[100,105,102,100]]){
+  const x=parts(a,b,p,q,2),y=parts(p,q,a,b);
+  assert.equal(x.change,x.observedPart+x.predictedPart);
+  assert.equal(x.predictedPart,y.observedPart);assert.equal(x.missingBetween,2);
+ }
+ assert.equal(parts(100,100,100,101).observedPart,0);
+ assert.equal(parts(100,105,100,100).predictedPart,0);
+});
+test('incomplete, unchanged or shrinking endpoint errors have no increase explanation',()=>{
+ for(const v of [null,NaN,Infinity,0,-1,undefined])assert.equal(parts(100,v,101,109),null);
+ assert.equal(parts(100,105,101,104),null);assert.equal(parts(100,105,102,105),null);
+});
