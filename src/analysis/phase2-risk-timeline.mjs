@@ -13,7 +13,7 @@ const dayms=86400000,days=(a,b)=>(Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:0
 const dir=v=>v>0?'increasing':v<0?'decreasing':'unchanged';
 const ids=new Set(CORE_INDICATORS.map(r=>r.id));
 export const RISK_TIMELINE_VERSION='point-in-time-v1';
-export function buildRiskTimeline(records,{checkpoints,bindings=[]}={}){
+export function buildRiskTimeline(records,{checkpoints,bindings=[],includeHistory=false}={}){
  req(Array.isArray(records)&&records.length<=250000,'관측자료 범위 오류');
  req(Array.isArray(checkpoints)&&checkpoints.length>=1&&checkpoints.length<=61,'시점 범위 오류');
  let previous=-Infinity;
@@ -43,7 +43,7 @@ export function buildRiskTimeline(records,{checkpoints,bindings=[]}={}){
     known.push(r);
    }
    if(!known.length)return {...empty,status:'no-eligible-vintage',excluded};
-   const selection=selectObservationVintages(known,c.asOf);
+   const selection=selectObservationVintages(known,c.asOf,{includeHistory});
    for(const [reason,count] of Object.entries(selection.excluded))excluded[reason]=(excluded[reason]??0)+count;
    const dates=[...new Set(known.map(r=>r.observationDate))].sort();
    const invalidDates=new Set(known.filter(r=>!text(r.versionId)||!text(r.evidenceRef)).map(r=>r.observationDate));

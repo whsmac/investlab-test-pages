@@ -9,7 +9,7 @@ const key = parts => JSON.stringify(parts);
 const dateOnly = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && parseResearchInstant(d+'T00:00:00Z') !== null;
 const compare = (a,b) => a<b?-1:a>b?1:0;
 
-export function selectObservationVintages(records, asOf) {
+export function selectObservationVintages(records, asOf, {includeHistory=false}={}) {
   const cutoff = parseResearchInstant(asOf);
   if (cutoff === null || !Array.isArray(records)) throw new TypeError('Invalid vintage selection input');
   const groups = new Map(), excluded = {}, selected = [], reviewGroups = [];
@@ -48,7 +48,12 @@ export function selectObservationVintages(records, asOf) {
     // Retain date-level failure metadata even when a newer observation is missing.
     if (!Number.isFinite(latest.value)) { report(ordered[0].valueKind); reject('missing-or-invalid-value',group.length); continue; }
     report('numeric');
-    selected.push(latest);
+    if(includeHistory && ordered.length>1){
+      // Availability order, not a claim that the earliest supplied row was the official first release.
+      const history=ordered.reverse().map(x=>x.row);
+      history.sort((a,b)=>parseResearchInstant(a.availableAt)-parseResearchInstant(b.availableAt)||compare(a.versionId,b.versionId));
+      selected.push({...latest,history});
+    }else selected.push(latest);
     reject('superseded-or-duplicate',group.length-1);
   }
   selected.sort((a,b)=>compare(key([a.seriesId,a.observationDate,a.sourceId]),key([b.seriesId,b.observationDate,b.sourceId])));

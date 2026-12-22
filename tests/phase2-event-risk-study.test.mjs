@@ -59,3 +59,20 @@ test('equal observation dates do not imply equal publication or equal availabili
  assert.equal(groupNewRiskObservations(r.snapshots.at(-2).indicators).count,0);
  assert.equal(groupNewRiskObservations(r.snapshots.at(-1).indicators.filter(i=>i.id==='I10')).available.length,0);
 });
+
+test('as-of history is limited to unique eligible editions of the selected source and date',()=>{
+ const revised=row('2020-01-20',25,'2020-01-28',{versionId:'v1a'});
+ const rows=[...raw.records,revised,{...revised},row('2020-01-20',800,'2020-01-24',{versionId:'unverified',firstAvailableVerified:false})];
+ const pick=s=>s.indicators.find(x=>x.id==='I10').latest;
+ const x=eventRiskStudy({...raw,records:rows},opts);
+ assert.equal(pick(x.snapshots.at(-2)).history,undefined);
+ const last=pick(x.snapshots.at(-1));
+ assert.deepEqual(last.history.map(v=>v.value),[20,25]);
+ assert.equal(last.value,25);
+ assert.deepEqual(pick(eventRiskStudy({...raw,records:rows.reverse()},opts).snapshots.at(-1)),last);
+});
+test('conflicting latest editions never enable a history-based fallback',()=>{
+ const bad=row('2020-01-20',88,'2020-01-20',{versionId:'v3'});
+ const x=eventRiskStudy({...raw,records:[...raw.records,bad]},opts);
+ assert.equal(x.snapshots.at(-1).indicators.find(i=>i.id==='I10').latest,null);
+});

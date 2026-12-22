@@ -10,6 +10,17 @@ function renderEvidence(cell,i){
   add(d,'p',label+' · '+row.observationDate+' · 판 '+row.versionId);
   add(d,'p','공표 '+row.publishedAt+' · 가용 '+row.availableAt);
   add(d,'p','참조 '+row.evidenceRef);
+  const versions=row.history??[row];
+  add(d,'p','해당 시점 가용 판본 '+versions.length+'개 · 원발표 여부 미확인');
+  if(versions.length<2)return;
+  const pick=add(d,'select');pick.style.maxWidth='100%';pick.setAttribute('aria-label',label+' 가용 판본');
+  versions.forEach((v,j)=>{add(pick,'option',(j+1)+' · '+v.versionId+' · '+v.availableAt).value=j;});
+  const view=add(d,'p');view.dataset.vintageHistory=i.id;view.style.overflowWrap='anywhere';
+  function display(){
+   const v=versions[pick.selectedIndex],diff=Number.isFinite(v.value)?row.value-v.value:null;
+   view.textContent='조회 판본 '+v.versionId+' · 값 '+fmt(v.value)+' · 공표 '+v.publishedAt+' · 가용 '+v.availableAt+' · 참조 '+v.evidenceRef+' · 적용값과의 차이(적용−조회) '+fmt(diff);
+  }
+  pick.onchange=display;display();
  };
  item('선택 관측',i.latest);item('직전 비교 관측',i.prior);
  add(d,'p','입력 선언 · 원문 및 최초 가용시각 독립 미검증');
