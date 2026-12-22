@@ -51,7 +51,7 @@ test('evidence status partition includes stale, latest unusable and no eligible 
 });
 
 test('831 separate exact-index review with aligned timestamp and shared declared observations, never combines scores',()=>{const a=componentFixture(),b=structuredClone(a);b.ticker='SPX';b.componentReview.ticker='SPX';b.componentReview.domains.reverse().forEach((d,i)=>d.components.level=100-i*5);const r=reviewIndexRiskPair([b,a],opts);assert.equal(r.aligned,true);assert.deepEqual(r.reviews.map(x=>x.ticker),['NDX','SPX']);assert.deepEqual(r.reviews[0].componentReview.topFive.map(x=>x.id),['R01','R02','R03','R04','R05']);assert.deepEqual(r.reviews[1].componentReview.topFive.map(x=>x.id),['R16','R15','R14','R13','R12']);assert.equal(r.shared.length,40);assert.equal(r.actualCombinedScore,null);assert.equal(r.sourceIndependenceVerified,false);assert.equal(r.actualAlertsEnabled,false);});
-test('831 index duplication and missing consent fail; mismatched as-of remains separate and differing values flagged',()=>{const a=sampleOverviewRisk(),b=structuredClone(a);b.ticker='SPX';assert.throws(()=>reviewIndexRiskPair([a,a],opts));assert.throws(()=>reviewIndexRiskPair([a,b],{...opts,consent:false}));b.records.at(-1).value=99;const r=reviewIndexRiskPair([a,b],opts);assert.equal(r.shared.filter(x=>!x.valuesAgree).length,1);b.checkpoints.pop();b.assessments.pop();const v=reviewIndexRiskPair([a,b],opts);assert.equal(v.aligned,false);assert.equal(v.asOf,null);assert.equal(v.actualCombinedScore,null);});
+test('831 index duplication and missing consent fail; mismatched as-of remains separate and differing values flagged',()=>{const a=sampleOverviewRisk(),b=structuredClone(a);b.ticker='SPX';assert.throws(()=>reviewIndexRiskPair([a,a],opts));assert.throws(()=>reviewIndexRiskPair([a,b],{...opts,consent:false}));b.records.at(-1).value=99;const r=reviewIndexRiskPair([a,b],opts);assert.equal(r.shared.filter(x=>!x.valuesAgree).length,1);b.checkpoints.pop();b.assessments.pop();const v=reviewIndexRiskPair([a,b],opts);assert.equal(v.aligned,false);assert.deepEqual(v.shared,[]);assert.equal(v.asOf,null);assert.equal(v.actualCombinedScore,null);});
 
 test('same-level runs break at gaps, method changes and late records, not score zero',()=>{
  const p=sampleOverviewRisk(),a=p.assessments.at(-1);
@@ -83,4 +83,18 @@ test('a three month UTC history clamps to leap day, excluding an earlier assessm
  const r=reviewOverviewRisk(p,{consent:true,now:'2024-06-01T00:00:00Z'});
  assert.deepEqual(r.history.map(x=>x.date),['2024-02-29','2024-05-31']);
  assert.ok(r.reviewPoints.every(x=>x.score===null));
+});
+test('pair domains partition all 40 indicators and withhold unmatched checkpoint comparisons',()=>{
+ const a=sampleOverviewRisk(),b=structuredClone(a);b.ticker='SPX';
+ b.records.at(-1).value=99;
+ const read=()=>reviewIndexRiskPair([b,a],opts).domainEvidence;
+ const ds=read(),rows=ds.flatMap(d=>d.rows);
+ assert.equal(ds.length,16);assert.equal(new Set(rows.map(r=>r.id)).size,40);
+ assert.equal(rows.filter(i=>i.state==='shared').length,1);
+ assert.equal(rows.filter(i=>i.state==='missing').length,38);
+ assert.equal(rows.find(i=>i.state==='conflict').spx.value,99);
+ b.records.at(-1).versionId='revision';
+ assert.equal(read().flatMap(d=>d.rows).filter(i=>i.state==='distinct').length,1);
+ b.assessments.pop();b.checkpoints.pop();
+ assert.ok(read().every(d=>d.unaligned===d.rows.length&&d.conflicts===0));
 });
