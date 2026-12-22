@@ -223,7 +223,14 @@ export function regimeCaseContext(history,prices,packet){
   return [20,60].map(n=>priorPricePath(hit,n));
  }
  const recent=pathsBefore(day);
- const cases=packet.anchors.filter(a=>a.date<day).map(a=>({
+ const anchors=packet.anchors.filter(a=>a.date<day);
+ // Match the D-1 event cutoff. Keep a pre-2000 checkpoint outside the study.
+ const cutoffs=anchors.map(a=>({label:a.date,asOf:new Date(Date.parse(a.date+'T00:00:00Z')-1).toISOString()}))
+  .filter(x=>time(x.asOf)>=floor).sort((a,b)=>time(a.asOf)-time(b.asOf));
+ const priorByDate=new Map(cutoffs.length&&bindings.length?
+  buildRiskTimeline(records,{bindings,checkpoints:cutoffs}).snapshots.map(s=>[s.label,s]):[]);
+ const cases=anchors.map(a=>({
+  evidence:compareCaseIndicators(priorByDate.get(a.date),current,bindings),
   date:a.date,paths:comparePricePaths(pathsBefore(a.date),recent).map(p=>{
    if(p.status!=='complete'||p.overlap)return {window:p.window,status:p.overlap&&p.status==='complete'?'overlap':'missing'};
    return {window:p.window,status:'complete',gap:p.meanAbsoluteGapPct,steps:p.sameSteps,
@@ -251,4 +258,25 @@ export function regimeSourceSensitivity(history){
    remainingSources:sources.size-1,remainingPublications:remaining.publications,
    counts:remaining.counts,conflicting:remaining.conflicting};
  });
+}
+
+// Compare the two observations behind each direction, not just the last value.
+// A revised vintage of a shared observation is still overlapping evidence.
+function compareCaseIndicators(past,current,bindings){
+ if(!past)return null;
+ const rows=bindings.map(b=>{
+  const find=s=>s.indicators.find(x=>x.id===b.seriesId);
+  const a=find(past),z=find(current);
+  const usable=x=>x.status==='available-for-review'&&x.rawDirection!==null;
+  const base={id:a.id,domain:a.domainId,label:a.label};
+  if(!usable(a)||!usable(z))return {...base,status:'missing',pastUsable:usable(a),currentUsable:usable(z)};
+  const range=x=>({start:x.prior.observationDate,end:x.latest.observationDate,direction:x.rawDirection});
+  const historical=range(a),selected=range(z);
+  const overlap=historical.start<=selected.end&&selected.start<=historical.end;
+  return {...base,historical,selected,status:overlap?'overlap':a.rawDirection===z.rawDirection?'same':'different'};
+ });
+ const count=k=>rows.filter(x=>x.status===k).length;
+ const same=count('same'),different=count('different');
+ return {cutoff:past.asOf,rows,same,different,comparable:same+different,
+  overlap:count('overlap'),missing:count('missing')};
 }

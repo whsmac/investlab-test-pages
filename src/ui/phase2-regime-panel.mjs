@@ -120,6 +120,20 @@ function renderCheckpoints(root,review){
     }
     add(output,'h4','판단일 전 경로와 과거 사례일 전 경로');
     add(output,'p','두 구간의 시작값을 100으로 맞춰 비교합니다. 날짜가 겹치거나 관측이 부족하면 계산하지 않습니다.');
+    add(output,'p','지표는 사례 전날 UTC 종료 시점과 선택 판단 시각을 비교합니다. 증감 계산에 쓰인 두 관측 기간이 겹치면 방향 비교에서 제외합니다. 가격 경로와 별도로 봅니다.');
+    for(const c of result.cases){
+     const e=c.evidence;
+     if(!e){add(output,'p',c.date+' · 사례 전날 지표 비교 자료 없음');continue;}
+     const box=add(output,'details','');box.dataset.regimeCaseEvidence=c.date;
+     add(box,'summary',c.date+' · 지표 방향 일치 '+e.same+'개 / 비교 가능 '+e.comparable+'개 · 기간 중첩 '+e.overlap+'개 · 자료 부족 '+e.missing+'개');
+     add(box,'p','사례 기준 '+e.cutoff+' · 선택 판단 '+result.asOf);
+     const point=x=>x.start+' ~ '+x.end+' '+raw[x.direction];
+     for(const x of e.rows){
+      const text=x.status==='missing'?[!x.pastUsable?'사례 시점':'',!x.currentUsable?'선택 시점':''].filter(Boolean).join('·')+' 방향 미확인':
+       point(x.historical)+' → '+point(x.selected)+' · '+({overlap:'중첩 제외',same:'일치',different:'다름'})[x.status];
+      add(box,'p',x.domain+' · '+x.label+' · '+text);
+     }
+    }
     if(!result.cases.length)add(output,'p','판단일보다 앞선 선택 사례 없음');
     for(const c of result.cases)for(const x of c.paths)add(output,'p',c.date+' 이전 '+x.window+'개 관측 · '+(x.status==='complete'?x.past+' / '+x.current+' · 평균 절대 차이 '+fmt(x.gap)+'점 · 방향 일치 '+x.steps+'/'+(x.window-1):x.status==='overlap'?'기간 중첩':'관측 부족 또는 공백'));
    }catch{output.replaceChildren();add(output,'p','시점 또는 사례 자료 확인 필요');}

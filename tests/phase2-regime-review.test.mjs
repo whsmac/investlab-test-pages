@@ -285,3 +285,22 @@ test('no prior usable record is a separate class, even if the current score is z
  packet.risk.bindings[0].maxAgeDays=1;
  assert.equal(Object.values(read().updates).reduce((s,n)=>s+n,0),0);
 });
+test('case comparison reconstructs D-1, never includes a same-day release or a subsequent revision',()=>{
+ const {packet,add,read}=riskPair();
+ packet.anchors=[{date:'2024-01-06'},{date:'2024-01-03'},{date:'2000-01-01'}];
+ add(4,6,0);add(7,7,15);add(9,9,12);
+ const [a,b,c]=read().cases;
+ assert.equal(a.evidence.cutoff,'2024-01-05T23:59:59.999Z');
+ assert.equal(a.evidence.rows[0].historical.direction,'increasing');
+ assert.equal(a.evidence.different,1);assert.equal(b.evidence.missing,1);
+ assert.equal(c.evidence,null);
+ packet.risk.records[1].availableAt='2024-01-06T00:00:00Z';
+ assert.equal(read().cases[0].evidence.comparable,0);
+});
+test('shared endpoint or latest vintage never counts as independent direction agreement',()=>{
+ const {packet,add,read}=riskPair();packet.anchors=[{date:'2024-01-06'}];
+ const check=()=>read().cases[0].evidence;
+ assert.equal(check().overlap,1);add(4,6,12);assert.equal(check().overlap,1);
+ add(7,7,14);assert.equal(check().overlap,1);assert.equal(check().same,0);
+ add(9,9,20);assert.equal(check().same,1);assert.equal(check().overlap,0);
+});
