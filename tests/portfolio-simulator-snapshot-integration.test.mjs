@@ -52,7 +52,7 @@ test('simulator detects changed portfolio positions and cash without modifying s
  assert.equal(diff.canPost,false);
 });
 
-test('simulator UI loads portfolio snapshot on startup and manual refresh without persisting',()=>{
+test('simulator UI loads portfolio snapshot only after explicit manual confirmation without persisting',()=>{
  const html=readFileSync(new URL('../virtual-trade-simulator.html',import.meta.url),'utf8');
  assert.match(html,/import \{readPortfolioSimulatorSnapshot\} from '\.\/src\/simulator\/portfolio-snapshot\.mjs'/);
  const start=html.indexOf('function loadPortfolioPositions(){');
@@ -64,9 +64,10 @@ test('simulator UI loads portfolio snapshot on startup and manual refresh withou
  assert.match(handler,/if\(sourceCash!==null\)\{byId\('cash'\)\.value=String\(sourceCash\);\}/);
  assert.match(handler,/const known=new Set\(portfolioState\.prices\.map/);
  assert.match(handler,/if\(known\.has\(p\.ticker\)\)continue/);
- assert.match(html,/byId\('loadPortfolioPositions'\)\.addEventListener\('click',\(\)=>\{\s*loadPortfolioPositions\(\);/);
+ assert.match(html,/byId\('loadPortfolioPositions'\)\.addEventListener\('click',\(\)=>\{\s*if\(!confirm\('[^']+'\)\)return;/);
  assert.match(html,/const added=ensureTradePrices\(\)/);
- assert.match(html,/\}\);\s*loadPortfolioPositions\(\);/);
+ assert.equal(html.match(/\bloadPortfolioPositions\(\);/g)?.length,1);
+ assert.ok(html.indexOf('loadPortfolioPositions();')>html.indexOf("byId('loadPortfolioPositions').addEventListener"));
  assert.doesNotMatch(handler,/localStorage\.setItem|localStorage\.removeItem|supabase\.from\(/);
 });
 
@@ -194,7 +195,7 @@ test('manual portfolio and account imports invalidate prior results and pending 
  const account=html.slice(html.indexOf("byId('loadAccountOpening').addEventListener('click'"),html.indexOf("byId('loadPortfolioPositions').addEventListener('click'"));
  assert.match(account,/simulatorInputRevision\+\+;invalidateCalculatedResults\(\);portfolioState\.positions=opening\.positions/);
  const invalidate=html.slice(html.indexOf('function invalidateCalculatedResults(){'),html.indexOf('function trackSimulatorEdit(',html.indexOf('function invalidateCalculatedResults(){')));
- assert.match(invalidate,/byId\('resultHero'\)/);
+ assert.match(invalidate,/for\(const id of \['resultHero','positionCompare','summary'[^\]]*\]\)byId\(id\)\.replaceChildren\(\)/);
  assert.match(invalidate,/fxRateSnapshot=null/);
  assert.match(invalidate,/byId\('status'\)\.textContent='입력값이 변경되었습니다/);
  assert.match(html,/if\(simulatorInputRevision!==inputRevisionAtStart\)throw new Error/);
@@ -272,7 +273,7 @@ test('account comparison presents opening cash alongside closing cash and change
  }
  const html=readFileSync(new URL('../virtual-trade-simulator.html',import.meta.url),'utf8');
  assert.match(html,/'시작 현금 USD','최종 현금 USD','현금 증감 USD'/);
- assert.match(html,/result\.openingCash\.toLocaleString\('ko-KR'/);
+ assert.match(html,/fmt\(result\.openingCash\),available\?fmt\(result\.finalCash\)/);
 });
 
 test('account scenario comparison table stays horizontally readable and emphasizes blended rows',()=>{
