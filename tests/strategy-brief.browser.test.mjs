@@ -9,7 +9,9 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  await p.locator('#qpConsent').evaluate(e=>e.click());
  await p.locator('#qpFile').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
  const rec={id:'before',ticker:'NDX',asOf:plan.recordedAt,methodVersion:'example',candidate:'growth',riskScore:30,evidence:[]};
- const packet={format:'INVESTLAB_REGIME_LOCAL_V1',records:[rec,{...rec,id:'later',asOf:'2024-01-02T00:00:00Z',candidate:'recession'}]};
+ const evidence=(note,when)=>[{ground:'credit',direction:'worsening',note,source:'sample',publishedAt:when,availableAt:when}];
+ rec.evidence=evidence('plan-only',plan.recordedAt);
+ const packet={format:'INVESTLAB_REGIME_LOCAL_V1',records:[rec,{...rec,id:'later',asOf:'2024-01-02T00:00:00Z',candidate:'recession',evidence:evidence('later-only','2024-01-02T00:00:00Z')}]};
  await p.locator('#rgConsent').evaluate(e=>e.click());
  await p.locator('#rgFile').setInputFiles({name:'records.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
  await p.waitForFunction(()=>document.getElementById('rgMethod').value==='example',null,{timeout:6000});
@@ -19,7 +21,17 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  assert.match(await cycle.textContent(),/입력 후보 · 성장/);
  assert.match(await cycle.textContent(),/둔화기/);
  assert.doesNotMatch(await cycle.textContent(),/침체/);
+ assert.match(await cycle.textContent(),/plan-only/);
+ assert.doesNotMatch(await cycle.textContent(),/later-only/);
+ const endReport={format:'INVESTLAB_QUARTERLY_REVIEW_LOCAL_V1',planId:plan.id,planVersion:1,reviewedAt:'2024-04-02T00:00:00Z',returnPct:null,maxDrawdownPct:null,executions:[null,null],conditions:Object.fromEntries(['earnings','liquidity','credit'].map(id=>[id,{status:'unknown',evidence:null}]))};
+ await p.locator('#qpReviewFile').setInputFiles({name:'review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(endReport))});
+ await p.locator('#qpPeriodCompare').evaluate(e=>e.click(),null,{timeout:5000});
+ const periodOutput=p.locator('#qpPeriodEvidence');
+ assert.match(await periodOutput.textContent(),/later-only/);
+ assert.match(await periodOutput.textContent(),/2024-02 · 판단 기록 없음/);
+ assert.match(await periodOutput.textContent(),/사용자 검토 · 미확인/);
  await p.locator('#rgClear').evaluate(e=>e.click());
+ assert.equal(await periodOutput.textContent(),'');
  assert.equal(await cycle.textContent(),'');
  const match=p.locator('#qpMatchBrief'),review=p.locator('#qpBriefReview');
  await match.evaluate(e=>e.click());
