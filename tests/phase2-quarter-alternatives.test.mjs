@@ -137,3 +137,41 @@ test('retrospective cost changes stay with their strategy and scenario under reo
   }
  }
 });
+
+const monthly={...reviewed.plan,months:1,goalPct:0,lossLimitPct:12,steps:[{date:'2024-01-31',instrument:'A',budgetKrw:110}]};
+test('monthly plan reads only the first checkpoint for performance, expenses and cash',()=>{
+ const gross=compareAllocationStrategies(input,config);
+ const a=paired(monthly,result,gross,true);
+ const hold=a.rows.find(x=>x.strategy==='hold'&&x.scenario==='base');
+ assert.ok(Math.abs(hold.returnPct+12)<1e-8);assert.equal(hold.overLimit,false);
+ assert.equal(hold.difference,0);
+ const path=a.groups.find(x=>x.strategy==='hold').paths[1];
+ assert.equal(path.reserve.steps[0].reference,'2024-01-01');
+ assert.equal(path.first.gap,10);
+ const changed=structuredClone(result);
+ for(const p of changed.results)for(const s of p.strategies){
+  s.finalReturnPct=999;s.maxDrawdownPct=-98;s.remainingCash=0;
+  for(const x of s.rows.slice(1)){x.cash=0;x.value=1;}
+ }
+ assert.deepEqual(paired(monthly,changed,gross,true),a);
+});
+test('monthly drawdown retains initial fees even after a gain',()=>{
+ const row=quarterConstraints(monthly,result,true).rows[0];
+ assert.ok(row.returnPct>0);
+ assert.ok(row.drawdown<0);
+ assert.ok(Math.abs(row.drawdown+result.results[0].strategies.find(s=>s.strategy==='mixed').initialFee/result.total*100)<1e-8);
+});
+test('monthly review uses the immediate next month and preserves a missing reported return',()=>{
+ const v={...reviewed,plan:monthly,period:{next:'2024-02-01'},review:{...reviewed.review,reviewedAt:'2024-02-01T00:00:00Z'}};
+ const gross=compareAllocationStrategies(input,config);
+ assert.ok(quarterOutcome(v,result,gross,true).rows.every(x=>x.returnGap===null));
+ assert.throws(()=>quarterOutcome({...v,period:{next:'2024-03-01'}},result,gross,true));
+ assert.throws(()=>quarterOutcome(v,result,gross,false));
+});
+test('monthly scope rejects other dates, indices, longer checkpoints and out-of-period purchases',()=>{
+ for(const patch of [{baseDate:'2024-02-01'},{ticker:'SPX'},{months:6}])
+  assert.throws(()=>quarterConstraints(monthly,{...result,...patch},true));
+ assert.throws(()=>quarterConstraints({...monthly,steps:[{...monthly.steps[0],date:'2024-02-01'}]},result,true));
+ const bad=structuredClone(result);bad.results[0].strategies[0].rows[0].month=2;
+ assert.throws(()=>quarterConstraints(monthly,bad,true));
+});

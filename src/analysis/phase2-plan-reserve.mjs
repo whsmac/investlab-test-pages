@@ -2,19 +2,19 @@
 // No reallocation or funding from hypothetical sale proceeds.
 export function planReserveChecks(plan,result,strategy){
  const floor=result.reserveFloor;
- if(!Number.isFinite(floor)||floor<0||plan.months!==3||result.months!==3||
+ if(!Number.isFinite(floor)||floor<0||![1,3].includes(plan.months)||result.months!==3||
     plan.start!==result.baseDate||plan.ticker!==result.ticker||
     !Array.isArray(strategy.rows)||strategy.rows.length!==3||
-    !strategy.rows.every((r,i)=>r.month===i+1))throw Error('분기 현금 비교 기준 오류');
- const points=[strategy.initialCash,...strategy.rows.map(r=>r.cash)].map((cash,i)=>{
+    !strategy.rows.slice(0,plan.months).every((r,i)=>r.month===i+1))throw Error('계획 기간 현금 비교 기준 오류');
+ const points=[strategy.initialCash,...strategy.rows.slice(0,plan.months).map(r=>r.cash)].map((cash,i)=>{
   const d=new Date(plan.start+'T00:00:00Z');
   d.setUTCMonth(d.getUTCMonth()+i);
   return {cash,date:d.toISOString().slice(0,10)};
  });
  let cumulative=0,prior=plan.start;
  const steps=plan.steps.map((step,i)=>{
-  if(step.date<prior||step.date>=points[3].date||!Number.isFinite(step.budgetKrw)||step.budgetKrw<=0)
-   throw Error('분기 추가매수 단계 오류');
+  if(step.date<prior||step.date>=points[plan.months].date||!Number.isFinite(step.budgetKrw)||step.budgetKrw<=0)
+   throw Error('계획 기간 추가매수 단계 오류');
   // A first-of-month checkpoint may follow the planned purchase that day.
   const point=points.findLast(x=>x.date<step.date)??points[0];
   if(!Number.isFinite(point.cash)||point.cash<0)throw Error('비교 시점 현금 미확인');
