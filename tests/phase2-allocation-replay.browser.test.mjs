@@ -17,6 +17,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url()),p=u.pathname;
   if(u.origin!=='http://offline.test')return route.abort();
+  if(p==='/docs/phase2/bls-bounded-calendar-rights-review-20261215.json')return route.fulfill({contentType:'application/json',body:await readFile('.'+p,'utf8')});
   if(p==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>.wave-scroll{overflow-x:auto}input{max-width:100%;box-sizing:border-box}</style><select id="lsTicker"><option>NDX</option></select><input id="lsDate" type="date" value="2024-01-01"><select id="lsHorizon"><option>3</option></select><button id="lsClear">clear</button>'+section+quarter+'<script type="module" src="/src/ui/phase2-quarterly-plan-panel.mjs"></script><script type="module" src="/src/ui/phase2-allocation-strategies-panel.mjs"></script>'});
   if(/^\/src\/[a-z-]+\/[a-zA-Z0-9._-]+\.mjs$/.test(p))return route.fulfill({contentType:'application/javascript',body:await readFile('.'+p,'utf8')});
   return route.abort();
@@ -32,6 +33,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator("#hsFx").fill("-10");await page.locator("#hsRun").click();
  await page.locator("#hsOutput table").first().waitFor();
  const first=await page.locator("#hsOutput tbody tr").first().innerText();
+ assert.match(await page.locator("#hsOutput").innerText(),/범위.*밖의 날짜/);
  assert.match(first,/920.*-32.*2024-01-21.*2024-01-22/);
  await page.locator("#hsFx").fill("2");assert.equal(await page.locator("#hsOutput").textContent(),"");
  await page.locator('#hsDate1').fill('2024-01-02');
@@ -40,9 +42,19 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator('#hsOutput table').first().waitFor();
  const summary=page.locator('#hsOutput table').first().locator('tbody tr');
  assert.equal(await summary.count(),2);
+ assert.match(await summary.first().innerText(),/급락 포함/);
  assert.match(await summary.last().innerText(),/2024-01-02.*-40/);
  await page.locator('#hsDate1').fill('');
  assert.equal(await page.locator('#hsOutput').textContent(),'');
+ const fx={format:'PILOT_PUBLIC_HISTORY_V1',rows:rows.map(({date},i)=>({ticker:'USDKRW',date,close:i===20?500:1000}))};
+ await page.locator('#hsFxFile').setInputFiles({name:'portfolio-public-history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fx))});
+ assert.ok(await page.locator('#hsFx').isDisabled());
+ await page.locator('#hsRun').click();
+ await page.locator('#hsOutput table').first().waitFor();
+ assert.match(await page.locator('#hsOutput tbody tr').first().innerText(),/-56/);
+ await page.locator('#hsFxFile').setInputFiles([]);
+ assert.equal(await page.locator('#hsOutput').textContent(),'');
+ assert.ok(await page.locator('#hsFx').isEnabled());
  await page.locator('#arRun').click();
  await page.waitForFunction(()=>document.querySelector('#arOutput').textContent.length>0);
  assert.equal(await page.locator('#arOutput tbody tr').count(),6,await page.locator('#arOutput').innerText());
