@@ -28,3 +28,25 @@ test('825 exact shared source claim highlights only distinct used records at cap
 });
 
 test('868 later unselected research is recalled by exact declared links or selected risk domains, never changes captured forecast',()=>{const p=captureForecastReferences(context,choices,nb,opts),frozen=JSON.stringify(p);const mk=(id,domain,ticker='NDX',recordedAt='2024-04-03T00:00:00Z')=>({...first,researchId:id,event:{id:'event-'+id,ticker,date:'2020-04-01'},recordedAt,evidence:[ev(id,{domainId:domain,stance:'contradicts',availableAt:null})]});let n=appendNotebook(nb,mk('shared','R04'),opts);n=appendNotebook(n,mk('unrelated','R03'),opts);n=appendNotebook(n,mk('other-index','R04','SPX'),opts);n=appendNotebook(n,mk('linked','R03'),opts);n=appendNotebook(n,{...newer,researchId:'linked',version:2,recordedAt:'2024-04-04T00:00:00Z',evidence:[],relatedId:'study'},opts);const r=reviewForecastReferences(p,n,opts);assert.deepEqual(r.newResearch.candidates.map(x=>[x.researchId,x.linked,x.sharedDomains,x.unknownAvailability]),[['shared',false,['R04'],1],['linked',true,[],1]]);assert.equal(r.newResearch.unassessedCount,1);assert.equal(r.newResearch.prefixConflictCount,0);assert.equal(r.rows[0].status,'same');assert.equal(r.reviewNeeded,true);assert.equal(r.modelEligible,false);assert.equal(JSON.stringify(p),frozen);const a=prepareDiscussion(p,n,{...opts,period:'monthly'});assert.deepEqual(a.newResearch.map(x=>x.researchId),['shared','linked']);assert.doesNotMatch(JSON.stringify(a.newResearch),/synthetic shared|example.org/);assert.equal(reviewForecastReferences(p,nb,opts).reviewNeeded,false);const early=appendNotebook(nb,mk('older','R04','NDX','2024-03-02T00:00:00Z'),opts),bad=appendNotebook(early,{...newer,researchId:'older',recordedAt:'2024-04-04T00:00:00Z',evidence:[ev('added')]},opts);const rb=reviewForecastReferences(p,bad,opts);assert.equal(rb.newResearch.prefixConflictCount,1);assert.equal(rb.newResearch.candidates.length,0);assert.equal(rb.reviewNeeded,true);});
+
+import {forecastResearchCandidates} from '../src/analysis/phase2-forecast-references.mjs';
+test('forecast candidates and preserved evidence counts use the same cutoff, even across zones',()=>{
+ const earlier=forecastResearchCandidates(context,context.cutoff,latest,opts);
+ assert.deepEqual(earlier,forecastResearchCandidates(context,context.cutoff,nb,opts));
+ assert.equal(earlier[0].versions.length,1);
+ const snapshot=captureForecastReferences(context,choices,latest,opts);
+ const row=reviewForecastReferences(snapshot,latest,opts).rows[0];
+ assert.deepEqual(row.atCapture,earlier[0].versions[0].summary);
+ assert.equal(row.atCapture.contradicts,0);assert.equal(row.newCounterEvidence,1);
+ const at=forecastResearchCandidates({...context,baseDate:'2024-04-02'},'2024-04-02T09:00:00+09:00',latest,opts);
+ assert.equal(at[0].versions[1].summary.contradicts,1);
+ assert.deepEqual(forecastResearchCandidates({...context,ticker:'SPX'},context.cutoff,latest,opts),[]);
+ assert.throws(()=>forecastResearchCandidates(context,newer.recordedAt,latest,opts));
+ assert.throws(()=>forecastResearchCandidates(context,context.cutoff,latest,{...opts,consent:false}));
+});
+test('availability unknown stays visible as a count and prevents use',()=>{
+ const unknown=appendNotebook(emptyNotebook(),{...first,evidence:[ev('missing',{availableAt:null})]},opts);
+ const [v]=forecastResearchCandidates(context,context.cutoff,unknown,opts)[0].versions;
+ assert.equal(v.summary.canUse,false);assert.equal(v.summary.unknown,1);assert.equal(v.summary.supports,0);
+ assert.throws(()=>captureForecastReferences(context,choices,unknown,opts));
+});
