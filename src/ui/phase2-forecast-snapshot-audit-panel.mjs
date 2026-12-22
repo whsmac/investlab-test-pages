@@ -34,6 +34,7 @@ export function mountForecastSnapshotAudit(root,{getSource}){
    }
   }
   el(output,'p','관측값 별도: '+count(r.observation));
+  renderPathEdits(output,r.pathEdits);
   renderImpact(output,r.impact);
   for(const [key,label] of [['forecast','예측 버전 차이'],['observation','관측 자료 차이']]){const d=el(output,'details');el(d,'summary',label);const changed=r[key].audit.filter(x=>x.status!=='unchanged');for(const x of changed.slice(0,100))el(d,'p',(key==='forecast'?x.seriesId+' v'+x.version+' · '+x.mode:x.ticker+' '+x.date)+' · '+labels[x.status]+(x.changedFields.length?' · 변경 필드 '+x.changedFields.join(', '):''));if(!changed.length)el(d,'p','차이 없음');if(changed.length>100)el(d,'p','처음 100건 표시');}
  }
@@ -67,4 +68,30 @@ function renderImpact(root,rows){
   offset+=20;if(offset<rows.length)box.append(more);
  }
  more.onclick=page;page();
+}
+
+function renderPathEdits(root,edits){
+ if(!edits.length)return;
+ const panel=el(root,'details');panel.id='fvPathEdits';
+ el(panel,'summary','기존 예측 경로 변경 '+edits.length+'건 · 비교 보류 '+edits.filter(x=>x.blocked.length).length+'건');
+ el(panel,'p','이전 파일 → 현재 파일 순서입니다. 새로 추가한 수정 버전은 제외합니다.');
+ const names={ticker:'지수',modelId:'모델',mode:'발행 구분',baseDate:'기준일',baseClose:'기준 종가',targetDate:'목표일'};
+ const kind={added:'추가',removed:'삭제',modified:'변경'};
+ for(const x of edits){
+  const d=el(panel,'details');
+  el(d,'summary',x.seriesId+' · '+(x.version===1?'최초':'수정')+' v'+x.version+' · '+(x.blocked.length?'비교 보류':x.ticker+' · '+x.changes.length+'일 변경'));
+  if(x.blocked.length){el(d,'p',x.blocked.map(k=>names[k]).join('·')+' 변경으로 수치 비교 보류');continue;}
+  const list=el(d,'ol'),more=el(d,'button','다음 20건 보기');more.type='button';
+  let cursor=0;
+  function append(){
+   for(const c of x.changes.slice(cursor,cursor+20)){
+    const delta=c.delta===null?'':' · 차이 '+(c.delta>0?'+':'')+Number(c.delta.toPrecision(12));
+    el(list,'li',c.date+' · '+(c.target?'목표일':'중간일')+' '+kind[c.kind]+' · '+(c.from??'없음')+' → '+(c.to??'없음')+delta);
+    cursor++;
+   }
+   more.hidden=cursor>=x.changes.length;
+  }
+  more.onclick=append;
+  d.ontoggle=()=>{if(d.open&&!cursor)append();};
+ }
 }

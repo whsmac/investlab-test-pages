@@ -55,3 +55,24 @@ test('target date is pending through UTC day and changing another ticker has no 
  assert.equal(x.after.status,'pending');assert.equal(x.errorChange,null);
  assert.deepEqual(compareForecastSnapshots(old,packet([r],[o,{...endpoint,ticker:'SPX'}]),opt).impact,[]);
 });
+
+const paths=(a,b)=>compareForecastSnapshots(packet(a),packet(b),opt).pathEdits;
+test('align intermediate points on dates and reverse the target change',()=>{
+ const point=(d,value)=>({date:'2024-01-'+d,value});
+ const a={...r,points:[point('05',103),point('08',104),point('12',111)]};
+ const b={...r,points:[point('06',102),point('08',104),point('12',110)]};
+ assert.deepEqual(paths([a],[b])[0].changes,[
+  {date:'2024-01-05',target:false,from:103,to:null,kind:'removed',delta:null},
+  {date:'2024-01-06',target:false,from:null,to:102,kind:'added',delta:null},
+  {date:'2024-01-12',target:true,from:111,to:110,kind:'modified',delta:-1}]);
+ assert.equal(paths([b],[a])[0].changes.at(-1).delta,1);
+});
+test('changed scope blocks numerical path comparison',()=>{
+ const x=paths([r],[{...r,ticker:'SPX',targetDate:'2024-01-15',points:[{date:'2024-01-15',value:99}]}])[0];
+ assert.deepEqual(x.blocked,['ticker','targetDate']);assert.deepEqual(x.changes,[]);
+});
+test('only a rewrite of an existing revision is shown',()=>{
+ assert.deepEqual(paths([r],[r,rev]),[]);
+ const [x]=paths([r,rev],[{...rev,points:r.points},r]);
+ assert.equal(x.version,2);assert.equal(x.changes[0].delta,4);
+});
