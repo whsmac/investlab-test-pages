@@ -141,7 +141,14 @@ export function regimeGapSensitivity(review,maxDays){
  const tail=rows.slice(first);
  const latest=tail.at(-1),prev=tail.at(-2);
  const span=start=>start&&latest?duration(instant(start)<instant(tail[0].asOf)?tail[0].asOf:start,latest.asOf):null;
- return {maxDays,breaks,comparable,changed,excludedChanges,missing,
+ // Keep the transition interval distinct from changes observed inside
+ // the current candidate. Never substitute an older score for a missing one.
+ const inside=!!latest?.candidate&&prev?.candidate===latest.candidate;
+ const sameThree=inside&&tail.at(-3)?.candidate===latest.candidate;
+ const withinRate=inside?review.riskChangePerDay:null;
+ const withinAcceleration=sameThree?review.observedAcceleration:null;
+ const transitionRate=latest?.candidate&&prev?.candidate&&!inside?review.riskChangePerDay:null;
+ return {withinRate,withinAcceleration,transitionRate,maxDays,breaks,comparable,changed,excludedChanges,missing,
   trailingCount:tail.length,latestAgeDays:review.latestAgeDays,
   stale:latest?review.latestAgeDays>maxDays:null,
   candidateDays:span(review.observedCandidateStart),

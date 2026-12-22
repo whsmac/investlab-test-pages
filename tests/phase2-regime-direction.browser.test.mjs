@@ -51,6 +51,9 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgGapApply').click();assert.match(await page.locator('#rgGapUpdates').innerText(),/비교할 새 발표가 없습니다/);
  assert.match(await page.locator("#rgRiskRuns").innerText(),/마지막 관측의 방향 비교 보류/);
  await limit.fill('10');assert.match(await gapText.innerText(),/동일 방향 15일.*최근 속도 \+3점/s);
+ assert.match(await gapText.innerText(),/후보 변경 구간 속도 \+3점/);
+ assert.match(await gapText.locator('[data-regime-within]').innerText(),/최근 속도 미확인 · 가속도 미확인/);
+
  assert.match(await page.locator("#rgRiskRuns").innerText(),/20 → 60점 · 악화 · 15일 · \+2.67점\/일.*60점에서 끝난 인접 구간 · 개선 0건 · 악화 1건/s);
  assert.match(await page.locator('#rgRuns').innerText(),/직전 다른 후보 확인.*속도 비교 0건/s);
  assert.equal(await page.locator('#rgGapUpdates').textContent(),'');

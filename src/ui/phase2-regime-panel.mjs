@@ -337,6 +337,11 @@ function mountGapSensitivity(root,r,rateText){
   add(out,'p','마지막 관측 이후 '+days(x.latestAgeDays)+(x.stale?' · 기준시각까지 간격 초과 · 최근 관측 당시만 표시':''));
   add(out,'p','마지막 구간 판단 '+x.trailingCount+'회 · 동일 후보 '+days(x.candidateDays)+' · 동일 방향 '+days(x.directionDays));
   add(out,'p','최근 속도 '+rateText(x.rate)+' · 속도 차이 '+rateText(x.rateChange)+' · 직전 후보 대비 '+(x.transition===null?'미확인':x.transition?'변경':'유지'));
+  const pace=add(out,'p','동일 후보 안의 최근 속도 '+rateText(x.withinRate)+' · 가속도 '+(x.withinAcceleration===null?'미확인':fmt(x.withinAcceleration)+'점/일²'));
+  pace.dataset.regimeWithin='true';
+  if(x.transition)add(out,'p','후보 변경 구간 속도 '+rateText(x.transitionRate)+' · 이전 후보와 현재 후보 사이의 변화입니다.');
+  add(out,'p','같은 후보의 연속 판단 두 건으로 속도를, 세 건으로 가속도를 계산합니다. 관측 간격이 다르면 두 구간의 중간 시각 차이를 사용합니다.');
+
   const check=add(out,'button','같은 간격으로 새 발표 전후 비교');check.type='button';check.id='rgGapApply';
   const summary=add(out,'div','');summary.id='rgGapUpdates';
   check.onclick=()=>{
