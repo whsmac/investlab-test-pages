@@ -76,7 +76,7 @@ export function mountQuarterAlternatives(root,plan,labels,hasConsent){
   output=panel;
   panel.replaceChildren();
   try{
-   const {rows,groups,effects}=quarterCostComparison(plan,latest,baseline,hasConsent());
+   const {rows,groups,effects,coverage}=quarterCostComparison(plan,latest,baseline,hasConsent());
    const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
    add(panel,'p',plan.ticker+' · '+plan.start+' → '+endDate(plan,latest)+(plan.months===1?' (다음 달 첫날)':' (다음 분기 첫날)')+' · 가상 시작액 '+fmt(latest.total)+'원 · '+(latest.transactionCostsIncluded?'가상 비용 '+fmt(latest.feePct)+'%':'비용 미반영'));
    add(panel,'p','계획 목표 '+fmt(plan.goalPct)+'% · 허용낙폭 '+fmt(plan.lossLimitPct)+'% · '+(plan.months===1?'3개월 가정 중 초기 배분과 첫 달 평가만 사용합니다.':'입력한 세 평가 시점 기준입니다.')+' 중간 낙폭과 실제 실적은 별도입니다.');
@@ -88,7 +88,7 @@ export function mountQuarterAlternatives(root,plan,labels,hasConsent){
     const tr=add(body,'tr');
     for(const cell of [{optimistic:'낙관',base:'기준',pessimistic:'비관'}[x.scenario],x.strategy==='mixed'?'성장·방어 혼합':labels[x.strategy],fmt(x.returnPct)+'%',x.goalMet?'충족':'미달',fmt(x.drawdown)+'%',x.overLimit?'초과':'이내',fmt(x.difference),fmt(x.cash)])add(tr,'td',cell);
    }
-   renderConstraints(panel,groups,labels,add,fmt);
+   renderConstraints(panel,groups,labels,add,fmt,coverage);
    renderCostEffects(panel,effects,labels,add,fmt);
    renderReserve(panel,plan,latest,labels,add,fmt,groups);
    add(panel,'p','실적·유동성·신용 변화 조건은 계획에서 직접 검토합니다. 추가 매수 예산과 주문은 실행하지 않습니다.');
@@ -162,15 +162,47 @@ export function quarterConstraints(plan,result,consent){
   });
   return {strategy,paths,met:paths.filter(x=>x.met).length};
  });
- return {rows,groups};
+ return {rows,groups,coverage:scenarioCoverage(groups)};
 }
-function renderConstraints(panel,groups,labels,add,fmt){
+
+// Do not combine different strategies' successes into a single feasible strategy.
+export function scenarioCoverage(groups){
+ const scenarios=['optimistic','base','pessimistic'];
+ if(!groups.length||new Set(groups.map(g=>g.strategy)).size!==groups.length||
+    groups.some(g=>g.paths.length!==scenarios.length))throw Error('계획 대안별 세 경로 확인 필요');
+ const rows=scenarios.map(scenario=>{
+  const met=[],cashOnly=[],performance=[];
+  for(const g of groups){
+   const paths=g.paths.filter(x=>x.scenario===scenario);
+   if(paths.length!==1)throw Error('동일 시장 경로 누락 또는 중복');
+   const x=paths[0];
+   if(!x.goalMet||x.overLimit)performance.push(g.strategy);
+   else if(x.first)cashOnly.push({strategy:g.strategy,peak:x.peak.gap});
+   else met.push(g.strategy);
+  }
+  return {scenario,met,cashOnly,performance};
+ });
+ const common=rows[0].met.filter(id=>rows.every(r=>r.met.includes(id)));
+ return {rows,common,covered:rows.filter(r=>r.met.length).length};
+}
+function renderConstraints(panel,groups,labels,add,fmt,coverage){
  const root=add(panel,'section');root.id='qpConstraints';root.style.overflowWrap='anywhere';
  add(root,'h4','수익 목표·낙폭 한도·현금 여력 동시 비교');
  add(root,'p','경로 수는 확률이 아닙니다. 수익률과 낙폭은 기존 가상 전략 기준이며 계획 매수는 현금에서만 별도로 차감합니다. 같은 매수를 양쪽에 넣으면 중복됩니다.');
  add(root,'p','단계 실행 전에는 직전 평가 현금을 사용합니다. 각 월 평가 시에는 당일분까지 누적 지출과 예비금을 함께 확인합니다. 다음 기간 첫날은 마지막 평가일입니다.');
  add(root,'p','부족이 이어지면 한 구간으로 묶습니다. 나중에 여력이 생겨도 앞선 부족은 남습니다. 최대 부족액은 시점별 누적 예산을 사용하므로 구간끼리 합산하지 않습니다.');
  const names={optimistic:'낙관',base:'기준',pessimistic:'비관'};
+ const label=id=>id==='mixed'?'성장·방어 혼합':labels[id];
+ const compare=add(root,'div');compare.id='qpScenarioCoverage';
+ add(compare,'h5','같은 전략으로 세 경로 비교');
+ add(compare,'p','한 가지 이상 대안이 동시 충족한 경로 '+coverage.covered+'/3 · 세 경로 모두 충족한 전략 '+(coverage.common.map(label).join(', ')||'없음'));
+ if(coverage.covered===3&&!coverage.common.length)add(compare,'p','경로마다 충족한 대안이 다릅니다. 사전에 한 전략을 골라 세 경로를 모두 충족한 경우는 없습니다.');
+ for(const r of coverage.rows){
+  const row=add(compare,'p',names[r.scenario]+' · 동시 충족 '+(r.met.map(label).join(', ')||'없음'));
+  row.dataset.planScenario=r.scenario;
+  if(r.cashOnly.length)row.append(' · 현금만 부족(최대) '+r.cashOnly.map(x=>label(x.strategy)+' '+fmt(x.peak)+'원').join(', '));
+  if(r.performance.length)row.append(' · 수익 목표 또는 낙폭 한도 미충족 '+r.performance.map(label).join(', '));
+ }
  const where=x=>x.date+(x.stage?' '+x.stage+'단계':' 평가');
  for(const g of groups){
   const box=add(root,'details');box.dataset.constraintStrategy=g.strategy;

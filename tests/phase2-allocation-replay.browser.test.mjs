@@ -152,6 +152,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await page.locator('#qpCompared tbody tr').count(),6,await page.locator('#qpCompared').textContent());
  await page.locator("#qpCostEffects summary").click();assert.match(await page.locator("#qpCostEffects").innerText(),/세부 판정 변화 0\/6건/);assert.equal(await page.locator("#qpCostEffects h5").count(),6);
  const constraints=page.locator("#qpConstraints");assert.equal(await constraints.locator("details").count(),2);
+ const coverage=page.locator("#qpScenarioCoverage");assert.equal(await coverage.locator("[data-plan-scenario]").count(),3);assert.match(await coverage.innerText(),/세 경로 모두 충족한 전략/);assert.ok(await coverage.evaluate(e=>e.scrollWidth<=e.clientWidth+4));
  await constraints.locator("summary").first().click();
  assert.match(await constraints.innerText(),/동시 충족.*낙관.*목표 대비.*한도 여유.*비관/s);
  assert.match(await constraints.innerText(),/부족 시작 2024-01-10 1단계.*마지막 평가까지 부족.*예비금 자체 부족 0원.*추가매수 예산 부족 550원/s);
@@ -171,6 +172,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.match(await page.locator('#qpCompared').innerText(),/2024-02-01 .*첫 달 평가만/s);
  assert.equal(await page.locator('#qpCompared tbody tr').count(),6);
  assert.equal(await page.locator('#qpReserve [data-reserve-step]').count(),6);
+ assert.equal(await coverage.locator("[data-plan-scenario]").count(),3);
  const monthReview={...outcome,reviewedAt:'2024-02-01T00:00:00Z',executions:[null]};
  await page.locator('#qpReviewFile').setInputFiles({name:'monthly-review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(monthReview))});
  await page.locator('#qpOutcome').click();
