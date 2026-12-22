@@ -26,6 +26,31 @@ test('822 advanced factor research on the actual screen changes search weights, 
  assert.equal(await p.locator('#topCases').textContent(),main);
  await choose(['institution-cycle']);await run();assert.deepEqual(await keys(),[]);
  assert.match(await p.locator('[data-advanced-cycle]').innerText(),/기관 성과평가·실제 매매는 미확인/);
+ await p.locator('#researchAllView').click();
+ for(const id of ['advancedControls','advancedFactorResearch','pfContext','deStudy']){
+  const section=p.locator('#'+id);
+  await section.evaluate(el=>{for(let x=el.querySelector('details')||el;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+ }
+ const releases=rows.filter((_,i)=>i%5===0).map(({date},i)=>({observationDate:date,publishedAt:date+'T10:00:00Z',availableAt:date+'T11:00:00Z',firstAvailableVerified:true,evidenceRef:'fixture'+i}));
+ const risk={format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I13',sourceId:'macro',unit:'points',maxAgeDays:12}],records:releases.map((r,i)=>({...r,sourceId:'macro',seriesId:'I13',versionId:'v'+i,value:i}))};
+ const pc={format:'INVESTLAB_PATTERN_CONTEXT_LOCAL_V1',ticker:'NDX',institution:{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[]},availability:[],risk};
+ await p.locator('#pcConsent').check({timeout:5000});
+ await p.locator('#pcFile').setInputFiles(json('pc.json',pc));
+ await p.waitForFunction(()=>document.querySelector('#pcStatus').textContent.includes('5개 시점 비교'),null,{timeout:5000});
+ const positions=releases.flatMap((r,i)=>['ES','NQ'].map(root=>({...r,root,sourceId:'CFTC',category:'asset-manager',scope:'futures-only',long:100+i,short:30})));
+ await p.locator('#deConsent').check({timeout:5000});
+ await p.locator('#deFile').setInputFiles(json('de.json',{format:'INVESTLAB_DERIVATIVES_LOCAL_V1',futures:[],positions,volatility:[]}));
+ await p.waitForFunction(()=>document.querySelector('#deStatus').textContent.includes('포지션'),null,{timeout:5000});
+ await choose(['macro','derivatives','price']);await run();
+ const evidence=p.locator('[data-pattern-evidence]');
+ assert.ok(await evidence.count()>1,await p.locator('#advancedFactorStatus').innerText());
+ assert.match(await evidence.first().textContent(),/하이일드.*ES.*NQ/);
+ await p.locator('#pcReuse').check();
+ await p.locator('#windowSlider').evaluate(el=>{el.value='1840';el.dispatchEvent(new Event('change',{bubbles:true}));});
+ assert.ok((await p.locator('#advancedFactorStatus').innerText()).includes(rows[1840].date));
+ await p.locator('#deConsent').uncheck();assert.equal(await evidence.count(),0);
+ await choose(['macro']);await run();assert.ok(await evidence.count());
+ await p.locator('#pcConsent').uncheck();assert.equal(await evidence.count(),0);
  await choose(['wave']);await run();assert.deepEqual(await keys(),[]);
  assert.match(await p.locator('#advancedFactorResults').innerText(),/같은 구조 중 최근 순/);
  await choose(['price','wave','institution-cycle']);await run();assert.deepEqual(await keys(),['price']);
