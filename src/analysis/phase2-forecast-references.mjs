@@ -52,12 +52,13 @@ export function captureForecastReferences(context,choices,notebook,{consent=fals
 }
 // Exact repeated declared source claim across used records. This is a review signal only;
 // no semantic risk-factor identity, numerical weight, model, or source validation.
+const claimKey=e=>JSON.stringify([e.sourceUrl,e.sourceVersion,e.claim]);
 function reusedForecastClaims(choices,records){
  const groups=new Map();
  for(const c of choices.filter(x=>x.disposition==='used')){
   const record=records.find(r=>r.id===c.researchId);
   for(const v of record.versions.slice(0,c.version))for(const e of v.evidence){
-   const key=JSON.stringify([e.sourceUrl,e.sourceVersion,e.claim]);
+   const key=claimKey(e);
    const g=groups.get(key)??{sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,claim:e.claim,occurrences:[]};
    g.occurrences.push({researchId:c.researchId,version:v.version,evidenceId:e.id,domainId:e.domainId,stance:e.stance,impact:c.impact});
    groups.set(key,g);
@@ -67,24 +68,25 @@ function reusedForecastClaims(choices,records){
 }
 // Detect newly registered research outside the original selection, not a change to an actual forecast.
 // A declared exact link or shared domain is a review candidate, not semantic or causal verification.
-function newResearchReview(p,before,after){
+function newResearchReview(p,before,after,rows,usedClaims){
  const empty={candidates:[],unassessedCount:0,prefixConflictCount:0};
  if(!after)return empty;
  const cutoff=instant(p.context.cutoff),selected=new Set(p.choices.map(x=>x.researchId)),old=new Map(before.records.map(r=>[r.id,r])),domains=new Set();
  const domainIds=v=>[...v.evidence.map(e=>e.domainId),...(v.noteRef?.domainId?[v.noteRef.domainId]:[]),...(v.processRef?.packet?.evidence??[]).map(e=>e.domainId)];
  for(const c of p.choices)for(const v of old.get(c.researchId).versions.slice(0,c.version))for(const d of domainIds(v))domains.add(d);
- const linkedBySelection=new Set(after.records.filter(r=>selected.has(r.id)).flatMap(r=>r.versions.filter(v=>instant(v.recordedAt)>cutoff&&v.relatedId!==null).map(v=>v.relatedId)));
+ const comparable=new Set(rows.filter(x=>x.comparisonAvailable).map(x=>x.researchId));
+ const linkedBySelection=new Set(after.records.filter(r=>comparable.has(r.id)).flatMap(r=>r.versions.filter(v=>instant(v.recordedAt)>cutoff&&v.relatedId!==null).map(v=>v.relatedId)));
  const candidates=[];let unassessedCount=0,prefixConflictCount=0;
  for(const r of after.records){
   if(selected.has(r.id)||r.event.ticker!==p.context.ticker)continue;
   const late=r.versions.filter(v=>instant(v.recordedAt)>cutoff),prior=r.versions.filter(v=>instant(v.recordedAt)<=cutoff),original=old.get(r.id);
-  const explicitNewLink=linkedBySelection.has(r.id)||late.some(v=>v.relatedId!==null&&selected.has(v.relatedId));
+  const explicitNewLink=linkedBySelection.has(r.id)||late.some(v=>v.relatedId!==null&&comparable.has(v.relatedId));
   if(!late.length&&!explicitNewLink)continue;
   if(canonical(prior)!==canonical(original?.versions??[])){prefixConflictCount++;continue;}
   const shared=[...new Set(late.flatMap(domainIds).filter(d=>domains.has(d)))].sort();
-  const linked=explicitNewLink||r.relatedIds.some(id=>selected.has(id));
+  const linked=explicitNewLink||r.relatedIds.some(id=>comparable.has(id));
   if(!linked&&!shared.length){unassessedCount++;continue;}
-  candidates.push({researchId:r.id,version:r.versions.length,eventDate:r.event.date,newRecord:!original,addedVersions:late.map(v=>v.version),linked,sharedDomains:shared,addedEvidence:late.flatMap(v=>v.evidence).length,newCounterEvidence:late.flatMap(v=>v.evidence).filter(e=>e.stance==='contradicts').length,unknownAvailability:late.flatMap(v=>v.evidence).filter(e=>e.availableAt===null).length});
+  candidates.push({researchId:r.id,version:r.versions.length,eventDate:r.event.date,newRecord:!original,addedVersions:late.map(v=>v.version),linked,sharedDomains:shared,reusedEvidence:late.flatMap(v=>v.evidence).filter(e=>usedClaims.has(claimKey(e))).length,addedEvidence:late.flatMap(v=>v.evidence).length,newCounterEvidence:late.flatMap(v=>v.evidence).filter(e=>e.stance==='contradicts').length,unknownAvailability:late.flatMap(v=>v.evidence).filter(e=>e.availableAt===null).length});
  }
  return {candidates,unassessedCount,prefixConflictCount};
 }
@@ -93,24 +95,34 @@ export function reviewForecastReferences(p,notebook,{consent=false,asOf}={}){
  const captured=captureForecastReferences(p.context,p.choices,p.snapshot,{consent,asOf});
  req(canonical(captured)===canonical(p),'기준시각 이후 연구 또는 스냅샷 형식 불일치');
  const before=reviewNotebook(p.snapshot,{consent,asOf:p.context.cutoff}),after=notebook?reviewNotebook(notebook,{consent,asOf}):null;
+ const usedClaims=new Set();
+ for(const c of p.choices.filter(c=>c.disposition==='used')){
+  const selected=before.records.find(r=>r.id===c.researchId).versions.slice(0,c.version);
+  for(const v of selected)for(const e of v.evidence)usedClaims.add(claimKey(e));
+ }
  const rows=p.choices.map(c=>{const b=before.records.find(x=>x.id===c.researchId),a=after?.records.find(x=>x.id===c.researchId),versions=b.versions.slice(0,c.version),evidence=versions.flatMap(x=>x.evidence);
  let status='not-compared',firstMismatchVersion=null,firstMissingVersion=null;
- let addedEvidence=null,newCounterEvidence=null;
+ const unselected=b.versions.slice(c.version).flatMap(v=>v.evidence);
+ let addedEvidence=null,newCounterEvidence=null,reusedEvidence=null;
+ // Compare the entire saved prefix, including available but unselected revisions.
  if(after){
   const current=a?.versions??[];
-  const gap=versions.findIndex((v,i)=>!current[i]||canonical(current[i])!==canonical(v));
+  const gap=b.versions.findIndex((v,i)=>!current[i]||canonical(current[i])!==canonical(v));
   if(gap>=0){
    if(current[gap]){status='changed-prefix';firstMismatchVersion=gap+1;}
    else{status='missing';firstMissingVersion=gap+1;}
+  }else if(current.slice(b.versions.length).some(v=>instant(v.recordedAt)<=instant(p.context.cutoff))){
+   status='changed-prefix';firstMismatchVersion=b.versions.length+1;
   }else{
-   status=current.length>c.version?'review-needed':'same';
-   const add=current.slice(c.version).flatMap(x=>x.evidence);
+   status=current.length>b.versions.length?'review-needed':'same';
+   const add=current.slice(b.versions.length).flatMap(x=>x.evidence);
+   reusedEvidence=add.filter(e=>usedClaims.has(claimKey(e))).length;
    addedEvidence=add.length;
    newCounterEvidence=add.filter(x=>x.stance==='contradicts').length;
   }
  }
- return {...c,title:b.title,event:clone(b.event),recordedAt:versions.at(-1).recordedAt,evidenceCount:evidence.length,atCapture:evidenceSummary(evidence,p.context.cutoff),latestVersion:a?.versions.length??null,status,firstMismatchVersion,firstMissingVersion,comparisonAvailable:addedEvidence!==null,addedEvidence,newCounterEvidence};});
- const repeatedClaims=reusedForecastClaims(p.choices,before.records),newResearch=newResearchReview(p,before,after);
+ return {...c,title:b.title,event:clone(b.event),recordedAt:versions.at(-1).recordedAt,evidenceCount:evidence.length,atCapture:evidenceSummary(evidence,p.context.cutoff),savedVersion:b.versions.length,unselectedAtCutoff:evidenceSummary(unselected,p.context.cutoff),reusedEvidence,latestVersion:a?.versions.length??null,status,firstMismatchVersion,firstMissingVersion,comparisonAvailable:addedEvidence!==null,addedEvidence,newCounterEvidence};});
+ const repeatedClaims=reusedForecastClaims(p.choices,before.records),newResearch=newResearchReview(p,before,after,rows,usedClaims);
  return {context:clone(p.context),rows,repeatedClaims,newResearch,reviewNeeded:repeatedClaims.length>0||newResearch.candidates.length>0||newResearch.prefixConflictCount>0||rows.some(r=>['review-needed','changed-prefix','missing'].includes(r.status)),sourceVerified:false,immutableArchive:false,actualForecast:false,modelEligible:false,sharedPublished:false};
 }
 // Metadata-free prompts intentionally accept no notebook or portfolio values.
