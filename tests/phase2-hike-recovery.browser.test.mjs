@@ -23,6 +23,16 @@ test('hike recovery, controls and missing periods on three widths',async()=>{
  assert.match(await result.innerText(),/최초 충족 .*제1회.*기준 종가 회복 .*제4회/s);
  await buttons.nth(1).click();assert.match(await result.innerText(),/대조 사례/);
  await buttons.last().click();assert.match(await result.innerText(),/판정 보류/);
+ const legend=page.locator('#rhPathLegend'),elapsed=page.locator('#rhElapsed');
+ await elapsed.selectOption('0');assert.doesNotMatch(await legend.innerText(),/하락 기준 충족|기준 미충족/);
+ await elapsed.selectOption('1');assert.match(await legend.innerText(),/case20 · 하락 기준 충족/);
+ const anchor=page.locator('#rhCurrentAnchor');
+ await anchor.fill(rows[115].date);await anchor.dispatchEvent('change');
+ assert.doesNotMatch(await legend.innerText(),/case115/);
+ assert.match(await page.locator('#rhPathStatus').innerText(),/제외 1건/);
+ await anchor.fill('2019-01-01');await anchor.dispatchEvent('change');
+ assert.equal(await legend.textContent(),'');assert.equal(await page.locator('[data-hike-path]').count(),0);
+ await page.locator('#rhCurrentClear').click();assert.match(await legend.innerText(),/case115/);
  await page.locator('#rhConsent').uncheck();assert.equal(await result.count(),0);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}

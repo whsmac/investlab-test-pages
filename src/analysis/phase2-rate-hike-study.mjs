@@ -54,13 +54,26 @@ export function reviewHikeCases(packet,{consent=false,ticker,rows,asOf,threshold
 }
 
 // Descriptive path comparison: no selection by future outcomes and no extrapolation.
-export function compareHikePaths(review,{ids,elapsed=null}={}){
+export function compareHikePaths(review,{ids,elapsed=null,before=null}={}){
  req(review&&Array.isArray(review.cases)&&Array.isArray(ids)&&ids.length<=20&&new Set(ids).size===ids.length&&ids.every(id=>review.cases.some(c=>c.id===id)),'사례 선택 오류');
  req(elapsed===null||Number.isInteger(elapsed)&&elapsed>=0&&elapsed<=60,'동일 경과일 오류');
- const paths=review.cases.filter(c=>ids.includes(c.id)).map(c=>({id:c.id,status:c.status,overlap:c.overlap,points:c.path.filter(p=>p.offset<= (elapsed??review.horizon))}));
+ req(before===null||day(before),'비교 기준일 오류');
+ const limit=elapsed??review.horizon,paths=[],excluded=[];
+ for(const c of review.cases.filter(c=>ids.includes(c.id))){
+  const points=c.path.filter(p=>p.offset<=limit);
+  const end=points.find(p=>p.offset===limit);
+  if(before&&(!end||end.date>=before||nyDay(parseResearchInstant(c.publishedAt))>=before)){
+   excluded.push(c.id);continue;
+  }
+  const hit=points.some(p=>p.offset>0&&p.returnPct<=-review.thresholdPct+1e-9);
+  const status=!end||!limit?'incomplete':hit?'threshold-met':'threshold-not-met';
+  paths.push({id:c.id,status,overlap:false,points,start:c.preCloseDate,end:end?.date??null});
+ }
+ // Compare only visible, selected intervals. The reference close is not a follow-up.
+ for(const a of paths)if(a.end&&limit)a.overlap=paths.some(b=>b!==a&&b.end&&a.start<b.end&&b.start<a.end);
  const offsets=Array.from({length:60+(elapsed??review.horizon)+1},(_,i)=>i-60);
  const distribution=offsets.map(offset=>{const values=paths.map(c=>c.points.find(p=>p.offset===offset)?.returnPct).filter(Number.isFinite).sort((a,b)=>a-b);const n=values.length;return {offset,n,median:n>=3&&n===paths.length?(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2:null};});
- return {paths,distribution,elapsed,independentSample:false,modelEligible:false};
+ return {paths,excluded,distribution,elapsed,independentSample:false,modelEligible:false};
 }
 
 // 23-220: user-declared comparison anchor, not a verified policy event or current quote.
