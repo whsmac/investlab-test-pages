@@ -20,7 +20,9 @@ test('policy evidence before publication on three widths',async()=>{
  await page.locator('#ptFile').setInputFiles({name:'transition.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_POLICY_TRANSITION_LOCAL_V1',events}))});
  const buttons=page.locator('#ptRows button'),result=page.locator('#ptPriorSigns');
  await buttons.first().click({timeout:6000});assert.match(await result.innerText(),/비교 보류/);
+ assert.match(await page.locator("#ptOrder").innerText(),/이전 저점 미확인/);
  await buttons.nth(1).click();assert.match(await result.innerText(),/최초 돌파일 미확인.*변동성 비교 보류/s);
+ assert.match(await page.locator("[data-order-window='5']").innerText(),/반등 미확인 · 최초 저점 이탈 2020-01-22/);
  await buttons.last().click();assert.match(await result.innerText(),/고점 변화.*저점 변화.*표준편차/s);
  await page.locator('#ptConsent').uncheck();assert.equal(await result.count(),0);
  assert.deepEqual(errors,[]);
