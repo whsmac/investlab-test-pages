@@ -14,3 +14,16 @@ test('unfinished outcomes and missing context excluded without negative scoring'
 test('forecast vintage held at anchor despite later revision; actual revised cutoff explicit',()=>{const p=packet(),before=run(p).audit[0];p.expectations.records.push({...p.expectations.records.find(r=>r.id==='market-compensation4'),id:'late',publishedAt:'2024-04-16T00:00:00Z',availableAt:'2024-04-16T00:00:00Z',value:99});assert.deepEqual(run(p).audit[0],before);assert.equal(run(p).realizedVintageAtReviewCutoff,true);});
 test('ambiguous latest and future speech not used, no claim of policy effect',()=>{const p=packet();p.expectations.records.push({...p.expectations.records.find(r=>r.id==='market-compensation4'),id:'dup'});p.policyEvidence.records[0].availableAt='2024-05-01T00:00:00Z';const x=run(p);assert.equal(x.audit[0].expectations[0].current.status,'ambiguous-latest');assert.equal(x.audit[0].policyContext.status,'no-declared-statements');assert.equal(x.modelEligible,false);});
 test('reject mismatched horizon, measure, classification and no consent',()=>{for(const mutate of [p=>p.expectations.series[0].horizonQuarters=20,p=>p.expectations.series[1].measure='core-pce',p=>p.policyEvidence.classification='user-supplied-unverified']){const p=packet();mutate(p);assert.throws(()=>run(p));}assert.throws(()=>reviewAiInflationExpectations(packet(),{asOf:'2025-08-01T00:00:00Z'}));});
+
+import {expectationPairs} from '../src/analysis/phase2-ai-inflation-expectations.mjs';
+test('reserve four quarters before examining availability and allow shared endpoint',()=>{
+ const x=run(),s=expectationPairs(x);
+ assert.equal(s.n,1);assert.equal(s.overlap,1);
+ assert.equal(s.marketOnly+s.surveyOnly+s.both+s.neither,1);
+ assert.equal(s.marketMae,Math.abs(x.audit[0].expectations[0].levelGapPp));
+ const [a,b]=x.audit;
+ const missing=expectationPairs({audit:[{...a,status:'partial'},b]});
+ assert.deepEqual([missing.n,missing.overlap,missing.marketMae],[0,1,null]);
+ const edge=expectationPairs({audit:[{...a,quarter:'2023-Q4'},{...b,quarter:'2024-Q4'}]});
+ assert.equal(edge.n,2);
+});
