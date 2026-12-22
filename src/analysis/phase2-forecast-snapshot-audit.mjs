@@ -45,7 +45,7 @@ export function compareForecastSnapshots(prior,current,{consent=false,asOf}={}){
  const forecast=compare(rows(a),rows(b),forecastKey,x=>({seriesId:x.seriesId,version:x.version,mode:x.mode,ticker:x.ticker}));
  const observation=compare(a.observations,b.observations,observationKey,x=>({ticker:x.ticker,date:x.date}));
  const first=forecast.audit.filter(x=>x.version===1&&x.status!=='added'),modes=['declared-issued','historical-simulation'].map(mode=>({mode,unchanged:forecast.audit.filter(x=>x.mode===mode&&x.status==='unchanged').length,changed:forecast.audit.filter(x=>x.mode===mode&&x.status==='changed').length,missing:forecast.audit.filter(x=>x.mode===mode&&x.status==='missing').length,added:forecast.audit.filter(x=>x.mode===mode&&x.status==='added').length}));
- return {impact:observationImpact(a,b,forecast,observation,asOf),forecast,observation,modes,lineage:compareSeries(a,b,forecast.audit),priorFirstCount:first.length,retainedFirstCount:first.filter(x=>x.status==='unchanged').length,priorForecastContentRetained:forecast.priorCount>0&&forecast.counts.changed===0&&forecast.counts.missing===0,
+ return {pathEdits:pathEdits(a,b,forecast.audit),impact:observationImpact(a,b,forecast,observation,asOf),forecast,observation,modes,lineage:compareSeries(a,b,forecast.audit),priorFirstCount:first.length,retainedFirstCount:first.filter(x=>x.status==='unchanged').length,priorForecastContentRetained:forecast.priorCount>0&&forecast.counts.changed===0&&forecast.counts.missing===0,
  priorObservationContentRetained:observation.priorCount>0&&observation.counts.changed===0&&observation.counts.missing===0,independentlyVerified:false,immutableArchive:false,chronologyVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
 }
 
@@ -83,4 +83,30 @@ function observationImpact(prior,current,forecast,observation,asOf){
    errorChange:comparable?after.error-before.error:null,directionChanged:comparable?before.hit!==after.hit:null});
  }
  return result;
+}
+
+// A newly appended revision never counts as an edit of the old path.
+function pathEdits(prior,current,audit){
+ const index=data=>new Map(rows(data).map(x=>[forecastKey(x),x]));
+ const a=index(prior),b=index(current),edits=[];
+ const scope=['ticker','modelId','mode','baseDate','baseClose','targetDate'];
+ const dates=r=>new Map(r.points.map(p=>[p.date,p.value]));
+ for(const x of audit){
+  if(!x.changedFields.includes('points'))continue;
+  const prev=a.get(forecastKey(x)),next=b.get(forecastKey(x));
+  const blocked=scope.filter(k=>prev[k]!==next[k]);
+  const changes=[];
+  if(!blocked.length){
+   const before=dates(prev),after=dates(next);
+   for(const date of [...new Set([...before.keys(),...after.keys()])].sort()){
+    const from=before.get(date)??null,to=after.get(date)??null;
+    if(from===to)continue;
+    changes.push({date,target:date===prev.targetDate,from,to,
+     kind:from===null?'added':to===null?'removed':'modified',
+     delta:from===null||to===null?null:to-from});
+   }
+  }
+  edits.push({seriesId:x.seriesId,version:x.version,ticker:x.ticker,mode:x.mode,blocked,changes});
+ }
+ return edits;
 }
