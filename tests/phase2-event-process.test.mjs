@@ -185,3 +185,27 @@ test('a new contrary version is a real change and two stage links count once',()
  assert.equal(c.addedCounterRefs.length,2);assert.deepEqual(c.newlyLinkedContrary,['copy']);
  assert.equal(c.status,'research-review-candidate');
 });
+
+import {processHistoryRange} from '../src/analysis/phase2-event-process.mjs';
+function historyOf(packets){
+ const versions=packets.map((packet,i)=>({packet,version:i+1,asOf:'2020-03-'+(20+i)+'T12:00:00Z'}));
+ return readEventProcessHistory({format:PROCESS_HISTORY_FORMAT,event,versions},opt).history;
+}
+test('range retains intermediate case and stage reversals with no later edits in earlier selection',()=>{
+ const q=structuredClone(p);q.caseType='sudden-hypothesis';q.stages.early.note='intermediate';
+ const late=structuredClone(p);late.stages.early.note='later-only';
+ const history=historyOf([p,q,p,late]);
+ const x=processHistoryRange(history,1,3);
+ assert.equal(x.typeChanges,2);assert.equal(x.typeRestored,true);
+ assert.deepEqual(x.stages,[{id:'early',edits:2,linkOnly:0,restored:true}]);
+ assert.equal(x.steps[0].changes[0].newNote,'intermediate');
+ assert.doesNotMatch(JSON.stringify(x),/later-only/);
+ assert.equal(processHistoryRange(history,2,4).stages[0].restored,false);
+});
+test('range records alias links separately, rejects reversed, mixed and missing boundaries',()=>{
+ const q=structuredClone(p);q.evidence.push(duplicateCounter());q.stages.structure.evidenceIds=['prior','hindsight','copy'];
+ const h=historyOf([p,q]);
+ assert.deepEqual(processHistoryRange(h,1,2).stages,[{id:'structure',edits:0,linkOnly:1,restored:false}]);
+ for(const [a,b] of [[0,2],[1,1],[2,1],[1,3],[1.1,2]])assert.throws(()=>processHistoryRange(h,a,b));
+ h[1].packet.eventId='other';assert.throws(()=>processHistoryRange(h,1,2));
+});

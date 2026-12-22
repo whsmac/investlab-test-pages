@@ -254,3 +254,34 @@ function priorSequence(stages,quality){
  return {timeline,unique:records.size,independenceVerified:false};
 }
 
+
+// Input is the already validated, append-only tab history. Replay cached
+// adjacent differences to preserve changes that cancel between endpoints.
+export function processHistoryRange(history,from,to){
+ req(Array.isArray(history)&&history.length<=MAX_PROCESS_VERSIONS&&Number.isInteger(from)&&Number.isInteger(to)&&
+  from>=1&&from<to&&to<=history.length,'연구 기록 범위 오류');
+ const selected=history.slice(from-1,to),initial=selected[0],last=selected.at(-1);
+ const steps=selected.slice(1).map((v,i)=>{
+  const previous=selected[i],diff=v.diff;
+  req(diff&&diff.previousAsOf===previous.asOf&&diff.asOf===v.asOf&&v.packet.eventId===initial.packet.eventId&&
+   v.packet.ticker===initial.packet.ticker&&v.packet.eventDate===initial.packet.eventDate,'사건 또는 연구 이력 불일치');
+  return {version:from+i+1,asOf:v.asOf,caseTypeChanged:diff.caseTypeChanged,added:diff.added.length,
+   changes:diff.reviewCandidate.stageChanges.map(s=>({
+    id:s.id,semanticChange:s.semanticChange,oldNote:previous.packet.stages[s.id].note,
+    newNote:v.packet.stages[s.id].note,oldStatus:s.previousStatus,newStatus:s.currentStatus,
+    addedIds:[...s.addedReferenceIds],removedIds:[...s.removedReferenceIds]
+   }))};
+ });
+ const stageKey=(packet,id)=>{
+  const stage=packet.stages[id],lookup=new Map(packet.evidence.map(e=>[e.id,signature(e)]));
+  return JSON.stringify([stage.status,stage.note,[...new Set(stage.evidenceIds.map(k=>lookup.get(k)))].sort()]);
+ };
+ const stages=PROCESS_STAGES.map(([id])=>{
+  const changes=steps.flatMap(s=>s.changes.filter(x=>x.id===id));
+  const edits=changes.filter(c=>c.semanticChange).length;
+  return {id,edits,linkOnly:changes.length-edits,restored:edits>0&&stageKey(initial.packet,id)===stageKey(last.packet,id)};
+ }).filter(s=>s.edits||s.linkOnly);
+ const typeChanges=steps.filter(x=>x.caseTypeChanged).length;
+ return {from,to,steps,stages,typeChanges,typeRestored:typeChanges>0&&initial.packet.caseType===last.packet.caseType};
+}
+
