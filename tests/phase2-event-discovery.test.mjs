@@ -281,3 +281,23 @@ test('manual levels prohibit crossing gaps and discard warmup before a gap',()=>
  d[6].close=null;
  assert.throws(()=>manualEventLevels(d,e));
 });
+
+import {reviewPriorDeclines} from '../src/analysis/phase2-event-discovery.mjs';
+const sampleCloses=values=>values.map((close,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close}));
+const block=(a,b)=>[100,100,100,100,100,a,100,100,100,b,100,100];
+const priorStudy=(values,changes={})=>reviewPriorDeclines(sampleCloses(values),{ticker:'NDX',from:'2024-01-01',to:'2024-12-31',...changes});
+test('fixed blocks keep disjoint inputs, exact thresholds, separate false alarm denominators and misses',()=>{
+ const x=priorStudy([...block(95,95),...block(95,96),...block(96,95),...block(96,96),...block(97,97)]);
+ const a=x.blocks[0];assert.deepEqual(a.cases.map(v=>v.bucket),['tp','fp','fn','tn','tn']);
+ assert.equal(a.alertFalseRate,.5);assert.equal(a.controlFalseRate,1/3);assert.equal(a.missRate,.5);
+ assert.equal(a.cases[0].breach,'2024-01-10');
+ for(const b of x.blocks)b.cases.forEach((v,i)=>{if(i)assert.ok(v.start>b.cases[i-1].end);});
+ assert.equal(priorStudy(block(96,96),{ticker:'SPX'}).blocks[0].tp,1);
+});
+test('no gap bridging, no future tail, no warning rate from an empty denominator',()=>{
+ const a=block(95,95);a[7]=null;
+ assert.ok(priorStudy(a).blocks.every(b=>!b.cases.length));
+ const b=priorStudy(block(95,95),{to:'2024-01-11'}).blocks[0];
+ assert.equal(b.pending,1);assert.equal(b.missRate,null);assert.equal(b.alertFalseRate,null);
+ assert.equal(priorStudy(block(100,100)).blocks[0].alertFalseRate,null);
+});
