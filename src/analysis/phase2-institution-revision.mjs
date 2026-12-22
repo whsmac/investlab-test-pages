@@ -79,7 +79,8 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
  const leadBands=bounds.map((lower,i)=>{
   const upper=bounds[i+1]??null;
   const sample=paired.filter(row=>row.commonLeadHours>=lower&&(upper===null||row.commonLeadHours<upper));
-  return {lower,upper,n:sample.length,metrics:score(sample)};
+  return {lower,upper,n:sample.length,metrics:score(sample),
+   pairs:revisionPairs(p.models,sample),windowIds:sample.map(x=>x.windowId)};
  });
  const same=paired.filter(x=>x.wording==='same');
  const wording={same:same.length,different:paired.filter(x=>x.wording==='different').length,
@@ -128,7 +129,8 @@ function revisionPairs(models,sample){
     falseAlarms[outcome(!a.correct,!b.correct)]++;
    }
   }
-  pairs.push({left:models[i].id,right:models[j].id,n:sample.length,counts,conflicts,unchanged,falseAlarms,
+  const falseRate=side=>unchanged?100*(falseAlarms[side]+falseAlarms.both)/unchanged:null;
+  pairs.push({leftFalsePct:falseRate('leftOnly'),rightFalsePct:falseRate('rightOnly'),left:models[i].id,right:models[j].id,n:sample.length,counts,conflicts,unchanged,falseAlarms,
    differencePP:sample.length?100*(counts.leftOnly-counts.rightOnly)/sample.length:null});
  }
  return pairs;

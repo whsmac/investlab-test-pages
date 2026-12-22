@@ -499,6 +499,7 @@ $('irvFile').onchange=async()=>{
    const panel=line($('irvMetrics'),'details','');panel.id='irvPairs';
    line(panel,'summary','같은 발표에 대한 모델 간 예상 비교');
    line(panel,'p','같은 기간을 여러 모델 쌍에서 사용합니다. 모델 쌍별 건수를 합산하지 않습니다.');
+   renderRevisionBands(panel,r);
    for(const [i,pair] of r.pairs.entries()){
     const section=line(panel,'article','');
     line(section,'h4',model(pair.left)+' / '+model(pair.right));
@@ -515,7 +516,7 @@ $('irvFile').onchange=async()=>{
   for(const a of r.audit.slice(0,100)){
    const d=line($('irvAudit'),'details','');line(d,'summary',a.windowId+' · '+states[a.status]);
    if(a.wording)line(d,'p','시나리오 조건 문구 · '+({same:'일치',different:'다름',missing:'미입력 포함'})[a.wording]);
-   if(a.status==='paired')line(d,'p',(a.recordedAtIssue?'전 모델 발행시각 일치':'지연 기록으로 전체 비교에만 포함')+' · 마지막 모델 기록부터 후속 발표까지 '+fmt(a.commonLeadHours)+'시간');
+   if(a.status==='paired')line(d,'p',(a.recordedAtIssue?'전 모델 발행시각 일치':'기록 지연으로 발행시각 일치 표본에서 제외')+' · 마지막 모델 기록부터 후속 발표까지 '+fmt(a.commonLeadHours)+'시간');
    line(d,'p','발행 '+a.issuedAt+' · 평가 종료 '+a.deadline+' · 기준 '+a.referenceId);
    if(a.status==='paired'){line(d,'p','기관 '+fmt(a.referenceValue)+' → '+fmt(a.nextValue)+' · '+names[a.actual]+' · '+a.nextPublishedAt+' · '+a.nextId);for(const m of a.models)line(d,'p',model(m.modelId)+' · '+names[m.direction]+' · '+(m.correct?'일치':'불일치')+' · 기록 '+m.recordedAt+' · 기록시각 기준 선행 '+fmt(m.recordedLeadHours)+'시간');line(d,'p','원본 후보 '+a.sourceUrl);}
   }
@@ -1190,4 +1191,57 @@ function renderErrorIncrease(root,error){
  if(x.orderSensitive)line(box,'p','바꾸는 순서에 따라 증감 방향이 달라집니다.');
  if(x.missingBetween)line(box,'p','중간 오차가 누락되어 양 끝만 비교합니다.');
  line(box,'p','같은 버전의 두 예측점을 비교한 계산입니다. 사건의 영향이나 모델 수정 효과는 판단하지 않습니다.');
+}
+
+function renderRevisionBands(parent,review){
+ const root=line(parent,'section','');root.id='irvPairBands';
+ line(root,'h4','선행시간별 불일치와 수정 오경보');
+ line(root,'p','마지막 모델 기록부터 첫 후속 발표까지의 시간으로 구분합니다. 오경보율의 분모는 기관이 목표를 유지한 발표 수입니다.');
+ function choose(id,label,entries){
+  const control=line(line(root,'label',label),'select','');
+  control.id=id;control.style.maxWidth='100%';control.style.minHeight='44px';
+  for(const [value,name] of entries)line(control,'option',name).value=value;
+  return control;
+ }
+ const pair=choose('irvPairSelect','비교할 모델 ',review.pairs.map((p,i)=>[i,model(p.left)+' / '+model(p.right)]));
+ const filter=choose('irvPairReason','표시할 사례 ',[['conflict','서로 다른 예상'],['alarm','수정 오경보'],['miss','실제 수정 미탐'],['opposite','실제와 반대 방향'],['all','전체']]);
+ const out=line(root,'div','');out.style.overflowWrap='anywhere';
+ const windows=new Map(review.audit.filter(x=>x.status==='paired').map(x=>[x.windowId,x]));
+ const direction={up:'상향',down:'하향',unchanged:'유지'};
+ function render(){
+  out.replaceChildren();
+  for(const band of review.leadBands){
+   if(!band.n)continue;
+   const x=band.pairs[Number(pair.value)];
+   const box=line(out,'div','');box.dataset.pairLead=band.lower;
+   line(box,'strong',band.lower+'시간 이상 '+(band.upper===null?'':band.upper+'시간 미만 ')+'· '+band.n+'건');
+   line(box,'p','상향과 하향 '+x.conflicts.opposite+'건 · 수정과 유지 '+x.conflicts.changeVsHold+'건 · 앞 모델만 적중 '+x.counts.leftOnly+'건 · 뒤 모델만 적중 '+x.counts.rightOnly+'건');
+   line(box,'p',x.unchanged?'실제 유지 '+x.unchanged+'건 · 오경보율 '+model(x.left)+' '+fmt(x.leftFalsePct)+'% / '+model(x.right)+' '+fmt(x.rightFalsePct)+'%':'실제 유지 발표 없음 · 오경보율 미산출');
+   const rows=[];
+   for(const id of band.windowIds){
+    const r=windows.get(id),items=[x.left,x.right].map(k=>r.models.find(m=>m.modelId===k));
+    const include={conflict:items[0].direction!==items[1].direction,
+     alarm:r.actual==='unchanged'&&items.some(m=>!m.correct),
+     miss:r.actual!=='unchanged'&&items.some(m=>m.direction==='unchanged'),
+     opposite:r.actual!=='unchanged'&&items.some(m=>!m.correct&&m.direction!=='unchanged'),all:true};
+    if(include[filter.value])rows.push({r,items});
+   }
+   line(box,'p',rows.length?'선택 사례 '+rows.length+'건':'해당 기간 없음');
+   let offset=0;
+   const more=line(box,'button','다음 10건');more.type='button';
+   function page(){
+    more.remove();
+    for(const {r,items} of rows.slice(offset,offset+10)){
+     const entry=line(box,'div','');
+     line(entry,'p',r.windowId+' · 목표일 '+r.target+' · '+r.nextPublishedAt+' 발표 '+direction[r.actual]+' · 마지막 기록 기준 '+fmt(r.commonLeadHours)+'시간');
+     for(const m of items)line(entry,'p',model(m.modelId)+' · '+direction[m.direction]+' · 선행 '+fmt(m.recordedLeadHours)+'시간 · '+(m.correct?'적중':r.actual==='unchanged'?'오경보':m.direction==='unchanged'?'수정 미탐':'반대 방향'));
+    }
+    offset+=10;
+    if(offset<rows.length)box.append(more);
+   }
+   more.onclick=page;page();
+  }
+  if(!review.pairedCount)line(out,'p','비교할 공통 발표가 없습니다.');
+ }
+ pair.onchange=filter.onchange=render;render();
 }
