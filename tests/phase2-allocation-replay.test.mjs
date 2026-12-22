@@ -177,3 +177,27 @@ test('no reserve build when cash is reduced, no flat or incomplete windows in ri
  assert.equal(r.rising[0].count,3);assert.equal(r.rising[0].reserves,0);
  assert.equal(r.rising[0].meanForgone,null);
 });
+test('price contribution uses prior holdings and final-day turnover only affects fees',()=>{
+ const h=fixture();
+ for(const [i,r] of h.series.NDX.rows.entries())r.close=i<90?100:120;
+ const s=run(h).strategies[1],a=s.attribution;
+ assert.ok(Math.abs(a.contributions.growth+100)<1e-8);
+ assert.equal(a.contributions.defensive,0);assert.equal(a.contributions.leveraged,0);
+ assert.ok(Math.abs(a.periods.at(-1).delta+100)<1e-8);
+ assert.equal(a.periods[0].delta,0);
+});
+test('all allocation deltas reconcile with asset moves and initial plus later fees',()=>{
+ const h=fixture();
+ for(const [i,r] of h.series.SPX.rows.entries())r.close=120-i/3;
+ for(const [i,r] of h.series.TQQQ.rows.entries())r.close=100+i;
+ for(const fee of [0,.1,5]){
+  const r=replayAllocation(h,{...input,cash:300,reserveFloor:30},settings,fee);
+  for(const s of r.strategies){
+   const a=s.attribution;
+   assert.ok(Math.abs(a.delta-s.differenceVsHold)<1e-8);
+   assert.ok(Math.abs(a.periods.reduce((n,p)=>n+p.delta,-a.initialFee)-s.differenceVsHold)<1e-8);
+   assert.ok(Math.abs(a.periods.reduce((n,p)=>n+p.fee,a.initialFee)-s.totalFee)<1e-8);
+  }
+  assert.equal(r.strategies[0].attribution.delta,0);
+ }
+});

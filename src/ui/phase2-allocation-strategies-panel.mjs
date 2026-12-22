@@ -163,8 +163,18 @@ async function calculateReplay(all){
   const choice=add(add(out,'label','장기보유와 비교할 전략 '),'select');choice.id='arCompare';
   for(const s of r.strategies.slice(1))add(choice,'option',labels[s.strategy]).value=s.strategy;
   const chart=add(out,'div');chart.id='arChart';
+  const breakdown=add(out,'details');breakdown.id='arAttribution';
+  add(breakdown,'summary','장기보유와 평가액이 달라진 이유');
+  add(breakdown,'p','매 구간 시작 시 보유액 차이에 해당 자산 등락률을 곱했습니다. 이익 차이에서 직접 비용 차이를 한 번만 뺍니다. 비용 때문에 달라진 보유액도 다음 구간에 반영됩니다.');
+  const breakdownRows=add(breakdown,'div');
   function draw(){
    const selected=r.strategies.find(s=>s.strategy===choice.value);
+   const a=selected.attribution;
+   breakdownRows.replaceChildren();
+   const explain=(title,v,fee,net)=>add(breakdownRows,'p',title+' · 성장(NDX) '+fmt(v.growth,4)+'원 · 방어(SPX) '+fmt(v.defensive,4)+'원 · 레버리지(TQQQ) '+fmt(v.leveraged,4)+'원 · 차감 비용 '+fmt(fee,4)+'원 · 순차액 '+fmt(net,4)+'원');
+   explain(labels[selected.strategy]+' 전체',a.contributions,a.fee,a.delta);
+   add(breakdownRows,'p','시작일 비용 '+fmt(a.initialFee,4)+'원은 전체 비용에 포함됩니다. 아래 구간은 종료일 조정 비용만 차감합니다.');
+   for(const p of a.periods)explain(p.from+' ~ '+p.through,p.assets,p.fee,p.delta);
    const points=selected.daily.map((x,i)=>({date:x.date,active:x.returnPct,hold:r.strategies[0].daily[i].returnPct}));
    drawTrackerChart(chart,points,[{key:'hold',label:'장기보유 %'},{key:'active',label:labels[selected.strategy]+' %'}],{title:'장기보유와 전략별 누적 수익률',researchDates:true,digits:2});
   }

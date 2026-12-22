@@ -73,9 +73,28 @@ export function replayAllocation(history,input,config,feePct){
  // Classify only after replay, using the unchanged portfolio as the common benchmark.
  const firstDecline=hold.daily.find((x,i,a)=>i>0&&x.value<a[i-1].value-run.total*1e-11)?.date??null;
  const trend=hold.finalReturnPct<=1e-9?'not-up':firstDecline?'rebounded':'unbroken';
+ // Rebalancing moves money between sleeves. Only subsequent price moves
+ // and direct fees change the difference in total wealth.
+ function attribution(s){
+  const contributions=byAsset(()=>0);
+  const periods=cuts.map((end,j)=>{
+   const start=j?cuts[j-1]:0;
+   const opening=x=>j?x.rows[j-1].values:x.initialAllocation.values;
+   const assets=byAsset(k=>(opening(s)[k]-opening(hold)[k])*(prices[end][k]/prices[start][k]-1));
+   for(const k of PATH_ASSETS)contributions[k]+=assets[k];
+   const fee=s.rows[j].fee-hold.rows[j].fee;
+   return {from:dates[start],through:dates[end],assets,fee,
+    delta:PATH_ASSETS.reduce((sum,k)=>sum+assets[k],0)-fee};
+  });
+  const fee=s.totalFee-hold.totalFee,initialFee=s.initialFee-hold.initialFee;
+  const delta=PATH_ASSETS.reduce((sum,k)=>sum+contributions[k],0)-fee;
+  if(!Number.isFinite(delta)||Math.abs(delta-s.differenceVsHold)>1e-8*Math.max(run.total,s.finalValue,hold.finalValue))
+   throw Error('장기보유 대비 자산별 차액 합계 불일치');
+  return {periods,contributions,initialFee,fee,delta};
+ }
  const benchmark={trend,firstDecline,returnPct:hold.finalReturnPct};
  return {benchmark,baseDate,target,end:dates.at(-1),observations:dates.length,states,checkpoints:cuts.map(i=>dates[i]),
-  strategies:strategies.map(s=>({...s,drawdownRelief:s.dailyDrawdownPct-hold.dailyDrawdownPct,
+  strategies:strategies.map(s=>({...s,attribution:attribution(s),drawdownRelief:s.dailyDrawdownPct-hold.dailyDrawdownPct,
    ...allocationTradeoff(run.total,hold.finalValue,s.finalValue)})),
   actualOrders:false,modelEligible:false};
 }

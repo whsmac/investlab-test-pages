@@ -67,7 +67,12 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.match(await page.locator('#arOutput tbody tr').first().innerText(),/2024-01-21.*초과/);
  assert.match(await page.locator('#arOutput tbody tr').first().innerText(),/2024-01-21.*조정일만 보면 이내.*2024-01-22/s);
  await page.selectOption('#arSort','cash');
+ await page.locator('#arAttribution summary').click();
+ assert.match(await page.locator('#arAttribution').innerText(),/일정 현금비율 전체.*순차액/);
  await page.selectOption('#arCompare','periodic');
+ const attribution=await page.locator('#arAttribution').innerText();
+ assert.match(attribution,/정기 리밸런싱 전체.*성장.*방어.*레버리지/);
+ assert.doesNotMatch(attribution,/일정 현금비율 전체/);
  assert.equal(await page.locator('#arChart svg').count(),1);
  assert.match(await page.locator('#arChart').innerText(),/정기 리밸런싱/);
  await page.locator('#arAllPeriods').click();
