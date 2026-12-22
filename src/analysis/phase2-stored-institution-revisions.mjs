@@ -19,3 +19,41 @@ export function reviewStoredInstitutionRevisions(packet,{asOf='2026-12-15'}={}){
  if(seen.length===2){const [a,b]=seen;pairs.push({fromId:a.id,toId:b.id,providerId:a.providerId,ticker:a.ticker,targetYear:a.targetYear,fromPoints:a.value,toPoints:b.value,changePoints:b.value-a.value,publicationGapDays:days(a.publicArticleDate,b.publicArticleDate),quotedReferenceGapDays:days(a.quotedReferenceDate,b.quotedReferenceDate),fromReferenceLagDays:days(a.quotedReferenceDate,a.publicArticleDate),toReferenceLagDays:days(b.quotedReferenceDate,b.publicArticleDate),targetStatus:asOf<='2026-12-31'?'pending-year-end':'outcome-unverified',actualOutcome:null,forecastSkill:null});}
  return {observedRecords:seen.length,comparableRevisionPairs:pairs.length,pairs,policyRateComparablePairs:0,firstAvailableVerified:false,rightsVerified:false,marketReaction:null,actualForecastSkill:null,sharedPublicationAllowed:false,modelEligible:false,newProviderRequests:0,databaseWrites:0,requirementsPromoted:0};
 }
+
+// Retrospective distance to a stated target, not a tradable or timestamped forecast.
+export function compareStoredRevisionCloses(packet,publication,{asOf,consent=false}={}){
+ need(consent===true&&day(asOf),'local consent and cutoff');
+ const review=reviewStoredInstitutionRevisions(packet,{asOf});
+ const result={asOf,observedRecords:review.observedRecords,comparisons:[],gapDirectionConflict:null,
+  percentageDirectionConflict:null,originalReportVerified:false,firstAvailableVerified:false,
+  marketReaction:null,actualForecastSkill:null,modelEligible:false};
+ const pair=review.pairs[0];
+ if(!pair)return result;
+ const s=publication?.series?.SPX;
+ need(s?.status==='ok'&&s.ticker==='SPX'&&s.priceBasis==='index_close'&&Array.isArray(s.rows),'SPX index close required');
+ const sources=[pair.fromId,pair.toId].map(id=>packet.forecasts.find(x=>x.id===id));
+ const sign=x=>Math.abs(x)<1e-9?0:Math.sign(x);
+ for(const basis of ['quotedReferenceDate','publicArticleDate']){
+  const endpoints=sources.map(x=>{
+   const date=x[basis],rows=s.rows.filter(r=>r.date===date);
+   const close=rows.length===1&&Number.isFinite(rows[0].close)&&rows[0].close>0?rows[0].close:null;
+   return {id:x.id,date,target:x.value,close,gap:close===null?null:x.value-close,
+    gapPct:close===null?null:100*(x.value/close-1)};
+  });
+  const [a,b]=endpoints;
+  if(endpoints.some(e=>e.close===null)){
+   result.comparisons.push({basis,endpoints,status:'exact-close-unavailable',change:null});
+   continue;
+  }
+  const change={targetPoints:pair.changePoints,indexPoints:b.close-a.close,
+   gapPoints:b.gap-a.gap,gapPp:b.gapPct-a.gapPct};
+  need(Object.values(change).every(Number.isFinite),'gap out of range');
+  result.comparisons.push({basis,endpoints,status:'descriptive',change});
+ }
+ const [x,y]=result.comparisons.map(r=>r.change);
+ if(x&&y){
+  result.gapDirectionConflict=sign(x.gapPoints)*sign(y.gapPoints)<0;
+  result.percentageDirectionConflict=sign(x.gapPp)*sign(y.gapPp)<0;
+ }
+ return result;
+}
