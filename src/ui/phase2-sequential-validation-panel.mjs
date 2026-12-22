@@ -9,6 +9,10 @@ function row(t,values){const tr=add(t,'tr');for(const x of values)add(tr,'td',St
 function draw(r){
  const root=$('svOutput');add(root,'p',r.ticker+' · '+r.start+' ~ '+r.end+' · 분리일 '+r.split+' · '+r.horizon+' 입력 관측점 · '+(r.outcome==='decline'?'하락':'상승')+' '+r.thresholdPct+'% · '+(r.hikeRestricted?'선언 금리 인상 후 조건군':'전체 입력 관측 구간'));
  add(root,'p','기준 원수치 조건 '+r.rules[0].indicatorId+' '+r.rules[0].direction+' · 복합 조건 '+r.rules.map(x=>x.indicatorId+' '+x.direction).join(' + '));
+ if(r.hikeRestricted){
+  add(root,'p','분리일 00시(UTC) 전 발표된 인상은 후행 검증에서 제외합니다. 같은 인상의 여러 구간은 독립 사건으로 세지 않습니다.');
+  for(const p of r.partitions)add(root,'p',(p.part==='development'?'개발':'후행 검증')+' · 공통 평가 '+p.paired+'구간 · 서로 다른 인상 '+p.pairedHikeCount+'건 · 분리 전 발표 제외 '+p.excludedHikes.carryover+'구간 · 최초 영향일 전 제외 '+p.excludedHikes.pending+'구간');
+ }
  const t=table(root,['구간','방식','전체 구간','결과 미확인','신호 미확인','공통 평가 표본','적중 TP','오경보 FP','정상 TN','미탐 FN','정확도','정밀도','탐지율','오경보율','미탐률','적중 평균 선행 관측점','적중 평균 선행 달력일','신호군 평균 기간수익률 %','신호군 평균 MDD %']);
  for(const p of r.partitions){for(const [key,label] of [['baseline','기준 조건'],['combined','복합 조건']]){const m=p[key];row(t,[p.part==='development'?'개발 구간':'후행 검증 구간',label,p.total,p.incomplete,p.unknownSignal,p.paired,m.tp,m.fp,m.tn,m.fn,pct(m.accuracy),pct(m.precision),pct(m.recall),pct(m.falseAlarmRate),pct(m.missRate),fmt(m.meanLeadObservations),fmt(m.meanLeadCalendarDays),fmt(m.meanReturnPct),fmt(m.meanDrawdownPct)]);}add(root,'p',(p.part==='development'?'개발':'후행 검증')+' 복합−기준 정확도 변화 '+(p.deltaAccuracy===null?'미확인':fmt(100*p.deltaAccuracy)+'%p')+' · 오경보율 변화 '+(p.deltaFalseAlarmRate===null?'미확인':fmt(100*p.deltaFalseAlarmRate)+'%p'));}
  const d=add(root,'details');add(d,'summary','구간별 검증 상세 '+r.rows.length+'건');const b=table(d,['구간','기준일','종료일','인상 참조','확보 관측점','결과','기준 신호','복합 신호','조건별 일치','선행 관측점','기간수익률 %','MDD %']);const state=x=>x===null?'미확인':x?'충족':'미충족';for(const x of r.rows)row(b,[x.part==='development'?'개발':'후행',x.date,x.endDate??'미확인',x.hikeId??'—',x.observed,state(x.outcome),state(x.baseline),state(x.combined),x.states.map(state).join(' / '),fmt(x.leadObservations),fmt(x.returnPct),fmt(x.maxDrawdownPct)]);
