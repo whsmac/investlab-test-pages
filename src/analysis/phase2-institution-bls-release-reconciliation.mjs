@@ -36,6 +36,7 @@ export function reconcileBlsReleaseMetadata(raw,{consent=false,asOf,releaseSampl
  }
  const counts={};for(const x of rows)counts[x.status]=(counts[x.status]??0)+1;
  const byId=new Map(rows.map(x=>[x.releaseId,x]));
- const paired=comparison.audit.filter(x=>x.first&&x.seriesId===BLS_UNEMPLOYMENT_DEFINITION.id).map(x=>({windowId:x.id,firstReleaseId:x.first.releaseId,firstMetadataStatus:byId.get(x.first.releaseId)?.status??'not-reviewed',latestReleaseId:x.latest?.releaseId??null,latestMetadataStatus:x.latest?byId.get(x.latest.releaseId)?.status??'not-reviewed':null}));
+ const paired=comparison.audit.filter(x=>x.first&&x.seriesId===BLS_UNEMPLOYMENT_DEFINITION.id).map(x=>({windowId:x.id,firstReleaseId:x.first.releaseId,firstMetadataStatus:byId.get(x.first.releaseId)?.status??'not-reviewed',latestReleaseId:x.latest?.releaseId??x.latestDeclaredReleaseId??null,
+  latestMetadataStatus:(x.latest||x.latestDeclaredReleaseId)?byId.get(x.latest?.releaseId??x.latestDeclaredReleaseId)?.status??'not-reviewed':null}));
  return {classification:comparison.classification,asOf,reviewedCatalogPeriods:[...catalog.values()].filter(x=>instant(x.publishedAt)<=now).map(x=>x.period).sort(),declaredReleases:rows.length,counts,rows,paired,correctionNotice:instant(correction.dateLabel+'T23:59:59Z')<=now?{dateLabel:correction.dateLabel,sourceUrl:correction.source,affectedPeriodsVerified:false,exactPublicationInstantVerified:false}:null,historyComplete:false,sourceValuesVerified:false,firstAvailableVerified:false,rightsVerified:false,actualEvaluatedPairs:0,modelEligible:false,requests:0,databaseWrites:0};
 }

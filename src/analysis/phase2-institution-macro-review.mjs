@@ -18,11 +18,27 @@ export function reviewInstitutionMacro(raw,{consent=false,asOf}={}){
  ids.clear();
  for(const f of raw.forecasts){const s=series.get(f.seriesId);req(exact(f,['id','institution','seriesId','period','scenario','value','publishedAt','availableAt','sourceUrl','sourceVersion'])&&[f.id,f.institution,f.scenario,f.sourceVersion].every(x=>text(x))&&s&&period(f.period,s.frequency)&&val(f.value)&&url(f.sourceUrl)&&!ids.has(f.id),'전망 선언 오류');ids.add(f.id);const k=key(f.institution,f.seriesId,f.period,f.scenario),a=forecasts.get(k)??[];a.push({...f,...time(f)});forecasts.set(k,a);}
  for(const r of raw.releases){const s=series.get(r.seriesId);req(exact(r,['id','seriesId','period','edition','value','publishedAt','availableAt','sourceUrl','sourceVersion'])&&[r.id,r.sourceVersion].every(x=>text(x))&&s&&period(r.period,s.frequency)&&Number.isInteger(r.edition)&&r.edition>=1&&r.edition<=1000&&(r.value===null||val(r.value))&&url(r.sourceUrl)&&!ids.has(r.id),'실측 발표본 선언 오류');ids.add(r.id);const k=key(r.seriesId,r.period),a=releases.get(k)??[];a.push({...r,...time(r)});releases.set(k,a);}
+ // Resolve release identities once per series and period at this review time.
+ const editions=new Map();
+ for(const [id,records] of releases){
+  const rows=records.filter(x=>x.pub<=now).sort((a,b)=>a.edition-b.edition);
+  const versions=new Map();
+  let issue=null;
+  for(const x of rows){
+   if(x.av===null||x.av>now)continue;
+   const doc=key(new URL(x.sourceUrl).href,x.sourceVersion);
+   if(versions.has(doc)){
+    if(versions.get(doc)!==x.value)issue='conflict';
+    else issue??='repeat';
+   }else versions.set(doc,x.value);
+  }
+  editions.set(id,{rows,issue});
+ }
  const audit=[],paired=[];
  for(const w of windows.values()){
    const cut=instant(w.cutoffAt),a={...w,status:null,forecastId:null,first:null,latest:null,latestStatus:null};
    const finish=status=>{a.status=status;audit.push(a);};
-   const rs=(releases.get(key(w.seriesId,w.period))??[]).filter(x=>x.pub<=now).sort((a,b)=>a.edition-b.edition);
+   const {rows:rs,issue}=editions.get(key(w.seriesId,w.period))??{rows:[]};
    if(!rs.length){finish('no-release');continue;}
    if(rs[0].edition!==1){finish('first-edition-missing');continue;}
    if(rs.some((x,i)=>x.edition!==i+1||i>0&&(x.pub<=rs[i-1].pub||x.av!==null&&rs[i-1].av!==null&&x.av<rs[i-1].av))){finish('ambiguous-or-incomplete-editions');continue;}
@@ -39,7 +55,12 @@ export function reviewInstitutionMacro(raw,{consent=false,asOf}={}){
    a.first=observe(first);
    const last=rs.at(-1);
    // Do not silently fall back to older numeric observations if latest declared edition is unavailable.
-   if(last.av!==null&&last.av<=now&&last.value!==null&&rs.every(x=>x.av!==null&&x.av<=now))a.latest=observe(last);
+   if(rs.every(x=>x.av!==null&&x.av<=now)){
+     if(issue){
+       a.releaseVersionIssue=issue;
+       a.latestDeclaredReleaseId=last.id;
+     }else if(last.value!==null)a.latest=observe(last);
+   }
    a.latestStatus=a.latest?(a.latest.edition===1?'first-only':'revised'):'latest-unavailable';
    a.revisionDelta=a.latest?a.latest.value-a.first.value:null;
    // Keep the declared initial issue fixed even if it arrived out of order.
