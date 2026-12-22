@@ -1,4 +1,4 @@
-import {scenarioTargetDate,LONG_HORIZONS} from './phase2-long-scenarios.mjs';
+import {scenarioTargetDate,LONG_HORIZONS} from './phase2-scenario-calendar.mjs';
 import {parseResearchInstant,researchPeriodLabel} from './phase2-common-contracts.mjs';
 import {researchModelDefinition} from './phase2-model-definitions.mjs';
 // Only fixed module identity and explicitly public index selection cross pages.
