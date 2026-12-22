@@ -596,9 +596,29 @@ test('742 graph-linked candidate list counts each visible event once and opens e
  await linked.locator('summary').click();await items.first().waitFor({state:'visible'});assert.equal(await items.count(),20);const first=await items.first().getAttribute('data-graph-linked-event');await linked.getByRole('button',{name:'다음 20건'}).click();assert.notEqual(await items.first().getAttribute('data-graph-linked-event'),first);await linked.getByRole('button',{name:'이전 20건'}).click();assert.equal(await items.first().getAttribute('data-graph-linked-event'),first);
  const date=await items.first().getAttribute('data-event-date');await items.first().locator('button').click();assert.equal(await p.locator('#nbEvent').textContent(),'NDX · '+date+' · '+first);await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();const entry={researchId:'synthetic-visible-note',version:1,action:'create',recordedAt:'2024-05-01T00:00:00Z',event:{id:first,ticker:'NDX',date},title:'synthetic visible note',reason:'synthetic',evidence:[{id:'initial',domainId:'R04',sourceUrl:'https://example.org/synthetic',sourceVersion:'v1',publishedAt:'2019-01-01T00:00:00Z',availableAt:null,claim:'synthetic evidence',stance:'supports'}],relatedId:null};
  await p.locator('#nbFile').setInputFiles({name:'synthetic-note.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1',entries:[entry]}))});await p.waitForFunction(()=>/로컬 기록 열기|열기 보류/.test(document.getElementById('nbStatus').textContent));assert.match(await p.locator('#nbStatus').textContent(),/로컬 기록 열기/);await p.locator('#evtTab1').click();assert.equal(await linked.locator('[data-graph-linked-record="synthetic-visible-note"]').count(),1);
+ const priorList=await p.locator('#edRows').textContent();
+ const notesFilter=linked.locator('[data-graph-filter=notes]');
+ await notesFilter.selectOption('active');
+ assert.equal(await items.count(),1);
+ assert.equal(await items.first().getAttribute('data-graph-linked-event'),first);
+ await notesFilter.selectOption('completed');
+ assert.equal(await items.count(),0);
+ await notesFilter.selectOption('none');
+ assert.equal(await items.count(),20);
+ assert.equal(await linked.locator('[data-graph-linked-record]').count(),0);
+ assert.equal(await p.locator('#edRows').textContent(),priorList);
+ assert.equal(await types.getAttribute('data-candidate-count'),String(count));
+ await notesFilter.selectOption('all');
  const bounds=graph.locator('input[type=date]');await bounds.first().fill(shock[0].date);await bounds.last().fill(shock[0].date);await graph.getByRole('button',{name:'기간 적용'}).click();assert.equal(await items.count(),0);assert.equal(await types.getAttribute('data-candidate-count'),'0');assert.deepEqual(JSON.parse(await types.getAttribute('data-type-counts')),[]);assert.equal(await p.locator('#edCountRows').textContent(),stats);
  await graph.getByRole('button',{name:'전체 기간',exact:true}).click();assert.equal(await types.getAttribute('data-candidate-count'),String(count));assert.equal(await items.count(),20);assert.equal(await linked.locator('[data-graph-linked-record="synthetic-visible-note"]').count(),1);
- await p.locator('#evtTab2').click();await p.locator('#nbConsent').uncheck();await p.locator('#evtTab1').click();assert.equal(await linked.locator('[data-graph-linked-record]').count(),0);assert.match(await linked.innerText(),/연구노트 미연결\/미확인/);await p.locator('#edKind').selectOption('all');const mix=JSON.parse(await types.getAttribute('data-type-counts'));assert.ok(mix.length>1);assert.equal(mix.reduce((n,x)=>n+x[1],0),Number(await summary.getAttribute('data-chart-candidate-count')));assert.deepEqual(errors,[]);
+ await notesFilter.selectOption('active');await p.locator('#evtTab2').click();await p.locator('#nbConsent').uncheck();await p.locator('#evtTab1').click();assert.equal(await linked.locator('[data-graph-linked-record]').count(),0);assert.match(await linked.innerText(),/연구노트 미연결\/미확인/);assert.equal(await notesFilter.isDisabled(),true);assert.equal(await notesFilter.inputValue(),'all');
+ await linked.locator('summary').click();
+ await p.locator('#edKind').selectOption('all');const mix=JSON.parse(await types.getAttribute('data-type-counts'));assert.ok(mix.length>1);assert.equal(mix.reduce((n,x)=>n+x[1],0),Number(await summary.getAttribute('data-chart-candidate-count')));const kindFilter=linked.locator('[data-graph-filter=kind]');
+ await kindFilter.selectOption('변동폭');
+ assert.ok(await items.count()>0);
+ assert.ok((await items.evaluateAll(nodes=>nodes.map(n=>n.dataset.eventKind))).every(k=>k==='move'));
+ assert.deepEqual(JSON.parse(await types.getAttribute('data-type-counts')),mix);
+ assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
 
