@@ -1,0 +1,61 @@
+// Local A-01 case review. Source dates are research candidates, never as-of signals.
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {reviewShockAnchorWindows} from './review-shock-anchor-windows.mjs';
+import {observedWarningLosses} from '../src/analysis/phase2-warning-multihorizon.mjs';
+
+function segment(points){
+ const [base,...rest]=points;
+ const path=observedWarningLosses(base.close,rest.map(x=>x.close));
+ return {from:base.date,to:points.at(-1).date,intervals:rest.length,
+  returnPct:100*(points.at(-1).close/base.close-1),
+  ...path,paths:path.paths.map(p=>({...p,firstDate:p.first?points[p.first].date:null,
+   recoveryDate:p.recovered?points[p.recovered].date:null}))};
+}
+function phases(rows,index,n){
+ // Exactly n preceding observations, then one candidate-day return, then n returns.
+ const previous=rows[index-1],candidate=rows[index];
+ return {before:segment(rows.slice(index-n,index)),
+  candidateReturnPct:100*(candidate.close/previous.close-1),
+  after:segment(rows.slice(index,index+n+1))};
+}
+export function replayShockPaths(history,cases){
+ const alignment=reviewShockAnchorWindows(history,cases);
+ const series=['NDX','SPX'].map(t=>history.series[t].rows);
+ const positions=series.map(rows=>new Map(rows.map((r,i)=>[r.date,i])));
+ const periods=[5,20,60].map(horizon=>{
+  const rows=alignment.rows.map((r,i)=>{
+   const date=cases[i].anchor?.date??null;
+   const status=r.pairedWindows?.[horizon].status??r.status;
+   const row={id:r.id,date,status,kind:r.anchorKind??null,paths:null};
+   if(status!=='observed-dates-match')return row;
+   const [NDX,SPX]=series.map((rows,k)=>phases(rows,positions[k].get(date),horizon));
+   return {...row,paths:{NDX,SPX}};
+  });
+  const matched=rows.filter(x=>x.paths);
+  const counts=[5,10,15,20].map((threshold,i)=>{
+   const phases={};
+   for(const part of ['before','after']){
+    const buckets={both:0,ndxOnly:0,spxOnly:0,neither:0};
+    for(const {paths} of matched){
+     const n=paths.NDX[part].paths[i].first,s=paths.SPX[part].paths[i].first;
+     buckets[n?(s?'both':'ndxOnly'):(s?'spxOnly':'neither')]++;
+    }
+    phases[part]=buckets;
+   }
+   return {threshold,...phases};
+  });
+  return {horizon,matched:matched.length,rows,counts};
+ });
+ return {periods,calendarVerified:false,finalDdayVerified:false,preEventEvidenceEligible:false,
+  causalAttribution:false,actualAlertEvaluations:0,modelEligible:false};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const evidence=new URL('../docs/phase2/financial-shock-anchor-evidence-v2-20261215.json',import.meta.url);
+ const {cases}=JSON.parse(await readFile(evidence,'utf8'));
+ const history=JSON.parse(await readFile(process.argv[2],'utf8'));
+ const result=replayShockPaths(history,cases);
+ console.log(JSON.stringify(process.argv.includes('--detail')?result:result.periods.map(({horizon,matched,counts,rows})=>({
+  horizon,matched,counts,excluded:rows.filter(r=>!r.paths).map(({id,status})=>({id,status}))
+ }))));
+}
