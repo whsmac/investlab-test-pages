@@ -803,6 +803,8 @@ test('824 monthly event shows confirmed 1 and 12 month outcome path, incomplete 
  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');await p.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.locator('#results').waitFor({state:'visible'});await p.locator('#edIndex').selectOption('NDX');await p.locator('#edListMonths').selectOption('36');await p.locator('#edKind').selectOption('monthly-ma');
  const monthly=p.locator('[data-reentry="NDX"]');
  await monthly.locator('summary').click();
+ await monthly.locator('[data-paired-breaks="1"]').getByText("비교 가능한 공통 사례 없음").waitFor();
+ assert.match(await monthly.locator('[data-paired-breaks="1"]').innerText(),/200일선 관측 부족 1건[\s\S]*비교 가능한 공통 사례 없음/);
  const july=monthly.locator('[data-monthly-case="2020-07-31"]');
  assert.match(await july.innerText(),/기간 내 재진입 미확인/);
  await monthly.locator('select').selectOption('3');
