@@ -113,9 +113,12 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 750원 → 기준일 1,000원/);
  await page.selectOption('#spChartMode','change');
  assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 0원 → 기준일 50원/);
+ const signs=page.locator('#spChartParts [data-valuation-signs]');
+ assert.equal(await signs.count(),3);
  const offsets=page.locator('#spFlowDirections');
  assert.match(await offsets.textContent(),/선택 구간 2개 · 방향 반대 1개 · 순입출금만큼 변화 1개.*평가액 증감 -50원 · 순입출금 -100원 · 투자 변화 50원/s);
  await page.selectOption('#spChartFrom','2023-12-15');
+ assert.match(await signs.first().textContent(),/2024-01-01 · 평가액 증감 300원 · 투자 변화 0원/);
  assert.match(await offsets.textContent(),/선택 구간 1개 · 방향 반대 0개/);
  assert.doesNotMatch(await offsets.textContent(),/2023-12-01/);
  assert.match(await page.locator('#spChartFlows > summary').textContent(),/순입출금 300원 · 투자 변화 0원/);
@@ -132,6 +135,8 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await page.locator('#spChartReference option:disabled').getAttribute('value'),'mixed');
  const diff=page.locator('#spChartDeltas');
  await page.locator('#spChartParts summary').click();assert.equal(await page.locator('#spChartParts h5').count(),2);assert.match(await page.locator('#spChartParts').innerText(),/순입출금 200원.*과거 투자 변화 50원.*가상 비용 누계 0원/s);
+ assert.equal(await signs.count(),2);
+ assert.doesNotMatch(await signs.first().textContent(),/평가액 증감 300원 · 투자 변화 0원/);
  const text=await diff.innerText();
  assert.equal(text.split("초기 배분 비용 차이 0원").length-1,1);
  assert.equal(text.split("구간 추가 비용 차이 0원").length-1,3);

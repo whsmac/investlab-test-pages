@@ -145,3 +145,19 @@ export function valuationBreakdown(bridge,strategy,scenario){
   return {date:p.date,change,investment,future,offset,cost:p.cost,value:p.value};
  });
 }
+
+// Compare the same starting observation at the actual boundary and each
+// projected checkpoint. Do not interpolate a crossing inside an interval.
+export function valuationSigns(bridge,strategy,scenario){
+ const checkpoints=[{date:bridge.end,change:bridge.closing-bridge.opening,investment:bridge.past},
+  ...valuationBreakdown(bridge,strategy,scenario)];
+ const sign=x=>Math.abs(x)<1e-7?0:Math.sign(x);
+ const different=checkpoints.filter(x=>sign(x.change)!==sign(x.investment));
+ const turns=[];
+ for(let i=1;i<checkpoints.length;i++){
+  const prev=checkpoints[i-1],cur=checkpoints[i];
+  if((sign(prev.investment)<0)!==(sign(cur.investment)<0))
+   turns.push({date:cur.date,negative:sign(cur.investment)<0});
+ }
+ return {different,turns,rows:checkpoints.slice(1)};
+}

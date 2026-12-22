@@ -202,3 +202,25 @@ test('same-direction flows and unchanged zero flows do not create a false revers
   {date:'2024-01-01',value:1000,flow:50}];
  assert.deepEqual(valuationWindow({...b,observations},observations[0].date).offsets,[]);
 });
+import {valuationSigns} from '../src/analysis/phase2-valuation-bridge.mjs';
+test('a deposit can conceal a loss at every projected checkpoint',()=>{
+ const b=connectValuations(r,a,true);
+ const x=valuationSigns(b,'hold','pessimistic');
+ assert.deepEqual(x.different.map(p=>p.date),['2024-02-01','2024-03-01','2024-04-01']);
+ assert.deepEqual(x.turns,[{date:'2024-02-01',negative:true}]);
+ assert.equal(x.different[0].investment,-70);
+ assert.equal(x.different[0].change,130);
+});
+test('recovery to exact zero and a renewed loss count separately despite deposits',()=>{
+ const h=review({...packet,history:[packet.history[0],{...packet.history[1],externalNetFlowKrw:310}]});
+ const paths=compareAllocationStrategies({...input,scenarios:all(()=>[10,0,20].map(growth=>({growth,defensive:0,leveraged:0})))},config);
+ const x=valuationSigns(connectValuations(h,paths,true),'hold','base');
+ assert.deepEqual(x.different.map(p=>p.date),['2024-01-01','2024-02-01','2024-03-01']);
+ assert.deepEqual(x.turns.map(p=>p.negative),[false,true,false]);
+});
+test('withdrawals can reverse valuation direction without an investment loss',()=>{
+ const h=review({...packet,history:[{...packet.history[0],valueKrw:1050},{...packet.history[1],externalNetFlowKrw:-100}]});
+ const x=valuationSigns(connectValuations(h,a,true),'hold','base');
+ assert.equal(x.different.length,4);
+ assert.deepEqual(x.turns,[]);
+});

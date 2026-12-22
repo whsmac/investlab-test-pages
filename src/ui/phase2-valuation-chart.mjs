@@ -1,4 +1,4 @@
-import {valuationBreakdown,valuationWindow,valuationChartData,compareValuationPaths} from '../analysis/phase2-valuation-bridge.mjs';
+import {valuationSigns,valuationWindow,valuationChartData,compareValuationPaths} from '../analysis/phase2-valuation-bridge.mjs';
 const styles={optimistic:['#4bd5a5','9 4'],base:['#ffcc67','4 3'],pessimistic:['#ff899f','2 4']};
 const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
 const axis=n=>new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:1}).format(n);
@@ -63,11 +63,17 @@ export function mountValuationChart(parent,original,strategies,labels){
   make(parts,'summary','평가액 증감 구성 · 입출금과 투자 변화 분리');
   make(parts,'p','선택 시작일 이후 순입출금 '+fmt(bridge.net)+'원 · 과거 투자 변화 '+fmt(bridge.past)+'원 · 기준일 이후 외부 입출금 없음 가정');
   make(parts,'p','가상 비용 누계는 가상 손익에 이미 반영됩니다. 투자 변화 합계는 과거 투자 변화와 가상 손익을 더한 금액입니다.');
+  make(parts,'p','선택 시작일 대비 평가액 증감과 투자 변화의 부호를 기준일과 세 전망 시점에서 비교합니다. 구간 안의 전환일은 추정하지 않습니다.');
   const cases=paired?[[strategy.value,scenario.value],[reference.value,scenario.value]]:
    Object.keys(styles).map(k=>[strategy.value,k]);
   for(const [id,market] of cases){
    make(parts,'h5',strategies[id]+' · '+labels[market]);
-   const rows=valuationBreakdown(bridge,id,market);
+   const {different,turns,rows}=valuationSigns(bridge,id,market);
+   const summary=make(parts,'div');
+   summary.dataset.valuationSigns=id+'-'+market;
+   make(summary,'p','평가액과 투자 변화의 부호가 다른 시점 '+different.length+'개');
+   for(const x of different)make(summary,'p',x.date+' · 평가액 증감 '+fmt(x.change)+'원 · 투자 변화 '+fmt(x.investment)+'원');
+   for(const x of turns)make(summary,'p',x.date+' · 누적 투자 변화가 '+(x.negative?'음수로 전환':'0원 이상으로 회복'));
    if(Math.abs(rows[0].offset)>1e-8)make(parts,'p','기준일과 가상 시작액 차이 '+rows[0].offset.toLocaleString('ko-KR',{maximumFractionDigits:8})+'원 · 투자 변화 제외');
    for(const x of rows){
     make(parts,'p',x.date+' · 평가액 '+fmt(x.value)+'원 · 시작 대비 증감 '+fmt(x.change)+'원 · 투자 변화 합계 '+fmt(x.investment)+'원 · 가상 손익 '+fmt(x.future)+'원 · 가상 비용 누계 '+(x.cost===null?'미입력':fmt(x.cost)+'원'));
