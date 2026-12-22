@@ -1,4 +1,4 @@
-import {regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
+import {regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -171,7 +171,9 @@ function renderCheckpoints(root,review){
   add(aggregate,'p','같은 지수와 방법에서 기간별로 먼저 기록된 완전한 구간을 사용합니다. 끝과 시작 관측일이 같아도 중복으로 제외합니다. 국면 후보의 적중률이나 미래 전망을 뜻하지 않습니다.');
   aggregate.ontoggle=()=>{
    if(!aggregate.open||aggregate.dataset.ready||!aggregate.isConnected)return;
-   const groups=summarizeRegimeOutcomes(review,context);
+   const comparison=regimeOutcomeComparison(review,context);
+   const groups=comparison.independent;
+   renderMatchedOutcomes(aggregate,comparison);
    aggregate.dataset.ready='true';
    for(const g of groups){
     const e=g.excluded;
@@ -370,4 +372,18 @@ function mountAgeCheck(root,h){
    add(out,'p',name+' · '+(x.excluded?'제외':'포함')+' · 발표 후 '+fmt(x.age)+'일 · 가용 후 '+fmt(x.sinceAvailable)+'일 · 발표에서 가용까지 '+fmt(x.delay)+'일');
   }
  };
+}
+
+function renderMatchedOutcomes(root,x){
+ const box=add(root,'details','');box.id='rgMatchedOutcomes';
+ add(box,'summary','동일 판단의 5·20·60관측 비교 · '+x.count+' / '+x.total+'건');
+ add(box,'p','60개 후속 관측이 완전하고 서로 겹치지 않는 판단만 남깁니다. 같은 시작 종가를 기준으로 세 기간의 변화율을 비교합니다. 제외 사유는 60관측 집계와 같습니다.');
+ if(!x.count){add(box,'p','세 기간을 함께 비교할 판단 기록이 없습니다.');return;}
+ add(box,'p','부호 반전은 앞선 기간과 비교해 누적 변화율이 양수에서 음수로 또는 음수에서 양수로 바뀐 건수입니다. 0은 제외합니다. 국면 판단의 적중률은 산출하지 않습니다.');
+ for(const g of x.paired){
+  add(box,'h4',REGIME_LABELS[g.candidate]+' · 공통 '+g.count+'건');
+  for(const p of g.periods)add(box,'p',p.n+'관측 · 변화율 중앙값 '+fmt(p.median)+'% · 가장 큰 낙폭 '+fmt(p.worst)+'%'+(p.reversals===null?'':' · 부호 반전 '+p.reversals+'건'));
+  const detail=add(box,'details','');add(detail,'summary','판단 시각별 관측값');
+  for(const s of g.samples)add(detail,'p',s.asOf+' 판단 · 시작 '+s.start+' · '+s.periods.map(p=>p.end+' '+fmt(p.change)+'%').join(' → '));
+ }
 }
