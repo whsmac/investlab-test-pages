@@ -19,7 +19,7 @@ import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
 import {FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
-import {reviewPeakRetests,reviewFailureTiming,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
+import {reviewRetestDelay,reviewPeakRetests,reviewFailureTiming,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
 import {reviewCompoundIntersection,groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
@@ -75,6 +75,7 @@ function renderRecoveryCases(area,peak,rows){
  append(ret,'p','기한 종료 '+n.expired+'건 · 진행 중 '+n.open+'건 · 자료 공백 '+n['gap-interrupted']+'건 · 접근 구간을 건너뛴 회복 '+retest.direct+'건 · 재접근과 회복 모두 미관측 '+retest.unreached+'건');
  const outcomes={...labels,above:'전고점 초과',equal:'전고점 동률'};
  for(const x of retest.cases.slice().reverse())append(ret,'p','전고점 '+x.peak+' · 조정 '+x.start+' · 재접근 '+x.date+' ('+fmt(x.distancePct)+'%) · '+x.through+' '+outcomes[x.outcome]);
+ renderRetestDelay(panel,peak,rows);
  const review=reviewFailureTiming(peak,rows);
  const leadPanel=append(panel,'details','');
  leadPanel.dataset.failureTiming=peak.ticker;
@@ -631,4 +632,55 @@ function renderReversals(area,review,ticker,dir){
   for(const t of ['변동 전','충족일','변동률 %',down?'고정 저점일':'고정 고점일','첫 반전일','반전율 %','첫 결과 또는 기한 상태','확인·마지막 관측'])append(head,'th',t);
   for(const x of [...s.cases].reverse())tr(body,[x.baseDate,x.date,fmt(x.returnPct),x.turn?.extremeDate??'—',x.turn?.date??'—',x.turn?fmt(x.turn.change):'—',labels[x.outcome],x.end]);
  }
+}
+
+function renderRetestDelay(panel,peak,rows){
+ const box=append(panel,'details','');
+ box.dataset.retestDelay=peak.ticker;
+ append(box,'summary','재접근 뒤 하락 위험과 상승 기회비용');
+ append(box,'p','재접근일을 0으로 두고 같은 종료일까지 비교합니다. 전고점 회복 뒤에도 추적하며 다음 시가 갭은 재접근 종가 대비입니다. 실제 경보·체결 성과가 아닙니다.');
+ const horizon=append(append(box,'label','종료 관측점 '),'select','');
+ for(const n of [5,10,20])append(horizon,'option',n).value=String(n);
+ horizon.value='10';
+ const enable=append(append(box,'label',' 가상 현금 전환 비교 '),'input','');
+ enable.type='checkbox';
+ const fields=append(box,'div','');
+ const inputs=['전환 비중 (%)','매도 비용 (bp)','불리한 체결 (bp)'].map((name,i)=>{
+  const label=append(fields,'label',name+' ');
+  label.style.display='block';
+  const x=append(label,'input','');
+  Object.assign(x,{type:'number',min:'0',max:i?'1000':'100',step:'any'});
+  x.style.width='6em';
+  return x;
+ });
+ append(fields,'p','1bp는 0.01%입니다. 한 번 매도해 현금을 보유하며 이자·재진입은 제외합니다. 차이는 재접근일 기준 가상 수익률에서 계속 보유 수익률을 뺀 값입니다.');
+ const out=append(box,'div','');
+ const percent=n=>Number.isFinite(n)?fmt(n)+'%':'미확인';
+ function refresh(){
+  out.replaceChildren();
+  fields.hidden=!enable.checked;
+  if(enable.checked&&inputs.some(x=>x.value===''||!x.validity.valid)){
+   append(out,'p','전환 비중 0~100%, 비용과 불리한 체결 각각 0~1000bp를 입력하세요.');return;
+  }
+  const [cashPct,feeBps,adverseFillBps]=inputs.map(x=>x.valueAsNumber);
+  const r=reviewRetestDelay(peak,rows,{horizon:Number(horizon.value),scenario:enable.checked?{cashPct,feeBps,adverseFillBps}:null});
+  append(out,'p','공통 표본 '+r.samples.length+'건 / 재접근 '+r.total+'건 · 기간 중복 '+r.overlap+'건 · 후속 부족 '+r.missing+'건');
+  if(!r.samples.length)return;
+  append(out,'p','다음 시가 갭 평균 '+percent(r.meanGapPct)+' · 시가 확보 '+r.gapCount+'건');
+  append(out,'p','지연 종가부터 종료일까지의 등락과 지연 종가 대비 최저·최고 변화를 사례별로 구한 평균입니다.');
+  for(const x of r.summary){
+   append(out,'h5',x.delay+'관측점 뒤 종가 기준');
+   append(out,'p','하락 '+x.fall+'건 · 상승 '+x.rise+'건 · 보합 '+x.flat+'건 · 종료 평균 '+percent(x.remainingPct));
+   append(out,'p','최저 평균 '+percent(x.downsidePct)+' · 최고 평균 '+percent(x.upsidePct));
+   if(x.deltaPct!==null)append(out,'p','계속 보유 대비 평균 차이 '+fmt(x.deltaPct)+'%p');
+  }
+  const detail=append(out,'details','');append(detail,'summary','사례별 날짜와 변화율');
+  for(const x of r.samples){
+   append(detail,'h5',x.date+' ~ '+x.end);
+   append(detail,'p','시가 갭 '+percent(x.gapPct)+' · 계속 보유 '+percent(x.holdPct));
+   for(const y of x.delays)append(detail,'p',y.date+'까지 '+percent(y.movePct)+' · 이후 '+percent(y.remainingPct)+(y.cash?' · 비용 영향 '+fmt(y.cash.costPct)+'%p · 보유 대비 '+fmt(y.cash.deltaVsHoldPct)+'%p':''));
+  }
+ }
+ for(const x of [enable,horizon,...inputs])x.addEventListener('input',refresh);
+ refresh();
 }

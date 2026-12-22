@@ -1,3 +1,4 @@
+import {cashCounterfactual} from './phase2-cash-counterfactual.mjs';
 // Local counterfactual only. No actual holdings, order, alert, model or execution price.
 import {reviewWarningCohort} from './phase2-warning-review.mjs';
 const bounded=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
@@ -19,12 +20,8 @@ export function reviewWarningDecisionUtility(packet,options={},scenario={}){
   const advanceSessions=firstHit===null?null:firstHit-delaySessions;
   const models=r.models.map(m=>{
    const fraction=m.warning?cashPct/100:0;
-   const grossCash=fraction*executionClose/reference;
-   const netCash=grossCash*(1-adverseFillBps/10000)*(1-feeBps/10000);
-   const costPct=100*(grossCash-netCash);
-   const scenarioReturnPct=100*((1-fraction)*endClose/reference+netCash-1);
    return {modelId:m.modelId,warning:m.warning,counterfactualExecuted:fraction>0,
-    costPct,scenarioReturnPct,deltaVsHoldPct:scenarioReturnPct-holdReturnPct,
+    ...cashCounterfactual(reference,executionClose,endClose,{cashPct:m.warning?cashPct:0,feeBps,adverseFillBps}),
     beforeFirstHit:fraction>0&&advanceSessions!==null?advanceSessions>0:null,
     advanceSessions:fraction>0?advanceSessions:null};
   });
