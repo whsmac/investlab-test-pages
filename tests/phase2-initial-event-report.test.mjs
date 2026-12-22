@@ -16,3 +16,29 @@ test('753 incomplete segment, missing data, wrong identity and pre-2000 observat
  assert.throws(()=>initialEventReport(x,rows,1));assert.throws(()=>initialEventReport({...x,date:'1999-12-31'},[{date:'1999-12-31',close:10}],0));
  const old=initialEventReport({...x,date:'2000-01-01'},[{date:'1999-12-31',close:100},{date:'2000-01-01',close:110}],1);assert.equal(old.returns[0].value,null);assert.match(initialEventReportText(old),/미연결/);
 });
+test('same MA period is selected before truncation without inspecting future persistence or returns',()=>{
+ const selected={...e,kind:'daily-ma',period:20};
+ const candidates=Array.from({length:10},(_,i)=>ex('p'+i,rows[100+i].date,{kind:'daily-ma',period:i<4?20:60}));
+ const make=()=>initialEventReport(selected,rows,239,{priorCandidates:candidates});
+ const x=make();assert.equal(x.priorCount,10);assert.equal(x.matchedCount,4);
+ assert.deepEqual(x.priorExamples.map(a=>a.id),['p3','p2','p1','p0']);
+ assert.match(initialEventReportText(x),/동일 20일 이동평균선 사례 4건/);
+ candidates.reverse();for(const c of candidates){c.follow=[{returnPct:99}];c.persistence={end:e.date};}
+ assert.deepEqual(make(),x);
+});
+test('inconsistent duplicate identity and invalid endpoints never fall back to an earlier declaration',()=>{
+ const a=ex('same',rows[30].date),b={...a,lastDate:e.date},c=ex('bad',rows[12].date,{lastDate:'2024-02-31'});
+ const valid=ex('valid',rows[40].date);
+ const priorCandidates=[a,b,c,valid,{...valid}];
+ const make=()=>initialEventReport(e,rows,239,{priorCandidates});
+ const x=make();assert.deepEqual(x.priorExamples.map(v=>v.id),['valid']);
+ priorCandidates.reverse();assert.deepEqual(make(),x);
+ assert.throws(()=>initialEventReport({...e,lastDate:'2024-02-31'},rows,239));
+});
+test('a monthly crossover requires a later confirmation strictly before the selected event',()=>{
+ const selected={...e,kind:'monthly-ma',confirmationDate:rows[240].date};
+ const candidate={...selected,id:'old',date:rows[10].date,lastDate:undefined};
+ for(const [confirmationDate,count] of [[null,0],[candidate.date,0],[selected.date,0],[rows[11].date,1]]){
+  assert.equal(initialEventReport(selected,rows,239,{priorCandidates:[{...candidate,confirmationDate}]}).priorCount,count);
+ }
+});
