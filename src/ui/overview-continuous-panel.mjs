@@ -16,15 +16,16 @@ function renderPathComparison(root,summary,horizon){
  root.replaceChildren(el('h4','선택한 중앙 경로 비교 · 전체 '+horizon+'개 후보 관측일'));
  if(!summary.models.length){root.append(el('p','비교할 경로가 없습니다.'));return;}
  const {widest,firstOpposing}=summary;
+ const names=ids=>ids.map(id=>summary.models.find(m=>m.id===id).label).join(', ');
  if(!widest)root.append(el('p','경로 간 차이는 두 개 이상 선택하면 표시됩니다.'));
  else{
   root.append(el('p',widest.spread===0?'선택 경로가 전 구간에서 같습니다.':
-   '최대 차이 D+'+widest.step+' · '+num(widest.spread)+'%p ('+num(widest.points)+' 지수 포인트) · 하단 '+widest.lowIds.join(', ')+' / 상단 '+widest.highIds.join(', ')));
+   '최대 차이 D+'+widest.step+' · '+num(widest.spread)+'%p ('+num(widest.points)+' 지수 포인트) · 하단 '+names(widest.lowIds)+' / 상단 '+names(widest.highIds)));
   root.append(el('p',firstOpposing?'기준 종가보다 높은 경로와 낮은 경로가 처음 함께 나타난 지점은 D+'+firstOpposing.step+'입니다.':'기준 종가를 사이에 두고 상승과 하락이 동시에 나타난 지점은 없습니다.'));
  }
  const at=i=>i===0?'기준일':'D+'+i;
  for(const m of summary.models){
-  const line=el('p',m.id+' · 종료 '+num(m.terminal)+'% · '+(m.from===null?'고점 대비 하락 없음':'최대 낙폭 '+num(m.worst)+'% ('+at(m.from)+' → '+at(m.to)+')'));
+  const line=el('p',m.label+' ('+m.id+') · 종료 '+num(m.terminal)+'% · '+(m.from===null?'고점 대비 하락 없음':'최대 낙폭 '+num(m.worst)+'% ('+at(m.from)+' → '+at(m.to)+')'));
   line.dataset.moPathRisk=m.id;
   root.append(line);
  }

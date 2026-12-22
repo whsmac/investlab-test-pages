@@ -181,6 +181,32 @@ function resetPair(){pairConsent.checked=false;pairFiles.value='';clearPair();}
 pairConsent.onchange=()=>{pairFiles.value='';clearPair();};pairFiles.onchange=()=>clearPair('자료 변경 · 검토 실행 필요');
 $('orPairClear').onclick=resetPair;
 $('orClear').addEventListener('click',resetPair);
+function appendPairDomains(root,pair){
+ const box=el('section'),list=el('div'),sort=el('select');
+ box.id='orPairDomains';sort.id='orPairSort';sort.setAttribute('aria-label','두 지수 근거 대조 순서');
+ for(const [key,label] of [['conflicts','수치 불일치 우선'],['missing','자료 부족 우선'],['registry','분야 번호순']])sort.append(new Option(label,key));
+ if(!pair.aligned){sort.value='registry';sort.disabled=true;}
+ const labels={shared:'같은 식별·수치 일치',conflict:'같은 식별·수치 불일치',distinct:'출처·단위 또는 관측 정보 다름',missing:'자료 부족',unaligned:'기준시각 차이로 대조 보류'};
+ function describe(v){
+  if(v.value===null)return indicatorStatus[v.status]??'미확인';
+  return String(v.value)+' '+v.unit+' · '+v.date+' · '+v.source+' · '+v.version+' · 가용 '+v.availableAt+' · '+v.evidence;
+ }
+ const sections=pair.domainEvidence.map(d=>{
+  const item=el('details');item.dataset.pairDomain=d.id;
+  const status=pair.aligned?'수치 불일치 '+d.conflicts+' · 정보 다름 '+d.distinct+' · 자료 부족 '+d.missing+' · 일치 '+d.shared:'기준시각 불일치';
+  item.append(el('summary',d.label+' · '+status),
+   table(['지표','나스닥100','S&P500','관측 대조'],d.rows.map(i=>[i.label,describe(i.ndx),describe(i.spx),labels[i.state]])));
+  return {d,item};
+ });
+ function order(){
+  const key=sort.value;
+  const ordered=[...sections].sort((a,b)=>(key==='registry'?0:b.d[key]-a.d[key])||a.d.id.localeCompare(b.d.id));
+  list.replaceChildren(...ordered.map(x=>x.item));
+ }
+ sort.onchange=order;order();
+ box.append(el('h4','16개 분야별 근거 대조'),el('p','자료 상태에 따른 순서입니다. 수치가 다르면 해당 원자료를 확인하세요. 관측 정보가 달라도 독립된 근거로 단정할 수 없습니다.'),sort,list);
+ root.append(box);
+}
 pairRun.onclick=async()=>{clearPair('자료 확인 중');const token=pairEpoch;try{
  const files=[...pairFiles.files];if(!pairConsent.checked||files.length!==2||files.some(f=>f.size>MAX_RISK_REVIEW_BYTES))throw Error('지수별 두 파일 및 이용조건 확인');
  pairRun.disabled=true;const packets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(token!==pairEpoch||!pairConsent.checked)return;
@@ -192,8 +218,9 @@ pairRun.onclick=async()=>{clearPair('자료 확인 중');const token=pairEpoch;t
   else box.append(el('p',cr.boundaryTie?'5위 경계 동점 · 상위 5개 선정 보류':'구성점수 및 근거 부족 · 상위 5개 선정 보류'));
   pairOut.append(box);
  }
- pairOut.append(el('p','일치하는 선언 관측 식별 '+r.shared.length+'건 · 독립 증거로 합산하지 않음 · 동일 식별에 수치 불일치 '+r.shared.filter(x=>!x.valuesAgree).length+'건'));
+ if(r.aligned)pairOut.append(el('p','일치하는 선언 관측 식별 '+r.shared.length+'건 · 독립 증거로 합산하지 않음 · 동일 식별에 수치 불일치 '+r.shared.filter(x=>!x.valuesAgree).length+'건'));
  if(r.shared.length){const d=el('details');d.append(el('summary','동일 선언 관측 대조'),table(['지표','출처 ID','관측일','자료 버전','선언값 대조'],r.shared.map(x=>[x.label,x.sourceId,x.observationDate,x.versionId,x.valuesAgree?'일치 선언 · 독립성 미검증':'불일치 · 원자료 재검토'])));pairOut.append(d);}
+ appendPairDomains(pairOut,r);
  pairOut.append(el('p','지수별 독립 검토이며 공통 점수·순위·발령·실제 위험·신뢰도 산정 없음.'));
  }catch(e){if(token===pairEpoch)clearPair('검토 보류: '+e.message);}finally{if(token===pairEpoch)pairRun.disabled=!pairConsent.checked||pairFiles.files.length!==2;}};
 resetPair();

@@ -102,13 +102,32 @@ export function orderRiskDomains(domains,declared,order='registry'){
 }
 
 // Independent NDX/SPX research views. No common score, relative risk, or source-independence claim.
+// Match evidence within each field, without creating a cross-index risk score.
+function comparePairDomains(ndx,spx,aligned,shared){
+ const common=new Map(shared.map(i=>[i.indicatorId,i]));
+ const by=new Map(spx.latest.indicators.map(i=>[i.id,i]));
+ const view=i=>({status:i.status,value:i.status==='available-for-review'?i.latest.value:null,
+  unit:i.unit,source:i.sourceId,date:i.latestObservationDate,version:i.latest?.versionId,
+  availableAt:i.latest?.availableAt,evidence:i.latest?.evidenceRef});
+ return ndx.latest.domains.map(d=>{
+  const rows=ndx.latest.indicators.filter(i=>i.domainId===d.id).map(i=>{
+   const a=view(i),b=view(by.get(i.id)),s=common.get(i.id);
+   const state=!aligned?'unaligned':a.value===null||b.value===null?'missing':
+    s?(s.valuesAgree?'shared':'conflict'):'distinct';
+   return {id:i.id,label:i.label,ndx:a,spx:b,state};
+  });
+  const count=k=>rows.filter(r=>r.state===k).length;
+  return {id:d.id,label:d.label,rows,shared:count('shared'),conflicts:count('conflict'),
+   missing:count('missing'),distinct:count('distinct'),unaligned:count('unaligned')};
+ });
+}
 export function reviewIndexRiskPair(packets,{consent=false,now}={}){
  req(consent===true&&Array.isArray(packets)&&packets.length===2&&new Set(packets.map(p=>p?.ticker)).size===2&&packets.every(p=>['NDX','SPX'].includes(p?.ticker)),'나스닥100·S&P500 각각 한 파일 및 이용조건 확인');
  const reviews=packets.map(p=>reviewOverviewRisk(p,{consent,now})).sort((a,b)=>a.ticker.localeCompare(b.ticker));
  const [ndx,spx]=reviews,aligned=instant(ndx.asOf)===instant(spx.asOf);
  // A matching declared observation identity is not an independent second piece of evidence.
- const identity=i=>i.status==='available-for-review'&&i.latest&&i.sourceId&&i.latest.versionId&&i.latestObservationDate?JSON.stringify([i.id,i.sourceId,i.latest.versionId,i.latestObservationDate,i.latest.availableAt,i.unit]):null;
+ const identity=i=>i.status==='available-for-review'&&i.latest&&i.sourceId&&i.latest.versionId&&i.latestObservationDate?JSON.stringify([i.id,i.sourceId,i.latest.versionId,i.latestObservationDate,instant(i.latest.availableAt),i.unit]):null;
  const by=new Map(spx.latest.indicators.map(i=>[identity(i),i]).filter(([k])=>k!==null)),shared=[];
- for(const i of ndx.latest.indicators){const k=identity(i),j=k&&by.get(k);if(j)shared.push({indicatorId:i.id,label:i.label,sourceId:i.sourceId,observationDate:i.latestObservationDate,versionId:i.latest.versionId,valuesAgree:i.latest.value===j.latest.value});}
- return {aligned,asOf:aligned?ndx.asOf:null,reviews,shared,sourceIndependenceVerified:false,actualCombinedScore:null,actualCombinedLevel:'판단 보류',actualConfidence:null,modelEligible:false,actualAlertsEnabled:false};
+ if(aligned)for(const i of ndx.latest.indicators){const k=identity(i),j=k&&by.get(k);if(j)shared.push({indicatorId:i.id,label:i.label,sourceId:i.sourceId,observationDate:i.latestObservationDate,versionId:i.latest.versionId,valuesAgree:i.latest.value===j.latest.value});}
+ return {aligned,asOf:aligned?ndx.asOf:null,reviews,shared,domainEvidence:comparePairDomains(ndx,spx,aligned,shared),sourceIndependenceVerified:false,actualCombinedScore:null,actualCombinedLevel:'판단 보류',actualConfidence:null,modelEligible:false,actualAlertsEnabled:false};
 }
