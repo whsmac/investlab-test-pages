@@ -29,6 +29,10 @@ test('holdout separates hike counts from windows',async()=>{
  const out=await page.locator('#svOutput').innerText();
  assert.match(out,/개발 · 공통 평가 2구간 · 서로 다른 인상 1건/);
  assert.match(out,/후행 검증 · 공통 평가 0구간 · 서로 다른 인상 0건 · 분리 전 발표 제외 3구간/);
+ assert.match(out,/개발 · 구간별 차이 0%p · 인상별 동일 비중 0%p · 한 건씩 제외 미산출/);
+ assert.match(out,/후행 검증 · 구간별 차이 미산출 · 인상별 동일 비중 미산출/);
+ await page.getByText('인상별 오경보 감소와 추가 미탐 1건',{exact:true}).click();
+ assert.match(await page.locator('#svOutput details').first().innerText(),/놓친 평균 선행 관측점/);
  await page.locator('#svConsent').uncheck();
  assert.equal(await page.locator('#svOutput').innerText(),'');
  assert.deepEqual(errors,[]);
