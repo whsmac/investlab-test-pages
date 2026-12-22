@@ -766,6 +766,15 @@ async function checkPolicyContrast(page,risk){
  assert.match(await page.locator('#ptStatus').innerText(),/실증 미검증/);
  const cohort=page.locator('#ptCohorts [data-kind="hold"]');
  await cohort.locator(':scope > summary').click();
+ const signs=cohort.locator('[data-sign-review]');
+ await signs.locator(':scope > summary').click();
+ assert.match(await signs.innerText(),/징후 미확인 1건.*징후 있음 · 1건/s);
+ await signs.getByLabel('징후').selectOption('volatility');
+ assert.match(await signs.innerText(),/징후 미확인 2건/);
+ await signs.getByLabel('표본').selectOption('fixed');
+ assert.match(await signs.innerText(),/중첩 제외 1건.*징후 미확인 1건.*차이 계산 보류/s);
+ await signs.getByLabel('후속 관측').selectOption('60');
+ await signs.locator(':scope > summary').click();
  assert.match(await cohort.locator('[data-period="5"]').innerText(),/기간별 · 2건.*60회 공통 · 1건/s);
  assert.match(await cohort.locator('[data-period="20"]').innerText(),/중첩 제외 1건.*synthetic-hold 제외/s);
  await page.getByRole('button',{name:'synthetic-hold',exact:true}).click();
