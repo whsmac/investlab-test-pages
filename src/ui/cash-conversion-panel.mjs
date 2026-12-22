@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 let state=null,key=null,scope=null,reference=null,serial=0;
 const num=(v,m)=>Number.isFinite(v)?m+' '+v.toLocaleString('en-US',{maximumFractionDigits:m==='KRW'?0:2}):'미확인';
 const pct=v=>Number.isFinite(v)?v.toFixed(2)+'%':'미확인';
-function clearResult(){const box=$('ccResult');if(box){box.hidden=true;for(const x of box.querySelectorAll('[data-cc-value]'))x.textContent='—';}}
+function clearResult(){$('ccSequential')?.remove();const box=$('ccResult');if(box){box.hidden=true;for(const x of box.querySelectorAll('[data-cc-value]'))x.textContent='—';}}
 function clearInputs(){serial++;reference=null;$('ccReferenceFile').value='';$('ccReference').textContent='연구 참고자료 없음';for(const id of ['ccRatio','ccDecline','ccRebound'])$(id).value='';$('ccTarget').value='';clearResult();}
 export function clearCashConversion(){const box=$('cashConversion');if(!box)return;state=null;key=null;scope=null;$('ccBasis').textContent='';clearInputs();$('ccTarget').replaceChildren(new Option('대상 선택',''));$('ccRun').disabled=true;$('ccStatus').textContent='로그인된 현재 평가자료 확인 필요';box.hidden=true;box.open=false;}
 export function renderCashConversion(allocation,{asOf=null,authorized=false}={}){
@@ -26,6 +26,15 @@ export function renderCashConversion(allocation,{asOf=null,authorized=false}={})
   const r=compareCashConversion(state,{target:$('ccTarget').value,conversionPct:Number($('ccRatio').value),declinePct:Number($('ccDecline').value),reboundPct:Number($('ccRebound').value)});
   const m=r.mode;for(const [id,val] of Object.entries({ccSelected:r.selectedValue,ccConverted:r.converted,ccRemaining:r.remaining,ccCashBefore:r.initialCash,ccCashAfter:r.afterCash,ccDownHold:r.decline.holdValue,ccDownConvert:r.decline.convertedValue,ccAvoided:r.decline.lossAvoided,ccUpHold:r.rebound.holdValue,ccUpConvert:r.rebound.convertedValue,ccForgone:r.rebound.upsideForgone}))$(id).textContent=num(val,m);
   $('ccCashShare').textContent=pct(r.initialCashPct)+' → '+pct(r.afterCashPct);$('ccDownRates').textContent=pct(r.decline.holdChangePct)+' / '+pct(r.decline.convertedChangePct);$('ccUpRates').textContent=pct(r.rebound.holdChangePct)+' / '+pct(r.rebound.convertedChangePct);
+  const path=document.createElement('section');path.id='ccSequential';
+  const line=(tag,s)=>{const el=document.createElement(tag);el.textContent=s;path.append(el);};
+  const x=r.sequential;
+  line('h4','하락 후 반등이 이어질 때');
+  line('p','선택 자산에 두 변동률을 차례로 적용합니다. 전환한 현금은 재투자하지 않고 이자·세금·거래비용은 제외합니다.');
+  line('p','선택 자산 누적 등락률 '+pct(x.assumedPct)+' · 하락 전 가격 회복에 필요한 반등률 '+(x.recoveryPct===null?'산출 불가':pct(x.recoveryPct)));
+  line('p','총 평가액 · 보유 유지 '+num(x.holdValue,m)+' · 가상 전환 '+num(x.convertedValue,m));
+  line('p','줄어든 하락 손실 '+num(r.decline.lossAvoided,m)+' · 놓친 반등액 '+num(x.missedRebound,m)+' · 전환 후 차액(전환 − 유지) '+num(x.difference,m));
+  $('ccResult').append(path);
   $('ccResult').hidden=false;$('ccStatus').textContent='가상 비교 완료 · 실제 거래 및 저장 없음';
  }catch(e){$('ccStatus').textContent=e.message;}};
 }
