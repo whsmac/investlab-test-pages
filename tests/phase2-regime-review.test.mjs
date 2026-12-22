@@ -223,3 +223,28 @@ test('absence is distinct from agreement and future evidence is excluded',()=>{
  const [a]=regimeSourceSensitivity(view([releaseRow(2,1),releaseRow(5,4,'growth','other')],{asOf:date(3)}));
  assert.equal(a.remainingGrounds,0);assert.equal(a.remainingSources,0);
 });
+
+import {regimeGapSensitivity as gaps} from '../src/analysis/phase2-regime-review.mjs';
+test('latest gap is not a steady direction or evidence of a transition',()=>{
+ const r=view([row(1,20),row(6,30),row(16,60,'slowing')]);
+ const x=gaps(r,7);
+ assert.equal(x.comparable,1);assert.equal(x.changed,0);assert.equal(x.excludedChanges,1);
+ assert.equal(x.transition,null);assert.equal(x.rate,null);assert.equal(x.directionDays,null);
+ assert.equal(x.candidateDays,0);assert.equal(x.stale,true);
+ const y=gaps(r,10);assert.equal(y.rate,3);assert.equal(y.rateChange,1);
+ assert.equal(y.directionDays,15);assert.equal(y.changed,1);
+ assert.equal(r.riskChangePerDay,3);
+});
+test('older gap truncates identical runs and acceleration, without leaking future assessments',()=>{
+ const r=view([row(1,10),row(20,20),row(25,30),row(29,0,'recession')],{asOf:date(25)});
+ const x=gaps(r,5);assert.equal(x.directionDays,5);assert.equal(x.candidateDays,5);
+ assert.equal(x.rate,2);assert.equal(x.rateChange,null);assert.equal(x.stale,false);
+ assert.equal(x.changed,0);assert.equal(x.trailingCount,2);
+ assert.throws(()=>gaps(r,0));assert.throws(()=>gaps(r,1.5));
+});
+test('unknown labels and absent scores are independent',()=>{
+ const x=gaps(view([row(1,0),row(3,10,null),row(4,20)]),3);
+ assert.equal(x.missing,2);assert.equal(x.comparable,0);assert.equal(x.directionDays,3);
+ const y=gaps(view([row(1,0),row(2,null)]),3);
+ assert.equal(y.rate,null);assert.equal(y.candidateDays,1);
+});

@@ -218,6 +218,7 @@ function render(){
  add(root,'p','속도 차이는 두 관측 구간의 평균 일별 변화량 차이이며, 일별 가속도나 매일 관측된 변화가 아닙니다.');
  const span=add(root,'p','동일 방향 관측 범위 '+spanText(r.observedDirectionStart,r.observedDirectionSpanDays));span.dataset.regimeDirectionSpan='true';add(root,'p','동일 방향 입력 '+r.directionCoverage.pointCount+'점 · 비교 구간 '+r.directionCoverage.intervalCount+'개 · 최대 관측 간격 '+fmt(r.directionCoverage.maxGapDays)+'일 · 연속 지속 여부 미확인');
  const candidateSpan=add(root,'p','동일 후보 관측 범위 '+spanText(r.observedCandidateStart,r.observedCandidateSpanDays)+' · '+(r.transitionObserved?'직전 기록과 후보 변경 관측':'후보 전환 미확인')+' · 실제 지속기간 및 미래 전환은 미검증');candidateSpan.dataset.regimeCandidateSpan='true';add(root,'p','동일 후보 입력 '+r.candidateCoverage.pointCount+'점 · 비교 구간 '+r.candidateCoverage.intervalCount+'개 · 최대 관측 간격 '+fmt(r.candidateCoverage.maxGapDays)+'일 · 관측 사이 국면 미확인');
+ mountGapSensitivity(root,r,rateText);
  const evidenceSummary=add(root,'p','판단 근거 '+(8-r.counts.missing)+'/8 · 개선 '+r.counts.improving+' · 악화 '+r.counts.worsening+' · 보합 '+r.counts.unchanged+' · 상충 '+r.counts.mixed+' · 미확보 '+r.counts.missing+' · '+(r.conflict?'서로 상충하는 입력 근거 있음':'상충 미관측 (일치 검증 아님)')+' · 독립 출처 검증 없음');evidenceSummary.dataset.regimeEvidenceSummary='true';
  const table=add(root,'table',''),hr=add(add(table,'thead',''),'tr','');for(const h of ['판단 근거','입력 방향','발표·가용시점 및 출처'])add(hr,'th',h);
  const body=add(table,'tbody','');for(const g of r.evidence){const tr=add(body,'tr','');add(tr,'td',g.label);add(tr,'td',labels[g.record?.direction??'missing']);add(tr,'td',g.record?g.record.publishedAt+' / '+g.record.availableAt+' · '+g.record.source+' · '+g.record.note:'미확보');}
@@ -255,3 +256,26 @@ $('rgConsent').onchange=()=>{if(!$('rgConsent').checked)clear();$('rgFile').disa
 $('rgClear').onclick=()=>{$('rgConsent').checked=false;$('rgFile').disabled=true;clear();};
 $('rgFile').onchange=async()=>{const token=++epoch;records=[];updateMethods();try{const f=$('rgFile').files[0];if(!f||f.size>2000000||!$('rgConsent').checked)throw Error('자료 이용조건·파일 크기 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('rgConsent').checked)return;records=readRegimePacket(raw,{consent:true});updateMethods();}catch(e){if(token===epoch)$('rgStatus').textContent='등록 보류: '+e.message;}};
 $('rgTicker').onchange=updateMethods;$('rgMethod').onchange=render;subscribeLongResearchPriceContext(render);render();
+
+import {regimeGapSensitivity} from '../analysis/phase2-regime-review.mjs';
+function mountGapSensitivity(root,r,rateText){
+ const box=add(root,'details','');box.id='rgGapReview';
+ add(box,'summary','관측 공백을 제외한 위험 속도와 국면 후보 비교');
+ add(box,'p','입력한 일수보다 먼 두 판단은 연결하지 않습니다. 전체 이력의 원래 결과는 유지합니다. 실제 국면 지속이나 전환을 확정하지 않습니다.');
+ const input=add(add(box,'label','허용할 최대 관측 간격(일) '),'input','');
+ input.type='number';input.min='1';input.step='1';input.id='rgGapDays';
+ const out=add(box,'div','');out.id='rgGapOutput';out.setAttribute('aria-live','polite');
+ const days=v=>v===null?'미확인':fmt(v)+'일';
+ input.oninput=()=>{
+  out.replaceChildren();
+  if(!input.validity.valid||!Number.isSafeInteger(input.valueAsNumber)){
+   add(out,'p','1일 이상의 정수를 입력하세요.');return;
+  }
+  const x=regimeGapSensitivity(r,input.valueAsNumber);
+  add(out,'p','전체 인접 구간 중 간격 초과 '+x.breaks+'건 · 그중 후보 변경 '+x.excludedChanges+'건 · 간격 이내 후보 누락 '+x.missing+'건');
+  add(out,'p','비교 가능한 후보 '+x.comparable+'쌍 · 변경 '+x.changed+'건');
+  add(out,'p','마지막 관측 이후 '+days(x.latestAgeDays)+(x.stale?' · 기준시각까지 간격 초과 · 최근 관측 당시만 표시':''));
+  add(out,'p','마지막 구간 판단 '+x.trailingCount+'회 · 동일 후보 '+days(x.candidateDays)+' · 동일 방향 '+days(x.directionDays));
+  add(out,'p','최근 속도 '+rateText(x.rate)+' · 속도 차이 '+rateText(x.rateChange)+' · 직전 후보 대비 '+(x.transition===null?'미확인':x.transition?'변경':'유지'));
+ };
+}

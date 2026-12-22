@@ -29,6 +29,11 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await speed.waitFor({state:'visible'});assert.equal(await speed.innerText(),'현재 변화 속도 +3점/일 · 직전 변화 속도 +2점/일 · 속도 차이 +1점/일');
  assert.match(await page.locator('[data-regime-observed-acceleration]').innerText(),/중앙시점 간격 7.5일 · 입력 평균속도 변화\/일 0.13점\/일²/);assert.match(await page.locator('#rgResult').innerText(),/최대 관측 간격 10일/);
  assert.match(await span.innerText(),/2024-01-01T12:00:00Z ~ 2024-01-16T12:00:00Z · 15일/);assert.match(await candidateSpan.innerText(),/2024-01-16T12:00:00Z ~ 2024-01-16T12:00:00Z · 0일/);const position=page.locator('#rgPositionReview');assert.equal(await position.locator('[data-regime-position]').count(),3);assert.equal(await position.locator('[data-regime-latest="true"]').getAttribute('data-regime-candidate'),'slowing');assert.match(await position.innerText(),/성장 → 둔화 · 후보 변경 관측/);assert.equal(await concept.locator('[data-regime-concept-selected="true"]').getAttribute('data-regime-concept-category'),'slowing');await demoSelect.selectOption('recovery');assert.equal(await concept.locator('[data-regime-concept-selected="true"]').getAttribute('data-regime-concept-category'),'slowing');assert.equal(await demo.locator('[data-regime-concept-selected="true"]').getAttribute('data-regime-concept-category'),'recovery');await demoSelect.selectOption('');assert.match(await position.innerText(),/실제 현재 위치 미확정/);assert.equal(await position.locator('svg').evaluate(x=>x.getBoundingClientRect().width<=innerWidth),true);
+ await page.locator('#rgGapReview > summary').click();
+ const limit=page.locator('#rgGapDays'),gapText=page.locator('#rgGapOutput');
+ await limit.fill('7');assert.match(await gapText.innerText(),/간격 초과 1건.*최근 속도 미확인/s);
+ await limit.fill('10');assert.match(await gapText.innerText(),/동일 방향 15일.*최근 속도 \+3점/s);
+ await limit.fill('0');assert.doesNotMatch(await gapText.innerText(),/최근 속도/);
  await page.locator('#rgCheckpoints > summary').click();
  const checkpoint=page.locator('#rgCheckpointSelect'),basisAt=page.locator('#rgCheckpointBasis'),outcomeAt=page.locator('#rgCheckpointOutcome');
  await checkpoint.selectOption('1');
