@@ -25,8 +25,24 @@ test('hike recovery, controls and missing periods on three widths',async()=>{
  assert.match(await result.innerText(),/최초 충족 .*제1회.*기준 종가 회복 .*제4회/s);
  await buttons.nth(1).click();assert.match(await result.innerText(),/대조 사례/);
  await buttons.last().click();assert.match(await result.innerText(),/판정 보류/);
+ const consent=page.locator('#rhRiskConsent');
+ await consent.evaluate(n=>{for(let p=n.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});
+ await consent.check();
+ const bindings=['I10','I11'].map(seriesId=>({seriesId,unit:'points',sourceId:'fixture',maxAgeDays:15}));
+ const records=bindings.flatMap(({seriesId})=>[8,12,18].map(i=>{
+  const date=rows[i].date,time=date+'T12:00:00Z';
+  return {seriesId,sourceId:'fixture',versionId:'v1',value:i,observationDate:date,publishedAt:time,availableAt:time,evidenceRef:'synthetic',firstAvailableVerified:true};
+ }));
+ await page.locator('#rhRiskFile').setInputFiles({name:'risk.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings,records}))});
+ await page.locator('#rhCompoundRules').evaluate(n=>n.closest('details').open=true);
+ const extra=page.locator('#rhCompoundRules select').first();
+ await extra.selectOption('I11',{timeout:5000});
+ const pairs=page.locator('[data-hike-transitions] details').first();
+ assert.match(await pairs.innerText(),/하락 기준 충족 · 공통 1건.*case20 .*양쪽 일치.*I10 일치 → 일치 · 새 관측/s);
+ await extra.selectOption('I10');assert.equal(await pairs.count(),0);
+ await extra.selectOption('I11');
  const legend=page.locator('#rhPathLegend'),elapsed=page.locator('#rhElapsed');
- await elapsed.selectOption('0');assert.doesNotMatch(await legend.innerText(),/하락 기준 충족|기준 미충족/);
+ await elapsed.selectOption('0');assert.match(await pairs.innerText(),/하락 기준 충족 · 공통 0건/);await consent.uncheck();assert.equal(await pairs.count(),0);assert.doesNotMatch(await legend.innerText(),/하락 기준 충족|기준 미충족/);
  await elapsed.selectOption('1');assert.match(await legend.innerText(),/case20 · 하락 기준 충족/);
  const anchor=page.locator('#rhCurrentAnchor');
  await anchor.fill(rows[115].date);await anchor.dispatchEvent('change');
