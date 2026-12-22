@@ -241,11 +241,11 @@ test('risk transition, easing and directional preview retain only their own D2 e
 });
 test('daily research and institutional conversions are restricted to their declared requirements',()=>{
  const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
- const jobs=[158070009837,158072143266];
+ const jobs=[158070009837,158072143266,158073989738];
  for(const id of ['25-47','26-2','27','26-3']){
   const record=index.get(id);
   assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)),
-   id==='26-3'?[]:id==='27'?[jobs[1]]:[jobs[0]]);
+   id==='26-3'?[]:id==='27'?jobs.slice(1):[jobs[0]]);
   assert.equal(record.actualAcceptanceInferred,false);
  }
 });
