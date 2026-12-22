@@ -10,3 +10,18 @@ test('future revision cannot leak; explicit missing latest never falls back',()=
 test('ambiguous same publication and missing availability are excluded',()=>{const p=packet();p.records.push({...p.records.find(x=>x.id==='p2'),id:'conflict'});assert.equal(run(p).audit[1].productivity.currentStatus,'ambiguous-latest');const q=packet();q.records.find(x=>x.id==='g2').availableAt=null;assert.equal(run(q).audit[1].gdp.currentStatus,'availability-missing-or-late');});
 test('pending quarters, zero variance, no inferred recession or causal effect',()=>{const p=packet();for(const r of p.records.filter(x=>x.seriesId==='a'))r.value=10;const x=run(p);assert.equal(x.results[0].commonIncluded.adoptionProductivityCorrelation,null);assert.equal(x.gdpDirectionIsNotRecessionClassification,true);assert.equal(x.modelEligible,false);assert.equal(run(p,'2024-09-01T00:00:00Z').audit[2].status,'pending');});
 test('reject scope mismatch, inconsistent units, pre-quarter publication, repeated lag or missing consent',()=>{for(const mutate of [p=>p.series[1].scopeId='other',p=>p.series[2].unit='nominal-usd',p=>p.records[1].publishedAt='2024-03-01T00:00:00Z',p=>p.design.lags=[0,0],p=>p.series[1].seasonalAdjustment='NSA']){const p=packet();mutate(p);assert.throws(()=>run(p));}assert.throws(()=>reviewAiProductivityAssociation(packet(),{asOf:'2025-02-01T00:00:00Z'}));});
+
+import {productivitySensitivity} from '../src/analysis/phase2-ai-productivity-association.mjs';
+test('same quarters for all lags and no correlation on two remaining observations',()=>{
+ const result=productivitySensitivity(run());
+ assert.deepEqual(result.map(r=>[r.count,r.valid,r.min]),[[3,0,null],[3,0,null]]);
+});
+test('quarter removal identifies direction reversal without changing the declared design',()=>{
+ const p=packet();p.design.lags=[0];
+ const values=[100,103,105,106,130];
+ p.records.filter(x=>x.seriesId==='p').forEach((r,i)=>r.value=values[i]);
+ const r=run(p),[s]=productivitySensitivity(r);
+ assert.equal(s.valid,4);
+ assert.deepEqual(s.reversed,['2024-Q4']);
+ assert.equal(r.optimalLagSelected,false);
+});
