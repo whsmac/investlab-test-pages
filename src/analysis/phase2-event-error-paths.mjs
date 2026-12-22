@@ -22,3 +22,26 @@ export function eventErrorPaths(event,errors){
  paths.sort((a,b)=>a.first.date.localeCompare(b.first.date)||a.first.seriesId.localeCompare(b.first.seriesId)||a.first.version-b.first.version);
  return {paths,total:paths.reduce((n,x)=>n+x.items.length,0),causalityVerified:false,availabilityVerified:false};
 }
+
+// Classify each event/error pair independently, not each event globally.
+// Both dates must strictly precede the error date to enter 'earlier'.
+export function filterErrorEvidence(view,scope){
+ if(!['all','earlier','same','later'].includes(scope))throw Error('오차 자료 시점 선택 오류');
+ const events=new Map(view.events.map(e=>[e.key,e]));
+ const counts={earlier:0,same:0,later:0},keys=new Set();
+ const errors=view.errors.map(r=>{
+  const related=r.related.filter(ref=>{
+   const e=events.get(ref.key);
+   if(!e)return false;
+   const last=e.confirmationDate>e.sourceAsOf?e.confirmationDate:e.sourceAsOf;
+   const phase=last>r.date?'later':last===r.date?'same':'earlier';
+   counts[phase]++;
+   if(scope!=='all'&&scope!==phase)return false;
+   keys.add(ref.key);
+   return true;
+  });
+  return {...r,related};
+ });
+ return {...view,errors,events:view.relatedOnly?view.events.filter(e=>keys.has(e.key)):view.events,
+  evidenceCounts:counts,evidenceScope:scope};
+}

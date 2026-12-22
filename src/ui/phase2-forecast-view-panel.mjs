@@ -1,5 +1,5 @@
 import {eventObservedPath} from '../analysis/phase2-event-observed-path.mjs';
-import {eventErrorPaths} from '../analysis/phase2-event-error-paths.mjs';
+import {eventErrorPaths,filterErrorEvidence} from '../analysis/phase2-event-error-paths.mjs';
 import {reviewNotebook,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookReferenceRecall,notebookDeclaredDomainIndex,filterNotebookEventDomains} from '../analysis/phase2-event-notebook.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
@@ -299,9 +299,12 @@ function events(v){
   eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),relatedOnly:$('feRelatedOnly').checked});
   if(referenceRecords&&$('feNoteConsent').checked&&$('fvConsent').checked&&$('feDomain').value!=='all')eventView=filterNotebookEventDomains(eventView,$('fvTicker').value,referenceDomains,$('feDomain').value);
   eventView=screenForecastEvents(eventView,$('fvTicker').value,$('feImportance').value);
+  eventView=filterErrorEvidence(eventView,$('feEvidence').value);
   const r=eventView;$('feStatus').textContent='연결 후보 '+r.events.length+'건'+(r.relatedOnly?' / 전체 '+r.totalEventCount+'건 (오차 관련만)':'')+(r.declaredDomain?' · 선언 분야 '+r.declaredDomain+' '+r.events.length+'/'+r.domainCandidateCount+'건':'')+' · '+$('fvFrom').value+' ~ '+r.through+' (조회 종료일과 한국시간 어제 중 이른 날까지) · 원인/독립 검증 없음'+(r.coverage.length?' · 자료범위 '+r.coverage.map(x=>x.mode+' '+x.from+'~'+x.to).join(' / '):' · 선택 유형 자료 미연결 또는 숨김');
   const counts=r.importanceCounts;
   $('feStatus').textContent+=' · 중요도 선택 전 주요 이상 '+counts.major+'건 · 기준 미만 '+counts.other+'건 · 미확인 '+counts.unknown+'건'+(counts.unknown&&r.importanceLevel==='major'?' · 미확인은 전체 연구 대상에서 조회하세요.':'');
+  const evidence=r.evidenceCounts;
+  $('feStatus').textContent+=' · 시점 선택 전 연결 기록 (경로별 중복 포함) · 확대 전 '+evidence.earlier+'건 · 당일 '+evidence.same+'건 · 이후 '+evidence.later+'건';
   for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind],e.key));
   if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
@@ -353,7 +356,7 @@ $('feFile').onchange=async()=>{
 };
 $('feClear').onclick=()=>{clearEvents();refreshEvents();};
 const markerTypeRoot=document.createElement('div');$('feShowMarkers').closest('label').after(markerTypeRoot);mountMarkerTypes(markerTypeRoot,['move-down','move-up','structure'],hiddenMarkerTypes,()=>{if(view)chart(view);});
-$('feShowMarkers').onchange=()=>{if(view)chart(view);};$('feKind').onchange=refreshEvents;$('feImportance').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
+$('feShowMarkers').onchange=()=>{if(view)chart(view);};$('feKind').onchange=refreshEvents;$('feImportance').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feEvidence').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
 
 
 let institutionPacket=null,institutionEpoch=0,institutionWarning='';
