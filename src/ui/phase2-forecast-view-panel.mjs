@@ -672,6 +672,14 @@ $('pfrFile').onchange=async()=>{
   line(timing,'p','전체 공통 표본 중 전 모델 발행시각 일치 '+r.timing.atIssue+'건 · 당일 지연 입력 '+r.timing.laterSameDay+'건 · 과거 모의 '+r.timing.simulated+'건');
   if(r.timing.atIssue)for(const m of r.timing.models)line(timing,'p',m.modelId+' · 발행시각 일치 표본 적중 '+m.correct+'/'+m.n+' · '+pct(m.accuracy));
   else line(timing,'p','발행시각에 모두 기록된 표본이 없어 해당 적중률을 보류합니다.');
+  const paths=line(root,'details','');paths.id='pfrPaths';
+  line(paths,'summary','종료 방향별 중간 경로 · 중간 종가 확보 '+r.pathGroups.reduce((n,g)=>n+g.observed,0)+'/'+r.includedCount+'건');
+  line(paths,'p','발행일 다음 날부터 목표일 전날까지 제공된 종가를 기준 종가와 비교합니다. ±5%에 닿은 날도 포함합니다. 중간 자료가 없는 기간은 따로 셉니다.');
+  for(const g of r.pathGroups)if(g.total){
+   line(paths,'p','종료 '+labels[g.actual]+' '+g.total+'건 · 중간 종가 미확보 '+g.missing+'건');
+   if(g.observed)line(paths,'p','관측 '+g.observed+'건 중 +5%만 도달 '+g.upOnly+'건 · −5%만 도달 '+g.downOnly+'건 · 양쪽 도달 '+g.both+'건 · 양쪽 미관측 '+g.neither+'건');
+  }
+  line(paths,'p','관측 공백이나 장중 움직임은 확인할 수 없습니다. 종료 방향 적중률은 그대로 유지합니다.');
   line(root,'h4',r.mode==='historical-simulation'?'과거 모의 표본':'전체 공통 표본 · 당일 지연 입력 포함');
   for(const m of r.models){
    const d=line(root,'details','');line(d,'summary',m.modelId+' · 적중 '+m.correct+'/'+m.n+' · 정확도 '+pct(m.accuracy));line(d,'p','균형 정확도 '+pct(m.balancedAccuracy)+' · 횡보 고정 기준 '+pct(m.sidewaysBenchmark));line(d,'p','단순 고정 방향 동일표본: '+m.fixedBenchmarks.map(b=>labels[b.label]+' '+pct(b.accuracy)).join(' · ')+' (최고값 사후 선택 아님)');line(d,'p','최초 수치 전망의 방향 환산 적중 '+m.endpointImpliedCorrect+'/'+m.n+' · '+pct(m.endpointImpliedAccuracy)+' · 명시 국면/수치 방향 일치 '+m.explicitImpliedAgreementCount+'/'+m.n+' · '+pct(m.explicitImpliedAgreementRate)+' (명시 예측을 대체하지 않음)');
@@ -701,6 +709,7 @@ $('pfrFile').onchange=async()=>{
      for(const [k,v] of Object.entries(a.predictions))line(item,'p',k+' 명시 '+labels[v]+' / 수치 '+labels[a.endpointImplied[k]]+' · '+(v===a.actual?'적중':'불일치'));
      const x=a.path;
      if(!x){line(item,'p','중간 종가 미확보 · 경로 비교 보류');continue;}
+     line(item,'p','목표일 전 첫 관측 · +5% 이상 '+(x.first.UP??'미관측')+' · −5% 이하 '+(x.first.DOWN??'미관측'));
      line(item,'p','기준 종가 포함 '+x.count+'개 관측 · 기준 대비 최저 '+fmt(x.lowPct)+'% ('+x.lowDate+') · 최고 '+fmt(x.highPct)+'% ('+x.highDate+')');
      line(item,'p',x.peakDate?'관측 종가 최대 낙폭 '+fmt(x.drawdown)+'% · '+x.peakDate+' → '+x.troughDate:'관측 종가에서 고점 대비 하락 없음');
     }

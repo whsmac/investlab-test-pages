@@ -47,3 +47,35 @@ test('path uses sorted declared index closes only up to the exact endpoint, with
  p[1].windows[0].predictions.pop();
  assert.equal(run(p).audit[0].path,null);
 });
+
+function pathReview(closes,end=105){
+ const p=fixture();
+ p[0].observations[1].close=end;
+ closes.forEach((close,i)=>{
+  const date='2024-01-0'+(i+3);
+  p[0].observations.unshift({date,close,ticker:'NDX',availableAt:date+'T22:00:00Z',sourceRef:'fixture'});
+ });
+ return run(p);
+}
+test('target-only threshold hit and missing intermediate closes are different',()=>{
+ const a=pathReview([]),b=pathReview([99]);
+ assert.equal(a.pathGroups[0].missing,1);assert.equal(a.pathGroups[0].neither,0);
+ assert.equal(b.pathGroups[0].neither,1);assert.equal(b.audit[0].path.first.UP,null);
+ assert.deepEqual(a.models,b.models);
+});
+test('intermediate boundaries count once per window, regardless of endpoint accuracy',()=>{
+ for(const [closes,key] of [[[95,95],'downOnly'],[[105,106],'upOnly'],[[95,105,94],'both'],[[95.1,104.9],'neither']]){
+  const x=pathReview(closes,100),g=x.pathGroups[1];
+  assert.equal(g.actual,'SIDEWAYS');assert.equal(g[key],1);
+  assert.equal(g.upOnly+g.downOnly+g.both+g.neither,g.observed);
+ }
+ const x=pathReview([95,105,94],95);
+ assert.deepEqual(x.audit[0].path.first,{UP:'2024-01-04',DOWN:'2024-01-03'});
+ assert.equal(x.pathGroups[2].both,1);
+});
+test('pending or excluded forecasts never contribute to path counts',()=>{
+ const p=fixture();p[1].windows[0].predictions.pop();
+ assert.ok(run(p).pathGroups.every(g=>g.total===0));
+ const q=fixture();q[0].observations.pop();
+ assert.ok(reviewFuturePriceRegimes(...q,{...opts,asOf:'2024-01-10T00:00:00Z'}).pathGroups.every(g=>g.total===0));
+});
