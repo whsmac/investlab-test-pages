@@ -85,7 +85,26 @@ export function summarizeInstitutionHorizonErrors(history){
 // Matched descriptive comparison: one pair per exact target, not a count of
 // all revisions. First supplied and last strictly pre-target-day statements
 // are selected before looking at the observed result.
-export function summarizeInstitutionRevisionErrors(history){
+// One endpoint pair remains one sample regardless of revision frequency.
+function revisionTrail(pre,row){
+ let prior=null;
+ return pre.map((e,i)=>{
+  const {id,publishedAt,value}=e.record;
+  const error=Math.abs(100*((value-row.observedClose)/row.observedClose));
+  const valid=!e.ambiguous&&e.outcomeStatus==='local-comparison-only'&&
+   e.actualValue===row.observedClose&&Number.isFinite(error);
+  const step={id,publishedAt,value,visible:e.visible,ambiguous:e.ambiguous,
+   absoluteErrorPct:valid?error:null,
+   fromFirstPP:valid&&i?Math.abs(row.firstErrorPct)-error:null,
+   fromPriorPP:valid&&prior?prior.absoluteErrorPct-error:null,
+   priorVisible:prior?.visible??null,
+   hoursSincePrior:valid&&prior?(instant(publishedAt)-instant(prior.publishedAt))/3600000:null,
+   direction:valid&&prior?(value>prior.value?'up':value<prior.value?'down':'flat'):null};
+  prior=valid?step:null;
+  return step;
+ }).filter(step=>step.visible);
+}
+export function summarizeInstitutionRevisionErrors(history,{includeTrail=false}={}){
  const groups=new Map(),utcDay=t=>new Date(instant(t)).toISOString().slice(0,10);
  const mean=vs=>vs.length?vs.reduce((sum,v)=>sum+v/vs.length,0):null;
  for(const h of history.histories){
@@ -107,6 +126,7 @@ export function summarizeInstitutionRevisionErrors(history){
     else Object.assign(row,{status:'paired-local',firstPublishedAt:f.publishedAt,revisionPublishedAt:l.publishedAt,firstValue:f.value,revisionValue:l.value,observedClose:first.actualValue,firstErrorPct:x,revisionErrorPct:y,improvementPctPoints:improvement,change:Math.abs(improvement)<=1e-10?'unchanged':improvement>0?'improved':'worsened'});
    }
   }
+  if(includeTrail&&row.status==='paired-local')row.steps=revisionTrail(pre,row);
   g.rows.push(row);groups.set(k,g);
  }
  return {groups:[...groups.values()].map(g=>{
@@ -203,7 +223,7 @@ export function reviewInstitutionDropTiming(history,observations,{asOf,threshold
 // are deliberately separate: horizon targets may recur across bands, and drop
 // timing counts revisions, not independently verified warnings.
 export function buildInstitutionPerformanceSummary(history,observations,{asOf}={}){
- const horizon=summarizeInstitutionHorizonErrors(history),revision=summarizeInstitutionRevisionErrors(history),direction=summarizeInstitutionRevisionDirections(history,observations),drops=[3,5].map(threshold=>reviewInstitutionDropTiming(history,observations,{asOf,threshold}));
+ const horizon=summarizeInstitutionHorizonErrors(history),revision=summarizeInstitutionRevisionErrors(history,{includeTrail:true}),direction=summarizeInstitutionRevisionDirections(history,observations),drops=[3,5].map(threshold=>reviewInstitutionDropTiming(history,observations,{asOf,threshold}));
  const key=g=>JSON.stringify([g.groupId,g.institution,g.scenario]),index=result=>new Map(result.groups.map(g=>[key(g),g]));
  const revisions=index(revision),directions=index(direction),dropIndexes=drops.map(index);
  const countStatus=n=>n===0?'no-pairs':n<50?'limited-pairs':'count-reference-met-unverified';

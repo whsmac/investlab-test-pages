@@ -266,3 +266,27 @@ test('drop interval crossing start boundary, gap and post-target day are not com
  assert.equal(x.prior,null);assert.equal(x.window.nextIntervals,0);assert.equal(x.window.priorIntervals,0);
  assert.equal(x.window.end,'2024-06-28');assert.equal(x.window.pending,false);
 });
+
+test('revision trail compares each version against the same observed close without inflating the sample',()=>{
+ const mid={...a,id:'mid',publishedAt:'2024-02-01T12:00:00Z',value:105};
+ const late={...a,id:'late',publishedAt:'2024-06-28T01:00:00Z',value:105};
+ const trail=(options={})=>summarizeInstitutionRevisionErrors(view([late,b,a,mid],options),{includeTrail:true}).groups[0];
+ const g=trail(),r=g.rows[0];
+ assert.equal(g.n,1);assert.equal(r.postTargetCount,1);
+ assert.deepEqual(r.steps.map(s=>s.id),['a','mid','b']);
+ assert.equal(r.steps[1].absoluteErrorPct,0);
+ assert.equal(r.steps[2].fromFirstPP,0);assert.ok(r.steps[2].fromPriorPP<0);
+ assert.equal(r.steps[2].hoursSincePrior,29*24);
+ const filtered=trail({since:'2024-02-02T00:00:00Z'}).rows[0];
+ assert.deepEqual(filtered.steps.map(s=>s.id),['b']);
+ assert.equal(filtered.steps[0].priorVisible,false);
+ assert.equal(filtered.steps[0].fromPriorPP,r.steps[2].fromPriorPP);
+ assert.equal(trail({observations:[]}).rows[0].steps,undefined);
+});
+test('ambiguous intermediate releases interrupt adjacent changes, not the endpoint comparison',()=>{
+ const mid={...a,id:'mid',publishedAt:'2024-02-01T12:00:00Z',value:105};
+ const r=summarizeInstitutionRevisionErrors(view([a,mid,{...mid,id:'other',value:90},b]),{includeTrail:true}).groups[0].rows[0];
+ assert.equal(r.steps[1].absoluteErrorPct,null);assert.equal(r.steps[2].absoluteErrorPct,null);
+ assert.equal(r.steps[3].fromPriorPP,null);assert.equal(r.steps[3].hoursSincePrior,null);
+ assert.equal(r.steps[3].fromFirstPP,0);
+});

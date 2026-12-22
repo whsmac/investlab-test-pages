@@ -194,6 +194,20 @@ function renderRevisionPairs(root,result){
   for(const x of g.rows.slice(0,100)){
    const t=x.status==='paired-local'?'최초 '+x.firstPublishedAt+' / '+fmt(x.firstValue)+' · 수정 '+x.revisionPublishedAt+' / '+fmt(x.revisionValue)+' · 입력 종가 '+fmt(x.observedClose)+' · 절대오차 감소 '+fmt(x.improvementPctPoints)+'%p':statuses[x.status]??'비교 보류';
    const q=line(details,'p',x.target+' · '+t+' · 목표일 당일/이후 발표 제외 '+x.postTargetCount+'건');q.dataset.revisionPairTarget=x.target;
+   if(x.steps?.length){
+    const trail=document.createElement('details');trail.dataset.revisionTrail=x.target;
+    line(trail,'summary',x.target+' · 발표 순서별 목표지수와 오차 변화');
+    line(trail,'p','목표일 종가를 기준으로 사후 비교합니다. 중간 수정은 표본에 추가하지 않습니다. 조회기간 밖의 최초·직전 발표도 비교 기준으로 유지합니다.');
+    const delta=d=>d===null?'비교 보류':Math.abs(d)<=1e-10?'동일':fmt(Math.abs(d))+'%p '+(d>0?'감소':'증가');
+    for(const step of x.steps){
+     const first=step.id===x.firstId;
+     const change=step.direction?({up:'상향',down:'하향',flat:'유지'})[step.direction]+' · 직전 발표 후 '+fmt(step.hoursSincePrior)+'시간':'직전 비교 보류';
+     const detail=step.absoluteErrorPct===null?(step.ambiguous?'동시 발표로 비교 보류':'오차 계산 보류'):
+      '목표 '+fmt(step.value)+' · 절대오차 '+fmt(step.absoluteErrorPct)+'% · '+(first?'확보 최초':change+' · 최초 대비 '+delta(step.fromFirstPP)+' · 직전 대비 '+delta(step.fromPriorPP)+(step.priorVisible===false?' (직전 발표는 조회기간 밖)':''));
+     line(trail,'p',step.publishedAt+' · '+detail).dataset.revisionStep=step.id;
+    }
+    details.append(trail);
+   }
   }
   if(g.rows.length>100)line(details,'p','최대 100개 목표일 표시 · 조회조건을 좁혀 확인');
   a.append(details);section.append(a);
