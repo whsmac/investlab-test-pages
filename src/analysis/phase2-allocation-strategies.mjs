@@ -80,7 +80,10 @@ function runAllocation(input,config,feePct){
  // Static fee sensitivity on the unchanged gross trade path, not a self-financing rerun.
 export function compareAllocationFeeSensitivity(input,config,{feePct,consent=false}={}){
  req(consent===true&&Number.isFinite(feePct)&&feePct>=0&&feePct<=5,'가상 매매비용률 0~5% 입력 및 확인 필요');
- const gross=compareAllocationStrategies(input,config),rate=feePct/100;
+ return terminalSensitivity(compareAllocationStrategies(input,config),feePct);
+}
+function terminalSensitivity(gross,feePct){
+ const rate=feePct/100;
  return {feePct,total:gross.total,method:'unchanged-gross-path-terminal-deduction',results:gross.results.map(p=>{
   const hold=p.strategies.find(s=>s.strategy==='hold');
   return {scenario:p.scenario,strategies:p.strategies.map(s=>{
@@ -133,4 +136,26 @@ export function describeAllocationGoalFit(result){
   return {strategy,paths,bothCount:paths.filter(x=>x.status==='both').length,goalCount:paths.filter(x=>x.goalMet).length,lossWithinCount:paths.filter(x=>x.lossWithin).length,worstGoalShortfallPct:Math.max(...paths.map(x=>x.goalShortfallPct)),worstLossExcessPct:Math.max(...paths.map(x=>x.lossExcessPct))};
  });
  return {months,goalPct,lossLimitPct,rows,pathCount:PATH_SCENARIOS.length,transactionCostsIncluded:result.transactionCostsIncluded,feePct:result.transactionCostsIncluded?result.feePct:null,observedDrawdownOnly:true,assumptionOnly:true,recommendation:null,probability:null,actualHoldings:false,actualOrders:false,modelEligible:false};
+}
+
+// Both simulations originate from a single input. Terminal deduction has no drawdown path.
+export function compareAllocationThresholds(input,config,options=null){
+ const gross=compareAllocationStrategies(input,config);
+ const before=describeAllocationGoalFit(gross);
+ if(options===null)return {gross,before,net:null,fee:null,after:null,changes:null};
+ const net=compareAllocationFeePaths(input,config,options);
+ const after=describeAllocationGoalFit(net);
+ const changes=[];
+ for(const a of before.rows){
+  const b=after.rows.find(row=>row.strategy===a.strategy);
+  for(const x of a.paths){
+   const y=b.paths.find(row=>row.scenario===x.scenario);
+   if(x.status===y.status)continue;
+   changes.push({strategy:a.strategy,scenario:x.scenario,from:x.status,to:y.status,
+    goalChanged:x.goalMet!==y.goalMet,lossChanged:x.lossWithin!==y.lossWithin,
+    returnDelta:y.finalReturnPct-x.finalReturnPct,
+    depthDelta:Math.abs(y.observedDrawdownPct)-Math.abs(x.observedDrawdownPct)});
+  }
+ }
+ return {gross,before,net,after,fee:terminalSensitivity(gross,net.feePct),changes};
 }
