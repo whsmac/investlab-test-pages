@@ -189,10 +189,23 @@ export function regimeCaseContext(history,prices,packet){
  const snapshots=buildRiskTimeline(records,{bindings,checkpoints:checks}).snapshots;
  const current=snapshots.at(-1),prior=snapshots.at(-2);
  const usable=i=>i?.status==='available-for-review';
+ const updates={fresh:0,revised:0,baselineChanged:0,repeated:0,unpaired:0};
+ function classify(i,old){
+  if(!usable(old))return 'unpaired';
+  if(i.latest.observationDate>old.latest.observationDate)return 'fresh';
+  if(i.latest.observationDate!==old.latest.observationDate)return 'unpaired';
+  if(i.latest.versionId!==old.latest.versionId)return 'revised';
+  if(i.prior?.observationDate!==old.prior?.observationDate||i.prior?.versionId!==old.prior?.versionId)
+   return 'baselineChanged';
+  return 'repeated';
+ }
  const domains=current.domains.map(d=>{
   const indicators=current.indicators.filter(i=>i.domainId===d.id&&usable(i)).map(i=>{
    const old=prior?.indicators.find(x=>x.id===i.id);
-   return {label:i.label,source:i.sourceId,unit:i.unit,date:i.latest.observationDate,
+   const update=classify(i,old);
+   updates[update]++;
+   return {update,id:i.id,version:i.latest.versionId,priorDate:i.prior?.observationDate??null,
+    label:i.label,source:i.sourceId,unit:i.unit,date:i.latest.observationDate,
     availableAt:i.latest.availableAt,value:i.latest.value,direction:i.rawDirection,
     previous:usable(old)?old.rawDirection:null};
   });
@@ -217,7 +230,7 @@ export function regimeCaseContext(history,prices,packet){
     past:p.historical.startDate+' ~ '+p.historical.endDate,current:p.current.startDate+' ~ '+p.current.endDate};
   })
  }));
- return {asOf,domains,cases,modelEligible:false};
+ return {asOf,domains,updates,cases,modelEligible:false};
 }
 
 // Source names are user declarations. Group every publication by the same
