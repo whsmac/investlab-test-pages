@@ -32,3 +32,24 @@ test('period matrix keeps missing endpoints separate from zero and excludes late
  assert.equal(run(24,null).gap,null);assert.equal(run(36,0).long,true);
  assert.equal(run(12,0).gap,15);assert.equal(r.modelEligible,false);
 });
+
+import {adjacentOutlooks,endpointRatio} from '../src/analysis/phase2-outlook-intervals.mjs';
+import {scenarioTargetDate} from '../src/analysis/phase2-scenario-calendar.mjs';
+test('endpoint ratios preserve zero, missing, total loss and a zero denominator',()=>{
+ assert.equal(endpointRatio(80,100).pct,25);
+ assert.equal(endpointRatio(100,100).pct,0);
+ assert.equal(endpointRatio(100,0).pct,-100);
+ assert.equal(endpointRatio(null,100).status,'missing');
+ assert.equal(endpointRatio(0,0).status,'zero-start');
+ for(const x of [NaN,-1,Infinity])assert.throws(()=>endpointRatio(100,x));
+});
+test('only calendar neighbors, identical base and matching ticker are paired regardless of input order',()=>{
+ const make=months=>({...context,baseDate:'2024-02-29',months,targetDate:scenarioTargetDate('2024-02-29',months),indexLevel:100});
+ const data=new Map([36,6,24,3].map(m=>[m,make(m)]));
+ const edges=()=>adjacentOutlooks(data).map(x=>[x.from.months,x.to.months]);
+ assert.deepEqual(edges(),[[3,6],[24,36]]);
+ data.set(12,make(12));assert.deepEqual(edges(),[[3,6],[6,12],[12,24],[24,36]]);
+ for(const bad of [{ticker:'NDX'},{baseDate:'2024-02-28'},{months:6},{indexLevel:90},{targetDate:'2025-03-01'}]){
+  data.set(12,{...make(12),...bad});assert.throws(edges);
+ }
+});
