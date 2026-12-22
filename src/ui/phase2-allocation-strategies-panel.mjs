@@ -360,13 +360,18 @@ function renderBlocks(root,r,input){
    const fees=add(root,'details');fees.id='arBlockFees';
    add(fees,'summary','비용에 따른 판정 변화');
    add(fees,'p','장기보유 대비 우위·동률·열위 사이의 변화를 셉니다. 두 조건은 수익 목표와 낙폭 한도입니다.');
-   const changes=table(fees,['전략','평균 비용 원','평균 평가액 감소 원','장기보유 대비 변화','낙폭 초과 여부 변화','두 조건 충족 → 미충족','미충족 → 충족']);
-   for(const x of r.summary)row(changes,[labels[x.strategy],fmt(x.meanFee,4),fmt(x.meanImpact,4),x.relativeChanged+'회',x.breachChanged+'회',x.lostBoth+'회',x.gainedBoth+'회']);
+   add(fees,'p','마지막 조정 전후는 앞선 비용을 그대로 반영한 상태에서 마지막 매매만 비교합니다. 전체 비용 영향과 중복될 수 있어 따로 셉니다.');
+   const changes=table(fees,['전략','평균 비용 원','평균 평가액 감소 원','장기보유 대비 변화','마지막 조정 전후 변화','낙폭 초과 여부 변화','두 조건 충족 → 미충족','미충족 → 충족']);
+   for(const x of r.summary)row(changes,[labels[x.strategy],fmt(x.meanFee,4),fmt(x.meanImpact,4),x.relativeChanged+'회',x.terminalChanges+'회',x.breachChanged+'회',x.lostBoth+'회',x.gainedBoth+'회']);
   }
  }else add(root,'p','구간이 둘 미만이라 반복 성과 집계를 보류합니다.');
  for(const b of r.blocks){
   if(!b.rows.length){add(root,'p',b.base+' ~ '+b.target+' 제외 · '+b.reason);continue}
   const d=add(root,'details');add(d,'summary',b.base+' ~ '+b.end+' · 목표일 '+b.target);
-  for(const x of b.rows)add(d,'p',labels[x.strategy]+' · 수익률 '+fmt(x.returnPct)+'% · 최대 낙폭 '+fmt(x.drawdownPct)+'% · 첫 초과 '+(x.firstBreach??'없음')+' · 장기보유 대비 '+fmt(x.delta,0)+'원'+(r.feePct>0?' · 비용 '+fmt(x.totalFee,4)+'원 · 평가액 감소 '+fmt(x.feeImpact,4)+'원 · 비용 제외 시 장기보유 대비 '+fmt(x.freeDelta,4)+'원 · 비용 제외 수익률 '+fmt(x.freeReturn)+'%':''));
+  for(const x of b.rows){
+   add(d,'p',labels[x.strategy]+' · 수익률 '+fmt(x.returnPct)+'% · 최대 낙폭 '+fmt(x.drawdownPct)+'% · 첫 초과 '+(x.firstBreach??'없음')+' · 장기보유 대비 '+fmt(x.delta,4)+'원'+(r.feePct>0?' · 비용 '+fmt(x.totalFee,4)+'원 · 평가액 감소 '+fmt(x.feeImpact,4)+'원 · 비용 제외 시 장기보유 대비 '+fmt(x.freeDelta,4)+'원 · 비용 제외 수익률 '+fmt(x.freeReturn)+'%':''));
+   const t=x.terminal;
+   if(t.fee>0)add(d,'p',labels[x.strategy]+' 마지막 조정 전후 평가액 '+fmt(t.before,4)+'원 → '+fmt(t.after,4)+'원 · 마지막 비용 '+fmt(t.fee,4)+'원 · 장기보유 대비 '+fmt(t.beforeDelta,4)+'원 → '+fmt(x.delta,4)+'원'+(t.changed?' · 우열 변화':''));
+  }
  }
 }

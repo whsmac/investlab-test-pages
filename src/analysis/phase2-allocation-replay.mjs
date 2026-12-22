@@ -144,10 +144,14 @@ export function replayAllocationBlocks(history,input,config,feePct){
    const free=feePct===0?r:replayAllocation(history,{...input,baseDate:base},config,0);
    const rows=r.strategies.map(s=>{
     const ref=free.strategies.find(x=>x.strategy===s.strategy);
-    const sign=x=>Math.abs(x.differenceVsHold)<=1e-10*Math.max(1,x.finalValue,ref.finalValue)?0:Math.sign(x.differenceVsHold);
+    const last=s.rows.at(-1);
+    const beforeDelta=last.preTradeValue-r.strategies[0].rows.at(-1).preTradeValue;
+    const sign=v=>Math.abs(v)<=1e-10*Math.max(1,s.finalValue,ref.finalValue,last.preTradeValue)?0:Math.sign(v);
+    const terminal={before:last.preTradeValue,after:last.value,fee:last.fee,beforeDelta,
+     changed:sign(beforeDelta)!==sign(s.differenceVsHold)};
     return {strategy:s.strategy,returnPct:s.finalReturnPct,
     totalFee:s.totalFee,freeDelta:ref.differenceVsHold,freeReturn:ref.finalReturnPct,
-    feeImpact:ref.finalValue-s.finalValue,relativeChanged:sign(s)!==sign(ref),
+    feeImpact:ref.finalValue-s.finalValue,terminal,relativeChanged:sign(s.differenceVsHold)!==sign(ref.differenceVsHold),
     lostBoth:ref.meetsBoth&&!s.meetsBoth,gainedBoth:!ref.meetsBoth&&s.meetsBoth,
     breachChanged:ref.breached!==s.breached,
     drawdownPct:s.dailyDrawdownPct,firstBreach:s.breach?.date??null,
@@ -170,6 +174,7 @@ export function replayAllocationBlocks(history,input,config,feePct){
   return {strategy,count:rows.length,met:rows.filter(x=>x.meetsBoth).length,
    lostBoth:rows.filter(x=>x.lostBoth).length,gainedBoth:rows.filter(x=>x.gainedBoth).length,
    relativeChanged:rows.filter(x=>x.relativeChanged).length,breachChanged:rows.filter(x=>x.breachChanged).length,
+   terminalChanges:rows.filter(x=>x.terminal.changed).length,
    meanFee:rows.reduce((t,x)=>t+x.totalFee,0)/rows.length,
    meanImpact:rows.reduce((t,x)=>t+x.feeImpact,0)/rows.length,
    breaches:rows.filter(x=>x.firstBreach).length,worstDrawdown:worst.drawdownPct,

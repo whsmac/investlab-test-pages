@@ -139,3 +139,19 @@ test('final value effect includes later exposure, without charging twice',()=>{
  assert.ok(Math.abs(x.feeImpact-(x.freeDelta-x.delta))<1e-7);
  assert.ok(Math.abs(x.feeImpact-x.totalFee)>1e-5);
 });
+test('final purchase converts a tie into a cost loss, no return attributed beyond cutoff',()=>{
+ const h=repeated(),q={...input,cash:200,reserveFloor:50};
+ h.series.NDX.rows[10].close=100;
+ h.series.NDX.rows[60].close=85;
+ const r=blocks(h,q,settings,.25),s=r.blocks[0].rows[3],t=s.terminal;
+ assert.equal(t.beforeDelta,0);assert.equal(t.fee,.1875);
+ assert.equal(t.after,t.before-t.fee);assert.equal(s.delta,-.1875);
+ assert.equal(t.changed,true);assert.equal(r.summary[3].terminalChanges,1);
+ assert.equal(r.summary[0].terminalChanges,0);
+ assert.equal(blocks(h,q,settings,0).summary[3].terminalChanges,0);
+});
+test('earlier fees remain charged in the pre-terminal valuation',()=>{
+ const s=blocks(repeated(),input,settings,1).blocks[1].rows[1];
+ assert.ok(s.terminal.beforeDelta<0);
+ assert.equal(s.terminal.changed,false);assert.equal(s.relativeChanged,true);
+});
