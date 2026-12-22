@@ -174,3 +174,27 @@ test('shared release conflict, no assessment, wrong index and revoked consent',(
  assert.throws(()=>planGroundReview(v,'growth',h,false,3));
  assert.throws(()=>planGroundReview(v,'growth',h,true,-1));
 });
+
+test('monthly position compares only adjacent monthly endpoints and observes the end cutoff',()=>{
+ const h={...review,records:[rec,{...after,riskScore:40},{...rec,id:'endJan',asOf:'2024-01-31T00:00:00Z',riskScore:61,candidate:'slowing'},
+ {...rec,id:'march',asOf:'2024-03-12T00:00:00Z',riskScore:20},
+ {...after,id:'late',asOf:'2024-04-01T00:00:00Z'}]};
+ const [jan,feb,mar]=periodEvidence(checked,h,true).months.map(m=>m.position);
+ assert.deepEqual([jan.origin,jan.fromCandidate,jan.toCandidate,jan.rate],['plan','growth','slowing',1]);
+ assert.equal(feb,null);assert.deepEqual([mar.origin,mar.from,mar.to,mar.rate],[null,null,20,null]);
+});
+test('missing candidate does not erase a known score and no missing score is neutral',()=>{
+ const h={...review,records:[rec,{...after,riskScore:null},{...rec,id:'feb',asOf:'2024-02-10T00:00:00Z',candidate:null,riskScore:20},
+ {...rec,id:'mar',asOf:'2024-03-10T00:00:00Z',riskScore:0}]};
+ const [jan,feb,mar]=periodEvidence(checked,h,true).months.map(m=>m.position);
+ assert.equal(jan.delta,null);assert.equal(feb.rate,null);
+ assert.deepEqual([mar.origin,mar.fromCandidate,mar.days,mar.delta],['previous',null,29,-20]);
+});
+
+test('late plan starts at its own baseline, excluding all prior months from comparisons',()=>{
+ const late=reviewQuarterPlan({...p,steps:p.steps.map((s,i)=>({...s,date:'2024-03-1'+i})),recordedAt:'2024-02-15T12:00:00Z'},report,{consent:true,asOf:report.reviewedAt});
+ const h={...review,records:[after,{...rec,id:'new',asOf:'2024-02-16T12:00:00Z',riskScore:50}]};
+ const [a,b]=periodEvidence(late,h,true).months;
+ assert.equal(a.position,null);
+ assert.deepEqual([b.position.origin,b.position.fromAt,b.position.delta],['plan',after.asOf,20]);
+});
