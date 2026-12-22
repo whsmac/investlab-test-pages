@@ -213,3 +213,31 @@ function revisionWindow(selected,original,raw,growthReturnPct){
   !Object.values(benchmarks).every(Number.isFinite))return hold('invalid');
  return {baseDate,targetDate,status:'compared',timing,shiftHours:shift/3600000,models,benchmarks};
 }
+
+// Joint outcomes on the exact same windows. Do not pool simulations or delayed entries.
+export function pairedBenchmarkOutcomes(review){
+ if(!review.growthBenchmark)return [];
+ const sign=g=>g>1e-9?'better':g< -1e-9?'worse':'equal';
+ const out=[];
+ for(const m of review.metrics){
+  if(!m.stableConfiguration)continue;
+  for(const timing of ['at-issue','same-day','simulation']){
+   const cells=new Map();
+   for(const p of review.paired){
+    if(p.timing!==timing)continue;
+    const e=p.errors.find(x=>x.modelId===m.modelId);
+    const loss=Math.abs(e.errorPctPoints);
+    const flatGain=Math.abs(e.flatErrorPctPoints)-loss,growthGain=Math.abs(p.growthBenchmark.errorPctPoints)-loss;
+    req(Number.isFinite(flatGain)&&Number.isFinite(growthGain),'단순 기준 오차 확인');
+    const flat=sign(flatGain),growth=sign(growthGain),key=flat+'|'+growth;
+    if(!cells.has(key))cells.set(key,{flat,growth,windows:[]});
+    cells.get(key).windows.push({baseDate:p.baseDate,targetDate:p.targetDate,flatGain,growthGain});
+   }
+   if(!cells.size)continue;
+   const groups=[...cells.values()];
+   out.push({modelId:m.modelId,timing,n:groups.reduce((sum,c)=>sum+c.windows.length,0),
+    betterBoth:cells.get('better|better')?.windows.length??0,worseBoth:cells.get('worse|worse')?.windows.length??0,groups});
+  }
+ }
+ return out;
+}
