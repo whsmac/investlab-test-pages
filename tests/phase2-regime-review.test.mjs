@@ -632,3 +632,21 @@ test('monthly regime context respects file scope, ticker, gaps and missing last 
  assert.equal(check({rows:monthlyPrices.rows.filter(x=>!x.date.startsWith('2023-10'))}).status,'pending');
  assert.equal(check({rows:monthlyPrices.rows.map(x=>x.date==='2024-01-01'?{...x,close:null}:x)}).status,'missing');
 });
+test('22-46 separate transition pace and same-candidate acceleration on unequal intervals',()=>{
+ const records=[row(1,20),row(6,30),row(16,60)];
+ const a=gaps(view(records),10);
+ assert.equal(a.withinRate,3);assert.equal(a.withinAcceleration,1/7.5);
+ assert.equal(a.transitionRate,null);
+ const b=gaps(view([...records,row(17,55,'slowing')]),10);
+ assert.equal(b.transitionRate,-5);assert.equal(b.withinRate,null);assert.equal(b.withinAcceleration,null);
+ const c=gaps(view([...records,row(17,55,'slowing'),row(19,55,'slowing')]),10);
+ assert.equal(c.withinRate,0);assert.equal(c.withinAcceleration,null);
+});
+test('22-46 gaps, missing labels, missing scores and future judgments cannot supply acceleration',()=>{
+ for(const first of [row(1,10),row(4,null),row(4,10,null)]){
+  const x=gaps(view([first,row(6,30),row(8,28),row(9,99)],{asOf:date(8)}),2);
+  assert.equal(x.withinRate,-1);assert.equal(x.withinAcceleration,null);
+ }
+ const y=gaps(view([row(1,20),row(6,30),row(16,60,'recovery')]),9);
+ assert.equal(y.transitionRate,null);assert.equal(y.withinRate,null);
+});
