@@ -1,4 +1,4 @@
-import {freezeAdvancedReplay,revealAdvancedReplay} from '../analysis/phase2-advanced-replay.mjs';
+import {freezeAdvancedReplay,revealAdvancedReplay,compareFrozenSelections,pairedReplaySteps} from '../analysis/phase2-advanced-replay.mjs';
 import {macroChoices} from '../analysis/phase2-pattern-evidence-filter.mjs';
 import {separatePatternEpisodes} from '../analysis/phase2-pattern-episode-review.mjs';
 import {setFormationEvidenceContext} from './phase2-pattern-formation-evidence-panel.mjs';
@@ -336,7 +336,8 @@ $('advancedFactorRun').onclick=()=>{
  const evidence={consent:true,macroSelection,
   risk:pcValid&&pcSourceData===data&&pcPacket?.ticker===$('symbol').value&&$('pcConsent').checked?pcPacket.risk:null,
   derivatives:derivativePatternInput()};
- const r=compareAdvancedPatternFactors(f,selections,{evidence,maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),searchFrom:cutoff(),maxMatches:Number($('caseCount').value),minMatches:3});
+ const searchOptions={maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),searchFrom:cutoff(),maxMatches:Number($('caseCount').value),minMatches:3};
+ const r=compareAdvancedPatternFactors(f,selections,{...searchOptions,evidence});
  const root=$('advancedFactorResults');
  const reasons={missing:'가용 자료 부족·유효기간 초과',reused:'동일 관측 재사용 또는 수정본만 존재',asynchronous:'ES·NQ 기준일 불일치',different:'변화 방향 불일치'};
  if(r.status==='NO_POINT_IN_TIME_EVIDENCE'){
@@ -395,15 +396,34 @@ $('advancedFactorRun').onclick=()=>{
  for(const [key,value] of Object.entries(r.weights)){if(!value)continue;const p=document.createElement('p');p.dataset.advancedWeight=key;p.textContent=({price:'주가',gap:'이평 이격',slope:'이평 기울기',order:'이평 배열',volume:'거래량'}[key])+': '+fmt(value*100)+'% (실험 가중치)';root.append(p);}
  for(const m of r.matches){const p=document.createElement('p');p.dataset.advancedCase=m.start+'|'+m.end;p.textContent=m.start+' ~ '+m.end+' · 결과 관측 종료 '+m.outcomeEnd+(r.filterOnly?'':' · 거리 '+fmt(m.distancePct,3))+' · 이후 '+fmt(m.forwardReturnPct)+'%';root.append(p);if(m.evidence)showEvidence(m.evidence,m.start+' ~ '+m.end);}
  const p=document.createElement('p');p.textContent=r.statistics?'과거 사례 중앙 수익률 '+fmt(r.statistics.medianReturnPct)+'% · 실제 미래 확률 아님':'최소 3개 표본 부족 · 집계 보류';root.append(p);
- mountAdvancedReplay(root,r,s);
+ mountAdvancedReplay(root,r,s,f,searchOptions);
  }catch(e){$('advancedFactorStatus').textContent='검색 보류: '+e.message;}};
-function mountAdvancedReplay(root,result,source){
+function mountAdvancedReplay(root,result,source,history,options){
  if(!result.statistics||range.latest)return;
  const snapshot=freezeAdvancedReplay(result,source.rows[range.endIndex]);
  const button=document.createElement('button'),out=document.createElement('div');
  button.id='advancedReveal';button.type='button';
  button.textContent='고급 검색 이후 실제 '+snapshot.horizon+'관측점 비교';
  out.id='advancedActual';out.setAttribute('aria-live','polite');
+ let priceSnapshot=null,compare=null;
+ if(result.selected.some(x=>x!=='price')){
+  compare=document.createElement('button');compare.type='button';
+  compare.id='advancedPriceCompare';compare.textContent='같은 기간의 주가 단독 사례와 비교';
+  const scope=document.createElement('p');scope.id='advancedSampleScope';
+  root.append(compare,scope);
+  compare.onclick=()=>{
+   if(!compare.isConnected||button.disabled||pendingDates()||series()!==source||range.end!==snapshot.queryEnd)return;
+   compare.disabled=true;
+   try{
+    const price=compareAdvancedPatternFactors(history,['price'],options);
+    if(!price.statistics){scope.textContent='주가 단독 표본 부족 · 두 조건의 오차 비교 보류';return;}
+    const frozen=freezeAdvancedReplay(price,history.at(-1));
+    const x=compareFrozenSelections(snapshot,frozen);
+    priceSnapshot=frozen;
+    scope.textContent='공통 사례 '+x.common+'건 · 선택 조건에만 '+x.selectedOnly+'건 · 주가 단독에만 '+x.priceOnly+'건 · 주가 단독 중앙값 '+fmt(price.statistics.medianReturnPct)+'% · 각 조건의 전체 선정 표본 기준입니다.';
+   }catch(err){scope.textContent='비교 보류 · '+err.message;}
+  };
+ }
  root.append(button,out);
  button.onclick=()=>{
   out.replaceChildren();
@@ -413,15 +433,25 @@ function mountAdvancedReplay(root,result,source){
   try{
    const r=revealAdvancedReplay(snapshot,source.rows);
    if(!r){out.textContent='후속 관측 부족 또는 공백 · 전체 기간 비교 보류';return;}
+   const paired=priceSnapshot?pairedReplaySteps(r,revealAdvancedReplay(priceSnapshot,source.rows)):null;
    const note=document.createElement('p');
    note.textContent=snapshot.queryEnd+' 기준 · 고정 사례 '+r.count+'건 · 이후 실제 변화율에서 과거 중앙값을 뺀 차이입니다. 과거 최저·최고는 예측 구간이 아닙니다.';
    out.append(note);
    const positions={below:'과거 최저 미만',inside:'과거 범위 안',above:'과거 최고 초과'};
-   for(const x of r.steps){
+   if(paired){
+    const guide=document.createElement('p');guide.textContent='절대오차 차이 = 선택 조건 − 주가 단독. 음수는 선택 조건의 오차가 더 작았다는 뜻입니다.';out.append(guide);
+   }
+   for(const [i,x] of r.steps.entries()){
     const p=document.createElement('p');p.dataset.actualOffset=x.offset;
     p.textContent=x.date+' (+'+x.offset+') · 실제 '+fmt(x.value)+'% · 과거 중앙값 '+fmt(x.medianPct)+'% · 차이 '+fmt(x.difference)+'%p · 같은 방향 '+x.same+'/'+r.count+'건 · '+positions[x.position]+' ('+fmt(x.low)+' ~ '+fmt(x.high)+'%) · 실제 최대 낙폭 '+fmt(x.drawdown)+'%';
     out.append(p);
+    if(paired){
+     const y=paired[i],q=document.createElement('p');q.dataset.pairedOffset=x.offset;
+     q.textContent='주가 단독 중앙값 '+fmt(y.priceMedian)+'% · 절대오차 선택 '+fmt(y.selectedError)+'%p / 주가 단독 '+fmt(y.priceError)+'%p · 차이 '+fmt(y.delta)+'%p';
+     out.append(q);
+    }
    }
+   if(compare)compare.disabled=true;
    button.disabled=true;
   }catch(err){out.textContent='비교 보류 · '+err.message;}
  };

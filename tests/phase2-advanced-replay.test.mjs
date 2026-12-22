@@ -33,3 +33,21 @@ test('later changes isolated to revealed actuals and only through chosen horizon
  const z=revealAdvancedReplay(s,[...rows.slice(0,3),{...rows[3],close:85}]).steps.at(-1);
  assert.equal(z.position,'below');assert.equal(z.medianPct,x.steps.at(-1).medianPct);assert.equal(z.same,0);
 });
+import {compareFrozenSelections,pairedReplaySteps} from '../src/analysis/phase2-advanced-replay.mjs';
+test('selection identity includes the outcome end, and conflicting history blocks comparison',()=>{
+ const a=lock(make()),r=make();
+ r.matches[2].outcomeEnd=date(19);
+ assert.deepEqual(compareFrozenSelections(a,lock(r)),{common:2,selectedOnly:1,priceOnly:1});
+ r.matches[1].futurePathPct[0]=123;
+ assert.throws(()=>compareFrozenSelections(a,lock(r)),/불일치/);
+ assert.throws(()=>compareFrozenSelections(a,{...a,horizon:5}),/기준/);
+});
+test('absolute error difference reverses on exchange, rejects mismatched actuals',()=>{
+ const a=revealAdvancedReplay(lock(make()),rows),r=make();
+ for(const m of r.matches)m.futurePathPct[2]+=2;
+ const b=revealAdvancedReplay(lock(r),rows);
+ assert.equal(pairedReplaySteps(a,b).at(-1).delta,2);
+ assert.equal(pairedReplaySteps(b,a).at(-1).delta,-2);
+ b.steps[0].value=0;
+ assert.throws(()=>pairedReplaySteps(a,b));
+});
