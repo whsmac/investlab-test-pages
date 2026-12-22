@@ -12,6 +12,7 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  const evidence=(note,when)=>[{ground:'credit',direction:'worsening',note,source:'sample',publishedAt:when,availableAt:when}];
  rec.evidence=evidence('plan-only',plan.recordedAt);
  const packet={format:'INVESTLAB_REGIME_LOCAL_V1',records:[rec,{...rec,id:'later',asOf:'2024-01-02T00:00:00Z',candidate:'recession',evidence:evidence('later-only','2024-01-02T00:00:00Z')}]};
+ packet.records.splice(1,0,{...rec,id:"mid",asOf:"2024-01-01T08:00:00Z",evidence:[{...rec.evidence[0],direction:"improving"}]});
  await p.locator('#rgConsent').evaluate(e=>e.click());
  await p.locator('#rgFile').setInputFiles({name:'records.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
  await p.waitForFunction(()=>document.getElementById('rgMethod').value==='example',null,{timeout:6000});
@@ -27,6 +28,7 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  await p.locator('#qpReviewFile').setInputFiles({name:'review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(endReport))});
  await p.locator('#qpPeriodCompare').evaluate(e=>e.click(),null,{timeout:5000});
  const periodOutput=p.locator('#qpPeriodEvidence');
+ const monthly=periodOutput.locator("[data-plan-ground=credit]").first();assert.match(await monthly.textContent(),/월중 방향 변경 1회.*처음 본 발표 1건.*이전 발표 재사용 1회.*개선 → 악화/s);
  assert.match(await periodOutput.textContent(),/later-only/);
  assert.match(await periodOutput.textContent(),/2024-02 · 판단 기록 없음/);
  assert.match(await periodOutput.textContent(),/사용자 검토 · 미확인/);

@@ -59,3 +59,29 @@ test('one-month plan has no subsequent quarter records and does not infer the tr
  assert.equal(data.months.length,1);assert.equal(data.months[0].grounds[0].input.note,'jan');
  assert.equal(r.review.conditions.earnings.status,'unknown');
 });
+
+const jan=(n,direction='improving',published=n,source='fixture')=>{
+ const stamp=i=>'2024-01-'+String(i).padStart(2,'0')+'T12:00:00Z';
+ const r=snapshot('day'+n,stamp(n));Object.assign(r.evidence[0],{direction,publishedAt:stamp(published),source});return r;
+};
+const paths=records=>periodEvidence(checked,{...review,records},true).months.map(m=>m.paths[0]);
+test('monthly direction reversals survive identical first and last direction',()=>{
+ const [a]=paths([jan(1),jan(3,'worsening'),jan(4,'improving',1)]);
+ assert.equal(a.returned,true);assert.deepEqual(a.changes.map(c=>c.type),['publication','revisit']);
+ assert.deepEqual([a.firstSeen,a.reused],[2,1]);
+});
+test('same release interpretation, different sources and older publications stay distinct',()=>{
+ const [a]=paths([jan(2),jan(3,'worsening',2),jan(4,'improving',1),jan(5,'mixed',2,'second')]);
+ assert.deepEqual(a.changes.map(c=>c.type),['reinterpretation','older','source']);
+ assert.equal(a.returned,false);
+});
+test('missing assessments and month boundaries never create direction changes',()=>{
+ const feb={...jan(3,'improving',1),id:'feb',asOf:'2024-02-01T00:00:00Z'};
+ const [a,b]=paths([jan(1),{...jan(2),evidence:[]},jan(3,'worsening'),feb]);
+ assert.equal(a.missing,1);assert.equal(a.returned,false);assert.deepEqual(a.changes,[]);
+ assert.equal(b.reused,1);assert.deepEqual(b.changes,[]);
+});
+test('previous citations do not inflate monthly publication counts',()=>{
+ const prior=snapshot('before',p.recordedAt),r=jan(1);r.evidence=prior.evidence;
+ const [a]=paths([prior,r]);assert.deepEqual([a.firstSeen,a.reused],[0,1]);
+});

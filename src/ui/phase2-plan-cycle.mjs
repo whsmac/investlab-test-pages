@@ -87,12 +87,19 @@ export function periodEvidence(v,history,consent){
  const rows=scoped.records.filter(r=>time(r.asOf)>=Date.UTC(2000,0,1)&&time(r.asOf)<end);
  const baseline=rows.findLast(r=>time(r.asOf)<=at);
  const months=[];
+ const seen=new Map(CONDITION_IDS.map(id=>[id,new Set()]));
+ // Earlier records only identify repeated citations. Never count them as
+ // observations in the plan period, including the pre-start interval.
+ for(const row of rows){
+  if(time(row.asOf)>at&&time(row.asOf)>=start)break;
+  for(const e of row.evidence)seen.get(e.ground)?.add(publicationKey(e));
+ }
  for(let i=0;i<period.months;i++){
   const d=new Date(start);d.setUTCMonth(d.getUTCMonth()+i);
   const month=d.toISOString().slice(0,7);d.setUTCMonth(d.getUTCMonth()+1);
   const group=rows.filter(r=>time(r.asOf)>at&&new Date(time(r.asOf)).toISOString().slice(0,7)===month);
   const last=group.at(-1);
-  months.push({month,beforePlan:+d<=at,count:group.length,asOf:last?.asOf??null,grounds:conditionSnapshot(last)});
+  months.push({month,beforePlan:+d<=at,count:group.length,asOf:last?.asOf??null,grounds:conditionSnapshot(last),paths:CONDITION_IDS.map(id=>monthlyGroundPath(group,id,seen.get(id)))});
  }
  return {method:history.methodVersion,baselineAt:baseline?.asOf??null,baseline:conditionSnapshot(baseline),months};
 }
@@ -112,9 +119,42 @@ export function mountPeriodEvidence(root,v,labels,allowed){
     const status=v.review.conditions[id];
     add(out,'h5',labels[id]+' · '+v.plan.conditions[id]);
     add(out,'p','작성 당시 '+(data.baselineAt??'판단 없음')+' · '+describe(data.baseline[i].input));
-    for(const m of data.months)add(out,'p',m.month+' · '+(m.beforePlan?'계획 작성 전':!m.count?'판단 기록 없음':m.count+'건 중 마지막 '+m.asOf+' · '+describe(m.grounds[i].input)));
+    for(const m of data.months){
+     add(out,'p',m.month+' · '+(m.beforePlan?'계획 작성 전':!m.count?'판단 기록 없음':m.count+'건 중 마지막 '+m.asOf+' · '+describe(m.grounds[i].input)));
+     if(m.count)renderGroundPath(out,m.paths[i],add);
+    }
     add(out,'p','사용자 검토 · '+({met:'충족','not-met':'미충족',unknown:'미확인'})[status.status]+' · '+(status.evidence??'근거 미입력'));
    }
   }catch(e){out.textContent=e.message;}
  };
+}
+
+const publicationKey=e=>JSON.stringify([e.source,time(e.publishedAt)]);
+function monthlyGroundPath(rows,id,seen){
+ const path={id,firstSeen:0,reused:0,missing:0,changes:[],returned:false};
+ let previous=null,first=null;
+ for(const row of rows){
+  const e=row.evidence.find(x=>x.ground===id);
+  if(!e){path.missing++;previous=null;continue;}
+  const key=publicationKey(e),repeat=seen.has(key);
+  if(repeat)path.reused++;
+  else{seen.add(key);path.firstSeen++;}
+  first??=e;
+  if(previous&&previous.direction!==e.direction){
+   const type=previous.source!==e.source?'source':publicationKey(previous)===key?'reinterpretation':
+    repeat?'revisit':time(e.publishedAt)<time(previous.publishedAt)?'older':'publication';
+   path.changes.push({asOf:row.asOf,from:previous.direction,to:e.direction,type});
+  }
+  previous=e;
+ }
+ path.returned=!path.missing&&path.changes.length>0&&first.direction===previous.direction;
+ return path;
+}
+
+function renderGroundPath(out,x,add){
+ const detail=add(out,'details');detail.dataset.planGround=x.id;
+ add(detail,'summary','월중 방향 변경 '+x.changes.length+'회 · 근거 누락 '+x.missing+'회'+(x.returned?' · 월내 첫 방향으로 복귀':''));
+ add(detail,'p','해당 조건의 이력에서 처음 본 발표 '+x.firstSeen+'건 · 이전 발표 재사용 '+x.reused+'회. 최초 인용은 신규 공표를 의미하지 않습니다. 같은 달의 연속 판단만 비교합니다.');
+ const types={source:'출처 변경',reinterpretation:'같은 발표 해석 변경',revisit:'이전 발표 재인용',older:'과거 발표 참조',publication:'후속 발표'};
+ for(const c of x.changes)add(detail,'p',c.asOf+' · '+directions[c.from]+' → '+directions[c.to]+' · '+types[c.type]);
 }
