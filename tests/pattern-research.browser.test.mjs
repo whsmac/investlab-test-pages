@@ -142,10 +142,26 @@ test('828 committed range auto-requeries opted-in supplied context and previousl
  await p.locator('#method').selectOption('price');await set(1764,1800);if(!await p.locator('#pfContext').evaluate(n=>n.open))await p.locator('#pfContext > summary').click();
  const pub=rows[1801].date+'T12:00:00Z',st={id:'synthetic',groupId:'fixture',institution:'Synthetic institution',ticker:'NDX',publishedAt:pub,target:rows[2000].date,precision:'day',scenario:'base',unit:'index_points',value:123,baseDate:null,baseValue:null,sourceUrl:'https://example.org/report',sourceTitle:'synthetic'};
  const pc={format:'INVESTLAB_PATTERN_CONTEXT_LOCAL_V1',ticker:'NDX',institution:{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[st]},availability:[{id:st.id,availableAt:pub,evidenceRef:'synthetic'}],risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[],records:[]}};
- await p.locator('#pcConsent').check();await p.locator('#pcFile').setInputFiles({name:'context.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pc))});await p.waitForFunction(()=>document.querySelector('#pcStatus').textContent.includes('5개 시점 비교'));assert.match(await p.locator('#pcResults > details').nth(4).locator('summary').textContent(),/선언 가용 발표 0건/);await p.locator('#pcReuse').check();
+ await p.locator('#pcConsent').check();await p.locator('#pcFile').setInputFiles({name:'context.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pc))});await p.waitForFunction(()=>document.querySelector('#pcStatus').textContent.includes('5개 시점 비교'));assert.match(await p.locator('#pcResults > details').nth(4).locator('summary').textContent(),/선언 가용 발표 0건/);const second=p.locator('#topCases [data-detail-case="2"]');
+ await second.click();
+ assert.equal(await p.locator('#pcCase').inputValue(),'1');
+ const label=await p.locator('#pcCase option:checked').textContent();
+ assert.ok((await p.locator('#pcStatus').textContent()).includes(label.split(' ')[1]));
+ await p.locator('#pcCase').selectOption('0');
+ assert.equal(await second.getAttribute('aria-pressed'),'false');
+ assert.equal(await p.locator('#topCases [data-detail-case="1"]').getAttribute('aria-pressed'),'true');
+ if(!await p.locator('#partialResearch').evaluate(n=>n.open))await p.locator('#partialResearch > summary').click();
+ await p.locator('#partialCases [data-detail-case]').first().click({timeout:6000});
+ assert.equal(await p.locator('#pcCase').evaluate(n=>n.selectedIndex),-1);
+ assert.equal(await p.locator('#pcResults > details').count(),0);
+ await second.click();
+ assert.equal(await p.locator('#pcResults > details').nth(4).count(),1);
+ await p.locator('#pcReuse').check();
  if(!await p.locator('#advancedFactorResearch').evaluate(n=>n.open))await p.locator('#advancedFactorResearch > summary').click();for(const el of await p.locator('#advancedFactorChoices input').all())await el.setChecked((await el.getAttribute('value'))==='price');await p.locator('#advancedFactorRun').click();assert.match(await p.locator('#advancedFactorStatus').textContent(),new RegExp(rows[1800].date));
  await p.locator('#windowSlider').evaluate(el=>{el.value='1820';el.dispatchEvent(new Event('input',{bubbles:true}));});assert.equal(await p.locator('#pcResults > details').count(),0);assert.equal(await p.locator('[data-advanced-case]').count(),0);
  await p.locator('#windowSlider').evaluate(el=>el.dispatchEvent(new Event('change',{bubbles:true})));await p.locator('#researchAllView').click();assert.match(await p.locator('#pcStatus').textContent(),new RegExp(rows[1820].date));assert.match(await p.locator('#pcResults > details').nth(4).locator('summary').textContent(),/선언 가용 발표 1건/);assert.match(await p.locator('#advancedFactorStatus').textContent(),new RegExp(rows[1820].date));assert.ok(await p.locator('[data-advanced-case]').count());
+ assert.equal(await p.locator('#pcCase').inputValue(),'0');
+ assert.match(await p.locator('#pcStatus').textContent(),/선택 사례 1번/);
  await set(1764,1800);assert.match(await p.locator('#pcResults > details').nth(4).locator('summary').textContent(),/선언 가용 발표 0건/);await p.locator('#pcConsent').uncheck();await set(1784,1820);assert.equal(await p.locator('#pcResults > details').count(),0);assert.equal(await p.locator('#pcReuse').isChecked(),false);await p.locator('#caseCount').selectOption('3');assert.equal(await p.locator('[data-advanced-case]').count(),0);assert.deepEqual(errs,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });
