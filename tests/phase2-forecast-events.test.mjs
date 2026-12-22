@@ -177,3 +177,23 @@ test('24-21 prior and following observations use fixed versions, no substitution
  path.prior=null;
  assert.equal(read()[0],null);
 });
+import {eventErrorContinuity as track} from '../src/analysis/phase2-forecast-events.mjs';
+test('24-21 simultaneous paths cannot borrow the opposite flank from a revision or another series',()=>{
+ const x={seriesId:'one',modelId:'A',version:1,before:1,after:3},y={...x,before:3,after:2};
+ const join=(rows,to='d')=>track([{rows:[x],to},{rows,from:'d'}]);
+ for(const patch of [{seriesId:'two'},{modelId:'B'},{version:2},{before:4},{after:NaN}])
+  assert.deepEqual(join([{...y,...patch}]).rows,[]);
+ assert.deepEqual(join([y,y]).rows,[]);
+ assert.equal(join([y],'other'),null);
+ assert.equal(track([null,null]),null);
+});
+test('24-21 only the common version distinguishes sustained, partial and complete reversals',()=>{
+ const a={seriesId:'one',modelId:'A',version:1,before:1,after:3};
+ for(const [last,state] of [[5,'wider'],[3,'unchanged'],[2,'partial'],[1,'recovered'],[0,'recovered'],[1+1e-12,'recovered']]){
+  const y={...a,before:3,after:last};
+  const r=track([{to:'d',rows:[a,{...a,version:2}]},{from:'d',rows:[{...y,version:3},y]}]);
+  assert.equal(r.rows.length,1);assert.equal(r.rows[0].state,state);
+  assert.equal(r.rows[0].net,last-1);assert.equal(r.causalityVerified,false);
+ }
+ assert.equal(track([{to:'d',rows:[{...a,before:4}]},{from:'d',rows:[{...a,before:3}]}]).rows[0].state,'noOnset');
+});

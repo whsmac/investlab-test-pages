@@ -191,3 +191,27 @@ export function eventFlankErrors(view,path,comparison){
   return {from:from.date,to:to.date,rows,common:view.series.length>=2&&rows.length===view.series.length};
  });
 }
+
+// Keep the same forecast version across both intervals even after filtering.
+export function eventErrorContinuity([left,right]){
+ if(!left||!right||left.to!==right.from)return null;
+ const key=x=>JSON.stringify([x.modelId,x.seriesId,x.version]);
+ function index(rows){
+  const map=new Map();
+  for(const x of rows)map.set(key(x),map.has(key(x))?null:x);
+  return map;
+ }
+ const before=index(left.rows),after=index(right.rows),rows=[];
+ const direction=n=>Math.abs(n)<1e-10?0:Math.sign(n);
+ for(const [id,a] of before){
+  const b=after.get(id);
+  if(!a||!b||a.after!==b.before||![a.before,a.after,b.after].every(Number.isFinite))continue;
+  const onset=direction(a.after-a.before),follow=direction(b.after-a.after);
+  const net=b.after-a.before;
+  const state=onset<=0?'noOnset':follow>0?'wider':follow===0?'unchanged':
+   direction(net)>0?'partial':'recovered';
+  rows.push({modelId:a.modelId,seriesId:a.seriesId,version:a.version,
+   prior:a.before,event:a.after,next:b.after,net,state});
+ }
+ return {rows,from:left.from,to:right.to,causalityVerified:false};
+}
