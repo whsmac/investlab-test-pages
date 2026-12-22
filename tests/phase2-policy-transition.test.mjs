@@ -135,3 +135,23 @@ test('lack of earlier evidence cannot promote a later overlapping case',()=>{
  assert.deepEqual(r.missing,['one']);assert.deepEqual(r.overlaps,[{id:'two',withId:'one'}]);
  assert.equal(r.yes.ids.length+r.no.ids.length,0);
 });
+test('early recovery breaks only once and a previously broken low leaves the next denominator',()=>{
+ const flow=transitionCohorts(reviewPolicyTransitions(p([e('a',20)]),opts))[0].followThrough;
+ assert.equal(flow[0].counts['new-break'],1);
+ assert.equal(flow[0].newLows,1);assert.equal(flow[0].lowEligible,1);
+ assert.equal(flow[1].counts['already-broken'],1);
+ assert.equal(flow[1].lowEligible,0);
+ assert.equal(flow[1].newLows,0);
+});
+test('longer horizon controls both endpoints, removing overlaps and incomplete tails',()=>{
+ const g=transitionCohorts(reviewPolicyTransitions(p([e('b',27),e('a',20),e('tail',94)]),opts))[0];
+ assert.equal(g.windows[0].available.ids.length,3);
+ assert.deepEqual(g.followThrough[0].rows.map(x=>x.id),['a']);
+ assert.equal(g.followThrough[0].excluded,1);assert.equal(g.followThrough[0].incomplete,1);
+});
+test('late confirmation does not count as early persistence and missing lows have no denominator',()=>{
+ const series=rows.map((r,i)=>({...r,close:i<9?100:103}));
+ const flow=transitionCohorts(reviewPolicyTransitions(p([e('a',5)]),{...opts,rows:series}))[0].followThrough;
+ assert.equal(flow[0].counts.late,1);assert.equal(flow[0].lowEligible,0);
+ assert.equal(flow[1].counts.held,1);
+});

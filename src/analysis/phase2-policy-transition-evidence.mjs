@@ -25,7 +25,7 @@ export function reviewTransitionEvidence(raw,event,{consent=false,asOf}={}){
   const supports=included.filter(r=>r.assessment==='supports').length,counter=included.filter(r=>r.assessment==='counter').length;
   const sequence=evidenceSequence(included,decision);
   const beforeDecision=decision===null?null:evidenceSequence(included.filter(r=>instant(r.availableAt)<decision),decision);
-  return {category,sequence,beforeDecision,eligible:included,excluded:candidates.length-included.length,supports,counter,neutral:included.length-supports-counter,status:supports&&counter?'conflicting':supports?'declared-support':counter?'declared-counter':included.length?'neutral':candidates.length?'unavailable':'missing'};
+  return {category,sequence,beforeDecision,sourceChanges:sourceChanges(included,decision,cutoff),eligible:included,excluded:candidates.length-included.length,supports,counter,neutral:included.length-supports-counter,status:supports&&counter?'conflicting':supports?'declared-support':counter?'declared-counter':included.length?'neutral':candidates.length?'unavailable':'missing'};
  });
  return {eventId:event.id,cutoff:event.publishedAt,categories,sourceVerified:false,firstAvailabilityIndependentlyVerified:false,causalEffectVerified:false,modelEligible:false,operationalAlert:false};
 }
@@ -50,4 +50,24 @@ function evidenceSequence(included,decision){
    decisionPhase:decision===null?'unknown':time<decision?'before':'at-or-after'};
  });
  return {points,reversals,simultaneous};
+}
+
+// Compare latest declarations from the same source. New coverage is not a reversal.
+function sourceChanges(included,decision,cutoff){
+ if(decision===null||decision>=cutoff)return null;
+ const bySource=new Map();
+ for(const row of included){
+  if(!bySource.has(row.source))bySource.set(row.source,[]);
+  bySource.get(row.source).push(row);
+ }
+ return [...bySource].map(([source,items])=>{
+  const points=evidenceSequence(items,decision).points;
+  const before=points.filter(p=>p.decisionPhase==='before').at(-1)??null;
+  const latest=points.at(-1);
+  const directional=p=>p.state==='supports'||p.state==='counter';
+  const change=!before?'added':latest===before?'unchanged-input':
+   !directional(before)||!directional(latest)?'ambiguous':
+   before.state===latest.state?'same':'opposite';
+  return {source,before,latest,change};
+ });
 }
