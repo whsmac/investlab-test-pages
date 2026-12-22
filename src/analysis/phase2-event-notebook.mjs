@@ -437,11 +437,35 @@ export function reviewNotebookHistoricalArchive(archive,opts){
  return rebuilt;
 }
 export function appendNotebook(packet,entry,opts){reviewNotebook(packet,opts);const next={format:NOTEBOOK_FORMAT,entries:[...clone(packet.entries),clone(entry)]};reviewNotebook(next,opts);return next;}
+// Per record, using only the selected prefix. Equal text is not independent
+// confirmation, and a manually declared alias is not an authenticated identity.
+function compareAnalysisNotes(record,from,to){
+ const authors=new Map(),texts=new Map(),items=[];
+ let before=0;
+ for(const v of record.versions.slice(0,to)){
+  const n=v.noteRef;
+  if(n?.kind!=='ai-analysis')continue;
+  let author=authors.get(n.authorLabel);
+  if(!author){
+   author={label:n.authorLabel,first:v.version,firstAt:v.recordedAt,last:null,lastAt:null,before:0,added:0};
+   authors.set(n.authorLabel,author);
+  }
+  if(v.version<=from){author.before++;before++;}
+  else{
+   author.added++;
+   items.push({version:v.version,recordedAt:v.recordedAt,label:n.authorLabel,
+    previousByAlias:author.last,firstSameText:texts.get(n.text)??null});
+  }
+  if(!texts.has(n.text))texts.set(n.text,v.version);
+  author.last=v.version;author.lastAt=v.recordedAt;
+ }
+ return {before,added:items.length,authors:[...authors.values()],items,distinctTexts:texts.size,identityVerified:false};
+}
 export function compareNotebookVersions(record,from,to){
  req(record&&Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=record.versions.length,'비교 버전 오류');
  const a=record.versions[from-1],b=record.versions[to-1],changes=record.versions.slice(from,to);
  const addedEvidence=changes.flatMap(e=>clone(e.evidence));
- return {from,to,fromStatus:a.status,toStatus:b.status,addedEvidence,addedAuthorNotes:notebookAuthorNotes({versions:changes}),addedClaimTypes:summarizeNotebookClaimTypes({evidence:addedEvidence}),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),addedResearchPeriods:changes.filter(e=>e.periodRef).map(e=>({...clone(e.periodRef),version:e.version,recordedAt:e.recordedAt})),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
+ return {from,to,analysisNotes:compareAnalysisNotes(record,from,to),fromStatus:a.status,toStatus:b.status,addedEvidence,addedAuthorNotes:notebookAuthorNotes({versions:changes}),addedClaimTypes:summarizeNotebookClaimTypes({evidence:addedEvidence}),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),addedResearchPeriods:changes.filter(e=>e.periodRef).map(e=>({...clone(e.periodRef),version:e.version,recordedAt:e.recordedAt})),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
 }
 
  // Attach a complete selected process snapshot, not a verified source or a new forecast.
