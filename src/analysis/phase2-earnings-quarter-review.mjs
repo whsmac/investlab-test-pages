@@ -47,3 +47,28 @@ export function reviewEarningsQuarter(packet,{consent=false}={}){
  }).sort((a,b)=>b.periodEnd.localeCompare(a.periodEnd)||a.ticker.localeCompare(b.ticker)||a.metric.localeCompare(b.metric));
  return {classification:packet.classification,asOf:packet.asOf,rows,excludedOutsidePlan,sourceVerified:false,publicationVerified:false,modelEligible:false,causalAttribution:null};
 }
+
+// Compare genuine updates only. Both estimates are measured against the first
+// published actual, so restatements cannot change the apparent benefit of revision.
+export function earningsRevisionGroups(review){
+ const groups=new Map();
+ for(const r of review.rows){
+  const {ticker,metric,definition,unit,estimateSource,actualSource}=r;
+  const id=JSON.stringify([ticker,metric,definition,unit,estimateSource,actualSource]);
+  if(!groups.has(id))groups.set(id,{ticker,metric,definition,unit,estimateSource,actualSource,
+   pairs:[],unavailable:0,unchangedVersion:0});
+  const g=groups.get(id);
+  if(!Number.isFinite(r.firstError)||!Number.isFinite(r.lastError)){g.unavailable++;continue;}
+  if(r.firstEstimate.revision===r.lastEstimate.revision){g.unchangedVersion++;continue;}
+  const reduction=Math.abs(r.firstError)-Math.abs(r.lastError);
+  g.pairs.push({periodEnd:r.periodEnd,firstError:r.firstError,lastError:r.lastError,reduction});
+ }
+ return [...groups.values()].map(g=>{
+  const n=g.pairs.length;
+  const mean=f=>n?g.pairs.reduce((s,x)=>s+f(x),0)/n:null;
+  return {...g,firstMae:mean(r=>Math.abs(r.firstError)),lastMae:mean(r=>Math.abs(r.lastError)),
+   bias:mean(r=>r.lastError),meanReduction:mean(r=>r.reduction),
+   improved:g.pairs.filter(r=>r.reduction>0).length,worse:g.pairs.filter(r=>r.reduction<0).length,
+   tied:g.pairs.filter(r=>r.reduction===0).length};
+ });
+}
