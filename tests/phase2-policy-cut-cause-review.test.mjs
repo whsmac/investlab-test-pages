@@ -41,3 +41,33 @@ test('non-cut explanations also require contemporaneous availability',()=>{
  assert.equal(run(p).audit[2].cause,null);assert.equal(run(p).audit[2].status,'non-cut-context-only');
  e.rationaleAvailableAt=e.publishedAt;assert.equal(run(p).audit[2].cause,e.cause);
 });
+
+test('contrary economic conditions do not relabel a cut or borrow its later returns',()=>{
+ const p=packet();
+ p.evidence[2].current.value=6;p.evidence[3].current.value=600;
+ const r=run(p),g=r.byEvidence.find(x=>x.ids.includes('e0'));
+ assert.equal(g.cohort,'productivity-soft-landing');assert.equal(g.pattern,'employment-credit-stress');
+ assert.equal(r.byEvidence.reduce((n,x)=>n+x.count,0),r.commonCount);
+ assert.equal(r.byEvidence.length,3);
+ assert.equal(g.indices[0].recoveredCount,1);
+ for(const x of p.prices)x.close=100;
+ const q=run(p).byEvidence.find(x=>x.ids.includes('e0'));
+ assert.equal(q.pattern,g.pattern);assert.equal(q.indices[0].noBelowAnchorCount,1);
+ assert.equal(q.indices[0].meanRecoverySessionsFromTrough,null);
+});
+test('complete but mixed observations are separate from late observations',()=>{
+ const p=packet();p.evidence[0].current.value=99;
+ p.evidence[4].current.availableAt='2024-11-01T00:00:00Z';
+ const r=run(p);
+ assert.deepEqual(r.byEvidence.find(x=>x.pattern==='neither').ids,['e0']);
+ assert.deepEqual(r.byEvidence.find(x=>x.pattern==='incomplete').ids,['e1']);
+ assert.equal(r.byEvidence.find(x=>x.ids.includes('e2')).cohort,'emergency-cut-crisis');
+});
+test('overlap, unfinished prices and one-sided index gaps cannot enter the evidence breakdown',()=>{
+ const p=packet(),e=p.events[1];
+ e.publishedAt=e.availableAt=e.rationalePublishedAt=e.rationaleAvailableAt='2024-04-03T14:00:00Z';
+ assert.deepEqual(run(p).byEvidence.flatMap(x=>x.ids),['e2']);
+ p.prices.find(x=>x.id==='SPX14').close=null;
+ assert.deepEqual(run(p).byEvidence,[]);
+ assert.deepEqual(run(packet(),'2024-04-03T00:00:00Z').byEvidence,[]);
+});

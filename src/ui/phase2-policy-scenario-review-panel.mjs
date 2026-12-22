@@ -15,6 +15,7 @@ function draw(r){
  if(mode.value==='policy'){
   add(root,'p','선언 원인 6가지: '+Object.values(r.taxonomy).join(' · '));add(root,'p','동결은 인상 종료 확정이 아니며 전망 후퇴는 실제 결정이 아닙니다. 중첩 제외 '+r.overlapExcludedCount+'개 · 후속 '+r.horizonSessions+' 관측일. 기간 전체 저점 이후 기준 종가 회복만 비교합니다.');
   for(const [title,cohorts] of [['공통 시장자료',r.cohorts],['당시 근거 4종 완비',r.completeEvidenceCohorts]]){add(root,'h4',title);const t=table(root,['원인','지수','표본','평균 수익률 (%)','평균 최대낙폭 (%)','하회 없음','회복','미회복','평균 회복 관측일']);for(const c of cohorts)for(const x of c.indices)row(t,[label(c.cohort),x.ticker,x.count,fmt(x.meanReturnPct),fmt(x.meanMaxDrawdownPct),x.noBelowAnchorCount,x.recoveredCount,x.notRecoveredCount,fmt(x.meanRecoverySessionsFromTrough)]);}
+  showCutEvidence(root,r);
   for(const w of r.audit){
    if(w.eventId===null){add(root,'p','사건 정보 보류 · '+label(w.status));continue;}
    const d=add(root,'details');
@@ -32,3 +33,24 @@ function draw(r){
 consent.onchange=()=>{clear();file.disabled=!consent.checked};mode.onchange=reset;cutoff.oninput=()=>{clear();file.disabled=!consent.checked};$('psClear').onclick=reset;
 file.onchange=async()=>{const f=file.files[0];clear();const n=epoch;try{if(!consent.checked||!f||f.size>4000000||!cutoff.value.trim())throw Error('조건');const p=JSON.parse(await f.text());if(n!==epoch||!consent.checked)return;const review=mode.value==='policy'?reviewPolicyCutCauses:reviewCompoundMacroScenarios;draw(review(p,{consent:true,asOf:cutoff.value.trim()}));}catch{if(n===epoch){root.replaceChildren();status.textContent='검토 보류: 기준시각·파일 형식·자료 정의를 확인하세요.';}}};
 const panel=$('evtPanel3');if(panel)new MutationObserver(()=>{if(panel.hidden)reset()}).observe(panel,{attributes:true,attributeFilter:['hidden']});reset();
+
+function showCutEvidence(parent,r){
+ const box=add(parent,'details');box.id='psCutPatterns';
+ add(box,'summary','입력 원인과 당시 지표 대조 · 공통 '+r.commonCount+'건');
+ add(box,'p','두 지수의 관측이 끝나고 중첩되지 않은 사례만 표시합니다. 당시 지표로 입력 원인을 바꾸지 않습니다.');
+ if(!r.commonCount)return;
+ add(box,'p','생산성·안정은 생산성 상승과 근원물가 상승률·실업률·하이일드 스프레드의 비상승입니다. 고용·신용 악화는 실업률과 스프레드가 모두 상승한 경우입니다. 네 지표 중 하나라도 부족하면 별도로 표시합니다.');
+ const patterns={'productivity-stability':'생산성·안정','employment-credit-stress':'고용·신용 악화',neither:'두 조건 모두 미충족',incomplete:'지표 부족'};
+ for(const group of r.byEvidence){
+  const section=add(box,'section');section.dataset.pattern=group.pattern;
+  add(section,'h4',label(group.cohort)+' · '+patterns[group.pattern]+' · '+group.count+'건');
+  add(section,'p','포함 사건 '+group.ids.join(', '));
+  const t=table(section,['지수','평균 수익률 (%)','평균 최대낙폭 (%)','기준가 회복 / 하회','저점 후 평균 회복 관측일']);
+  for(const x of group.indices){
+   const below=x.recoveredCount+x.notRecoveredCount;
+   row(t,[x.ticker,fmt(x.meanReturnPct),fmt(x.meanMaxDrawdownPct),below?x.recoveredCount+' / '+below:'하회 없음',
+    x.recoveredCount?fmt(x.meanRecoverySessionsFromTrough):'—']);
+  }
+ }
+ add(box,'p','회복 소요 기간은 관측창 전체의 저점 이후 기준가를 회복한 사례에 한정합니다. 원인과 지표의 일치 여부만으로 인과관계를 판단할 수 없습니다.');
+}
