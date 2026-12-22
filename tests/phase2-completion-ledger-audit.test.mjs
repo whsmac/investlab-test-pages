@@ -167,3 +167,23 @@ test('policy research 219-226 keeps validated work separate from 220 and operati
   assert.match(evidence[0].ci.test,/^Exact candidate [a-f0-9]{40} · 단위/);
  }
 });
+test('peak and warning evidence retains 231 and 232 without extending to unconfirmed 236',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const batches=[[230],[233],[234],[235]];
+ const jobs=[158015168110,158016201251,158017138059,158018077996];
+ assert.equal(new Set(jobs).size,batches.length);
+ for(let id=230;id<=235;id++){
+  const record=index.get('23-'+id);
+  assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)).sort(),
+   jobs.filter((j,i)=>batches[i].includes(id)).sort());
+  assert.equal(record.actualAcceptanceInferred,false);
+ }
+ assert.ok(!ledger.verifiedSubcriteria.some(x=>jobs.includes(x.ci?.jobId)&&x.ids.includes('23-236')));
+ for(const job of jobs){
+  const evidence=ledger.verifiedSubcriteria.filter(e=>e.ci?.jobId===job);
+  assert.equal(evidence.length,1);
+  assert.equal(evidence[0].stage,['D4','D4','D8','D7'][jobs.indexOf(job)]);
+  assert.equal(evidence[0].developmentCompletion,'partial-evidence-only');
+  assert.match(evidence[0].ci.test,/^Exact candidate [a-f0-9]{40} · 단위/);
+ }
+});
