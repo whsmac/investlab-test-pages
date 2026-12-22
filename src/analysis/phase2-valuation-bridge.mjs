@@ -19,14 +19,41 @@ export function connectValuations(review,allocation,consent){
  describeAllocationGoalFit(allocation);
  const rows=allocation.results.flatMap(p=>p.strategies.map(s=>{
   const future=s.finalValue-allocation.total;
-  const path=s.rows.map(r=>({month:r.month,value:r.value}));
+  const path=s.rows.map((r,i)=>{
+   if(r.month!==(i+1)*review.months/3||!Number.isFinite(r.value)||r.value<0)throw Error('전략 평가 시점 오류');
+   return {month:r.month,value:r.value,date:valuationDate(review.baseDate,r.month)};
+  });
   if(path.length!==3||path.at(-1).month!==review.months||!near(path.at(-1).value,s.finalValue)||
      !near(future,allocation.total*s.finalReturnPct/100))throw Error('전략 평가액 연결 오류');
   return {scenario:p.scenario,strategy:s.strategy,path,future,final:s.finalValue,
    returnPct:s.finalReturnPct,vsHold:s.differenceVsHold};
  }));
- return {start:h.firstDate,end:h.lastDate,opening:h.initialValueKrw,net:h.netFlowKrw,
+ const observations=h.rows.map(r=>({date:r.date,value:r.valueKrw,change:r.cumulativeInvestmentChangeKrw}));
+ return {observations,simulationStart:allocation.total,start:h.firstDate,end:h.lastDate,opening:h.initialValueKrw,net:h.netFlowKrw,
   past:h.investmentChangeKrw,closing:h.lastValueKrw,target:review.targetDate,
   feePct:allocation.transactionCostsIncluded?allocation.feePct:null,rows,
   pastReturnPct:null,actualOrders:false,sourceVerified:false};
+}
+
+function valuationDate(date,months){
+ const d=new Date(date+'T00:00:00Z');
+ const original=d.getUTCDate();
+ d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);
+ const last=new Date(d);last.setUTCMonth(last.getUTCMonth()+1,0);
+ d.setUTCDate(Math.min(original,last.getUTCDate()));
+ return d.toISOString().slice(0,10);
+}
+
+// Use the already linked, consent-scoped series. Do not convert changes into
+// time-weighted returns or apply a cost again at the historical boundary.
+export function valuationChartData(bridge,strategy,mode){
+ if(!['value','change'].includes(mode))throw Error('평가 표시 기준 오류');
+ const history=bridge.observations.map(x=>({date:x.date,value:mode==='value'?x.value:x.change}));
+ const boundary=history.at(-1);
+ const paths=bridge.rows.filter(x=>x.strategy===strategy).map(x=>({
+  scenario:x.scenario,points:[boundary,...x.path.map(p=>({date:p.date,
+   value:mode==='value'?p.value:bridge.past+(p.value-bridge.simulationStart)}))]
+ }));
+ if(paths.length!==3||history.length<2)throw Error('전략 또는 과거 평가점 부족');
+ return {history,paths,mode,actualPerformanceVerified:false};
 }
