@@ -1,3 +1,4 @@
+import {mountValuationChart} from './phase2-valuation-chart.mjs';
 import {connectValuations} from '../analysis/phase2-valuation-bridge.mjs';
 import {currentAllocationForHistory,forgetValuationPanel} from './phase2-quarter-alternatives.mjs';
 import {reviewSecurityPaths} from '../analysis/phase2-security-paths.mjs';
@@ -19,6 +20,7 @@ function attachHistory(root){
    add(panel,'p',b.start+' 시작 '+fmt(b.opening)+'원 · 순외부입출금 '+fmt(b.net)+'원 · 입출금 제외 변화 '+fmt(b.past)+'원 → '+b.end+' 평가액 '+fmt(b.closing)+'원');
    add(panel,'p',result.ticker+' · '+b.target+' 목표일 · '+(b.feePct===null?'비용 미반영':'가상 비용 '+fmt(b.feePct,4)+'% 반영')+' · 추가 입출금 없음');
    add(panel,'p','미래 구간은 자산배분 화면의 동일한 자산군 경로를 사용합니다. 종목 파일에서는 과거 평가 이력만 연결합니다. 과거 원금 변동과 가상 손익을 합쳐 실제 수익률로 표시하지 않습니다.');
+   mountValuationChart(panel,b,strategies,labels);
    for(const [key,label] of Object.entries(labels)){
     const rows=b.rows.filter(r=>r.scenario===key);
     const group=add(panel,'details');group.open=key==='base';

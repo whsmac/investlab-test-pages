@@ -37,3 +37,24 @@ test('refuse stale, unconsented, mismatched and baseline-only inputs',()=>{
  assert.throws(()=>connectValuations(r,null,true));
  assert.throws(()=>connectValuations(review({...packet,history:[{...packet.history[1],externalNetFlowKrw:null}]}),a,true));
 });
+
+import {valuationChartData} from '../src/analysis/phase2-valuation-bridge.mjs';
+test('all paths share the same boundary, with flows removed only once',()=>{
+ const b=connectValuations(r,a,true);
+ const x=valuationChartData(b,'hold','change');
+ assert.deepEqual(x.history.map(x=>x.value),[0,50]);
+ assert.deepEqual(x.paths.map(x=>x.points.at(-1).value),[170,50,-70]);
+ assert.ok(x.paths.every(p=>p.points[0]===x.history.at(-1)));
+ assert.deepEqual(valuationChartData(b,'hold','value').paths.map(p=>p.points.at(-1).value),[1120,1000,880]);
+ assert.throws(()=>valuationChartData(b,'missing','value'));
+ assert.throws(()=>valuationChartData(b,'hold','return'));
+});
+test('non-month-end drift prevented, invalid intermediate prices and months withheld',()=>{
+ const start='2024-01-31',a2=compareAllocationStrategies({...input,baseDate:start},config);
+ const r2={...r,baseDate:start,targetDate:'2024-04-30',history:{...r.history,lastDate:start,rows:[r.history.rows[0],{...r.history.rows[1],date:start}]}};
+ assert.deepEqual(connectValuations(r2,a2,true).rows[0].path.map(x=>x.date),['2024-02-29','2024-03-31','2024-04-30']);
+ for(const patch of [{value:null},{value:-1},{month:2}]){
+  const changed=structuredClone(a);Object.assign(changed.results[0].strategies[0].rows[0],patch);
+  assert.throws(()=>connectValuations(r,changed,true));
+ }
+});

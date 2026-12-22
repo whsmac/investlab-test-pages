@@ -80,6 +80,15 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator('#spBridge').click();
  assert.equal(await page.locator('#spLinked tbody tr').count(),18,await page.locator('#spLinked').textContent());
  assert.match(await page.locator('#spLinked').textContent(),/순외부입출금 200원.*입출금 제외 변화 50원/);
+ assert.equal(await page.locator('#spTimeline svg[role=img] polyline').count(),4);
+ assert.equal(await page.locator('#spChartStrategy option').count(),6);
+ assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 750원 → 기준일 1,000원/);
+ await page.selectOption('#spChartMode','change');
+ assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 0원 → 기준일 50원/);
+ await page.selectOption('#spChartStrategy','mixed');
+ assert.match(await page.locator('#spTimeline svg[role=img]').getAttribute('aria-label'),/성장·방어 혼합/);
+ assert.equal(await page.locator('#spTimeline svg[role=img] polyline').count(),4);
+ assert.equal(await page.locator('#spTimeline .wave-scroll').evaluate(x=>x.clientWidth<=innerWidth),true);
  const plan={format:PLAN_FORMAT,id:'synthetic-quarter',version:1,recordedAt:'2023-12-31T00:00:00Z',ticker:'NDX',start:'2024-01-01',months:3,regime:'unknown',researchRef:null,environment:'synthetic private environment',vulnerability:'private concentration',alternatives:['hold','dip-staged'],conditions:{earnings:'earnings test',liquidity:'liquidity test',credit:'credit test'},budgetKrw:1000,goalPct:5,lossLimitPct:30,steps:[{date:'2024-01-10',instrument:'DEMO',quantity:2,budgetKrw:300,condition:'prior evidence'},{date:'2024-02-10',instrument:'DEMO',quantity:3,budgetKrw:400,condition:'review again'}]};
  await page.locator('#qpConsent').check();
  await page.locator('#qpFile').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
