@@ -237,3 +237,24 @@ test('benchmark does not restore late statements or aggregate mixed versions',()
  assert.equal(a.reason,'mixed');assert.equal(a.summary,null);
  assert.equal(b.summary.n,1);assert.equal(b.summary.rows[0].baseDate,day(14));
 });
+test('absolute error worsening can occur despite a direction hit, ties are separate',()=>{
+ const c=run(strictFixture());
+ const a=institutionBenchmarkPairs(c)[0].summary;
+ assert.deepEqual([a.modelLosses.tied,a.modelLosses.directionMiss,a.institutionLosses.tied,a.bothWorse],[1,1,1,0]);
+ assert.deepEqual(a.modelLosses.worst,{baseDate:day(14),targetDate:day(24),excess:2,matched:false,observed:-4,error:6});
+ const g=institutionBenchmarkPairs(c,10)[0].summary;
+ assert.equal(g.modelLosses.magnitudeMiss,1);
+ for(const x of [g.modelLosses,g.institutionLosses])
+  assert.equal(x.improved+x.tied+x.directionMiss+x.magnitudeMiss,g.n);
+});
+test('two forecasts must both strictly lose on the same target, worst ties use earliest date',()=>{
+ const p=strictFixture();
+ p[1].records[0].value=112;
+ p[0].forecasts[0].points[0].value=112;
+ const a=institutionBenchmarkPairs(run(p))[0].summary;
+ assert.equal(a.bothWorse,1);
+ assert.equal(a.modelLosses.worst.targetDate,day(11));
+ assert.equal(a.modelLosses.worst.matched,true);
+ assert.equal(a.modelLosses.worst.excess,2);
+ assert.equal(a.institutionLosses.worst.targetDate,day(11));
+});

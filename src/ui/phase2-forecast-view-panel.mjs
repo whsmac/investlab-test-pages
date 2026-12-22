@@ -1022,6 +1022,16 @@ function renderInstitutionTiming(root,r,states){
      line(row,'strong',model(x.modelId)+' · '+label+' · '+n+'구간');
      line(row,'p','기간 가정 '+fmt(expected)+'% · 기준 평균 절대오차 '+fmt(mae)+'%p · 자체 감소 '+fmt(own)+'%p · 기관 감소 '+fmt(external)+'%p');
      line(row,'p','둘 다 개선 '+counts.both+' · 자체만 '+counts.modelOnly+' · 기관만 '+counts.institutionOnly+' · 둘 다 개선 없음 '+counts.neither);
+     const loss=line(row,'details','');loss.dataset.benchmarkLoss=x.modelId;
+     line(loss,'summary','기준보다 절대오차가 큰 구간 · 두 예측 모두 악화 '+x.summary.bothWorse+'건');
+     for(const [name,side] of [['자체',x.summary.modelLosses],['기관',x.summary.institutionLosses]]){
+      line(loss,'p',name+' · 개선 '+side.improved+' · 동률 '+side.tied+' · 방향을 맞혔으나 오차 증가 '+side.magnitudeMiss+' · 방향도 틀리고 오차 증가 '+side.directionMiss);
+      const w=side.worst;
+      if(w){
+       const excess=w.excess<0.005?'0.005%p 미만':fmt(w.excess)+'%p';
+       line(loss,'p',name+' 최대 악화 '+w.baseDate+' → '+w.targetDate+' · 기준 초과 '+excess+' · 실제 변화 '+fmt(w.observed)+'% · 예측 − 실제 '+fmt(w.error)+'%p · 방향 '+(w.matched?'일치':'불일치'));
+      }
+     }
     }
    }
   }

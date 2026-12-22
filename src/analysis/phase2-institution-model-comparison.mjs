@@ -352,9 +352,31 @@ export function institutionBenchmarkPairs(cohort,annualGrowthPct=null){
    const own=baseline-Math.abs(r.modelErrorPctPoints),external=baseline-Math.abs(r.institutionErrorPctPoints);
    const result=own>1e-9?(external>1e-9?'both':'modelOnly'):(external>1e-9?'institutionOnly':'neither');
    counts[result]++;
-   return {baseDate:p.baseDate,targetDate:p.targetDate,baseline,own,external,result};
+   return {baseDate:p.baseDate,targetDate:p.targetDate,baseline,own,external,result,
+    observed:-r.flatErrorPctPoints||0,ownError:r.modelErrorPctPoints,externalError:r.institutionErrorPctPoints,
+    ownHit:r.modelDirectionMatch,externalHit:r.institutionDirectionMatch};
   });
   return {modelId,reason:null,summary:{expected,n:rows.length,counts,rows,
+   modelLosses:benchmarkLosses(rows,'own','ownHit'),
+   institutionLosses:benchmarkLosses(rows,'external','externalHit'),
+   bothWorse:rows.filter(x=>x.own< -1e-9&&x.external< -1e-9).length,
    mae:mean(rows.map(x=>x.baseline)),own:mean(rows.map(x=>x.own)),external:mean(rows.map(x=>x.external))}};
  });
+}
+
+// Keep magnitude errors separate from directional misses. The two
+// forecasts can miss on different windows despite identical average loss.
+function benchmarkLosses(rows,field,hit){
+ const result={improved:0,tied:0,directionMiss:0,magnitudeMiss:0,worst:null};
+ for(const row of rows){
+  const gain=row[field];
+  if(gain>1e-9){result.improved++;continue;}
+  if(gain>=-1e-9){result.tied++;continue;}
+  result[row[hit]?'magnitudeMiss':'directionMiss']++;
+  if(!result.worst||-gain>result.worst.excess){
+   result.worst={baseDate:row.baseDate,targetDate:row.targetDate,excess:-gain,matched:row[hit],
+    observed:row.observed,error:row[field+'Error']};
+  }
+ }
+ return result;
 }
