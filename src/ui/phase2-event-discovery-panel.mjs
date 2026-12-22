@@ -19,7 +19,7 @@ import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
 import {FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
-import {reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
+import {reviewFailureTiming,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
 import {reviewCompoundIntersection,groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
@@ -67,6 +67,14 @@ function renderRecoveryCases(area,peak,rows){
  }
  if(!cases.length)return;
  const labels={recovered:'전고점 회복','lower-low':'저점 재이탈',expired:'관측 기한 종료','gap-interrupted':'자료 공백',open:'진행 중'};
+ const review=reviewFailureTiming(peak,rows);
+ const leadPanel=append(panel,'details','');
+ leadPanel.dataset.failureTiming=peak.ticker;
+ append(leadPanel,'summary','반등 실패 후보 이후 · 저점 재이탈과 전고점 회복');
+ append(leadPanel,'p','저점 재이탈 '+review.lowerLows+'건 중 사전 후보 없음 '+review.withoutCandidate+'건 · 반등 실패 후보 총 '+review.candidates.length+'건 · 조회 전 시작 제외 '+review.excluded+'건');
+ append(leadPanel,'p','후보일 다음부터 같은 조정 구간의 첫 결과만 셉니다. 기간 안에 결과가 확인되면 추적을 끝냅니다. 공백이나 기한 종료로 기간을 채우지 못한 경우는 별도입니다. 종가 관측 기준이며 실제 알림 가능 시각은 미확인입니다.');
+ for(const x of review.periods)append(leadPanel,'p',x.horizon+'관측일 이내 · 재이탈 '+x.broken+' · 회복 '+x.recovered+' · 둘 다 없음 '+x.neither+' · 관측 부족 '+x.short);
+ for(const c of review.candidates.slice(-20).reverse())append(leadPanel,'p',c.date+' → '+c.through+' · '+labels[c.status]+' · '+c.elapsed+'관측일 경과');
  const study=reviewFirstLargeGain(peak,rows);
  const desc={'no-gain':'기준 상승 미관측',unresolved:'결과 미확정','lower-low':'직전 저점 재이탈',recovered:'전고점 회복'};
  append(panel,'h4','하락 시작 후 첫 하루 +'+study.threshold+'% 이상 상승');

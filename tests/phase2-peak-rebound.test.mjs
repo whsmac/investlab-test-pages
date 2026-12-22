@@ -103,3 +103,21 @@ test('all eligible approaches partition by outcome availability and overlap acro
  }
  assert.ok(result.periods.at(-1).other.overlap+result.periods.at(-1).slowing.overlap>0);
 });
+
+import {reviewFailureTiming} from '../src/analysis/phase2-peak-rebound.mjs';
+test('candidate lead excludes same-day breaks and counts a direct jump as missed',()=>{
+ const d=data(),r=reviewFailureTiming(discoverPeakRebound(d,config(d)),d);
+ assert.equal(r.lowerLows,1);assert.equal(r.withoutCandidate,0);
+ assert.equal(r.candidates[0].elapsed,2);assert.equal(r.periods[0].neither,1);
+ assert.equal(r.periods[1].broken,1);assert.equal(r.periods[4].short,0);
+ const jump=rows([...Array(21).fill(100),90,85,95,84]);
+ const j=reviewFailureTiming(discoverPeakRebound(jump,config(jump)),jump);
+ assert.equal(j.withoutCandidate,1);assert.equal(j.candidates.length,0);
+});
+test('recovery competes with rebreak, a prefix at candidate time has no known result',()=>{
+ const d=rows([...Array(21).fill(100),90,85,93,97,93,100,84]);
+ const run=n=>reviewFailureTiming(discoverPeakRebound(d,config(d.slice(0,n))),d);
+ assert.ok(run(26).periods.every(x=>x.short===1));
+ assert.ok(run(28).periods.every(x=>x.recovered===1&&x.broken===0));
+ assert.equal(run(26).candidates[0].date,run(28).candidates[0].date);
+});

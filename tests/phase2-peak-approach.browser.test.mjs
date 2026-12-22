@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
 const root='https://research.invalid/',site=path.resolve('.');
-const prices=[...Array(100).fill(100),93,94,95,96,97,98,98.2,98.4,98.6,98.8,99,90,89,95,100];
+const prices=[...Array(100).fill(100),93,94,95,96,97,98,98.2,98.4,98.6,98.8,99,90,89,95,91,89,88,100];
 const rows=prices.map((close,i)=>({date:new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),close}));
 const data={format:'INVESTLAB_PATTERN_RESEARCH_V1',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',asOf:rows.at(-1).date,requestedFrom:rows[0].date,database_writes:0,series:{NDX:{status:'ok',ticker:'NDX',source_symbol:'^NDX',priceBasis:'index_close',count:rows.length,first:rows[0].date,last:rows.at(-1).date,rows},SPX:{status:'unavailable'}}};
 test('pre-correction approaches remain distinct from rebound cases on narrow and desktop screens',async()=>{
@@ -22,6 +22,11 @@ test('pre-correction approaches remain distinct from rebound cases on narrow and
  assert.match(await study.innerText(),/1관측일 · 둔화 1[/]/);
  assert.match(await study.innerText(),/20관측일 · 둔화 비교 보류/);
  assert.match(await study.innerText(),/고점 .*직전 .*최근/);
+ const lead=p.locator('[data-failure-timing="NDX"]');
+ await lead.locator('summary').click({timeout:7000});
+ assert.match(await lead.innerText(),/저점 재이탈 1건 중 사전 후보 없음 0건/);
+ assert.match(await lead.innerText(),/1관측일 이내 · 재이탈 0 · 회복 0 · 둘 다 없음 1/);
+ assert.match(await lead.innerText(),/3관측일 이내 · 재이탈 1/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
