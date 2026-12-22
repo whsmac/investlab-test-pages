@@ -262,3 +262,26 @@ test('a later candidate cannot replace an unknown immediate follow-up',()=>{
  const g=compareRegimeUpdates(view(rows),2).find(x=>x.id==='institution');
  assert.equal(g.directions[0].unknown,2);assert.equal(g.directions[0].changed,0);
 });
+function riskPair(){
+ const {history,prices,packet}=linkedFixture();
+ packet.risk.bindings=[{seriesId:'I13',sourceId:'fixture',unit:'%',maxAgeDays:15}];
+ const add=(d,p,v)=>packet.risk.records.push({seriesId:'I13',sourceId:'fixture',observationDate:date(d).slice(0,10),publishedAt:date(p),availableAt:date(p),value:v,versionId:'v'+p,firstAvailableVerified:true,evidenceRef:'fixture'});
+ add(1,1,10);add(4,4,11);
+ return {history,prices,packet,add,read:()=>regimeCaseContext(history,prices,packet)};
+}
+test('a revised baseline can reverse direction without a fresh observation',()=>{
+ const {read,add}=riskPair();
+ assert.equal(read().updates.repeated,1);
+ add(1,6,20);const r=read(),x=r.domains.flatMap(d=>d.indicators)[0];
+ assert.equal(r.updates.baselineChanged,1);assert.equal(r.updates.fresh,0);
+ assert.deepEqual([x.previous,x.direction],['increasing','decreasing']);
+ add(4,8,15);assert.equal(read().updates.revised,1);
+ add(10,10,15);assert.equal(read().updates.fresh,1);
+ add(10,11,25);assert.equal(read().updates.fresh,1);
+});
+test('no prior usable record is a separate class, even if the current score is zero',()=>{
+ const {packet,read,add}=riskPair();packet.risk.records=[];add(6,6,0);
+ assert.equal(read().updates.unpaired,1);assert.equal(read().updates.fresh,0);
+ packet.risk.bindings[0].maxAgeDays=1;
+ assert.equal(Object.values(read().updates).reduce((s,n)=>s+n,0),0);
+});

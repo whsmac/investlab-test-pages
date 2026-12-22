@@ -108,11 +108,15 @@ function renderCheckpoints(root,review){
     add(output,'p',result.asOf+' 기준 · 선택 사례를 이용한 사후 재구성입니다. 당시 실제 판단 근거로 인정하거나 전략에 반영하지 않습니다.');
     const raw={increasing:'증가',decreasing:'감소',unchanged:'보합'};
     add(output,'p','직전 판단 → 선택 판단 순으로 원지표의 증감을 표시합니다. 위험의 증감을 뜻하지 않습니다.');
+    const u=result.updates;
+    const states={fresh:'새 관측일',revised:'같은 날 수정본',baselineChanged:'비교 기준 변경',repeated:'같은 관측 재사용',unpaired:'직전 비교 불가'};
+    add(output,'p','가용 지표 중 '+Object.entries(states).map(([k,v])=>v+' '+u[k]+'개').join(' · ')).dataset.regimeUpdates='true';
+    add(output,'p','새 관측일은 직전 판단보다 관측일이 늦어진 지표입니다. 같은 관측의 재사용이나 수정은 새 관측일에 넣지 않습니다.');
     for(const d of result.domains){
      const block=add(output,'details','');block.dataset.regimeDomain=d.id;
      add(block,'summary',d.label+' · 가용 '+d.indicators.length+'/'+d.expected+' · 기간 초과 '+d.stale);
      if(!d.indicators.length)add(block,'p','해당 시점 가용 자료 없음');
-     for(const x of d.indicators)add(block,'p',x.label+' · '+(raw[x.previous]??'미확인')+' → '+(raw[x.direction]??'미확인')+' · '+x.value+' '+x.unit+' · 기준 '+x.date+' · 가용 '+x.availableAt+' · '+x.source);
+     for(const x of d.indicators)add(block,'p',x.label+' · '+states[x.update]+' · '+(raw[x.previous]??'미확인')+' → '+(raw[x.direction]??'미확인')+' · '+x.value+' '+x.unit+' · 관측 '+x.date+' · 버전 '+x.version+' · 비교일 '+(x.priorDate??'미확인')+' · 가용 '+x.availableAt+' · '+x.source);
     }
     add(output,'h4','판단일 전 경로와 과거 사례일 전 경로');
     add(output,'p','두 구간의 시작값을 100으로 맞춰 비교합니다. 날짜가 겹치거나 관측이 부족하면 계산하지 않습니다.');
