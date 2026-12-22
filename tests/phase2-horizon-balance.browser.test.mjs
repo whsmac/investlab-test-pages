@@ -165,8 +165,8 @@ for(const width of [320,1280])test('1110 pair market and allocation periods '+wi
    if(m===3)await click('lsRun');
    assert.equal(await root.locator('tbody tr').count(),m===12?9:18);
   }
-  assert.match(await root.locator('summary').first().textContent(),/3개월 · 2024-05-29/);
-  assert.match(await root.locator('summary').last().textContent(),/12개월 · 2025-02-28/);
+  assert.match(await root.locator(':scope > details > summary').first().textContent(),/3개월 · 2024-05-29/);
+  assert.match(await root.locator(':scope > details > summary').last().textContent(),/12개월 · 2025-02-28/);
   const margins=root.locator('[data-margin-strategy="staged"]');
   assert.equal(await margins.count(),2);
   assert.match(await margins.first().textContent(),/동시 충족 0\/3.*5%p 부족 \(낙관·비관\).*1.88%p 부족 \(기준\)/);
@@ -178,11 +178,17 @@ for(const width of [320,1280])test('1110 pair market and allocation periods '+wi
   assert.match(await pair.innerText(),/비교 2\/3경로 · 지수 미입력 제외 비관/);
   const exact=pair.locator('[data-pair-scenario="base"]');
   assert.match(await exact.innerText(),/지수 0%.*평가액 차이 62.5원/);
+  const lots=pair.locator('[data-pair-lots="base"]');
+  await lots.locator('summary').click();
+  assert.match(await lots.innerText(),/1개월 매수분 · 기여 차이 12.5원.*2개월 매수분 · 기여 차이 50원/s);
+  assert.equal(await pair.locator('[data-pair-lots="pessimistic"]').count(),0);
   const conditions=pair.locator('[data-pair-conditions="base"]');
   assert.match(await conditions.innerText(),/수익 목표 달성 · 낙폭 한도 첫 초과 2개월.*수익 목표 미달 · 낙폭 한도 이내/s);
   await pair.locator('button').click();
   assert.match(await conditions.innerText(),/수익 목표 미달 · 낙폭 한도 이내.*수익 목표 달성 · 낙폭 한도 첫 초과 2개월/s);
   assert.match(await exact.innerText(),/평가액 차이 -62.5원/);
+  await lots.locator('summary').click();
+  assert.match(await lots.innerText(),/1개월 매수분 · 기여 차이 -12.5원.*2개월 매수분 · 기여 차이 -50원/s);
   await pair.locator('select').first().selectOption('staged');
   assert.equal(await exact.count(),0);
   const purchases=page.locator('#ppPurchases');
