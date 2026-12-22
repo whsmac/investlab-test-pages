@@ -37,7 +37,7 @@ export function reviewSignalContribution(warning,packet,opts={}){
   else if(instant(e.availableAt)>instant(w.inputAvailableThrough))item.status='evidence-after-cutoff';
   else if(e.baselineInputHash!==i.inputHash||e.augmentedInputHash!==j.inputHash)item.status='input-link-mismatch';
   else{
-   item.status='included';item.state=e.state;
+   item.status='included';item.state=e.state;item.timing=r.timing;
    item.baselineProbability=i.probability;item.augmentedProbability=j.probability;
    item.baselineRecordedAt=i.recordedAt;item.augmentedRecordedAt=j.recordedAt;
    item.baselineWarning=i.probability>=base.decisionThreshold;item.augmentedWarning=j.probability>=base.decisionThreshold;
@@ -51,5 +51,34 @@ export function reviewSignalContribution(warning,packet,opts={}){
  const n=paired.length,eventCount=paired.filter(r=>r.actual).length;
  const included=audit.filter(r=>r.status==='included'),changed=mean(included.map(r=>r.brierImprovement));
  const states=[true,false].map(state=>{const x=included.filter(r=>r.state===state);return {state,n:x.length,eventCount:x.filter(r=>r.actual).length,brierImprovement:mean(x.map(r=>r.brierImprovement))};});
- return {ticker:base.ticker,mode:base.mode,horizon:base.horizon,dropPct:base.dropPct,signal:s,baseline,augmented,plannedCount:base.plannedCount,basePairedCount:base.pairedCount,n,eventCount,nonEventCount:n-eventCount,audit,states,brierImprovement:changed,recallChange:delta(baseline.recall,augmented.recall),falsePositiveRateChange:delta(baseline.falsePositiveRate,augmented.falsePositiveRate),minimumSampleMet:n>=50&&eventCount>=10&&n-eventCount>=10&&n===base.pairedCount,independentlyVerified:false,trainingEquivalenceVerified:false,firstAvailableVerified:false,causalityVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
+ return {changes:signalDecisionChanges(audit),ticker:base.ticker,mode:base.mode,horizon:base.horizon,dropPct:base.dropPct,signal:s,baseline,augmented,plannedCount:base.plannedCount,basePairedCount:base.pairedCount,n,eventCount,nonEventCount:n-eventCount,audit,states,brierImprovement:changed,recallChange:delta(baseline.recall,augmented.recall),falsePositiveRateChange:delta(baseline.falsePositiveRate,augmented.falsePositiveRate),minimumSampleMet:n>=50&&eventCount>=10&&n-eventCount>=10&&n===base.pairedCount,independentlyVerified:false,trainingEquivalenceVerified:false,firstAvailableVerified:false,causalityVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false};
+}
+
+// Use only already admitted windows. No re-selection after timing or state splits.
+export function signalDecisionChanges(audit){
+ const included=audit.filter(x=>x.status==='included');
+ function summarize(rows){
+  const event={added:0,lost:0,both:0,neither:0};
+  const quiet={added:0,lost:0,both:0,neither:0};
+  let changedGain=0,unchangedGain=0;
+  for(const x of rows){
+   const group=x.actual?event:quiet;
+   if(x.baselineWarning===x.augmentedWarning){
+    group[x.baselineWarning?'both':'neither']++;
+    unchangedGain+=x.brierImprovement;
+   }else{
+    group[x.augmentedWarning?'added':'lost']++;
+    changedGain+=x.brierImprovement;
+   }
+  }
+  const n=rows.length,events=rows.filter(x=>x.actual).length;
+  return {n,events,quietCount:n-events,event,quiet,
+   changedGain:n?changedGain/n:null,unchangedGain:n?unchangedGain/n:null,
+   recallChange:events?(event.added-event.lost)/events:null,
+   falsePositiveRateChange:n>events?(quiet.added-quiet.lost)/(n-events):null};
+ }
+ return {all:summarize(included),atIssue:summarize(included.filter(x=>x.timing==='at-issue')),
+  delayed:summarize(included.filter(x=>x.timing==='delayed')),
+  simulation:summarize(included.filter(x=>x.timing==='simulation')),
+  met:summarize(included.filter(x=>x.state)),unmet:summarize(included.filter(x=>!x.state))};
 }

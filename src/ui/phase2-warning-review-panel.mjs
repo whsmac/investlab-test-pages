@@ -92,6 +92,7 @@ $('scLocalFile').onchange=async()=>{
   const r=reviewSignalContribution(warningPacket,p,{consent:true,asOf:warningAsOf});
   $('scLocalStatus').textContent=r.signal.label+' · '+researchIndexLabel(r.ticker)+' · '+(r.mode==='historical-simulation'?'과거 모의예측':'발행 입력자료 (검증 전)')+' · 공통 '+r.n+'/'+r.basePairedCount+'건 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 증거 누락')+' · 실제 평가 0건';
   const root=$('scLocalMetrics');
+  renderSignalChanges(root,r);
   for(const [name,m] of [['추가 전',r.baseline],['추가 후',r.augmented]])line(root,'p',name+' '+researchModelLabel(m.modelId)+' · Brier '+num(m.brier)+' · 포착 '+pct(m.recall)+' · 오경보 '+pct(m.falsePositiveRate));
   line(root,'p','Brier 감소 '+num(r.brierImprovement)+' · 포착률 변화 '+num(r.recallChange===null?null:r.recallChange*100)+' %p · 오경보율 변화 '+num(r.falsePositiveRateChange===null?null:r.falsePositiveRateChange*100)+' %p');
   for(const s of r.states)line(root,'p','지표 조건 '+(s.state?'충족':'미충족')+' · '+s.n+'건 · Brier 감소 '+num(s.brierImprovement));
@@ -222,4 +223,21 @@ function mountPeriods(root,base,asOf,token){
    if(active()){out.replaceChildren();status.textContent='기간 비교 보류 · '+e.message;}
   }
  };
+}
+
+function renderSignalChanges(root,r){
+ const box=line(root,'details','');box.id='scDecisionChanges';
+ line(box,'summary','추가 지표로 달라진 급락 포착과 오경보');
+ line(box,'p','동일 기간에 같은 경보 기준을 적용했습니다. 지표 조건별 집계와 기록 시점별 집계는 서로 겹칩니다. 실제 발행과 인과관계는 미검증입니다.');
+ const scopes=r.mode==='historical-simulation'?[['simulation','과거 모의']]:
+  [['all','전체 공통 기간'],['atIssue','모든 모델 발행·기록시각 일치'],['delayed','기록 지연 포함 기간만']];
+ for(const [key,title] of [...scopes,['met','지표 조건 충족'],['unmet','지표 조건 미충족']]){
+  const x=r.changes[key],s=line(box,'section','');s.dataset.signalScope=key;
+  line(s,'h5',title+' · '+x.n+'건');
+  if(!x.n){line(s,'p','비교 기간 없음');continue;}
+  const a=x.event,b=x.quiet;
+  line(s,'p',x.events?'급락 '+x.events+'건 · 신규 포착 '+a.added+' · 포착 상실 '+a.lost+' · 양쪽 포착 '+a.both+' · 양쪽 미탐 '+a.neither:'급락 표본 없음');
+  line(s,'p',x.quietCount?'비급락 '+x.quietCount+'건 · 새 오경보 '+b.added+' · 해소 '+b.lost+' · 양쪽 오경보 '+b.both+' · 양쪽 미경보 '+b.neither:'비급락 표본 없음');
+  line(s,'p','Brier 감소 기여 · 경보 판단 변경 '+num(x.changedGain)+' · 판단 유지 '+num(x.unchangedGain)+' (각각 이 묶음 전체 건수 기준)');
+ }
 }

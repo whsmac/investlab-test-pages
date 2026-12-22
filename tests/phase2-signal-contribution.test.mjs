@@ -20,3 +20,27 @@ test('training and input linkage cutoff, missing signal distinct from false',()=
 test('no outcome or model promotion from missing cohort or simulation',()=>{const p=fixture();p[0].issues.pop();p[0].plan.mode='historical-simulation';const r=run(p);assert.equal(r.n,1);assert.equal(r.audit[1].status,'missing-issue');assert.equal(r.mode,'historical-simulation');assert.equal(r.modelPromotionAllowed,false);assert.equal(r.trainingEquivalenceVerified,false);});
 
 test('24-22 audit distinguishes declared prior evidence and excluded late evidence without scoring excluded rows',()=>{const p=fixture();p[1].evidence[1].availableAt=day(9)+'T21:00:00Z';const r=run(p),[a,b]=r.audit;assert.equal(a.issuedAt,p[0].plan.windows[0].issuedAt);assert.equal(a.inputAvailableThrough,p[0].plan.windows[0].inputAvailableThrough);assert.equal(a.evidenceAvailableAt,a.inputAvailableThrough);assert.equal(a.evidenceSourceRef,'fixture');assert.equal(a.firstAvailableVerified,false);assert.equal(a.baselineWarning,false);assert.equal(a.augmentedWarning,true);assert.equal(a.firstHitSession,2);assert.equal(a.firstHitDate,day(3));assert.equal(b.status,'evidence-after-cutoff');assert.equal(b.evidenceAvailableAt,day(9)+'T21:00:00Z');assert.equal(b.baselineProbability,undefined);assert.equal(b.brierImprovement,undefined);assert.equal(r.n,1);assert.equal(r.causalityVerified,false);assert.equal(r.actualEvaluatedWindows,0);});
+
+test('threshold equality, lost detections and resolved false alarms use separate denominators',()=>{
+ const p=fixture();p[0].issues.forEach((x,i)=>x.probability=[.5,.49,.5,.1][i]);
+ const r=run(p),x=r.changes.all;
+ assert.equal(x.event.lost,1);assert.equal(x.quiet.lost,1);
+ assert.equal(x.recallChange,r.recallChange);assert.equal(x.falsePositiveRateChange,r.falsePositiveRateChange);
+ assert.equal(x.recallChange,-1);assert.equal(x.falsePositiveRateChange,-1);
+ assert.equal(r.changes.met.falsePositiveRateChange,null);assert.equal(r.changes.unmet.recallChange,null);
+});
+test('unchanged decisions still affect probability loss and changes balance',()=>{
+ const r=run(),x=r.changes.all;
+ assert.equal(x.event.added,1);assert.equal(x.quiet.neither,1);
+ assert.ok(x.unchangedGain>0);assert.ok(Math.abs(x.changedGain+x.unchangedGain-r.brierImprovement)<1e-12);
+ const p=fixture();p[0].issues.forEach((x,i)=>x.probability=[.5,.8,.2,.5][i]);
+ const y=run(p).changes.all;assert.equal(y.event.both,1);assert.equal(y.quiet.added,1);
+});
+test('strict recording and simulated periods never mix or reinstate late evidence',()=>{
+ const p=fixture();p[0].issues[0].recordedAt=day(1)+'T22:00:01Z';
+ const x=run(p).changes;assert.equal(x.atIssue.n,1);assert.equal(x.delayed.event.added,1);
+ p[1].evidence[0].availableAt=day(1)+'T21:00:01Z';
+ assert.equal(run(p).changes.delayed.n,0);
+ p[0].plan.mode='historical-simulation';const y=run(p).changes;
+ assert.equal(y.simulation.n,1);assert.equal(y.atIssue.n,0);assert.equal(y.atIssue.changedGain,null);
+});
