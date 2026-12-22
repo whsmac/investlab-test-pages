@@ -104,3 +104,31 @@ test('sideways hit counts a two-sided excursion once, model order is irrelevant'
  assert.equal(a[0].groups[1].excursions,1);
  p[1].plan.models.reverse();assert.deepEqual(run(p).hitPaths.reverse(),a);
 });
+
+test('common directional comparison swaps the sign, preserving the common cohort',()=>{
+ const p=fixture(),a=run(p).pairs[0];
+ assert.deepEqual(a.all,{n:1,both:0,leftOnly:1,rightOnly:0,neither:0,gapPctPoints:100});
+ assert.deepEqual(a.atIssue,a.all);
+ assert.equal(a.byActual[0].n,1);assert.equal(a.byActual[1].gapPctPoints,null);
+ p[1].plan.models.reverse();
+ const b=run(p).pairs[0];
+ assert.equal(b.all.gapPctPoints,-a.all.gapPctPoints);
+ assert.equal(b.all.rightOnly,a.all.leftOnly);
+ p[1].windows[0].predictions.pop();
+ assert.equal(run(p).pairs[0].all.gapPctPoints,null);
+});
+test('paired misses and paired hits both have zero gap but different counts',()=>{
+ const p=fixture();p[1].windows[0].predictions[1].regime='UP';
+ const a=run(p).pairs[0].all;assert.equal(a.both,1);assert.equal(a.gapPctPoints,0);
+ p[0].observations[1].close=100;
+ const b=run(p).pairs[0].all;assert.equal(b.neither,1);assert.equal(b.gapPctPoints,0);
+});
+test('three models make three pairs on the same timing cohort',()=>{
+ const p=fixture();
+ p[1].plan.models.push({...p[1].plan.models[0],id:'C'});
+ p[0].forecasts.push({...f,modelId:'C',seriesId:'c',recordedAt:'2024-01-02T22:01:00Z'});
+ p[1].windows[0].predictions.push({...pred('C','c',h,'UP'),recordedAt:'2024-01-02T22:01:00Z'});
+ const a=run(p).pairs;
+ assert.deepEqual(a.map(x=>x.left+x.right),['AB','AC','BC']);
+ assert.ok(a.every(x=>x.all.n===1&&x.atIssue.n===0&&x.atIssue.gapPctPoints===null));
+});
