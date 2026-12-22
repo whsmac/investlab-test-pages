@@ -24,6 +24,26 @@ function premiseOutcome(a,b,connected){
  if(!Number.isFinite(before)||!Number.isFinite(after))return {status:'unconfirmed'};
  return {status:'paired',close:b.actualValue,before,after,reduction:before-after};
 }
+// One path per homogeneous history. Never join across conflicting revisions.
+function premiseTrail(group,lookup,connected){
+ if(group.precision!=='day'||group.unit!=='index_points')return null;
+ const entries=group.entries.filter(e=>new Date(instant(e.record.publishedAt)).toISOString().slice(0,10)<group.target);
+ if(new Set(entries.map(e=>instant(e.record.publishedAt))).size<3)return null;
+ const first=entries[0],last=entries.at(-1);
+ const scope={institution:group.institution,groupId:group.groupId,ticker:first.record.ticker,target:group.target,scenario:group.scenario};
+ if(entries.some(e=>e.ambiguous))return {...scope,status:'conflict'};
+ const changes=topics.map(topic=>{
+  const evidence=entries.map(e=>lookup(e.record,topic).evidence);
+  if(evidence.some(e=>!e))return {topic,state:'unknown'};
+  const revisions=[];
+  for(let i=1;i<evidence.length;i++){
+   if(evidence[i].premise!==evidence[i-1].premise)revisions.push(entries[i].record.id);
+  }
+  const state=!revisions.length?'same':evidence[0].premise===evidence.at(-1).premise?'restored':'different';
+  return {topic,state,revisions};
+ });
+ return {...scope,status:'observed',ids:entries.map(e=>e.record.id),changes,outcome:premiseOutcome(first,last,connected)};
+}
 export function reviewInstitutionPremises(p,records,opts){
  req(optsOK(opts)&&exact(p,['format','notes'])&&p.format===PREMISE_FORMAT&&Array.isArray(p.notes)&&p.notes.length<=1000,'전망 전제 입력 오류');
  const now=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>instant(r.publishedAt)<=now);
@@ -31,7 +51,7 @@ export function reviewInstitutionPremises(p,records,opts){
  for(const n of p.notes){req(exact(n,['statementId','topic','premise','revisionReason','sourceUrl','availableAt'])&&str(n.statementId)&&topics.includes(n.topic)&&str(n.premise)&&(n.revisionReason===null||str(n.revisionReason))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'전제 근거 오류');const k=JSON.stringify([n.statementId,n.topic]);req(!notes.has(k),'동일 발표/주제 중복');notes.set(k,n);}
  // Do not disclose future evidence even through missing/late counts.
  for(const [key,n] of notes)if(instant(n.availableAt)>now)notes.delete(key);
- const result=[],commonCandidates=[];
+ const result=[],commonCandidates=[],trails=[];
  const lookup=(r,topic)=>{
   const n=notes.get(JSON.stringify([r.id,topic]));
   const status=!n?'missing':n.sourceUrl!==r.sourceUrl?'source-mismatch':instant(n.availableAt)>instant(r.publishedAt)?'late':'declared';
@@ -40,7 +60,10 @@ export function reviewInstitutionPremises(p,records,opts){
  for(const ticker of ['NDX','SPX'])for(const unit of ['index_points','return_pct','qualitative']){
   const connected=unit==='index_points'&&opts.market?.ticker===ticker&&opts.market?.consent===true&&Array.isArray(opts.market.rows)&&opts.market.rows.length>0;
   const h=buildInstitutionHistory(rows,{asOf:opts.asOf,ticker,unit,observations:connected?opts.market.rows:[],calendar:opts.calendar});
-  for(const g of h.histories){for(let i=1;i<g.entries.length;i++){
+  for(const g of h.histories){
+   const trail=premiseTrail(g,lookup,connected);
+   if(trail)trails.push(trail);
+   for(let i=1;i<g.entries.length;i++){
    const a=g.entries[i-1],b=g.entries[i];if(a.ambiguous||b.ambiguous){commonCandidates.push({before:a.record,after:b.record,change:null});continue;}
    const topicsCompared=topics.map(topic=>{
     const before=lookup(a.record,topic),after=lookup(b.record,topic);
@@ -60,7 +83,7 @@ export function reviewInstitutionPremises(p,records,opts){
     coverage:{compared:topicAudit.filter(x=>x.state!=='unknown').length,changed:topicAudit.filter(x=>x.state==='changed').length,unknown:topicAudit.filter(x=>x.state==='unknown').length}};result.push(pair);commonCandidates.push(pair);
   }}
  }
- return {rows:result,commonTopicWindows:commonTopicWindows(commonCandidates),unlinkedNotes:[...notes.values()].filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
+ return {rows:result,trails,commonTopicWindows:commonTopicWindows(commonCandidates),unlinkedNotes:[...notes.values()].filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
 }
 // Calendar-month co-occurrence of declared premise changes, not a simultaneous
 // risk signal. A group with several pairs in the same bucket is kept out, not
