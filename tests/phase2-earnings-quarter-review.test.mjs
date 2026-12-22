@@ -25,3 +25,24 @@ test('mixed sources never pool, equal errors differ from missing and bias preser
  assert.equal(g.worse,1);assert.equal(g.bias,0);assert.equal(g.lastMae,5);
  assert.equal(other.tied,1);assert.equal(other.lastMae,0);
 });
+
+import {actualRevisionEffects} from '../src/analysis/phase2-earnings-quarter-review.mjs';
+test('actual revision sign changes use the same last eligible estimate and leave original forecast evidence intact',()=>{
+ for(const [value,after,changed] of [[90,-5,1],[95,0,1],[100,5,0],[102,7,0]]){
+  const v=run([...rows.slice(0,-1),{...rows.at(-1),value}]);
+  const original=earningsRevisionGroups(v);
+  const [g]=actualRevisionEffects(v);
+  assert.deepEqual([g.pairs[0].before,g.pairs[0].after,g.pairs[0].estimateVersion,g.changed],[5,after,2,changed]);
+  assert.equal(g.pairs[0].absoluteChange,Math.abs(after)-5);
+  assert.deepEqual(earningsRevisionGroups(v),original);
+ }
+});
+test('unpublished actual, no version change and missing actual value are never paired',()=>{
+ const future={...rows.at(-1),availableAt:'2024-10-01T00:00:00Z',publishedAt:'2024-10-01T00:00:00Z'};
+ for(const records of [rows.slice(0,-1),[...rows.slice(0,-1),future]]){
+  const [g]=actualRevisionEffects(run(records));
+  assert.equal(g.unrevised,1);assert.equal(g.latestMae,null);
+ }
+ const [g]=actualRevisionEffects(run([...rows.slice(0,-1),{...rows.at(-1),value:null}]));
+ assert.equal(g.unavailable,1);assert.equal(g.pairs.length,0);
+});

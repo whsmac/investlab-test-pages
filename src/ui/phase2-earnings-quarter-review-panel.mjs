@@ -1,4 +1,4 @@
-import {earningsRevisionGroups,reviewEarningsQuarter,EARNINGS_METRICS} from '../analysis/phase2-earnings-quarter-review.mjs';
+import {actualRevisionEffects,earningsRevisionGroups,reviewEarningsQuarter,EARNINGS_METRICS} from '../analysis/phase2-earnings-quarter-review.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const e=document.createElement(t);e.textContent=s;p.append(e);return e;};
 const area=add($('longScenario'),'details');area.id='lsEarningsReview';add(area,'summary','기업 실적 전망과 실제 분기실적 비교');
 add(area,'p','개인자료를 제외한 이용권한 있는 로컬 연구 JSON을 직접 선택하세요. 동일 기업·회계분기·지표 정의·단위·출처의 최초 및 발표 전 가용 확인 최신 전망을 최초 실제 실적과 비교합니다. 실적 발표 이후 전망은 제외하고 이후 수정 실적은 별도로 표시합니다. 원자료 및 최초 가용시각은 독립 검증하지 않습니다.');
@@ -22,6 +22,18 @@ function draw(v){
   add(item,'p','평균 절대오차 '+fmt(g.firstMae)+' → '+fmt(g.lastMae)+' · 평균 감소량 '+fmt(g.meanReduction)+' · 수정 후 평균 부호 오차 '+fmt(g.bias));
   add(item,'p','오차 감소 '+g.improved+' · 증가 '+g.worse+' · 동일 '+g.tied);
   for(const x of g.pairs)add(item,'p',x.periodEnd+' · 실적과 전망 차이 '+fmt(x.firstError)+' → '+fmt(x.lastError));
+ }
+ const corrections=add(root,'details');corrections.id='eqActualEffects';
+ add(corrections,'summary','실적 정정 전후에 전망과의 차이가 달라진 분기');
+ add(corrections,'p','발표 전 마지막 전망을 고정해 최초 실적과 검토 시점 최신 실적을 대조합니다. 초과·일치·미달은 실적과 전망의 수치 비교입니다. 최초 오차 평가를 변경하거나 회계 신뢰도를 판정하지 않습니다.');
+ const direction=x=>x>0?'초과':x<0?'미달':'일치';
+ for(const g of actualRevisionEffects(v)){
+  const box=add(corrections,'section');
+  add(box,'h4',g.ticker+' · '+EARNINGS_METRICS[g.metric].label+' · '+(g.unit==='USD-million'?'백만 USD':'USD/주'));
+  add(box,'p','전망 '+g.estimateSource+' · 실적 '+g.actualSource+' · 복수 실적 버전 '+g.pairs.length+'분기 · 단일 버전 '+g.unrevised+' · 자료 미비 '+g.unavailable);
+  if(!g.pairs.length)continue;
+  add(box,'p','비교 구분 변경 '+g.changed+'분기 · 평균 절대오차 '+fmt(g.firstMae)+' → '+fmt(g.latestMae));
+  for(const x of g.pairs)add(box,'p',x.periodEnd+' · 전망 v'+x.estimateVersion+' 고정 · 실적 v1 → v'+x.actualVersion+' · '+direction(x.before)+' → '+direction(x.after)+' · 실적 차이 '+fmt(x.shift)+' · 절대오차 변화 '+fmt(x.absoluteChange));
  }
  const point=r=>r?'v'+r.revision+' · '+fmt(r.value)+' · 발표 '+r.publishedAt+' · 가용 '+r.availableAt+' · 근거 '+r.evidenceRef:'미확인';
  for(const r of v.rows){const item=add(root,'article');item.dataset.earningsRow=r.ticker+'-'+r.periodEnd+'-'+r.metric;
