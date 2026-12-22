@@ -102,4 +102,19 @@ function drawRelease(r){
  text('최초 발표 근거 · '+f.sourceUrl);
  for(const v of r.revisions)text('수정 '+v.version+'판 · '+v.value+' · '+condition(v.condition)+' · 최초 대비 '+fmt(v.revisionFromInitial)+' · 가용 '+v.availableAt+' · 사후 비교만 적용');
  text('전후 '+g.reactionWindowMinutes+'분 이내 반응 '+r.reactions.length+'건 · 기관 전망 수정 연결 '+r.revisionLinks.filter(l=>l.status==='linked-declared-revision').length+'건 · 인과관계 미확인');
+ text('일정 '+g.eventId+' · 최초 '+g.scheduleVersion+'판 · 직전 일정 대비 발표 시차 '+fmt(r.scheduleDeviationMinutes)+'분');
+ if(r.reactions.length){
+  const t=table(root,['지표','발표 전','발표 후','변화','관측 구간','가용시각']);
+  for(const x of r.reactions)row(t,[({yield2y:'2년 금리 (%)',yield10y:'10년 금리 (%)'})[x.kind]??x.kind,fmt(x.before),fmt(x.after),fmt(x.delta)+(x.deltaUnit==='bp'?'bp':'%'),x.beforeAt+' ~ '+x.afterAt,x.availableAt]);
+ }
+ const reasons={scope:'비교 조건 불일치',ambiguous:'동시 발표 중복','late-before':'이전 전망 가용 지연','early-after':'발표값 가용 전 수정','after-target':'목표 기간 경과','base-unavailable':'수익률 기준일 미확보'};
+ for(const x of r.revisionLinks){
+  const item=add(root,'details');
+  item.style.overflowWrap='anywhere';
+  add(item,'summary',x.institution+' · '+x.ticker+' · '+x.target+' · '+(reasons[x.exclusion]??'수정 연결'));
+  add(item,'p',x.beforeId+' → '+x.afterId+' · 가용 '+x.beforeAvailableAt+' → '+x.afterAvailableAt);
+  if(!x.exclusion)add(item,'p',x.before+' → '+x.after+(x.unit==='qualitative'?'':' · 변화 '+fmt(x.change)+(x.unit==='return_pct'?'%p':'포인트')));
+  add(item,'p','기록 '+x.recordedAt+' · 입력 사유 '+x.declaredReason+' · '+x.sourceUrl);
+ }
+ text('반응 시간 범위 밖 '+r.unmatchedReactionCount+'건 · 직접 연결되지 않은 수정 메모 '+r.unlinkedForecastNotes.length+'건');
 }
