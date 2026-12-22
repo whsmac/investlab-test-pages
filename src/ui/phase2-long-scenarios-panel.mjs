@@ -1,4 +1,4 @@
-import {structuralPace} from '../analysis/phase2-structural-period-compare.mjs';
+import {structuralPace,structuralBreadth} from '../analysis/phase2-structural-period-compare.mjs';
 import {mountOutlookGrounds} from './phase2-outlook-grounds.mjs';
 import {mountBalanceComparison} from './phase2-horizon-balance-panel.mjs';
 import {setResearchComposeSelection} from './shared-compose-selection.mjs';
@@ -100,6 +100,20 @@ riskFile.onchange=async()=>{
   riskAdd(riskOutput,'p','자료 충족도이며 위험 수준이나 전망 신뢰도 점수가 아닙니다. 기존 10영역 요약과 별도로 확정 16개 위험분야·40개 핵심지표를 표시하며 두 집계를 합산하지 않습니다.');
   const structural=riskAdd(riskOutput,'details','');structural.id='lsStructuralPeriods';riskAdd(structural,'summary','3·6·12개월 전 구조적 경제·기업 지표 비교');
   riskAdd(structural,'p','기존 16개 분야 중 경제·통화/유동성·기업실적/신용·고평가·금융위험 관련 9개 분야만 비교합니다. 각 과거 기준시각 당시 이용 가능하다고 선언된 관측과 현재 관측을 비교하며 같은 관측일의 수정은 기간 변화로 계산하지 않습니다. 원시 변화는 위험의 개선/악화 또는 예측 신호가 아닙니다.');
+  const paired=riskAdd(structural,'details','');paired.id='lsPairedDomains';
+  riskAdd(paired,'summary','같은 지표로 본 분야별 변화 방향');
+  riskAdd(paired,'p','직전 3개월과 최근 3개월을 모두 비교할 수 있는 지표만 셉니다. 증가와 감소는 수치의 방향이며 위험 등급이 아닙니다. 같은 관측일을 재사용한 구간은 제외합니다.');
+  const counts=c=>'증가 '+c.up+' · 감소 '+c.down+' · 보합 '+c.flat;
+  for(const d of structuralBreadth(r.structuralPeriods)){
+   const item=riskAdd(paired,'article','');item.dataset.pairedDomain=d.id;
+   riskAdd(item,'h5',d.label+' · 공통 '+d.paired+'/'+d.expected);
+   if(d.paired){
+    riskAdd(item,'p','직전 3개월 '+counts(d.prior));
+    riskAdd(item,'p','최근 3개월 '+counts(d.recent));
+    if(d.reversed.length)riskAdd(item,'p','방향 전환 · '+d.reversed.join(', '));
+   }else riskAdd(item,'p','공통 관측 부족으로 비교 보류');
+   if(d.omitted.length)riskAdd(item,'p','제외 지표 · '+d.omitted.join(', '));
+  }
   const pace=structuralPace(r.structuralPeriods);
   if(pace.length){
    const box=riskAdd(structural,'details','');box.id='lsPace';

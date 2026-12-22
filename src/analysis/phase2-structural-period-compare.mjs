@@ -60,3 +60,22 @@ export function structuralPace(periods){
   return [{id:i.id,label:i.label,domainId:i.domainId,unit:now.unit??point(3).unit??point(6).unit,early,prior,recent,trend}];
  });
 }
+
+// Compare direction counts only on a common set of observations.
+// A rise in one series need not mean the same thing as a rise in another.
+export function structuralBreadth(periods){
+ const pace=new Map(structuralPace(periods).map(r=>[r.id,r]));
+ return RISK_DOMAINS.filter(d=>roles.has(d.id)).map(({id,label})=>{
+  const members=selected.filter(i=>i.domainId===id);
+  const rows=members.map(i=>pace.get(i.id)).filter(r=>r?.prior&&r.recent);
+  const counts=key=>{
+   const up=rows.filter(r=>r[key].speed>0).length;
+   const down=rows.filter(r=>r[key].speed<0).length;
+   return {up,down,flat:rows.length-up-down};
+  };
+  return {id,label,expected:members.length,paired:rows.length,
+   prior:counts('prior'),recent:counts('recent'),
+   reversed:rows.filter(r=>r.trend==='reversed').map(r=>r.label),
+   omitted:members.filter(i=>!rows.some(r=>r.id===i.id)).map(i=>i.label)};
+ });
+}
