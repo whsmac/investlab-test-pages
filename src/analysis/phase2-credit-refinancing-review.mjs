@@ -65,11 +65,12 @@ export function reviewCreditRefinancing(p,{consent=false,asOf}={}){
   row.cccResearchThresholdMet=ccc.status==='included'?ccc.value>=d.cccResearchThresholdBp:null;
   row.issuers=d.issuerIds.map(issuerId=>{
    const x=select('issuer:'+issuerId+':'+q,t),r=x.r;
-   const out={issuerId,status:x.status,recordId:r?.id??null,missingFields:r?fields.filter(k=>r[k]===null):fields.slice(),maturitySharePct:null,interestToOperatingCashFlowPct:null,aiCapexToOperatingCashFlowPct:null,fullRefinancingShockAnnualizedUsd:null};
+   const out={issuerId,status:x.status,recordId:r?.id??null,missingFields:r?fields.filter(k=>r[k]===null):fields.slice(),maturitySharePct:null,interestToOperatingCashFlowPct:null,aiCapexToOperatingCashFlowPct:null,shockToCashFlowPct:null,fullRefinancingShockAnnualizedUsd:null};
    if(!r)return out;
    if(out.missingFields.length)out.status='incomplete-fields';
    if(r.debtUsd!==null&&r.debtUsd>0&&r.maturingWithin12MonthsUsd!==null)out.maturitySharePct=100*r.maturingWithin12MonthsUsd/r.debtUsd;
    if(r.operatingCashFlowTtmUsd!==null&&r.operatingCashFlowTtmUsd>0){
+    if(r.maturingWithin12MonthsUsd!==null)out.shockToCashFlowPct=r.maturingWithin12MonthsUsd*d.shockBp/100/r.operatingCashFlowTtmUsd;
     if(r.interestExpenseTtmUsd!==null)out.interestToOperatingCashFlowPct=100*r.interestExpenseTtmUsd/r.operatingCashFlowTtmUsd;
     if(r.aiCapexTtmUsd!==null)out.aiCapexToOperatingCashFlowPct=100*r.aiCapexTtmUsd/r.operatingCashFlowTtmUsd;
    }
@@ -82,4 +83,15 @@ export function reviewCreditRefinancing(p,{consent=false,asOf}={}){
  const common=audit.filter(r=>r.status==='common-included');
  const summary=rows=>({count:rows.length,cccThresholdObserved:rows.filter(r=>r.cccResearchThresholdMet!==null).length,cccResearchThresholdMet:rows.filter(r=>r.cccResearchThresholdMet===true).length,marketDirections:Object.keys(specs).map(role=>{const x=rows.flatMap(r=>r.market.filter(v=>v.role===role&&v.status==='included'));return {role,count:x.length,wideningOrIncreasing:x.filter(v=>v.change>0).length,narrowingOrDecreasing:x.filter(v=>v.change<0).length,unchanged:x.filter(v=>v.change===0).length};})});
  return {format:'INVESTLAB_CREDIT_REFINANCING_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,plannedCount:audit.length,commonCount:common.length,coverage,cccResearchThresholdBp:d.cccResearchThresholdBp,shockBp:d.shockBp,allObserved:summary(audit.filter(r=>r.status!=='pending')),commonObserved:summary(common),audit,loanSpreadIsNotBondOas:true,lendingSurveyIsNotDefaultRate:true,scenarioAssumesAllDeclaredMaturingDebtRefinancedAtRateShock:true,shockIsAnnualizedIncrementNotActualInterestExpense:true,aiCapexNotInferredFromTotalCapex:true,operationalThresholdApproved:false,sourceIdentityVerified:false,firstAvailableVerified:false,definitionEquivalenceVerified:false,actualRefinancingTermsVerified:false,actualDefaultRiskVerified:false,causalEffectVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+}
+
+// Compute the credit-tier gaps separately; loan spreads have a different basis.
+export function bondSpreadGaps(window){
+ const get=role=>window.market.find(x=>x.role===role);
+ return [['hy-oas','ig-oas'],['ccc-oas','hy-oas']].map(([high,low])=>{
+  const a=get(high),b=get(low);
+  const gap=key=>a?.[key].status==='included'&&b?.[key].status==='included'?a[key].value-b[key].value:null;
+  const prior=gap('prior'),current=gap('current');
+  return {high,low,prior,current,change:prior===null||current===null?null:current-prior};
+ });
 }

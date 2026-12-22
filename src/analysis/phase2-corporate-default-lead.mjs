@@ -63,3 +63,18 @@ export function reviewCorporateDefaultLead(p,{consent=false,asOf}={}){
  });
  return {format:'INVESTLAB_CORPORATE_DEFAULT_LEAD_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,definition:{...def},plannedCount:audit.length,commonCount:common.length,coverage:Object.fromEntries([...new Set(audit.map(r=>r.status))].map(s=>[s,audit.filter(r=>r.status===s).length])),forecastExcludedCount:p.defaults.filter(r=>r.kind==='forecast').length,design:{horizonSessions:d.horizonSessions,increaseThresholdPp:d.increaseThresholdPp,downsideThresholdPct:d.downsideThresholdPct,calendarId:d.calendarId},summaries,audit,downsideMeasuredFromEntryClose:true,entryAtFirstDeclaredCloseAtOrAfterAnchor:true,preEntryMarketResponseExcluded:true,declaredCalendarVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,denominatorDefinitionVerified:false,empiricalValidityVerified:false,causalEffectVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
 }
+
+export function pairedIndexOutcomes(review){
+ const common=review.audit.filter(x=>x.status==='common-included');
+ return [true,false].map(signal=>{
+  const rows=common.filter(x=>x.signal===signal).map(w=>{
+   const [n,s]=tickers.map(t=>w.indices.find(x=>x.ticker===t));
+   return {quarter:w.quarter,ndx:n.downside,spx:s.downside,
+    returnGapPp:n.returnPct-s.returnPct,drawdownGapPp:n.maxDrawdownPct-s.maxDrawdownPct,
+    leadGap:n.downside&&s.downside?n.leadSessions-s.leadSessions:null};
+  });
+  return {signal,rows,both:rows.filter(x=>x.ndx&&x.spx).length,
+   ndxOnly:rows.filter(x=>x.ndx&&!x.spx).length,spxOnly:rows.filter(x=>!x.ndx&&x.spx).length,
+   neither:rows.filter(x=>!x.ndx&&!x.spx).length};
+ });
+}

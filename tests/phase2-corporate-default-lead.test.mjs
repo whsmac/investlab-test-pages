@@ -14,3 +14,14 @@ test('forecasts cannot replace observations; future revisions excluded',()=>{con
 test('one missing index excludes both from common metrics; pending never scored',()=>{const p=packet();p.prices.find(x=>x.id==='SPX2').close=null;const x=run(p);assert.equal(x.commonCount,3);assert.equal(x.audit[0].status,'index-input-incomplete');assert.equal(x.summaries[0].tp,0);assert.equal(run(packet(),'2024-04-06T00:00:00Z').audit[0].status,'outcome-pending-or-calendar-incomplete')});
 test('ambiguous latest and absent denominator excluded or rejected',()=>{const p=packet();p.defaults.push({...p.defaults[1],id:'dup'});assert.equal(run(p).audit[0].current.status,'ambiguous-latest');const q=packet();q.defaults[1].denominatorCount=0;assert.throws(()=>run(q))});
 test('no consent, sovereign substitution, total-return substitution, overlapping windows and invalid thresholds rejected',()=>{for(const mutate of [p=>p.definition.population='sovereign',p=>p.prices[0].basis='total-return',p=>{p.design.horizonSessions=10},p=>p.design.increaseThresholdPp=0]){const p=packet();mutate(p);assert.throws(()=>run(p))}assert.throws(()=>review(packet(),{asOf:'2025-02-01T00:00:00Z'}))});
+import {pairedIndexOutcomes} from '../src/analysis/phase2-corporate-default-lead.mjs';
+test('single-index drop never counts as a shared lead; incomplete paths remove both',()=>{
+ const p=packet();
+ for(const r of p.prices.filter(x=>x.ticker==='SPX').slice(0,6))r.close=100;
+ const [yes,no]=pairedIndexOutcomes(run(p));
+ assert.equal(yes.ndxOnly,1);assert.equal(yes.rows[0].leadGap,null);
+ assert.ok(yes.rows[0].drawdownGapPp<0);
+ assert.equal(no.rows[0].leadGap,0);
+ p.prices.find(x=>x.id==='SPX2').close=null;
+ assert.equal(pairedIndexOutcomes(run(p))[0].ndxOnly,0);
+});

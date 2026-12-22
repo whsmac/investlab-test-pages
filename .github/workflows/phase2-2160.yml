@@ -1,0 +1,21 @@
+name: Phase 2 credit pairs
+on:
+  push:
+    branches: ['verify/phase2-2160-credit-pairs-20261223-a']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-credit-refinancing-review.test.mjs tests/phase2-corporate-default-lead.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test --test-name-pattern="^private credit" tests/phase2-credit-issuer-panel.browser.test.mjs
