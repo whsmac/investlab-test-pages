@@ -558,3 +558,32 @@ test('as-of cutoff fixes the ending score before a later reversal',()=>{
  assert.equal(x.score,40);assert.equal(x.current.rate,40/3);
  assert.equal(x.arrivals[0].rate,5);
 });
+
+import {extendRegimeArchive} from '../src/analysis/phase2-regime-review.mjs';
+const archiveRows=records=>({format:'INVESTLAB_REGIME_LOCAL_V1',records});
+const mergeRows=(a,b)=>extendRegimeArchive(archiveRows(a),archiveRows(b),{consent:true,asOf:date(30)});
+test('preserve old-only rows and append by method and ticker without duplicating the replay',()=>{
+ const prior=[row(1,25),row(3,65)];
+ const extra=row(2,80,'growth',{ticker:'SPX'});
+ const next=[row(5,30),extra,row(3,65)];
+ const x=mergeRows(prior,next);
+ assert.deepEqual([x.priorCount,x.identical,x.added],[2,1,2]);
+ assert.deepEqual(x.packet.records.slice(0,2),prior);
+ assert.equal(mergeRows(x.packet.records,next).added,0);
+ assert.deepEqual(readRegimePacket(x.packet,{consent:true}),x.packet.records);
+});
+test('one conflict blocks the entire combined export, including valid additions',()=>{
+ const prior=[row(1,30),row(3,10)];
+ for(const r of [row(1,31),row(3,10,'recovery'),row(2,20),row(1,30,'growth',{id:'alt'}),row(5,10,'growth',{id:'r1'})]){
+  const x=mergeRows(prior,[r,row(7,40)]);
+  assert.equal(x.packet,null);assert.equal(x.conflicts.length,1);assert.equal(x.added,0);
+ }
+});
+test('evidence order is immaterial, edits are conflicts, no future import or unconsented archive',()=>{
+ const evidence=['credit','earnings'].map(ground=>({ground,publishedAt:date(1),availableAt:date(2),direction:'mixed',source:'fixture',note:'test'}));
+ const a=row(3,50,'growth',{evidence}),b=structuredClone(a);b.evidence.reverse();
+ assert.equal(mergeRows([a],[b]).identical,1);
+ b.evidence[0].note='edited';assert.equal(mergeRows([a],[b]).packet,null);
+ assert.throws(()=>mergeRows([],[row(31,50)]));
+ assert.throws(()=>extendRegimeArchive(archiveRows([]),archiveRows([a]),{asOf:date(30)}));
+});
