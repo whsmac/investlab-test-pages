@@ -5,18 +5,40 @@ const el=(p,tag,t='')=>{const n=document.createElement(tag);n.textContent=t;p.ap
 function clearOutput(){$('cdResult').replaceChildren();$('cdResult').hidden=true;$('cdStatus').textContent='가상 조건을 입력하세요.';}
 function input(p,min,max,label){const n=el(p,'input');n.type='number';n.min=String(min);n.max=String(max);n.step='any';n.setAttribute('aria-label',label);n.oninput=clearOutput;return n;}
 const targetLabel=document.createElement('label');targetLabel.textContent='가상 목표 보유수량 (선택)';const target=input(targetLabel,0,1e20,'가상 목표 보유수량');target.id='cdTarget';$('cdPrice').closest('label').after(targetLabel);
+function optional(id,text,max,after){
+ const label=document.createElement('label');label.textContent=text;
+ const field=input(label,0,max,text);field.id=id;after.after(label);return field;
+}
+const goal=optional('cdGoal','기간 수익 목표 % (선택)',10000,targetLabel);
+const limit=optional('cdLimit','최대 낙폭 한도 % (선택)',100,goal.parentNode);
+const readOptional=n=>n.validity.badInput?number(n):n.value.trim()===''?null:number(n);
 function buttons(){const count=$('cdSteps').children.length;$('cdAdd').disabled=count>=12;$('cdRemove').disabled=count<=1;}
 function addStep(){const root=$('cdSteps');if(root.children.length>=12)return;const i=root.children.length+1,tr=el(root,'tr');el(tr,'td',String(i));input(el(tr,'td'),-99.9,10000,i+'단계 최초 대비 가격 등락률');input(el(tr,'td'),0,100,i+'단계 최초 현금 투입 비율');buttons();clearOutput();}
 function number(n){if(n.value.trim()===''||!n.validity.valid||!Number.isFinite(Number(n.value)))throw Error('모든 가정과 입력 범위를 확인하세요.');return Number(n.value);}
-function reset(){for(const id of ['cdTotal','cdCash','cdPrice','cdTarget'])$(id).value='';$('cdSteps').replaceChildren();for(let i=0;i<3;i++)addStep();clearOutput();}
+function reset(){for(const id of ['cdTotal','cdCash','cdPrice','cdTarget','cdGoal','cdLimit'])$(id).value='';$('cdSteps').replaceChildren();for(let i=0;i<3;i++)addStep();clearOutput();}
 $('cdAdd').onclick=addStep;$('cdRemove').onclick=()=>{if($('cdSteps').children.length>1)$('cdSteps').lastElementChild.remove();buttons();clearOutput();};$('cdClear').onclick=reset;
 for(const id of ['cdTotal','cdCash','cdPrice'])$(id).oninput=clearOutput;
 $('cdRun').onclick=()=>{clearOutput();try{
  const steps=[...$('cdSteps').children].map(tr=>{const [a,b]=tr.querySelectorAll('input');return {returnFromStartPct:number(a),reservePct:number(b)};});
- const r=compareCashDeployment({total:number($('cdTotal')),cash:number($('cdCash')),initialPrice:number($('cdPrice')),steps,targetUnits:target.value.trim()===''?null:number(target)});
+ const r=compareCashDeployment({total:number($('cdTotal')),cash:number($('cdCash')),initialPrice:number($('cdPrice')),steps,targetUnits:readOptional(target),goalPct:readOptional(goal),lossLimitPct:readOptional(limit)});
  const root=$('cdResult');el(root,'p','최종 평가액 '+fmt(r.finalValue,0)+'원 · 최초 현금 유지 '+fmt(r.controlValue,0)+'원 · 최초 전액투자 '+fmt(r.fullyInvestedValue,0)+'원');
  el(root,'p','최종 수량 '+fmt(r.finalUnits,6)+' (증가 '+fmt(r.unitChange,6)+') · 남은 현금 '+fmt(r.remainingCash,0)+'원 · 수익률 '+fmt(r.finalReturnPct)+'%');
  el(root,'p','입력 단계 기준 최대낙폭 '+fmt(r.maxDrawdownPct)+'% · 최초 현금 유지 '+fmt(r.controlMaxDrawdownPct)+'%');
+ const objectives=el(root,'details');objectives.id='cdObjectives';
+ el(objectives,'summary','수량·수익 목표와 낙폭 한도');
+ el(objectives,'p','최초 전액투자는 시작부터 전액 매수한 가정입니다. 수량은 매수 직후, 수익률은 최초 총액 대비입니다. 낙폭은 시작부터 해당 입력 단계까지의 최대치입니다.');
+ if(r.targetUnits===null||r.goalPct===null)el(objectives,'p','동시 충족을 보려면 목표 수량과 기간 수익 목표를 모두 입력하세요.');
+ const mark=n=>n===null?'미도달':n===0?'시작':n+'단계';
+ const verdict=v=>v===null?'미입력':v?'충족':'미충족';
+ const names={'staged':'분할투입','cash-held':'최초 현금 유지','fully-invested':'최초 전액투자'};
+ for(const x of r.objectives){
+  const end=x.trace.at(-1);
+  el(objectives,'h5',names[x.strategy]);
+  el(objectives,'p','수량 첫 충족 '+(end.quantity===null?'미입력':mark(x.firstQuantity))+' · 수익 첫 충족 '+(end.gain===null?'미입력':mark(x.firstGain)));
+  if(end.joint!==null)el(objectives,'p','수량·원금·수익 첫 동시 충족 '+mark(x.firstJoint)+' · 최종 '+verdict(end.joint)+(x.firstLost===null?'':' · 이후 첫 미충족 '+mark(x.firstLost)));
+  el(objectives,'p','최종 원금 이상 '+(end.principal?'예':'아니오')+' · 최대 낙폭 '+fmt(end.worst,4)+'% · 한도 '+verdict(end.within)+(x.firstBreach===null?'':' · 첫 초과 '+mark(x.firstBreach)));
+  if(end.qualified!==null)el(objectives,'p','낙폭 한도까지 첫 충족 '+mark(x.firstQualified)+' · 최종 '+verdict(end.qualified));
+ }
  const recovery=el(root,'details');recovery.id='cdRecovery';
  el(recovery,'summary','최초 단가 회복 '+r.recoveries.length+'회 · 수량과 평가액');
  el(recovery,'p','최초 단가 아래로 내려갔다가 다시 그 이상이 된 첫 입력 단계만 셉니다. 이전 고점이나 계좌 원금 회복과는 다를 수 있습니다.');

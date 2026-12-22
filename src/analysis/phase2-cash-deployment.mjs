@@ -1,9 +1,11 @@
 // D5 22-26/27/28: hypothetical single risky asset, no account or market data.
 const req=(ok,m)=>{if(!ok)throw Error(m);};
 const amount=x=>Number.isFinite(x)&&x>=0&&x<=1e15;
-export function compareCashDeployment({total,cash,initialPrice,steps,targetUnits=null}={}){
+export function compareCashDeployment({total,cash,initialPrice,steps,targetUnits=null,goalPct=null,lossLimitPct=null}={}){
  req(amount(total)&&total>0&&amount(cash)&&cash<=total&&Number.isFinite(initialPrice)&&initialPrice>=0.01&&initialPrice<=1e9&&Array.isArray(steps)&&steps.length>=1&&steps.length<=12,'가상 자산 또는 경로 조건 오류');
  req(targetUnits===null||Number.isFinite(targetUnits)&&targetUnits>=0&&targetUnits<=1e20,'가상 목표수량 범위 오류');
+ req(goalPct===null||Number.isFinite(goalPct)&&goalPct>=0&&goalPct<=10000,'가상 수익 목표 오류');
+ req(lossLimitPct===null||Number.isFinite(lossLimitPct)&&lossLimitPct>=0&&lossLimitPct<=100,'가상 낙폭 한도 오류');
  let invested=0;
  for(const s of steps){
   req(s&&Number.isFinite(s.returnFromStartPct)&&s.returnFromStartPct>=-99.9&&s.returnFromStartPct<=10000&&Number.isFinite(s.reservePct)&&s.reservePct>=0&&s.reservePct<=100,'가격 또는 투입 비율 오류');
@@ -48,5 +50,27 @@ export function compareCashDeployment({total,cash,initialPrice,steps,targetUnits
   {strategy:'fully-invested',units:buyHoldUnits,remainingCash:0,value:buyHoldValue}
  ].map(x=>({...x,returnPct:100*(x.value/total-1),unitDifferenceVsCashHeld:x.units-initialUnits,unitDifferenceVsFullyInvested:x.units-buyHoldUnits,valueDifferenceVsCashHeld:x.value-last.controlValue,valueDifferenceVsFullyInvested:x.value-buyHoldValue}));
 
- return {total,recoveries,unrecoveredFrom:below,targetUnits,initialCash:cash,initialUnits,rows,finalUnits:units,remainingCash:remaining,finalValue:last.value,controlValue:last.controlValue,fullyInvestedValue:buyHoldValue,unitChange:units-initialUnits,finalReturnPct:100*(last.value/total-1),comparisons,recoveredInitialPrice:last.price>=initialPrice,maxDrawdownPct:mdd,controlMaxDrawdownPct:controlMdd,assumptionOnly:true,modelEligible:false,actualOrders:false};
+ const objectives=comparisons.map(({strategy})=>{
+  let high=total,worst=0;
+  const trace=[{step:0,units:initialUnits,value:total,controlValue:total,price:initialPrice},...rows].map(r=>{
+   const held=strategy==='staged'?r.units:strategy==='cash-held'?initialUnits:buyHoldUnits;
+   const value=strategy==='staged'?r.value:strategy==='cash-held'?r.controlValue:r.step===0?total:buyHoldUnits*r.price;
+   const returnPct=100*(value/total-1);
+   high=Math.max(high,value);
+   worst=Math.max(worst,100*(1-value/high));
+   const quantity=targetUnits===null?null:held+1e-12*Math.max(1,targetUnits)>=targetUnits;
+   const principal=returnPct>=-1e-9;
+   const gain=goalPct===null?null:returnPct+1e-9>=goalPct;
+   const within=lossLimitPct===null?null:worst<=lossLimitPct+1e-9;
+   const joint=quantity===null||gain===null?null:quantity&&principal&&gain;
+   return {step:r.step,held,value,returnPct,worst,quantity,principal,gain,within,joint,
+    qualified:joint===null||within===null?null:joint&&within};
+  });
+  const first=key=>trace.find(x=>x[key])?.step??null;
+  const firstJoint=first('joint');
+  return {strategy,trace,firstQuantity:first('quantity'),firstGain:first('gain'),firstJoint,
+   firstQualified:first('qualified'),firstBreach:trace.find(x=>x.within===false)?.step??null,
+   firstLost:firstJoint===null?null:trace.find(x=>x.step>firstJoint&&!x.joint)?.step??null};
+ });
+ return {objectives,goalPct,lossLimitPct,total,recoveries,unrecoveredFrom:below,targetUnits,initialCash:cash,initialUnits,rows,finalUnits:units,remainingCash:remaining,finalValue:last.value,controlValue:last.controlValue,fullyInvestedValue:buyHoldValue,unitChange:units-initialUnits,finalReturnPct:100*(last.value/total-1),comparisons,recoveredInitialPrice:last.price>=initialPrice,maxDrawdownPct:mdd,controlMaxDrawdownPct:controlMdd,assumptionOnly:true,modelEligible:false,actualOrders:false};
 }

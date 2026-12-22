@@ -63,3 +63,25 @@ test('price recovery and principal recovery can differ',()=>{
  const r=recoverPath([[100,100],[-10],[0]]).recoveries[0];
  assert.equal(r.value,900);assert.equal(r.vsCash,-100);
 });
+const study=(points,options={})=>compareCashDeployment({...base,targetUnits:10,goalPct:12.5,lossLimitPct:30,
+ steps:points.map(([returnFromStartPct,reservePct=0])=>({returnFromStartPct,reservePct})),...options}).objectives;
+test('quantity at trough precedes value recovery, earlier limit breach remains',()=>{
+ const [s,c,f]=study([[-20,50],[-50,50],[0]]);
+ assert.deepEqual([s.firstQuantity,s.firstJoint,s.firstBreach,s.firstQualified],[2,3,2,null]);
+ assert.equal(s.trace[2].principal,false);assert.equal(s.trace[3].within,false);
+ assert.equal(c.firstQuantity,null);assert.equal(f.firstQuantity,0);
+});
+test('same-step conjunction, loss and return, prefix unchanged',()=>{
+ const path=[[20],[-20,100],[20],[-10],[20]];
+ const [s]=study(path,{lossLimitPct:100});
+ assert.deepEqual([s.firstGain,s.firstQuantity,s.firstJoint,s.firstLost,s.firstQualified],[1,2,3,4,3]);
+ assert.equal(s.trace.at(-1).qualified,true);
+ assert.deepEqual(s.trace.slice(0,4),study(path.slice(0,3),{lossLimitPct:100})[0].trace);
+});
+test('optional goals differ from zero, equality at start and at loss boundary',()=>{
+ const [s]=study([[-25],[0]],{targetUnits:8,goalPct:0,lossLimitPct:20});
+ assert.equal(s.firstQualified,0);assert.equal(s.firstBreach,null);
+ const [x]=study([[0]],{goalPct:null,lossLimitPct:null});
+ assert.equal(x.trace[1].joint,null);assert.equal(x.trace[1].within,null);
+ for(const o of [{goalPct:NaN},{goalPct:-1},{lossLimitPct:101}])assert.throws(()=>study([[0]],o));
+});
