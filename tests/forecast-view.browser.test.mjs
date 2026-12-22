@@ -513,6 +513,11 @@ test('common interim chart dates, signed error and range reset',async()=>{
    assert.match(await box.textContent(),/비교를 보류/);
    assert.equal(await p.locator('[data-fv-common-error]').count(),0);
    assert.equal(await flat.count(),0);
+   await p.locator('#fvFile').setInputFiles(file({...packet,forecasts:[{...r,recordedAt:packet.observations.at(-1).availableAt}]}));
+   const late=p.locator('[data-fv-record-key="a|1"]');
+   await late.locator('summary').filter({hasText:'최종 성과 제외'}).waitFor({state:'attached',timeout:8000});
+   assert.doesNotMatch(await late.textContent(),/목표 오차 [0-9]/);
+   assert.equal(await late.locator('[data-fkc-case]').count(),0);
    await p.locator('#fvConsent').uncheck();
    assert.equal(await box.count(),0);
    assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
