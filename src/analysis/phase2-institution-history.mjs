@@ -104,6 +104,31 @@ function revisionTrail(pre,row){
   return step;
  }).filter(step=>step.visible);
 }
+// Adjacent changes are descriptive only. Never count a revised target
+// twice, bridge an ambiguous release, or import a hidden predecessor.
+function visibleRevisionChanges(steps){
+ const counts={improved:0,worsened:0,tied:0,unpaired:0};
+ let minimum=Infinity,usable=0;
+ const epsilon=1e-10;
+ for(const [i,step] of steps.entries()){
+  if(i){
+   const delta=step.fromPriorPP;
+   if(!step.priorVisible||delta===null)counts.unpaired++;
+   else if(Math.abs(delta)<=epsilon)counts.tied++;
+   else if(delta>0)counts.improved++;
+   else counts.worsened++;
+  }
+  if(step.absoluteErrorPct===null)continue;
+  usable++;
+  minimum=Math.min(minimum,step.absoluteErrorPct);
+ }
+ const ties=steps.filter(x=>x.absoluteErrorPct!==null&&x.absoluteErrorPct-minimum<=epsilon);
+ const last=steps.at(-1);
+ const gap=usable>=2&&last.absoluteErrorPct!==null?last.absoluteErrorPct-minimum:null;
+ return {...counts,usable,firstBestAt:gap===null?null:ties[0].publishedAt,
+  bestCount:gap===null?null:ties.length,lastGapPP:gap===null?null:Math.abs(gap)<=epsilon?0:gap};
+}
+
 export function summarizeInstitutionRevisionErrors(history,{includeTrail=false}={}){
  const groups=new Map(),utcDay=t=>new Date(instant(t)).toISOString().slice(0,10);
  const mean=vs=>vs.length?vs.reduce((sum,v)=>sum+v/vs.length,0):null;
@@ -126,7 +151,10 @@ export function summarizeInstitutionRevisionErrors(history,{includeTrail=false}=
     else Object.assign(row,{status:'paired-local',firstPublishedAt:f.publishedAt,revisionPublishedAt:l.publishedAt,firstValue:f.value,revisionValue:l.value,observedClose:first.actualValue,firstErrorPct:x,revisionErrorPct:y,improvementPctPoints:improvement,change:Math.abs(improvement)<=1e-10?'unchanged':improvement>0?'improved':'worsened'});
    }
   }
-  if(includeTrail&&row.status==='paired-local')row.steps=revisionTrail(pre,row);
+  if(includeTrail&&row.status==='paired-local'){
+   row.steps=revisionTrail(pre,row);
+   row.trailSummary=visibleRevisionChanges(row.steps);
+  }
   g.rows.push(row);groups.set(k,g);
  }
  return {groups:[...groups.values()].map(g=>{

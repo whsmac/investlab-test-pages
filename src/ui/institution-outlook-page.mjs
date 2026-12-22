@@ -208,6 +208,14 @@ function renderRevisionPairs(root,result){
    const t=x.status==='paired-local'?'최초 '+x.firstPublishedAt+' / '+fmt(x.firstValue)+' · 수정 '+x.revisionPublishedAt+' / '+fmt(x.revisionValue)+' · 입력 종가 '+fmt(x.observedClose)+' · 절대오차 감소 '+fmt(x.improvementPctPoints)+'%p':statuses[x.status]??'비교 보류';
    const q=line(details,'p',x.target+' · '+t+' · 목표일 당일/이후 발표 제외 '+x.postTargetCount+'건');q.dataset.revisionPairTarget=x.target;
    if(x.steps?.length){
+    const z=x.trailSummary;
+    const summary=line(details,'p','조회 안의 연속 발표 · 절대오차 개선 '+z.improved+'회 · 악화 '+z.worsened+'회 · 동일 '+z.tied+'회 · 비교 보류 '+z.unpaired+'회');
+    summary.dataset.revisionChanges=x.target;
+    if(z.lastGapPP===null)line(details,'p','조회 안에 오차를 비교할 수 있는 발표가 두 건 미만입니다.');
+    else{
+     const gap=z.lastGapPP===0?'최종 발표도 최소 오차':('최종 오차가 '+(z.lastGapPP<0.005?'0.005%p 미만':fmt(z.lastGapPP)+'%p')+' 더 큼');
+     line(details,'p','조회 안의 최소 절대오차 첫 발표 '+z.firstBestAt+' · 최소 오차 발표 '+z.bestCount+'건 · '+gap+' · 목표일 종가를 사용한 사후 비교입니다.');
+    }
     const trail=document.createElement('details');trail.dataset.revisionTrail=x.target;
     line(trail,'summary',x.target+' · 발표 순서별 목표지수와 오차 변화');
     line(trail,'p','목표일 종가를 기준으로 사후 비교합니다. 중간 수정은 표본에 추가하지 않습니다. 조회기간 밖의 최초·직전 발표도 비교 기준으로 유지합니다.');
