@@ -472,7 +472,7 @@ function render(){
  const compoundSelected=kind==='compound',structureSelected=kind==='structure'||MA_STRUCTURE_KINDS.includes(kind),peakSelected=kind==='peak-rebound';const controls=$('edCompoundControls');controls.hidden=!compoundSelected;for(const el of controls.querySelectorAll('input,select,button'))el.disabled=!compoundSelected;const chosen=new Set([...controls.querySelectorAll('input:checked')].map(el=>el.value)),chosenStructure=MA_STRUCTURE_KINDS.filter(k=>chosen.has(k));const compoundWindow=Number($('edCompoundWindow').value),structureActive=structureSelected||compoundSelected&&chosenStructure.length>0,sequenceActive=kind==='structure'||kind==='ma-sequence'||compoundSelected&&chosen.has('ma-sequence');const failureActive=kind==='structure'||kind==='ma-failure'||compoundSelected&&chosen.has('ma-failure');syncStructureControls(structureActive,sequenceActive,failureActive);$('edMA').disabled=structureSelected||peakSelected||compoundSelected;
  const selection=structureActive?resolveMAStructureSelection($('edStructureProfile').value,[...$('edStructurePeriods').querySelectorAll('input:checked')].map(el=>Number(el.value))):null;const sequenceSessions=sequenceActive?Number($('edSequenceWindow').value):5;if(!Number.isInteger(sequenceSessions)||sequenceSessions<1||sequenceSessions>60)throw Error('연속 돌파 관측점은 1~60의 정수여야 합니다.');const failureSessions=failureActive?Number($('edFailureWindow').value):5;if(!Number.isInteger(failureSessions)||failureSessions<1||failureSessions>60)throw Error('돌파 실패 관측점은 1~60의 정수여야 합니다.');
  const custom=scope==='custom',requestedFrom=$('edCustomFrom').value,requestedTo=$('edCustomTo').value;if(custom)resolveEventResearchRange(requestedFrom,requestedTo,requestedFrom,requestedTo);
- let all=[],preview=[],bounds=[],contexts=[],statuses=[],summaries=[],compoundResults={};const chartRoot=$('edChart');const legend=append(chartRoot,'p','이벤트 유형: ');legend.id='edMarkerLegend';for(const [family,style] of Object.entries(EVENT_MARKER_STYLES)){const item=append(legend,'span',style.symbol+' '+style.label+'　');item.dataset.markerFamily=family;item.style.color=style.color;}
+ const reversalInputs={};let all=[],preview=[],bounds=[],contexts=[],statuses=[],summaries=[],compoundResults={};const chartRoot=$('edChart');const legend=append(chartRoot,'p','이벤트 유형: ');legend.id='edMarkerLegend';for(const [family,style] of Object.entries(EVENT_MARKER_STYLES)){const item=append(legend,'span',style.symbol+' '+style.label+'　');item.dataset.markerFamily=family;item.style.color=style.color;}
  for(const ticker of list){
   const s=data.series[ticker];if(s?.status!=='ok'){statuses.push(indexLabel(ticker)+' 자료 미확보');continue;}
   const range=custom?resolveEventResearchRange(requestedFrom,requestedTo,s.first,s.last):{from:from(s.last,scope),to:s.last,asOf:s.last,clipped:false};if(!range){statuses.push(indexLabel(ticker)+' 지정기간 내 확보자료 없음 · 입력 '+s.first+' ~ '+s.last);continue;}
@@ -495,7 +495,10 @@ function render(){
   const previewFrom=[start,from(to,1)].sort().at(-1);bounds.push({ticker,from:previewFrom,to});preview.push(...items.filter(e=>(e.lastDate??e.date)>=previewFrom&&(e.lastDate??e.date)<=to));
   statuses.push(indexLabel(ticker)+' 입력 관측 '+s.first+' ~ '+s.last+(data.manual?' · 선언 출처 '+s.source:'')+' · 탐색 '+start+' ~ '+to+(range.clipped?' (확보 범위로 제한)':'')+' (관측 기준일 '+asOf+' · 실제/가상 및 원자료 독립 검증 전)');
   if(compound)summaries.push(indexLabel(ticker)+' · 복합 후보 '+items.length+'건 / 전체 시간 묶음 '+compound.clusters.length+'건 · '+compound.coverage.uniqueMembers+'개 조건 관측 (중복 조건과 사건 수 구분) · 월봉 확인 대기 '+compound.coverage.pending+'건'+(compound.coverage.excluded?' · 기간 전 제외 '+compound.coverage.excluded+'건':'')+(compound.coverage.duplicateInputs?' · 중복 입력 제외 '+compound.coverage.duplicateInputs+'건':''));else summaries.push(indexLabel(ticker)+' 변동 기준 충족 '+(move?.hits.length??'미선택')+'건 / 시간구간 묶음 '+(move?.events.length??'미선택')+'건 · 일봉 교차 '+(ma?ma.events.filter(e=>e.date>=start&&(dir==='both'||e.direction===dir)).length:'미선택')+'건 · 월봉 교차 '+(monthly?monthly.events.filter(e=>dir==='both'||e.direction===dir).length:'미선택')+'건'+(structure?' · 이평 구조 후보 '+items.length+'건 (복수 조건 중복 포함) · 관측 조합 '+Object.values(structure.coverage).reduce((a,b)=>a+b,0)+'건':'')+(peak?' · 고점·반등 관측 후보 '+items.length+'건 · 관측 가능 '+peak.coverage.eligible+'일 · 에피소드 '+peak.episodes.length+'개 (중복/의존성 및 실증 검증 전)':''));
-  const area=document.createElement('section');const chartTitle=append(area,'h3',indexLabel(ticker)+' · '+(chartMonths==='all'?'전체 확보기간 조회':'초기 '+chartMonths+'개월 조회'));if(peakSelected)renderRecoveryCases(area,peak,rows);if(move){if(!compoundSelected)renderReversals(area,reviewMoveReversals(rows,move,{ticker,asOf}),ticker,dir);const profile=append(area,'p',indexLabel(ticker)+' 탐색 기준 '+(thresholdProfile?windows.map(n=>n+' 관측일 ±'+initialIndexWindowThreshold(ticker,n)+'%').join(' / ')+' · 초기 제안값':thresholds.map(n=>'±'+n+'%').join(' / '))+' · 충족 '+move.hits.length+'건 · 연구용 선택 기준, 최적화·예측 검증 전');profile.dataset.eventThresholdProfile=ticker;profile.dataset.thresholdMode=thresholdProfile??$('edThreshold').value;profile.dataset.hitCount=String(move.hits.length);if(thresholdProfile)renderThresholdStudy(area,rows,{ticker,from:start,to,windows});const counts=describeMoveCounts(move),context=append(area,'p','선택 조건 집계: 충족 '+counts.conditionHits+'건 · 고유 변동구간 '+counts.uniqueIntervals+'개 · 고유 관측일 '+counts.uniqueDates+'일 · 시간 통합 후보 '+counts.temporalClusters+'건 (상승 '+counts.upClusters+' / 하락 '+counts.downClusters+') · 실제 독립 사건 수 미확인');context.dataset.moveCountContext=ticker;for(const k of ['conditionHits','uniqueIntervals','uniqueDates','temporalClusters','upClusters','downClusters'])context.dataset[k]=String(counts[k]);context.dataset.independentEvents='unknown';
+  const area=document.createElement('section');const chartTitle=append(area,'h3',indexLabel(ticker)+' · '+(chartMonths==='all'?'전체 확보기간 조회':'초기 '+chartMonths+'개월 조회'));if(peakSelected)renderRecoveryCases(area,peak,rows);if(move){if(!compoundSelected){
+   const review=reviewMoveReversals(rows,move,{ticker,asOf});
+   reversalInputs[ticker]={review,rows};renderReversals(area,review,ticker,dir);
+  }const profile=append(area,'p',indexLabel(ticker)+' 탐색 기준 '+(thresholdProfile?windows.map(n=>n+' 관측일 ±'+initialIndexWindowThreshold(ticker,n)+'%').join(' / ')+' · 초기 제안값':thresholds.map(n=>'±'+n+'%').join(' / '))+' · 충족 '+move.hits.length+'건 · 연구용 선택 기준, 최적화·예측 검증 전');profile.dataset.eventThresholdProfile=ticker;profile.dataset.thresholdMode=thresholdProfile??$('edThreshold').value;profile.dataset.hitCount=String(move.hits.length);if(thresholdProfile)renderThresholdStudy(area,rows,{ticker,from:start,to,windows});const counts=describeMoveCounts(move),context=append(area,'p','선택 조건 집계: 충족 '+counts.conditionHits+'건 · 고유 변동구간 '+counts.uniqueIntervals+'개 · 고유 관측일 '+counts.uniqueDates+'일 · 시간 통합 후보 '+counts.temporalClusters+'건 (상승 '+counts.upClusters+' / 하락 '+counts.downClusters+') · 실제 독립 사건 수 미확인');context.dataset.moveCountContext=ticker;for(const k of ['conditionHits','uniqueIntervals','uniqueDates','temporalClusters','upClusters','downClusters'])context.dataset[k]=String(counts[k]);context.dataset.independentEvents='unknown';
    if(scope===36){const dates=rows.filter(r=>Number.isFinite(r.close)&&r.date<=asOf).map(r=>r.date),previousThrough=dates.at(-2);const btn=append(area,'button','직전 관측일 대비 신규 후보 확인');btn.type='button';btn.disabled=!previousThrough||dates.at(-1)!==asOf;btn.dataset.rollingReplayButton=ticker;const result=append(area,'p','동일 입력자료의 두 기준일을 비교합니다. 실제 이전 저장본이나 자동 등록은 아닙니다.');result.dataset.rollingReplay=ticker;result.setAttribute('role','status');btn.onclick=()=>{
      try{
       const v=replayRollingMoveUpdate(rows,{ticker,previousThrough,through:asOf,windows,thresholds,thresholdProfile,direction:dir}),ids=new Set(v.newOnlyCandidates);
@@ -593,6 +596,7 @@ function render(){
   }
   for(const r of eventCountMatrix(rows,{ticker,through:s.last}))tr($('edCountRows'),[indexLabel(ticker),r.months/12+'년',r.window+'일 ±'+r.threshold+'%',r.observedWindows,r.up,r.down,r.clusters]);
  }
+ if(reversalInputs.NDX&&reversalInputs.SPX)renderIndexReversals($('edFocusCoverage'),reversalInputs);
  if(compoundSelected){if(compoundResults.NDX&&compoundResults.SPX){compoundLinks=linkCompoundIndices(compoundResults.NDX,compoundResults.SPX);const ids=new Set(all.map(e=>e.id));compoundLinks=compoundLinks.filter(l=>ids.has(l.ndxId)&&ids.has(l.spxId));}$('edCompoundStatus').textContent=chosen.size===0?'연구 유형을 선택하세요.':(list.length===2&&compoundResults.NDX&&compoundResults.SPX?'두 지수 동시 관측 연결 '+compoundLinks.length+'건 (목록 내 같은 날·방향, 원인 미검증). ':'')+'2개 이상 유형이 충족된 묶음만 복합 후보로 표시합니다. 최초 관측 이후 '+compoundWindow+' 관측일 이내의 후보를 묶으며, 반대 방향은 별도입니다. 식별자는 현재 조건용입니다.';}
  $('edStatus').textContent=statuses.join(' / ');$('edSummary').textContent=summaries.join(' / ')||'분석할 지수 자료 미확보';$('edScope').textContent='집중연구 '+(custom?requestedFrom+' ~ '+requestedTo+' (사건 날짜 제한; 변동폭·일봉·월봉 후속 확인은 입력 마지막 날짜까지, 이평 구조·고점·복합 연구는 지정 종료일까지; 목록·그래프 초기기간은 탐색 종료일 기준, 장기 건수표는 입력 마지막 날짜 기준)':scope+'개월')+' · 그래프 '+(chartMonths==='all'?'전체 확보기간':chartMonths+'개월')+' · 목록 '+listLabel+' · 기준 충족 건수는 시간구간 묶음과 다르며, 동일 원인 사건 수로 단정하지 않습니다.'+(structureActive?' 구조 연구: '+selection.periods.join('·')+'일선, '+selection.pairs.length+'개 단·장기 조합'+(sequenceActive?' · 연속 돌파 '+sequenceSessions+'관측점 (최초 포함)':'')+(failureActive?' · 돌파 실패 '+failureSessions+'관측점 (최초 이후)':'')+' · 기울기 5관측점 비교. 이격률은 기존 20·50·120·200일선 설정만 적용. 검증된 경보 기준 아님.':'')+(peakSelected?' 고점·반등 연구: '+PEAK_REBOUND_DEFAULTS.lookback+'관측일 고점, 조정 '+PEAK_REBOUND_DEFAULTS.correctionPct+'%, 근접 '+PEAK_REBOUND_DEFAULTS.nearPeakPct+'%, 회복 '+PEAK_REBOUND_DEFAULTS.reboundPct+'%, 반등 고점 대비 후퇴 '+PEAK_REBOUND_DEFAULTS.retreatPct+'%의 미검증 후보 설정. 가격만 이용하며 실제 경보 없음.':'');
  all.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));visible=all.filter(e=>e.date>=from(data.series[e.ticker].last,36));historical=all.filter(e=>e.date<from(data.series[e.ticker].last,36));overview=preview;overviewBounds=bounds;checkpointContexts=contexts;$('edCheckpointSave').disabled=$('edCheckpointFile').disabled=$('edCandidateRefsSave').disabled=$('edCandidateRefsFile').disabled=!contexts.length;$('edCandidateRefsStatus').textContent=contexts.length?'현재 탐색 조건의 후보 참조 파일을 저장할 수 있습니다.':'3년 집중연구 및 정확한 마지막 유효 관측일 필요';$('edCheckpointStatus').textContent=contexts.length?'현재 후보 체크포인트 저장 또는 이전 본인 파일 비교 가능 · 실제 최신 거래일 미검증':'3년 집중연구 및 정확한 마지막 유효 관측일 필요';renderList();
@@ -687,7 +691,7 @@ function renderReentry(parent,rows,options){
  draw();
 }
 
-import {reviewMoveReversals,reviewReversalOverlap} from '../analysis/phase2-move-reversals.mjs';
+import {reviewMoveReversals,reviewReversalOverlap,compareIndexReversals} from '../analysis/phase2-move-reversals.mjs';
 function renderReversals(area,review,ticker,dir){
  const box=append(area,'details','');
  box.dataset.moveReversals=ticker;
@@ -886,4 +890,30 @@ function renderReversalOverlap(box,review,dir){
   };
  }
  pick.onchange=show;panel.ontoggle=()=>{if(panel.open&&!out.childElementCount)show();};
+}
+
+function renderIndexReversals(root,inputs){
+ const box=append(root,'details','');box.id='edIndexReversals';box.style.overflowWrap='anywhere';
+ append(box,'summary','두 지수의 반전 구간 대조');
+ append(box,'p','지수별 첫 충족 우선 표본 중 20관측일이 채워진 사례만 대조합니다. 실제 종가일이 겹치는 모든 쌍을 표시합니다. 두 지수의 원인이 같거나 다르다는 판정은 하지 않습니다.');
+ const select=append(append(box,'label','대조 범위 '),'select','');
+ append(select,'option','변동 전 기준일부터').value='full';
+ append(select,'option','충족일부터').value='follow';
+ const out=append(box,'div','');
+ function draw(){
+  out.replaceChildren();
+  const x=compareIndexReversals(inputs.NDX,inputs.SPX,select.value==='full');
+  for(const [key,s] of [['NDX',x.ndx],['SPX',x.spx]]){
+   append(out,'p',key+' · 완결 '+s.complete+'건 · 관측 부족 제외 '+s.short+'건 · 상대 지수와 겹침 '+s.linked+'건 · 그중 여러 구간과 겹침 '+s.multiple+'건');
+  }
+  const same=x.pairs.filter(p=>p.same).length;
+  append(out,'p','충족 방향 일치 '+same+'쌍 · 반대 '+(x.pairs.length-same)+'쌍 · 달력만 겹쳐 제외 '+x.calendarOnly+'쌍');
+  append(out,'p','한 사례가 여러 쌍에 들어갈 수 있습니다. 겹치는 쌍이 없어도 반대 지수의 자료 공백이나 기간 차이가 있을 수 있습니다.');
+  const side=d=>d==='up'?'상승':'하락';
+  for(const p of [...x.pairs].reverse()){
+   const order=p.lag===0?'같은 날 충족':(p.lag>0?'NDX':'SPX')+' '+Math.abs(p.lag)+'일 먼저 충족';
+   append(out,'p','NDX '+p.ndx+' '+side(p.ndxDirection)+' / SPX '+p.spx+' '+side(p.spxDirection)+' · '+order+' · 공통 종가 '+p.count+'개 ('+p.first+' ~ '+p.last+')');
+  }
+ }
+ select.onchange=draw;box.ontoggle=()=>{if(box.open&&!out.childElementCount)draw();};
 }
