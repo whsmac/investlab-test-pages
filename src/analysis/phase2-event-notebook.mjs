@@ -293,7 +293,21 @@ export function notebookSearchPriorArchive(records,event,{consent=false,query=''
  exactNotebookEventRecord(records,event); // validate selection; an existing exact record is not required
  req(typeof query==='string'&&query.length<=100,'검색어는 100자 이하');
  const term=query.trim().normalize('NFKC').toLowerCase(),prior=records.filter(r=>r.event.date<event.date);
- const items=prior.filter(r=>[r.id,r.title,r.event.id,r.event.date,r.event.ticker,...r.evidence.flatMap(e=>[e.domainId,e.claim,e.id])].some(v=>v.normalize('NFKC').toLowerCase().includes(term))).map(r=>priorEventSummary(r,event));
+ const matches=value=>typeof value==='string'&&value.normalize('NFKC').toLowerCase().includes(term);
+ const evidenceMatch=e=>[e.domainId,e.claim,e.id].some(matches);
+ const items=[];
+ for(const r of prior){
+  const identity=[r.id,r.title,r.event.id,r.event.date,r.event.ticker].some(matches);
+  const matchedVersions=[];
+  if(term)for(const v of r.versions){
+   const packet=v.processRef?.packet;
+   if(v.evidence.some(evidenceMatch)||[v.noteRef?.text,v.noteRef?.domainId].some(matches)||
+      packet&&(packet.evidence.some(evidenceMatch)||Object.values(packet.stages).some(stage=>matches(stage.note)))){
+    matchedVersions.push(v.version);
+   }
+  }
+  if(identity||matchedVersions.length)items.push({...priorEventSummary(r,event),matchedVersions});
+ }
  items.sort((a,b)=>Number(b.sameTicker)-Number(a.sameTicker)||b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId));
  const sameTickerCount=items.filter(x=>x.sameTicker).length;
  return {...empty,status:items.length?'matched':prior.length?'no-query-matches':'no-prior-records',items,priorCount:prior.length,sameTickerCount,otherTickerCount:items.length-sameTickerCount};
@@ -302,10 +316,13 @@ export function notebookSearchPriorArchive(records,event,{consent=false,query=''
 export function notebookComparePriorRecord(records,event,priorId,{consent=false,kind='direct'}={}){
  const empty={status:'unconnected',commonDomains:[],currentOnlyDomains:[],priorOnlyDomains:[],exactClaims:[],counts:{sameDirection:0,oppositeDirection:0,mixedOrContext:0},sourceVerified:false,modelEligible:false};
  if(consent!==true)return empty;
- if(!['direct','domain'].includes(kind))return {...empty,status:'not-eligible'};
- const choices=(kind==='domain'?notebookRelatedPriorEvents:notebookLinkedPriorEvents)(records,event,{consent:true});
- if(!choices.items.some(x=>x.researchId===priorId))return {...empty,status:'not-eligible'};
+ if(!event||!['direct','domain','archive'].includes(kind))return {...empty,status:'not-eligible'};
  const current=exactNotebookEventRecord(records,event),prior=records.find(r=>r.id===priorId);
+ if(!current||!prior||prior.event.date>=event.date)return {...empty,status:'not-eligible'};
+ if(kind!=='archive'){
+  const choices=(kind==='domain'?notebookRelatedPriorEvents:notebookLinkedPriorEvents)(records,event,{consent:true});
+  if(!choices.items.some(x=>x.researchId===priorId))return {...empty,status:'not-eligible'};
+ }
  const domains=notebookDeclaredDomains;
  const cd=domains(current),pd=domains(prior);
  const group=r=>{const out=new Map();for(const e of r.evidence){const k=JSON.stringify([e.domainId,e.claim]);if(!out.has(k))out.set(k,new Set());out.get(k).add(e.stance);}return out;};
@@ -317,7 +334,7 @@ export function notebookComparePriorRecord(records,event,priorId,{consent=false,
  }
  exactClaims.sort((a,b)=>a.domainId.localeCompare(b.domainId)||a.claim.localeCompare(b.claim));
  const counts={sameDirection:0,oppositeDirection:0,mixedOrContext:0};for(const row of exactClaims)counts[row.classification]++;
- return {...empty,status:'matched',commonDomains:[...cd].filter(d=>pd.has(d)).sort(),currentOnlyDomains:[...cd].filter(d=>!pd.has(d)).sort(),priorOnlyDomains:[...pd].filter(d=>!cd.has(d)).sort(),exactClaims,counts};
+ return {...empty,status:'matched',sameTicker:prior.event.ticker===event.ticker,currentVersion:current.versions.length,priorVersion:prior.versions.length,commonDomains:[...cd].filter(d=>pd.has(d)).sort(),currentOnlyDomains:[...cd].filter(d=>!pd.has(d)).sort(),priorOnlyDomains:[...pd].filter(d=>!cd.has(d)).sort(),exactClaims,counts};
 }
 // Autoload prior local notebook entries only after exact selection and consent.
  // All recalled items are retrospective; declared origin is not authentic authorship.

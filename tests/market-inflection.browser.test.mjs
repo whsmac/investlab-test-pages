@@ -251,6 +251,17 @@ test('686 exact selected event automatically displays local hypotheses and count
   await p.locator('#nbPriorEventDialog').getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await p.locator('#nbRecord').inputValue(),recordBeforeArchive);
   await p.locator('#evtTab1').click();await open(20);assert.equal(await p.locator('[data-event-review-evidence]').count(),3);
   assert.equal(await p.locator('#nbArchiveQuery').inputValue(),'');assert.match(await p.locator('#nbArchiveStatus').textContent(),/이전 로컬 연구기록 2건 중 검색 결과 2건/);
+  const archiveQuery=p.locator('#nbArchiveQuery');
+  if(!await archiveQuery.isVisible())await archiveQuery.locator('xpath=ancestor::details[1]/summary').click();
+  await archiveQuery.fill('synthetic hyp');
+  const priorButton=p.locator('[data-archive-prior="prior-opposed"]');
+  assert.match(await priorButton.innerText(),/검색 일치 1개 버전/);
+  await priorButton.click();
+  assert.match(await p.locator('#nbPriorEventDialog [data-prior-comparison]').innerText(),/현재 NDX v3.*과거 NDX v2.*반대 방향 1건/s);
+  assert.match(await p.locator('#nbPriorEventDialog').innerText(),/검색 일치 · 노트 v1/);
+  assert.equal(await p.locator('[data-prepare-reopen]').count(),0);
+  await p.locator('#nbPriorEventDialog').getByRole('button',{name:'닫기',exact:true}).click();
+  await archiveQuery.fill('');
   const summaryBeforeReopen=await p.locator('#nbSummary').innerText();
   await p.locator('#nbReason').fill('synthetic pending draft');
   await p.locator('[data-prior-research="prior-opposed"]').click();
