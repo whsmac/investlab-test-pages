@@ -1,0 +1,21 @@
+name: Phase 2 forecast market-paths
+on:
+  push:
+    branches: ['verify/phase2-1110-market-paths-20261222']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-portfolio-paths.test.mjs tests/phase2-long-scenarios.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test tests/phase2-horizon-balance.browser.test.mjs tests/phase2-portfolio-path-fees.browser.test.mjs

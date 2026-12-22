@@ -86,3 +86,60 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   assert.equal(await page.locator('#lsBalances').textContent(),'');
  }finally{await browser.close();}
 });
+
+for(const width of [320,1280])test('1110 pair market and allocation periods '+width,async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+ try{
+  const page=await browser.newPage({viewport:{width,height:900}});
+  page.setDefaultTimeout(7000);
+  await page.route('**/*',async route=>{
+   const u=new URL(route.request().url()),p=u.pathname;
+   if(u.origin!=='http://offline.test')return route.abort();
+   if(p==='/')return route.fulfill({contentType:'text/html',body:await readFile('long-risk-research.html')});
+   if(/^\/(src|assets)\/[a-zA-Z0-9._/-]+\.(mjs|js|css)$/.test(p)){
+    try{return await route.fulfill({contentType:p.endsWith('.css')?'text/css':'application/javascript',body:await readFile('.'+p)});}catch{}
+   }
+   return route.abort();
+  });
+  await page.goto('http://offline.test/');
+  await page.waitForSelector('#lsBalances',{state:'attached'});
+  const set=(id,v)=>page.evaluate(([id,v])=>{
+   const x=document.getElementById(id);x.value=String(v);
+   for(const name of ['input','change'])x.dispatchEvent(new Event(name,{bubbles:true}));
+  },[id,v]);
+  const click=id=>page.locator('#'+id).evaluate(x=>x.click());
+  await set('lsDate','2024-02-29');
+  const root=page.locator('#ppMarketPeriods');
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.evaluate(()=>document.querySelector('#portfolioPaths>details').open=true);
+  for(const [id,v] of Object.entries({ppGrowth:600,ppDefensive:100,ppLeveraged:100,ppCash:200,ppFloor:100,ppGoal:5,ppLimit:30,ppFeePct:0}))await set(id,v);
+  for(const m of [12,3]){
+   await set('lsHorizon',m);
+   await set('ls-optimistic-index',10);await set('ls-base-index',0);
+   if(m===12)await click('lsRun');
+   await page.evaluate(()=>{
+    const inputs=document.querySelectorAll('#ppPaths input');
+    for(const x of inputs){
+     x.value=x.id==='ppPlan0'||x.id==='ppPlan1'?'50':x.id==='pp-base-0-growth'?'-20':x.id==='pp-base-1-growth'?'-50':'0';
+     x.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+   });
+   await click('ppRun');
+   if(m===3)await click('lsRun');
+   assert.equal(await root.locator('tbody tr').count(),m===12?9:18);
+  }
+  assert.match(await root.locator('summary').first().textContent(),/3개월 · 2024-05-29/);
+  assert.match(await root.locator('summary').last().textContent(),/12개월 · 2025-02-28/);
+  const base=root.locator('tbody tr').nth(5);
+  assert.deepEqual(await base.locator('td').allTextContents(),['0%','분할','6.25%','63','100','-31.88%','예','2개월']);
+  assert.match(await root.locator('tbody tr').nth(6).textContent(),/미입력/);
+  assert.ok(await root.evaluate(x=>x.getBoundingClientRect().right<=innerWidth+1));
+  await set('ls-base-index',1);assert.equal(await root.locator('tbody tr').count(),9);
+  await click('lsRun');assert.equal(await root.locator('tbody tr').count(),18);
+  await set('ppPlan0',40);assert.equal(await root.locator('tbody tr').count(),9);
+  await click('ppRun');assert.equal(await root.locator('tbody tr').count(),18);
+  await set('ppFeePct','');assert.equal(await root.textContent(),'');
+  await click('ppRun');assert.equal(await root.locator('tbody tr').count(),9);
+  await click('lsClear');assert.equal(await root.textContent(),'');assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
