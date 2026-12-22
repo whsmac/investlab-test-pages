@@ -52,3 +52,29 @@ test('25-55 both date boundaries are inside the observation-to-confirmation wind
   assert.equal(x.relatedRefs[0].availableAtEvent,null);
  }
 });
+
+const second=(changes={})=>({...c,case:{...c.case,seriesId:'case-b',modelId:'B',predictedClose:99,...changes}});
+const compare=(...cases)=>reviewRegimeContext({...fixture(),cases},opt).rows[0].forecastResults;
+test('25-60 same instant across offsets compares signed errors in stable model order',()=>{
+ const b=second({issuedAt:'2024-01-03T07:00:00+09:00'});
+ const [g]=compare(b,c);
+ assert.deepEqual(compare(c,b),[g]);
+ assert.deepEqual(g.models.map(x=>[x.modelId,x.errorPctPoints,x.directionMatch]),[['A',5,true],['B',-6,false]]);
+ assert.equal(g.rankingAllowed,false);assert.equal(g.outcomePhase,'during');
+});
+test('25-60 never pool different issue times, input cutoffs or simulations',()=>{
+ for(const change of [{mode:'historical-simulation'},{issuedAt:'2024-01-02T21:30:00Z'},{inputAvailableThrough:'2024-01-02T21:10:00Z'}])
+  assert.deepEqual(compare(c,second(change)),[]);
+});
+test('25-60 hold the complete comparison on conflicting vintages or multiple model versions',()=>{
+ for(const change of [{targetSourceRef:'other'},{baseClose:101},{observedClose:106},{targetAvailableAt:'2024-01-15T00:00:00Z'}]){
+  const [g]=compare(c,second(change));assert.equal(g.status,'observation-conflict');assert.equal(g.actualReturnPct,null);assert.deepEqual(g.models,[]);
+ }
+ const third=second({seriesId:'case-c',version:2});
+ assert.equal(compare(c,second(),third)[0].status,'multiple-versions');
+ assert.equal(reviewRegimeContext({...fixture(),cases:[c,second(),third]},opt).rows[0].relatedCases.length,3);
+});
+test('25-60 no nonfinite comparison when a supplied base is too small',()=>{
+ const [g]=compare({...c,case:{...c.case,baseClose:Number.MIN_VALUE}},second({baseClose:Number.MIN_VALUE}));
+ assert.equal(g.status,'nonfinite');assert.deepEqual(g.models,[]);
+});
