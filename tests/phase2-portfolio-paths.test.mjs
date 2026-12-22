@@ -141,3 +141,23 @@ test('swapping preserves case identities and reverses all differences including 
   });
  }
 });
+import {sharedPathMonths} from '../src/analysis/phase2-portfolio-paths.mjs';
+const term=months=>({...fixture,months,targetDate:outlook(months).targetDate,scenarios:structuredClone(fixture.scenarios)});
+test('only shared offsets count once, including nonadjacent 12 and 36 month terms',()=>{
+ const all=LONG_HORIZONS.map(term).reverse();
+ const pairs=sharedPathMonths(all);
+ assert.deepEqual(pairs.map(x=>[x.month,x.short,x.long]),[[2,3,6],[4,6,12],[8,12,24],[12,12,36],[24,24,36]]);
+ assert.deepEqual(sharedPathMonths([term(3),term(12)]),[]);
+ assert.deepEqual(sharedPathMonths(all.reverse()),pairs);
+});
+test('matching assumptions ignore different plan schedules and expose unrounded changes',()=>{
+ const a=term(3),b=term(6);b.plan=[0,0,0];
+ for(const k of Object.keys(a.scenarios))b.scenarios[k][0]={...a.scenarios[k][1]};
+ b.scenarios.base[0].growth+=.00001;
+ const cases=sharedPathMonths([a,b])[0].cases;
+ assert.deepEqual(cases.map(x=>x.differences.length),[0,1,0]);
+ approx(cases[1].differences[0].gap,.00001);
+ assert.throws(()=>sharedPathMonths([a,a]));
+ for(const patch of [{ticker:'SPX'},{baseDate:'2024-01-30'},{targetDate:'2024-07-29'}])
+  assert.throws(()=>sharedPathMonths([a,{...b,...patch}]));
+});

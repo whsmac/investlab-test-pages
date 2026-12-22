@@ -1,4 +1,4 @@
-import {pairMarketPaths,compareMarketStrategies} from '../analysis/phase2-portfolio-paths.mjs';
+import {pairMarketPaths,compareMarketStrategies,sharedPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 
 const names={optimistic:'낙관',base:'기준',pessimistic:'비관',hold:'유지',initial:'초기 전액',staged:'분할'};
 const fmt=(x,d=2)=>Number(x.toPrecision(15)).toLocaleString('ko-KR',{maximumFractionDigits:d});
@@ -51,7 +51,7 @@ function join(){
   periods.delete(value.months);
  }else{
   const result=pairMarketPaths(market,value);
-  periods.set(result.months,{...result,plan:input.plan.join(' / ')});
+  periods.set(result.months,{...result,ticker:input.ticker,baseDate:input.baseDate,scenarios:structuredClone(input.scenarios),plan:input.plan.join(' / ')});
  }
  render();
 }
@@ -70,10 +70,11 @@ function renderPairs(block,record){
   for(const id of ['hold','initial','staged'])add(select,'option',names[id]).value=id;
   select.value=key;return select;
  }
- const left=selector('비교 전략 ','staged'),right=selector(' 기준 전략 ','hold');
+ const left=selector('비교 전략 ',record.left??'staged'),right=selector(' 기준 전략 ',record.right??'hold');
  const swap=add(area,'button','두 전략 교환');swap.type='button';
  const out=add(area,'div');out.setAttribute('aria-live','polite');
  function draw(){
+  record.left=left.value;record.right=right.value;
   out.replaceChildren();
   if(left.value===right.value){add(out,'p','서로 다른 전략을 선택하세요.');return;}
   const r=compareMarketStrategies(record,left.value,right.value);
@@ -123,6 +124,23 @@ function render(){
    const breach=x.breachMonth===null?'없음':x.breachMonth===0?'초기 매수':x.breachMonth+'개월';
    for(const v of [x.indexReturnPct===null?'미입력':fmt(x.indexReturnPct)+'%',names[x.strategy],fmt(x.returnPct)+'%',
     fmt(x.deltaWon,0),fmt(x.cash,0),fmt(x.drawdownPct)+'%',x.goalMet?'예':'아니오',breach])add(tr,'td',v);
+  }
+ }
+ const common=sharedPathMonths(periods.values());
+ if(common.length){
+  const area=add(root,'section');area.id='ppCommonMonths';
+  add(area,'h4','같은 경과 월의 자산 등락 가정');
+  add(area,'p','같은 기준일에서 출발한 두 전망의 원화 누적 등락률을 비교합니다. 같은 시점의 값이 같아도 중간 경로와 매수 일정은 다를 수 있습니다.');
+  const labels={growth:'성장',defensive:'방어',leveraged:'레버리지'};
+  for(const x of common){
+   const changed=x.cases.filter(c=>c.differences.length);
+   add(area,'p',x.month+'개월 경과 · '+x.short+'개월 전망 → '+x.long+'개월 전망 · 가정 차이 '+changed.length+'/3경로');
+   for(const c of changed){
+    for(const d of c.differences){
+     const gap=Math.abs(d.gap)<.0001?(d.gap>0?'증가':'감소')+' 0.0001%p 미만':fmt(d.gap,4)+'%p';
+     add(area,'p',names[c.scenario]+' · '+labels[d.asset]+' '+fmt(d.before,4)+'% → '+fmt(d.after,4)+'% ('+gap+')');
+    }
+   }
   }
  }
  add(root,'p','기간별 마지막 계산만 이 화면에 남습니다. 실제 주문이나 투자 실적은 포함하지 않습니다.');
