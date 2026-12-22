@@ -102,3 +102,23 @@ test('same initial assets, distinct calendars, shorter results independent of la
  f.asOf='2024-07-31';
  assert.deepEqual(periods().map(x=>x.rows.length),[6,6,0,0,0]);
 });
+
+import {replayAllocationBlocks as blocks} from '../src/analysis/phase2-allocation-replay.mjs';
+function repeated(){
+ const rows=Array.from({length:290},(_,i)=>({date:new Date(Date.UTC(2024,0,31+i)).toISOString().slice(0,10),close:i===10?50:100}));
+ return {series:Object.fromEntries(['NDX','SPX','TQQQ'].map(k=>[k,{rows:structuredClone(rows)}]))};
+}
+test('nonoverlapping independent blocks keep daily breaches and exclude unfinished tails',()=>{
+ const h=repeated(),r=blocks(h,input,settings,0);
+ assert.equal(r.included,3);assert.equal(r.summary[0].breaches,1);
+ assert.equal(r.summary[0].worstStart,input.baseDate);assert.equal(r.summary[0].worstDrawdown,-50);
+ assert.equal(r.blocks[1].base,'2024-05-01');assert.match(r.stopped,/미완료/);
+ h.series.NDX.rows[104].close=200;assert.deepEqual(blocks(h,input,settings,0).blocks[0],r.blocks[0]);
+});
+test('missing asset excludes whole block, market gap stops sequence, singleton has no mean',()=>{
+ const h=repeated();h.series.SPX.rows.splice(105,1);
+ const r=blocks(h,input,settings,0);assert.equal(r.included,2);assert.equal(r.blocks[1].rows.length,0);
+ assert.deepEqual(r.summary.map(s=>s.count),Array(6).fill(2));
+ h.series.NDX.rows.splice(91,10);const g=blocks(h,input,settings,0);
+ assert.equal(g.included,1);assert.deepEqual(g.summary,[]);assert.match(g.stopped,/공백/);
+});

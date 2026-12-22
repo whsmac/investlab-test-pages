@@ -75,6 +75,12 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.selectOption('#arPeriodStrategy','fixed-cash');
  assert.equal(await page.locator('#arOutput tbody tr').count(),1);
  assert.equal(await page.locator('#arChart').count(),0);
+ await page.locator('#arBlocks').click();await page.getByText(/3개월씩 공통 비교 1/).waitFor();assert.match(await page.locator('#arOutput').innerText(),/집계를 보류/);
+ const longer=Array.from({length:200},(_,i)=>({date:new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10),close:i===20?60:100}));
+ const more={series:{NDX:{rows:longer},SPX:{rows:longer},TQQQ:{rows:longer}}};
+ await page.locator('#arHistory').setInputFiles({name:'more.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(more))});
+ await page.locator('#arBlocks').click();await page.getByText(/3개월씩 공통 비교 2/).waitFor();
+ assert.equal(await page.locator('#arOutput tbody tr').count(),6);
  await page.locator('#asLow').fill('5');
  assert.equal(await page.locator('#arOutput').innerText(),'');
  await page.locator('#ppPaths input').evaluateAll(items=>items.forEach(x=>x.value=x.id.includes('optimistic')?'20':x.id.includes('pessimistic')?'-20':'0'));

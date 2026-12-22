@@ -123,3 +123,45 @@ export function replayAllocationPeriods(history,input,config,feePct){
   }
  });
 }
+
+// One independent run per block. No shared closing/opening price or carry.
+export function replayAllocationBlocks(history,input,config,feePct){
+ const {months}=input;
+ let base=input.baseDate;
+ scenarioTargetDate(base,months);
+ const market=history?.series?.NDX?.rows;
+ if(!Array.isArray(market))throw Error('NDX 게시 이력이 필요합니다.');
+ const days=market.map(r=>r?.date).filter(validDate).sort();
+ const limit=history.asOf??days.at(-1);
+ if(!validDate(limit)||limit<base)throw Error('게시 기준일을 확인하세요.');
+ const blocks=[];
+ let stopped=null;
+ while(base&&base<=limit){
+  const target=scenarioTargetDate(base,months);
+  if(target>limit){stopped=base+'부터 '+target+'까지 기간 미완료';break}
+  try{
+   const r=replayAllocation(history,{...input,baseDate:base},config,feePct);
+   const rows=r.strategies.map(s=>({strategy:s.strategy,returnPct:s.finalReturnPct,
+    drawdownPct:s.dailyDrawdownPct,firstBreach:s.breach?.date??null,
+    meetsBoth:s.meetsBoth,delta:s.differenceVsHold}));
+   blocks.push({base,target,end:r.end,rows});
+  }catch(e){
+   if(!(e instanceof Error)||e instanceof TypeError||e instanceof ReferenceError)throw e;
+   blocks.push({base,target,rows:[],reason:e.message});
+  }
+  base=days.find(d=>d>target);
+  if((!base||base>limit||elapsed(target,base)>7)&&elapsed(target,limit)>7){
+   stopped=target+' 이후 시장 관측 공백';break;
+  }
+  if(blocks.length>=200){stopped='최대 200구간까지 표시';break}
+ }
+ const included=blocks.filter(b=>b.rows.length);
+ const summary=included.length<2?[]:included[0].rows.map(({strategy})=>{
+  const rows=included.map(b=>b.rows.find(s=>s.strategy===strategy));
+  const worst=rows.reduce((a,b)=>b.drawdownPct<a.drawdownPct?b:a);
+  return {strategy,count:rows.length,met:rows.filter(x=>x.meetsBoth).length,
+   breaches:rows.filter(x=>x.firstBreach).length,worstDrawdown:worst.drawdownPct,
+   worstStart:included[rows.indexOf(worst)].base,meanReturn:rows.reduce((t,x)=>t+x.returnPct,0)/rows.length};
+ });
+ return {blocks,included:included.length,summary,stopped};
+}
