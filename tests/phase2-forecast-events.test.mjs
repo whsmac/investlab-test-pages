@@ -111,3 +111,27 @@ test('Korea midnight still limits confirmation even when requested end is later'
  assert.equal(before.events.length,0);
  assert.equal(forecastEventContext([packet],view,{...opt,asOf:'2024-01-15T15:00:00Z',confirmation:'snapshot'}).events.length,2);
 });
+
+function datedErrors(recordedAt,mode='declared-issued'){
+ const series={...view.series[0],mode,recordedAt,visiblePoints:view.series[0].visiblePoints.map(p=>({...p,availableAt:p.date+'T21:00:00Z'}))};
+ return {...view,series:[series]};
+}
+test('24-21 recording at either close fails the prior-only test including offset equality',()=>{
+ const read=(stamp,priorOnly=false,mode)=>forecastEventContext([packet],datedErrors(stamp,mode),{...opt,priorOnly,relatedOnly:true});
+ assert.equal(read('2024-01-04T20:59:59Z',true).errors.length,1);
+ assert.equal(read('2024-01-05T06:00:00+09:00').errors[0].timing,'previousKnown');
+ assert.equal(read('2024-01-06T21:00:00Z').errors[0].timing,'currentKnown');
+ for(const [at,mode] of [['2024-01-04T21:00:00Z'],['2024-01-06T21:00:00Z'],[null],['2024-01-03T21:00:00Z','historical-simulation']]){
+  const r=read(at,true,mode);
+  assert.deepEqual([r.errors.length,r.events.length],[0,0]);
+ }
+});
+test('24-21 strict exclusion retains the next actual comparison endpoint',()=>{
+ const v=datedErrors('2024-01-02T20:00:00Z'),points=v.series[0].visiblePoints;
+ points.splice(1,0,{date:'2024-01-05',errorReturnPctPoints:null});
+ points.at(-1).errorReturnPctPoints=5;
+ const r=forecastEventContext([packet],v,{...opt,priorOnly:true});
+ assert.equal(r.timingCounts.gaps,1);
+ assert.deepEqual(r.errors.map(e=>[e.previousDate,e.increasePctPoints]),[['2024-01-06',2]]);
+ assert.equal(forecastEventContext([packet],v,opt).errors.length,2);
+});

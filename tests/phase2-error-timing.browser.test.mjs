@@ -26,6 +26,8 @@ test('1090 error direction and cutoffs across chart widths',async()=>{
    const d=p.locator('#feErrors details').filter({has:p.locator('[data-error-direction="b"]')}).first();
    await d.evaluate(x=>x.open=true,{timeout:6000});
    assert.match(await d.innerText(),/과소 1 → 과소 2/);
+   assert.match(await d.innerText(),/두 종가 공개 전 기록/);await d.locator("[data-error-date]").first().click();assert.equal(await p.locator("#fvDate").inputValue(),"2024-01-05");
+   await d.locator("[data-error-date]").last().click();assert.equal(await p.locator("#fvDate").inputValue(),"2024-01-12");
    const parts=d.locator('[data-error-parts=b]');await parts.locator('summary').click();assert.match(await parts.innerText(),/지수 쪽 [+]2 · 예측 경로 쪽 -1 · 합계 [+]1포인트/);assert.match(await parts.innerText(),/순서에 따라 증감 방향/);
    assert.match(await d.innerText(),/다음 예측점 없음/);
    assert.match(await d.innerText(),/관측 2024-01-12 .확대일 당일.*자료 기준 2024-01-15 .확대일 이후/);
@@ -60,6 +62,10 @@ test('1090 error direction and cutoffs across chart widths',async()=>{
    assert.equal(await observed.count(),0);
    assert.equal(await p.locator('[data-error-event-timing]').count(),0);
    assert.equal(await p.locator('[data-error-direction="b"]').count(),1);
+   const delayed=structuredClone(packet);delayed.forecasts[2].recordedAt="2024-01-05T21:00:00Z";
+   await p.locator("#fvFile").setInputFiles(file(delayed));await p.waitForFunction(()=>document.querySelector("#fvStatus").textContent.includes("2개 버전"));
+   await p.locator("#feKind").selectOption("all");await p.locator("#feFile").setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector("#feErrors").textContent.includes("직전 종가만 공개 1건"));
+   await p.locator("#fePriorOnly").check();assert.equal(await d.count(),0);await p.locator("#fePriorOnly").uncheck();assert.equal(await d.count(),1);
    assert.deepEqual(errors,[]);
   }finally{await c.close();}
  }}finally{await b.close();}

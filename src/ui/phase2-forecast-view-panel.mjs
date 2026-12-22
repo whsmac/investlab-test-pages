@@ -344,7 +344,7 @@ function events(v){
  const prev=$('feSelected').value;$('feSelected').replaceChildren();$('feSelected').disabled=true;
  if(!anchors.length){$('feStatus').textContent=eventWarning||'이벤트 자료 미연결';return;}
  try{
-  eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),confirmation:$('feConfirmation').value,relatedOnly:$('feRelatedOnly').checked});
+  eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),priorOnly:$('fePriorOnly').checked,confirmation:$('feConfirmation').value,relatedOnly:$('feRelatedOnly').checked});
   if(referenceRecords&&$('feNoteConsent').checked&&$('fvConsent').checked&&$('feDomain').value!=='all')eventView=filterNotebookEventDomains(eventView,$('fvTicker').value,referenceDomains,$('feDomain').value);
   eventView=screenForecastEvents(eventView,$('fvTicker').value,$('feImportance').value);
   eventView=filterErrorEvidence(eventView,$('feEvidence').value);
@@ -357,6 +357,9 @@ function events(v){
   for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind]+(e.confirmationDate>r.through?' · 종료 후 확인':e.sourceAsOf>r.through?' · 사후 자료':''),e.key));
   if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
+  const t=r.timingCounts;
+  line($('feErrors'),'p','기간 내 확대 구간 전체 · 두 종가 공개 전 기록 '+t.prior+'건 (중간 오차 누락 '+t.gaps+'건) · 직전 종가만 공개 '+t.previousKnown+'건 · 현재 종가 공개 후 또는 동시 '+t.currentKnown+'건 · 모의 '+t.simulation+'건 · 미확인 '+t.unknown+'건');
+  if(r.priorOnly)line($('feErrors'),'p','예측 기록시각 기준 선별입니다. 사건 자료의 당시 가용성과 공식 거래일 연속성은 미확인입니다.');
   let count=0;
   function showErrors(){
   for(const e of r.errors.slice(count,count+50)){
@@ -367,6 +370,16 @@ function events(v){
    const signed=n=>n>0?'과대 '+fmt(n):n<0?'과소 '+fmt(-n):'일치';
    const direction=line(d,'p','예측과 관측 차이 · '+signed(e.direction.before)+' → '+signed(e.direction.current)+' %p'+(e.direction.crossed?' · 양 끝의 오차 방향이 바뀜':''));
    direction.dataset.errorDirection=e.seriesId;
+   const timingName={prior:'두 종가 공개 전 기록',previousKnown:'직전 종가 공개 후 또는 동시 기록',currentKnown:'현재 종가 공개 후 또는 동시 기록',simulation:'과거 모의',unknown:'시각 미확인'};
+   line(d,'p',timingName[e.timing]+' · 기록 '+(e.recordedAt??'미확인')).style.overflowWrap='anywhere';
+   for(const [label,date,time] of [['직전',e.previousDate,e.previousAvailableAt],['현재',e.date,e.availableAt]]){
+    line(d,'p',label+' 종가 공개 '+(time??'미확인')).style.overflowWrap='anywhere';
+    const button=line(d,'button',date+' 상세 보기');button.type='button';button.dataset.errorDate=date;
+    button.onclick=()=>{
+     if(!button.isConnected||!view?.dates.includes(date))return;
+     $('fvDate').value=date;details();$('fvDate').focus();
+    };
+   }
    renderErrorIncrease(d,e);
    const f=e.follow;
    const follow=line(d,'p',!f?'조회 범위에 다음 예측점 없음':f.absolute===null?'다음 예측점 '+f.date+' · 관측 오차 미확보':
@@ -410,6 +423,10 @@ const cutoffSelect=line(cutoffLabel,'select','');cutoffSelect.id='feConfirmation
 for(const [key,name] of [['retrospective','사후 확인 포함'],['confirmed','종료일까지 확인'],['snapshot','확인일과 자료 기준일 모두 종료일 이내']])cutoffSelect.append(new Option(name,key));
 $('feImportance').closest('label').after(cutoffLabel);
 cutoffSelect.onchange=refreshEvents;
+const priorLabel=document.createElement('label');
+const priorInput=line(priorLabel,'input','');priorInput.type='checkbox';priorInput.id='fePriorOnly';
+priorLabel.append(' 두 종가 공개 전 기록되고 중간 예측점의 오차 누락이 없는 확대 구간만');
+cutoffLabel.after(priorLabel);priorInput.onchange=refreshEvents;
 const markerTypeRoot=document.createElement('div');$('feShowMarkers').closest('label').after(markerTypeRoot);mountMarkerTypes(markerTypeRoot,['move-down','move-up','structure'],hiddenMarkerTypes,()=>{if(view)chart(view);});
 $('feShowMarkers').onchange=()=>{if(view)chart(view);};$('feKind').onchange=refreshEvents;$('feImportance').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feEvidence').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=selectEventDate;
 
