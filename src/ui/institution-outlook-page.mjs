@@ -647,14 +647,14 @@ function renderUnitConversion(){
  if(!date.value){status.textContent='공통 기준일을 선택하세요.';return;}
  const mode=$('institutionConversionUnit').value;
  try{
- const r=reviewInstitutionUnitConversion(records,{asOf:new Date().toISOString(),ticker:$('institutionTicker').value,target:$('institutionTarget').value,since:publicationSince(new Date().toISOString()),observations:actualRows,referenceDate:date.value,consent:true});
- status.textContent='공통 기준 '+r.referenceDate+' · '+(r.referenceValue===null?'종가 미확보':fmt(r.referenceValue)+' 포인트')+' · 입력 자료 '+r.rows.length+'건 · 독립 검증 전';
- const reasons={'original-base-missing':'원발표 기준 미제공','original-base-not-prior':'발표일 당일·이후 원발표 기준','original-base-unmatched':'원발표 기준 종가 불일치 또는 미확보','reference-missing':'공통 기준 종가 미확보','reference-not-prior':'공통 기준일이 발표일 이전이 아님','post-target':'목표 종료 후 발표','nonfinite':'환산 범위 초과'};
+ const r=reviewInstitutionUnitConversion(records,{asOf:new Date().toISOString(),ticker:$('institutionTicker').value,target:$('institutionTarget').value,since:publicationSince(new Date().toISOString()),observations:actualRows,calendar:boundedSessions,referenceDate:date.value,consent:true});
+ status.textContent='공통 기준 '+r.referenceDate+' · '+(r.referenceClosed?'주말·휴장일 · 공통 수익률 환산 보류':r.referenceValue===null?'종가 미확보':fmt(r.referenceValue)+' 포인트')+' · 입력 자료 '+r.rows.length+'건 · 독립 검증 전';
+ const reasons={'original-base-closed':'원발표 기준일이 주말·휴장일','reference-closed':'공통 기준일이 주말·휴장일','original-base-missing':'원발표 기준 미제공','original-base-not-prior':'발표일 당일·이후 원발표 기준','original-base-unmatched':'원발표 기준 종가 불일치 또는 미확보','reference-missing':'공통 기준 종가 미확보','reference-not-prior':'공통 기준일이 발표일 이전이 아님','post-target':'목표 종료 후 발표','nonfinite':'환산 범위 초과'};
  renderConversionChart(root,r,mode);
  for(const x of r.rows){const d=x.record,article=line(root,'article','');article.className='claim';article.dataset.conversionId=d.id;
  line(article,'h4',d.institution+' · '+d.target+' ('+d.precision+') · '+d.scenario);line(article,'p','발표 '+d.publishedAt+' · 원발표 '+String(d.value)+(d.unit==='return_pct'?'%':' 포인트'));
  line(article,'p','자료 최초 이용가능 시각 미확인 · 발표 시각과 동일하다고 가정하지 않음').dataset.statementAvailability='unknown';
- const basis=line(article,'p','공통 비교 기준일 (UTC) '+r.referenceDate+' · '+(r.referenceValue===null?'종가 미확보':String(r.referenceValue)+' 포인트 · 입력 종가, 독립 검증 전'));basis.dataset.conversionCommonBasis=r.referenceDate;
+ const basis=line(article,'p','공통 비교 기준일 (UTC) '+r.referenceDate+' · '+(r.referenceClosed?'주말·휴장일 · 공통 수익률 환산 보류':r.referenceValue===null?'종가 미확보':String(r.referenceValue)+' 포인트 · 입력 종가, 독립 검증 전'));basis.dataset.conversionCommonBasis=r.referenceDate;
  if(d.unit==='return_pct')line(article,'p','원발표 기준 '+(d.baseDate===null?'미제공':d.baseDate+' · '+fmt(d.baseValue)+' 포인트'));
  const v=mode==='return_pct'?x.commonReturn:x.impliedTarget,reason=mode==='return_pct'?x.returnStatus:x.targetStatus;
  const label=line(article,'p',v===null?'환산 보류 · '+(reasons[reason]??'조건 확인 필요'):(reason==='original-index'?'원발표 목표지수 ':'로컬 환산 ')+fmt(v)+(mode==='return_pct'?'%':' 포인트'));label.dataset.conversionValue='true';

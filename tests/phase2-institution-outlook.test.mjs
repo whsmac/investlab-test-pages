@@ -58,3 +58,21 @@ test('wording changes preserve immediate previous publication and converted delt
  const converted=reviewInstitutionUnitConversion(rows,{consent:true,ticker:'SPX',asOf:'2026-12-14T00:00:00Z',referenceDate:'2026-10-30',observations:[{date:'2026-10-30',close:100}]});
  assert.equal(converted.rows[0].previousRecordId,'mid');assert.equal(converted.rows[0].targetChange,10);
 });
+test('27 known closure or weekend cannot supply either conversion base, even with an exact close',()=>{
+ const opts={asOf:'2025-01-08T10:00:00Z',ticker:'SPX',consent:true};
+ for(const date of ['2025-01-01','2025-01-04']){
+  const a={...base,publishedAt:'2025-01-06T00:00:00Z'};
+  const ret={...a,id:'pct',unit:'return_pct',baseDate:date,baseValue:100,value:10};
+  const r=reviewInstitutionUnitConversion([a,ret],{...opts,referenceDate:date,observations:[{date,close:100},{date:'2024-12-31',close:99}]});
+  assert.equal(r.referenceValue,null);
+  const [raw,pct]=r.rows;
+  assert.equal(raw.impliedTarget,100);assert.equal(raw.returnStatus,'reference-closed');
+  assert.equal(pct.targetStatus,'original-base-closed');assert.equal(pct.impliedTarget,null);
+  assert.equal(pct.record.value,10);assert.equal(r.modelEligible,false);
+ }
+});
+test('27 early close remains usable without substituting an adjacent session',()=>{
+ const date='2024-11-29';
+ const r=reviewInstitutionUnitConversion([base],{asOf:'2026-12-14T00:00:00Z',ticker:'SPX',consent:true,referenceDate:date,observations:[{date,close:80}]});
+ assert.equal(r.referenceClosed,false);assert.equal(r.rows[0].commonReturn,25);
+});
