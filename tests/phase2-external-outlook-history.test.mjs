@@ -155,3 +155,34 @@ test('statistical reversals require paired rights-cleared forecasts and visible 
  p.macro.releases[1].availableAt=at('2024-03-13');p.sources[0].rights='restricted';
  assert.equal(summary(),undefined);
 });
+
+test('shared publication counts each version once across metrics and keeps repeated windows separate',()=>{
+ const p=fixture(),m=p.macro;
+ m.series.push({...m.series[0],id:'oil',metric:'oil'});
+ m.forecasts.push({...m.forecasts[0],id:'oil1',seriesId:'oil',publishedAt:'2024-02-01T07:00:00-05:00'});
+ p.metadata.push({...p.metadata[0],forecastId:'oil1'});
+ m.windows.push({...m.windows[1],id:'w3',cutoffAt:at('2024-02-11')});
+ const reg=()=>review(p,opts).sourceRegister;
+ const original=reg(),[one,two]=original[0].documents;
+ assert.equal(original[0].documents.length,2);
+ assert.deepEqual(one.series,['cpi','oil']);assert.equal(one.publicationConflict,false);
+ assert.equal(two.uniquePairs,1);assert.equal(two.reused,1);assert.deepEqual(two.windows,['w2','w3']);
+ m.forecasts.reverse();m.windows.reverse();assert.deepEqual(reg(),original);
+ m.forecasts[0].publishedAt=at('2024-01-31');assert.equal(reg()[0].documents[0].publicationConflict,true);
+});
+test('source register omits future publications and withholds gated document metadata',()=>{
+ const p=fixture();p.sources[0].permissionRef='private-reference';
+ p.macro.forecasts[1].availableAt=at('2024-05-01');
+ const [g]=review(p,opts).sourceRegister;
+ assert.equal(g.held,1);assert.equal(g.documents.length,1);
+ assert.doesNotMatch(JSON.stringify(g),/private-reference|f2/);
+ p.sources[0].paid=true;
+ const [held]=review(p,opts).sourceRegister;assert.equal(held.held,2);assert.deepEqual(held.documents,[]);
+ p.macro.windows=[];assert.deepEqual(review(p,{...opts,asOf:at('2024-01-01')}).sourceRegister,[]);
+});
+test('same group and host do not merge sources or assign withheld comparisons',()=>{
+ const p=fixture();p.sources.push({...p.sources[0],id:'second'});p.metadata[1].sourceId='second';
+ const groups=review(p,opts).sourceRegister;
+ assert.deepEqual(groups.map(g=>g.sourceId),['fixture','second']);
+ assert.deepEqual(groups.map(g=>g.documents[0].windows),[['w1'],[]]);
+});

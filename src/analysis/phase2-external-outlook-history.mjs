@@ -99,7 +99,7 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
   return {...context,status:'local-comparison-only',revision,forecast:{id:a.forecastId,sourceId:f.sourceId,value:a.forecastValue,publishedAt:a.forecastPublishedAt,availableAt:a.forecastAvailableAt,sourceVersion:a.forecastSourceVersion,sourceUrl:a.forecastSourceUrl},first:a.first,latest:a.latest,latestStatus:a.latestStatus,releaseVersionIssue:a.releaseVersionIssue??null};
  });
  const reportReferences=histories.flatMap(h=>h.entries.map(e=>({forecastId:e.forecastId,sourceId:e.sourceId,sourceUrl:e.sourceUrl,publishedAt:e.publishedAt,status:e.status,kind:'external-outlook-reference',confirmedSignal:false,publicationAllowed:false})));
- return {format:'INVESTLAB_EXTERNAL_OUTLOOK_REVIEW_V1',classification:macro.classification,visibility:'private-local-only',asOf,histories,comparisons,seriesCoverage:coverageBySeries(p.macro.series,comparisons),reportReferences,firstAvailabilityVerified:false,calendarVerified:false,rightsVerified:false,sourceVerified:false,actualEvaluatedPairs:0,marketCausalityVerified:false,automaticCollectionEnabled:false,actualAlertsEnabled:false,sendEmail:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+ return {format:'INVESTLAB_EXTERNAL_OUTLOOK_REVIEW_V1',classification:macro.classification,visibility:'private-local-only',asOf,histories,comparisons,sourceRegister:sourceRegister(sources,visible,forecasts,comparisons),seriesCoverage:coverageBySeries(p.macro.series,comparisons),reportReferences,firstAvailabilityVerified:false,calendarVerified:false,rightsVerified:false,sourceVerified:false,actualEvaluatedPairs:0,marketCausalityVerified:false,automaticCollectionEnabled:false,actualAlertsEnabled:false,sendEmail:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
 
 // A plan may reuse the same forecast and first release at multiple cutoffs.
@@ -179,4 +179,41 @@ function revisionTrail(a,current,candidates,visible){
  const initial=visible.get(a.change.id).assumptionCodes,final=current.assumptionCodes;
  const restored=changes>0&&initial.length===final.length&&initial.length>0&&initial.every(k=>final.includes(k));
  return {status:'compared',changes,restored,steps};
+}
+
+// One supplied publication can cover several indicators. Never infer source
+// identity from a shared host, institution label or parent group.
+function sourceRegister(sources,visible,forecasts,comparisons){
+ const groups=new Map(),links=new Map();
+ for(const entry of visible.values()){
+  const id=entry.sourceId,s=sources.get(id);
+  if(!groups.has(id))groups.set(id,{sourceId:id,groupId:s.groupId,name:s.name,
+   cadence:s.cadence,held:0,documents:new Map()});
+  const group=groups.get(id);
+  if(entry.status!=='local-declaration'){group.held++;continue;}
+  const f=forecasts.get(entry.forecastId);
+  const key=JSON.stringify([f.sourceUrl,f.sourceVersion]);
+  if(!group.documents.has(key))group.documents.set(key,{
+   sourceUrl:f.sourceUrl,version:f.sourceVersion,publications:new Set(),series:new Set(),
+   forecastIds:[],windows:[],pairs:new Set()
+  });
+  const doc=group.documents.get(key);
+  doc.publications.add(instant(f.publishedAt));doc.series.add(f.seriesId);
+  doc.forecastIds.push(f.id);links.set(f.id,doc);
+ }
+ for(const w of comparisons){
+  if(!w.forecast||!w.first)continue;
+  const doc=links.get(w.forecast.id);
+  doc.windows.push(w.windowId);
+  doc.pairs.add(JSON.stringify([w.forecast.id,w.first.releaseId]));
+ }
+ const byKey=(a,b)=>a<b?-1:a>b?1:0;
+ return [...groups.values()].sort((a,b)=>byKey(a.sourceId,b.sourceId)).map(({documents,...group})=>{
+  const docs=[...documents].sort(([a],[b])=>byKey(a,b)).map(([,d])=>({
+   sourceUrl:d.sourceUrl,version:d.version,series:[...d.series].sort(),
+   publicationConflict:d.publications.size>1,forecastIds:d.forecastIds.sort(),
+   windows:d.windows.sort(),uniquePairs:d.pairs.size,reused:d.windows.length-d.pairs.size
+  }));
+  return {...group,documents:docs};
+ });
 }
