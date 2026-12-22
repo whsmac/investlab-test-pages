@@ -67,3 +67,25 @@ test('cross-domain reuse, same domain, unchanged rules and a shared endpoint are
  now[0].direction='unchanged';
  assert.equal(shockPersistence(past,now).excluded.flatRule,1);
 });
+
+import {shockAnalogues} from '../src/analysis/phase2-shock-context.mjs';
+test('selected historical ordering does not use the candidate close, outcome or comparison-day close',()=>{
+ const a=run(records,rows,'analogues');
+ const b=run(records,rows.map(x=>x.date==='2023-01-02'||x.date===baseDate?{...x,close:1}:x),'analogues');
+ for(const [i,group] of a.entries()){
+  assert.equal(group.overlap,1);assert.equal(group.included,1);assert.equal(group.reached,0);
+  assert.deepEqual(group.candidates,b[i].candidates);assert.equal(b[i].reached,1);
+  assert.equal(b[i].audit[0].first,'2023-01-02');
+ }
+});
+test('shared endpoints are excluded from the audit; ties are chronological and incomplete follow-up does not reserve a window',()=>{
+ const sample=(id,date,start,endDate,gap=1)=>({id,date,endDate,outcomeStatus:endDate?'complete':'insufficient-followup',
+  outcome:'control',minReturnPct:-2,firstBreachDate:null,pricePathComparison:[{window:20,status:'complete',overlap:false,
+   meanAbsoluteGapPct:gap,historical:{startDate:start,endDate:date},current:{startDate:'2023-09-01',endDate:'2023-09-30'}}]});
+ const cases=[sample('b','2023-03-01','2023-02-01','2023-03-20'),sample('a','2023-01-21','2023-01-01','2023-02-01'),
+  sample('c','2023-08-15','2023-07-01','2023-09-01'),sample('d','2023-01-22','2023-01-02',null,0)];
+ const [g]=shockAnalogues({cases});
+ assert.deepEqual(g.candidates.map(c=>c.id),['d','a','b','c']);
+ assert.deepEqual(g.audit.map(x=>x.status),['missing','included','duplicate','current-overlap']);
+ assert.equal(g.audit[2].withId,'a');assert.equal(g.probability,null);
+});

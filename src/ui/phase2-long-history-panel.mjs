@@ -218,6 +218,26 @@ caseFile.onchange=async()=>{setCaseInput(null);const f=caseFile.files[0],token=+
  const q=r.summary;caseStatus.textContent='로컬 선택 사례 연구 · '+r.baseDate+' · 실제 출처·거래일 미검증';
  add(caseOutput,'p','하락군 '+q.event+'건 / 대조군 '+q.control+'건 완전 비교 · 자료 부족 '+q.incomplete+'건 · 기간 중첩 '+q.overlapExcluded+'건 · 결과 미확인 '+q.unknownOutcome+'건 (항목 중복 가능)');
  for(const c of r.cases){const line=add(caseOutput,'p',c.id+' · '+c.date+' · '+({event:'하락 기준 충족',control:'대조',unknown:'결과 미확인'})[c.outcome]+' · 방향 일치율 '+(c.agreementPct===null?'미확인':fmt(c.agreementPct)+'%')+' · 미확인 관측점 '+c.unknownChecks+'/'+c.expectedChecks+(c.overlap?' · 기간 중첩':'') );line.dataset.longCaseId=c.id;}
+ const analogues=add(caseOutput,'details','');analogues.id='lhShockAnalogues';
+ add(analogues,'summary','후보일 이전 지수 경로가 가까운 순서');
+ add(analogues,'p','시작값을 100으로 맞춘 뒤 같은 순번의 종가 차이를 절댓값으로 평균합니다. 차이가 작을수록 먼저 표시하고 동률이면 과거 날짜를 우선합니다. 후보일과 이후 등락은 정렬에 사용하지 않습니다.');
+ for(const group of r.analogues){
+  const box=add(analogues,'section','');box.dataset.analogWindow=group.window;
+  add(box,'h4',group.window+'개 관측 · 비교 '+group.candidates.length+'건 · 자료 부족 '+group.missing+'건 · 기준 구간 중첩 '+group.overlap+'건');
+  if(!group.candidates.length)continue;
+  const first=group.candidates[0];
+  add(box,'p','비교 기준 '+first.currentStart+' ~ '+first.currentEnd);
+  for(const [i,c] of group.candidates.entries())add(box,'p',(i+1)+'위 · '+c.id+' · '+c.start+' ~ '+c.end+' · 평균 차이 '+fmt(c.gap)+'점 · 방향 일치 '+c.sameSteps+'/'+c.totalSteps);
+  const audit=add(box,'details','');audit.dataset.analogAudit=group.window;
+  add(audit,'summary','후보일 이후 하락 여부 · 사후 검토');
+  add(audit,'p','후보일 종가에서 이후 '+r.horizon+'개 관측 중 '+r.thresholdPct+'% 이상 하락한 사례를 셉니다. 기준 구간과 겹치는 사례는 제외하고, 과거 경로부터 후속 종료일까지 겹치면 먼저 표시한 유효 사례를 남깁니다.');
+  add(audit,'p',group.included?'포함 '+group.included+'건 · 하락 기준 도달 '+group.reached+'건 · 선택 사례의 건수이며 하락 확률이 아닙니다.':'비교 가능한 후속 사례 없음');
+  for(const x of group.audit){
+   const desc=x.status==='missing'?'후속 자료 부족':x.status==='current-overlap'?'기준 구간과 중첩':x.status==='duplicate'?x.withId+' 구간과 중첩':
+    x.end+'까지 최저 등락률 '+fmt(x.min)+'% · '+(x.hit?'첫 도달 '+x.first:'미도달');
+   add(audit,'p',x.id+' · '+desc);
+  }
+ }
  const context=add(caseOutput,'details','');context.id='lhShockContext';
  add(context,'summary','사건 전 지수 경로와 구조 지표 변화 속도');
  add(context,'p','과거 / 비교 기준 순서입니다. 사건 당일과 이후 가격은 제외하며 날짜가 겹치는 비교는 생략합니다. 사건의 원인이나 재발 확률을 나타내지 않습니다.');

@@ -89,3 +89,33 @@ export function shockPersistence(past,current){
  }
  return {rows,peers,sharedWindow,excluded};
 }
+
+// Rank only pre-anchor observations. Follow-up availability and losses cannot
+// break a tie or change the order. Deduplication belongs to the separate audit.
+export function shockAnalogues(result){
+ return [20,60].map(window=>{
+  const candidates=[];
+  let missing=0,overlap=0;
+  for(const c of result.cases){
+   const p=c.pricePathComparison.find(x=>x.window===window);
+   if(p?.status!=='complete'||!Number.isFinite(p.meanAbsoluteGapPct)){missing++;continue;}
+   if(p.overlap||c.date>=p.current.startDate){overlap++;continue;}
+   candidates.push({id:c.id,date:c.date,start:p.historical.startDate,end:p.historical.endDate,
+    currentStart:p.current.startDate,currentEnd:p.current.endDate,gap:p.meanAbsoluteGapPct,
+    sameSteps:p.sameSteps,totalSteps:p.totalSteps});
+  }
+  candidates.sort((a,b)=>a.gap-b.gap||a.date.localeCompare(b.date));
+  const selected=[];
+  const audit=candidates.map(x=>{
+   const c=result.cases.find(r=>r.id===x.id);
+   if(c.outcomeStatus!=='complete'||!c.endDate)return {id:x.id,status:'missing'};
+   if(c.endDate>=x.currentStart)return {id:x.id,status:'current-overlap'};
+   const earlier=selected.find(a=>a.start<=c.endDate&&x.start<=a.end);
+   if(earlier)return {id:x.id,status:'duplicate',withId:earlier.id};
+   selected.push({id:x.id,start:x.start,end:c.endDate});
+   return {id:x.id,status:'included',end:c.endDate,min:c.minReturnPct,hit:c.outcome==='event',first:c.firstBreachDate};
+  });
+  return {window,missing,overlap,candidates,audit,included:selected.length,
+   reached:audit.filter(x=>x.hit).length,probability:null,modelEligible:false};
+ });
+}
