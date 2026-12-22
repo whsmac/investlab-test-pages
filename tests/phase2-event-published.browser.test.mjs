@@ -43,6 +43,11 @@ for(const w of [320,390,1280])test(w+' auto focus follows both last closes, not 
   assert.ok(Number(await el.getAttribute('data-focus-count'))>650);
  }
  assert.ok(await p.locator('#edRows button').count()>0);
+ const panel=p.locator('[data-move-reversals="NDX"]');
+ await panel.locator('summary').click();
+ assert.match(await panel.innerText(),/일시 반등 후 저점 이탈/);
+ assert.ok(await panel.locator('[data-move-side="down"] tbody tr').count()>0);
+ assert.ok(await panel.locator('[data-move-side="up"] tbody tr').count()>0);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
 }));
 if(input===data){

@@ -1,0 +1,25 @@
+name: Phase 2 reversal research
+on:
+  push:
+    branches: ['verify/phase2-1081-context-20261222']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-reversal-context.test.mjs tests/phase2-move-reversals.test.mjs tests/phase2-event-discovery.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test tests/phase2-event-published.browser.test.mjs
+      - run: |
+          export INVESTLAB_LOCAL_PATTERN_HISTORY="$RUNNER_TEMP/published.json"
+          curl -fsS https://whsmac.github.io/investlab-test-pages/research/public-price-history.json -o "$INVESTLAB_LOCAL_PATTERN_HISTORY"
+          node --test tests/phase2-event-published.browser.test.mjs
