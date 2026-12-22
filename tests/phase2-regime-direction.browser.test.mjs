@@ -164,6 +164,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  const domains=page.locator('#rgCaseLink [data-regime-domain]');await domains.first().waitFor();assert.equal(await domains.count(),16);
  const linkText=await page.locator('#rgCaseLink').innerText();assert.match(linkText,/2024-01-06 이전/);assert.doesNotMatch(linkText,/2024-01-23/);
  assert.match(linkText,/새 관측일 0개.*같은 관측 재사용 0개/);
+ assert.equal(await page.locator("[data-regime-sample]").count(),2);assert.match(linkText,/20개 관측 · 채택 0건 · 제외 1건/);
  const linkedRisk={...study.risk,bindings:[bindings[1]],records:packet.records.filter(x=>x.seriesId==='I13')};
  await caseUpload({...study,risk:linkedRisk});
  const comparisonBox=page.locator('[data-regime-case-evidence="2024-01-06"]');

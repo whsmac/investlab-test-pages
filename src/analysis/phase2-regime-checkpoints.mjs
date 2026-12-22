@@ -234,10 +234,11 @@ export function regimeCaseContext(history,prices,packet){
   date:a.date,paths:comparePricePaths(pathsBefore(a.date),recent).map(p=>{
    if(p.status!=='complete'||p.overlap)return {window:p.window,status:p.overlap&&p.status==='complete'?'overlap':'missing'};
    return {window:p.window,status:'complete',gap:p.meanAbsoluteGapPct,steps:p.sameSteps,
+    start:p.historical.startDate,end:p.historical.endDate,currentStart:p.current.startDate,
     past:p.historical.startDate+' ~ '+p.historical.endDate,current:p.current.startDate+' ~ '+p.current.endDate};
   })
  }));
- return {asOf,domains,updates,cases,modelEligible:false};
+ return {asOf,domains,updates,cases,samples:regimeCaseSamples(cases),modelEligible:false};
 }
 
 // Source names are user declarations. Group every publication by the same
@@ -279,4 +280,40 @@ function compareCaseIndicators(past,current,bindings){
  const same=count('same'),different=count('different');
  return {cutoff:past.asOf,rows,same,different,comparable:same+different,
   overlap:count('overlap'),missing:count('missing')};
+}
+
+// Keep price selection independent of evidence coverage and later outcomes.
+// Repeated comparisons to the one current assessment are descriptive only.
+export function regimeCaseSamples(cases){
+ const intersects=(x,y)=>x.start<=y.end&&y.start<=x.end;
+ return [20,60].map(window=>{
+  const ranked=[],excluded=[],kept=[],indicators=new Map();
+  for(const c of cases){
+   const path=c.paths.find(x=>x.window===window);
+   if(path?.status!=='complete'||!Number.isFinite(path.gap)){
+    excluded.push({date:c.date,reason:path?.status==='overlap'?'current':'missing'});continue;
+   }
+   if(c.date>=path.currentStart){excluded.push({date:c.date,reason:'current'});continue;}
+   ranked.push({date:c.date,path,evidence:c.evidence});
+  }
+  ranked.sort((a,b)=>a.path.gap-b.path.gap||a.date.localeCompare(b.date));
+  for(const c of ranked){
+   const interval={start:c.path.start,end:c.date};
+   const conflict=kept.find(x=>intersects(interval,x.interval));
+   if(conflict){excluded.push({date:c.date,reason:'shared',withDate:conflict.date});continue;}
+   kept.push({date:c.date,interval,gap:c.path.gap});
+   for(const x of c.evidence?.rows??[]){
+    if(!['same','different'].includes(x.status))continue;
+    const g=indicators.get(x.id)??{id:x.id,label:x.label,domain:x.domain,same:0,different:0,used:[],duplicates:[]};
+    const prior=g.used.find(y=>intersects(x.historical,y.interval));
+    if(prior)g.duplicates.push({date:c.date,withDate:prior.date});
+    else{
+     g.used.push({date:c.date,interval:x.historical});
+     g[x.status]++;
+    }
+    indicators.set(x.id,g);
+   }
+  }
+  return {window,kept,excluded,indicators:[...indicators.values()]};
+ });
 }
