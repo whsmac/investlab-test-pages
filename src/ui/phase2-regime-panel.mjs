@@ -292,6 +292,7 @@ function render(){
  const hist=add(history,'div','');hist.className='regime-scroll';
  const ht=add(hist,'table',''),hh=add(add(ht,'thead',''),'tr','');for(const v of ['기록일','입력 국면','입력 위험점수'])add(hh,'th',v);
  const hb=add(ht,'tbody','');for(const rec of r.records.filter(x=>Date.parse(x.asOf)>=start.getTime()).reverse()){const tr=add(hb,'tr','');for(const v of [rec.asOf,REGIME_LABELS[rec.candidate]??'미확인',fmt(rec.riskScore)])add(tr,'td',v);}
+ mountRegimeArchive(root,records,r.asOf);
  setCycleSource(r);selectOutlookSource(r);
  }catch(e){root.replaceChildren();drawConcept(conceptDetail,buildRegimeConcept());$('rgStatus').textContent='검토 보류: '+e.message;}
 }
@@ -302,7 +303,7 @@ $('rgClear').onclick=()=>{$('rgConsent').checked=false;$('rgFile').disabled=true
 $('rgFile').onchange=async()=>{const token=++epoch;records=[];updateMethods();try{const f=$('rgFile').files[0];if(!f||f.size>2000000||!$('rgConsent').checked)throw Error('자료 이용조건·파일 크기 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('rgConsent').checked)return;records=readRegimePacket(raw,{consent:true});updateMethods();}catch(e){if(token===epoch)$('rgStatus').textContent='등록 보류: '+e.message;}};
 $('rgTicker').onchange=updateMethods;$('rgMethod').onchange=render;subscribeLongResearchPriceContext(render);render();
 
-import {riskDirectionRuns,regimeGapSensitivity,regimeRunReview} from '../analysis/phase2-regime-review.mjs';
+import {extendRegimeArchive,riskDirectionRuns,regimeGapSensitivity,regimeRunReview} from '../analysis/phase2-regime-review.mjs';
 function mountGapSensitivity(root,r,rateText){
  const box=add(root,'details','');box.id='rgGapReview';
  add(box,'summary','관측 공백을 제외한 위험 속도와 국면 후보 비교');
@@ -514,4 +515,58 @@ function renderRiskRuns(out,x,rateText){
   if(x.arrivals.length)list('같은 점수에 도달한 경로',x.arrivals);
  }
  if(x.runs.length)list('방향별 관측 구간',x.runs);
+}
+
+function mountRegimeArchive(root,rows,asOf){
+ const box=add(root,'details','');box.id='rgArchive';
+ add(box,'summary','최초 판단 보존 · 로컬 이력 파일 저장');
+ add(box,'p','선택한 화면 범위와 관계없이 입력 파일 전체 '+rows.length+'건(다른 지수·방법 및 근거 메모 포함)을 저장합니다. 이전 파일은 따로 보관하세요. 실제 작성 시점이나 원본의 진위는 확인할 수 없습니다.');
+ const consent=add(add(box,'label','전체 파일의 이용조건과 로컬 저장 범위 확인 '),'input','');
+ consent.type='checkbox';consent.id='rgArchiveConsent';
+ const initial=add(box,'button','현재 파일만 새 사본으로 저장');initial.type='button';
+ const file=add(add(box,'label','이어 쓸 이전 이력 JSON '),'input','');
+ file.id='rgArchiveFile';file.type='file';file.accept='.json,application/json';
+ const output=add(box,'div','');output.setAttribute('role','status');
+ const save=add(box,'button','이전 기록을 보존한 합본 저장');save.id='rgArchiveSave';save.type='button';
+ const current={format:'INVESTLAB_REGIME_LOCAL_V1',records:rows};
+ let token=0,packet=null;
+ function reset(){
+  token++;output.replaceChildren();packet=null;save.disabled=true;
+  initial.disabled=file.disabled=!consent.checked;
+ }
+ consent.onchange=()=>{file.value='';reset();};reset();
+ function download(data){
+  if(!data||!box.isConnected||!consent.checked||!$('rgConsent').checked)return;
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  link.href=url;link.download='regime-history-'+Date.now()+'.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ initial.onclick=()=>{
+  try{
+   const empty={format:current.format,records:[]};
+   download(extendRegimeArchive(empty,current,{consent:consent.checked,asOf}).packet);
+  }catch(e){reset();output.textContent=e.message;}
+ };
+ save.onclick=()=>download(packet);
+ file.onchange=async()=>{
+  reset();const n=token,f=file.files[0];
+  initial.disabled=true;
+  try{
+   if(!f||f.size>2000000||!consent.checked)throw Error('이전 파일과 용량을 확인하세요.');
+   const text=await f.text();
+   if(n!==token||!box.isConnected)return;
+   const result=extendRegimeArchive(JSON.parse(text),current,{consent:consent.checked,asOf});
+   const {priorCount,identical,added,conflicts}=result;
+   if(!priorCount)throw Error('이전 이력에 기록이 없습니다.');
+   if(conflicts.length){
+    add(output,'p','합본 저장 보류 · 충돌 '+conflicts.length+'건');
+    for(const c of conflicts)add(output,'p',c.asOf+' · '+c.id+' · '+c.fields.join(', '));
+    return;
+   }
+   packet=result.packet;
+   add(output,'p','이전 '+priorCount+'건 보존 · 동일 '+identical+'건 · 추가 '+added+'건 · 합계 '+packet.records.length+'건');
+   save.disabled=false;
+  }catch(e){if(n===token)output.textContent=e instanceof SyntaxError?'JSON 형식 확인 필요':e.message;}
+ };
 }

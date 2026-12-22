@@ -219,3 +219,40 @@ export function riskDirectionRuns(review,maxDays){
  return {score,runs,arrivals,gaps,missing,current:run};
 }
 
+
+// Only extend a user-held copy. Refuse changes of identity, time or content;
+// older entries absent from the current import are kept without modification.
+export function extendRegimeArchive(previous,current,{consent=false,asOf}={}){
+ const prior=readRegimePacket(previous,{consent}),incoming=readRegimePacket(current,{consent});
+ req(instant(asOf)!==null&&incoming.length,'검토시각 또는 입력 확인 필요');
+ req([...prior,...incoming].every(r=>instant(r.asOf)<=instant(asOf)),'검토시각 이후 판단 포함');
+ const scope=r=>JSON.stringify([r.ticker,r.methodVersion]);
+ const slot=r=>JSON.stringify([scope(r),instant(r.asOf)]);
+ const ids=new Map(prior.map(r=>[r.id,r])),slots=new Map(prior.map(r=>[slot(r),r]));
+ const last=new Map();
+ for(const r of prior)last.set(scope(r),Math.max(last.get(scope(r))??-Infinity,instant(r.asOf)));
+ const evidence=r=>JSON.stringify(r.evidence.map(e=>[e.ground,e.source,e.direction,instant(e.publishedAt),instant(e.availableAt),e.note]).sort(([a],[b])=>a.localeCompare(b)));
+ const additions=[],conflicts=[];
+ let identical=0;
+ for(const r of incoming){
+  const old=ids.get(r.id);
+  const fields=[];
+  if(old){
+   if(slot(old)!==slot(r))fields.push('기록 ID 재사용');
+   if(old.candidate!==r.candidate)fields.push('국면');
+   if(old.riskScore!==r.riskScore)fields.push('위험점수');
+   if(evidence(old)!==evidence(r))fields.push('판단 근거');
+  }else if(slots.has(slot(r)))fields.push('동일 시각의 다른 ID');
+  else if(instant(r.asOf)<=last.get(scope(r)))fields.push('기존 이력 중간 삽입');
+  if(fields.length)conflicts.push({id:r.id,asOf:r.asOf,fields});
+  else if(old)identical++;
+  else additions.push(r);
+ }
+ const packet=conflicts.length?null:{format:current.format,records:[...prior,...additions]};
+ if(packet){
+  readRegimePacket(packet,{consent});
+  req(new TextEncoder().encode(JSON.stringify(packet)).length<=2000000,'이력 파일 크기 한도 초과');
+ }
+ return {packet,priorCount:prior.length,identical,added:packet?additions.length:0,conflicts};
+}
+
