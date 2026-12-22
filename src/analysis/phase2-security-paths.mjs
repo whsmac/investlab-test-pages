@@ -96,7 +96,14 @@ function worstInterval(opening,rows){
   if(x.drawdownPct<(trough?.drawdownPct??0)){peak=high;trough=x;}
  }
  if(!trough)return null;
- const recovered=rows.find(x=>x.date>trough.date&&x.valueKrw>=peak.valueKrw);
- return {impact:impact(peak,trough),recoveredAt:recovered?.date??null,
+ const later=rows.slice(rows.indexOf(trough)+1);
+ const recovered=later.find(x=>x.valueKrw>=peak.valueKrw);
+ const stop=recovered??later.at(-1);
+ // Zero opening wealth has no percentage point denominator.
+ const rebound=stop&&trough.valueKrw>0?impact(trough,stop):null;
+ const firstRelapse=recovered?later.find(x=>x.date>recovered.date&&x.valueKrw<peak.valueKrw):null;
+ return {impact:impact(peak,trough),rebound,subsequentCount:later.length,
+  gapToPeak:peak.valueKrw-(stop??trough).valueKrw,
+  firstBelowAgain:firstRelapse?.date??null,recoveredAt:recovered?.date??null,
   requiredPct:trough.valueKrw>0?pct(peak.valueKrw,trough.valueKrw):null};
 }

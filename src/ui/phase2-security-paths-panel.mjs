@@ -70,4 +70,12 @@ function renderImpact(root,s){
  const d=s.drawdown;
  show('전체 자산의 최대 낙폭 구간',d.impact);
  add(area,'p',(d.requiredPct===null?'저점 평가액 0원 · 회복률 계산 불가':'저점에서 고점 회복에 필요한 상승률 '+fmt(d.requiredPct,2)+'%')+' · '+(d.recoveredAt?'첫 고점 회복 관측 '+d.recoveredAt:'이후 고점 회복 미관측'));
+ if(!d.subsequentCount){
+  add(area,'p','저점 이후 관측이 없어 회복 구간 비교를 보류합니다.');
+ }else if(d.rebound){
+  show(d.recoveredAt?'저점에서 첫 고점 회복까지':'저점에서 마지막 관측까지 · 미회복',d.rebound);
+  add(area,'p','저점 평가액 기준입니다. 하락 구간과 기여도 분모가 달라 두 구간의 %p는 합산하지 않습니다.');
+  add(area,'p',d.recoveredAt?'첫 회복 시 이전 고점 초과액 '+fmt(Math.abs(d.gapToPeak),2)+'원':'마지막 관측에서 이전 고점까지 부족액 '+fmt(d.gapToPeak,2)+'원');
+  if(d.firstBelowAgain)add(area,'p','첫 회복 뒤 이전 고점 재하회 '+d.firstBelowAgain);
+ }
 }
