@@ -301,3 +301,24 @@ test('no gap bridging, no future tail, no warning rate from an empty denominator
  assert.equal(b.pending,1);assert.equal(b.missRate,null);assert.equal(b.alertFalseRate,null);
  assert.equal(priorStudy(block(100,100)).blocks[0].alertFalseRate,null);
 });
+
+import {discoverSessionMoves} from '../src/analysis/phase2-event-discovery.mjs';
+test('23-39 early close, holiday and weekend use trading sessions only, missing session breaks the window',()=>{
+ const input=rows([100,101,105,900,110,null,null,115],'2024-07-01');
+ const opt={ticker:'NDX',from:'2024-07-05',to:'2024-07-08',thresholds:[3]};
+ const x=discoverSessionMoves(input,opt);
+ assert.equal(x.missing,0);
+ assert.deepEqual(x.coverage.completeWindowCounts,{1:2,3:2,5:0,10:0,20:0});
+ assert.equal(x.hits.find(h=>h.date==='2024-07-05'&&h.window===1).baseDate,'2024-07-03');
+ const y=discoverSessionMoves(input.filter(r=>r.date!=='2024-07-05'),opt);
+ assert.equal(y.missing,1);assert.equal(y.hits.length,0);
+});
+test('23-39 outside calendar and not-yet-available rows cannot create a session return',()=>{
+ const opt={ticker:'SPX',from:'2026-12-03',to:'2026-12-08'};
+ const input=rows([100,110,200,300,400,500],opt.from);
+ const x=discoverSessionMoves(input,opt);
+ assert.equal(x.last,'2026-12-04');assert.equal(x.clipped,true);
+ assert.ok(x.hits.length>0&&x.hits.every(h=>h.date===x.last));
+ assert.equal(discoverSessionMoves(input,{...opt,from:'2026-12-05'}),null);
+ assert.throws(()=>discoverSessionMoves(input,{...opt,asOf:'2026-12-04'}));
+});

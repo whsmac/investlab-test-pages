@@ -17,7 +17,7 @@ import {setNotebookEvent,notebookEventSummaries,notebookEventResearchState,onNot
 import {classifyEventFollowup} from '../analysis/phase2-event-notebook.mjs';
 import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
-import {reviewPriorDeclines,manualEventLevels,FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
+import {reviewPriorDeclines,manualEventLevels,FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,discoverSessionMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
 import {reviewRetestDelay,reviewPeakRetests,reviewFailureDelay,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
@@ -490,7 +490,10 @@ function render(){
   coverageLine.dataset.focusIndex=ticker;coverageLine.dataset.focusFrom=start;coverageLine.dataset.focusTo=to;coverageLine.dataset.focusFirst=coverage.firstObservation??'';coverageLine.dataset.focusLast=coverage.lastObservation??'';coverageLine.dataset.focusCount=String(coverage.observations);
   const windows=$('edWindow').value==='all'?[1,3,5,10,20]:[Number($('edWindow').value)],thresholdProfile=$('edThreshold').value==='initial-index-window'?'initial-index-window':null,thresholds=thresholdProfile?[3,5]:resolveEventThresholds(ticker,$('edThreshold').value,{NDX:$('edThresholdNDX').value,SPX:$('edThresholdSPX').value}),periods=selection?selection.periods:compoundSelected?[20,50,120,200]:peakSelected?[5,20,60,120]:$('edMA').value==='core'?[20,60,120,240]:$('edMA').value==='all'?[...EVENT_MAS]:[Number($('edMA').value)];
   const move=kind==='all'||kind==='move'||compoundSelected&&chosen.has('move')?discoverMoves(rows,{ticker,from:start,to,asOf,windows,thresholds,thresholdProfile,direction:dir}):null;
-  if(move)renderWindowCoverage($('edFocusCoverage'),ticker,move);
+  if(move){
+   renderWindowCoverage($('edFocusCoverage'),ticker,move);
+   renderSessionMoves($('edFocusCoverage'),ticker,discoverSessionMoves(rows,{ticker,from:start,to,asOf,windows,thresholds,thresholdProfile,direction:dir}));
+  }
   if(move)renderPriorDeclines($("edFocusCoverage"),rows,{ticker,from:start,to});
   const ma=kind==='all'||kind==='daily-ma'||compoundSelected&&chosen.has('daily-ma')?movingAverageEvents(rows,{ticker,from:start,to,asOf,periods,confirmationWindows:compoundSelected?[1,3,5]:MA_CONFIRMATION_WINDOWS}):null;
   const monthly=kind==='all'||kind==='monthly-ma'||compoundSelected&&chosen.has('monthly-ma')?monthlyFiveMA(rows,{ticker,from:start,to,asOf}):null;
@@ -826,6 +829,31 @@ function renderRetestDelay(panel,peak,rows){
  }
  for(const x of [enable,horizon,...inputs])x.addEventListener('input',refresh);
  refresh();
+}
+
+function renderSessionMoves(root,ticker,result){
+ const box=append(root,'details','');box.dataset.sessionMoves=ticker;
+ append(box,'summary',indexLabel(ticker)+' · 거래일 기준 누적 변동');
+ if(!result){append(box,'p','선택 기간에 적용할 거래일 달력이 없습니다.');return;}
+ append(box,'p',result.first+' ~ '+result.last+(result.clipped?' · 달력 범위로 제한':'')+' · 거래일 종가 누락 '+result.missing+'일 · 휴장일 종가 제외 '+result.excluded+'일');
+ append(box,'p','내장 달력 기준입니다. 조기 폐장일을 포함하고 누락된 거래일은 건너뛰지 않습니다. 관측일 기준 결과와 합산하지 않습니다.');
+ for(const [n,count] of Object.entries(result.coverage.completeWindowCounts)){
+  const hits=result.hits.filter(h=>h.window===Number(n)).reverse();
+  const dates=new Set(hits.map(h=>h.date));
+  const group=append(box,'details','');group.dataset.sessionWindow=n;
+  append(group,'summary',n+'거래일 · 계산 가능 '+count+'일 · '+(count?'조건 충족 '+dates.size+'일':'이력 부족'));
+  let shown=0;
+  const more=append(group,'button','다음 20건');more.type='button';
+  function page(){
+   const end=Math.min(shown+20,hits.length);
+   for(;shown<end;shown++){
+    const h=hits[shown];
+    append(group,'p',h.baseDate+' → '+h.date+' · '+fmt(h.returnPct)+'% · 기준 ±'+h.threshold+'%');
+   }
+   group.append(more);more.hidden=shown===hits.length;
+  }
+  more.onclick=page;page();
+ }
 }
 
 function renderWindowCoverage(root,ticker,{coverage,hits}){
