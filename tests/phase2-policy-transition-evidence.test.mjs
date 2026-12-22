@@ -40,3 +40,16 @@ test('zero eligible before decision differs from missing decision time',()=>{
  const c=trace([at(10,'supports')],'2020-01-10T10:00:00Z');
  assert.deepEqual(c.beforeDecision.points,[]);assert.equal(c.sequence.points.length,1);
 });
+test('same-source snapshots split at decision, exclude release equality and keep new sources separate',()=>{
+ const decisionAt='2020-01-10T11:00:00Z';
+ const rows=[rec('early'),rec('exact',{availableAt:decisionAt,assessment:'counter'}),
+  rec('add',{source:'new',availableAt:decisionAt}),rec('late',{availableAt:event.publishedAt})];
+ const run=(records,at)=>reviewTransitionEvidence(packet(records),{...event,decisionAt:at},opts).categories[0].sourceChanges;
+ const x=run(rows,decisionAt);
+ assert.deepEqual(x.map(a=>a.change),['opposite','added']);
+ assert.equal(x[1].before,null);
+ assert.equal(run([...rows,rec('tie',{availableAt:decisionAt})],decisionAt)[0].change,'ambiguous');
+ assert.equal(run(rows,event.publishedAt),null);
+ assert.equal(run(rows,'2020-01-16T00:00:00Z'),null);
+ assert.equal(run(rows.slice(0,1),decisionAt)[0].change,'unchanged-input');
+});

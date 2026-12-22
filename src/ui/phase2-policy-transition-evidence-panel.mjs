@@ -13,6 +13,13 @@ export function mountTransitionEvidence(root){
   const box=add(flow,'details','');
   add(box,'summary',labels[c.category]+' · 가용 시점 '+s.points.length+'개 · 동시 상충 '+s.simultaneous+'회 · 연속 시점 방향 반전 '+s.reversals+'회');
   const prior=c.beforeDecision;
+  if(c.sourceChanges===null)add(box,'p','결정 시각이 미확인 상태이거나 최초 공개보다 앞서지 않아 출처별 비교를 보류합니다.');
+  else{
+   const meaning={added:'결정 이후 새 출처','unchanged-input':'추가 자료 없음',ambiguous:'중립·상충 포함',same:'같은 방향',opposite:'두 시점 방향 반대'};
+   const describe=p=>p?p.at+' '+({supports:'지지',counter:'반대',neutral:'중립',conflicting:'상충'})[p.state]:'없음';
+   add(box,'p','출처별 마지막 가용 근거를 결정 직전과 최초 공개 직전 순으로 비교합니다.');
+   for(const item of c.sourceChanges)add(box,'p',item.source+' · '+meaning[item.change]+' · '+describe(item.before)+' → '+describe(item.latest));
+  }
   add(box,'p',prior?'최초 공개 전 자료 중 실제 결정 전 '+prior.points.length+'개 시점 · 반전 '+prior.reversals+'회':'실제 결정 시각 미확인 · 결정 전 여부 보류');
   add(box,'p','같은 시각은 한 묶음입니다. 중립과 상충을 건너뛰어 반전을 세지 않습니다. 서로 다른 출처가 포함될 수 있습니다.');
   const list=add(box,'ol','');

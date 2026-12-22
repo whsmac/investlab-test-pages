@@ -131,7 +131,24 @@ export function transitionCohorts(review){
    const {selected,overlaps,incomplete}=samples[i];
    return {observations:n,incomplete,overlaps,available:summarizePaths(selected,n),fixed:summarizePaths(fixed,n)};
   });
-  groups.push({kind,total:cases.length,windows});
+  // Use the longer window's non-overlapping cases for BOTH endpoints.
+  const followThrough=TRANSITION_WINDOWS.slice(1).map((to,i)=>{
+   const from=TRANSITION_WINDOWS[i],sample=samples[i+1];
+   const rows=sample.selected.map(c=>{
+    const a=c.windows.find(w=>w.observations===from),b=c.windows.find(w=>w.observations===to);
+    const early=a.confirmationOffset!==null;
+    const state=!early?(b.confirmationOffset===null?'none':'late'):
+     a.firstAnchorBreakDate?'already-broken':b.firstAnchorBreakDate?'new-break':
+     b.recoveryPath==='held-at-end'?'held':'mixed';
+    return {id:c.id,state,breakDate:b.firstAnchorBreakDate,
+     newLow:a.renewedLow===null||a.renewedLow?null:b.renewedLow};
+   });
+   const counts={none:0,late:0,'already-broken':0,'new-break':0,held:0,mixed:0};
+   for(const r of rows)counts[r.state]++;
+   return {from,to,rows,counts,lowEligible:rows.filter(r=>r.newLow!==null).length,
+    newLows:rows.filter(r=>r.newLow).length,excluded:sample.overlaps.length,incomplete:sample.incomplete};
+  });
+  groups.push({kind,total:cases.length,windows,followThrough});
  }
  return groups;
 }

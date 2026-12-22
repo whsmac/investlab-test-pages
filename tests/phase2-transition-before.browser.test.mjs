@@ -16,7 +16,7 @@ test('policy evidence before publication on three widths',async()=>{
  await page.locator('#results').waitFor({state:'visible'});
  await page.locator('#evtTab3').click();await page.locator('#ptStudy > details > summary').click();
  await page.locator('#ptConsent').check();
- const events=[5,20,35].map(i=>({id:'case'+i,kind:'hold',publishedAt:rows[i].date+'T19:00:00Z',decisionAt:null,sourceUrl:'https://example.org/fixture',preCloseDate:rows[i-1].date,firstAffectedDate:rows[i].date}));
+ const events=[5,20,35].map(i=>({id:'case'+i,kind:'hold',publishedAt:rows[i].date+'T19:00:00Z',decisionAt:i===35?rows[i].date+'T15:00:00Z':null,sourceUrl:'https://example.org/fixture',preCloseDate:rows[i-1].date,firstAffectedDate:rows[i].date}));
  await page.locator('#ptFile').setInputFiles({name:'transition.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_POLICY_TRANSITION_LOCAL_V1',events}))});
  const buttons=page.locator('#ptRows button'),result=page.locator('#ptPriorSigns');
  await buttons.first().click({timeout:6000});assert.match(await result.innerText(),/비교 보류/);
@@ -24,6 +24,18 @@ test('policy evidence before publication on three widths',async()=>{
  await buttons.nth(1).click();assert.match(await result.innerText(),/최초 돌파일 미확인.*변동성 비교 보류/s);
  assert.match(await page.locator("[data-order-window='5']").innerText(),/반등 미확인 · 최초 저점 이탈 2020-01-22/);
  await buttons.last().click();assert.match(await result.innerText(),/고점 변화.*저점 변화.*표준편차/s);
+ const cohort=page.locator('#ptCohorts details[data-kind="hold"]');
+ await cohort.locator(':scope > summary').click();
+ await cohort.getByText('초기 반등 이후 기준가와 이전 저점 이탈',{exact:true}).click();
+ assert.match(await cohort.locator('[data-follow-through="10"]').innerText(),/공통 3건.*이전 저점 신규 이탈/s);
+ const ev=page.locator('#ptEvConsent');
+ await ev.evaluate(n=>{for(let p=n.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});
+ await ev.check();
+ const records=['supports','counter'].map((assessment,i)=>({id:'r'+i,eventId:'case35',category:'credit',publishedAt:rows[35].date+'T12:00:00Z',availableAt:rows[35].date+(i?'T15:00:00Z':'T13:00:00Z'),firstAvailableVerified:true,source:'fixture',evidenceRef:'fixture'+i,assessment}));
+ await page.locator('#ptEvFile').setInputFiles({name:'sources.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_POLICY_TRANSITION_EVIDENCE_LOCAL_V1',records}))});
+ await page.locator('#ptEvFlow summary').first().click({timeout:5000});
+ assert.match(await page.locator('#ptEvFlow').innerText(),/fixture · 두 시점 방향 반대/);
+ await ev.uncheck();assert.equal(await page.locator('#ptEvFlow').textContent(),'');
  const parent=page.locator('#pcStudy');
  await parent.locator('summary').first().click();
  await page.locator('#pcId').fill('policy-local');await page.locator('#pcVersion').fill('v1');

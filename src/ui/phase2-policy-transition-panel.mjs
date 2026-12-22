@@ -79,6 +79,19 @@ function renderCohorts(review){
   const box=add(cohortRoot,'details');box.dataset.kind=group.kind;
   add(box,'summary',kinds[group.kind]+' · 공개 '+group.total+'건');
   renderSigns(box,review,group.kind);
+  const follow=add(box,'details');
+  add(follow,'summary','초기 반등 이후 기준가와 이전 저점 이탈');
+  add(follow,'p','긴 구간까지 관측한 동일 사례를 비교합니다. 이전 20회 저점은 짧은 구간까지 이탈하지 않은 경우만 집계합니다.');
+  for(const f of group.followThrough){
+   const section=add(follow,'section'),n=f.counts;
+   section.dataset.followThrough=f.to;
+   add(section,'h4',f.from+'회 → '+f.to+'회 · 공통 '+f.rows.length+'건 · 중첩 제외 '+f.excluded+'건 · 미확보 '+f.incomplete+'건');
+   if(!f.rows.length)continue;
+   add(section,'p','초기 반등 확인 후 기준가 하회 · 이미 발생 '+n['already-broken']+'건 · 새로 발생 '+n['new-break']+'건');
+   add(section,'p','초기 확인 후 기준가 유지 · 종료 +2% 이상 '+n.held+'건 · +2% 미만 '+n.mixed+'건');
+   add(section,'p','늦게 확인 '+n.late+'건 · 끝까지 미확인 '+n.none+'건 · 이전 저점 신규 이탈 '+(f.lowEligible?f.newLows+'/'+f.lowEligible+'건':'비교 불가'));
+   for(const r of f.rows)if(r.state==='new-break'||r.newLow)add(section,'p',r.id+(r.state==='new-break'?' · 기준가 하회 '+r.breakDate:'')+(r.newLow?' · 이전 저점 이탈':''));
+  }
   for(const w of group.windows){
    const row=add(box,'section');row.dataset.period=w.observations;
    add(row,'h4',w.observations+'회 관측 · 미확보 '+w.incomplete+'건 · 중첩 제외 '+w.overlaps.length+'건');
