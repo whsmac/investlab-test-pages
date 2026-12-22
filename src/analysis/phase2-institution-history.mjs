@@ -1,5 +1,5 @@
 // D5/D6: local supplied statements, not independently verified forecasts or empirical performance.
-import {readInstitutionPacket,afterInstitutionTarget} from './phase2-institution-outlook.mjs';
+import {readInstitutionPacket,afterInstitutionTarget,premiseWording} from './phase2-institution-outlook.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 import {splitEventRows} from './phase2-event-discovery.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
@@ -63,7 +63,7 @@ export function summarizeInstitutionHorizonErrors(history){
    if(!matching.length)continue;
    const {e,days}=matching[0],ambiguous=matching.filter(c=>instant(c.e.record.publishedAt)===instant(e.record.publishedAt)).length!==1;
    const errorPct=!ambiguous&&e.outcomeStatus==='local-comparison-only'&&e.actualValue>0?100*((e.record.value-e.actualValue)/e.actualValue):null;
-   g.bands[i].rows.push({target:h.target,recordId:ambiguous?null:e.record.id,days,status:ambiguous?'ambiguous-publication':Number.isFinite(errorPct)?'local-comparison-only':e.outcomeStatus,errorPct:Number.isFinite(errorPct)?errorPct:null});
+   g.bands[i].rows.push({target:h.target,...(e.record.scenarioCondition!=null?{scenarioCondition:e.record.scenarioCondition}:{}),recordId:ambiguous?null:e.record.id,days,status:ambiguous?'ambiguous-publication':Number.isFinite(errorPct)?'local-comparison-only':e.outcomeStatus,errorPct:Number.isFinite(errorPct)?errorPct:null});
   }
   groups.set(k,g);
  }
@@ -74,7 +74,9 @@ export function summarizeInstitutionHorizonErrors(history){
   for(let i=0;i<bands.length;i++)for(let j=i+1;j<bands.length;j++){
    const a=bands[i],b=bands[j],left=new Map(a.rows.map(r=>[r.target,r])),right=new Map(b.rows.map(r=>[r.target,r]));
    const targets=[...new Set([...left.keys(),...right.keys()])].sort();
-   const rows=targets.map(target=>{const x=left.get(target),y=right.get(target),paired=Number.isFinite(x?.errorPct)&&Number.isFinite(y?.errorPct);return {target,paired,leftStatus:x?.status??'missing-band',rightStatus:y?.status??'missing-band',leftId:x?.recordId??null,rightId:y?.recordId??null,leftErrorPct:paired?x.errorPct:null,rightErrorPct:paired?y.errorPct:null};});
+   const rows=targets.map(target=>{const x=left.get(target),y=right.get(target),valid=Number.isFinite(x?.errorPct)&&Number.isFinite(y?.errorPct);
+    const paired=valid;
+    return {target,paired,...(paired?{wording:premiseWording([x,y])}:{}),leftStatus:x?.status??'missing-band',rightStatus:y?.status??'missing-band',leftId:x?.recordId??null,rightId:y?.recordId??null,leftErrorPct:paired?x.errorPct:null,rightErrorPct:paired?y.errorPct:null};});
    const pairs=rows.filter(r=>r.paired);
    commonBandPairs.push({leftBand:a.id,rightBand:b.id,candidates:rows.length,n:pairs.length,leftMaePct:mean(pairs.map(r=>Math.abs(r.leftErrorPct))),rightMaePct:mean(pairs.map(r=>Math.abs(r.rightErrorPct))),rows});
   }
@@ -151,6 +153,7 @@ export function summarizeInstitutionRevisionErrors(history,{includeTrail=false}=
     else Object.assign(row,{status:'paired-local',firstPublishedAt:f.publishedAt,revisionPublishedAt:l.publishedAt,firstValue:f.value,revisionValue:l.value,observedClose:first.actualValue,firstErrorPct:x,revisionErrorPct:y,improvementPctPoints:improvement,change:Math.abs(improvement)<=1e-10?'unchanged':improvement>0?'improved':'worsened'});
    }
   }
+  if(row.status==='paired-local')row.wording=premiseWording(pre.map(e=>e.record));
   if(includeTrail&&row.status==='paired-local'){
    row.steps=revisionTrail(pre,row);
    row.trailSummary=visibleRevisionChanges(row.steps);

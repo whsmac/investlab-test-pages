@@ -26,6 +26,12 @@ export function readInstitutionPacket(raw,{consent=false}={}){
 function targetEnd(r){if(r.precision==='day')return r.target;const d=new Date((r.precision==='year'?r.target+'-01':r.target)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+(r.precision==='year'?12:1));d.setUTCDate(0);return d.toISOString().slice(0,10);}
 export const afterInstitutionTarget=r=>new Date(parseResearchInstant(r.publishedAt)).toISOString().slice(0,10)>targetEnd(r);
 function signature(r){return JSON.stringify([r.groupId,r.institution,r.ticker,r.precision,r.target,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);}
+// Display-only audit. Exact wording is not proof of economic equivalence.
+export function premiseWording(records){
+ const words=new Set(records.map(x=>x.scenarioCondition??null));
+ if(words.has(null))return 'missing';
+ return words.size===1?'same':'different';
+}
 export function inspectInstitutionStatements(rows,{asOf,ticker,target='',scenario='',unit='index_points'}){
  req(Array.isArray(rows)&&parseResearchInstant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&['index_points','return_pct','qualitative'].includes(unit),'비교 조건 오류');
  const cutoff=parseResearchInstant(asOf);

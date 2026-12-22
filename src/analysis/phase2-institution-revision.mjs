@@ -1,5 +1,5 @@
 // Explicit forecast of next institutional statement, not inference from a market forecast.
-import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
+import {readInstitutionPacket,premiseWording} from './phase2-institution-outlook.mjs';
 import {readForecastReview} from './phase2-forecast-review.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const DAY=86400000,req=(v,m)=>{if(!v)throw Error(m);};
@@ -50,14 +50,8 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
   if(!after.length){add('no-statement-observed');continue;}
   const next=after[0],nextTime=instant(next.publishedAt);
   if(after.filter(x=>instant(x.publishedAt)===nextTime).length!==1||next.unit!=='index_points'){add('next-statement-unconfirmed');continue;}
-  // A different premise is not a revision of the same conditional target.
-  // Do not skip this first release in search of a later comparable one.
-  if((ref.scenarioCondition??null)!==(next.scenarioCondition??null)){
-   Object.assign(a,{nextId:next.id,nextPublishedAt:next.publishedAt,
-    beforeCondition:ref.scenarioCondition??null,afterCondition:next.scenarioCondition??null});
-   add('condition-changed');continue;
-  }
   if(group.some(x=>instant(x.recordedAt)>=nextTime)){add('recorded-after-statement');continue;}
+  a.wording=premiseWording([ref,next]);
   const actual=next.value>ref.value?'up':next.value<ref.value?'down':'unchanged';
   Object.assign(a,{actual,target:ref.target,referenceValue:ref.value,nextValue:next.value,nextId:next.id,nextPublishedAt:next.publishedAt,sourceUrl:next.sourceUrl,leadHours:(nextTime-issue)/3600000,issueLeadHours:(nextTime-issue)/3600000,models:group.map(x=>({modelId:x.modelId,direction:x.direction,seriesId:x.seriesId,version:x.version,recordedAt:x.recordedAt,recordedLeadHours:(nextTime-instant(x.recordedAt))/3600000,correct:x.direction===actual}))});
   a.recordedAtIssue=a.models.every(x=>instant(x.recordedAt)===issue);
@@ -87,7 +81,10 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
   const sample=paired.filter(row=>row.commonLeadHours>=lower&&(upper===null||row.commonLeadHours<upper));
   return {lower,upper,n:sample.length,metrics:score(sample)};
  });
- return {leadBands,leads,metrics:score(paired),atIssue,ticker:p.ticker,institution:p.institution,groupId:p.groupId,scenario:p.scenario,horizonDays:p.horizonDays,plannedCount:p.windows.length,pairedCount:paired.length,observedNoStatementCount:audit.filter(a=>a.status==='no-statement-observed').length,audit,independentlyVerified:false,planPreregistrationVerified:false,publicationCoverageVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
+ const same=paired.filter(x=>x.wording==='same');
+ const wording={same:same.length,different:paired.filter(x=>x.wording==='different').length,
+  missing:paired.filter(x=>x.wording==='missing').length,metrics:score(same)};
+ return {wording,leadBands,leads,metrics:score(paired),atIssue,ticker:p.ticker,institution:p.institution,groupId:p.groupId,scenario:p.scenario,horizonDays:p.horizonDays,plannedCount:p.windows.length,pairedCount:paired.length,observedNoStatementCount:audit.filter(a=>a.status==='no-statement-observed').length,audit,independentlyVerified:false,planPreregistrationVerified:false,publicationCoverageVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
 }
 
 // Classify errors in the next *observed* statement, not the index return.
