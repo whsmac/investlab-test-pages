@@ -20,7 +20,7 @@ import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision
 import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
-import {forecastEventContext,errorEventTimeline} from '../analysis/phase2-forecast-events.mjs';
+import {forecastEventContext,errorEventTimeline,screenForecastEvents} from '../analysis/phase2-forecast-events.mjs';
 import {pairedForecastReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
@@ -76,7 +76,7 @@ function applyReopenForecast(){
  render();
  const missing=[];
  if(x.date){if(view?.dates.includes(x.date)){$('fvDate').value=x.date;details();}else{ $('fvDate').selectedIndex=-1;details();missing.push('선택 날짜 미확보');}}
- if(x.event){const e=eventView?.events.find(e=>e.id===x.event);if(e){$('feSelected').value=e.key;eventDetail();}else{$('feSelected').selectedIndex=-1;eventDetail();missing.push('이벤트 원본 미확보 · 직접 불러온 뒤 다시 적용');}}
+ if(x.event){const e=eventView?.events.find(e=>e.id===x.event);if(e){$('feSelected').value=e.key;eventDetail();}else{$('feSelected').selectedIndex=-1;eventDetail();missing.push('표시 조건 또는 이벤트 원본 미확보 · 직접 불러온 뒤 다시 적용');}}
  status.textContent='조회 조건 적용 · 원본/버전 일치 독립 검증 전'+(missing.length?' · '+missing.join(' / '):'');
 }
 $('fvReopenApply').onclick=applyReopenForecast;
@@ -230,6 +230,7 @@ function eventDetail(){
  const root=$('feDetail');root.replaceChildren();syncEventMarkers();updateForecastCompose();refreshReferenceNotebook();
  const e=eventView?.events.find(x=>x.key===$('feSelected').value);if(!e)return;
  line(root,'p',e.number+'. '+eventNames[e.kind]+' · '+e.id);
+ line(root,'p','일일 변동 중요도 · '+e.importance+(e.importance==='미확인'?' · 직전 달력일과 당일 관측값이 모두 필요합니다.':' · 종가 변동폭 기준'));
  line(root,'p','관측일 '+e.date+' · 확인일 '+e.confirmationDate+' · 해당일 입력 지수 '+fmt(e.observed));
  if(e.priorObservedDate)line(root,'p','직전 표시 관측일 '+e.priorObservedDate+' · 지수 '+fmt(e.priorObservedValue)+' · 해당일 변화율 '+fmt(e.observedChangePct)+'% (거래일 독립 검증 전)');
  else line(root,'p','직전 표시 관측값 미확보 · 변화율 산출 보류');
@@ -250,7 +251,10 @@ function events(v){
  try{
   eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),relatedOnly:$('feRelatedOnly').checked});
   if(referenceRecords&&$('feNoteConsent').checked&&$('fvConsent').checked&&$('feDomain').value!=='all')eventView=filterNotebookEventDomains(eventView,$('fvTicker').value,referenceDomains,$('feDomain').value);
+  eventView=screenForecastEvents(eventView,$('fvTicker').value,$('feImportance').value);
   const r=eventView;$('feStatus').textContent='연결 후보 '+r.events.length+'건'+(r.relatedOnly?' / 전체 '+r.totalEventCount+'건 (오차 관련만)':'')+(r.declaredDomain?' · 선언 분야 '+r.declaredDomain+' '+r.events.length+'/'+r.domainCandidateCount+'건':'')+' · '+$('fvFrom').value+' ~ '+r.through+' (조회 종료일과 한국시간 어제 중 이른 날까지) · 원인/독립 검증 없음'+(r.coverage.length?' · 자료범위 '+r.coverage.map(x=>x.mode+' '+x.from+'~'+x.to).join(' / '):' · 선택 유형 자료 미연결 또는 숨김');
+  const counts=r.importanceCounts;
+  $('feStatus').textContent+=' · 중요도 선택 전 주요 이상 '+counts.major+'건 · 기준 미만 '+counts.other+'건 · 미확인 '+counts.unknown+'건'+(counts.unknown&&r.importanceLevel==='major'?' · 미확인은 전체 연구 대상에서 조회하세요.':'');
   for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind],e.key));
   if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
@@ -292,7 +296,7 @@ $('feFile').onchange=async()=>{
 };
 $('feClear').onclick=()=>{clearEvents();refreshEvents();};
 const markerTypeRoot=document.createElement('div');$('feShowMarkers').closest('label').after(markerTypeRoot);mountMarkerTypes(markerTypeRoot,['move-down','move-up','structure'],hiddenMarkerTypes,()=>{if(view)chart(view);});
-$('feShowMarkers').onchange=()=>{if(view)chart(view);};$('feKind').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
+$('feShowMarkers').onchange=()=>{if(view)chart(view);};$('feKind').onchange=refreshEvents;$('feImportance').onchange=refreshEvents;$('feRelatedOnly').onchange=refreshEvents;$('feDays').onchange=refreshEvents;$('feSelected').onchange=eventDetail;
 
 
 let institutionPacket=null,institutionEpoch=0,institutionWarning='';

@@ -80,3 +80,23 @@ export function errorEventTimeline(error,events){
    sourcePhase:position(e.sourceAsOf),availabilityVerified:false,causalityVerified:false}];
  });
 }
+
+import {dailyMoveImportance} from './phase2-display-range.mjs';
+// Display-only intersection after event type, error relation and domain filters.
+// Never apply daily bands to changes across an unknown number of sessions.
+export function screenForecastEvents(view,ticker,level){
+ req(['major','all','unknown'].includes(level)&&['NDX','SPX'].includes(ticker),'사건 중요도 조건 오류');
+ const counts={major:0,other:0,unknown:0};
+ const events=[];
+ for(const e of view.events){
+  const oneDay=e.priorObservedDate&&Date.parse(e.date)-Date.parse(e.priorObservedDate)===DAY;
+  const evidence=dailyMoveImportance(ticker,oneDay?[e.observedChangePct]:[]);
+  const group=evidence.magnitude===null?'unknown':
+   ['주요 연구','심층 연구','특별 연구'].includes(evidence.label)?'major':'other';
+  counts[group]++;
+  if(level==='all'||level===group)events.push({...e,importance:evidence.label});
+ }
+ const visible=new Set(events.map(e=>e.key));
+ const errors=view.errors.map(e=>({...e,related:e.related.filter(r=>visible.has(r.key))}));
+ return {...view,events,errors,importanceCounts:counts,importanceLevel:level};
+}
