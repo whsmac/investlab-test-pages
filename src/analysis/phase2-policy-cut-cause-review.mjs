@@ -65,10 +65,16 @@ export function reviewPolicyCutCauses(p,{consent=false,asOf}={}){
   row.endDate=sessions[j].date;
   row.indices=tickers.map(ticker=>{
    const ss=sessions.slice(i,j+1),v=ss.map(s=>close(ticker,s)),missing=ss.filter((s,k)=>v[k]===null).map(s=>s.date);
-   const x={ticker,missingDates:missing,status:missing.length?'incomplete':'included',missing,returnPct:null,maxDrawdownPct:null,troughDate:null,recoveryStatus:null,recoverySessionsFromTrough:null,recoveryDate:null};
+   const x={ticker,missingDates:missing,status:missing.length?'incomplete':'included',missing,returnPct:null,maxDrawdownPct:null,troughDate:null,recoveryStatus:null,recoverySessionsFromTrough:null,recoveryDate:null,firstBelow:null,firstReturn:null,relapseDate:null,endedBelow:null};
    if(missing.length)return x;
    const base=v[0];let peak=base,mdd=0,trough=0;for(let k=1;k<v.length;k++){peak=Math.max(peak,v[k]);mdd=Math.min(mdd,100*(v[k]/peak-1));if(v[k]<v[trough])trough=k}
    x.returnPct=100*(v.at(-1)/base-1);x.maxDrawdownPct=mdd;x.troughDate=ss[trough].date;
+   x.endedBelow=v.at(-1)<base;
+   for(let k=1;k<v.length;k++){
+    if(!x.firstBelow&&v[k]<base)x.firstBelow=ss[k].date;
+    else if(x.firstBelow&&!x.firstReturn&&v[k]>=base)x.firstReturn=ss[k].date;
+    else if(x.firstReturn&&!x.relapseDate&&v[k]<base)x.relapseDate=ss[k].date;
+   }
    if(trough===0)x.recoveryStatus='no-below-anchor-close';else{const rec=v.findIndex((z,k)=>k>trough&&z>=base);x.recoveryStatus=rec<0?'not-recovered-in-window':'recovered';if(rec>=0){x.recoverySessionsFromTrough=rec-trough;x.recoveryDate=ss[rec].date}}return x;
   });
   row.status=row.indices.every(x=>x.status==='included')?'common-included':'index-input-incomplete';return row;
