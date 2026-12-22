@@ -142,7 +142,15 @@ $('nbContributionFile').onchange=async()=>{const file=$('nbContributionFile').fi
   add(root,'p',path?'목표일 포함 전체 경로 MAE '+fmt(path.baselineMae)+' → '+fmt(path.augmentedMae)+'%p · '+gain(path.maeReduction):'전체 경로 비교 보류 · 완전한 경로 '+completePaths+'/'+q.n+'건');
   const info=add(root,'details');
   add(info,'summary','기간별 방향과 목표일 절대오차 변화');
+  info.style.overflowWrap='anywhere';
+  const review=r.comparison;
+  add(info,'p','평가 계획 '+r.holdout.planId+' · 지표 '+review.indicatorId+' · 기존 '+review.baseline.id+' ('+review.baseline.version+') → 추가 '+review.augmented.id+' ('+review.augmented.version+')');
+  add(info,'p','방향 일치로 전환 '+review.directionImproved+'건 · 불일치로 전환 '+review.directionWorsened+'건 · 방향과 목표일 오차 개선 여부 상충 '+review.directionConflicts+'건');
+  add(info,'p',review.pathConflicts===null?'목표일·전체 경로 상충 판단 보류':'목표일·전체 경로 개선 여부 상충 '+review.pathConflicts+'건');
   for(const w of intervals){
+   add(info,'p','연구 '+w.researchId+' · 심층연구 연결 v'+w.processVersion+' · 후속 관측 v'+w.followVersion+' · 입력 마감 '+w.inputThrough+' · 지표 '+(w.signalActive?'활성':'비활성'));
+   if(w.directionConflict)add(info,'p','방향 일치 여부와 목표일 절대오차의 변화가 엇갈렸습니다.');
+   if(w.pathGain!==null)add(info,'p','전체 경로 평균 절대오차 '+gain(w.pathGain)+(w.pathConflict?' · 목표일과 반대로 변화':''));
    const state=w.pathStatus==='target-only'?'목표일만 계획':w.pathStatus==='incomplete-path'?'중간 입력 누락':'계획점 모두 비교';
    add(info,'p',w.baseDate+' ~ '+w.targetDate+' · 방향 '+(w.directionBefore?'일치':'불일치')+' → '+(w.directionAfter?'일치':'불일치')+' · 절대오차 '+gain(w.targetGain)+' · '+state+' '+w.comparedPoints+'/'+w.plannedPoints);
   }
