@@ -50,6 +50,15 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    assert.match(await p.locator('#fcSampleScope').innerText(),/공통 1건 → 시각 조건 충족 1건/);
    assert.match(await timing.innerText(),/자체 5 · 기관 2 · 보합 5/);
    assert.match(await timing.innerText(),/기관 대비 감소 -3/);
+   const simple=p.locator('#fcBenchmarks');
+   assert.equal(await simple.locator('[data-simple-pair]').count(),2);
+   assert.match(await simple.innerText(),/자체 감소 0%p · 기관 감소 3%p.*기관만 1/s);
+   const rate=async value=>p.locator('#fpGrowth').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input'));},value);
+   await rate('10');
+   assert.equal(await simple.locator('[data-simple-pair]').count(),4);
+   await rate('0');assert.match(await simple.textContent(),/보합과 같아/);
+   await rate('101');assert.doesNotMatch(await simple.textContent(),/가상 연/);
+   await rate('');
    await timing.locator('details summary').click();
    assert.match(await timing.innerText(),/입력 마감 2024-01-02T21:00:00Z/);
    await p.locator('#fiRevision > summary').click();

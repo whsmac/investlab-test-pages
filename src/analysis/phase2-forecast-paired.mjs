@@ -6,13 +6,18 @@ const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite
 const span=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
 const identity=r=>JSON.stringify([r.modelVersion,r.parametersHash]);
 const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+export function annualAssumptionReturn(annualGrowthPct,horizonDays){
+ req(Number.isFinite(annualGrowthPct)&&annualGrowthPct>=0&&annualGrowthPct<=100,'가상 연간 상승률 0~100% 확인');
+ req(Number.isInteger(horizonDays)&&horizonDays>0&&horizonDays<=3660,'비교 기간 확인');
+ return 100*Math.expm1(Math.log1p(annualGrowthPct/100)*horizonDays/365);
+}
 export function pairedForecastReview(packet,opts){
  const {models,horizonDays,from,to,version,annualGrowthPct=null}=opts;
  req(annualGrowthPct===null||Number.isFinite(annualGrowthPct)&&annualGrowthPct>=0&&annualGrowthPct<=100,'가상 연간 상승률 0~100% 확인');
  req(Array.isArray(models)&&models.length>=2&&models.length<=6&&new Set(models).size===models.length&&models.every(x=>typeof x==='string'),'비교 모델 2~6개 선택');
  req(Number.isInteger(horizonDays)&&horizonDays>0&&horizonDays<=3660&&day(from)&&day(to)&&from<=to&&['first','latest'].includes(version),'동일 기간 및 버전 선택 필요');
  // Fixed exogenous assumption, never fitted to the evaluated sample.
- const growthReturnPct=annualGrowthPct===null?null:100*Math.expm1(Math.log1p(annualGrowthPct/100)*horizonDays/365);
+ const growthReturnPct=annualGrowthPct===null?null:annualAssumptionReturn(annualGrowthPct,horizonDays);
  const data=readForecastReview(packet,opts);
  const result=reviewForecasts(packet,{...opts,baseDate:null});
  const raw=new Map(data.series.flatMap(a=>a.map(r=>[r.seriesId+'|'+r.version,r])));
