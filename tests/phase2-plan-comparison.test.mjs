@@ -127,3 +127,24 @@ test('group same-day splits by instrument and preserve offsetting replacements',
  assert.deepEqual(mixed.rows[0].changes.map(x=>[x.instrument,x.quantity.before,x.quantity.after]),[['DEMO',2,1],['OTHER',0,1]]);
  assert.equal(compareNextPlan(p,r,next,opts).schedule,undefined);
 });
+import {comparePeriodReviews} from '../src/analysis/phase2-plan-comparison.mjs';
+const later={...r,planId:next.id,reviewedAt:'2024-07-01T00:00:00Z',executions:[],returnPct:0,maxDrawdownPct:-30,
+ conditions:{earnings:r.conditions.credit,liquidity:r.conditions.earnings,credit:{status:'unknown',evidence:'pending'}}};
+test('compare separate reviewed periods with the next plan thresholds and no inherited decisions',()=>{
+ const x=comparePeriodReviews(p,r,next,later,opts);
+ assert.deepEqual(x.conditions.map(c=>c.transition),['reversed','resolved','unconfirmed']);
+ assert.equal(x.conditions[2].nextEvidence,'pending');
+ assert.deepEqual([x.returnGap,x.drawdownRelief,x.laterGoal,x.laterBreach],[-6,2,false,false]);
+});
+test('a changed condition cannot reverse, missing performance never becomes zero',()=>{
+ const n={...next,conditions:{...next.conditions,earnings:'new test'}};
+ const x=comparePeriodReviews(p,r,n,{...later,conditions:r.conditions,returnPct:null,maxDrawdownPct:null},opts);
+ assert.deepEqual(x.conditions.map(c=>c.transition),['reworded','unresolved','same']);
+ assert.deepEqual([x.returnGap,x.drawdownRelief,x.laterGoal,x.laterBreach],[null,null,null,null]);
+});
+test('both identities and publication boundaries are mandatory',()=>{
+ for(const changes of [{planId:p.id},{planVersion:2},{reviewedAt:'2024-06-30T23:59:59Z'},{reviewedAt:'2026-01-01T00:00:00Z'}])
+  assert.throws(()=>comparePeriodReviews(p,r,next,{...later,...changes},opts));
+ assert.throws(()=>comparePeriodReviews(p,r,{...next,recordedAt:r.reviewedAt},later,opts));
+ assert.throws(()=>comparePeriodReviews(p,r,next,later,{...opts,consent:false}));
+});
