@@ -1,0 +1,21 @@
+name: Phase 2 forecast structural-years
+on:
+  push:
+    branches: ['verify/phase2-1151-structural-years-20261222-a']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-structural-period-compare.test.mjs tests/phase2-structural-pace.test.mjs tests/phase2-long-scenarios.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test tests/structural-period-compare.browser.test.mjs tests/phase2-horizon-balance.browser.test.mjs
