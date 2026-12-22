@@ -10,6 +10,7 @@ const data={format:'INVESTLAB_PATTERN_RESEARCH_V1',source:'Yahoo Finance unoffic
 test('pre-correction approaches remain distinct from rebound cases on narrow and desktop screens',async()=>{
  const b=await chromium.launch();try{for(const width of [1280,320]){
  const c=await b.newContext({viewport:{width,height:850},hasTouch:width===320});try{
+ if(width===1280)rows[114].open=96;else delete rows[114].open;
  const requests=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push(u.href);if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');
  await p.locator('#file').setInputFiles({name:'synthetic-history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
@@ -31,11 +32,14 @@ test('pre-correction approaches remain distinct from rebound cases on narrow and
  assert.match(await delay.innerText(),/공통 표본 0건.*후속 부족 1건/);
  await delay.locator('select').selectOption('5');
  assert.match(await delay.innerText(),/공통 표본 1건/);
- assert.match(await delay.innerText(),/시가 갭 평균 미확인/);
+ assert.match(await delay.innerText(),width===320?/시가 갭 평균 미확인/:/시가·종가 비교 1건/);
+ assert.doesNotMatch(await delay.innerText(),/시가 전환 − 종가 전환/);
  await delay.locator('input[type=checkbox]').check();
  const inputs=delay.locator('input[type=number]');
  for(const [i,v] of ['100','0','0'].entries())await inputs.nth(i).fill(v);
  assert.match(await delay.innerText(),/계속 보유 대비 평균 차이 -9.47%p/);
+ if(width===1280)assert.match(await delay.innerText(),/시가 전환 − 종가 전환 5.26%p/);
+ else assert.match(await delay.innerText(),/시가 누락 제외 1건/);
  await inputs.first().fill('101');
  assert.doesNotMatch(await delay.innerText(),/계속 보유 대비 평균 차이/);
  await delay.locator('input[type=checkbox]').uncheck();

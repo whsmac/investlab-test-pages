@@ -197,3 +197,26 @@ test('a second retest at the first endpoint is excluded from both delays',()=>{
  const x=delayed([100,100,100,90,95,98,100,100,100,100]);
  assert.deepEqual([x.total,x.overlap,x.samples.length],[2,1,1]);
 });
+test('same terminal date for both fills, with proportional costs',()=>{
+ const r=delayed([100,110,90,95,98],{cashPct:50,feeBps:100,adverseFillBps:100},0,96);
+ const {cash,intradayPct}=r.openingComparison;
+ assert.ok(Math.abs(intradayPct-400/96)<1e-9);
+ assert.ok(Math.abs(cash.differencePct+200/95*.99*.99)<1e-9);
+ assert.ok(cash.openDeltaPct<0&&cash.closeDeltaPct>0);
+ assert.equal(cash.lower,1);
+ assert.equal(r.samples[0].opening.date,r.samples[0].delays[0].date);
+});
+test('missing opens remove only the matching close from the pair',()=>{
+ const r=delayed([100,100,100,100,90,95,98,100,100,100,100],sale,0,101);
+ const p=r.openingComparison;
+ assert.deepEqual([p.count,p.omitted,p.cash.higher],[1,1,1]);
+ assert.equal(p.cash.closeDeltaPct,r.samples[0].delays[0].cash.deltaVsHoldPct);
+ assert.notEqual(p.cash.closeDeltaPct,r.summary[0].deltaPct);
+});
+test('unavailable opens, disabled sale and zero allocation remain distinct',()=>{
+ const path=[100,100,100,100,100];
+ for(const open of [0,null,NaN,-1,'100'])assert.equal(delayed(path,sale,0,open).openingComparison.cash,null);
+ assert.equal(delayed(path,null,0,98).openingComparison.cash,null);
+ assert.equal(delayed(path,sale,0,100).openingComparison.cash.tied,1);
+ assert.equal(delayed(path,{...sale,cashPct:0},0,96).openingComparison.cash.tied,1);
+});
