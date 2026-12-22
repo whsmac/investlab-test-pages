@@ -38,6 +38,11 @@ export function planCycleReview(v,id,review,consent){
  return {lens,question,context,assessment,grounds,alternatives:[...plan.alternatives]};
 }
 
+export function focusCycleControl(target){
+ for(let node=target.parentElement;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:'center'});
+}
 export function mountPlanCycle(root,v,labels,allowed){
  function add(p,tag,text=''){const e=document.createElement(tag);e.textContent=text;p.append(e);return e;}
  add(root,'h4','시장 국면별 전략 연구');
@@ -46,6 +51,13 @@ export function mountPlanCycle(root,v,labels,allowed){
  add(select,'option','선택하세요').value='';
  for(const lens of REGIME_STRATEGY_TOPICS)add(select,'option',lens.label).value=lens.id;
  const button=add(root,'button','국면별 계획 대조');button.type='button';button.id='qpCycleCompare';
+ const back=add(root,'button','국면별 연구 주제로 돌아가기');back.type='button';
+ back.id='qpCycleBack';back.style.minHeight='44px';
+ back.onclick=()=>{
+  const choices=[...document.querySelectorAll('#rgStrategyTopics [data-plan-topic]')];
+  const target=choices.find(x=>x.dataset.planTopic===select.value)??choices[0];
+  if(target)focusCycleControl(target);
+ };
  const out=add(root,'div');out.id='qpCycleOutput';out.setAttribute('role','status');
  select.onchange=()=>out.replaceChildren();
  button.onclick=()=>{

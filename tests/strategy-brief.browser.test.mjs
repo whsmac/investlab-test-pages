@@ -17,7 +17,20 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  await p.locator('#rgFile').setInputFiles({name:'records.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
  await p.waitForFunction(()=>document.getElementById('rgMethod').value==='example',null,{timeout:6000});
  const cycle=p.locator('#qpCycleOutput');
- await p.locator('#qpCycle').evaluate(e=>{e.value='slowing';e.dispatchEvent(new Event('change'));});
+ const topics=p.locator('#rgStrategyTopics [data-plan-topic]');
+ assert.equal(await topics.count(),7);
+ await topics.first().evaluate(e=>{for(let n=e.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;});
+ for(const id of ['recovery-start','growth','maturity','overheated','recession','recovery-preparation','slowing']){
+  const topic=p.locator('[data-plan-topic="'+id+'"]');
+  await topic.click({timeout:5000});
+  assert.equal(await p.locator('#qpCycle').inputValue(),id);
+  assert.equal(await p.locator('#qpCycle').evaluate(e=>document.activeElement===e),true);
+  assert.equal(await cycle.textContent(),'');
+  await p.locator('#qpCycleBack').click({timeout:5000});
+  assert.equal(await topic.evaluate(e=>document.activeElement===e),true);
+  assert.ok((await topic.boundingBox()).height>=44);
+ }
+ assert.equal(await p.locator('#rgStrategyTopics').evaluate(e=>e.scrollWidth>e.clientWidth+4),false);
  await p.locator('#qpCycleCompare').evaluate(e=>e.click());
  assert.match(await cycle.textContent(),/입력 후보 · 성장/);
  assert.match(await cycle.textContent(),/둔화기/);
@@ -56,4 +69,8 @@ for(const width of [1280,390,320])test('798 eight-topic local strategy brief '+w
  assert.equal(await review.locator('article').count(),8);
  await p.locator('#qpConsent').evaluate(e=>e.click());
  assert.equal(await review.count(),0);
+ await topics.first().click({timeout:5000});
+ assert.match(await p.locator('#rgStrategyTopics [role=status]').textContent(),/개인 분기 계획을 먼저 연결/);
+ assert.equal(await p.locator('#qpConsent').isChecked(),false);
+ assert.equal(await p.locator('#qpCycle').count(),0);
  await p.locator('#sbTicker').selectOption('SPX');assert.equal(await p.locator('#sbPreview').isHidden(),true);await p.locator('#sbConsent').uncheck();assert.equal(await p.locator('[data-strategy-topic="outlook"]').inputValue(),'');assert.equal(await p.locator('#sbBuild').isDisabled(),true);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);await c.close();}finally{await b.close();}});
