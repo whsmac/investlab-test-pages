@@ -130,3 +130,22 @@ test('reinterpretation, delayed availability and after-period release are separa
  b.evidence[0].source='other';
  assert.equal(compareEnd([a,b]).status,'differentSource');
 });
+import {cycleDebrief} from '../src/ui/phase2-plan-cycle.mjs';
+test('every research lens keeps all conditions and asks a distinct challenge without a market file',()=>{
+ const all=REGIME_STRATEGY_TOPICS.map(x=>cycleDebrief(checked,x.id,null,true));
+ assert.equal(new Set(all.map(x=>x.challenge)).size,7);
+ assert.ok(all.every(x=>x.challenge&&x.data===null&&x.conditions.length===3&&x.conditions.every(c=>!c.initial&&!c.final&&c.status==='unknown')));
+ assert.throws(()=>cycleDebrief(checked,'growth',null,false));
+ assert.throws(()=>cycleDebrief(checked,'bad',null,true));
+ assert.throws(()=>cycleDebrief(v,'growth',null,true));
+});
+test('review evidence and unresolved notes never follow the direction of a market input',()=>{
+ const conditions={earnings:{status:'not-met',evidence:'counter'},liquidity:{status:'met',evidence:'confirmed'},credit:{status:'unknown',evidence:'pending'}};
+ const value=reviewQuarterPlan(p,{...report,conditions},{consent:true,asOf:report.reviewedAt});
+ const history={...review,records:[snapshot('first',p.recordedAt),snapshot('last','2024-03-31T23:59:59Z'),snapshot('future','2024-04-01T00:00:00Z','credit')]};
+ const x=cycleDebrief(value,'growth',history,true);
+ assert.deepEqual(x.conditions.map(c=>[c.status,c.evidence]),[['not-met','counter'],['met','confirmed'],['unknown','pending']]);
+ assert.equal(x.conditions[0].final.direction,'improving');
+ assert.equal(x.conditions[2].final,null);
+ assert.equal(cycleDebrief(value,'growth',{...history,ticker:'SPX'},true).conditions[0].initial,null);
+});

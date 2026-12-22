@@ -59,7 +59,10 @@ export function mountPlanCycle(root,v,labels,allowed){
   if(target)focusCycleControl(target);
  };
  const out=add(root,'div');out.id='qpCycleOutput';out.setAttribute('role','status');
- select.onchange=()=>out.replaceChildren();
+ select.onchange=()=>{
+  out.replaceChildren();
+  document.getElementById('qpPeriodEvidence')?.replaceChildren();
+ };
  button.onclick=()=>{
   out.replaceChildren();
   try{
@@ -155,7 +158,11 @@ export function mountPeriodEvidence(root,v,labels,allowed){
  button.onclick=()=>{
   out.replaceChildren();
   try{
-   const data=periodEvidence(v,source,allowed());
+   const id=document.getElementById('qpCycle')?.value;
+   const result=id?cycleDebrief(v,id,source,allowed()):null;
+   const data=result?result.data:periodEvidence(v,source,allowed());
+   if(result)renderDebrief(out,v,result,labels,add);
+   else add(out,'p','계획에서 연구 국면을 선택하면 종료 검토에 해당 질문도 표시됩니다.');
    if(!data){add(out,'p','같은 지수의 국면 기록과 판단 방법을 선택하세요.');return;}
    add(out,'h4','기간 종료 후 대조 · '+data.method);
    add(out,'p','작성 후 계획 기간 내 매월 마지막 입력 판단을 사용합니다(UTC). 입력 의견으로 조건 충족 여부를 자동 판정하지 않습니다.');
@@ -223,4 +230,56 @@ function renderGroundPath(out,x,add){
  add(detail,'p','해당 조건의 이력에서 처음 본 발표 '+x.firstSeen+'건 · 이전 발표 재사용 '+x.reused+'회. 최초 인용은 신규 공표를 의미하지 않습니다. 같은 달의 연속 판단만 비교합니다.');
  const types={source:'출처 변경',reinterpretation:'같은 발표 해석 변경',revisit:'이전 발표 재인용',older:'과거 발표 참조',publication:'후속 발표'};
  for(const c of x.changes)add(detail,'p',c.asOf+' · '+directions[c.from]+' → '+directions[c.to]+' · '+types[c.type]);
+}
+
+// Questions for the reviewer, never an automated interpretation of a trigger.
+const challenges={
+ 'recovery-start':'현금 투입 이후에도 회복이 이어지지 않았다는 근거가 있나요?',
+ growth:'수익 목표 달성과 별개로 기업 실적이 약해진 근거가 있나요?',
+ maturity:'자산을 나눠 보유해도 같은 위험에 노출된 사례가 있나요?',
+ overheated:'현금을 남겼어도 대응하기 어려웠던 위험이 있었나요?',
+ slowing:'손실 방어 조건을 지켜도 허용낙폭을 넘은 사례가 있나요?',
+ recession:'가격 하락이 일시적 저평가보다 기업의 생존 위험을 뜻하는 근거가 있나요?',
+ 'recovery-preparation':'목표수량에 도달했어도 추가 투자 가정을 다시 볼 근거가 있나요?'
+};
+export function cycleDebrief(v,id,history,consent){
+ const data=periodEvidence(v,history,consent);
+ const {lens,question,context}=planCycleReview(v,id,null,consent);
+ const conditions=CONDITION_IDS.map((key,i)=>{
+  const {status,evidence}=v.review.conditions[key];
+  return {key,trigger:v.plan.conditions[key],status,evidence,
+   initial:data?.baseline[i].input??null,final:data?.months.at(-1).grounds[i].input??null};
+ });
+ return {lens,question,context,challenge:challenges[id],conditions,data};
+}
+function renderDebrief(out,v,result,labels,add){
+ const {lens,question,context,challenge,conditions}=result;
+ const group=add(out,'section');group.id='qpCycleDebrief';
+ add(group,'h4',lens.label+' · '+lens.topic);
+ add(group,'p',question);
+ for(const line of context)add(group,'p',line);
+ add(group,'p','반대 근거 확인 · '+challenge);
+ add(group,'p','시장 방향과 사용자 검토를 구분합니다. 조건 미충족만으로 시장 가설을 기각하지 않습니다.');
+ const names={met:'충족','not-met':'미충족',unknown:'미확인'};
+ for(const c of conditions){
+  const detail=add(group,'details');
+  detail.dataset.trigger=c.key;
+  add(detail,'summary',labels[c.key]+' · 사용자 검토 '+names[c.status]+(c.evidence?' · 근거 입력':' · 근거 미입력'));
+  add(detail,'p','변경조건 · '+c.trigger);
+  add(detail,'p','검토 내용 · '+(c.evidence??'근거 미입력'));
+  add(detail,'p','작성 당시 · '+describe(c.initial));
+  add(detail,'p','마지막 달 · '+describe(c.final));
+ }
+ const amount=n=>n===null?'미확인':n.toLocaleString('ko-KR')+'원';
+ const x=v.executionSummary;
+ if(['recovery-start','overheated'].includes(lens.id))
+  add(group,'p','계획 기간 예산 잔액(가정) · '+amount(x.remainingPeriodBudgetKrw)+' · 실제 보유 현금과 구분');
+ if(['growth','slowing'].includes(lens.id)){
+  const pct=n=>n===null?'미확인':n+'%';
+  add(group,'p','선언 수익률 '+pct(v.review.returnPct)+' · 선언 최대낙폭 '+pct(v.review.maxDrawdownPct));
+ }
+ if(['maturity','recovery-preparation'].includes(lens.id)){
+  if(!x.targets.length)add(group,'p','계획된 추가 매수 없음');
+  for(const t of x.targets)add(group,'p',t.instrument+' · 추가 목표 '+t.plannedQuantity+' · 선언 수량 '+(t.totalQuantity??'미확인')+' · 미입력 '+t.unknownCount+'단계');
+ }
 }
