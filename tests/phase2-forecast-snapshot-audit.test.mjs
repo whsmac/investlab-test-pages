@@ -94,3 +94,25 @@ test('no preserved revision path for new series or conflicting history',()=>{
  assert.equal(audit([],[r,rev]).series[0].additions[1].path,null);
  assert.equal(audit([{...r,modelVersion:'old'}],[r,rev]).series[0].additions[0].path,null);
 });
+
+const changes=(a,b)=>compareForecastSnapshots(packet(a),packet(b),opt).modelChanges;
+test('same label with different settings remains visible without exposing hashes',()=>{
+ const v={...rev,parametersHash:'b'.repeat(64),inputHash:'c'.repeat(64)};
+ const [x]=changes([r],[r,v]);
+ assert.equal(x.kind,'settings');assert.equal(x.inputChanged,true);assert.equal(x.appended,true);
+ assert.equal(JSON.stringify(x).includes(v.parametersHash),false);
+ assert.equal(changes([r,v],[r,v])[0].appended,false);
+});
+test('separate label and combined changes sorted by issuance across adjacent revisions',()=>{
+ const v={...rev,modelVersion:'m2'};
+ const w={...v,version:3,revisionOf:2,modelVersion:'v1',parametersHash:'c'.repeat(64),issuedAt:'2024-01-06T22:00:00Z',recordedAt:'2024-01-07T00:00:00Z'};
+ const x=changes([r,v],[w,r,v]);
+ assert.deepEqual(x.map(y=>[y.kind,y.appended,y.from,y.to]),[['both',true,'m2','v1'],['label',false,'v1','m2']]);
+ assert.equal(x[0].recordedAt,w.recordedAt);
+});
+test('input alone, new series and rewritten history do not establish retained model changes',()=>{
+ const v={...rev,modelVersion:'m2'};
+ assert.deepEqual(changes([r],[r,{...rev,inputHash:'b'.repeat(64)}]),[]);
+ assert.deepEqual(changes([],[r,v]),[]);
+ assert.deepEqual(changes([{...r,modelVersion:'other'}],[r,v]),[]);
+});
