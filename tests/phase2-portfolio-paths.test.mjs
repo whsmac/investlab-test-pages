@@ -178,3 +178,32 @@ test('different successful strategies on the same paths remain distinguishable a
  assert.deepEqual(a.cases[1].left,b.cases[1].right);
  assert.equal(Object.values(a.joint).reduce((s,n)=>s+n,0),2);
 });
+
+test('terminal differences by purchase time reconcile when strategies share or skip offsets',()=>{
+ for(const feePct of [undefined,0,2]){
+  const record=pairMarketPaths(outlook(3),comparePortfolioPaths({...fixture,feePct,plan:[50,30,20]}));
+  for(const [left,right] of [['initial','staged'],['staged','hold'],['initial','hold']]){
+   const a=compareMarketStrategies(record,left,right),b=compareMarketStrategies(record,right,left);
+   for(const [i,x] of a.cases.entries()){
+    const c=x.contributions,d=b.cases[i].contributions;
+    approx(c.reduce((sum,r)=>sum+r.net,0),x.deltaWon);
+    assert.deepEqual(c.map(r=>r.month),left==='staged'?[1,2,3]:right==='hold'?[0]:[0,1,2,3]);
+    c.forEach((r,j)=>{
+     approx(r.net,-d[j].net);
+     if(feePct===undefined)assert.equal(r.fee,null);
+     else approx(r.fee,-d[j].fee);
+    });
+    if(feePct===2&&left==='staged'){
+     approx(c[2].net,-20*0.02/1.02);
+     approx(c[2].fee,20*0.02/1.02);
+    }
+   }
+  }
+ }
+});
+test('no investable cash leaves no fictitious lot and a zero index remains comparable',()=>{
+ const r=pairMarketPaths(outlook(3),comparePortfolioPaths({...fixture,reserveFloor:200}));
+ const x=compareMarketStrategies(r,'initial','staged');
+ assert.equal(x.cases.length,2);
+ for(const c of x.cases)assert.deepEqual(c.contributions,[]);
+});

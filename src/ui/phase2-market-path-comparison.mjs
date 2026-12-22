@@ -91,6 +91,16 @@ function renderPairs(block,record){
   for(const x of r.cases){
    const line=add(out,'p',names[x.scenario]+' (지수 '+fmt(x.indexReturnPct)+'%) · 평가액 차이 '+fmt(x.deltaWon,4)+'원 · 수익률 차이 '+fmt(x.returnGap,4)+'%p · 낙폭 완화 '+fmt(x.relief,4)+'%p · 현금 차이 '+fmt(x.cashGap,4)+'원 · 동시 충족 '+(x.selectedMet?'예':'아니오')+' / '+(x.referenceMet?'예':'아니오'));
    line.dataset.pairScenario=x.scenario;
+   if(x.contributions.length){
+    const byMonth=add(out,'details');
+    byMonth.dataset.pairLots=x.scenario;
+    add(byMonth,'summary',names[x.scenario]+' · 매수 시점별 최종 평가액 차이');
+    add(byMonth,'p','각 시점의 매수분을 마지막 평가일까지 보유한 결과입니다. '+(record.feesIncluded?'가정 비용은 이미 차감했습니다.':'매매비용은 반영하지 않았습니다.'));
+    for(const lot of x.contributions){
+     const when=lot.month===0?'초기':lot.month+'개월';
+     add(byMonth,'p',when+' 매수분 · 기여 차이 '+fmt(lot.net,4)+'원'+(lot.fee===null?'':' · 포함된 비용 차이 '+fmt(lot.fee,4)+'원'));
+    }
+   }else add(out,'p','두 전략 모두 추가 매수 없음');
    if(!x.selectedMet||!x.referenceMet){
     const detail=add(out,'div');
     detail.dataset.pairConditions=x.scenario;

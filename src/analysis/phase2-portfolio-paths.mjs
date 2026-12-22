@@ -87,6 +87,7 @@ export function pairMarketPaths(market,paths){
    req([s.finalReturnPct,s.maxDrawdownPct,s.differenceVsHold,s.remainingCash].every(Number.isFinite)&&
     (breachMonth!==null)===s.lossLimitExceeded,'단계별 평가 확인');
    rows.push({scenario,indexReturnPct,strategy,returnPct:s.finalReturnPct,deltaWon:s.differenceVsHold,
+    lots:s.lots.map(({month,delta,fee})=>({month,delta,fee})),
     cash:s.remainingCash,drawdownPct:s.maxDrawdownPct,goalMet:s.goalMet,breachMonth});
   }
  }
@@ -106,7 +107,22 @@ export function pairMarketPaths(market,paths){
   req((both===cases.length)===(goal.points>=0&&risk.points>=0),'목표·낙폭 판정 불일치');
   return {strategy,goal,risk,both};
  });
- return {months:paths.months,targetDate:paths.targetDate,rows,margins};
+ return {months:paths.months,targetDate:paths.targetDate,rows,margins,feesIncluded:paths.transactionCostsIncluded===true};
+}
+
+// Compare terminal contributions, not interim account balances. A strategy
+// without a purchase at an offset contributes zero at that offset.
+function contributionGaps(a,b,feesIncluded){
+ const gaps=new Map();
+ for(const [side,sign] of [[a,1],[b,-1]]){
+  for(const lot of side.lots){
+   const gap=gaps.get(lot.month)??{month:lot.month,net:0,fee:feesIncluded?0:null};
+   gap.net+=sign*lot.delta;
+   if(feesIncluded)gap.fee+=sign*lot.fee;
+   gaps.set(lot.month,gap);
+  }
+ }
+ return [...gaps.values()].sort((x,y)=>x.month-y.month);
 }
 
 // Index returns label the cases. Never substitute index moves for asset returns.
@@ -126,7 +142,7 @@ export function compareMarketStrategies(record,selected,reference){
   if(a.indexReturnPct===null){missing.push(scenario);continue;}
   const outcome=x=>({goalMet:x.goalMet,breachMonth:x.breachMonth,met:x.goalMet&&x.breachMonth===null});
   const left=outcome(a),right=outcome(b);
-  cases.push({scenario,indexReturnPct:a.indexReturnPct,deltaWon:a.deltaWon-b.deltaWon,
+  cases.push({scenario,indexReturnPct:a.indexReturnPct,contributions:contributionGaps(a,b,record.feesIncluded),deltaWon:a.deltaWon-b.deltaWon,
    returnGap:a.returnPct-b.returnPct,relief:a.drawdownPct-b.drawdownPct,
    cashGap:a.cash-b.cash,selectedMet:left.met,referenceMet:right.met,left,right});
  }
