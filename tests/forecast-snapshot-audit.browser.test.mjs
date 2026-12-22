@@ -50,6 +50,8 @@ for(const width of [1280,390,320])test('890 forecast snapshot audit from actual 
  await impact.locator('summary').first().click({timeout:6000});
  assert.match(await impact.innerText(),/선언 발행 1건 · 과거 모의 1건.*105 → 108.*절대오차 5 → 2%p/s);
  assert.equal(await impact.locator('[data-impact-mode]').count(),2);
+ assert.match(await impact.innerText(),/동률 → 모델 우세 6%p/);
+ assert.doesNotMatch(await impact.innerText(),/우열 역전/);
  await p.locator('#fvSnapshotClear').click();
  assert.equal(await impact.count(),0);
  await p.locator('#fvFile').setInputFiles(file(mixed));

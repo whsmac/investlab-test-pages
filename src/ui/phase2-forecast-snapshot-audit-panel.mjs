@@ -72,6 +72,11 @@ function renderImpact(root,rows){
    if(x.targetChange)el(node,'p',x.targetDate+' 목표 '+change(x.targetChange)+' · '+show(x.before.close)+' → '+show(x.after.close));
    if(x.errorChange===null)el(node,'p',status[x.before.status]+' → '+status[x.after.status]+' · 오차 차이 미산출');
    else el(node,'p','절대오차 '+fmt(x.before.error)+' → '+fmt(x.after.error)+'%p · 방향 '+(x.before.hit?'일치':'불일치')+' → '+(x.after.hit?'일치':'불일치'));
+   if(x.flatComparison){
+    const g=x.flatComparison;
+    const label=n=>n===0?'동률':(n>0?'모델 우세 ':'보합 우세 ')+Math.abs(n).toLocaleString('ko-KR',{maximumSignificantDigits:6})+'%p';
+    el(node,'p','보합 예측과의 절대오차 비교 · '+label(g.before)+' → '+label(g.after)+(g.reversal?' · 관측 정정으로 우열 역전':''));
+   }
   }
   offset+=20;if(offset<rows.length)box.append(more);
  }
