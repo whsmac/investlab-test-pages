@@ -34,8 +34,37 @@ export function mountForecastSnapshotAudit(root,{getSource}){
    }
   }
   el(output,'p','관측값 별도: '+count(r.observation));
+  renderImpact(output,r.impact);
   for(const [key,label] of [['forecast','예측 버전 차이'],['observation','관측 자료 차이']]){const d=el(output,'details');el(d,'summary',label);const changed=r[key].audit.filter(x=>x.status!=='unchanged');for(const x of changed.slice(0,100))el(d,'p',(key==='forecast'?x.seriesId+' v'+x.version+' · '+x.mode:x.ticker+' '+x.date)+' · '+labels[x.status]+(x.changedFields.length?' · 변경 필드 '+x.changedFields.join(', '):''));if(!changed.length)el(d,'p','차이 없음');if(changed.length>100)el(d,'p','처음 100건 표시');}
  }
  file.onchange=async()=>{const f=file.files[0],source=getSource();reset();const token=epoch;try{if(!consent.checked||!source||!f||f.size>6000000)throw Error('이전 파일 및 이용조건 확인');const prior=JSON.parse(await f.text());if(token!==epoch||!consent.checked||getSource()?.packet!==source.packet)return;render(compareForecastSnapshots(prior,source.packet,{consent:true,asOf:source.asOf}));}catch(e){if(token===epoch)status.textContent='비교 보류: '+e.message;}};
  sourceChanged();return {sourceChanged};
+}
+
+function renderImpact(root,rows){
+ if(!rows.length)return;
+ const box=el(root,'details');box.id='fvObservationImpact';box.style.overflowWrap='anywhere';
+ const issued=rows.filter(x=>x.mode==='declared-issued').length;
+ el(box,'summary','같은 예측 버전의 관측자료 변경 · 선언 발행 '+issued+'건 · 과거 모의 '+(rows.length-issued)+'건');
+ el(box,'p','이전 파일 → 현재 파일 순서로 같은 검토 시각을 적용합니다. 기간 수가 아닌 예측 버전 수이며 모델 개선으로 해석하지 않습니다.');
+ const status={baseline:'기준 종가 또는 가용시각 불일치',pending:'목표일 미종료',missing:'목표 종가 미입력',retrospective:'실제값 공개 이후 기록',invalid:'수치 범위 초과',available:'대조 가능'};
+ const field={availableAt:'가용시각',sourceRef:'출처',close:'종가'};
+ const change=x=>x.status==='changed'?x.changedFields.map(k=>field[k]).join('·')+' 변경':labels[x.status];
+ const show=x=>x===null?'미입력':String(x);
+ const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:6});
+ const more=el(box,'button','다음 20건');more.type='button';
+ let offset=0;
+ function page(){
+  more.remove();
+  for(const x of rows.slice(offset,offset+20)){
+   const node=el(box,'article');node.dataset.impactMode=x.mode;
+   el(node,'strong',(x.mode==='declared-issued'?'선언 발행':'과거 모의')+' · '+x.ticker+' · '+x.seriesId+' v'+x.version);
+   if(x.baseChange)el(node,'p',x.baseDate+' 기준 '+change(x.baseChange)+' · '+show(x.before.base)+' → '+show(x.after.base));
+   if(x.targetChange)el(node,'p',x.targetDate+' 목표 '+change(x.targetChange)+' · '+show(x.before.close)+' → '+show(x.after.close));
+   if(x.errorChange===null)el(node,'p',status[x.before.status]+' → '+status[x.after.status]+' · 오차 차이 미산출');
+   else el(node,'p','절대오차 '+fmt(x.before.error)+' → '+fmt(x.after.error)+'%p · 방향 '+(x.before.hit?'일치':'불일치')+' → '+(x.after.hit?'일치':'불일치'));
+  }
+  offset+=20;if(offset<rows.length)box.append(more);
+ }
+ more.onclick=page;page();
 }

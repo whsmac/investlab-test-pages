@@ -29,3 +29,29 @@ test('shortened and missing series remain distinct from retained first versions'
  assert.deepEqual(x.series.map(s=>s.status),['shortened','missing']);
  assert.equal(x.conflicts,2);assert.equal(x.modeChanges,0);
 });
+const endpoint={...o,date:r.targetDate,availableAt:r.targetDate+'T21:00:00Z',close:105};
+test('only identical versions isolate a target revision, with separate simulation and issuance',()=>{
+ const old=packet([r,sim],[o,endpoint]),current=packet([r,sim,rev],[o,{...endpoint,close:98}]);
+ const x=compareForecastSnapshots(old,current,opt);
+ assert.deepEqual(x.impact.map(i=>i.mode),['declared-issued','historical-simulation']);
+ assert.equal(x.impact[0].directionChanged,true);
+ assert.equal(x.impact[0].errorChange,7);
+ assert.equal(compareForecastSnapshots(current,old,opt).impact[0].errorChange,-7);
+ current.forecasts[0]={...r,inputHash:'c'.repeat(64)};
+ assert.deepEqual(compareForecastSnapshots(old,current,opt).impact.map(x=>x.seriesId),['sim']);
+});
+test('base availability, missing targets and retrospective declarations prevent false improvement',()=>{
+ const original=packet([r],[o,endpoint]);
+ const x=compareForecastSnapshots(original,packet([r],[{...o,availableAt:r.issuedAt},endpoint]),opt).impact[0];
+ assert.equal(x.after.status,'baseline');assert.equal(x.errorChange,null);
+ assert.equal(compareForecastSnapshots(original,packet([r]),opt).impact[0].after.status,'missing');
+ const late={...r,recordedAt:endpoint.availableAt};
+ const y=compareForecastSnapshots(packet([late],[o,endpoint]),packet([late],[o,{...endpoint,availableAt:r.targetDate+'T22:00:00Z'}]),opt).impact[0];
+ assert.equal(y.before.status,'retrospective');assert.equal(y.after.status,'available');assert.equal(y.directionChanged,null);
+});
+test('target date is pending through UTC day and changing another ticker has no effect',()=>{
+ const old=packet([r],[o]),current=packet([r],[o,endpoint]);
+ const x=compareForecastSnapshots(old,current,{...opt,asOf:endpoint.availableAt}).impact[0];
+ assert.equal(x.after.status,'pending');assert.equal(x.errorChange,null);
+ assert.deepEqual(compareForecastSnapshots(old,packet([r],[o,{...endpoint,ticker:'SPX'}]),opt).impact,[]);
+});
