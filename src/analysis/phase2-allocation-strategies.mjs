@@ -4,6 +4,8 @@ const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const percent=x=>Number.isFinite(x)&&x>=0&&x<=100;
 const sum=a=>a.reduce((s,x)=>s+x,0);
+// Ratios such as 100*(1-0.9) round down. Never turn a flat path into a signal.
+export const reachesDip=(drop,threshold)=>drop>0&&drop+8*Number.EPSILON*100>=threshold;
 export const STRATEGY_IDS=Object.freeze(['hold','fixed-cash','risk-cash','dip-staged','mixed','periodic']);
 export const RISK_STATES=Object.freeze(['low','neutral','high','unknown']);
 export function compareAllocationStrategies(input,config){return runAllocation(input,config,null);}
@@ -55,9 +57,10 @@ function runAllocation(input,config,feePct){
     if(strategy==='fixed-cash'){cashTarget(prices,config.fixedCashPct);action='fixed-cash';}
     if(strategy==='risk-cash'){signal=states[i];if(signal!=='unknown'){cashTarget(prices,config.riskCashPct[signal]);action='prior-risk';}else action='unknown-skip';}
     if(strategy==='periodic'&&(i+1)%config.rebalanceEvery===0){allocate(prices,config.mixWeights.cash,config.mixWeights);action='rebalance';}
+    const triggeredNow=[];
     if(strategy==='dip-staged'){
-     for(const [j,threshold] of config.dipThresholds.entries())if(!triggered.has(j)&&previousDrawdown>=threshold){
-      if(prices[input.buyAsset]>0){const amount=Math.min(Math.max(0,cash-floor)/(1+rate),base.deployable/2);units[input.buyAsset]+=amount/prices[input.buyAsset];cash-=amount*(1+rate);purchase+=amount;turnover+=amount;fees+=amount*rate;triggered.add(j);action='prior-dip';}
+     for(const [j,threshold] of config.dipThresholds.entries())if(!triggered.has(j)&&reachesDip(previousDrawdown,threshold)){
+      if(prices[input.buyAsset]>0){const amount=Math.min(Math.max(0,cash-floor)/(1+rate),base.deployable/2);units[input.buyAsset]+=amount/prices[input.buyAsset];cash-=amount*(1+rate);purchase+=amount;turnover+=amount;fees+=amount*rate;triggered.add(j);triggeredNow.push(threshold);action='prior-dip';}
       else action='zero-price-skip';
      }
     }
@@ -67,7 +70,7 @@ function runAllocation(input,config,feePct){
     const selectedAssetChangePct=previousBuyPrice>0?100*(prices[input.buyAsset]/previousBuyPrice-1):null;
     const preTradeValueChange=before-previousValue,cashChange=cash-priorCash;
     previousValue=value;previousBuyPrice=prices[input.buyAsset];
-    return {month:months[i],values,value,cash,priorCash,cashChange,preTradeValue:before,preTradeValueChange,selectedAssetChangePct,availableToBuy:Math.max(0,cash-floor),floorShortfall:Math.max(0,floor-cash),cashPct:value>0?100*cash/value:null,returnPct:100*(value/total-1),drawdownPct,action,signal,priorDrawdownPct,purchase,turnover:turnover-priorTurnover,...(costMode?{fee:fees-priorFee,cumulativeFee:fees}:{})};
+    return {month:months[i],...(strategy==='dip-staged'?{triggeredNow}:{}),values,value,cash,priorCash,cashChange,preTradeValue:before,preTradeValueChange,selectedAssetChangePct,availableToBuy:Math.max(0,cash-floor),floorShortfall:Math.max(0,floor-cash),cashPct:value>0?100*cash/value:null,returnPct:100*(value/total-1),drawdownPct,action,signal,priorDrawdownPct,purchase,turnover:turnover-priorTurnover,...(costMode?{fee:fees-priorFee,cumulativeFee:fees}:{})};
    });
    const end=rows.at(-1);
    return {strategy,initialCash,initialAllocation,rows,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,availableToBuy:end.availableToBuy,initialTurnover,subsequentTurnover:sum(rows.map(r=>r.turnover)),totalTurnover:turnover,...(costMode?{initialValue,initialFee,totalFee:fees,subsequentFee:fees-initialFee}:{ }),goalMet:end.returnPct+1e-9>=input.goalPct,lossLimitExceeded:-mdd>input.lossLimitPct+1e-9};

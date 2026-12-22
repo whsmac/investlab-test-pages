@@ -201,3 +201,18 @@ test('all allocation deltas reconcile with asset moves and initial plus later fe
   assert.equal(r.strategies[0].attribution.delta,0);
  }
 });
+test('daily state and staged prior checkpoint agree at exact thresholds, never trade at detection',()=>{
+ for(const [close,state,levels] of [[90,'neutral',[10]],[80,'high',[10,20]],[90.0000001,'low',[]]]){
+  const h=fixture();h.series.NDX.rows[29].close=close;
+  const r=replayAllocation(h,{...input,cash:200},settings,0);
+  assert.equal(r.states[1],state);
+  assert.deepEqual(r.strategies[3].rows[1].triggeredNow,levels);
+  assert.equal(r.dipReview[0].firstDaily,'2024-02-10');
+  assert.equal(r.dipReview[0].observed,levels.length?'2024-02-29':null);
+  assert.equal(r.dipReview[0].execution,levels.length?'2024-03-31':null);
+ }
+});
+test('final-day only threshold cannot cause a prior trade',()=>{
+ const h=repeated();h.series.NDX.rows[10].close=100;h.series.NDX.rows[90].close=80;
+ const r=run(h);assert.ok(r.dipReview.every(x=>x.firstDaily===r.end&&x.execution===null));
+});

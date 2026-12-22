@@ -66,6 +66,8 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await page.locator('#arOutput tbody tr').count(),6,await page.locator('#arOutput').innerText());
  assert.match(await page.locator('#arOutput tbody tr').first().innerText(),/2024-01-21.*초과/);
  assert.match(await page.locator('#arOutput tbody tr').first().innerText(),/2024-01-21.*조정일만 보면 이내.*2024-01-22/s);
+ await page.locator('#arDipReview summary').click();
+ assert.match(await page.locator('#arDipReview').innerText(),/10% 기준 · 일별 첫 도달 2024-01-21 · 적용 근거일 없음 · 적용일 없음/);
  await page.selectOption('#arSort','cash');
  await page.locator('#arAttribution summary').click();
  assert.match(await page.locator('#arAttribution').innerText(),/일정 현금비율 전체.*순차액/);

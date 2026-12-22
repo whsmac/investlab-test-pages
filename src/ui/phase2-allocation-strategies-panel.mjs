@@ -149,6 +149,13 @@ async function calculateReplay(all){
   add(out,'p','조정일 '+r.checkpoints.join(' / ')+' · 직전 위험 상태 '+r.states.map(x=>risk[x]).join(' → '));
   add(out,'p','허용 낙폭은 시작 비용과 모든 공통 관측 종가에서 검사합니다. 첫 초과 뒤 이전 고점에 다시 도달한 날을 회복일로 표시합니다. 장중 변동은 포함하지 않습니다.');
   add(out,'p','장기보유 기준 '+benchmarkLabel(r.benchmark)+' · 첫 전일 대비 하락 '+(r.benchmark.firstDecline??'없음'));
+  const dip=add(out,'details');dip.id='arDipReview';
+  add(dip,'summary','분할매수 기준 도달과 현금 투입일');
+  add(dip,'p','매수 대상의 일별 고점 대비 하락은 참고용입니다. 분할매수는 시작일과 조정일의 고점만 사용하며 직전 조정일에 확인한 기준을 다음 조정일에 한 번씩 적용합니다. 마지막 날 기준 도달은 소급하지 않습니다.');
+  for(const x of r.dipReview)add(dip,'p',String(x.threshold)+'% 기준 · 일별 첫 도달 '+(x.firstDaily??'없음')+' · 적용 근거일 '+(x.observed??'없음')+' · 적용일 '+(x.execution??'없음'));
+  for(const [i,x] of r.strategies.find(s=>s.strategy==='dip-staged').rows.entries()){
+   if(x.triggeredNow.length)add(dip,'p',r.checkpoints[i]+' · '+x.triggeredNow.join('%, ')+'% 적용 · 매수 '+fmt(x.purchase,4)+'원 · 비용 '+fmt(x.fee,4)+'원 · 남은 현금 '+fmt(x.cash,4)+'원'+(x.purchase===0?' · 투입 가능 현금 없음':''));
+  }
   const sort=add(add(out,'label','결과 정렬 '),'select');sort.id='arSort';
   for(const [v,t] of [['original','기본 순서'],['value','최종 평가액순'],['cash','남은 현금순']])add(sort,'option',t).value=v;
   const body=table(out,['전략','최종 평가액(원)','수익률','보유 대비(원)','손실 감소(원)','상승 포기액(원)','일별 최대낙폭','보유 대비 낙폭 완화(%p)','최대낙폭일','허용낙폭 초과','가상 비용(원)','남은 현금(원)','수익 목표 달성','두 조건 충족','조정 시점 최대낙폭','추가 낙폭 %p','첫 초과일','첫 초과 후 회복일']);

@@ -1,7 +1,7 @@
 import {drawdownRows,drawdownSummary} from '../market/pilot-visual-performance.mjs';
 import {scenarioTargetDate,LONG_HORIZONS} from './phase2-scenario-calendar.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from './phase2-portfolio-paths.mjs';
-import {compareAllocationFeePaths} from './phase2-allocation-strategies.mjs';
+import {compareAllocationFeePaths,reachesDip} from './phase2-allocation-strategies.mjs';
 
 const keys={growth:'NDX',defensive:'SPX',leveraged:'TQQQ'};
 const byAsset=f=>Object.fromEntries(PATH_ASSETS.map(k=>[k,f(k)]));
@@ -37,7 +37,7 @@ export function replayAllocation(history,input,config,feePct){
  const path=cuts.map(i=>byAsset(k=>100*(prices[i][k]-1)));
  let peak=1;
  const drops=prices.map(p=>{peak=Math.max(peak,p[buyAsset]);return 100*(1-p[buyAsset]/peak);});
- const states=[0,...cuts.slice(0,2)].map(i=>drops[i]>=config.dipThresholds[1]?'high':drops[i]>=config.dipThresholds[0]?'neutral':'low');
+ const states=[0,...cuts.slice(0,2)].map(i=>reachesDip(drops[i],config.dipThresholds[1])?'high':reachesDip(drops[i],config.dipThresholds[0])?'neutral':'low');
  const run=compareAllocationFeePaths({...input,ticker:'NDX',plan:[0,0,0],scenarios:channels(path)},
   {...config,riskStates:channels(states)},{feePct,consent:true});
  const strategies=run.results[0].strategies.map(s=>{
@@ -93,7 +93,14 @@ export function replayAllocation(history,input,config,feePct){
   return {periods,contributions,initialFee,fee,delta};
  }
  const benchmark={trend,firstDecline,returnPct:hold.finalReturnPct};
- return {benchmark,baseDate,target,end:dates.at(-1),observations:dates.length,states,checkpoints:cuts.map(i=>dates[i]),
+ const staged=strategies.find(s=>s.strategy==='dip-staged');
+ const dipReview=config.dipThresholds.map(threshold=>{
+  const dailyIndex=drops.findIndex(drop=>reachesDip(drop,threshold));
+  const execution=staged.rows.findIndex(row=>row.triggeredNow.includes(threshold));
+  return {threshold,firstDaily:dates[dailyIndex]??null,
+   observed:execution>0?dates[cuts[execution-1]]:null,execution:execution>0?dates[cuts[execution]]:null};
+ });
+ return {dipReview,benchmark,baseDate,target,end:dates.at(-1),observations:dates.length,states,checkpoints:cuts.map(i=>dates[i]),
   strategies:strategies.map(s=>({...s,attribution:attribution(s),drawdownRelief:s.dailyDrawdownPct-hold.dailyDrawdownPct,
    ...allocationTradeoff(run.total,hold.finalValue,s.finalValue)})),
   actualOrders:false,modelEligible:false};

@@ -159,3 +159,10 @@ test('1123 single-constraint transitions preserve the other verdict',()=>{
  const {changes}=compareAllocationThresholds({...input,lossLimitPct:29},config,{feePct:2,consent:true});
  assert.deepEqual(changes.map(x=>[x.strategy,x.goalChanged,x.lossChanged]),[['dip-staged',true,false],['periodic',false,true]]);
 });
+test('exact twenty percent triggers both stages once even with fees or no surplus',()=>{
+ for(const cash of [100,200]){
+  const d=get(compareAllocationFeePaths({...input,cash},{...config,dipThresholds:[10,20]},{feePct:1,consent:true}),'base','dip-staged');
+  assert.deepEqual(d.rows.map(x=>x.triggeredNow),[[],[10,20],[]]);
+  eq(d.remainingCash,100);eq(d.rows[1].purchase+d.rows[1].fee,cash-100);
+ }
+});
