@@ -1,0 +1,21 @@
+name: Phase2 999 pace
+on:
+  push:
+    branches: ['verify/phase2-999-pace-20261222']
+permissions:
+  contents: read
+jobs:
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-risk-timeline.test.mjs tests/phase2-structural-pace.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-horizon-balance.browser.test.mjs

@@ -1,3 +1,4 @@
+import {structuralPace} from '../analysis/phase2-structural-period-compare.mjs';
 import {mountOutlookGrounds} from './phase2-outlook-grounds.mjs';
 import {mountBalanceComparison} from './phase2-horizon-balance-panel.mjs';
 import {setResearchComposeSelection} from './shared-compose-selection.mjs';
@@ -99,6 +100,20 @@ riskFile.onchange=async()=>{
   riskAdd(riskOutput,'p','자료 충족도이며 위험 수준이나 전망 신뢰도 점수가 아닙니다. 기존 10영역 요약과 별도로 확정 16개 위험분야·40개 핵심지표를 표시하며 두 집계를 합산하지 않습니다.');
   const structural=riskAdd(riskOutput,'details','');structural.id='lsStructuralPeriods';riskAdd(structural,'summary','3·6·12개월 전 구조적 경제·기업 지표 비교');
   riskAdd(structural,'p','기존 16개 분야 중 경제·통화/유동성·기업실적/신용·고평가·금융위험 관련 9개 분야만 비교합니다. 각 과거 기준시각 당시 이용 가능하다고 선언된 관측과 현재 관측을 비교하며 같은 관측일의 수정은 기간 변화로 계산하지 않습니다. 원시 변화는 위험의 개선/악화 또는 예측 신호가 아닙니다.');
+  const pace=structuralPace(r.structuralPeriods);
+  if(pace.length){
+   const box=riskAdd(structural,'details','');box.id='lsPace';
+   riskAdd(box,'summary','최근 3개월과 직전 3개월의 변화 속도');
+   riskAdd(box,'p','각 기준시점까지 알려진 값과 실제 관측일 간격으로 계산한 30일당 변화입니다. 원자료의 방향이며 위험 등급이나 급락 확률이 아닙니다.');
+   const state={missing:'비교 보류',flat:'최근 보합',started:'보합 후 변동',reversed:'방향 전환',steady:'속도 유지',faster:'변화 빨라짐',slower:'변화 느려짐'};
+   for(const x of pace){
+    const entry=riskAdd(box,'article','');entry.dataset.pace=x.id;
+    riskAdd(entry,'h5',x.label+' · '+state[x.trend]);
+    for(const [name,v] of [['최근 3개월',x.recent],['직전 3개월',x.prior],['12~6개월 전',x.early]]){
+     riskAdd(entry,'p',name+' · '+(v?(v.speed>0?'+':'')+v.speed.toLocaleString('ko-KR',{maximumSignificantDigits:5})+' '+x.unit+'/30일 · '+v.from+' → '+v.to:'관측 부족 또는 기준일 중복'));
+    }
+   }
+  }
   const sl=riskAdd(structural,'label','비교 기간 '),sel=riskAdd(sl,'select','');sel.id='lsStructuralMonths';
   for(const item of r.structuralPeriods){const o=riskAdd(sel,'option',item.months+'개월 전');o.value=String(item.months);}sel.value='6';
   const out=riskAdd(structural,'div','');out.id='lsStructuralOutput';
