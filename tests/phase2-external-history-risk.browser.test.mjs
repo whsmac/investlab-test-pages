@@ -19,10 +19,12 @@ test('external outlook and risk link UI: local classification, withheld evidence
 
  await load(again);
  const log=p.locator('[data-submission-history]');
+ await p.locator('[data-follow-up="review-existing"]').waitFor({timeout:5000});
+ assert.match(await p.locator('[data-follow-up]').innerText(),/제출본 검토 대기.*등록 링크 재요청 없음.*현재 제출 버전 v1.*메타데이터 보존.*분석/s);
  await log.locator('summary').click();
  assert.match(await log.innerText(),/등록 2건 · 고유 버전 1개 · 동일 참조 재제출 1건.*반려.*동일 참조 재제출.*검토 대기/s);
  await p.locator('#ecAsOf').fill('2026-12-15T00:00:00Z');
- assert.equal(await log.count(),0);
+ assert.equal(await log.count(),0);assert.equal(await p.locator('[data-follow-up]').count(),0);
  const risk={format:'INVESTLAB_EXTERNAL_RISK_LINK_LOCAL_V1',classification:'synthetic',catalog,documentId:d.id,registeredAt:'2026-12-15T00:00:00Z',study:{format:'INVESTLAB_RISK_PATH_LOCAL_V1',cutoff:'2026-12-15T00:00:00Z',risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[],records:[]},paths:[]}};
  await load(risk);await p.waitForFunction(()=>document.querySelector('#ecStatus').textContent.includes('실제 위험점수 미산출'));assert.match(await p.locator('#ecResults').innerText(),/등록 위험 8개 · 연구 0개 · 고유 관측 근거 0개/);assert.match(await p.locator('#ecResults').innerText(),/미연구/);
  const reused=structuredClone(risk);reused.study.risk.bindings=['I20','I37'].map(seriesId=>({seriesId,sourceId:'fixture',unit:'percent',maxAgeDays:30}));reused.study.risk.records=['I20','I37'].flatMap(seriesId=>[12,13].map(day=>({seriesId,sourceId:'fixture',versionId:'v'+day,value:day,observationDate:'2026-12-'+day,publishedAt:'2026-12-'+day+'T12:00:00Z',availableAt:'2026-12-'+day+'T13:00:00Z',evidenceRef:seriesId+'-'+day,firstAvailableVerified:true})));reused.study.paths=[{id:'oil',hypothesis:'synthetic',transmission:'synthetic',mitigation:'synthetic',positive:'synthetic',conditions:[{indicatorId:'I20',direction:'increasing',role:'leading'},{indicatorId:'I20',direction:'decreasing',role:'counter'},{indicatorId:'I37',direction:'increasing',role:'transmission'},{indicatorId:'I37',direction:'decreasing',role:'mitigation'}]}];

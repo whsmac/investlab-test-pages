@@ -34,3 +34,37 @@ test('manual and automatic origin do not double-count identical version metadata
  assert.equal(x.submissionHistory.timeline[1].review,'verified');
  assert.equal(x.actualDataVerified,false);
 });
+
+test('registration and manual links never request duplicate inputs or confer document rights',()=>{
+ const p=fixture();
+ const inspect=()=>review(p,opts).rows[0].followUp;
+ assert.equal(inspect().nextStep,'check-rights');
+ submit(p);assert.equal(inspect().nextStep,'review-existing');
+ p.collection.events.push(e(3,'verified','v1'));
+ const f=inspect();
+ assert.equal(f.nextStep,'check-metadata');
+ assert.equal(f.requestSameLink,false);assert.equal(f.requestSameVersion,false);
+ assert.equal(f.accessAuthorized,false);
+});
+test('expiry reopens current scope review without erasing earlier verified version',()=>{
+ const p=submit(permit(fixture()),'rights-reviewed-metadata');
+ p.collection.events.push(e(3,'verified','v1'));
+ const until='2026-12-16T00:00:00Z';
+ p.permissions.find(x=>x.operation==='analysis').until=until;
+ const run=asOf=>review(p,{...opts,asOf}).rows[0];
+ const a=run('2026-12-15T23:59:59Z'),b=run(until);
+ assert.equal(a.followUp.nextStep,'keep-reviewed');
+ assert.equal(a.researchMetadataUnresolved,false);
+ assert.equal(b.followUp.nextStep,'recheck-permission');
+ assert.deepEqual(b.followUp.missingScopes,['analysis']);
+ assert.equal(b.researchMetadataUnresolved,true);
+ assert.deepEqual(b.submissionHistory,a.submissionHistory);
+ assert.equal(b.followUp.activeVersion,'v1');
+ assert.equal(b.actualCollectionEnabled,false);
+});
+test('rejected attempt is retained but does not remain an active version',()=>{
+ const p=submit(fixture());p.collection.events.push(e(3,'rejected','v1'));
+ const x=review(p,opts).rows[0].followUp;
+ assert.equal(x.nextStep,'inspect-rejection');assert.equal(x.hasSubmission,true);
+ assert.equal(x.activeVersion,null);assert.equal(x.requestSameVersion,false);
+});

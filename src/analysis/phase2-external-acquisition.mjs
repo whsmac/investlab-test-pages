@@ -71,10 +71,23 @@ export function reviewExternalAcquisition(p,{consent=false,asOf}={}){
    }
   }
   const status=j.state==='verified'?(current?.kind==='link-only'?'link-reviewed-only':'metadata-reviewed-locally'):j.state;
-  const unresolved=!['metadata-reviewed-locally','review-pending'].includes(status);
-  return {submissionHistory:{timeline,distinctVersions:versions.size,
+  // Review history is immutable. Current declaration coverage can expire independently.
+  const declaredScopes=operations.filter(o=>permits(d,o,now));
+  const missingScopes=['metadata-retention','analysis'].filter(o=>!declaredScopes.includes(o));
+  const reviewed=status==='metadata-reviewed-locally';
+  const unresolved=reviewed?missingScopes.length>0:status!=='review-pending';
+  const nextStep=status==='review-pending'?'review-existing':
+   reviewed?(missingScopes.length?'recheck-permission':'keep-reviewed'):
+   status==='link-reviewed-only'?'check-metadata':
+   status==='rejected'?'inspect-rejection':
+   status==='rights-blocked'||(status==='not-checked'&&!j.gate.allowed)?'check-rights':
+   status==='repeated-failure'?'check-existing':'wait';
+  const followUp={nextStep,missingScopes,hasSubmission:timeline.length>0,
+   registeredLink:true,requestSameLink:false,requestSameVersion:false,
+   activeVersion:current?.versionRef??null,accessAuthorized:false};
+  return {followUp,submissionHistory:{timeline,distinctVersions:versions.size,
    repeated:timeline.filter(x=>x.relation==='repeat').length,revisionConfirmed:false},
-   documentId:d.id,jobId:j.id,requestId:'REQ-'+j.id,sourceId:j.sourceId,sourceName:j.sourceName,sourceUrl:d.originalUrl,publicationDate:d.publicationDate,publishedAt:d.publicationInstant,needed:j.needed,purpose:j.purpose,priority:j.priority,lastAttemptAt:j.lastAttemptAt,lastFailureReason:j.lastFailureReason,status,submission:current?{...current}:null,manualReviewCandidate:!!j.manualRequest||status==='link-reviewed-only'||(status==='not-checked'&&!j.gate.allowed&&j.priority==='high'),researchMetadataUnresolved:unresolved,declaredScopes:operations.filter(o=>permits(d,o,now)),actualDataVerified:false,actualCollectionEnabled:false,actualNotificationEnabled:false};
+   documentId:d.id,jobId:j.id,requestId:'REQ-'+j.id,sourceId:j.sourceId,sourceName:j.sourceName,sourceUrl:d.originalUrl,publicationDate:d.publicationDate,publishedAt:d.publicationInstant,needed:j.needed,purpose:j.purpose,priority:j.priority,lastAttemptAt:j.lastAttemptAt,lastFailureReason:j.lastFailureReason,status,submission:current?{...current}:null,manualReviewCandidate:!!j.manualRequest||status==='link-reviewed-only'||(status==='not-checked'&&!j.gate.allowed&&j.priority==='high'),researchMetadataUnresolved:unresolved,declaredScopes,actualDataVerified:false,actualCollectionEnabled:false,actualNotificationEnabled:false};
  });
  return {format:'INVESTLAB_EXTERNAL_ACQUISITION_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,rows,unlinkedDocuments:[...docs.keys()].filter(id=>!linkedDocs.has(id)),rightsVerified:false,sourceVerified:false,actualAcquiredCount:0,actualVerifiedCount:0,automaticCollectionEnabled:false,sendEmail:false,actualAlertsEnabled:false,sharedPublicationAllowed:false,modelEligible:false,requests:0,databaseWrites:0};
 }

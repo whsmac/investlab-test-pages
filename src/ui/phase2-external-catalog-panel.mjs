@@ -38,7 +38,7 @@ function render(raw,asOf){
  }else if(raw.format==='INVESTLAB_EXTERNAL_ACQUISITION_LOCAL_V1'){
   const r=reviewExternalAcquisition(raw,opts);status.textContent=classification[r.classification]+' · 실제 확보 0건 · 실제 알림 미가동';
   add(root,'p','연결 요청 '+r.rows.length+'건 · 미연결 문서 '+r.unlinkedDocuments.length+'건');
-  for(const x of r.rows){const a=add(root,'article','');add(a,'h3',x.sourceName+' · '+x.requestId);add(a,'p',states[x.status]+' · '+(x.manualReviewCandidate?'수동 검토 후보':'수동 검토 후보 아님'));add(a,'p','발표일 '+x.publicationDate+' · 최근 기록 '+(x.lastAttemptAt??'없음'));add(a,'p','필요 자료: '+x.needed+' · 활용 목적: '+x.purpose);add(a,'p','실제 자료 및 이용권한 미검증 · '+(x.researchMetadataUnresolved?'연구자료 미해결':'입력 검토 상태'));showSubmissionHistory(a,x.submissionHistory);if(x.lastFailureReason)add(a,'p','입력 실패 사유: '+x.lastFailureReason);const link=add(a,'a','원문 링크 (외부 사이트)');link.href=x.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';}
+  for(const x of r.rows){const a=add(root,'article','');add(a,'h3',x.sourceName+' · '+x.requestId);add(a,'p',states[x.status]+' · '+(x.manualReviewCandidate?'수동 검토 후보':'수동 검토 후보 아님'));add(a,'p','발표일 '+x.publicationDate+' · 최근 기록 '+(x.lastAttemptAt??'없음'));add(a,'p','필요 자료: '+x.needed+' · 활용 목적: '+x.purpose);add(a,'p','실제 자료 및 이용권한 미검증 · '+(x.researchMetadataUnresolved?'연구자료 미해결':'입력 검토 상태'));showFollowUp(a,x);showSubmissionHistory(a,x.submissionHistory);if(x.lastFailureReason)add(a,'p','입력 실패 사유: '+x.lastFailureReason);const link=add(a,'a','원문 링크 (외부 사이트)');link.href=x.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';}
  }else if(raw.format==='INVESTLAB_EXTERNAL_OUTLOOK_LOCAL_V1'){
   const r=reviewExternalOutlookHistory(raw,opts);status.textContent=classification[r.classification]+' · 독립 검증 0건 · 실제 모델 미반영';
   add(root,'p','전망 이력 '+r.histories.length+'개 · 비교창 '+r.comparisons.length+'개 · 실제 평가 0건');
@@ -224,4 +224,25 @@ function showRevisionLeads(parent,review,fmt){
   }
   for(const r of g.rows)add(panel,'p',r.period+' · 비교창 '+r.windowId+' · 전망 '+r.forecastId+' · '+fmt(r.leadHours)+'시간 전');
  }
+}
+
+function showFollowUp(parent,x){
+ const f=x.followUp;
+ const steps={
+  'review-existing':'기존 제출본 검토 대기',
+  'recheck-permission':'검토 이력 유지 · 현재 이용 범위 재확인 필요',
+  'keep-reviewed':'기존 검토 이력 유지 · 권리 독립 검증 전',
+  'check-metadata':'링크 검토 완료 · 기존 자료에서 판본과 이용 범위 확인 필요',
+  'inspect-rejection':'반려 사유를 확인한 뒤 기존 제출본과 변경점 비교',
+  'check-rights':'기존 출처의 이용 범위 확인 필요',
+  'check-existing':'반복 실패 · 기존 제출 이력부터 확인',
+  wait:'기존 등록 유지 · 추가 요청 없음'
+ };
+ const note=add(parent,'section','');note.dataset.followUp=f.nextStep;
+ note.style.overflowWrap='anywhere';
+ add(note,'h4',x.documentId+' · '+steps[f.nextStep]);
+ add(note,'p','등록 링크 재요청 없음 · '+(f.activeVersion?'현재 제출 버전 '+f.activeVersion:'현재 검토할 제출 버전 없음'));
+ const names={'metadata-retention':'메타데이터 보존',analysis:'분석'};
+ if(f.missingScopes.length)add(note,'p','현재 유효한 권한 선언 미확인 · '+f.missingScopes.map(k=>names[k]).join(' / '));
+ add(note,'p','동일 버전을 다시 요청하지 않습니다. 이 기록으로 자동 접근이나 원문 이용을 허용하지 않습니다.');
 }
