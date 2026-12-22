@@ -18,9 +18,16 @@ export function reviewWarningDecisionUtility(packet,options={},scenario={}){
   const firstHit=r.firstHitSession;
   // Same observation as the first hit is not advance execution evidence.
   const advanceSessions=firstHit===null?null:firstHit-delaySessions;
+  const firstClose=observations.get(w.sessions[0]);
   const models=r.models.map(m=>{
    const fraction=m.warning?cashPct/100:0;
-   return {modelId:m.modelId,warning:m.warning,counterfactualExecuted:fraction>0,
+   // Same anchor and terminal mark. Signed close movement is distinct from
+   // adverse execution and the fee charged on the reduced sale proceeds.
+   const firstGrossPct=100*fraction*((firstClose-endClose)/reference);
+   const delayEffectPct=100*fraction*((executionClose-firstClose)/reference);
+   const fillLossPct=100*fraction*(executionClose/reference)*(adverseFillBps/10000);
+   const feePct=100*fraction*(executionClose/reference)*(1-adverseFillBps/10000)*(feeBps/10000);
+   return {firstGrossPct,delayEffectPct,fillLossPct,feePct,modelId:m.modelId,warning:m.warning,counterfactualExecuted:fraction>0,
     ...cashCounterfactual(reference,executionClose,endClose,{cashPct:m.warning?cashPct:0,feeBps,adverseFillBps}),
     beforeFirstHit:fraction>0&&advanceSessions!==null?advanceSessions>0:null,
     advanceSessions:fraction>0?advanceSessions:null};
@@ -34,6 +41,8 @@ export function reviewWarningDecisionUtility(packet,options={},scenario={}){
   return {modelId:m.modelId,n:all.length,tp:m.tp,fp:m.fp,tn:m.tn,fn:m.fn,meanLeadSessions:m.meanLeadSessions,
    executedCount:executed.length,executionBeforeHitCount:executed.filter(r=>r.beforeFirstHit===true).length,
    executionAtOrAfterHitCount:executed.filter(r=>r.beforeFirstHit===false).length,
+   meanFirstGrossPct:mean(all.map(r=>r.firstGrossPct)),meanDelayEffectPct:mean(all.map(r=>r.delayEffectPct)),
+   meanFillLossPct:mean(all.map(r=>r.fillLossPct)),meanFeePct:mean(all.map(r=>r.feePct)),
    meanCostPct:mean(all.map(r=>r.costPct)),meanDeltaVsHoldPct:mean(all.map(r=>r.deltaVsHoldPct)),
    falseWarningCount:falseWarnings.length,meanFalseWarningDeltaPct:mean(falseWarnings.map(r=>r.deltaVsHoldPct)),
    meanFalseWarningOpportunityCostPct:mean(falseWarnings.map(r=>-r.deltaVsHoldPct))};

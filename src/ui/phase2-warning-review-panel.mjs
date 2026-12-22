@@ -142,8 +142,10 @@ utilityRun.onclick=()=>{
   for(const [k,n] of Object.entries(utilityInputs)){if(n.value.trim()===''||!n.validity.valid)throw Error('가상 조건을 확인하세요.');scenario[k]=Number(n.value);}
   const r=reviewWarningDecisionUtility(warningPacket,{consent:$('wrConsent').checked,asOf:warningAsOf},scenario);
   utilityStatus.textContent='공통 '+r.pairedCount+'/'+r.plannedCount+'건 · 가상 계산 · 실제 평가 0건';
+  line(utilityResult,'p','공통 구간 평균입니다. 미전환은 차이 0으로 포함합니다. 첫 관측 종가로 전환한 차이에 시차 효과를 더하고 불리한 체결과 매도 비용을 뺍니다. 단위는 %p입니다.');
   for(const m of r.metrics){
    const a=line(utilityResult,'article','');line(a,'h3',researchModelLabel(m.modelId));
+   if(m.n)line(a,'p','첫 종가 기준 비용 전 '+num(m.meanFirstGrossPct)+' · 시차 효과 '+num(m.meanDelayEffectPct)+' · 불리한 체결 손실 '+num(m.meanFillLossPct)+' · 매도 비용 '+num(m.meanFeePct));
    line(a,'p','전환 가정 '+m.executedCount+'건 · 급락 기준 충족 전 '+m.executionBeforeHitCount+'건 / 동시·이후 '+m.executionAtOrAfterHitCount+'건');
    line(a,'p','평균 비용 '+num(m.meanCostPct)+' %p · 보유 대비 평균 차이 '+num(m.meanDeltaVsHoldPct)+' %p · 오경보 시 기회비용 '+num(m.meanFalseWarningOpportunityCostPct)+' %p (전환 '+m.falseWarningCount+'건; 음수면 상대 이익)');
   }
