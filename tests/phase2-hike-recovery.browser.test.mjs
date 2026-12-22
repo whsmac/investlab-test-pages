@@ -20,6 +20,8 @@ test('hike recovery, controls and missing periods on three widths',async()=>{
  await page.locator('#rhFile').setInputFiles({name:'hikes.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_POLICY_HIKE_LOCAL_V1',events}))});
  const buttons=page.locator('#rhRows button'),result=page.locator('[data-hike-sessions="20"]');
  await buttons.first().click({timeout:6000});
+ assert.match(await page.locator('[data-hike-period="2018년 4분기"]').innerText(),/발표 자료 없음/);
+ assert.match(await page.locator('[data-hike-period="그 밖의 기간"]').innerText(),/하락 1건 · 대조 1건 .*관측 미완료 1건/);
  assert.match(await result.innerText(),/최초 충족 .*제1회.*기준 종가 회복 .*제4회/s);
  await buttons.nth(1).click();assert.match(await result.innerText(),/대조 사례/);
  await buttons.last().click();assert.match(await result.innerText(),/판정 보류/);
@@ -33,7 +35,7 @@ test('hike recovery, controls and missing periods on three widths',async()=>{
  await anchor.fill('2019-01-01');await anchor.dispatchEvent('change');
  assert.equal(await legend.textContent(),'');assert.equal(await page.locator('[data-hike-path]').count(),0);
  await page.locator('#rhCurrentClear').click();assert.match(await legend.innerText(),/case115/);
- await page.locator('#rhConsent').uncheck();assert.equal(await result.count(),0);
+ await page.locator('#rhConsent').uncheck();assert.equal(await result.count(),0);assert.equal(await page.locator('[data-hike-period]').count(),0);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}
  }}finally{await b.close();}

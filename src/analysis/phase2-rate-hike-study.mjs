@@ -50,7 +50,21 @@ export function reviewHikeCases(packet,{consent=false,ticker,rows,asOf,threshold
  });
  for(const a of cases)if(a.endDate)a.overlap=cases.some(b=>b!==a&&b.endDate&&a.preCloseDate<b.endDate&&b.preCloseDate<a.endDate);
  const counts={};for(const c of cases)counts[c.status]=(counts[c.status]??0)+1;
- return {ticker,thresholdPct,horizon,cases,counts,calendarVerified:false,sourceVerified:false,completeOfficialList:false,modelEligible:false,operationalAlert:false};
+ // Group on New York announcement day, even when the first affected close is later.
+ const periods=['2018년 4분기','2022년','그 밖의 기간'].map(label=>({
+  label,met:0,controls:0,missing:0,incomplete:0,overlapping:0
+ }));
+ for(const c of cases){
+  if(c.status==='future-publication')continue;
+  const date=nyDay(parseResearchInstant(c.publishedAt));
+  const group=periods[date>='2018-10-01'&&date<'2019-01-01'?0:date.startsWith('2022-')?1:2];
+  if(c.status==='threshold-met')group.met++;
+  else if(c.status==='threshold-not-met')group.controls++;
+  else if(c.status==='missing-anchor')group.missing++;
+  else group.incomplete++;
+  if(c.overlap)group.overlapping++;
+ }
+ return {ticker,thresholdPct,horizon,cases,counts,periods,calendarVerified:false,sourceVerified:false,completeOfficialList:false,modelEligible:false,operationalAlert:false};
 }
 
 // Descriptive path comparison: no selection by future outcomes and no extrapolation.
