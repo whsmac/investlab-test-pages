@@ -28,12 +28,18 @@ export function validateSequential(p,data,{consent=false,asOf}={}){
  const groups=Array.isArray(s.segments)?s.segments.flatMap(g=>splitEventRows(g)):splitEventRows(s.rows??[]);
  const seen=new Set();let last='';for(const g of groups)for(const r of g){req(!seen.has(r.date)&&r.date>last,'관측일 순서 또는 중복 오류');seen.add(r.date);last=r.date;}
  const rows=[];
+ const exclusions={development:{pending:0,carryover:0},holdout:{pending:0,carryover:0}};
  for(const g of groups)for(const [part,from,to] of [['development',p.start,p.split],['holdout',p.split,new Date(cutoff(p.end)+ms).toISOString().slice(0,10)]]){
   const segment=g.filter(r=>r.date>=from&&r.date<to);
   for(let i=0;i<segment.length;i+=p.horizon+1){
    const a=segment[i],next=segment.slice(i+1,i+1+p.horizon),t=cutoff(a.date);
    const priorHike=hikes?.filter(h=>instant(h.publishedAt)<t&&t-instant(h.publishedAt)<=p.hikeLookbackDays*ms).at(-1);
    if(hikes&&!priorHike)continue;
+   // Keep the fixed grid. Never fall back to an older hike while a newer one is pending.
+   if(priorHike){
+    if(part==='holdout'&&instant(priorHike.publishedAt)<cutoff(p.split)){exclusions[part].carryover++;continue;}
+    if(a.date<priorHike.firstAffectedDate){exclusions[part].pending++;continue;}
+   }
    const complete=next.length===p.horizon,returns=next.map(r=>100*(r.close/a.close-1));
    const first=returns.findIndex(v=>p.outcome==='decline'?v<=-p.thresholdPct+1e-9:v>=p.thresholdPct-1e-9);
    let peak=a.close,mdd=0;for(const v of next){peak=Math.max(peak,v.close);mdd=Math.min(mdd,100*(v.close/peak-1));}
@@ -53,7 +59,7 @@ export function validateSequential(p,data,{consent=false,asOf}={}){
  }
  const partitions=['development','holdout'].map(part=>{
   const all=rows.filter(r=>r.part===part),paired=all.filter(r=>r.outcome!==null&&r.baseline!==null&&r.combined!==null),base=metrics(paired,'baseline'),combined=metrics(paired,'combined');
-  return {part,total:all.length,incomplete:all.filter(r=>r.outcome===null).length,unknownSignal:all.filter(r=>r.outcome!==null&&(r.baseline===null||r.combined===null)).length,paired:paired.length,baseline:base,combined,deltaAccuracy:base.accuracy===null?null:combined.accuracy-base.accuracy,deltaFalseAlarmRate:base.falseAlarmRate===null?null:combined.falseAlarmRate-base.falseAlarmRate};
+  return {part,excludedHikes:exclusions[part],pairedHikeCount:hikes?new Set(paired.map(r=>r.hikeId)).size:null,total:all.length,incomplete:all.filter(r=>r.outcome===null).length,unknownSignal:all.filter(r=>r.outcome!==null&&(r.baseline===null||r.combined===null)).length,paired:paired.length,baseline:base,combined,deltaAccuracy:base.accuracy===null?null:combined.accuracy-base.accuracy,deltaFalseAlarmRate:base.falseAlarmRate===null?null:combined.falseAlarmRate-base.falseAlarmRate};
  });
  return {ticker:p.ticker,start:p.start,split:p.split,end:p.end,horizon:p.horizon,thresholdPct:p.thresholdPct,outcome:p.outcome,hikeRestricted:hikes!==null,rules,rows,partitions,sourceVerified:false,calendarVerified:false,independentSample:false,preRegisteredVerified:false,modelEligible:false,operationalAlert:false};
 }
