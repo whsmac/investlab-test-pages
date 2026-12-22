@@ -16,3 +16,20 @@ test('registered 2027 outlook keeps reposts separate from mappings and independe
  assert.equal(r.documents[0].candidateLinks.length,3);
  assert.throws(()=>catalogOverlap(r,'other'));
 });
+test('registered outlook cannot be replaced by a same-host article or backdated',()=>{
+ for(const patch of [{originalUrl:'https://www.bloomberg.com/news/other'},{publicationDate:'2026-12-12'},{recordedDate:'2026-12-13'}]){
+  const p=declared();Object.assign(p.documents[0],patch);
+  assert.throws(()=>review(p,opts),/registered document identity/);
+ }
+});
+test('tracking URLs retain identity without creating an extra document or repost',()=>{
+ const p=seed(),d=p.documents[0];
+ d.originalUrl+='/?utm_source=shared';
+ assert.equal(review(p,opts).documents.length,1);
+ p.documents.push({...d,id:'other',originalUrl:seed().documents[0].originalUrl});
+ assert.throws(()=>review(p,opts),/registered document identity/);
+ for(const link of [d.originalUrl,d.candidateLinks[0]]){
+  const q=seed();q.documents[0].candidateLinks.push(link+(link.includes('?')?'&':'?')+'gclid=test');
+  assert.throws(()=>review(q,opts),/duplicate article/);
+ }
+});
