@@ -1,3 +1,4 @@
+import {freezeAdvancedReplay,revealAdvancedReplay} from '../analysis/phase2-advanced-replay.mjs';
 import {macroChoices} from '../analysis/phase2-pattern-evidence-filter.mjs';
 import {separatePatternEpisodes} from '../analysis/phase2-pattern-episode-review.mjs';
 import {setFormationEvidenceContext} from './phase2-pattern-formation-evidence-panel.mjs';
@@ -128,6 +129,7 @@ function refreshPeriods(){
  }
 }
 function previewDates(){
+ if(pendingDates()&&$('advancedReveal'))clearAdvancedFactors(true);
  refreshPeriods();
  if(!range)return;
  $('latestWindow').disabled=range.latest&&!!full&&!pendingDates();
@@ -393,7 +395,38 @@ $('advancedFactorRun').onclick=()=>{
  for(const [key,value] of Object.entries(r.weights)){if(!value)continue;const p=document.createElement('p');p.dataset.advancedWeight=key;p.textContent=({price:'주가',gap:'이평 이격',slope:'이평 기울기',order:'이평 배열',volume:'거래량'}[key])+': '+fmt(value*100)+'% (실험 가중치)';root.append(p);}
  for(const m of r.matches){const p=document.createElement('p');p.dataset.advancedCase=m.start+'|'+m.end;p.textContent=m.start+' ~ '+m.end+' · 결과 관측 종료 '+m.outcomeEnd+(r.filterOnly?'':' · 거리 '+fmt(m.distancePct,3))+' · 이후 '+fmt(m.forwardReturnPct)+'%';root.append(p);if(m.evidence)showEvidence(m.evidence,m.start+' ~ '+m.end);}
  const p=document.createElement('p');p.textContent=r.statistics?'과거 사례 중앙 수익률 '+fmt(r.statistics.medianReturnPct)+'% · 실제 미래 확률 아님':'최소 3개 표본 부족 · 집계 보류';root.append(p);
+ mountAdvancedReplay(root,r,s);
  }catch(e){$('advancedFactorStatus').textContent='검색 보류: '+e.message;}};
+function mountAdvancedReplay(root,result,source){
+ if(!result.statistics||range.latest)return;
+ const snapshot=freezeAdvancedReplay(result,source.rows[range.endIndex]);
+ const button=document.createElement('button'),out=document.createElement('div');
+ button.id='advancedReveal';button.type='button';
+ button.textContent='고급 검색 이후 실제 '+snapshot.horizon+'관측점 비교';
+ out.id='advancedActual';out.setAttribute('aria-live','polite');
+ root.append(button,out);
+ button.onclick=()=>{
+  out.replaceChildren();
+  if(!button.isConnected||pendingDates()||series()!==source||range.end!==snapshot.queryEnd){
+   out.textContent='분석 기간을 적용한 뒤 다시 검색하세요.';return;
+  }
+  try{
+   const r=revealAdvancedReplay(snapshot,source.rows);
+   if(!r){out.textContent='후속 관측 부족 또는 공백 · 전체 기간 비교 보류';return;}
+   const note=document.createElement('p');
+   note.textContent=snapshot.queryEnd+' 기준 · 고정 사례 '+r.count+'건 · 이후 실제 변화율에서 과거 중앙값을 뺀 차이입니다. 과거 최저·최고는 예측 구간이 아닙니다.';
+   out.append(note);
+   const positions={below:'과거 최저 미만',inside:'과거 범위 안',above:'과거 최고 초과'};
+   for(const x of r.steps){
+    const p=document.createElement('p');p.dataset.actualOffset=x.offset;
+    p.textContent=x.date+' (+'+x.offset+') · 실제 '+fmt(x.value)+'% · 과거 중앙값 '+fmt(x.medianPct)+'% · 차이 '+fmt(x.difference)+'%p · 같은 방향 '+x.same+'/'+r.count+'건 · '+positions[x.position]+' ('+fmt(x.low)+' ~ '+fmt(x.high)+'%) · 실제 최대 낙폭 '+fmt(x.drawdown)+'%';
+    out.append(p);
+   }
+   button.disabled=true;
+  }catch(err){out.textContent='비교 보류 · '+err.message;}
+ };
+}
+
 
 const clear=(preserveRange=false)=>{episodeSample=null;setResearchComposeSelection('09',null);clearAdvancedFactors(preserveRange);refreshReopen();clearExpandedPatternMaps();technicalController=null;linkedDisplayEvents=[];clearContext(preserveRange);setFormationEvidenceContext(null,null);$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;if(range&&series())$('latestWindow').disabled=false;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;clearFollowupChart('actualOutcomeChart');$('outcomeRepeat').replaceChildren();$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
 const add=(label,value)=>{const div=document.createElement('div');div.className='metric';const s=document.createElement('span'),b=document.createElement('strong');s.textContent=label;b.textContent=value;div.append(s,b);$('metrics').append(div);};
