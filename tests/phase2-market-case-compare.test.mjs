@@ -169,3 +169,35 @@ test('overlapping drops are both removed before identifying a case-specific dire
  assert.deepEqual(x.summary[0].sensitivity.drops.match,['drop2']);
  assert.deepEqual(x.excluded.filter(e=>e.reason==='overlap-excluded').map(e=>e.id).sort(),['drop1','overlap']);
 });
+
+import {cohortMembers,replayCasePoint} from '../src/analysis/phase2-market-case-compare.mjs';
+test('audit traces cases to both false alarm denominators, misses and paired exclusions',()=>{
+ for(const options of [{},{shared:true},{missing:true}]){
+  const result=compareMarketCases(compoundFixture(options),data,opt),dc=result.directionCohort;
+  for(const [key,m] of [...dc.metrics.map(m=>[m.indicatorId,m]),['baseline',dc.compound.baseline],['compound',dc.compound.compound]]){
+   const a=cohortMembers(result,key);
+   for(const b of ['tp','fn','fp','tn'])assert.equal(a.filter(x=>x.bucket===b).length,m[b]);
+   assert.equal(a.find(x=>x.id==='partial').bucket,'outcome-unknown');
+   assert.equal(a.find(x=>x.id==='control').margin,10);
+  }
+ }
+});
+test('threshold equality is a breach, while a near miss stays a control',()=>{
+ for(const close of [90,90.001]){
+  const d={series:{NDX:{status:'ok',rows:rows.map((r,i)=>i===24?{...r,close}:r)}}};
+  const c=cohortMembers(compareMarketCases(cohortFixture(),d,opt),'I10').find(x=>x.id==='control');
+  assert.equal(c.bucket,close===90?'tp':'fp');
+  if(close===90)assert.equal(c.first,date(24));else assert.ok(c.margin>0&&c.margin<0.005);
+ }
+});
+test('checkpoint replay masks later vintages and post-event prices and rejects a future availability',()=>{
+ const p=compoundFixture(),c=compareMarketCases(p,data,opt).cases[0],point=replayCasePoint(c,0);
+ assert.equal(point.label,'D-90');assert.equal('outcome' in point,false);
+ for(const rec of p.risk.records)if(rec.availableAt>point.asOf)rec.value=9999;
+ const d={series:{NDX:{status:'ok',rows:rows.map(r=>({...r,close:100}))}}};
+ const changed=compareMarketCases(p,d,opt).cases[0];
+ assert.notEqual(c.outcome,changed.outcome);assert.deepEqual(replayCasePoint(changed,0),point);
+ assert.equal(replayCasePoint(c,5).compound,c.compoundSignal.state);
+ c.directionSignals[0].points[0].availableAt=opt.asOf;
+ assert.throws(()=>replayCasePoint(c,0));
+});

@@ -49,6 +49,17 @@ test('914-915 cohort status counts and both false-alarm denominators are display
  await p.evaluate(async data=>{(await import('/src/ui/phase2-market-case-compare-panel.mjs')).setMarketCaseData(data);},cohortData);await p.locator('#mcConsent').check();
  await p.locator('#mcFile').setInputFiles({name:'synthetic-cohort.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(compoundFixture()))});
  const cohort=p.locator('#mcDirectionCohort');await cohort.waitFor();assert.match(await cohort.innerText(),/비교 가능 3건 · 결과 미확인 1건 · 검증기간 밖 0건 · 중첩 제외 0건 · 중첩 미확인 제외 0건/);
+ const audit=p.locator('#mcAudit');await audit.locator('summary').click();
+ assert.match(await audit.innerText(),/1 \/ 1건 · 100%/);
+ await audit.locator('select').nth(1).selectOption('fdr');
+ assert.match(await audit.innerText(),/1 \/ 3건 · 33.33%/);
+ await audit.locator('select').first().selectOption('compound');
+ assert.match(await audit.innerText(),/0 \/ 2건 · 0%/);
+ const replay=p.locator('#mcReplay');await replay.locator('summary').click();
+ const view=replay.locator('div').first();assert.match(await view.innerText(),/D-90 ·/);
+ await replay.locator('select').nth(1).selectOption('5');assert.match(await view.innerText(),/D-1 ·/);
+ await replay.locator('select').first().selectOption('2');assert.match(await view.innerText(),/복합 조건 · 비활성/);
+ assert.doesNotMatch(await view.innerText(),/적중|오경보|미탐|undefined/);
  const cp=p.locator('#mcCompoundCohort');await cp.locator('summary').click();const rows2=cp.locator('table').first().locator('tbody tr');assert.equal(await rows2.count(),2);
  const a=await rows2.nth(0).locator('td').allTextContents(),b=await rows2.nth(1).locator('td').allTextContents();assert.deepEqual(a.slice(-4),['100%','3','66.67%','33.33%']);assert.deepEqual(b.slice(-4),['0%','2','100%','0%']);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);assert.deepEqual(errors,[]);
