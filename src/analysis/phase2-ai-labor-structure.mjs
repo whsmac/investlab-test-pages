@@ -85,3 +85,21 @@ export function reviewAiLaborStructure(p,{consent=false,asOf}={}){
  const coverage={};for(const row of audit)coverage[row.status]=(coverage[row.status]??0)+1;
  return {format:'INVESTLAB_AI_LABOR_STRUCTURE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,plannedCount:audit.length,coverage,audit,results,nationalIndicatorsAreContextOnly:true,employmentNetChangeIsNotGrossJobsCreatedOrLost:true,nominalWagesAreNotRealWages:true,gdpDirectionIsNotRecessionClassification:true,definitionEquivalenceVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,independentSampleVerified:false,causalEffectVerified:false,jobDisplacementVerified:false,optimalLagSelected:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
+
+export function laborDivergence(review){
+ const common=review.audit.filter(w=>w.status==='common-included');
+ return review.results.map(({lag})=>{
+  const rows=common.map(w=>{
+   const sectors=w.lags.find(x=>x.lag===lag).sectors;
+   const growing=[],shrinking=[],flat=[];
+   for(const s of sectors){
+    const value=role=>s.measures.find(m=>m.role===role).value;
+    if(value('adoption')<=0||value('productivity')<=0)continue;
+    const jobs=value('employment');
+    (jobs>0?growing:jobs<0?shrinking:flat).push({sector:s.sectorId,jobs,openings:value('openings'),wages:value('wages')});
+   }
+   return {quarter:w.quarter,growing,shrinking,flat,split:growing.length>0&&shrinking.length>0};
+  });
+  return {lag,rows,splitCount:rows.filter(w=>w.split).length};
+ });
+}

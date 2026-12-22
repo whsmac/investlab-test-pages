@@ -11,3 +11,14 @@ test('one sector missing reduces common sample but not other sector individual c
 test('national missing context not a normal labor observation',()=>{const p=packet();p.records.find(r=>r.id==='initial-claims1').availableAt=null;const x=run(p);assert.equal(x.audit[0].national[1].current.status,'availability-missing-or-late');assert.equal(x.results[0].commonCount,0);});
 test('late revision excluded, forecasts and ambiguity not substituted',()=>{const p=packet(),before=run(p).audit[0];p.records.push({...p.records.find(r=>r.id==='a-wages1'),id:'late',publishedAt:'2024-07-16T00:00:00Z',availableAt:'2024-07-16T00:00:00Z',value:999});assert.deepEqual(run(p).audit[0],before);const q=packet();q.records.find(r=>r.id==='a-openings1').observationType='forecast-declared';assert.equal(run(q).audit[0].lags[0].sectors[0].measures[2].current.status,'forecast-only');const z=packet();z.records.push({...z.records.find(r=>r.id==='a-wages1'),id:'duplicate'});assert.equal(run(z).audit[0].lags[0].sectors[0].measures[3].current.status,'ambiguous-latest');});
 test('pending and invalid units/scope/lags/consent',()=>{assert.equal(run(packet(),'2024-08-01T00:00:00Z').audit[1].status,'pending');for(const mutate of [p=>p.series[0].unit='jobs',p=>p.series[0].scopeId='US-national',p=>p.design.lags=[0,0],p=>p.records[0].publishedAt='2024-03-01T00:00:00Z']){const p=packet();mutate(p);assert.throws(()=>run(p));}assert.throws(()=>reviewAiLaborStructure(packet(),{asOf:'2024-11-01T00:00:00Z'}));});
+
+import {laborDivergence} from '../src/analysis/phase2-ai-labor-structure.mjs';
+test('sector divergence uses the same quarters across lags, flat employment is separate',()=>{
+ const x=laborDivergence(run());
+ assert.deepEqual(x.map(v=>v.splitCount),[1,1]);
+ assert.equal(x[0].rows[0].shrinking[0].sector,'a');
+ const p=packet();p.records.find(r=>r.id==='a-employment2').value=98;
+ assert.equal(laborDivergence(run(p))[0].rows[0].flat.length,1);
+ p.records.find(r=>r.id==='b-openings2').value=null;
+ assert.deepEqual(laborDivergence(run(p)).map(r=>r.rows.length),[0,0]);
+});

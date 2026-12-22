@@ -82,3 +82,26 @@ export function reviewAiInflationExpectations(p,{consent=false,asOf}={}){
  const coverage={};for(const w of audit)coverage[w.status]=(coverage[w.status]??0)+1;
  return {format:'INVESTLAB_AI_INFLATION_EXPECTATIONS_REVIEW_V1',classification:a.classification,visibility:'private-local-only',asOf,plannedCount:audit.length,commonCount:common.length,coverage,audit,results,rollingHorizonQuarters:4,marketCompensationIsNotPureExpectation:true,marketPremiumAdjustmentApplied:false,realizedVintageAtReviewCutoff:true,overlappingTargetsAreNotIndependent:true,policyStatementIsNotDecision:true,policyEffectVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,horizonEquivalenceVerified:false,causalEffectVerified:false,forecastSkillVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
+
+// Reserve planned forward windows before looking at completeness or errors.
+export function expectationPairs(review){
+ let until=-Infinity,owner=null;
+ const audit=review.audit.map(w=>{
+  const start=qnum(w.quarter);
+  if(w.status==='pending-anchor')return {quarter:w.quarter,status:w.status};
+  if(start<until)return {quarter:w.quarter,status:'overlap',owner};
+  until=start+4;owner=w.quarter;
+  if(w.status!=='common-included')return {quarter:w.quarter,status:w.status};
+  const [market,survey]=roles.slice(0,2).map(role=>w.expectations.find(e=>e.role===role));
+  return {quarter:w.quarter,status:'included',market:Math.abs(market.levelGapPp),
+   survey:Math.abs(survey.levelGapPp),marketHit:market.directionAgreement,surveyHit:survey.directionAgreement};
+ });
+ const included=audit.filter(w=>w.status==='included');
+ const mae=key=>included.length?included.reduce((s,w)=>s+w[key]/included.length,0):null;
+ return {audit,n:included.length,overlap:audit.filter(w=>w.status==='overlap').length,
+  marketMae:mae('market'),surveyMae:mae('survey'),
+  marketOnly:included.filter(w=>w.marketHit&&!w.surveyHit).length,
+  surveyOnly:included.filter(w=>!w.marketHit&&w.surveyHit).length,
+  both:included.filter(w=>w.marketHit&&w.surveyHit).length,
+  neither:included.filter(w=>!w.marketHit&&!w.surveyHit).length};
+}
