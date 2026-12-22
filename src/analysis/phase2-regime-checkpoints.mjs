@@ -130,3 +130,34 @@ export function summarizeRegimeOutcomes(review,context){
   return {n,groups:summaries,total:entries.length,excluded,accuracy:null,modelEligible:false};
  });
 }
+
+// Each ground is a separate comparison. Never pool correlated publications.
+export function compareRegimeUpdates(review){
+ const records=review.records.filter(r=>time(r.asOf)>=floor);
+ const {points}=regimeCheckpoints(review);
+ const groups=REGIME_GROUNDS.map(({id,label})=>({id,label,eligible:0,excluded:0,directions:[]}));
+ const seen=new Set();
+ for(let i=1;i<records.length;i++){
+  for(const e of records[i-1].evidence)seen.add(publication(e));
+  const fields=evidenceAt(records[i],records[i-1]).fields;
+  fields.forEach((field,j)=>{
+   const group=groups[j];
+   if(field.state!=='updated'||!field.newlyAvailable||seen.has(publication(field.current))){group.excluded++;return;}
+   group.eligible++;
+   const direction=field.current.direction;
+   let bucket=group.directions.find(b=>b.direction===direction);
+   if(!bucket){
+    bucket={direction,changed:0,same:0,unknown:0,pending:0,comparable:0,minDays:null,maxDays:null};
+    group.directions.push(bucket);
+   }
+   const {outcome,elapsed}=points[i].followup;
+   bucket[outcome]++;
+   if(outcome==='changed'||outcome==='same'){
+    bucket.comparable++;
+    bucket.minDays=Math.min(bucket.minDays??elapsed,elapsed);
+    bucket.maxDays=Math.max(bucket.maxDays??elapsed,elapsed);
+   }
+  });
+ }
+ return groups;
+}
