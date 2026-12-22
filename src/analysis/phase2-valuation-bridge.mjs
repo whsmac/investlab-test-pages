@@ -78,7 +78,16 @@ export function compareValuationPaths(bridge,selected,reference,scenario,mode){
   return {date:x.date,delta:i===0?0:raw[0][i-1].value-raw[1][i-1].value};
  });
  if(deltas.at(-1).date!==bridge.target)throw Error('목표일 확인');
- return {history:a.history,paths,deltas,mode,actualPerformanceVerified:false};
+ const intervals=deltas.slice(1).map(({date,delta},i)=>{
+  const previous=deltas[i].delta;
+  const costs=raw.map(path=>path[i].cost);
+  if(bridge.feePct!==null&&costs.some(c=>!Number.isFinite(c)||c<0))throw Error('비용 누계 확인 필요');
+  const widthChange=Math.abs(delta)-Math.abs(previous);
+  return {date,step:delta-previous,costDelta:bridge.feePct===null?null:costs[0]-costs[1],
+   width:Math.abs(widthChange)<1e-7?'stable':widthChange>0?'wider':'narrower',
+   switched:Math.min(previous,delta)<-1e-7&&Math.max(previous,delta)>1e-7};
+ });
+ return {history:a.history,paths,deltas,intervals,mode,actualPerformanceVerified:false};
 }
 
 // Recompute from original interval flows, never from rounded chart values.
