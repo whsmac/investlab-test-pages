@@ -99,7 +99,7 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
   return {...context,status:'local-comparison-only',revision,forecast:{id:a.forecastId,sourceId:f.sourceId,value:a.forecastValue,publishedAt:a.forecastPublishedAt,availableAt:a.forecastAvailableAt,sourceVersion:a.forecastSourceVersion,sourceUrl:a.forecastSourceUrl},first:a.first,latest:a.latest,latestStatus:a.latestStatus,releaseVersionIssue:a.releaseVersionIssue??null};
  });
  const reportReferences=histories.flatMap(h=>h.entries.map(e=>({forecastId:e.forecastId,sourceId:e.sourceId,sourceUrl:e.sourceUrl,publishedAt:e.publishedAt,status:e.status,kind:'external-outlook-reference',confirmedSignal:false,publicationAllowed:false})));
- return {format:'INVESTLAB_EXTERNAL_OUTLOOK_REVIEW_V1',classification:macro.classification,visibility:'private-local-only',asOf,histories,comparisons,sourceRegister:sourceRegister(sources,visible,forecasts,comparisons),seriesCoverage:coverageBySeries(p.macro.series,comparisons),reportReferences,firstAvailabilityVerified:false,calendarVerified:false,rightsVerified:false,sourceVerified:false,actualEvaluatedPairs:0,marketCausalityVerified:false,automaticCollectionEnabled:false,actualAlertsEnabled:false,sendEmail:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+ return {format:'INVESTLAB_EXTERNAL_OUTLOOK_REVIEW_V1',classification:macro.classification,visibility:'private-local-only',asOf,histories,comparisons,revisionLeads:revisionLeads(comparisons),sourceRegister:sourceRegister(sources,visible,forecasts,comparisons),seriesCoverage:coverageBySeries(p.macro.series,comparisons),reportReferences,firstAvailabilityVerified:false,calendarVerified:false,rightsVerified:false,sourceVerified:false,actualEvaluatedPairs:0,marketCausalityVerified:false,automaticCollectionEnabled:false,actualAlertsEnabled:false,sendEmail:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
 
 // A plan may reuse the same forecast and first release at multiple cutoffs.
@@ -216,4 +216,43 @@ function sourceRegister(sources,visible,forecasts,comparisons){
   }));
   return {...group,documents:docs};
  });
+}
+
+// Compare the last planned window per target, never the best error. A held
+// final window cannot silently fall back to a prior successful comparison.
+function revisionLeads(comparisons){
+ const targets=new Map(),groups=new Map();
+ for(const x of comparisons){
+  const key=JSON.stringify([x.institution,x.seriesId,x.scenario,x.period]);
+  const last=targets.get(key);
+  if(!last||instant(last.cutoffAt)<instant(x.cutoffAt))targets.set(key,x);
+ }
+ let held=0,single=0;
+ for(const x of targets.values()){
+  const r=x.revision;
+  if(r?.status==='single-issue'){single++;continue;}
+  if(r?.status!=='paired'||r.trail?.status!=='compared'){held++;continue;}
+  const sourceId=x.forecast.sourceId;
+  const key=JSON.stringify([sourceId,x.seriesId,x.scenario]);
+  if(!groups.has(key))groups.set(key,{sourceId,seriesId:x.seriesId,unit:x.unit,scenario:x.scenario,rows:[]});
+  groups.get(key).rows.push({period:x.period,windowId:x.windowId,forecastId:x.forecast.id,
+   leadHours:(instant(x.first.publishedAt)-instant(x.forecast.availableAt))/3600000,
+   firstGain:r.firstGain,revisedGain:r.revisedGain});
+ }
+ const mean=(a,key)=>a.length?a.reduce((sum,x)=>sum+x[key],0)/a.length:null;
+ const groupsBySource=[...groups.keys()].sort().map(key=>{
+  const g=groups.get(key);
+  g.rows.sort((a,b)=>a.period.localeCompare(b.period));
+  const bands=[0,24,72,168].map((min,i,bounds)=>{
+   const max=bounds[i+1]??null;
+   const rows=g.rows.filter(r=>r.leadHours>=min&&(max===null||r.leadHours<max));
+   const common=rows.filter(r=>r.revisedGain!==null);
+   return {min,max,count:rows.length,improved:rows.filter(r=>r.firstGain>0).length,
+    tied:rows.filter(r=>r.firstGain===0).length,firstMean:mean(rows,'firstGain'),
+    common:common.length,commonFirst:mean(common,'firstGain'),commonRevised:mean(common,'revisedGain'),
+    reversals:common.filter(r=>Math.sign(r.firstGain)*Math.sign(r.revisedGain)<0).length};
+  });
+  return {...g,bands};
+ });
+ return {targets:targets.size,superseded:comparisons.length-targets.size,held,single,groups:groupsBySource};
 }

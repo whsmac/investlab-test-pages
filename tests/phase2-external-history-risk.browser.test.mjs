@@ -54,6 +54,11 @@ test('external outlook and risk link UI: local classification, withheld evidence
  await load(change);await p.locator('[data-outlook-comparisons] summary').click();
  assert.match(await compare.locator('[data-premise-comparison]').innerText(),/제외 전제 base.*최초 실측 1 %p 감소.*수정 실측 1 %p 증가.*방향이 바뀝니다/s);
  assert.match(await compare.innerText(),/통계 2개 판 · 인접 판 오차 개선 방향 반전 1회/);
+ const leads=p.locator("[data-revision-leads]");
+ await leads.locator(":scope > summary").click();
+ await leads.locator("details > summary").click();
+ assert.match(await leads.innerText(),/168시간 이상.*개선 1건.*공통 표본 1건.*방향 반전 1건.*비교창 w1/s);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  const trail=structuredClone(change);
  trail.macro.forecasts.push({...f,id:'middle',publishedAt:'2024-02-01T18:00:00Z',availableAt:'2024-02-01T18:00:00Z',sourceVersion:'mid',value:120});
  trail.metadata.push({forecastId:'middle',sourceId:'fixture',assumptionCodes:['rates']});
