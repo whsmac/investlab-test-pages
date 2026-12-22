@@ -91,7 +91,8 @@ export function historyStress(history,{baseDate,months,benchmark,amounts,cash=0,
  const weight=x=>100*(x/total.start);
  const regime=marketWindow(prices[benchmark]);
  const decline=portfolioDecline(total,assets,dates,rates,groups);
- return {target,dates,rates,checkpoints,assets,total,decline,benchmark,fxPct,cash,benchmarkPct:regime.change,regime,
+ const fxComparison=rates?compareFxDrawdowns(dates,total,risk('고정',values,dates,market,0,cash)):null;
+ return {target,dates,rates,checkpoints,assets,total,decline,fxComparison,benchmark,fxPct,cash,benchmarkPct:regime.change,regime,
   leveragedPct:weight(sum(assets.filter(a=>a.symbol!=='TSLA').map(a=>a.start))),
   groups:[...exposure].map(([name,value])=>({name,pct:weight(value)})).sort((a,b)=>b.pct-a.pct)};
 }
@@ -162,4 +163,18 @@ function portfolioDecline(total,assets,dates,rates,groups){
   throw Error('동일 평가 구간의 손익 합계를 확인하세요.');
  return {items,groups:[...byGroup.values()],opening,bottom,losses,gains,change:bottom-opening,
   comparisonDate:dates[k],gap:last-opening,requiredPct:100*(opening/bottom-1)};
+}
+
+function compareFxDrawdowns(dates,daily,fixed){
+ const view=x=>({mdd:x.mdd,peak:x.peak,trough:x.trough,recovered:x.recovered??null});
+ function interval(anchor){
+  if(!anchor.peak)return null;
+  const i=dates.indexOf(anchor.peak),j=dates.indexOf(anchor.trough);
+  const move=x=>100*(x.values[j]/x.values[i]-1);
+  const dailyPct=move(daily),fixedPct=move(fixed);
+  return {from:dates[i],to:dates[j],dailyPct,fixedPct,delta:dailyPct-fixedPct};
+ }
+ const same=daily.peak===fixed.peak&&daily.trough===fixed.trough;
+ return {daily:view(daily),fixed:view(fixed),same,delta:daily.mdd-fixed.mdd,
+  dailyWindow:interval(daily),fixedWindow:interval(fixed)};
 }
