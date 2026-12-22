@@ -61,3 +61,72 @@ export function inspectRegimeCheckpoint(review,id){
  const history=reviewRegimeHistory(scoped.slice(0,index+1),{ticker:review.ticker,methodVersion:review.methodVersion,asOf:row.asOf});
  return {history,basis:evidenceAt(history.latest,history.previous)};
 }
+
+import {splitEventRows} from './phase2-event-discovery.mjs';
+import {drawdownRows,drawdownSummary} from '../market/pilot-visual-performance.mjs';
+
+// Ex-post observations are separate from assessment inputs. No inferred
+// mapping from an economic regime label to an index return direction.
+export function regimeAfterPrices(review,id,context){
+ const assessment=review.records.find(r=>r.id===id);
+ if(!assessment||time(assessment.asOf)<floor||time(assessment.asOf)>time(review.asOf))throw Error('조회 가능한 판단 기록 없음');
+ if(!context||context.ticker!==review.ticker)return null;
+ return evaluateAfter(assessment,scopedPrices(review,context));
+}
+function scopedPrices(review,context){
+ const today=new Date(time(review.asOf)).toISOString().slice(0,10);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(context.baseDate)||time(context.baseDate+'T00:00:00Z')===null)throw Error('시장 검토 기준일 오류');
+ const rows=context.rows.filter(r=>r.date>='2000-01-01'&&r.date<=context.baseDate&&r.date<today);
+ splitEventRows(rows);
+ return rows;
+}
+function evaluateAfter(assessment,rows){
+ const day=new Date(time(assessment.asOf)).toISOString().slice(0,10);
+ let lo=0,hi=rows.length;
+ while(lo<hi){
+  const mid=(lo+hi)>>>1;
+  if(rows[mid].date<=day)lo=mid+1;else hi=mid;
+ }
+ const available=rows.slice(lo,lo+61);
+ const runs=splitEventRows(available);
+ const first=available[0];
+ const missing=!first||first.close===null||Date.parse(first.date)-Date.parse(day)>7*86400000;
+ const series=missing?[]:runs[0].slice(0,61);
+ const periods=[5,20,60].map(n=>{
+  const end=series[n];
+  if(!end)return {n,status:missing?'missing':available.length>series.length?'gap':'pending'};
+  const change=100*(end.close/first.close-1);
+  if(!Number.isFinite(change))throw Error('종가 변화율 확인');
+  const dd=drawdownSummary(drawdownRows(series.slice(0,n+1),[['portfolio','close']]),end.date);
+  return {n,status:'observed',end:end.date,change,drawdown:dd.mdd,bottom:dd.mdd<0?dd.mddDate:null};
+ });
+ return {start:missing?null:first.date,periods,modelEligible:false,accuracy:null};
+}
+
+// Earliest complete interval wins across all categories, independently per horizon.
+export function summarizeRegimeOutcomes(review,context){
+ if(!context||context.ticker!==review.ticker)return null;
+ const rows=scopedPrices(review,context);
+ const entries=review.records.filter(r=>time(r.asOf)>=floor&&time(r.asOf)<=time(review.asOf))
+  .sort((a,b)=>time(a.asOf)-time(b.asOf)).map(r=>({record:r,result:evaluateAfter(r,rows)}));
+ return [5,20,60].map((n,i)=>{
+  let through='';
+  const groups=new Map(),excluded={unknown:0,missing:0,gap:0,pending:0,overlap:0};
+  for(const {record,result} of entries){
+   const item=result.periods[i];
+   if(!record.candidate){excluded.unknown++;continue;}
+   if(item.status!=='observed'){excluded[item.status]++;continue;}
+   if(result.start<=through){excluded.overlap++;continue;}
+   through=item.end;
+   const group=groups.get(record.candidate)??[];
+   group.push({id:record.id,asOf:record.asOf,start:result.start,...item});
+   groups.set(record.candidate,group);
+  }
+  const summaries=Array.from(groups,([candidate,samples])=>{
+   const values=samples.map(s=>s.change).sort((a,b)=>a-b),count=values.length;
+   const median=values[(count-1)>>1]/2+values[count>>1]/2;
+   return {candidate,samples,count,median,worst:Math.min(...samples.map(s=>s.drawdown))};
+  });
+  return {n,groups:summaries,total:entries.length,excluded,accuracy:null,modelEligible:false};
+ });
+}
