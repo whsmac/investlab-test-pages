@@ -18,6 +18,17 @@ for(const width of [1280,390,320])test('890 forecast snapshot audit from actual 
  await p.locator('#fvSeriesChanges > summary').click();
  await p.locator('#fvSeriesChanges details summary').click();
  assert.match(await p.locator('#fvSeriesChanges').innerText(),/과거 모의 → 선언 발행.*실제 발행 증거로 사용할 수 없습니다.*v2 · 모델 v1 → v1/s);
+ const late={...r,recordedAt:'2024-01-05T21:00:00Z',points:[{date:'2024-01-05',value:120},{date:'2024-01-08',value:102},...r.points]};
+ const mixed=packet([late,{...sim,points:late.points}]);
+ for(const date of ['2024-01-05','2024-01-08'])mixed.observations.push({...mixed.observations[0],date,availableAt:date+'T21:00:00Z'});
+ await p.locator('#fvFile').setInputFiles(file(mixed));
+ const early=p.locator('[data-fv-interim="fixture-a|1"]');
+ await p.waitForFunction(()=>document.querySelector('[data-fv-retrospective]'));
+ assert.match(await early.textContent(),/중간 입력점 비교 1\/2건.*평균 절대오차 2 /);
+ assert.match(await p.locator('[data-fv-retrospective]').textContent(),/사후 대조 1건.*사후 평균 절대오차 20 .*2024-01-05/);
+ await p.locator('#fvMode').selectOption('historical-simulation');
+ assert.equal(await p.locator('[data-fv-retrospective]').count(),0);
+ assert.match(await p.locator('[data-fv-interim]').textContent(),/과거 모의 전용.*2\/2건.*평균 절대오차 11 /);
  await p.locator('#fvConsent').uncheck();assert.equal(await p.locator('#fvSnapshotResult').textContent(),'');assert.equal(await p.locator('#fvSnapshotConsent').isDisabled(),true);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await b.close();}
 });

@@ -14,3 +14,25 @@ test('24-6 exact stored base selection and first/latest/all records cannot mix d
 test('24-3 two index units and target-only forecasts stay isolated; missing outcomes and dates are not invented',()=>{const sp={...r,ticker:'SPX',seriesId:'spx-only',baseClose:4000,points:[{date:r.targetDate,value:4120}]};const p={...packet,forecasts:[...packet.forecasts,sp],observations:[...packet.observations,{ticker:'SPX',date:r.baseDate,close:4000,availableAt:r.inputAvailableThrough,sourceRef:'fixture'},{ticker:'SPX',date:'2024-01-05',close:4050,availableAt:'2024-01-05T21:00:00Z',sourceRef:'fixture'}]};const a=forecastView(p,opt),s=forecastView(p,{...opt,ticker:'SPX'});assert.deepEqual(a.observed.map(o=>o.value),[100,99,105]);assert.deepEqual(s.observed.map(o=>o.value),[4000,4050]);assert.deepEqual(s.series.map(x=>x.seriesId),['spx-only']);assert.equal(s.series[0].visiblePoints.length,1);assert.equal(s.series[0].status,'missing-target-observation');assert.deepEqual(forecastDateDetail(s,'2024-01-05'),{date:'2024-01-05',observed:4050,forecasts:[{seriesId:'spx-only',modelId:'A',version:1,predicted:null,errorPoints:null,errorReturnPctPoints:null}]});assert.equal(forecastDateDetail(s,r.targetDate).observed,null);assert.equal(forecastDateDetail(s,r.targetDate).forecasts[0].predicted,4120);assert.equal(forecastDateDetail(s,r.targetDate).forecasts[0].errorPoints,null);assert.equal(s.actualForecastCount,0);});
 
 test('24-7 interim observed point errors exclude target, missing points and current/future dates',()=>{const s={targetDate:'2024-01-12',visiblePoints:[{date:'2024-01-03',errorReturnPctPoints:2},{date:'2024-01-04',errorReturnPctPoints:null},{date:'2024-01-05',errorReturnPctPoints:-4},{date:'2024-01-06',errorReturnPctPoints:10},{date:'2024-01-12',errorReturnPctPoints:20}]};assert.deepEqual(forecastInterimSummary(s,'2024-01-06T12:00:00Z'),{plannedVisiblePoints:3,comparedPoints:2,missingPoints:1,firstDate:'2024-01-03',lastDate:'2024-01-05',maePctPoints:3,independentlyVerified:false});assert.equal(forecastInterimSummary(s,'2024-01-03T00:00:00Z').maePctPoints,null);assert.equal(forecastInterimSummary(s,'2024-02-01T00:00:00Z').comparedPoints,3);});
+
+import {interimByRecording} from '../src/analysis/phase2-forecast-view.mjs';
+const interimSeries={...r,recordedAt:'2024-01-05T21:00:00Z',points:[{date:'2024-01-05',value:119},{date:'2024-01-08',value:102},{date:'2024-01-10',value:101},...r.points]};
+function splitTiming(row=interimSeries,options={}){
+ const data={...packet,forecasts:[row],observations:[...packet.observations,{ticker:'NDX',date:'2024-01-08',close:100,availableAt:'2024-01-08T21:00:00Z',sourceRef:'fixture'}]};
+ const result=forecastView(data,{...opt,mode:row.mode,...options});
+ return interimByRecording(result.series[0],opt.asOf);
+}
+test('interim splits equality at release and missing point from earlier records',()=>{
+ const x=splitTiming();
+ assert.deepEqual(x.prior,{count:1,dates:['2024-01-08'],mae:2});
+ assert.deepEqual(x.retrospective,{count:1,dates:['2024-01-05'],mae:20});
+ assert.equal(x.missing,1);assert.equal(x.actualForecastCount,0);
+});
+test('interim uses instants and current viewport without promoting simulations',()=>{
+ const x=splitTiming({...interimSeries,recordedAt:'2024-01-06T05:59:59+09:00'});
+ assert.equal(x.prior.mae,11);
+ const sim=splitTiming({...interimSeries,mode:'historical-simulation'});
+ assert.equal(sim.prior.count+sim.retrospective.count,0);assert.equal(sim.simulation.mae,11);
+ const cropped=splitTiming(interimSeries,{to:'2024-01-05'});
+ assert.equal(cropped.prior.mae,null);assert.equal(cropped.retrospective.count,1);assert.equal(cropped.missing,0);
+});

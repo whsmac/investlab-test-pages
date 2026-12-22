@@ -28,7 +28,7 @@ import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
 import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.mjs';
 import {mountForecastDetailNotesPanel} from './phase2-forecast-detail-notes-panel.mjs';
-import {forecastView,forecastDateDetail,forecastInterimSummary} from '../analysis/phase2-forecast-view.mjs';
+import {forecastView,forecastDateDetail,interimByRecording} from '../analysis/phase2-forecast-view.mjs';
 const $=id=>document.getElementById(id);
 const reopenForecast=parseSharedCompose(location.hash)?.forecast??null;
 let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[],eventView=null,eventEpoch=0,eventWarning='';
@@ -576,7 +576,20 @@ function render(){
       cmp.initialStatus==='unconfirmed-order'?'최초 전망이 수정 발행 뒤에 기록되어 비교 보류':'최초 기준 종가의 당시 가용 여부 미확인 · 비교 보류');
     }
    }
-   const interim=forecastInterimSummary(s,asOf);const middle=line(a,'p','중간 입력점 비교 '+interim.comparedPoints+'/'+interim.plannedVisiblePoints+'건 · 미확보 '+interim.missingPoints+'건 · 평균 절대오차 '+fmt(interim.maePctPoints)+' %p'+(interim.firstDate?' · '+interim.firstDate+' ~ '+interim.lastDate:'')+' · 목표일 최종성과와 별도');middle.dataset.fvInterim=s.seriesId+'|'+s.version;
+   const timing=interimByRecording(s,asOf);
+   const interim=timing.simulationOnly?timing.simulation:timing.prior;
+   const scope=timing.simulationOnly?'과거 모의 전용':'종가 가용 전 기록 · 선언 발행';
+   const total=interim.count+timing.missing+timing.retrospective.count;
+   const range=interim.count?' · '+interim.dates[0]+' ~ '+interim.dates.at(-1):'';
+   const middle=line(a,'p',scope+' · 중간 입력점 비교 '+interim.count+'/'+total+'건 · 미확보 '+timing.missing+'건 · 평균 절대오차 '+fmt(interim.mae)+' %p'+range+' · 목표일 최종성과와 별도');
+   middle.dataset.fvInterim=s.seriesId+'|'+s.version;
+   if(timing.retrospective.count){
+    const late=line(a,'details','');
+    late.dataset.fvRetrospective=s.seriesId+'|'+s.version;
+    line(late,'summary','종가 가용 시각과 같거나 이후 기록 · 사후 대조 '+timing.retrospective.count+'건');
+    line(late,'p','중간 평균에서 제외 · 사후 평균 절대오차 '+fmt(timing.retrospective.mae)+' %p');
+    line(late,'p',timing.retrospective.dates.join(', '));
+   }
    line(a,'p','모델 버전 '+s.modelVersion+' · 입력 해시 '+s.inputHash+' · 설정 해시 '+s.parametersHash);
    const localConfig=line(a,'div','');localConfig.dataset.fvParameterRecord=s.seriesId+'|'+s.version;
    const notes=line(a,'div','');notes.dataset.fvDetailNoteRecord=s.seriesId+'|'+s.version;
