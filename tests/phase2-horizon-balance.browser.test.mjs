@@ -166,6 +166,14 @@ for(const width of [320,1280])test('1110 pair market and allocation periods '+wi
   assert.deepEqual(await base.locator('td').allTextContents(),['0%','분할','6.25%','63','100','-31.88%','예','2개월']);
   assert.match(await root.locator('tbody tr').nth(6).textContent(),/미입력/);
   assert.ok(await root.evaluate(x=>x.getBoundingClientRect().right<=innerWidth+1));
+  const pair=root.locator('[data-market-pair="3"]');
+  assert.match(await pair.innerText(),/비교 2\/3경로 · 지수 미입력 제외 비관/);
+  const exact=pair.locator('[data-pair-scenario="base"]');
+  assert.match(await exact.innerText(),/지수 0%.*평가액 차이 62.5원/);
+  await pair.locator('button').click();
+  assert.match(await exact.innerText(),/평가액 차이 -62.5원/);
+  await pair.locator('select').first().selectOption('staged');
+  assert.equal(await exact.count(),0);
   const purchases=page.locator('#ppPurchases');
   await purchases.evaluate(x=>x.open=true);
   const staged=purchases.locator('[data-purchase-path="base-staged"]');

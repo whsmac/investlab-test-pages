@@ -108,3 +108,27 @@ export function pairMarketPaths(market,paths){
  });
  return {months:paths.months,targetDate:paths.targetDate,rows,margins};
 }
+
+// Index returns label the cases. Never substitute index moves for asset returns.
+export function compareMarketStrategies(record,selected,reference){
+ const valid=['hold','initial','staged'];
+ req(valid.includes(selected)&&valid.includes(reference)&&selected!==reference,'서로 다른 전략을 선택하세요.');
+ const cases=[],missing=[];
+ for(const scenario of PATH_SCENARIOS){
+  const rows=record.rows.filter(x=>x.scenario===scenario);
+  const find=id=>{
+   const matches=rows.filter(x=>x.strategy===id);
+   req(matches.length===1,'전략 경로 누락 또는 중복');
+   return matches[0];
+  };
+  const a=find(selected),b=find(reference);
+  req(a.indexReturnPct===b.indexReturnPct&&(a.indexReturnPct===null||ret(a.indexReturnPct)),'시장 가정 불일치');
+  if(a.indexReturnPct===null){missing.push(scenario);continue;}
+  const meets=x=>x.goalMet&&x.breachMonth===null;
+  cases.push({scenario,indexReturnPct:a.indexReturnPct,deltaWon:a.deltaWon-b.deltaWon,
+   returnGap:a.returnPct-b.returnPct,relief:a.drawdownPct-b.drawdownPct,
+   cashGap:a.cash-b.cash,selectedMet:meets(a),referenceMet:meets(b)});
+ }
+ return {cases,missing,selectedCount:cases.filter(x=>x.selectedMet).length,
+  referenceCount:cases.filter(x=>x.referenceMet).length};
+}

@@ -117,3 +117,27 @@ test('1121 fee-only breach counts even if all cumulative endpoints recover',()=>
  approx(x.risk.points,-100*2/1.02/1000);
  assert.deepEqual(x.risk.scenarios,['optimistic','base','pessimistic']);
 });
+import {compareMarketStrategies} from '../src/analysis/phase2-portfolio-paths.mjs';
+test('zero outlook included, absent outlook omitted only for paired comparison',()=>{
+ const record=pairMarketPaths(outlook(3),comparePortfolioPaths(fixture));
+ const r=compareMarketStrategies(record,'staged','hold');
+ assert.deepEqual(r.missing,['pessimistic']);assert.equal(r.cases.length,2);
+ assert.equal(r.cases[1].indexReturnPct,0);approx(r.cases[1].deltaWon,62.5);
+ assert.equal(record.rows.length,9);
+ assert.throws(()=>compareMarketStrategies(record,'hold','hold'));
+ const empty=compareMarketStrategies({rows:record.rows.map(x=>({...x,indexReturnPct:null}))},'staged','hold');
+ assert.equal(empty.cases.length,0);
+});
+test('swapping preserves case identities and reverses all differences including fees',()=>{
+ for(const months of LONG_HORIZONS){
+  const record=pairMarketPaths(outlook(months),comparePortfolioPaths({...fixture,months,feePct:2}));
+  const a=compareMarketStrategies(record,'initial','staged');
+  record.rows.reverse();
+  const b=compareMarketStrategies(record,'staged','initial');
+  assert.equal(a.selectedCount,b.referenceCount);
+  a.cases.forEach((x,i)=>{
+   assert.equal(x.scenario,b.cases[i].scenario);
+   for(const key of ['returnGap','relief','cashGap','deltaWon'])approx(x[key],-b.cases[i][key]);
+  });
+ }
+});

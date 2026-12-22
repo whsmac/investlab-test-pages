@@ -1,4 +1,4 @@
-import {pairMarketPaths} from '../analysis/phase2-portfolio-paths.mjs';
+import {pairMarketPaths,compareMarketStrategies} from '../analysis/phase2-portfolio-paths.mjs';
 
 const names={optimistic:'낙관',base:'기준',pessimistic:'비관',hold:'유지',initial:'초기 전액',staged:'분할'};
 const fmt=(x,d=2)=>Number(x.toPrecision(15)).toLocaleString('ko-KR',{maximumFractionDigits:d});
@@ -61,6 +61,35 @@ function marginText({points,scenarios}){
  const label=points===0?'경계 일치':difference+(points>0?' 여유':' 부족');
  return label+' ('+scenarios.map(s=>names[s]).join('·')+')';
 }
+function renderPairs(block,record){
+ const area=add(block,'section');
+ area.dataset.marketPair=record.months;
+ add(area,'h4','지수 가정을 입력한 경로만 비교');
+ function selector(text,key){
+  const select=add(add(area,'label',text),'select');
+  for(const id of ['hold','initial','staged'])add(select,'option',names[id]).value=id;
+  select.value=key;return select;
+ }
+ const left=selector('비교 전략 ','staged'),right=selector(' 기준 전략 ','hold');
+ const swap=add(area,'button','두 전략 교환');swap.type='button';
+ const out=add(area,'div');out.setAttribute('aria-live','polite');
+ function draw(){
+  out.replaceChildren();
+  if(left.value===right.value){add(out,'p','서로 다른 전략을 선택하세요.');return;}
+  const r=compareMarketStrategies(record,left.value,right.value);
+  add(out,'p','비교 '+r.cases.length+'/3경로 · 지수 미입력 제외 '+(r.missing.map(k=>names[k]).join('·')||'없음'));
+  if(!r.cases.length)return;
+  add(out,'p','목표·낙폭 동시 충족 · '+names[left.value]+' '+r.selectedCount+'건 / '+names[right.value]+' '+r.referenceCount+'건');
+  add(out,'p','비교 전략에서 기준 전략을 뺍니다. 낙폭 완화가 양수이면 비교 전략의 최대 낙폭이 작습니다.');
+  for(const x of r.cases){
+   const line=add(out,'p',names[x.scenario]+' (지수 '+fmt(x.indexReturnPct)+'%) · 평가액 차이 '+fmt(x.deltaWon,4)+'원 · 수익률 차이 '+fmt(x.returnGap,4)+'%p · 낙폭 완화 '+fmt(x.relief,4)+'%p · 현금 차이 '+fmt(x.cashGap,4)+'원 · 동시 충족 '+(x.selectedMet?'예':'아니오')+' / '+(x.referenceMet?'예':'아니오'));
+   line.dataset.pairScenario=x.scenario;
+  }
+ }
+ left.onchange=right.onchange=draw;
+ swap.onclick=()=>{const a=left.value;left.value=right.value;right.value=a;draw();};
+ draw();
+}
 function render(){
  root.replaceChildren();
  if(!periods.size)return;
@@ -82,6 +111,7 @@ function render(){
    add(group,'strong',names[x.strategy]+' · 목표와 낙폭 동시 충족 '+x.both+'/3');
    add(group,'p','수익 목표 기준 '+marginText(x.goal)+' · 허용 낙폭 기준 '+marginText(x.risk));
   }
+  renderPairs(block,record);
   const wrap=add(block,'div');wrap.className='wave-scroll';
   const t=add(wrap,'table');
   const header=add(add(t,'thead'),'tr');
