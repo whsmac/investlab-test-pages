@@ -112,6 +112,18 @@ function render(r,sample,compound){
  out.append(confidenceEvidenceSection(r,compound));
  const change=compound.change,review=el('section');review.id='orCompoundReview';
  review.append(el('h3','위험 변화·복합 근거 검토 (미검증)'),el('p',change.status==='review-candidate'?'기록 점수 변화 '+num(change.declaredScoreChange)+'점 / '+num(change.elapsedDays)+'일 · 일평균 '+num(change.scoreChangePerCalendarDay)+'점 · 가속도 '+num(change.scoreAccelerationPerCalendarDaySquared)+'점/일²':'비교 보류 · '+({'stale-snapshot':'오래된 분석자료','adjacent-assessment-missing':'인접 평가 누락','method-changed':'평가방법 변경','record-order-unconfirmed':'기록 순서 미확인','late-assessment':'기준시각 이후 기록'}[change.reason]??change.reason)),el('p','복합 검토 후보: '+(compound.compoundReviewCandidate?(compound.supportOverlap.groupCount===1?'같은 근거 묶음 공유 · 중복 제외 후 1개':'해당'):'판단 보류 또는 조건 미충족')+' · 새 관측 지지 분야 '+compound.supportingDomainsWithNewObservations.length+'개 · 원본 그룹 '+compound.sourceGroups.length+'개 (독립 증거 아님)'),el('p','급속 악화 기준 및 실제 위험 해소 미검증 · 실제 알림 발행 없음'));
+ const easing=el('section');easing.id='orEasing';
+ easing.append(el('h4','점수 하락과 해제 조건'));
+ const e=change.easing;
+ if(!e)easing.append(el('p','인접 평가 비교 불가 · 완화 판단 보류'));
+ else{
+  easing.append(el('p',e.steps?e.start+'부터 '+e.steps+'구간 연속 하락 · '+num(e.spanDays)+'일간 '+num(e.drop)+'점 하락 · '+(e.levelFell?'연구 등급 하락':'연구 등급 유지'):
+   e.rebound?'직전 하락 후 점수 재상승':'현재 구간 점수 하락 없음'));
+  if(e.conditionChanged)easing.append(el('p','직전 해제 조건 · '+e.previousCondition));
+  easing.append(el('p',(e.conditionChanged?'변경된 해제 조건':'직전과 같은 해제 조건')+' · '+e.currentCondition));
+ }
+ easing.append(el('p','해제 조건 충족 여부 미확인 · 실제 경보 상태 유지'));
+ review.append(easing);
  const support=compound.supportOverlap;
  const detail=el('details');detail.id='orSupportOverlap';
  detail.append(el('summary','새 지지 관측의 출처 묶음 '+support.groupCount+'개 · 분야 쌍 '+support.pairs.length+'개'));

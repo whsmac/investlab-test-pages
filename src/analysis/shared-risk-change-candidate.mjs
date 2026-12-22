@@ -19,6 +19,21 @@ export function reviewRiskChangeCandidate(packet,{asOf,consent=false,maxAgeDays=
  const priorRate=earlier?.assessment&&!r.reviewPoints.at(-3).delayed&&earlier.assessment.method===prior.assessment.method&&instant(prior.assessment.recordedAt)>=instant(earlier.assessment.recordedAt)&&priorElapsed>0?(prior.score-earlier.score)/priorElapsed:null;
  const accelerationSpan=Number.isFinite(priorRate)?(elapsedDays+priorElapsed)/2:null;
  const acceleration=accelerationSpan>0?(rate-priorRate)/accelerationSpan:null;
+ // A falling declared score does not prove that the recorded release condition was met.
+ let first=r.history.length-1;
+ while(first>0){
+  const x=r.history[first],y=r.history[first-1];
+  if(!y.assessment||r.reviewPoints[first-1].delayed||y.assessment.method!==x.assessment.method||
+     instant(y.assessment.recordedAt)>instant(x.assessment.recordedAt)||y.score<=x.score)break;
+  first--;
+ }
+ const start=r.history[first],steps=r.history.length-1-first;
+ const easing={steps,start:steps?start.asOf:null,drop:steps?start.score-current.score:null,
+  spanDays:steps?(instant(current.asOf)-instant(start.asOf))/86400000:null,
+  levelFell:steps>0&&start.level!==current.level,
+  conditionChanged:current.assessment.releaseCondition!==prior.assessment.releaseCondition,
+  previousCondition:prior.assessment.releaseCondition,currentCondition:current.assessment.releaseCondition,
+  rebound:delta>0&&priorRate!==null&&priorRate<0,releaseVerified:false};
  const levelChange=current.level===prior.level?'unchanged':delta>0?'increased':'decreased';
- return {...base,status:'review-candidate',reason:'declared-adjacent-score-change',declaredScoreChange:delta,elapsedDays,scoreChangePerCalendarDay:rate,previousElapsedDays:Number.isFinite(priorRate)?priorElapsed:null,previousScoreChangePerCalendarDay:Number.isFinite(priorRate)?priorRate:null,scoreAccelerationPerCalendarDaySquared:Number.isFinite(acceleration)?acceleration:null,accelerationSpanDays:Number.isFinite(acceleration)?accelerationSpan:null,levelChange,scoreDirection:delta>0?'increased':delta<0?'decreased':'unchanged',support:structuredClone(current.assessment.support),counter:structuredClone(current.assessment.counter),releaseCondition:current.assessment.releaseCondition};
+ return {...base,easing,status:'review-candidate',reason:'declared-adjacent-score-change',declaredScoreChange:delta,elapsedDays,scoreChangePerCalendarDay:rate,previousElapsedDays:Number.isFinite(priorRate)?priorElapsed:null,previousScoreChangePerCalendarDay:Number.isFinite(priorRate)?priorRate:null,scoreAccelerationPerCalendarDaySquared:Number.isFinite(acceleration)?acceleration:null,accelerationSpanDays:Number.isFinite(acceleration)?accelerationSpan:null,levelChange,scoreDirection:delta>0?'increased':delta<0?'decreased':'unchanged',support:structuredClone(current.assessment.support),counter:structuredClone(current.assessment.counter),releaseCondition:current.assessment.releaseCondition};
 }
