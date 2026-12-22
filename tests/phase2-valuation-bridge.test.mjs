@@ -90,3 +90,22 @@ test('1128 block duplicate strategies, missing scenarios, inconsistent dates or 
  point.date=date;point.value=NaN;assert.throws(pair);
  x.scenario='optimistic';assert.throws(pair);
 });
+
+import {valuationWindow} from '../src/analysis/phase2-valuation-bridge.mjs';
+test('selected starting value excludes the flow into it and leaves same-market strategy differences unchanged',()=>{
+ const h=review({...packet,history:[packet.history[0],{date:'2023-12-15',valueKrw:700,externalNetFlowKrw:-100},{...packet.history[1],externalNetFlowKrw:300}]});
+ const b=connectValuations(h,compareAllocationFeePaths(input,config,{feePct:1,consent:true}),true);
+ const all=valuationWindow(b,b.start),later=valuationWindow(b,'2023-12-15');
+ assert.deepEqual([all.increases,all.decreases,all.net,all.past],[300,-100,200,50]);
+ assert.deepEqual([later.opening,later.net,later.past,later.observations[0].flow],[700,300,0,null]);
+ assert.equal(b.observations[1].flow,-100);
+ const pair=x=>compareValuationPaths(x,'mixed','hold','base','change');
+ assert.deepEqual(pair(all).deltas,pair(later).deltas);
+ assert.equal(pair(later).paths[0].points[3].value,b.rows.find(x=>x.scenario==='base'&&x.strategy==='mixed').future);
+ assert.throws(()=>valuationWindow(b,b.end));assert.throws(()=>valuationWindow(b,'2023-12-14'));
+});
+test('zero interval flow is present while missing flow blocks recalculation',()=>{
+ const b=connectValuations(review({...packet,history:[packet.history[0],{...packet.history[1],externalNetFlowKrw:0}]}),a,true);
+ assert.equal(valuationWindow(b,b.start).past,250);
+ b.observations[1].flow=null;assert.throws(()=>valuationWindow(b,b.start));
+});

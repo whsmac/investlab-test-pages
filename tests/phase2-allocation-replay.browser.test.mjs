@@ -83,7 +83,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  const valuation={format:'INVESTLAB_SECURITY_PATH_LOCAL_V1',ticker:'NDX',baseDate:'2024-01-01',months:3,fxKrwPerUsd:1000,cashKrw:200,cashUsd:0,
   instruments:[{id:'A',currency:'KRW',quantity:8,price:100,mode:'direct',leverage:null}],
   scenarios:Object.fromEntries(['optimistic','base','pessimistic'].map(k=>[k,[{date:'2024-04-01',fxKrwPerUsd:1000,returnsPct:{A:5}}]])),
-  history:[{date:'2023-12-01',valueKrw:750,externalNetFlowKrw:null},{date:'2024-01-01',valueKrw:1000,externalNetFlowKrw:200}]};
+  history:[{date:'2023-12-01',valueKrw:750,externalNetFlowKrw:null},{date:'2023-12-15',valueKrw:700,externalNetFlowKrw:-100},{date:'2024-01-01',valueKrw:1000,externalNetFlowKrw:300}]};
  await page.locator('#spConsent').check();
  await page.locator('#spFile').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(valuation))});
  await page.locator('#spBridge').click();
@@ -94,6 +94,11 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 750원 → 기준일 1,000원/);
  await page.selectOption('#spChartMode','change');
  assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 0원 → 기준일 50원/);
+ await page.selectOption('#spChartFrom','2023-12-15');
+ assert.match(await page.locator('#spChartFlows summary').textContent(),/순입출금 300원 · 투자 변화 0원/);
+ assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 0원 → 기준일 0원/);
+ await page.selectOption('#spChartFrom','2023-12-01');
+ assert.match(await page.locator('#spChartFlows').textContent(),/순출금 구간 합계 -100원/);
  await page.selectOption('#spChartStrategy','mixed');
  assert.match(await page.locator('#spTimeline svg[role=img]').getAttribute('aria-label'),/성장·방어 혼합/);
  assert.equal(await page.locator('#spTimeline svg[role=img] polyline').count(),4);
