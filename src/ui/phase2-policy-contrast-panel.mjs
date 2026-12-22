@@ -16,7 +16,11 @@ function render(){invalidate();try{
  const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table');t.dataset.policyPrice='true';const head=add(add(t,'thead'),'tr');for(const x of ['구간','기준일','종료일','수익률 %','MDD %','상태'])add(head,'th',x);const body=add(t,'tbody');const tr=add(body,'tr');for(const v of ['현재 지정',a.current.anchor,a.current.through,fmt(a.current.returnPct),fmt(a.current.mddPct),'제공 관측'])add(tr,'td',v);
  for(const c of a.cases){const tr=add(body,'tr');for(const v of [c.id,c.from??'—',c.to??'—',fmt(c.returnPct),fmt(c.mddPct),({observed:'동일 경과',missing:'기준 연결 미확보',insufficient:'동일 기간 부족', 'not-prior':'현재 기준 이전 사례 아님'})[c.status]])add(tr,'td',v);}
  }catch(e){add(root,'p','동일 경과 가격 비교 보류: '+e.message);}
- for(const c of r.cases){add(root,'h3',c.id+' · '+(c.cohort==='other'?'기타 연도':c.cohort+'년')+' · '+c.kind);add(root,'p','회복 후보 확인 시차 '+fmt(c.lag)+' 관측일 · '+(c.overlap?'중첩 기간 있음':'입력 사례 내 중첩 없음')+' · '+c.windows.map(w=>w.observations+'일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'%').join(' · '));
+ for(const c of r.cases){add(root,'h3',c.id+' · '+(c.cohort==='other'?'기타 연도':c.cohort+'년')+' · '+c.kind);
+ const boundary=add(root,'p',c.prior?'현재 기준일 전 종료 '+c.windows.length+'건 · 현재 기준일과 겹쳐 제외 '+c.excludedWindows+'건':'현재 기준일 당일 또는 이후 발표 · 과거 비교 제외');
+ boundary.dataset.policyBoundary=c.id;
+ if(!c.prior)continue;
+ add(root,'p','회복 후보 확인 시차 '+fmt(c.lag)+' 관측일 · '+(c.overlap===null?'중첩 미확인':c.overlap?'중첩 기간 있음':'선택된 완료 구간 내 중첩 없음')+' · '+c.windows.map(w=>w.observations+'일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'%').join(' · '));
  const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table'),h=add(add(t,'thead'),'tr');for(const x of ['지표','과거 D-1 값 / 방향','비교시점 값 / 방향','원수치 방향 비교'])add(h,'th',x);
  for(const e of c.evidence){const tr=add(t,'tr');for(const x of [e.historical.label,fmt(e.historical.value)+' '+(e.historical.unit??'')+' / '+(dir[e.historical.direction]??'미확인')+' · '+(e.historical.observationDate??'—'),fmt(e.current.value)+' '+(e.current.unit??'')+' / '+(dir[e.current.direction]??'미확인')+' · '+(e.current.observationDate??'—'),{same:'같음',different:'다름',unknown:'미확인'}[e.relation]])add(tr,'td',x);}}
  for(const p of r.paths){add(root,'h3',p.label);add(root,'p','검토 조건: '+p.condition+' · 반대 근거: '+p.counter);}
