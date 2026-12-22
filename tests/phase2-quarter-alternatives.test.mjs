@@ -175,3 +175,25 @@ test('monthly scope rejects other dates, indices, longer checkpoints and out-of-
  const bad=structuredClone(result);bad.results[0].strategies[0].rows[0].month=2;
  assert.throws(()=>quarterConstraints(monthly,bad,true));
 });
+
+import {scenarioCoverage} from '../src/ui/phase2-quarter-alternatives.mjs';
+test('three separate successes do not imply a common feasible alternative',()=>{
+ const make=(strategy,mask)=>({strategy,paths:['optimistic','base','pessimistic'].map((scenario,i)=>({scenario,goalMet:mask[i],overLimit:false,first:null}))});
+ const a=make('hold',[true,true,false]),b=make('mixed',[false,true,true]);
+ b.paths.reverse();
+ const result=scenarioCoverage([a,b]);
+ assert.equal(result.covered,3);assert.deepEqual(result.common,[]);
+ assert.deepEqual(result.rows[2].met,['mixed']);
+ a.paths[2].goalMet=true;
+ assert.deepEqual(scenarioCoverage([a,b]).common,['hold']);
+ b.paths[1]=b.paths[0];
+ assert.throws(()=>scenarioCoverage([a,b]));
+});
+test('cash-only constraint keeps peak shortage separate from performance misses',()=>{
+ const q={...funding,goalPct:-100,lossLimitPct:100};
+ const c=quarterConstraints(q,result,true).coverage;
+ assert.ok(c.rows.every(x=>x.cashOnly.some(y=>y.strategy==='hold'&&y.peak===201)));
+ assert.ok(!c.common.includes('hold'));
+ const tight=quarterConstraints(funding,result,true).coverage;
+ assert.ok(tight.rows.every(x=>x.performance.includes('hold')&&!x.cashOnly.some(y=>y.strategy==='hold')));
+});
