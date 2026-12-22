@@ -1,4 +1,4 @@
-import {monthlyFiveMA,splitEventRows} from './phase2-event-discovery.mjs';
+import {movingAverageEvents,monthlyFiveMA,splitEventRows} from './phase2-event-discovery.mjs';
 
 const month=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7));
 export const horizons=[1,3,6,12];
@@ -81,4 +81,34 @@ export function monthlyOutcomeReview(cases,months){
   }
  }
  return {scores,down,audit};
+}
+
+// Conditional on a monthly break. Compare two binary decline flags on identical dates.
+export function pairedBreaks(rows,{ticker,from,to,asOf=to}){
+ const data=rows.filter(r=>r.date<=to);
+ const ready=new Set();
+ for(const group of splitEventRows(data)){
+  group.forEach(({date},i)=>{
+   if(i>=200&&group[i-1].date.slice(0,7)!==date.slice(0,7))ready.add(date.slice(0,7));
+  });
+ }
+ const first=from.slice(0,7)+'-01';
+ const daily=movingAverageEvents(data,{ticker,from:first,to,asOf:to,periods:[200],confirmationWindows:[1]});
+ const crossed=new Set(daily.events.filter(e=>e.direction==='down').map(e=>e.date.slice(0,7)));
+ const down=monthlyReentry(rows,{ticker,from,to,asOf}).filter(e=>e.direction==='down');
+ const cases=down.filter(e=>ready.has(e.date.slice(0,7)));
+ return {warmupExcluded:down.length-cases.length,results:horizons.map(months=>{
+  const {audit}=monthlyOutcomeReview(cases,months);
+  const s={months,pending:0,overlap:0,bothDeclined:0,bothOther:0,onlyDeclined:0,onlyOther:0};
+  for(const c of audit){
+   const o=c.outcome;
+   if(!o){s.pending++;continue;}
+   if(c.status==='overlap'){s.overlap++;continue;}
+
+   const both=crossed.has(c.date.slice(0,7));
+   s[(both?'both':'only')+(o.change<0?'Declined':'Other')]++;
+  }
+  const n=s.bothDeclined+s.bothOther+s.onlyDeclined+s.onlyOther;
+  return {...s,n,netCorrect:s.onlyOther-s.onlyDeclined,monthlyCorrect:s.bothDeclined+s.onlyDeclined,combinedCorrect:s.bothDeclined+s.onlyOther};
+ })};
 }

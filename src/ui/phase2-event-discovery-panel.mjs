@@ -1,4 +1,4 @@
-import {monthlyReentry,monthlyOutcomeReview,horizons} from '../analysis/phase2-monthly-reentry.mjs';
+import {pairedBreaks,monthlyReentry,monthlyOutcomeReview,horizons} from '../analysis/phase2-monthly-reentry.mjs';
 import {reviewMAFollowup} from '../analysis/phase2-ma-followup-review.mjs';
 import {mountPeakLeverage} from './phase2-peak-leverage-panel.mjs';
 import {mountInstitutionLocalContext} from './phase2-institution-local-context-panel.mjs';
@@ -669,6 +669,7 @@ $('edDetailShowMarkers').onchange=()=>{$('edDetailChart').classList.toggle('even
 
 function renderReentry(parent,rows,options){
  const cases=monthlyReentry(rows,options);
+ let comparison;
  const panel=append(parent,'details','');
  panel.dataset.reentry=options.ticker;
  append(panel,'summary',indexLabel(options.ticker)+' 월봉 이탈·재진입 '+cases.length+'건 비교');
@@ -691,6 +692,22 @@ function renderReentry(parent,rows,options){
    append(summary,'p','기준가를 밑돈 사례 '+down.fell+'건 중 다시 기준가 이상에 도달 '+down.returned+'건 · 그중 종료 시 하회 '+down.relapsed+'건');
   }
   append(output,'p','선택 기간 안에 확인한 결과만 표시합니다. 재진입만으로 거짓 이탈을 판정하지 않습니다.');
+  const section=append(output,'section','');
+  section.dataset.pairedBreaks=String(n);
+  append(section,'h4','이탈한 달에 200일선도 하향 돌파했다면');
+  append(section,'p','월봉 하향 이탈만 따로 집계합니다. 복합조건은 같은 달에 하루라도 200일선을 하향 돌파하면 하락, 그 외에는 보합·상승으로 분류합니다.');
+  function showComparison(){
+   comparison??=pairedBreaks(rows,options);
+   const b=comparison.results.find(x=>x.months===n);
+   append(section,'p','200일선 관측 부족 '+comparison.warmupExcluded+'건 · 후속 관측 부족 '+b.pending+'건 · 중복 제외 '+b.overlap+'건');
+   if(!b.n)append(section,'p','비교 가능한 공통 사례 없음');
+   else{
+    append(section,'p','공통 '+b.n+'건 중 월봉 단독 정답 '+b.monthlyCorrect+'건 · 복합조건 정답 '+b.combinedCorrect+'건 · 정답 증감 '+(b.netCorrect>0?'+':'')+b.netCorrect+'건');
+    append(section,'p','제외한 오경보 '+b.onlyOther+'건 · 놓친 하락 '+b.onlyDeclined+'건 · 함께 포착한 하락 '+b.bothDeclined+'건 · 남은 오경보 '+b.bothOther+'건');
+   }
+  }
+  if(panel.open)showComparison();
+  else panel.ontoggle=()=>{if(panel.open){panel.ontoggle=null;showComparison();}};
   for(const c of audit.slice().reverse()){
    const o=c.outcome;
    const label=c.status==='pending'?'관측 부족':c.status==='overlap'?c.overlaps+'와 중복 제외':'집계 포함';

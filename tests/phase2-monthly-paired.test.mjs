@@ -27,3 +27,18 @@ test('no incomplete return or insufficient daily warmup treated as non-decline',
  assert.equal(s.n,0);
  assert.equal(pairedBreaks(data.slice(90),opts).warmupExcluded,1);
 });
+test('selection ends at signal month but outcome waits until the next confirmation is available',()=>{
+ const data=prices(200,95),scope={...opts,to:'2020-09-30'};
+ const [early]=pairedBreaks(data,{...scope,asOf:'2020-10-31'}).results;
+ assert.deepEqual([early.n,early.pending],[0,1]);
+ const [late]=pairedBreaks(data,{...scope,asOf:'2020-11-01'}).results;
+ assert.deepEqual([late.n,late.netCorrect],[1,1]);
+});
+test('same denominator accounts for gains, misses and ties exactly',()=>{
+ for(const prev of [100,200])for(const final of [80,90,110]){
+  const [s]=pairedBreaks(prices(prev,final),opts).results;
+  assert.equal(s.n,1);
+  assert.equal(s.netCorrect,s.combinedCorrect-s.monthlyCorrect);
+  assert.equal(s.netCorrect,prev===100?0:final<90?-1:1);
+ }
+});
