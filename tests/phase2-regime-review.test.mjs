@@ -385,3 +385,31 @@ test('no short horizon substitution for missing or unfinished long windows',()=>
  rows[40].close=100;r.asOf=rows[61].date+'T23:59:59Z';
  assert.equal(run().count,0);
 });
+
+import {regimeRunReview as runs} from '../src/analysis/phase2-regime-review.mjs';
+const cycleRows=()=>[row(1,10),row(2,20,'slowing'),row(3,40),row(5,30),row(7,55),
+ row(8,50,'recovery'),row(9,50),row(11,60),row(12,70,'recession'),row(13,20),row(15,26)];
+test('same candidate durations and equal elapsed risk rates exclude both open boundaries',()=>{
+ const v=view(cycleRows()),r=runs(v,2);
+ assert.equal(r.current.span,2);assert.equal(r.current.rate,3);assert.equal(r.excluded,1);
+ assert.deepEqual(r.history.map(x=>x.span),[4,2]);assert.equal(r.medianDays,3);
+ assert.deepEqual(r.matched.map(x=>x.rate),[-5,5]);assert.equal(r.medianRate,0);
+ assert.equal(r.matched[0].to,date(5));
+});
+test('no interpolation, no risk score bridging and no inferred exit across gaps',()=>{
+ const a=cycleRows();a[3]=row(4,35);
+ const v=runs(view(a),3);assert.equal(v.matched.length,1);
+ a.splice(7,0,row(10,null));const missing=runs(view(a),3);assert.equal(missing.medianRate,null);
+ assert.equal(missing.history.length,2);
+ const broken=runs(view(cycleRows()),1);assert.equal(broken.current.entered,false);
+ assert.equal(broken.current.span,0);assert.equal(broken.current.rate,null);assert.deepEqual(broken.matched,[]);
+});
+test('open entry, single observations, missing latest candidate and as-of isolation',()=>{
+ const r=runs(view(cycleRows(),{asOf:date(7)}),2);
+ assert.equal(r.history.length,0);assert.equal(r.current.span,4);
+ assert.equal(runs(view([row(1,1),row(2,2,null)]),1),null);
+ assert.equal(runs(view([row(1,1),row(2,2)]),1).current.entered,false);
+ const x=runs(view([row(1,1,'recovery'),row(2,3),row(3,4,'recovery'),row(4,4)]),1);
+ assert.equal(x.medianDays,0);assert.equal(x.medianRate,null);
+ assert.throws(()=>runs(view(cycleRows()),0));
+});

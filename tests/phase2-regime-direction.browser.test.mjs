@@ -32,10 +32,13 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgGapReview > summary').click();
  const limit=page.locator('#rgGapDays'),gapText=page.locator('#rgGapOutput');
  await limit.fill('7');assert.match(await gapText.innerText(),/간격 초과 1건.*최근 속도 미확인/s);
+ assert.match(await page.locator('#rgRuns').innerText(),/둔화 후보.*진입 경계 미확인/s);
  await page.locator('#rgGapApply').click();assert.match(await page.locator('#rgGapUpdates').innerText(),/비교할 새 발표가 없습니다/);
  await limit.fill('10');assert.match(await gapText.innerText(),/동일 방향 15일.*최근 속도 \+3점/s);
+ assert.match(await page.locator('#rgRuns').innerText(),/직전 다른 후보 확인.*속도 비교 0건/s);
  assert.equal(await page.locator('#rgGapUpdates').textContent(),'');
  await limit.fill('0');assert.doesNotMatch(await gapText.innerText(),/최근 속도/);
+ assert.equal(await page.locator('#rgRuns').count(),0);
  await page.locator('#rgCheckpoints > summary').click();
  const checkpoint=page.locator('#rgCheckpointSelect'),basisAt=page.locator('#rgCheckpointBasis'),outcomeAt=page.locator('#rgCheckpointOutcome');
  await checkpoint.selectOption('1');
@@ -51,11 +54,13 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgFile').setInputFiles({name:'updates.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:announcements}))});
  await page.waitForFunction(()=>document.querySelector('[data-regime-evidence-summary]')?.textContent.includes('판단 근거 1/8'));
  await page.locator('#rgGapReview > summary').click();await limit.fill('7');await page.locator('#rgGapApply').click();
+ assert.match(await page.locator('#rgRuns').innerText(),/둔화 후보.*진입 경계 미확인/s);
  assert.match(await page.locator('#rgGapUpdates').innerText(),/새 발표 2건.*직전 공백 1건 · 직후 공백 1건 · 공백으로 제외된 후보 변경 1건/s);
  const combined=announcements.map(x=>({...x,evidence:['institution','earnings'].map(ground=>({...x.evidence[0],ground,source:ground}))}));
  await page.locator('#rgFile').setInputFiles({name:'combined.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:combined}))});
  await page.waitForFunction(()=>document.querySelector('[data-regime-evidence-summary]')?.textContent.includes('판단 근거 2/8'));
  await page.locator('#rgGapReview > summary').click();await limit.fill('10');await page.locator('#rgGapApply').click();
+ assert.match(await page.locator('#rgRuns').innerText(),/직전 다른 후보 확인.*속도 비교 0건/s);
  const jointBox=page.locator('#rgGapUpdates [data-joint-releases]');await jointBox.locator('summary').first().click();
  assert.match(await jointBox.innerText(),/비교 대상 2건.*방향 일치 · 다음 후보 변경 1건 \/ 비교 가능 1건.*후속 대기 1건/s);
  const gap=[speeds[0],{...speeds[1],riskScore:null,candidate:null},speeds[2]];

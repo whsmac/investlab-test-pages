@@ -150,3 +150,47 @@ export function regimeGapSensitivity(review,maxDays){
   rateChange:tail.length>=3?review.rateChange:null,
   transition:prev?.candidate&&latest.candidate?prev.candidate!==latest.candidate:null};
 }
+
+// Only compare runs bracketed by observations of different candidates.
+// An isolated observation contributes zero observed span, never a risk rate.
+export function regimeRunReview(review,maxDays){
+ req(Number.isSafeInteger(maxDays)&&maxDays>0,'관측 간격 확인');
+ const rows=review.records,latest=rows.at(-1);
+ if(!latest?.candidate)return null;
+ const runs=[];
+ const linked=(a,b)=>a?.candidate&&b?.candidate&&duration(a.asOf,b.asOf)<=maxDays;
+ for(let i=0;i<rows.length;i++){
+  const a=rows[i];
+  if(a.candidate!==latest.candidate)continue;
+  const start=i;
+  while(linked(rows[i],rows[i+1])&&rows[i+1].candidate===a.candidate)i++;
+  const b=rows[i],prev=rows[start-1],next=rows[i+1];
+  const span=duration(a.asOf,b.asOf);
+  const scored=span>0&&rows.slice(start,i+1).every(r=>r.riskScore!==null);
+  runs.push({start,end:i,from:a.asOf,to:b.asOf,span,count:i-start+1,
+   entered:!!linked(prev,a),exited:!!linked(b,next),
+   rate:scored?(b.riskScore-a.riskScore)/span:null});
+ }
+ const current=runs.pop(),history=runs.filter(x=>x.entered&&x.exited);
+ const median=values=>{
+  if(!values.length)return null;
+  const sorted=values.slice().sort((a,b)=>a-b),i=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[i]:(sorted[i-1]+sorted[i])/2;
+ };
+ // Compare the same elapsed time from each observed entry, never the
+ // closest later assessment or an interpolated score.
+ const matched=[];
+ if(current.entered&&current.rate!==null)for(const run of history){
+  const a=rows[run.start];
+  for(let i=run.start;i<=run.end;i++){
+   const b=rows[i],span=duration(a.asOf,b.asOf);
+   if(span>current.span||b.riskScore===null)break;
+   if(span===current.span){
+    matched.push({from:a.asOf,to:b.asOf,rate:(b.riskScore-a.riskScore)/span});
+    break;
+   }
+  }
+ }
+ return {candidate:latest.candidate,current,history,excluded:runs.length-history.length,
+  medianDays:median(history.map(x=>x.span)),matched,medianRate:median(matched.map(x=>x.rate))};
+}

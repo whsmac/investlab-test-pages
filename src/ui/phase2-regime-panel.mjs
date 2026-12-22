@@ -280,7 +280,7 @@ $('rgClear').onclick=()=>{$('rgConsent').checked=false;$('rgFile').disabled=true
 $('rgFile').onchange=async()=>{const token=++epoch;records=[];updateMethods();try{const f=$('rgFile').files[0];if(!f||f.size>2000000||!$('rgConsent').checked)throw Error('자료 이용조건·파일 크기 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('rgConsent').checked)return;records=readRegimePacket(raw,{consent:true});updateMethods();}catch(e){if(token===epoch)$('rgStatus').textContent='등록 보류: '+e.message;}};
 $('rgTicker').onchange=updateMethods;$('rgMethod').onchange=render;subscribeLongResearchPriceContext(render);render();
 
-import {regimeGapSensitivity} from '../analysis/phase2-regime-review.mjs';
+import {regimeGapSensitivity,regimeRunReview} from '../analysis/phase2-regime-review.mjs';
 function mountGapSensitivity(root,r,rateText){
  const box=add(root,'details','');box.id='rgGapReview';
  add(box,'summary','관측 공백을 제외한 위험 속도와 국면 후보 비교');
@@ -295,6 +295,7 @@ function mountGapSensitivity(root,r,rateText){
    add(out,'p','1일 이상의 정수를 입력하세요.');return;
   }
   const x=regimeGapSensitivity(r,input.valueAsNumber);
+  renderRegimeRuns(out,regimeRunReview(r,input.valueAsNumber),rateText);
   add(out,'p','전체 인접 구간 중 간격 초과 '+x.breaks+'건 · 그중 후보 변경 '+x.excludedChanges+'건 · 간격 이내 후보 누락 '+x.missing+'건');
   add(out,'p','비교 가능한 후보 '+x.comparable+'쌍 · 변경 '+x.changed+'건');
   add(out,'p','마지막 관측 이후 '+days(x.latestAgeDays)+(x.stale?' · 기준시각까지 간격 초과 · 최근 관측 당시만 표시':''));
@@ -385,5 +386,24 @@ function renderMatchedOutcomes(root,x){
   for(const p of g.periods)add(box,'p',p.n+'관측 · 변화율 중앙값 '+fmt(p.median)+'% · 가장 큰 낙폭 '+fmt(p.worst)+'%'+(p.reversals===null?'':' · 부호 반전 '+p.reversals+'건'));
   const detail=add(box,'details','');add(detail,'summary','판단 시각별 관측값');
   for(const s of g.samples)add(detail,'p',s.asOf+' 판단 · 시작 '+s.start+' · '+s.periods.map(p=>p.end+' '+fmt(p.change)+'%').join(' → '));
+ }
+}
+
+function renderRegimeRuns(out,x,rateText){
+ const root=add(out,'section','');root.id='rgRuns';
+ if(!x){add(root,'p','최근 국면 후보 미확인');return;}
+ const c=x.current;
+ add(root,'h4',REGIME_LABELS[x.candidate]+' 후보의 과거 관측 구간 비교');
+ add(root,'p','최근 구간 '+c.count+'회 · 관측 폭 '+fmt(c.span)+'일 · '+(c.entered?'직전 다른 후보 확인':'진입 경계 미확인')+' · 구간 평균 '+rateText(c.rate));
+ add(root,'p','앞뒤에 다른 후보가 관측된 과거 구간 '+x.history.length+'건 · 경계 미확인 제외 '+x.excluded+'건 · 관측 폭 중앙값 '+(x.medianDays===null?'미확인':fmt(x.medianDays)+'일'));
+ add(root,'p','관측 폭은 첫 기록부터 마지막 기록까지이며 실제 지속기간이나 남은 기간을 뜻하지 않습니다.');
+ add(root,'p','진입 후 같은 경과일의 위험점수 속도 비교 '+x.matched.length+'건 · 과거 중앙값 '+rateText(x.medianRate)+' · 최근과의 차이(최근 − 과거) '+rateText(x.medianRate===null?null:c.rate-x.medianRate));
+ add(root,'p','진입 경계와 동일한 경과 시점의 기록이 있고 그 사이 점수 누락이 없는 경우만 속도를 비교합니다. 양수는 위험점수 상승, 음수는 하락입니다.');
+ if(!x.history.length)return;
+ const detail=add(root,'details','');add(detail,'summary','기간별 관측 폭과 같은 경과일의 속도');
+ const pairs=new Map(x.matched.map(m=>[m.from,m]));
+ for(const h of x.history){
+  const m=pairs.get(h.from);
+  add(detail,'p',h.from+' ~ '+h.to+' · '+fmt(h.span)+'일 · '+(m?m.to+'까지 '+rateText(m.rate):'속도 비교 보류'));
  }
 }
