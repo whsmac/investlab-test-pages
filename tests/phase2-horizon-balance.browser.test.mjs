@@ -178,7 +178,10 @@ for(const width of [320,1280])test('1110 pair market and allocation periods '+wi
   assert.match(await pair.innerText(),/비교 2\/3경로 · 지수 미입력 제외 비관/);
   const exact=pair.locator('[data-pair-scenario="base"]');
   assert.match(await exact.innerText(),/지수 0%.*평가액 차이 62.5원/);
+  const conditions=pair.locator('[data-pair-conditions="base"]');
+  assert.match(await conditions.innerText(),/수익 목표 달성 · 낙폭 한도 첫 초과 2개월.*수익 목표 미달 · 낙폭 한도 이내/s);
   await pair.locator('button').click();
+  assert.match(await conditions.innerText(),/수익 목표 미달 · 낙폭 한도 이내.*수익 목표 달성 · 낙폭 한도 첫 초과 2개월/s);
   assert.match(await exact.innerText(),/평가액 차이 -62.5원/);
   await pair.locator('select').first().selectOption('staged');
   assert.equal(await exact.count(),0);

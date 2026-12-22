@@ -124,12 +124,15 @@ export function compareMarketStrategies(record,selected,reference){
   const a=find(selected),b=find(reference);
   req(a.indexReturnPct===b.indexReturnPct&&(a.indexReturnPct===null||ret(a.indexReturnPct)),'시장 가정 불일치');
   if(a.indexReturnPct===null){missing.push(scenario);continue;}
-  const meets=x=>x.goalMet&&x.breachMonth===null;
+  const outcome=x=>({goalMet:x.goalMet,breachMonth:x.breachMonth,met:x.goalMet&&x.breachMonth===null});
+  const left=outcome(a),right=outcome(b);
   cases.push({scenario,indexReturnPct:a.indexReturnPct,deltaWon:a.deltaWon-b.deltaWon,
    returnGap:a.returnPct-b.returnPct,relief:a.drawdownPct-b.drawdownPct,
-   cashGap:a.cash-b.cash,selectedMet:meets(a),referenceMet:meets(b)});
+   cashGap:a.cash-b.cash,selectedMet:left.met,referenceMet:right.met,left,right});
  }
- return {cases,missing,selectedCount:cases.filter(x=>x.selectedMet).length,
+ const joint={both:0,selectedOnly:0,referenceOnly:0,neither:0};
+ for(const x of cases)joint[x.selectedMet?(x.referenceMet?'both':'selectedOnly'):(x.referenceMet?'referenceOnly':'neither')]++;
+ return {cases,missing,joint,selectedCount:cases.filter(x=>x.selectedMet).length,
   referenceCount:cases.filter(x=>x.referenceMet).length};
 }
 

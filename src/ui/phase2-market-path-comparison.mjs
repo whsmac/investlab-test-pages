@@ -81,10 +81,22 @@ function renderPairs(block,record){
   add(out,'p','비교 '+r.cases.length+'/3경로 · 지수 미입력 제외 '+(r.missing.map(k=>names[k]).join('·')||'없음'));
   if(!r.cases.length)return;
   add(out,'p','목표·낙폭 동시 충족 · '+names[left.value]+' '+r.selectedCount+'건 / '+names[right.value]+' '+r.referenceCount+'건');
+  add(out,'p','두 전략 모두 충족 '+r.joint.both+'건 · '+names[left.value]+'만 '+r.joint.selectedOnly+'건 · '+names[right.value]+'만 '+r.joint.referenceOnly+'건 · 둘 다 미충족 '+r.joint.neither+'건');
+  const reason=x=>{
+   const goal=x.goalMet?'수익 목표 달성':'수익 목표 미달';
+   const breach=x.breachMonth===0?'초기 매수':x.breachMonth+'개월';
+   return goal+' · '+(x.breachMonth===null?'낙폭 한도 이내':'낙폭 한도 첫 초과 '+breach);
+  };
   add(out,'p','비교 전략에서 기준 전략을 뺍니다. 낙폭 완화가 양수이면 비교 전략의 최대 낙폭이 작습니다.');
   for(const x of r.cases){
    const line=add(out,'p',names[x.scenario]+' (지수 '+fmt(x.indexReturnPct)+'%) · 평가액 차이 '+fmt(x.deltaWon,4)+'원 · 수익률 차이 '+fmt(x.returnGap,4)+'%p · 낙폭 완화 '+fmt(x.relief,4)+'%p · 현금 차이 '+fmt(x.cashGap,4)+'원 · 동시 충족 '+(x.selectedMet?'예':'아니오')+' / '+(x.referenceMet?'예':'아니오'));
    line.dataset.pairScenario=x.scenario;
+   if(!x.selectedMet||!x.referenceMet){
+    const detail=add(out,'div');
+    detail.dataset.pairConditions=x.scenario;
+    add(detail,'p',names[left.value]+' · '+reason(x.left));
+    add(detail,'p',names[right.value]+' · '+reason(x.right));
+   }
   }
  }
  left.onchange=right.onchange=draw;

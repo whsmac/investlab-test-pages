@@ -161,3 +161,20 @@ test('matching assumptions ignore different plan schedules and expose unrounded 
  for(const patch of [{ticker:'SPX'},{baseDate:'2024-01-30'},{targetDate:'2024-07-29'}])
   assert.throws(()=>sharedPathMonths([a,{...b,...patch}]));
 });
+
+test('a positive valuation difference can conceal a drawdown breach while the control misses the goal',()=>{
+ const record=pairMarketPaths(outlook(3),comparePortfolioPaths(fixture));
+ const r=compareMarketStrategies(record,'staged','hold');
+ const x=r.cases.find(x=>x.scenario==='base');
+ assert.ok(x.deltaWon>0);
+ assert.deepEqual(x.left,{goalMet:true,breachMonth:2,met:false});
+ assert.deepEqual(x.right,{goalMet:false,breachMonth:null,met:false});
+ assert.deepEqual(r.joint,{both:1,selectedOnly:0,referenceOnly:0,neither:1});
+});
+test('different successful strategies on the same paths remain distinguishable after swapping',()=>{
+ const record=pairMarketPaths(outlook(3),comparePortfolioPaths({...fixture,lossLimitPct:32}));
+ const a=compareMarketStrategies(record,'staged','hold'),b=compareMarketStrategies(record,'hold','staged');
+ assert.equal(a.joint.selectedOnly,1);assert.equal(b.joint.referenceOnly,1);
+ assert.deepEqual(a.cases[1].left,b.cases[1].right);
+ assert.equal(Object.values(a.joint).reduce((s,n)=>s+n,0),2);
+});
