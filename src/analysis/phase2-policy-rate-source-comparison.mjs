@@ -31,7 +31,7 @@ export function reviewPolicyRateSourceComparison(p,{consent=false,asOf}={}){
   req(r.measure==='year-end-target-midpoint'&&r.estimateType===kinds[kind]&&r.scenario===(kind==='institution'?'base':'not-applicable')&&integer(r.valueBp,0,3000)&&[1,5,10,25].includes(r.precisionBp)&&r.valueBp%r.precisionBp===0&&(kind!=='sep'||r.precisionBp===10),'comparable measure/precision declaration');
   validateUrl(r.sourceUrl,p.classification,kind);ids.add(r.id);records.push({...r,t,a});
  }
- const seen=new Set(),audit=[];let last=-Infinity;
+ const priorByYear=new Map(),seen=new Set(),audit=[];let last=-Infinity;
  for(const w of d.windows){
   req(exact(w,['anchorAt','targetYear'])&&instant(w.anchorAt)!==null&&integer(w.targetYear,1990,2100),'window schema');
   const t=instant(w.anchorAt),key=t+':'+w.targetYear;
@@ -50,6 +50,9 @@ export function reviewPolicyRateSourceComparison(p,{consent=false,asOf}={}){
    else if(top.length===1){status='included';selected=top[0];}
    row.sources.push({sourceId,kind,estimateType:kinds[kind],status,recordId:selected?.id??null,publishedAt:selected?.publishedAt??null,availableAt:selected?.availableAt??null,valueBp:selected?.valueBp??null,precisionBp:selected?.precisionBp??null,ageDays:selected?(t-selected.t)/DAY:null,unavailableCount:candidates.length-visible.length});
   }
+  const prior=priorByYear.get(w.targetYear);
+  if(prior)row.institutionChanges=compareInstitutions(prior,row);
+  priorByYear.set(w.targetYear,row);
   const sep=row.sources.find(x=>x.kind==='sep');
   for(const other of row.sources.filter(x=>x.kind!=='sep')){
    const both=sep.status==='included'&&other.status==='included';
@@ -62,4 +65,34 @@ export function reviewPolicyRateSourceComparison(p,{consent=false,asOf}={}){
  }
  const coverage={};for(const row of audit)coverage[row.status]=(coverage[row.status]??0)+1;
  return {format:'INVESTLAB_POLICY_RATE_SOURCE_COMPARISON_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,plannedCount:audit.length,coverage,audit,measure:'year-end-target-midpoint',unit:'basis-points',sepIsAppropriatePolicyNotCommitment:true,marketImpliedIsNotMeetingProbability:true,marketConversionVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,rightsVerified:false,historyCompleteVerified:false,forecastSkillVerified:false,pooledConsensusComputed:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+}
+
+// Never bridge a missing snapshot. Retaining the same record is not a new forecast.
+function compareInstitutions(prior,current){
+ const previous=new Map(prior.sources.map(x=>[x.sourceId,x]));
+ const releases=new Map();
+ const rows=current.sources.filter(x=>x.kind==='institution').map(x=>{
+  const old=previous.get(x.sourceId);
+  const base={sourceId:x.sourceId,fromId:old.recordId,toId:x.recordId,
+   changeBp:null,elapsedDays:null,bpPerDay:null};
+  if(x.status!=='included'||old.status!=='included')return {...base,status:'gap'};
+  if(x.recordId===old.recordId)return {...base,status:'reused'};
+  if(x.precisionBp!==old.precisionBp)return {...base,status:'precision-changed'};
+  const t=instant(x.publishedAt),elapsedDays=(t-instant(old.publishedAt))/DAY;
+  req(elapsedDays>0,'institution chronology');
+  const changeBp=x.valueBp-old.valueBp;
+  const status=changeBp>0?'up':changeBp<0?'down':'unchanged';
+  if(changeBp!==0){
+   if(!releases.has(t))releases.set(t,[]);
+   releases.get(t).push({sourceId:x.sourceId,status});
+  }
+  return {...base,status,changeBp,elapsedDays,bpPerDay:changeBp/elapsedDays};
+ });
+ const simultaneous=[];
+ for(const [time,members] of [...releases].sort(([a],[b])=>a-b)){
+  if(members.length<2)continue;
+  simultaneous.push({at:new Date(time).toISOString(),sources:members.map(x=>x.sourceId).sort(),
+   direction:members.every(x=>x.status===members[0].status)?members[0].status:'mixed'});
+ }
+ return {fromAnchor:prior.anchorAt,rows,simultaneous};
 }
