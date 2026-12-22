@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright';
+const root='https://research.invalid/',site=path.resolve('.');
+const rows=[];let p=100,d=new Date('2018-01-01T00:00:00Z');
+for(let i=0;i<2400;i++){while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);p*=1+[.01,-.005,.02,-.01,.005,-.04,.02,.01,.003,-.01][i%10];rows.push({date:d.toISOString().slice(0,10),close:p,open:p*.99,high:p*1.01,low:p*.98});d.setUTCDate(d.getUTCDate()+1);}
+const data={format:'INVESTLAB_PATTERN_RESEARCH_V1',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',asOf:rows.at(-1).date,requestedFrom:rows[0].date,database_writes:0,series:{NDX:{status:'ok',ticker:'NDX',source_symbol:'^NDX',priceBasis:'index_close',count:rows.length,first:rows[0].date,last:rows.at(-1).date,rows},BITU:{status:'unavailable'}}};
+
+data.asOf=new Date(Date.parse(rows.at(-1).date)+2*86400000).toISOString().slice(0,10);
+data.series.SPX={...data.series.NDX,ticker:'SPX',source_symbol:'^GSPC',rows:rows.slice(0,-3),last:rows.at(-4).date,count:rows.length-3};
+import {eventPeriodStart} from '../src/analysis/phase2-event-discovery.mjs';
+const input=process.env.INVESTLAB_LOCAL_PATTERN_HISTORY?JSON.parse(await readFile(process.env.INVESTLAB_LOCAL_PATTERN_HISTORY,'utf8')):data;
+async function visit(width,serve,check,hash=''){
+ const b=await chromium.launch();
+ try{
+  const p=await b.newPage({viewport:{width,height:850}}),errors=[],external=[];
+  p.setDefaultTimeout(18000);p.on('pageerror',e=>errors.push(e.message));
+  let count=0;
+  await p.route('**/*',async r=>{
+   const u=new URL(r.request().url());
+   if(u.origin!==new URL(root).origin){external.push(u.origin);return r.abort();}
+   if(u.pathname==='/research/public-price-history.json')return serve(r,++count);
+   const file=path.resolve(site,u.pathname.slice(1));
+   if(!file.startsWith(site+path.sep))return r.abort();
+   try{return await r.fulfill({body:await readFile(file),contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':'text/javascript; charset=utf-8'});}
+   catch{return r.fulfill({status:404});}
+  });
+  await p.goto(root+'market-inflection-research.html'+hash,{waitUntil:'domcontentloaded'});
+  await check(p,()=>count);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{await b.close();}
+}
+for(const w of [320,390,1280])test(w+' auto focus follows both last closes, not the publication date',()=>visit(w,r=>r.fulfill({json:input}),async(p,count)=>{
+ await p.locator('#eventPublished').filter({hasText:'자동 연결'}).waitFor({state:'attached'});
+ assert.equal(count(),1);
+ assert.equal(await p.locator('#edScopeMonths').inputValue(),'36');
+ for(const k of ['NDX','SPX']){
+  const s=input.series[k],el=p.locator('[data-focus-index="'+k+'"]');
+  assert.equal(await el.getAttribute('data-focus-to'),s.last);
+  assert.equal(await el.getAttribute('data-focus-from'),eventPeriodStart(s.last,36));
+  assert.ok(Number(await el.getAttribute('data-focus-count'))>650);
+ }
+ assert.ok(await p.locator('#edRows button').count()>0);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+}));
+if(input===data){
+ test('event links wait for an explicit source',()=>visit(390,r=>r.abort(),async(p,n)=>{
+  assert.equal(n(),0);assert.match(await p.locator('#linkedEventStatus').textContent(),/직접/);
+ },'#ticker=NDX&mode=decline&event=DD-2020-01-01'));
+ test('unpublished file keeps manual fallback and allows explicit retry',()=>visit(390,(r,n)=>n===1?r.fulfill({status:404}):r.fulfill({json:data}),async(p,n)=>{
+  await p.locator('#eventPublished').filter({hasText:'로컬 JSON'}).waitFor({state:'attached'});
+  assert.equal(await p.locator('#file').isEnabled(),true);
+  await p.locator('#load').evaluate(b=>b.click());
+  await p.locator('#eventPublished').filter({hasText:'직접 연결'}).waitFor({state:'attached'});
+  assert.equal(n(),2);
+ }));
+ test('a delayed response cannot overwrite manual input',async()=>{
+  let release,seen;
+  const gate=new Promise(r=>release=r),requested=new Promise(r=>seen=r);
+  await visit(390,async r=>{seen();await gate;await r.fulfill({json:data});},async p=>{
+   await requested;
+   const manual=structuredClone(data);manual.series.SPX={status:'unavailable'};
+   await p.locator('#file').setInputFiles({name:'manual.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(manual))});
+   await p.locator('[data-focus-index="NDX"]').waitFor({state:'attached'});
+   const done=p.waitForResponse(r=>r.url().endsWith('public-price-history.json'));release();await (await done).finished();
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+   assert.equal(await p.locator('[data-focus-index="SPX"]').count(),0);
+   assert.equal(await p.locator('#eventPublished').textContent(),'');
+  });
+ });
+}
