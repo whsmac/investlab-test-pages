@@ -50,7 +50,7 @@ async function archiveAction(action){const t=++epoch;busy=true;archiveControls()
 $('saveReview').onclick=()=>archiveAction(async()=>{const r=report,a=annotations,rows=archiveRecords,prior=archive;const next=await appendBatch(prior,await makeBatch(r,a,new Date().toISOString()),rows);return ()=>{archive=next;setEventResearchSource(archiveRecords,archive);clearComparison();renderStoredOutcomes();$('archiveStatus').textContent='원본 버전 및 해시 대조 완료 · 현재 탭에 검토 묶음 추가 · 파일 저장 필요';};});
 $('reviewFile').onchange=()=>{const f=$('reviewFile').files[0];$('reviewFile').value='';if(!f)return;archiveAction(async()=>{if(f.size>MAX_ARCHIVE_BYTES||!$('reviewImportConsent').checked)throw Error('본인 검토기록 및 파일 크기 확인 필요');const rows=archiveRecords,next=await importArchive(await f.text(),rows,{consent:true});if(next.batches.some(b=>b.items.some(i=>i.outcome&&i.outcome.observedDate>kstDay())))throw Error('오늘 이후 사후 관측일이 포함된 파일은 연결하지 않습니다.');return ()=>{archive=next;setEventResearchSource(archiveRecords,archive);clearComparison();$('archiveStatus').textContent='검토기록 '+next.batches.length+'개 묶음 복원 · 원본 버전 및 해시 일치 · 기존 탭 기록 대체';};});};
 $('downloadReview').onclick=()=>{try{const raw=exportArchive(archive,{consent:$('reviewExportConsent').checked}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-review-archive.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('archiveStatus').textContent='개인 검토기록 파일 생성 · 원본 지식 백업도 함께 보관하세요.';}catch(e){$('archiveStatus').textContent=e.message;}};
-$('compareReview').onclick=()=>archiveAction(async()=>{const result=await comparePrior(archive,archiveRecords,report,annotations);return ()=>{clearComparison();for(const r of result){const a=document.createElement('article'),h=document.createElement('h3');h.textContent=r.title+' · '+labels[r.signal];a.append(h);const p=document.createElement('p');p.textContent='관련 과거 자료 버전 '+r.prior.length+'개 · 현재 '+labels[r.direction]+' · 독립성/최초 가용성 미검증';a.append(p);for(const e of r.prior){const p=document.createElement('p');p.textContent=e.title+' · v'+e.version+' · 발표 '+(e.publishedDate||'미확인')+' · 등록 '+e.registeredDate+' · '+e.labels.map(x=>labels[x.claim]+' / '+labels[x.direction]+(x.originUrl?' / 지정 원출처 '+x.originUrl:'')).join(' ; ')+(e.relationshipCandidates.length?' · 관계 후보: '+e.relationshipCandidates.map(x=>relationLabels[x]).join(' / '):' · 공통 원출처 미확인');a.append(p);} $('priorClaims').append(a);} $('archiveStatus').textContent='과거 비중첩 기간의 동일 징후 검토 완료 · 사후 연구이며 예측 입력 아님';};});
+$('compareReview').onclick=()=>archiveAction(async()=>{const result=await comparePrior(archive,archiveRecords,report,annotations);return ()=>{clearComparison();for(const r of result){const a=document.createElement('article'),h=document.createElement('h3');h.textContent=r.title+' · '+labels[r.signal];a.append(h);const p=document.createElement('p');p.textContent='관련 과거 자료 버전 '+r.prior.length+'개 · 현재 '+labels[r.direction]+' · 독립성/최초 가용성 미검증';a.append(p);for(const e of r.prior)drawPriorTiming(a,e); $('priorClaims').append(a);} $('archiveStatus').textContent='과거 비중첩 기간의 동일 징후 검토 완료 · 사후 연구이며 예측 입력 아님';};});
 
 const domainLabels={liquidity:'통화량·유동성',rates:'금리',credit:'신용·부채',earnings:'기업실적',market:'시장',technology:'기술·산업',other:'기타'};
 $('compoundDays').onchange=()=>{epoch++;busy=false;clearCompound();archiveControls();};
@@ -84,4 +84,23 @@ function drawReferences(parent,member,members){
   }
   parent.append(line);
  }
+}
+
+function drawPriorTiming(parent,entry){
+ const box=document.createElement('section');box.style.overflowWrap='anywhere';
+ const line=text=>{const p=document.createElement('p');p.textContent=text;box.append(p);return p;};
+ line(entry.title+' · v'+entry.version+' · 발표 '+(entry.publishedDate||'미확인')+' · 등록 '+entry.registeredDate);
+ line('검토 시각 기준(KST) · 자료 날짜와 검토일을 구분합니다.');
+ if(!entry.reviewTiming.before.length)line('기간 전 검토 없음');
+ const phases={before:'기간 전 기록',during:'기간 중 검토',after:'기간 종료 후 검토',inconsistent:'등록·발표보다 이른 검토 · 시점 보류'};
+ for(const [phase,title] of Object.entries(phases)){
+  for(const row of entry.reviewTiming[phase]){
+   const date=t=>new Date(Date.parse(t)+9*3600000).toISOString().slice(0,19).replace('T',' ');
+   const times=date(row.firstReviewedAt)+(row.occurrences>1?' ~ '+date(row.lastReviewedAt)+' · 같은 해석 '+row.occurrences+'회':'');
+   const reasons=row.relationshipCandidates.map(x=>relationLabels[x]).join(' / ')||'공통 원출처 미확인';
+   line(title+' · '+times+' · '+labels[row.claim]+' / '+labels[row.direction]+
+    (row.originUrl?' · 지정 원출처 '+row.originUrl:'')+' · '+reasons).dataset.reviewTiming=phase;
+  }
+ }
+ parent.append(box);
 }

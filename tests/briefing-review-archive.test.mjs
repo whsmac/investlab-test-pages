@@ -44,3 +44,26 @@ test('outcome rejects invalid date, source, unavailable publication, and forged 
   const x=structuredClone(a),b=x.batches[0];change(b.items[0].outcome);await assert.rejects(validateArchive(x,resultRows));const {batchHash,...body}=b;b.batchHash=await fingerprint(body);await assert.rejects(validateArchive(x,resultRows));
  }
 });
+
+test('KST review boundaries preserve opposing later interpretations without changing the prior set',async()=>{
+ let a=emptyArchive();
+ const add=async(t,direction)=>{a=await appendBatch(a,await makeBatch(old,annotation(old,'old',direction),t),records);};
+ const timing=async()=> (await comparePrior(a,records,current,annotation(current,'new')))[0].prior[0].reviewTiming;
+ await add('2026-12-09T14:59:59.999Z','risk_increase');
+ const prior=(await timing()).before;
+ assert.equal(prior.length,1);
+ await add('2026-12-09T15:00:00.000Z','risk_ease');
+ await add('2026-12-10T14:59:59.999Z','risk_ease');
+ await add('2026-12-10T15:00:00.000Z','risk_increase');
+ const t=await timing();assert.deepEqual(t.before,prior);
+ assert.equal(t.during.length,1);assert.equal(t.during[0].occurrences,2);
+ assert.equal(t.during[0].direction,'risk_ease');assert.equal(t.after[0].occurrences,1);
+ a.batches.reverse();assert.deepEqual(await timing(),t);
+});
+test('review dated before exact registration cannot become a prior label',async()=>{
+ const b=await makeBatch(old,annotation(old,'old'),'2026-12-01T00:59:59.999Z');
+ const p=await appendBatch(emptyArchive(),b,records);
+ const [x]=await comparePrior(p,records,current,annotation(current,'new'));
+ assert.deepEqual(x.prior[0].reviewTiming.before,[]);
+ assert.equal(x.prior[0].reviewTiming.inconsistent.length,1);
+});

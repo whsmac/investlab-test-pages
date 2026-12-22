@@ -1,0 +1,21 @@
+name: Phase 2 briefing review timing
+on:
+  push:
+    branches: ['verify/phase2-2138-briefing-timing-20261223-a']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/briefing-review-archive.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test tests/knowledge-briefing.browser.test.mjs
