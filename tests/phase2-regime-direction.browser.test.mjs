@@ -52,6 +52,12 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.waitForFunction(()=>document.querySelector('[data-regime-evidence-summary]')?.textContent.includes('판단 근거 1/8'));
  await page.locator('#rgGapReview > summary').click();await limit.fill('7');await page.locator('#rgGapApply').click();
  assert.match(await page.locator('#rgGapUpdates').innerText(),/새 발표 2건.*직전 공백 1건 · 직후 공백 1건 · 공백으로 제외된 후보 변경 1건/s);
+ const combined=announcements.map(x=>({...x,evidence:['institution','earnings'].map(ground=>({...x.evidence[0],ground,source:ground}))}));
+ await page.locator('#rgFile').setInputFiles({name:'combined.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:combined}))});
+ await page.waitForFunction(()=>document.querySelector('[data-regime-evidence-summary]')?.textContent.includes('판단 근거 2/8'));
+ await page.locator('#rgGapReview > summary').click();await limit.fill('10');await page.locator('#rgGapApply').click();
+ const jointBox=page.locator('#rgGapUpdates [data-joint-releases]');await jointBox.locator('summary').first().click();
+ assert.match(await jointBox.innerText(),/비교 대상 2건.*방향 일치 · 다음 후보 변경 1건 \/ 비교 가능 1건.*후속 대기 1건/s);
  const gap=[speeds[0],{...speeds[1],riskScore:null,candidate:null},speeds[2]];
  await page.locator('#rgFile').setInputFiles({name:'synthetic-gap.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:gap}))});
  await page.waitForFunction(()=>document.querySelector('[data-regime-speed]')?.textContent.includes('현재 변화 속도 미확인'));
@@ -74,6 +80,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await checkpoint.selectOption('1');
  await page.locator('#rgUpdateReview > summary').click();
  const updatesText=await page.locator('#rgUpdateReview').innerText();
+ assert.match(updatesText,/기업 실적과 기관 전망 동시 갱신 · 비교 대상 0건/);
  assert.match(updatesText,/기업신용·부채 · 새 발표 0건 · 제외 1건/);
  assert.doesNotMatch(updatesText,/후속 대기/);
  assert.match(updatesText,/기업실적 성장성 · 새 발표 0건 · 제외 1건/);
