@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "d4f0feab00d164aad001fdfc3e8455885a5cb931",
+  "verifiedDevHead": "80fd74b3e02f66b732a6e3835440c94aa7559c39",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8536,6 +8536,40 @@
       "remaining": [
         "실제 개인 계좌 성과, 예정 거래일 범위 밖의 실제 거래일·체결, 운영수용 별도"
       ]
+    },
+    {
+      "id": "20-11",
+      "stage": "D3",
+      "original": "최신 분석구간 복귀 기능; 기존 보존 요지: 최신 분석 시점으로 복귀; 원문 상세조건: 최신 구간 버튼으로 가장 최근 거래일 기준 복귀",
+      "scope": "1단계 게시 NDX·SPX 마지막 실제 종가일로 분석 구간 복귀, 길이 유지 및 조건 변경 후 재탐색",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "e25d1ebd41e70dc5bbeeaf73514eb09f6bbca12a"
+        },
+        {
+          "path": "tests/phase2-pattern-dates.browser.test.mjs",
+          "blob": "79a79c4b56c255e3bc9578bd592b54cd18c5f553"
+        },
+        {
+          "path": "docs/phase2/research/residual-1016-latest-pattern-20261222.md",
+          "blob": "b9b9beaffd89765f941480afa9d3c52783968da5"
+        }
+      ],
+      "ci": {
+        "runId": 50974155918,
+        "jobId": 157366513613,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "22 window tests and 3 synthetic + 3 Phase 1 published history Chromium tests at 320, 390, 1280 px"
+      },
+      "remaining": [
+        "게시 자료 이후 실시간 시장·공식 거래일 및 운영수용 별도"
+      ]
     }
   ],
   "pending": [
@@ -8568,12 +8602,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 186,
+    "developmentCompletionVerified": 187,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 186,
+      "A": 187,
       "B": 142,
-      "C": 159,
+      "C": 158,
       "D": 48
     }
   },
