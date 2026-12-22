@@ -52,3 +52,35 @@ test('evidence status partition includes stale, latest unusable and no eligible 
 
 test('831 separate exact-index review with aligned timestamp and shared declared observations, never combines scores',()=>{const a=componentFixture(),b=structuredClone(a);b.ticker='SPX';b.componentReview.ticker='SPX';b.componentReview.domains.reverse().forEach((d,i)=>d.components.level=100-i*5);const r=reviewIndexRiskPair([b,a],opts);assert.equal(r.aligned,true);assert.deepEqual(r.reviews.map(x=>x.ticker),['NDX','SPX']);assert.deepEqual(r.reviews[0].componentReview.topFive.map(x=>x.id),['R01','R02','R03','R04','R05']);assert.deepEqual(r.reviews[1].componentReview.topFive.map(x=>x.id),['R16','R15','R14','R13','R12']);assert.equal(r.shared.length,40);assert.equal(r.actualCombinedScore,null);assert.equal(r.sourceIndependenceVerified,false);assert.equal(r.actualAlertsEnabled,false);});
 test('831 index duplication and missing consent fail; mismatched as-of remains separate and differing values flagged',()=>{const a=sampleOverviewRisk(),b=structuredClone(a);b.ticker='SPX';assert.throws(()=>reviewIndexRiskPair([a,a],opts));assert.throws(()=>reviewIndexRiskPair([a,b],{...opts,consent:false}));b.records.at(-1).value=99;const r=reviewIndexRiskPair([a,b],opts);assert.equal(r.shared.filter(x=>!x.valuesAgree).length,1);b.checkpoints.pop();b.assessments.pop();const v=reviewIndexRiskPair([a,b],opts);assert.equal(v.aligned,false);assert.equal(v.asOf,null);assert.equal(v.actualCombinedScore,null);});
+
+test('same-level runs break at gaps, method changes and late records, not score zero',()=>{
+ const p=sampleOverviewRisk(),a=p.assessments.at(-1);
+ p.assessments.splice(2,0,{...a,asOf:p.checkpoints[2].asOf,recordedAt:p.checkpoints[2].asOf});
+ for(const x of p.assessments)x.score=0;
+ const read=()=>reviewOverviewRisk(p,opts);
+ let r=read();
+ assert.equal(r.consecutiveRecordedChecks,4);
+ assert.equal(r.reviewPoints.at(-1).elapsedDays,91);
+ assert.equal(r.reviewPoints.at(-1).level,'정상');
+ assert.equal(r.actualDurationDays,null);
+ a.method='different';
+ assert.equal(read().consecutiveRecordedChecks,1);
+ a.method=p.assessments[0].method;
+ p.assessments[2].recordedAt='2024-03-05T00:00:00Z';
+ r=read();
+ assert.equal(r.reviewPoints[2].score,null);
+ assert.equal(r.reviewPoints[2].level,'판단 보류');
+ assert.equal(r.reviewPoints[3].reason,'prior-late');
+ assert.equal(r.reviewPoints[3].delta,null);
+ assert.equal(r.consecutiveRecordedChecks,1);
+ a.recordedAt=opts.now;
+ assert.equal(read().consecutiveRecordedChecks,0);
+});
+test('a three month UTC history clamps to leap day, excluding an earlier assessment',()=>{
+ const p=sampleOverviewRisk();
+ p.assessments=[];p.records=[];
+ p.checkpoints=['2024-02-28','2024-02-29','2024-05-31'].map(label=>({label,asOf:label+'T20:00:00Z'}));
+ const r=reviewOverviewRisk(p,{consent:true,now:'2024-06-01T00:00:00Z'});
+ assert.deepEqual(r.history.map(x=>x.date),['2024-02-29','2024-05-31']);
+ assert.ok(r.reviewPoints.every(x=>x.score===null));
+});

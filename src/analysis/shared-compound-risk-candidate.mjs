@@ -70,7 +70,7 @@ export function reviewDeclaredRapidRule(change,rapidRule=null){
 
 export function reviewCompoundRiskCandidate(packet,{asOf,consent=false,maxAgeDays=7,rapidRule=null}={}){
  const change=reviewRiskChangeCandidate(packet,{asOf,consent,maxAgeDays});
- const risk=reviewOverviewRisk(packet,{now:asOf,consent:true}),current=risk.current.assessment,prior=risk.history.at(-2)?.assessment;
+ const risk=reviewOverviewRisk(packet,{now:asOf,consent:true}),current=risk.reviewPoints.at(-1).delayed?null:risk.current.assessment,prior=risk.reviewPoints.at(-2)?.delayed?null:risk.history.at(-2)?.assessment;
  const rapidReview=reviewDeclaredRapidRule(change,rapidRule);
  const timeline=buildRiskTimeline(packet.records,{checkpoints:packet.checkpoints,bindings:packet.bindings});
  const previous=timeline.snapshots.at(-2),now=risk.latest;
