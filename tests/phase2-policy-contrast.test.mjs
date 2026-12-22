@@ -133,3 +133,16 @@ test('recovery lag excludes unconfirmed cases without dropping their returns',()
  const group=cohorts([a,b])[0].groups[1];
  assert.deepEqual([group.confirmed,group.medianLag,group.medianReturn,group.medianDrawdown],[1,3,-2,-5]);
 });
+import {compareSavedPolicyContext} from '../src/analysis/phase2-policy-contrast.mjs';
+test('saved forecast joins only on the same horizon, research and event, without later evidence',()=>{
+ const m=matchPolicyReference(reference,{...options,ticker:'NDX',baseDate:reference.baseDate,months:3});
+ const context={id:'f',ticker:'NDX',months:3,baseDate:reference.baseDate,cutoff:'2024-01-05T18:00:00Z'};
+ const row={researchId:reference.researchId,event:{id:'s18'},version:2,disposition:'not-used',impact:'none',atCapture:{supports:1,contradicts:2,unknown:1},newCounterEvidence:99};
+ const run=(c={},x={})=>compareSavedPolicyContext(m,{context:{...context,...c},rows:[{...row,...x}]});
+ assert.equal(run().counter,2);assert.equal(run().priorEvidenceEligible,false);
+ assert.equal(run().disposition,'not-used');assert.equal(run().version,2);
+ for(const c of [{months:6},{baseDate:'2024-01-04'},{ticker:'SPX'}])assert.deepEqual(run(c),{status:'context',priorEvidenceEligible:false});
+ assert.equal(run({},{event:{id:'another'}}).status,'case');
+ assert.equal(run({},{researchId:'other'}).status,'research');
+ assert.equal(run({cutoff:reference.cutoff}).status,'order');
+});
