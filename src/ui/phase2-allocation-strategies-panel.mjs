@@ -3,7 +3,7 @@ import {setAllocationPreview} from './phase2-quarter-alternatives.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {rankStrategyOutcomes} from '../simulator/strategy-outcome-ranking.mjs';
 import {replayAllocation,allocationTradeoff} from '../analysis/phase2-allocation-replay.mjs';
-import {compareAllocationStrategies,compareAllocationFeeSensitivity,compareAllocationFeePaths,describeMixedAllocation,describeCashReserveFormation,describeAllocationGoalFit,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
+import {compareAllocationThresholds,describeMixedAllocation,describeCashReserveFormation,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 import {readPortfolioPathInputs} from './phase2-portfolio-paths-panel.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -20,9 +20,9 @@ function reset(){for(const id of ids)$(id).value='';$('asEvery').value='1';state
 function render(){clear();try{
  const input=readPortfolioPathInputs({usePlan:false});
  const config={...readSettings(),riskStates:Object.fromEntries(PATH_SCENARIOS.map(k=>[k,[0,1,2].map(i=>$('as-'+k+'-'+i).value)]))};
- const r=compareAllocationStrategies(input,config),root=$('asOutput');
- const fee=$('asFeePct').value.trim()===''?null:compareAllocationFeeSensitivity(input,config,{feePct:number('asFeePct'),consent:true});
- const net=fee?compareAllocationFeePaths(input,config,{feePct:fee.feePct,consent:true}):null;
+ const options=$('asFeePct').value.trim()===''?null:{feePct:number('asFeePct'),consent:true};
+ const {gross:r,fee,net,before,after,changes}=compareAllocationThresholds(input,config,options);
+ const root=$('asOutput');
  add(root,'p',r.ticker+' · '+r.baseDate+' → '+r.targetDate+' · 가상 초기 총액 '+fmt(r.total,0)+'원 · 최소 현금 '+fmt(r.reserveFloor,0)+'원');
  const effect=add(root,'details');effect.id='asTradeoff';effect.open=true;
  add(effect,'summary','장기보유 대비 손실 감소와 상승 기회비용');
@@ -57,8 +57,17 @@ function render(){clear();try{
  add(reserve,'p','현금 증가 또는 감소는 입력 경로에서 관측된 가상 재배분이며 미래 수익, 실제 고점, 추천 비중 또는 자동매매를 뜻하지 않습니다.');
  const goal=add(root,'details');goal.id='asGoalFit';add(goal,'summary','투자기간·목표수익률·허용낙폭 동시 비교');
  const statusNames={both:'둘 다 충족','goal-only':'목표만 충족','loss-only':'낙폭만 범위 이내',neither:'둘 다 미충족'};
- for(const sample of net?[r,net]:[r]){
-  const x=describeAllocationGoalFit(sample),section=add(goal,'section');section.dataset.goalMode=x.transactionCostsIncluded?'cost':'gross';
+ if(changes){
+  const review=add(goal,'div');review.id='asThresholdChanges';
+  add(review,'h4','거래별 비용 반영 후 기준 충족 여부가 달라진 경우 '+changes.length+'/18');
+  add(review,'p','같은 원금과 자산 경로에서 매 거래 비용을 예산 안에서 차감했습니다. 낙폭 크기 변화가 양수이면 손실 폭이 커진 경우입니다.');
+  if(changes.length){
+   const body=table(review,['경로','전략','비용 전','비용 반영','수익률 변화 %p','낙폭 크기 변화 %p']);
+   for(const c of changes)row(body,[paths[c.scenario],labels[c.strategy],statusNames[c.from],statusNames[c.to],fmt(c.returnDelta,4),fmt(c.depthDelta,4)]);
+  }
+ }
+ for(const x of after?[before,after]:[before]){
+  const section=add(goal,'section');section.dataset.goalMode=x.transactionCostsIncluded?'cost':'gross';
   add(section,'h4',x.transactionCostsIncluded?'가상 비용 반영 ('+fmt(x.feePct,4)+'%)':'비용 차감 전');
   add(section,'p','투자기간 '+x.months+'개월 · 기간 전체 목표수익률 '+fmt(x.goalPct)+'% · 허용 관측낙폭 '+fmt(x.lossLimitPct)+'%');
   const matrix=table(section,['전략','낙관','기준','비관','동시 충족 경로 수','목표 충족 경로 수','낙폭 범위 경로 수','최대 목표 부족 %p','최대 낙폭 초과 %p']);

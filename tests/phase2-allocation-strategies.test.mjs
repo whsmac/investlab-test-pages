@@ -138,3 +138,24 @@ test('810 evaluates fee-adjusted path independently, rejects absent or inconsist
  assert.throws(()=>describeAllocationGoalFit(compareAllocationFeeSensitivity(input,config,{feePct:1,consent:true})));
  for(const months of [3,6,12,24,36])assert.equal(describeAllocationGoalFit(compareAllocationStrategies({...input,months},config)).months,months);
 });
+
+import {compareAllocationThresholds} from '../src/analysis/phase2-allocation-strategies.mjs';
+test('1123 explicit zero, missing fee and actual staged fee threshold crossings',()=>{
+ assert.equal(compareAllocationThresholds(input,config).changes,null);
+ assert.throws(()=>compareAllocationThresholds(input,config,{feePct:2}));
+ assert.deepEqual(compareAllocationThresholds(input,config,{feePct:0,consent:true}).changes,[]);
+ const opts={feePct:2,consent:true};
+ const {gross,net,changes,fee}=compareAllocationThresholds(input,config,opts);
+ assert.deepEqual(fee,compareAllocationFeeSensitivity(input,config,opts));
+ assert.equal(changes.length,1);
+ const c=changes[0];
+ assert.deepEqual([c.strategy,c.scenario,c.from,c.to,c.goalChanged,c.lossChanged],['dip-staged','base','both','neither',true,true]);
+ const g=get(gross,'base','dip-staged'),n=get(net,'base','dip-staged');
+ eq(c.returnDelta,n.finalReturnPct-g.finalReturnPct);
+ eq(c.depthDelta,Math.abs(n.maxDrawdownPct)-Math.abs(g.maxDrawdownPct));
+ assert.ok(c.depthDelta>0&&c.returnDelta<0);
+});
+test('1123 single-constraint transitions preserve the other verdict',()=>{
+ const {changes}=compareAllocationThresholds({...input,lossLimitPct:29},config,{feePct:2,consent:true});
+ assert.deepEqual(changes.map(x=>[x.strategy,x.goalChanged,x.lossChanged]),[['dip-staged',true,false],['periodic',false,true]]);
+});
