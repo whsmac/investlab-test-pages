@@ -221,6 +221,17 @@ function details(){updateForecastCompose();
   const rate=v=>v===null?'미확보':fmt(v)+'%';
   line(section,'p',x.predictedReturn===null?'기준 종가 미확인 · 수익률 비교 보류':x.baseDate+' 대비 예상 수익률 '+rate(x.predictedReturn)+' · 관측 수익률 '+rate(x.observedReturn));
   line(section,'p','오차는 예상값에서 관측값을 뺀 값입니다. 입력 시각은 독립 검증 전입니다.');
+  const key=r.seriesId+'|'+r.version;
+  const jump=line(section,'button',model(r.modelId)+' v'+r.version+' 성과와 분석 근거 보기');
+  jump.type='button';jump.dataset.fvOpenRecord=key;
+  jump.onclick=()=>{
+   if(!jump.isConnected)return;
+   const row=[...$('fvRows').children].find(el=>el.dataset.fvRecordKey===key);
+   if(!row)return;
+   row.open=true;
+   row.querySelector('summary').focus({preventScroll:true});
+   row.scrollIntoView({block:'start'});
+  };
   line(section,'p','기록 '+x.recordedAt+' · 관측값 공개 '+(x.availableAt??'미확보')).style.overflowWrap='anywhere';
  }
 }
@@ -623,6 +634,14 @@ function render(){
    }
   }
   for(const [index,s] of v.series.entries()){const a=line($('fvRows'),'details','');a.dataset.fvRecordKey=s.seriesId+'|'+s.version;line(a,'summary',model(s.modelId)+' · v'+s.version+' · '+statuses[s.status]);
+   const back=line(a,'button','그래프의 선택 날짜로 돌아가기');back.type='button';back.dataset.fvBackToDate='';
+   back.onclick=()=>{
+    if(!back.isConnected||view!==v)return;
+    const origin=[...$('fvDetail').querySelectorAll('[data-fv-open-record]')].find(el=>el.dataset.fvOpenRecord===a.dataset.fvRecordKey);
+    const target=origin?.closest('details')?.open?origin:$('fvDate');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+   };
    line(a,'p','예측 기준 '+s.baseDate+' · 목표 '+s.targetDate+' · 발행 입력 '+s.issuedAt+' · 기록 입력 '+s.recordedAt);if(s.recordingDelayed)line(a,'p',s.mode==='declared-issued'?'발행일 이후 입력 기록 (UTC) · 공통 발행 성과 비교 제외 · 사후 입력 비교용':'과거 모의예측 사후 기록 (UTC) · 실제 발행 성과 아님');
    line(a,'p',s.targetInView?'목표 오차 '+fmt(s.finalErrorPoints)+' 포인트 / '+fmt(s.finalErrorReturnPctPoints)+' %p · 방향 '+(s.directionMatch===null?'미확인':s.directionMatch?'일치':'불일치')+' · 단순 보합 오차 '+fmt(s.flatBaselineErrorPoints)+' 포인트':'목표일이 조회범위 밖이므로 최종 성과 표시 보류');
    const cmp=s.comparison;

@@ -439,7 +439,7 @@ test('862 per-version folded historical notes and retrospective error hypotheses
 
 test('common interim chart dates, signed error and range reset',async()=>{
  const b=await chromium.launch();
- try{for(const width of [1280,390,320]){
+ try{for(const width of [1280,768,390,320]){
   const c=await b.newContext({viewport:{width,height:850},hasTouch:true,serviceWorkers:'block'});
   try{
    const requests=[],errors=[];
@@ -458,6 +458,19 @@ test('common interim chart dates, signed error and range reset',async()=>{
    await box.locator('button').tap();
    assert.equal(await p.locator('#fvDate').inputValue(),'2024-01-05');
    assert.match(await p.locator('#fvDetail').textContent(),/예측 101 · 오차 2 포인트/);
+   const jump=p.locator('[data-fv-open-record="b|1"]');
+   await jump.locator('..').locator('summary').tap();
+   assert.ok((await jump.boundingBox()).height>=44);
+   await jump.tap();
+   const record=p.locator('[data-fv-record-key="b|1"]');
+   assert.ok(await record.evaluate(el=>el.open&&document.activeElement===el.querySelector('summary')));
+   assert.equal(await p.locator('[data-fv-record-key="a|1"]').evaluate(el=>el.open),false);
+   const back=record.locator('[data-fv-back-to-date]');
+   assert.ok((await back.boundingBox()).height>=44);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+   await back.tap();
+   assert.ok(await jump.evaluate(el=>document.activeElement===el));
+   assert.equal(await p.locator('#fvDate').inputValue(),'2024-01-05');
    await p.locator('#fvFrom').fill('2024-01-06');
    assert.match(await box.textContent(),/비교를 보류/);
    assert.equal(await p.locator('[data-fv-common-error]').count(),0);
