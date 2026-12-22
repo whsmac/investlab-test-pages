@@ -93,19 +93,38 @@ export function quarterConstraints(plan,result,consent){
   const paths=rows.filter(r=>r.strategy===strategy).map(r=>{
    const s=result.results.find(p=>p.scenario===r.scenario).strategies.find(x=>x.strategy===strategy);
    const reserve=planReserveChecks(plan,result,s);
-   const checks=reserve.steps.map(x=>({date:x.date,stage:x.step,gap:x.shortage+x.reserveGap}));
+   const checks=reserve.steps.map(x=>({date:x.date,stage:x.step,gap:x.shortage+x.reserveGap,
+    reserveGap:x.reserveGap,plannedGap:x.shortage}));
    for(const [month,cash] of [s.initialCash,...s.rows.map(x=>x.cash)].entries()){
     if(!Number.isFinite(cash)||cash<0)throw Error('평가 시점 현금 미확인');
     const d=new Date(plan.start+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+month);
     const date=d.toISOString().slice(0,10);
     const spent=month===0?0:reserve.steps.findLast(x=>x.date<=date)?.cumulative??0;
-    const point={date,stage:null,gap:Math.max(0,result.reserveFloor+spent-cash)};
+    const reserveGap=Math.max(0,result.reserveFloor-cash);
+    const plannedGap=Math.max(0,spent-Math.max(0,cash-result.reserveFloor));
+    const point={date,stage:null,gap:reserveGap+plannedGap,reserveGap,plannedGap};
     if(month===0)checks.unshift(point);else checks.push(point);
    }
    checks.sort((a,b)=>a.date.localeCompare(b.date));
-   const first=checks.find(x=>x.gap>1e-7)??null;
-   const peak=checks.reduce((a,b)=>a.gap>=b.gap?a:b);
-   return {scenario:r.scenario,reserve,goalGap:r.returnPct-plan.goalPct,lossRoom:plan.lossLimitPct+r.drawdown,
+   // Stable order on a shared date: purchases precede the monthly observation.
+   // A later cash recovery cannot repair an earlier funding failure.
+   const episodes=[];
+   let active=null;
+   for(const point of checks){
+    if(point.gap>1e-7){
+     if(!active){
+      active={start:point,peak:point,restored:null};
+      episodes.push(active);
+     }else if(point.gap>active.peak.gap)active.peak=point;
+    }else if(active){
+     active.restored=point;
+     active=null;
+    }
+   }
+   const compact=({date,stage,gap})=>({date,stage,gap});
+   const first=episodes.length?compact(episodes[0].start):null;
+   const peak=compact(checks.reduce((a,b)=>a.gap>=b.gap?a:b));
+   return {scenario:r.scenario,reserve,episodes,goalGap:r.returnPct-plan.goalPct,lossRoom:plan.lossLimitPct+r.drawdown,
     goalMet:r.goalMet,overLimit:r.overLimit,first,peak:first?peak:null,met:r.goalMet&&!r.overLimit&&!first};
   });
   return {strategy,paths,met:paths.filter(x=>x.met).length};
@@ -117,6 +136,7 @@ function renderConstraints(panel,groups,labels,add,fmt){
  add(root,'h4','수익 목표·낙폭 한도·현금 여력 동시 비교');
  add(root,'p','경로 수는 확률이 아닙니다. 수익률과 낙폭은 기존 가상 전략 기준이며 계획 매수는 현금에서만 별도로 차감합니다. 같은 매수를 양쪽에 넣으면 중복됩니다.');
  add(root,'p','단계 실행 전에는 직전 평가 현금을 사용합니다. 각 월 평가 시에는 당일분까지 누적 지출과 예비금을 함께 확인합니다. 다음 분기 첫날은 마지막 평가일입니다.');
+ add(root,'p','부족이 이어지면 한 구간으로 묶습니다. 나중에 여력이 생겨도 앞선 부족은 남습니다. 최대 부족액은 시점별 누적 예산을 사용하므로 구간끼리 합산하지 않습니다.');
  const names={optimistic:'낙관',base:'기준',pessimistic:'비관'};
  const where=x=>x.date+(x.stage?' '+x.stage+'단계':' 평가');
  for(const g of groups){
@@ -125,6 +145,10 @@ function renderConstraints(panel,groups,labels,add,fmt){
   for(const x of g.paths){
    add(box,'h5',names[x.scenario]+' · '+(x.met?'세 조건 충족':'제약 확인'));
    add(box,'p','목표 '+(x.goalMet?'충족':'미달')+' · 목표 대비 '+fmt(x.goalGap)+'%p · 낙폭 '+(x.overLimit?'초과':'이내')+' · 한도 여유 '+fmt(x.lossRoom)+'%p');
+   for(const e of x.episodes){
+    add(box,'p','부족 시작 '+where(e.start)+' · '+(e.restored?'다시 충족 '+where(e.restored):'마지막 평가까지 부족'));
+    add(box,'p','구간 최대 부족 '+where(e.peak)+' · 예비금 자체 부족 '+fmt(e.peak.reserveGap)+'원 + 추가매수 예산 부족 '+fmt(e.peak.plannedGap)+'원');
+   }
    add(box,'p',x.first?'첫 현금 부족 '+where(x.first)+' · 최대 부족 '+where(x.peak)+' '+fmt(x.peak.gap)+'원':'단계·평가 시점 현금 부족 없음');
   }
  }

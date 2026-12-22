@@ -102,3 +102,24 @@ test('withdrawal, mismatched version and early review cannot produce outcomes',(
  for(const patch of [{planVersion:1},{reviewedAt:'2024-03-31T23:59:59Z'}])
   assert.throws(()=>quarterOutcome({...reviewed,review:{...reviewed.review,...patch}},result,gross,true));
 });
+test('same-day replenishment closes the first episode but does not erase it',()=>{
+ const copy=structuredClone(result),h=copy.results[0].strategies.find(x=>x.strategy==='hold');
+ h.initialCash=150;h.rows[0].cash=200;h.rows[1].cash=80;h.rows[2].cash=80;
+ const q={...plan,goalPct:-100,lossLimitPct:100,steps:[{date:'2024-02-01',budgetKrw:100}]};
+ const path=quarterConstraints(q,copy,true).groups[1].paths[0];
+ const [a,b]=path.episodes;
+ assert.equal(a.start.stage,1);assert.equal(a.start.gap,50);
+ assert.equal(a.restored.date,a.start.date);assert.equal(a.restored.stage,null);
+ assert.equal(b.start.date,'2024-03-01');assert.equal(b.restored,null);
+ assert.deepEqual([b.peak.date,b.peak.reserveGap,b.peak.plannedGap,b.peak.gap],['2024-03-01',20,100,120]);
+ assert.equal(path.met,false);
+});
+test('no planned purchases isolates a reserve breach and preserves historical failure',()=>{
+ const copy=structuredClone(result),h=copy.results[0].strategies.find(x=>x.strategy==='hold');
+ h.initialCash=80;h.rows[0].cash=100;h.rows[1].cash=200;h.rows[2].cash=200;
+ const path=quarterConstraints({...plan,goalPct:-100,lossLimitPct:100,steps:[]},copy,true).groups[1].paths[0];
+ assert.equal(path.episodes.length,1);
+ const [a]=path.episodes;
+ assert.equal(a.peak.plannedGap,0);assert.equal(a.peak.reserveGap,20);
+ assert.equal(a.restored.date,'2024-02-01');assert.equal(path.met,false);
+});
