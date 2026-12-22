@@ -42,7 +42,7 @@ export function mountQuarterAlternatives(root,plan,labels,hasConsent){
   output=panel;
   panel.replaceChildren();
   try{
-   const rows=comparePlanAlternatives(plan,latest,hasConsent());
+   const {rows,groups}=quarterConstraints(plan,latest,hasConsent());
    const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
    add(panel,'p',plan.ticker+' · '+plan.start+' → '+latest.targetDate+' (다음 분기 첫날) · 가상 시작액 '+fmt(latest.total)+'원 · '+(latest.transactionCostsIncluded?'가상 비용 '+fmt(latest.feePct)+'%':'비용 미반영'));
    add(panel,'p','계획 목표 '+fmt(plan.goalPct)+'% · 허용낙폭 '+fmt(plan.lossLimitPct)+'% · 입력한 세 평가 시점 기준입니다. 중간 낙폭과 실제 분기 실적은 별도입니다.');
@@ -54,14 +54,15 @@ export function mountQuarterAlternatives(root,plan,labels,hasConsent){
     const tr=add(body,'tr');
     for(const cell of [{optimistic:'낙관',base:'기준',pessimistic:'비관'}[x.scenario],x.strategy==='mixed'?'성장·방어 혼합':labels[x.strategy],fmt(x.returnPct)+'%',x.goalMet?'충족':'미달',fmt(x.drawdown)+'%',x.overLimit?'초과':'이내',fmt(x.difference),fmt(x.cash)])add(tr,'td',cell);
    }
-   renderReserve(panel,plan,latest,labels,add,fmt);
+   renderConstraints(panel,groups,labels,add,fmt);
+   renderReserve(panel,plan,latest,labels,add,fmt,groups);
    add(panel,'p','실적·유동성·신용 변화 조건은 계획에서 직접 검토합니다. 추가 매수 예산과 주문은 실행하지 않습니다.');
   }catch(e){panel.textContent=e.message;}
  };
 }
 
 import {planReserveChecks} from '../analysis/phase2-plan-reserve.mjs';
-function renderReserve(panel,plan,result,labels,add,fmt){
+function renderReserve(panel,plan,result,labels,add,fmt,groups){
  if(!plan.steps.length)return;
  const section=add(panel,'details');section.id='qpReserve';
  add(section,'summary','추가매수 예산과 가상 현금 비교');
@@ -70,8 +71,7 @@ function renderReserve(panel,plan,result,labels,add,fmt){
  for(const strategy of plan.alternatives){
   add(section,'h4',strategy==='mixed'?'성장·방어 혼합':labels[strategy]);
   for(const path of result.results){
-   const s=path.strategies.find(x=>x.strategy===strategy);
-   const review=planReserveChecks(plan,result,s);
+   const review=groups.find(g=>g.strategy===strategy).paths.find(x=>x.scenario===path.scenario).reserve;
    const box=add(section,'details');box.dataset.scenario=path.scenario;
    const title={optimistic:'낙관',base:'기준',pessimistic:'비관'}[path.scenario];
    add(box,'summary',title+' · '+(review.firstShort===null?'계획 단계에서 부족 없음':'첫 부족 '+review.firstShort+'단계 · 최대 부족 '+fmt(review.maxShortage)+'원'));
@@ -79,6 +79,51 @@ function renderReserve(panel,plan,result,labels,add,fmt){
     const line=add(box,'p',x.step+'단계 · '+x.date+' · '+x.instrument+' · '+x.reference+' 기준 현금 '+fmt(x.cash)+'원 · 예비금 제외 '+fmt(x.available)+'원 · 누계 '+fmt(x.cumulative)+'원 · '+(x.shortage>1e-7?'부족 '+fmt(x.shortage):'여유 '+fmt(x.remaining))+'원'+(x.reserveGap>0?' · 예비금 자체 부족 '+fmt(x.reserveGap)+'원':''));
     line.dataset.reserveStep=x.step;
    }
+  }
+ }
+}
+
+// Performance is the unchanged simulation. Overlay plan outlays separately,
+// using the last prior checkpoint for an order and post-order cash at review.
+export function quarterConstraints(plan,result,consent){
+ const rows=comparePlanAlternatives(plan,result,consent);
+ const groups=plan.alternatives.map(strategy=>{
+  const paths=rows.filter(r=>r.strategy===strategy).map(r=>{
+   const s=result.results.find(p=>p.scenario===r.scenario).strategies.find(x=>x.strategy===strategy);
+   const reserve=planReserveChecks(plan,result,s);
+   const checks=reserve.steps.map(x=>({date:x.date,stage:x.step,gap:x.shortage+x.reserveGap}));
+   for(const [month,cash] of [s.initialCash,...s.rows.map(x=>x.cash)].entries()){
+    if(!Number.isFinite(cash)||cash<0)throw Error('평가 시점 현금 미확인');
+    const d=new Date(plan.start+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+month);
+    const date=d.toISOString().slice(0,10);
+    const spent=month===0?0:reserve.steps.findLast(x=>x.date<=date)?.cumulative??0;
+    const point={date,stage:null,gap:Math.max(0,result.reserveFloor+spent-cash)};
+    if(month===0)checks.unshift(point);else checks.push(point);
+   }
+   checks.sort((a,b)=>a.date.localeCompare(b.date));
+   const first=checks.find(x=>x.gap>1e-7)??null;
+   const peak=checks.reduce((a,b)=>a.gap>=b.gap?a:b);
+   return {scenario:r.scenario,reserve,goalGap:r.returnPct-plan.goalPct,lossRoom:plan.lossLimitPct+r.drawdown,
+    goalMet:r.goalMet,overLimit:r.overLimit,first,peak:first?peak:null,met:r.goalMet&&!r.overLimit&&!first};
+  });
+  return {strategy,paths,met:paths.filter(x=>x.met).length};
+ });
+ return {rows,groups};
+}
+function renderConstraints(panel,groups,labels,add,fmt){
+ const root=add(panel,'section');root.id='qpConstraints';root.style.overflowWrap='anywhere';
+ add(root,'h4','수익 목표·낙폭 한도·현금 여력 동시 비교');
+ add(root,'p','경로 수는 확률이 아닙니다. 수익률과 낙폭은 기존 가상 전략 기준이며 계획 매수는 현금에서만 별도로 차감합니다. 같은 매수를 양쪽에 넣으면 중복됩니다.');
+ add(root,'p','단계 실행 전에는 직전 평가 현금을 사용합니다. 각 월 평가 시에는 당일분까지 누적 지출과 예비금을 함께 확인합니다. 다음 분기 첫날은 마지막 평가일입니다.');
+ const names={optimistic:'낙관',base:'기준',pessimistic:'비관'};
+ const where=x=>x.date+(x.stage?' '+x.stage+'단계':' 평가');
+ for(const g of groups){
+  const box=add(root,'details');box.dataset.constraintStrategy=g.strategy;
+  add(box,'summary',(g.strategy==='mixed'?'성장·방어 혼합':labels[g.strategy])+' · 동시 충족 '+g.met+'/'+g.paths.length+'경로');
+  for(const x of g.paths){
+   add(box,'h5',names[x.scenario]+' · '+(x.met?'세 조건 충족':'제약 확인'));
+   add(box,'p','목표 '+(x.goalMet?'충족':'미달')+' · 목표 대비 '+fmt(x.goalGap)+'%p · 낙폭 '+(x.overLimit?'초과':'이내')+' · 한도 여유 '+fmt(x.lossRoom)+'%p');
+   add(box,'p',x.first?'첫 현금 부족 '+where(x.first)+' · 최대 부족 '+where(x.peak)+' '+fmt(x.peak.gap)+'원':'단계·평가 시점 현금 부족 없음');
   }
  }
 }
