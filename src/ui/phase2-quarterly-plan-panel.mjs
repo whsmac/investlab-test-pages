@@ -20,6 +20,8 @@ function mountManualReview(root,v){
  const box=add(root,'details');box.id='qpManual';
  add(box,'summary','기간 종료 후 검토 결과 직접 입력');
  add(box,'p','검토 가능일 '+v.period.next+' 00시(UTC)부터 입력할 수 있습니다. 빈칸은 미확인입니다. 실행하지 않은 단계는 수량과 지출에 모두 0을 입력하세요.');
+ const source=add(box,'p');source.id='qpReviewOrigin';
+ let original=null;
  const form=add(box,'div');form.className='wave-controls';
  const metric=(caption,id,min,max)=>{
   const x=field(form,caption,'number');x.id=id;x.min=String(min);x.max=String(max);return x;
@@ -45,6 +47,23 @@ function mountManualReview(root,v){
   if(!valid())return;
   ++epoch;$('qpReviewFile').value='';$('qpReviewOutput').replaceChildren();message.textContent='';
  }
+ // Importing a file never silently replaces a separate draft.
+ box.loadReviewCopy=review=>{
+  if(!valid())return;
+  invalidate();
+  original=structuredClone(review);
+  gain.value=review.returnPct??'';loss.value=review.maxDrawdownPct??'';
+  for(const {key,select,note} of conditions){
+   select.value=review.conditions[key].status;
+   note.value=review.conditions[key].evidence??'';
+  }
+  steps.forEach(({quantity,spent},i)=>{
+   quantity.value=review.executions[i]?.quantity??'';
+   spent.value=review.executions[i]?.spentKrw??'';
+  });
+  source.textContent='원본 검토 '+review.reviewedAt+' · 확인하면 현재 시각의 새 검토가 됩니다. 원본 파일은 유지됩니다.';
+  box.open=true;gain.focus();
+ };
  form.addEventListener('input',invalidate);
  form.addEventListener('change',invalidate);
  const read=x=>x.value===''&&!x.validity.badInput?null:num(x);
@@ -65,24 +84,45 @@ function mountManualReview(root,v){
      if(q===null||s===null)throw Error((i+1)+'단계 수량과 지출을 함께 입력하세요.');
      return {quantity:q,spentKrw:s};
     })};
-   showReview(review,epoch);
+   showReview(review,epoch,original);
    message.textContent='직접 입력한 검토를 아래에 표시했습니다. 입력을 바꾸면 다시 확인하세요.';
   }catch(e){message.textContent='검토 보류 · '+e.message;}
  };
 }
-function showReview(p,n){
+function showReview(p,n,original=null){
  const root=$('qpReviewOutput');
  const r=reviewQuarterPlan(current,p,{consent:true,asOf:new Date().toISOString()});add(root,'p','기간 종료 후 선언 실적 · 실제 계좌 미검증 · 수익률 '+fmt(r.review.returnPct)+'% · 최대낙폭 '+fmt(r.review.maxDrawdownPct)+'%');add(root,'p','목표 '+(r.goalMet===null?'미확인':r.goalMet?'충족':'미충족')+' · 허용낙폭 '+(r.lossLimitExceeded===null?'미확인':r.lossLimitExceeded?'초과':'이내'));for(const k of CONDITION_IDS)add(root,'p',labels[k]+': '+labels[r.review.conditions[k].status]+' · '+(r.review.conditions[k].evidence??'근거 미입력'));for(const s of r.steps)add(root,'p',s.instrument+' · 수량차 '+fmt(s.quantityDifference)+' · 예산차 '+fmt(s.budgetDifferenceKrw)+'원');const x=r.executionSummary;const summary=add(root,'section');add(summary,'h3','기간 전체 선언 결과');add(summary,'p','입력 '+x.reportedCount+'/'+x.stepCount+'단계 · 미확인 '+x.unknownCount+'단계 · 입력된 지출 합계 '+fmt(x.spentKnownKrw)+'원');add(summary,'p','전체 지출 '+fmt(x.totalSpentKrw)+'원 · 계획 배정 예산 대비 차이 '+fmt(x.planBudgetDifferenceKrw)+'원 · 전체 기간 예산 잔액(가정) '+fmt(x.remainingPeriodBudgetKrw)+'원'+(x.knownAlreadyExceedsPeriodBudget?' · 입력된 지출만으로 기간 예산 초과':''));for(const t of x.targets)add(summary,'p',t.instrument+' · 목표 '+fmt(t.plannedQuantity)+' · 입력 수량 합계 '+fmt(t.knownQuantity)+' · 전체 수량 '+fmt(t.totalQuantity)+' · 목표 대비 '+fmt(t.quantityDifference)+' · 미확인 '+t.unknownCount+'단계');add(summary,'p','미입력은 0으로 간주하지 않습니다. 선언 결과이며 실제 계좌 잔액·거래 실적이 아닙니다.');mountQuarterOutcome(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPeriodEvidence(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPlanComparison(root,current,labels,()=>$('qpConsent').checked&&n===epoch,r.review);
  add(root,'p','검토 시각 '+r.review.reviewedAt+' · 입력 기록이며 작성 시각은 인증되지 않았습니다.');
+ if(original){
+  const changes=[];
+  if(original.returnPct!==p.returnPct)changes.push('수익률');
+  if(original.maxDrawdownPct!==p.maxDrawdownPct)changes.push('최대낙폭');
+  for(const k of CONDITION_IDS){
+   const old=original.conditions[k],now=p.conditions[k];
+   if(old.status!==now.status)changes.push(labels[k]+' 판정');
+   if(old.evidence!==now.evidence)changes.push(labels[k]+' 근거');
+  }
+  p.executions.forEach((x,i)=>{
+   const old=original.executions[i];
+   if(old?.quantity!==x?.quantity||old?.spentKrw!==x?.spentKrw)changes.push((i+1)+'단계 실행');
+  });
+  const diff=add(root,'p','원본 검토 '+original.reviewedAt+' → 새 검토 '+p.reviewedAt+' · 변경 항목 '+(changes.join(', ')||'없음'));
+  diff.id='qpReviewChanges';
+  add(root,'p','다음 계획과 대조할 때 새 검토 시각을 사용합니다. 원본과의 차이는 이 화면에서만 표시합니다.');
+ }
  const save=add(root,'button','개인 검토 JSON 저장 (공유 금지)');save.type='button';save.id='qpReviewSave';
  save.onclick=()=>{
   if(!save.isConnected||n!==epoch||!$('qpConsent').checked)return;
   const url=URL.createObjectURL(new Blob([JSON.stringify(r.review,null,2)],{type:'application/json'}));
-  const link=document.createElement('a');link.href=url;link.download='INVESTLAB-private-review.json';
+  const link=document.createElement('a');link.href=url;link.download=original?'INVESTLAB-private-review-revised.json':'INVESTLAB-private-review.json';
   link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
 }
 $('qpReviewFile').onchange=async()=>{const f=$('qpReviewFile').files[0],n=++epoch;const root=$('qpReviewOutput');root.replaceChildren();try{if(!current||!f||f.size>65536||!$('qpConsent').checked)throw Error('계획과 검토 파일 확인');const p=JSON.parse(await f.text());if(n!==epoch||!current||!$('qpConsent').checked)return;showReview(p,n);
+ const edit=add(root,'button','파일 내용으로 직접 입력칸을 교체해 수정');edit.type='button';edit.id='qpReviewEdit';
+ edit.onclick=()=>{
+  if(n===epoch&&edit.isConnected&&$('qpConsent').checked)$('qpManual')?.loadReviewCopy(p);
+ };
  const manual=$('qpManual');
  if(manual){manual.open=false;manual.querySelector('[role=status]').textContent='파일 검토 결과가 표시 중입니다. 직접 입력한 내용은 별도입니다.';}
  }catch(e){if(n===epoch)add(root,'p','검토 보류: '+e.message);}};

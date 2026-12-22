@@ -35,6 +35,25 @@ for(const width of [1280,390,320])test('886 summary marks unreported totals and 
  await el('qpReviewFile').setInputFiles(file(exported));
  await el('qpReviewSave').waitFor({state:'attached'});
  assert.match(await el('qpReviewOutput').innerText(),/synthetic-credit/);
+ assert.equal(await el('qpActualLoss').inputValue(),'1');
+ await el('qpReviewEdit').click();
+ assert.equal(await el('qpReviewSave').count(),0);
+ assert.equal(await el('qpActualReturn').inputValue(),'0');
+ assert.equal(await el('qpActualLoss').inputValue(),'-12.5');
+ assert.equal(await el('qpQty0').inputValue(),'0');
+ assert.equal(await el('qpQty1').inputValue(),'');
+ assert.equal(await el('qpNote-credit').inputValue(),'synthetic-credit');
+ await el('qpQty1').fill('0');await el('qpSpent1').fill('0');
+ await el('qpNote-credit').fill('revised-source');
+ await el('qpManualApply').click();
+ assert.match(await el('qpReviewChanges').innerText(),/원본 검토 .*새 검토 .*변경 항목 신용위험 근거, 2단계 실행/);
+ const [revision]=await Promise.all([page.waitForEvent('download'),el('qpReviewSave').click()]);
+ assert.notEqual(revision.suggestedFilename(),download.suggestedFilename());
+ const updated=JSON.parse(await readFile(await revision.path(),'utf8'));
+ assert.ok(Date.parse(updated.reviewedAt)>Date.parse(exported.reviewedAt));
+ assert.equal(updated.conditions.credit.evidence,'revised-source');
+ assert.equal(exported.executions[1],null);
+ assert.deepEqual(updated.executions[1],{quantity:0,spentKrw:0});
  await el('qpConsent').uncheck();assert.equal(await el('qpManual').count(),0);assert.equal(await page.locator('#qpReviewOutput').innerText(),'');assert.equal(await page.locator('#qpOutput').innerText(),'');assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
