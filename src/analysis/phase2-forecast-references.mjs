@@ -16,6 +16,30 @@ function validateContext(c,asOf){
  req(exact(c.indexAssumptions,SCENARIOS)&&Object.values(c.indexAssumptions).every(n=>Number.isFinite(n)&&n>=-100&&n<=10000)&&c.indexAssumptions.optimistic>=c.indexAssumptions.base&&c.indexAssumptions.base>=c.indexAssumptions.pessimistic,'지수 전망 가정 오류');
 }
 function choiceOK(c){return exact(c,['researchId','version','disposition','impact','reason'])&&token(c.researchId)&&Number.isInteger(c.version)&&c.version>=1&&dispositions.includes(c.disposition)&&impacts.includes(c.impact)&&note(c.reason)&&(c.disposition==='used'||c.impact==='none');}
+function evidenceSummary(evidence,cutoff){
+ const known=evidence.filter(e=>instant(e.availableAt)!==null&&instant(e.availableAt)<=instant(cutoff));
+ return {total:evidence.length,unknown:evidence.length-known.length,
+  supports:known.filter(x=>x.stance==='supports').length,
+  contradicts:known.filter(x=>x.stance==='contradicts').length,
+  context:known.filter(x=>x.stance==='context').length,
+  domains:[...new Set(known.map(x=>x.domainId))].sort(),canUse:known.length>0&&known.length===evidence.length};
+}
+
+// Same temporal boundary as capture. Never return future titles, note text or attachment payloads.
+export function forecastResearchCandidates(scenario,cutoff,notebook,{consent=false,asOf}={}){
+ req(consent===true&&instant(asOf)!==null,'이용조건 확인');
+ validateContext({...scenario,id:'preview',cutoff},asOf);
+ const snapshot={format:notebook.format,entries:notebook.entries.filter(e=>instant(e.recordedAt)!==null&&instant(e.recordedAt)<=instant(cutoff))};
+ const {records}=reviewNotebook(snapshot,{consent,asOf:cutoff});
+ return records.filter(r=>r.event.ticker===scenario.ticker).map(r=>{
+  const evidence=[];
+  const versions=r.versions.map(v=>{
+   evidence.push(...v.evidence);
+   return {version:v.version,recordedAt:v.recordedAt,summary:evidenceSummary(evidence,cutoff)};
+  });
+  return {id:r.id,title:r.title,date:r.event.date,versions};
+ });
+}
 export function captureForecastReferences(context,choices,notebook,{consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null,'이용조건 확인');validateContext(context,asOf);reviewNotebook(notebook,{consent,asOf});
  req(Array.isArray(choices)&&choices.length>=1&&choices.length<=20&&choices.every(choiceOK)&&new Set(choices.map(c=>c.researchId)).size===choices.length,'고유 연구 선택 및 판단근거 1~20개 필요');
@@ -23,7 +47,7 @@ export function captureForecastReferences(context,choices,notebook,{consent=fals
  const prefix=notebook.entries.filter(e=>instant(e.recordedAt)<=instant(context.cutoff));
  const snapshot={format:NOTEBOOK_FORMAT,entries:clone(prefix)};
  const v=reviewNotebook(snapshot,{consent,asOf:context.cutoff});
- for(const c of choices){const r=v.records.find(x=>x.id===c.researchId);req(r&&r.event.ticker===context.ticker&&r.versions.length>=c.version,'기준시각 당시 동일 지수 연구 버전 미확보');const evidence=r.versions.slice(0,c.version).flatMap(x=>x.evidence);if(c.disposition==='used')req(evidence.length>0&&evidence.every(e=>e.availableAt!==null&&instant(e.availableAt)<=instant(context.cutoff)),'활용 근거 가용시각 미확인 또는 근거 없음');}
+ for(const c of choices){const r=v.records.find(x=>x.id===c.researchId);req(r&&r.event.ticker===context.ticker&&r.versions.length>=c.version,'기준시각 당시 동일 지수 연구 버전 미확보');const evidence=r.versions.slice(0,c.version).flatMap(x=>x.evidence);if(c.disposition==='used')req(evidenceSummary(evidence,context.cutoff).canUse,'활용 근거 가용시각 미확인 또는 근거 없음');}
  return {format:FORECAST_REF_FORMAT,context:clone(context),choices:clone(choices),snapshot};
 }
 // Exact repeated declared source claim across used records. This is a review signal only;
@@ -72,7 +96,7 @@ export function reviewForecastReferences(p,notebook,{consent=false,asOf}={}){
  const rows=p.choices.map(c=>{const b=before.records.find(x=>x.id===c.researchId),a=after?.records.find(x=>x.id===c.researchId),versions=b.versions.slice(0,c.version),evidence=versions.flatMap(x=>x.evidence);
  let status='not-compared',addedEvidence=0,newCounterEvidence=0;
  if(after){if(!a||a.versions.length<c.version)status='missing';else if(canonical(a.versions.slice(0,c.version))!==canonical(versions))status='changed-prefix';else if(a.versions.length>c.version){status='review-needed';const add=a.versions.slice(c.version).flatMap(x=>x.evidence);addedEvidence=add.length;newCounterEvidence=add.filter(x=>x.stance==='contradicts').length;}else status='same';}
- return {...c,title:b.title,event:clone(b.event),recordedAt:versions.at(-1).recordedAt,evidenceCount:evidence.length,latestVersion:a?.versions.length??null,status,addedEvidence,newCounterEvidence};});
+ return {...c,title:b.title,event:clone(b.event),recordedAt:versions.at(-1).recordedAt,evidenceCount:evidence.length,atCapture:evidenceSummary(evidence,p.context.cutoff),latestVersion:a?.versions.length??null,status,addedEvidence,newCounterEvidence};});
  const repeatedClaims=reusedForecastClaims(p.choices,before.records),newResearch=newResearchReview(p,before,after);
  return {context:clone(p.context),rows,repeatedClaims,newResearch,reviewNeeded:repeatedClaims.length>0||newResearch.candidates.length>0||newResearch.prefixConflictCount>0||rows.some(r=>['review-needed','changed-prefix','missing'].includes(r.status)),sourceVerified:false,immutableArchive:false,actualForecast:false,modelEligible:false,sharedPublished:false};
 }
