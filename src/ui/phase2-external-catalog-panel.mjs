@@ -34,6 +34,7 @@ function render(raw,asOf){
   const sl={'local-declaration':'로컬 선언','rights-review':'이용권한 검토 필요','availability-review':'가용시각 검토 필요','ambiguous-publication':'동시 발표 상충'};
   const cl={'local-comparison-only':'로컬 비교','forecast-rights-or-availability-review':'전망 권리·가용시각 검토','forecast-source-identity-review':'복수 출처 동일성 검토 필요','no-release':'발표본 없음','first-edition-missing':'최초 발표본 누락','ambiguous-or-incomplete-editions':'발표본 계보 불완전','cutoff-not-before-first-release':'비교 기준시각 오류','first-release-unavailable':'최초 발표본 이용 불가','forecast-availability-unknown':'전망 가용시각 미확인','no-prior-forecast':'선행 전망 없음','ambiguous-forecast':'전망 상충'};
   showSeriesCoverage(root,r.seriesCoverage,cl);
+  showSourceRegister(root,r.sourceRegister);
   for(const g of r.histories){const a=add(root,'article','');add(a,'h3',g.institution+' · '+g.seriesId+' · '+g.period+' · '+g.scenario);add(a,'p','원자료 단위: '+g.unit);
    for(const e of g.entries){const d=add(a,'details','');add(d,'summary',(e.role==='first-supplied'?'입력 최초':'입력 수정')+' · '+e.forecastId+' · '+sl[e.status]);add(d,'p','발표 '+e.publishedAt+' · 가용 '+(e.availableAt??'검토시각까지 미확인'));add(d,'p','전망 '+fmt(e.value)+' · 변경 '+fmt(e.change));if(e.assumptionCodes.length||e.removedAssumptions.length)add(d,'p','전제 '+(e.assumptionCodes.join(', ')||'없음')+' · 추가 '+(e.addedAssumptions.join(', ')||'없음')+' · 제외 '+(e.removedAssumptions.join(', ')||'없음'));for(const m of e.marketReaction){const labels={'before-observation-missing':'이전 종가 누락','after-observation-missing':'이후 종가 누락','anchor-close-time-tie':'전망 가용·종가 시각 동일','close-value-missing':'종가 결측','close-availability-unknown':'종가 가용시각 미확인','before-close-not-available-at-anchor':'기준시각 이전 종가 이용 불가','after-close-not-available-at-review':'검토시각 이후 종가 이용 불가','source-mismatch':'종가 출처 불일치','observation-gap-exceeds-seven-days':'관측 간격 7일 초과','non-finite-return':'계산 범위 오류'};add(d,'p',(m.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(m.beforeDate??'미확인')+' ~ '+(m.afterDate??'미확인')+' · '+(m.returnPct===null?'비교 불가':fmt(m.returnPct)+'% (입력 종가 반응)')+' · 인과 미검증');add(d,'p','전망 입력 가용 기준 '+m.anchorAt+' · 이전/이후 간격 '+fmt(m.beforeGapHours)+' / '+fmt(m.afterGapHours)+'시간 · 거래일 연속성·종가 권리 미검증');add(d,'p','이전 종가 가용 '+(m.beforeAvailableAt??'미확인')+' · 이후 종가 가용 '+(m.afterAvailableAt??'미확인'));if(m.reviewReasons.length)add(d,'p','비교 제외: '+m.reviewReasons.map(k=>labels[k]??'검토 필요').join(' / '));}}
   }
@@ -142,5 +143,30 @@ function showSubmissionHistory(parent,history){
   const li=add(ol,'li',x.at+' · '+(x.origin==='auto-acquired'?'자동':'수동')+' · '+relation[x.relation]);
   li.style.overflowWrap='anywhere';
   add(li,'p',x.versionRef+' · '+(x.kind==='link-only'?'링크':'메타데이터')+' · '+state+(x.reviewedAt?' '+x.reviewedAt:''));
+ }
+}
+
+function showSourceRegister(parent,groups){
+ const box=add(parent,'details');box.dataset.outlookSources='local';
+ box.style.overflowWrap='anywhere';
+ add(box,'summary','전망 출처별 원문과 지표 · '+groups.length+'개 출처');
+ add(box,'p','같은 출처에서 원문 주소와 버전이 모두 같은 전망을 묶었습니다. 보류 건은 원문 집계에서 제외합니다. 원문과 이용권한은 독립 검증 전입니다.');
+ const cadence={daily:'매일',weekly:'매주',monthly:'매월',quarterly:'분기별',annual:'매년','on-release':'발표 시'};
+ for(const g of groups){
+  const row=add(box,'details');row.dataset.outlookSource=g.sourceId;
+  add(row,'summary',g.name+' · '+g.sourceId+' · 원문 버전 '+g.documents.length+'개 · 보류 '+g.held+'건');
+  add(row,'p','그룹 '+g.groupId+' · 입력 주기 '+cadence[g.cadence]);
+  row.ontoggle=()=>{
+   if(!row.open||row.childElementCount>2)return;
+   for(const doc of g.documents){
+    const item=add(row,'section');
+    add(item,'h4',doc.series.join(' · ')+' / 버전 '+doc.version);
+    add(item,'p',doc.sourceUrl);
+    if(doc.publicationConflict)add(item,'p','같은 원문 버전에 발표 시각이 여러 개입니다. 원문 확인이 필요합니다.');
+    add(item,'p','전망 '+doc.forecastIds.join(', '));
+    add(item,'p','고유 전망·실측 쌍 '+doc.uniquePairs+'개 · 반복 비교 '+doc.reused+'건');
+    add(item,'p',doc.windows.length?'연결된 비교창 '+doc.windows.join(', '):'연결된 비교창 없음');
+   }
+  };
  }
 }
