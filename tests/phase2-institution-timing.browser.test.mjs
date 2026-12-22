@@ -54,12 +54,15 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    assert.equal(await simple.locator('[data-simple-pair]').count(),2);
    assert.match(await simple.innerText(),/자체 감소 0%p · 기관 감소 3%p.*기관만 1/s);
    const rate=async value=>p.locator('#fpGrowth').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input'));},value);
+   const losses=simple.locator('[data-benchmark-loss="A"]');
+   assert.match(await losses.textContent(),/두 예측 모두 악화 0건.*자체 · 개선 0 · 동률 1/s);
    await rate('10');
+   assert.match(await losses.last().textContent(),/방향을 맞혔으나 오차 증가 1.*자체 최대 악화 2024-01-02 → 2024-01-12/s);
    assert.equal(await simple.locator('[data-simple-pair]').count(),4);
    await rate('0');assert.match(await simple.textContent(),/보합과 같아/);
    await rate('101');assert.doesNotMatch(await simple.textContent(),/가상 연/);
    await rate('');
-   await timing.locator('details summary').click();
+   await timing.locator(':scope > details > summary').click();
    assert.match(await timing.innerText(),/입력 마감 2024-01-02T21:00:00Z/);
    await p.locator('#fiRevision > summary').click();
    const revised={...inst,records:[{...inst.records[0],publishedAt:'2024-01-02T20:00:00Z'},{...inst.records[0],id:'i2',publishedAt:'2024-01-05T22:00:00Z',value:107}]};
