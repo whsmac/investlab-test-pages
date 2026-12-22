@@ -30,6 +30,7 @@ for(const width of [1280,390,320])test('independent duration and paired sample a
  assert.equal(await windows.locator("[data-joint-transition]").count(),0);
  await p.locator("#fpGrowth").fill("10");
  assert.equal(await windows.locator("[data-joint-transition=resolved]").count(),2);
+ assert.match(await p.locator("#fpRevisionGroups").textContent(),/자료 기준 늦어짐 · 설정 동일 · 입력 동일.*해소 1건/);
  await p.locator("#fpGrowth").fill("");
  assert.equal(await windows.locator("[data-joint-transition]").count(),0);
  await p.locator('#fvVersion').selectOption('first');assert.equal(await windows.count(),0);

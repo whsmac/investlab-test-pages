@@ -279,3 +279,23 @@ test('transition requires two benchmarks and eligible vintages, including explic
  assert.equal(w.models[1].transition,'new');
  assert.equal(held.models,undefined);
 });
+
+import {revisionTransitionGroups} from '../src/analysis/phase2-forecast-paired.mjs';
+const transitions=p=>revisionTransitionGroups(latestPair(p,{annualGrowthPct:10}));
+test('transition groups separate input identity from cutoff and setting changes',()=>{
+ const p=revisedPair();
+ p.forecasts[4].inputHash=h;
+ const [a,b]=transitions(p);
+ assert.deepEqual([a.cutoff,a.inputChanged,a.settingChanged,a.counts.neither],['later',false,true,1]);
+ assert.deepEqual([b.cutoff,b.inputChanged,b.settingChanged,b.counts.new],['later',true,false,1]);
+ assert.equal(a.windows.length,1);
+ assert.deepEqual(revisionTransitionGroups(latestPair(p)),[]);
+});
+test('earlier, same and later data cutoffs are not merged or treated as proof of improvement',()=>{
+ const p=revisedPair();
+ for(const f of p.forecasts.slice(0,2))f.inputAvailableThrough='2024-01-02T21:10:00Z';
+ for(const f of p.forecasts.slice(4))f.inputAvailableThrough='2024-01-02T21:00:00Z';
+ assert.equal(transitions(p)[0].cutoff,'earlier');
+ for(const f of p.forecasts.slice(4))f.inputAvailableThrough='2024-01-02T21:10:00Z';
+ assert.equal(transitions(p)[0].cutoff,'same');
+});

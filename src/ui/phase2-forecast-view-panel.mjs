@@ -23,7 +23,7 @@ import {institutionBenchmarkPairs,compareInstitutionForecasts,compareInstitution
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
 import {forecastEventContext,eventDateForecasts,eventFlankErrors,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
-import {jointLossOverlap,pairedBenchmarkOutcomes,pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
+import {revisionTransitionGroups,jointLossOverlap,pairedBenchmarkOutcomes,pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
 import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.mjs';
@@ -1183,6 +1183,20 @@ function renderRevisionWindows(root,r){
  if(r.growthBenchmark)line(panel,'p','동시 미달은 두 기준보다 절대오차가 모두 큰 경우입니다. 한 기준과 동률이 되어도 동시 미달은 해소됩니다.');
  const reason={unrevised:'일부 또는 전체 미수정',unavailable:'최초 기준값 또는 기록 순서 확인 필요',cutoff:'최초 시각 조건 불일치',late:'최초 기록 지연',invalid:'오차 확인 필요'};
  const timing={'at-issue':'발행시각 일치','same-day':'당일 지연 포함',simulation:'과거 모의'};
+ const labels={resolved:'해소',persistent:'지속',new:'신규 발생',neither:'두 시점 모두 해당 없음'};
+ const cutoff={later:'자료 기준 늦어짐',same:'자료 기준 동일',earlier:'자료 기준 앞당겨짐'};
+ const groups=revisionTransitionGroups(r);
+ if(groups.length){
+  const section=line(panel,'details','');section.id='fpRevisionGroups';
+  line(section,'summary','자료 기준·설정·입력별 동시 미달 변화');
+  line(section,'p','같은 기간이라도 모델별로 한 번씩 집계합니다. 자료 기준이 늦어져도 입력 내용이 같을 수 있습니다.');
+  for(const g of groups){
+   const group=line(section,'details','');
+   line(group,'summary',model(g.modelId)+' · '+timing[g.timing]+' · '+cutoff[g.cutoff]+' · '+(g.settingChanged?'설정 변경':'설정 동일')+' · '+(g.inputChanged?'입력 변경':'입력 동일')+' · '+g.windows.length+'건');
+   line(group,'p',Object.entries(g.counts).map(([k,n])=>labels[k]+' '+n+'건').join(' · '));
+   for(const w of g.windows)line(group,'p',w.baseDate+' → '+w.targetDate+' · '+fmt(w.shiftHours)+'시간 · '+labels[w.transition]);
+  }
+ }
  for(const w of r.revisionWindows){
   const box=line(panel,'details','');box.dataset.fpRevision=w.status;
   line(box,'summary',w.baseDate+' ~ '+w.targetDate+' · '+(reason[w.status]??timing[w.timing]));
@@ -1192,7 +1206,6 @@ function renderRevisionWindows(root,r){
    line(box,'h5',model(m.modelId)+' · '+(m.settingChanged?'설정 변경':'설정 동일')+' · '+(m.inputChanged?'입력 해시 변경':'입력 해시 동일'));
    line(box,'p','절대오차 '+fmt(m.initial)+' → '+fmt(m.final)+'%p · '+(m.gain===0?'동일':fmt(Math.abs(m.gain))+'%p '+(m.gain>0?'감소':'증가')));
    if(m.transition){
-    const labels={resolved:'해소',persistent:'지속',new:'신규 발생',neither:'두 시점 모두 해당 없음'};
     const result=line(box,'p','보합·가상 상승 동시 미달 · '+labels[m.transition]);
     result.dataset.jointTransition=m.transition;
    }

@@ -283,3 +283,23 @@ export function jointLossOverlap(review,outcomes=pairedBenchmarkOutcomes(review)
  return result;
 }
 
+
+// Each row represents a model and a window. Never pool different information sets.
+export function revisionTransitionGroups(review){
+ const groups=new Map();
+ for(const w of review.revisionWindows??[]){
+  if(w.status!=='compared')continue;
+  const cutoff=w.shiftHours>0?'later':w.shiftHours<0?'earlier':'same';
+  for(const m of w.models){
+   if(!m.transition)continue;
+   const key=JSON.stringify([m.modelId,w.timing,cutoff,m.settingChanged,m.inputChanged]);
+   if(!groups.has(key))groups.set(key,{modelId:m.modelId,timing:w.timing,cutoff,
+    settingChanged:m.settingChanged,inputChanged:m.inputChanged,
+    counts:{resolved:0,new:0,persistent:0,neither:0},windows:[]});
+   const g=groups.get(key);
+   g.counts[m.transition]++;
+   g.windows.push({baseDate:w.baseDate,targetDate:w.targetDate,shiftHours:w.shiftHours,transition:m.transition});
+  }
+ }
+ return [...groups.values()];
+}
