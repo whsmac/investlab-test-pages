@@ -16,3 +16,24 @@ test('886 period summary distinguishes missing from explicit zero and does not m
  const mixed={...p,steps:[p.steps[0],{...p.steps[1],instrument:'OTHER'}]},c=reviewQuarterPlan(mixed,{...r,executions:[{quantity:1,spentKrw:1100},null]},opt).executionSummary;assert.equal(c.knownAlreadyExceedsPeriodBudget,true);assert.equal(c.remainingPeriodBudgetKrw,null);assert.equal(c.targets[0].quantityDifference,-1);assert.equal(c.targets[1].quantityDifference,null);
  const z=reviewQuarterPlan({...p,steps:[]},{...r,executions:[]},opt).executionSummary;assert.equal(z.complete,true);assert.equal(z.totalSpentKrw,0);assert.equal(z.remainingPeriodBudgetKrw,1000);
 });
+
+test('offsetting allocations stay visible across instruments on the same planned day',()=>{
+ const plan={...p,steps:[p.steps[0],{...p.steps[1],instrument:'OTHER',date:p.steps[0].date}]};
+ const x=reviewQuarterPlan(plan,{...r,executions:[{quantity:1,spentKrw:420},{quantity:1,spentKrw:280}]},opt).executionSummary;
+ assert.equal(x.planBudgetDifferenceKrw,0);
+ assert.deepEqual(x.byInstrument.map(g=>g.differenceKrw),[120,-120]);
+ assert.deepEqual(x.byPlannedDate,[{date:'2024-01-10',allocatedKrw:700,knownKrw:700,unknownCount:0,differenceKrw:0,minimumExcessKrw:0}]);
+});
+test('partial instrument overrun is a lower bound and a missing date is not zero',()=>{
+ const x=reviewQuarterPlan(p,{...r,executions:[{quantity:1,spentKrw:701},null]},opt).executionSummary;
+ assert.equal(x.byInstrument[0].minimumExcessKrw,1);
+ assert.equal(x.byInstrument[0].differenceKrw,null);
+ assert.deepEqual(x.byPlannedDate.map(g=>g.differenceKrw),[401,null]);
+ assert.equal(x.knownAlreadyExceedsPeriodBudget,false);
+});
+test('zero spending and no schedule remain distinct',()=>{
+ const zero={quantity:0,spentKrw:0};
+ const x=reviewQuarterPlan(p,{...r,executions:[zero,zero]},opt).executionSummary;
+ assert.equal(x.byInstrument[0].differenceKrw,-700);
+ assert.deepEqual(reviewQuarterPlan({...p,steps:[]},{...r,executions:[]},opt).executionSummary.byInstrument,[]);
+});

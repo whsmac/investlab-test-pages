@@ -36,6 +36,21 @@ export function validateQuarterPlan(p,{consent=false,asOf}={}){
  req(budget<=p.budgetKrw,'단계별 예산 합계 초과');
  return {plan:JSON.parse(JSON.stringify(p)),period,plannedBudgetKrw:budget,unallocatedBudgetKrw:p.budgetKrw-budget,targets:[...targets].map(([instrument,additionalQuantity])=>({instrument,additionalQuantity})),privateOnly:true,recordedTimeVerified:false,actualRiskLinked:false,actualOrders:false};
 }
+function budgetBreakdown(steps,key){
+ const groups=new Map();
+ for(const step of steps){
+  const name=step[key];
+  if(!groups.has(name))groups.set(name,{[key]:name,allocatedKrw:0,knownKrw:0,unknownCount:0});
+  const g=groups.get(name);
+  g.allocatedKrw+=step.budgetKrw;
+  if(step.reported===null)g.unknownCount++;
+  else g.knownKrw+=step.reported.spentKrw;
+ }
+ return [...groups.values()].map(g=>({...g,
+  differenceKrw:g.unknownCount?null:g.knownKrw-g.allocatedKrw,
+  minimumExcessKrw:Math.max(0,g.knownKrw-g.allocatedKrw)
+ }));
+}
 export function reviewQuarterPlan(p,r,{consent=false,asOf}={}){
  const v=validateQuarterPlan(p,{consent,asOf}),t=instant(asOf);
  req(exact(r,['format','planId','planVersion','reviewedAt','returnPct','maxDrawdownPct','conditions','executions'])&&r.format===REVIEW_FORMAT&&r.planId===p.id&&r.planVersion===p.version,'계획 ID/버전 불일치');
@@ -47,7 +62,10 @@ export function reviewQuarterPlan(p,r,{consent=false,asOf}={}){
  // Never turn an unreported step into a zero execution or a complete total.
  const known=steps.filter(s=>s.reported!==null),complete=known.length===steps.length;
  const spentKnownKrw=known.reduce((n,s)=>n+s.reported.spentKrw,0);
- const executionSummary={stepCount:steps.length,reportedCount:known.length,unknownCount:steps.length-known.length,complete,plannedBudgetKrw:v.plannedBudgetKrw,spentKnownKrw,totalSpentKrw:complete?spentKnownKrw:null,planBudgetDifferenceKrw:complete?spentKnownKrw-v.plannedBudgetKrw:null,remainingPeriodBudgetKrw:complete?p.budgetKrw-spentKnownKrw:null,knownAlreadyExceedsPeriodBudget:spentKnownKrw>p.budgetKrw,targets:v.targets.map(({instrument,additionalQuantity})=>{const group=steps.filter(s=>s.instrument===instrument),reported=group.filter(s=>s.reported!==null),knownQuantity=reported.reduce((n,s)=>n+s.reported.quantity,0),all=reported.length===group.length;return {instrument,plannedQuantity:additionalQuantity,reportedCount:reported.length,unknownCount:group.length-reported.length,knownQuantity,totalQuantity:all?knownQuantity:null,quantityDifference:all?knownQuantity-additionalQuantity:null};})};
+ const executionSummary={
+  byInstrument:budgetBreakdown(steps,'instrument'),
+  byPlannedDate:budgetBreakdown(steps,'date'),
+  stepCount:steps.length,reportedCount:known.length,unknownCount:steps.length-known.length,complete,plannedBudgetKrw:v.plannedBudgetKrw,spentKnownKrw,totalSpentKrw:complete?spentKnownKrw:null,planBudgetDifferenceKrw:complete?spentKnownKrw-v.plannedBudgetKrw:null,remainingPeriodBudgetKrw:complete?p.budgetKrw-spentKnownKrw:null,knownAlreadyExceedsPeriodBudget:spentKnownKrw>p.budgetKrw,targets:v.targets.map(({instrument,additionalQuantity})=>{const group=steps.filter(s=>s.instrument===instrument),reported=group.filter(s=>s.reported!==null),knownQuantity=reported.reduce((n,s)=>n+s.reported.quantity,0),all=reported.length===group.length;return {instrument,plannedQuantity:additionalQuantity,reportedCount:reported.length,unknownCount:group.length-reported.length,knownQuantity,totalQuantity:all?knownQuantity:null,quantityDifference:all?knownQuantity-additionalQuantity:null};})};
  return {...v,review:JSON.parse(JSON.stringify(r)),steps,executionSummary,goalMet:r.returnPct===null?null:r.returnPct>=p.goalPct,lossLimitExceeded:r.maxDrawdownPct===null?null:-r.maxDrawdownPct>p.lossLimitPct,declaredOnly:true,actualPerformanceVerified:false,immutableArchive:false};
 }
 // No private plan accepted as input. Fixed public research prompts only.
