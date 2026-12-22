@@ -46,3 +46,29 @@ test('extension to a later horizon cannot rewrite the shorter recovery',()=>{
  assert.equal(short.pathReview.recovery.session,3);assert.equal(long.pathReview.recovery,null);
  assert.equal(long.pathReview.remainingSessions,4);
 });
+
+test('elapsed comparisons never use a later drop or a future overlap',()=>{
+ const r=reviewHikeCases(p([e('early',5),e('late',8)]),opts);
+ assert.equal(r.cases[0].status,'threshold-met');assert.equal(r.cases[0].overlap,true);
+ const select=elapsed=>compareHikePaths(r,{ids:['early','late'],elapsed}).paths;
+ assert.equal(select(0)[0].status,'incomplete');
+ assert.equal(select(3)[0].status,'threshold-not-met');assert.equal(select(3)[0].overlap,false);
+ assert.equal(select(4)[0].overlap,true);assert.equal(select(6)[0].status,'threshold-met');
+ assert.equal(compareHikePaths(r,{ids:['early']}).paths[0].overlap,false);
+});
+test('current anchor excludes touching, later and incomplete historical windows',()=>{
+ const r=reviewHikeCases(p([e('a',5),e('b',20),e('c',95)]),opts);
+ const result=compareHikePaths(r,{ids:['a','b','c'],elapsed:10,before:d(29)});
+ assert.deepEqual(result.excluded,['b','c']);assert.deepEqual(result.paths.map(x=>x.id),['a']);
+ assert.equal(result.distribution.at(-1).n,1);assert.equal(result.distribution.at(-1).median,null);
+ assert.throws(()=>compareHikePaths(r,{ids:['a'],before:'2024-02-31'}));
+});
+test('short completed paths can be compared when the full horizon is incomplete',()=>{
+ const r=reviewHikeCases(p([e('partial',95)]),opts);
+ assert.equal(r.cases[0].status,'incomplete');
+ assert.equal(compareHikePaths(r,{ids:['partial'],elapsed:5}).paths[0].status,'threshold-not-met');
+});
+test('without a verified close time the announcement day cannot be the prior close',()=>{
+ const same={...e('late',10),preCloseDate:d(10),firstAffectedDate:d(11)};
+ assert.throws(()=>readHikePacket(p([same]),{consent:true}),/관측일 매핑/);
+});
