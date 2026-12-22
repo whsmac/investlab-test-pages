@@ -29,6 +29,7 @@ function draw(r){
  }else{
   add(root,'p','조건은 중첩 가능하며 확률이나 목표 지수로 변환하지 않습니다. 기대 하락은 붕괴 입증이 아닙니다. 복수 조건 관측 '+r.multiplePatternsCount+'개 · 전망 제외 '+r.forecastExcludedCount+'건.');
   const t=table(root,['조건','공통 가용','관측','불충족','미확인']);for(const s of r.commonObserved)row(t,[label(s.id),s.availableCount,s.presentCount,s.otherCount,s.unavailableCount]);
+  showCreditEmployment(root,r.creditEmployment);
   add(root,'p','전망 기간 연결 (일정만 표시) · '+r.ticker+' · '+r.baseDate);const h=table(root,['기간 (개월)','목표일','확률','목표 지수']);for(const x of r.horizons)row(h,[x.months,x.targetDate,'미산출','미산출']);
   for(const w of r.audit){const d=add(root,'details');add(d,'summary',w.quarter+' · '+label(w.status));if(w.status==='pending')continue;add(d,'p','정책금리 방향 (맥락) '+label(w.policyContext));const q=table(d,['조건','상태','세부 조건','기대 방향','관측 방향','일치']);for(const s of w.scenarios)for(const x of s.checks)row(q,[label(s.id),label(s.status),label(x.role),label(x.expected),label(x.actual),flag(x.match)]);const m=table(d,['지표','상태','변화','단위']);for(const x of w.measures)row(m,[label(x.role),label(x.status),fmt(x.value),label(x.unit)]);}
  }
@@ -59,4 +60,17 @@ function showCutEvidence(parent,r){
   }
  }
  add(box,'p','회복 소요 기간은 관측창 전체의 저점 이후 기준가를 회복한 사례에 한정합니다. 원인과 지표의 일치 여부만으로 인과관계를 판단할 수 없습니다.');
+}
+
+
+function showCreditEmployment(parent,history){
+ const box=add(parent,'details');box.id='psCreditEmployment';
+ add(box,'summary','하이일드 스프레드·실업률 동반 상승 '+history.jointCount+'분기 · 전체 지표 완비 '+history.commonJoint+'분기');
+ const labels={'credit-first':'직전 분기 신용만 악화','labor-first':'직전 분기 고용만 악화',together:'두 지표 함께 상승 전환',continuing:'동반 상승 지속',missing:'이번 분기 자료 부족','not-joint':'동반 상승 아님','no-prior':'첫 비교 분기',gap:'분기 공백','prior-missing':'직전 분기 자료 부족',revised:'공통 분기 수정판으로 순서 판단 보류'};
+ const n=k=>history.counts[k]??0;
+ add(box,'p','비교 가능한 동반 상승 시작 '+history.comparableStarts+'건 · 직전 신용만 악화 '+n('credit-first')+'건 · 고용만 악화 '+n('labor-first')+'건 · 함께 전환 '+n('together')+'건');
+ add(box,'p','동반 상승 중 생산성·물가 안정 조건이 함께 관측된 분기 '+history.concurrentStability+'개 · 해당 조건 미확인 '+history.stabilityUnknown+'개');
+ add(box,'p','변화는 전 분기 대비입니다. 연속 길이는 같은 판으로 대조 가능한 동반 상승 분기 수입니다. 분기 내 발표 순서나 경기 침체를 확정하지 않습니다.');
+ const t=table(box,['분기','신용 변화 (bp)','실업률 변화 (%p)','직전 분기와 비교','연속 길이','정책금리','생산성·물가 안정']);
+ for(const x of history.rows)row(t,[x.quarter,fmt(x.spreadBp),fmt(x.unemploymentPp),labels[x.state],x.run??'미확인',label(x.policy),label(x.stability)]);
 }

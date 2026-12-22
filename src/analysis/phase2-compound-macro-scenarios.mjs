@@ -41,5 +41,42 @@ export function reviewCompoundMacroScenarios(p,{consent=false,asOf}={}){
  });
  const observed=audit.filter(r=>r.status!=='pending'),common=audit.filter(r=>r.status==='common-included');
  const summarize=rows=>Object.keys(rulebook).map(id=>{const a=rows.map(r=>r.scenarios.find(s=>s.id===id));return {id,availableCount:a.filter(s=>s.status!=='unavailable').length,presentCount:a.filter(s=>s.status==='pattern-present').length,otherCount:a.filter(s=>s.status==='other-observed-pattern').length,unavailableCount:a.filter(s=>s.status==='unavailable').length}});
- const latest=observed.at(-1);return {format:'INVESTLAB_COMPOUND_MACRO_SCENARIOS_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,ticker:d.ticker,baseDate:d.baseDate,plannedCount:audit.length,commonCount:common.length,allObserved:summarize(observed),commonObserved:summarize(common),multiplePatternsCount:common.filter(r=>r.scenarios.filter(s=>s.status==='pattern-present').length>1).length,latestQuarter:latest?.quarter??null,latestScenarioEvidence:latest?.scenarios??[],horizons,audit,scenariosNonExclusive:true,expectationDeclineNotProofOfCollapse:true,policyDirectionContextOnly:true,forecastExcludedCount:p.records.filter(r=>r.kind==='forecast').length,sourceIdentityVerified:false,firstAvailableVerified:false,definitionEquivalenceVerified:false,empiricalValidityVerified:false,causalEffectVerified:false,probability:null,indexTarget:null,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
+ const latest=observed.at(-1);return {creditEmployment:creditEmploymentHistory(observed),format:'INVESTLAB_COMPOUND_MACRO_SCENARIOS_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,ticker:d.ticker,baseDate:d.baseDate,plannedCount:audit.length,commonCount:common.length,allObserved:summarize(observed),commonObserved:summarize(common),multiplePatternsCount:common.filter(r=>r.scenarios.filter(s=>s.status==='pattern-present').length>1).length,latestQuarter:latest?.quarter??null,latestScenarioEvidence:latest?.scenarios??[],horizons,audit,scenariosNonExclusive:true,expectationDeclineNotProofOfCollapse:true,policyDirectionContextOnly:true,forecastExcludedCount:p.records.filter(r=>r.kind==='forecast').length,sourceIdentityVerified:false,firstAvailableVerified:false,definitionEquivalenceVerified:false,empiricalValidityVerified:false,causalEffectVerified:false,probability:null,indexTarget:null,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
+}
+
+
+// Only the two declared inputs determine the quarterly sequence. Never bridge gaps
+// or call a change of vintage in the shared quarter a fresh lead.
+function creditEmploymentHistory(observed){
+ const rows=[],counts={};
+ const pair=r=>['hy-oas','unemployment'].map(role=>r.measures.find(x=>x.role===role));
+ for(const [i,current] of observed.entries()){
+  const prev=observed[i-1],now=pair(current);
+  const prior=prev?pair(prev):null;
+  const available=now.every(m=>m.status==='included');
+  const joint=available?now.every(m=>m.direction==='up'):null;
+  let state;
+  if(!available)state='missing';
+  else if(!joint)state='not-joint';
+  else if(!prev)state='no-prior';
+  else if(qnum(current.quarter)!==qnum(prev.quarter)+1)state='gap';
+  else if(prior.some(m=>m.status!=='included'))state='prior-missing';
+  else if(now.some((m,j)=>m.observations[0].id!==prior[j].observations[1].id))state='revised';
+  else{
+   const [credit,labor]=prior.map(m=>m.direction==='up');
+   state=credit?(labor?'continuing':'credit-first'):(labor?'labor-first':'together');
+  }
+  counts[state]=(counts[state]??0)+1;
+  const run=joint===true?(state==='continuing'?rows.at(-1).run+1:1):joint===false?0:null;
+  rows.push({quarter:current.quarter,priorQuarter:prev?.quarter??null,state,joint,run,
+   spreadBp:now[0].value,unemploymentPp:now[1].value,policy:current.policyContext,
+   common:current.status==='common-included',
+   stability:current.scenarios.find(x=>x.id==='productivity-price-stability').status});
+ }
+ const jointRows=rows.filter(x=>x.joint);
+ return {rows,counts,jointCount:jointRows.length,
+  comparableStarts:['credit-first','labor-first','together'].reduce((n,k)=>n+(counts[k]??0),0),
+  concurrentStability:jointRows.filter(x=>x.stability==='pattern-present').length,
+  stabilityUnknown:jointRows.filter(x=>x.stability==='unavailable').length,
+  commonJoint:jointRows.filter(x=>x.common).length};
 }
