@@ -62,3 +62,43 @@ test('unpublished terminal date withheld and path agrees with all checkpoint mar
   assert.deepEqual(s.daily.filter(d=>r.checkpoints.includes(d.date)).map(d=>d.value),s.rows.map(y=>y.value));
  }
 });
+
+import {replayAllocationPeriods} from '../src/analysis/phase2-allocation-replay.mjs';
+test('daily loss can fail a successful endpoint despite all checkpoint marks meeting the limit',()=>{
+ const [hold,fixed]=run().strategies;
+ assert.equal(hold.goalMet,true);
+ assert.equal(hold.meetsBoth,false);
+ assert.equal(hold.missedAtCheckpoints,true);
+ assert.deepEqual(hold.breach,{date:'2024-02-10',drawdownPct:-50,recovered:'2024-02-11'});
+ assert.ok(Math.abs(hold.extraDepth-20)<1e-8);
+ assert.equal(fixed.breach,null);
+ const exact=replayAllocation(fixture(),{...input,lossLimitPct:50},settings,0);
+ assert.equal(exact.strategies[0].meetsBoth,true);
+});
+test('recovery requires the prior peak, including the opening before costs',()=>{
+ const f=fixture();
+ f.series.NDX.rows[2].close=150;
+ const s=run(f).strategies[0];
+ assert.equal(s.breach.date,'2024-02-03');
+ assert.equal(s.breach.recovered,null);
+ const fixed=replayAllocation(fixture(),{...input,lossLimitPct:0},settings,2).strategies[1];
+ assert.equal(fixed.breach.date,input.baseDate);
+ assert.equal(fixed.missedAtCheckpoints,false);
+});
+test('same initial assets, distinct calendars, shorter results independent of later observations',()=>{
+ const f=fixture();
+ const periods=()=>replayAllocationPeriods(f,input,settings,0);
+ const [q,...rest]=periods();
+ assert.equal(q.rows.length,6);
+ assert.equal(q.rows[0].firstBreach,'2024-02-10');
+ assert.ok(rest.every(x=>!x.rows.length&&x.end===null&&x.reason));
+ for(const x of Object.values(f.series))for(let i=100;i<=1100;i++)x.rows.push({date:new Date(Date.UTC(2024,0,31+i)).toISOString().slice(0,10),close:180});
+ const all=periods();
+ assert.deepEqual(all[0],q);
+ assert.deepEqual(all.map(x=>x.months),[3,6,12,24,36]);
+ assert.equal(all[4].target,'2027-01-31');
+ assert.equal(all[4].checkpoints[0],'2025-01-31');
+ assert.ok(all.every(x=>x.rows.length===6));
+ f.asOf='2024-07-31';
+ assert.deepEqual(periods().map(x=>x.rows.length),[6,6,0,0,0]);
+});

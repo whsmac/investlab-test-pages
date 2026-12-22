@@ -2,7 +2,7 @@ import {instruments,compareStressWindows,publishedFx,attachSessionCoverage} from
 import {setAllocationPreview} from './phase2-quarter-alternatives.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {rankStrategyOutcomes} from '../simulator/strategy-outcome-ranking.mjs';
-import {replayAllocation,allocationTradeoff} from '../analysis/phase2-allocation-replay.mjs';
+import {replayAllocation,replayAllocationPeriods,allocationTradeoff} from '../analysis/phase2-allocation-replay.mjs';
 import {compareAllocationThresholds,describeMixedAllocation,describeCashReserveFormation,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 import {readPortfolioPathInputs} from './phase2-portfolio-paths-panel.mjs';
@@ -95,12 +95,37 @@ const term=add(add(replay,'label','비교 기간 '),'select');term.id='arMonths'
 for(const n of [3,6,12,24,36])add(term,'option',n+'개월').value=String(n);
 add(replay,'p','기간을 3등분해 각 목표일 이하 마지막 공통 종가로 조정합니다. 위험 연동은 직전 시점까지 매수 대상의 기간 내 일별 고점 대비 하락률을 두 하락 기준과 비교합니다. 시작 상태는 낮음입니다. 분할매수는 기존 세 시점 기준을 유지합니다.');
 const run=add(replay,'button','과거 전략 비교');run.type='button';run.id='arRun';
+const allPeriods=add(replay,'button','같은 시작일로 다섯 기간 비교');
+allPeriods.type='button';allPeriods.id='arAllPeriods';
+function renderPeriods(root,periods,input,fee){
+ add(root,'h4',input.baseDate+'부터 기간별 전략 비교');
+ add(root,'p','같은 자산으로 각각 시작하고 기간마다 세 번 조정합니다. 수익률은 누적 기준이며 기간별 거래 시점이 다릅니다. 가상 비용 '+fmt(fee,4)+'% · 수익 목표 '+fmt(input.goalPct)+'% · 허용 낙폭 '+fmt(input.lossLimitPct)+'%');
+ add(root,'p','두 조건 충족은 만기 수익 목표를 달성하고 공통 관측 종가에서 허용 낙폭을 한 번도 넘지 않은 경우입니다. 장중·관측 사이 변동은 알 수 없습니다.');
+ const ready=periods.filter(p=>p.rows.length);
+ for(const p of periods)if(!p.rows.length)add(root,'p',p.months+'개월 · '+p.target+' 보류 · '+p.reason);
+ if(!ready.length)return;
+ const select=add(add(root,'label','비교 전략 '),'select');select.id='arPeriodStrategy';
+ for(const s of ready[0].rows)add(select,'option',labels[s.strategy]).value=s.strategy;
+ const body=table(root,['기간','목표일','마지막 관측일','관측 수','평가액 원','수익률','최대 낙폭','두 조건 충족','낙폭 첫 초과','보유 대비 원','손실 감소 원','상승 포기 원']);
+ function draw(){
+  body.replaceChildren();
+  for(const p of ready){
+   const s=p.rows.find(x=>x.strategy===select.value);
+   row(body,[p.months+'개월',p.target,p.end,p.observations,fmt(s.finalValue,0),fmt(s.returnPct)+'%',fmt(s.drawdownPct)+'%',s.meetsBoth?'예':'아니오',
+    (s.firstBreach??'없음')+(s.missedAtCheckpoints?' · 조정일만 보면 이내':''),fmt(s.delta,0),fmt(s.lossReduction,0),fmt(s.forgoneGain,0)]);
+  }
+ }
+ select.onchange=draw;draw();
+ for(const p of ready)add(root,'p',p.months+'개월 조정일 · '+p.checkpoints.join(' / '));
+}
 const out=add(replay,'div');out.id='arOutput';out.setAttribute('role','status');
 let generation=0;
 function invalidateReplay(event){if(event&&(out.contains(event.target)||event.target.closest('#hsPanel')))return;generation++;out.replaceChildren();}
 for(const event of ['input','change'])$('portfolioPaths').addEventListener(event,invalidateReplay);
 for(const id of ['lsClear','ppClear','asClear'])$(id).addEventListener('click',()=>{invalidateReplay();file.value='';date.value='';term.value='3';});
-run.onclick=async()=>{
+run.onclick=()=>calculateReplay(false);
+allPeriods.onclick=()=>calculateReplay(true);
+async function calculateReplay(all){
  invalidateReplay();
  const current=generation;
  try{
@@ -112,16 +137,21 @@ run.onclick=async()=>{
   const settings=readSettings(),fee=number('asFeePct');
   const content=await f.text();
   if(current!==generation)return;
-  const r=replayAllocation(JSON.parse(content),input,settings,fee);
+  const history=JSON.parse(content);
+  if(all)return renderPeriods(out,replayAllocationPeriods(history,input,settings,fee),input,fee);
+  const r=replayAllocation(history,input,settings,fee);
   add(out,'p',r.baseDate+' ~ '+r.end+' · 공통 관측 '+r.observations+'일 · 가상 매매비용률 '+fmt(fee,4)+'%');
   add(out,'p','조정일 '+r.checkpoints.join(' / ')+' · 직전 위험 상태 '+r.states.map(x=>risk[x]).join(' → '));
+  add(out,'p','허용 낙폭은 시작 비용과 모든 공통 관측 종가에서 검사합니다. 첫 초과 뒤 이전 고점에 다시 도달한 날을 회복일로 표시합니다. 장중 변동은 포함하지 않습니다.');
   const sort=add(add(out,'label','결과 정렬 '),'select');sort.id='arSort';
   for(const [v,t] of [['original','기본 순서'],['value','최종 평가액순'],['cash','남은 현금순']])add(sort,'option',t).value=v;
-  const body=table(out,['전략','최종 평가액(원)','수익률','보유 대비(원)','손실 감소(원)','상승 포기액(원)','일별 최대낙폭','보유 대비 낙폭 완화(%p)','최대낙폭일','허용낙폭 초과','가상 비용(원)','남은 현금(원)']);
+  const body=table(out,['전략','최종 평가액(원)','수익률','보유 대비(원)','손실 감소(원)','상승 포기액(원)','일별 최대낙폭','보유 대비 낙폭 완화(%p)','최대낙폭일','허용낙폭 초과','가상 비용(원)','남은 현금(원)','수익 목표 달성','두 조건 충족','조정 시점 최대낙폭','추가 낙폭 %p','첫 초과일','첫 초과 후 회복일']);
   function drawTable(){
    body.replaceChildren();
    const ordered=sort.value==='original'?r.strategies:rankStrategyOutcomes(r.strategies.map(s=>({...s,terminalValue:s.finalValue,final:{cash:s.remainingCash}})),sort.value);
-   for(const s of ordered)row(body,[labels[s.strategy],fmt(s.finalValue,0),fmt(s.finalReturnPct)+'%',fmt(s.differenceVsHold,0),fmt(s.lossReduction,0),fmt(s.forgoneGain,0),fmt(s.dailyDrawdownPct)+'%',fmt(s.drawdownRelief),s.worst??'낙폭 없음',s.breached?'초과':'이내',fmt(s.totalFee,0),fmt(s.remainingCash,0)]);
+   for(const s of ordered)row(body,[labels[s.strategy],fmt(s.finalValue,0),fmt(s.finalReturnPct)+'%',fmt(s.differenceVsHold,0),fmt(s.lossReduction,0),fmt(s.forgoneGain,0),fmt(s.dailyDrawdownPct)+'%',fmt(s.drawdownRelief),s.worst??'낙폭 없음',s.breached?'초과':'이내',fmt(s.totalFee,0),fmt(s.remainingCash,0),
+    s.goalMet?'예':'아니오',s.meetsBoth?'예':'아니오',fmt(s.maxDrawdownPct)+'%',fmt(s.extraDepth),
+    (s.breach?.date??'없음')+(s.missedAtCheckpoints?' · 조정일만 보면 이내':''),s.breach?(s.breach.recovered??'기간 내 미회복'):'해당 없음']);
   }
   drawTable();sort.onchange=drawTable;
   const choice=add(add(out,'label','장기보유와 비교할 전략 '),'select');choice.id='arCompare';
