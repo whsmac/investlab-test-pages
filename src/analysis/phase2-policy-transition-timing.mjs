@@ -39,6 +39,7 @@ export function reviewPolicyTransitionTiming(p,{consent=false,asOf}={}){
   const {t,a}=chronology(v);req(!times.has(t),'duplicate decision instant');url(v.sourceUrl,p.classification,true);ids.add(v.id);times.add(t);
   return {...v,t,a,direction:direction(v.priorRangeBp,v.newRangeBp)};
  }).sort((a,b)=>a.t-b.t);
+ const forecastById=new Map(forecasts.map(f=>[f.id,f]));
  const audit=[];
  for(const w of windows.values()){
   const row={windowId:w.id,kind:w.kind,anchorAt:w.anchorAt,endAt:w.endAt,status:'pending',firstDeclaredDecisionId:null,firstDeclaredDate:null,forecasts:[]};audit.push(row);
@@ -51,6 +52,8 @@ export function reviewPolicyTransitionTiming(p,{consent=false,asOf}={}){
    const chosen=top.length===1?top[0]:null;
    row.forecasts.push({sourceId,status:chosen?'declared':top.length?'ambiguous-latest':all.length?'availability-missing-or-late':'no-declared-forecast',unavailableCount:all.length-visible.length,visibleRevisionCount:visible.length,firstForecastId:first.length===1?first[0].id:null,latestForecastId:chosen?.id??null,expectedFrom:chosen?.expectedFrom??null,expectedTo:chosen?.expectedTo??null,revisionFromDays:chosen&&first.length===1?(Date.parse(chosen.expectedFrom)-Date.parse(first[0].expectedFrom))/DAY:null,revisionToDays:chosen&&first.length===1?(Date.parse(chosen.expectedTo)-Date.parse(first[0].expectedTo))/DAY:null,comparison:'not-evaluated',distanceOutsideIntervalDays:null});
   }
+  // Frozen at the forecast anchor, independent of subsequent decisions.
+  row.movement=revisionMovement(row.forecasts,forecastById);
   if(w.end>cutoff)continue;
   const inside=decisions.filter(v=>v.t>w.start&&v.t<=w.end);
   const prior=decisions.filter(v=>v.t<=w.start).at(-1);
@@ -73,4 +76,31 @@ export function reviewPolicyTransitionTiming(p,{consent=false,asOf}={}){
  }
  const coverage={};for(const w of audit)coverage[w.status]=(coverage[w.status]??0)+1;
  return {format:'INVESTLAB_POLICY_TRANSITION_TIMING_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,plannedCount:audit.length,coverage,audit,firstDeclaredNotFirstActual:true,holdAfterHikeIsNotConfirmedCycleEnd:true,meetingProbabilityInferred:false,yearEndRateConverted:false,decisionHistoryCompleteVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,actualForecastSkillVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+}
+
+// Compare endpoint shifts, not the direction of the policy rate itself.
+// Count at most one release per source in a window, and only exact publication ties.
+function revisionMovement(forecasts,byId){
+ const pairs=[],times=new Map();
+ for(const f of forecasts){
+  if(f.status!=='declared'||!f.firstForecastId||f.firstForecastId===f.latestForecastId)continue;
+  const first=byId.get(f.firstForecastId),last=byId.get(f.latestForecastId);
+  const from=f.revisionFromDays,to=f.revisionToDays;
+  const direction=from*to<0?'mixed':from+to<0?'earlier':from+to>0?'later':'unchanged';
+  const elapsed=(last.t-first.t)/DAY;
+  const item={sourceId:f.sourceId,direction,from,to,elapsedDays:elapsed,
+   midpointDaysPerDay:(from+to)/(2*elapsed),latestAt:new Date(last.t).toISOString()};
+  pairs.push(item);
+  if(direction==='unchanged')continue;
+  if(!times.has(last.t))times.set(last.t,[]);
+  times.get(last.t).push(item);
+ }
+ const simultaneous=[];
+ for(const [time,items] of [...times].sort(([a],[b])=>a-b)){
+  if(items.length<2)continue;
+  const sources=items.map(x=>x.sourceId).sort();
+  const direction=items.every(x=>x.direction===items[0].direction)?items[0].direction:'mixed';
+  simultaneous.push({at:new Date(time).toISOString(),sources,direction});
+ }
+ return {pairs,excluded:forecasts.length-pairs.length,simultaneous};
 }
