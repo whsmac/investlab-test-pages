@@ -52,6 +52,15 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(await p.locator('#rgStatus').textContent(),/환경 분류 0건 \/ 미확인 1건/);
  assert.equal(await p.locator('#rgSegments tr').count(),7);
  assert.match(await p.locator('#rgSegments tr[data-bucket="UNKNOWN"]').textContent(),/환경 미확인/);
+ const timing=p.locator('#wrTiming');
+ await timing.locator('summary').click();
+ assert.match(await timing.innerText(),/발행시각 일치 1건/);
+ const firstAlert=p.locator('#wrMetrics article').first();
+ assert.match(await firstAlert.innerText(),/급락 포착률 100.0% · 1[/]1건/);
+ assert.match(await firstAlert.innerText(),/비급락 표본 없음/);
+ assert.match(await firstAlert.innerText(),/평균 47.00시간/);
+ assert.match(await p.locator('#wrMetrics article').last().innerText(),/경보 적중률 미확인 · 경보 없음/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  const history=Array.from({length:60},(_,i)=>{const date=new Date(Date.parse(anchor)-(60-i)*86400000).toISOString().slice(0,10);return {date,close:90+i/6,availableAt:date+'T21:00:00Z',sourceRef:'fixture'};});
  await p.locator('#wrFile').setInputFiles(file({...fixture,observations:[...history,...fixture.observations]}));
  await p.waitForFunction(()=>document.querySelector('#rgStatus').textContent.includes('환경 분류 1건 / 미확인 0건'));
@@ -60,13 +69,20 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#rgSegments tr[data-bucket="UP_LOWER"] summary').click();
  assert.match(await p.locator('#rgSegments tr[data-bucket="UP_LOWER"]').innerText(),/포착 100.0%/);assert.match(await p.locator('#rgSegments tr[data-bucket="UP_LOWER"]').innerText(),/기술적 분석 \(A\)/);
 
+ await p.locator('#wrFile').setInputFiles(file({...fixture,issues:[{...fixture.issues[0],recordedAt:anchor+'T23:00:00Z'},fixture.issues[1]]}));
+ await p.waitForFunction(()=>document.querySelector('#wrTiming')?.textContent.includes('지연 기록 포함 1건'));
+ assert.match(await firstAlert.textContent(),/평균 46.00시간/);
+ assert.match(await timing.textContent(),/발행시각 일치 표본 없음/);
  await p.locator('#wrFile').setInputFiles(file({...fixture,issues:fixture.issues.slice(0,1)}));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('공통 0/1건'));
  assert.match(await p.locator('#wrAudit').textContent(),/예측 누락/);
  assert.match(await p.locator('#wrMetrics').textContent(),/미탐률 미확인/);
+ assert.match(await timing.textContent(),/계획 중 제외 1건 · 예측 누락 1건/);
  await p.locator('#wrFile').setInputFiles(file({...fixture,plan:{...fixture.plan,mode:'historical-simulation'}}));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('과거 모의예측'));
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ assert.doesNotMatch(await firstAlert.textContent(),/종가 가용까지 평균/);
+ assert.match(await timing.textContent(),/모의 1건/);
  await p.locator('#wrFile').setInputFiles(file({...fixture,issues:[...fixture.issues,fixture.issues[0]]}));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('등록 보류'));
  assert.equal(await p.locator('#wrMetrics article').count(),0);

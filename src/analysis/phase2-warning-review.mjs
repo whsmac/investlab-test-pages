@@ -67,24 +67,36 @@ function reviewCohort(p,{consent=false,asOf}={},direction){
   if(group.some(i=>!i)){row.status='missing-issue';audit.push(row);continue;}
   if(group.some(i=>i.referenceClose!==base.close)){row.status='reference-mismatch';audit.push(row);continue;}
   row.status='paired';
-  row.models=group.map(i=>({modelId:i.modelId,probability:i.probability,warning:i.probability>=q.decisionThreshold}));
+  row.timing=q.mode==='historical-simulation'?'simulation':
+   group.every(i=>instant(i.recordedAt)===instant(i.issuedAt))?'at-issue':'delayed';
+  row.issuedAt=w.issuedAt;
+  row.hitAvailableAt=first<0?null:observed[first].availableAt;
+  row.models=group.map(i=>({modelId:i.modelId,probability:i.probability,recordedAt:i.recordedAt,
+   hoursToAvailability:first<0||row.timing==='simulation'?null:(instant(row.hitAvailableAt)-instant(i.recordedAt))/3600000,
+   warning:i.probability>=q.decisionThreshold}));
   paired.push(row);audit.push(row);
  }
  const metrics=warningMetrics(q.models,paired);
  const n=paired.length,eventCount=paired.filter(r=>r.actual).length;
- return {ticker:q.ticker,mode:q.mode,horizon:q.horizon,dropPct:q.dropPct,decisionThreshold:q.decisionThreshold,plannedCount:q.windows.length,pairedCount:n,eventCount,nonEventCount:n-eventCount,audit,metrics,minimumSampleMet:n>=50&&eventCount>=10&&n-eventCount>=10,calendarVerified:false,planPreregistrationVerified:false,independentlyVerified:false,actualEvaluatedWindows:0,actualAlertsEnabled:false,modelPromotionAllowed:false};
+ // Subset only after the original overlap reservation and completeness checks.
+ const strict=paired.filter(r=>r.timing==='at-issue');
+ const excluded={};
+ for(const row of audit)if(row.status!=='paired')excluded[row.status]=(excluded[row.status]??0)+1;
+ const timing={atIssue:strict.length,delayed:paired.filter(r=>r.timing==='delayed').length,
+  simulation:paired.filter(r=>r.timing==='simulation').length,metrics:warningMetrics(q.models,strict)};
+ return {timing,excluded,ticker:q.ticker,mode:q.mode,horizon:q.horizon,dropPct:q.dropPct,decisionThreshold:q.decisionThreshold,plannedCount:q.windows.length,pairedCount:n,eventCount,nonEventCount:n-eventCount,audit,metrics,minimumSampleMet:n>=50&&eventCount>=10&&n-eventCount>=10,calendarVerified:false,planPreregistrationVerified:false,independentlyVerified:false,actualEvaluatedWindows:0,actualAlertsEnabled:false,modelPromotionAllowed:false};
 }
 
 // Shared metric calculation for validated common-cohort rows and their subsets.
 export function warningMetrics(models,paired){
  return models.map(m=>{
-  let tp=0,fp=0,tn=0,fn=0;const leads=[],brier=[];
+  let tp=0,fp=0,tn=0,fn=0;const leads=[],brier=[],hours=[];
   for(const r of paired){
    const i=r.models.find(x=>x.modelId===m.id);
    brier.push((i.probability-Number(r.actual))**2);
-   if(i.warning&&r.actual){tp++;leads.push(r.firstHitSession);}
+   if(i.warning&&r.actual){tp++;leads.push(r.firstHitSession);if(Number.isFinite(i.hoursToAvailability))hours.push(i.hoursToAvailability);}
    else if(i.warning)fp++;else if(r.actual)fn++;else tn++;
   }
-  return {modelId:m.id,version:m.version,n:paired.length,tp,fp,tn,fn,recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),precision:ratio(tp,tp+fp),falsePositiveRate:ratio(fp,fp+tn),falseDiscoveryRate:ratio(fp,tp+fp),brier:mean(brier),meanLeadSessions:mean(leads),leadCount:leads.length,leadMin:leads.length?Math.min(...leads):null,leadMax:leads.length?Math.max(...leads):null};
+  return {meanHoursToAvailability:mean(hours),availabilityCount:hours.length,modelId:m.id,version:m.version,n:paired.length,tp,fp,tn,fn,recall:ratio(tp,tp+fn),missRate:ratio(fn,tp+fn),precision:ratio(tp,tp+fp),falsePositiveRate:ratio(fp,fp+tn),falseDiscoveryRate:ratio(fp,tp+fp),brier:mean(brier),meanLeadSessions:mean(leads),leadCount:leads.length,leadMin:leads.length?Math.min(...leads):null,leadMax:leads.length?Math.max(...leads):null};
  });
 }

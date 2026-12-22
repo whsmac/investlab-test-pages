@@ -31,3 +31,31 @@ test('directional downward equivalent to legacy, strict format and no consent by
  const p=directional('down'),r=reviewDirectionalWarningCohort(p,opt),legacy=reviewWarningCohort(fixture(),opt);assert.deepEqual(r.metrics,legacy.metrics);assert.deepEqual(r.audit,legacy.audit);assert.equal(r.independentlyVerified,false);
  assert.throws(()=>reviewDirectionalWarningCohort({...p,plan:{...p.plan,direction:'both'}},opt));assert.throws(()=>reviewDirectionalWarningCohort({...p,plan:{...p.plan,dropPct:10}},opt));assert.throws(()=>reviewDirectionalWarningCohort(p,{...opt,consent:false}));assert.throws(()=>reviewWarningCohort(p,opt));
 });
+
+test('late record excludes all models only from issue-time comparison, lead uses capture records',()=>{
+ const p=fixture();p.issues[0].recordedAt=d(0)+'T23:00:00Z';
+ const r=reviewWarningCohort(p,opt);
+ assert.equal(r.metrics[0].meanHoursToAvailability,46);
+ assert.equal(r.metrics[1].meanHoursToAvailability,59);
+ assert.equal(r.timing.atIssue,3);assert.equal(r.timing.delayed,1);
+ assert.deepEqual(r.timing.metrics.map(m=>m.n),[3,3]);
+ assert.equal(r.timing.metrics[0].meanHoursToAvailability,null);
+ assert.equal(r.timing.metrics[0].recall,0);assert.equal(r.timing.metrics[0].falseDiscoveryRate,1);
+ assert.equal(r.timing.metrics[0].falsePositiveRate,.5);
+ assert.equal(r.timing.metrics[1].meanHoursToAvailability,71);
+ p.issues[0].recordedAt=d(0)+'T22:00:01Z';
+ assert.equal(reviewWarningCohort(p,opt).timing.delayed,1);
+});
+test('missing windows, simulations and no warnings have separate denominators',()=>{
+ const p=fixture();p.plan.mode='historical-simulation';
+ p.issues.shift();p.observations=p.observations.filter(o=>o.date!==d(7));
+ for(const i of p.issues)i.probability=0;
+ const r=reviewWarningCohort(p,opt);
+ assert.deepEqual(r.excluded,{'missing-issue':1,'missing-observation':1});
+ assert.equal(r.timing.simulation,2);assert.equal(r.timing.atIssue,0);
+ assert.equal(r.metrics[0].precision,null);assert.equal(r.metrics[0].recall,null);
+ assert.equal(r.metrics[0].falsePositiveRate,0);assert.equal(r.metrics[0].falseDiscoveryRate,null);
+ const sim=fixture();sim.plan.mode='historical-simulation';
+ const m=reviewWarningCohort(sim,opt).metrics[0];
+ assert.equal(m.meanLeadSessions,2);assert.equal(m.meanHoursToAvailability,null);
+});
