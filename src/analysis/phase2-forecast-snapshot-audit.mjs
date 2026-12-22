@@ -29,6 +29,7 @@ function compareSeries(a,b,audit){
   const additions=after.slice(before.length).map((r,i)=>{
    const prev=after[before.length+i-1];
    return {version:r.version,issuedAt:r.issuedAt,recordedAt:r.recordedAt,modelVersion:r.modelVersion,
+    path:status==="extended"?revisionPath(prev,r):null,
     previousModelVersion:prev?.modelVersion??null,
     parametersChanged:prev?prev.parametersHash!==r.parametersHash:null,inputChanged:prev?prev.inputHash!==r.inputHash:null};
   });
@@ -110,3 +111,21 @@ function pathEdits(prior,current,audit){
  }
  return edits;
 }
+
+// A valid extension can omit elapsed dates. Compare only common future points,
+// using UTC issuance day as in readForecastReview. No interpolation or scoring.
+function revisionPath(prev,next){
+ const day=new Date(instant(next.issuedAt)).toISOString().slice(0,10);
+ const future=new Map(prev.points.filter(p=>p.date>day).map(p=>[p.date,p.value]));
+ const common=[];
+ for(const {date,value} of next.points){
+  if(!future.has(date))continue;
+  const from=future.get(date);
+  common.push({date,from,to:value,delta:value-from,target:date===next.targetDate});
+ }
+ const up=common.filter(c=>c.delta>0).length,down=common.filter(c=>c.delta<0).length;
+ return {elapsed:prev.points.length-future.size,priorOnly:future.size-common.length,
+  currentOnly:next.points.length-common.length,common,up,down,flat:common.length-up-down,
+  targetDelta:common.at(-1).delta};
+}
+

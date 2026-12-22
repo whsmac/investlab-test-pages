@@ -31,6 +31,13 @@ export function mountForecastSnapshotAudit(root,{getSource}){
    for(const v of x.additions){
     const model=v.previousModelVersion===null?v.modelVersion:v.previousModelVersion+' → '+v.modelVersion;
     el(item,'p','v'+v.version+' · 모델 '+model+' · 발행 '+v.issuedAt+' · 기록 '+v.recordedAt+(v.parametersChanged?' · 설정 변경':'')+(v.inputChanged?' · 입력 변경':''));
+    if(v.path){
+     const p=v.path,d=el(item,'details');d.dataset.revisionPath='true';
+     el(d,'summary','v'+(v.version-1)+' → v'+v.version+' · 목표값 차이 '+signed(p.targetDelta)+' · 공통 '+p.common.length+'일');
+     el(d,'p','직전 예측 대비 상향 '+p.up+' · 하향 '+p.down+' · 유지 '+p.flat+'일');
+     el(d,'p','수정 발행일(UTC)까지 제외 '+p.elapsed+'일 · 이후 직전 버전에만 '+p.priorOnly+'일 · 수정본에만 '+p.currentOnly+'일. 공통 날짜만 비교하며 실제 성과 평가는 포함하지 않습니다.');
+     pointList(d,p.common);
+    }
    }
   }
   el(output,'p','관측값 별도: '+count(r.observation));
@@ -81,17 +88,22 @@ function renderPathEdits(root,edits){
   const d=el(panel,'details');
   el(d,'summary',x.seriesId+' · '+(x.version===1?'최초':'수정')+' v'+x.version+' · '+(x.blocked.length?'비교 보류':x.ticker+' · '+x.changes.length+'일 변경'));
   if(x.blocked.length){el(d,'p',x.blocked.map(k=>names[k]).join('·')+' 변경으로 수치 비교 보류');continue;}
+  pointList(d,x.changes,kind);
+ }
+}
+
+const signed=value=>(value>0?'+':'')+Number(value.toPrecision(12));
+function pointList(d,rows,kind){
   const list=el(d,'ol'),more=el(d,'button','다음 20건 보기');more.type='button';
   let cursor=0;
   function append(){
-   for(const c of x.changes.slice(cursor,cursor+20)){
-    const delta=c.delta===null?'':' · 차이 '+(c.delta>0?'+':'')+Number(c.delta.toPrecision(12));
-    el(list,'li',c.date+' · '+(c.target?'목표일':'중간일')+' '+kind[c.kind]+' · '+(c.from??'없음')+' → '+(c.to??'없음')+delta);
+   for(const c of rows.slice(cursor,cursor+20)){
+    const delta=c.delta===null?'':' · 차이 '+signed(c.delta);
+    el(list,'li',c.date+' · '+(c.target?'목표일':'중간일')+(kind?' '+kind[c.kind]:'')+' · '+(c.from??'없음')+' → '+(c.to??'없음')+delta);
     cursor++;
    }
-   more.hidden=cursor>=x.changes.length;
+   more.hidden=cursor>=rows.length;
   }
   more.onclick=append;
   d.ontoggle=()=>{if(d.open&&!cursor)append();};
  }
-}
