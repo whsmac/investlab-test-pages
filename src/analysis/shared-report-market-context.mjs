@@ -22,11 +22,14 @@ export function readReportMarketContext(context,{start,end,asOf,consent=false}={
  }).sort((a,b)=>a.context.baseDate.localeCompare(b.context.baseDate)||a.key.localeCompare(b.key));
  const seen=new Set();
  for(const p of context.events){validateAnchors(p);const key=p.ticker+'|'+p.mode;req(!seen.has(key)&&p.data_as_of<=end,'이벤트 중복 또는 보고서 종료일 이후 자료');seen.add(key);}
- const events=[],coverage=[];
+ const events=[],coverage=[],newlyConfirmed=[];
  for(const ticker of ['NDX','SPX']){
   const packets=context.events.filter(p=>p.ticker===ticker);
-  const r=forecastEventContext(packets,{observed:[],series:[]},{ticker,from:start,to:end,asOf});
-  events.push(...r.events.filter(e=>e.confirmationDate<=end).map(e=>({...e,ticker})));coverage.push(...r.coverage.map(c=>({...c,ticker})));
+  const r=forecastEventContext(packets,{observed:[],series:[]},{ticker,from:start===end&&end>='2000-01-01'?'2000-01-01':start,to:end,asOf});
+  // A confirmation may fall on the report day even when the original move did not.
+  // Keep it out of the event-date cohort and the forecast error denominator.
+  if(start===end)for(const e of r.events)if(e.date<start&&e.confirmationDate===end)newlyConfirmed.push({...e,ticker});
+  events.push(...r.events.filter(e=>e.date>=start&&e.confirmationDate<=end).map(e=>({...e,ticker})));coverage.push(...r.coverage.map(c=>({...c,ticker})));
  }
  events.sort((a,b)=>a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
  const caseKeys=new Set(),cases=context.cases.map(p=>{
@@ -36,5 +39,5 @@ export function readReportMarketContext(context,{start,end,asOf,consent=false}={
   caseKeys.add(key);
   return {key,packet:r.packet,ticker:c.ticker,mode:c.mode,modelId:c.modelId,modelVersion:c.modelVersion,seriesId:c.seriesId,version:c.version,baseDate:c.baseDate,targetDate:c.targetDate,actualReturnPct:r.actualReturnPct,predictedReturnPct:r.predictedReturnPct,errorPctPoints:r.errorPctPoints,directionMatch:r.directionMatch,nearbyEvents:events.filter(e=>e.ticker===c.ticker&&e.date<=c.targetDate&&Date.parse(c.targetDate)-Date.parse(e.date)<=3*86400000).map(e=>({key:e.key,date:e.date,confirmationDate:e.confirmationDate,confirmationAfterTarget:e.confirmationDate>c.targetDate}))};
  }).sort((a,b)=>a.targetDate.localeCompare(b.targetDate)||a.key.localeCompare(b.key));
- return {context:structuredClone(context),events,coverage,cases,longScenarios,firstAvailableVerified:false,causalityVerified:false,cohortCompleteness:'unknown',actualForecastCount:0,modelEligible:false,alertEligible:false};
+ return {context:structuredClone(context),events,newlyConfirmed,coverage,cases,longScenarios,firstAvailableVerified:false,causalityVerified:false,cohortCompleteness:'unknown',actualForecastCount:0,modelEligible:false,alertEligible:false};
 }
