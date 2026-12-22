@@ -85,3 +85,22 @@ test('review at same absolute time or later cannot expose performance margins',(
   assert.equal(compareNextPlan(p,{...r,reviewedAt},next,opts).priorFit,null);
  }
 });
+
+test('plan dates distinguish exact UTC opening, earlier and intraperiod declarations',()=>{
+ const open={...revision,recordedAt:'2024-01-01T09:00:00+09:00'};
+ assert.deepEqual(compareEarlierPlan(open,p,opts).timing,{left:'before',right:'at-start'});
+ assert.equal(compareEarlierPlan({...open,recordedAt:'2024-01-01T09:00:00.001+09:00'},p,opts).timing.right,'during');
+});
+test('review evidence follows only the old condition and stays hidden on ties and later reviews',()=>{
+ const changed={...next,conditions:{...next.conditions,earnings:'new criterion'}};
+ const x=compareNextPlan(p,r,changed,opts);
+ assert.equal(x.conditions[0].evidence,'declared source');
+ assert.equal(x.conditions[0].changed,true);
+ assert.equal(x.reviewOrder,'before');assert.equal(x.reviewedAt,r.reviewedAt);
+ for(const [reviewedAt,order] of [['2024-04-02T09:00:00+09:00','simultaneous'],['2024-04-02T00:00:00.001Z','after']]){
+  const y=compareNextPlan(p,{...r,reviewedAt},changed,opts);
+  assert.equal(y.reviewOrder,order);assert.equal(y.reviewedAt,null);
+  assert.ok(y.conditions.every(c=>c.status===null&&c.evidence===null));
+  assert.ok(!JSON.stringify(y).includes('declared source'));
+ }
+});
