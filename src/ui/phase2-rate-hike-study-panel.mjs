@@ -41,6 +41,15 @@ function render(){
   const asOf=new Date().toISOString();const r=reviewHikeCases(packet,{consent:true,ticker,rows,asOf,thresholdPct:Number(raw),horizon:Number($('rhHorizon').value)});
   setHikeComparison(r,{current:{rows,series,asOf}});
   $('rhStatus').textContent='입력 사건 '+r.cases.length+'건 · '+Object.entries(labels).map(([k,v])=>v+' '+(r.counts[k]??0)+'건').join(' · ')+' · 공식 전수/달력/원문 검증 전';
+  add($('rhStatus'),'strong',' · 뉴욕 발표일 기준 · 이후 '+r.horizon+'관측일 종가 기준 '+r.thresholdPct+'% 이상 하락');
+  for(const g of r.periods){
+   const n=g.met+g.controls;
+   const summary=n+g.missing+g.incomplete===0?'발표 자료 없음':
+    '하락 '+g.met+'건 · 대조 '+g.controls+'건 · 기준일 누락 '+g.missing+'건 · 관측 미완료 '+g.incomplete+'건 · 관측 완료 중 중첩 '+g.overlapping+'건';
+   const item=add($('rhStatus'),'span',g.label+' · '+summary);
+   item.style.display='block';
+   item.dataset.hikePeriod=g.label;
+  }
   for(const c of r.cases){const tr=add($('rhRows'),'tr'),td=add(tr,'td'),b=add(td,'button',c.id);b.type='button';b.onclick=()=>detail(c);for(const x of [c.publishedAt,c.preCloseDate,fmt(c.hikeBasisPoints),labels[c.status],c.overlap?'중첩':'—'])add(tr,'td',x);}
  }catch(e){$('rhStatus').textContent='연구 보류: '+e.message;}
 }

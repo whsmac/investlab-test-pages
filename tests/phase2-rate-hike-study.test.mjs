@@ -72,3 +72,20 @@ test('without a verified close time the announcement day cannot be the prior clo
  const same={...e('late',10),preCloseDate:d(10),firstAffectedDate:d(11)};
  assert.throws(()=>readHikePacket(p([same]),{consent:true}),/관측일 매핑/);
 });
+test('NY publication period survives UTC rollover and a later close, excluding future releases',()=>{
+ const at=(id,publishedAt,preCloseDate,firstAffectedDate)=>({...e(id,1),publishedAt,preCloseDate,firstAffectedDate});
+ const events=[at('q4','2019-01-01T01:00:00Z','2018-12-28','2019-01-02'),
+  at('cycle','2022-02-01T19:00:00Z','2022-01-31','2022-02-01'),
+  at('future','2022-06-01T18:00:00Z','2022-05-31','2022-06-01')];
+ const r=reviewHikeCases(p(events),{...opts,asOf:'2022-03-01T12:00:00Z'});
+ assert.deepEqual(r.periods.map(x=>x.missing),[1,1,0]);
+ assert.equal(r.counts['future-publication'],1);
+ assert.ok(r.periods.every(x=>!x.controls&&!x.met));
+});
+test('threshold, control, partial and overlapping observations stay distinct',()=>{
+ const shift=x=>new Date(Date.parse(x)+731*86400000).toISOString().slice(0,x.length===10?10:24);
+ const events=[10,15,50,95].map(i=>{const a=e(String(i),i);return {...a,publishedAt:shift(a.publishedAt),preCloseDate:shift(a.preCloseDate),firstAffectedDate:shift(a.firstAffectedDate)}});
+ const r=reviewHikeCases(p(events),{...opts,rows:rows.map(x=>({...x,date:shift(x.date)})),asOf:'2023-01-01T00:00:00Z'});
+ assert.deepEqual(r.periods[1],{label:'2022년',met:1,controls:2,missing:0,incomplete:1,overlapping:2});
+ assert.equal(r.completeOfficialList,false);
+});
