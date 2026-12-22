@@ -1,4 +1,4 @@
-import {reviewPatternClaims,appendPatternClaims,TOP_PATTERNS} from '../analysis/phase2-pattern-claims.mjs';
+import {waveAlternatives,reviewPatternClaims,appendPatternClaims,TOP_PATTERNS} from '../analysis/phase2-pattern-claims.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const labels={target:'목표 먼저 도달',invalidated:'폐기조건 먼저 도달',neither:'두 조건 미충족',incomplete:'관측기간 부족','missing-points':'기준/판독점 미확보'};
@@ -12,6 +12,7 @@ function row(t,a){const tr=add(t,'tr');for(const x of a)add(tr,'td',String(x));}
 function draw(r){const root=$('pclOutput');root.replaceChildren();add(root,'p','동시 비교 '+r.claims.length+'개 · 해석 자동 선택 없음');add(root,'p',r.ticker+' · 기준 '+r.cutoff+' · 기준 종가 '+r.anchorDate+' / '+fmt(r.anchorClose)+' · '+r.horizon+' 후속 관측점');
  const source=add(root,'a','입력 종가 출처 (미검증)');source.href=r.priceSource;source.target='_blank';source.rel='noopener noreferrer';source.referrerPolicy='no-referrer';
  const t=table(root,['해석 후보','판독','목표 %','폐기 %','결과','목표일','폐기일','확보 관측점','기간수익률 %','MDD %']);for(const c of r.claims)row(t,[c.id,name(c),fmt(c.targetPct),fmt(c.invalidatePct),labels[c.status],c.targetDate??'—',c.invalidateDate??'—',c.observed,fmt(c.returnPct),fmt(c.maxDrawdownPct)]);
+ drawWavePairs(root,r);
  for(const c of r.claims){const d=add(root,'details');add(d,'summary',c.id+' · '+name(c)+' · '+(c.origin==='external'?'외부 주장':'연구자 해석'));add(d,'p',c.interpretation+' · 반대 근거: '+c.counterargument);add(d,'p','공개 '+c.publishedAt+' · 가용 '+c.availableAt);const a=add(d,'a','선언 출처');a.href=c.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';const q=table(d,['판독점','관측일','입력 종가']);for(const v of c.pivots)row(q,[v.label,v.date,fmt(v.close)]);}
  add(root,'p','목표/폐기조건 도달은 입력 종가와 선언 조건의 비교일 뿐, 패턴·파동 카운트의 타당성을 증명하지 않습니다. 복수 해석 중 자동 선택 없음.');
  $('pclStatus').textContent='로컬 후보 비교 · 원문/거래일/파동 해석 미검증 · 자동 모델 반영 없음';
@@ -80,4 +81,33 @@ function drawCohort(r){
  }
  pick.onchange=render;
  render();
+}
+
+function drawWavePairs(root,r){
+ const pairs=waveAlternatives(r);
+ if(!pairs.length)return;
+ const box=add(root,'section');
+ box.id='pclWavePairs';
+ add(box,'h3','파동 대안별 판독과 사후 경로');
+ const lookup=new Map(r.claims.map(c=>[c.id,c]));
+ const label=add(box,'label','비교할 두 해석 '),pick=add(label,'select'),out=add(box,'div');
+ pick.style.maxWidth='100%';
+ for(const [i,p] of pairs.entries())pick.add(new Option(p.a+' ↔ '+p.b,String(i)));
+ function drawPair(){
+  out.replaceChildren();
+  const p=pairs[pick.selectedIndex];
+  const difference=p.relation==='same'?'판독일 모두 동일':p.firstDifference+'파 '+(p.relation==='extension'?'추가 판독':'최초 차이')+' · '+(p.dateA??'없음')+' / '+(p.dateB??'없음');
+  add(out,'p','처음부터 일치한 판독일 '+p.shared+'개 · '+difference);
+  add(out,'p',(p.opposite?'목표 방향 상반':'목표 방향 동일')+' · '+(!p.ready?'판독점 또는 기준가 부족':p.complete?'관측 기간 완료':'관측 기간 미완료'));
+  const t=table(out,['해석','판독','목표 / 폐기','먼저 충족','이후 반대 조건']);
+  for(const id of [p.a,p.b]){
+   const c=lookup.get(id),target=c.status==='target',invalid=c.status==='invalidated';
+   const first=target?c.targetDate:invalid?c.invalidateDate:null;
+   const later=target?c.invalidateDate:invalid?c.targetDate:null;
+   row(t,[id,name(c),fmt(c.targetPct)+'% / '+fmt(c.invalidatePct)+'%',labels[c.status]+(first?' '+first:''),later?(target?'폐기 ':'목표 ')+later:first?'관측 내 미도달':'—']);
+  }
+  add(out,'p','각 해석에서 정한 조건을 시간순으로 비교합니다. 나중에 반대 조건이 충족돼도 최초 결과는 유지됩니다.');
+ }
+ pick.onchange=drawPair;
+ drawPair();
 }
