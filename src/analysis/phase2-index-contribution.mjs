@@ -55,7 +55,18 @@ export function reviewIndexContribution(forecast,p,opts={}){
   r.augmentedDirection=Math.sign(z-base.close)===Math.sign(target.close-base.close);
   targets.push(r);
   const xm=new Map(x.points.map(p=>[p.date,p.value])),ym=new Map(y.points.map(p=>[p.date,p.value]));
-  r.comparedPoints=w.pathDates.filter(t=>xm.has(t)&&ym.has(t)&&observations.has(t)).length;
+  const gaps={baseline:0,augmented:0,observation:0};
+  r.firstGap=null;
+  for(const date of w.pathDates){
+   const missing=[];
+   if(!xm.has(date))missing.push('baseline');
+   if(!ym.has(date))missing.push('augmented');
+   if(!observations.has(date))missing.push('observation');
+   if(!missing.length){r.comparedPoints++;continue;}
+   for(const key of missing)gaps[key]++;
+   r.firstGap??={date,missing};
+  }
+  r.gaps=gaps;
   // Path metric requires the entire declared schedule and at least one intermediate point.
   if(w.pathDates.length<2)r.pathStatus='target-only';
   else if(r.comparedPoints!==w.pathDates.length)r.pathStatus='incomplete-path';

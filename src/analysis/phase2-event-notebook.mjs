@@ -569,7 +569,7 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
   req(Array.isArray(links)&&links.length<=windows.length,'연결 수 오류');
   const by=new Map(),planned=new Set(windows.map(w=>w.baseDate+'|'+w.targetDate));
   for(const l of links){
-   req(exact(l,['baseDate','targetDate','researchId','eventId','processNotebookVersion','followNotebookVersion','evidenceId'])&&planned.has(l.baseDate+'|'+l.targetDate)&&token(l.researchId)&&isLocalResearchCandidateId(l.eventId,{ticker:ablation.plan.ticker,date:l.baseDate})&&token(l.evidenceId)&&Number.isInteger(l.processNotebookVersion)&&Number.isInteger(l.followNotebookVersion)&&l.followNotebookVersion>l.processNotebookVersion&&!by.has(l.baseDate+'|'+l.targetDate),'평가창 중복 또는 연결 형식 오류');
+   req(exact(l,['baseDate','targetDate','researchId','eventId','processNotebookVersion','followNotebookVersion','evidenceId'])&&planned.has(l.baseDate+'|'+l.targetDate)&&token(l.researchId)&&isLocalResearchCandidateId(l.eventId,{ticker:ablation.plan.ticker,date:l.baseDate})&&token(l.evidenceId)&&Number.isSafeInteger(l.processNotebookVersion)&&l.processNotebookVersion>0&&Number.isSafeInteger(l.followNotebookVersion)&&l.followNotebookVersion>l.processNotebookVersion&&!by.has(l.baseDate+'|'+l.targetDate),'평가창 중복 또는 연결 형식 오류');
    by.set(l.baseDate+'|'+l.targetDate,l);
   }
   const originals=new Map();
@@ -583,11 +583,13 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
   const observed=new Map(forecast.observations.filter(o=>o.ticker===ablation.plan.ticker).map(o=>[o.date,o]));
   const audit=windows.map((w,i)=>{
    const l=by.get(w.baseDate+'|'+w.targetDate),r=view.records.find(x=>x.id===l?.researchId);
-   const out={baseDate:w.baseDate,targetDate:w.targetDate,researchId:l?.researchId??null,processNotebookVersion:l?.processNotebookVersion??null,followNotebookVersion:l?.followNotebookVersion??null,baseStatus:result.audit[i].status,status:null};
+   const out={baseDate:w.baseDate,targetDate:w.targetDate,researchId:l?.researchId??null,processNotebookVersion:l?.processNotebookVersion??null,followNotebookVersion:l?.followNotebookVersion??null,baseStatus:result.audit[i].status,status:null,
+    versionCheck:null,firstGap:result.audit[i].firstGap??null,gaps:result.audit[i].gaps??null};
    const finish=status=>({...out,status});
    if(!l||!r)return finish('missing-link');
    if(r.event.id!==l.eventId||r.event.ticker!==ablation.plan.ticker||r.event.date!==w.baseDate)return finish('event-mismatch');
    const p=r.versions.find(v=>v.version===l.processNotebookVersion&&v.processRef),f=r.versions.find(v=>v.version===l.followNotebookVersion&&v.followRef);
+   out.versionCheck={processFound:!!p,followFound:!!f,referencedProcess:f?.followRef.processNotebookVersion??null};
    if(!p||!f||f.followRef.processNotebookVersion!==p.version)return finish('version-mismatch');
    const cutoff=instant(w.inputAvailableThrough);
    if(instant(p.recordedAt)>cutoff||instant(p.processRef.asOf)>cutoff)return finish('retrospective-process');
@@ -606,6 +608,13 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
    return finish('linked-local');
   });
   const linkedCount=audit.filter(x=>x.status==='linked-local').length,complete=linkedCount===windows.length;
+  // One primary reason per blocked window. Base and notebook gates can fail together.
+  const blockedReasons={};
+  for(const row of audit){
+   if(row.status==='linked-local')continue;
+   const key=row.status==='base-review-blocked'?row.baseStatus:row.status;
+   blockedReasons[key]=(blockedReasons[key]??0)+1;
+  }
   // Do not publish a favorable selected subset when any preregistered window is missing.
   const fullPath=complete&&result.path.n===windows.length;
   const sign=value=>Math.abs(value)<1e-10?0:Math.sign(value);
@@ -623,7 +632,7 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
     pathStatus:row.pathStatus,comparedPoints:row.comparedPoints,plannedPoints:row.plannedPoints};
   }):[];
   const variant=m=>({id:m.id,version:m.version});
-  return {formatVersion:strict?2:1,declaredOriginalsCompared:strict,plannedCount:windows.length,linkedCount,audit,holdout:clone(holdout),comparison:complete?{
+  return {formatVersion:strict?2:1,declaredOriginalsCompared:strict,plannedCount:windows.length,linkedCount,blockedReasons,audit,holdout:clone(holdout),comparison:complete?{
    target:result.target,path:result.path.n===windows.length?result.path:null,
    completePaths:result.path.n,minimumSampleMet:result.minimumSampleMet,
    intervals,baseline:variant(ablation.baseline),augmented:variant(ablation.augmented),indicatorId:ablation.signal.id,
