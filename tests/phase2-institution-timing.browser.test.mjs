@@ -37,6 +37,26 @@ test('1093 shared institution and model cutoff, reset and timing across screen w
    assert.match(await timing.innerText(),/기관 대비 감소 -3/);
    await timing.locator('details summary').click();
    assert.match(await timing.innerText(),/입력 마감 2024-01-02T21:00:00Z/);
+   await p.locator('#fiRevision > summary').click();
+   const revised={...inst,records:[{...inst.records[0],publishedAt:'2024-01-02T20:00:00Z'},{...inst.records[0],id:'i2',publishedAt:'2024-01-05T22:00:00Z',value:107}]};
+   await p.locator('#fiFile').setInputFiles(file(revised));
+   await p.waitForFunction(()=>!document.querySelector('#irvFile').disabled);
+   const revision={format:'INVESTLAB_REVISION_LOCAL_V1',plan:{ticker:'NDX',groupId:'g',institution:'Fixture institution',scenario:'base',horizonDays:7,models:[{id:'A',version:'v1',parametersHash:h}],windows:[{id:'w1',referenceId:'i1',issuedAt:r.issuedAt,inputAvailableThrough:r.inputAvailableThrough}]},predictions:[{windowId:'w1',modelId:'A',seriesId:'a',version:1,direction:'up',recordedAt:'2024-01-02T23:00:00Z'}]};
+   await p.locator('#irvFile').setInputFiles(file(revision));
+   await p.waitForFunction(()=>document.querySelector('#irvStatus').textContent.includes('비교 1/1건'));assert.match(await p.locator('#irvStatus').innerText(),/나스닥100|S&P500/);
+   assert.match(await p.locator('#irvMetrics').textContent(),/방향 일치 1\/1건/);
+   assert.match(await p.locator('#irvMetrics').textContent(),/기록시각 기준\) 71시간 · 발행 선언 기준 72시간/);
+   assert.match(await p.locator('#irvMetrics').textContent(),/유지 가정 일치 0[/]1건 · 일치율 차이 100%p.*발행시각 일치 기간 · 비교 가능 기간 없음/);
+   assert.match(await p.locator('#irvAudit').textContent(),/마지막 모델 기록부터 후속 발표까지 71시간/);
+   const review=p.locator('[data-revision-review="A"]');
+   await review.locator('summary').click();
+   assert.match(await review.innerText(),/실제 상향 · 예상 상향 1건/);
+   assert.match(await review.locator('[data-common-lead="24"]').innerText(),/수정 예상 중 방향 적중 1.1건/);
+   assert.match(await review.locator('[data-common-lead="72"]').innerText(),/72시간 이상 · 0건/);
+   revision.predictions[0].recordedAt=r.issuedAt;
+   await p.locator('#irvFile').setInputFiles(file(revision));
+   await p.waitForFunction(()=>document.querySelector('#irvMetrics').textContent.includes('발행시각 일치 기간 · 예상 일치 1/1건'),null,{timeout:6000});
+   assert.match(await review.locator('[data-common-lead="72"]').textContent(),/72시간 이상 · 1건/);
    await p.locator('#fiClear').click();
    assert.equal(await timing.count(),0);assert.deepEqual(errors,[]);
   }finally{await c.close();}
