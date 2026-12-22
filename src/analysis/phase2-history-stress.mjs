@@ -1,3 +1,5 @@
+import {priorObservation,indexRows} from '../ledger/pilot-portfolio-history.mjs';
+import {SAVED_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
 import {commonPriceWindow} from './phase2-allocation-replay.mjs';
 import {scenarioTargetDate} from './phase2-long-scenarios.mjs';
 import {drawdownRows,drawdownSummary} from '../market/pilot-visual-performance.mjs';
@@ -11,7 +13,27 @@ function centered(a){
 }
 const dot=(a,b)=>sum(a.map((x,i)=>x*b[i]));
 
-function risk(symbol,values,dates,market,fxPct,cash=0){
+// The same Phase 1 history and valuation convention as the portfolio dashboard.
+// Observation dates are for retrospective valuation only, not release timestamps.
+export function publishedFx(packet){
+ if(packet?.format!=='PILOT_PUBLIC_HISTORY_V1'||!Array.isArray(packet.rows))throw Error('1단계 portfolio-public-history.json을 선택하세요.');
+ const fx=indexRows(packet.rows.filter(r=>r.ticker==='USDKRW')).get('USDKRW');
+ if(!fx?.length)throw Error('게시 환율 이력이 없습니다.');
+ return fx;
+}
+
+function observedFx(rows,dates){
+ if(rows===undefined)return null;
+ return dates.map(d=>{
+  const observation=priorObservation(rows,d);
+  if(!observation)throw Error(d+' 기준 7일 이내 직전 환율이 없습니다.');
+  return {date:observation.date,close:observation.close};
+ });
+}
+
+function risk(symbol,values,dates,market,fxPct,cash=0,rates=null){
+ const price=values.at(-1)-values[0];
+ if(rates)values=values.map((v,i)=>cash+(v-cash)*(rates[i].close/rates[0].close));
  if(!values.every(x=>Number.isFinite(x)&&x>0))throw Error('평가액 범위 오류');
  const r=centered(changes(values)),variance=dot(r,r),scale=Math.sqrt(variance*dot(market,market));
  const daily=dates.map((date,i)=>({date,value:values[i]}));
@@ -20,15 +42,16 @@ function risk(symbol,values,dates,market,fxPct,cash=0){
  const trough=dates.indexOf(mddDate);
  const peak=mdd<0?dd.findLast((d,i)=>i<trough&&d.portfolio===0)?.date:null;
  const recovered=mdd<0?dd.find((d,i)=>i>trough&&d.portfolio===0)?.date:null;
- const price=values.at(-1)-values[0],fx=(values.at(-1)-cash)*fxPct/100;
+ const fx=rates?values.at(-1)-values[0]-price:(values.at(-1)-cash)*fxPct/100;
+ const end=rates?values.at(-1):values.at(-1)+fx;
  const volatility=100*Math.sqrt(variance/(r.length-1));
- if(![price+fx,volatility,scale,values.at(-1)+fx].every(Number.isFinite))throw Error('수익률 범위 오류');
- return {symbol,start:values[0],price,fx,end:values.at(-1)+fx,volatility,
+ if(![price+fx,volatility,scale,end].every(Number.isFinite))throw Error('수익률 범위 오류');
+ return {symbol,start:values[0],price,fx,end,volatility,
   correlation:scale?Math.min(1,Math.max(-1,dot(r,market)/scale)):null,
   mdd,peak,trough:peak?mddDate:null,recovered,values};
 }
 
-export function historyStress(history,{baseDate,months,benchmark,amounts,cash=0,fxPct=0,groups={}}){
+export function historyStress(history,{baseDate,months,benchmark,amounts,cash=0,fxPct=0,groups={},fxRows}){
  const target=scenarioTargetDate(baseDate,months);
  if(!['NDX','SPX'].includes(benchmark)||!Number.isFinite(fxPct)||fxPct<=-100)throw Error('비교지수 또는 환율 가정 오류');
  const active=Object.keys(amounts);
@@ -37,16 +60,36 @@ export function historyStress(history,{baseDate,months,benchmark,amounts,cash=0,
  if(!symbols.length)throw Error('종목 평가액을 하나 이상 입력하세요.');
  const {dates,prices}=commonPriceWindow(history,[benchmark,...symbols],baseDate,target);
  const market=centered(changes(prices[benchmark]));
- const assets=symbols.map(k=>risk(k,prices[k].map(p=>p*amounts[k]),dates,market,fxPct));
- const values=dates.map((_,i)=>cash+sum(assets.map(a=>a.values[i])));
- const total=risk('전체',values,dates,market,fxPct,cash);
+ const checkpoints=SAVED_SESSION_CHECKPOINTS.filter(c=>c.exchange===(benchmark==='NDX'?'NASDAQ':'NYSE')&&c.date>=baseDate&&c.date<=target);
+ for(const c of checkpoints)if(dates.includes(c.date)!==(c.expected==='session'))throw Error(c.date+' 기존 거래일 근거와 충돌합니다.');
+ const rates=observedFx(fxRows,dates);
+ if(rates&&fxPct!==0)throw Error('일별 환율과 종료일 환율 가정은 동시에 적용할 수 없습니다.');
+ if(rates)fxPct=100*(rates.at(-1).close/rates[0].close-1);
+ // Use each ETF's own successive price relatives. Its quoted path already
+ // embodies leverage, daily reset and tracking differences.
+ const paths=symbols.map(k=>{
+  if(k==='TSLA')return prices[k].map(p=>p*amounts[k]);
+  const daily=[amounts[k]];
+  for(let i=1;i<dates.length;i++){
+   const value=daily[i-1]*(prices[k][i]/prices[k][i-1]);
+   // Anchor rounding to the observed close so an exact high counts as recovery.
+   const mark=prices[k][i]*amounts[k];
+   if(!Number.isFinite(value)||Math.abs(value-mark)>1e-10*mark)throw Error('상품 일별 평가 범위 오류');
+   daily.push(mark);
+  }
+  return daily;
+ });
+ const assets=symbols.map((k,i)=>risk(k,paths[i],dates,market,fxPct,0,rates));
+ const values=dates.map((_,i)=>cash+sum(paths.map(a=>a[i])));
+ const total=risk('전체',values,dates,market,fxPct,cash,rates);
  const exposure=new Map();
  for(const k of symbols){
   const group=groups[k]?.trim()||'미분류';
   exposure.set(group,(exposure.get(group)||0)+amounts[k]);
  }
  const weight=x=>100*(x/total.start);
- return {dates,assets,total,benchmark,fxPct,cash,benchmarkPct:100*(prices[benchmark].at(-1)-1),
+ const regime=marketWindow(prices[benchmark]);
+ return {dates,rates,checkpoints,assets,total,benchmark,fxPct,cash,benchmarkPct:regime.change,regime,
   leveragedPct:weight(sum(assets.filter(a=>a.symbol!=='TSLA').map(a=>a.start))),
   groups:[...exposure].map(([name,value])=>({name,pct:weight(value)})).sort((a,b)=>b.pct-a.pct)};
 }
@@ -62,4 +105,17 @@ export function compareStressWindows(history,input,alternatives=[]){
   return {...run,
    returnPct:100*(p.end/p.start-1),pricePct:100*p.price/p.start};
  });
+}
+
+// Descriptive labels on completed windows only. A recovered sell-off is still a sell-off.
+export function marketWindow(prices){
+ if(!Array.isArray(prices)||prices.length<2||!prices.every(x=>Number.isFinite(x)&&x>0))throw Error('지수 관측 부족');
+ let worst=0;
+ for(let i=1;i<prices.length;i++){
+  const peak=Math.max(...prices.slice(Math.max(0,i-20),i+1));
+  worst=Math.min(worst,100*(prices[i]/peak-1));
+ }
+ const change=100*(prices.at(-1)/prices[0]-1);
+ const type=worst<=-10+1e-10?'급락 포함':change>=5-1e-10?'상승':Math.abs(change)<=3+1e-10?'횡보':change<0?'하락':'완만한 상승';
+ return {type,worst,change};
 }
