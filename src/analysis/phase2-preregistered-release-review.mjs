@@ -39,16 +39,27 @@ export function reviewPreregisteredRelease(p,{consent=false,asOf}={}){
  const statements=readInstitutionPacket(p.institution,{consent:true});statements.forEach(s=>source(s.sourceUrl,p.classification));
  const byId=new Map(statements.map(s=>[s.id,s]));
  req(Array.isArray(p.revisionLinks)&&p.revisionLinks.length<=100,'revision links bound');
- const keys=new Set(),links=p.revisionLinks.map(l=>{
+ const keys=new Set(),pairs=new Set(),links=p.revisionLinks.map(l=>{
   req(exact(l,['id','eventId','beforeId','afterId','beforeAvailableAt','afterAvailableAt','recordedAt','reason','sourceUrl'])&&tok(l.id)&&!keys.has(l.id)&&l.eventId===reg.eventId&&l.beforeId!==l.afterId&&byId.has(l.beforeId)&&byId.has(l.afterId)&&note(l.reason),'revision linkage');keys.add(l.id);source(l.sourceUrl,p.classification);
   const b=byId.get(l.beforeId),c=byId.get(l.afterId),bt=instant(b.publishedAt),ct=instant(c.publishedAt),ba=instant(l.beforeAvailableAt),ca=instant(l.afterAvailableAt),rt=instant(l.recordedAt);
   req(ba!==null&&ca!==null&&rt!==null&&ba>=bt&&ca>=ct&&rt>=ca&&ct>bt,'revision chronology');
   const same=['groupId','institution','ticker','target','precision','scenario','unit','baseDate','baseValue'].every(k=>b[k]===c[k]);
   const ambiguous=statements.some(s=>s.id!==b.id&&s.id!==c.id&&s.groupId===b.groupId&&s.institution===b.institution&&s.ticker===b.ticker&&s.target===b.target&&s.precision===b.precision&&s.scenario===b.scenario&&s.unit===b.unit&&s.baseDate===b.baseDate&&s.baseValue===b.baseValue&&[bt,ct].includes(instant(s.publishedAt)));
-  if(!initial||rt>now||ca>now)return null;
+  if(!initial||rt>now||ca>now||ba>now)return null;
+  const key=JSON.stringify([b.id,c.id]);
+  req(!pairs.has(key),'duplicate revision pair');
+  pairs.add(key);
   const targetEnd=c.precision==='day'?c.target:c.precision==='year'?c.target+'-12-31':new Date(Date.UTC(Number(c.target.slice(0,4)),Number(c.target.slice(5,7)),0)).toISOString().slice(0,10);
-  const eligible=same&&!ambiguous&&ba<pub&&ct>=instant(initial.availableAt)&&new Date(ct).toISOString().slice(0,10)<=targetEnd;
-  return {id:l.id,beforeId:b.id,afterId:c.id,status:eligible?'linked-declared-revision':'excluded',change:eligible&&c.unit!=='qualitative'&&(c.unit!=='return_pct'||c.baseDate!==null)?c.value-b.value:null,unit:c.unit,causalEffectVerified:false}
+  const reason=!same?'scope':ambiguous?'ambiguous':ba>=pub?'late-before':
+   ct<instant(initial.availableAt)?'early-after':new Date(ct).toISOString().slice(0,10)>targetEnd?'after-target':
+   c.unit==='return_pct'&&(!c.baseDate||c.baseDate>=new Date(bt).toISOString().slice(0,10))?'base-unavailable':null;
+  const eligible=reason===null;
+  return {id:l.id,beforeId:b.id,afterId:c.id,status:eligible?'linked-declared-revision':'excluded',
+   exclusion:reason,change:eligible&&c.unit!=='qualitative'?c.value-b.value:null,
+   unit:c.unit,institution:c.institution,ticker:c.ticker,target:c.target,scenario:c.scenario,
+   before:eligible?b.value:null,after:eligible?c.value:null,beforeAvailableAt:l.beforeAvailableAt,
+   afterAvailableAt:l.afterAvailableAt,recordedAt:l.recordedAt,declaredReason:l.reason,
+   sourceUrl:l.sourceUrl,causalEffectVerified:false};
  }).filter(Boolean);
  return {format:'INVESTLAB_PREREGISTERED_RELEASE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,originalPlan:{...base.plan},registration:{...reg},originalSchedule:{...original},scheduleBeforeRelease:before?{...before}:null,scheduleChanged:before!==null&&before.version!==original.version,status:state,scheduleDeviationMinutes:pub!==null&&before?.scheduledAt?(pub-instant(before.scheduledAt))/60000:null,registrationConsensus,releaseConsensus,initial,revisions,reactions,unmatchedReactionCount:initial?base.reactions.length-reactions.length:0,revisionLinks:links,unlinkedForecastNotes:initial?base.forecastChanges.map(r=>r.id):[],actualFirstReleaseVerified:false,registrationImmutableVerified:false,scheduleAuthenticityVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,marketReactionCausalityVerified:false,actualForecastSkillVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
 }

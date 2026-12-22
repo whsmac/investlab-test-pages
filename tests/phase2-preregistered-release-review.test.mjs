@@ -19,3 +19,23 @@ test('schedule, first value and revision appear only when available',()=>{
  assert.equal(run(p).revisions[0].condition,false);
  assert.deepEqual(run(p).initial,at.initial);
 });
+test('revision link cannot be counted twice or shown ahead of its evidence',()=>{
+ const p=packet(),x=run(p);
+ assert.deepEqual([x.revisionLinks[0].before,x.revisionLinks[0].after,x.revisionLinks[0].change],[100,110,10]);
+ assert.equal(x.reactions[0].deltaUnit,'bp');
+ p.revisionLinks.push({...p.revisionLinks[0],id:'copy'});
+ assert.throws(()=>run(p),/duplicate revision pair/);
+ p.revisionLinks.pop();
+ p.revisionLinks[0].beforeAvailableAt='2024-04-05T00:00:00Z';
+ assert.deepEqual(run(p).revisionLinks,[]);
+ const late=run(p,'2024-05-01T00:00:00Z').revisionLinks[0];
+ assert.equal(late.exclusion,'late-before');assert.equal(late.change,null);
+});
+test('market reaction waits for availability and preserves index percent versus yield bp',()=>{
+ const p=packet();
+ p.release.reactions.push({...p.release.reactions[0],id:'ndx',kind:'NDX',unit:'index-points',before:100,after:102});
+ assert.equal(run(p,'2024-02-02T13:35:59Z').reactions.length,0);
+ const r=run(p,'2024-02-02T13:36:00Z').reactions;
+ assert.deepEqual(r.map(x=>x.deltaUnit),['bp','percent']);
+ assert.ok(Math.abs(r[1].delta-2)<1e-9);
+});
