@@ -48,6 +48,9 @@ test('policy evidence before publication on three widths',async()=>{
  await page.locator('#pcRun').click();
  const scope=page.locator('[data-policy-boundary="case20"]');
  assert.match(await scope.innerText({timeout:6000}),/현재 기준일과 겹쳐 제외 2건/);
+ await page.locator('[data-policy-cohorts] summary').click();
+ assert.match(await page.locator('[data-cohort-window="5"]').innerText(),/2018년 · 비교 사례 없음.*기타 연도 · 반등 확인 0.1건.*case20/s);
+ assert.match(await page.locator('[data-cohort-window="20"]').innerText(),/미확보 1건.*기타 연도 · 비교 사례 없음/s);
  assert.equal(await page.locator('#pcExport').isEnabled(),true);
  await page.locator('#pcDate').fill(rows[20].date);await page.locator('#pcRun').click();
  assert.match(await scope.innerText(),/과거 비교 제외/);

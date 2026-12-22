@@ -71,12 +71,12 @@ export function comparePolicyEnvironments(review,packet,reference,{consent=false
   const from=c.firstAffectedDate??date;
   const to=windows.map(w=>w.endDate).sort().at(-1)??null;
   return {id,year:date.slice(0,4),cohort:date.startsWith('2018')?'2018':date.startsWith('2022')?'2022':'other',
-   kind:c.kind,publishedAt:c.publishedAt,evidence:prior?evidence:[],windows,lag,from,to,
+   kind:c.kind,anchor:c.preCloseDate??null,publishedAt:c.publishedAt,evidence:prior?evidence:[],windows,lag,from,to,
    prior,excludedWindows:completed.length-windows.length,overlap:null};
  });
  // Only selected completed follow-up intervals can establish observed overlap.
  for(const a of cases)if(a.to)a.overlap=cases.some(b=>b!==a&&b.to&&a.from<=b.to&&b.from<=a.to);
- return {reference:ref,priorThrough:new Date(boundary).toISOString(),baseline,cases,nonPriorIds:cases.filter(c=>!c.prior).map(c=>c.id),current,paths:POLICY_PATHS,missingDimensions:['물가 직접 지표','정책 제약 정성 판독','거래일·현재 지수 기준점 검증'],sourceVerified:false,independentSample:false,currentAnchorVerified:false,classification:null,probability:null,modelEligible:false,operationalAlert:false};
+ return {cohorts:policyCohorts(cases),reference:ref,priorThrough:new Date(boundary).toISOString(),baseline,cases,nonPriorIds:cases.filter(c=>!c.prior).map(c=>c.id),current,paths:POLICY_PATHS,missingDimensions:['물가 직접 지표','정책 제약 정성 판독','거래일·현재 지수 기준점 검증'],sourceVerified:false,independentSample:false,currentAnchorVerified:false,classification:null,probability:null,modelEligible:false,operationalAlert:false};
 }
 
 // Same elapsed descriptive comparison, independent of the risk timeline.
@@ -109,4 +109,33 @@ export function comparePolicyPricePaths(review,reference,rows,{consent=false,asO
  }
  const accepted=disjoint.map(c=>c.id);
  return {researchId:ref.researchId,dataVersion:ref.dataVersion,ticker:ref.ticker,cutoff:ref.cutoff,elapsed:path.elapsed,current,cases,accepted,overlaps,calendarVerified:false,sourceVerified:false,modelEligible:false};
+}
+
+// Deduplicate across years before grouping, including the reference close.
+// Each period uses only its own completed outcomes and confirmation offsets.
+function policyCohorts(cases){
+ const median=values=>{
+  const v=values.filter(Number.isFinite).sort((a,b)=>a-b),n=v.length;
+  return n?(v[Math.floor((n-1)/2)]+v[Math.floor(n/2)])/2:null;
+ };
+ const prior=cases.filter(c=>c.prior&&c.anchor).sort((a,b)=>a.anchor.localeCompare(b.anchor)||
+  instant(a.publishedAt)-instant(b.publishedAt)||a.id.localeCompare(b.id));
+ return [5,10,20,60].map(n=>{
+  const accepted=[],excluded=[];
+  for(const c of prior){
+   const w=c.windows.find(w=>w.observations===n);
+   if(!w)continue;
+   const last=accepted.at(-1);
+   if(last&&c.anchor<=last.endDate){excluded.push({id:c.id,withId:last.id});continue;}
+   accepted.push({id:c.id,cohort:c.cohort,endDate:w.endDate,returnPct:w.returnPct,
+    mdd:w.maxDrawdownPct,lag:w.confirmationOffset,kind:c.kind});
+  }
+  const groups=['2018','2022','other'].map(cohort=>{
+   const a=accepted.filter(x=>x.cohort===cohort);
+   const lags=a.map(x=>x.lag).filter(Number.isFinite);
+   return {cohort,ids:a.map(x=>x.id),medianReturn:median(a.map(x=>x.returnPct)),
+    medianDrawdown:median(a.map(x=>x.mdd)),confirmed:lags.length,medianLag:median(lags)};
+  });
+  return {observations:n,groups,excluded,missing:cases.filter(c=>c.prior).length-accepted.length-excluded.length};
+ });
 }
