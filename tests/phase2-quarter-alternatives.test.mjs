@@ -66,3 +66,22 @@ test('later evaluation can break the reserve after an affordable stage; same-day
  assert.equal(read().peak.gap,150);
  h.rows[2].cash=null;assert.throws(read);
 });
+import {quarterCostComparison as paired} from '../src/ui/phase2-quarter-alternatives.mjs';
+test('quarter fees distinguish omitted, zero, nonzero and reject unrelated starting assets',()=>{
+ const gross=compareAllocationStrategies(input,config),q={...plan,steps:[]};
+ assert.equal(paired(q,gross,null,true).effects,null);
+ const zero=compareAllocationFeePaths(input,config,{feePct:0,consent:true});
+ assert.ok(paired(q,zero,gross,true).effects.every(x=>!x.changes.length&&Math.abs(x.returnDelta)<1e-8));
+ assert.throws(()=>paired(q,result,{...gross,total:1001},true));
+ assert.throws(()=>paired(q,result,gross,false));
+});
+test('separate goal and reserve transitions even when joint result is unchanged',()=>{
+ const gross=compareAllocationStrategies(input,config);
+ const q={...plan,steps:[{date:plan.start,budgetKrw:100}],goalPct:gross.results[0].strategies.find(s=>s.strategy==='mixed').finalReturnPct};
+ const a=paired(q,result,gross,true).effects;
+ assert.equal(a.length,6);
+ assert.ok(a[0].changes.includes('목표 미충족 전환'));
+ assert.ok(a[0].changes.includes('현금 여력 미충족 전환'));
+ assert.ok(a[0].shortAfter>0);assert.equal(a[0].shortBefore,0);
+ assert.ok(a.filter(x=>x.strategy==='hold').every(x=>!x.changes.length));
+});

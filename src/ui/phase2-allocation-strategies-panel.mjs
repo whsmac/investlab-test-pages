@@ -74,7 +74,7 @@ function render(){clear();try{
   for(const a of x.rows){const tr=add(matrix,'tr');tr.dataset.goalStrategy=a.strategy;add(tr,'td',labels[a.strategy]);for(const z of a.paths){const td=add(tr,'td');td.dataset.goalScenario=z.scenario;add(td,'strong',statusNames[z.status]);add(td,'p','수익률 '+fmt(z.finalReturnPct)+'% · 관측낙폭 '+fmt(z.observedDrawdownPct)+'%');add(td,'p','목표 부족 '+fmt(z.goalShortfallPct)+'%p · 낙폭 초과 '+fmt(z.lossExcessPct)+'%p');}for(const v of [a.bothCount+'/'+x.pathCount,a.goalCount+'/'+x.pathCount,a.lossWithinCount+'/'+x.pathCount,fmt(a.worstGoalShortfallPct),fmt(a.worstLossExcessPct)])add(tr,'td',v);}
  }
  add(goal,'p','입력한 가상 경로 3개 중 조건을 충족한 개수이며 실제 발생확률·미래 수익률·추천 전략이 아닙니다. 관측점 사이 낙폭은 계산하지 않았고 목표는 연환산하지 않은 입력 기간 전체 수익률입니다.');
- setAllocationPreview(net??r);
+ setAllocationPreview(net??r,r);
  $('asStatus').textContent='6개 가상 전략 비교 · 실제 위험수준/계좌/주문 미연결 · 관측점 사이 낙폭 미확인';
  }catch(e){$('asStatus').textContent='계산 보류: '+e.message;}}
 $('portfolioPaths').addEventListener('input',clear);$('portfolioPaths').addEventListener('change',clear);

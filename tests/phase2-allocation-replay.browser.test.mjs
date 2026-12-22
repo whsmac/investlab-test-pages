@@ -131,6 +131,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator('#qpFile').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
  await page.locator('#qpCompare').click();
  assert.equal(await page.locator('#qpCompared tbody tr').count(),6,await page.locator('#qpCompared').textContent());
+ await page.locator("#qpCostEffects summary").click();assert.match(await page.locator("#qpCostEffects").innerText(),/세부 판정 변화 0\/6건/);assert.equal(await page.locator("#qpCostEffects h5").count(),6);
  const constraints=page.locator("#qpConstraints");assert.equal(await constraints.locator("details").count(),2);
  await constraints.locator("summary").first().click();
  assert.match(await constraints.innerText(),/동시 충족.*낙관.*목표 대비.*한도 여유.*비관/s);
