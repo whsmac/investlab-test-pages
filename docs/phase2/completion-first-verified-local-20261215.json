@@ -20774,6 +20774,89 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. residual-2194-regime-dates-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "25-47",
+        "26-2"
+      ],
+      "stage": "D2",
+      "scope": "# 2196차 · 25-47·26-2 시장 종합현황 일간 자료와 확인일 연계 · 기준 467800d. 기존 일간 보고서에서 한국시간 등록일 기준 당일 원문·후속 자료·이전 등록 자료를 구별하고 발표일 및 원래 선택 순번과 상세 이동을 제공한다. 일간 보고서 당일 확인된 이전 관측 사건을 별도 표시하며 관측일 표본에는 합산하지 않는다. 지수·기간·모델별 최신 참고 기준일을 선택하고 같은 기준일 수치 충돌 시 요약을 보류한다. 기존 자료 경로와 원본 보고서 형식을 유지한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "661abcae84d29b3a2518117a0f38a4619b4660b6"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "01b3d54ea1b50042e7b226cbc12b8f42c1a6ebb7"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "blob": "6b88b96ac28fc54dadd9c2e46b3ba572b9e91f92"
+        },
+        {
+          "path": "src/analysis/shared-report-market-context.mjs",
+          "blob": "6830d82ae93b56a5d1680f18a94d7d0776a77d70"
+        },
+        {
+          "path": "tests/shared-report-market-context.test.mjs",
+          "blob": "a5ff51dc1e21d250404548ede2691f321fc771a4"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "62d00b12ebd0942434668ea9f2eaef765cd8cf46"
+        }
+      ],
+      "ci": {
+        "runId": 51179510020,
+        "jobId": 158070009837,
+        "test": "Exact candidate aa637b12dc9c64bb0c4a5259992949865acea09f · 단위 28건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2196-daily-brief-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "27"
+      ],
+      "stage": "D6",
+      "scope": "# 2197차 · 27 기관 전망 종가 환산과 휴장일 처리 · 기준 92926fc. 2025-01-01 합성 종가로 원문 수익률을 환산하면서 성과 평가는 보류되는 불일치를 재현했다. 기존 거래일 달력 범위 내 주말·휴장일은 원문 기준가 및 공통 종가 환산에서 제외한다. 조기 폐장일은 해당 종가를 유지하고 인접일 대체 없이 원문과 보류 사유를 표시한다. 달력 범위 밖 거래일은 새로 추정하지 않는다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "309ed7688dde96cd2f996a0114e7369b1f217808"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "b98e1bc04f8a6acbeb79d1ed714cea83726f8707"
+        },
+        {
+          "path": "tests/phase2-institution-outlook.test.mjs",
+          "blob": "731308b5bdca6e2b742e2025eb697e79d9f30b36"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "2f3e4f798556ff9326758c1088f7481547011633"
+        }
+      ],
+      "ci": {
+        "runId": 51180122335,
+        "jobId": 158072143266,
+        "test": "Exact candidate 7ce0119020ce0a293e6d01f7807eb61fd324b1b8 · 단위 65건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2197-institution-session-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
