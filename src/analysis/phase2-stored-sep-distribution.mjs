@@ -31,3 +31,25 @@ export function reviewStoredSepDistribution(p,{asOf='2026-12-15'}={}){
  }
  return {targetYear,observedProjectionCount:rows.length,outcome,rows,bandBoundarySensitivityBp:.5,publishedMedianPrecisionBp:10,anonymousPoints:true,individualAttributionAllowed:false,firstAvailableVerified:false,historyComplete:false,rawSourceReverified:false,actualForecastSkill:null,marketReaction:null,matchedThreeSourceWindows:0,modelEligible:false,sharedPublicationAllowed:false,newProviderRequests:0,databaseWrites:0,requirementsPromoted:0};
 }
+
+// Use the validated archived band counts. No identities or individual rates inferred.
+export function sepBandHistory(packet,{asOf}={}){
+ need(day(asOf),'explicit day required');
+ const review=reviewStoredSepDistribution(packet,{asOf});
+ let previous=null;
+ return review.rows.map(r=>{
+  const {bands}=packet.projections.find(x=>x.releaseDate===r.releaseDate);
+  const [lo,hi,inside]=r.medianBand;
+  const below=bands.reduce((n,[,upper,count])=>upper<lo?n+count:n,0);
+  const above=r.participantCount-inside-below;
+  const midpoint=([a,b])=>(a+b)/2;
+  const center=bands.reduce((sum,b)=>sum+b[2]*midpoint(b),0)/r.participantCount;
+  const variance=bands.reduce((sum,b)=>sum+b[2]*(midpoint(b)-center)**2,0)/r.participantCount;
+  const result={releaseDate:r.releaseDate,medianBp:r.medianPublishedBp,medianChangeBp:r.revisionBp,
+   lowerBand:bands[0].slice(0,2),upperBand:bands.at(-1).slice(0,2),medianBand:[lo,hi],
+   below,inside,above,midpointVarianceBp2:variance,
+   change:previous?{from:previous.releaseDate,below:below-previous.below,above:above-previous.above,varianceBp2:variance-previous.midpointVarianceBp2}:null};
+  previous=result;
+  return result;
+ });
+}
