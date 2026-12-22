@@ -235,3 +235,17 @@ test('episode interval separates expiry and newly available observations',()=>{
  assert.equal(later[1].interval.newCount,0);
  assert.equal(later[1].interval.domains.flatMap(d=>d.items).find(i=>i.id==='I10').current.status,'stale-observation');
 });
+
+import {patternSessionCoverage} from '../src/analysis/phase2-pattern-window.mjs';
+test('20-7 holiday input cannot cancel a missing scheduled observation in an equal-length selection',()=>{
+ const data=['2024-07-02','2024-07-04','2024-07-05'].map(date=>({date}));
+ const x=patternSessionCoverage(data,patternWindow(data,{length:3}));
+ assert.equal(x.expected,3);assert.deepEqual(x.missing,['2024-07-03']);assert.deepEqual(x.conflicts,['2024-07-04']);
+ assert.equal(x.calendarVerified,false);
+});
+test('20-7 schedule coverage stops at the calendar boundary without changing the requested dates',()=>{
+ const data=['2026-12-03','2026-12-04','2026-12-07','2026-12-08','2026-12-09'].map(date=>({date}));
+ const r=patternWindow(data,{length:5}),x=patternSessionCoverage(data,r);
+ assert.equal(x.partial,true);assert.equal(x.expected,2);assert.equal(x.last,'2026-12-04');assert.equal(r.end,'2026-12-09');
+ assert.equal(patternSessionCoverage(data,patternWindow(data,{length:3})),null);
+});
