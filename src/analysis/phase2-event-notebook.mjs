@@ -583,15 +583,30 @@ export function attachNotebookFollowup(packet,{researchId,event,followRef,record
   });
   const linkedCount=audit.filter(x=>x.status==='linked-local').length,complete=linkedCount===windows.length;
   // Do not publish a favorable selected subset when any preregistered window is missing.
+  const fullPath=complete&&result.path.n===windows.length;
+  const sign=value=>Math.abs(value)<1e-10?0:Math.sign(value);
+  const intervals=complete?result.audit.map((row,i)=>{
+   const link=audit[i],directionChange=Number(row.augmentedDirection)-Number(row.baselineDirection);
+   const targetGain=Math.abs(row.baselineError)-Math.abs(row.augmentedError);
+   const pathGain=fullPath?row.baselinePathMae-row.augmentedPathMae:null;
+   req(Number.isFinite(targetGain)&&(!fullPath||Number.isFinite(pathGain)),'기간별 오차 수치 범위 초과');
+   return {baseDate:row.baseDate,targetDate:row.targetDate,researchId:link.researchId,
+    processVersion:link.processNotebookVersion,followVersion:link.followNotebookVersion,
+    inputThrough:windows[i].inputAvailableThrough,signalActive:row.state,
+    directionBefore:row.baselineDirection,directionAfter:row.augmentedDirection,directionChange,
+    targetGain,pathGain,directionConflict:directionChange*sign(targetGain)<0,
+    pathConflict:fullPath?sign(targetGain)*sign(pathGain)<0:null,
+    pathStatus:row.pathStatus,comparedPoints:row.comparedPoints,plannedPoints:row.plannedPoints};
+  }):[];
+  const variant=m=>({id:m.id,version:m.version});
   return {formatVersion:strict?2:1,declaredOriginalsCompared:strict,plannedCount:windows.length,linkedCount,audit,holdout:clone(holdout),comparison:complete?{
    target:result.target,path:result.path.n===windows.length?result.path:null,
    completePaths:result.path.n,minimumSampleMet:result.minimumSampleMet,
-   intervals:result.audit.map(row=>({
-    baseDate:row.baseDate,targetDate:row.targetDate,
-    directionBefore:row.baselineDirection,directionAfter:row.augmentedDirection,
-    targetGain:Math.abs(row.baselineError)-Math.abs(row.augmentedError),
-    pathStatus:row.pathStatus,comparedPoints:row.comparedPoints,plannedPoints:row.plannedPoints
-   }))
+   intervals,baseline:variant(ablation.baseline),augmented:variant(ablation.augmented),indicatorId:ablation.signal.id,
+   directionImproved:intervals.filter(x=>x.directionChange>0).length,
+   directionWorsened:intervals.filter(x=>x.directionChange<0).length,
+   directionConflicts:intervals.filter(x=>x.directionConflict).length,
+   pathConflicts:fullPath?intervals.filter(x=>x.pathConflict).length:null
   }:null,localComparisonOnly:true,holdoutIndependentlyVerified:false,planPreregistrationVerified:false,sourceVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,alertEligible:false};
  }
 

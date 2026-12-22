@@ -896,11 +896,16 @@ test('24-30 notebook target and complete path rendering',async()=>{
  await out.locator('summary').click();
  assert.match(await out.innerText(),/계획점 모두 비교 2[/]2/);
  assert.equal(await out.evaluate(e=>e.scrollWidth>e.clientWidth+4),false);
+ assert.match(await out.innerText(),/심층연구 연결 v2 · 후속 관측 v3/);
+ bundle.forecast.forecasts[1].points[0].value=80;
+ await load('nbContributionFile',bundle);
+ await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('목표일과 반대로 변화'),null,{timeout:6000});
+ assert.match(await out.textContent(),/목표일·전체 경로 개선 여부 상충 1건/);
  bundle.forecast.forecasts[1].points.shift();
  await load('nbContributionFile',bundle);
  await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('전체 경로 비교 보류'));
  assert.match(await out.innerText(),/목표일 MAE 5.00 → 2.00%p/);
- assert.doesNotMatch(await out.textContent(),/4.50 → 1.50/);
+ assert.doesNotMatch(await out.textContent(),/4.50 → 1.50|목표일과 반대로 변화/);
  bundle.links=[];
  await load('nbContributionFile',bundle);
  await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('계획 전체 연결 전까지'));

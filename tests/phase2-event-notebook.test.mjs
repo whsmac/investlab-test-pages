@@ -522,3 +522,21 @@ test('declared timing gaps use UTC calendar days across leap day without inferri
  assert.deepEqual(items[0].gaps,{economicToMarket:2,economicToOfficial:1,marketToOfficial:-1,marketToAvailable:0,officialToAvailable:1});
  assert.equal(items[1].gaps.marketToAvailable,null);assert.equal(items[1].gaps.marketToOfficial,null);
 });
+
+test('target benefit can hide a path loss or a new wrong direction, without promotion',()=>{
+ const [p,b]=eventContributionFixture();
+ const read=()=>reviewNotebookContribution(p,b,opts);
+ b.forecast.forecasts[1].points[0].value=80;
+ const r=read(),x=r.comparison,w=x.intervals[0];
+ assert.equal(x.pathConflicts,1);assert.ok(w.pathGain<0&&w.targetGain>0);
+ assert.deepEqual([w.researchId,w.processVersion,w.followVersion],['a',2,3]);
+ assert.equal(r.modelPromotionAllowed,false);assert.equal(r.actualEvaluatedWindows,0);
+ b.forecast.forecasts[0].points[1].value=120;
+ b.forecast.forecasts[1].points[1].value=99;
+ const y=read().comparison;
+ assert.equal(y.directionWorsened,1);assert.equal(y.directionConflicts,1);
+ b.forecast.forecasts[1].points.shift();
+ const z=read().comparison;
+ assert.equal(z.pathConflicts,null);assert.equal(z.intervals[0].pathGain,null);
+ b.links=[];assert.equal(read().comparison,null);
+});
