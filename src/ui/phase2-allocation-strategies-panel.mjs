@@ -351,14 +351,22 @@ function renderBlocks(root,r,input){
  add(root,'h4',input.months+'개월씩 공통 비교 '+r.included+' / '+r.blocks.length+'구간');
  add(root,'p','목표일 다음 나스닥100 관측일부터 같은 초기 자산으로 다시 시작합니다. 연속 운용 수익률과 실제 경기 국면을 뜻하지 않습니다.');
  add(root,'p','기간 수익률 '+fmt(input.goalPct)+'% 이상과 종가 기준 낙폭 한도 '+fmt(input.lossLimitPct)+'% 이내를 함께 확인합니다.');
+ add(root,'p','가상 매매비용률 '+fmt(r.feePct,4)+'% · 비용 0%와 같은 구간에서 각각 재계산합니다. 평가액 감소는 비용 0%의 최종 평가액에서 비용 적용 후 금액을 뺀 값으로 이후 보유량 변화도 반영합니다.');
  if(r.stopped)add(root,'p',r.stopped);
  if(r.summary.length){
   const body=table(root,['전략','두 조건 충족','낙폭 초과','평균 수익률','최대 낙폭','최대 낙폭 구간 시작']);
   for(const x of r.summary)row(body,[labels[x.strategy],x.met+'회',x.breaches+'회',fmt(x.meanReturn)+'%',fmt(x.worstDrawdown)+'%',x.worstStart]);
+  if(r.feePct>0){
+   const fees=add(root,'details');fees.id='arBlockFees';
+   add(fees,'summary','비용에 따른 판정 변화');
+   add(fees,'p','장기보유 대비 우위·동률·열위 사이의 변화를 셉니다. 두 조건은 수익 목표와 낙폭 한도입니다.');
+   const changes=table(fees,['전략','평균 비용 원','평균 평가액 감소 원','장기보유 대비 변화','낙폭 초과 여부 변화','두 조건 충족 → 미충족','미충족 → 충족']);
+   for(const x of r.summary)row(changes,[labels[x.strategy],fmt(x.meanFee,4),fmt(x.meanImpact,4),x.relativeChanged+'회',x.breachChanged+'회',x.lostBoth+'회',x.gainedBoth+'회']);
+  }
  }else add(root,'p','구간이 둘 미만이라 반복 성과 집계를 보류합니다.');
  for(const b of r.blocks){
   if(!b.rows.length){add(root,'p',b.base+' ~ '+b.target+' 제외 · '+b.reason);continue}
   const d=add(root,'details');add(d,'summary',b.base+' ~ '+b.end+' · 목표일 '+b.target);
-  for(const x of b.rows)add(d,'p',labels[x.strategy]+' · 수익률 '+fmt(x.returnPct)+'% · 최대 낙폭 '+fmt(x.drawdownPct)+'% · 첫 초과 '+(x.firstBreach??'없음')+' · 장기보유 대비 '+fmt(x.delta,0)+'원');
+  for(const x of b.rows)add(d,'p',labels[x.strategy]+' · 수익률 '+fmt(x.returnPct)+'% · 최대 낙폭 '+fmt(x.drawdownPct)+'% · 첫 초과 '+(x.firstBreach??'없음')+' · 장기보유 대비 '+fmt(x.delta,0)+'원'+(r.feePct>0?' · 비용 '+fmt(x.totalFee,4)+'원 · 평가액 감소 '+fmt(x.feeImpact,4)+'원 · 비용 제외 시 장기보유 대비 '+fmt(x.freeDelta,4)+'원 · 비용 제외 수익률 '+fmt(x.freeReturn)+'%':''));
  }
 }

@@ -122,3 +122,20 @@ test('missing asset excludes whole block, market gap stops sequence, singleton h
  h.series.NDX.rows.splice(91,10);const g=blocks(h,input,settings,0);
  assert.equal(g.included,1);assert.deepEqual(g.summary,[]);assert.match(g.stopped,/공백/);
 });
+test('zero cost paths are identical, flat market can turn a tie into underperformance',()=>{
+ const p=repeated(),q={...input,goalPct:0};
+ const free=blocks(p,q,settings,0),paid=blocks(p,q,settings,1);
+ assert.ok(free.summary.every(x=>x.meanFee===0&&x.meanImpact===0&&x.relativeChanged===0));
+ assert.equal(paid.summary[0].meanImpact,0);
+ const fixed=paid.blocks[1].rows[1];
+ assert.equal(fixed.freeDelta,0);assert.ok(fixed.delta<0&&fixed.totalFee>0);
+ assert.equal(fixed.relativeChanged,true);assert.equal(fixed.lostBoth,true);
+ assert.equal(paid.summary[1].lostBoth,3);
+ assert.equal(paid.summary[1].relativeChanged,3);
+});
+test('final value effect includes later exposure, without charging twice',()=>{
+ const p=repeated();p.series.NDX.rows[90].close=180;
+ const x=blocks(p,input,settings,1).blocks[0].rows[1];
+ assert.ok(Math.abs(x.feeImpact-(x.freeDelta-x.delta))<1e-7);
+ assert.ok(Math.abs(x.feeImpact-x.totalFee)>1e-5);
+});

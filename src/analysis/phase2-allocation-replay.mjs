@@ -141,9 +141,17 @@ export function replayAllocationBlocks(history,input,config,feePct){
   if(target>limit){stopped=base+'부터 '+target+'까지 기간 미완료';break}
   try{
    const r=replayAllocation(history,{...input,baseDate:base},config,feePct);
-   const rows=r.strategies.map(s=>({strategy:s.strategy,returnPct:s.finalReturnPct,
+   const free=feePct===0?r:replayAllocation(history,{...input,baseDate:base},config,0);
+   const rows=r.strategies.map(s=>{
+    const ref=free.strategies.find(x=>x.strategy===s.strategy);
+    const sign=x=>Math.abs(x.differenceVsHold)<=1e-10*Math.max(1,x.finalValue,ref.finalValue)?0:Math.sign(x.differenceVsHold);
+    return {strategy:s.strategy,returnPct:s.finalReturnPct,
+    totalFee:s.totalFee,freeDelta:ref.differenceVsHold,freeReturn:ref.finalReturnPct,
+    feeImpact:ref.finalValue-s.finalValue,relativeChanged:sign(s)!==sign(ref),
+    lostBoth:ref.meetsBoth&&!s.meetsBoth,gainedBoth:!ref.meetsBoth&&s.meetsBoth,
+    breachChanged:ref.breached!==s.breached,
     drawdownPct:s.dailyDrawdownPct,firstBreach:s.breach?.date??null,
-    meetsBoth:s.meetsBoth,delta:s.differenceVsHold}));
+    meetsBoth:s.meetsBoth,delta:s.differenceVsHold}});
    blocks.push({base,target,end:r.end,rows});
   }catch(e){
    if(!(e instanceof Error)||e instanceof TypeError||e instanceof ReferenceError)throw e;
@@ -160,8 +168,12 @@ export function replayAllocationBlocks(history,input,config,feePct){
   const rows=included.map(b=>b.rows.find(s=>s.strategy===strategy));
   const worst=rows.reduce((a,b)=>b.drawdownPct<a.drawdownPct?b:a);
   return {strategy,count:rows.length,met:rows.filter(x=>x.meetsBoth).length,
+   lostBoth:rows.filter(x=>x.lostBoth).length,gainedBoth:rows.filter(x=>x.gainedBoth).length,
+   relativeChanged:rows.filter(x=>x.relativeChanged).length,breachChanged:rows.filter(x=>x.breachChanged).length,
+   meanFee:rows.reduce((t,x)=>t+x.totalFee,0)/rows.length,
+   meanImpact:rows.reduce((t,x)=>t+x.feeImpact,0)/rows.length,
    breaches:rows.filter(x=>x.firstBreach).length,worstDrawdown:worst.drawdownPct,
    worstStart:included[rows.indexOf(worst)].base,meanReturn:rows.reduce((t,x)=>t+x.returnPct,0)/rows.length};
  });
- return {blocks,included:included.length,summary,stopped};
+ return {blocks,included:included.length,summary,stopped,feePct};
 }
