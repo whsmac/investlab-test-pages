@@ -43,3 +43,20 @@ test('reject same-day execution, bad costs, missing consent, or lookahead input'
  for(const s of [{delaySessions:0},{delaySessions:6},{delaySessions:1.5},{cashPct:101},{feeBps:-1},{adverseFillBps:Infinity}])assert.throws(()=>review(fixture(),opts,{...scenario,...s}));
  assert.throws(()=>review(fixture(),{...opts,consent:false},scenario));const p=fixture();p.plan.windows[0].inputAvailableThrough=d(1)+'T21:00:00Z';assert.throws(()=>review(p,opts,scenario));
 });
+
+test('first close, signed delay, adverse fill and fee reconcile on every paired row and mean',()=>{
+ for(const delaySessions of [1,2,5]){
+  const r=review(fixture(),opts,{...scenario,delaySessions});
+  for(const row of r.rows)for(const x of row.models){
+   near(x.firstGrossPct+x.delayEffectPct-x.fillLossPct-x.feePct,x.deltaVsHoldPct);
+   near(x.fillLossPct+x.feePct,x.costPct);
+   if(!x.warning||delaySessions===1)near(x.delayEffectPct,0);
+  }
+  for(const m of r.metrics)near(m.meanFirstGrossPct+m.meanDelayEffectPct-m.meanFillLossPct-m.meanFeePct,m.meanDeltaVsHoldPct);
+ }
+});
+test('delay can help a false warning and reduce the benefit of a correct one',()=>{
+ const [x,y]=review(fixture(),opts,{...scenario,delaySessions:2}).rows;
+ near(x.models[0].delayEffectPct,-5);near(y.models[0].delayEffectPct,2.5);
+ near(x.models[0].fillLossPct,.425);near(x.models[0].feePct,.42075);
+});

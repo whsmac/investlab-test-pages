@@ -24,6 +24,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(await p.locator('#wuResult article').first().innerText(),/급락 기준 충족 전 1건/);assert.match(await p.locator('#wuResult article').first().innerText(),/평균 비용 1.00 %p/);
  await p.locator('#wu-delaySessions').fill('2');assert.equal(await p.locator('#wuResult').textContent(),'');
  await p.locator('#wuRun').click();assert.match(await p.locator('#wuResult article').first().innerText(),/급락 기준 충족 전 0건 \/ 동시·이후 1건/);
+ assert.match(await p.locator('#wuResult article').first().innerText(),/첫 종가 기준 비용 전 0.00 · 시차 효과 -5.50 · 불리한 체결 손실 0.45 · 매도 비용 0.44/);
  await p.locator('#signalContributionLocal > summary').click();
  const v=(id,features)=>({id,version:'v1',parametersHash:h,recipeHash:h,trainingDataHash:h,trainingAvailableThrough:'2023-12-01T00:00:00Z',features});
  const ablation={format:'INVESTLAB_SIGNAL_ABLATION_LOCAL_V1',signal:{id:'vix',label:'VIX',definitionHash:h},baseline:v('A',['price']),augmented:v('B',['price','vix']),evidence:[{anchor,definitionHash:h,availableAt:inputAvailableThrough,evidenceHash:h,sourceRef:'fixture',baselineInputHash:h,augmentedInputHash:h,commonInputHash:h,state:true}]};
