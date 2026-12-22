@@ -80,3 +80,33 @@ test('institution evaluation audits known same-target and post-target statements
  assert.doesNotMatch(JSON.stringify(r),/9999|8888|7777|"future"/);assert.equal(r.actualEvaluatedPairs,0);
  const earlier=reviewLongHistoryInstitutionEvaluations(packet,{...opts,baseDate:'2024-01-30',asOf:'2024-02-03T00:00:00Z',consent:true});assert.equal(earlier.excludedPublications.length,0);assert.equal(earlier.candidates[0].evaluationStage,'interim');
 });
+import {readInstitutionSchedule} from '../src/analysis/phase2-institution-history.mjs';
+const schedule=await readInstitutionSchedule();
+const checkTarget=(target,prices,baseDate='2025-01-15',precision='day')=>{
+ const f={id:'issued',groupId:'g',institution:'fixture',ticker:'NDX',publishedAt:'2024-12-12T12:00:00Z',target,precision,scenario:'base',unit:'index_points',value:105,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
+ const records=[f,{...f,id:'updated',value:101,publishedAt:'2025-01-01T12:00:00Z'}];
+ return reviewLongHistoryInstitutionEvaluations({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{...opts,baseDate,asOf:'2026-12-21T00:00:00Z',consent:true,calendar:schedule,rows:prices.map(([date,close])=>({date,close}))}).candidates[0];
+};
+test('exceptional closure and weekend do not yield final error even with supplied close',()=>{
+ for(const d of ['2025-01-09','2025-01-11']){
+  const g=checkTarget(d,[[d,100]]);
+  assert.equal(g.entries[0].status,'closed-date-conflict');assert.equal(g.entries[0].actualValue,null);
+  assert.equal(g.comparison,null);
+  assert.equal(checkTarget(d,[]).entries[0].status,'closed-target');
+ }
+});
+test('null, absent and future neighbours never replace target close',()=>{
+ const g=checkTarget('2025-01-08',[['2025-01-07',80],['2025-01-08',null],['2025-01-10',90],['2025-01-15',100]]);
+ assert.equal(g.targetContext.state,'missing');assert.equal(g.targetContext.previous,'2025-01-07');
+ assert.equal(g.targetContext.next,'2025-01-10');assert.equal(g.entries[0].finalErrorPoints,null);
+ const a=checkTarget('2025-01-14',[['2025-01-15',70]]);
+ assert.equal(a.targetContext.state,'absent');assert.equal(a.targetContext.next,null);
+});
+test('interim distance and final improvement stay distinct, closure cannot serve as interim reference',()=>{
+ const d='2025-01-13',prices=[['2025-01-10',100],[d,103]];
+ const x=checkTarget(d,prices,d),y=checkTarget(d,prices);
+ assert.equal(x.comparison.stage,'interim');assert.equal(x.comparison.difference,4);
+ assert.equal(y.comparison.stage,'final');assert.equal(y.comparison.difference,0);
+ assert.equal(checkTarget(d,[['2025-01-09',105]],'2025-01-10').entries[0].status,'closed-reference');
+ assert.equal(checkTarget('2025-01',prices,'2025-02-05','month').comparison,null);
+});

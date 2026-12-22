@@ -1,0 +1,21 @@
+name: Phase2 1013 timing
+on:
+  push:
+    branches: ['verify/phase2-1013-1014-targets-20261222']
+permissions:
+  contents: read
+jobs:
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-institution-history.test.mjs tests/phase2-long-history.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/phase2-regime-direction.browser.test.mjs tests/institution-observed-events.browser.test.mjs

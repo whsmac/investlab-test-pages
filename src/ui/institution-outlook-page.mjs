@@ -10,7 +10,7 @@ import {showExpandedCandidatePopup} from './expanded-candidate-history-overlay.m
 import {renderInstitutionTimeline,clearInstitutionTimeline,configureInstitutionPublicationEvents,clearInstitutionExpandedReferences,renderInstitutionRevisionSelection} from './phase2-institution-target-timeline-panel.mjs';
 import {PRIORITY_GROUPS} from '../analysis/phase2-institution-registry.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
-import {buildInstitutionHistory,buildInstitutionPerformanceSummary,buildInstitutionEventResearch,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
+import {readInstitutionSchedule,buildInstitutionHistory,buildInstitutionPerformanceSummary,buildInstitutionEventResearch,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements,reviewInstitutionUnitConversion} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -29,7 +29,7 @@ select.addEventListener('change',()=>{if(!activeReview())resetReview();else show
 const $=id=>document.getElementById(id);
 const reviewSection=$('institutionLocalReview'),activeReview=()=>!reviewSection.hidden&&!['flows','collection'].includes(select.value);
 const readText=async f=>new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
-let records=[],loaded=false,epoch=0,actualRows=[],actualSource='',actualEpoch=0,externalRaw=null,externalEpoch=0;
+let evaluationCalendar=null,records=[],loaded=false,epoch=0,actualRows=[],actualSource='',actualEpoch=0,externalRaw=null,externalEpoch=0;
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 function showScenarioCondition(root,r){const p=line(root,'p','원발표 시나리오 조건: '+(r.scenarioCondition??'미제공 · 추정하지 않음'));p.className='institution-scenario-condition';p.dataset.scenarioConditionId=r.id;return p;}
 function syncReviewShell(){
@@ -81,7 +81,7 @@ $('institutionConsent').onchange=()=>{++epoch;records=[];loaded=false;setPremise
 $('institutionFile').onchange=async()=>{clearInstitutionExpandedReferences();const token=++epoch;records=[];loaded=false;setPremiseStatements(null);show();try{const f=$('institutionFile').files[0];if(!activeReview()||!f||!f.size||f.size>1000000||!$('institutionConsent').checked)throw Error('자료 확인 필요');const raw=JSON.parse(await readText(f));if(token!==epoch||!activeReview()||!$('institutionConsent').checked)return;records=readInstitutionPacket(raw,{consent:true});loaded=true;setPremiseStatements(records);show(true);}catch(e){if(token===epoch)$('institutionReviewStatus').textContent='자료 읽기 실패 · 형식 및 출처 확인 필요';}finally{if(token===epoch)$('institutionFile').value='';}};
 for(const id of ['institutionTicker','institutionUnit','institutionTarget'])$(id).onchange=()=>show(id!=='institutionTarget');
 
-const outcomeLabels={'target-precision-unresolved':'목표일 정밀도 확인 필요','qualitative':'정성 전망','target-not-completed':'목표일 미도래 또는 당일','not-prior-day-publication':'목표일 당일·이후 발표','ambiguous-publication':'동시 발표 확인 필요','target-close-missing':'해당일 종가 미확보','baseline-unconfirmed':'수익률 기준값 미확인','local-comparison-only':'로컬 비교 · 검증 전'};
+const outcomeLabels={'closed-target':'목표일 휴장 · 평가 보류','closed-date-conflict':'휴장일과 입력 종가 상충 · 평가 보류','target-precision-unresolved':'목표일 정밀도 확인 필요','qualitative':'정성 전망','target-not-completed':'목표일 미도래 또는 당일','not-prior-day-publication':'목표일 당일·이후 발표','ambiguous-publication':'동시 발표 확인 필요','target-close-missing':'해당일 종가 미확보','baseline-unconfirmed':'수익률 기준값 미확인','local-comparison-only':'로컬 비교 · 검증 전'};
 const roles={'first-supplied':'확보 자료 중 최초','revision':'수정 이력','latest-supplied':'확보 자료 중 최신'};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const svg=(tag,attrs={},value)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
@@ -89,7 +89,7 @@ function publicationSince(asOf){return institutionPublicationSince(asOf,Number($
 function renderHistory(opts,page=0){
  const root=$('institutionHistoryRows');root.replaceChildren();
  const since=publicationSince(opts.asOf);
- const r=buildInstitutionHistory(records,{...opts,target:$('institutionTarget').value,since,observations:actualRows});
+ const r=buildInstitutionHistory(records,{...opts,calendar:evaluationCalendar,target:$('institutionTarget').value,since,observations:actualRows});
  // Publication dates are not market event times. Keep a separate date-only strip.
  const selectionEnabled=select.value==='comparison'&&!root.hidden;
  let selectedHistories=r.histories;
@@ -171,10 +171,10 @@ function renderHistory(opts,page=0){
  }
  if(!selectionEnabled&&r.histories.length>20)line(root,'p','상위 20개 이력만 표시합니다. 목표시점과 발표기간을 좁혀 나머지를 조회하세요.');
 }
-function clearActual(){clearInstitutionExpandedReferences();++actualEpoch;actualRows=[];actualSource='';$('institutionActualFile').value='';$('institutionActualStatus').textContent='비교용 종가 미연결';show();}
+function clearActual(){clearInstitutionExpandedReferences();++actualEpoch;actualRows=[];evaluationCalendar=null;actualSource='';$('institutionActualFile').value='';$('institutionActualStatus').textContent='비교용 종가 미연결';show();}
 $('institutionActualConsent').onchange=()=>{if(!$('institutionActualConsent').checked)clearActual();};
 $('institutionActualSource').oninput=clearActual;
-$('institutionActualFile').onchange=async()=>{clearInstitutionExpandedReferences();const token=++actualEpoch;actualRows=[];actualSource='';show();try{const f=$('institutionActualFile').files[0],ticker=$('institutionTicker').value,source=$('institutionActualSource').value;if(!activeReview()||!f||!f.size||f.size>4000000||!$('institutionActualConsent').checked)throw Error('자료 이용조건 확인 필요');const raw=await readText(f);if(token!==actualEpoch||!activeReview()||ticker!==$('institutionTicker').value||!$('institutionActualConsent').checked)return;const p=parseManualEventCsv(raw,{ticker,source,consent:true});actualRows=raw.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/).slice(1).map(l=>{const [date,value]=l.split(',').map(s=>s.trim());return {date,close:['','.'].includes(value)?null:Number(value)};});actualSource=p.source;$('institutionActualStatus').textContent='로컬 종가 '+p.series[ticker].count+'건 · '+actualSource+' · 독립 검증 전';show();}catch(e){if(token===actualEpoch)$('institutionActualStatus').textContent='종가 자료 등록 보류: '+e.message;}};
+$('institutionActualFile').onchange=async()=>{clearInstitutionExpandedReferences();const token=++actualEpoch;actualRows=[];evaluationCalendar=null;actualSource='';show();try{const f=$('institutionActualFile').files[0],ticker=$('institutionTicker').value,source=$('institutionActualSource').value;if(!activeReview()||!f||!f.size||f.size>4000000||!$('institutionActualConsent').checked)throw Error('자료 이용조건 확인 필요');const [raw,schedule]=await Promise.all([readText(f),readInstitutionSchedule()]);if(token!==actualEpoch||!activeReview()||ticker!==$('institutionTicker').value||!$('institutionActualConsent').checked)return;const p=parseManualEventCsv(raw,{ticker,source,consent:true});actualRows=raw.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/).slice(1).map(l=>{const [date,value]=l.split(',').map(s=>s.trim());return {date,close:['','.'].includes(value)?null:Number(value)};});evaluationCalendar=schedule;actualSource=p.source;$('institutionActualStatus').textContent='로컬 종가 '+p.series[ticker].count+'건 · '+actualSource+' · 독립 검증 전';show();}catch(e){if(token===actualEpoch)$('institutionActualStatus').textContent='종가 자료 등록 보류: '+e.message;}};
 $('institutionPublicationMonths').onchange=()=>show();
 $('institutionGraphMode').onchange=()=>show();
 $('institutionTicker').addEventListener('change',clearActual);

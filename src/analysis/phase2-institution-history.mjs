@@ -6,7 +6,23 @@ const req=(v,m)=>{if(!v)throw Error(m);};
 const instant=parseResearchInstant;
 const key=r=>JSON.stringify([r.groupId,r.institution,r.ticker,r.target,r.precision,r.scenario,r.unit,r.unit==='return_pct'?r.baseDate:null,r.unit==='return_pct'?r.baseValue:null]);
 const numeric=r=>r.unit!=='qualitative';
-export function buildInstitutionHistory(records,{asOf,ticker,unit='index_points',target='',since=null,observations=[]}={}){
+// Use only the retained round 280 calendar. Never move an exact target to a
+// neighbouring observation, including when the target falls on a closure.
+export async function readInstitutionSchedule(){
+ try{
+  const {default:p}=await import('../../docs/phase2/bls-bounded-calendar-rights-review-20261215.json',{with:{type:'json'}});
+  if(p.format!=='INVESTLAB_BOUNDED_EXCHANGE_CALENDAR_RIGHTS_REVIEW_V1'||!p.calendar.boundedScheduleMatch)return null;
+  return {from:p.scope.start,to:p.scope.end,closures:new Set(p.calendar.closures),early:new Set(p.calendar.earlyCloses)};
+ }catch{return null;}
+}
+export function scheduledDay(date,calendar){
+ if(!calendar)return 'unavailable';
+ if(date<calendar.from||date>calendar.to)return 'outside';
+ if(new Date(date).getUTCDay()%6===0)return 'weekend';
+ if(calendar.closures.has(date))return 'closed';
+ return calendar.early.has(date)?'early':'scheduled';
+}
+export function buildInstitutionHistory(records,{asOf,ticker,unit='index_points',target='',since=null,observations=[],calendar=null}={}){
  const cutoff=instant(asOf),lower=since===null?null:instant(since);
  req(cutoff!==null&&(since===null||lower!==null&&lower<=cutoff)&&['NDX','SPX'].includes(ticker)&&['index_points','return_pct','qualitative'].includes(unit)&&typeof target==='string','비교 기준 오류');
  const rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true});
@@ -24,7 +40,7 @@ export function buildInstitutionHistory(records,{asOf,ticker,unit='index_points'
   for(const r of list){const t=instant(r.publishedAt);if(slots.at(-1)?.timestamp===t)slots.at(-1).records.push(r);else slots.push({timestamp:t,records:[r]});}
   // A publication range hides older records only from display, never re-labels the first supplied record.
   if(lower!==null&&!slots.some(s=>s.timestamp>=lower))continue;
-  const first=slots[0],last=slots.at(-1),sample=list[0],knownBaseline=unit!=='return_pct'||sample.baseDate!==null&&actual.has(sample.baseDate)&&Math.abs(actual.get(sample.baseDate)-sample.baseValue)<=1e-8*Math.max(1,sample.baseValue);
+  const first=slots[0],last=slots.at(-1),sample=list[0],knownBaseline=unit!=='return_pct'||sample.baseDate!==null&&!['weekend','closed'].includes(scheduledDay(sample.baseDate,calendar))&&actual.has(sample.baseDate)&&Math.abs(actual.get(sample.baseDate)-sample.baseValue)<=1e-8*Math.max(1,sample.baseValue);
   const entries=slots.flatMap((s,i)=>s.records.map(r=>{
    const prev=slots[i-1],p=prev?.records[0],priorDay=p?new Date(prev.timestamp).toISOString().slice(0,10):null,delta=numeric(r)&&s.records.length===1&&prev?.records.length===1&&!afterInstitutionTarget(r)&&!afterInstitutionTarget(p)&&(unit!=='return_pct'||r.baseDate!==null&&r.baseDate<priorDay)?r.value-p.value:null;
    let outcomeStatus='target-precision-unresolved',actualValue=null,error=null;
@@ -33,6 +49,7 @@ export function buildInstitutionHistory(records,{asOf,ticker,unit='index_points'
     if(r.target>=cutoffDay)outcomeStatus='target-not-completed';
     else if(new Date(s.timestamp).toISOString().slice(0,10)>=r.target)outcomeStatus='not-prior-day-publication';
     else if(s.records.length!==1)outcomeStatus='ambiguous-publication';
+    else if(['closed','weekend'].includes(scheduledDay(r.target,calendar)))outcomeStatus=actual.has(r.target)?'closed-date-conflict':'closed-target';
     else if(!actual.has(r.target))outcomeStatus='target-close-missing';
     else if(!knownBaseline||unit==='return_pct'&&r.baseDate>=new Date(s.timestamp).toISOString().slice(0,10))outcomeStatus='baseline-unconfirmed';
     else {actualValue=unit==='index_points'?actual.get(r.target):100*(actual.get(r.target)/r.baseValue-1);error=r.value-actualValue;outcomeStatus='local-comparison-only';}
