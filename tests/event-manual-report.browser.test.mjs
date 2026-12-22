@@ -26,6 +26,14 @@ test('821 selected event failure gives source link and explicit local manual att
  await p.locator('#nbAttachmentFile').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic fixture')});
  await p.waitForFunction(()=>document.querySelector('#nbAttachmentStatus').textContent.includes('로컬 파일 형식 확인:'));
  await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/로컬 변경 추가/);await p.locator('#nbOutput summary').filter({hasText:/^v2 · 작성자 의견 추가/}).click();assert.match(await p.locator('#nbOutput').innerText(),/REQ-failed/);assert.ok(await p.locator('#nbOutput [data-notebook-attachment="synthetic.pdf"]').count());
+ assert.match(await card.innerText(),/같은 요청 초안 문구의 첨부 1건 · fixture-note v2/);
+ await prepare.click();
+ const choose=async(name,body)=>p.locator('#nbAttachmentFile').setInputFiles({name,mimeType:'application/pdf',buffer:Buffer.from(body)});
+ await choose('renamed.pdf','%PDF-1.4 synthetic fixture');
+ await p.waitForFunction(()=>document.querySelector('#nbAttachmentStatus').textContent.includes('이름은 다르나 동일한 내용'),null,{timeout:5000});
+ await choose('synthetic.pdf','%PDF-1.4 different fixture');
+ await p.waitForFunction(()=>document.querySelector('#nbAttachmentStatus').textContent.includes('이름은 같으나 다른 내용'),null,{timeout:5000});
+ await p.locator('#nbDraftClear').click();assert.doesNotMatch(await p.locator('#nbAttachmentStatus').textContent(),/fixture-note/);
  await p.locator('#evtTab1').click();await p.locator('#edRows button').nth(1).click();await p.locator('#evtTab2').click();assert.equal(await card.count(),0);
  await load(packet);await card.waitFor();await prepare.click();assert.match(await p.locator('#nbManualCollectionStatus').innerText(),/연구 중 기록/);
  await p.locator('#nbConsent').uncheck();assert.equal(await card.count(),0);assert.equal(await p.locator('#nbManualCollectionFile').isDisabled(),true);

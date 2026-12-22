@@ -1,4 +1,4 @@
-import {eventManualReportGuidance} from '../analysis/phase2-event-manual-report.mjs';
+import {eventManualReportGuidance,manualReportDraft,priorReportFiles} from '../analysis/phase2-event-manual-report.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
 import {createNotebookAttachment,readNotebookAttachment,NOTEBOOK_ATTACHMENT_MAX} from '../analysis/phase2-event-attachment.mjs';
 import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText,notebookReferenceRecall} from '../analysis/phase2-event-notebook.mjs';
@@ -59,13 +59,33 @@ function drawAuthorNote(root,n,version){
 function wipeDraft(){++attachmentEpoch;attachmentDraft=null;$('nbAttachmentFile').value='';$('nbAttachmentStatus').textContent='참고파일 미선택';draftTargetKey=undefined;for(const id of ['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVersion','nbPublished','nbAvailable','nbEconomicTurningDate','nbPeriodFrom','nbPeriodTo','nbClaim','nbNoteKind','nbNoteText','nbNoteDomain','nbNoteRelatedDate','nbNoteAuthor','nbReferenceType','nbReferenceUrl'])$(id).value='';$('nbAction').value='create';$('nbStance').value='supports';$('nbClaimType').value='';$('nbDeclaredOrigin').value='';$('nbOfficialRelease').checked=false;$('nbDomain').selectedIndex=0;$('nbRelated').value='';syncDraftScope();}
 // Input is a local collection-status declaration, never an automatic fetch or evidence approval.
 let manualCollectionEpoch=0;
+const manualCards=new Map();
+function updateReportLinks(){
+ for(const [node,request] of manualCards){
+  const hits=priorReportFiles(view?.records,event,{consent:$('nbConsent').checked,request});
+  node.textContent=hits.length?'같은 요청 초안 문구의 첨부 '+hits.length+'건 · '+hits.map(x=>x.id+' v'+x.version).join(', ')+' · 원문 일치 미확인':'';
+ }
+}
+function showFileMatches(){
+ if(!attachmentDraft)return;
+ const root=$('nbAttachmentStatus');
+ root.textContent='로컬 파일 형식 확인: '+attachmentDraft.name+' · 시작 바이트만 확인, 업로드 없음';
+ if(draftMismatch())return;
+ const hits=priorReportFiles(view?.records,event,{consent:$('nbConsent').checked,file:attachmentDraft});
+ for(const x of hits){
+  const msg=x.sameContent?(x.sameName?'동일 파일 내용':'이름은 다르나 동일한 내용'):'이름은 같으나 다른 내용';
+  add(root,'span',' · 같은 사건 '+x.id+' v'+x.version+' · '+msg);
+ }
+ if(hits.length)add(root,'span',' · 추가 전 기존 기록을 확인하세요.');
+}
+onNotebookSummaryChange(updateReportLinks);
 function clearManualCollection(){
- ++manualCollectionEpoch;$('nbManualCollectionFile').value='';$('nbManualCollectionRows').replaceChildren();
+ manualCards.clear();++manualCollectionEpoch;$('nbManualCollectionFile').value='';$('nbManualCollectionRows').replaceChildren();
  $('nbManualCollectionFile').disabled=!event||!$('nbConsent').checked;
  $('nbManualCollectionStatus').textContent=event&&$('nbConsent').checked?'기존 수집상태 JSON을 선택하세요.':'선택 사건 및 로컬 이용 동의 필요';
 }
 function renderManualCollection(rows,limit=25){
- const root=$('nbManualCollectionRows');root.replaceChildren();
+ manualCards.clear();const root=$('nbManualCollectionRows');root.replaceChildren();
  $('nbManualCollectionStatus').textContent='중요자료 실패 입력 '+rows.length+'건 · 선언 상태 · 실제 수집 검증 0건';
  const key=eventKey(event),token=manualCollectionEpoch;
  for(const j of rows.slice(0,limit)){
@@ -74,6 +94,7 @@ function renderManualCollection(rows,limit=25){
   add(a,'p','필요 자료: '+j.needed+' · 연구 목적: '+j.purpose);
   const link=add(a,'a','원문 링크 확인 (직접 방문)');link.href=j.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
   add(a,'p','이용권한·보존 여부·API 제공범위를 확인하세요. 제한 우회·유료 구매 금지. 권한이 있는 PDF/이미지(1MB 이하)는 로컬 연구노트 참고파일로 직접 선택할 수 있습니다. 원문 확인과 첨부는 별도입니다.');
+  manualCards.set(add(a,'p'),j);
   const b=add(a,'button','선택 연구에 수동 참고파일 초안 준비');b.type='button';
   b.onclick=()=>{try{
    const r=view?.records.find(x=>x.id===$('nbRecord').value);
@@ -81,16 +102,17 @@ function renderManualCollection(rows,limit=25){
    if(!r||r.status!=='active'||eventKey(r.event)!==key)throw Error('선택 사건의 연구 중 기록을 먼저 선택하세요.');
    if(manualDraftPending())throw Error('작성 중인 기존 초안을 먼저 처리하세요.');
    $('nbAction').value='annotate';$('nbNoteKind').value='attachment';
-   $('nbNoteText').value='사용자 확인 필요 · 수동 확보 요청 '+j.requestId+' · 문서 '+j.documentKey+' · '+j.title;
+   $('nbNoteText').value=manualReportDraft(j);
    $('nbAuthorNoteFields').open=true;bindDraftScope();$('nbStatus').textContent='수동 참고파일 초안 준비 · 이용 가능한 파일을 직접 선택하고 추가하세요. 자동 획득/검증 없음.';
    $('nbAttachmentFile').focus();
   }catch(e){$('nbManualCollectionStatus').textContent='초안 준비 보류: '+e.message;}};
  }
+ updateReportLinks();
  if(rows.length>limit){const b=add(root,'button','다음 25건 더 보기');b.type='button';b.onclick=()=>renderManualCollection(rows,limit+25);}
 }
 $('nbManualCollectionFile').onchange=async()=>{
  const f=$('nbManualCollectionFile').files[0],token=++manualCollectionEpoch,key=eventKey(event);
- $('nbManualCollectionRows').replaceChildren();
+ manualCards.clear();$('nbManualCollectionRows').replaceChildren();
  try{
   if(!event||!$('nbConsent').checked||!f||!f.size||f.size>2000000)throw Error('선택 사건·이용 동의·2MB 이하 JSON 필요');
   const p=JSON.parse(await f.text());
@@ -416,11 +438,11 @@ function syncExistingEvent(){
 }
 function targetKey(){const action=$('nbAction').value,r=view?.records.find(x=>x.id===$('nbRecord').value);return JSON.stringify(action==='create'?[action,eventKey(event)]:[action,r?.id??null,r?.versions.length??null,...(action==='annotate'?[eventKey(event)]:[])]);}
 function draftMismatch(){return manualDraftPending()&&draftTargetKey!==undefined&&draftTargetKey!==targetKey();}
-function syncDraftScope(){syncExistingEvent();const p=$('nbDraftScope'),action=$('nbAction').value,r=view?.records.find(x=>x.id===$('nbRecord').value);p.textContent=draftMismatch()?'작성 중인 초안의 사건·연구 대상·작업 또는 버전이 변경되었습니다. 원래 대상과 작업을 다시 선택하거나 초안만 지우세요. 저장 보류.':action==='create'?(event?'신규 기록 대상: '+event.ticker+' · '+event.date:'신규 사건 선택 필요'):r?'변경 대상: '+r.id+' · '+r.event.ticker+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · '+labels[action]:'기존 연구 선택 필요';}
+function syncDraftScope(){showFileMatches();syncExistingEvent();const p=$('nbDraftScope'),action=$('nbAction').value,r=view?.records.find(x=>x.id===$('nbRecord').value);p.textContent=draftMismatch()?'작성 중인 초안의 사건·연구 대상·작업 또는 버전이 변경되었습니다. 원래 대상과 작업을 다시 선택하거나 초안만 지우세요. 저장 보류.':action==='create'?(event?'신규 기록 대상: '+event.ticker+' · '+event.date:'신규 사건 선택 필요'):r?'변경 대상: '+r.id+' · '+r.event.ticker+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · '+labels[action]:'기존 연구 선택 필요';}
 function bindDraftScope(){if(!manualDraftPending())draftTargetKey=undefined;else if(draftTargetKey===undefined)draftTargetKey=targetKey();syncDraftScope();}
 for(const id of ['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVersion','nbPublished','nbAvailable','nbEconomicTurningDate','nbPeriodFrom','nbPeriodTo','nbClaim','nbRelated','nbNoteText','nbNoteRelatedDate','nbNoteAuthor','nbReferenceUrl'])$(id).addEventListener('input',bindDraftScope);
 $('nbNoteKind').addEventListener('change',bindDraftScope);$('nbNoteDomain').addEventListener('change',bindDraftScope);$('nbReferenceType').addEventListener('change',bindDraftScope);$('nbClaimType').addEventListener('change',bindDraftScope);$('nbDeclaredOrigin').addEventListener('change',bindDraftScope);$('nbOfficialRelease').addEventListener('change',bindDraftScope);$('nbAction').addEventListener('change',bindDraftScope);$('nbRelated').addEventListener('change',bindDraftScope);
-$('nbAttachmentFile').onchange=async()=>{const f=$('nbAttachmentFile').files[0],n=++attachmentEpoch;attachmentDraft=null;bindDraftScope();$('nbAttachmentStatus').textContent=f?'로컬 파일 형식 확인 중':'참고파일 미선택';if(!f)return;try{if(!$('nbConsent').checked||f.size>NOTEBOOK_ATTACHMENT_MAX)throw Error('이용 동의 및 파일당 1MB 이하 필요');const bytes=new Uint8Array(await f.arrayBuffer());if(n!==attachmentEpoch||!$('nbConsent').checked)return;attachmentDraft=createNotebookAttachment(f.name,f.type,bytes);$('nbAttachmentStatus').textContent='로컬 파일 형식 확인: '+f.name+' · 시작 바이트만 확인, 업로드 없음';}catch(e){if(n===attachmentEpoch)$('nbAttachmentStatus').textContent='파일 연결 보류: '+e.message;}};
+$('nbAttachmentFile').onchange=async()=>{const f=$('nbAttachmentFile').files[0],n=++attachmentEpoch;attachmentDraft=null;bindDraftScope();$('nbAttachmentStatus').textContent=f?'로컬 파일 형식 확인 중':'참고파일 미선택';if(!f)return;try{if(!$('nbConsent').checked||f.size>NOTEBOOK_ATTACHMENT_MAX)throw Error('이용 동의 및 파일당 1MB 이하 필요');const bytes=new Uint8Array(await f.arrayBuffer());if(n!==attachmentEpoch||!$('nbConsent').checked)return;attachmentDraft=createNotebookAttachment(f.name,f.type,bytes);showFileMatches();}catch(e){if(n===attachmentEpoch)$('nbAttachmentStatus').textContent='파일 연결 보류: '+e.message;}};
 $('nbDraftClear').onclick=()=>{wipeDraft();$('nbStatus').textContent='초안만 지움 · 기존 기록 유지';};
 function manualDraftPending(){return !!$('nbAttachmentFile').files.length||$('nbOfficialRelease').checked||$('nbClaimType').value!==''||$('nbDeclaredOrigin').value!==''||['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVersion','nbPublished','nbAvailable','nbEconomicTurningDate','nbPeriodFrom','nbPeriodTo','nbClaim','nbRelated','nbNoteKind','nbNoteText','nbNoteDomain','nbNoteRelatedDate','nbNoteAuthor','nbReferenceType','nbReferenceUrl'].some(id=>$(id).value.trim()!=='');}
 $('nbFollowKeep').onclick=()=>{try{if(manualDraftPending())throw Error('작성 중인 연구노트 변경을 먼저 처리하세요.');const id=$('nbRecord').value,r=view?.records.find(x=>x.id===id),ref=followRef(r),recordedAt=new Date().toISOString();packet=attachNotebookFollowup(packet,{researchId:id,event,followRef:ref,recordedAt},{consent:$('nbConsent').checked,asOf:recordedAt});++epoch;refresh();selRecord(id);$('nbFollowStatus').textContent='후속 관측 기록 추가 · 서버 저장 없음';}catch(e){$('nbFollowStatus').textContent='기록 보류: '+e.message;}};
