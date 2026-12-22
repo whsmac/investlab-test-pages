@@ -1,3 +1,4 @@
+import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
 import {readLongResearchPriceContext,subscribeLongResearchPriceContext} from './phase2-long-price-context.mjs';
@@ -49,7 +50,7 @@ function renderRegimePositions(root,r){
  add(section,'p','큰 테두리 점: 마지막 입력. 분류 행은 순서나 높낮이의 의미가 없고 관측 사이 경과를 이어 그리지 않습니다. 미확인도 별도 행에 표시합니다. 실제 지수·위험점수 그래프와 별개입니다.');
 }
 function render(){
- setCycleSource(null);
+ setCycleSource(null);selectOutlookSource(null);
  const root=$('rgResult');root.replaceChildren();drawConcept(conceptDetail,buildRegimeConcept());$('rgStatus').textContent='현재 시장 국면 판단 보류 · 검증 자료 미연결';
  const method=$('rgMethod').value,ticker=$('rgTicker').value;
  if(!records.length||!method)return;
@@ -106,7 +107,7 @@ function render(){
  const hist=add(history,'div','');hist.className='regime-scroll';
  const ht=add(hist,'table',''),hh=add(add(ht,'thead',''),'tr','');for(const v of ['기록일','입력 국면','입력 위험점수'])add(hh,'th',v);
  const hb=add(ht,'tbody','');for(const rec of r.records.filter(x=>Date.parse(x.asOf)>=start.getTime()).reverse()){const tr=add(hb,'tr','');for(const v of [rec.asOf,REGIME_LABELS[rec.candidate]??'미확인',fmt(rec.riskScore)])add(tr,'td',v);}
- setCycleSource(r);
+ setCycleSource(r);selectOutlookSource(r);
  }catch(e){root.replaceChildren();drawConcept(conceptDetail,buildRegimeConcept());$('rgStatus').textContent='검토 보류: '+e.message;}
 }
 function updateMethods(){const methods=[...new Set(records.filter(r=>r.ticker===$('rgTicker').value).map(r=>r.methodVersion))].sort();$('rgMethod').replaceChildren(new Option('판단 방법 선택',''),...methods.map(m=>new Option(m,m)));if(methods.length===1)$('rgMethod').value=methods[0];render();}
