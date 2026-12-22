@@ -135,3 +135,36 @@ test('896 nonfinite normalized institutional error cannot enter cohort or contri
  const [f,i,p]=contributionFixture();i.records[0].value=Number.MAX_VALUE;
  const r=reviewInstitutionContribution(f,i,p,opts);assert.equal(r.n,1);assert.equal(r.audit[0].status,'unpaired');assert.ok(r.audit[0].cohortDetails.every(x=>x.status==='nonfinite-error'));assert.ok(Number.isFinite(r.improvementPctPoints));
 });
+
+test('later same-day publication retained for original cohort but not counted as input',()=>{
+ const r=run();assert.equal(r.n,2);
+ assert.deepEqual(r.timing.counts,{included:0,lateStatement:2,delayedRecord:0,both:0});
+ assert.ok(r.timing.comparisons.every(x=>x.reason==='empty'&&x.stats===null));
+});
+test('exact common cutoff, same-instant recording, matched direction and MAE partitions',()=>{
+ const p=fixture();
+ for(const x of p[1].records)x.publishedAt=x.publishedAt.replace('21:30','21:00');
+ const t=run(p).timing;assert.equal(t.counts.included,2);
+ const [a,b]=t.comparisons.map(x=>x.stats);
+ assert.deepEqual([a.model,a.institution,a.flat,a.improvement],[5.5,3,4.5,-2.5]);
+ assert.deepEqual(a.smaller,{model:0,institution:2,equal:0});
+ assert.deepEqual(b.smaller,{model:1,institution:0,equal:1});
+ assert.deepEqual(b.accuracy,{modelOnly:1,institutionOnly:0,both:1,neither:0});
+ assert.equal(b.directionDifference,50);assert.equal(t.availabilityVerified,false);
+});
+test('one late model removes everyone, both reasons counted once, no substitution',()=>{
+ const p=fixture();
+ p[1].records.push({...p[1].records[0],id:'earlier',publishedAt:day(1)+'T20:00:00Z'});
+ p[1].records[1].publishedAt=day(14)+'T21:00:00Z';
+ for(const i of [1,2])p[0].forecasts[i].recordedAt=p[0].forecasts[i].issuedAt.replace('22:00:00','22:00:01');
+ const r=run(p);assert.equal(r.n,2);
+ assert.deepEqual(r.timing.counts,{included:0,lateStatement:0,delayedRecord:1,both:1});
+ assert.deepEqual(r.timing.windows.map(x=>x.delayed),[['B'],['A']]);
+ assert.equal(r.paired[0].recordId,'i1');
+});
+test('an input-time subset cannot lift a mixed configuration hold',()=>{
+ const p=fixture();p[0].forecasts[0].modelVersion='v2';
+ p[1].records[1].publishedAt=day(14)+'T21:00:00Z';
+ const t=run(p).timing;assert.equal(t.counts.included,1);
+ assert.equal(t.comparisons[0].reason,'mixed');assert.equal(t.comparisons[1].stats.n,1);
+});
