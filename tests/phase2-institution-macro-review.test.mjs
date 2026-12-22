@@ -142,3 +142,32 @@ test('repeated common cutoffs count once and numerical ties do not reverse',()=>
  assert.equal(x.periods.length,1);assert.equal(x.periods[0].windows,2);
  assert.equal(x.reversed,0);assert.equal(x.tied,1);assert.equal(x.revisedGap,0);
 });
+
+test('same document and version cannot certify a different actual, including URL aliases',()=>{
+ const p=fixture(),initial=run(p).audit[0].first;
+ Object.assign(p.releases[1],{sourceUrl:'https://EXAMPLE.org:443/r',sourceVersion:'1'});
+ const v=run(p),x=v.audit[0];
+ assert.deepEqual(x.first,initial);
+ assert.equal(x.releaseVersionIssue,'conflict');assert.equal(x.latest,null);
+ assert.equal(v.pairedBoth,0);assert.equal(v.summaries[0].matchedLatestMae,null);
+ p.releases[1].value=p.releases[0].value;
+ assert.equal(run(p).audit[0].releaseVersionIssue,'repeat');
+ p.releases[1].sourceUrl='https://example.org/second';
+ assert.equal(run(p).audit[0].latestStatus,'revised');
+});
+test('delayed version conflict cannot affect earlier reviews, a later clean edition cannot hide it',()=>{
+ const p=fixture();
+ Object.assign(p.releases[1],{sourceVersion:'1',availableAt:stamp('2024-03-15')});
+ const at=d=>run(p,{...opts,asOf:stamp(d)}).audit[0];
+ assert.equal(at('2024-03-12').latestStatus,'first-only');
+ assert.equal(at('2024-03-14').releaseVersionIssue,undefined);
+ assert.equal(at('2024-03-15').releaseVersionIssue,'conflict');
+ p.releases.push({...r,edition:3,id:'r3',sourceVersion:'3',publishedAt:stamp('2024-03-17'),availableAt:stamp('2024-03-17')});
+ assert.equal(at('2024-03-18').latest,null);
+ assert.equal(at('2024-03-18').releaseVersionIssue,'conflict');
+});
+test('the same bulletin can supply different observation periods',()=>{
+ const p=fixture();
+ for(const [rows,base] of [[p.windows,w],[p.forecasts,f],[p.releases,r]])rows.push({...base,id:base.id+'p',period:'2023-12'});
+ assert.equal(run(p).pairedBoth,2);
+});

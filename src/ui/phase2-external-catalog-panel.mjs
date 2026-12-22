@@ -48,6 +48,7 @@ function render(raw,asOf){
    add(a,'p','선택 전망 '+fmt(x.forecast.value)+' '+unit+' · 출처 ID '+x.forecast.sourceId+' · 버전 '+x.forecast.sourceVersion);
    add(a,'p','전망 발표 '+x.forecast.publishedAt+' · 가용 '+x.forecast.availableAt);
    const release=(label,v)=>{add(a,'p',label+' '+fmt(v.value)+' '+unit+' · 발표본 '+v.releaseId+' / '+v.edition+'차 · 버전 '+v.sourceVersion);add(a,'p','발표 '+v.publishedAt+' · 가용 '+v.availableAt+' · 전망−실측 '+fmt(v.signedError)+' '+errorUnit+' · 절대오차 '+fmt(v.absoluteError)+' '+errorUnit);};
+   if(x.releaseVersionIssue)add(a,'p',x.releaseVersionIssue==='conflict'?'동일 원문·버전의 실측값 상충 · 수정본 비교 보류':'동일 원문·버전 반복 · 별도 수정본 확인 필요');
    release('최초 발표',x.first);
    if(x.latestStatus==='revised'&&x.latest)release('최신 수정 발표',x.latest);
    else add(a,'p',x.latestStatus==='first-only'?'수정 발표본 미입력 · 최초 발표만 비교':'최신 발표 비교 불가 · 이전 값으로 대체하지 않음');

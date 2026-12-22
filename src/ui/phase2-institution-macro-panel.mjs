@@ -58,6 +58,7 @@ function render(result,series,digest){
   if(x.first){add(a,'p','전망 '+x.forecastId+' · '+fmt(x.forecastValue)+' · 발표 '+x.forecastPublishedAt+' · 가용 '+x.forecastAvailableAt);
    add(a,'p','전망 출처 선언 '+x.forecastSourceVersion+' · '+x.forecastSourceUrl);
    for(const [name,y] of [['최초',x.first],['최신',x.latest]]){add(a,'p',y?name+' 발표 '+y.edition+'판 · '+y.releaseId+' · 값 '+fmt(y.value)+' · 오차 '+fmt(y.signedError)+' · 발표 '+y.publishedAt+' · 가용 '+y.availableAt:name+' 발표 비교 불가');if(y)add(a,'p',name+' 출처 선언 '+y.sourceVersion+' · '+y.sourceUrl);}
+   if(x.releaseVersionIssue)add(a,'p',x.releaseVersionIssue==='conflict'?'동일 원문·버전의 실측값 상충 · 수정본 비교 보류':'동일 원문·버전 반복 · 별도 수정본 확인 필요');
    add(a,'p',x.latestStatus==='first-only'?'입력 기준 최초본만 확인됨 (수정 이력 완전성 미검증)':x.latestStatus==='revised'?'입력 기준 수정 발표 비교':'최신 선언 발표본 이용 불가');
    add(a,'p','통계 수정폭 '+fmt(x.revisionDelta));
    const c=x.change;
