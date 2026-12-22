@@ -20890,6 +20890,80 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. residual-2199-external-comparison-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "25-60"
+      ],
+      "stage": "D2",
+      "scope": "# 2202차 · 25-60 동일 사건에 연결된 모델별 결과 비교 · 기준 cb9b7d5. 11번 사건 상세에서 12번 발행 선언·과거 모의, 지수·기준일·목표일·발행시각·입력시각을 구별한다. 동일 기준 종가 및 실측값·출처·가용시각이 일치하는 경우에 한해 모델별 예측 수익률·부호 있는 오차·방향 일치를 함께 표시한다. 같은 모델 복수 기록이나 관측 충돌 및 계산 범위 초과는 비교를 보류하고 개별 사례를 보존한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/shared-regime-context-review.mjs",
+          "blob": "348597d65ce65c404ed41bee09881a32dc4a81ab"
+        },
+        {
+          "path": "src/ui/common-regime-context-panel.mjs",
+          "blob": "59da495553c71eb27b6779df98ec761926ae8a59"
+        },
+        {
+          "path": "tests/shared-regime-context-review.test.mjs",
+          "blob": "f59ff3a0273a2422f549b005009c96f600fff50d"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "719b8f187a6d494a69fbc9c2677ea8795db37d9f"
+        }
+      ],
+      "ci": {
+        "runId": 51181962775,
+        "jobId": 158078492123,
+        "test": "Exact candidate c4a63f8b3b2ca57ca5e8aa5a67ece83f22084577 · 단위 42건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2202-common-model-results-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "27"
+      ],
+      "stage": "D6",
+      "scope": "# 2201차 · 27 기관 전망과 시장 사건의 휴장일 충돌 구간 · 기준 76c1efb. 거래일 달력이 연결된 기관 전망의 하락·등락 사건, 발표 전후 경로와 검토 구간에서 휴장일 입력 종가를 결측 경계로 처리했다. 직전과 직후를 이어 가상 수익률을 만들지 않는다. 기준일 이전 충돌 건수만 표시하며 조기 폐장 종가와 유효한 목표값 오차는 유지한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "5e3fec6251385aa29e5cd1e350003f906408298c"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "b0609f60d681c0533b6e307d2fbd462a8d138c7b"
+        },
+        {
+          "path": "tests/phase2-institution-history.test.mjs",
+          "blob": "2272f87bb97093d7307027eedd87c5b0edfda1c9"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "30d4814950f931c0379aab8d84e47b8d5e15afe2"
+        }
+      ],
+      "ci": {
+        "runId": 51181581145,
+        "jobId": 158077197750,
+        "test": "Exact candidate a52def5b0fecd8b3d93ca8e9189652f784ebff2b · 단위 57건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2201-event-session-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {

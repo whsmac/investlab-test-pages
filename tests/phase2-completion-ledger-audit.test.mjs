@@ -249,3 +249,13 @@ test('daily research and institutional conversions are restricted to their decla
   assert.equal(record.actualAcceptanceInferred,false);
  }
 });
+test('model comparison and closed session event checks stay separate from alert delivery',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const jobs=[158078492123,158077197750];
+ for(const id of ['25-59','25-60','25-61','27']){
+  const record=index.get(id);
+  assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)),
+   id==='25-60'?[jobs[0]]:id==='27'?[jobs[1]]:[]);
+  assert.equal(record.actualAcceptanceInferred,false);
+ }
+});
