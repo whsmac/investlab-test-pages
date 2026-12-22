@@ -147,6 +147,48 @@ function compareContext(a,b){
 }
 
  // Link only dated contextual evidence to an observed episode; do not infer a cause.
+// These are review prompts, not causal scores. Domains can overlap across questions.
+const episodeQuestions=[
+ ['경제환경',['R02','R04','R06','R10','R14'],'금리·신용·고용 또는 달러 여건에 변화가 있었나요?'],
+ ['기관 전략',['R09','R11'],'기관 발표와 포지션 변화를 구분하세요. 매매 의도는 미확인입니다.'],
+ ['기업 실적',['R05'],'이익 증가율과 현금흐름이 같은 방향으로 움직였나요?'],
+ ['유동성',['R01','R12','R13'],'통화량·은행 자금·단기 조달 여건이 달라졌나요?'],
+ ['강제 청산',['R03','R08','R09','R11'],'변동성과 수급은 간접 자료입니다. 강제 청산 여부는 미확인입니다.'],
+ ['돌발사건',['R15','R16'],'원자재·공급망·지정학 지표와 실제 사건 시각을 구분하세요.']
+];
+function episodeTopics(comparison){
+ return episodeQuestions.map(([label,ids,question])=>{
+  const items=comparison.indicators.filter(i=>ids.includes(i.domainId));
+  return {label,question,available:items.filter(i=>i.to!==null).length,total:items.length,
+   moved:items.filter(i=>i.basis==='new-observation'&&i.change!==null&&i.change!==0),
+   revised:items.filter(i=>i.basis==='revision')};
+ });
+}
+// Compare only distinct checkpoints. Later evidence never feeds the opening snapshot.
+function episodeEvidence(snapshots){
+ const [baseline,start,...rest]=snapshots;
+ const dates=new Map();
+ for(const s of rest){
+  if(s.date===start.date)continue;
+  if(!dates.has(s.date))dates.set(s.date,{snapshot:s,roles:[]});
+  dates.get(s.date).roles.push(s.role);
+ }
+ const describe=(a,b,roles)=>{
+  const comparison=compareContext(a,b);
+  const domains=b.domains.map(d=>{
+   const items=comparison.indicators.filter(i=>i.domainId===d.id);
+   const count=basis=>items.filter(i=>i.basis===basis).length;
+   return {id:d.id,label:d.label,available:d.availableForReview,total:d.expected,
+    newObservations:count('new-observation'),revisions:count('revision'),reused:count('reused'),
+    newlyAvailable:items.filter(i=>i.from===null&&i.to!==null).length,
+    missing:items.filter(i=>i.to===null).length,
+    blocked:items.filter(i=>['incompatible','conflict','older-observation'].includes(i.basis)).length};
+  });
+  return {from:a.date,to:b.date,roles,domains,comparison,topics:episodeTopics(comparison),releases:b.statementCount-a.statementCount};
+ };
+ return {opening:describe(baseline,start,[start.role]),
+  later:[...dates.values()].map(({snapshot,roles})=>describe(start,snapshot,roles))};
+}
 export function reviewPatternEpisodeContext(packet,baseline,prices,{ticker,priceBasis,source,asOf,episodeIndex=0,consent=false}={}){
  req(consent===true&&['NDX','SPX'].includes(ticker)&&exactContext(packet,['format','ticker','institution','availability','risk'])&&packet.format===PATTERN_CONTEXT_FORMAT&&packet.ticker===ticker,'패턴 연구자료 및 이용조건 확인');
  const review=frozenPathEpisodes(baseline,prices,{ticker,priceBasis,source,asOf});
@@ -155,7 +197,7 @@ export function reviewPatternEpisodeContext(packet,baseline,prices,{ticker,price
  if(e.nextObservedDate)roles.push(['next-observation',e.nextObservedDate]);
  req(roles.every(([,date])=>calendarDay(date)&&date<=asOf),'관측 기준일 초과');
  const snapshots=patternContextSnapshots(packet,ticker,roles),first=snapshots[0];
- return {ticker,asOf,episodeIndex,episode:e,snapshots,comparisons:snapshots.slice(1).map(s=>compareContext(first,s)),sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false,alertEnabled:false};
+ return {ticker,asOf,episodeIndex,episode:e,snapshots,evidence:episodeEvidence(snapshots),comparisons:snapshots.slice(1).map(s=>compareContext(first,s)),sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false,alertEnabled:false};
 }
 
 // Closing-to-closing periods require the preceding close and a subsequent

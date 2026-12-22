@@ -376,7 +376,42 @@ $('patternSnapshotFile').onchange=async()=>{const token=++trackingEpoch;try{if(b
 let episodePacket=null,episodeEpoch=0;
 function clearEpisodeContext(){++episodeEpoch;episodePacket=null;$('episodeContextFile').value='';$('episodeContextFile').disabled=true;$('episodeContextSelect').replaceChildren();$('episodeContextSelect').disabled=true;$('episodeContextConsent').checked=false;$('episodeContextResults').replaceChildren();$('episodeContextStatus').textContent='이탈 구간 비교 후 자료를 연결하세요.';}
 function episodeContextOptions(review){const select=$('episodeContextSelect');for(const [i,e] of review.episodes.entries()){const o=document.createElement('option');o.value=String(i);o.textContent=(i+1)+'번 · '+e.start+' ~ '+e.lastOutsideDate;select.append(o);}select.disabled=!select.options.length||!['NDX','SPX'].includes($('symbol').value);$('episodeContextConsent').disabled=select.disabled;}
-function renderEpisodeContext(){const root=$('episodeContextResults');root.replaceChildren();if(!episodePacket||!$('episodeContextConsent').checked)return;try{const r=reviewPatternEpisodeContext(episodePacket,baseline,series().rows,{ticker:$('symbol').value,priceBasis:series().priceBasis,source:data.source,asOf:range.end,episodeIndex:Number($('episodeContextSelect').value),consent:true});const add=(p,t,v='')=>{const n=document.createElement(t);n.textContent=v;p.append(n);return n;};const table=(p,headers)=>{const w=add(p,'div');w.className='scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of headers)add(h,'th',x);return add(t,'tbody');};const row=(b,values)=>{const tr=add(b,'tr');for(const x of values)add(tr,'td',String(x));return tr;};const names={baseline:'최초 분석일','episode-start':'이탈 시작일','episode-maximum':'최대 이탈일','episode-last-outside':'마지막 이탈일','next-observation':'다음 관측일'};for(const s of r.snapshots){const d=add(root,'details');d.dataset.role=s.role;add(d,'summary',names[s.role]+' · '+s.date+' · 선언 가용 발표 '+s.statementCount+'건');const t=table(d,['기관','발표일','가용시점','전망','직전 발표 차이','출처']);for(const x of s.latest.slice(0,100)){const a=x.record,tr=row(t,[a.institution,a.publishedAt,x.availability.availableAt,a.value+' '+a.unit,fmt(x.change,3)+' '+(x.changeUnit??''),'']);const l=add(tr.lastElementChild,'a','원문');l.href=a.sourceUrl;l.target='_blank';l.rel='noopener noreferrer';l.referrerPolicy='no-referrer';}if(s.latest.length>100)add(d,'p','최초 100개 발표 표시');const q=table(d,['위험분야','자료 있음','오래됨','미확보']);for(const x of s.domains)row(q,[x.label,x.availableForReview,x.stale,x.unavailable]);const evidence=add(d,'details');evidence.dataset.indicatorEvidence='true';add(evidence,'summary','40개 지표별 원본·가용시점 및 누락 상태');const t2=table(evidence,['지표','자료 상태','관측일','값','단위','출처 식별자','발표시점','가용시점','버전','근거 참조','경과일']);const statuses={'available-for-review':'검토 가능 (선언값)','stale-observation':'오래된 자료 · 비교 보류','unbound-source':'출처 미연결','no-eligible-vintage':'가용자료 없음','latest-unusable':'최신 자료 사용 불가'};for(const i of s.indicators){const tr=row(t2,[i.label,statuses[i.status]??'미확인',i.observationDate??'미확인',i.value===null?'미확인':fmt(i.value,3),i.unit??'미확인',i.sourceId??'미연결',i.publishedAt??'미확인',i.availableAt??'미확인',i.versionId??'미확인',i.evidenceRef??'미확인',i.ageDays??'미확인']);tr.dataset.indicator=i.id;tr.dataset.status=i.status;}}for(const c of r.comparisons){const d=add(root,'details');add(d,'summary',names[c.from]+' → '+names[c.to]+' · 원값 차이');
+function renderEpisodeEvidence(root,evidence,names,add,table,row){
+ const panel=add(root,'section');
+ panel.id='episodeEvidenceTimeline';
+ add(panel,'h3','이탈 당시와 이후에 확인된 자료');
+ add(panel,'p','각 날짜 00:00 UTC까지 가용하다고 입력한 자료입니다. 같은 날 뒤늦게 나온 발표는 다음 비교 시점에 포함됩니다. 이탈만으로 급락이나 원인을 판단할 수 없습니다.');
+ for(const point of [evidence.opening,...evidence.later]){
+  const opening=point===evidence.opening;
+  const box=add(panel,'details');
+  box.open=opening;
+  box.dataset.phase=opening?'opening':'later';
+  add(box,'summary',(opening?'당시':'사후')+' · '+point.roles.map(r=>names[r]).join(' / ')+' · '+point.to);
+  add(box,'p',point.from+' 대비 새로 확인 가능한 기관 발표 '+point.releases+'건 · '+point.domains.filter(d=>d.available).length+'개 분야에 검토 자료가 있습니다.');
+  const topics=add(box,'details');
+  topics.dataset.questions='true';
+  add(topics,'summary','이탈 원인 후보 6가지 검토');
+  add(topics,'p','질문마다 관련 지표가 겹칠 수 있습니다. 개정치는 새로운 움직임에 포함하지 않습니다.');
+  for(const topic of point.topics){
+   const line=add(topics,'details');
+   add(line,'summary',topic.label+' · 가용 '+topic.available+'/'+topic.total+' · 값 변동 '+topic.moved.length+' · 개정 '+topic.revised.length);
+   add(line,'p',topic.question);
+   if(topic.label==='기관 전략')add(line,'p','비교 기간 중 추가로 가용해진 기관 발표 '+point.releases+'건');
+   if(!topic.available)add(line,'p','이 시점에 검토할 지표가 없습니다.');
+   for(const i of topic.moved)add(line,'p',i.label+' · '+fmt(i.from,3)+' → '+fmt(i.to,3)+' '+i.unit);
+   for(const i of topic.revised)add(line,'p',i.label+' · 개정 차이 '+fmt(i.revision,3)+' '+i.unit);
+  }
+  const body=table(box,['위험분야','가용 / 전체','새 관측','개정','동일 관측','비교 기준 없음','현재 미확보','비교 보류']);
+  for(const d of point.domains)row(body,[d.label,d.available+' / '+d.total,d.newObservations,d.revisions,d.reused,d.newlyAvailable,d.missing,d.blocked]);
+  if(!opening){
+   const detail=add(box,'details');
+   add(detail,'summary','이탈 시작일 대비 지표별 차이');
+   renderIndicatorComparison(detail,point.comparison,add,table,row);
+  }
+ }
+ if(!evidence.later.length)add(panel,'p','이탈 시작일 이후 비교할 관측일이 없습니다.');
+}
+function renderEpisodeContext(){const root=$('episodeContextResults');root.replaceChildren();if(!episodePacket||!$('episodeContextConsent').checked)return;try{const r=reviewPatternEpisodeContext(episodePacket,baseline,series().rows,{ticker:$('symbol').value,priceBasis:series().priceBasis,source:data.source,asOf:range.end,episodeIndex:Number($('episodeContextSelect').value),consent:true});const add=(p,t,v='')=>{const n=document.createElement(t);n.textContent=v;p.append(n);return n;};const table=(p,headers)=>{const w=add(p,'div');w.className='scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of headers)add(h,'th',x);return add(t,'tbody');};const row=(b,values)=>{const tr=add(b,'tr');for(const x of values)add(tr,'td',String(x));return tr;};const names={baseline:'최초 분석일','episode-start':'이탈 시작일','episode-maximum':'최대 이탈일','episode-last-outside':'마지막 이탈일','next-observation':'다음 관측일'};renderEpisodeEvidence(root,r.evidence,names,add,table,row);for(const s of r.snapshots){const d=add(root,'details');d.dataset.role=s.role;add(d,'summary',names[s.role]+' · '+s.date+' · 선언 가용 발표 '+s.statementCount+'건');const t=table(d,['기관','발표일','가용시점','전망','직전 발표 차이','출처']);for(const x of s.latest.slice(0,100)){const a=x.record,tr=row(t,[a.institution,a.publishedAt,x.availability.availableAt,a.value+' '+a.unit,fmt(x.change,3)+' '+(x.changeUnit??''),'']);const l=add(tr.lastElementChild,'a','원문');l.href=a.sourceUrl;l.target='_blank';l.rel='noopener noreferrer';l.referrerPolicy='no-referrer';}if(s.latest.length>100)add(d,'p','최초 100개 발표 표시');const q=table(d,['위험분야','자료 있음','오래됨','미확보']);for(const x of s.domains)row(q,[x.label,x.availableForReview,x.stale,x.unavailable]);const evidence=add(d,'details');evidence.dataset.indicatorEvidence='true';add(evidence,'summary','40개 지표별 원본·가용시점 및 누락 상태');const t2=table(evidence,['지표','자료 상태','관측일','값','단위','출처 식별자','발표시점','가용시점','버전','근거 참조','경과일']);const statuses={'available-for-review':'검토 가능 (선언값)','stale-observation':'오래된 자료 · 비교 보류','unbound-source':'출처 미연결','no-eligible-vintage':'가용자료 없음','latest-unusable':'최신 자료 사용 불가'};for(const i of s.indicators){const tr=row(t2,[i.label,statuses[i.status]??'미확인',i.observationDate??'미확인',i.value===null?'미확인':fmt(i.value,3),i.unit??'미확인',i.sourceId??'미연결',i.publishedAt??'미확인',i.availableAt??'미확인',i.versionId??'미확인',i.evidenceRef??'미확인',i.ageDays??'미확인']);tr.dataset.indicator=i.id;tr.dataset.status=i.status;}}for(const c of r.comparisons){const d=add(root,'details');add(d,'summary',names[c.from]+' → '+names[c.to]+' · 원값 차이');
  renderIndicatorComparison(d,c,add,table,row);} $('episodeContextStatus').textContent='선택 이탈 '+(r.episodeIndex+1)+'번 · '+r.snapshots.length+'개 시점 비교 · 가용시점 선언값 · 실제 원인 미검증';}catch(e){root.replaceChildren();$('episodeContextStatus').textContent='검토 보류: '+e.message;}}
 $('episodeContextConsent').onchange=()=>{++episodeEpoch;episodePacket=null;$('episodeContextFile').value='';$('episodeContextFile').disabled=!$('episodeContextConsent').checked||$('episodeContextSelect').disabled;$('episodeContextResults').replaceChildren();$('episodeContextStatus').textContent=$('episodeContextConsent').checked?'개인 연구자료 파일을 선택하세요.':'자료 연결 해제';};
 $('episodeContextSelect').onchange=renderEpisodeContext;
