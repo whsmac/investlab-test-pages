@@ -155,3 +155,25 @@ test('earlier fees remain charged in the pre-terminal valuation',()=>{
  assert.ok(s.terminal.beforeDelta<0);
  assert.equal(s.terminal.changed,false);assert.equal(s.relativeChanged,true);
 });
+test('daily hold decline distinguishes recovery from uninterrupted gain even between checkpoints',()=>{
+ const h=repeated();
+ for(const [i,x] of h.series.NDX.rows.entries())x.close=100+i;
+ const a=blocks(h,input,settings,1);
+ assert.equal(a.rising[0].reserves,3);
+ assert.ok(a.rising[0].meanForgone>0);
+ assert.ok(a.rising[0].meanDelta<a.rising[0].meanFreeDelta);
+ h.series.NDX.rows[10].close=100;
+ const b=blocks(h,input,settings,1);
+ assert.equal(b.blocks[0].benchmark.firstDecline,'2024-02-10');
+ assert.equal(b.rising[0].count,2);
+ assert.equal(b.rising[1].count,1);
+ assert.equal(b.rising[1].meanDelta,null);
+});
+test('no reserve build when cash is reduced, no flat or incomplete windows in rising groups',()=>{
+ const h=repeated();
+ assert.deepEqual(blocks(h,input,settings,0).rising.map(x=>x.count),[0,0]);
+ for(const [i,x] of h.series.NDX.rows.entries())x.close=100+i;
+ const r=blocks(h,{...input,cash:2000},settings,0);
+ assert.equal(r.rising[0].count,3);assert.equal(r.rising[0].reserves,0);
+ assert.equal(r.rising[0].meanForgone,null);
+});

@@ -80,10 +80,11 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await page.locator('#arChart').count(),0);
  await page.locator('#arBlocks').click();await page.getByText(/3개월씩 공통 비교 1/).waitFor();assert.match(await page.locator('#arOutput').innerText(),/집계를 보류/);
  const longer=Array.from({length:200},(_,i)=>({date:new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10),close:i===20?60:100}));
- longer[60].close=85;const more={series:{NDX:{rows:longer},SPX:{rows:longer},TQQQ:{rows:longer}}};
+ longer[60].close=85;longer[183].close=120;const more={series:{NDX:{rows:longer},SPX:{rows:longer},TQQQ:{rows:longer}}};
  await page.locator('#arHistory').setInputFiles({name:'more.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(more))});
  await page.locator('#arBlocks').click();await page.getByText(/3개월씩 공통 비교 2/).waitFor();
  assert.equal(await page.locator('#arOutput tbody tr').count(),6);
+ assert.match(await page.locator('#arReserveCost').innerText(),/하락 없이 상승 1구간.*평균 보류/);
  assert.equal(await page.locator('#arBlockFees').count(),0);await page.locator('#asFeePct').fill('1');await page.locator('#arBlocks').click();await page.locator('#arBlockFees summary').click();assert.equal(await page.locator('#arBlockFees tbody tr').count(),6);assert.match(await page.locator('#arBlockFees').innerText(),/마지막 조정 전후 변화/);await page.locator('#arOutput details').nth(1).locator('summary').click();assert.match(await page.locator('#arOutput').innerText(),/마지막 조정 전후 평가액/);await page.locator('#asFeePct').fill('0');
  await page.locator('#asLow').fill('5');
  assert.equal(await page.locator('#arOutput').innerText(),'');

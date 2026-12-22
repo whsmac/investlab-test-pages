@@ -148,6 +148,7 @@ async function calculateReplay(all){
   add(out,'p',r.baseDate+' ~ '+r.end+' · 공통 관측 '+r.observations+'일 · 가상 매매비용률 '+fmt(fee,4)+'%');
   add(out,'p','조정일 '+r.checkpoints.join(' / ')+' · 직전 위험 상태 '+r.states.map(x=>risk[x]).join(' → '));
   add(out,'p','허용 낙폭은 시작 비용과 모든 공통 관측 종가에서 검사합니다. 첫 초과 뒤 이전 고점에 다시 도달한 날을 회복일로 표시합니다. 장중 변동은 포함하지 않습니다.');
+  add(out,'p','장기보유 기준 '+benchmarkLabel(r.benchmark)+' · 첫 전일 대비 하락 '+(r.benchmark.firstDecline??'없음'));
   const sort=add(add(out,'label','결과 정렬 '),'select');sort.id='arSort';
   for(const [v,t] of [['original','기본 순서'],['value','최종 평가액순'],['cash','남은 현금순']])add(sort,'option',t).value=v;
   const body=table(out,['전략','최종 평가액(원)','수익률','보유 대비(원)','손실 감소(원)','상승 포기액(원)','일별 최대낙폭','보유 대비 낙폭 완화(%p)','최대낙폭일','허용낙폭 초과','가상 비용(원)','남은 현금(원)','수익 목표 달성','두 조건 충족','조정 시점 최대낙폭','추가 낙폭 %p','첫 초과일','첫 초과 후 회복일']);
@@ -349,6 +350,9 @@ function mountCycles(){
 }
 mountCycles();
 
+function benchmarkLabel(b){
+ return b.trend==='unbroken'?'하락 없이 상승':b.trend==='rebounded'?'하락 후 최종 상승':'최종 보합·하락';
+}
 function renderBlocks(root,r,input){
  add(root,'h4',input.months+'개월씩 공통 비교 '+r.included+' / '+r.blocks.length+'구간');
  add(root,'p','목표일 다음 나스닥100 관측일부터 같은 초기 자산으로 다시 시작합니다. 연속 운용 수익률과 실제 경기 국면을 뜻하지 않습니다.');
@@ -367,9 +371,16 @@ function renderBlocks(root,r,input){
    for(const x of r.summary)row(changes,[labels[x.strategy],fmt(x.meanFee,4),fmt(x.meanImpact,4),x.relativeChanged+'회',x.terminalChanges+'회',x.breachChanged+'회',x.lostBoth+'회',x.gainedBoth+'회']);
   }
  }else add(root,'p','구간이 둘 미만이라 반복 성과 집계를 보류합니다.');
+ const reserve=add(root,'div');reserve.id='arReserveCost';
+ add(reserve,'h5','상승 구간에서 현금 비축의 기회비용');
+ add(reserve,'p','장기보유 종가 평가액이 처음보다 높아진 구간을 전일 대비 하락 유무로 나눕니다. 일정 현금비율 전략이 시작 현금을 늘린 구간만 평균에 포함합니다.');
+ add(reserve,'p','상승 포기액은 놓친 장기보유 이익입니다. 차액은 일정 현금비율 전략에서 장기보유를 뺀 금액으로 이후 재조정도 반영합니다.');
+ for(const g of r.rising)add(reserve,'p',benchmarkLabel(g)+' '+g.count+'구간 · 비축 '+g.reserves+'구간 · '+(g.meanDelta===null?'2구간 미만 평균 보류':'평균 상승 포기액 '+fmt(g.meanForgone,4)+'원 · 평균 차액 비용 전 '+fmt(g.meanFreeDelta,4)+'원 / 비용 후 '+fmt(g.meanDelta,4)+'원'));
  for(const b of r.blocks){
   if(!b.rows.length){add(root,'p',b.base+' ~ '+b.target+' 제외 · '+b.reason);continue}
   const d=add(root,'details');add(d,'summary',b.base+' ~ '+b.end+' · 목표일 '+b.target);
+  const fixed=b.rows.find(x=>x.strategy==='fixed-cash');
+  add(d,'p','장기보유 기준 '+benchmarkLabel(b.benchmark)+' · 첫 하락 '+(b.benchmark.firstDecline??'없음')+' · 일정 현금비율의 초기 현금 차이 '+fmt(fixed.initialExtraCash,4)+'원 · 상승 포기액 '+fmt(fixed.forgoneGain,4)+'원');
   for(const x of b.rows){
    add(d,'p',labels[x.strategy]+' · 수익률 '+fmt(x.returnPct)+'% · 최대 낙폭 '+fmt(x.drawdownPct)+'% · 첫 초과 '+(x.firstBreach??'없음')+' · 장기보유 대비 '+fmt(x.delta,4)+'원'+(r.feePct>0?' · 비용 '+fmt(x.totalFee,4)+'원 · 평가액 감소 '+fmt(x.feeImpact,4)+'원 · 비용 제외 시 장기보유 대비 '+fmt(x.freeDelta,4)+'원 · 비용 제외 수익률 '+fmt(x.freeReturn)+'%':''));
    const t=x.terminal;
