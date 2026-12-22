@@ -186,3 +186,39 @@ test('same group and host do not merge sources or assign withheld comparisons',(
  assert.deepEqual(groups.map(g=>g.sourceId),['fixture','second']);
  assert.deepEqual(groups.map(g=>g.documents[0].windows),[['w1'],[]]);
 });
+
+test('lead bands count the final planned window once, using forecast availability and first publication',()=>{
+ const p=fixture(),m=p.macro;
+ m.releases[0].availableAt=at('2024-02-15');
+ m.windows.push({...m.windows[1],id:'early',cutoffAt:at('2024-02-10')});
+ for(const [hours,i] of [[24,1],[72,2],[168,3],[167.999,2]]){
+  m.forecasts[1].availableAt=new Date(Date.parse(at('2024-02-13'))-hours*3600000).toISOString();
+  const x=review(p,opts).revisionLeads;
+  assert.equal(x.targets,1);assert.equal(x.superseded,2);
+  const g=x.groups[0];assert.equal(g.rows[0].windowId,'w2');
+  assert.equal(g.bands[i].count,1);assert.equal(g.bands[i].tied,1);
+  assert.equal(g.bands[i].common,1);assert.equal(g.bands[i].reversals,0);
+  m.windows.reverse();assert.deepEqual(review(p,opts).revisionLeads,x);
+ }
+});
+test('last held window prevents optimistic substitution and single issues do not imply improvement',()=>{
+ const p=fixture();p.macro.forecasts[1].availableAt=null;
+ const x=review(p,opts).revisionLeads;
+ assert.equal(x.held,1);assert.deepEqual(x.groups,[]);
+ p.macro.windows.pop();assert.equal(review(p,opts).revisionLeads.single,1);
+});
+test('revised comparison uses only periods with both editions and isolates scenarios',()=>{
+ const p=fixture(),m=p.macro;
+ m.releases[0].value=3.5;
+ for(const f of [...m.forecasts]){
+  m.forecasts.push({...f,id:f.id+'b',period:'2023-12'});
+  p.metadata.push({...p.metadata.find(x=>x.forecastId===f.id),forecastId:f.id+'b'});
+ }
+ m.releases.push({...m.releases[0],id:'dec',period:'2023-12',value:2});
+ m.windows.push({...m.windows[1],id:'dec',period:'2023-12'});
+ const b=review(p,opts).revisionLeads.groups[0].bands[3];
+ assert.equal(b.count,2);assert.equal(b.improved,1);assert.equal(b.common,1);
+ assert.ok(Math.abs(b.firstMean)<1e-10);assert.ok(b.commonFirst>0&&b.commonRevised<0);assert.equal(b.reversals,1);
+ for(const f of m.forecasts.filter(x=>x.period==='2023-12'))f.scenario='low';
+ m.windows.at(-1).scenario='low';assert.equal(review(p,opts).revisionLeads.groups.length,2);
+});
