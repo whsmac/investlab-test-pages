@@ -34,3 +34,36 @@ export function reviewPrivateCashCapacity(packet,{consent=false}={}){
  }
  return {classification:packet.classification,captureCutoffExclusive:packet.captureCutoffExclusive,issuers:CASH_CAPACITY_ISSUERS.map(t=>by.get(t)),sourceVerified:false,aiRoiComputed:false,modelEligible:false,publicationAllowed:false};
 }
+
+// Compare the same issuers across both non-overlapping four-quarter windows.
+// Compute each ratio from sums, never an unweighted mean of company percentages.
+export function compareCashCapacityPeers(review){
+ const valid=w=>CASH_CAPACITY_BASE.every(k=>Number.isFinite(w[k]))&&w.revenue>0&&w.operatingCash>0;
+ const included=review.issuers.filter(r=>r.windows.slice(1).every(valid));
+ const excluded=review.issuers.filter(r=>!included.includes(r)).map(r=>{
+  const reasons=[];
+  for(const w of r.windows.slice(1))for(const k of CASH_CAPACITY_BASE){
+   if(w[k]===null||(['revenue','operatingCash'].includes(k)&&w[k]<=0)){
+    const c=w.coverage[k];
+    reasons.push({end:w.lastQuarterEnd,field:k,missing:c.missing,conflicting:c.conflicting,invalid:c.invalid,nonpositive:w[k]!==null});
+   }
+  }
+  return {ticker:r.ticker,reasons};
+ });
+ const result={tickers:included.map(r=>r.ticker),excluded,comparison:null};
+ if(included.length<2)return result;
+ function period(i){
+  const sum=k=>included.reduce((n,r)=>n+r.windows[i][k],0);
+  const base=Object.fromEntries(CASH_CAPACITY_BASE.map(k=>[k,sum(k)]));
+  const metrics={...base,cashAfterPpe:base.operatingCash-base.cashPpe,
+   cashPpeToOcfPct:100*base.cashPpe/base.operatingCash,operatingMarginPct:100*base.operatingIncome/base.revenue};
+  need(Object.values(metrics).every(Number.isFinite),'기업 합계 범위 오류');
+  return metrics;
+ }
+ const previous=period(1),latest=period(2);
+ const changes=Object.fromEntries(CASH_CAPACITY_FIELDS.map(k=>[k,latest[k]-previous[k]]));
+ need(Object.values(changes).every(Number.isFinite),'기업 변화량 범위 오류');
+ result.comparison={previous,latest,changes,
+  divergence:included.filter(r=>r.latestChange.operatingIncome>0&&r.latestChange.cashAfterPpe<0).map(r=>r.ticker)};
+ return result;
+}

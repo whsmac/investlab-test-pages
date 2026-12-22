@@ -63,11 +63,14 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   const history={format:'INVESTLAB_LONG_RISK_LOCAL_V1',kind:'synthetic',ticker:'NDX',asOf:'2024-02-29T18:00:00Z',bindings:[{seriesId:'I13',sourceId:'example',unit:'bp',maxAgeDays:10}],records};
   await click('lsRiskConsent');
   await page.locator('#lsRiskFile').setInputFiles({name:'risk.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(history))});
+  const domains=page.locator('#lsPairedDomains article');
+  assert.equal(await domains.count(),9);
+  assert.equal(await domains.filter({hasText:'방향 전환'}).count(),1);
   const pace=page.locator('#lsPace [data-pace="I13"]');
   assert.match(await pace.textContent(),/방향 전환/);
   assert.match(await pace.textContent(),/2023-11-29 → 2024-02-29/);
   await click('lsRiskConsent');
-  assert.equal(await pace.count(),0);
+  assert.equal(await pace.count(),0);assert.equal(await domains.count(),0);
   await click('rgClear');
   assert.equal(await matrix.textContent(),'');
   assert.doesNotMatch(await grounds.textContent(),/위험점수 0 ·/);

@@ -1,4 +1,4 @@
-import {reviewPrivateCashCapacity,CASH_CAPACITY_FIELDS,CASH_CAPACITY_BASE,CASH_CAPACITY_ISSUERS} from '../analysis/phase2-sec-cash-capacity-review.mjs';
+import {reviewPrivateCashCapacity,compareCashCapacityPeers,CASH_CAPACITY_FIELDS,CASH_CAPACITY_BASE,CASH_CAPACITY_ISSUERS} from '../analysis/phase2-sec-cash-capacity-review.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const area=add($('longScenario'),'details');area.id='lsCashCapacityStudy';add(area,'summary','기업 현금창출력 · 회사 전체 설비투자 부담');
 add(area,'p','기존 보존 SEC 자료의 803차 오프라인 분석 결과 파일(INVESTLAB_SEC_CASH_CAPACITY_PRIVATE_V1)을 직접 선택합니다. 이 파일은 803차 로컬 분석 프로그램의 비공개 출력입니다. 원문 보관 또는 공개용 파일이 아니며 선택·검토는 기기 내에서만 진행합니다.');
@@ -15,7 +15,28 @@ const pct=k=>k.endsWith('Pct'),fmt=(k,v,change=false)=>v===null?'미확인':(pct
 let epoch=0,data=null;
 function reset(){++epoch;file.value='';file.disabled=!consent.checked;data=null;sel.value=CASH_CAPACITY_ISSUERS[0];sel.disabled=true;root.replaceChildren();status.textContent='자료 미연결';}
 consent.onchange=reset;clear.onclick=()=>{consent.checked=false;reset();};
+function drawPeers(){
+ const peers=compareCashCapacityPeers(data);
+ const area=add(root,'details');area.id='ccPeers';
+ add(area,'summary','최근 두 기간의 동일 기업 비교 · '+peers.tickers.length+'개사');
+ add(area,'p','두 기간 모두 매출과 영업현금흐름이 양수이고 네 지표가 모두 있는 기업만 포함합니다. 원문과 당시 이용 가능 시점이 미확인된 사후 자료입니다.');
+ if(peers.tickers.length)add(area,'p','포함 기업 · '+peers.tickers.join(', '));
+ for(const x of peers.excluded){
+  add(area,'p',x.ticker+' 제외 · '+x.reasons.map(c=>c.end+' '+labels[c.field]+' '+(c.nonpositive?'분모 0 이하':'미확보 '+c.missing+' / 상충 '+c.conflicting+' / 부호 오류 '+c.invalid)).join(' · '));
+ }
+ if(!peers.comparison){add(area,'p','공통 기업이 두 곳 미만이어서 비교를 보류합니다.');return;}
+ const {previous,latest,changes,divergence}=peers.comparison;
+ const periods=data.issuers[0].windows.slice(1).map(w=>w.firstQuarterEnd+' ~ '+w.lastQuarterEnd);
+ add(area,'p','분기 종료일 기준 직전 '+periods[0]+' · 최신 '+periods[1]+'. 금액은 합계이며 비율은 기업 합산액으로 계산합니다.');
+ for(const k of CASH_CAPACITY_FIELDS){
+  const line=add(area,'p',labels[k]+' · '+fmt(k,previous[k])+' → '+fmt(k,latest[k])+' · 변화 '+fmt(k,changes[k],true));
+  line.dataset.peerMetric=k;
+ }
+ add(area,'p','영업이익 증가와 설비지출 차감 후 현금흐름 감소가 겹친 기업 · '+(divergence.join(', ')||'없음'));
+ add(area,'p','투자와 현금흐름을 더 살펴볼 단서입니다. 이 비교만으로 회계 오류나 AI 투자 수익성을 판단할 수 없습니다.');
+}
 function draw(){root.replaceChildren();if(!data||!consent.checked)return;const r=data.issuers.find(x=>x.ticker===sel.value);if(!r)return;
+ drawPeers();
  add(root,'h4',r.ticker+' · 비중첩 4분기 합계 (회계연도 연간 보고 아님)');
  for(const w of r.windows){const a=add(root,'article');a.dataset.cashCapacityWindow=w.lastQuarterEnd;
   add(a,'h4',w.firstQuarterEnd+' ~ '+w.lastQuarterEnd+' 분기 종료일');

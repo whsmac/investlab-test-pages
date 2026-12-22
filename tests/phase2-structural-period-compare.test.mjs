@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {reviewLongScenarioRisk} from '../src/analysis/phase2-long-scenarios.mjs';
-import {priorStructureCutoff} from '../src/analysis/phase2-structural-period-compare.mjs';
+import {priorStructureCutoff,structuralBreadth} from '../src/analysis/phase2-structural-period-compare.mjs';
 const binding=(seriesId,maxAgeDays=40)=>({seriesId,sourceId:'synthetic-'+seriesId,unit:'fixture units',maxAgeDays});
 const rec=(seriesId,observationDate,value,available=observationDate,versionId='v1',extra={})=>({seriesId,sourceId:'synthetic-'+seriesId,versionId,value,observationDate,publishedAt:available+'T10:00:00Z',availableAt:available+'T12:00:00Z',evidenceRef:'synthetic',firstAvailableVerified:true,...extra});
 const ctx={ticker:'NDX',baseDate:'2024-08-31',months:6},packet=(records,bindings,asOf='2024-08-31T22:00:00Z')=>({format:'INVESTLAB_LONG_RISK_LOCAL_V1',kind:'synthetic',ticker:'NDX',asOf,bindings,records});
@@ -12,3 +12,14 @@ test('unverified, late, stale, missing and conflicting vintages remain unavailab
 test('same observation date including revised value is not period change',()=>{const r=run([rec('I16','2024-02-29',10),rec('I16','2024-02-29',14,'2024-03-01','v2')],[binding('I16',400)]),v=get(r,6,'I16');assert.equal(v.status,'same-observation');assert.equal(v.delta,null);assert.equal(v.older.value,10);assert.equal(v.now.value,14);});
 test('only approved structural domains, no VIX/VXN, no source IDs/raw records, no mutation',()=>{const records=[rec('I10','2024-02-29',1),rec('I10','2024-08-31',10),rec('I11','2024-08-31',2),rec('I17','2024-02-29',3),rec('I17','2024-08-31',7)],b=['I10','I11','I17'].map(x=>binding(x)),p=packet(records,b),before=JSON.stringify(p),r=reviewLongScenarioRisk(ctx,p,{consent:true}).structuralPeriods;assert.equal(JSON.stringify(p),before);for(const v of r){assert.equal(v.domains.length,9);assert.equal(v.domains.flatMap(d=>d.rows).length,v.expected);assert.ok(v.domains.flatMap(d=>d.rows).every(i=>!['I10','I11','I12'].includes(i.id)));}assert.ok(!JSON.stringify(r).includes('synthetic-I17'));assert.equal(get(r,6,'I17').delta,4);});
 test('pre-2000 checkpoint unavailable, no artificial cutoff or substitute',()=>{const r=reviewLongScenarioRisk({ticker:'NDX',baseDate:'2000-02-01',months:3},packet([rec('I01','2000-02-01',5)],[binding('I01')],'2000-02-01T22:00:00Z'),{consent:true}).structuralPeriods;assert.ok(r.every(v=>v.priorAsOf===null&&v.comparable===0));assert.equal(get(r,6,'I01').status,'before-research-floor');assert.equal(get(r,6,'I01').delta,null);});
+test('domain pairing uses both intervals and ignores late or unchanged observations',()=>{
+ const p=run([rec('I01','2024-02-29',1),rec('I01','2024-05-31',2),rec('I01','2024-08-31',0),
+  rec('I01','2024-02-29',3,'2024-06-01','v2')],[binding('I01')]);
+ const summary=structuralBreadth(p);
+ assert.equal(summary.length,9);
+ const d=summary.find(x=>x.paired);
+ assert.deepEqual(d.prior,{up:1,down:0,flat:0});assert.equal(d.recent.down,1);
+ assert.equal(d.reversed.length,1);assert.equal(d.paired+d.omitted.length,d.expected);
+ const same=run([rec('I01','2024-02-29',1),rec('I01','2024-08-31',2)],[binding('I01',300)]);
+ assert.ok(structuralBreadth(same).every(x=>x.paired===0));
+});
