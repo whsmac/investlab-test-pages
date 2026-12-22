@@ -70,3 +70,31 @@ test('1110 initial fee breach, incompatible horizons and duplicate cases',()=>{
  for(const patch of [{ticker:'SPX'},{baseDate:'2024-01-30'},{months:6},{targetDate:'2024-05-01'},{rows:[market.rows[0],...market.rows.slice(0,2)]}])
   assert.throws(()=>pairMarketPaths({...market,...patch},paths));
 });
+
+test('1113 per-purchase contributions with zero, omitted and explicit costs reconcile with hold',()=>{
+ const r=comparePortfolioPaths(fixture);
+ const [a,b]=strat(r,'base','staged').lots;
+ approx(a.delta,12.5);approx(b.delta,50);
+ assert.equal(a.fee,null);assert.deepEqual([a.month,b.month],[1,2]);
+ for(const feePct of [undefined,0,2,5])for(const months of LONG_HORIZONS)for(const buyAsset of ['growth','defensive','leveraged']){
+  const result=comparePortfolioPaths({...fixture,feePct,months,buyAsset,plan:[20,30,50]});
+  for(const path of result.results)for(const s of path.strategies){
+   approx(s.lots.reduce((sum,x)=>sum+x.delta,0),s.differenceVsHold);
+   approx(s.lots.reduce((sum,x)=>sum+x.purchase+(x.fee??0),0),fixture.cash-s.remainingCash);
+   if(s.strategy==='staged'){
+    const last=s.lots.at(-1);
+    assert.equal(last.month,months);
+    approx(last.delta,-(last.fee??0));
+    if(feePct===0)assert.equal(last.fee,0);
+   }
+  }
+ }
+});
+test('1113 missing stages fail closed and zero terminal price never creates a fictitious recovery',()=>{
+ const zero={...fixture,scenarios:{...fixture.scenarios,base:[p(0),p(-10),p(-100)]}};
+ const r=comparePortfolioPaths({...zero,feePct:2});
+ for(const lot of strat(r,'base','staged').lots){assert.equal(lot.terminal,0);approx(lot.delta,-50);}
+ assert.deepEqual(strat(comparePortfolioPaths({...zero,reserveFloor:200}),'base','initial').lots,[]);
+ assert.throws(()=>comparePortfolioPaths({...fixture,plan:[10,,40]}),/투입/);
+ assert.throws(()=>comparePortfolioPaths({...fixture,scenarios:{...fixture.scenarios,base:[p(0),,p(0)]}}),/경로/);
+});

@@ -134,9 +134,16 @@ for(const width of [320,1280])test('1110 pair market and allocation periods '+wi
   assert.deepEqual(await base.locator('td').allTextContents(),['0%','분할','6.25%','63','100','-31.88%','예','2개월']);
   assert.match(await root.locator('tbody tr').nth(6).textContent(),/미입력/);
   assert.ok(await root.evaluate(x=>x.getBoundingClientRect().right<=innerWidth+1));
+  const purchases=page.locator('#ppPurchases');
+  await purchases.evaluate(x=>x.open=true);
+  const staged=purchases.locator('[data-purchase-path="base-staged"]');
+  assert.match(await staged.innerText(),/목표 달성 · 허용 낙폭 초과/);
+  assert.deepEqual(await staged.locator('tr td:last-child').allTextContents(),['12.5','50']);
+  assert.match(await staged.innerText(),/유지 대비 합계 62.5원/);
+  assert.ok(await purchases.evaluate(x=>x.getBoundingClientRect().right<=innerWidth+1));
   await set('ls-base-index',1);assert.equal(await root.locator('tbody tr').count(),9);
   await click('lsRun');assert.equal(await root.locator('tbody tr').count(),18);
-  await set('ppPlan0',40);assert.equal(await root.locator('tbody tr').count(),9);
+  await set('ppPlan0',40);assert.equal(await purchases.count(),0);assert.equal(await root.locator('tbody tr').count(),9);
   await click('ppRun');assert.equal(await root.locator('tbody tr').count(),18);
   await set('ppFeePct','');assert.equal(await root.textContent(),'');
   await click('ppRun');assert.equal(await root.locator('tbody tr').count(),9);

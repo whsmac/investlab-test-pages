@@ -13,8 +13,8 @@ export function comparePortfolioPaths({ticker,baseDate,months,assets,cash,reserv
  req(exact(assets,PATH_ASSETS)&&PATH_ASSETS.every(k=>amount(assets[k]))&&amount(cash)&&amount(reserveFloor)&&reserveFloor<=cash,'가상 자산·현금 조건 오류');
  const total=cash+PATH_ASSETS.reduce((s,k)=>s+assets[k],0);req(total>0&&total<=1e15,'가상 총자산 오류');
  req(PATH_ASSETS.includes(buyAsset)&&Number.isFinite(goalPct)&&goalPct>=0&&goalPct<=10000&&Number.isFinite(lossLimitPct)&&lossLimitPct>=0&&lossLimitPct<=100,'목표 또는 허용낙폭 오류');
- req(Array.isArray(plan)&&plan.length===3&&plan.every(x=>Number.isFinite(x)&&x>=0&&x<=100)&&plan.reduce((a,x)=>a+x,0)<=100,'초기 매수 가능 현금 투입 합계는 100% 이하여야 합니다.');
- req(exact(scenarios,PATH_SCENARIOS)&&PATH_SCENARIOS.every(k=>Array.isArray(scenarios[k])&&scenarios[k].length===3&&scenarios[k].every(s=>exact(s,PATH_ASSETS)&&PATH_ASSETS.every(a=>ret(s[a])))),'시나리오 경로 오류');
+ req(Array.isArray(plan)&&plan.length===3&&Array.from(plan).every(x=>Number.isFinite(x)&&x>=0&&x<=100)&&plan.reduce((a,x)=>a+x,0)<=100,'초기 매수 가능 현금 투입 합계는 100% 이하여야 합니다.');
+ req(exact(scenarios,PATH_SCENARIOS)&&PATH_SCENARIOS.every(k=>Array.isArray(scenarios[k])&&scenarios[k].length===3&&Array.from(scenarios[k]).every(s=>exact(s,PATH_ASSETS)&&PATH_ASSETS.every(a=>ret(s[a])))),'시나리오 경로 오류');
  const costMode=feePct!==undefined;req(!costMode||(Number.isFinite(feePct)&&feePct>=0&&feePct<=5),'가상 매매비용률 0~5% 확인');const rate=(feePct??0)/100;
  const deployable=cash-reserveFloor;
  // A zero-price group cannot be bought and cannot revive as the same normalized asset.
@@ -36,9 +36,29 @@ export function comparePortfolioPaths({ticker,baseDate,months,assets,cash,reserv
     return {month:offsets[i],values,value,cash:remaining,availableToBuy:Math.max(0,remaining-reserveFloor),purchase,...(costMode?{fee,cumulativeFee:fees}:{}),returnPct:100*(value/total-1),drawdownPct};
    });
    const end=rows.at(-1);
-   return {strategy,rows,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,...(costMode?{initialPurchase,initialFee,totalFee:fees}:{}),availableToBuy:end.availableToBuy,goalMet:end.returnPct+1e-9>=goalPct,lossLimitExceeded:-mdd>lossLimitPct+1e-9};
+   // Cash not invested earns zero in the hold control. Each lot therefore
+   // contributes its own terminal value less the entire cash outlay.
+   const lots=[];
+   const finalPrice=1+path.at(-1)[buyAsset]/100;
+   function attribute(month,purchase,fee,entry){
+    if(!purchase)return;
+    const terminal=purchase*(finalPrice/entry);
+    const delta=terminal-purchase-fee;
+    req(Number.isFinite(delta),'투입 시점별 금액 범위 초과');
+    lots.push({month,purchase,fee:costMode?fee:null,terminal,delta});
+   }
+   if(strategy==='initial')attribute(0,initialPurchase,initialFee,1);
+   if(strategy==='staged')rows.forEach((r,i)=>attribute(r.month,r.purchase,r.fee??0,1+path[i][buyAsset]/100));
+   return {strategy,rows,lots,finalValue:end.value,finalReturnPct:end.returnPct,maxDrawdownPct:mdd,remainingCash:end.cash,...(costMode?{initialPurchase,initialFee,totalFee:fees}:{}),availableToBuy:end.availableToBuy,goalMet:end.returnPct+1e-9>=goalPct,lossLimitExceeded:-mdd>lossLimitPct+1e-9};
   });
-  const hold=strategies[0];return {scenario,strategies:strategies.map(s=>({...s,differenceVsHold:s.finalValue-hold.finalValue}))};
+  const hold=strategies[0];
+  for(const s of strategies){
+   const expected=s.finalValue-hold.finalValue;
+   const sum=s.lots.reduce((v,l)=>v+l.delta,0);
+   const tolerance=64*Number.EPSILON*Math.max(total,s.finalValue,hold.finalValue);
+   req(Number.isFinite(expected)&&Math.abs(sum-expected)<=tolerance,'유지 대비 투입 시점별 합계 확인 필요');
+  }
+  return {scenario,strategies:strategies.map(s=>({...s,differenceVsHold:s.finalValue-hold.finalValue}))};
  });
  return {ticker,baseDate,months,targetDate,total,deployable,reserveFloor,goalPct,lossLimitPct,results,assumptionOnly:true,modelEligible:false,actualOrders:false,actualHoldings:false,intraperiodDrawdownKnown:false,...(costMode?{transactionCostsIncluded:true,feePct,actualFees:false,taxesIncluded:false}:{})};
 }
