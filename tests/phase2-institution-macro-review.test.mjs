@@ -171,3 +171,27 @@ test('the same bulletin can supply different observation periods',()=>{
  for(const [rows,base] of [[p.windows,w],[p.forecasts,f],[p.releases,r]])rows.push({...base,id:base.id+'p',period:'2023-12'});
  assert.equal(run(p).pairedBoth,2);
 });
+
+function threeEditions(){
+ const p=reissue();
+ p.releases.push({...r,id:'r3',edition:3,sourceVersion:'3',publishedAt:stamp('2024-03-20'),availableAt:stamp('2024-03-20')});
+ return p;
+}
+test('intermediate revision reverses the result twice while endpoints match',()=>{
+ const p=threeEditions(),a=run(p).audit[0],trail=a.editionTrail;
+ assert.equal(trail.reversals,2);
+ assert.deepEqual(trail.steps.map(x=>x.reversal),[false,true,true]);
+ assert.equal(trail.steps[0].gain,a.change.firstGain);
+ assert.equal(trail.steps[2].gain,a.change.revisedGain);
+ p.releases.reverse();assert.deepEqual(run(p).audit[0].editionTrail,trail);
+ const earlier=run(p,{...opts,asOf:stamp('2024-03-19')}).audit[0].editionTrail;
+ assert.equal(earlier.reversals,1);assert.equal(earlier.steps.length,2);
+});
+test('no bridging ties or missing editions and no disclosure on conflicting identity',()=>{
+ const p=threeEditions(),read=()=>run(p).audit[0].editionTrail;
+ p.releases[2].value=2.9;p.releases[1].value=3.15;
+ assert.equal(read().ties,1);assert.equal(read().reversals,0);
+ p.releases[1].value=null;assert.deepEqual(read(),{status:'missing-intermediate'});
+ p.releases[1].sourceVersion='1';assert.deepEqual(read(),{status:'latest-unavailable'});
+ p.releases[1].availableAt=null;assert.deepEqual(read(),{status:'latest-unavailable'});
+});

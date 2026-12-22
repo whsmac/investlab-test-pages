@@ -64,6 +64,7 @@ function render(result,series,digest){
    const c=x.change;
    if(c){
     add(a,'p','입력 최초 전망 '+c.id+' · '+fmt(c.value)+' · 발표 '+c.publishedAt+' · 가용 '+c.availableAt+' · 출처 '+c.sourceVersion+' · '+c.sourceUrl);
+    drawEditionTrail(a,x.editionTrail);
     add(a,'p','전망 변동 '+fmt(c.delta)+' · 절대오차 감소 · 첫 공표 '+fmt(c.firstGain)+' · 개정본 '+fmt(c.revisedGain));
    }else add(a,'p',{'single-issue':'마감까지 전망 한 건','ambiguous-initial':'최초 전망 동시 발표로 변경 비교 보류','initial-unavailable':'최초 전망이 마감 후 가용해 변경 비교 보류'}[x.changeStatus]);}
  }
@@ -128,3 +129,23 @@ $('institutionTab').addEventListener('change',tab);
 new MutationObserver(records=>{if(!panel.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);reset();tab();
 
+
+
+function drawEditionTrail(parent,trail){
+ if(trail.status==='missing-intermediate'){
+  add(parent,'p','중간 발표값 누락 · 연속 판정 비교 보류');return;
+ }
+ if(trail.status!=='compared')return;
+ const box=add(parent,'details','');box.dataset.editionTrail='local';
+ box.style.overflowWrap='anywhere';
+ add(box,'summary','통계 '+trail.steps.length+'개 판 · 인접 판 개선 방향 반전 '+trail.reversals+'회 · 동률 '+trail.ties+'회');
+ add(box,'p','전망 두 건을 고정하고 각 통계 발표값과의 절대오차를 비교합니다. 동률을 사이에 둔 변화는 반전에 포함하지 않습니다.');
+ box.ontoggle=()=>{
+  if(!box.open||box.childElementCount>2)return;
+  for(const x of trail.steps){
+   const state=x.gain===0?'동률':x.gain>0?'개선':'악화';
+   add(box,'p',x.edition+'판 · '+x.releaseId+' · 버전 '+x.sourceVersion+' · 가용 '+x.availableAt+' · 실측 '+fmt(x.actual));
+   add(box,'p','절대오차 '+fmt(x.initialError)+' → '+fmt(x.selectedError)+' · '+state+(x.reversal?' · 직전 판과 반전':''));
+  }
+ };
+}
