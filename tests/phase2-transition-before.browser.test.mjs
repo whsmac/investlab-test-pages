@@ -36,8 +36,11 @@ test('policy evidence before publication on three widths',async()=>{
  await page.locator('#pcRun').click();
  const scope=page.locator('[data-policy-boundary="case20"]');
  assert.match(await scope.innerText({timeout:6000}),/현재 기준일과 겹쳐 제외 2건/);
+ assert.equal(await page.locator('#pcExport').isEnabled(),true);
  await page.locator('#pcDate').fill(rows[20].date);await page.locator('#pcRun').click();
  assert.match(await scope.innerText(),/과거 비교 제외/);
+ assert.equal(await page.locator('#pcExport').isDisabled(),true);
+ assert.match(await page.locator('#pcStatus').innerText(),/참조 저장 보류.*case20/);
  assert.equal(await page.locator('#pcOutput table:not([data-policy-price])').count(),0);
  await page.locator('#ptConsent').uncheck();assert.equal(await result.count(),0);
  assert.deepEqual(errors,[]);

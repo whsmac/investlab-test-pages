@@ -47,3 +47,19 @@ test('only selected completed periods establish overlap, including a shared outc
  assert.deepEqual(select().map(x=>x.overlap),[true,true]);
  b.firstAffectedDate='2018-01-17';assert.deepEqual(select().map(x=>x.overlap),[false,false]);
 });
+
+test('post-base references respect shared end-of-month calendar and New York cutoff',()=>{
+ const ref={...reference,baseDate:'2023-11-30'};
+ const check=cutoff=>matchPolicyReference({...ref,cutoff},{...options,ticker:ref.ticker,baseDate:ref.baseDate,months:3});
+ const x=check('2024-02-29T04:59:59Z');
+ assert.equal(x.timing.targetDate,'2024-02-29');assert.equal(x.timing.phase,'during');
+ assert.equal(x.timing.remainingDays,1);assert.equal(x.priorEvidenceEligible,false);
+ assert.equal(check('2024-02-29T05:00:00Z').timing.phase,'target-day');
+ assert.equal(check('2024-03-01T05:00:00Z').timing.phase,'after');
+ assert.equal(matchPolicyReference(ref,{...options,ticker:'SPX',baseDate:ref.baseDate,months:3}).timing,null);
+});
+test('a non-prior selection remains visible for correction, never silently removed',()=>{
+ const later={...review.cases[0],publishedAt:'2024-01-06T19:00:00Z'};
+ const r=comparePolicyEnvironments({...review,cases:[later,...review.cases.slice(1)]},packet,reference,options);
+ assert.deepEqual(r.nonPriorIds,['s18']);assert.deepEqual(r.reference.caseIds,reference.caseIds);
+});
