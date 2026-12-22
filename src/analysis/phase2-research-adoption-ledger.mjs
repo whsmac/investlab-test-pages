@@ -27,23 +27,50 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
   req(e?.classification===p.classification&&e.ablation?.signal?.id===c.signalId&&e.ablation.signal.definitionHash===c.definitionHash&&e.ablation.baseline.id===baseline.id&&e.ablation.baseline.version===baseline.version&&e.ablation.baseline.parametersHash===baseline.parametersHash&&e.ablation.augmented.id===c.candidateModelId&&e.ablation.augmented.version===c.proposedVersion&&e.ablation.augmented.parametersHash===c.proposedParametersHash,'research/registry version linkage');
   const result=reviewSignalHoldoutContribution(e,{consent:true,asOf:a.reviewedAt});
   const holdout=result.summaries.find(x=>x.split==='holdout'),development=result.summaries.find(x=>x.split==='development');
-  const deltas=[holdout.maeImprovement,holdout.directionRateImprovement,holdout.brierImprovement,holdout.recallChange,holdout.falsePositiveRateChange===null?null:-holdout.falsePositiveRateChange,holdout.missRateChange===null?null:-holdout.missRateChange];
+  // Normalize all directions so positive means an improvement. Compare
+  // against only development observations known when the design was locked.
+  const effects=[...result.comparisons,{key:'missRateChange',
+   before:result.atLock.missRateChange===null?null:-result.atLock.missRateChange,
+   after:holdout.missRateChange===null?null:-holdout.missRateChange}].map(({key,before,after})=>{
+   const direction=v=>v===null?'unknown':Math.abs(v)<=1e-12?'tie':v>0?'better':'worse';
+   return {key,before,after,direction:direction(after),
+    reversal:before===null||after===null?null:Math.abs(before)>1e-12&&Math.abs(after)>1e-12&&Math.sign(before)!==Math.sign(after)};
+  });
   // Fixed conservative descriptive floor, not statistical validation.
   const coverage=[development,holdout].every(x=>x.declaredMinimumMet&&x.n>=50&&x.eventCount>=10&&x.nonEventCount>=10);
   // Match actual session dates rather than declared range endpoints. A prior
   // development result also counts as prior exposure, even under a new design.
   const planned=new Map(e.warning.plan.windows.map(w=>[w.anchor,w.sessions]));
   const current=result.audit.filter(z=>z.status==='included');
-  const dates=seen.get(result.ticker)??new Set();
-  const reused=current.filter(z=>z.split==='holdout'&&planned.get(z.anchor).some(d=>dates.has(d)));
-  for(const z of current)for(const d of planned.get(z.anchor))dates.add(d);
+  const dates=seen.get(result.ticker)??new Map(),reuse=[];
+  for(const z of current){
+   if(z.split!=='holdout')continue;
+   const matches=planned.get(z.anchor).filter(date=>dates.has(date)).map(date=>({date,...dates.get(date)}));
+   if(matches.length)reuse.push({anchor:z.anchor,matches});
+  }
+  // Keep the first known exposure even after several studies reuse a date.
+  for(const z of current)for(const date of planned.get(z.anchor)){
+   if(!dates.has(date))dates.set(date,{attemptId:a.id,split:z.split,anchor:z.anchor});
+  }
   seen.set(result.ticker,dates);
   const timing={registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
-   developmentKnown:result.atLock.n,holdoutReused:reused.map(z=>z.anchor)};
+   developmentKnown:result.atLock.n,reuse,holdoutReused:reuse.map(z=>z.anchor)};
   const closed=Date.parse(e.design.holdoutTo+'T00:00:00Z')+86400000<=instant(a.reviewedAt);
-  const timingChecksPassed=timing.registeredByLock&&timing.developmentKnown===development.n&&!reused.length;
-  const outcome=!timingChecksPassed||!coverage||!closed||deltas.some(x=>x===null)?'insufficient':deltas.some(x=>x< -1e-12)?'tradeoff-or-worse':deltas.some(x=>x>1e-12)?'descriptive-improvement':'no-improvement';
-  attempts.set(a.id,{id:a.id,reviewedAt:a.reviewedAt,designHash:result.designHash,mode:result.mode,ticker:result.ticker,timing,timingChecksPassed,development,holdout,outcome,coverage,closed,actualVerified:false})
+  const timingChecksPassed=timing.registeredByLock&&timing.developmentKnown===development.n&&!reuse.length;
+  const reasons=[];
+  if(!timing.registeredByLock)reasons.push('late-registration');
+  if(timing.developmentKnown!==development.n)reasons.push('late-development');
+  if(reuse.length)reasons.push('reuse');
+  if(!closed)reasons.push('open-holdout');
+  for(const s of [development,holdout]){
+   if(s.n<s.planned)reasons.push(s.split+'-missing');
+   if(s.n<Math.max(50,e.design.minimumWindows)||Math.min(s.eventCount,s.nonEventCount)<Math.max(10,e.design.minimumEvents))reasons.push(s.split+'-small');
+  }
+  if(effects.some(x=>x.direction==='unknown'))reasons.push('undefined-metric');
+  const outcome=!timingChecksPassed||!coverage||!closed||reasons.length?'insufficient':
+   effects.some(x=>x.direction==='worse')?'tradeoff-or-worse':
+   effects.some(x=>x.direction==='better')?'descriptive-improvement':'no-improvement';
+  attempts.set(a.id,{id:a.id,reviewedAt:a.reviewedAt,designHash:result.designHash,mode:result.mode,ticker:result.ticker,timing,timingChecksPassed,effects,reasons,development,holdout,outcome,coverage,closed,actualVerified:false})
  }
  const events=[],reviewed=new Set();let last=instant(c.registeredAt),latest=null,state='registered',request=null;
  for(const e of p.history){

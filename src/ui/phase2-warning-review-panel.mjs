@@ -314,6 +314,7 @@ function renderResearchHistory(r){
    const title=s.split==='development'?'개발':'검증';
    line(box,'p',title+' 공통 '+s.n+'/'+s.planned+'건'+(s.n?' · 평균 절대오차 감소 '+num(s.maeImprovement)+'%p · Brier 감소 '+num(s.brierImprovement):' · 비교 불가'));
   }
+  renderAttemptEvidence(box,a);
   const detail=line(box,'details','');line(detail,'summary','설계·이력 확인');
   detail.style.overflowWrap='anywhere';
   line(detail,'p','설계 해시 '+a.designHash);
@@ -336,4 +337,29 @@ function renderSensitivity(parent,x){
  }
  line(detail,'p','목표 지수와 급락 확률의 오차 변화 방향이 서로 다른 기간 '+x.discordant.length+'건');
  for(const r of x.discordant)line(detail,'p',r.anchor+' ~ '+r.end+' · 절대오차 감소 '+num(r.mae)+'%p · Brier 감소 '+num(r.brier));
+}
+
+function renderAttemptEvidence(parent,a){
+ const box=line(parent,'details','');box.dataset.attemptEvidence=a.id;
+ box.style.overflowWrap='anywhere';
+ const labels={'late-registration':'설계 고정 후 등록','late-development':'고정 시점 개발 결과 미확보',
+  reuse:'앞선 검토의 관측일 재사용','open-holdout':'검증 기간 미종료',
+  'development-missing':'개발 기간 누락','holdout-missing':'검증 기간 누락',
+  'development-small':'개발 표본 부족','holdout-small':'검증 표본 부족','undefined-metric':'산출 불가 지표 존재'};
+ const metrics={maeImprovement:'평균 절대오차 감소',directionRateImprovement:'방향 일치율 증가',
+  brierImprovement:'Brier 감소',recallChange:'포착률 증가',falsePositiveRateChange:'오경보율 감소',missRateChange:'미탐률 감소'};
+ const state={unknown:'미산출',better:'개선',worse:'악화',tie:'동률'};
+ line(box,'summary','판정 사유와 지표별 변화');
+ line(box,'p',a.reasons.length?a.reasons.map(x=>labels[x]).join(' · '):'입력 표본과 시점 조건 충족 · 독립 검증 전');
+ line(box,'p','설계 고정 당시 개발 → 검증 순입니다. 양수는 개선입니다. 포착률과 미탐률은 같은 급락 사례를 사용합니다.');
+ for(const x of a.effects){
+  const format=v=>v===null?'미산출':x.key==='brierImprovement'?num(v):num(v*(x.key==='maeImprovement'?1:100))+'%p';
+  line(box,'p',metrics[x.key]+' · '+format(x.before)+' → '+format(x.after)+' · '+state[x.direction]+(x.reversal?' · 방향 반전':''));
+ }
+ for(const r of a.timing.reuse){
+  const item=line(box,'details','');
+  line(item,'summary',r.anchor+' 검증 구간 · 재사용 관측일 '+r.matches.length+'개');
+  for(const m of r.matches)line(item,'p',m.date+' · 최초 사용 '+m.attemptId+' · '+(m.split==='development'?'개발':'검증')+' 기준일 '+m.anchor);
+ }
+ if(a.holdout.n)renderSensitivity(box,a.holdout.sensitivity);
 }
