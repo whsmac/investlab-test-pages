@@ -28,3 +28,25 @@ test('retrospective assessments cannot feed a contemporaneous rate or accelerati
  assert.equal(y.reason,'late-assessment');
  assert.equal(y.declaredScoreChange,null);
 });
+test('25-57 decline tracks adjacent scores across a level, never confirms release',()=>{
+ const p=fixture();p.assessments[2].score=60;
+ const last=p.assessments.at(-1);last.score=30;last.releaseCondition='revised';
+ const read=()=>reviewRiskChangeCandidate(p,opt).easing;
+ const x=read();
+ assert.equal(x.start,p.checkpoints[1].asOf);assert.equal(x.steps,2);
+ assert.equal(x.spanDays,60);assert.equal(x.drop,35);assert.equal(x.levelFell,true);
+ assert.equal(x.conditionChanged,true);assert.equal(x.currentCondition,'revised');
+ assert.equal(x.releaseVerified,false);
+ last.score=61;assert.equal(read().rebound,true);assert.equal(read().steps,0);
+ last.score=60;assert.equal(read().start,null);assert.equal(read().rebound,false);
+});
+test('25-57 earlier method changes, missing and delayed assessments interrupt decline',()=>{
+ for(const mutation of [p=>p.assessments[1].method='different',p=>p.assessments.splice(1,1),
+  p=>p.assessments[1].recordedAt='2024-02-03T00:00:00Z']){
+  const p=fixture();p.assessments[2].score=64;p.assessments[3].score=63;mutation(p);
+  const r=reviewRiskChangeCandidate(p,opt);
+  assert.equal(r.easing.steps,1);assert.equal(r.easing.levelFell,false);
+  assert.equal(r.easing.drop,1);assert.equal(r.popupEligible,false);
+ }
+ assert.equal(reviewRiskChangeCandidate(sampleOverviewRisk(),opt).easing,undefined);
+});
