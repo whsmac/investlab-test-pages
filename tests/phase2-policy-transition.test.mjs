@@ -36,3 +36,23 @@ test('completed windows separate first confirmation, subsequent anchor break, ho
  const mixed=reviewPolicyTransitions(p([e('a',20)]),{...opts,rows:make([103,103,103,101,101])}).cases[0].windows[0];assert.equal(mixed.recoveryPath,'mixed');
  const flat=reviewPolicyTransitions(p([e('a',20)]),{...opts,rows:make([])}).cases[0].windows[0];assert.equal(flat.recoveryPath,'not-confirmed');
 });
+
+const priorSigns=values=>reviewPolicyTransitions(p([e('before',values.length)]),{...opts,rows:[...values,100].map((close,i)=>({date:d(i),close}))}).cases[0].pre;
+test('higher closing high and low are distinct from a confirmed moving average crossing',()=>{
+ const x=priorSigns([...Array(10).fill(100),...Array(10).fill(105)]);
+ assert.ok(Math.abs(x.highChange-5)<1e-9);assert.equal(x.highChange,x.lowChange);
+ assert.equal(x.volatility,null);assert.equal(x.maRun.lowerBound,true);
+});
+test('20-close equality and exact reentry use only consecutive history',()=>{
+ const x=priorSigns([...Array(20).fill(100),101,102]);
+ assert.deepEqual(x.maRun,{count:2,from:d(20),lowerBound:false});
+ assert.equal(priorSigns(Array(21).fill(100)).maRun.count,0);
+ assert.equal(priorSigns(Array(19).fill(101)),null);
+});
+test('volatility compares disjoint 10-return blocks and is invariant to future prices',()=>{
+ const a=Array.from({length:21},(_,i)=>i<10&&i%2?90:100);
+ const x=priorSigns(a);assert.ok(x.volatility.prior>0);assert.equal(x.volatility.current,0);
+ const b=[...a,1000,10,500].map((close,i)=>({date:d(i),close}));
+ assert.deepEqual(reviewPolicyTransitions(p([e('prior',21)]),{...opts,rows:b}).cases[0].pre,x);
+ b[8].close=null;assert.equal(reviewPolicyTransitions(p([e('prior',21)]),{...opts,rows:b}).cases[0].pre,null);
+});

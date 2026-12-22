@@ -14,6 +14,7 @@ function clear(){transitionEvidence.select(null);transitionEvidence.reset();setP
 export function setTransitionData(d){data=d;clear();$('ptConsent').checked=false;$('ptFile').disabled=true;}
 function detail(c,review){transitionEvidence.select(c);const p=$('ptDetail');p.replaceChildren();add(p,'h3',c.id+' · '+kinds[c.kind]);add(p,'p','최초 공개 '+c.publishedAt+' · 실제 결정 '+(c.decisionAt??'미확인/미도래')+' · 기준 종가 '+c.preCloseDate+' · 최초 영향 관측일 '+c.firstAffectedDate);const a=add(p,'a','입력 원문 주소 (미검증)');a.href=c.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
  add(p,'p','발표 전 저점 갱신 중단 후보: '+yn(c.pre?.lowNotRenewed)+' · 20일선 위: '+yn(c.pre?.aboveMA20)+' · 중첩: '+yn(c.overlap));
+ renderPriorSigns(p,c.pre);
  add(p,'p','고정 탐색 기준: 기준 종가 대비 +2% 이상 3회 연속 확인. 각 완결 관측창에서 확인 이후 기준가 하회, 종료일 확인, 종료 +2% 이상 및 혼합 경로를 구분합니다. 미완결 기간은 판정하지 않으며 지속 회복/예측 성능이 검증된 기준이 아닙니다.');
  const w=add(p,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of ['관측일','수익률 %','MDD %','이전 20일 종가 저점 이탈','종료일','반등 경로 (관측)','후보 확인 간격','확인 후 최초 기준가 하회'])add(h,'th',x);const body=add(t,'tbody');for(const v of c.windows){const tr=add(body,'tr');for(const x of [v.observations,fmt(v.returnPct),fmt(v.maxDrawdownPct),yn(v.renewedLow),v.endDate??'—',pathLabel[v.recoveryPath]??'미확인',v.confirmationOffset??'—',v.firstAnchorBreakDate??'—'])add(tr,'td',String(x));}
  const past=findEarlierPolicyCases(review,c.id);add(p,'h4','관련 과거 통화정책 전환 연구 자동 호출');add(p,'p','같은 선언 유형의 이전 사례 최대 10건. 선택 발표일 이전 종료된 관측 결과만 표시. 유사도·인과 검증 없음.');if(!past.length)add(p,'p','연결 가능한 이전 사례 미확보');for(const x of past){const d=add(p,'details');add(d,'summary',x.id+' · '+x.publishedAt);add(d,'p',x.windows.length?x.windows.map(w=>w.observations+' 관측일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'% · '+w.endDate).join(' · '):'당시 종료된 후속 구간 미확보');const a=add(d,'a','선언 원문');a.href=x.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}
@@ -26,3 +27,14 @@ function render(){transitionEvidence.select(null);setPolicyContrastReview(null);
 $('ptConsent').onchange=()=>{clear();$('ptFile').disabled=!$('ptConsent').checked;};$('ptClear').onclick=()=>{clear();$('ptConsent').checked=false;$('ptFile').disabled=true;};
 $('ptTicker').onchange=render;
 $('ptFile').onchange=async()=>{const f=$('ptFile').files[0];clear();const token=epoch;try{if(!f||f.size>1000000||!$('ptConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(token!==epoch||!$('ptConsent').checked)return;readTransitionPacket(p,{consent:true});packet=p;render();}catch(e){if(token===epoch)$('ptStatus').textContent='등록 보류: '+e.message;}};
+
+function renderPriorSigns(root,pre){
+ const box=add(root,'section');box.id='ptPriorSigns';
+ add(box,'h4','발표 전 종가로 본 회복 징후');
+ if(!pre){add(box,'p','연속 종가 20개 미확보 · 비교 보류');return;}
+ const {maRun:m,volatility:v}=pre;
+ add(box,'p','직전 10개와 최근 10개 종가 비교 · 고점 변화 '+fmt(pre.highChange)+'% · 저점 변화 '+fmt(pre.lowChange)+'%');
+ add(box,'p',m.count?'20일선 위 연속 '+m.count+'회'+(m.lowerBound?' 이상 · 최초 돌파일 미확인':' · 재진입 '+m.from):'기준 종가가 20일선 이하');
+ add(box,'p',v?'각 10회 수익률의 표준편차 '+fmt(v.prior)+'% → '+fmt(v.current)+'% · '+(v.current<v.prior?'축소':v.current>v.prior?'확대':'동일'):'연속 종가 21개 미확보 · 변동성 비교 보류');
+ add(box,'p','발표 직전까지의 관측입니다. 장중 고저점, 시장 폭, 신용 여건 및 실제 회복 여부는 이 수치만으로 판단할 수 없습니다.');
+}
