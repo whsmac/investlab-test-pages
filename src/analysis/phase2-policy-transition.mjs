@@ -54,7 +54,7 @@ export function reviewPolicyTransitions(packet,{consent=false,ticker,rows,asOf}=
   });
   return {...base,status:post.length===60?'observed':'incomplete',pre,recovery,windows,endDate:post.at(-1)?.date??null};
  });
- for(const a of cases)if(a.endDate)a.overlap=cases.some(b=>a!==b&&b.endDate&&a.preCloseDate<b.endDate&&b.preCloseDate<a.endDate);
+ for(const a of cases)if(a.endDate)a.overlap=cases.some(b=>a!==b&&b.endDate&&a.preCloseDate<=b.endDate&&b.preCloseDate<=a.endDate);
  return {ticker,cases,sourceVerified:false,calendarVerified:false,currentAnchorLinked:false,empiricallyValidated:false,modelEligible:false,operationalAlert:false,independentSample:false};
 }
 
@@ -86,4 +86,52 @@ function transitionBefore(g,i){
  const prior=sd(returns.slice(0,10)),current=sd(returns.slice(10));
  if([prior,current].every(Number.isFinite))result.volatility={prior,current};
  return result;
+}
+
+// Select on dates only, separately within each declared transition kind.
+// A horizon-specific sample may use short histories. The fixed sample is retrospective.
+function selectWindows(cases,n){
+ const complete=[],overlaps=[],selected=[];
+ for(const c of cases){
+  const w=c.windows.find(x=>x.observations===n&&x.status==='observed');
+  if(w)complete.push({c,w});
+ }
+ complete.sort((a,b)=>a.c.preCloseDate.localeCompare(b.c.preCloseDate)||
+  parseResearchInstant(a.c.publishedAt)-parseResearchInstant(b.c.publishedAt)||a.c.id.localeCompare(b.c.id));
+ for(const pair of complete){
+  const last=selected.at(-1);
+  if(last&&pair.c.preCloseDate<=last.w.endDate)overlaps.push({id:pair.c.id,withId:last.c.id});
+  else selected.push(pair);
+ }
+ return {selected:selected.map(x=>x.c),overlaps,incomplete:cases.length-complete.length};
+}
+function summarizePaths(cases,n){
+ const paths={},returns=[];
+ let lowKnown=0,renewed=0,worst=null;
+ for(const c of cases){
+  const w=c.windows.find(x=>x.observations===n);
+  paths[w.recoveryPath]=(paths[w.recoveryPath]??0)+1;
+  if(w.renewedLow!==null){lowKnown++;if(w.renewedLow)renewed++;}
+  returns.push(w.returnPct);
+  worst=worst===null?w.maxDrawdownPct:Math.min(worst,w.maxDrawdownPct);
+ }
+ returns.sort((a,b)=>a-b);
+ const size=returns.length,i=Math.floor(size/2);
+ const median=size===0?null:size%2?returns[i]:(returns[i-1]+returns[i])/2;
+ return {ids:cases.map(c=>c.id),paths,lowKnown,renewed,median,worst};
+}
+export function transitionCohorts(review){
+ const groups=[];
+ for(const kind of TRANSITION_KINDS){
+  const cases=review.cases.filter(c=>c.kind===kind&&c.status!=='future-publication');
+  if(!cases.length)continue;
+  const samples=TRANSITION_WINDOWS.map(n=>selectWindows(cases,n));
+  const fixed=samples.at(-1).selected;
+  const windows=TRANSITION_WINDOWS.map((n,i)=>{
+   const {selected,overlaps,incomplete}=samples[i];
+   return {observations:n,incomplete,overlaps,available:summarizePaths(selected,n),fixed:summarizePaths(fixed,n)};
+  });
+  groups.push({kind,total:cases.length,windows});
+ }
+ return groups;
 }

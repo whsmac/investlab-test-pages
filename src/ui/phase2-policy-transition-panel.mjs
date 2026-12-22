@@ -1,7 +1,7 @@
 import {mountTransitionEvidence} from './phase2-policy-transition-evidence-panel.mjs';
 import {findEarlierPolicyCases} from '../analysis/phase2-evidence-crosschecks.mjs';
 import {setPolicyContrastReview} from './phase2-policy-contrast-panel.mjs';
-import {readTransitionPacket,reviewPolicyTransitions} from '../analysis/phase2-policy-transition.mjs';
+import {readTransitionPacket,reviewPolicyTransitions,transitionCohorts} from '../analysis/phase2-policy-transition.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const kinds={'hike-slowdown':'인상 둔화','hike-stop':'인상 중단','hold':'동결','cut':'인하','dovish-remarks':'완화적 발언','qt-change':'QT 변화'};
 const status={'observed':'60 관측일 확보','incomplete':'후속 관측 부족','missing-anchor':'기준일 미연결','future-publication':'공개시점 미도래'};
@@ -10,7 +10,7 @@ const pathLabel={'unassessed':'기간 미확보','not-confirmed':'후보 미충�
 const yn=x=>x===null||x===undefined?'미확인':x?'예':'아니오';
 const transitionEvidence=mountTransitionEvidence($('ptEvidence'));
 let data=null,packet=null,epoch=0;
-function clear(){transitionEvidence.select(null);transitionEvidence.reset();setPolicyContrastReview(null);++epoch;packet=null;$('ptFile').value='';$('ptRows').replaceChildren();$('ptDetail').replaceChildren();$('ptStatus').textContent='정책 전환 자료 미연결';}
+function clear(){cohortRoot.replaceChildren();transitionEvidence.select(null);transitionEvidence.reset();setPolicyContrastReview(null);++epoch;packet=null;$('ptFile').value='';$('ptRows').replaceChildren();$('ptDetail').replaceChildren();$('ptStatus').textContent='정책 전환 자료 미연결';}
 export function setTransitionData(d){data=d;clear();$('ptConsent').checked=false;$('ptFile').disabled=true;}
 function detail(c,review){transitionEvidence.select(c);const p=$('ptDetail');p.replaceChildren();add(p,'h3',c.id+' · '+kinds[c.kind]);add(p,'p','최초 공개 '+c.publishedAt+' · 실제 결정 '+(c.decisionAt??'미확인/미도래')+' · 기준 종가 '+c.preCloseDate+' · 최초 영향 관측일 '+c.firstAffectedDate);const a=add(p,'a','입력 원문 주소 (미검증)');a.href=c.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
  add(p,'p','발표 전 저점 갱신 중단 후보: '+yn(c.pre?.lowNotRenewed)+' · 20일선 위: '+yn(c.pre?.aboveMA20)+' · 중첩: '+yn(c.overlap));
@@ -20,10 +20,10 @@ function detail(c,review){transitionEvidence.select(c);const p=$('ptDetail');p.r
  renderTransitionOrder(p,c);
  const past=findEarlierPolicyCases(review,c.id);add(p,'h4','관련 과거 통화정책 전환 연구 자동 호출');add(p,'p','같은 선언 유형의 이전 사례 최대 10건. 선택 발표일 이전 종료된 관측 결과만 표시. 유사도·인과 검증 없음.');if(!past.length)add(p,'p','연결 가능한 이전 사례 미확보');for(const x of past){const d=add(p,'details');add(d,'summary',x.id+' · '+x.publishedAt);add(d,'p',x.windows.length?x.windows.map(w=>w.observations+' 관측일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'% · '+w.endDate).join(' · '):'당시 종료된 후속 구간 미확보');const a=add(d,'a','선언 원문');a.href=x.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}
 }
-function render(){transitionEvidence.select(null);setPolicyContrastReview(null); $('ptRows').replaceChildren();$('ptDetail').replaceChildren();if(!packet||!data||!$('ptConsent').checked){$('ptStatus').textContent='가격 또는 정책 자료 미연결';return;}
+function render(){cohortRoot.replaceChildren();transitionEvidence.select(null);setPolicyContrastReview(null); $('ptRows').replaceChildren();$('ptDetail').replaceChildren();if(!packet||!data||!$('ptConsent').checked){$('ptStatus').textContent='가격 또는 정책 자료 미연결';return;}
  try{const ticker=$('ptTicker').value,series=data.series?.[ticker],segments=series?.segments??(series?.rows?[series.rows]:[]),rows=[];for(const s of segments){if(rows.length&&s.length){const gap=new Date(Date.parse(rows.at(-1).date)+86400000).toISOString().slice(0,10);if(gap<s[0].date)rows.push({date:gap,close:null});else throw Error('자료 구간 경계 확인 필요');}rows.push(...s);}
  const r=reviewPolicyTransitions(packet,{consent:true,ticker,rows,asOf:new Date().toISOString()});$('ptStatus').textContent='입력 '+r.cases.length+'건 · 원문/공식 거래일/현재 기준점/실증 미검증';
- setPolicyContrastReview(r,rows);for(const c of r.cases){const tr=add($('ptRows'),'tr'),td=add(tr,'td'),b=add(td,'button',c.id);b.type='button';b.onclick=()=>detail(c,r);const rec=c.recovery,lag=rec?.status==='candidate-observed'?rec.confirmationOffset+' 관측일':rec?.status==='not-met'?'60일 내 미충족':rec?.status==='censored'?'관측 부족':'미확인';for(const x of [kinds[c.kind],c.publishedAt,status[c.status],lag,c.overlap?'중첩':'—'])add(tr,'td',x);}
+ renderCohorts(r);setPolicyContrastReview(r,rows);for(const c of r.cases){const tr=add($('ptRows'),'tr'),td=add(tr,'td'),b=add(td,'button',c.id);b.type='button';b.onclick=()=>detail(c,r);const rec=c.recovery,lag=rec?.status==='candidate-observed'?rec.confirmationOffset+' 관측일':rec?.status==='not-met'?'60일 내 미충족':rec?.status==='censored'?'관측 부족':'미확인';for(const x of [kinds[c.kind],c.publishedAt,status[c.status],lag,c.overlap?'중첩':'—'])add(tr,'td',x);}
  }catch(e){$('ptStatus').textContent='연구 보류: '+e.message;}}
 $('ptConsent').onchange=()=>{clear();$('ptFile').disabled=!$('ptConsent').checked;};$('ptClear').onclick=()=>{clear();$('ptConsent').checked=false;$('ptFile').disabled=true;};
 $('ptTicker').onchange=render;
@@ -54,5 +54,34 @@ function renderTransitionOrder(root,c){
   row.textContent=prefix+(x.beforeLow?'확인 전 최초 이탈 '+x.beforeLow:'확인 전 이탈 없음')+
    ' · 반등 확인 '+x.confirmation+' · '+(!x.followCount?'이후 관측 없음':
     x.afterLow?'확인 후 최초 이탈 '+x.afterLow:'이후 '+x.followCount+'회 저점 이탈 없음');
+ }
+}
+
+const cohortRoot=document.createElement('section');
+cohortRoot.id='ptCohorts';
+$('ptStatus').after(cohortRoot);
+function showPaths(root,label,s){
+ add(root,'h5',label+' · '+s.ids.length+'건');
+ if(!s.ids.length){add(root,'p','관측 사례 없음');return;}
+ add(root,'p','변화율 중앙값 '+fmt(s.median)+'% · 가장 큰 낙폭 '+fmt(s.worst)+'%');
+ add(root,'p',Object.entries(s.paths).map(([key,count])=>pathLabel[key]+' '+count+'건').join(' · '));
+ add(root,'p',s.lowKnown?'이전 저점 이탈 '+s.renewed+'건 / 비교 가능 '+s.lowKnown+'건':'이전 저점 비교 불가');
+ const ids=add(root,'details');add(ids,'summary','포함 사례');add(ids,'p',s.ids.join(', '));
+}
+function renderCohorts(review){
+ const groups=transitionCohorts(review);
+ if(!groups.length)return;
+ add(cohortRoot,'h3','정책 유형별 반등 경로');
+ add(cohortRoot,'p','같은 유형에서 기준 종가부터 마지막 종가까지 겹치면 앞선 구간만 셉니다. 유형 간에는 중복될 수 있습니다. 60회 공통 표본은 사후 비교용입니다.');
+ for(const group of groups){
+  const box=add(cohortRoot,'details');box.dataset.kind=group.kind;
+  add(box,'summary',kinds[group.kind]+' · 공개 '+group.total+'건');
+  for(const w of group.windows){
+   const row=add(box,'section');row.dataset.period=w.observations;
+   add(row,'h4',w.observations+'회 관측 · 미확보 '+w.incomplete+'건 · 중첩 제외 '+w.overlaps.length+'건');
+   if(w.overlaps.length)add(row,'p',w.overlaps.map(o=>o.id+' 제외 ('+o.withId+'와 중첩)').join(' · '));
+   showPaths(row,w.observations===60?'기간별 = 60회 공통':'기간별',w.available);
+   if(w.observations!==60)showPaths(row,'60회 공통',w.fixed);
+  }
  }
 }

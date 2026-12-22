@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {readTransitionPacket,reviewPolicyTransitions,TRANSITION_KINDS} from '../src/analysis/phase2-policy-transition.mjs';
+import {readTransitionPacket,reviewPolicyTransitions,TRANSITION_KINDS,transitionCohorts} from '../src/analysis/phase2-policy-transition.mjs';
 const d=i=>new Date(Date.UTC(2020,0,1+i)).toISOString().slice(0,10);
 const e=(id,i,kind='hold')=>({id,kind,publishedAt:d(i)+'T19:00:00Z',decisionAt:null,sourceUrl:'https://example.org/synthetic',preCloseDate:d(i-1),firstAffectedDate:d(i)});
 const p=events=>({format:'INVESTLAB_POLICY_TRANSITION_LOCAL_V1',events});
@@ -75,4 +75,36 @@ test('no comparison after last-day confirmation, incomplete window or unknown pr
  assert.equal(a.sequence.followCount,0);assert.equal(b.sequence,undefined);
  const [x]=orderCase([90,90,90,90,90],Array(19).fill(100));
  assert.equal(x.sequence.priorLowKnown,false);assert.equal(x.renewedLow,null);
+});
+
+test('shared endpoint is excluded per kind and window, fixed sample stays constant',()=>{
+ const events=[e('second',25),e('first',20),e('cut',20,'cut'),e('third',31),e('short',90)];
+ const run=es=>transitionCohorts(reviewPolicyTransitions(p(es),opts));
+ const groups=run(events);
+ assert.deepEqual(groups,run(events.slice().reverse()));
+ const [hold,cut]=groups;
+ const [a,b,,z]=hold.windows;
+ assert.deepEqual(a.available.ids,['first','third','short']);
+ assert.deepEqual(a.overlaps,[{id:'second',withId:'first'}]);
+ assert.deepEqual(b.available.ids,['first','third','short']);
+ assert.deepEqual(cut.windows[0].available.ids,['cut']);
+ assert.deepEqual(z.available.ids,['first']);
+ for(const w of hold.windows){
+  assert.deepEqual(w.fixed.ids,z.available.ids);
+  assert.equal(w.incomplete+w.overlaps.length+w.available.ids.length,hold.total);
+ }
+ assert.deepEqual(a.fixed.paths,{'held-at-end':1});
+ assert.deepEqual(b.fixed.paths,{'anchor-broken':1});
+ assert.equal(a.fixed.renewed,0);assert.equal(b.fixed.renewed,1);
+});
+test('unreleased cases, missing history and incomplete windows cannot dilute results',()=>{
+ const r=reviewPolicyTransitions(p([e('early',3),e('later',21,'cut')]),{...opts,asOf:d(12)+'T16:00:00Z'});
+ const g=transitionCohorts(r);
+ assert.equal(g.length,1);
+ const [a,b]=g[0].windows;
+ assert.equal(a.available.lowKnown,0);
+ assert.equal(a.available.median,0);
+ assert.equal(b.available.median,null);
+ assert.equal(b.available.worst,null);
+ assert.deepEqual(a.fixed.ids,[]);
 });
