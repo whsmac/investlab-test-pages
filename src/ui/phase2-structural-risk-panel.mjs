@@ -34,6 +34,22 @@ function detail(c){
  panel.id='structRiskPrior';
  append(panel,'summary','같은 지수·같은 유형 조합의 이전 후보 '+history.priorCount+'건');
  append(panel,'p','조회 기간 안에서 이번 최초 관측일 전에 결과가 나온 사례만 비교합니다. 기간별로 먼저 시작한 사례를 남기고 종료일이 겹치는 사례를 제외합니다. 가격 신호만 비교하며 급락 확률을 뜻하지 않습니다.');
+ const common=history.common;
+ const paired=append(panel,'details');
+ paired.id='structRiskCommon';
+ append(paired,'summary','동일 사례로 5·20·60회 비교 · '+common.cases.length+'건');
+ append(paired,'p','세 시점의 결과가 모두 있는 사례만 60회 구간 기준으로 다시 골랐습니다. 결과 미확인 '+common.incomplete+'건 · 중복 제외 '+common.overlap+'건');
+ if(common.cases.length){
+  append(paired,'p','각 수익률의 기준은 충족일 종가입니다. 두 시점 중 한 곳이라도 0%면 부호 전환에서 제외합니다.');
+  for(const t of common.transitions){
+   append(paired,'p',t.from+' → '+t.to+'회 · 음수에서 양수 '+t.turnedPositive+'건 · 양수에서 음수 '+t.turnedNegative+'건 · 부호 유지 '+t.sameSign+'건 · 0% 포함 '+t.touchesZero+'건');
+  }
+  for(const v of common.cases){
+   append(paired,'h4','최초 '+v.first+' · 충족 '+v.qualified);
+   for(const f of v.path)append(paired,'p',f.sessions+'회 '+f.date+' · 수익률 '+fmt(f.returnPct)+' · 최대낙폭 '+fmt(f.maxDrawdownPct));
+  }
+ }
+ append(panel,'h4','기간별로 따로 선정한 사례');
  for(const h of history.horizons){
   append(panel,'p',h.sessions+'회 후 · 비교 '+h.cases.length+'건 · 결과 미확인 '+h.incomplete+'건 · 중복 제외 '+h.overlap+'건');
   if(!h.cases.length)continue;
