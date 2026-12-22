@@ -73,3 +73,19 @@ test('scenario distances reject duplicate scenarios and mixed allocations',()=>{
  assert.throws(()=>scenarioDistances([a,b,b]));
  assert.throws(()=>scenarioDistances([a,b,projection(0)[2]]));
 });
+
+test('missing score does not mask conflicting grounds or double count one release',()=>{
+ const evidence=['earnings','credit'].map((ground,i)=>({ground,direction:i?'worsening':'improving',publishedAt:i?'2024-03-01T00:00:00+09:00':at,availableAt:at,source:'test',note:'test'}));
+ const input={...source,records:[{...rec,riskScore:null,evidence},source.records[1]]};
+ for(const months of [3,6,12,24,36]){
+  const r=horizonGroundsSummary({...context,months,rows:[5,0,-10].map(indexReturnPct=>({indexReturnPct}))},['','',''],input);
+  assert.equal(r.score,null);assert.equal(r.conflict,true);assert.equal(r.publicationCount,1);
+  assert.equal(r.evidenceLabels.filter(x=>x.direction===null).length,6);
+ }
+});
+test('no assessment and empty grounds on a zero assessment remain distinct',()=>{
+ const s={...context,rows:[null,null,null].map(indexReturnPct=>({indexReturnPct}))};
+ const empty=horizonGroundsSummary(s,[],source),missing=horizonGroundsSummary(s,[],null);
+ assert.equal(empty.publicationCount,0);assert.equal(empty.score,0);assert.equal(empty.evidenceLabels.length,8);
+ assert.equal(missing.publicationCount,null);assert.deepEqual(missing.evidenceLabels,[]);
+});

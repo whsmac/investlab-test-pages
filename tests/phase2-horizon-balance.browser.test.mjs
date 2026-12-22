@@ -101,6 +101,18 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   assert.equal(await distances.locator('[data-term="36"]').count(),0);
   await set('lsCash',0);
   assert.equal(await page.locator('#lsBalances').textContent(),'');
+  const evidence=['earnings','credit'].map((ground,i)=>({ground,direction:i?'worsening':'improving',publishedAt:past.asOf,availableAt:past.asOf,source:'fixture',note:'fixture'}));
+  await click('rgConsent');
+  await page.locator('#rgFile').setInputFiles({name:'conflict.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...packet,records:[{...past,riskScore:null,evidence}]}))});
+  await page.waitForFunction(()=>document.querySelector('#lsGrounds').textContent.includes('위험점수 미확인 · 이전 대비 미확인 · 근거 상충'));
+  for(const m of [3,24]){
+   await set('lsHorizon',m);await set('ls-base-index',0);await click('lsRun');
+   assert.match(await matrix.locator('tr[data-months="'+m+'"]').textContent(),/미확인 · 근거 상충/);
+  }
+  const audit=page.locator('#lsGroundsAudit');
+  assert.equal(await audit.count(),1);
+  assert.match(await audit.textContent(),/입력 2\/8개 · 출처와 발표시각 조합 1개.*악화 · 기업신용·부채.*개선 · 기업실적 성장성.*미확인 · 경기·소비/s);
+  await click('rgClear');assert.equal(await audit.count(),0);
  }finally{await browser.close();}
 });
 

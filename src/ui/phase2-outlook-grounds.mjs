@@ -18,7 +18,7 @@ export function outlookGrounds({baseDate,ticker,months},source){
  const r=reviewRegimeHistory(source.records,{ticker,methodVersion:source.methodVersion,asOf});
  if(!r.latest)return result;
  const order=long?['earnings','economy','credit','liquidity','valuation','institution','technical','flows']:r.evidence.map(g=>g.id);
- result.assessment={at:r.latest.asOf,method:r.methodVersion,score:r.riskScore,change:r.riskChange,conflict:r.conflict,
+ result.assessment={at:r.latest.asOf,method:r.methodVersion,score:r.riskScore,change:r.riskChange,conflict:r.conflict,identity:r.evidenceIdentity,
   evidence:order.map(id=>r.evidence.find(g=>g.id===id))};
  return result;
 }
@@ -28,10 +28,11 @@ export function horizonGroundsSummary(scenario,notes,source){
  const {assessment,long}=outlookGrounds(scenario,source);
  const rows=scenario.rows.map(x=>x.indexReturnPct);
  const backed=assessment?.evidence.filter(g=>g.record).map(g=>g.label)??[];
+ const evidenceLabels=assessment?.evidence.map(g=>({label:g.label,direction:g.record?.direction??null}))??[];
  const gap=Number.isFinite(rows[0])&&Number.isFinite(rows[2])?rows[0]-rows[2]:null;
  return {ticker:scenario.ticker,baseDate:scenario.baseDate,indexLevel:scenario.indexLevel,target:scenario.targetDate,targetDate:scenario.targetDate,months:scenario.months,long,rows,gap,notes:notes.map(x=>x.trim()),
   score:assessment?.score??null,at:assessment?.at??null,method:assessment?.method??null,
-  conflict:assessment?.conflict??false,backed,modelEligible:false};
+  conflict:assessment?.conflict??false,backed,evidenceLabels,publicationCount:assessment?.identity.uniqueDeclaredPublicationCount??null,modelEligible:false};
 }
 
 export function mountOutlookGrounds(){
@@ -87,10 +88,22 @@ export function mountOutlookGrounds(){
     const r=saved.get(m);
     if(!r)continue;
     const tr=add(body,'tr');tr.dataset.months=String(m);
-    const score=r.score===null?'미확인':r.score+(r.conflict?' · 상충':'');
+    const score=(r.score??'미확인')+(r.conflict?' · 근거 상충':'');
     const numeric=x=>x===null?'미입력':x.toLocaleString('ko-KR',{maximumFractionDigits:3});
     for(const v of [m+'개월',r.targetDate,...r.rows.map(numeric),numeric(r.gap),score,
       r.at?[r.at,r.method,r.backed.join(' · ')||'세부 근거 없음'].join(' · '):'미연결',...r.notes.map(v=>v||'미입력')])add(tr,'td',v);
+   }
+  }
+  // All horizons share the same ticker, date and selected input. List that evidence once.
+  const first=saved.values().next().value;
+  if(first.at){
+   const audit=add(matrix,'details');
+   audit.id='lsGroundsAudit';
+   add(audit,'summary','공통 기준일 근거 · 입력 '+first.backed.length+'/8개 · 출처와 발표시각 조합 '+first.publicationCount+'개'+(first.conflict?' · 근거 상충':''));
+   add(audit,'p','출처와 발표시각이 같은 근거는 한 조합으로 셉니다. 서로 다른 조합도 독립 자료임을 보장하지 않습니다.');
+   for(const direction of ['worsening','improving','mixed','unchanged',null]){
+    const labels=first.evidenceLabels.filter(x=>x.direction===direction).map(x=>x.label);
+    if(labels.length)add(audit,'p',(directions[direction]??'미확인')+' · '+labels.join(', '));
    }
   }
   const pairs=adjacentOutlooks(saved);
