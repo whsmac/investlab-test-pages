@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewMoveReversals,reviewReversalOverlap} from '../src/analysis/phase2-move-reversals.mjs';
+import {reviewMoveReversals,reviewReversalOverlap,compareIndexReversals} from '../src/analysis/phase2-move-reversals.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 function run(prices,dir='down',cut=prices.length-1){
  const rows=prices.map((close,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close}));
@@ -112,4 +112,26 @@ test('simultaneous opposite hits use the shorter lookback regardless of side ord
   assert.equal(x.skipped[0].direction,'down');
   assert.deepEqual(reviewReversalOverlap({...r,sides:[...r.sides].reverse()},lookback).first,x.first);
  }
+});
+
+function indexFixture(offsets,step=1,direction='down'){
+ const date=n=>new Date(Date.UTC(2024,0,n+1)).toISOString().slice(0,10);
+ const cases=offsets.map(i=>({baseDate:date(i),window:1,date:date(i+step),reservedEnd:date(i+21*step),completeWindow:true,checkpoints:[{outcome:'temporary'}]}));
+ return {rows:offsets.flatMap(i=>Array.from({length:22},(_,j)=>({date:date(i+j*step),close:100}))),review:{sides:[{direction,cases}]}};
+}
+test('a single interval can overlap two opposing intervals without becoming two cases',()=>{
+ const a=indexFixture([11]),b=indexFixture([0,22],1,'up');
+ const x=compareIndexReversals(a,b);
+ assert.deepEqual(x.ndx,{complete:1,short:0,linked:1,multiple:1});
+ assert.equal(x.spx.linked,2);assert.deepEqual(x.pairs.map(p=>p.count),[11,11]);
+ assert.deepEqual(x.pairs.map(p=>p.lag),[-11,11]);assert.ok(x.pairs.every(p=>!p.same));
+ assert.deepEqual(compareIndexReversals(b,a).pairs.map(p=>p.lag),[11,-11]);
+});
+test('calendar overlap without common closes does not create a pair, and endpoints count once',()=>{
+ const a=indexFixture([0],2),b=indexFixture([1],2);
+ const x=compareIndexReversals(a,b);
+ assert.equal(x.calendarOnly,1);assert.equal(x.pairs.length,0);
+ assert.equal(compareIndexReversals(a,indexFixture([42])).pairs[0].count,1);
+ assert.equal(compareIndexReversals(a,indexFixture([42]),false).pairs.length,0);
+ b.rows.pop();assert.throws(()=>compareIndexReversals(a,b));
 });

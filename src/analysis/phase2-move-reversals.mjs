@@ -138,3 +138,36 @@ export function reviewReversalOverlap(review,includeLookback=true){
   excludedOverlap:rows.length-isolated.length,excludedShort:isolated.length-retained.length,
   retained:retained.length,sides,independenceVerified:false};
 }
+
+// Pair retained windows by actual shared price dates. Never fill a missing
+// session, pick an arbitrary nearest case or count pairs as distinct events.
+export function compareIndexReversals(ndx,spx,includeLookback=true){
+ function index(input){
+  const selected=reviewReversalOverlap(input.review,includeLookback).first;
+  const dates=input.rows.filter(r=>Number.isFinite(r.close)).map(r=>r.date);
+  const position=new Map(dates.map((d,i)=>[d,i]));
+  const full=selected.filter(x=>x.full).map(x=>{
+   const a=position.get(x.start),b=position.get(x.end);
+   if(a===undefined||b===undefined||b-a!==20+(includeLookback?x.window:0))throw Error('반전 구간 관측일 불일치');
+   return {...x,dates:dates.slice(a,b+1),links:0};
+  });
+  return {full,short:selected.length-full.length};
+ }
+ const left=index(ndx),right=index(spx),pairs=[];
+ let j=0,calendarOnly=0;
+ for(const a of left.full){
+  while(j<right.full.length&&right.full[j].end<a.start)j++;
+  const days=new Set(a.dates);
+  for(let k=j;k<right.full.length&&right.full[k].start<=a.end;k++){
+   const b=right.full[k],shared=b.dates.filter(d=>days.has(d));
+   if(!shared.length){calendarOnly++;continue;}
+   a.links++;b.links++;
+   pairs.push({ndx:a.date,spx:b.date,first:shared[0],last:shared.at(-1),count:shared.length,
+    ndxDirection:a.direction,spxDirection:b.direction,same:a.direction===b.direction,
+    lag:(Date.parse(b.date)-Date.parse(a.date))/86400000});
+  }
+ }
+ const summary=x=>({complete:x.full.length,short:x.short,linked:x.full.filter(v=>v.links).length,
+  multiple:x.full.filter(v=>v.links>1).length});
+ return {ndx:summary(left),spx:summary(right),pairs,calendarOnly,independenceVerified:false};
+}
