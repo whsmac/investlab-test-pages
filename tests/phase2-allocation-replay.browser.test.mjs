@@ -81,6 +81,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator('#arHistory').setInputFiles({name:'more.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(more))});
  await page.locator('#arBlocks').click();await page.getByText(/3개월씩 공통 비교 2/).waitFor();
  assert.equal(await page.locator('#arOutput tbody tr').count(),6);
+ assert.equal(await page.locator('#arBlockFees').count(),0);await page.locator('#asFeePct').fill('1');await page.locator('#arBlocks').click();await page.locator('#arBlockFees summary').click();assert.equal(await page.locator('#arBlockFees tbody tr').count(),6);await page.locator('#asFeePct').fill('0');
  await page.locator('#asLow').fill('5');
  assert.equal(await page.locator('#arOutput').innerText(),'');
  await page.locator('#ppPaths input').evaluateAll(items=>items.forEach(x=>x.value=x.id.includes('optimistic')?'20':x.id.includes('pessimistic')?'-20':'0'));
