@@ -103,6 +103,27 @@ function evaluateAfter(assessment,rows){
  return {start:missing?null:first.date,periods,modelEligible:false,accuracy:null};
 }
 
+// Classify the evidence at the decision, never from a later assessment or a future return.
+function evidenceScope(record){
+ const e=evidenceAt(record,null);
+ const sources=new Set(record.evidence.map(x=>x.source)).size;
+ const status=!sources?'missing':e.conflicting?'conflict':sources===1?'single':'multiple';
+ return {status,sources,publications:e.publications,grounds:record.evidence.length};
+}
+function scopeGroups(samples){
+ const groups=new Map();
+ for(const s of samples){
+  const status=s.scope.status;
+  if(!groups.has(status))groups.set(status,[]);
+  groups.get(status).push(s);
+ }
+ return Array.from(groups,([status,subset])=>{
+  const values=subset.map(x=>x.change).sort((a,b)=>a-b),count=values.length;
+  return {status,count,median:values[(count-1)>>1]/2+values[count>>1]/2,
+   worst:Math.min(...subset.map(x=>x.drawdown)),negative:values.filter(x=>x<0).length};
+ });
+}
+
 // Earliest complete interval wins across all categories, independently per horizon.
 export function summarizeRegimeOutcomes(review,context){
  return regimeOutcomeComparison(review,context)?.independent??null;
@@ -122,13 +143,13 @@ export function regimeOutcomeComparison(review,context){
    if(result.start<=through){excluded.overlap++;continue;}
    through=item.end;
    const group=groups.get(record.candidate)??[];
-   group.push({id:record.id,asOf:record.asOf,start:result.start,...item});
+   group.push({id:record.id,asOf:record.asOf,start:result.start,scope:evidenceScope(record),...item});
    groups.set(record.candidate,group);
   }
   const summaries=Array.from(groups,([candidate,samples])=>{
    const values=samples.map(s=>s.change).sort((a,b)=>a-b),count=values.length;
    const median=values[(count-1)>>1]/2+values[count>>1]/2;
-   return {candidate,samples,count,median,worst:Math.min(...samples.map(s=>s.drawdown))};
+   return {candidate,samples,count,median,byEvidence:scopeGroups(samples),worst:Math.min(...samples.map(s=>s.drawdown))};
   });
   return {n,groups:summaries,total:entries.length,excluded,accuracy:null,modelEligible:false};
  });
@@ -140,7 +161,7 @@ export function regimeOutcomeComparison(review,context){
   const samples=g.samples.map(s=>{
    const result=byId.get(s.id);
    if(result.periods.some(p=>p.status!=='observed'))throw Error('공통 관측 구간 불일치');
-   return {id:s.id,asOf:s.asOf,start:s.start,periods:result.periods};
+   return {id:s.id,asOf:s.asOf,start:s.start,scope:s.scope,periods:result.periods};
   });
   const summarize=[5,20,60].map((n,i)=>{
    const periods=samples.map(x=>x.periods[i]);
@@ -151,7 +172,7 @@ export function regimeOutcomeComparison(review,context){
     const a=x.periods[i-1].change,b=x.periods[i].change;
     return (a>0&&b<0)||(a<0&&b>0);
    }).length;
-   return {n,median,worst,reversals};
+   return {n,median,worst,reversals,byEvidence:scopeGroups(samples.map(s=>({...s.periods[i],scope:s.scope})))};
   });
   return {candidate:g.candidate,count:samples.length,samples,periods:summarize};
  });

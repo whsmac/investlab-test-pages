@@ -132,6 +132,7 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.waitForFunction(()=>document.querySelector('#lhStatus').textContent.includes('synthetic fixture'));
  // 814 same-page price reuse; strictly prior-day observations, not same-day close.
  await page.locator('#rgConsent').check();const linkedRegime=[row('linked1',8,25),row('linked2',9,65)];
+ linkedRegime[0].evidence=['earnings','institution'].map((ground,i)=>({ground,direction:i?'improving':'worsening',publishedAt:linkedRegime[0].asOf,availableAt:linkedRegime[0].asOf,source:'same',note:'fixture'}));
  await page.locator('#rgFile').setInputFiles({name:'synthetic-market-regime.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records:linkedRegime}))});
  const marketCompare=page.locator('#rgMarketDirectionCompare');await marketCompare.waitFor({state:'visible'});assert.equal(await marketCompare.getAttribute('data-regime-market-status'),'paired-local');assert.match(await marketCompare.locator('[data-regime-market-price]').innerText(),/2024-01-07 80 → 2024-01-08 100 · 관측점 수익률 25%/);assert.equal(await marketCompare.locator('[data-regime-market-divergence]').getAttribute('data-regime-market-divergence'),'price-up-risk-worsening');
  await page.locator('#rgCheckpoints > summary').click();
@@ -145,7 +146,8 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgMatchedOutcomes > summary').click();assert.match(await page.locator('#rgMatchedOutcomes').innerText(),/동일 판단.*0 [/] 2건.*비교할 판단 기록이 없습니다/s);
  assert.match(await group5.innerText(),/포함 1 \/ 2건.*중복 1/s);
  await group5.locator('summary').click();
- await group5.locator('details p').waitFor();
+ await group5.locator('[data-outcome-evidence="conflict"]').waitFor();
+ assert.match(await group5.innerText(),/상충 또는 혼재 · 하락 0 \/ 1건.*근거 2개 \/ 발표 1개 \/ 출처 1곳/s);
  assert.match(await group5.innerText(),/2024-01-09 ~ 2024-01-14/);
  const post=page.locator('#rgAfterPrices');
  assert.match(await post.innerText(),/2024-01-09 기준/);
