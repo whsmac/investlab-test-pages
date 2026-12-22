@@ -47,6 +47,16 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
    assert.ok((await page.locator('#lsGroundsReport').textContent()).includes('sample-'+m));
    assert.equal(await page.locator('#lsBalances tr[data-months]').count(),3*(i+1),await page.locator('#lsStatus').textContent());
   }
+  const matrix=page.locator('#lsGroundsMatrix');
+  assert.equal(await matrix.locator('tr[data-months]').count(),5);
+  assert.equal(await matrix.locator('table').count(),2);
+  assert.match(await matrix.locator('tr[data-months="24"]').textContent(),/sample-24/);
+  assert.doesNotMatch(await matrix.textContent(),/sample-99|위험점수 95/);
+  await grounds.locator('textarea').first().evaluate(e=>{e.value='sample-99';e.dispatchEvent(new Event('input'));});
+  assert.equal(await matrix.locator('tr[data-months]').count(),4);
+  assert.equal(await matrix.locator('tr[data-months="36"]').count(),0);
+  await click('lsRun');
+  assert.match(await matrix.textContent(),/sample-99/);
   const records=['2023-08-29','2023-11-29','2024-02-29'].map((d,i)=>({
    seriesId:'I13',sourceId:'example',observationDate:d,value:[11,13,10][i],versionId:'v1',publishedAt:d+'T12:00:00Z',availableAt:d+'T12:00:00Z',evidenceRef:'example',firstAvailableVerified:true
   }));
@@ -59,6 +69,7 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   await click('lsRiskConsent');
   assert.equal(await pace.count(),0);
   await click('rgClear');
+  assert.equal(await matrix.textContent(),'');
   assert.doesNotMatch(await grounds.textContent(),/위험점수 0 ·/);
   assert.equal(await page.locator('#lsGroundsReport').textContent(),'');
   const result=await page.locator('#lsBalances').textContent();
