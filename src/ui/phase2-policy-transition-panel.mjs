@@ -1,7 +1,7 @@
 import {mountTransitionEvidence} from './phase2-policy-transition-evidence-panel.mjs';
 import {findEarlierPolicyCases} from '../analysis/phase2-evidence-crosschecks.mjs';
 import {setPolicyContrastReview} from './phase2-policy-contrast-panel.mjs';
-import {readTransitionPacket,reviewPolicyTransitions,transitionCohorts} from '../analysis/phase2-policy-transition.mjs';
+import {readTransitionPacket,reviewPolicyTransitions,transitionCohorts,compareTransitionSigns} from '../analysis/phase2-policy-transition.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const kinds={'hike-slowdown':'인상 둔화','hike-stop':'인상 중단','hold':'동결','cut':'인하','dovish-remarks':'완화적 발언','qt-change':'QT 변화'};
 const status={'observed':'60 관측일 확보','incomplete':'후속 관측 부족','missing-anchor':'기준일 미연결','future-publication':'공개시점 미도래'};
@@ -76,6 +76,7 @@ function renderCohorts(review){
  for(const group of groups){
   const box=add(cohortRoot,'details');box.dataset.kind=group.kind;
   add(box,'summary',kinds[group.kind]+' · 공개 '+group.total+'건');
+  renderSigns(box,review,group.kind);
   for(const w of group.windows){
    const row=add(box,'section');row.dataset.period=w.observations;
    add(row,'h4',w.observations+'회 관측 · 미확보 '+w.incomplete+'건 · 중첩 제외 '+w.overlaps.length+'건');
@@ -84,4 +85,32 @@ function renderCohorts(review){
    if(w.observations!==60)showPaths(row,'60회 공통',w.fixed);
   }
  }
+}
+
+function renderSigns(root,review,kind){
+ const panel=add(root,'details');
+ panel.dataset.signReview=kind;
+ add(panel,'summary','발표 전 징후별 결과 비교');
+ add(panel,'p','직전 종가까지의 징후를 사용합니다. 고점과 저점은 앞 10회와 뒤 10회 종가, 변동성은 각 10회 수익률의 표준편차를 비교합니다.');
+ function choose(label,choices){
+  const wrap=add(panel,'label',label+' '),select=add(wrap,'select');
+  for(const [value,name] of choices)add(select,'option',name).value=value;
+  select.onchange=refresh;
+  return select;
+ }
+ const signal=choose('징후',[['low','저점 유지 또는 상승'],['high','고점 상승'],['ma','20일선 상회'],['volatility','변동성 축소']]);
+ const period=choose('후속 관측',[5,10,20,60].map(n=>[n,n+'회']));
+ const sample=choose('표본',[['available','기간별'],['fixed','60회 공통']]);
+ const result=add(panel,'div');result.setAttribute('aria-live','polite');
+ function refresh(){
+  const r=compareTransitionSigns(review,{kind,observations:Number(period.value),sign:signal.value,fixed:sample.value==='fixed'});
+  result.replaceChildren();
+  add(result,'p','후속 미확보 '+r.incomplete+'건 · 중첩 제외 '+r.overlaps.length+'건 · 징후 미확인 '+r.missing.length+'건');
+  if(r.missing.length)add(result,'p','징후 자료 부족 · '+r.missing.join(', '));
+  showPaths(result,'징후 있음',r.yes);
+  showPaths(result,'징후 없음',r.no);
+  add(result,'p',r.medianGap===null?'한쪽 표본이 없어 차이 계산 보류':'변화율 중앙값 차이(있음 − 없음) '+fmt(r.medianGap)+'%p');
+  add(result,'p','선택 사례의 관측 결과입니다. 예측력이나 지속 회복이 확정된 것은 아닙니다.');
+ }
+ refresh();
 }

@@ -135,3 +135,27 @@ export function transitionCohorts(review){
  }
  return groups;
 }
+
+// No post-event price participates in sign assignment or in picking the control group.
+const preSigns={
+ low:p=>p.lowNotRenewed,
+ high:p=>p.highChange>0,
+ ma:p=>p.aboveMA20,
+ volatility:p=>p.volatility?p.volatility.current<p.volatility.prior:null
+};
+export function compareTransitionSigns(review,{kind,observations,sign,fixed=false}){
+ req(TRANSITION_KINDS.includes(kind)&&TRANSITION_WINDOWS.includes(observations)&&
+  Object.hasOwn(preSigns,sign)&&typeof fixed==='boolean','비교 조건 오류');
+ const eligible=review.cases.filter(c=>c.kind===kind&&c.status!=='future-publication');
+ const {selected,overlaps,incomplete}=selectWindows(eligible,fixed?60:observations);
+ const positive=[],negative=[],missing=[];
+ for(const c of selected){
+  const value=c.pre?preSigns[sign](c.pre):null;
+  if(value==null)missing.push(c.id);
+  else (value?positive:negative).push(c);
+ }
+ const yes=summarizePaths(positive,observations),no=summarizePaths(negative,observations);
+ return {yes,no,missing,overlaps,incomplete,
+  medianGap:positive.length&&negative.length?yes.median-no.median:null,
+  modelEligible:false};
+}

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {readTransitionPacket,reviewPolicyTransitions,TRANSITION_KINDS,transitionCohorts} from '../src/analysis/phase2-policy-transition.mjs';
+import {readTransitionPacket,reviewPolicyTransitions,TRANSITION_KINDS,transitionCohorts,compareTransitionSigns} from '../src/analysis/phase2-policy-transition.mjs';
 const d=i=>new Date(Date.UTC(2020,0,1+i)).toISOString().slice(0,10);
 const e=(id,i,kind='hold')=>({id,kind,publishedAt:d(i)+'T19:00:00Z',decisionAt:null,sourceUrl:'https://example.org/synthetic',preCloseDate:d(i-1),firstAffectedDate:d(i)});
 const p=events=>({format:'INVESTLAB_POLICY_TRANSITION_LOCAL_V1',events});
@@ -107,4 +107,31 @@ test('unreleased cases, missing history and incomplete windows cannot dilute res
  assert.equal(b.available.median,null);
  assert.equal(b.available.worst,null);
  assert.deepEqual(a.fixed.ids,[]);
+});
+
+test('pre-sign comparison keeps a counterexample and missing histories apart',()=>{
+ const cases=p([e('early',4),e('positive',20),e('negative',26)]);
+ const run=prices=>compareTransitionSigns(reviewPolicyTransitions(cases,{...opts,rows:prices}),{kind:'hold',observations:5,sign:'low'});
+ const r=run(rows);
+ assert.deepEqual(r.missing,['early']);
+ assert.deepEqual(r.yes.ids,['positive']);assert.deepEqual(r.no.ids,['negative']);
+ assert.ok(r.medianGap<0);
+ assert.deepEqual(r,run(rows.map((v,i)=>i<31?v:{...v,close:40})));
+ assert.equal(r.modelEligible,false);
+});
+test('21st price is needed only for volatility and shorter samples cannot enter fixed results',()=>{
+ const review=reviewPolicyTransitions(p([e('early',20),e('late',90)]),opts);
+ const check=(sign,fixed=false)=>compareTransitionSigns(review,{kind:'hold',observations:5,sign,fixed});
+ assert.deepEqual(check('volatility').missing,['early']);
+ assert.deepEqual(check('ma',true).no.ids,['early']);
+ assert.deepEqual(check('high',true).no.ids,['early']);
+ assert.equal(check('low',true).incomplete,1);
+ assert.equal(check('volatility',true).medianGap,null);
+ assert.throws(()=>check('constructor'));
+});
+test('lack of earlier evidence cannot promote a later overlapping case',()=>{
+ const review=reviewPolicyTransitions(p([e('one',19),e('two',22)]),opts);
+ const r=compareTransitionSigns(review,{kind:'hold',observations:5,sign:'ma'});
+ assert.deepEqual(r.missing,['one']);assert.deepEqual(r.overlaps,[{id:'two',withId:'one'}]);
+ assert.equal(r.yes.ids.length+r.no.ids.length,0);
 });
