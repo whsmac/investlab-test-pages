@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 const html=await readFile('long-risk-research.html','utf8');
+const qstart=html.indexOf('<section id="quarterlyPlan">');
+const quarter=html.slice(qstart,html.indexOf('</section>',qstart)+10);
 const start=html.indexOf('<section id="portfolioPaths">');
 const section=html.slice(start,html.indexOf('</section>',start)+10);
 for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
@@ -14,7 +16,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url()),p=u.pathname;
   if(u.origin!=='http://offline.test')return route.abort();
-  if(p==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>.wave-scroll{overflow-x:auto}input{max-width:100%;box-sizing:border-box}</style><select id="lsTicker"><option>NDX</option></select><input id="lsDate" type="date" value="2024-01-31"><select id="lsHorizon"><option>3</option></select><button id="lsClear">clear</button>'+section+'<script type="module" src="/src/ui/phase2-allocation-strategies-panel.mjs"></script>'});
+  if(p==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>.wave-scroll{overflow-x:auto}input{max-width:100%;box-sizing:border-box}</style><select id="lsTicker"><option>NDX</option></select><input id="lsDate" type="date" value="2024-01-01"><select id="lsHorizon"><option>3</option></select><button id="lsClear">clear</button>'+section+quarter+'<script type="module" src="/src/ui/phase2-quarterly-plan-panel.mjs"></script><script type="module" src="/src/ui/phase2-allocation-strategies-panel.mjs"></script>'});
   if(/^\/src\/[a-z-]+\/[a-zA-Z0-9._-]+\.mjs$/.test(p))return route.fulfill({contentType:'application/javascript',body:await readFile('.'+p,'utf8')});
   return route.abort();
  });
@@ -39,6 +41,15 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator('#asRun').click();
  assert.equal(await page.locator('#asTradeoff tbody tr').count(),15,await page.locator('#asStatus').innerText());
  assert.match(await page.locator('#asTradeoff').innerText(),/비용 반영 0%/);
+ const plan={format:PLAN_FORMAT,id:'synthetic-quarter',version:1,recordedAt:'2023-12-31T00:00:00Z',ticker:'NDX',start:'2024-01-01',months:3,regime:'unknown',researchRef:null,environment:'synthetic private environment',vulnerability:'private concentration',alternatives:['hold','dip-staged'],conditions:{earnings:'earnings test',liquidity:'liquidity test',credit:'credit test'},budgetKrw:1000,goalPct:5,lossLimitPct:30,steps:[{date:'2024-01-10',instrument:'DEMO',quantity:2,budgetKrw:300,condition:'prior evidence'},{date:'2024-02-10',instrument:'DEMO',quantity:3,budgetKrw:400,condition:'review again'}]};
+ await page.locator('#qpConsent').check();
+ await page.locator('#qpFile').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
+ await page.locator('#qpCompare').click();
+ assert.equal(await page.locator('#qpCompared tbody tr').count(),6,await page.locator('#qpCompared').textContent());
+ await page.locator('#asHigh').fill('45');
+ assert.equal(await page.locator('#qpCompared').textContent(),'');
+ await page.locator('#qpConsent').uncheck();
+ assert.equal(await page.locator('#qpCompare').count(),0);
  await page.locator('#asClear').click();
  assert.equal(await page.locator('#arHistory').inputValue(),'');
  assert.deepEqual(errors,[]);
