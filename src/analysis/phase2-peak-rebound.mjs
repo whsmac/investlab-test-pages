@@ -77,7 +77,7 @@ export function discoverPeakRebound(rows,{ticker,from,to,adjusted=false,settings
  const s={...PEAK_REBOUND_DEFAULTS,...settings};
  req(Number.isInteger(s.lookback)&&s.lookback>=20&&s.lookback<=240&&Number.isInteger(s.momentumDays)&&s.momentumDays>=2&&s.momentumDays*2<=s.lookback&&Number.isInteger(s.maxEpisodeSessions)&&s.maxEpisodeSessions>=20&&s.maxEpisodeSessions<=500,'관측일 설정 오류');
  req(Number.isFinite(s.nearPeakPct)&&s.nearPeakPct>0&&s.nearPeakPct<20&&Number.isFinite(s.correctionPct)&&s.correctionPct>s.nearPeakPct&&s.correctionPct<=50&&Number.isFinite(s.reboundPct)&&s.reboundPct>0&&s.reboundPct<100&&Number.isFinite(s.retreatPct)&&s.retreatPct>0&&s.retreatPct<s.correctionPct,'연구 후보 기준 오류');
- const events=[],episodes=[];let observed=0,eligible=0;
+ const approaches=[],events=[],episodes=[];let observed=0,eligible=0;
  splitEventRows(rows); // validate input ordering and values, even for supplied unused observations
  const prefix=rows.filter(r=>r.date<=to),groups=splitEventRows(prefix);
  if(ticker==='TQQQ')req(groups.every(g=>g.every(r=>r.date>='2010-02-09')),'TQQQ 상장 전 관측값 사용 금지');
@@ -88,6 +88,16 @@ export function discoverPeakRebound(rows,{ticker,from,to,adjusted=false,settings
    const r=g[i];if(r.date>=from)observed++;
    if(i<s.lookback)continue;if(r.date>=from)eligible++;
    const prior=g.slice(i-s.lookback,i).reduce((a,b)=>b.close>=a.close?b:a);
+   // Record qualifying approaches before any correction, not just dates
+   // retrospectively selected because a later decline occurred.
+   if(!e&&r.date>=from&&r.close<prior.close&&pct(r.close,prior.close)>=-s.nearPeakPct&&r.close>g[i-1].close){
+    const current=pct(r.close,g[i-s.momentumDays].close);
+    const previous=pct(g[i-s.momentumDays].close,g[i-2*s.momentumDays].close);
+    if(current>0&&[current,previous].every(Number.isFinite))approaches.push({
+     date:r.date,peakDate:prior.date,peakDistancePct:pct(r.close,prior.close),
+     current,previous,slowing:previous>current
+    });
+   }
    if(!e&&r.close<=prior.close*(1-s.correctionPct/100)&&g[i-1].close>prior.close*(1-s.correctionPct/100)){
     e={id:'PR-'+ticker+'-'+prior.date+'-'+r.date,peak:prior,start:i,trough:r,high:null,nearSeen:false,failureSeen:false};
     emit('first-decline','down',e);
@@ -129,7 +139,7 @@ export function discoverPeakRebound(rows,{ticker,from,to,adjusted=false,settings
   }
   if(e)finish(g.length-1,prefix.at(-1).date>g.at(-1).date?'gap-interrupted':'open');
  }
- return {version:PEAK_REBOUND_VERSION,ticker,settings:s,events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),episodes,coverage:{observed,eligible},priceOnly:true,calendarVerified:false,modelEligible:false,operationalAlert:false};
+ return {version:PEAK_REBOUND_VERSION,ticker,settings:s,approaches,through:to,events:events.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),episodes,coverage:{observed,eligible},priceOnly:true,calendarVerified:false,modelEligible:false,operationalAlert:false};
 }
 
 // Follow episodes starting in scope. Count observed sessions, never days across gaps.
@@ -186,4 +196,29 @@ export function reviewFirstLargeGain(discovery,rows){
    status:episode.status,gain,outcome:gain?.outcome??(gain?'unresolved':'no-gain')});
  }
  return {threshold,cases,causality:null,modelEligible:false};
+}
+
+// Retrospective first-correction counts. Reserve the first eligible date of
+// either class before checking follow-up; incomplete outcomes are not controls.
+export function reviewApproachOutcomes(discovery,rows){
+ const groups=splitEventRows(rows.filter(r=>r.date<=discovery.through));
+ const locations=new Map();
+ for(const group of groups)group.forEach((row,i)=>locations.set(row.date,{group,i}));
+ const declines=new Set(discovery.events.filter(e=>e.kind==='first-decline').map(e=>e.date));
+ const periods=[1,3,5,10,20].map(horizon=>{
+  const blank=()=>({n:0,hits:0,missing:0,overlap:0});
+  const slowing=blank(),other=blank();
+  let reserved=null;
+  for(const point of discovery.approaches){
+   const {group,i}=locations.get(point.date),bucket=point.slowing?slowing:other;
+   if(reserved&&point.date<reserved){bucket.overlap++;continue;}
+   const end=group[i+horizon];
+   reserved=end?.date??group.at(-1).date;
+   if(!end){bucket.missing++;continue;}
+   bucket.n++;
+   if(group.slice(i+1,i+horizon+1).some(r=>declines.has(r.date)))bucket.hits++;
+  }
+  return {horizon,slowing,other};
+ });
+ return {periods,modelEligible:false,actualAlerts:0,calendarVerified:false};
 }
