@@ -194,3 +194,28 @@ export function regimeRunReview(review,maxDays){
  return {candidate:latest.candidate,current,history,excluded:runs.length-history.length,
   medianDays:median(history.map(x=>x.span)),matched,medianRate:median(matched.map(x=>x.rate))};
 }
+
+// Split at missing scores and long gaps before finding changes of direction.
+// Endpoints of adjoining runs can coincide, but each interval is counted once.
+export function riskDirectionRuns(review,maxDays){
+ req(Number.isSafeInteger(maxDays)&&maxDays>0,'관측 간격은 양의 정수 일수로 입력하세요.');
+ const rows=review.records,runs=[],arrivals=[];
+ const score=rows.at(-1)?.riskScore??null;
+ let run=null,gaps=0,missing=0;
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i],days=duration(a.asOf,b.asOf);
+  if(days>maxDays){gaps++;run=null;continue;}
+  if(a.riskScore===null||b.riskScore===null){missing++;run=null;continue;}
+  const change=b.riskScore-a.riskScore,trend=direction(change);
+  if(!run||run.trend!==trend){
+   run={from:a.asOf,start:a.riskScore,trend,intervals:0};
+   runs.push(run);
+  }
+  run.intervals++;
+  run.to=b.asOf;run.end=b.riskScore;run.days=duration(run.from,run.to);
+  run.rate=(run.end-run.start)/run.days;
+  if(b.riskScore===score)arrivals.push({from:a.asOf,to:b.asOf,start:a.riskScore,end:score,trend,days,rate:change/days});
+ }
+ return {score,runs,arrivals,gaps,missing,current:run};
+}
+
