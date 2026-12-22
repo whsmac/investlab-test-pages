@@ -1,5 +1,5 @@
 // Declared daily total-return paths, local descriptive comparison. No actual trades.
-import {STRATEGY_IDS,RISK_STATES} from './phase2-allocation-strategies.mjs';
+import {STRATEGY_IDS,RISK_STATES,reachesDip} from './phase2-allocation-strategies.mjs';
 import {PATH_ASSETS} from './phase2-portfolio-paths.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(v,m)=>{if(!v)throw Error(m)};
@@ -37,7 +37,7 @@ function simulate(rows,q,id){
   if(id==='fixed-cash'){cashTarget(r,q.fixedCashPct);action='fixed-cash'}
   if(id==='risk-cash'){signal=prior.riskState;if(signal==='unknown')action='unknown-skip';else{cashTarget(r,q.riskCashPct[signal]);action='prior-risk'}}
   if(id==='periodic'&&i%q.rebalanceEvery===0){allocate(r,q.mixWeights.cash,q.mixWeights);action='rebalance'}
-  if(id==='dip-staged')for(let j=0;j<q.dipThresholds.length;j++)if(!triggered.has(j)&&previousDrawdown>=q.dipThresholds[j]){
+  if(id==='dip-staged')for(let j=0;j<q.dipThresholds.length;j++)if(!triggered.has(j)&&reachesDip(previousDrawdown,q.dipThresholds[j])){
    const budget=Math.min(Math.max(0,cash-q.reserveFloor),(q.cash-q.reserveFloor)/2),purchase=budget/(1+fee);
    units[q.buyAsset]+=purchase/r.levels[q.buyAsset];cash-=budget;turnover+=purchase;cost+=purchase*fee;triggered.add(j);action='prior-dip'
   }

@@ -22,3 +22,8 @@ test('exclude pre-2000 inputs',()=>{
  const p=packet();p.sessions.unshift({date:'1999-12-31',closeAt:'1999-12-31T20:00:00Z'});
  assert.throws(()=>run(p));
 });
+test('exact twenty percent decline exhausts both stages at next session only',()=>{
+ const p=packet();p.plan.dipThresholds=[10,20];
+ const d=run(p).audit[0].strategies[3];
+ assert.deepEqual(d.path.slice(1,4).map(x=>x.action),['hold','prior-dip','hold']);
+});
