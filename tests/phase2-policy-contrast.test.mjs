@@ -87,3 +87,16 @@ test('equal elapsed paths exclude shared endpoints without dropping visible case
  assert.equal(run(prices).cases.length,2);
  assert.deepEqual(run(prices.slice(0,-2)).accepted,[]);
 });
+
+test('one NY cutoff separates expired, due and later horizon targets without forecast credit',()=>{
+ const ref={...reference,baseDate:'2023-08-31',cutoff:'2024-03-01T04:59:59Z'};
+ const match=overrides=>matchPolicyReference(ref,{...options,ticker:'NDX',baseDate:ref.baseDate,months:6,...overrides});
+ const m=match({});
+ assert.deepEqual(m.horizons.map(h=>[h.months,h.phase,h.remainingDays,h.pastDays]),[
+  [3,'after',0,91],[6,'target-day',0,0],[12,'during',184,0],[24,'during',549,0],[36,'during',914,0]]);
+ assert.deepEqual(match({months:36}).horizons,m.horizons);
+ assert.equal(m.timing.targetDate,'2024-02-29');
+ assert.equal(m.priorEvidenceEligible,false);
+ assert.deepEqual(match({ticker:'SPX'}).horizons,[]);
+ assert.throws(()=>match({months:4}));
+});

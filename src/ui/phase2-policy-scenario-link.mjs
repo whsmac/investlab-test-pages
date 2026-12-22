@@ -11,6 +11,14 @@ function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('ps
  add(scope,'p','목표일 '+t.targetDate+' · 자료 마감일 '+t.cutoffDate+' (뉴욕) · 기준일에서 '+t.elapsedDays+'일 경과');
  add(scope,'p',t.phase==='during'?'자료 마감일부터 목표일까지 '+t.remainingDays+'일':t.phase==='target-day'?'자료 마감일이 목표일과 같습니다.':'자료 마감일이 목표일을 지났습니다.');
  add(scope,'p','달력일 기준입니다. 당시 전망의 사전 근거로 사용할 수 없으며 사례 원문과 실제 발표 시각은 별도 확인이 필요합니다.');
+ const details=add(scope,'details');
+ add(details,'summary','같은 자료 마감일로 전망기간 5개 비교');
+ const list=add(details,'ul');
+ for(const h of m.horizons){
+  const delta=h.phase==='during'?'목표일까지 '+h.remainingDays+'일':h.phase==='after'?'목표일 '+h.pastDays+'일 경과':'목표일 당일';
+  const item=add(list,'li',h.months+'개월 · '+h.targetDate+' · '+delta);
+  if(h.months===t.months){item.setAttribute('aria-current','true');add(item,'strong',' · 선택');}
+ }
  for(const p of POLICY_PATHS){add(root,'h3',p.label);add(root,'p','검토 조건: '+p.condition+' · 반대 근거: '+p.counter);}
  add(root,'p','참조 정보만 연결합니다. 위 가정은 낙관·기준·비관 수익률과 자동 대응하지 않으며, 수익률·위험·현금 비율·주문을 자동 변경하지 않습니다.');
  }catch(e){$('psStatus').textContent='연결 보류: '+e.message;}}
