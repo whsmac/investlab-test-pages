@@ -16,6 +16,20 @@ function render(root,result,left,right,labels){
   add(root,'p',result.reviewedEarlier?'다음 계획 선언 전의 검토입니다. 실제 반영 여부는 미확인입니다.':'검토가 다음 계획 선언보다 앞서지 않아 실적과 충족 여부는 비교에서 제외했습니다.');
  }
  add(root,'h4','전략 변경조건');
+ if(result.priorFit){
+  const f=result.priorFit;
+  const verdict=x=>x===null?'미확인':x?'충족':'미충족';
+  const room=x=>x===null?'미확인':number(x)+'%p';
+  const pct=x=>x===null?'미확인':number(x)+'%';
+  add(root,'h4','같은 이전 실적에 두 계획의 기준 적용');
+  add(root,'p','이전 수익률 '+pct(f.returnPct)+' · 이전 최대 낙폭 '+pct(f.maxDrawdownPct)+' · 다음 기간의 실적이나 예측은 아닙니다.');
+  add(root,'p','여유가 음수이면 기준에 미달합니다. 수익률에서 목표를 빼고, 허용 낙폭에서 낙폭 크기를 뺍니다.');
+  for(const [label,x] of [['이전 기준',f.before],['다음 기준',f.after]]){
+   add(root,'p',label+' · 수익 여유 '+room(x.gainRoom)+' ('+verdict(x.goal)+') · 낙폭 여유 '+room(x.lossRoom)+' ('+verdict(x.within)+') · 동시 '+verdict(x.both));
+  }
+  const flips=[f.goalChanged?'수익 목표':null,f.lossChanged?'낙폭 한도':null].filter(Boolean);
+  add(root,'p','판정이 바뀐 조건 · '+(flips.join(', ')||'확인된 변경 없음')+(f.bothChanged===null?' · 동시 판정 보류':''));
+ }
  for(const c of result.conditions){
   add(root,'p',labels[c.key]+' · '+(c.changed?pair(c.before,c.after):'유지 · '+c.before)+(c.status?' · 이전 검토 '+labels[c.status]:''));
  }

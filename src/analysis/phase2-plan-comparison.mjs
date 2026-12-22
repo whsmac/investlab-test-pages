@@ -43,6 +43,22 @@ export function compareEarlierPlan(current,previous,options){
  return {...compare(a,b),skippedVersions:current.version-previous.version-1,previous:a.plan};
 }
 
+// Re-score the same earlier declaration. Never substitute next-period outcomes.
+function priorFit(review,previous,next){
+ const {returnPct,maxDrawdownPct}=review;
+ function fit(plan){
+  const gainRoom=returnPct===null?null:returnPct-plan.goalPct;
+  const lossRoom=maxDrawdownPct===null?null:plan.lossLimitPct+maxDrawdownPct;
+  const goal=gainRoom===null?null:gainRoom>=0;
+  const within=lossRoom===null?null:lossRoom>=0;
+  return {gainRoom,lossRoom,goal,within,both:goal===null||within===null?null:goal&&within};
+ }
+ const before=fit(previous),after=fit(next);
+ const changed=k=>before[k]===null||after[k]===null?null:before[k]!==after[k];
+ return {returnPct,maxDrawdownPct,before,after,goalChanged:changed('goal'),
+  lossChanged:changed('within'),bothChanged:changed('both')};
+}
+
 export function compareNextPlan(current,review,next,options){
  const a=reviewQuarterPlan(current,review,options),b=validateQuarterPlan(next,options);
  if(next.start!==a.period.next||next.months!==current.months||next.ticker!==current.ticker)
@@ -52,6 +68,7 @@ export function compareNextPlan(current,review,next,options){
  if(instant(next.recordedAt)<=instant(current.recordedAt))throw Error('다음 계획 선언 순서를 확인하세요.');
  const reviewedEarlier=instant(review.reviewedAt)<instant(next.recordedAt);
  return {...compare(a,b,reviewedEarlier?a:null),reviewedEarlier,next:b.plan,
+  priorFit:reviewedEarlier?priorFit(a.review,a.plan,b.plan):null,
   previousSpent:reviewedEarlier?a.executionSummary.totalSpentKrw:null,
   previousBudgetRemaining:reviewedEarlier?a.executionSummary.remainingPeriodBudgetKrw:null};
 }

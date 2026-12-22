@@ -67,3 +67,21 @@ test('only affected instrument is incomplete and no late review leaks into next 
  const revisionOnly=compareEarlierPlan(revision,p,opts);
  assert.equal(revisionOnly.targets[0].allocation.changed,false);
 });
+test('a simultaneous miss can mask both individual reversals',()=>{
+ const f=compareNextPlan(p,r,{...next,goalPct:7,lossLimitPct:32},opts).priorFit;
+ assert.deepEqual([f.before.gainRoom,f.before.lossRoom,f.after.gainRoom,f.after.lossRoom],[1,-2,-1,0]);
+ assert.deepEqual([f.goalChanged,f.lossChanged,f.bothChanged],[true,true,false]);
+});
+test('equality qualifies, missing performance remains unknown, zero is reported',()=>{
+ const q={...next,goalPct:6,lossLimitPct:32};
+ assert.equal(compareNextPlan(p,r,q,opts).priorFit.after.both,true);
+ const f=compareNextPlan(p,{...r,returnPct:null},q,opts).priorFit;
+ assert.deepEqual([f.goalChanged,f.lossChanged,f.bothChanged,f.after.both],[null,true,null,null]);
+ const z=compareNextPlan(p,{...r,returnPct:0,maxDrawdownPct:0},{...next,goalPct:0,lossLimitPct:0},opts).priorFit;
+ assert.equal(z.after.both,true);
+});
+test('review at same absolute time or later cannot expose performance margins',()=>{
+ for(const reviewedAt of ['2024-04-02T09:00:00+09:00','2024-04-02T00:00:01Z']){
+  assert.equal(compareNextPlan(p,{...r,reviewedAt},next,opts).priorFit,null);
+ }
+});
