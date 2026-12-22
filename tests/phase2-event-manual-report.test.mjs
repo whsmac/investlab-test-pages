@@ -15,3 +15,17 @@ test('event report guidance includes first failure and repeated/rights/rejected;
  assert.throws(()=>eventManualReportGuidance(p([e(1,'rights-blocked')],{...job,sourceUrl:'javascript:alert(1)'}),opt));
  assert.throws(()=>eventManualReportGuidance(p(),{...opt,consent:false}));
 });
+
+import {priorReportFiles,manualReportDraft} from '../src/analysis/phase2-event-manual-report.mjs';
+test('manual report checks exact event, consent, content and name separately without returning bytes',()=>{
+ const event={id:'a',date:'2024-01-02',ticker:'NDX'},file={name:'a.pdf',size:1,base64:'QQ=='};
+ const request={...job,requestId:'REQ-job'};
+ const v={version:2,noteRef:{kind:'attachment',text:manualReportDraft(request),attachment:file}};
+ const records=[event,{...event,ticker:'SPX'},{...event,id:'b'},{...event,date:'2024-01-01'}].map((event,i)=>({event,id:'n'+i,versions:[v]}));
+ assert.deepEqual(priorReportFiles(records,event,{file,request}),[]);
+ const hit=priorReportFiles(records,event,{consent:true,file:{...file,name:'b.pdf'},request});
+ assert.deepEqual(hit,[{id:'n0',version:2,sameContent:true,sameName:false,sameDraft:true}]);
+ const other=priorReportFiles(records,event,{consent:true,file:{...file,base64:'Qg=='}});
+ assert.equal(other[0].sameContent,false);assert.equal(other[0].sameName,true);
+ assert.deepEqual(priorReportFiles(records,event,{consent:true,request:{...request,documentKey:'other'}}),[]);
+});
