@@ -12,6 +12,20 @@ function render(){invalidate();try{
  const r=comparePolicyEnvironments(review,risk,reference,{consent:true,asOf:new Date().toISOString()});
  const root=$('pcOutput');add(root,'p',r.reference.researchId+' · '+r.reference.ticker+' · 기준일 '+r.reference.baseDate+' · 자료 버전 '+r.reference.dataVersion+' (사용자 선언, 기준점 미검증)');
  add(root,'p','기준일 전 근거는 뉴욕 기준일 시작 직전 '+r.priorThrough+'까지입니다. 조회 마감 시점의 값은 사후 대조용입니다.').dataset.policyPriorThrough=r.priorThrough;
+ const cohort=add(root,'details');
+ cohort.dataset.policyCohorts='true';
+ add(cohort,'summary','2018년·2022년·기타 연도 반등과 낙폭 비교');
+ add(cohort,'p','선택한 정책 사건을 뉴욕 공개 연도로 묶습니다. 기간별로 기준일 전에 끝난 사례 중 기준 종가가 앞선 구간부터 채택합니다. 시차는 각 기간 안에 반등을 확인한 사례만 계산합니다.');
+ for(const w of r.cohorts){
+  const section=add(cohort,'section');section.dataset.cohortWindow=w.observations;
+  add(section,'h4',w.observations+'회 · 미확보 '+w.missing+'건 · 중첩 제외 '+w.excluded.length+'건');
+  for(const g of w.groups){
+   const label=g.cohort==='other'?'기타 연도':g.cohort+'년';
+   add(section,'p',label+' · '+(g.ids.length?'반등 확인 '+g.confirmed+'/'+g.ids.length+'건 · 시차 중앙값 '+(g.confirmed?fmt(g.medianLag)+'회':'미산출')+
+    ' · 수익률 중앙값 '+fmt(g.medianReturn)+'% · 최대 낙폭 중앙값 '+fmt(g.medianDrawdown)+'% · '+g.ids.join(', '):'비교 사례 없음'));
+  }
+  for(const x of w.excluded)add(section,'p',x.id+' · '+x.withId+'와 중첩');
+ }
  add(root,'h3','동일 경과 관측 가격 비교');
  try{if(!priceRows)throw Error('가격 자료 미연결');const a=comparePolicyPricePaths(review,reference,priceRows,{consent:true,asOf:new Date().toISOString()});add(root,'p','기준 '+a.researchId+' / '+a.dataVersion+' · 현재 지정일 '+a.current.anchor+' → '+a.current.through+' · 동일 '+a.elapsed+' 제공 관측 간격 · 원문/거래일/정책 기준 미검증');
  add(root,'p',a.elapsed?'동일 경과 비중첩 '+a.accepted.length+'건 · 중복 제외 '+a.overlaps.length+'건 · 시작 종가가 앞선 사례부터 채택합니다.':'경과 관측이 없어 가격 비교 표본을 구성하지 않습니다.').dataset.policyDisjoint='true';

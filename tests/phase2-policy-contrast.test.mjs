@@ -100,3 +100,36 @@ test('one NY cutoff separates expired, due and later horizon targets without for
  assert.deepEqual(match({ticker:'SPX'}).horizons,[]);
  assert.throws(()=>match({months:4}));
 });
+function cohorts(cases){
+ return comparePolicyEnvironments({ticker:'NDX',cases},packet,{...reference,caseIds:cases.map(c=>c.id)},options).cohorts;
+}
+function episode(id,year,offset=3){
+ const x=c(id,year);
+ x.preCloseDate=year+'-01-09';
+ x.windows[0]={...x.windows[0],confirmationOffset:offset,maxDrawdownPct:-4};
+ return x;
+}
+test('cohort lag uses only the visible period and absent years do not become zeros',()=>{
+ const x=episode('x','2018',null),y=episode('y','2022');
+ x.recovery={confirmationDate:'2018-01-20',confirmationOffset:9};
+ const [five,ten]=cohorts([x,y]);
+ assert.deepEqual(five.groups.map(g=>g.medianLag),[null,3,null]);
+ assert.equal(five.groups[0].medianReturn,1);
+ assert.equal(five.groups[2].medianReturn,null);
+ assert.equal(ten.missing,2);
+});
+test('overlap across New Year is removed before year assignment even on a shared close',()=>{
+ const a=episode('a','2018'),b=episode('b','2019');
+ a.preCloseDate='2018-12-28';a.publishedAt='2018-12-31T18:00:00Z';a.windows[0].endDate=b.preCloseDate;
+ const [w]=cohorts([b,a]);
+ assert.deepEqual(w.excluded,[{id:'b',withId:'a'}]);
+ assert.deepEqual(w.groups[2].ids,[]);
+ assert.deepEqual(cohorts([a,b]),cohorts([b,a]));
+});
+test('recovery lag excludes unconfirmed cases without dropping their returns',()=>{
+ const a=episode('a','2022'),b=episode('b','2022',null);
+ b.preCloseDate='2022-02-01';b.publishedAt='2022-02-02T19:00:00Z';
+ Object.assign(b.windows[0],{endDate:'2022-02-09',returnPct:-5,maxDrawdownPct:-6});
+ const group=cohorts([a,b])[0].groups[1];
+ assert.deepEqual([group.confirmed,group.medianLag,group.medianReturn,group.medianDrawdown],[1,3,-2,-5]);
+});
