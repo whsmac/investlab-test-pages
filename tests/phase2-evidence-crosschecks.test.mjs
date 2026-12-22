@@ -163,7 +163,7 @@ test('premise trail excludes target-day, future and different-scenario revisions
  assert.deepEqual(trailReview([a,b,third,after]).trails,trailReview().trails);
 });
 
-import {transitionCohorts,reviewPolicyTransitions} from '../src/analysis/phase2-policy-transition.mjs';
+import {transitionCohorts,reviewPolicyTransitions,compareTransitionSigns as comparePrior} from '../src/analysis/phase2-policy-transition.mjs';
 const dateAt=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
 function historical(events,mutate=i=>100){
  const rows=Array.from({length:115},(_,i)=>({date:dateAt(i),close:mutate(i)}));
@@ -192,4 +192,20 @@ test('ten-case limit is by recent publication, not by successful outcome',()=>{
  const past=historical([5,10,15,20,25,30,35,40,45,50,55,56],i=>i<15?90:100);
  assert.equal(past.length,10);assert.equal(past[0].id,'55');assert.deepEqual(past[0].windows,[]);
  assert.equal(past.at(-1).id,'10');
+});
+test('prior policy signs use pre-event closes and never advance to the selected NY day',()=>{
+ const compareTransition=(mutate,fixed=false)=>comparePrior({cases:historical([25,55,80],mutate)},
+  {kind:'hold',observations:5,sign:'ma',fixed});
+ const trend=i=>i<30?100+i:160-i;
+ const x=compareTransition(trend);
+ assert.deepEqual(x.yes.ids,['25']);assert.deepEqual(x.no.ids,['55']);
+ assert.deepEqual(x,compareTransition(i=>i>=80?2000:trend(i)));
+ const common=compareTransition(trend,true);
+ assert.equal(common.incomplete,2);assert.equal(common.medianGap,null);
+});
+test('missing 21st close does not imply volatility expansion and short history stays out of common sample',()=>{
+ const cases=historical([20,90,100]);
+ const sign=comparePrior({cases},{kind:'hold',observations:5,sign:'volatility',fixed:true});
+ assert.deepEqual(sign.missing,['20']);assert.equal(sign.incomplete,1);
+ assert.deepEqual(sign.no.ids,[]);assert.deepEqual(sign.yes.ids,[]);
 });

@@ -122,11 +122,14 @@ function renderPriorCohorts(parent,past){
  const box=add(parent,'section');box.id='ptPriorCohorts';
  add(box,'h4','선택 발표일 전에 끝난 이전 사례');
  add(box,'p','뉴욕 발표일 당일 종가는 제외합니다. 기간별로 기준 종가부터 겹치지 않는 앞선 사례를 채택합니다.');
- const [group]=transitionCohorts({cases:past});
+ const previous={cases:past};
+ const [group]=transitionCohorts(previous);
  for(const {observations,available:s,overlaps,incomplete} of group.windows){
   add(box,'h5',observations+'회 · 채택 '+s.ids.length+'건 · 중첩 제외 '+overlaps.length+'건 · 당시 미확보 '+incomplete+'건');
   if(!s.ids.length)continue;
   add(box,'p',s.ids.join(', ')+' · 변화율 중앙값 '+fmt(s.median)+'% · 가장 큰 낙폭 '+fmt(s.worst)+'%');
   add(box,'p',Object.entries(s.paths).map(([key,n])=>pathLabel[key]+' '+n+'건').join(' · '));
  }
+ add(box,'p','아래 비교는 위의 이전 사례만 사용합니다. 60회 공통 표본은 선택 발표일 전에 60회 관측을 마친 사례로 제한합니다.');
+ renderSigns(box,previous,group.kind);
 }
