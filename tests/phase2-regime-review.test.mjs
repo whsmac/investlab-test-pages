@@ -75,3 +75,37 @@ test('891 repeated declared publications not treated as independent support or a
  assert.equal(g.sameDeclaredPublication,true);assert.equal(g.directionChangedWithSameDeclaredPublication,true);assert.equal(g.availabilityAdvanced,true);
  assert.deepEqual(x.evidenceIdentity,{suppliedGroundCount:2,uniqueDeclaredPublicationCount:1,reusedPublicationGroups:[['earnings','credit']],independentSourcesVerified:false});assert.equal(x.transitionForecast,null);
 });
+
+import {regimeCheckpoints,inspectRegimeCheckpoint} from '../src/analysis/phase2-regime-checkpoints.mjs';
+test('checkpoint excludes subsequent scores and separates candidate follow-up',()=>{
+ const rows=[row(1,20),row(6,30),row(16,60,'slowing')],review=view(rows);
+ const at=inspectRegimeCheckpoint(review,'r6');
+ assert.deepEqual(at,inspectRegimeCheckpoint(view(rows.slice(0,2)),'r6'));
+ assert.equal(at.history.riskChangePerDay,2);
+ assert.equal(at.history.observedAcceleration,null);
+ assert.equal(inspectRegimeCheckpoint(review,'r16').history.observedAcceleration,1/7.5);
+ const {points,summary}=regimeCheckpoints(review);
+ assert.deepEqual(points[1].followup,{outcome:'changed',asOf:date(16),candidate:'slowing',elapsed:10});
+ assert.deepEqual(summary.find(s=>s.direction==='worsening'),{direction:'worsening',changed:1,same:0,unknown:0,pending:1,comparable:1});
+});
+test('no interpolation across missing scores, candidates, methods or future rows',()=>{
+ const r=view([row(1,25),row(3,null,null),row(6,30),row(8,40,'growth',{ticker:'SPX'}),row(9,50,'growth',{methodVersion:'v2'}),row(12,15)],{asOf:date(11)});
+ const {points,summary}=regimeCheckpoints(r);
+ assert.deepEqual(points.map(p=>p.direction),['missing','missing','missing']);
+ assert.deepEqual(points.map(p=>p.followup.outcome),['unknown','unknown','pending']);
+ assert.equal(summary.reduce((sum,s)=>sum+s.comparable,0),0);
+ for(const id of ['r8','r9','r12'])assert.throws(()=>inspectRegimeCheckpoint(r,id),/조회/);
+});
+test('publication groups distinguish disagreement, revisions, delayed availability and omissions',()=>{
+ const ev=(ground,direction,p=1,a=2,source='fixture')=>({ground,direction,publishedAt:date(p),availableAt:date(a),source,note:'fixture'});
+ const r=view([row(5,30,'growth',{evidence:[ev('credit','improving'),ev('earnings','improving'),ev('flows','mixed'),ev('technical','unchanged')]}),
+ row(10,25,'growth',{evidence:[ev('credit','improving',1,7),ev('earnings','worsening'),ev('flows','improving',8,9),ev('economy','improving',8,9)]})]);
+ const {basis:b}=inspectRegimeCheckpoint(r,'r10'),field=id=>b.fields.find(g=>g.id===id);
+ assert.equal(b.publications,2);assert.equal(b.missing,4);
+ assert.deepEqual(b.counts,{improving:1,worsening:0,unchanged:0,mixed:1});
+ assert.equal(b.conflicting,true);assert.equal(b.confidenceScore,null);assert.equal(b.independenceVerified,false);
+ assert.equal(field('credit').state,'reused');assert.equal(field('credit').newlyAvailable,true);
+ assert.equal(field('earnings').state,'reinterpretation');assert.equal(field('earnings').newlyAvailable,false);
+ assert.equal(field('flows').state,'updated');assert.equal(field('technical').current,null);
+ assert.equal(field('economy').ageDays,1);
+});
