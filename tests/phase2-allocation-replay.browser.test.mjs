@@ -116,6 +116,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await page.locator('#spTimeline svg[role=img] polyline').count(),3);
  assert.equal(await page.locator('#spChartReference option:disabled').getAttribute('value'),'mixed');
  const diff=page.locator('#spChartDeltas');
+ await page.locator('#spChartParts summary').click();assert.equal(await page.locator('#spChartParts h5').count(),2);assert.match(await page.locator('#spChartParts').innerText(),/순입출금 200원.*과거 투자 변화 50원.*가상 비용 누계 0원/s);
  const text=await diff.innerText();
  assert.match(text,/성장·방어 혼합 − 장기보유.*2024-04-01/s);
  await page.selectOption('#spChartMode','value');

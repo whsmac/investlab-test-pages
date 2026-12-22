@@ -21,7 +21,7 @@ export function connectValuations(review,allocation,consent){
   const future=s.finalValue-allocation.total;
   const path=s.rows.map((r,i)=>{
    if(r.month!==(i+1)*review.months/3||!Number.isFinite(r.value)||r.value<0)throw Error('전략 평가 시점 오류');
-   return {month:r.month,value:r.value,date:valuationDate(review.baseDate,r.month)};
+   return {month:r.month,value:r.value,cost:allocation.transactionCostsIncluded?r.cumulativeFee:null,date:valuationDate(review.baseDate,r.month)};
   });
   if(path.length!==3||path.at(-1).month!==review.months||!near(path.at(-1).value,s.finalValue)||
      !near(future,allocation.total*s.finalReturnPct/100))throw Error('전략 평가액 연결 오류');
@@ -98,4 +98,19 @@ export function valuationWindow(bridge,start){
  const opening=observations[0].value;
  if(!near(opening+net+past,bridge.closing))throw Error('구간 평가액과 순입출금 확인 필요');
  return {...bridge,observations,start,opening,net,past,increases,decreases};
+}
+
+// Preserve the allowed start mismatch outside of both performance components.
+export function valuationBreakdown(bridge,strategy,scenario){
+ const row=bridge.rows.find(r=>r.strategy===strategy&&r.scenario===scenario);
+ if(!row)throw Error('전략과 시나리오 확인 필요');
+ const offset=bridge.simulationStart-bridge.closing;
+ return row.path.map(p=>{
+  const future=p.value-bridge.simulationStart;
+  const investment=bridge.past+future;
+  const change=p.value-bridge.opening;
+  if(!near(bridge.net+investment+offset,change))throw Error('평가액 증감 구성이 맞지 않습니다.');
+  if(bridge.feePct!==null&&(!Number.isFinite(p.cost)||p.cost<0))throw Error('가상 비용 누계 확인 필요');
+  return {date:p.date,change,investment,future,offset,cost:p.cost,value:p.value};
+ });
 }
