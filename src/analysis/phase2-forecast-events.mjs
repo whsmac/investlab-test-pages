@@ -18,9 +18,9 @@ export function validateEventAnchorSet(packets,{latestDate}={}){
 }
 // Scoped research candidate reference, not a permanent identifier or source-version proof.
 export function eventAnchorKey(ticker,id){req(['NDX','SPX'].includes(ticker)&&typeof id==='string'&&/^(DD|UP|MA)-/.test(id)&&day(id.slice(3)),'사건 참조 범위 오류');return ticker+'|'+id;}
-export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all',windowDays=3,relatedOnly=false,confirmation='retrospective'}={}){
+export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all',windowDays=3,relatedOnly=false,confirmation='retrospective',priorOnly=false}={}){
  const t=parseResearchInstant(asOf);
- req(['retrospective','confirmed','snapshot'].includes(confirmation)&&t!==null&&['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&['all','decline','surge','weekly','none'].includes(kind)&&[1,3,7].includes(windowDays)&&typeof relatedOnly==='boolean','이벤트 조회 조건 오류');
+ req(typeof priorOnly==='boolean'&&['retrospective','confirmed','snapshot'].includes(confirmation)&&t!==null&&['NDX','SPX'].includes(ticker)&&day(from)&&day(to)&&from<=to&&['all','decline','surge','weekly','none'].includes(kind)&&[1,3,7].includes(windowDays)&&typeof relatedOnly==='boolean','이벤트 조회 조건 오류');
  req(Array.isArray(packets)&&packets.length<=6,'이벤트 파일 최대 6개');
  const today=kstDay(t),yesterday=new Date(Date.parse(today)-DAY).toISOString().slice(0,10);
  const through=to<yesterday?to:yesterday,events=[],coverage=[],researchFrom=from<RESEARCH_START?RESEARCH_START:from;
@@ -46,7 +46,7 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
   if(confirmation==='snapshot'&&e.sourceAsOf>through){excluded.snapshot++;return false;}
   return true;
  });
- const errors=[];
+ const errors=[],timingCounts={prior:0,previousKnown:0,currentKnown:0,simulation:0,unknown:0,gaps:0};
  for(const s of view.series){
   let prior=null,missingBetween=0;
   for(const [i,p] of s.visiblePoints.entries()){
@@ -54,24 +54,29 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
    if(!Number.isFinite(p.errorReturnPctPoints)){if(prior)missingBetween++;continue;}
    const abs=Math.abs(p.errorReturnPctPoints);
    if(prior&&abs>prior.abs+1e-9){
-    const delta=abs-prior.abs;
-    const next=s.visiblePoints[i+1];
-    // Never skip a missing next observation to claim that the gap persisted.
-    const follow=next&&next.date>p.date&&next.date<=through?{
-     date:next.date,absolute:Number.isFinite(next.errorReturnPctPoints)?Math.abs(next.errorReturnPctPoints):null
-    }:null;
-    const direction={before:prior.signed,current:p.errorReturnPctPoints,
-     crossed:prior.signed*p.errorReturnPctPoints<0};
-    const related=numbered.filter(e=>e.date<=p.date&&Date.parse(p.date)-Date.parse(e.date)<=windowDays*DAY).map(e=>({key:e.key,number:e.number,confirmationAfterError:e.confirmationDate>p.date}));
-    errors.push({direction,follow,seriesId:s.seriesId,modelId:s.modelId,version:s.version,date:p.date,previousDate:prior.date,previousAbsPctPoints:prior.abs,absPctPoints:abs,increasePctPoints:delta,elapsedCalendarDays:(Date.parse(p.date)-Date.parse(prior.date))/DAY,missingBetween,previousObserved:prior.observed,previousPredicted:prior.predicted,observed:Number.isFinite(p.observed)?p.observed:null,predicted:Number.isFinite(p.predicted)?p.predicted:null,related});
+    const timing=intervalTiming(s,prior,p);
+    timingCounts[timing]++;
+    if(timing==='prior'&&missingBetween)timingCounts.gaps++;
+    if(!priorOnly||(timing==='prior'&&!missingBetween)){
+     const delta=abs-prior.abs;
+     const next=s.visiblePoints[i+1];
+     // Never skip a missing next observation to claim that the gap persisted.
+     const follow=next&&next.date>p.date&&next.date<=through?{
+      date:next.date,absolute:Number.isFinite(next.errorReturnPctPoints)?Math.abs(next.errorReturnPctPoints):null
+     }:null;
+     const direction={before:prior.signed,current:p.errorReturnPctPoints,
+      crossed:prior.signed*p.errorReturnPctPoints<0};
+     const related=numbered.filter(e=>e.date<=p.date&&Date.parse(p.date)-Date.parse(e.date)<=windowDays*DAY).map(e=>({key:e.key,number:e.number,confirmationAfterError:e.confirmationDate>p.date}));
+     errors.push({timing,recordedAt:s.recordedAt,previousAvailableAt:prior.availableAt,availableAt:p.availableAt,direction,follow,seriesId:s.seriesId,modelId:s.modelId,version:s.version,date:p.date,previousDate:prior.date,previousAbsPctPoints:prior.abs,absPctPoints:abs,increasePctPoints:delta,elapsedCalendarDays:(Date.parse(p.date)-Date.parse(prior.date))/DAY,missingBetween,previousObserved:prior.observed,previousPredicted:prior.predicted,observed:Number.isFinite(p.observed)?p.observed:null,predicted:Number.isFinite(p.predicted)?p.predicted:null,related});
+    }
    }
-   prior={date:p.date,abs,signed:p.errorReturnPctPoints,observed:Number.isFinite(p.observed)?p.observed:null,predicted:Number.isFinite(p.predicted)?p.predicted:null};missingBetween=0;
+   prior={availableAt:p.availableAt,date:p.date,abs,signed:p.errorReturnPctPoints,observed:Number.isFinite(p.observed)?p.observed:null,predicted:Number.isFinite(p.predicted)?p.predicted:null};missingBetween=0;
   }
  }
  errors.sort((a,b)=>b.increasePctPoints-a.increasePctPoints||a.date.localeCompare(b.date)||a.seriesId.localeCompare(b.seriesId));
  const relatedKeys=new Set(errors.flatMap(r=>r.related.map(e=>e.key)));
  const visible=relatedOnly?numbered.filter(e=>relatedKeys.has(e.key)):numbered;
- return {confirmation,excluded,events:visible,totalEventCount:numbered.length,relatedOnly,coverage,errors,through,windowDays,firstAvailableVerified:false,causalityVerified:false,modelEligible:false};
+ return {priorOnly,timingCounts,confirmation,excluded,events:visible,totalEventCount:numbered.length,relatedOnly,coverage,errors,through,windowDays,firstAvailableVerified:false,causalityVerified:false,modelEligible:false};
 }
 
 // Derive from the filtered references only. A source snapshot's date is
@@ -126,3 +131,15 @@ export function explainErrorIncrease(error){
    Math.sign(predictedFirst)!==Math.sign(predictedLast),
   missingBetween:error.missingBetween,causal:false};
 }
+
+// Both ends must have been unavailable when the forecast was recorded.
+// A later missing point does not permit bridging across it for a strict comparison.
+function intervalTiming(series,previous,current){
+ if(series.mode==='historical-simulation')return 'simulation';
+ const record=parseResearchInstant(series.recordedAt);
+ const before=parseResearchInstant(previous.availableAt),after=parseResearchInstant(current.availableAt);
+ if(series.mode!=='declared-issued'||[record,before,after].includes(null))return 'unknown';
+ if(record>=after)return 'currentKnown';
+ return record>=before?'previousKnown':'prior';
+}
+
