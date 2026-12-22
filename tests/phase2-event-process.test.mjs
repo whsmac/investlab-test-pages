@@ -124,3 +124,31 @@ test('no presumed stages from unlinked declarations or a later-stage link',()=>{
  q.stages.trigger.evidenceIds.push('prior');
  assert.deepEqual(reviewEventProcess(q,opt).priorSequence.timeline,[]);
 });
+
+import {reviewRecoveryEvidence} from '../src/analysis/phase2-event-notebook.mjs';
+const prices=(...values)=>values.map((close,i)=>({date:'2020-03-'+(10+i),close}));
+function recovered(){
+ const q=structuredClone(p);
+ q.evidence.push({...q.evidence[3],id:'copy'});
+ for(const d of [12,13,14,16])q.evidence.push(ev('e'+d,'2020-03-10','2020-03-'+d+'T01:00:00Z',d===12?'contradicts':'context'));
+ q.stages.recovery={status:'hypothesis',note:'recovery',evidenceIds:['copy','same-day','hindsight','e12','e13','e14','e16','no-availability']};
+ return reviewEventProcess(q,opt);
+}
+test('recovery uses first V1 crossing and keeps same-day uncertain despite relapse',()=>{
+ const x=reviewRecoveryEvidence(recovered(),prices(100,97,99,100,96));
+ assert.equal(x.status,'recovered-then-below');assert.equal(x.recovery,'2020-03-13');
+ assert.deepEqual(x.items.map(i=>i.timing),['event','drop','between','same','after','outside','unknown']);
+ assert.equal(x.items[2].stance,'contradicts');
+});
+test('recovery only counts exclude reused roles and group identical records',()=>{
+ const x=reviewRecoveryEvidence(recovered(),prices(100,98,99));
+ assert.equal(x.status,'no-threshold-decline');assert.equal(x.exclusive,4);
+ assert.deepEqual(x.items[0].ids,['copy','same-day']);
+ assert.deepEqual(x.items[0].otherRoles,['antecedent','trigger']);
+});
+test('missing path, pending recovery and invalid anchors stay distinct',()=>{
+ const r=recovered();assert.equal(reviewRecoveryEvidence(r).status,'insufficient');
+ assert.equal(reviewRecoveryEvidence(r,prices(100,95,98)).items[2].timing,'pending');
+ assert.throws(()=>reviewRecoveryEvidence(r,prices(100,95).slice(1)));
+ assert.throws(()=>reviewRecoveryEvidence(r,prices(100).concat(prices(101))));
+});

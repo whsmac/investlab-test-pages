@@ -633,3 +633,27 @@ function referenceSourceSummary(items){
  return {claims,urls:urls.size,editions:groups.size,repeated,links};
 }
 
+
+// Same contiguous window and V1 decline rule as the notebook. Retrospective only.
+export function reviewRecoveryEvidence(review,rows=[]){
+ const start=review.event.date;
+ req(Array.isArray(rows)&&rows.length<=61&&rows.every((r,i)=>day(r.date)&&(i?r.date>rows[i-1].date:r.date===start)&&Number.isFinite(r.close)&&r.close>0),'회복 비교 구간 오류');
+ const path=rows.length>1?classifyObservedPath(rows.map(r=>r.close)):null;
+ const decline=rows[path?.declineIndex]?.date??null;
+ const recovery=rows[path?.eventCloseRecovery.firstRecoveryIndex]?.date??null;
+ const canonical=new Map(review.evidenceQuality.rows.map(r=>[r.id,r.canonicalId]));
+ const roles=new Map(review.factorRoles.reusedAcrossRoles.map(r=>[r.canonicalId,r.roleIds.filter(id=>id!=='recovery')]));
+ const unique=new Map();
+ for(const e of review.stages.find(s=>s.id==='recovery').evidence){
+  const key=canonical.get(e.id);
+  if(unique.has(key)){unique.get(key).ids.push(e.id);continue;}
+  const date=e.availableAt===null?null:new Date(instant(e.availableAt)).toISOString().slice(0,10);
+  const timing=!date?'unknown':!rows.length?'no-window':date>rows.at(-1).date?'outside':
+   date<start?'prior':date===start?'event':!decline||date<decline?'before-drop':
+   date===decline?'drop':!recovery?'pending':date<recovery?'between':date===recovery?'same':'after';
+  unique.set(key,{ids:[e.id],date,stance:e.stance,otherRoles:roles.get(key)??[],timing});
+ }
+ const items=[...unique.values()];
+ return {decline,recovery,through:rows.at(-1)?.date??null,observations:Math.max(0,rows.length-1),
+  status:path?.eventCloseRecovery.status??'insufficient',items,exclusive:items.filter(x=>!x.otherRoles.length).length};
+}
