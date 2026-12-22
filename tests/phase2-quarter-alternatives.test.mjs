@@ -40,3 +40,29 @@ test('future path cash does not change early availability and missing values are
  assert.throws(()=>planReserveChecks({...funding,steps:[...funding.steps].reverse()},result,sample));
  assert.equal(planReserveChecks({...funding,steps:[]},result,sample).firstShort,null);
 });
+
+import {quarterConstraints} from '../src/ui/phase2-quarter-alternatives.mjs';
+test('same path must pass plan thresholds and cash constraints together',()=>{
+ const flexible={...funding,goalPct:-100,lossLimitPct:100};
+ const before=JSON.stringify(result);
+ const summary=quarterConstraints(flexible,result,true);
+ assert.deepEqual(summary.groups.map(g=>g.strategy),plan.alternatives);
+ const h=summary.groups.find(g=>g.strategy==='hold');
+ assert.equal(h.met,0);
+ assert.ok(h.paths.every(x=>x.goalMet&&!x.overLimit&&x.first.stage===3&&x.peak.gap===201));
+ assert.equal(quarterConstraints({...flexible,steps:[]},result,true).groups[1].met,3);
+ assert.equal(quarterConstraints({...funding,steps:[]},result,true).groups[1].met,0);
+ assert.equal(JSON.stringify(result),before);
+ assert.throws(()=>quarterConstraints(flexible,result,false));
+});
+test('later evaluation can break the reserve after an affordable stage; same-day funds never finance a stage',()=>{
+ const copy=structuredClone(result),h=copy.results[0].strategies.find(x=>x.strategy==='hold');
+ h.initialCash=200;h.rows[0].cash=120;h.rows[1].cash=500;h.rows[2].cash=500;
+ const one={...plan,steps:[{date:'2024-02-01',budgetKrw:100}]};
+ const read=()=>quarterConstraints(one,copy,true).groups[1].paths[0];
+ assert.deepEqual(read().first,{date:'2024-02-01',stage:null,gap:80});
+ h.initialCash=50;h.rows[0].cash=500;
+ assert.equal(read().first.date,'2024-01-01');
+ assert.equal(read().peak.gap,150);
+ h.rows[2].cash=null;assert.throws(read);
+});
