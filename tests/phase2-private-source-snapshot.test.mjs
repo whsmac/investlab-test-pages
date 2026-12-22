@@ -170,3 +170,28 @@ test('TFF historical and paired reports share one observation per root and date'
  assert.equal(r.current.ES.changes,1);
  assert.equal(r.current.ES.direction,-1);
 });
+test('TFF distinguishes denominator changes, flat shares and opposite net changes',()=>{
+ const docs=tffDoc([...startTff,...paired('2026-11-10',15,10,200),...paired('2026-11-17',30,10,400)]);
+ const r=runs(docs,windowTff);
+ assert.deepEqual(r.agreement.weekly.ES,{sameDirection:0,oppositeDirection:1,interestOnly:0,shareFlat:1,bothFlat:0});
+ assert.equal(r.agreement.weekly.NQ.interestOnly,2);
+ assert.equal(r.current.NQ.direction,-1);
+});
+test('TFF signed short net positions, balanced positions and cadence separation',()=>{
+ const rows=[...paired('2026-12-08',1,1),...paired('2026-12-14',0,0),...paired('2026-12-16',0,0,200)];
+ rows[2][5]=10;
+ rows[4][5]=15;
+ const r=runs(tffDoc(rows),windowTff);
+ assert.equal(r.agreement.semiweekly.ES.oppositeDirection,1);
+ assert.equal(r.current.ES.direction,1);
+ assert.equal(r.agreement.semiweekly.NQ.bothFlat,1);
+ assert.equal(Object.values(r.agreement.weekly.ES).reduce((a,b)=>a+b,0),0);
+});
+test('TFF agreement totals match eligible pairs even with a gap',()=>{
+ const rows=[...startTff,...midTff,...endTff,...paired('2026-12-08',1,2)];
+ const r=runs(tffDoc(rows),windowTff);
+ for(const root of ['ES','NQ']){
+  assert.equal(r.agreement.weekly[root].sameDirection,2);
+  assert.equal(Object.values(r.agreement.weekly[root]).reduce((a,b)=>a+b,0),r.weekly.opposite);
+ }
+});
