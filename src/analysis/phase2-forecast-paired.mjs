@@ -51,7 +51,7 @@ export function pairedForecastReview(packet,opts){
     const past=observations.filter(o=>o.date<=baseDate).slice(-61);
     const regime=past.some((o,i)=>i>0&&span(past[i-1].date,o.date)>7)?{bucket:'UNKNOWN',reason:'history-gap',trendReturnPct:null,volPct:null,historyFrom:null,historyThrough:null}:classifyLocalRegime(observations,{anchor:baseDate,inputAvailableThrough:first.inputAvailableThrough});
     const timing=opts.mode==='historical-simulation'?'simulation':selected.every(r=>r.comparison.timing==='at-issue')?'at-issue':'same-day';
-    paired.push({baseDate,targetDate,errors,regime,timing,...(growthReturnPct===null?{}:{growthBenchmark:{predictedReturnPct:growthReturnPct,actualReturnPct,errorPctPoints:growthReturnPct-actualReturnPct,directionMatch:Math.sign(growthReturnPct)===Math.sign(actualReturnPct)}})});
+    paired.push({baseDate,targetDate,errors,regime,timing,observedSign:Math.sign(-selected[0].flatBaselineErrorPoints)||0,...(growthReturnPct===null?{}:{growthBenchmark:{predictedReturnPct:growthReturnPct,actualReturnPct,errorPctPoints:growthReturnPct-actualReturnPct,directionMatch:Math.sign(growthReturnPct)===Math.sign(actualReturnPct)}})});
    }
   }
   audit.push(item);
@@ -82,13 +82,33 @@ export function pairedForecastReview(packet,opts){
    const growth=growthBenchmark?mean(strict.map(p=>Math.abs(p.growthBenchmark.errorPctPoints))):null;
    return {...result,mae,flatGain:flat-mae,growthGain:growth===null?null:growth-mae};
   })};
+ // Compare direction on identical windows, without inferring crash alerts.
+ function directionSummary(sample){
+  return models.map((modelId,i)=>{
+   const n=sample.length;
+   if(!n||mixed.includes(modelId))return {modelId,n,status:!n?'empty':'mixed'};
+   const correct=sample.filter(p=>p.errors[i].directionMatch).length;
+   const bySign=[1,0,-1].map(sign=>{
+    const rows=sample.filter(p=>p.observedSign===sign);
+    return {sign,n:rows.length,correct:rows.filter(p=>p.errors[i].directionMatch).length};
+   });
+   function compare(sign){
+    const baseline=bySign.find(b=>b.sign===sign);
+    return {correct:baseline.n,onlyModel:correct-baseline.correct,onlyBaseline:baseline.n-baseline.correct,
+     deltaPP:100*(correct-baseline.n)/n};
+   }
+   return {modelId,n,status:'local',correct,bySign,flat:compare(0),
+    growth:growthBenchmark?compare(Math.sign(growthReturnPct)):null};
+  });
+ }
+ const directionSummaryByTime={all:directionSummary(paired),atIssue:directionSummary(strict)};
  const regimeSegments=REGIME_BUCKETS.map(bucket=>{
   const rows=paired.filter(p=>p.regime.bucket===bucket),n=rows.length;
   return {bucket,n,minimumSampleMet:bucket!=='UNKNOWN'&&n>=50,flatMaePctPoints:mean(rows.map(p=>Math.abs(p.errors[0].flatErrorPctPoints))),growthMaePctPoints:growthBenchmark?mean(rows.map(p=>Math.abs(p.growthBenchmark.errorPctPoints))):null,metrics:models.map(modelId=>{const stable=!mixed.includes(modelId),a=rows.map(p=>p.errors.find(e=>e.modelId===modelId));return {modelId,n,stableConfiguration:stable,maePctPoints:stable?mean(a.map(x=>Math.abs(x.errorPctPoints))):null,directionRate:stable?mean(a.map(x=>Number(x.directionMatch))):null};})};
  });
  const regimeReview={policy:LOCAL_REGIME_POLICY,segments:regimeSegments,unknownCount:regimeSegments.find(s=>s.bucket==='UNKNOWN').n,calendarVerified:false,regimePredictionAccuracy:null,actualEvaluatedPairs:0};
  // Provisional threshold for descriptive review only; not proof of statistical sufficiency.
- return {n,timing,regimeReview,...(growthBenchmark?{growthBenchmark}:{}),candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,
+ return {n,timing,directionSummaryByTime,regimeReview,...(growthBenchmark?{growthBenchmark}:{}),candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,
   horizonDays,horizonBasis:'calendar-days',selectionRule:'earliest-supplied-window-reserved-before-completeness',candidateUniverse:'supplied-union-only',planPreregistrationVerified:false,version,mode:opts.mode,ticker:opts.ticker,
   independentlyVerified:false,calendarVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
 }

@@ -416,6 +416,23 @@ function paired(){
    line(card,'h4',model(m.modelId)+' · '+(m.modelVersion??'버전 비교 보류')+' · 공통 표본 '+m.n+'건');
    line(card,'p',m.stableConfiguration?'평균 절대오차 '+fmt(m.maePctPoints)+' %p · 평균 편향 '+fmt(m.meanSignedErrorPctPoints)+' %p · 방향 일치 '+fmt(m.directionRate===null?null:m.directionRate*100)+'% · 보합 대비 오차 감소 '+fmt(m.improvementPctPoints)+' %p':'모델 설정 변경 혼재 · 합산 보류');
   }
+  const directions=line(root,'details','');directions.id='fpDirectionSummary';
+  line(directions,'summary','실제 상승·보합·하락별 방향 적중과 단순 가정 비교');
+  line(directions,'p','기준일과 목표일의 종가만 비교합니다. 하락 적중은 급락 경보나 국면 예측 성과에 포함하지 않습니다.');
+  for(const [scope,title] of [['all','전체 공통 기간'],['atIssue','발행시각 일치 기간']]){
+   const rows=r.directionSummaryByTime[scope];
+   line(directions,'h4',title);
+   if(!rows[0]?.n){line(directions,'p','비교 가능 기간 없음');continue;}
+   for(const x of rows){
+    const box=line(directions,'section','');box.dataset.directionScope=scope;
+    line(box,'h5',model(x.modelId)+' · '+x.n+'건');
+    if(x.status==='mixed'){line(box,'p','설정 혼합 · 비교 보류');continue;}
+    line(box,'p','방향 적중 '+x.correct+'/'+x.n+'건 · '+x.bySign.map((b,i)=>['상승','보합','하락'][i]+' '+(b.n?b.correct+'/'+b.n+'건':'표본 없음')).join(' · '));
+    for(const [name,b] of [['보합',x.flat],['가상 연간 상승률',x.growth]]){
+     if(b)line(box,'p',name+' 가정 적중 '+b.correct+'/'+x.n+'건 · 모델 적중률 차이 '+fmt(b.deltaPP)+'%p · 모델만 적중 '+b.onlyModel+'건 · 가정만 적중 '+b.onlyBaseline+'건');
+    }
+   }
+  }
   if(r.growthBenchmark){const g=r.growthBenchmark,d=line(root,'div','');d.id='fpGrowthResult';line(d,'p','가상 연간 상승률 '+fmt(g.annualGrowthPct)+'% · '+r.horizonDays+'일 환산 '+fmt(g.horizonReturnPct)+'% · 동일 표본 '+g.n+'건 · MAE '+fmt(g.maePctPoints)+' %p · 방향 일치 '+fmt(g.directionRate===null?null:100*g.directionRate)+'%');for(const m of r.metrics){const x=line(d,'p',model(m.modelId)+' · 상승 가정 대비 절대오차 감소 '+fmt(m.growthImprovementPctPoints)+' %p');x.dataset.fpGrowthModel=m.modelId;}line(d,'p','사용자 가정 비교 · 사전 등록 및 실제 예측성과 미검증');}
   if(r.n){const d=line(root,'details','');d.id='fpRegimeReview';line(d,'summary','예측 당시 시장 환경별 성과');line(d,'p','기준일 이전 60개 관측 간격 추세 ±5%, 최근 20개 관측 간격 연율 변동성 25% 기준. 자료 가용시점 또는 관측 간격 문제는 미확인으로 유지합니다. 실제 국면 예측 적중률과 별개입니다.');const names={UP_LOWER:'상승 · 상대적 저변동성',UP_HIGH:'상승 · 고변동성',SIDEWAYS_LOWER:'횡보 · 상대적 저변동성',SIDEWAYS_HIGH:'횡보 · 고변동성',DOWN_LOWER:'하락 · 상대적 저변동성',DOWN_HIGH:'하락 · 고변동성',UNKNOWN:'미확인'};line(d,'p','공통 표본 '+r.n+'건 · 환경 분류 미확인 '+r.regimeReview.unknownCount+'건');for(const g of r.regimeReview.segments){const a=line(d,'article','');a.dataset.fpRegime=g.bucket;line(a,'h4',names[g.bucket]+' · '+g.n+'건');line(a,'p',g.minimumSampleMet?'건수 기준 충족 · 독립 검증 전':'표본 부족 또는 환경 미확인');if(g.n){line(a,'p','보합 MAE '+fmt(g.flatMaePctPoints)+' %p'+(r.growthBenchmark?' · 상승 가정 MAE '+fmt(g.growthMaePctPoints)+' %p':''));for(const m of g.metrics)line(a,'p',model(m.modelId)+' · MAE '+fmt(m.maePctPoints)+' %p · 방향 일치 '+fmt(m.directionRate===null?null:100*m.directionRate)+'%');}}line(d,'p','환경별 결과는 기술통계입니다. 공식 거래일·실제 발행 및 독립 검증 전이며 모델 순위나 승인 근거가 아닙니다.');}
   if(r.n)line(root,'p','동일 표본 단순 보합 평균 절대오차 '+fmt(r.metrics.find(m=>m.stableConfiguration)?.flatMaePctPoints??null)+' %p');

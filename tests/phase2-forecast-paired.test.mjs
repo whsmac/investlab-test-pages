@@ -83,3 +83,21 @@ test('one late model excludes the period across models and both benchmark denomi
  assert.equal(s.timing.simulation,2);assert.equal(s.timing.atIssue,0);
  assert.ok(s.timing.metrics.every(m=>m.flatGain===null));
 });
+
+test('actual direction counts and matched directional advantages retain empty bins',()=>{
+ const p=packet();
+ p.forecasts[2].recordedAt='2024-01-15T22:00:01Z';
+ const {all,atIssue}=pairedForecastReview(p,{...opt,annualGrowthPct:10}).directionSummaryByTime;
+ assert.deepEqual(all[1].bySign.map(b=>[b.n,b.correct]),[[1,1],[0,0],[1,1]]);
+ assert.equal(all[0].flat.deltaPP,50);
+ assert.equal(all[1].growth.onlyModel,1);assert.equal(all[1].growth.deltaPP,50);
+ assert.deepEqual(atIssue.map(x=>x.n),[1,1]);
+ assert.equal(atIssue[1].growth.deltaPP,0);
+});
+test('exact flat outcomes, absent growth assumption and mixed configurations',()=>{
+ const p=packet();p.observations[1].close=100;p.forecasts[2].modelVersion='v2';
+ const {all,atIssue}=pairedForecastReview(p,opt).directionSummaryByTime;
+ assert.equal(all[0].status,'mixed');assert.equal(atIssue[0].flat,undefined);
+ assert.equal(all[1].flat.onlyBaseline,1);assert.equal(all[1].flat.onlyModel,1);
+ assert.equal(all[1].flat.deltaPP,0);assert.equal(all[1].growth,null);
+});
