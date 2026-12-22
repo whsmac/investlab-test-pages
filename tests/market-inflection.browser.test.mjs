@@ -912,9 +912,18 @@ test('24-30 notebook target and complete path rendering',async()=>{
  await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('전체 경로 비교 보류'));
  assert.match(await out.innerText(),/목표일 MAE 5.00 → 2.00%p/);
  assert.doesNotMatch(await out.textContent(),/4.50 → 1.50|목표일과 반대로 변화/);
+ assert.match(await out.innerText(),/첫 경로 누락 2024-01-05 · 지표 추가 예측/);
+ bundle.links[0].processNotebookVersion=1;
+ bundle.forecast.forecasts.pop();
+ await load('nbContributionFile',bundle);
+ await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('후속 관측이 참조한 심층연구 v2'));
+ assert.match(await out.innerText(),/연결 보류 1건 · 기간별 첫 사유 · 버전 불일치 1건/);
+ assert.match(await out.innerText(),/비교 예측 누락.*v1 .해당 유형 없음.*v3 .확인/);
+ assert.doesNotMatch(await out.textContent(),/MAE|첫 경로 누락/);
+ assert.equal(await out.evaluate(e=>e.scrollWidth>e.clientWidth+4),false);
  bundle.links=[];
  await load('nbContributionFile',bundle);
- await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('계획 전체 연결 전까지'));
+ await page.waitForFunction(()=>document.querySelector('#nbContributionOutput').textContent.includes('기간별 첫 사유 · 연결 없음 1건'));
  assert.doesNotMatch(await out.textContent(),/MAE/);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}

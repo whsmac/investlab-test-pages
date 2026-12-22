@@ -152,7 +152,23 @@ $('nbContributionFile').onchange=async()=>{const file=$('nbContributionFile').fi
  $('nbContributionStatus').textContent='계획 '+r.plannedCount+'건 · 연결 '+r.linkedCount+'건 · 선언 자료 독립 검증 전';
  add(root,'p',r.declaredOriginalsCompared?'V2 · 선언 원본 대조 · 진위 미인증':'V1 · 기존 형식 · 원본 내용/출처 연결 미확인');
  const status={'missing-link':'연결 없음','event-mismatch':'사건 불일치','version-mismatch':'버전 불일치','retrospective-process':'사후 연구 입력 차단','evidence-mismatch':'지표 근거 불일치','base-review-blocked':'기존 평가 조건 미충족','observation-mismatch':'원본 종가/가용시각 불일치','linked-local':'로컬 연결 확인','provenance-missing':'원본 대조자료 없음','provenance-mismatch':'원본 내용/식별 불일치','observation-source-mismatch':'관측 출처 불일치'};
- for(const w of r.audit)add(root,'p',w.baseDate+' ~ '+w.targetDate+' · '+status[w.status]+' · '+w.baseStatus+' · 연구 '+(w.researchId??'미연결')+' · 심층연구 연결 노트 '+(w.processNotebookVersion===null?'미연결':'v'+w.processNotebookVersion)+' · 후속 관측 노트 '+(w.followNotebookVersion===null?'미연결':'v'+w.followNotebookVersion));
+ const baseLabels={included:'기본 평가 충족',overlap:'기간 중복',pending:'관측 대기','duplicate-model':'같은 모형 예측 중복','missing-model':'비교 예측 누락',
+  'configuration-mismatch':'모형 버전 또는 설정 불일치','cutoff-mismatch':'발행 또는 입력 마감시각 불일치','late-recording':'예측 기록 지연','observation-unconfirmed':'기준값 또는 목표값 미확인',
+  'training-after-cutoff':'마감 이후 학습자료','evidence-missing':'지표 근거 누락','evidence-after-cutoff':'마감 이후 지표 근거','input-link-mismatch':'예측 입력 식별 불일치'};
+ const names={baseline:'기존 예측',augmented:'지표 추가 예측',observation:'관측값'};
+ const blocked=Object.entries(r.blockedReasons);
+ if(blocked.length)add(root,'p','연결 보류 '+(r.plannedCount-r.linkedCount)+'건 · 기간별 첫 사유 · '+blocked.map(([k,n])=>(status[k]??baseLabels[k]??k)+' '+n+'건').join(' · '));
+ for(const w of r.audit){
+  const v=w.versionCheck;
+  const tag=(n,found)=>n===null?'미연결':'v'+n+(found==null?' (미대조)':found?' (확인)':' (해당 유형 없음)');
+  const line=add(root,'p',w.baseDate+' ~ '+w.targetDate+' · '+status[w.status]+' · '+(baseLabels[w.baseStatus]??w.baseStatus)+' · 연구 '+(w.researchId??'미연결')+' · 심층연구 연결 노트 '+tag(w.processNotebookVersion,v?.processFound)+' · 후속 관측 노트 '+tag(w.followNotebookVersion,v?.followFound));
+  line.style.overflowWrap='anywhere';
+  if(v?.followFound&&v.referencedProcess!==w.processNotebookVersion)add(root,'p','후속 관측이 참조한 심층연구 v'+v.referencedProcess+' · 요청 v'+w.processNotebookVersion);
+  if(w.firstGap){
+   add(root,'p','첫 경로 누락 '+w.firstGap.date+' · '+w.firstGap.missing.map(k=>names[k]).join(' · '));
+   add(root,'p','유형별 누락 일수 (같은 날짜 중복 가능) · '+Object.entries(w.gaps).map(([k,n])=>names[k]+' '+n+'일').join(' · '));
+  }
+ }
  if(r.comparison){
   const {target:q,path,completePaths,minimumSampleMet,intervals}=r.comparison;
   const fmt=n=>n.toFixed(2);

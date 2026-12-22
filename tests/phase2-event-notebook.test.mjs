@@ -555,3 +555,25 @@ test('AI note history scopes aliases and exact text to the chosen version prefix
  assert.equal(compareNotebookVersions(r,3,3).analysisNotes.added,0);
  assert.doesNotMatch(JSON.stringify(d),/hidden|later/);
 });
+
+test('contribution preserves both gates but counts a blocked window only once',()=>{
+ const [n,b]=eventContributionFixture(),read=()=>reviewNotebookContribution(n,b,opts);
+ b.forecast.forecasts.pop();
+ assert.deepEqual(read().blockedReasons,{'missing-model':1});
+ b.links[0].processNotebookVersion=1;
+ const r=read();
+ assert.deepEqual(r.blockedReasons,{'version-mismatch':1});
+ assert.equal(r.audit[0].baseStatus,'missing-model');
+ assert.deepEqual(r.audit[0].versionCheck,{processFound:false,followFound:true,referencedProcess:2});
+ assert.equal(r.comparison,null);
+ b.links[0].processNotebookVersion=0;
+ assert.throws(read,/연결 형식/);
+});
+test('unlinked research is distinct from an absent followup version',()=>{
+ const [n,b]=eventContributionFixture(),read=()=>reviewNotebookContribution(n,b,opts);
+ b.links[0].followNotebookVersion=4;
+ assert.deepEqual(read().audit[0].versionCheck,{processFound:true,followFound:false,referencedProcess:null});
+ b.links=[];
+ assert.equal(read().audit[0].versionCheck,null);
+ assert.deepEqual(read().blockedReasons,{'missing-link':1});
+});

@@ -73,3 +73,13 @@ test('source queue preserves inventory metadata, groups exact identity, separate
  const missing=buildEventSourceQueue([base],{signalId:'I10',ticker:'NDX'});assert.equal(missing.tasks[0].action,'locate-prior-original');
  const separate=buildEventSourceQueue([base,{...next,expectedSha256:'b'.repeat(64)}],{signalId:'I10',ticker:'NDX'});assert.equal(separate.taskCount,2);
 });
+
+test('shared missing date costs one path point while retaining each missing source',()=>{
+ const p=fixture();
+ for(const f of p[0].forecasts)f.points.shift();
+ p[0].observations=p[0].observations.filter(x=>x.date!=='2024-01-05');
+ const r=run(p),w=r.audit[0];
+ assert.deepEqual(w.firstGap,{date:'2024-01-05',missing:['baseline','augmented','observation']});
+ assert.deepEqual(w.gaps,{baseline:1,augmented:1,observation:1});
+ assert.equal(w.comparedPoints,1);assert.equal(r.target.n,1);assert.equal(r.path.n,0);
+});
