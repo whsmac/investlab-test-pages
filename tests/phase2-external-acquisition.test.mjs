@@ -10,3 +10,27 @@ test('blocked source links exact manual candidate without sending or collecting'
 test('link-only review never means data acquired or resolved',()=>{const p=submit(fixture());p.collection.events.push(e(3,'verified','v1'));const r=review(p,opts);assert.equal(r.rows[0].status,'link-reviewed-only');assert.equal(r.rows[0].researchMetadataUnresolved,true);assert.equal(r.rows[0].manualReviewCandidate,true);assert.equal(r.actualVerifiedCount,0)});
 test('specific unexpired scope required for automated attempt, retention and analysis',()=>{const p=submit(permit(fixture()),'rights-reviewed-metadata',true);p.collection.events.push(e(3,'verified','v1'));const r=review(p,opts);assert.equal(r.rows[0].status,'metadata-reviewed-locally');assert.equal(r.rows[0].actualDataVerified,false);assert.equal(r.sharedPublicationAllowed,false);for(const op of ['automatic-access','metadata-retention','analysis']){const q=structuredClone(p);q.permissions=q.permissions.filter(x=>x.operation!==op);assert.throws(()=>review(q,opts))}p.permissions[0].until='2026-12-15T02:00:00Z';assert.throws(()=>review(p,opts))});
 test('exact job, source, version, timing and no attachment fields',()=>{for(const fn of [p=>p.links.push(p.links[0]),p=>p.collection.jobs[0].sourceUrl='https://example.org/',p=>p.collection.sources[0].route='official-feed',p=>p.submissions[0].versionRef='wrong',p=>p.submissions[0].body='fixture',p=>p.collection.events[0].at='2026-12-14T00:00:00Z']){const p=submit(fixture());fn(p);assert.throws(()=>review(p,opts))}assert.throws(()=>review(fixture(),{...opts,consent:false}))});
+
+test('same-version retry history is frozen at each cutoff, including a return to an older version',()=>{
+ const p=submit(fixture());
+ for(const [n,ref,metadataRef] of [[4,'v1','fixture-link'],[6,'v2','next'],[8,'v1','other']]){
+  p.collection.events.push(e(n-1,'rejected',p.submissions.at(-1).versionRef),e(n,'manual-submitted',ref));
+  p.submissions.push({...p.submissions[0],eventId:'e'+n,versionRef:ref,metadataRef});
+ }
+ p.collection.events.reverse();
+ const early=review(p,{...opts,asOf:e(2,'manual-submitted').at}).rows[0].submissionHistory;
+ assert.equal(early.timeline.length,1);assert.equal(early.timeline[0].review,'pending');
+ const x=review(p,opts).rows[0].submissionHistory;
+ assert.deepEqual(x.timeline.map(v=>v.relation),['initial','repeat','different-version','same-version-new-reference']);
+ assert.deepEqual(x.timeline.map(v=>v.review),['rejected','rejected','rejected','pending']);
+ assert.equal(x.repeated,1);assert.equal(x.distinctVersions,2);assert.equal(x.revisionConfirmed,false);
+});
+test('manual and automatic origin do not double-count identical version metadata',()=>{
+ const p=submit(permit(fixture()),'rights-reviewed-metadata',true);
+ p.collection.events.push(e(3,'rejected','v1'),e(4,'manual-submitted','v1'),e(5,'verified','v1'));
+ p.submissions.push({...p.submissions[0],eventId:'e4'});
+ const x=review(p,opts).rows[0];
+ assert.equal(x.submissionHistory.repeated,1);
+ assert.equal(x.submissionHistory.timeline[1].review,'verified');
+ assert.equal(x.actualDataVerified,false);
+});

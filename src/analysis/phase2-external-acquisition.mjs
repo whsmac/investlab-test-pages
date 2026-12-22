@@ -41,6 +41,7 @@ export function reviewExternalAcquisition(p,{consent=false,asOf}={}){
  }
  const rows=collection.results.map(j=>{
   const d=byJob.get(j.id),es=p.collection.events.filter(e=>e.jobId===j.id&&instant(e.at)<=now).sort((a,b)=>instant(a.at)-instant(b.at));
+  const versions=new Map(),timeline=[];
   let current=null;
   for(const e of es){
    const t=instant(e.at);
@@ -50,16 +51,30 @@ export function reviewExternalAcquisition(p,{consent=false,asOf}={}){
     const x=submissions.get(e.id);req(x,'submission metadata required');
     req(e.kind!=='auto-acquired'||x.kind==='rights-reviewed-metadata','automatic link-only declaration not accepted');
     if(x.kind==='rights-reviewed-metadata')req(permits(d,'metadata-retention',t),'metadata retention not declared');
+    const previous=versions.get(x.versionRef)??[];
+    const repeat=previous.some(item=>item.metadataRef===x.metadataRef&&item.kind===x.kind);
+    const entry={eventId:e.id,at:e.at,origin:e.kind,versionRef:x.versionRef,
+     metadataRef:x.metadataRef,kind:x.kind,review:'pending',reviewedAt:null,
+     relation:repeat?'repeat':previous.length?'same-version-new-reference':versions.size?'different-version':'initial'};
+    timeline.push(entry);previous.push(entry);versions.set(x.versionRef,previous);
     current=x;
    }else if(e.kind==='verified'){
     req(current?.versionRef===e.versionRef,'version mismatch');
     // Link-only review may close a link request, not a research-data request.
     if(current.kind==='rights-reviewed-metadata')req(permits(d,'analysis',t),'analysis permission not declared');
-   }else if(e.kind==='rejected')current=null;
+   }
+   if(e.kind==='verified'||e.kind==='rejected'){
+    const entry=timeline.at(-1);
+    req(entry?.versionRef===e.versionRef&&entry.review==='pending','submission status mismatch');
+    entry.review=e.kind;entry.reviewedAt=e.at;
+    if(e.kind==='rejected')current=null;
+   }
   }
   const status=j.state==='verified'?(current?.kind==='link-only'?'link-reviewed-only':'metadata-reviewed-locally'):j.state;
   const unresolved=!['metadata-reviewed-locally','review-pending'].includes(status);
-  return {documentId:d.id,jobId:j.id,requestId:'REQ-'+j.id,sourceId:j.sourceId,sourceName:j.sourceName,sourceUrl:d.originalUrl,publicationDate:d.publicationDate,publishedAt:d.publicationInstant,needed:j.needed,purpose:j.purpose,priority:j.priority,lastAttemptAt:j.lastAttemptAt,lastFailureReason:j.lastFailureReason,status,submission:current?{...current}:null,manualReviewCandidate:!!j.manualRequest||status==='link-reviewed-only'||(status==='not-checked'&&!j.gate.allowed&&j.priority==='high'),researchMetadataUnresolved:unresolved,declaredScopes:operations.filter(o=>permits(d,o,now)),actualDataVerified:false,actualCollectionEnabled:false,actualNotificationEnabled:false};
+  return {submissionHistory:{timeline,distinctVersions:versions.size,
+   repeated:timeline.filter(x=>x.relation==='repeat').length,revisionConfirmed:false},
+   documentId:d.id,jobId:j.id,requestId:'REQ-'+j.id,sourceId:j.sourceId,sourceName:j.sourceName,sourceUrl:d.originalUrl,publicationDate:d.publicationDate,publishedAt:d.publicationInstant,needed:j.needed,purpose:j.purpose,priority:j.priority,lastAttemptAt:j.lastAttemptAt,lastFailureReason:j.lastFailureReason,status,submission:current?{...current}:null,manualReviewCandidate:!!j.manualRequest||status==='link-reviewed-only'||(status==='not-checked'&&!j.gate.allowed&&j.priority==='high'),researchMetadataUnresolved:unresolved,declaredScopes:operations.filter(o=>permits(d,o,now)),actualDataVerified:false,actualCollectionEnabled:false,actualNotificationEnabled:false};
  });
  return {format:'INVESTLAB_EXTERNAL_ACQUISITION_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,rows,unlinkedDocuments:[...docs.keys()].filter(id=>!linkedDocs.has(id)),rightsVerified:false,sourceVerified:false,actualAcquiredCount:0,actualVerifiedCount:0,automaticCollectionEnabled:false,sendEmail:false,actualAlertsEnabled:false,sharedPublicationAllowed:false,modelEligible:false,requests:0,databaseWrites:0};
 }
