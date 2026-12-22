@@ -302,7 +302,7 @@ $('rgClear').onclick=()=>{$('rgConsent').checked=false;$('rgFile').disabled=true
 $('rgFile').onchange=async()=>{const token=++epoch;records=[];updateMethods();try{const f=$('rgFile').files[0];if(!f||f.size>2000000||!$('rgConsent').checked)throw Error('자료 이용조건·파일 크기 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('rgConsent').checked)return;records=readRegimePacket(raw,{consent:true});updateMethods();}catch(e){if(token===epoch)$('rgStatus').textContent='등록 보류: '+e.message;}};
 $('rgTicker').onchange=updateMethods;$('rgMethod').onchange=render;subscribeLongResearchPriceContext(render);render();
 
-import {regimeGapSensitivity,regimeRunReview} from '../analysis/phase2-regime-review.mjs';
+import {riskDirectionRuns,regimeGapSensitivity,regimeRunReview} from '../analysis/phase2-regime-review.mjs';
 function mountGapSensitivity(root,r,rateText){
  const box=add(root,'details','');box.id='rgGapReview';
  add(box,'summary','관측 공백을 제외한 위험 속도와 국면 후보 비교');
@@ -317,6 +317,7 @@ function mountGapSensitivity(root,r,rateText){
    add(out,'p','1일 이상의 정수를 입력하세요.');return;
   }
   const x=regimeGapSensitivity(r,input.valueAsNumber);
+  renderRiskRuns(out,riskDirectionRuns(r,input.valueAsNumber),rateText);
   renderRegimeRuns(out,regimeRunReview(r,input.valueAsNumber),rateText);
   add(out,'p','전체 인접 구간 중 간격 초과 '+x.breaks+'건 · 그중 후보 변경 '+x.excludedChanges+'건 · 간격 이내 후보 누락 '+x.missing+'건');
   add(out,'p','비교 가능한 후보 '+x.comparable+'쌍 · 변경 '+x.changed+'건');
@@ -484,4 +485,33 @@ function renderPublicationConflicts(root,a){
   if(x.direction==='mixed')add(box,'p',(x.disagreement?'한 발표에서 근거별 방향이 다름':'입력 자체가 상충')+' · 발표 간 방향 비교 제외');
  }
  for(const p of pairs)add(box,'p','발표 '+(p.i+1)+' ↔ 발표 '+(p.j+1)+' · '+(p.sameSource?'같은 출처':'다른 출처'));
+}
+
+function renderRiskRuns(out,x,rateText){
+ const root=add(out,'section','');root.id='rgRiskRuns';
+ add(root,'h4','위험점수 변화 방향과 속도');
+ const describe=r=>fmt(r.start)+' → '+fmt(r.end)+'점 · '+labels[r.trend]+' · '+fmt(r.days)+'일 · '+rateText(r.rate);
+ add(root,'p',x.current?'마지막 관측까지 같은 방향 '+describe(x.current):'마지막 관측의 방향 비교 보류');
+ add(root,'p','간격 초과 '+x.gaps+'쌍 · 간격 이내 점수 누락 '+x.missing+'쌍 제외. 평균 속도는 점수 차이를 경과일로 나눕니다.');
+ function list(title,rows){
+  const d=add(root,'details','');add(d,'summary',title+' '+rows.length+'건');
+  const body=add(d,'div',''),more=add(d,'button','다음 20건');more.type='button';
+  let i=rows.length;
+  function page(){
+   const stop=Math.max(0,i-20);
+   while(i>stop){
+    const r=rows[--i];
+    add(body,'p',r.from+' ~ '+r.to+' · '+describe(r));
+   }
+   more.hidden=!i;
+  }
+  d.ontoggle=()=>{if(d.open&&i===rows.length)page();};
+  more.onclick=page;
+ }
+ if(x.score!==null){
+  const counts=['improving','worsening','unchanged'].map(k=>labels[k]+' '+x.arrivals.filter(r=>r.trend===k).length+'건');
+  add(root,'p','마지막 입력과 같은 '+fmt(x.score)+'점에서 끝난 인접 구간 · '+counts.join(' · '));
+  if(x.arrivals.length)list('같은 점수에 도달한 경로',x.arrivals);
+ }
+ if(x.runs.length)list('방향별 관측 구간',x.runs);
 }

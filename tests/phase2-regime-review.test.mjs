@@ -537,3 +537,24 @@ test('a different source with the same timestamp cannot suppress a new release',
  assert.equal(institution([earlierRelease(),r]).eligible,1);
  assert.equal(joint(view([earlierRelease(),r])).summary.paired,1);
 });
+
+import {riskDirectionRuns} from '../src/analysis/phase2-regime-review.mjs';
+test('same score reached from opposite directions and a plateau without double counting intervals',()=>{
+ const x=riskDirectionRuns(view([row(1,25),row(3,65),row(5,95),row(11,65),row(12,65)]),6);
+ assert.deepEqual(x.arrivals.map(a=>a.rate),[20,-5,0]);
+ assert.deepEqual(x.runs.map(r=>[r.trend,r.intervals,r.rate]),[['worsening',2,17.5],['improving',1,-5],['unchanged',1,0]]);
+ assert.equal(x.current.days,1);
+});
+test('missing final score, long gap and exact boundary never resurrect an old direction',()=>{
+ const rows=[row(1,0),row(3,5),row(7,5),row(8,null)];
+ const x=riskDirectionRuns(view(rows),2);
+ assert.deepEqual([x.current,x.score,x.gaps,x.missing,x.runs.length,x.arrivals.length],[null,null,1,1,1,0]);
+ const y=riskDirectionRuns(view(rows.slice(0,3)),2);
+ assert.equal(y.current,null);assert.equal(y.arrivals.length,1);
+ assert.throws(()=>riskDirectionRuns(view([]),0));
+});
+test('as-of cutoff fixes the ending score before a later reversal',()=>{
+ const x=riskDirectionRuns(view([row(1,0),row(2,30),row(4,40),row(5,0)],{asOf:date(4)}),2);
+ assert.equal(x.score,40);assert.equal(x.current.rate,40/3);
+ assert.equal(x.arrivals[0].rate,5);
+});
