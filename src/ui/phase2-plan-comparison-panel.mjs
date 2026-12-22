@@ -1,0 +1,68 @@
+import {compareEarlierPlan,compareNextPlan} from '../analysis/phase2-plan-comparison.mjs';
+
+function add(root,tag,text=''){
+ const el=document.createElement(tag);
+ el.textContent=text;root.append(el);return el;
+}
+const names={regime:'시장 가설',researchRef:'연구 참조',environment:'시장환경',vulnerability:'취약점',goalPct:'목표 수익률(%)',lossLimitPct:'허용낙폭(%)',budgetKrw:'총예산(원)'};
+const number=n=>n===null?'미확인':n.toLocaleString('ko-KR',{maximumSignificantDigits:16});
+function render(root,result,left,right,labels){
+ const strategy=k=>k==='mixed'?'성장·방어 혼합':labels[k];
+ const pair=(a,b)=>a+' → '+b;
+ const identify=p=>p.id+' v'+p.version+' · '+p.start+' · '+p.recordedAt;
+ add(root,'p',pair(identify(left),identify(right)));
+ if(result.skippedVersions)add(root,'p','비교 사이에 '+result.skippedVersions+'개 버전 번호가 빠져 있습니다.');
+ if(result.next){
+  add(root,'p',result.reviewedEarlier?'다음 계획 선언 전의 검토입니다. 실제 반영 여부는 미확인입니다.':'검토가 다음 계획 선언보다 앞서지 않아 실적과 충족 여부는 비교에서 제외했습니다.');
+ }
+ add(root,'h4','전략 변경조건');
+ for(const c of result.conditions){
+  add(root,'p',labels[c.key]+' · '+(c.changed?pair(c.before,c.after):'유지 · '+c.before)+(c.status?' · 이전 검토 '+labels[c.status]:''));
+ }
+ add(root,'p','추가한 대안 · '+(result.added.map(strategy).join(', ')||'없음'));
+ add(root,'p','제외한 대안 · '+(result.removed.map(strategy).join(', ')||'없음'));
+ for(const [k,x] of Object.entries(result.fields)){
+  const value=v=>k==='regime'?labels[v]:typeof v==='number'?number(v):v??'미연결';
+  if(x.changed)add(root,'p',names[k]+' · '+pair(value(x.before),value(x.after)));
+ }
+ add(root,'h4','단계별 배정과 추가 목표수량');
+ for(const [key,label] of [['allocated','배정'],['unallocated','미배정']]){
+  const x=result[key];add(root,'p',label+' 예산(원) · '+pair(number(x.before),number(x.after)));
+ }
+ if(result.reviewedEarlier)add(root,'p','이전 지출 '+number(result.previousSpent)+'원 · 이전 잔여 예산 '+number(result.previousBudgetRemaining)+'원 · 자동 이월 없음');
+ for(const x of result.targets){
+  add(root,'p',x.instrument+' 추가 목표 · '+pair(number(x.before),number(x.after))+(x.previousMissing===null?'':' · 이전 입력 합계 '+number(x.previousTotal)+' · 미확인 '+x.previousMissing+'단계'));
+ }
+ if(result.stepsChanged){
+  for(const [plan,label] of [[left,'비교 전'],[right,'비교 후']]){
+   add(root,'h4',label+' 매수 단계 '+plan.steps.length+'건');
+   for(const step of plan.steps)add(root,'p',step.date+' · '+step.instrument+' · '+number(step.quantity)+' · '+number(step.budgetKrw)+'원 · '+step.condition);
+  }
+ }else add(root,'p','매수 단계 변경 없음');
+ add(root,'p','선택한 파일의 선언 내용만 비교합니다. 실제 주문이나 자동 변경은 없습니다.');
+}
+export function mountPlanComparison(parent,current,labels,allowed,review=null){
+ const box=add(parent,'details'),key=review?'qpNext':'qpEarlier';
+ add(box,'summary',review?'바로 다음 기간 계획과 비교':'같은 기간 이전 버전과 비교');
+ const label=add(box,'label',review?'같은 지수·주기의 다음 계획 JSON':'같은 ID·지수·기간의 이전 계획 JSON');
+ const file=add(label,'input');file.type='file';file.accept='.json,application/json';file.id=key+'File';
+ const clear=add(box,'button','비교 지우기');clear.type='button';clear.id=key+'Clear';
+ const out=add(box,'section');out.id=key+'Result';out.setAttribute('aria-live','polite');
+ let epoch=0;
+ clear.onclick=()=>{epoch++;file.value='';out.replaceChildren();};
+ file.onchange=async()=>{
+  const token=++epoch,f=file.files[0];
+  out.replaceChildren();
+  const valid=()=>box.isConnected&&allowed()&&token===epoch;
+  if(!valid()||!f)return;
+  try{
+   if(f.size>65536)throw Error('계획 파일은 64KB 이하로 선택하세요.');
+   const raw=await f.text();if(!valid())return;
+   const other=JSON.parse(raw),options={consent:true,asOf:new Date().toISOString()};
+   const result=review?compareNextPlan(current,review,other,options):compareEarlierPlan(current,other,options);
+   render(out,result,result.previous??current,result.next??current,labels);
+  }catch(e){
+   if(valid())out.textContent=e instanceof SyntaxError?'계획 JSON 형식을 확인하세요.':'비교 보류 · '+e.message;
+  }finally{if(valid())file.value='';}
+ };
+}
