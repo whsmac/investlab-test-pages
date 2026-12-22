@@ -19,7 +19,7 @@ import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
 import {FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
-import {reviewRetestDelay,reviewPeakRetests,reviewFailureTiming,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
+import {reviewRetestDelay,reviewPeakRetests,reviewFailureDelay,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
 import {reviewCompoundIntersection,groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
@@ -76,7 +76,7 @@ function renderRecoveryCases(area,peak,rows){
  const outcomes={...labels,above:'전고점 초과',equal:'전고점 동률'};
  for(const x of retest.cases.slice().reverse())append(ret,'p','전고점 '+x.peak+' · 조정 '+x.start+' · 재접근 '+x.date+' ('+fmt(x.distancePct)+'%) · '+x.through+' '+outcomes[x.outcome]);
  renderRetestDelay(panel,peak,rows);
- const review=reviewFailureTiming(peak,rows);
+ const delayReview=reviewFailureDelay(peak,rows),review=delayReview.timing;
  const leadPanel=append(panel,'details','');
  leadPanel.dataset.failureTiming=peak.ticker;
  append(leadPanel,'summary','반등 실패 후보 이후 · 저점 재이탈과 전고점 회복');
@@ -84,6 +84,27 @@ function renderRecoveryCases(area,peak,rows){
  append(leadPanel,'p','후보일 다음부터 같은 조정 구간의 첫 결과만 셉니다. 기간 안에 결과가 확인되면 추적을 끝냅니다. 공백이나 기한 종료로 기간을 채우지 못한 경우는 별도입니다. 종가 관측 기준이며 실제 알림 가능 시각은 미확인입니다.');
  for(const x of review.periods)append(leadPanel,'p',x.horizon+'관측일 이내 · 재이탈 '+x.broken+' · 회복 '+x.recovered+' · 둘 다 없음 '+x.neither+' · 관측 부족 '+x.short);
  for(const c of review.candidates.slice(-20).reverse())append(leadPanel,'p',c.date+' → '+c.through+' · '+labels[c.status]+' · '+c.elapsed+'관측일 경과');
+ const lag=append(leadPanel,'details','');
+ lag.dataset.failureDelay=peak.ticker;
+ append(lag,'summary','대응이 늦어졌을 때 남은 시간과 등락률');
+ append(lag,'p','후보일 이후의 종가가 결과일보다 빨라야 여유가 있다고 봅니다. 당일 또는 이미 결과가 나온 경우는 늦음으로 셉니다. 사전 후보가 없는 재이탈은 별도입니다.');
+ const lagOutcomes=[['broken','저점 재이탈'],['recovered','전고점 회복']];
+ for(const x of delayReview.periods){
+  append(lag,'h5',x.delay+'관측일 뒤 종가');
+  append(lag,'p','재이탈 전 '+x.broken.length+'건 · 늦음 '+x.lateBreak+'건 / 회복 전 '+x.recovered.length+'건 · 늦음 '+x.lateRecovery+'건 · 미확정 '+x.unresolved+'건');
+  if(!x.broken.length&&!x.recovered.length)continue;
+  const cases=append(lag,'details','');
+  append(cases,'summary','후보일 → 지연일 → 결과일');
+  for(const [key,label] of lagOutcomes)for(const c of x[key]){
+   append(cases,'p',label+' · '+c.candidate+' → '+c.delayed+' → '+c.terminal+' · 남은 '+c.remaining+'관측일 · 지연 종가부터 '+fmt(c.movePct)+'%');
+  }
+ }
+ append(lag,'h5','세 시점 모두 여유가 있던 사례');
+ append(lag,'p','1·3·5관측일 뒤 종가부터 같은 결과일까지의 평균 등락률입니다. 빨리 끝난 사례가 빠진 사후 비교로 실제 매매 성과와 다릅니다.');
+ for(const [key,label] of lagOutcomes){
+  const group=delayReview.common[key];
+  append(lag,'p',label+' 공통 '+group.count+'건 · '+(group.count?group.means.map(v=>fmt(v)+'%').join(' / '):'비교 보류'));
+ }
  const study=reviewFirstLargeGain(peak,rows);
  const desc={'no-gain':'기준 상승 미관측',unresolved:'결과 미확정','lower-low':'직전 저점 재이탈',recovered:'전고점 회복'};
  append(panel,'h4','하락 시작 후 첫 하루 +'+study.threshold+'% 이상 상승');
