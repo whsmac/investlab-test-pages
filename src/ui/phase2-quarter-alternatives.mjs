@@ -14,7 +14,7 @@ export function forgetValuationPanel(){
 export function setAllocationPreview(result,gross=null){
  baseline=gross;
  forgetValuationPanel();
- latest=result;
+ latest=result;globalThis.document?.getElementById('qpOutcomeResult')?.replaceChildren();
  output?.replaceChildren();
  output=null;
 }
@@ -165,4 +165,51 @@ function renderCostEffects(panel,effects,labels,add,fmt){
   add(box,'h5',title+' · 동시 충족 여부 '+state(x.metBefore)+' → '+state(x.metAfter));
   add(box,'p',(x.changes.join(' · ')||'세부 판정 유지')+' · 수익률 변화 '+fmt(x.returnDelta)+'%p · 낙폭 여유 변화 '+fmt(x.roomDelta)+'%p · 최대 현금 부족액 '+fmt(x.shortBefore)+'원 → '+fmt(x.shortAfter)+'원');
  }
+}
+
+// Only validated reviewQuarterPlan output. The simulation is retrospective,
+// never evidence of the strategy actually followed or a pre-registered forecast.
+export function quarterOutcome(v,result,gross,consent){
+ const {plan,review,period}=v;
+ if(consent!==true||!review||review.planId!==plan.id||review.planVersion!==plan.version||
+    !(Date.parse(review.reviewedAt)>=Date.parse(period.next+'T00:00:00Z')))
+  throw Error('동일 계획의 기간 종료 후 검토가 필요합니다.');
+ const {rows,effects}=quarterCostComparison(plan,result,gross,consent);
+ if(result.targetDate!==period.next)throw Error('계획과 가상 경로의 종료 기준이 다릅니다.');
+ return {beforeStart:Date.parse(plan.recordedAt)<Date.parse(plan.start+'T00:00:00Z'),
+  rows:rows.map((x,i)=>{
+   const changes=effects?.[i]?.changes??null;
+   return {...x,changes,
+    returnGap:review.returnPct===null?null:review.returnPct-x.returnPct,
+    depthGap:review.maxDrawdownPct===null?null:x.drawdown-review.maxDrawdownPct};
+  })};
+}
+export function mountQuarterOutcome(root,v,labels,allowed){
+ if(v.plan.months!==3)return;
+ const add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
+ const button=add(root,'button','변경조건과 가상 대안 사후 대조');button.type='button';button.id='qpOutcome';
+ const panel=add(root,'section');panel.id='qpOutcomeResult';panel.style.overflowWrap='anywhere';
+ button.onclick=()=>{
+  panel.replaceChildren();
+  try{
+   const data=quarterOutcome(v,latest,baseline,allowed());
+   const fmt=x=>x===null?'미확인':x.toLocaleString('ko-KR',{maximumFractionDigits:4})+'%p';
+   add(panel,'h4','분기 종료 후 변경조건과 가상 대안');
+   add(panel,'p',(data.beforeStart?'분기 시작 전 작성':'분기 중 작성')+' · '+v.plan.recordedAt+' · 검토 '+v.review.reviewedAt);
+   add(panel,'p','시뮬레이션은 지금 입력한 가정입니다. 사전 예측성과나 실제 채택 전략을 확인할 수 없습니다. 변경조건은 사용자가 검토한 결과입니다.');
+   for(const k of ['earnings','liquidity','credit']){
+    const c=v.review.conditions[k];
+    add(panel,'p',labels[k]+' · '+v.plan.conditions[k]+' → '+labels[c.status]+' · '+(c.evidence??'근거 미입력'));
+   }
+   add(panel,'p','수익률 차이는 입력 수익률에서 가상 수익률을 뺀 값입니다. 낙폭 깊이 차이가 양수면 입력 낙폭이 더 큽니다. 가상 낙폭은 평가 시점 기준이라 관측 간격이 다를 수 있습니다.');
+   add(panel,'p',latest.transactionCostsIncluded?'가상 비용률 '+latest.feePct+'%':'가상 비용률 미입력');
+   for(const x of data.rows){
+    const name=x.strategy==='mixed'?'성장·방어 혼합':labels[x.strategy];
+    const scenario={optimistic:'낙관',base:'기준',pessimistic:'비관'}[x.scenario];
+    add(panel,'h5',name+' · '+scenario);
+    add(panel,'p','수익률 차이 '+fmt(x.returnGap)+' · 낙폭 깊이 차이 '+fmt(x.depthGap));
+    add(panel,'p','비용 영향 · '+(x.changes===null?'미확인':x.changes.join(' · ')||'세부 판정 유지'));
+   }
+  }catch(e){panel.textContent=e.message;}
+ };
 }

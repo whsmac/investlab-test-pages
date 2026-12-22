@@ -140,7 +140,13 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await page.locator("#qpReserve [data-reserve-step]").count(),12);
  await page.locator("#qpReserve [data-scenario]").first().locator("summary").click();
  assert.match(await page.locator("#qpReserve").innerText(),/2024-02-10.*2024-02-01.*누계 700원/);
+ const outcome={format:'INVESTLAB_QUARTERLY_REVIEW_LOCAL_V1',planId:plan.id,planVersion:1,reviewedAt:'2024-04-01T00:00:00Z',returnPct:null,maxDrawdownPct:-20,conditions:{earnings:{status:'met',evidence:'reported'},liquidity:{status:'unknown',evidence:null},credit:{status:'not-met',evidence:'unchanged'}},executions:[null,null]};
+ await page.locator('#qpReviewFile').setInputFiles({name:'review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(outcome))});
+ await page.locator('#qpOutcome').click();
+ assert.match(await page.locator('#qpOutcomeResult').innerText(),/분기 시작 전 작성.*기업 실적.*reported.*유동성.*미확인.*수익률 차이 미확인/s);
+ assert.equal(await page.locator('#qpOutcomeResult h5').count(),6);
  await page.locator('#asHigh').fill('45');
+ assert.equal(await page.locator('#qpOutcomeResult').textContent(),'');
  assert.equal(await page.locator('#spLinked').textContent(),'');
  await page.locator('#spConsent').uncheck();
  assert.equal(await page.locator('#spLinked').count(),0);
