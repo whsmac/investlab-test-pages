@@ -324,3 +324,23 @@ test('independent price windows sharing indicator history count only the closer 
  const g=s.indicators[0];assert.deepEqual([g.same,g.different,g.used.length],[1,1,2]);
  assert.deepEqual(g.duplicates,[{date:date(10),withDate:date(14)}]);
 });
+import {compareJointReleases as joint} from '../src/analysis/phase2-regime-checkpoints.mjs';
+function both(n,source='other',pub=n,direction='improving',candidate='growth'){
+ const x=releaseRow(n,n,candidate);
+ x.evidence.push({...x.evidence[0],source,ground:'earnings',publishedAt:date(pub),direction});
+ return x;
+}
+test('shared publications and same-source releases never count as a paired assessment',()=>{
+ const x=joint(view([both(1,'one'),both(3,'one'),both(6,'one',5)]));
+ assert.equal(x.summary.shared,1);assert.equal(x.summary.sameSource,1);
+ assert.equal(x.rows.length,0);
+});
+test('joint update is one observation, preserving mixed, missing and pending outcomes',()=>{
+ const rows=[both(1),both(3),both(6,'other',5,'worsening','slowing'),both(7,'other',7,'mixed',null)];
+ const x=joint(view(rows));assert.equal(x.summary.paired,3);
+ assert.equal(x.groups[0].changed,1);assert.equal(x.groups[1].unknown,1);assert.equal(x.groups[2].pending,1);
+ assert.equal(x.rows[1].ready,date(6));assert.equal(x.rows[2].followup,null);
+ const y=joint(view(rows),2);
+ assert.deepEqual([y.summary.beforeGap,y.summary.afterGap,y.summary.paired],[1,1,1]);
+ assert.equal(joint(view(rows,{asOf:date(3)})).rows[0].outcome,'pending');
+});

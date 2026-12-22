@@ -1,4 +1,4 @@
-import {regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
+import {compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,summarizeRegimeOutcomes} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -196,6 +196,7 @@ function renderCheckpoints(root,review){
  add(updates,'summary','새 발표 뒤 국면 후보 변경 · 전체 이력 사후 비교');
  add(updates,'p','직전 판단 뒤에 이용할 수 있게 된 같은 출처의 후속 발표만 집계합니다. 첫 판단은 제외하며, 발표 방향은 입력된 해석입니다. 분야별로 같은 발표가 포함될 수 있어 합산하지 않습니다.');
  add(updates,'p','바로 다음 판단과 비교합니다. 간격은 비교 가능한 판단 사이의 일수입니다. 실제 국면 전환이나 선행성이 확인된 것은 아닙니다.');
+ renderJointReleases(updates,review,null);
  for(const g of compareRegimeUpdates(review)){
   add(updates,'h4',g.label+' · 새 발표 '+g.eligible+'건 · 제외 '+g.excluded+'건');
   for(const b of g.directions){
@@ -300,6 +301,7 @@ function mountGapSensitivity(root,r,rateText){
   const summary=add(out,'div','');summary.id='rgGapUpdates';
   check.onclick=()=>{
    summary.replaceChildren();
+   renderJointReleases(summary,r,x.maxDays);
    const groups=compareRegimeUpdates(r,x.maxDays).filter(g=>g.eligible);
    if(!groups.length){add(summary,'p','비교할 새 발표가 없습니다.');return;}
    add(summary,'p','새 발표를 기록한 판단과 직전·직후 판단 사이를 확인합니다. 양쪽 모두 길면 직전 공백으로 한 번만 제외합니다. 후속 판단을 건너뛰지 않습니다.');
@@ -329,4 +331,18 @@ function renderCaseSamples(root,samples){
    for(const x of g.duplicates)add(box,'p',x.date+' 지표 제외 · '+x.withDate+' 사례와 관측 기간 중첩');
   }
  }
+}
+
+function renderJointReleases(root,review,limit){
+ const {summary:s,groups,rows}=compareJointReleases(review,limit);
+ const box=add(root,'details','');box.dataset.jointReleases='true';
+ add(box,'summary','기업 실적과 기관 전망 동시 갱신 · 비교 대상 '+s.paired+'건');
+ add(box,'p','직전 판단 이후 새로 가용해진 두 발표를 한 판단으로 셉니다. 입력 출처명이 달라도 독립성을 보장하지 않습니다.');
+ add(box,'p','실적만 '+s.earningsOnly+'건 · 기관만 '+s.institutionOnly+'건 · 양쪽 새 발표 없음 '+s.neither+'건');
+ add(box,'p','동일 발표 제외 '+s.shared+'건 · 같은 출처의 별도 발표 제외 '+s.sameSource+'건 · 직전 공백 '+s.beforeGap+'건 · 직후 공백 '+s.afterGap+'건');
+ if(!rows.length)return;
+ const relation={same:'방향 일치',different:'방향 다름',mixed:'혼재 포함'};
+ for(const g of groups)add(box,'p',relation[g.relation]+' · 다음 후보 변경 '+g.changed+'건 / 비교 가능 '+g.comparable+'건 · 후보 누락 '+g.unknown+'건 · 후속 대기 '+g.pending+'건');
+ const detail=add(box,'details','');add(detail,'summary','판단별 입력 근거와 후속 상태');
+ for(const x of rows)add(detail,'p',x.asOf+' · 두 발표 가용 '+x.ready+' · 실적 '+labels[x.earnings]+' · 기관 '+labels[x.institution]+' · '+(x.followup??'')+' '+({changed:'후보 변경',same:'유지',unknown:'후보 누락',pending:'후속 대기'})[x.outcome]);
 }

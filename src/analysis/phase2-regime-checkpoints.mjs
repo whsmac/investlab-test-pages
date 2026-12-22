@@ -131,6 +131,7 @@ export function summarizeRegimeOutcomes(review,context){
  });
 }
 
+const newRelease=(field,seen)=>field.state==='updated'&&field.newlyAvailable&&!seen.has(publication(field.current));
 // Each ground is a separate comparison. Never pool correlated publications.
 export function compareRegimeUpdates(review,maxDays=null){
  if(maxDays!==null&&(!Number.isSafeInteger(maxDays)||maxDays<1))throw Error('관측 간격 확인 필요');
@@ -143,7 +144,7 @@ export function compareRegimeUpdates(review,maxDays=null){
   const fields=evidenceAt(records[i],records[i-1]).fields;
   fields.forEach((field,j)=>{
    const group=groups[j];
-   if(field.state!=='updated'||!field.newlyAvailable||seen.has(publication(field.current))){group.excluded++;return;}
+   if(!newRelease(field,seen)){group.excluded++;return;}
    group.eligible++;
    const direction=field.current.direction;
    let bucket=group.directions.find(b=>b.direction===direction);
@@ -316,4 +317,38 @@ export function regimeCaseSamples(cases){
   }
   return {window,kept,excluded,indicators:[...indicators.values()]};
  });
+}
+
+// The sample unit is an assessment with two new releases. A common provider
+// or a shared release cannot supply a second distinct source.
+export function compareJointReleases(review,maxDays=null){
+ if(maxDays!==null&&(!Number.isSafeInteger(maxDays)||maxDays<1))throw Error('관측 간격 확인 필요');
+ const records=review.records.filter(r=>time(r.asOf)>=floor);
+ const seen=new Set(),rows=[];
+ const summary={neither:0,earningsOnly:0,institutionOnly:0,shared:0,sameSource:0,beforeGap:0,afterGap:0,paired:0};
+ for(let i=1;i<records.length;i++){
+  const prev=records[i-1],item=records[i],next=records[i+1];
+  for(const e of prev.evidence)seen.add(publication(e));
+  const fields=evidenceAt(item,prev).fields;
+  const [a,b]=['earnings','institution'].map(id=>{
+   const field=fields.find(x=>x.id===id);
+   return newRelease(field,seen)?field.current:null;
+  });
+  if(!a||!b){summary[a?'earningsOnly':b?'institutionOnly':'neither']++;continue}
+  if(publication(a)===publication(b)){summary.shared++;continue}
+  if(a.source===b.source){summary.sameSource++;continue}
+  if(maxDays!==null&&days(prev,item)>maxDays){summary.beforeGap++;continue}
+  if(maxDays!==null&&next&&days(item,next)>maxDays){summary.afterGap++;continue}
+  summary.paired++;
+  const relation=[a.direction,b.direction].includes('mixed')?'mixed':a.direction===b.direction?'same':'different';
+  const outcome=!next?'pending':!item.candidate||!next.candidate?'unknown':item.candidate===next.candidate?'same':'changed';
+  rows.push({asOf:item.asOf,earnings:a.direction,institution:b.direction,relation,outcome,
+   followup:next?.asOf??null,ready:[a,b].sort((x,y)=>time(y.availableAt)-time(x.availableAt))[0].availableAt});
+ }
+ const groups=['same','different','mixed'].map(relation=>{
+  const sample=rows.filter(x=>x.relation===relation);
+  const count=k=>sample.filter(x=>x.outcome===k).length;
+  return {relation,changed:count('changed'),comparable:count('changed')+count('same'),unknown:count('unknown'),pending:count('pending')};
+ });
+ return {rows,summary,groups};
 }
