@@ -96,7 +96,8 @@ test('20-1 insufficient actual cases never padded to requested count',()=>{const
 
 import {reviewPatternEpisodeContext} from '../src/analysis/phase2-pattern-window.mjs';
 import {freezePatternSnapshot} from '../src/analysis/phase2-pattern-tracking.mjs';
-test('episode context uses only evidence available before each observed day and excludes later release',()=>{const {packet}=contextFixture(),config={ticker:'NDX',priceBasis:'index_close',window:3,horizon:3,caseCount:3,method:'price',maProfile:'requested',lookback:40,threshold:10,distanceLimit:8,source:'Yahoo Finance unofficial chart endpoint'},matches=[0,1,2].map((i)=>({rank:i+1,start:'202'+i+'-01-01',end:'202'+i+'-01-03',outcomeEnd:'202'+i+'-01-06',distancePct:1,forwardReturnPct:0,worstFromStartPct:-1,maxDrawdownPct:-1,historyPathPct:[0,0,0],futurePathPct:[0,0,0]})),baseline=freezePatternSnapshot({status:'RESEARCH_ONLY',queryStart:'2024-01-05',queryEnd:'2024-01-07',window:3,horizon:3,displayCount:3,method:'price',priceBasis:'index_close',maxDistancePct:8,crashThresholdPct:10,queryPathPct:[0,0,0],periods:[],volumeUsed:false,weights:{price:1,gap:0,slope:0,order:0,volume:0},matches,statistics:{},future:[{median:0,p10:0,p90:0},...Array.from({length:3},()=>({median:0,p10:-2,p90:2}))]},config),prices=[['2024-01-05',100],['2024-01-06',100],['2024-01-07',100],['2024-01-08',90],['2024-01-10',80],['2024-01-12',100]].map(([date,close])=>({date,close})),opt={ticker:'NDX',priceBasis:'index_close',source:config.source,asOf:'2024-01-12',consent:true};const out=reviewPatternEpisodeContext(packet,baseline,prices,opt);assert.deepEqual(out.snapshots.map(s=>s.role),['baseline','episode-start','episode-maximum','episode-last-outside','next-observation']);assert.deepEqual(out.snapshots.map(s=>s.statementCount),[1,1,1,1,2]);assert.deepEqual(out.snapshots.map(s=>s.latest[0].record.id),['first','first','first','first','late']);assert.equal(out.snapshots[1].indicators.find(i=>i.id==='I10').value,10);assert.equal(out.snapshots[2].indicators.find(i=>i.id==='I10').value,15);const evidence=out.snapshots[2].indicators.find(i=>i.id==='I10');assert.equal(evidence.observationDate,'2024-01-08');assert.equal(evidence.publishedAt,'2024-01-08T12:00:00Z');assert.equal(evidence.availableAt,'2024-01-08T13:00:00Z');assert.equal(evidence.versionId,'v1');assert.equal(evidence.evidenceRef,'2024-01-08');assert.equal(evidence.sourceId,'synthetic');assert.equal(evidence.ageDays,2);const absent=out.snapshots[2].indicators.find(i=>i.id!=='I10');assert.equal(absent.status,'unbound-source');assert.equal(absent.value,null);assert.equal(absent.evidenceRef,null);assert.equal(absent.availableAt,null);assert.equal(out.snapshots[2].indicators.length,40);assert.equal(out.causality,null);assert.equal(out.alertEnabled,false);const partial=reviewPatternEpisodeContext(packet,baseline,prices,{...opt,asOf:'2024-01-10'});assert.equal(partial.snapshots.length,4);
+function intervalFixture(){const {packet}=contextFixture(),config={ticker:'NDX',priceBasis:'index_close',window:3,horizon:3,caseCount:3,method:'price',maProfile:'requested',lookback:40,threshold:10,distanceLimit:8,source:'Yahoo Finance unofficial chart endpoint'},matches=[0,1,2].map((i)=>({rank:i+1,start:'202'+i+'-01-01',end:'202'+i+'-01-03',outcomeEnd:'202'+i+'-01-06',distancePct:1,forwardReturnPct:0,worstFromStartPct:-1,maxDrawdownPct:-1,historyPathPct:[0,0,0],futurePathPct:[0,0,0]})),baseline=freezePatternSnapshot({status:'RESEARCH_ONLY',queryStart:'2024-01-05',queryEnd:'2024-01-07',window:3,horizon:3,displayCount:3,method:'price',priceBasis:'index_close',maxDistancePct:8,crashThresholdPct:10,queryPathPct:[0,0,0],periods:[],volumeUsed:false,weights:{price:1,gap:0,slope:0,order:0,volume:0},matches,statistics:{},future:[{median:0,p10:0,p90:0},...Array.from({length:3},()=>({median:0,p10:-2,p90:2}))]},config),prices=[['2024-01-05',100],['2024-01-06',100],['2024-01-07',100],['2024-01-08',90],['2024-01-10',80],['2024-01-12',100]].map(([date,close])=>({date,close})),opt={ticker:'NDX',priceBasis:'index_close',source:config.source,asOf:'2024-01-12',consent:true};return {packet,baseline,prices,opt};}
+test('episode context uses only evidence available before each observed day and excludes later release',()=>{const {packet,baseline,prices,opt}=intervalFixture();const out=reviewPatternEpisodeContext(packet,baseline,prices,opt);assert.deepEqual(out.snapshots.map(s=>s.role),['baseline','episode-start','episode-maximum','episode-last-outside','next-observation']);assert.deepEqual(out.snapshots.map(s=>s.statementCount),[1,1,1,1,2]);assert.deepEqual(out.snapshots.map(s=>s.latest[0].record.id),['first','first','first','first','late']);assert.equal(out.snapshots[1].indicators.find(i=>i.id==='I10').value,10);assert.equal(out.snapshots[2].indicators.find(i=>i.id==='I10').value,15);const evidence=out.snapshots[2].indicators.find(i=>i.id==='I10');assert.equal(evidence.observationDate,'2024-01-08');assert.equal(evidence.publishedAt,'2024-01-08T12:00:00Z');assert.equal(evidence.availableAt,'2024-01-08T13:00:00Z');assert.equal(evidence.versionId,'v1');assert.equal(evidence.evidenceRef,'2024-01-08');assert.equal(evidence.sourceId,'synthetic');assert.equal(evidence.ageDays,2);const absent=out.snapshots[2].indicators.find(i=>i.id!=='I10');assert.equal(absent.status,'unbound-source');assert.equal(absent.value,null);assert.equal(absent.evidenceRef,null);assert.equal(absent.availableAt,null);assert.equal(out.snapshots[2].indicators.length,40);assert.equal(out.causality,null);assert.equal(out.alertEnabled,false);const partial=reviewPatternEpisodeContext(packet,baseline,prices,{...opt,asOf:'2024-01-10'});assert.equal(partial.snapshots.length,4);
  const {opening,later}=out.evidence;
  assert.deepEqual(opening,partial.evidence.opening);
  assert.equal(opening.domains.length,16);
@@ -203,4 +204,34 @@ test('all six presets preserve the chosen end and never advance a short series',
 });
 test('bounded date hints distinguish missing observations from closures',()=>{
  assert.deepEqual(['2025-01-09','2026-11-27','2026-11-28','2026-12-18',''].map(patternDayLabel),['휴장 예정일','조기 종료일','주말','예정표 범위 밖','']);
+});
+test('episode interval does not repeat the same release across later checkpoints',()=>{
+ const {packet,baseline,prices,opt}=intervalFixture();
+ const {opening,later}=reviewPatternEpisodeContext(packet,baseline,prices,opt).evidence;
+ assert.equal(new Set(opening.topics.flatMap(t=>t.domainIds)).size,16);
+ assert.deepEqual(later.map(p=>[p.interval.from,p.interval.to,p.interval.newCount,p.interval.reused]),[
+  ['2024-01-08','2024-01-10',1,0],['2024-01-10','2024-01-12',0,1]]);
+ assert.equal(later[1].comparison.indicators.find(x=>x.id==='I10').basis,'new-observation');
+ assert.equal(later[1].interval.releases,1);
+});
+test('episode interval keeps a later correction out of earlier evidence and includes valuation',()=>{
+ const {packet,baseline,prices,opt}=intervalFixture();
+ packet.risk.bindings[0].seriesId='I21';
+ packet.risk.records=packet.risk.records.slice(0,2).map(x=>({...x,seriesId:'I21'}));
+ const run=()=>reviewPatternEpisodeContext(packet,baseline,prices,opt).evidence;
+ const before=run();
+ packet.risk.records.push({...packet.risk.records[1],value:13,versionId:'v2',publishedAt:'2024-01-10T12:00:00Z',availableAt:'2024-01-11T01:00:00Z'});
+ const after=run();
+ assert.deepEqual(after.opening,before.opening);assert.deepEqual(after.later[0],before.later[0]);
+ assert.equal(after.later[0].topics.find(t=>t.label==='기업 실적').moved[0].id,'I21');
+ const revision=after.later[1].interval.domains.find(d=>d.id==='R07').items[0];
+ assert.equal(revision.kind,'revision');assert.equal(revision.revision,-2);assert.equal(revision.change,null);
+});
+test('episode interval separates expiry and newly available observations',()=>{
+ const {packet,baseline,prices,opt}=intervalFixture();
+ packet.risk.bindings[0].maxAgeDays=2;
+ const {later}=reviewPatternEpisodeContext(packet,baseline,prices,opt).evidence;
+ assert.equal(later[0].interval.gained,1);assert.equal(later[1].interval.lost,1);
+ assert.equal(later[1].interval.newCount,0);
+ assert.equal(later[1].interval.domains.flatMap(d=>d.items).find(i=>i.id==='I10').current.status,'stale-observation');
 });
