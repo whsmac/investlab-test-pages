@@ -1,0 +1,48 @@
+import {CONDITION_IDS,validateQuarterPlan,reviewQuarterPlan} from './phase2-quarterly-plan.mjs';
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+
+function change(before,after){return {before,after,changed:before!==after};}
+function compare(a,b,review=null){
+ const left=a.plan,right=b.plan;
+ const field=k=>change(left[k],right[k]);
+ const fields=Object.fromEntries(['regime','researchRef','environment','vulnerability','goalPct','lossLimitPct','budgetKrw'].map(k=>[k,field(k)]));
+ const conditions=CONDITION_IDS.map(key=>({key,...change(left.conditions[key],right.conditions[key]),
+  status:review?.review.conditions[key].status??null}));
+ const added=right.alternatives.filter(x=>!left.alternatives.includes(x));
+ const removed=left.alternatives.filter(x=>!right.alternatives.includes(x));
+ const instruments=new Set([...a.targets,...b.targets].map(x=>x.instrument));
+ const targets=[...instruments].map(instrument=>{
+  const planned=v=>v.targets.find(t=>t.instrument===instrument)?.additionalQuantity??0;
+  const reported=review?.executionSummary.targets.find(t=>t.instrument===instrument);
+  return {instrument,...change(planned(a),planned(b)),previousTotal:reported?.totalQuantity??null,
+   previousMissing:reported?.unknownCount??null};
+ });
+ // Steps have no durable identifiers. Compare the two sequences, never
+ // assume an execution in one file belongs to the same ordinal in another.
+ const stepKeys=['date','instrument','quantity','budgetKrw','condition'];
+ const stepsChanged=left.steps.length!==right.steps.length||left.steps.some((s,i)=>stepKeys.some(k=>s[k]!==right.steps[i][k]));
+ return {fields,conditions,added,removed,targets,stepsChanged,allocated:change(a.plannedBudgetKrw,b.plannedBudgetKrw),
+  unallocated:change(a.unallocatedBudgetKrw,b.unallocatedBudgetKrw),privateOnly:true,actualOrders:false,recordedTimeVerified:false};
+}
+
+export function compareEarlierPlan(current,previous,options){
+ const a=validateQuarterPlan(previous,options),b=validateQuarterPlan(current,options);
+ if(previous.id!==current.id||previous.start!==current.start||previous.months!==current.months||previous.ticker!==current.ticker)
+  throw Error('같은 계획 ID·지수·기간의 이전 버전을 선택하세요.');
+ if(previous.version>=current.version||instant(previous.recordedAt)>=instant(current.recordedAt))
+  throw Error('버전과 선언시각이 모두 앞선 계획이 필요합니다.');
+ return {...compare(a,b),skippedVersions:current.version-previous.version-1,previous:a.plan};
+}
+
+export function compareNextPlan(current,review,next,options){
+ const a=reviewQuarterPlan(current,review,options),b=validateQuarterPlan(next,options);
+ if(next.start!==a.period.next||next.months!==current.months||next.ticker!==current.ticker)
+  throw Error('같은 지수와 주기의 바로 다음 기간만 비교할 수 있습니다.');
+ if(current.id===next.id&&next.version<=current.version)
+  throw Error('같은 ID를 다시 쓸 때는 버전을 올려 주세요.');
+ if(instant(next.recordedAt)<=instant(current.recordedAt))throw Error('다음 계획 선언 순서를 확인하세요.');
+ const reviewedEarlier=instant(review.reviewedAt)<instant(next.recordedAt);
+ return {...compare(a,b,reviewedEarlier?a:null),reviewedEarlier,next:b.plan,
+  previousSpent:reviewedEarlier?a.executionSummary.totalSpentKrw:null,
+  previousBudgetRemaining:reviewedEarlier?a.executionSummary.remainingPeriodBudgetKrw:null};
+}
