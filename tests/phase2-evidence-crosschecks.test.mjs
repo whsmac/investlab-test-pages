@@ -162,3 +162,34 @@ test('premise trail excludes target-day, future and different-scenario revisions
  assert.equal(trailReview(undefined,undefined,b.publishedAt).trails.length,0);
  assert.deepEqual(trailReview([a,b,third,after]).trails,trailReview().trails);
 });
+
+import {transitionCohorts,reviewPolicyTransitions} from '../src/analysis/phase2-policy-transition.mjs';
+const dateAt=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
+function historical(events,mutate=i=>100){
+ const rows=Array.from({length:115},(_,i)=>({date:dateAt(i),close:mutate(i)}));
+ const packet={format:'INVESTLAB_POLICY_TRANSITION_LOCAL_V1',events:events.map(i=>({
+  id:String(i),kind:'hold',publishedAt:dateAt(i)+'T19:00:00Z',decisionAt:null,
+  preCloseDate:dateAt(i-1),firstAffectedDate:dateAt(i),sourceUrl:url
+ }))};
+ const review=reviewPolicyTransitions(packet,{consent:true,ticker:'NDX',rows,asOf:'2024-06-01T00:00:00Z'});
+ return findEarlierPolicyCases(review,String(events.at(-1)));
+}
+test('retrospective link masks same-day results and later downturns, reselecting overlaps by horizon',()=>{
+ const events=[20,25,40];
+ const past=historical(events);
+ assert.deepEqual(past,historical(events,i=>i>=40?50:100));
+ assert.deepEqual(past.map(c=>c.id),['25','20']);
+ const [a,b,c,d]=transitionCohorts({cases:past})[0].windows;
+ assert.deepEqual(a.available.ids,['20']);
+ assert.deepEqual(a.overlaps,[{id:'25',withId:'20'}]);
+ assert.deepEqual(b.available.ids,['20']);
+ assert.deepEqual(c.available.ids,['20']);
+ assert.equal(c.incomplete,1);assert.equal(d.incomplete,2);
+ assert.equal(d.available.median,null);
+ assert.deepEqual(historical([20,39])[0].windows.map(x=>x.observations),[5,10]);
+});
+test('ten-case limit is by recent publication, not by successful outcome',()=>{
+ const past=historical([5,10,15,20,25,30,35,40,45,50,55,56],i=>i<15?90:100);
+ assert.equal(past.length,10);assert.equal(past[0].id,'55');assert.deepEqual(past[0].windows,[]);
+ assert.equal(past.at(-1).id,'10');
+});
