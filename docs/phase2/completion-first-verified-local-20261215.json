@@ -20090,6 +20090,154 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2170-hike-sensitivity-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "23-230"
+      ],
+      "stage": "D4",
+      "scope": "# 2172차 · 23-230 반등 실패 이후 첫 결과와 관측 중단 · 기준 05c08ff. 1·3·5·10·20회 누적 결과와 함께 각 구간에서 처음 발생한 저점 재이탈·전고점 회복을 분리한다. 이전 구간을 결과 없이 마친 후보만 이월하고 관측 공백·기한 종료·조회 종료를 한 번씩 센다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-peak-rebound.mjs",
+          "blob": "c13a26180c3e874894c03d4f0887410d51651388"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "5fa9fc33dbc95db39c545794ad07f6fdec664b61"
+        },
+        {
+          "path": "tests/phase2-peak-approach.browser.test.mjs",
+          "blob": "f0e6d4716172839e3acdb23f3b4454e7db41b44b"
+        },
+        {
+          "path": "tests/phase2-peak-rebound.test.mjs",
+          "blob": "5e112e5e38bc1449c2db002ea8b321fa5a7ee30f"
+        }
+      ],
+      "ci": {
+        "runId": 51163663583,
+        "jobId": 158015168110,
+        "test": "Exact candidate 593bf8a57f3763f4a67621ebb3d514ae6a5fb6d2 · 단위 35건과 Chromium 1건(1280·320px) 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2172-peak-intervals-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-233"
+      ],
+      "stage": "D4",
+      "scope": "# 2173차 · 23-233 사건 전 지표 방향의 반전과 수정 구분 · 기준 3784009. 인접한 두 기준시점의 원수치 방향을 선택 분야별로 비교한다. 두 시점에 각각 비교값이 있는 지표만 포함하며 최신값 수정·비교 자료 수정·새 관측·동일 자료를 구분한다. 보합은 반전으로 세지 않으며 두 값 모두 가용한 시각을 표시한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-risk-study.mjs",
+          "blob": "3dc8d6a5a43ccf114b4861811f9f4cfb09ababff"
+        },
+        {
+          "path": "src/ui/phase2-event-risk-study-panel.mjs",
+          "blob": "4dece6606ad42bd01f63206ffb97b032d1c0c4cd"
+        },
+        {
+          "path": "tests/phase2-event-risk-domain.browser.test.mjs",
+          "blob": "3fcfbebe73e131fbf56b789947e7bfa738943e1a"
+        },
+        {
+          "path": "tests/phase2-event-risk-study.test.mjs",
+          "blob": "c977c4c448011925ccb292d4e25f028d5cda113c"
+        }
+      ],
+      "ci": {
+        "runId": 51163958883,
+        "jobId": 158016201251,
+        "test": "Exact candidate 3674713b35339045698e0892dfc0b7c7866ed353 · 단위 14건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2173-event-directions-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-234"
+      ],
+      "stage": "D8",
+      "scope": "# 2174차 · 23-234 하락 후 반등 시 보유와 가상 현금전환 비교 · 기준 43994ca. 기존 계좌 평가 화면의 본인 선택 대상과 비율을 재사용한다. 두 독립 가정에 더해 하락 후 잔여 평가액에 반등률을 적용하고 현금 재투자 없이 보유 대비 차액과 반등 기회비용을 표시한다. 전액 손실 시 회복률은 산출하지 않는다. 입력·평가 변경 및 권한 해제 시 결과를 지운다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/cash-conversion-comparison.mjs",
+          "blob": "033f3c5e0cfce4ec162c0c211a4824c13e418991"
+        },
+        {
+          "path": "src/ui/cash-conversion-panel.mjs",
+          "blob": "299944bb9c7215dba7740c17a4d072cddc19c865"
+        },
+        {
+          "path": "tests/cash-conversion-comparison.test.mjs",
+          "blob": "73bcf1a05eaf8372ae8b58ca23ca981218d548d6"
+        },
+        {
+          "path": "tests/cash-conversion.browser.test.mjs",
+          "blob": "66f18d7ad2d8f14b9717e19019a5cfaea779a42f"
+        }
+      ],
+      "ci": {
+        "runId": 51164224528,
+        "jobId": 158017138059,
+        "test": "Exact candidate d6af5a697df2c7d28a9cfeaf0beee048af7f6f51 · 단위 6건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2174-cash-path-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-235"
+      ],
+      "stage": "D7",
+      "scope": "# 2175차 · 23-235 가상 현금전환 시차와 체결 비용 분해 · 기준 55ad8a6. 같은 공통 평가 구간에서 첫 관측 종가로 전환한 비용 전 차이, 선택한 지연에 따른 증감, 불리한 체결 손실과 실제 가정 체결액 기준 매도 비용을 구분한다. 미전환은 0으로 포함하며 각 행과 평균이 보유 대비 순차액과 일치하는지 확인했다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-warning-decision-utility.mjs",
+          "blob": "d1d60dab8044b3d974dcc203e9169e316aa33edb"
+        },
+        {
+          "path": "src/ui/phase2-warning-review-panel.mjs",
+          "blob": "178e563f8eb408d7912a9cd157f038efb25caeed"
+        },
+        {
+          "path": "tests/phase2-warning-decision-utility.test.mjs",
+          "blob": "e1e70ad2fa30f6284936dec8accce7af96b9119f"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "8998cf9a8efb77da67ac6847b4c93089800cd5f8"
+        }
+      ],
+      "ci": {
+        "runId": 51164493878,
+        "jobId": 158018077996,
+        "test": "Exact candidate aa52d24bfaa8d5e7f6393c3176a5f2e4d1384c9f · 단위 7건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2175-warning-cost-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
