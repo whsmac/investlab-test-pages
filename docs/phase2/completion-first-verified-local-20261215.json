@@ -19394,6 +19394,463 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2151-fed-intervals-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "23-203"
+      ],
+      "stage": "D4",
+      "scope": "# 2153차 · 23-203 익명 점도표 분포 · 기준 01b4c96. 기관 전망의 연준 연구에서 보관한 2024년 말 정책금리 전망 표본 파일을 읽는다. 3개 발표의 중앙값, 최상·하단 구간, 중앙 구간 안팎 인원과 변화, 구간 중간값을 인원수로 가중한 모집단 분산 추정치를 표시한다. UTC 발표 당일은 제외한다. 위원 개인 귀속·회의별 확률 해석 없음.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-stored-sep-distribution.mjs",
+          "blob": "9cebd8bb2937565ccae34e4ab7e682f77a5d6fa2"
+        },
+        {
+          "path": "src/ui/phase2-institution-fed-panel.mjs",
+          "blob": "b9fcac269f3bc6a637a978d9875cd119b60c82bd"
+        },
+        {
+          "path": "tests/phase2-institution-fed-panel.browser.test.mjs",
+          "blob": "fd9aea02d783978773f47bdbff1fcfbe8676092d"
+        },
+        {
+          "path": "tests/phase2-stored-sep-distribution.test.mjs",
+          "blob": "1a5cf1000989ace2328c13bd14e1f3f06fbf9524"
+        }
+      ],
+      "ci": {
+        "runId": 51155940082,
+        "jobId": 157988405843,
+        "test": "Exact candidate 8c2f1f7cdc3075469535ea6523acdb0afd0d1d80 · 단위 5건과 Chromium 1건(1280·390·320px) 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2153-sep-bands-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-203"
+      ],
+      "stage": "D4",
+      "scope": "# 2154차 · 23-203 시장 내재금리와 SEP 간 격차 변화 · 기준 394a13a. 연말 금리 전망 비교 화면에서 같은 연말의 직전 비교 시점과 현재 시점을 연결한다. 양쪽에서 표시한 정밀도의 시장−SEP 격차를 기준으로 확대·축소·방향 역전과 신규 발표 주체를 표시한다. 동일 발표 재사용, 정밀도 변경, 비교 공백, 미래 기간은 갱신 결과에서 제외한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-policy-rate-source-comparison.mjs",
+          "blob": "069faad28dd48a35c260e7e889ec5fe6efa1a36d"
+        },
+        {
+          "path": "src/ui/phase2-policy-forecast-panel.mjs",
+          "blob": "88e20b6402d9bca49afc3942917bfe021986ba75"
+        },
+        {
+          "path": "tests/phase2-policy-forecast-panel.browser.test.mjs",
+          "blob": "a5a51998acd2f50f5fc20812d6c25b04753817dd"
+        },
+        {
+          "path": "tests/phase2-policy-rate-source-comparison.test.mjs",
+          "blob": "58857a9fae5e63522c8db26114b9c4ced24149da"
+        }
+      ],
+      "ci": {
+        "runId": 51156279956,
+        "jobId": 157989562216,
+        "test": "Exact candidate 4e421f540909b581d58cc83cdcceb7cc4795b1ad · 단위 10건 및 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2154-market-gaps-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-204"
+      ],
+      "stage": "D4",
+      "scope": "# 2155차 · 23-204 경제지표 발표 전 등록과 최초 결과 · 기준 6a589d2. 정책 전망 화면에서 기존 사전등록 JSON을 로컬로 불러와 가설·원래 일정·변경 일정·중요도·전제·재검토 조건과 등록 예상치, 등록 당시 및 발표 직전 시장 예상치를 표시한다. 최초 발표와 수정판의 조건 판정을 분리하고 가용 시각에 따라 표시한다. 수정판은 최초 결과를 대체하지 않는다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/phase2-policy-forecast-panel.mjs",
+          "blob": "419e62d6ef065b194a29eeb8adb9a088ad945ab5"
+        },
+        {
+          "path": "tests/phase2-policy-forecast-panel.browser.test.mjs",
+          "blob": "ab91bf0da82b51f2aeb2731cb5664cdfe6a8c5f7"
+        },
+        {
+          "path": "tests/phase2-preregistered-release-review.test.mjs",
+          "blob": "1656b5bd5225e1cb61c46cb142441177a33927a8"
+        },
+        {
+          "path": "tests/preregistered-release-fixture.mjs",
+          "blob": "679df4f5c513f65036abffb80b7e7f2b28e95573"
+        }
+      ],
+      "ci": {
+        "runId": 51156708057,
+        "jobId": 157991045271,
+        "test": "Exact candidate 2b141b210fecda9f168c048011e883eb06320eb1 · 단위 6건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2155-release-review-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-205"
+      ],
+      "stage": "D4",
+      "scope": "# 2156차 · 23-205 연준 AI 연구 수동 등록 · 기준 b37db4b. 기존 AI 경제 연구 화면에서 연준·지역 연은의 연구조직 관련 주장·보고서·연설을 수동 등록하고 JSON으로 저장·복원한다. 기존 연준 출처 주소 검사와 발표·가용시각을 사용한다. 동등한 시각과 추적 매개변수를 정리한 주소의 중복은 차단하고 차기 발표판은 보존한다. 도메인 검사로 조직 실재·구성·발표일을 인증하지 않는다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-fed-ai-register.mjs",
+          "blob": "f7680def16c9954d677b99a3b03265cba94861f3"
+        },
+        {
+          "path": "src/analysis/phase2-fed-member-history.mjs",
+          "blob": "f6e3633208073e68e0ad742fc1d6964a5f6d31a7"
+        },
+        {
+          "path": "src/ui/phase2-ai-economy-panel.mjs",
+          "blob": "2ccfe63b9450edb892f4e6555836b14ef81cb3c3"
+        },
+        {
+          "path": "tests/phase2-ai-economy-panel.browser.test.mjs",
+          "blob": "a4f8385f625ffa20b239f60fa353a0419239f495"
+        },
+        {
+          "path": "tests/phase2-fed-ai-register.test.mjs",
+          "blob": "764ecf6c4a240046aa04aff9e50d619d56b8c053"
+        }
+      ],
+      "ci": {
+        "runId": 51157551968,
+        "jobId": 157993948516,
+        "test": "Exact candidate 753df55de4da490a831b18871ea3af818d90fb1a · 단위 8건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2156-fed-ai-register-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-206",
+        "23-207"
+      ],
+      "stage": "D4",
+      "scope": "# 2157차 · 23-206·207 생산성 상관 민감도와 가격·원가 비교 · 기준 f6e69ea. 모든 시차에서 공통인 분기만 대상으로 GDP 증가 여부별 상관과 분기 하나씩 제외한 상관 범위·부호 반전을 표시한다. 공급가격과 생산원가는 업무 범위·품질 기준·단위·통화·계절조정이 일치할 때만 쌍으로 비교한다. 전체 표본과 두 계열의 공통 분기를 구분한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-ai-productivity-association.mjs",
+          "blob": "d5a46b9de1a62f8c344302a0b78603c8cd6bd56c"
+        },
+        {
+          "path": "src/analysis/phase2-ai-unit-cost-review.mjs",
+          "blob": "98fc821cac3085e2634de8e3cb9f14b355b2eb26"
+        },
+        {
+          "path": "src/ui/phase2-ai-economy-panel.mjs",
+          "blob": "8b845204a5108362ee402a90d8d516c79bf7c619"
+        },
+        {
+          "path": "tests/phase2-ai-economy-panel.browser.test.mjs",
+          "blob": "a69545600dbf80d1fd60d48f44ac1c236120e4c8"
+        },
+        {
+          "path": "tests/phase2-ai-productivity-association.test.mjs",
+          "blob": "9c6d40b96bfe56fedc2b754147d2bbc591da8c69"
+        },
+        {
+          "path": "tests/phase2-ai-unit-cost-review.test.mjs",
+          "blob": "956f556c0f78f7b96fa108db536bf8159c525a85"
+        }
+      ],
+      "ci": {
+        "runId": 51157919944,
+        "jobId": 157995240404,
+        "test": "Exact candidate 953e26fd00c731b7ddf9718147a051e893a73d40 · 단위 14건 및 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2157-ai-comparisons-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-208",
+        "23-209"
+      ],
+      "stage": "D4",
+      "scope": "# 2158차 · 23-208·209 처리 단가·수요와 물가 방향의 동시 관측 · 기준 f7d8ef4. 공통 분기에서 단가 하락·서비스 수량 증가와 명목 투자·전력 수요 증가가 겹친 경우를 조달금리 상승·하락·유지로 분리했다. 양방향 조건별 근원 CPI·PCE 상승률의 동반 가속·둔화·유지, 한쪽 유지와 반대 방향 분기를 중복 없이 비교한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-ai-demand-cost-inflation.mjs",
+          "blob": "0b903555faf195714ebc8973c2308cd3661b76d6"
+        },
+        {
+          "path": "src/analysis/phase2-ai-inflation-pressure-review.mjs",
+          "blob": "6c7efc28d35153f7029fcf5c904f8df321d3d28c"
+        },
+        {
+          "path": "src/ui/phase2-ai-inflation-panel.mjs",
+          "blob": "ef2ff536e213c28ccae1dcb741414e9f0f0d3c84"
+        },
+        {
+          "path": "tests/phase2-ai-demand-cost-inflation.test.mjs",
+          "blob": "53f65fb6cb13c403cadb4f6911d0ab1bcf6384c4"
+        },
+        {
+          "path": "tests/phase2-ai-inflation-panel.browser.test.mjs",
+          "blob": "a498c489360be68f49dff46dbdfa0642ad944dde"
+        },
+        {
+          "path": "tests/phase2-ai-inflation-pressure-review.test.mjs",
+          "blob": "48ba27250e5d8ab1c9900fe7a078c743521afab6"
+        }
+      ],
+      "ci": {
+        "runId": 51158289707,
+        "jobId": 157996525406,
+        "test": "Exact candidate e9a2a90c9fa8727eee25e646432fc314dad96b39 · 단위 12건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2158-ai-inflation-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-210",
+        "23-211"
+      ],
+      "stage": "D4",
+      "scope": "# 2159차 · 23-210·211 업종별 순고용과 4분기 평가 기간 중복 · 기준 ff35ba1. 모든 시차와 업종에 관측이 있는 분기 중 도입률·생산성이 함께 상승한 업종에서 순고용·구인·명목임금을 비교한다. 시장 보상과 설문은 4분기 계획을 순서대로 확보한 뒤 동일 실현값과의 절대오차 및 방향 일치 여부를 비교한다. 미완료·누락 계획의 자리에 겹치는 표본을 넣지 않는다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-ai-inflation-expectations.mjs",
+          "blob": "87481248e958b07e50e16502a2623f37f595fd46"
+        },
+        {
+          "path": "src/analysis/phase2-ai-labor-structure.mjs",
+          "blob": "d0f78a0b8dc4c7dcb2edbbedcb5edd6dfd89cc9e"
+        },
+        {
+          "path": "src/ui/phase2-ai-labor-panel.mjs",
+          "blob": "b74cee04976564706009a35bff9351e98824e15e"
+        },
+        {
+          "path": "tests/phase2-ai-inflation-expectations.test.mjs",
+          "blob": "b3604377a44d7e970ee959391b2f65cff1da7ce4"
+        },
+        {
+          "path": "tests/phase2-ai-labor-panel.browser.test.mjs",
+          "blob": "82a3bed5f4cacac986e0c6f9c02b463ffcfeb69a"
+        },
+        {
+          "path": "tests/phase2-ai-labor-structure.test.mjs",
+          "blob": "4d58fb62da22fec99daac2130210dd921e09693c"
+        }
+      ],
+      "ci": {
+        "runId": 51158676691,
+        "jobId": 157997873141,
+        "test": "Exact candidate ef2baf69841f8716ce69eb144e3566817bf93aad · 단위 12건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2159-ai-labor-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-212",
+        "23-213"
+      ],
+      "stage": "D4",
+      "scope": "# 2160차 · 23-212·213 기업 신용 여건과 부도율 이후 지수 비교 · 기준 1ff5631. 회사채 HY−IG 및 CCC−HY 차이의 전기·현재·변화를 대출 스프레드와 분리하고, 차환 충격의 연율 증분을 양의 영업현금흐름 대비로도 표시한다. 기업 부도율 증가 조건별 두 지수의 하락 동시 도달·한쪽 도달·미도달, 수익률·낙폭 차이와 양쪽 도달 시 관측 시차를 구분한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-corporate-default-lead.mjs",
+          "blob": "4235b896fd6e405f784b3be8c26521f803e37af4"
+        },
+        {
+          "path": "src/analysis/phase2-credit-refinancing-review.mjs",
+          "blob": "5868975f71d809ea9d0630e9ce53edb72e4bad19"
+        },
+        {
+          "path": "src/ui/phase2-credit-issuer-panel.mjs",
+          "blob": "8a9eeed1870eac622586a497f4125aa9919cb709"
+        },
+        {
+          "path": "tests/phase2-corporate-default-lead.test.mjs",
+          "blob": "b1297529c41b5a20cd0af719ae1f67db2c524fd3"
+        },
+        {
+          "path": "tests/phase2-credit-issuer-panel.browser.test.mjs",
+          "blob": "f1650a1cba7b741e35f6df540eb0e2a5322966cc"
+        },
+        {
+          "path": "tests/phase2-credit-refinancing-review.test.mjs",
+          "blob": "89e24aa38373445ffeb576253ed9844248060c48"
+        }
+      ],
+      "ci": {
+        "runId": 51159075537,
+        "jobId": 157999257568,
+        "test": "Exact candidate 2f79ddf22a96c18970e6573df1fe76ef2f232e84 · 단위 12건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2160-credit-pairs-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-214",
+        "23-215"
+      ],
+      "stage": "D4",
+      "scope": "# 2161차 · 23-214·215 인하 후 회복 경로와 거시 시나리오 전환 · 기준 d4b4879. 공통 사례의 사건·지수별 기준가 하회, 최초 회복, 재하회, 최저점 후 회복과 종료 시 하회를 나눴다. 거시 시나리오별로 인접 분기에서 조건 충족 시작·종료·유지·연속 미충족을 구분한다. 첫 관측과 결측은 전환으로 세지 않는다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-compound-macro-scenarios.mjs",
+          "blob": "833ff7011253250ee622831cff8a3b8dbf7f1639"
+        },
+        {
+          "path": "src/analysis/phase2-policy-cut-cause-review.mjs",
+          "blob": "970a3e8cd9468599c8f10299a7d5ac220f477483"
+        },
+        {
+          "path": "src/ui/phase2-policy-scenario-review-panel.mjs",
+          "blob": "bb2f9f99c5a9030b127d48f6d46218645f2382b5"
+        },
+        {
+          "path": "tests/phase2-compound-macro-scenarios.test.mjs",
+          "blob": "99f469f59c5d0928fbf556e0ebdead7001a2a427"
+        },
+        {
+          "path": "tests/phase2-policy-cut-cause-review.test.mjs",
+          "blob": "66f114b122568c2653ff19e555787182b0d2f1f8"
+        },
+        {
+          "path": "tests/phase2-policy-scenario-review-panel.browser.test.mjs",
+          "blob": "c26a9f9a5f22e04df783938c961a9b356b8b5719"
+        }
+      ],
+      "ci": {
+        "runId": 51159477078,
+        "jobId": 158000639900,
+        "test": "Exact candidate dae879d0b295c39c72d0fcfa50bf952670bca9b9 · 단위 26건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2161-policy-paths-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-216"
+      ],
+      "stage": "D4",
+      "scope": "# 2162차 · 23-216 최초 발표 반응과 전망 수정 이력 · 기준 df6f804. 정책 전망의 기존 사전등록 조회에 최초 일정 번호, 시차, 지수 수익률과 금리 bp 변화, 관측·가용시각, 기관 전망 수정 전후와 입력 사유를 연결했다. 동일 수정 쌍을 중복 등록할 수 없고 전후 자료가 모두 가용하기 전에는 연결을 노출하지 않는다. 조건 불일치·발표시각 모호·수익률 기준일 부재 등은 별도 표시한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-preregistered-release-review.mjs",
+          "blob": "21f3a5b834efd6d995e995d22b2bdc045341b41b"
+        },
+        {
+          "path": "src/ui/phase2-policy-forecast-panel.mjs",
+          "blob": "51b9a4ed777aeae4ff5c4d18d6bd9e90c33ab63a"
+        },
+        {
+          "path": "tests/phase2-policy-forecast-panel.browser.test.mjs",
+          "blob": "df40a857f8a3fa4484cdfeebf4f19b74e0fb9b07"
+        },
+        {
+          "path": "tests/phase2-preregistered-release-review.test.mjs",
+          "blob": "057af99f472059bcc4cc031a4abfad2d9930c427"
+        }
+      ],
+      "ci": {
+        "runId": 51159799331,
+        "jobId": 158001761902,
+        "test": "Exact candidate b2e94212aef82d403aa3bae64f40a2133b8b7169 · 단위 8건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2162-release-links-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-217",
+        "23-218"
+      ],
+      "stage": "D4",
+      "scope": "# 2163차 · 23-217·218 검증 구간 재사용과 오차 구분 · 기준 4bc13a8. 동일 지수의 이전 검토에서 사용한 관측일이 하나라도 포함된 검증 구간은 별도 표시한다. 남은 구간 수와 급락 건수, 기준 대비 후보의 평균 절대오차 감소를 함께 표시한다. 처음 사용한 구간이 없으면 미산출하며 재사용 판정과 적용 제한은 유지한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-research-adoption-ledger.mjs",
+          "blob": "7ded95aaec186ce579a70b9f83ff78db178e67dd"
+        },
+        {
+          "path": "src/ui/phase2-warning-review-panel.mjs",
+          "blob": "b1d504650621e270bcb1254f3076e8d187c9baa8"
+        },
+        {
+          "path": "tests/phase2-research-adoption-ledger.test.mjs",
+          "blob": "4e9c3a932157be47db5a6c06f11112e7db9ba347"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "de4e311c87cd5ac4890fe725a0a41d6b5c56ef2f"
+        }
+      ],
+      "ci": {
+        "runId": 51160392035,
+        "jobId": 158003823924,
+        "test": "Exact candidate 6141a938003589abfd818bb211eda553811b7f74 · 단위 12건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2163-first-use-holdout-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
