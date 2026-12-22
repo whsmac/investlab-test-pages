@@ -32,6 +32,12 @@ function render(root,result,left,right,labels){
  if(result.reviewedEarlier)add(root,'p','이전 지출 '+number(result.previousSpent)+'원 · 이전 잔여 예산 '+number(result.previousBudgetRemaining)+'원 · 자동 이월 없음');
  for(const x of result.targets){
   add(root,'p',x.instrument+' 추가 목표 · '+pair(number(x.before),number(x.after))+(x.previousMissing===null?'':' · 이전 입력 합계 '+number(x.previousTotal)+' · 미확인 '+x.previousMissing+'단계'));
+  add(root,'p',x.instrument+' 배정 예산 '+pair(number(x.allocation.before),number(x.allocation.after))+'원');
+  if(x.previousMissing!==null){
+   if(x.knownSpent===null)add(root,'p','이전 실행 입력 없음');else add(root,'p','입력된 단계 합계 · 수량 '+number(x.knownQuantity)+' · 지출 '+number(x.knownSpent)+'원');
+   if(x.previousMissing)add(root,'p','미입력 단계가 있어 최종 차이 미확인'+(x.exceeded?' · 입력분만으로 이전 목표수량 또는 예산 초과':''));
+   else add(root,'p','이전 실행 입력 − 이전 계획 · 수량 '+number(x.quantityGap)+' · 지출 '+number(x.spentGap)+'원');
+  }
  }
  if(result.stepsChanged){
   for(const [plan,label] of [[left,'비교 전'],[right,'비교 후']]){
