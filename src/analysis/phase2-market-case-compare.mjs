@@ -174,3 +174,17 @@ export function replayCasePoint(c,index){
  if(compound)req(compound.asOf===scope.asOf,'복합 시점 오류');
  return {asOf:scope.asOf,label:scope.label,signals,compound:compound?.state??null};
 }
+
+// Compare the declared condition, independently of later price outcomes or other checkpoints.
+export function compareCaseConditions(result,index,offset){
+ const c=result.cases[index],j=EVENT_RISK_OFFSETS.indexOf(offset);
+ req(Number.isInteger(index)&&c&&j>=0,'비교 사례 또는 시점 오류');
+ return c.rules.map((rule,k)=>{
+  const a=rule.points[j],b=result.current.rules[k].points[j];
+  const known=a.state!=='unknown'&&b.state!=='unknown'&&a.sourceId!==null&&a.sourceId===b.sourceId&&a.unit===b.unit;
+  const category=!known?'unknown':a.state==='match'?(b.state==='match'?'both':'past'):(b.state==='match'?'current':'neither');
+  return {indicatorId:rule.indicatorId,category,past:a,current:b,
+   sharedObservation:known&&a.observationDate!==null&&a.observationDate===b.observationDate,
+   sharedReference:known&&!!a.evidenceRef&&a.evidenceRef===b.evidenceRef};
+ });
+}

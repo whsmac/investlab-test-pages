@@ -41,6 +41,22 @@ test('user designated event uses exact range and existing local notebook export/
  await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();for(const [key,v] of Object.entries({nbId:'synthetic-manual',nbTitle:'synthetic local manual study',nbReason:'synthetic period'}))await p.locator('#'+key).fill(v);await p.locator('#nbApply').click();assert.match(await p.locator('#nbOutput').innerText(),/사용자 지정 연구기간: 2024-01-02 ~ 2024-01-08/);
  const pending=p.waitForEvent('download');await p.locator('#nbExport').click();const saved=JSON.parse(await readFile(await (await pending).path(),'utf8'));assert.equal(saved.entries.length,1);assert.deepEqual(saved.entries[0].event,{id,ticker:'NDX',date});
  await p.locator('#nbClear').click();await p.locator('#nbConsent').check();await p.locator('#nbFile').setInputFiles({name:'synthetic-notebook.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});await p.waitForFunction(()=>document.querySelector('#nbSummary').textContent.includes('연구 1건'));await p.locator('#nbRecord').selectOption('synthetic-manual');assert.match(await p.locator('#nbOutput').innerText(),/사용자 지정 연구기간: 2024-01-02 ~ 2024-01-08/);
+ await p.locator('#evtTab3').click();
+ const study=p.locator('#mcStudy > details');if(!await study.evaluate(d=>d.open))await study.locator('summary').first().click();
+ await p.locator('#mcConsent').check();
+ const comparison={format:'INVESTLAB_CASE_COMPARE_LOCAL_V1',ticker:'NDX',comparisonDate:rows[40].date,horizon:5,thresholdPct:10,
+  anchors:[{id,date},{id:'different',date:rows[20].date}],rules:[{indicatorId:'I10',direction:'increasing'}],
+  risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I10',sourceId:'synthetic',unit:'points',maxAgeDays:100}],records:[]}};
+ await p.locator('#mcFile').setInputFiles({name:'local-cases.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(comparison))});
+ const conditions=p.locator('#mcConditions');await conditions.locator('summary').click({timeout:6000});
+ const pick=conditions.locator('select').first();await pick.selectOption('1');assert.equal(await conditions.locator('button').count(),0);
+ await pick.selectOption('0');await conditions.locator('select').last().selectOption('90');
+ assert.match(await conditions.innerText(),/비교 보류/);
+ await conditions.locator('button').click();const dialog=p.locator('#mcNoteDialog');
+ assert.match(await dialog.innerText(),/synthetic local manual study/);
+ await p.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+ await p.locator('#evtTab2').click();await p.locator('#nbConsent').uncheck();
+ assert.equal(await conditions.locator('button').count(),0);
  await p.locator('#evtTab1').click();assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
  }finally{await c.close();}}
  }finally{await browser.close();}
