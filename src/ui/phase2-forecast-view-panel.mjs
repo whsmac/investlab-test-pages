@@ -503,14 +503,49 @@ $('pfrFile').onchange=async()=>{
   const r=reviewFuturePriceRegimes(packet,p,{consent:true,asOf}),labels={UP:'상승',SIDEWAYS:'횡보',DOWN:'하락'},pct=v=>v===null?'미평가':fmt(v*100)+'%';
   $('pfrStatus').textContent=(MARKET_INDEX_NAMES[r.ticker]??r.ticker)+' · '+r.mode+' · '+r.horizonDays+' 달력일 · 공통 표본 '+r.includedCount+'/'+r.plannedCount+'건 · 실제 평가 0건';
   const root=$('pfrMetrics');line(root,'p',(r.minimumSampleMet?'로컬 기술통계':'표본 부족 또는 누락')+' · 실제 '+r.classCounts.map(x=>labels[x.label]+' '+x.n+'건').join(' / '));
+  const timing=line(root,'section','');timing.id='pfrTiming';
+  line(timing,'h4','최초 판단 기록시각 대조');
+  line(timing,'p','가격 방향만 비교합니다. 종료 수익률 +5% 이상은 상승, −5% 이하는 하락, 그 사이는 횡보입니다. 경제 국면 판정이나 실제 발행 인증은 포함하지 않습니다.');
+  line(timing,'p','전체 공통 표본 중 전 모델 발행시각 일치 '+r.timing.atIssue+'건 · 당일 지연 입력 '+r.timing.laterSameDay+'건 · 과거 모의 '+r.timing.simulated+'건');
+  if(r.timing.atIssue)for(const m of r.timing.models)line(timing,'p',m.modelId+' · 발행시각 일치 표본 적중 '+m.correct+'/'+m.n+' · '+pct(m.accuracy));
+  else line(timing,'p','발행시각에 모두 기록된 표본이 없어 해당 적중률을 보류합니다.');
+  line(root,'h4',r.mode==='historical-simulation'?'과거 모의 표본':'전체 공통 표본 · 당일 지연 입력 포함');
   for(const m of r.models){
    const d=line(root,'details','');line(d,'summary',m.modelId+' · 적중 '+m.correct+'/'+m.n+' · 정확도 '+pct(m.accuracy));line(d,'p','균형 정확도 '+pct(m.balancedAccuracy)+' · 횡보 고정 기준 '+pct(m.sidewaysBenchmark));line(d,'p','단순 고정 방향 동일표본: '+m.fixedBenchmarks.map(b=>labels[b.label]+' '+pct(b.accuracy)).join(' · ')+' (최고값 사후 선택 아님)');line(d,'p','최초 수치 전망의 방향 환산 적중 '+m.endpointImpliedCorrect+'/'+m.n+' · '+pct(m.endpointImpliedAccuracy)+' · 명시 국면/수치 방향 일치 '+m.explicitImpliedAgreementCount+'/'+m.n+' · '+pct(m.explicitImpliedAgreementRate)+' (명시 예측을 대체하지 않음)');
    for(const c of m.perClass)line(d,'p',labels[c.label]+' · 실제 '+c.actualCount+'건 · 예측 '+c.predictedCount+'건 · 포착률 '+pct(c.recall)+' · 정밀도 '+pct(c.precision));
    line(d,'p','혼동행렬: 실제 → 예측 (상승 / 횡보 / 하락)');m.matrix.forEach((a,i)=>line(d,'p',labels[PRICE_REGIMES[i]]+' → '+a.join(' / ')));
   }
   const states={overlap:'기간 중복',pending:'기간 미종료','missing-observation':'관측 누락 또는 시점 불일치','duplicate-model':'모델 중복','missing-model':'모델 누락','configuration-mismatch':'설정 불일치','cutoff-mismatch':'시점 불일치','link-mismatch':'예측 연결 불일치','late-recording':'기록 지연',included:'포함'};
-  for(const a of r.audit.slice(0,100))line($('pfrAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+(a.actual?' · 실제 '+labels[a.actual]+' '+fmt(a.actualReturnPct)+'% · '+Object.entries(a.predictions).map(([k,v])=>k+' 명시 '+labels[v]+' / 수치 '+labels[a.endpointImplied[k]]).join(' / '):''));
-  if(r.audit.length>100)line($('pfrAudit'),'p','최초 100건 표시');
+  const audit=$('pfrAudit'),filter=document.createElement('select'),list=line(audit,'div','');
+  filter.id='pfrAuditFilter';filter.setAttribute('aria-label','국면 평가 기간 필터');
+  const timingNames={'at-issue':'발행시각 일치','later-same-day':'당일 지연 입력',simulation:'과거 모의'};
+  const options={all:'전체 기간',...timingNames,excluded:'제외·보류'};
+  for(const [key,name] of Object.entries(options))filter.append(new Option(name,key));
+  audit.prepend(filter);
+  function renderAudit(){
+   list.replaceChildren();
+   const rows=r.audit.filter(a=>filter.value==='all'||(filter.value==='excluded'?a.status!=='included':a.timing===filter.value));
+   line(list,'p',rows.length+'건 · 발행 이후 제공된 종가만 사용합니다. 관측 사이의 누락 여부는 미확인입니다.');
+   let offset=0;
+   const more=line(list,'button','다음 50건 보기');more.type='button';
+   function next(){
+    more.remove();
+    for(const a of rows.slice(offset,offset+50)){
+     const item=line(list,'details','');
+     line(item,'summary',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+(a.actual?' · '+timingNames[a.timing]+' · 실제 '+labels[a.actual]+' '+fmt(a.actualReturnPct)+'%':''));
+     if(!a.actual){line(item,'p','공통 표본 제외 · '+states[a.status]);continue;}
+     line(item,'p','발행 '+a.issuedAt+' · 전 모델 기록 완료 '+a.recordedAt);
+     for(const [k,v] of Object.entries(a.predictions))line(item,'p',k+' 명시 '+labels[v]+' / 수치 '+labels[a.endpointImplied[k]]+' · '+(v===a.actual?'적중':'불일치'));
+     const x=a.path;
+     if(!x){line(item,'p','중간 종가 미확보 · 경로 비교 보류');continue;}
+     line(item,'p','기준 종가 포함 '+x.count+'개 관측 · 기준 대비 최저 '+fmt(x.lowPct)+'% ('+x.lowDate+') · 최고 '+fmt(x.highPct)+'% ('+x.highDate+')');
+     line(item,'p',x.peakDate?'관측 종가 최대 낙폭 '+fmt(x.drawdown)+'% · '+x.peakDate+' → '+x.troughDate:'관측 종가에서 고점 대비 하락 없음');
+    }
+    offset+=50;if(offset<rows.length)list.append(more);
+   }
+   more.onclick=next;next();
+  }
+  filter.onchange=renderAudit;renderAudit();
  }catch(e){if(token===priceRegimeEpoch)$('pfrStatus').textContent='등록 보류: '+e.message;}
 };
 

@@ -16,3 +16,34 @@ test('892 fixed-direction and numeric-endpoint benchmarks use identical included
  const r=run(),a=r.models[0],b=r.models[1];assert.equal(a.accuracy,1);assert.equal(a.endpointImpliedCorrect,0);assert.equal(a.endpointImpliedAccuracy,0);assert.equal(a.explicitImpliedAgreementCount,0);assert.equal(b.explicitImpliedAgreementCount,1);assert.deepEqual(a.fixedBenchmarks,[{label:'UP',accuracy:1},{label:'SIDEWAYS',accuracy:0},{label:'DOWN',accuracy:0}]);assert.equal(r.audit[0].predictions.A,'UP');assert.equal(r.audit[0].endpointImplied.A,'DOWN');
  const p=fixture();p[1].windows[0].predictions.pop();const z=run(p);assert.equal(z.models[0].endpointImpliedAccuracy,null);assert.equal(z.models[0].explicitImpliedAgreementRate,null);assert.ok(z.models[0].fixedBenchmarks.every(x=>x.accuracy===null));assert.deepEqual(Object.keys(z.audit[0].endpointImplied),[]);assert.equal(z.actualEvaluatedWindows,0);
 });
+
+test('same day late entry is separated for every model without altering the older common cohort',()=>{
+ const p=fixture();
+ assert.equal(run(p).timing.atIssue,1);
+ p[0].forecasts[1].recordedAt=p[1].windows[0].predictions[1].recordedAt='2024-01-02T22:00:01Z';
+ const r=run(p);
+ assert.equal(r.includedCount,1);
+ assert.equal(r.timing.laterSameDay,1);
+ assert.equal(r.timing.atIssue,0);
+ assert.ok(r.timing.models.every(m=>m.n===0&&m.accuracy===null));
+ assert.equal(r.audit[0].recordedAt,'2024-01-02T22:00:01Z');
+ p[1].plan.mode='historical-simulation';
+ for(const f of p[0].forecasts)f.mode=p[1].plan.mode;
+ assert.equal(run(p).timing.simulated,1);
+ assert.equal(run(p).timing.atIssue,0);
+});
+test('path uses sorted declared index closes only up to the exact endpoint, without synthetic data',()=>{
+ const p=fixture();
+ assert.equal(run(p).audit[0].path,null);
+ for(const [date,close,ticker] of [['2024-01-09',96,'NDX'],['2024-01-13',2,'NDX'],['2024-01-04',120,'NDX'],['2024-01-05',3,'SPX']]){
+  p[0].observations.push({date,close,ticker,availableAt:date+'T22:00:00Z',sourceRef:'fixture'});
+ }
+ const r=run(p),x=r.audit[0].path;
+ assert.equal(r.audit[0].actual,'UP');
+ assert.equal(x.count,4);
+ assert.equal(x.peakDate,'2024-01-04');
+ assert.equal(x.troughDate,'2024-01-09');
+ assert.ok(Math.abs(x.drawdown+20)<1e-8);
+ p[1].windows[0].predictions.pop();
+ assert.equal(run(p).audit[0].path,null);
+});

@@ -65,7 +65,14 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.waitForFunction(()=>document.querySelector('#pfrStatus').textContent.includes('공통 표본 1/1건'));assert.match(await p.locator('#pfrStatus').innerText(),/나스닥100|S&P500/);
    assert.match(await p.locator('#pfrMetrics').textContent(),/적중 1\/1/);
    assert.match(await p.locator('#pfrMetrics').textContent(),/단순 고정 방향 동일표본: 상승 100% · 횡보 0% · 하락 0%/);assert.match(await p.locator('#pfrMetrics').textContent(),/최초 수치 전망의 방향 환산 적중 1\/1 · 100% · 명시 국면\/수치 방향 일치 1\/1/);
-   await p.locator('#pfrClear').click();assert.equal(await p.locator('#pfrMetrics').textContent(),'');
+   assert.match(await p.locator('#pfrTiming').innerText(),/발행시각 일치 표본 적중 1\/1/);
+   const audit=p.locator('#pfrAudit');
+   await p.locator('#pfrLocal').getByText('표본 및 제외 근거',{exact:true}).click();
+   await audit.locator('summary').first().click();
+   assert.match(await audit.innerText(),/관측 종가 최대 낙폭 -1.*2024-01-02 → 2024-01-05/);
+   await p.locator('#pfrAuditFilter').selectOption('excluded');
+   assert.equal(await audit.locator('details').count(),0);
+   await p.locator('#pfrClear').click();assert.equal(await audit.textContent(),'');assert.equal(await p.locator('#pfrMetrics').textContent(),'');
 
    await p.locator('#fvInstitution > summary').click();
    const inst={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[{id:'i1',groupId:'g',institution:'Fixture institution',ticker:'NDX',publishedAt:'2024-01-02T21:30:00Z',target:'2024-01-12',precision:'day',scenario:'base',unit:'index_points',value:103,baseDate:null,baseValue:null,sourceUrl:'https://example.org/report',sourceTitle:'Fixture'}]};
