@@ -259,6 +259,13 @@ caseFile.onchange=async()=>{setCaseInput(null);const f=caseFile.files[0],token=+
    x.firstDate+' · '+(x.offset===0?'후보일 당일':'후보일 '+Math.abs(x.offset)+'관측일 '+(x.offset<0?'전':'후'));
   const el=add(timing,'p',c.id+' · '+c.date+' · '+description+(c.overlap?' · 구간 중첩':''));
   el.dataset.shockTiming=c.id;
+  if(x.status==='complete'){
+   const e=x.exposure;
+   const info=add(timing,'details','');info.dataset.shockExposure=c.id;
+   add(info,'summary',c.id+' · 하락 기준 해당 '+e.observations+'회 · 최장 연속 '+e.longest+'회 · 재진입 '+e.reentries+'회'+(e.open?' · 마지막 관측도 해당':''));
+   add(info,'p',x.from+' 종가 기준 · '+x.to+'까지 관측한 종가만 셉니다. 하락 기준을 벗어나도 기준 종가까지 회복한 것은 아닙니다.');
+   for(const run of e.episodes)add(info,'p',run.start+' ~ '+run.last+' · 연속 '+run.observations+'회 · '+(run.exit?'기준 이탈 '+run.exit:'기간 내 이탈 미관측'));
+  }
  }
  const releases=add(caseOutput,'details');releases.id='lhReleaseTiming';
  add(releases,'summary','지표별 방향과 발표·가용시각 대조');

@@ -80,3 +80,25 @@ test('cutoff and retrospective evidence do not enter lead statistics',()=>{
  assert.equal(r.periods[0].counts[0].timing.NDX.none,1);
  assert.equal(r.preEventEvidenceEligible,false);
 });
+
+test('fixed threshold, exit below initial close, exact re-entry, open tail and censored window',()=>{
+ const rows=series('NDX',days).rows;
+ [95,94,96,95,99,90,91,92].forEach((v,i)=>rows[73+i].close=v);
+ const r=shockThresholdTiming(rows,date,5,5,days[81]);
+ assert.equal(r.phase,'before');
+ const {episodes,...summary}=r.exposure;
+ assert.deepEqual(summary,{observations:6,longest:3,reentries:2,open:true});
+ assert.equal(episodes[0].exit,days[75]);assert.equal(episodes[1].start,days[76]);
+ assert.equal(episodes[2].exit,null);
+ assert.equal(shockThresholdTiming(rows,date,5,5,days[80]).exposure,undefined);
+});
+test('disjoint exposure counts use the earliest window once even at a shared boundary',()=>{
+ const candidates=[11,10,0].map(n=>({...cases[0],id:'x'+n,anchor:{...cases[0].anchor,date:days[75+n],publicationDate:days[75+n]}}));
+ const h=history(days,days);h.series.NDX.rows[74].close=90;h.series.NDX.rows[76].close=90;
+ const r=replayShockPaths(h,candidates).periods[0];
+ assert.deepEqual(r.disjointIds,['x0','x11']);
+ assert.equal(r.matched,3);
+ assert.deepEqual(r.counts[0].exposure.NDX,{cases:2,reached:1,reentered:1,open:0,longest:1});
+ assert.equal(r.counts[0].exposure.SPX.reached,0);
+ assert.equal(replayShockPaths(h,candidates,days[70]).periods[0].counts[0].exposure.NDX.longest,null);
+});
