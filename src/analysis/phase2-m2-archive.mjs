@@ -137,6 +137,40 @@ export function m2GrowthReview(read,cutoff){
   const revisionPp=initialPct===null||asOfPct===null?null:asOfPct-initialPct
   return {...base,initialPct,asOfPct,revisionPp:Number.isFinite(revisionPp)?revisionPp:null}
  }
+ const annual=recent.map(r=>growth(r,12))
+ const pace=annual.map(a=>{
+  const first=cache.get(a.recordDate)
+  return {month:a.end,recordDate:a.recordDate,initial:measureM2Pace(first,a.end),current:measureM2Pace(byMonth,a.end)}
+ })
  return {cutoff,recent,terms:recent.length?[3,6,12,24,36].map(n=>growth(recent[0],n)):[],
-  annual:recent.map(r=>growth(r,12)),firstAvailableVerified:false,modelEligible:false}
+  annual,pace,firstAvailableVerified:false,modelEligible:false}
+}
+
+// Both year-on-year rates in a difference use the very same vintage.
+// Do not bridge an absent calendar month or treat a revised month as a new one.
+function measureM2Pace(snapshot,month){
+ if(!snapshot)return null
+ const [year,m]=month.split('-').map(Number)
+ function annualAt(offset){
+  const date=n=>new Date(Date.UTC(year,m-1-offset-n,1)).toISOString().slice(0,7)
+  const a=Number(snapshot.get(date(12))?.asOf),b=Number(snapshot.get(date(0))?.asOf)
+  if(!Number.isFinite(a)||!Number.isFinite(b)||a<=0||b<=0)return null
+  const rate=100*((b-a)/a)
+  return Number.isFinite(rate)?rate:null
+ }
+ let previous=annualAt(0),direction=null,months=0,changePp=null,accelerationPp=null,stop='limit'
+ if(previous===null)return null
+ const sign=x=>Math.abs(x)<=1e-9?0:Math.sign(x)
+ for(let i=1;i<=36;i++){
+  const earlier=annualAt(i)
+  if(earlier===null){stop='missing';break}
+  const delta=previous-earlier
+  if(!Number.isFinite(delta))return null
+  if(i===1){changePp=delta;direction=sign(delta)}
+  if(i===2)accelerationPp=changePp-delta
+  if(sign(delta)!==direction){stop='different';break}
+  months++
+  previous=earlier
+ }
+ return months?{direction,months,changePp,accelerationPp,stop}:null
 }

@@ -18,7 +18,7 @@ export function mountM2Archive(root,add){
   list.replaceChildren()
   if(!read)return
   try{
-   const {recent:rows,terms,annual}=m2GrowthReview(read,date.value)
+   const {recent:rows,terms,annual,pace}=m2GrowthReview(read,date.value)
    if(terms.length){
     const panel=add(list,'details')
     add(panel,'summary',rows[0].month+' 기준 M2 기간별 증가율과 수정 영향')
@@ -26,6 +26,7 @@ export function mountM2Archive(root,add){
     add(panel,'p','누적 변화율이며 연율로 환산하지 않습니다. 수정 영향은 조회일 증가율에서 첫 기록일 증가율을 뺀 값입니다.')
     for(const term of terms)add(panel,'p',term.months+'개월 · '+term.start+' → '+term.end+' · '+growthText(term))
    }
+   if(pace.length)renderM2Pace(list,add,pace)
    const changed=rows.filter(r=>Number(r.first)!==Number(r.asOf)).length
    status.textContent='기준일까지 최근 '+rows.length+'개월 · 첫 기록과 값이 다른 달 '+changed+'개 · 단위 십억 달러'
    for(const [i,row] of rows.entries()){
@@ -53,4 +54,21 @@ export function mountM2Archive(root,add){
 function growthText(x){
  const fmt=(n,unit)=>n===null?'미확인':n.toLocaleString('ko-KR',{maximumFractionDigits:3})+unit
  return '첫 기록일 '+x.recordDate+' 기준 '+fmt(x.initialPct,'%')+' · 조회일 기준 '+fmt(x.asOfPct,'%')+' · 수정 영향 '+fmt(x.revisionPp,'%p')
+}
+
+
+export function renderM2Pace(root,add,pace){
+ const box=add(root,'details')
+ const paired=pace.filter(x=>x.initial&&x.current)
+ const changed=paired.filter(x=>x.initial.direction!==x.current.direction)
+ add(box,'summary','M2 전년 동월 증가율의 방향 변화 · 수정 후 분류 변경 '+changed.length+'/'+paired.length+'건')
+ add(box,'p','같은 보관일의 전년 동월 증가율을 전월과 비교합니다. 직전 달의 변화폭과 다시 비교한 값이 속도 차이입니다. 통화량 자체의 증가·감소나 경기 국면과 구분합니다.')
+ add(box,'p','같은 방향이 이어진 기간은 최대 36개월입니다. 자료 공백이나 조회 한도에서 멈춘 경우 최소 기간만 표시합니다. 두 시점을 비교할 수 없는 달 '+(pace.length-paired.length)+'개입니다.')
+ const fmt=x=>x===null?'미확인':Math.abs(x)>1e-9&&Math.abs(x)<.0005?(x<0?'음수':'양수')+' 0.0005%p 미만':x.toLocaleString('ko-KR',{maximumFractionDigits:3})+'%p'
+ const describe=x=>!x?'미확인':(['둔화','보합','가속'][x.direction+1])+' '+x.months+'개월'+(x.stop==='different'?'':' 이상')+' · 전월 대비 '+fmt(x.changePp)+' · 속도 차이 '+fmt(x.accelerationPp)
+ for(const row of pace){
+  add(box,'h5',row.month+(row.initial&&row.current&&row.initial.direction!==row.current.direction?' · 분류 변경':''))
+  add(box,'p','첫 기록일 '+row.recordDate+' · '+describe(row.initial))
+  add(box,'p','조회 기준일 · '+describe(row.current))
+ }
 }
