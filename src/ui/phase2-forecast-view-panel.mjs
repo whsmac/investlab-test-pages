@@ -21,7 +21,7 @@ import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
 import {forecastEventContext,errorEventTimeline,screenForecastEvents} from '../analysis/phase2-forecast-events.mjs';
-import {pairedForecastReview} from '../analysis/phase2-forecast-paired.mjs';
+import {pairedForecastReview,pairedGainSensitivity} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
 import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.mjs';
@@ -422,6 +422,7 @@ function paired(){
   pairedSessionRows=r.paired.map(({baseDate,targetDate})=>({baseDate,targetDate}));
   $('fpStatus').textContent='동일 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 기준 50건)')+' · 독립 검증 0건';
   line(root,'p','제공된 후보 중 시간순 최초 기간을 먼저 고정합니다. 자료 누락 시 겹치는 후속 기간으로 대체하지 않습니다. 전체 후보 확보·사전 등록은 미검증입니다.');
+  renderGainSensitivity(root,r);
   const timingBox=line(root,'details','');timingBox.id='fpRecordingScope';
   line(timingBox,'summary','발행시각 일치 '+r.timing.atIssue+'건 · 당일 지연 포함 '+r.timing.sameDay+'건 · 모의 '+r.timing.simulation+'건');
   line(timingBox,'p','선택한 모든 모델의 기록시각이 각 발행시각과 일치한 기간만 따로 비교합니다. 입력 시각의 일치만으로 실제 발행을 인증하지 않습니다.');
@@ -733,4 +734,24 @@ function renderRevisionErrors(parent,all,timely,leads){
  }
  show('전체',all);show('발행시각 일치',timely);
  for(const {hours,metric} of leads)show('공통 '+hours+'시간 이상',metric).dataset.commonLead=hours;
+}
+
+function renderGainSensitivity(root,review){
+ const panel=line(root,'details','');panel.id='fpSensitivity';
+ line(panel,'summary','한 기간을 제외하면 단순 예측 대비 결과가 달라지는가?');
+ line(panel,'p','공통 평가 기간을 고정하고 한 기간씩 제외한 평균 절대오차 감소폭을 비교합니다. 양수이면 모델 오차가 작습니다. 이 범위는 신뢰구간이 아니며 평가 표본이나 모델 설정을 바꾸지 않습니다.');
+ for(const strict of [false,true]){
+  line(panel,'h4',strict?'모든 모델 발행·기록시각 일치':'전체 공통 기간');
+  for(const x of pairedGainSensitivity(review,strict)){
+   const box=line(panel,'section','');box.dataset.fpBenchmark=x.benchmark;
+   line(box,'strong',model(x.modelId)+' · '+(x.benchmark==='flat'?'보합':'가상 연간 상승률')+' 대비 · '+x.n+'건');
+   if(x.status!=='local'){
+    line(box,'p',{empty:'비교 기간 없음',mixed:'모델 설정 혼재로 비교 보류',invalid:'오차 수치 확인 필요'}[x.status]);continue;
+   }
+   line(box,'p','평균 감소 '+fmt(x.gain)+'%p · 개선 '+x.better+'건 · 동률 '+x.equal+'건 · 악화 '+x.worse+'건');
+   if(x.n===1){line(box,'p','한 기간만 있어 제외 비교를 보류합니다.');continue;}
+   line(box,'p','한 기간 제외 범위 '+fmt(x.low)+' ~ '+fmt(x.high)+'%p'+(x.signReversal?' · 제외한 기간에 따라 우열이 바뀝니다.':''));
+   line(box,'p','하한은 '+x.best.date+' 종료분 제외 · 상한은 '+x.worst.date+' 종료분 제외 · 동률이면 첫 종료일을 표시합니다.');
+  }
+ }
 }
