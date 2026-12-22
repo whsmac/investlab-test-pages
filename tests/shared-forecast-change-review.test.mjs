@@ -4,3 +4,21 @@ const fixture=()=>({format:'INVESTLAB_FORECAST_LOCAL_V1',observations:[],forecas
 const opt={asOf:'2024-01-12T00:00:00Z',consent:true};
 test('same target and baseline changes, no inferred explanation or alerts',()=>{const p=fixture(),r=reviewForecastChanges(p,opt),x=r.rows[0];assert.equal(x.previousTarget,110);assert.equal(x.currentTarget,105);assert.equal(x.changeReturnPctPoints,-5);assert.equal(x.previousVersion,1);assert.equal(x.version,2);assert.equal(x.inputHashChanged,true);assert.equal(x.changeReason,null);assert.equal(x.importance,null);assert.deepEqual(r.notices,[]);assert.equal(r.popupEligible,false);});
 test('simulation, late recording, stale revision and different target',()=>{const p=fixture();p.forecasts.forEach(x=>x.mode='historical-simulation');assert.equal(reviewForecastChanges(p,opt).excluded[0].reason,'simulation');const q=fixture();q.forecasts[1].recordedAt='2024-02-01T00:00:00Z';assert.equal(reviewForecastChanges(q,{...opt,asOf:'2024-02-02T00:00:00Z'}).excluded[0].reason,'late-record');assert.equal(reviewForecastChanges(fixture(),{...opt,asOf:'2024-02-01T00:00:00Z'}).total,0);const b=fixture();b.forecasts[1].targetDate='2024-02-02';b.forecasts[1].points[0].date='2024-02-02';assert.throws(()=>reviewForecastChanges(b,opt));assert.throws(()=>reviewForecastChanges(fixture(),{...opt,consent:false}));});
+test('25-56 fixed terminal value can hide opposite revisions on exact future dates',()=>{
+ const p=fixture(),[a,b]=p.forecasts;
+ b.recordedAt='2024-01-11T12:00:00Z';
+ const point=(n,value)=>({date:'2024-01-'+n,value});
+ a.points=[point(11,200),point(12,110),point(13,95),point(14,111),point(16,100),...a.points];
+ b.points=[point(11,50),point(12,90),point(13,115),point(15,88),point(16,105),...a.points.slice(-1)];
+ assert.equal(reviewForecastChanges(p,opt).excluded[0].reason,"late-record");b.points.shift();
+ const x=reviewForecastChanges(p,opt).rows[0];
+ assert.equal(x.changePoints,0);
+ assert.deepEqual([x.path.common,x.path.changed,x.path.flips,x.path.previousOnly,x.path.currentOnly],[4,3,2,1,1]);
+ assert.equal(x.path.largest.date,'2024-01-12');assert.equal(x.path.largest.deltaPctPoints,-20);
+ assert.equal(x.importance,null);assert.equal(x.changeReason,null);assert.equal(x.actualNoticeEligible,false);
+});
+test('25-56 unchanged path has no maximum and revisions remain ordered by version',()=>{
+ const p=fixture();p.forecasts[1].points=structuredClone(base.points);p.forecasts.reverse();
+ const x=reviewForecastChanges(p,opt).rows[0];
+ assert.equal(x.path.largest,null);assert.equal(x.path.common,1);assert.equal(x.path.changed,0);
+});
