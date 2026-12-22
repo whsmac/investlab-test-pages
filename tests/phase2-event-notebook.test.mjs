@@ -467,6 +467,10 @@ test('824 related prior recall includes affirmative declared author-note and att
  const packet={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:a.event.id,ticker:a.event.ticker,eventDate:a.event.date,caseType:'unknown',evidence:[evidence],stages:Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]))};packet.stages.early={status:'hypothesis',note:'synthetic',evidenceIds:['process-original']};
  p=attachNotebookProcess(p,{researchId:a.id,event:a.event,processRef:{version:1,asOf:'2024-04-02T00:00:00Z',packet},recordedAt:'2024-04-03T00:00:00Z'},opts);
  const records=reviewNotebook(p,opts).records,event=records.find(r=>r.id==='current-note').event,before=JSON.stringify(records);
+ for(const [query,id,version] of [['declared old-note','old-note',1],['PROCESS-ORIGINAL','old-process',2],['synthetic','old-process',2]]){
+  const x=notebookSearchPriorArchive(records,event,{consent:true,query}).items.find(x=>x.researchId===id);
+  assert.deepEqual(x.matchedVersions,[version]);
+ }
  const recall=notebookRelatedPriorEvents(records,event,{consent:true});assert.deepEqual(recall.items.map(x=>[x.researchId,x.sharedDomains]),[['old-process',['R04']],['old-note',['R04']]]);
  assert.deepEqual(notebookComparePriorRecord(records,event,'old-process',{consent:true,kind:'domain'}).commonDomains,['R04']);
  assert.equal(notebookRelatedPriorEvents(records,event).items.length,0);assert.equal(JSON.stringify(records),before);
@@ -576,4 +580,18 @@ test('unlinked research is distinct from an absent followup version',()=>{
  b.links=[];
  assert.equal(read().audit[0].versionCheck,null);
  assert.deepEqual(read().blockedReasons,{'missing-link':1});
+});
+
+test('archive comparison permits earlier cross-index inspection without creating a link or substituting dates',()=>{
+ const other=create('foreign','2021-02-01');other.event.ticker='SPX';other.evidence=[{...ev('distinct'),domainId:'R05'}];
+ const records=reviewNotebook(appendNotebook(base(),other,opts),opts).records;
+ const event=records.find(r=>r.id==='recent').event,before=JSON.stringify(records);
+ const read=(e,id)=>notebookComparePriorRecord(records,e,id,{consent:true,kind:'archive'});
+ const r=read(event,'foreign');
+ assert.deepEqual([r.sameTicker,r.commonDomains,r.currentOnlyDomains,r.priorOnlyDomains],[false,[],['R04'],['R05']]);
+ assert.equal(read(event,'recent').status,'not-eligible');
+ assert.equal(read(other.event,'recent').status,'not-eligible');
+ assert.equal(read({...event,id:'missing'},'old').status,'not-eligible');
+ assert.equal(notebookComparePriorRecord(records,event,'foreign',{consent:true}).status,'not-eligible');
+ assert.equal(JSON.stringify(records),before);
 });
