@@ -19,6 +19,13 @@ test('1090 error direction and cutoffs across chart widths',async()=>{
    anchor.events.unshift({id:'DD-2024-01-05',observation_date:'2024-01-05',context_cutoff_date:'2024-01-05',kind:'decline'});
    await p.locator('#feFile').setInputFiles(file(anchor));await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 1건'));
    assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),1);
+   const toggle=p.locator('[aria-controls="feDateModels"]');
+   const comparison=p.locator('#feDateModels');
+   assert.match(await toggle.textContent(),/2[/]2개 버전/);
+   await toggle.click();
+   assert.match(await comparison.innerText(),/방향 일치 · 예상−관측 5 %p/);
+   assert.match(await comparison.innerText(),/방향 일치 · 예상−관측 -2 %p/);
+   assert.equal(await comparison.evaluate(e=>e.scrollWidth>e.clientWidth+4),false);
    const pathView=p.locator('#feDetail [data-error-path="b"]');
    await p.locator('#feDetail details > summary').click({timeout:5000});
    assert.match(await pathView.innerText({timeout:3000}),/최초 확대 2024-01-12 .*최대 증가 2024-01-12/);
@@ -49,6 +56,11 @@ test('1090 error direction and cutoffs across chart widths',async()=>{
    await p.locator('#feRelatedOnly').uncheck();
    await p.locator('#feEvidence').selectOption('all');
    await p.locator('#feImportance').selectOption('unknown');
+   assert.match(await toggle.textContent(),/1[/]2개 버전/);
+   assert.equal(await comparison.isHidden(),true);
+   await toggle.click();
+   assert.match(await comparison.innerText(),/사건일 예측점 없음/);
+   assert.doesNotMatch(await comparison.innerText(),/예상−관측 5 %p/);
    assert.equal(await pathView.count(),0);
    assert.match(await observed.innerText(),/이후 1관측점 .6달력일. · 2024-01-11/);
    assert.doesNotMatch(await observed.innerText(),/2024-01-12T21/);

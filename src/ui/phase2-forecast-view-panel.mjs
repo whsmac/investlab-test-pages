@@ -22,7 +22,7 @@ import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision
 import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
-import {forecastEventContext,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
+import {forecastEventContext,eventDateForecasts,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
 import {pairedBenchmarkOutcomes,pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
@@ -313,6 +313,20 @@ function eventDetail(){
   const missing=path.follow.filter(x=>!x.point).map(x=>x.step);
   if(missing.length)line(audit,'p','범위 내 후속 관측 부족 · '+missing.join('·')+'관측점');
   line(audit,'p','가용 시각은 입력자 선언입니다. 이후 변동을 사건 당시 정보나 원인으로 해석하지 않습니다.');
+ }
+ const comparison=eventDateForecasts(e,view);
+ if(comparison.rows.length){
+  const toggle=line(root,'button','사건일 이전 기록 비교 '+comparison.prior+'/'+comparison.rows.length+'개 버전');
+  toggle.type='button';toggle.setAttribute('aria-expanded','false');
+  const rows=line(root,'section','');rows.id='feDateModels';rows.hidden=true;
+  toggle.setAttribute('aria-controls',rows.id);
+  toggle.onclick=()=>{rows.hidden=!rows.hidden;toggle.setAttribute('aria-expanded',String(!rows.hidden));};
+  line(rows,'p','사건 관측일 0시(UTC)와 해당 종가 공개 전 모두 기록된 예측만 비교합니다. 방향은 각 예측 기준일 종가 대비이며 사건 자체의 경보 성과와 구분합니다.');
+  const reasons={missingPoint:'사건일 예측점 없음',simulation:'과거 모의',unknown:'기록 또는 공개 시각 미확인',retrospective:'종가 공개 동시 또는 이후 기록',sameOrLater:'사건일 당일 또는 이후 기록',missingBaseOrClose:'기준 또는 관측 종가 확인 필요'};
+  for(const row of comparison.rows){
+   const description=row.status==='prior'?'방향 '+(row.matches?'일치':'불일치')+' · 예상−관측 '+fmt(row.error)+' %p · 기록 '+row.recordedAt:reasons[row.status];
+   line(rows,'p',model(row.modelId)+' v'+row.version+' · '+description).style.overflowWrap='anywhere';
+  }
  }
  const {paths,total}=eventErrorPaths(e,eventView.errors);
  const d=line(root,'details','');line(d,'summary','관련 오차 증가 기록 '+total+'건 (시점 후보)');

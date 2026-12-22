@@ -135,3 +135,24 @@ test('24-21 strict exclusion retains the next actual comparison endpoint',()=>{
  assert.deepEqual(r.errors.map(e=>[e.previousDate,e.increasePctPoints]),[['2024-01-06',2]]);
  assert.equal(forecastEventContext([packet],v,opt).errors.length,2);
 });
+
+import {eventDateForecasts} from '../src/analysis/phase2-forecast-events.mjs';
+test('24-22 event date is fixed before confirmation, no same-day or retrospective forecasts',()=>{
+ const event={date:'2024-01-05',confirmationDate:'2024-01-08',observed:99};
+ const make=recordedAt=>({seriesId:'a',modelId:'A',version:1,mode:'declared-issued',recordedAt,confirmedBase:100,
+  visiblePoints:[{date:event.date,predicted:102,observed:99,errorReturnPctPoints:3,availableAt:'2024-01-05T21:00:00Z'}]});
+ const v=make('2024-01-05T08:59:59+09:00');
+ const result=eventDateForecasts(event,{series:[v,make('2024-01-05T09:00:00+09:00'),make('2024-01-05T21:00:00Z'),{...v,mode:'historical-simulation'},make(null)]});
+ assert.deepEqual(result.rows.map(x=>x.status),['prior','sameOrLater','retrospective','simulation','unknown']);
+ assert.equal(result.prior,1);
+ assert.equal(result.rows[0].matches,false);
+ assert.equal(result.rows[0].error,3);
+ assert.ok(result.rows.slice(1).every(x=>!Object.hasOwn(x,'error')));
+});
+test('24-22 no nearest-date replacement or scoring on mismatched observations',()=>{
+ const v=datedErrors('2024-01-02T20:00:00Z'),s=v.series[0];
+ s.confirmedBase=100;
+ assert.equal(eventDateForecasts({date:'2024-01-05',observed:100},v).rows[0].status,'missingPoint');
+ Object.assign(s.visiblePoints[0],{predicted:101,observed:100});
+ assert.equal(eventDateForecasts({date:'2024-01-04',observed:99},v).rows[0].status,'missingBaseOrClose');
+});
