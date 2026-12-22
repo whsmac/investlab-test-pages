@@ -143,3 +143,24 @@ function intervalTiming(series,previous,current){
  return record>=before?'previousKnown':'prior';
 }
 
+
+// Compare exactly the selected event date. These are index paths, not issued event alerts.
+export function eventDateForecasts(event,view){
+ const date=event.date,start=Date.parse(date+'T00:00:00Z');
+ const rows=view.series.map(s=>{
+  const row={seriesId:s.seriesId,modelId:s.modelId,version:s.version};
+  const p=s.visiblePoints.find(x=>x.date===date);
+  if(!p)return {...row,status:'missingPoint'};
+  if(s.mode==='historical-simulation')return {...row,status:'simulation'};
+  const record=parseResearchInstant(s.recordedAt),available=parseResearchInstant(p.availableAt);
+  if(s.mode!=='declared-issued'||record===null||available===null)return {...row,status:'unknown'};
+  if(record>=available)return {...row,status:'retrospective'};
+  if(record>=start)return {...row,status:'sameOrLater'};
+  if(!Number.isFinite(s.confirmedBase)||s.confirmedBase<=0||!Number.isFinite(p.errorReturnPctPoints)||
+     !Number.isFinite(event.observed)||event.observed!==p.observed||!Number.isFinite(p.predicted))return {...row,status:'missingBaseOrClose'};
+  return {...row,status:'prior',recordedAt:s.recordedAt,error:p.errorReturnPctPoints,
+   matches:Math.sign(p.predicted-s.confirmedBase)===Math.sign(p.observed-s.confirmedBase)};
+ });
+ return {rows,prior:rows.filter(x=>x.status==='prior').length};
+}
+
