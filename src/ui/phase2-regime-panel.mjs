@@ -1,6 +1,6 @@
 import {regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
-import {setCycleSource} from './phase2-plan-cycle.mjs';
+import {setCycleSource,focusCycleControl} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
 import {onCaseInput,readCaseInput,readLongResearchPriceContext,subscribeLongResearchPriceContext} from './phase2-long-price-context.mjs';
 const $=id=>document.getElementById(id),fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
@@ -18,7 +18,26 @@ const demoRoot=add(conceptRoot,'div','');demoRoot.id='rgConceptDemoOutput';demoR
 const strategy=add(conceptRoot,'div','');strategy.id='rgStrategyTopics';
 add(strategy,'h4','별도 7개 전략 연구 국면');
 add(strategy,'p','5개 판단 후보와 자동 대응하지 않습니다. 다음은 각 국면의 비교 연구 주제이며 매매 지시가 아닙니다.');
-const topics=add(strategy,'ul','');for(const t of REGIME_STRATEGY_TOPICS){const li=add(topics,'li',t.label+' · '+t.topic);li.dataset.regimeStrategyTopic=t.id;}
+const topics=add(strategy,'ul','');
+const topicStatus=add(strategy,'p','');topicStatus.setAttribute('role','status');
+for(const t of REGIME_STRATEGY_TOPICS){
+ const li=add(topics,'li','');li.dataset.regimeStrategyTopic=t.id;
+ const choose=add(li,'button',t.label+' · '+t.topic);
+ choose.type='button';choose.dataset.planTopic=t.id;
+ choose.style.cssText='min-height:44px;max-width:100%;white-space:normal;text-align:left;margin-bottom:6px;font-size:17px';
+ choose.onclick=()=>{
+  const select=$('qpCycle');
+  if(!$('qpConsent')?.checked||!select){
+   topicStatus.textContent='개인 분기 계획을 먼저 연결한 뒤 주제를 선택하세요.';
+   return;
+  }
+  topicStatus.textContent='';
+  select.value=t.id;
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  focusCycleControl(select);
+ };
+}
+add(strategy,'p','주제를 누르면 연결한 분기 계획에서 해당 국면을 선택합니다. 계획 대조는 별도로 실행하세요.');
 function drawConcept(root,v){
  root.replaceChildren();const demo=v.mode==='synthetic-demo',status=add(root,'p',demo?'가상 시연 · 실제 판단 미반영':v.mode==='supplied-record'?'마지막 입력 연구 후보 · '+v.recordedAt:'현재 시장 위치 미확인 · 자료 미연결');status.dataset.regimeConceptMode=v.mode;
  const graph=add(root,'div','');graph.className='regime-concept-grid';graph.setAttribute('role','group');graph.setAttribute('aria-label',demo?'가상 후보 위치 개념도':'입력 후보 위치 개념도');
