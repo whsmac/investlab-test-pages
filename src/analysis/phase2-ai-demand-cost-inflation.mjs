@@ -81,3 +81,22 @@ export function reviewAiDemandCostInflation(p,{consent=false,asOf}={}){
  const coverage={};for(const r of audit)coverage[r.status]=(coverage[r.status]??0)+1;
  return {format:'INVESTLAB_AI_DEMAND_COST_INFLATION_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,scopeId:d.scopeId,plannedCount:audit.length,commonCount:common.length,coverage,audit,results,nominalCapexIsNotRealVolume:true,nationalPricesAreContextNotScopeMatched:true,fundingRateChangeUnit:'basis-points',crossCategorySumComputed:false,priceContributionComputed:false,totalInflationAttributedToAi:false,sourceIdentityVerified:false,firstAvailableVerified:false,qualityEquivalenceVerified:false,independentSampleVerified:false,causalEffectVerified:false,optimalLagSelected:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
 }
+
+// All lags retain the same reference quarters; rising activity is not a price index.
+export function demandExpansion(review){
+ const common=review.audit.filter(w=>w.status==='common-included');
+ return review.results.map(({lag})=>{
+  const matches=[];
+  for(const w of common){
+   const x=w.lags.find(v=>v.lag===lag);
+   if(x.coexistence!=='declared-price-down-quantity-up')continue;
+   const change=role=>x.inputs.find(v=>v.role===role).value;
+   matches.push({quarter:w.quarter,capexUp:change('data-center-capex')>0,
+    powerUp:change('electricity-demand')>0,rateBp:change('funding-rate')});
+  }
+  const both=matches.filter(r=>r.capexUp&&r.powerUp);
+  return {lag,common:common.length,matches,both:both.length,
+   higher:both.filter(r=>r.rateBp>0).length,lower:both.filter(r=>r.rateBp<0).length,
+   flat:both.filter(r=>r.rateBp===0).length};
+ });
+}

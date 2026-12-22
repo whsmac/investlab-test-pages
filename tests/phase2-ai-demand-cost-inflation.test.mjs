@@ -10,3 +10,13 @@ test('missing or incompatible observations never become normal direction',()=>{c
 test('late revisions, forecasts and ambiguous observations excluded correctly',()=>{const p=packet(),before=run(p).audit[0];p.records.push({...p.records.find(r=>r.id==='price1'),id:'revision',publishedAt:'2024-07-16T00:00:00Z',availableAt:'2024-07-16T00:00:00Z',value:99});assert.deepEqual(run(p).audit[0],before);const q=packet();q.records.find(r=>r.id==='demand1').observationType='forecast-declared';assert.equal(run(q).audit[0].lags[0].inputs.find(v=>v.role==='ai-service-demand').current.status,'forecast-only');const z=packet();z.records.push({...z.records.find(r=>r.id==='chips1'),id:'duplicate'});assert.equal(run(z).audit[0].nationalPrices[0].current.status,'ambiguous-latest');});
 test('future anchors pending, no optimal lag or model authorization',()=>{const x=run(packet(),'2024-08-01T00:00:00Z');assert.equal(x.audit[1].status,'pending');assert.equal(x.optimalLagSelected,false);assert.equal(x.modelEligible,false);assert.equal(x.sharedPublicationAllowed,false);});
 test('reject inconsistent price/quantity/investment units, scope, premature observation and no consent',()=>{for(const mutate of [p=>p.series[0].unit='price-index',p=>p.series[1].scopeId='other',p=>p.series[5].scopeId='scope',p=>p.records[0].publishedAt='2024-03-01T00:00:00Z',p=>p.design.lags=[0,0]]){const p=packet();mutate(p);assert.throws(()=>run(p));}assert.throws(()=>reviewAiDemandCostInflation(packet(),{asOf:'2024-11-01T00:00:00Z'}));});
+
+import {demandExpansion} from '../src/analysis/phase2-ai-demand-cost-inflation.mjs';
+test('price decline and volume growth align capex, electricity and funding at the same lag',()=>{
+ const d=demandExpansion(run());
+ assert.deepEqual(d.map(x=>[x.common,x.both,x.flat,x.higher]),[[1,1,1,0],[1,1,0,1]]);
+ const p=packet();p.records.find(x=>x.id==='power2').value=110;
+ assert.deepEqual(demandExpansion(run(p)).map(x=>x.both),[0,1]);
+ p.records.find(x=>x.id==='funding1').value=null;
+ assert.ok(demandExpansion(run(p)).every(x=>x.common===0&&x.matches.length===0));
+});
