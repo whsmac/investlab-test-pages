@@ -679,6 +679,15 @@ $('pfrFile').onchange=async()=>{
    line(paths,'p','종료 '+labels[g.actual]+' '+g.total+'건 · 중간 종가 미확보 '+g.missing+'건');
    if(g.observed)line(paths,'p','관측 '+g.observed+'건 중 +5%만 도달 '+g.upOnly+'건 · −5%만 도달 '+g.downOnly+'건 · 양쪽 도달 '+g.both+'건 · 양쪽 미관측 '+g.neither+'건');
   }
+  line(paths,'h4','명시 방향이 맞았던 기간의 중간 움직임');
+  line(paths,'p','상승 적중은 중간 −5% 이하, 하락 적중은 +5% 이상, 횡보 적중은 어느 한쪽에 도달한 경우를 셉니다. 모델마다 적중한 기간은 다를 수 있습니다.');
+  for(const model of r.hitPaths){
+   if(!model.groups.some(g=>g.hits))line(paths,'p',model.modelId+' · 적중 사례 없음');
+   for(const g of model.groups)if(g.hits){
+    const detail=g.observed?'중간 기준 도달 '+g.excursions+'/'+g.observed+'건 ('+pct(g.share)+')':'중간 경로 비교 보류';
+    line(paths,'p',model.modelId+' · '+labels[g.label]+' 적중 '+g.hits+'건 · '+detail+' · 중간 종가 미확보 '+g.missing+'건');
+   }
+  }
   line(paths,'p','관측 공백이나 장중 움직임은 확인할 수 없습니다. 종료 방향 적중률은 그대로 유지합니다.');
   line(root,'h4',r.mode==='historical-simulation'?'과거 모의 표본':'전체 공통 표본 · 당일 지연 입력 포함');
   for(const m of r.models){
