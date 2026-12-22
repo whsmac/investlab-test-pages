@@ -1,4 +1,4 @@
-import {instruments,historyStress} from '../analysis/phase2-history-stress.mjs';
+import {instruments,compareStressWindows} from '../analysis/phase2-history-stress.mjs';
 import {setAllocationPreview} from './phase2-quarter-alternatives.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {rankStrategyOutcomes} from '../simulator/strategy-outcome-ranking.mjs';
@@ -149,6 +149,14 @@ field('Cash','원화 현금');
 field('Fx','종료일 원/달러 환율 변화율 % (빈칸은 고정)');
 const bench=add(add(stress,'label','비교지수 '),'select');
 for(const k of ['NDX','SPX'])add(bench,'option',k);
+add(stress,'p','다른 시장 구간과 비교하려면 시작일을 추가하세요. 같은 기간과 시작 평가액을 적용합니다. 겹치는 기간은 독립 사례로 해석하지 마세요.');
+const extraDates=[1,2].map(i=>{
+ const e=add(add(stress,'label','추가 시작일 '+i+' (선택) '),'input');
+ e.id='hsDate'+i;e.type='date';fields.push(e);
+ const fx=field('Alt'+i,'추가 '+i+' 종료일 환율 변화율 % (빈칸은 고정)');
+ fx.removeAttribute('min');
+ return {e,fx};
+});
 const calculate=add(stress,'button','종목별 위험 비교');calculate.type='button';calculate.id='hsRun';
 const result=add(stress,'div');result.id='hsOutput';result.setAttribute('role','status');
 let revision=0;
@@ -169,9 +177,29 @@ calculate.onclick=async()=>{
   if(!f||f.size>32*1024*1024)throw Error('위에서 게시 이력 JSON을 선택하세요 (32MB 이내).');
   const content=await f.text();
   if(current!==revision)return;
-  const r=historyStress(JSON.parse(content),{baseDate:date.value,months:Number(term.value),benchmark:bench.value,
+  const extra=extraDates.flatMap(({e,fx},i)=>{
+   if(!e.validity.valid||(!e.value&&(fx.value||!fx.validity.valid)))throw Error('추가 환율 가정에 해당하는 시작일을 입력하세요.');
+   return e.value?[{baseDate:e.value,fxPct:optional('Alt'+(i+1))}]:[];
+  });
+  const runs=compareStressWindows(JSON.parse(content),{baseDate:date.value,months:Number(term.value),benchmark:bench.value,
    amounts:Object.fromEntries(instruments.map(k=>[k,optional(k)])),cash:optional('Cash'),fxPct:optional('Fx'),
-   groups:Object.fromEntries(instruments.map(k=>[k,groups[k].value]))});
+   groups:Object.fromEntries(instruments.map(k=>[k,groups[k].value]))},extra);
+  if(runs.length>1){
+   add(result,'p','구간마다 같은 금액으로 새로 시작합니다. 지수와 가격 수익률은 환율 고정 기준입니다. 최종 수익률에는 각 종료일 환율 가정을 포함합니다.');
+   const summary=table(result,['시작일','마지막 관측','지수 %','가격 %','환율 가정 %','최종 %','손익 원','최대낙폭 %','첫 회복']);
+   for(const w of runs){
+    const a=w.total;
+    row(summary,[w.dates[0],w.dates.at(-1),fmt(w.benchmarkPct),fmt(w.pricePct),fmt(w.fxPct),fmt(w.returnPct),fmt(a.end-a.start),fmt(a.mdd),a.peak?a.recovered||'기간 내 미회복':'하락 없음']);
+   }
+  }
+  for(const r of runs){
+   const container=runs.length===1?result:add(result,'details');
+   if(container!==result)add(container,'summary',r.dates[0]+' 종목별 위험 확인');
+   renderStress(container,r);
+  }
+ }catch(e){if(current===revision)result.textContent=e instanceof SyntaxError?'게시 파일 형식 오류':e.message;}
+};
+function renderStress(result,r){
   add(result,'p',r.dates[0]+' ~ '+r.dates.at(-1)+' · '+r.dates.length+'개 종가 · '+r.benchmark+' 일별 수익률과의 상관계수입니다. 변동성은 일별 수익률 표본 표준편차입니다.');
   add(result,'p','수량과 원화 현금을 유지한 가정입니다. 레버리지 ETF는 상품 자체의 종가 경로를 사용합니다. 배당·세금·거래비용 제외. 낙폭과 회복은 환율 고정 기준이며 종료 평가액에만 환율 '+fmt(r.fxPct)+'%를 반영합니다.');
   add(result,'p','시작 자산 중 레버리지 ETF '+fmt(r.leveragedPct)+'% · 현금 '+fmt(r.cash/r.total.start*100)+'% · '+r.groups.map(g=>g.name+' '+fmt(g.pct)+'%').join(' · '));
@@ -182,5 +210,4 @@ calculate.onclick=async()=>{
   add(path,'summary','일별 평가액 확인 (환율 고정 · 원)');
   const body=table(path,['관측일',...series.map(a=>a.symbol)]);
   r.dates.forEach((d,i)=>row(body,[d,...series.map(a=>fmt(a.values[i]))]));
- }catch(e){if(current===revision)result.textContent=e instanceof SyntaxError?'게시 파일 형식 오류':e.message;}
-};
+}

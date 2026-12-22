@@ -34,6 +34,15 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  const first=await page.locator("#hsOutput tbody tr").first().innerText();
  assert.match(first,/920.*-32.*2024-01-21.*2024-01-22/);
  await page.locator("#hsFx").fill("2");assert.equal(await page.locator("#hsOutput").textContent(),"");
+ await page.locator('#hsDate1').fill('2024-01-02');
+ await page.locator('#hsAlt1').fill('-5');
+ await page.locator('#hsRun').click();
+ await page.locator('#hsOutput table').first().waitFor();
+ const summary=page.locator('#hsOutput table').first().locator('tbody tr');
+ assert.equal(await summary.count(),2);
+ assert.match(await summary.last().innerText(),/2024-01-02.*-40/);
+ await page.locator('#hsDate1').fill('');
+ assert.equal(await page.locator('#hsOutput').textContent(),'');
  await page.locator('#arRun').click();
  await page.waitForFunction(()=>document.querySelector('#arOutput').textContent.length>0);
  assert.equal(await page.locator('#arOutput tbody tr').count(),6,await page.locator('#arOutput').innerText());
