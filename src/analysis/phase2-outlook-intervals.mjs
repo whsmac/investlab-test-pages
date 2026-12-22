@@ -21,3 +21,21 @@ export function adjacentOutlooks(records){
  }
  return pairs;
 }
+
+// Within one horizon, compare each endpoint to its own allocation's base scenario.
+export function scenarioDistances(rows){
+ const byName=new Map(rows.map(r=>[r.scenario,r]));
+ const [high,base,low]=['optimistic','base','pessimistic'].map(k=>byName.get(k));
+ if(rows.length!==3||!high||!base||!low)throw Error('같은 기간의 세 가정 필요');
+ const amounts=rows.map(r=>r.portfolio);
+ const p=base.portfolio;
+ if(!p||amounts.some(a=>!a||a.total!==p.total||a.originalCash!==p.originalCash||a.targetCash!==p.targetCash))throw Error('구성 기준 불일치');
+ function compare(side,sign){
+  const diff=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?(a===b?0:sign*(a-b)):null;
+  const current=diff(side.portfolio.originalProfit,p.originalProfit);
+  const adjusted=diff(side.portfolio.newProfit,p.newProfit);
+  if(current===null||adjusted===null)throw Error('가상 구성 손익 누락');
+  return {indexGap:diff(side.indexReturnPct,base.indexReturnPct),current,adjusted,change:adjusted-current};
+ }
+ return {up:compare(high,1),down:compare(low,-1)};
+}
