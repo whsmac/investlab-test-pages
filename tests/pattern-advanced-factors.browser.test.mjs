@@ -59,8 +59,13 @@ test('822 advanced factor research on the actual screen changes search weights, 
  const actual=p.locator('#advancedActual');
  assert.equal(await actual.innerText({timeout:4000}),'');
  const frozen=await p.locator('[data-advanced-case]').allTextContents();
+ await p.locator('#advancedPriceCompare').click({timeout:4000});
+ assert.match(await p.locator('#advancedSampleScope').innerText(),/공통 사례 .*주가 단독 중앙값/);
+ assert.equal(await actual.innerText(),'');
  await p.locator('#advancedReveal').click({timeout:4000});
  assert.match(await actual.innerText(),/고정 사례/);
+ assert.match(await p.locator('[data-paired-offset="20"]').innerText(),/절대오차 선택/);
+ assert.equal(await p.locator('#advancedPriceCompare').isDisabled(),true);
  assert.ok((await actual.innerText()).includes(rows[1860].date));
  assert.deepEqual(await p.locator('[data-advanced-case]').allTextContents(),frozen);
  assert.equal(await m2.isChecked(),false);

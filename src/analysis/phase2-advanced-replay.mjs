@@ -29,3 +29,28 @@ export function revealAdvancedReplay(snapshot,rows){
   return {...s,low,high,position:s.value<low-1e-9?'below':s.value>high+1e-9?'above':'inside'};
  })};
 }
+
+// Compare two frozen selections on one actual path. Common cases require
+// identical start, end and follow-up end dates, not just nearby anchors.
+export function compareFrozenSelections(selected,price){
+ if(['queryStart','queryEnd','baseClose','horizon'].some(k=>selected[k]!==price[k]))throw Error('비교 기준 구간 불일치');
+ const id=m=>[m.start,m.end,m.outcomeEnd].join('|');
+ const baseline=new Map(price.matches.map(m=>[id(m),m]));
+ let common=0;
+ for(const m of selected.matches){
+  const other=baseline.get(id(m));
+  if(!other)continue;
+  if(m.futurePathPct.some((x,i)=>Math.abs(x-other.futurePathPct[i])>1e-9))throw Error('공통 사례의 후속 경로 불일치');
+  common++;
+ }
+ return {common,selectedOnly:selected.matches.length-common,priceOnly:price.matches.length-common};
+}
+export function pairedReplaySteps(selected,price){
+ if(!selected||!price||selected.steps.length!==price.steps.length)throw Error('공통 평가 기간 필요');
+ return selected.steps.map((x,i)=>{
+  const y=price.steps[i];
+  if(x.date!==y.date||x.offset!==y.offset||x.value!==y.value||![x.medianPct,y.medianPct].every(Number.isFinite))throw Error('동일한 실제 경로와 충분한 사례 필요');
+  const priceError=Math.abs(x.value-y.medianPct),selectedError=Math.abs(x.value-x.medianPct);
+  return {priceMedian:y.medianPct,priceError,selectedError,delta:selectedError-priceError};
+ });
+}
