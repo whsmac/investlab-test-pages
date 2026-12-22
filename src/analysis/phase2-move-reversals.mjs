@@ -28,7 +28,7 @@ export function reviewMoveReversals(rows,move,{ticker,asOf}){
     let extreme=g[i],turn=null,ended=null;
     const last=Math.min(through,g.length-1);
     const c={date:h.date,window:h.window,baseDate:h.baseDate,returnPct:h.returnPct,
-     turn:null,end:g[last].date,outcome:last<through?'short':'noTurn'};
+     reservedEnd:g[last].date,completeWindow:last===through,turn:null,end:g[last].date,outcome:last<through?'short':'noTurn'};
     for(let j=i+1;j<=last;j++){
      const r=g[j],change=100*(r.close/g[j-1].close-1);
      if(!turn&&sign*change+1e-9>=threshold){
@@ -96,3 +96,45 @@ function turnTiming(cases,horizon){
  return {n:turned.length,groups,follow};
 }
 
+
+// Inclusive components of the supplied observation windows. A quick resolution
+// never frees a reserved window, even for the opposite direction.
+export function reviewReversalOverlap(review,includeLookback=true){
+ const rows=review.sides.flatMap(s=>s.cases.map(c=>({
+  direction:s.direction,window:c.window,start:includeLookback?c.baseDate:c.date,date:c.date,end:c.reservedEnd,
+  full:c.completeWindow,outcome:c.checkpoints.at(-1).outcome
+ }))).sort((a,b)=>a.start.localeCompare(b.start)||a.date.localeCompare(b.date)||a.direction.localeCompare(b.direction));
+ const groups=[];
+ for(const row of rows){
+  let group=groups.at(-1);
+  if(!group||row.start>group.end){
+   group={start:row.start,end:row.end,members:[]};groups.push(group);
+  }
+  if(row.end>group.end)group.end=row.end;
+  group.members.push(row);
+ }
+ // Alternative: reserve only on acceptance. A later conflicting hit cannot
+ // cancel an earlier candidate or extend its reservation.
+ const first=[],skipped=[];
+ let active=null;
+ for(const x of [...rows].sort((a,b)=>a.date.localeCompare(b.date)||a.window-b.window)){
+  if(active&&x.start<=active.end){skipped.push({...x,blockedBy:active.date});continue;}
+  active=x;first.push(x);
+ }
+ const complete=first.filter(x=>x.full);
+ const shared=groups.filter(g=>g.members.length>1);
+ const isolated=groups.filter(g=>g.members.length===1).map(g=>g.members[0]);
+ const retained=isolated.filter(x=>x.full);
+ const sides=review.sides.map(({direction})=>{
+  const before=rows.filter(x=>x.direction===direction),after=retained.filter(x=>x.direction===direction);
+  const count=xs=>({total:xs.length,temporary:xs.filter(x=>x.outcome==='temporary').length,
+   restored:xs.filter(x=>x.outcome==='restored').length,gradual:xs.filter(x=>x.outcome==='gradual').length,
+   noTurn:xs.filter(x=>x.outcome==='noTurn').length,pending:xs.filter(x=>x.outcome==='pending').length,
+   incomplete:xs.filter(x=>['gap','short'].includes(x.outcome)).length});
+  return {direction,before:count(before),after:count(after),first:count(complete.filter(x=>x.direction===direction))};
+ });
+ return {groups,first,skipped,firstComplete:complete.length,total:rows.length,sharedGroups:shared.length,
+  mixedGroups:shared.filter(g=>new Set(g.members.map(x=>x.direction)).size>1).length,
+  excludedOverlap:rows.length-isolated.length,excludedShort:isolated.length-retained.length,
+  retained:retained.length,sides,independenceVerified:false};
+}

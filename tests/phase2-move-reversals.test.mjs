@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewMoveReversals} from '../src/analysis/phase2-move-reversals.mjs';
+import {reviewMoveReversals,reviewReversalOverlap} from '../src/analysis/phase2-move-reversals.mjs';
 import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
 function run(prices,dir='down',cut=prices.length-1){
  const rows=prices.map((close,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close}));
@@ -70,5 +70,46 @@ test('late turn at horizon differs from missing input and trailing data shortage
    assert.equal(f.counts[key],1);
    assert.equal(Object.values(f.counts).reduce((a,b)=>a+b),x.n);
   }
+ }
+});
+
+function overlap(prices,full=true){
+ const rows=prices.map((close,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close}));
+ const opts={ticker:'NDX',from:rows[0].date,to:rows.at(-1).date,asOf:rows.at(-1).date};
+ const move=discoverMoves(rows,{...opts,windows:[1],thresholds:[3]});
+ return reviewReversalOverlap(reviewMoveReversals(rows,move,opts),full);
+}
+test('a resolved drop and opposite rally keep their reservations, including a chained third hit',()=>{
+ const x=overlap([100,90,100,...Array(19).fill(100),90,...Array(20).fill(90)]);
+ assert.equal(x.total,3);assert.equal(x.sharedGroups,1);assert.equal(x.mixedGroups,1);
+ assert.equal(x.excludedOverlap,3);assert.equal(x.retained,0);
+ assert.equal(x.sides[0].before.restored,1);assert.equal(x.independenceVerified,false);
+});
+test('shared base endpoint counts only with lookback, while a gap never joins two samples',()=>{
+ const a=[100,90,...Array(20).fill(90),80,...Array(20).fill(80)];
+ assert.equal(overlap(a).excludedOverlap,2);
+ assert.equal(overlap(a,false).retained,2);
+ const y=overlap([100,90,null,100,90,...Array(20).fill(90)]);
+ assert.equal(y.excludedShort,1);assert.equal(y.retained,1);assert.equal(y.sharedGroups,0);
+});
+
+test('later reversals never remove a prior hit or extend the first reservation',()=>{
+ const prices=[100,90,95,89,...Array(18).fill(89),80,...Array(20).fill(80)];
+ const x=overlap(prices,false);
+ assert.equal(x.firstComplete,2);assert.equal(x.first[0].outcome,'temporary');
+ assert.equal(x.skipped[0].blockedBy,x.first[0].date);
+ assert.equal(x.first.length+x.skipped.length,x.total);
+ assert.equal(x.first[0].date,overlap(prices.slice(0,2),false).first[0].date);
+ assert.ok(x.first[1].start>x.first[0].end);
+});
+test('simultaneous opposite hits use the shorter lookback regardless of side ordering',()=>{
+ const rows=[100,87,87,92,...Array(20).fill(92)].map((close,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close}));
+ const opts={ticker:'NDX',from:rows[3].date,to:rows.at(-1).date,asOf:rows.at(-1).date,windows:[1,3]};
+ const r=reviewMoveReversals(rows,discoverMoves(rows,opts),opts);
+ for(const lookback of [true,false]){
+  const x=reviewReversalOverlap(r,lookback);
+  assert.equal(x.first[0].direction,'up');assert.equal(x.first[0].window,1);
+  assert.equal(x.skipped[0].direction,'down');
+  assert.deepEqual(reviewReversalOverlap({...r,sides:[...r.sides].reverse()},lookback).first,x.first);
  }
 });
