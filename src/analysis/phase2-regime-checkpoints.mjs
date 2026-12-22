@@ -161,3 +161,50 @@ export function compareRegimeUpdates(review){
  }
  return groups;
 }
+
+import {buildRiskTimeline} from './phase2-risk-timeline.mjs';
+import {priorPricePath,comparePricePaths} from './phase2-market-case-compare.mjs';
+
+// Only validated, consented same-page case inputs. Never use outcome labels,
+// forward windows or the original case comparison's later snapshots.
+export function regimeCaseContext(history,prices,packet){
+ if(!history.latest||!prices||!packet||history.ticker!==prices.ticker||
+    packet.ticker!==prices.ticker||packet.comparisonDate!==prices.baseDate)return null;
+ const asOf=history.latest.asOf,day=new Date(time(asOf)).toISOString().slice(0,10);
+ if(day>prices.baseDate||day<'2000-01-01')return null;
+ const {records,bindings}=packet.risk;
+ const checks=[history.previous,history.latest].filter(r=>r&&time(r.asOf)>=floor)
+  .map(r=>({label:r.id,asOf:r.asOf}));
+ const snapshots=buildRiskTimeline(records,{bindings,checkpoints:checks}).snapshots;
+ const current=snapshots.at(-1),prior=snapshots.at(-2);
+ const usable=i=>i?.status==='available-for-review';
+ const domains=current.domains.map(d=>{
+  const indicators=current.indicators.filter(i=>i.domainId===d.id&&usable(i)).map(i=>{
+   const old=prior?.indicators.find(x=>x.id===i.id);
+   return {label:i.label,source:i.sourceId,unit:i.unit,date:i.latest.observationDate,
+    availableAt:i.latest.availableAt,value:i.latest.value,direction:i.rawDirection,
+    previous:usable(old)?old.rawDirection:null};
+  });
+  return {label:d.label,id:d.id,expected:d.expected,stale:d.stale,indicators};
+ });
+ const rows=prices.rows.filter(r=>r.date>= '2000-01-01'&&r.date<day);
+ const runs=splitEventRows(rows);
+ function pathsBefore(date){
+  const g=runs.findLast(run=>run[0].date<date);
+  const i=g?.findIndex(r=>r.date>=date);
+  const end=i<0?g.length:i;
+  const last=g?.[end-1];
+  const hit=last&&Date.parse(date)-Date.parse(last.date)<=604800000&&
+   !rows.some(r=>r.date>last.date&&r.date<date&&r.close===null)?{g,i:end}:null;
+  return [20,60].map(n=>priorPricePath(hit,n));
+ }
+ const recent=pathsBefore(day);
+ const cases=packet.anchors.filter(a=>a.date<day).map(a=>({
+  date:a.date,paths:comparePricePaths(pathsBefore(a.date),recent).map(p=>{
+   if(p.status!=='complete'||p.overlap)return {window:p.window,status:p.overlap&&p.status==='complete'?'overlap':'missing'};
+   return {window:p.window,status:'complete',gap:p.meanAbsoluteGapPct,steps:p.sameSteps,
+    past:p.historical.startDate+' ~ '+p.historical.endDate,current:p.current.startDate+' ~ '+p.current.endDate};
+  })
+ }));
+ return {asOf,domains,cases,modelEligible:false};
+}
