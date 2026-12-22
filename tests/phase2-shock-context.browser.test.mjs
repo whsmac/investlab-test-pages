@@ -41,6 +41,10 @@ for(const width of [320,1280])test('1000 shock case and prior checkpoints '+widt
    risk:{format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I13',sourceId:'example',unit:'bp',maxAgeDays:10}],records}};
   await page.locator('#lhCaseFile').setInputFiles({name:'cases.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
   const a=await page.locator('[data-shock-id="a"]').textContent();
+  const spans=page.locator('[data-shock-persistence="a"]');
+  await spans.evaluate(el=>{for(let p=el;p;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;});
+  assert.match(await spans.innerText(),/양쪽 조건 일치 0 .*비교 가능 1개.*증가 92일.*감소 92일/s);
+  assert.equal(await spans.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
   assert.match(a,/방향 다름/);
   assert.match(a,/60개 관측일 · 수익률/);
   assert.match(await page.locator('[data-shock-id="b"]').textContent(),/기간 중첩/);
