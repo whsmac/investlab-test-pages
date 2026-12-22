@@ -31,9 +31,14 @@ test('1090 error direction and cutoffs across chart widths',async()=>{
    assert.match(await d.innerText(),/관측 2024-01-12 .확대일 당일.*자료 기준 2024-01-15 .확대일 이후/);
    assert.equal(await p.locator('#feSelected').inputValue(),'NDX|DD-2024-01-12');
    assert.match(await p.locator('#feDetail').textContent(),/일일 변동 중요도 · 주요 연구/);
+   const observed=p.locator('[data-event-observed]');
+   assert.match(await observed.innerText(),/입력 출처 fixture · 가용 시각 2024-01-12T21:00:00Z/);
+   assert.match(await observed.innerText(),/후속 관측 부족 · 1·3·5·10·20관측점/);
    const before=await p.locator('#fvRows').textContent();
    await p.locator('#feImportance').selectOption('unknown');
    assert.equal(await pathView.count(),0);
+   assert.match(await observed.innerText(),/이후 1관측점 .6달력일. · 2024-01-11/);
+   assert.doesNotMatch(await observed.innerText(),/2024-01-12T21/);
    assert.equal(await p.locator('#feSelected').inputValue(),'NDX|DD-2024-01-05');
    assert.equal(await p.locator('[data-error-event-timing]').count(),0);
    await p.locator('#feImportance').selectOption('all');
@@ -41,6 +46,7 @@ test('1090 error direction and cutoffs across chart widths',async()=>{
    assert.equal(await p.locator('#fvChart [data-fe-marker]').count(),2);
    assert.equal(await p.locator('#fvRows').textContent(),before);
    await p.locator('#feKind').selectOption('none');
+   assert.equal(await observed.count(),0);
    assert.equal(await p.locator('[data-error-event-timing]').count(),0);
    assert.equal(await p.locator('[data-error-direction="b"]').count(),1);
    assert.deepEqual(errors,[]);
