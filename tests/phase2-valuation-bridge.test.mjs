@@ -181,3 +181,24 @@ test('invalid or decreasing cumulative costs cannot appear as a fee advantage',(
   assert.throws(()=>connectValuations(r,net,true),/비용/);
  }
 });
+
+test('valuation direction distinguishes withdrawals, deposits and complete offsets without inferring performance rates',()=>{
+ const b=connectValuations(r,a,true);
+ const observations=[750,700,800,800,1000].map((value,i)=>({
+  value,date:['2023-12-01','2023-12-05','2023-12-10','2023-12-15','2024-01-01'][i],
+  flow:[null,-100,120,-10,200][i]
+ }));
+ const window=valuationWindow({...b,observations},observations[0].date);
+ assert.deepEqual(window.offsets.map(x=>x.kind),['opposite','opposite','cancelled','flow-only']);
+ assert.deepEqual(window.offsets.map(x=>x.investment),[50,-20,10,0]);
+ assert.equal(window.past,40);assert.equal(window.pastReturnPct,null);
+ const cropped=valuationWindow(window,observations[2].date);
+ assert.deepEqual(cropped.offsets,window.offsets.slice(2));
+ assert.equal(cropped.past,10);
+});
+test('same-direction flows and unchanged zero flows do not create a false reversal',()=>{
+ const b=connectValuations(r,a,true);
+ const observations=[{date:'2023-12-01',value:750,flow:null},{date:'2023-12-02',value:750,flow:0},
+  {date:'2024-01-01',value:1000,flow:50}];
+ assert.deepEqual(valuationWindow({...b,observations},observations[0].date).offsets,[]);
+});

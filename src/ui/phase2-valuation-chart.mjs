@@ -35,6 +35,23 @@ export function mountValuationChart(parent,original,strategies,labels){
   make(split,'p','시작 평가액 '+fmt(bridge.opening)+'원 · 평가액 증감 '+fmt(bridge.closing-bridge.opening)+'원 · 기준일 평가액 '+fmt(bridge.closing)+'원');
   make(split,'p','순입금 구간 합계 '+fmt(bridge.increases)+'원 · 순출금 구간 합계 '+fmt(bridge.decreases)+'원 · 각 구간의 순액이므로 실제 총입금·총출금과 다를 수 있습니다.');
   make(split,'p','시작 평가일에 이미 반영된 입출금은 제외합니다. 이 선택은 차트에만 적용되며 기준일 이후 전략과 가상 시작액은 유지됩니다.');
+  const offsets=make(split,'details');offsets.id='spFlowDirections';
+  const counts={opposite:0,'flow-only':0,cancelled:0};
+  const keys={opposite:'방향 반대','flow-only':'순입출금만큼 변화',cancelled:'평가액 변동 없음'};
+  for(const x of bridge.offsets)counts[x.kind]++;
+  make(offsets,'summary','선택 구간 '+(bridge.observations.length-1)+'개 · 방향 반대 '+counts.opposite+'개 · 순입출금만큼 변화 '+counts['flow-only']+'개 · 평가액 변동 없음(상쇄) '+counts.cancelled+'개');
+  make(offsets,'p','평가액 증감과 순입출금 제외 변화의 방향이 다르거나 한쪽만 0인 구간입니다. 입출금 시각은 알 수 없어 수익률은 계산하지 않습니다.');
+  const more=make(offsets,'button','다음 20개 보기');more.type='button';
+  let index=0;
+  function page(){
+   more.remove();
+   for(const row of bridge.offsets.slice(index,index+20)){
+    make(offsets,'p',row.from+' → '+row.to+' · '+keys[row.kind]+' · 평가액 증감 '+fmt(row.change)+'원 · 순입출금 '+fmt(row.flow)+'원 · 투자 변화 '+fmt(row.investment)+'원');
+   }
+   index+=20;
+   if(index<bridge.offsets.length)offsets.append(more);
+  }
+  more.onclick=page;page();
   const paired=scenario.value!=='all';
   reference.parentElement.hidden=!paired;
   for(const opt of reference.options)opt.disabled=opt.value===strategy.value;
