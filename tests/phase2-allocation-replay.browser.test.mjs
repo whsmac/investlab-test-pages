@@ -1,3 +1,4 @@
+import {packet} from './fixture-multicycle-1177.mjs';
 import {PLAN_FORMAT} from '../src/analysis/phase2-quarterly-plan.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -140,6 +141,21 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await page.locator('#qpCompare').count(),0);
  await page.locator('#asClear').click();
  assert.equal(await page.locator('#arHistory').inputValue(),'');
+ await page.locator('#mcConsent').check();
+ await page.locator('#mcCut').fill('2024-02-01T00:00:00Z');
+ const cycles=packet(),uploadCycles=()=>page.locator('#mcFile').setInputFiles({name:'cycles.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(cycles))});
+ await uploadCycles();
+ const output=page.locator('#mcOutput');
+ await output.getByText(/공통 비교 2 \/ 2주기/).waitFor();
+ assert.equal(await output.locator('details').count(),2);
+ await output.locator('summary').first().click();
+ assert.match(await output.innerText(),/하한 미달 없음/);
+ cycles.observations[0].value=null;await uploadCycles();
+ await output.getByText(/여러 주기 평균은 표시하지/).waitFor();
+ assert.doesNotMatch(await output.innerText(),/평균 수익률/);
+ await page.locator('#mcConsent').uncheck();
+ assert.equal(await output.innerText(),'');
+ assert.equal(await page.locator('#mcFile').inputValue(),'');
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });

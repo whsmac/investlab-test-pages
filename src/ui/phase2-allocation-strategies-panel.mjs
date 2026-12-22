@@ -270,3 +270,74 @@ function renderStress(result,r){
   const body=table(path,['관측일',...(r.rates?['환율 관측일','원/달러']:[]),...series.map(a=>a.symbol)]);
   r.dates.forEach((d,i)=>row(body,[d,...(r.rates?[r.rates[i].date,fmt(r.rates[i].close)]:[]),...series.map(a=>fmt(a.values[i]))]));
 }
+
+import {reviewMulticycleAllocation} from '../analysis/phase2-multicycle-allocation-review.mjs';
+function mountCycles(){
+ const box=document.createElement('details');
+ replay.after(box);
+ add(box,'summary','여러 시장 주기에서 전략과 비축현금 비교');
+ add(box,'p','2000년 이후 서로 겹치지 않는 기간을 비교합니다. 각 기간은 파일 내 같은 자산과 전략 설정으로 다시 시작합니다. 위 입력값은 사용하지 않습니다.');
+ add(box,'p','INVESTLAB_MULTICYCLE_ALLOCATION_LOCAL_V1 JSON · 총수익 지수와 일별 현금 수익률 필요 · 파일은 기기 안에서만 읽습니다.');
+ const consent=add(add(box,'label','자료 사용권과 기기 내 분석에 동의합니다 '),'input');
+ consent.type='checkbox';consent.id='mcConsent';
+ const cut=add(add(box,'label','비교 기준시각 (시간대 포함) '),'input');
+ cut.placeholder='2024-02-01T00:00:00Z';cut.id='mcCut';
+ const input=add(add(box,'label','시장 주기 파일 '),'input');
+ input.type='file';input.accept='.json';input.id='mcFile';
+ const erase=add(box,'button','주기 자료 지우기');erase.type='button';
+ const out=add(box,'div');out.id='mcOutput';out.setAttribute('aria-live','polite');
+ let epoch=0;
+ function clearData(){
+  epoch++;out.replaceChildren();input.value='';
+  input.disabled=!consent.checked||!(Date.parse(cut.value)<=Date.now());
+ }
+ function resetCycles(){consent.checked=false;cut.value='';clearData()}
+ consent.onchange=cut.oninput=clearData;
+ erase.onclick=resetCycles;
+ for(const id of ['lsClear','ppClear','asClear'])$(id).addEventListener('click',resetCycles);
+ window.addEventListener('pagehide',resetCycles);
+ box.ontoggle=()=>{if(!box.open)resetCycles()};
+ resetCycles();
+ input.onchange=async()=>{
+  const token=++epoch,source=input.files[0],asOf=cut.value;
+  out.replaceChildren();
+  try{
+   if(input.disabled||!source||source.size>32000000||!consent.checked||!(Date.parse(asOf)<=Date.now()))throw Error();
+   const data=await source.text();
+   if(token!==epoch||!box.open||!consent.checked||cut.value!==asOf)return;
+   const packet=JSON.parse(data);
+   const result=reviewMulticycleAllocation(packet,{consent:true,asOf});
+   draw(result,packet.plan);
+  }catch{
+   if(token===epoch){input.value='';out.textContent='파일 형식과 기준시각, 기간 중복, 자료 가용시각 및 크기(32MB 이내)를 확인하세요.'}
+  }
+ };
+ function draw(r,plan){
+  const money=v=>fmt(v,4)+' '+r.currency;
+  add(out,'h4',(r.classification==='synthetic'?'합성 예시':'사용자 입력 · 미검증')+' · 공통 비교 '+r.includedCount+' / '+r.plannedCount+'주기');
+  add(out,'p','비축 하한 '+money(plan.reserveFloor)+' · 매매비용 '+fmt(plan.costBps)+'bp · 입력 종가 체결 가정 · 세금과 환율 변화 제외');
+  add(out,'p','국면은 사후 분류입니다. 거래일·자료 가용시각·계획 확정은 독립 검증하지 않았습니다. 실제 투자 성과나 매매 신호로 사용할 수 없습니다.');
+  if(r.includedCount<2)add(out,'p','비교 가능한 주기가 둘 미만이므로 여러 주기 평균은 표시하지 않습니다.');
+  else{
+   add(out,'p','주기별 동일 가중 평균입니다. 기간 길이가 달라도 한 번씩 반영하며 수익률을 연환산하지 않습니다.');
+   for(const s of r.summary)add(out,'p',labels[s.strategy]+' · 평균 수익률 '+fmt(s.meanReturnPct)+'% · 장기보유 대비 '+fmt(s.meanDifferenceVsHold)+'%p · 평균 최대낙폭 '+fmt(s.meanMaxDrawdownPct)+'% · 하한 미달 '+s.shortfallCycles+'주기 · 최대 부족액 '+money(s.worstShortfall));
+  }
+  const kinds={contraction:'수축',expansion:'확장',mixed:'혼합',recovery:'회복'};
+  for(const cycle of r.audit){
+   const row=add(out,'details');
+   const reason={included:'비교 가능',pending:'종료 전','incomplete-path':'관측 누락','late-prior-observation':'관측 지연'}[cycle.status];
+   add(row,'summary',cycle.startDate+' ~ '+cycle.endDate+' · '+kinds[cycle.kind]+' · '+reason);
+   if(cycle.status!=='included'){
+    for(const [name,list] of [['누락',cycle.missing],['지연',cycle.late]])if(list.length)add(row,'p',name+' '+list.length+'건 · 첫 항목 '+list[0]);
+    continue;
+   }
+   add(row,'p','직전 위험 상태 미확인으로 현금 조정 생략 '+cycle.unknownRiskCount+'회');
+   for(const s of cycle.strategies){
+    add(row,'h5',labels[s.strategy]);
+    add(row,'p','최종 '+money(s.finalValue)+' · 수익률 '+fmt(s.returnPct)+'% · 장기보유 대비 '+fmt(s.returnDifferenceVsHold)+'%p · 최대낙폭 '+fmt(s.maxDrawdownPct)+'% · 비용 '+money(s.cost));
+    add(row,'p','잔여 현금 '+money(s.remainingCash)+(s.firstShortfall?' · 첫 하한 미달 '+s.firstShortfall+' · 총 '+s.shortfallSessions+'일 · 최대 부족액 '+money(s.maxShortfall):' · 하한 미달 없음'));
+   }
+  }
+ }
+}
+mountCycles();
