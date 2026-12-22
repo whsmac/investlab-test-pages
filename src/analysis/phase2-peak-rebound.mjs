@@ -244,7 +244,19 @@ export function reviewFailureTiming(discovery,rows){
   }
   return counts;
  });
- return {candidates,periods,excluded,lowerLows:breaks.length,withoutCandidate:breaks.filter(c=>!c.failure).length,
+ // Partition the preceding unresolved set. A gap or expiry cannot count as a recovery.
+ const intervals=periods.map((x,i)=>{
+  const prev=periods[i-1],after=prev?.horizon??0;
+  const stop={gap:0,expired:0,open:0};
+  for(const c of candidates){
+   if(c.resolved||c.elapsed<after||c.elapsed>=x.horizon)continue;
+   stop[c.status==='gap-interrupted'?'gap':c.status==='expired'?'expired':'open']++;
+  }
+  return {start:after+1,end:x.horizon,entering:prev?.neither??candidates.length,
+   broken:x.broken-(prev?.broken??0),recovered:x.recovered-(prev?.recovered??0),
+   continuing:x.neither,stop};
+ });
+ return {candidates,periods,intervals,excluded,lowerLows:breaks.length,withoutCandidate:breaks.filter(c=>!c.failure).length,
   modelEligible:false,actualAlerts:0,calendarVerified:false};
 }
 

@@ -49,6 +49,9 @@ test('pre-correction approaches remain distinct from rebound cases on narrow and
  assert.match(await lead.innerText(),/저점 재이탈 1건 중 사전 후보 없음 0건/);
  assert.match(await lead.innerText(),/1관측일 이내 · 재이탈 0 · 회복 0 · 둘 다 없음 1/);
  assert.match(await lead.innerText(),/3관측일 이내 · 재이탈 1/);
+ const intervals=lead.locator('[data-failure-intervals="NDX"]');
+ await intervals.locator('summary').click();
+ assert.match(await intervals.innerText(),/2~3관측일 · 시작 1건 · 첫 재이탈 1건.*4~5관측일 · 시작 0건/s);
  const lag=lead.locator('[data-failure-delay="NDX"]');
  await lag.locator(':scope > summary').click({timeout:7000});
  assert.match(await lag.innerText(),/재이탈 전 1건 · 늦음 0건/);

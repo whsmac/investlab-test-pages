@@ -239,3 +239,29 @@ test('early resolution remains in coverage but cannot distort longer delay compa
  assert.equal(r.common.recovered.count,1);
  assert.ok(Math.abs(r.common.recovered.means[0]-100*(100/92-1))<1e-9);
 });
+
+test('first competing outcome exits exactly one interval, including a boundary tie at the peak',()=>{
+ const start=[...Array(21).fill(100),90,85,93,97,93];
+ for(const delay of [1,2,3,4,5,6,10,11,20,21]){
+  for(const terminal of [84,100]){
+   const d=rows([...start,...Array(delay-1).fill(92),terminal]);
+   const {intervals}=reviewFailureTiming(discoverPeakRebound(d,config(d)),d);
+   for(const x of intervals){
+    assert.equal(x.entering,Number(x.start<=delay));
+    assert.equal(x.broken,Number(x.start<=delay&&delay<=x.end&&terminal===84));
+    assert.equal(x.recovered,Number(x.start<=delay&&delay<=x.end&&terminal===100));
+    assert.equal(x.continuing,Number(delay>x.end));
+   }
+  }
+ }
+});
+test('a missing observation or cutoff removes an unresolved candidate once, never as a control',()=>{
+ for(const gap of [false,true]){
+  const d=rows([...Array(21).fill(100),90,85,93,97,93,92,...(gap?[null,80]:[])]);
+  const {intervals}=reviewFailureTiming(discoverPeakRebound(d,config(d)),d);
+  assert.equal(intervals[0].continuing,1);
+  assert.equal(intervals[1].stop[gap?'gap':'open'],1);
+  for(const x of intervals)assert.equal(x.entering,x.continuing+x.broken+x.recovered+Object.values(x.stop).reduce((a,b)=>a+b,0));
+  assert.equal(intervals[2].entering,0);
+ }
+});
