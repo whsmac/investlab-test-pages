@@ -85,3 +85,20 @@ test('separate goal and reserve transitions even when joint result is unchanged'
  assert.ok(a[0].shortAfter>0);assert.equal(a[0].shortBefore,0);
  assert.ok(a.filter(x=>x.strategy==='hold').every(x=>!x.changes.length));
 });
+import {quarterOutcome} from '../src/ui/phase2-quarter-alternatives.mjs';
+const reviewed={plan:{...plan,id:'sample',version:2,steps:[],recordedAt:'2023-12-31T23:00:00Z'},period:{next:'2024-04-01'},
+ review:{planId:'sample',planVersion:2,reviewedAt:'2024-04-01T00:00:00Z',returnPct:null,maxDrawdownPct:0}};
+test('retrospective differences retain missing values and positive depth means a deeper declared loss',()=>{
+ const read=v=>quarterOutcome(v,compareAllocationStrategies(input,config),null,true);
+ const a=read(reviewed);assert.equal(a.beforeStart,true);
+ assert.ok(a.rows.every(x=>x.returnGap===null&&x.depthGap<=0&&x.changes===null));
+ const b=read({...reviewed,plan:{...reviewed.plan,recordedAt:'2024-01-01T00:00:00Z'},review:{...reviewed.review,returnPct:0,maxDrawdownPct:-80}});
+ assert.equal(b.beforeStart,false);assert.equal(b.rows[1].depthGap,80);
+ assert.equal(b.rows[1].returnGap,-b.rows[1].returnPct);
+});
+test('withdrawal, mismatched version and early review cannot produce outcomes',()=>{
+ const gross=compareAllocationStrategies(input,config);
+ assert.throws(()=>quarterOutcome(reviewed,result,gross,false));
+ for(const patch of [{planVersion:1},{reviewedAt:'2024-03-31T23:59:59Z'}])
+  assert.throws(()=>quarterOutcome({...reviewed,review:{...reviewed.review,...patch}},result,gross,true));
+});
