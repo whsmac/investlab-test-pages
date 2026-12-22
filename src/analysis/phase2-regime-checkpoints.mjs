@@ -352,3 +352,24 @@ export function compareJointReleases(review,maxDays=null){
  });
  return {rows,summary,groups};
 }
+
+// Publication age is measured at the chosen assessment. A late arrival does
+// not reset the publication clock. Reuse the existing publication grouping.
+export function regimeAgeReview(history,maxDays){
+ const r=history.latest;
+ if(!r||time(r.asOf)<floor||!Number.isSafeInteger(maxDays)||maxDays<0)
+  throw Error('판단 시점과 발표 경과일 확인 필요');
+ const at=time(r.asOf);
+ const items=r.evidence.map(e=>{
+  const age=(at-time(e.publishedAt))/86400000;
+  const sinceAvailable=(at-time(e.availableAt))/86400000;
+  return {ground:e.ground,age,sinceAvailable,delay:(time(e.availableAt)-time(e.publishedAt))/86400000,
+   excluded:age>maxDays,lateArrival:age>maxDays&&sinceAvailable<=maxDays};
+ });
+ const retained=r.evidence.filter((_,i)=>!items[i].excluded);
+ const after=evidenceAt({...r,evidence:retained},null);
+ return {items,remaining:retained.length,publications:after.publications,
+  sources:new Set(retained.map(e=>e.source)).size,counts:after.counts,
+  conflicting:retained.length?after.conflicting:null,
+  late:items.filter(x=>x.lateArrival).length,confidenceScore:null};
+}

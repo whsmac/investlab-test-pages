@@ -344,3 +344,22 @@ test('joint update is one observation, preserving mixed, missing and pending out
  assert.deepEqual([y.summary.beforeGap,y.summary.afterGap,y.summary.paired],[1,1,1]);
  assert.equal(joint(view(rows,{asOf:date(3)})).rows[0].outcome,'pending');
 });
+import {regimeAgeReview as ageReview} from '../src/analysis/phase2-regime-checkpoints.mjs';
+test('late availability does not renew a publication, cutoff measured at selected assessment',()=>{
+ const r=both(12,'other',2,'worsening');
+ const history=view([r]),before=JSON.stringify(history);
+ const kept=ageReview(history,10);assert.equal(kept.conflicting,true);
+ const short=ageReview(history,9);assert.equal(short.late,1);
+ assert.deepEqual([short.remaining,short.publications,short.conflicting],[1,1,false]);
+ assert.equal(short.items[1].age,10);assert.equal(short.items[1].sinceAvailable,0);
+ assert.equal(short.items[1].delay,10);assert.equal(ageReview(history,0).remaining,1);
+ assert.equal(JSON.stringify(history),before);
+});
+test('shared release remains one mixed publication and no remaining evidence is unknown',()=>{
+ const r=both(12,'one',12,'worsening');
+ for(const e of r.evidence)e.publishedAt=date(11);
+ const h=view([r]);
+ assert.equal(ageReview(h,1).publications,1);assert.equal(ageReview(h,1).counts.mixed,1);
+ assert.equal(ageReview(h,0).conflicting,null);
+ assert.throws(()=>ageReview(h,-1));assert.throws(()=>ageReview(h,0.5));
+});
