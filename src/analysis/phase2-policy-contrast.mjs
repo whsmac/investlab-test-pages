@@ -36,10 +36,18 @@ export function comparePolicyEnvironments(review,packet,reference,{consent=false
   const c=review.cases.find(x=>x.id===id),t=instant(c.publishedAt);req(t!==null&&t<cutoff,'비교 기준 이후 공개 사례');
   const date=nyDate(t),historical=snap(t-86400000);
   const evidence=historical.map(h=>{const n=current.find(x=>x.id===h.id),comparable=h.direction!==null&&n.direction!==null&&h.unit===n.unit&&h.sourceId===n.sourceId;return {historical:h,current:n,relation:comparable?(h.direction===n.direction?'same':'different'):'unknown'};});
-  const windows=c.windows.filter(w=>w.status==='observed'&&w.endDate<cutoffDate);
-  const lag=c.recovery?.confirmationDate&&c.recovery.confirmationDate<cutoffDate?c.recovery.confirmationOffset:null;
-  return {id,year:date.slice(0,4),cohort:date.startsWith('2018')?'2018':date.startsWith('2022')?'2022':'other',kind:c.kind,publishedAt:c.publishedAt,evidence,windows,lag,overlap:c.overlap};
+  const prior=date<ref.baseDate;
+  const completed=c.windows.filter(w=>w.status==='observed'&&w.endDate<cutoffDate);
+  const windows=prior?completed.filter(w=>w.endDate<ref.baseDate):[];
+  const lag=prior&&c.recovery?.confirmationDate&&c.recovery.confirmationDate<ref.baseDate?c.recovery.confirmationOffset:null;
+  const from=c.firstAffectedDate??date;
+  const to=windows.map(w=>w.endDate).sort().at(-1)??null;
+  return {id,year:date.slice(0,4),cohort:date.startsWith('2018')?'2018':date.startsWith('2022')?'2022':'other',
+   kind:c.kind,publishedAt:c.publishedAt,evidence:prior?evidence:[],windows,lag,from,to,
+   prior,excludedWindows:completed.length-windows.length,overlap:null};
  });
+ // Only selected completed follow-up intervals can establish observed overlap.
+ for(const a of cases)if(a.to)a.overlap=cases.some(b=>b!==a&&b.to&&a.from<=b.to&&b.from<=a.to);
  return {reference:ref,cases,current,paths:POLICY_PATHS,missingDimensions:['물가 직접 지표','정책 제약 정성 판독','거래일·현재 지수 기준점 검증'],sourceVerified:false,independentSample:false,currentAnchorVerified:false,classification:null,probability:null,modelEligible:false,operationalAlert:false};
 }
 

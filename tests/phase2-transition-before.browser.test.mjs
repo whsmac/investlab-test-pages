@@ -24,6 +24,21 @@ test('policy evidence before publication on three widths',async()=>{
  await buttons.nth(1).click();assert.match(await result.innerText(),/최초 돌파일 미확인.*변동성 비교 보류/s);
  assert.match(await page.locator("[data-order-window='5']").innerText(),/반등 미확인 · 최초 저점 이탈 2020-01-22/);
  await buttons.last().click();assert.match(await result.innerText(),/고점 변화.*저점 변화.*표준편차/s);
+ const parent=page.locator('#pcStudy');
+ await parent.locator('summary').first().click();
+ await page.locator('#pcId').fill('policy-local');await page.locator('#pcVersion').fill('v1');
+ await page.locator('#pcDate').fill(rows[39].date);await page.locator('#pcCutoff').fill(rows[90].date+'T20:00:00Z');
+ await page.locator('#pcChoose input[value="case20"]').check();
+ await page.locator('#pcConsent').check();
+ const risk={format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[{seriesId:'I06',sourceId:'fixture',unit:'%',maxAgeDays:30}],records:[]};
+ await page.locator('#pcFile').setInputFiles({name:'risk.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(risk))});
+ await page.waitForFunction(()=>document.querySelector('#pcStatus').textContent.includes('파일 선택'),null,{timeout:6000});
+ await page.locator('#pcRun').click();
+ const scope=page.locator('[data-policy-boundary="case20"]');
+ assert.match(await scope.innerText({timeout:6000}),/현재 기준일과 겹쳐 제외 2건/);
+ await page.locator('#pcDate').fill(rows[20].date);await page.locator('#pcRun').click();
+ assert.match(await scope.innerText(),/과거 비교 제외/);
+ assert.equal(await page.locator('#pcOutput table:not([data-policy-price])').count(),0);
  await page.locator('#ptConsent').uncheck();assert.equal(await result.count(),0);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}

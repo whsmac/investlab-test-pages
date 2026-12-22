@@ -27,3 +27,23 @@ test('same elapsed price context uses reference anchor/cutoff, no historical ove
  assert.deepEqual(r,comparePolicyPricePaths({...review,cases},ref,prices.slice(0,-1),options));
  assert.throws(()=>comparePolicyPricePaths({...review,cases}, {...ref,baseDate:'2024-01-03'},prices,options));
 });
+
+test('fixed horizons touching the current anchor cannot supply the earlier result or recovery lag',()=>{
+ const a=c('s18','2018');a.overlap=true;
+ a.windows[1].endDate=reference.baseDate;a.recovery.confirmationDate=reference.baseDate;
+ const result=comparePolicyEnvironments({ticker:'NDX',cases:[a]},packet,{...reference,caseIds:['s18']},options).cases[0];
+ assert.equal(result.excludedWindows,1);assert.equal(result.windows.length,1);
+ assert.equal(result.lag,null);assert.equal(result.overlap,false);
+});
+test('a same-day policy event cannot enter the prior evidence comparison',()=>{
+ const a={...c('s18','2018'),publishedAt:'2024-01-05T19:00:00Z'};
+ const x=comparePolicyEnvironments({ticker:'NDX',cases:[a]},packet,{...reference,caseIds:['s18']},options).cases[0];
+ assert.equal(x.prior,false);assert.deepEqual(x.evidence,[]);assert.deepEqual(x.windows,[]);assert.equal(x.overlap,null);
+});
+test('only selected completed periods establish overlap, including a shared outcome',()=>{
+ const a=c('a','2018'),b={...c('b','2018'),publishedAt:'2018-01-16T19:00:00Z'};
+ b.windows[0].endDate='2018-01-23';
+ const select=()=>comparePolicyEnvironments({ticker:'NDX',cases:[a,b]},packet,{...reference,caseIds:['a','b']},options).cases;
+ assert.deepEqual(select().map(x=>x.overlap),[true,true]);
+ b.firstAffectedDate='2018-01-17';assert.deepEqual(select().map(x=>x.overlap),[false,false]);
+});
