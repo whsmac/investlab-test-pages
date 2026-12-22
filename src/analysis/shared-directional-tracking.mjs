@@ -27,13 +27,37 @@ export function reviewDirectionalTracking(snapshot,observations,{asOf,consent=fa
  const full={...structuredClone(p),observations:[...p.observations,...structuredClone(observations)]};
  const cohort=reviewDirectionalWarningCohort(full,{asOf,consent:true}),base=p.observations[0].close,by=new Map(observations.map(o=>[o.date,o])),utcDay=new Date(instant(asOf)).toISOString().slice(0,10);
  const n=sessions.length,limits=[...new Set([5,10,20,60,120,240,n].filter(v=>v<=n))].sort((a,b)=>a-b);
- const checkpoints=limits.map(count=>{
+ const checkpoints=limits.map((count,index)=>{
   const dates=sessions.slice(0,count),end=dates.at(-1),rows=dates.map(d=>by.get(d)),missing=rows.filter(x=>!x).length;
   const status=end>=utcDay?'pending':missing?'missing-observation':'observed-candidate';
   const returns=status==='observed-candidate'?rows.map(o=>100*(o.close/base-1)):[];
-  return {count,end,status,missingCount:missing,terminalReturnPct:returns.length?returns.at(-1):null,minimumReturnPct:returns.length?Math.min(...returns):null,maximumReturnPct:returns.length?Math.max(...returns):null};
+  // An absent future date is not a data gap. Today's UTC session remains provisional.
+  const gaps=dates.filter((d,i)=>d<utcDay&&!rows[i]);
+  const openCount=dates.filter(d=>d>=utcDay).length;
+  const prev=index?limits[index-1]:0;
+  let movement=null;
+  if(returns.length){
+   const sign=pre.direction==='up'?1:-1;
+   const crosses=x=>sign*x>=pre.eventMovePct-1e-10;
+   const hit=returns.findIndex(crosses);
+   const state=hit<0?'not-reached':crosses(returns.at(-1))?'at-end':'inside-only';
+   const dateOf=value=>dates[returns.indexOf(value)];
+   movement={state,firstHit:hit<0?null:dates[hit],minimumDate:dateOf(Math.min(...returns)),maximumDate:dateOf(Math.max(...returns)),
+    intervalStart:prev?dates[prev-1]:anchor,intervalReturnPct:100*(rows.at(-1).close/(prev?rows[prev-1].close:base)-1),
+    knownAt:new Date(Math.max(...rows.map(x=>instant(x.availableAt)))).toISOString()};
+  }
+  return {count,end,status,missingCount:gaps.length,firstMissing:gaps[0]??null,openCount,movement,terminalReturnPct:returns.length?returns.at(-1):null,minimumReturnPct:returns.length?Math.min(...returns):null,maximumReturnPct:returns.length?Math.max(...returns):null};
  });
- return {ticker:pre.ticker,direction:pre.direction,anchor,recordedAt:snapshot.recordedAt,asOf,checkpoints,cohort,sourceVerified:false,calendarVerified:false,actualTrackedAlerts:0,actualAlertsEnabled:false,modelEligible:false};
+ // All checkpoints belong to one predeclared alert, scored only at its original horizon.
+ const outcome=cohort.audit[0];
+ const decisions=outcome.status==='paired'?outcome.models.map(m=>{
+  const declared=pre.declaredModelResults.find(x=>x.modelId===m.modelId);
+  return {modelId:m.modelId,version:declared.modelVersion,warning:m.warning,recordedAt:m.recordedAt,
+   leadHours:m.warning&&outcome.actual?m.hoursToAvailability:null,
+   result:m.warning?(outcome.actual?'hit':'false-alarm'):(outcome.actual?'miss':'correct-negative'),
+   hoursToConfirmation:outcome.actual?(instant(outcome.confirmedAt)-instant(m.recordedAt))/3600000:null};
+ }):[];
+ return {ticker:pre.ticker,direction:pre.direction,movePct:pre.eventMovePct,decisions,anchor,recordedAt:snapshot.recordedAt,asOf,checkpoints,cohort,sourceVerified:false,calendarVerified:false,actualTrackedAlerts:0,actualAlertsEnabled:false,modelEligible:false};
 }
 
 // Observation import is explicitly bound to ticker, original anchor and planned horizon.

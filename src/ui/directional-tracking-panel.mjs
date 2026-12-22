@@ -12,10 +12,35 @@ for(const id of ['dtSnapshot','dtObservations'])$(id).onchange=clear;
 $('dtRun').onclick=async()=>{clear();const g=epoch;try{
  const sf=$('dtSnapshot').files[0],of=$('dtObservations').files[0];if(!$('dtConsent').checked||!sf||sf.size>250000||(of&&of.size>1000000))throw Error('추적 파일 및 이용조건 확인');
  $('dtRun').disabled=true;const s=JSON.parse(await sf.text()),o=of?JSON.parse(await of.text()):null;if(g!==epoch||!$('dtConsent').checked)return;
- const opt={asOf:new Date().toISOString(),consent:true},r=o?readTrackingObservationPacket(s,o,opt):reviewDirectionalTracking(s,[],opt);
+ const opt={asOf:new Date().toISOString(),consent:true},r=of?readTrackingObservationPacket(s,o,opt):reviewDirectionalTracking(s,[],opt);
  const root=$('dtResults');$('dtStatus').textContent=indexLabels[r.ticker]+' · '+(r.direction==='up'?'급등':'급락')+' · 기준 '+r.anchor+' · 기록 '+r.recordedAt+' · 실제 경보 추적 0건';
- for(const c of r.checkpoints){const a=line(root,'article','');line(a,'h4',(researchPeriodLabel(c.count)?researchPeriodLabel(c.count)+' ('+c.count+'관측일)':'기존 연구기간 ('+c.count+'관측일)')+' · '+r.anchor+' ~ '+c.end+' · '+statuses[c.status]);line(a,'p','종료 '+num(c.terminalReturnPct)+' · 최저 '+num(c.minimumReturnPct)+' · 최고 '+num(c.maximumReturnPct)+' · 누락 '+c.missingCount+'건');}
- const a=r.cohort.audit[0];line(root,'p','전체 기간 평가: '+a.status+(a.firstHitDate?' · 최초 기준 충족 '+a.firstHitDate+' (제'+a.firstHitSession+' 관측일)':''));
+ const states={'not-reached':'기간 중 미도달','at-end':'종료 시점에도 충족','inside-only':'기간 중 도달 후 종료 시 미충족'};
+ line(root,'p','기준일 대비 '+(r.direction==='up'?'상승':'하락')+' '+num(r.movePct)+' 기준 · 같은 경보의 누적 구간입니다.');
+ for(const c of r.checkpoints){
+  const a=line(root,'article',''),label=researchPeriodLabel(c.count)??'기존 연구기간';
+  line(a,'h4',label+' ('+c.count+'관측일) · '+r.anchor+' ~ '+c.end+' · '+statuses[c.status]);
+  if(!c.movement){
+   line(a,'p','종료 전 관측일 '+c.openCount+'건 · 지난 관측일 누락 '+c.missingCount+'건'+(c.firstMissing?' · 첫 누락 '+c.firstMissing:''));
+   continue;
+  }
+  const m=c.movement;
+  line(a,'p','종료 '+num(c.terminalReturnPct)+' · 최저 '+num(c.minimumReturnPct)+' ('+m.minimumDate+') · 최고 '+num(c.maximumReturnPct)+' ('+m.maximumDate+')');
+  line(a,'p',m.intervalStart+'부터 이번 구간 종료일까지 '+num(m.intervalReturnPct));
+  line(a,'p',states[m.state]+(m.firstHit?' · 최초 기준 충족 '+m.firstHit:''));
+  line(a,'p','구간 전체 자료 가용 시각(입력 기준) '+m.knownAt);
+ }
+ const a=r.cohort.audit[0];
+ line(root,'h4','원래 계획 기간의 모델별 판정');
+ if(!r.decisions.length)line(root,'p','전체 기간 판정 보류');
+ else{
+  line(root,'p','공통 표본 1건 · 중간 구간은 별도 표본에서 제외');
+  if(a.firstHitDate)line(root,'p','최초 기준 충족 '+a.firstHitDate+' (제'+a.firstHitSession+' 관측일) · 선행 종가까지 확인 가능 '+a.confirmedAt);
+  const names={hit:'적중',miss:'미탐','false-alarm':'오경보','correct-negative':'정상 미경보'};
+  for(const d of r.decisions){
+   const lead=d.leadHours===null?'':' · 경보 기록부터 충족 종가 공개까지 '+d.leadHours.toFixed(1)+'시간 · 선행 자료 포함 확인까지 '+d.hoursToConfirmation.toFixed(1)+'시간';
+   line(root,'p',d.modelId+' · '+d.version+' · '+names[d.result]+lead).style.overflowWrap='anywhere';
+  }
+ }
  line(root,'p','실제 거래일·출처·사전발행 독립 검증 전 · 모델 반영 및 경보 없음');
  }catch(e){if(g===epoch)$('dtStatus').textContent='검토 보류: '+e.message;}finally{if(g===epoch)$('dtRun').disabled=false;}};
 reset();
