@@ -105,9 +105,11 @@ export function mountValuationChart(parent,original,strategies,labels){
     const part=intervals[i];
     const amount=v=>Math.abs(v)<1e-7?'0원':Math.abs(v)<.005?v.toLocaleString('ko-KR',{maximumFractionDigits:8,signDisplay:'always'})+'원':(v>0?'+':'')+fmt(v)+'원';
     make(output,'p',x.date+' · '+amount(delta)+' · 직전 대비 차액 변화 '+amount(part.step)+' · 격차 '+({stable:'유지',wider:'확대',narrower:'축소'})[part.width]+(part.switched?' · 우열 역전':''));
-    make(output,'p','누적 비용 차이 '+(part.costDelta===null?'미입력':amount(part.costDelta)));
+    const cost=v=>v===null?'미입력':amount(v);
+    if(i===0)make(output,'p','초기 배분 비용 차이 '+cost(part.initialCostDelta));
+    make(output,'p','구간 추가 비용 차이 '+cost(part.periodCostDelta)+' · 누적 비용 차이 '+cost(part.costDelta));
    }
-   make(output,'p','격차는 차액의 절댓값입니다. 첫 구간은 공통 시작액과 비교합니다. 비용 차이는 평가액에 이미 반영됐으며 전략 간 차액에는 보유 구성의 영향도 포함됩니다.');
+   make(output,'p','격차는 차액의 절댓값입니다. 첫 구간은 공통 시작액과 비교합니다. 초기 배분 비용은 누계에만 포함하고 구간 추가 비용에서 뺐습니다. 양수이면 앞 전략의 비용이 더 큽니다. 비용 차이는 평가액에 이미 반영됐으며 전략 간 차액에는 보유 구성의 영향도 포함됩니다.');
    make(output,'p','두 전략의 과거 평가 이력과 순입출금이 같아 표시 기준을 바꿔도 차액은 같습니다.');
   }
   if(mode.value==='change')make(body,'p','첫 평가일을 0원으로 두고 평가액 변화에서 순외부입출금을 뺍니다. 기준일 이후에는 가상 손익만 더합니다. 실제 수익률은 산출하지 않습니다.');

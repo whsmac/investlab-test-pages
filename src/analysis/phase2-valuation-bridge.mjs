@@ -19,13 +19,22 @@ export function connectValuations(review,allocation,consent){
  describeAllocationGoalFit(allocation);
  const rows=allocation.results.flatMap(p=>p.strategies.map(s=>{
   const future=s.finalValue-allocation.total;
+  const initialCost=allocation.transactionCostsIncluded?s.initialFee:null;
+  let cumulative=initialCost;
+  if(allocation.transactionCostsIncluded&&(!Number.isFinite(cumulative)||cumulative<0))throw Error('초기 배분 비용 확인 필요');
   const path=s.rows.map((r,i)=>{
    if(r.month!==(i+1)*review.months/3||!Number.isFinite(r.value)||r.value<0)throw Error('전략 평가 시점 오류');
+   if(allocation.transactionCostsIncluded){
+    if(!Number.isFinite(r.cumulativeFee)||r.cumulativeFee<cumulative||!Number.isFinite(r.fee)||r.fee<0||
+       !near(cumulative+r.fee,r.cumulativeFee))throw Error('구간 비용과 누계 확인 필요');
+    cumulative=r.cumulativeFee;
+   }
    return {month:r.month,value:r.value,cost:allocation.transactionCostsIncluded?r.cumulativeFee:null,date:valuationDate(review.baseDate,r.month)};
   });
   if(path.length!==3||path.at(-1).month!==review.months||!near(path.at(-1).value,s.finalValue)||
      !near(future,allocation.total*s.finalReturnPct/100))throw Error('전략 평가액 연결 오류');
-  return {scenario:p.scenario,strategy:s.strategy,path,future,final:s.finalValue,
+  if(allocation.transactionCostsIncluded&&!near(cumulative,s.totalFee))throw Error('전체 비용과 누계 확인 필요');
+  return {scenario:p.scenario,strategy:s.strategy,initialCost,path,future,final:s.finalValue,
    returnPct:s.finalReturnPct,vsHold:s.differenceVsHold};
  }));
  const observations=h.rows.map(r=>({date:r.date,value:r.valueKrw,flow:r.externalNetFlowKrw,change:r.cumulativeInvestmentChangeKrw}));
@@ -70,7 +79,8 @@ export function compareValuationPaths(bridge,selected,reference,scenario,mode){
   return {strategy:i?reference:selected,scenario,points:[boundary,...rows[0].points.slice(1)]};
  });
  // Subtract unrounded evaluation amounts before any display-mode offsets.
- const raw=[selected,reference].map(k=>bridge.rows.find(r=>r.scenario===scenario&&r.strategy===k).path);
+ const paired=[selected,reference].map(k=>bridge.rows.find(r=>r.scenario===scenario&&r.strategy===k));
+ const raw=paired.map(r=>r.path);
  const deltas=paths[0].points.map((x,i)=>{
   const y=paths[1].points[i];
   if(x.date!==y.date||!Number.isFinite(x.value)||!Number.isFinite(y.value)||
@@ -81,9 +91,13 @@ export function compareValuationPaths(bridge,selected,reference,scenario,mode){
  const intervals=deltas.slice(1).map(({date,delta},i)=>{
   const previous=deltas[i].delta;
   const costs=raw.map(path=>path[i].cost);
-  if(bridge.feePct!==null&&costs.some(c=>!Number.isFinite(c)||c<0))throw Error('비용 누계 확인 필요');
+  const prior=paired.map(row=>i===0?row.initialCost:row.path[i-1].cost);
+  if(bridge.feePct!==null&&costs.some((c,j)=>!Number.isFinite(c)||!Number.isFinite(prior[j])||prior[j]<0||c<prior[j]))
+   throw Error('비용 누계 확인 필요');
+  const initialCostDelta=i===0&&bridge.feePct!==null?prior[0]-prior[1]:null;
+  const periodCostDelta=bridge.feePct===null?null:(costs[0]-prior[0])-(costs[1]-prior[1]);
   const widthChange=Math.abs(delta)-Math.abs(previous);
-  return {date,step:delta-previous,costDelta:bridge.feePct===null?null:costs[0]-costs[1],
+  return {date,step:delta-previous,initialCostDelta,periodCostDelta,costDelta:bridge.feePct===null?null:costs[0]-costs[1],
    width:Math.abs(widthChange)<1e-7?'stable':widthChange>0?'wider':'narrower',
    switched:Math.min(previous,delta)<-1e-7&&Math.max(previous,delta)>1e-7};
  });
