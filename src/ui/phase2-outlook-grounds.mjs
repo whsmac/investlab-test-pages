@@ -11,9 +11,14 @@ export function selectOutlookSource(source){
 // A declared source name is not an independently verified publisher.
 function auditReleases(review){
  const key=e=>JSON.stringify([e.source,Date.parse(e.publishedAt)]);
- const seen=new Map();
+ const seen=new Map(),byGround=new Map();
  for(const r of review.records.slice(0,-1)){
-  for(const e of r.evidence)seen.set(key(e),r.asOf);
+  for(const e of r.evidence){
+   const id=key(e);
+   seen.set(id,r.asOf);
+   if(!byGround.has(id))byGround.set(id,new Map());
+   byGround.get(id).set(e.ground,{at:r.asOf,direction:e.direction,availableAt:e.availableAt});
+  }
  }
  const sources=new Map();
  for(const {label,record:e} of review.evidence){
@@ -23,7 +28,12 @@ function auditReleases(review){
   if(!releases.has(id))releases.set(id,{
    publishedAt:e.publishedAt,previousUse:seen.get(id)??null,grounds:[]
   });
-  releases.get(id).grounds.push({label,direction:e.direction,availableAt:e.availableAt});
+  const previous=byGround.get(id)?.get(e.ground)??null;
+  const state=previous?(previous.direction===e.direction?'retained':'reinterpreted'):
+   seen.has(id)?'added-ground':'first';
+  const availabilityChanged=previous!==null&&Date.parse(previous.availableAt)!==Date.parse(e.availableAt);
+  releases.get(id).grounds.push({label,direction:e.direction,availableAt:e.availableAt,
+   state,previous,availabilityChanged});
  }
  const groups=Array.from(sources,([source,byTime])=>({source,
   releases:[...byTime.values()].sort((a,b)=>Date.parse(a.publishedAt)-Date.parse(b.publishedAt))
@@ -135,7 +145,15 @@ export function mountOutlookGrounds(){
     for(const item of group.releases){
      const status=item.previousUse?'마지막 사용 판단 '+item.previousUse:'선택한 이력에서 첫 등장';
      add(box,'p','발표 '+item.publishedAt+' · '+status);
-     for(const g of item.grounds)add(box,'p',g.label+' · '+directions[g.direction]+' · 이용 가능 '+g.availableAt);
+     for(const g of item.grounds){
+      add(box,'p',g.label+' · '+directions[g.direction]+' · 이용 가능 '+g.availableAt);
+      if(g.state==='added-ground')add(box,'p','이 발표를 해당 분야에 처음 사용했습니다.');
+      if(g.previous){
+       const change=g.state==='retained'?'해석 방향 유지':'해석 방향 변경';
+       add(box,'p',change+' · 같은 분야의 이전 판단 '+g.previous.at+' · '+directions[g.previous.direction]+' → '+directions[g.direction]);
+       if(g.availabilityChanged)add(box,'p','이용 가능 시각이 이전 입력과 다릅니다. 이전 값 '+g.previous.availableAt+' · 같은 발표로 집계합니다.');
+      }
+     }
     }
    }
    for(const direction of ['worsening','improving','mixed','unchanged',null]){

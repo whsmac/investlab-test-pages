@@ -101,9 +101,11 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   assert.equal(await distances.locator('[data-term="36"]').count(),0);
   await set('lsCash',0);
   assert.equal(await page.locator('#lsBalances').textContent(),'');
-  const evidence=['earnings','credit'].map((ground,i)=>({ground,direction:i?'worsening':'improving',publishedAt:past.asOf,availableAt:past.asOf,source:'fixture',note:'fixture'}));
+  const evidence=['earnings','credit'].map((ground,i)=>({ground,direction:i?'worsening':'improving',publishedAt:"2024-02-25T00:00:00Z",availableAt:past.asOf,source:'fixture',note:'fixture'}));
   await click('rgConsent');
-  await page.locator('#rgFile').setInputFiles({name:'conflict.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...packet,records:[{...past,riskScore:null,evidence}]}))});
+  const earlier={...past,id:'earlier',asOf:'2024-02-26T00:00:00Z',
+   evidence:[{...evidence[0],direction:'worsening',availableAt:'2024-02-25T10:00:00Z'}]};
+  await page.locator('#rgFile').setInputFiles({name:'conflict.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...packet,records:[earlier,{...past,riskScore:null,evidence}]}))});
   await page.waitForFunction(()=>document.querySelector('#lsGrounds').textContent.includes('위험점수 미확인 · 이전 대비 미확인 · 근거 상충'));
   for(const m of [3,24]){
    await set('lsHorizon',m);await set('ls-base-index',0);await click('lsRun');
@@ -112,8 +114,9 @@ for(const width of [320,1280])test('993 same baseline, independent cumulative pe
   const audit=page.locator('#lsGroundsAudit');
   assert.equal(await audit.count(),1);
   assert.equal(await audit.locator('details').count(),1);
-  assert.match(await audit.textContent(),/입력 출처명 1개 · 이전 판단에서 재사용 0개/);
-  assert.match(await audit.locator('details').textContent(),/fixture · 발표 조합 1개.*발표 2024-02-28T15:00:00Z.*이용 가능 2024-02-28T15:00:00Z/s);
+  assert.match(await audit.textContent(),/입력 출처명 1개 · 이전 판단에서 재사용 1개/);
+  assert.match(await audit.locator('details').textContent(),/fixture · 발표 조합 1개.*발표 2024-02-25T00:00:00Z.*이용 가능 2024-02-28T15:00:00Z/s);
+  assert.match(await audit.textContent(),/해석 방향 변경.*악화 → 개선.*이용 가능 시각이 이전 입력과 다릅니다.*해당 분야에 처음 사용/s);
   assert.match(await grounds.textContent(),/지표 관측일은 이 기록에 없습니다/);
   assert.match(await audit.textContent(),/입력 2\/8개 · 출처와 발표시각 조합 1개.*악화 · 기업신용·부채.*개선 · 기업실적 성장성.*미확인 · 경기·소비/s);
   await click('rgClear');assert.equal(await audit.count(),0);

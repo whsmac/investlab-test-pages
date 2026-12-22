@@ -120,3 +120,26 @@ test('other versions, indices and future assessments cannot supply prior use',()
  assert.equal(a.reused,0);assert.equal(a.groups[0].releases[0].previousUse,null);
  assert.deepEqual(audited([rec]).groups,[]);
 });
+test('same release uses last matching field even when the latest use concerned another field',()=>{
+ const old='2024-02-12T12:00:00Z',later='2024-02-20T00:00:00Z';
+ const prior={...rec,id:'old',asOf:old,evidence:[ground('credit','A',undefined,old)]};
+ const middle={...rec,id:'middle',asOf:later,evidence:[ground('flows','A',undefined,later)]};
+ const current={...rec,evidence:[{...ground('credit','A'),direction:'worsening'},
+  ground('flows','A',undefined,'2024-02-20T09:00:00+09:00'),ground('technical','A')]};
+ const a=audited([current,middle,prior]);
+ const release=a.groups[0].releases[0];
+ assert.equal(release.previousUse,later);
+ const credit=release.grounds.find(g=>g.state==='reinterpreted');
+ assert.equal(credit.previous.at,old);assert.equal(credit.previous.direction,'improving');
+ assert.equal(credit.availabilityChanged,true);
+ assert.equal(release.grounds.find(g=>g.state==='retained').availabilityChanged,false);
+ assert.equal(release.grounds.find(g=>g.state==='added-ground').previous,null);
+ assert.equal(a.reused,1);
+});
+test('a different publication by the same source cannot inherit a prior interpretation',()=>{
+ const old='2024-02-12T12:00:00Z';
+ const a=audited([{...rec,id:'old',asOf:old,evidence:[ground('credit','A',undefined,old)]},
+  {...rec,evidence:[ground('credit','A',at)]}]);
+ const g=a.groups[0].releases[0].grounds[0];
+ assert.equal(g.state,'first');assert.equal(g.previous,null);assert.equal(g.availabilityChanged,false);
+});
