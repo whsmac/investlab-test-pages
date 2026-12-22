@@ -94,9 +94,22 @@ export function reviewForecastReferences(p,notebook,{consent=false,asOf}={}){
  req(canonical(captured)===canonical(p),'기준시각 이후 연구 또는 스냅샷 형식 불일치');
  const before=reviewNotebook(p.snapshot,{consent,asOf:p.context.cutoff}),after=notebook?reviewNotebook(notebook,{consent,asOf}):null;
  const rows=p.choices.map(c=>{const b=before.records.find(x=>x.id===c.researchId),a=after?.records.find(x=>x.id===c.researchId),versions=b.versions.slice(0,c.version),evidence=versions.flatMap(x=>x.evidence);
- let status='not-compared',addedEvidence=0,newCounterEvidence=0;
- if(after){if(!a||a.versions.length<c.version)status='missing';else if(canonical(a.versions.slice(0,c.version))!==canonical(versions))status='changed-prefix';else if(a.versions.length>c.version){status='review-needed';const add=a.versions.slice(c.version).flatMap(x=>x.evidence);addedEvidence=add.length;newCounterEvidence=add.filter(x=>x.stance==='contradicts').length;}else status='same';}
- return {...c,title:b.title,event:clone(b.event),recordedAt:versions.at(-1).recordedAt,evidenceCount:evidence.length,atCapture:evidenceSummary(evidence,p.context.cutoff),latestVersion:a?.versions.length??null,status,addedEvidence,newCounterEvidence};});
+ let status='not-compared',firstMismatchVersion=null,firstMissingVersion=null;
+ let addedEvidence=null,newCounterEvidence=null;
+ if(after){
+  const current=a?.versions??[];
+  const gap=versions.findIndex((v,i)=>!current[i]||canonical(current[i])!==canonical(v));
+  if(gap>=0){
+   if(current[gap]){status='changed-prefix';firstMismatchVersion=gap+1;}
+   else{status='missing';firstMissingVersion=gap+1;}
+  }else{
+   status=current.length>c.version?'review-needed':'same';
+   const add=current.slice(c.version).flatMap(x=>x.evidence);
+   addedEvidence=add.length;
+   newCounterEvidence=add.filter(x=>x.stance==='contradicts').length;
+  }
+ }
+ return {...c,title:b.title,event:clone(b.event),recordedAt:versions.at(-1).recordedAt,evidenceCount:evidence.length,atCapture:evidenceSummary(evidence,p.context.cutoff),latestVersion:a?.versions.length??null,status,firstMismatchVersion,firstMissingVersion,comparisonAvailable:addedEvidence!==null,addedEvidence,newCounterEvidence};});
  const repeatedClaims=reusedForecastClaims(p.choices,before.records),newResearch=newResearchReview(p,before,after);
  return {context:clone(p.context),rows,repeatedClaims,newResearch,reviewNeeded:repeatedClaims.length>0||newResearch.candidates.length>0||newResearch.prefixConflictCount>0||rows.some(r=>['review-needed','changed-prefix','missing'].includes(r.status)),sourceVerified:false,immutableArchive:false,actualForecast:false,modelEligible:false,sharedPublished:false};
 }
