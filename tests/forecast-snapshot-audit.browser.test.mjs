@@ -11,8 +11,15 @@ for(const width of [1280,390,320])test('890 forecast snapshot audit from actual 
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');await p.locator('#forecastView > details').filter({has:p.locator('#fvFile')}).locator('summary').click();await p.locator('#fvConsent').check();await p.locator('#fvFile').setInputFiles(file(packet([r,rev,sim])));
  await p.waitForFunction(()=>!document.querySelector('#fvSnapshotConsent').disabled);await p.locator('#fvSnapshotAudit > summary').click();assert.equal(await p.locator('#fvSnapshotFile').isDisabled(),true);await p.locator('#fvSnapshotConsent').check();
  await p.locator('#fvSnapshotFile').setInputFiles(file(packet([r,sim])));await p.waitForFunction(()=>document.querySelector('#fvSnapshotResult').textContent.includes('최초 버전 동일 2/2건'));assert.match(await p.locator('#fvSnapshotResult').textContent(),/변경 0 · 누락 0 · 추가 1/);
+ await p.locator('#fvSeriesChanges > summary').click();
+ await p.locator('#fvSeriesChanges > details > summary').click();
+ await p.locator('[data-revision-path] > summary').click();
+ await p.locator('[data-revision-path] li').waitFor();
+ assert.match(await p.locator('[data-revision-path]').innerText(),/목표값 차이 -4 · 공통 1일/);
+ assert.equal(await p.locator('[data-revision-path] li').innerText(),'2024-01-12 · 목표일 · 110 → 106 · 차이 -4');
  await p.locator('#fvSnapshotFile').setInputFiles(file(packet([{...r,points:[{date:'2024-01-06',value:104},{date:'2024-01-12',value:111}]},sim])));await p.waitForFunction(()=>document.querySelector('#fvSnapshotResult').textContent.includes('최초 버전 동일 1/2건'));assert.match(await p.locator('#fvSnapshotResult').textContent(),/이전 예측 변경 또는 누락/);assert.match(await p.locator('#fvSnapshotResult').textContent(),/변경 필드 points/);
  assert.match(await p.locator('[data-series-audit]').innerText(),/기존 전체 버전 보존 후 수정 0개 계열.*변경·누락 1개/);
+ assert.equal(await p.locator('[data-revision-path]').count(),0);
  await p.locator('#fvPathEdits > summary').click();
  await p.locator('#fvPathEdits details > summary').click();
  await p.locator('#fvPathEdits li').last().waitFor();

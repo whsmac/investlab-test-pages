@@ -76,3 +76,21 @@ test('only a rewrite of an existing revision is shown',()=>{
  const [x]=paths([r,rev],[{...rev,points:r.points},r]);
  assert.equal(x.version,2);assert.equal(x.changes[0].delta,4);
 });
+
+test('revision compares common future only, including flat points and excluding issue day',()=>{
+ const point=(day,value)=>({date:'2024-01-'+day,value});
+ const a={...r,points:[point('04',99),point('05',105),point('06',100),point('07',104),point('09',108),...r.points]};
+ const b={...rev,points:[point('06',101),point('08',102),point('09',108),...rev.points]};
+ const p=audit([a],[a,b]).series[0].additions[0].path;
+ assert.deepEqual([p.elapsed,p.priorOnly,p.currentOnly,p.up,p.down,p.flat],[2,1,1,1,1,1]);
+ assert.deepEqual(p.common.map(x=>x.delta),[1,0,-4]);
+ assert.equal(p.targetDelta,-4);
+});
+test('multiple additions use immediate predecessor, not first version',()=>{
+ const c={...rev,version:3,revisionOf:2,issuedAt:'2024-01-08T00:00:00Z',recordedAt:'2024-01-08T00:00:00Z',points:r.points};
+ assert.deepEqual(audit([r],[c,rev,r]).series[0].additions.map(v=>v.path.targetDelta),[-4,4]);
+});
+test('no preserved revision path for new series or conflicting history',()=>{
+ assert.equal(audit([],[r,rev]).series[0].additions[1].path,null);
+ assert.equal(audit([{...r,modelVersion:'old'}],[r,rev]).series[0].additions[0].path,null);
+});
