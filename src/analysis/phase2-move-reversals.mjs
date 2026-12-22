@@ -3,7 +3,9 @@
 import {splitEventRows,initialIndexWindowThreshold} from './phase2-event-discovery.mjs';
 export function reviewMoveReversals(rows,move,{ticker,asOf}){
  const threshold=initialIndexWindowThreshold(ticker,1),horizon=20;
- const groups=splitEventRows(rows.filter(r=>r.date<=asOf));
+ const visible=rows.filter(r=>r.date<=asOf);
+ const groups=splitEventRows(visible);
+ const checkpoints=[5,10,horizon];
  const sides=['down','up'].map(direction=>{
   const byDate=new Map();
   let hits=0,overlap=0;
@@ -42,13 +44,28 @@ export function reviewMoveReversals(rows,move,{ticker,asOf}){
       extreme=r;
      }
     }
+    // Keep the 20-session anchor reservation fixed at all shorter horizons.
+    // A later resolution or turn cannot give an earlier checkpoint its label.
+    const resolved=['temporary','restored','gradual'].includes(c.outcome);
+    c.checkpoints=checkpoints.map(n=>{
+     const stop=Math.min(i+n,last),end=g[stop].date;
+     if(resolved&&c.end<=end)return {n,end:c.end,outcome:c.outcome};
+     const outcome=stop<i+n?(end<visible.at(-1).date?'gap':'short'):
+      c.turn&&c.turn.date<=end?'pending':'noTurn';
+     return {n,end,outcome};
+    });
     cases.push(c);
    }
   }
   const counts={temporary:0,restored:0,gradual:0,noTurn:0,pending:0,short:0};
   for(const c of cases)counts[c.outcome]++;
   if(cases.length+overlap!==byDate.size)throw Error('변동 관측일 연결 오류');
-  return {direction,hits,dates:byDate.size,overlap,cases,counts};
+  const periods=checkpoints.map((n,index)=>{
+   const totals={temporary:0,restored:0,gradual:0,noTurn:0,pending:0,short:0,gap:0};
+   for(const c of cases)totals[c.checkpoints[index].outcome]++;
+   return {n,counts:totals};
+  });
+  return {direction,hits,dates:byDate.size,overlap,cases,counts,periods};
  });
  return {threshold,horizon,sides,causality:null,modelEligible:false};
 }
