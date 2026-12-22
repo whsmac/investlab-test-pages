@@ -89,3 +89,30 @@ test('equal recall can hide a recovered event and a new miss',()=>{
  const c=compareWarningModelVersions(p,plan,opt).evaluation.changes;
  assert.deepEqual([c.n,c.recovered,c.lost],[1,0,1]);
 });
+test('25-69 selected versions retain delayed decisions and never re-admit excluded inputs',()=>{
+ const {p,plan}=versionFixture(),late=p.issues.find(i=>i.anchor===day(18)&&i.modelId==='B');
+ late.recordedAt=day(18)+'T22:00:01Z';
+ const run=()=>compareWarningModelVersions(p,plan,opt);
+ const r=run(),c=r.evaluation.changes;
+ assert.equal(c.byTiming.delayed.removed,1);
+ assert.equal(c.byTiming['at-issue'].events,1);
+ assert.equal(c.n,c.byTiming.delayed.n+c.byTiming['at-issue'].n);
+ assert.equal(r.approvalGranted,false);assert.equal(r.modelPromotionAllowed,false);
+ const extra={...p.plan.models[0],id:'C'};p.plan.models.push(extra);
+ p.issues.push(...p.issues.filter(i=>i.modelId==='A').map(i=>({...i,modelId:'C',recordedAt:i.anchor+'T23:00:00Z'})));
+ assert.deepEqual(run().evaluation.changes,c);
+ late.inputHash='c'.repeat(64);
+ assert.equal(run().evaluation.changes.byTiming.delayed,undefined);
+ assert.equal(run().evaluation.pairedCount,1);
+});
+test('25-69 same threshold cohort partitions unchanged decisions and never promotes simulation',()=>{
+ const p=fixture();p.issues.find(i=>i.anchor===day(12)).recordedAt=day(12)+'T23:00:00Z';
+ const run=()=>compareDirectionalRule(p,{...plan,proposedThreshold:.8},opt);
+ for(const x of run().comparisons){
+  assert.equal(x.changes.byTiming.delayed.n,1);
+  assert.equal(x.changes.byTiming['at-issue'].removed,2);
+ }
+ p.plan.mode='historical-simulation';
+ const r=run();assert.equal(r.appliedThreshold,p.plan.decisionThreshold);
+ for(const x of r.comparisons)assert.deepEqual(Object.keys(x.changes.byTiming),['simulation']);
+});

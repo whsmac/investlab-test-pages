@@ -8,14 +8,18 @@ const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&instant(v+'T00:
 const diff=(a,b)=>a===null||b===null?null:b-a;
 // Net rate differences can hide offsetting changes in the underlying events.
 function changes(rows,original,candidate,threshold){
- const out={n:rows.length,recovered:0,lost:0,removed:0,added:0,examples:[]};
+ const out={n:rows.length,recovered:0,lost:0,removed:0,added:0,examples:[],byTiming:{}};
  for(const r of rows){
   const before=r.models.find(x=>x.modelId===original).warning;
   const after=r.models.find(x=>x.modelId===candidate).probability>=threshold;
+  const timing=r.timing;
+  const part=out.byTiming[timing]??={n:0,events:0,recovered:0,lost:0,removed:0,added:0};
+  part.n++;
+  if(r.actual)part.events++;
   if(before===after)continue;
   const kind=r.actual?(after?'recovered':'lost'):(after?'added':'removed');
-  out[kind]++;
-  out.examples.push({anchor:r.anchor,kind,session:r.firstHitSession});
+  out[kind]++;part[kind]++;
+  out.examples.push({anchor:r.anchor,kind,timing,session:r.firstHitSession});
  }
  return out;
 }
@@ -55,7 +59,10 @@ export function compareWarningModelVersions(packet,plan,{asOf,consent=false}={})
   const audit=windows.map(w=>{
    const r=aud.get(w.anchor),a=issues.get(w.anchor+'|'+models[0].id),b=issues.get(w.anchor+'|'+models[1].id);
    const status=r.status!=='paired'?r.status:a.inputHash!==b.inputHash?'different-input':'paired';
-   return {anchor:r.anchor,end:r.end,status,actual:r.actual,firstHitSession:r.firstHitSession,models:status==='paired'?r.models.filter(x=>models.some(m=>m.id===x.modelId)):[],originalInputs:{baseline:a?.inputHash??null,candidate:b?.inputHash??null}};
+   // Timing applies to the selected pair. Other models do not determine this pair's delay.
+   const timing=status!=='paired'?null:q.mode==='historical-simulation'?'simulation':
+    [a,b].every(i=>instant(i.recordedAt)===instant(i.issuedAt))?'at-issue':'delayed';
+   return {anchor:r.anchor,end:r.end,status,timing,actual:r.actual,firstHitSession:r.firstHitSession,models:status==='paired'?r.models.filter(x=>models.some(m=>m.id===x.modelId)):[],originalInputs:{baseline:a?.inputHash??null,candidate:b?.inputHash??null}};
   });
   const paired=audit.filter(r=>r.status==='paired'),n=paired.length,e=paired.filter(r=>r.actual).length,[before,after]=warningMetrics(models,paired);
   return {changes:changes(paired,plan.baseline.id,plan.candidate.id,q.decisionThreshold),plannedCount:audit.length,pairedCount:n,eventCount:e,nonEventCount:n-e,audit,before,after,recallChange:diff(before.recall,after.recall),falsePositiveRateChange:diff(before.falsePositiveRate,after.falsePositiveRate),brierChange:diff(before.brier,after.brier),complete:n===audit.length,minimumSampleMet:n>=50&&e>=10&&n-e>=10};
