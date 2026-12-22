@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-22",
-  "verifiedDevHead": "6521fe161042f1cc9b4e7ab2441c9282ed416317",
+  "verifiedDevHead": "356fbb166c7f637867c5c1ec06c154598cbc8e8f",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8316,6 +8316,56 @@
       "remaining": [
         "실제 개인 계좌 성과, 공식 거래일·실제 체결, 운영수용 별도"
       ]
+    },
+    {
+      "id": "22-16",
+      "stage": "D5",
+      "original": "월간·분기별 투자전략 연구자료 제공; 기존 보존 요지: 월간·분기별 투자전략 연구자료 제공; 원문 상세조건: 월간/분기별 전략 연구자료: 중기 전망·구조 위험·실적·기관 전망·현금·성장주·레버리지·추가 매수여력 등 8개 연구항목 및 공동 토의 안건",
+      "scope": "월간·분기 8항목 연구자료 및 5개 토의 안건 생성과 같은 기간 개인 계획의 비공개 대조",
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-strategy-brief.mjs",
+          "blob": "9018dbfece6d097de7f368602bb8e029bb654dae"
+        },
+        {
+          "path": "src/ui/phase2-strategy-brief-panel.mjs",
+          "blob": "f45ef78f5171ebc37fb92c8161e6169b54de6490"
+        },
+        {
+          "path": "src/ui/phase2-private-brief-review.mjs",
+          "blob": "97d58388551a0ea88a5a8e97a86175d3708bf80b"
+        },
+        {
+          "path": "src/ui/phase2-quarterly-plan-panel.mjs",
+          "blob": "5bffcdf38aababfd183baefcf7a427db7e54253f"
+        },
+        {
+          "path": "tests/phase2-brief-agenda.test.mjs",
+          "blob": "e159c6f44da99fc94e31ec2c89fa8d9e82010b2b"
+        },
+        {
+          "path": "tests/strategy-brief.browser.test.mjs",
+          "blob": "c7c82d6777bee4c04535cd9ba504b4d618f7b2c7"
+        },
+        {
+          "path": "docs/phase2/research/residual-995-strategy-brief-20261222.md",
+          "blob": "bebbfe88090e750f2659e267691a9fb0149430ef"
+        }
+      ],
+      "ci": {
+        "runId": 50965706412,
+        "jobId": 157338705153,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "8 unit tests and Chromium 320/390/1280 agenda and private review."
+      },
+      "remaining": [
+        "실제 개인 계좌 성과, 공식 거래일·실제 체결, 운영수용 별도"
+      ]
     }
   ],
   "pending": [
@@ -8348,12 +8398,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 182,
+    "developmentCompletionVerified": 183,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 182,
+      "A": 183,
       "B": 142,
-      "C": 163,
+      "C": 162,
       "D": 48
     }
   },
