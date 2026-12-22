@@ -101,3 +101,27 @@ test('exact flat outcomes, absent growth assumption and mixed configurations',()
  assert.equal(all[1].flat.onlyBaseline,1);assert.equal(all[1].flat.onlyModel,1);
  assert.equal(all[1].flat.deltaPP,0);assert.equal(all[1].growth,null);
 });
+
+import {pairedGainSensitivity} from '../src/analysis/phase2-forecast-paired.mjs';
+test('one-window omission never changes the paired selection, exact bounds and growth disabled',()=>{
+ const d=packet();d.forecasts[0].points[0].value=105;
+ const r=pairedForecastReview(d,opt),saved=structuredClone(r);
+ const rows=pairedGainSensitivity(r),a=rows[0];
+ assert.equal(rows.length,2);assert.equal(a.n,2);
+ assert.deepEqual([a.low,a.high,a.better,a.worse,a.equal,a.signReversal],[-2,5,1,1,0,true]);
+ assert.deepEqual([a.best.date,a.worst.date],['2024-01-12','2024-01-25']);
+ assert.equal(a.gain,r.metrics[0].improvementPctPoints);assert.deepEqual(r,saved);
+});
+test('strict timing applies to all models, zero growth is explicit and one period has no bounds',()=>{
+ const p=packet();p.forecasts[1].recordedAt='2024-01-02T22:00:01Z';
+ const r=pairedForecastReview(p,{...opt,annualGrowthPct:0}),rows=pairedGainSensitivity(r,true);
+ assert.equal(rows.length,4);assert.equal(rows[0].gain,rows[1].gain);
+ assert.ok(rows.every(x=>x.n===1&&x.low===null&&x.high===null));
+});
+test('mixed, empty and invalid paired results have no apparent advantage',()=>{
+ const p=packet();p.forecasts[2].modelVersion='v2';
+ const r=pairedForecastReview(p,opt);assert.equal(pairedGainSensitivity(r)[0].status,'mixed');
+ r.paired[0].errors[1].errorPctPoints=Infinity;
+ assert.equal(pairedGainSensitivity(r)[1].status,'invalid');
+ assert.equal(pairedGainSensitivity({...r,paired:[]})[1].status,'empty');
+});

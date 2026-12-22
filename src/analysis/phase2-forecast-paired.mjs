@@ -112,3 +112,31 @@ export function pairedForecastReview(packet,opts){
   horizonDays,horizonBasis:'calendar-days',selectionRule:'earliest-supplied-window-reserved-before-completeness',candidateUniverse:'supplied-union-only',planPreregistrationVerified:false,version,mode:opts.mode,ticker:opts.ticker,
   independentlyVerified:false,calendarVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
 }
+
+// Bounds after dropping one already paired window. No re-selection or
+// fitting. Removing the largest gain minimizes the remaining mean.
+export function pairedGainSensitivity(review,atIssueOnly=false){
+ const sample=review.paired.filter(p=>!atIssueOnly||p.timing==='at-issue');
+ const benchmarks=review.growthBenchmark?['flat','growth']:['flat'];
+ return review.metrics.flatMap(m=>benchmarks.map(benchmark=>{
+  const base={modelId:m.modelId,benchmark,n:sample.length,atIssueOnly};
+  if(!m.stableConfiguration||!sample.length)return {...base,status:m.stableConfiguration?'empty':'mixed'};
+  const points=sample.map(p=>{
+   const x=p.errors.find(e=>e.modelId===m.modelId);
+   const reference=benchmark==='growth'?p.growthBenchmark.errorPctPoints:x.flatErrorPctPoints;
+   return {date:p.targetDate,gain:Math.abs(reference)-Math.abs(x.errorPctPoints)};
+  });
+  if(points.some(p=>!Number.isFinite(p.gain)))return {...base,status:'invalid'};
+  const best=points.reduce((a,b)=>b.gain>a.gain?b:a);
+  const worst=points.reduce((a,b)=>b.gain<a.gain?b:a);
+  const avg=skip=>{
+   const n=points.length-(skip?1:0);
+   return points.reduce((s,p)=>p===skip?s:s+p.gain/n,0);
+  };
+  const n=points.length,better=points.filter(x=>x.gain>1e-9).length,worse=points.filter(x=>x.gain< -1e-9).length;
+  const gain=avg(null),low=n>1?avg(best):null,high=n>1?avg(worst):null;
+  if(![gain,low??0,high??0].every(Number.isFinite))return {...base,status:'invalid'};
+  return {...base,status:'local',gain,better,worse,equal:n-better-worse,best,worst,low,high,
+   signReversal:n>1&&low< -1e-9&&high>1e-9};
+ }));
+}
