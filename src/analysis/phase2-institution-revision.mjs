@@ -70,7 +70,7 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
  });
  }
  const timely=paired.filter(row=>row.recordedAtIssue);
- const atIssue={n:timely.length,delayed:paired.length-timely.length,metrics:score(timely)};
+ const atIssue={pairs:revisionPairs(p.models,timely),n:timely.length,delayed:paired.length-timely.length,metrics:score(timely)};
  const leads=[24,72,168].filter(hours=>hours<=24*p.horizonDays).map(hours=>{
   const eligible=paired.filter(row=>row.commonLeadHours>=hours);
   return {hours,n:eligible.length,excluded:paired.length-eligible.length,metrics:score(eligible)};
@@ -84,7 +84,7 @@ export function reviewRevisionPredictions(forecast,institution,packet,{consent=f
  const same=paired.filter(x=>x.wording==='same');
  const wording={same:same.length,different:paired.filter(x=>x.wording==='different').length,
   missing:paired.filter(x=>x.wording==='missing').length,metrics:score(same)};
- return {wording,leadBands,leads,metrics:score(paired),atIssue,ticker:p.ticker,institution:p.institution,groupId:p.groupId,scenario:p.scenario,horizonDays:p.horizonDays,plannedCount:p.windows.length,pairedCount:paired.length,observedNoStatementCount:audit.filter(a=>a.status==='no-statement-observed').length,audit,independentlyVerified:false,planPreregistrationVerified:false,publicationCoverageVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
+ return {pairs:revisionPairs(p.models,paired),wording,leadBands,leads,metrics:score(paired),atIssue,ticker:p.ticker,institution:p.institution,groupId:p.groupId,scenario:p.scenario,horizonDays:p.horizonDays,plannedCount:p.windows.length,pairedCount:paired.length,observedNoStatementCount:audit.filter(a=>a.status==='no-statement-observed').length,audit,independentlyVerified:false,planPreregistrationVerified:false,publicationCoverageVerified:false,actualEvaluatedPairs:0,modelPromotionAllowed:false};
 }
 
 // Classify errors in the next *observed* statement, not the index return.
@@ -103,4 +103,33 @@ function revisionOutcomes(entries){
  return {n:entries.length,counts,matrix,expected,changed,
   precision:expected?counts.correctChange/expected:null,
   recall:changed?counts.correctChange/changed:null};
+}
+
+
+// Compare only the common reserved windows. A missing follow-up never
+// becomes a hold and two wrong directions need not be the same forecast.
+function revisionPairs(models,sample){
+ const pairs=[];
+ for(let i=0;i<models.length;i++)for(let j=i+1;j<models.length;j++){
+  const counts={both:0,leftOnly:0,rightOnly:0,neither:0};
+  const conflicts={opposite:0,changeVsHold:0};
+  const falseAlarms={both:0,leftOnly:0,rightOnly:0,neither:0};
+  const outcome=(a,b)=>a?(b?'both':'leftOnly'):(b?'rightOnly':'neither');
+  let unchanged=0;
+  for(const row of sample){
+   const a=row.models[i],b=row.models[j];
+   counts[outcome(a.correct,b.correct)]++;
+   if(a.direction!==b.direction){
+    if(a.direction==='unchanged'||b.direction==='unchanged')conflicts.changeVsHold++;
+    else conflicts.opposite++;
+   }
+   if(row.actual==='unchanged'){
+    unchanged++;
+    falseAlarms[outcome(!a.correct,!b.correct)]++;
+   }
+  }
+  pairs.push({left:models[i].id,right:models[j].id,n:sample.length,counts,conflicts,unchanged,falseAlarms,
+   differencePP:sample.length?100*(counts.leftOnly-counts.rightOnly)/sample.length:null});
+ }
+ return pairs;
 }

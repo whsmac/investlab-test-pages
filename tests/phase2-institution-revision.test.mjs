@@ -104,3 +104,31 @@ test('lead bands are disjoint including exact boundaries and never use later iss
  const p=fixture();p[2].predictions[0].recordedAt='2024-01-02T23:00:00Z';
  assert.equal(run(p).leadBands.find(x=>x.n).lower,24);
 });
+function duo(direction='down'){
+ const p=fixture();
+ p[0].forecasts.push({...f,seriesId:'b',modelId:'B'});
+ p[2].plan.models.push({...p[2].plan.models[0],id:'B'});
+ p[2].predictions.push({...p[2].predictions[0],seriesId:'b',modelId:'B',direction});
+ return p;
+}
+test('model order reverses the accuracy gap and leaves disagreement type unchanged',()=>{
+ const p=duo(),x=run(p).pairs[0];
+ assert.equal(x.counts.leftOnly,1);assert.equal(x.differencePP,100);
+ assert.equal(x.conflicts.opposite,1);assert.equal(x.unchanged,0);
+ p[2].plan.models.reverse();
+ const y=run(p).pairs[0];
+ assert.equal(y.counts.rightOnly,1);assert.equal(y.differencePP,-100);
+ assert.deepEqual(y.conflicts,x.conflicts);
+ p[2].predictions[0].recordedAt='2024-01-02T22:00:01Z';
+ assert.equal(run(p).atIssue.pairs[0].differencePP,null);
+});
+test('false changes require an observed unchanged statement, not a missing follow-up',()=>{
+ const p=duo('unchanged');p[1].records[1].value=x.value;
+ const a=run(p).pairs[0];
+ assert.equal(a.unchanged,1);assert.equal(a.falseAlarms.leftOnly,1);
+ assert.equal(a.conflicts.changeVsHold,1);assert.equal(a.counts.rightOnly,1);
+ p[2].predictions[1].direction='down';
+ const b=run(p).pairs[0];assert.equal(b.falseAlarms.both,1);assert.equal(b.counts.neither,1);
+ p[1].records.pop();
+ const c=run(p).pairs[0];assert.equal(c.n,0);assert.equal(c.unchanged,0);assert.equal(c.falseAlarms.both,0);
+});
