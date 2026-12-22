@@ -20964,6 +20964,35 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. residual-2201-event-session-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "25-60"
+      ],
+      "stage": "D2",
+      "scope": "# 2204차 · 25-60 선언된 09번 사례의 조회 범위 확대 · 기준 70fc76d. 현재 사례 수를 유지한 날짜 재검색에서 모든 후보가 채워지고 정확한 좌표가 없을 때만 20건 재검색 버튼을 제시한다. 사용자가 선택하면 검색 범위를 늘리고 시작일·종료일·결과일 모두 일치하는 후보만 선택한다. 설정 변경 시 이전 대조 결과를 지운다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "0bad48a6c4191385b8e3c799aae4ce040be92956"
+        },
+        {
+          "path": "tests/pattern-reopen-context.browser.test.mjs",
+          "blob": "1a3057a3e33fdd984f575cfbe3ce233f57f0739c"
+        }
+      ],
+      "ci": {
+        "runId": 51182591509,
+        "jobId": 158080671470,
+        "test": "Exact candidate dc98c79d606ce36ae14cbfd2ec4901a91efcc674 · 단위 22건과 Chromium 3건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2204-pattern-reopen-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
