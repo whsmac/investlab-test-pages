@@ -15,7 +15,12 @@ function draw(r){
  if(mode.value==='policy'){
   add(root,'p','선언 원인 6가지: '+Object.values(r.taxonomy).join(' · '));add(root,'p','동결은 인상 종료 확정이 아니며 전망 후퇴는 실제 결정이 아닙니다. 중첩 제외 '+r.overlapExcludedCount+'개 · 후속 '+r.horizonSessions+' 관측일. 기간 전체 저점 이후 기준 종가 회복만 비교합니다.');
   for(const [title,cohorts] of [['공통 시장자료',r.cohorts],['당시 근거 4종 완비',r.completeEvidenceCohorts]]){add(root,'h4',title);const t=table(root,['원인','지수','표본','평균 수익률 (%)','평균 최대낙폭 (%)','하회 없음','회복','미회복','평균 회복 관측일']);for(const c of cohorts)for(const x of c.indices)row(t,[label(c.cohort),x.ticker,x.count,fmt(x.meanReturnPct),fmt(x.meanMaxDrawdownPct),x.noBelowAnchorCount,x.recoveredCount,x.notRecoveredCount,fmt(x.meanRecoverySessionsFromTrough)]);}
-  for(const w of r.audit){const d=add(root,'details');add(d,'summary',w.eventId+' · '+label(w.cause)+' · '+label(w.status));add(d,'p','관측창 '+(w.startDate??'미확인')+' ~ '+(w.endDate??'미확인')+' · 중첩 '+flag(w.overlap)+' · 근거 완비 '+flag(w.completeEvidence));add(d,'p','생산성·안정 조건 '+flag(w.productivityStabilityPattern)+' · 고용·신용 악화 조건 '+flag(w.employmentCreditStressPattern));const t=table(d,['근거','상태','변화','단위']);for(const e of w.evidence)row(t,[label(e.role),label(e.status),fmt(e.change),label(e.unit)]);const q=table(d,['지수','상태','수익률 (%)','최대낙폭 (%)','저점','회복','회복 관측일']);for(const x of w.indices)row(q,[x.ticker,label(x.status),fmt(x.returnPct),fmt(x.maxDrawdownPct),x.troughDate??'미확인',label(x.recoveryStatus),fmt(x.recoverySessionsFromTrough)]);}
+  for(const w of r.audit){
+   if(w.eventId===null){add(root,'p','사건 정보 보류 · '+label(w.status));continue;}
+   const d=add(root,'details');
+   add(d,'summary',w.eventId+' · '+(w.cause===null?'원인 분류 보류':label(w.cause))+' · '+label(w.status));
+   if(w.cause===null||w.status==='non-cut-context-only')continue;
+   add(d,'p','관측창 '+(w.startDate??'미확인')+' ~ '+(w.endDate??'미확인')+' · 중첩 '+flag(w.overlap)+' · 근거 완비 '+flag(w.completeEvidence));add(d,'p','생산성·안정 조건 '+flag(w.productivityStabilityPattern)+' · 고용·신용 악화 조건 '+flag(w.employmentCreditStressPattern));const t=table(d,['근거','상태','변화','단위']);for(const e of w.evidence)row(t,[label(e.role),label(e.status),fmt(e.change),label(e.unit)]);const q=table(d,['지수','상태','수익률 (%)','최대낙폭 (%)','저점','회복','회복 관측일']);for(const x of w.indices)row(q,[x.ticker,label(x.status),fmt(x.returnPct),fmt(x.maxDrawdownPct),x.troughDate??'미확인',label(x.recoveryStatus),fmt(x.recoverySessionsFromTrough)]);}
  }else{
   add(root,'p','조건은 중첩 가능하며 확률이나 목표 지수로 변환하지 않습니다. 기대 하락은 붕괴 입증이 아닙니다. 복수 조건 관측 '+r.multiplePatternsCount+'개 · 전망 제외 '+r.forecastExcludedCount+'건.');
   const t=table(root,['조건','공통 가용','관측','불충족','미확인']);for(const s of r.commonObserved)row(t,[label(s.id),s.availableCount,s.presentCount,s.otherCount,s.unavailableCount]);

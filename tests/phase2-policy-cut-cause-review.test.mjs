@@ -16,3 +16,28 @@ test('late rationale and missing or late context never become verified evidence'
 test('non-cut forecast context is not a cut and missing index excludes paired sample',()=>{const p=packet();Object.assign(p.events[2],{cause:'cut-expectation-retreat',priorRangeBp:null,newRangeBp:null});p.prices.find(r=>r.id==='SPX2').close=null;const x=run(p);assert.equal(x.audit[2].status,'non-cut-context-only');assert.equal(x.audit[0].status,'index-input-incomplete');assert.equal(x.commonCount,1)});
 test('overlapping windows both excluded, unfinished outcomes not scored',()=>{const p=packet();p.events[1].publishedAt=p.events[1].availableAt=p.events[1].rationalePublishedAt=p.events[1].rationaleAvailableAt='2024-04-03T14:00:00Z';const x=run(p);assert.equal(x.audit[0].overlap,true);assert.equal(x.audit[1].overlap,true);assert.equal(x.commonCount,1);assert.equal(run(packet(),'2024-04-03T00:00:00Z').audit[0].status,'outcome-pending-or-calendar-incomplete')});
 test('consent, actual cut range, evidence unit, duplicated roles and source classification guarded',()=>{for(const m of [p=>p.events[0].newRangeBp=[400,425],p=>p.evidence[0].unit='percent',p=>p.evidence.push({...p.evidence[0]}),p=>p.prices[0].basis='total-return',p=>p.events[0].sourceUrl='https://www.federalreserve.gov/newsevents/pressreleases/monetary20240402a.htm']){const p=packet();m(p);assert.throws(()=>run(p))}assert.throws(()=>review(packet(),{asOf:'2024-12-01T00:00:00Z'}))});
+
+test('future IDs and classifications cannot change the visible event audit',()=>{
+ const p=packet(),cut='2024-04-05T00:00:00Z',before=run(p,cut);
+ assert.equal(before.audit[1].eventId,null);assert.equal(before.audit[1].cause,null);
+ p.events[1].cause='emergency-cut-crisis';
+ const old=p.events[1].id;p.events[1].id='not-yet-released';
+ for(const e of p.evidence)if(e.eventId===old)e.eventId=p.events[1].id;
+ assert.deepEqual(run(p,cut),before);
+});
+test('availability unlocks the event separately from the event-time explanation',()=>{
+ const p=packet(),e=p.events[0];e.availableAt='2024-04-03T12:00:00Z';
+ const before=run(p,'2024-04-03T11:59:59Z').audit[0];
+ assert.equal(before.status,'event-unavailable');assert.equal(before.cause,null);assert.equal(before.eventId,null);
+ assert.equal(run(p,e.availableAt).audit[0].cause,e.cause);
+ e.rationaleAvailableAt='2024-04-02T14:00:01Z';
+ const later=run(p).audit[0];
+ assert.equal(later.eventId,e.id);assert.equal(later.cause,null);assert.equal(later.cohort,null);
+ assert.deepEqual(later.indices,[]);assert.deepEqual(later.evidence,[]);
+});
+test('non-cut explanations also require contemporaneous availability',()=>{
+ const p=packet(),e=p.events[2];
+ Object.assign(e,{cause:'cut-expectation-retreat',priorRangeBp:null,newRangeBp:null,rationaleAvailableAt:null});
+ assert.equal(run(p).audit[2].cause,null);assert.equal(run(p).audit[2].status,'non-cut-context-only');
+ e.rationaleAvailableAt=e.publishedAt;assert.equal(run(p).audit[2].cause,e.cause);
+});
