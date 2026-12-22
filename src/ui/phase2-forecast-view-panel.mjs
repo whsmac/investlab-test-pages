@@ -28,7 +28,7 @@ import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
 import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.mjs';
 import {mountForecastDetailNotesPanel} from './phase2-forecast-detail-notes-panel.mjs';
-import {forecastView,forecastDateDetail,forecastPointContext,interimByRecording} from '../analysis/phase2-forecast-view.mjs';
+import {forecastView,forecastDateDetail,forecastPointContext,commonInterimErrors,interimByRecording} from '../analysis/phase2-forecast-view.mjs';
 const $=id=>document.getElementById(id);
 const reopenForecast=parseSharedCompose(location.hash)?.forecast??null;
 let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[],eventView=null,eventEpoch=0,eventWarning='';
@@ -604,7 +604,25 @@ function render(){
   if(v.series.length>30||v.observed.length+v.series.reduce((n,s)=>n+s.visiblePoints.length,0)>6000)throw Error('표시 범위를 좁혀 주세요 (30개 버전 / 6,000점 이하)');
   view=v;sessionsPanel.sync();$('fvStatus').textContent='로컬 비교 '+v.series.length+'개 버전 · 독립 검증 0건 · 실제 예측성과 아님';
   events(v);chart(v);refreshExpandedForecast();options('fvDate',v.dates,$('fvDate').value||v.dates.at(-1));details();
-  for(const s of v.series){const a=line($('fvRows'),'details','');a.dataset.fvRecordKey=s.seriesId+'|'+s.version;line(a,'summary',model(s.modelId)+' · v'+s.version+' · '+statuses[s.status]);
+  const common=commonInterimErrors(v,asOf);
+  if(common){
+   const wrap=line($('fvRows'),'div','');
+   wrap.dataset.fvCommonDates='';
+   if(!common.dates.length)line(wrap,'p','모든 선택 버전에 공통인 중간 관측일이 없어 비교를 보류합니다.');
+   else{
+    const box=line(wrap,'details','');
+    line(box,'summary',(common.simulation?'과거 모의':'관측값 공개 전 기록')+' · 선택한 '+v.series.length+'개 버전의 공통 중간 관측일 '+common.dates.length+'건');
+    line(box,'p','목표일은 제외합니다. 평균 오차가 양수이면 평균적으로 높게, 음수이면 낮게 예측했습니다. 같은 경로의 여러 날짜는 독립된 예측 건수가 아닙니다.');
+    const select=line(box,'select','');select.setAttribute('aria-label','공통 중간 관측일 선택');
+    for(const date of common.dates)line(select,'option',date).value=date;
+    const go=line(box,'button','선택한 날짜 상세 보기');go.type='button';
+    go.onclick=()=>{
+     if(view!==v||!common.dates.includes(select.value))return;
+     $('fvDate').value=select.value;details();$('fvDate').focus();
+    };
+   }
+  }
+  for(const [index,s] of v.series.entries()){const a=line($('fvRows'),'details','');a.dataset.fvRecordKey=s.seriesId+'|'+s.version;line(a,'summary',model(s.modelId)+' · v'+s.version+' · '+statuses[s.status]);
    line(a,'p','예측 기준 '+s.baseDate+' · 목표 '+s.targetDate+' · 발행 입력 '+s.issuedAt+' · 기록 입력 '+s.recordedAt);if(s.recordingDelayed)line(a,'p',s.mode==='declared-issued'?'발행일 이후 입력 기록 (UTC) · 공통 발행 성과 비교 제외 · 사후 입력 비교용':'과거 모의예측 사후 기록 (UTC) · 실제 발행 성과 아님');
    line(a,'p',s.targetInView?'목표 오차 '+fmt(s.finalErrorPoints)+' 포인트 / '+fmt(s.finalErrorReturnPctPoints)+' %p · 방향 '+(s.directionMatch===null?'미확인':s.directionMatch?'일치':'불일치')+' · 단순 보합 오차 '+fmt(s.flatBaselineErrorPoints)+' 포인트':'목표일이 조회범위 밖이므로 최종 성과 표시 보류');
    const cmp=s.comparison;
@@ -626,6 +644,11 @@ function render(){
    const total=interim.count+timing.missing+timing.retrospective.count;
    const range=interim.count?' · '+interim.dates[0]+' ~ '+interim.dates.at(-1):'';
    const middle=line(a,'p',scope+' · 중간 입력점 비교 '+interim.count+'/'+total+'건 · 미확보 '+timing.missing+'건 · 평균 절대오차 '+fmt(interim.mae)+' %p'+range+' · 목표일 최종성과와 별도');
+   if(common?.dates.length){
+    const row=common.rows[index];
+    const comparison=line(a,'p','공통 중간 관측일 '+common.dates.length+'/'+row.eligible+'건 · 평균 절대오차 '+fmt(row.mae)+' %p · 평균 오차 '+fmt(row.bias)+' %p');
+    comparison.dataset.fvCommonError=s.seriesId+'|'+s.version;
+   }
    middle.dataset.fvInterim=s.seriesId+'|'+s.version;
    if(timing.retrospective.count){
     const late=line(a,'details','');

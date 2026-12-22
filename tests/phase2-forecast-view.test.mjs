@@ -59,3 +59,28 @@ test('missing base or outcome never supplies a zero return, simulations stay sep
  assert.deepEqual([pending.timing,pending.predictedReturn,pending.observedReturn],['unknown',10,null]);
  assert.equal(context(packet.observations,'historical-simulation').timing,'simulation');
 });
+
+import {commonInterimErrors} from '../src/analysis/phase2-forecast-view.mjs';
+function pairedInput(){
+ const p=structuredClone(packet);
+ p.forecasts[0].points.unshift({date:'2024-01-05',value:101});
+ p.forecasts[1].points.unshift({date:'2024-01-05',value:98});
+ return p;
+}
+const pairedOptions={...opt,models:['A','B']};
+test('common intermediate errors retain signs, exclude target and follow display range',()=>{
+ const p=pairedInput(),v=forecastView(p,pairedOptions);
+ const result=commonInterimErrors(v,opt.asOf);
+ assert.deepEqual(result.dates,['2024-01-05']);
+ assert.deepEqual(result.rows,[{eligible:1,mae:2,bias:2},{eligible:1,mae:1,bias:-1}]);
+ assert.deepEqual(commonInterimErrors(forecastView(p,{...pairedOptions,from:'2024-01-06'}),opt.asOf).dates,[]);
+ assert.equal(commonInterimErrors(forecastView(p,opt),opt.asOf),null);
+});
+test('common dates exclude an equal-time record, missing path or unconfirmed baseline',()=>{
+ for(const mutate of [s=>s.recordedAt='2024-01-05T21:00:00Z',s=>s.points.shift(),s=>s.baseClose=99]){
+  const p=pairedInput();mutate(p.forecasts[1]);
+  const result=commonInterimErrors(forecastView(p,pairedOptions),opt.asOf);
+  assert.deepEqual(result.dates,[]);
+  assert.deepEqual(result.rows.map(x=>x.mae),[null,null]);
+ }
+});

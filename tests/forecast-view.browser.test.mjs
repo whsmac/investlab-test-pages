@@ -436,3 +436,32 @@ test('862 per-version folded historical notes and retrospective error hypotheses
  await p.locator('#fvDetailNotesConsent').uncheck();assert.equal(await p.locator('[data-fv-detail-note]').count(),0);await p.locator('#fvDetailNotesConsent').check();await p.locator('#fvDetailNotesFile').setInputFiles(file(notePacket));await p.waitForFunction(()=>document.querySelector('#fvDetailNotesStatus').textContent.includes('입력 연결 4건'));await p.locator('#fvConsent').uncheck();assert.equal(await p.locator('[data-fv-detail-note]').count(),0);assert.equal(await p.locator('#fvDetailNotesConsent').isChecked(),false);assert.equal(await p.locator('#fvDetailNotesFile').isDisabled(),true);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);assert.ok(requests.every(x=>x.startsWith(origin)));
  }finally{await c.close();}}}finally{await b.close();}
 });
+
+test('common interim chart dates, signed error and range reset',async()=>{
+ const b=await chromium.launch();
+ try{for(const width of [1280,390,320]){
+  const c=await b.newContext({viewport:{width,height:850},hasTouch:true,serviceWorkers:'block'});
+  try{
+   const requests=[],errors=[];
+   await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');
+   await p.locator('#forecastView > details').filter({has:p.locator('#fvFile')}).locator('summary').click();assert.equal(await p.locator('#fvFile').isDisabled(),true);
+   const input={...packet,forecasts:[{...r,points:[{date:'2024-01-05',value:101},...r.points]},packet.forecasts[2]]};
+   await p.locator('#fvConsent').check();await p.locator('#fvFile').setInputFiles(file(input));
+   const box=p.locator('[data-fv-common-dates]');
+   await box.locator('summary').click({timeout:8000});
+   assert.match(await box.innerText(),/공통 중간 관측일 1건/);
+   assert.match(await p.locator('[data-fv-common-error="b|1"]').textContent(),/평균 절대오차 1 %p · 평균 오차 -1 %p/);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+   await box.locator('button').tap();
+   assert.equal(await p.locator('#fvDate').inputValue(),'2024-01-05');
+   assert.match(await p.locator('#fvDetail').textContent(),/예측 101 · 오차 2 포인트/);
+   await p.locator('#fvFrom').fill('2024-01-06');
+   assert.match(await box.textContent(),/비교를 보류/);
+   assert.equal(await p.locator('[data-fv-common-error]').count(),0);
+   await p.locator('#fvConsent').uncheck();
+   assert.equal(await box.count(),0);
+   assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
+  }finally{await c.close();}
+ }}finally{await b.close();}
+});

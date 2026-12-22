@@ -66,3 +66,24 @@ export function forecastPointContext(series,date){
   stage:date===series.targetDate?'target':'interim',baseDate:series.baseDate,
   predictedReturn:change(point.predicted),observedReturn:change(point.observed)};
 }
+
+// Input is one validated forecastView. Compare only dates shared by every visible version.
+export function commonInterimErrors(view,asOf){
+ const series=view.series;
+ if(series.length<2)return null;
+ const first=series[0];
+ req(series.every(s=>s.mode===first.mode&&s.baseDate===first.baseDate&&s.targetDate===first.targetDate),'동일 예측 조건 필요');
+ const bySeries=series.map(s=>{
+  const t=interimByRecording(s,asOf);
+  const valid=new Set((t.simulationOnly?t.simulation:t.prior).dates);
+  return new Map(s.visiblePoints.filter(p=>valid.has(p.date)).map(p=>[p.date,p.errorReturnPctPoints]));
+ });
+ const dates=[...bySeries[0].keys()].filter(d=>bySeries.every(m=>m.has(d)));
+ const rows=bySeries.map(m=>{
+  const errors=dates.map(d=>m.get(d));
+  return {eligible:m.size,mae:errors.length?errors.reduce((s,e)=>s+Math.abs(e),0)/errors.length:null,
+   bias:errors.length?errors.reduce((s,e)=>s+e,0)/errors.length:null};
+ });
+ return {dates,rows,simulation:first.mode==='historical-simulation'};
+}
+
