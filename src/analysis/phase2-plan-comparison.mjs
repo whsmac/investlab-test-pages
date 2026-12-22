@@ -45,7 +45,7 @@ export function compareEarlierPlan(current,previous,options){
   throw Error('같은 계획 ID·지수·기간의 이전 버전을 선택하세요.');
  if(previous.version>=current.version||instant(previous.recordedAt)>=instant(current.recordedAt))
   throw Error('버전과 선언시각이 모두 앞선 계획이 필요합니다.');
- return {...compare(a,b),skippedVersions:current.version-previous.version-1,previous:a.plan};
+ return {...compare(a,b),schedule:revisionSchedule(a.plan,b.plan),skippedVersions:current.version-previous.version-1,previous:a.plan};
 }
 
 // Re-score the same earlier declaration. Never substitute next-period outcomes.
@@ -80,3 +80,28 @@ export function compareNextPlan(current,review,next,options){
   previousSpent:reviewedEarlier?a.executionSummary.totalSpentKrw:null,
   previousBudgetRemaining:reviewedEarlier?a.executionSummary.remainingPeriodBudgetKrw:null};
 }
+
+// Same-period revisions only. Without persistent step IDs, compare cumulative
+// planned quantities and budgets at the union of dates, never execution rows.
+function revisionSchedule(left,right){
+ const dates=[...new Set([...left.steps,...right.steps].map(x=>x.date))].sort();
+ const rows=[];
+ for(const date of dates){
+  const at=plan=>plan.steps.filter(x=>x.date<=date);
+  const a=at(left),b=at(right);
+  const total=(list,key)=>list.reduce((n,s)=>n+s[key],0);
+  const instruments=new Set([...a,...b].map(s=>s.instrument));
+  const changes=[];
+  for(const instrument of instruments){
+   const amount=(list,key)=>total(list.filter(s=>s.instrument===instrument),key);
+   const quantity=change(amount(a,'quantity'),amount(b,'quantity'));
+   const budget=change(amount(a,'budgetKrw'),amount(b,'budgetKrw'));
+   if(quantity.changed||budget.changed)changes.push({instrument,quantity,budget});
+  }
+  const budget=change(total(a,'budgetKrw'),total(b,'budgetKrw'));
+  rows.push({date,changes,budget,delta:budget.after-budget.before});
+ }
+ const peak=rows.reduce((best,row)=>Math.abs(row.delta)>Math.abs(best?.delta??0)?row:best,null);
+ return {rows,peak:peak?{date:peak.date,delta:peak.delta}:null};
+}
+

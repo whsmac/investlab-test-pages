@@ -104,3 +104,26 @@ test('review evidence follows only the old condition and stays hidden on ties an
   assert.ok(!JSON.stringify(y).includes('declared source'));
  }
 });
+
+test('same final budget can mask earlier or later deployment, and ties use the first date',()=>{
+ const later=structuredClone(revision);later.steps[0].date='2024-01-20';
+ const x=compareEarlierPlan(later,p,opts).schedule;
+ assert.deepEqual(x.peak,{date:'2024-01-10',delta:-300});
+ assert.deepEqual(x.rows.map(a=>a.delta),[-300,0,0]);
+ assert.deepEqual(x.rows.at(-1).changes,[]);
+ const earlier={...p,steps:later.steps};
+ assert.equal(compareEarlierPlan(revision,earlier,opts).schedule.peak.delta,300);
+ const tied={...revision,steps:[{...p.steps[0],budgetKrw:600},{...p.steps[1],budgetKrw:400}]};
+ assert.equal(compareEarlierPlan(tied,p,opts).schedule.peak.date,'2024-01-10');
+});
+test('group same-day splits by instrument and preserve offsetting replacements',()=>{
+ const a=p.steps[0];
+ const split={...revision,steps:[{...a,quantity:1,budgetKrw:150},{...a,quantity:1,budgetKrw:150},p.steps[1]]};
+ const same=compareEarlierPlan(split,p,opts).schedule;
+ assert.equal(same.peak,null);assert.deepEqual(same.rows[0].changes,[]);
+ split.steps[1].instrument='OTHER';
+ const mixed=compareEarlierPlan(split,p,opts).schedule;
+ assert.equal(mixed.peak,null);
+ assert.deepEqual(mixed.rows[0].changes.map(x=>[x.instrument,x.quantity.before,x.quantity.after]),[['DEMO',2,1],['OTHER',0,1]]);
+ assert.equal(compareNextPlan(p,r,next,opts).schedule,undefined);
+});
