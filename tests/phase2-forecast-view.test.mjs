@@ -36,3 +36,26 @@ test('interim uses instants and current viewport without promoting simulations',
  const cropped=splitTiming(interimSeries,{to:'2024-01-05'});
  assert.equal(cropped.prior.mae,null);assert.equal(cropped.retrospective.count,1);assert.equal(cropped.missing,0);
 });
+
+import {forecastPointContext} from '../src/analysis/phase2-forecast-view.mjs';
+test('selected target keeps the original denominator outside the visible range',()=>{
+ const [s]=forecastView(packet,{...opt,from:r.targetDate}).series;
+ const x=forecastPointContext(s,r.targetDate);
+ assert.deepEqual([x.stage,x.timing,x.predictedReturn,x.observedReturn],['target','prior',10,5]);
+ assert.equal(forecastPointContext(s,'2024-01-05'),null);
+});
+test('the same version can be retrospective at an interim point and prior at target',()=>{
+ const date='2024-01-05',item={...r,recordedAt:date+'T21:00:00Z',points:[{date,value:100},...r.points]};
+ const [s]=forecastView({...packet,forecasts:[item]},opt).series;
+ const x=forecastPointContext(s,date);
+ assert.deepEqual([x.stage,x.timing,x.predictedReturn,x.observedReturn],['interim','retrospective',0,-1]);
+ assert.equal(forecastPointContext(s,r.targetDate).timing,'prior');
+});
+test('missing base or outcome never supplies a zero return, simulations stay separate',()=>{
+ const context=(observations,mode=r.mode)=>forecastPointContext(forecastView({ ...packet,observations,forecasts:[{...r,mode}]},{...opt,mode}).series[0],r.targetDate);
+ const missing=context(packet.observations.slice(1));
+ assert.deepEqual([missing.predictedReturn,missing.observedReturn],[null,null]);
+ const pending=context(packet.observations.slice(0,-1));
+ assert.deepEqual([pending.timing,pending.predictedReturn,pending.observedReturn],['unknown',10,null]);
+ assert.equal(context(packet.observations,'historical-simulation').timing,'simulation');
+});

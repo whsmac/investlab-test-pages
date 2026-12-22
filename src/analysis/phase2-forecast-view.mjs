@@ -11,7 +11,8 @@ export function forecastView(packet,opts){
  const rows=r.rows.filter(x=>x.targetDate===targetDate&&models.includes(x.modelId));
  const observed=data.observations.filter(o=>o.ticker===opts.ticker&&o.date>=from&&o.date<=to).sort((a,b)=>a.date.localeCompare(b.date)).map(o=>({date:o.date,value:o.close}));
  const available=new Map(data.observations.filter(o=>o.ticker===opts.ticker).map(o=>[o.date,o.availableAt]));
- const series=rows.map(x=>({...x,visiblePoints:x.points.filter(p=>p.date>=from&&p.date<=to).map(p=>({...p,availableAt:available.get(p.date)??null})),targetInView:x.targetDate>=from&&x.targetDate<=to}));
+ const base=data.observations.find(o=>o.ticker===opts.ticker&&o.date===baseDate);
+ const series=rows.map(x=>({...x,confirmedBase:x.status==='baseline-unconfirmed'?null:base?.close??null,visiblePoints:x.points.filter(p=>p.date>=from&&p.date<=to).map(p=>({...p,availableAt:available.get(p.date)??null})),targetInView:x.targetDate>=from&&x.targetDate<=to}));
  const dates=[...new Set([...observed.map(p=>p.date),...series.flatMap(s=>s.visiblePoints.map(p=>p.date))])].sort();
  return {observed,series,dates,actualForecastCount:0,independentlyVerified:false,modelPromotionAllowed:false};
 }
@@ -50,4 +51,18 @@ export function interimByRecording(series,asOf){
   mae:points.length?points.reduce((sum,p)=>sum+Math.abs(p.errorReturnPctPoints),0)/points.length:null});
  return {prior:describe(groups.prior),retrospective:describe(groups.retrospective),simulation:describe(groups.simulation),
   missing:groups.missing.length,simulationOnly:simulation,actualForecastCount:0};
+}
+
+// Selected-date context uses the original base even when the chart has been cropped.
+export function forecastPointContext(series,date){
+ const point=series.visiblePoints.find(p=>p.date===date);
+ if(!point)return null;
+ const available=instant(point.availableAt),recorded=instant(series.recordedAt);
+ const timing=series.mode==='historical-simulation'?'simulation':
+  available===null||recorded===null?'unknown':recorded<available?'prior':'retrospective';
+ const base=series.confirmedBase;
+ const change=value=>Number.isFinite(value)&&Number.isFinite(base)&&base>0?100*(value-base)/base:null;
+ return {timing,availableAt:point.availableAt,recordedAt:series.recordedAt,
+  stage:date===series.targetDate?'target':'interim',baseDate:series.baseDate,
+  predictedReturn:change(point.predicted),observedReturn:change(point.observed)};
 }

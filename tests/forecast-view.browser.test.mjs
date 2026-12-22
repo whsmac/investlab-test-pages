@@ -41,9 +41,11 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator('#fvDate').inputValue(),'2024-01-05');
    assert.match(await p.locator('#fvDetail').textContent(),/입력 관측지수 99/);
    assert.match(await p.locator('#fvDetail').textContent(),/예측 미확보/);
+   assert.match(await p.locator("#fvDetail").textContent(),/중간 관측일 · 관측값 공개 전 기록/);
    assert.equal(await p.locator('#fvChart [data-fv-date-cursor]').getAttribute('data-selected-date'),'2024-01-05');
    await p.locator('#fvDate').selectOption('2024-01-12');
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트 \/ 5 %p/);
+   const point=p.locator("#fvDetail details").first();await point.locator("summary").click();assert.match(await point.innerText(),/2024-01-02 대비 예상 수익률 10% · 관측 수익률 5%/);await point.locator("summary").click();
    assert.equal(await p.locator('#fvChart [data-fv-date-cursor]').getAttribute('data-selected-date'),'2024-01-12');
    assert.equal(await p.locator('#fvProfileInfo').evaluate(e=>e.open),false);
    assert.equal(await p.locator('#fvRows > details').first().evaluate(e=>e.open),false);
@@ -317,6 +319,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fvDate').selectOption('2024-01-19');
    assert.match(await p.locator('#fvDetail').textContent(),/입력 관측지수 미확보/);
    assert.match(await p.locator('#fvDetail').textContent(),/예측 115 · 오차 미확보/);
+   assert.match(await p.locator("#fvDetail").textContent(),/공개 시점 미확인/);
    await p.locator('#fvTicker').selectOption('SPX');
    assert.equal(await p.locator('#fvTarget').inputValue(),'2024-01-12');
    assert.deepEqual(await p.locator('#fvChart [data-fv-observation-date]').evaluateAll(a=>a.map(x=>x.getAttribute('data-fv-observation-date'))),['2024-01-02','2024-01-05']);

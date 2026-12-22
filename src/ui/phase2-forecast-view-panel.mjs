@@ -28,7 +28,7 @@ import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
 import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.mjs';
 import {mountForecastDetailNotesPanel} from './phase2-forecast-detail-notes-panel.mjs';
-import {forecastView,forecastDateDetail,interimByRecording} from '../analysis/phase2-forecast-view.mjs';
+import {forecastView,forecastDateDetail,forecastPointContext,interimByRecording} from '../analysis/phase2-forecast-view.mjs';
 const $=id=>document.getElementById(id);
 const reopenForecast=parseSharedCompose(location.hash)?.forecast??null;
 let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[],eventView=null,eventEpoch=0,eventWarning='';
@@ -211,7 +211,18 @@ $('fvComposeConsent').onchange=updateForecastCompose;
 function details(){updateForecastCompose();
  const root=$('fvDetail');root.replaceChildren();syncDateCursor();if(!view||!view.dates.includes($('fvDate').value))return;
  const d=forecastDateDetail(view,$('fvDate').value);line(root,'p',d.date+' · 입력 관측지수 '+fmt(d.observed));
- for(const r of d.forecasts)line(root,'p',model(r.modelId)+' · v'+r.version+' · 예측 '+fmt(r.predicted)+' · 오차 '+fmt(r.errorPoints)+' 포인트 / '+fmt(r.errorReturnPctPoints)+' %p');
+ const labels={prior:'관측값 공개 전 기록',retrospective:'관측값 공개와 동시에 또는 이후 기록 · 사전 예측으로 해석하지 마세요',simulation:'과거 모의',unknown:'공개 시점 미확인'};
+ for(const [i,r] of d.forecasts.entries()){
+  line(root,'p',model(r.modelId)+' · v'+r.version+' · 예측 '+fmt(r.predicted)+' · 오차 '+fmt(r.errorPoints)+' 포인트 / '+fmt(r.errorReturnPctPoints)+' %p');
+  const x=forecastPointContext(view.series[i],d.date);
+  if(!x)continue;
+  const section=line(root,'details','');
+  line(section,'summary',(x.stage==='target'?'목표일':'중간 관측일')+' · '+labels[x.timing]);
+  const rate=v=>v===null?'미확보':fmt(v)+'%';
+  line(section,'p',x.predictedReturn===null?'기준 종가 미확인 · 수익률 비교 보류':x.baseDate+' 대비 예상 수익률 '+rate(x.predictedReturn)+' · 관측 수익률 '+rate(x.observedReturn));
+  line(section,'p','오차는 예상값에서 관측값을 뺀 값입니다. 입력 시각은 독립 검증 전입니다.');
+  line(section,'p','기록 '+x.recordedAt+' · 관측값 공개 '+(x.availableAt??'미확보')).style.overflowWrap='anywhere';
+ }
 }
 
 
