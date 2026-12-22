@@ -198,3 +198,13 @@ test('existing outlook catalog and submission evidence covers only 237..239, nev
  }
  assert.ok(!ledger.verifiedSubcriteria.some(x=>jobs.includes(x.ci?.jobId)&&x.ids.includes('23-240')));
 });
+test('event change and fixed forecast versions retain distinct D7 evidence',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ const jobs=[158034590307,158035455539];
+ for(const id of [16,19,20,21]){
+  const record=index.get('24-'+id);
+  assert.deepEqual(record.partialEvidence.map(p=>p.ci.jobId).filter(j=>jobs.includes(j)),
+   id===21?[jobs[0]]:id===19?[jobs[1]]:[]);
+  assert.equal(record.actualAcceptanceInferred,false);
+ }
+});

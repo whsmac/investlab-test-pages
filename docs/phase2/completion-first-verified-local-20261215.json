@@ -20350,6 +20350,72 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. residual-2179-outlook-identity-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "24-21"
+      ],
+      "stage": "D7",
+      "scope": "# 2181차 · 24-21 사건 전후 동일 버전 오차 추적 · 기준 2d31b3b. 직전과 다음 관측 구간의 비교 가능 버전이 다를 때 양쪽을 그대로 연결할 수 없었다. 모델·계열·판본과 사건일 오차가 모두 일치하는 교집합만 표시하고 추가 확대, 유지, 일부 축소, 사건 전 수준 이하, 당일 확대 없음으로 구분한다. 관측이 끊기거나 중복된 판본은 이어 붙이지 않는다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "9faa43ea7b7c433344a3e7a81f554e7edffc4292"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "652e03a67564eda8f81ca0891e70eda67c75c1e2"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "b2e4dfa63fe3d91b0e7da2b6a07a258fd2aca028"
+        },
+        {
+          "path": "tests/phase2-error-timing.browser.test.mjs",
+          "blob": "42643805881e4a18fe9dd23ef2574bc7bcbe6397"
+        }
+      ],
+      "ci": {
+        "runId": 51169272960,
+        "jobId": 158034590307,
+        "test": "Exact candidate e68bc03c467c3fbca29c9aa94b5a3c36344d6946 · 단위 27건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2181-event-error-continuity-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "24-19"
+      ],
+      "stage": "D7",
+      "scope": "# 2182차 · 24-19 사건일 변화율 공백 처리 · 기준 e4e4717. 8일 간격의 합성 관측값 80과 100에서 화면은 보류하지만 계산 결과에 25%가 남는 문제를 재현했다. 계산 단계에서 7일 초과 구간의 변화율을 비우고 직전 출처 날짜는 보존한다. 명시적 결측을 건너뛰지 않으며 사건일 관측값과 예측오차는 유지한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "8c7aa9fe455bcb36080eb81ce817481560dab407"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "1e54c60072302fdb098a878dce9c73185dd51c6d"
+        }
+      ],
+      "ci": {
+        "runId": 51169527104,
+        "jobId": 158035455539,
+        "test": "Exact candidate b08ccd38d17afb60dc13834d8323c9ba54a48e8b · 단위 29건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2182-event-observation-gaps-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
