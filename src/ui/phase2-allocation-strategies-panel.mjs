@@ -1,3 +1,4 @@
+import {setAllocationPreview} from './phase2-quarter-alternatives.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {rankStrategyOutcomes} from '../simulator/strategy-outcome-ranking.mjs';
 import {replayAllocation,allocationTradeoff} from '../analysis/phase2-allocation-replay.mjs';
@@ -10,7 +11,7 @@ const fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionD
 const ids=['asFixed','asLow','asNeutral','asHigh','asDip1','asDip2','asGrowth','asDefensive','asLeveraged','asCash','asFeePct'];
 const feeLabel=document.createElement('label');feeLabel.textContent='가상 매매비용률 % (선택 · 0~5)';const feeInput=add(feeLabel,'input');feeInput.id='asFeePct';feeInput.type='number';feeInput.min='0';feeInput.max='5';feeInput.step='any';$('asRun').before(feeLabel);
 function number(id){const e=$(id);if(e.value.trim()===''||!e.validity.valid||!Number.isFinite(Number(e.value)))throw Error('전략 입력 범위를 확인하세요.');return Number(e.value);}
-function clear(){$('asOutput').replaceChildren();$('asStatus').textContent='가상 전략 조건 입력 필요';}
+function clear(){setAllocationPreview(null);$('asOutput').replaceChildren();$('asStatus').textContent='가상 전략 조건 입력 필요';}
 function table(root,headers){const w=add(root,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const s of headers)add(h,'th',s);return add(t,'tbody');}
 function row(b,a){const tr=add(b,'tr');for(const s of a)add(tr,'td',String(s));}
 function states(){const root=$('asStates');root.replaceChildren();const m=portfolioPathMonths(Number($('lsHorizon').value));const body=table(root,['가상 경로','기준일 상태','경과 '+m[0]+'개월 상태','경과 '+m[1]+'개월 상태']);for(const k of PATH_SCENARIOS){const tr=add(body,'tr');add(tr,'td',paths[k]);for(let i=0;i<3;i++){const s=add(add(tr,'td'),'select');s.id='as-'+k+'-'+i;s.setAttribute('aria-label',paths[k]+' 이전 관측점 '+i+' 위험 상태 가정');for(const v of RISK_STATES){const o=add(s,'option',risk[v]);o.value=v;}s.value='unknown';}}clear();}
@@ -63,6 +64,7 @@ function render(){clear();try{
   for(const a of x.rows){const tr=add(matrix,'tr');tr.dataset.goalStrategy=a.strategy;add(tr,'td',labels[a.strategy]);for(const z of a.paths){const td=add(tr,'td');td.dataset.goalScenario=z.scenario;add(td,'strong',statusNames[z.status]);add(td,'p','수익률 '+fmt(z.finalReturnPct)+'% · 관측낙폭 '+fmt(z.observedDrawdownPct)+'%');add(td,'p','목표 부족 '+fmt(z.goalShortfallPct)+'%p · 낙폭 초과 '+fmt(z.lossExcessPct)+'%p');}for(const v of [a.bothCount+'/'+x.pathCount,a.goalCount+'/'+x.pathCount,a.lossWithinCount+'/'+x.pathCount,fmt(a.worstGoalShortfallPct),fmt(a.worstLossExcessPct)])add(tr,'td',v);}
  }
  add(goal,'p','입력한 가상 경로 3개 중 조건을 충족한 개수이며 실제 발생확률·미래 수익률·추천 전략이 아닙니다. 관측점 사이 낙폭은 계산하지 않았고 목표는 연환산하지 않은 입력 기간 전체 수익률입니다.');
+ setAllocationPreview(net??r);
  $('asStatus').textContent='6개 가상 전략 비교 · 실제 위험수준/계좌/주문 미연결 · 관측점 사이 낙폭 미확인';
  }catch(e){$('asStatus').textContent='계산 보류: '+e.message;}}
 $('portfolioPaths').addEventListener('input',clear);$('portfolioPaths').addEventListener('change',clear);
