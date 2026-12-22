@@ -595,3 +595,32 @@ test('archive comparison permits earlier cross-index inspection without creating
  assert.equal(notebookComparePriorRecord(records,event,'foreign',{consent:true}).status,'not-eligible');
  assert.equal(JSON.stringify(records),before);
 });
+
+import {followupProgress} from '../src/analysis/phase2-event-notebook.mjs';
+function progressFixture(previous,count){
+ const rows=Array.from({length:count+1},(_,i)=>({date:new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10),close:100+i}));
+ const ref={processNotebookVersion:2,through:'2024-03-10',source:'fixture',rows};
+ const record={event:{date:rows[0].date},versions:[{version:2,recordedAt:'2024-01-01T00:00:00Z',processRef:{version:1,asOf:'2024-01-01T00:00:00Z'}}]};
+ if(previous!==null)record.versions.push({version:3,followRef:{...ref,rows:structuredClone(rows.slice(0,previous+1))}});
+ return {record,ref};
+}
+test('first followup and a single extension crossing several horizons count each completion once',()=>{
+ for(const [prior,current,complete,next] of [[null,0,[],1],[null,1,[1],2],[1,9,[3,5],1],[9,60,[10,20,60],null],[60,60,[],null]]){
+  const {record,ref}=progressFixture(prior,current);
+  const r=followupProgress(record,ref,opts);
+  assert.deepEqual(r.completed.map(x=>x.sessions),complete);assert.equal(r.next?.remaining??null,next);
+  for(const x of r.completed)assert.equal(x.date,ref.rows[x.sessions].date);
+ }
+});
+test('a later date alone adds nothing and conflicting prices or source yield no comparison',()=>{
+ const {record,ref}=progressFixture(3,3);
+ ref.through='2024-03-11';
+ const r=followupProgress(record,ref,opts);
+ assert.equal(r.extension.status,'unchanged');assert.deepEqual(r.completed,[]);
+ for(const other of [{...ref,source:'other'},{...ref,rows:ref.rows.map((x,i)=>i===1?{...x,close:90}:x)}]){
+  const x=followupProgress(record,other,opts);
+  assert.equal(x.extension.status,'conflict');assert.equal(x.review,null);
+  assert.equal(x.next,null);assert.deepEqual(x.completed,[]);
+ }
+ assert.throws(()=>followupProgress(record,ref,{...opts,consent:false}));
+});

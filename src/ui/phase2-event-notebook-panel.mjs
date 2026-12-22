@@ -1,7 +1,7 @@
 import {eventManualReportGuidance,manualReportDraft,priorReportFiles} from '../analysis/phase2-event-manual-report.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
 import {createNotebookAttachment,readNotebookAttachment,NOTEBOOK_ATTACHMENT_MAX} from '../analysis/phase2-event-attachment.mjs';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,describeFollowupExtension,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText,notebookReferenceRecall} from '../analysis/phase2-event-notebook.mjs';
+import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,followupProgress,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText,notebookReferenceRecall} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
@@ -442,7 +442,27 @@ export function eventCloseRecoveryText(path){
  return '최초 회복 '+q.firstRecoveryIndex+'관측일 후 · '+(q.status==='recovered-at-end'?'종료 시 회복':'종료 시 다시 하회');
 }
 function drawFollowup(root,f){add(root,'p','심층연구 연결 노트 v'+f.processNotebookVersion+' (심층연구 v'+f.processVersion+') · 입력 '+f.processAsOf+' · 관측 기준일 '+f.through+' · 마지막 관측 '+f.lastObservation);add(root,'p','선언 출처: '+f.source+' · 사건 이후 '+f.observedCount+'개 관측 · 거래일/출처 독립 검증 전 · 예측 적중률 아님');add(root,'p','경로 분류 '+f.classificationRule.version+' · ±'+f.classificationRule.thresholdPct+'% 임시 연구 기준 · −3% 하락 후 사건일 종가 이상 도달 여부 별도 표시 (사건 이전 고점 회복 아님) · 종가 경로 설명이며 예측 신호 아님');const direction={up:'상승','down':'하락','within-band':'±3% 범위'};const types={'lower-low-after-rebound':'반등 후 저점 재이탈','rebound-retreat':'반등 후 재하락','rebound-observed':'반등 관측','up-side-only':'사건일 이상 상승 경로','down-side-only':'사건일 이하 하락 경로','within-band':'±3% 내 등락','mixed':'혼조 경로'};const t=add(root,'table'),head=add(t,'thead'),hr=add(head,'tr');for(const s of ['관측일','날짜','수익률','최대낙폭','종료 방향','관측 경로'])add(hr,'th',s);const b=add(t,'tbody');for(const x of f.outcomes){const tr=add(b,'tr');for(const s of [x.sessions+'일',x.date??'미확보',x.returnPct===null?'미확보':x.returnPct.toFixed(2)+'%',x.maxDrawdownPct===null?'미확보':x.maxDrawdownPct.toFixed(2)+'%',x.path?direction[x.path.direction]:'미확보',x.path?types[x.path.pathType]+' · '+eventCloseRecoveryText(x.path):'미확보'])add(tr,'td',s);tr.dataset.eventCloseRecovery=x.path?.eventCloseRecovery.status??'unclassified';}}
-function refreshFollowup(r){const root=$('nbFollowOutput');root.replaceChildren();$('nbFollowKeep').disabled=true;$('nbFollowStatus').textContent='동일 사건의 연구 중 노트 및 연결된 심층연구·관측자료 필요';if(!$('nbConsent').checked||r?.status!=='active')return;const ref=followRef(r);if(!ref)return;try{const f=reviewNotebookFollowup(r,ref,opts());drawFollowup(root,f);const extension=describeFollowupExtension(r,ref);const allowed=['new','extension'].includes(extension.status);$('nbFollowKeep').disabled=!allowed;const labels={new:'최초 후속 관측 기록 후보',extension:'새 관측 '+extension.newObservations+'개 추가 후보',unchanged:'이미 기록된 관측 · 신규 관측 없음',conflict:'기존 관측 또는 출처·기준일 불일치 · 원본 검토 필요'};const p=add(root,'p',labels[extension.status]+' · 이전 '+extension.previousCount+' / 현재 '+extension.currentCount+'개 관측'+(extension.previousNotebookVersion===null?'':' · 이전 관측 노트 v'+extension.previousNotebookVersion));p.dataset.followupExtension=extension.status;$('nbFollowStatus').textContent=allowed?'현재 입력의 후속 관측 미리보기 · 직접 기록 추가 필요':labels[extension.status]+' · 기록 추가 보류';}catch(e){$('nbFollowStatus').textContent=e.message;}}
+function refreshFollowup(r){
+ const root=$('nbFollowOutput'),keep=$('nbFollowKeep'),status=$('nbFollowStatus');
+ root.replaceChildren();keep.disabled=true;
+ status.textContent='동일 사건의 연구 중 노트 및 연결된 심층연구·관측자료 필요';
+ if(!$('nbConsent').checked||r?.status!=='active')return;
+ const ref=followRef(r);if(!ref)return;
+ try{
+  const {review,extension,completed,next}=followupProgress(r,ref,opts());
+  const labels={new:'최초 후속 관측 기록 후보',extension:'새 관측 '+extension.newObservations+'개 추가 후보',unchanged:'이미 기록된 관측 · 신규 관측 없음',conflict:'기존 관측 또는 출처·기준일 불일치 · 원본 검토 필요'};
+  const p=add(root,'p',labels[extension.status]+' · 이전 '+extension.previousCount+' / 현재 '+extension.currentCount+'개 관측'+(extension.previousNotebookVersion===null?'':' · 이전 관측 노트 v'+extension.previousNotebookVersion));
+  p.dataset.followupExtension=extension.status;
+  if(!review){status.textContent=labels.conflict+' · 비교와 기록 추가 보류';return;}
+  const progress=add(root,'div','');progress.dataset.followProgress=extension.status;
+  add(progress,'p',completed.length?'새로 완료한 구간 · '+completed.map(x=>x.sessions+'회 ('+x.date+')').join(' · '):'새로 완료한 구간 없음');
+  add(progress,'p',next?'다음 '+next.sessions+'회 구간까지 종가 '+next.remaining+'개 필요':'60회까지 모든 구간 관측 완료');
+  add(progress,'p','입력 종가 기준입니다. 실제 거래일 연속성은 미검증입니다.');
+  drawFollowup(root,review);
+  keep.disabled=!['new','extension'].includes(extension.status);
+  status.textContent=keep.disabled?labels[extension.status]+' · 기록 추가 보류':'현재 입력의 후속 관측 미리보기 · 직접 기록 추가 필요';
+ }catch(e){root.replaceChildren();keep.disabled=true;status.textContent=e.message;}
+}
 function eventKey(e){return e?JSON.stringify([e.id,e.ticker,e.date]):null;}
 function syncExistingEvent(){
  const root=$('nbExistingEvent');root.replaceChildren();if(!$('nbConsent').checked||!view||!event)return;
