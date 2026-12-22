@@ -48,3 +48,22 @@ test('monthly and quarterly year boundary',()=>{
   assert.equal(y.reviewedEarlier,true);
  }
 });
+test('instrument funding and target gaps compare to previous plan only, even after removal',()=>{
+ const full={...r,executions:[r.executions[0],{quantity:0,spentKrw:0}]};
+ const x=compareNextPlan(p,full,next,opts).targets[0];
+ assert.deepEqual(x.allocation,{before:700,after:0,changed:true});
+ assert.equal(x.spentGap,-550);assert.equal(x.quantityGap,-4);
+ const partial=compareNextPlan(p,{...r,executions:[{quantity:6,spentKrw:702},null]},next,opts).targets[0];
+ assert.equal(partial.knownSpent,702);assert.equal(partial.exceeded,true);
+ assert.equal(partial.spentGap,null);assert.equal(partial.quantityGap,null);
+});
+test('only affected instrument is incomplete and no late review leaks into next plan',()=>{
+ const q={...p,steps:[p.steps[0],{...p.steps[1],instrument:'B'}]};
+ const [a,b]=compareNextPlan(q,r,next,opts).targets;
+ assert.equal(a.spentGap,-150);assert.equal(b.spentGap,null);
+ assert.equal(b.knownSpent,null);assert.equal(b.knownQuantity,null);
+ const late=compareNextPlan(q,r,{...next,recordedAt:r.reviewedAt},opts);
+ assert.ok(late.targets.every(t=>t.knownSpent===null&&t.exceeded===null&&t.knownQuantity===null));
+ const revisionOnly=compareEarlierPlan(revision,p,opts);
+ assert.equal(revisionOnly.targets[0].allocation.changed,false);
+});

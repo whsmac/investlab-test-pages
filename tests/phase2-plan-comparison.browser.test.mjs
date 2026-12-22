@@ -24,6 +24,7 @@ const r={format:REVIEW_FORMAT,planId:plan.id,planVersion:1,reviewedAt:'2024-04-0
  const next={...plan,id:'next',start:'2024-04-01',recordedAt:'2024-04-02T00:00:00Z',steps:[]};
  await load('qpNextFile',next);
  await check('qpNextResult','이전 지출 미확인');
+ assert.match(await el('qpNextResult').innerText(),/배정 예산 700 → 0원.*입력된 단계 합계.*지출 150원.*최종 차이 미확인/s);
  assert.match(await el('qpNextResult').innerText(),/이전 검토 충족/);
  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+4?[]:[...document.querySelectorAll('body *')].filter(x=>x.getBoundingClientRect().right>innerWidth+4).slice(0,8).map(x=>[x.tagName,x.id,x.className,x.parentElement.id,Math.ceil(x.getBoundingClientRect().right)]));
  assert.deepEqual(overflow,[],JSON.stringify(overflow));
@@ -31,6 +32,7 @@ const r={format:REVIEW_FORMAT,planId:plan.id,planVersion:1,reviewedAt:'2024-04-0
  await load('qpNextFile',{...next,recordedAt:review.reviewedAt});
  await check('qpNextResult','비교에서 제외');
  assert.doesNotMatch(await el('qpNextResult').innerText(),/이전 검토 충족/);
+ assert.doesNotMatch(await el('qpNextResult').innerText(),/입력된 단계 합계/);
  await load('qpFile',plan);
  await p.waitForFunction(()=>!document.getElementById('qpNextResult'));
  await el('qpConsent').evaluate(x=>x.click());

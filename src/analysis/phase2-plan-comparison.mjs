@@ -14,7 +14,16 @@ function compare(a,b,review=null){
  const targets=[...instruments].map(instrument=>{
   const planned=v=>v.targets.find(t=>t.instrument===instrument)?.additionalQuantity??0;
   const reported=review?.executionSummary.targets.find(t=>t.instrument===instrument);
-  return {instrument,...change(planned(a),planned(b)),previousTotal:reported?.totalQuantity??null,
+  const budget=v=>v.plan.steps.filter(s=>s.instrument===instrument).reduce((n,s)=>n+s.budgetKrw,0);
+  const allocation=change(budget(a),budget(b));
+  const known=review?.steps.filter(s=>s.instrument===instrument&&s.reported);
+  const knownSpent=known?.length?known.reduce((n,s)=>n+s.reported.spentKrw,0):null;
+  const complete=reported?.unknownCount===0;
+  return {instrument,allocation,knownSpent,knownQuantity:known?.length?reported.knownQuantity:null,
+   spentGap:complete?knownSpent-allocation.before:null,
+   quantityGap:complete?reported.totalQuantity-planned(a):null,
+   exceeded:known?.length?knownSpent>allocation.before||reported.knownQuantity>planned(a):null,
+   ...change(planned(a),planned(b)),previousTotal:reported?.totalQuantity??null,
    previousMissing:reported?.unknownCount??null};
  });
  // Steps have no durable identifiers. Compare the two sequences, never
