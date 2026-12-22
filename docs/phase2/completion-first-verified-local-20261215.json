@@ -20857,6 +20857,39 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. residual-2197-institution-session-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "27"
+      ],
+      "stage": "D6",
+      "scope": "# 2199차 · 27 기관 및 외부 분석가 평가에서 휴장일 제외 · 기준 e464bcc. 공통 목표일이 기존 거래일 달력상 휴장인 경우 입력 종가 유무에 따라 충돌과 휴장을 구별하고 비교 점수와 자료 검토의 결과 가용성에서 제외한다. 원문 출처는 보존한다. 최초·수정 전망 및 기관·외부 비교의 직전 방향 기준일이 휴장이면 과거 종가로 대체하지 않고 방향만 보류하며 유효한 오차를 유지한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "214bb066f50d7a721da47d69fc95436dd6aa3c58"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "2eb6cd8c0a6356d53ab8676d258cbccfa7801ab5"
+        },
+        {
+          "path": "tests/phase2-institution-history.test.mjs",
+          "blob": "bf31cbc0ee5b9299a2549db69eaaf1f9cb4db8da"
+        }
+      ],
+      "ci": {
+        "runId": 51180642637,
+        "jobId": 158073989738,
+        "test": "Exact candidate d34e8576b1b5f1be0248f026a46193db7d3e1c90 · 단위 55건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. residual-2199-external-comparison-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
