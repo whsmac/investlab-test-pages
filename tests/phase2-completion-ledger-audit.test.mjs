@@ -259,3 +259,14 @@ test('model comparison and closed session event checks stay separate from alert 
   assert.equal(record.actualAcceptanceInferred,false);
  }
 });
+test('2207 scheduled moves and MA confirmations retain their approved labels and independent acceptance',()=>{
+ const index=buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,conflictRegister);
+ for(const [id,job] of [['23-39',158085587647],['23-51',157200093760],['23-59',157200093760]]){
+  const r=index.get(id),entry=ledger.verified.find(x=>x.id===id);
+  assert.equal(r.developmentCompletion,'verified-local');
+  assert.equal(entry.original,r.approvedRequirement);
+  assert.equal(entry.ci.jobId,job);
+  assert.equal(entry.operationalAcceptance,'pending');
+  assert.equal(r.actualAcceptanceInferred,false);
+ }
+});
