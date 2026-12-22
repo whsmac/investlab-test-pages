@@ -56,9 +56,11 @@ const domainLabels={liquidity:'통화량·유동성',rates:'금리',credit:'신�
 $('compoundDays').onchange=()=>{epoch++;busy=false;clearCompound();archiveControls();};
 function compoundText(root,tag,s){const e=document.createElement(tag);e.textContent=s;root.append(e);return e;}
 $('compoundRun').onclick=()=>archiveAction(async()=>{
- const x=await compoundSignals(archive,archiveRecords,report,annotations,{days:Number($('compoundDays').value)});
+ const x=await compoundSignals(archive,archiveRecords,report,annotations,{days:Number($('compoundDays').value),compareCutoff:true});
  return ()=>{const root=$('compoundResult');root.replaceChildren();
  $('compoundStatus').textContent=x.start+' ~ '+x.end+' · '+(x.basis==='registered'?'등록/수정일':'사용자 입력 발표일')+' 기준 · '+(x.topic?domainLabels[x.topic]+'만 선택됨 (다른 분야 제외)':'전체 분야')+' · '+(x.ticker||'전체 종목')+' · 사후 연구 전용';
+ drawCompoundCutoff(root,x.atCutoff);
+ compoundText(root,'h3','사후 검토 포함');
  compoundText(root,'p','검토 자료 버전 '+x.recordVersions+'개 / 관련 출처 후보 묶음 '+x.sourceGroupCandidates+'개 / 독립 증거 수 미확인');
  compoundText(root,'p','기간 밖 자료 버전 '+x.excludedOutside+'개 · 날짜 미입력 '+x.excludedUndated+'개 · 이후 기준일 묶음 '+x.excludedLaterScope+'개 제외 · 기준일 이후 검토 기록 포함 버전 '+x.reviewAfterCutoffCount+'개 (사후 검토)');
  compoundText(root,'h3','분야별 기록일과 주장 방향');drawCompoundTimeline(root,x,domainLabels);
@@ -103,4 +105,21 @@ function drawPriorTiming(parent,entry){
   }
  }
  parent.append(box);
+}
+
+function drawCompoundCutoff(root,x){
+ const box=compoundText(root,'details','');box.dataset.compoundCutoff=x.end;
+ box.style.overflowWrap='anywhere';
+ compoundText(box,'summary','기준일 당시 저장된 검토만 · '+x.recordVersions+'개 버전');
+ compoundText(box,'p',x.end+' 한국시간 기준입니다. 현재 탭의 미저장 분류, 이후 검토 및 등록·발표보다 이른 검토는 제외합니다. 검토 시각은 입력 기록이며 독립 검증 전입니다.');
+ if(!x.recordVersions){
+  compoundText(box,'p','기준일까지 확인 가능한 검토 기록 없음 · 위험 부재로 해석할 수 없습니다.');
+  return;
+ }
+ compoundText(box,'p','관련 출처 후보 묶음 '+x.sourceGroupCandidates+'개 · 독립성 미확인');
+ for(const d of x.domains.filter(d=>d.recordVersions)){
+  compoundText(box,'p',domainLabels[d.topic]+' · '+d.recordVersions+'개 버전 · 위험 증가 '+d.riskIncreaseVersions+' / 완화 '+d.riskEaseVersions+' / 혼재 '+d.mixedVersions+' / 미확인 '+d.unknownVersions);
+ }
+ for(const pair of x.pairs)compoundText(box,'p',pair.topics.map(t=>domainLabels[t]).join(' ↔ ')+' · 공통 출처 후보 '+pair.sharedSourceGroupCandidates+'개');
+ for(const r of x.rows)compoundText(box,'p',r.title+' · 검토일 '+r.reviewDates.join(', ')+' · 출처 묶음 '+r.sourceGroup);
 }

@@ -11,3 +11,26 @@ test('later archive scope excluded, topic/ticker scope explicit, no fabricated e
 test('current and archived exact version merged; unknown origin does not prove independence',async()=>{const r=report('2026-12-10'),l=lab(r,'b','yield_pressure');const a=await appendBatch(emptyArchive(),await makeBatch(r,l,'2026-12-10T03:00:00.000Z'),records);const x=await compoundSignals(a,records,r,l,{days:30});assert.equal(x.recordVersions,1);assert.equal(x.rows[0].labels.length,1);assert.equal(x.rows[0].currentReview,true);assert.equal(x.independentSourcesVerified,false);});
 
 test('undated archived records excluded from published basis and AI siblings linked without present parent',async()=>{let rr=saveDraft(records,{...base,kind:'ai_response',title:'AI 1',sourceUrl:'',publishedDate:'2026-12-10'},{id:'ai1',now:'2026-12-10T01:10:00.000Z',related:{id:'a',version:1,requestId:'r1'}});rr=saveDraft(rr,{...base,kind:'ai_response',topic:'rates',title:'AI 2',sourceUrl:'',publishedDate:'2026-12-10'},{id:'ai2',now:'2026-12-10T01:20:00.000Z',related:{id:'a',version:1,requestId:'r2'}});const r=buildBriefing(rr,{end:'2026-12-10'}),l=Object.assign({},...['ai1','ai2'].map((id,i)=>annotate(r,{}, {key:id+'|1',signal:i?'yield_pressure':'lending_standards',claim:'ai_interpretation',direction:'unknown'})),lab(r,'c','profit_pressure'));const a=await appendBatch(emptyArchive(),await makeBatch(r,l,'2026-12-10T03:00:00.000Z'),rr);const x=await compoundSignals(a,rr,buildBriefing(rr,{end:'2026-12-10',basis:'published'}),{}, {days:30});assert.equal(x.recordVersions,2);assert.equal(x.excludedUndated,1);assert.equal(x.sourceGroupCandidates,1);assert.equal(x.pairs[0].sharedSourceGroupCandidates,1);assert.ok(x.rows.every(r=>r.aiDerived));});
+
+test('cutoff rebuild excludes late labels, unsaved claims and a later cross-topic origin bridge',async()=>{
+ const r=report('2026-12-10'),old=report('2026-12-01'),url='https://origin.example/release';
+ let batches=emptyArchive();
+ async function add(rep,labels,at){batches=await appendBatch(batches,await makeBatch(rep,labels,at),records);}
+ await add(old,lab(old,'a','lending_standards',url),'2026-12-02T00:00:00.000Z');
+ await add(r,lab(r,'b','yield_pressure'),'2026-12-10T14:59:59.999Z');
+ const before=await compoundSignals(batches,records,r,{}, {compareCutoff:true});
+ assert.equal(before.atCutoff.sourceGroupCandidates,2);
+ await add(r,lab(r,'b','yield_pressure',url,'risk_ease'),'2026-12-10T15:00:00.000Z');
+ const after=await compoundSignals(batches,records,r,lab(r,'b','yield_pressure',url,'mixed'),{compareCutoff:true});
+ assert.equal(after.sourceGroupCandidates,1);assert.equal(after.pairs[0].sharedSourceGroupCandidates,1);
+ assert.deepEqual(after.atCutoff,before.atCutoff);
+ assert.equal(after.atCutoff.pairs[0].sharedSourceGroupCandidates,0);
+ assert.equal(after.atCutoff.domains.find(x=>x.topic==='rates').riskEaseVersions,0);
+});
+test('unrecorded and pre-registration interpretations cannot fill a missing frozen summary',async()=>{
+ const r=report('2026-12-10'),b=lab(r,'b','yield_pressure');
+ const a=await appendBatch(emptyArchive(),await makeBatch(r,b,'2026-12-10T00:59:59.999Z'),records);
+ const x=await compoundSignals(a,records,r,b,{compareCutoff:true});
+ assert.equal(x.recordVersions,1);assert.equal(x.atCutoff.recordVersions,0);
+ assert.deepEqual(x.atCutoff.rows,[]);assert.equal(x.atCutoff.riskScore,null);
+});
