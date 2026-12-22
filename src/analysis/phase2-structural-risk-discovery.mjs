@@ -58,3 +58,32 @@ export function discoverStructuralRisk(rows,{ticker,from,to,windowSessions=5,min
  return qualifyStructuralRisk(rows,{ticker,from,to,windowSessions,minFamilies,
      events:[...daily.events,...monthly.events,...structure.events,...peak.events],moveHits:moves.hits});
 }
+
+// Compare candidates from one lookup. Freeze historical outcomes before the first signal.
+export function priorStructuralCases(selected,items,rows){
+ const first=rows.findIndex(r=>r.date===selected.firstObservationDate);
+ const end=rows.findIndex(r=>r.date===selected.qualificationDate);
+ req(first>=0&&end>=first&&rows[end].close===selected.qualificationClose,'충족 구간 불일치');
+ const intervals=end-first;
+ const changePct=(rows[end].close/rows[first].close-1)*100;
+ const key=c=>[...c.families].sort().join('|');
+ const prior=items.filter(c=>c.ticker===selected.ticker&&c.qualificationDate<selected.firstObservationDate&&key(c)===key(selected))
+  .sort((a,b)=>a.firstObservationDate.localeCompare(b.firstObservationDate)||a.id.localeCompare(b.id));
+ const horizons=[5,20,60].map(sessions=>{
+  const cases=[];
+  let incomplete=0,overlap=0,last=null;
+  for(const c of prior){
+   const f=c.follow.find(v=>v.sessions===sessions);
+   if(f?.status!=='observed'||!f.date||f.date>=selected.firstObservationDate){incomplete++;continue;}
+   if(last&&c.firstObservationDate<=last){overlap++;continue;}
+   cases.push({first:c.firstObservationDate,qualified:c.qualificationDate,end:f.date,returnPct:f.returnPct,maxDrawdownPct:f.maxDrawdownPct});
+   last=f.date;
+  }
+  const median=field=>{
+   const sorted=cases.map(c=>c[field]).sort((a,b)=>a-b),n=sorted.length;
+   return n?(sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2:null;
+  };
+  return {sessions,cases,incomplete,overlap,medianReturnPct:median('returnPct'),medianDrawdownPct:median('maxDrawdownPct')};
+ });
+ return {intervals,changePct,changePerInterval:intervals?changePct/intervals:null,priorCount:prior.length,horizons,modelEligible:false};
+}

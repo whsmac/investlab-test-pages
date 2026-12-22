@@ -1,5 +1,5 @@
 // Local research view; explicit selection only. No automatic notebook/alert/model or storage calls.
-import {discoverStructuralRisk} from '../analysis/phase2-structural-risk-discovery.mjs';
+import {priorStructuralCases,discoverStructuralRisk} from '../analysis/phase2-structural-risk-discovery.mjs';
 import {eventPeriodStart} from '../analysis/phase2-event-discovery.mjs';
 const $=id=>document.getElementById(id);
 const append=(parent,tag,value)=>{const el=document.createElement(tag);if(value!==undefined)el.textContent=String(value);parent.append(el);return el;};
@@ -28,6 +28,19 @@ function detail(c){
  append(root,'h3',label(c.ticker)+' · 복합 조건 충족일 '+c.qualificationDate);
  append(root,'p','최초 관측일 '+c.firstObservationDate+' · 충족일 종가 '+c.qualificationClose.toFixed(2)+' · '+c.memberCount+'개 조건 (독립 표본 수 아님)');
  append(root,'p','충족 시점까지 관측된 유형: '+c.families.map(x=>families[x]).join(' · ')+' / 세부 조건: '+c.kinds.map(x=>kinds[x]??x).join(' · '));
+ const history=priorStructuralCases(c,items,join(data.series[c.ticker]));
+ append(root,'p',history.intervals?'최초 관측부터 충족까지 '+history.intervals+'개 관측 간격 · 종가 변화 '+fmt(history.changePct)+' · 간격당 단순 변화 '+fmt(history.changePerInterval):'최초 관측 당일 충족 · 변화 속도 산출 불가');
+ const panel=append(root,'details');
+ panel.id='structRiskPrior';
+ append(panel,'summary','같은 지수·같은 유형 조합의 이전 후보 '+history.priorCount+'건');
+ append(panel,'p','조회 기간 안에서 이번 최초 관측일 전에 결과가 나온 사례만 비교합니다. 기간별로 먼저 시작한 사례를 남기고 종료일이 겹치는 사례를 제외합니다. 가격 신호만 비교하며 급락 확률을 뜻하지 않습니다.');
+ for(const h of history.horizons){
+  append(panel,'p',h.sessions+'회 후 · 비교 '+h.cases.length+'건 · 결과 미확인 '+h.incomplete+'건 · 중복 제외 '+h.overlap+'건');
+  if(!h.cases.length)continue;
+  append(panel,'p','수익률 중앙값 '+fmt(h.medianReturnPct)+' · 최대낙폭 중앙값 '+fmt(h.medianDrawdownPct));
+  const list=append(panel,'ul');
+  for(const v of h.cases)append(list,'li','최초 '+v.first+' · 충족 '+v.qualified+' → '+v.end+' · 수익률 '+fmt(v.returnPct)+' · 최대낙폭 '+fmt(v.maxDrawdownPct));
+ }
  append(root,'p','충족일 이후 수익률 및 최대낙폭 · 사후 관측만 표시 · 실제 예측 검증 아님');
  const open=append(root,'button','선택 후보 심층연구 열기');open.type='button';open.id='structRiskOpenResearch';
  open.onclick=async()=>{const source=data,current=()=>!!source&&source===data&&items.includes(c)&&open.isConnected&&$('evtTab1').getAttribute('aria-selected')==='true';if(!current())return;open.disabled=true;try{if(typeof openResearch!=='function'||!await openResearch(c,source,current)){if(current())$('structRiskStatus').textContent='연결 보류 · 현재 자료에서 후보를 다시 조회하세요.';}}catch(e){if(current())$('structRiskStatus').textContent='연결 보류 · '+e.message;}finally{if(open.isConnected)open.disabled=false;}};
