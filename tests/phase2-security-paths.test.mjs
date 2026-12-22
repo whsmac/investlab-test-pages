@@ -78,3 +78,25 @@ test('base peak, first recovery, repeated peak, no drop and total loss',()=>{
  assert.equal(oneSeries([0,-100]).drawdown.impact.from,'2024-02-01');
  assert.equal(oneSeries([-100,100]).drawdown.requiredPct,null);
 });
+test('first recovery excludes later gains and tracks the first relapse against the original high',()=>{
+ const x=oneSeries([-50,110,10,-20,50]).drawdown;
+ assert.equal(x.rebound.to,'2024-02-02');assert.equal(x.firstBelowAgain,'2024-02-04');
+ approx(x.rebound.change,550000);approx(x.gapToPeak,-50000);
+ approx(x.rebound.items[0].points,110);
+});
+test('partial, absent and zero-wealth followups do not fabricate recovery',()=>{
+ const d=oneSeries([-50,20]).drawdown;
+ assert.equal(d.recoveredAt,null);approx(d.gapToPeak,400000);
+ approx(d.rebound.change,100000);assert.equal(d.firstBelowAgain,null);
+ assert.equal(oneSeries([-50]).drawdown.rebound,null);
+ assert.equal(oneSeries([-100,40]).drawdown.rebound,null);
+});
+test('rebound applies trough FX to price and counts dollar cash once',()=>{
+ const series=[{date:'2024-02-01',fxKrwPerUsd:800,returnsPct:{A:-50}},
+  {date:'2024-02-02',fxKrwPerUsd:1100,returnsPct:{A:100}}];
+ const data={...packet,instruments:[packet.instruments[0]],scenarios:{optimistic:series,base:series,pessimistic:series}};
+ const d=reviewSecurityPaths(data,opt).scenarios[0].drawdown;
+ const [a,cash]=d.rebound.items;
+ approx(a.price,400000);approx(a.fx,300000);approx(cash.fx,30000);
+ approx(d.rebound.change,730000);approx(d.impact.change+d.rebound.change,-d.gapToPeak);
+});
