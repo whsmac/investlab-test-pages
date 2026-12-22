@@ -1,5 +1,5 @@
 import {drawdownRows,drawdownSummary} from '../market/pilot-visual-performance.mjs';
-import {scenarioTargetDate} from './phase2-long-scenarios.mjs';
+import {scenarioTargetDate,LONG_HORIZONS} from './phase2-scenario-calendar.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from './phase2-portfolio-paths.mjs';
 import {compareAllocationFeePaths} from './phase2-allocation-strategies.mjs';
 
@@ -56,7 +56,18 @@ export function replayAllocation(history,input,config,feePct){
   const dd=drawdownRows([{date:baseDate,value:run.total},...daily],[['portfolio','value']]).slice(1);
   const {mdd:drawdown,mddDate,complete}=drawdownSummary(dd,target);
   if(!complete)throw Error('일별 평가 경로 부족');
-  return {...s,daily,dailyDrawdownPct:drawdown,worst:drawdown<0?mddDate:null,breached:-drawdown>lossLimitPct+1e-9};
+  // The initial principal is the pre-fee peak, including on day zero.
+  const first=dd.findIndex(x=>-x.portfolio>lossLimitPct+1e-9);
+  const breach=first<0?null:{
+   date:daily[first].date,
+   drawdownPct:dd[first].portfolio,
+   recovered:dd.find((x,i)=>i>first&&x.portfolio>=-1e-9)?.date??null
+  };
+  const extraDepth=s.maxDrawdownPct-drawdown;
+  if(extraDepth < -1e-8)throw Error('조정일과 일별 낙폭 불일치');
+  return {...s,daily,dailyDrawdownPct:drawdown,worst:drawdown<0?mddDate:null,breached:first>=0,
+   breach,missedAtCheckpoints:first>=0&&!s.lossLimitExceeded,extraDepth:Math.max(0,extraDepth),
+   meetsBoth:s.goalMet&&first<0};
  });
  const hold=strategies[0];
  return {baseDate,target,end:dates.at(-1),observations:dates.length,states,checkpoints:cuts.map(i=>dates[i]),
@@ -89,4 +100,26 @@ export function commonPriceWindow(history,tickers,baseDate,target){
  if(dates[0]!==baseDate||elapsed(dates.at(-1),target)>6)throw Error('시작 관측일 또는 종료 구간이 부족합니다.');
  if(dates.some((d,i)=>i&&elapsed(dates[i-1],d)>7)||[...data.values()].some(m=>m.size!==dates.length))throw Error('공통 관측이 끊겨 비교를 중단했습니다.');
  return {dates,prices:Object.fromEntries([...data].map(([k,m])=>[k,dates.map(d=>m.get(d)/m.get(baseDate))]))};
+}
+
+
+// Independent simulations. A longer period must not change a shorter period's
+// trade dates or use its final holdings as the next opening allocation.
+export function replayAllocationPeriods(history,input,config,feePct){
+ return LONG_HORIZONS.map(months=>{
+  const target=scenarioTargetDate(input.baseDate,months);
+  try{
+   const r=replayAllocation(history,{...input,months},config,feePct);
+   const rows=r.strategies.map(s=>({
+    strategy:s.strategy,finalValue:s.finalValue,returnPct:s.finalReturnPct,
+    drawdownPct:s.dailyDrawdownPct,firstBreach:s.breach?.date??null,
+    missedAtCheckpoints:s.missedAtCheckpoints,meetsBoth:s.meetsBoth,
+    lossReduction:s.lossReduction,forgoneGain:s.forgoneGain,delta:s.differenceVsHold
+   }));
+   return {months,target,end:r.end,observations:r.observations,checkpoints:r.checkpoints,rows};
+  }catch(e){
+   if(!(e instanceof Error)||e instanceof TypeError||e instanceof ReferenceError)throw e;
+   return {months,target,end:null,rows:[],reason:e.message};
+  }
+ });
 }
