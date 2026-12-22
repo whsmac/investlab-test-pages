@@ -54,3 +54,17 @@ test('reused windows retain the earliest attempt and all overlapping observation
  assert.deepEqual(last.timing.reuse[0].matches[0],{date:'2024-01-17',attemptId:'attempt',anchor:'2024-01-16',split:'holdout'});
  assert.equal(x.modelEligible,false);
 });
+test('first exposure MAE is absent for all repeats and cannot unlock adoption',()=>{
+ const [a,b]=run(secondReview()).attempts;
+ assert.deepEqual(a.timing.untouched,{n:2,events:a.holdout.eventCount,maeImprovement:5.5});
+ assert.deepEqual(b.timing.untouched,{n:0,events:0,maeImprovement:null});
+ assert.equal(b.outcome,'insufficient');
+});
+test('only previously included windows count as exposed',()=>{
+ const p=secondReview();p.attempts[0].evidence.ablation.evidence.pop();
+ const [a,b]=run(p).attempts;
+ assert.equal(a.holdout.n,1);
+ assert.equal(b.timing.untouched.n,1);
+ assert.equal(b.timing.untouched.maeImprovement,11-a.holdout.maeImprovement);
+ assert.ok(b.reasons.includes('reuse'));
+});

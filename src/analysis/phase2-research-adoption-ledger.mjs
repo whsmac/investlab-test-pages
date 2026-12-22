@@ -53,7 +53,16 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
    if(!dates.has(date))dates.set(date,{attemptId:a.id,split:z.split,anchor:z.anchor});
   }
   seen.set(result.ticker,dates);
-  const timing={registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
+  // Descriptive only. Excluding exposed windows cannot rescue a failed gate.
+  const exposed=new Set(reuse.map(r=>r.anchor));
+  const fresh=current.filter(z=>z.split==='holdout'&&!exposed.has(z.anchor));
+  const untouched={
+   n:fresh.length,
+   events:fresh.filter(z=>z.actualWarningEvent).length,
+   maeImprovement:fresh.length?fresh.reduce((sum,{errors:[base,candidate]})=>
+    sum+(Math.abs(base.errorPctPoints)-Math.abs(candidate.errorPctPoints)),0)/fresh.length:null
+  };
+  const timing={untouched,registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
    developmentKnown:result.atLock.n,reuse,holdoutReused:reuse.map(z=>z.anchor)};
   const closed=Date.parse(e.design.holdoutTo+'T00:00:00Z')+86400000<=instant(a.reviewedAt);
   const timingChecksPassed=timing.registeredByLock&&timing.developmentKnown===development.n&&!reuse.length;

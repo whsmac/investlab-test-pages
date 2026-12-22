@@ -356,6 +356,9 @@ function renderAttemptEvidence(parent,a){
   const format=v=>v===null?'미산출':x.key==='brierImprovement'?num(v):num(v*(x.key==='maeImprovement'?1:100))+'%p';
   line(box,'p',metrics[x.key]+' · '+format(x.before)+' → '+format(x.after)+' · '+state[x.direction]+(x.reversal?' · 방향 반전':''));
  }
+ const fresh=a.timing.untouched;
+ line(box,'p','이 검토 이력에서 처음 사용한 검증 구간 '+fresh.n+'건 · 급락 '+fresh.events+'건 · 재사용 '+a.timing.reuse.length+'건');
+ line(box,'p','처음 사용한 구간의 평균 절대오차 감소 '+(fresh.maeImprovement===null?'미산출':num(fresh.maeImprovement)+'%p')+' · 참고용이며 재사용 판정은 유지됩니다.');
  for(const r of a.timing.reuse){
   const item=line(box,'details','');
   line(item,'summary',r.anchor+' 검증 구간 · 재사용 관측일 '+r.matches.length+'개');
