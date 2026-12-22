@@ -33,6 +33,7 @@ function render(raw,asOf){
   const fmt=x=>x===null?'비교 불가':new Intl.NumberFormat('ko-KR',{maximumFractionDigits:6}).format(x);
   const sl={'local-declaration':'로컬 선언','rights-review':'이용권한 검토 필요','availability-review':'가용시각 검토 필요','ambiguous-publication':'동시 발표 상충'};
   const cl={'local-comparison-only':'로컬 비교','forecast-rights-or-availability-review':'전망 권리·가용시각 검토','forecast-source-identity-review':'복수 출처 동일성 검토 필요','no-release':'발표본 없음','first-edition-missing':'최초 발표본 누락','ambiguous-or-incomplete-editions':'발표본 계보 불완전','cutoff-not-before-first-release':'비교 기준시각 오류','first-release-unavailable':'최초 발표본 이용 불가','forecast-availability-unknown':'전망 가용시각 미확인','no-prior-forecast':'선행 전망 없음','ambiguous-forecast':'전망 상충'};
+  showSeriesCoverage(root,r.seriesCoverage,cl);
   for(const g of r.histories){const a=add(root,'article','');add(a,'h3',g.institution+' · '+g.seriesId+' · '+g.period+' · '+g.scenario);add(a,'p','원자료 단위: '+g.unit);
    for(const e of g.entries){const d=add(a,'details','');add(d,'summary',(e.role==='first-supplied'?'입력 최초':'입력 수정')+' · '+e.forecastId+' · '+sl[e.status]);add(d,'p','발표 '+e.publishedAt+' · 가용 '+(e.availableAt??'미확인'));add(d,'p','전망 '+fmt(e.value)+' · 변경 '+fmt(e.change));if(e.assumptionCodes.length)add(d,'p','전제 '+e.assumptionCodes.join(', ')+' · 추가 '+(e.addedAssumptions.join(', ')||'없음')+' · 제외 '+(e.removedAssumptions.join(', ')||'없음'));for(const m of e.marketReaction){const labels={'before-observation-missing':'이전 종가 누락','after-observation-missing':'이후 종가 누락','anchor-close-time-tie':'전망 가용·종가 시각 동일','close-value-missing':'종가 결측','close-availability-unknown':'종가 가용시각 미확인','before-close-not-available-at-anchor':'기준시각 이전 종가 이용 불가','after-close-not-available-at-review':'검토시각 이후 종가 이용 불가','source-mismatch':'종가 출처 불일치','observation-gap-exceeds-seven-days':'관측 간격 7일 초과','non-finite-return':'계산 범위 오류'};add(d,'p',(m.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(m.beforeDate??'미확인')+' ~ '+(m.afterDate??'미확인')+' · '+(m.returnPct===null?'비교 불가':fmt(m.returnPct)+'% (입력 종가 반응)')+' · 인과 미검증');add(d,'p','전망 입력 가용 기준 '+m.anchorAt+' · 이전/이후 간격 '+fmt(m.beforeGapHours)+' / '+fmt(m.afterGapHours)+'시간 · 거래일 연속성·종가 권리 미검증');if(m.reviewReasons.length)add(d,'p','비교 제외: '+m.reviewReasons.map(k=>labels[k]??'검토 필요').join(' / '));}}
   }
@@ -71,3 +72,21 @@ function tab(){const hidden=!['comparison','collection'].includes($('institution
 $('institutionTab').addEventListener('change',()=>{reset();tab()});new MutationObserver(records=>{if(!panel.open||records.some(r=>r.oldValue!==null))reset();else controls();}).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);reset();tab();
 
+
+function showSeriesCoverage(parent,groups,labels){
+ const box=add(parent,'details','');box.dataset.outlookCoverage='local';
+ add(box,'summary','지표별 전망과 실측 연결 · '+groups.length+'개 계열');
+ add(box,'p','동일한 출처·전망 ID·최초 발표 ID를 여러 번 비교해도 한 쌍으로 셉니다. 같은 대상 기간에 나온 서로 다른 전망은 별도입니다.');
+ const frequencies={monthly:'월별',quarterly:'분기별',annual:'연간'};
+ for(const g of groups){
+  const s=g.definition,section=add(box,'section','');
+  section.style.overflowWrap='anywhere';
+  add(section,'h4',s.metric+' · '+s.id);
+  add(section,'p',s.provider+' · '+frequencies[s.frequency]+' · '+s.basis+' · '+s.unit+' · '+s.seasonalAdjustment);
+  add(section,'p','계획 '+g.planned+'건 · 연결 '+g.matched+'건 · 보류 '+(g.planned-g.matched)+'건');
+  add(section,'p','고유 전망·실측 쌍 '+g.paired.length+'개 · 반복 비교 '+g.reused+'건 · 대상 기간 '+g.periods.length+'개 · 전망 출처 '+g.sourceIds.length+'개');
+  add(section,'p','수정본 연결 '+g.revised+'개 · 최초만 발표 '+(g.paired.length-g.revised-g.unavailable)+'개 · 최신 비교 보류 '+g.unavailable+'개');
+  for(const [status,n] of Object.entries(g.held))add(section,'p',(labels[status]??'검토 필요')+' '+n+'건');
+  for(const pair of g.paired.filter(x=>x.windows.length>1))add(section,'p',pair.forecastId+' / '+pair.firstReleaseId+' · 반복 기준 '+pair.windows.join(', '));
+ }
+}
