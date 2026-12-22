@@ -20,7 +20,7 @@ import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision
 import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
-import {forecastEventContext,errorEventTimeline,screenForecastEvents} from '../analysis/phase2-forecast-events.mjs';
+import {forecastEventContext,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
 import {pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
@@ -266,6 +266,7 @@ function events(v){
    const signed=n=>n>0?'과대 '+fmt(n):n<0?'과소 '+fmt(-n):'일치';
    const direction=line(d,'p','예측과 관측 차이 · '+signed(e.direction.before)+' → '+signed(e.direction.current)+' %p'+(e.direction.crossed?' · 양 끝의 오차 방향이 바뀜':''));
    direction.dataset.errorDirection=e.seriesId;
+   renderErrorIncrease(d,e);
    const f=e.follow;
    const follow=line(d,'p',!f?'조회 범위에 다음 예측점 없음':f.absolute===null?'다음 예측점 '+f.date+' · 관측 오차 미확보':
     '다음 예측점 '+f.date+' · 절대오차 '+fmt(f.absolute)+' %p · '+(f.absolute<=e.previousAbsPctPoints+1e-9?'확대 전 이하':f.absolute<e.absPctPoints-1e-9?'일부 축소':f.absolute>e.absPctPoints+1e-9?'추가 확대':'유지'));
@@ -818,4 +819,19 @@ function renderRevisionWindows(root,r){
    }
   }
  }
+}
+
+function renderErrorIncrease(root,error){
+ const x=explainErrorIncrease(error);
+ if(!x)return;
+ const box=line(root,'details','');box.dataset.errorParts=error.seriesId;
+ const signed=n=>(n>0?'+':'')+fmt(n);
+ line(box,'summary','지수 포인트로 본 절대오차 변화 · '+fmt(x.before)+' → '+fmt(x.after));
+ line(box,'p','실제 지수 변화 '+signed(x.observedMove)+' · 예측 경로 변화 '+signed(x.predictedMove)+'포인트');
+ line(box,'p','직전 예측값 고정 시 오차 '+fmt(x.frozenForecast)+' · 직전 지수 고정 시 오차 '+fmt(x.frozenMarket)+'포인트');
+ line(box,'p','오차 증감분 · 지수 쪽 '+signed(x.observedPart)+' · 예측 경로 쪽 '+signed(x.predictedPart)+' · 합계 '+signed(x.change)+'포인트');
+ line(box,'p','각 값을 먼저 바꿀 때와 나중에 바꿀 때의 오차 변화를 평균했습니다. 양수는 확대, 음수는 축소입니다. 반올림으로 합계가 다를 수 있습니다.');
+ if(x.orderSensitive)line(box,'p','바꾸는 순서에 따라 증감 방향이 달라집니다.');
+ if(x.missingBetween)line(box,'p','중간 오차가 누락되어 양 끝만 비교합니다.');
+ line(box,'p','같은 버전의 두 예측점을 비교한 계산입니다. 사건의 영향이나 모델 수정 효과는 판단하지 않습니다.');
 }

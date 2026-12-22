@@ -22,6 +22,7 @@ test('1090 error direction and cutoffs across chart widths',async()=>{
    const d=p.locator('#feErrors details').filter({has:p.locator('[data-error-direction="b"]')}).first();
    await d.evaluate(x=>x.open=true,{timeout:6000});
    assert.match(await d.innerText(),/과소 1 → 과소 2/);
+   const parts=d.locator('[data-error-parts=b]');await parts.locator('summary').click();assert.match(await parts.innerText(),/지수 쪽 [+]2 · 예측 경로 쪽 -1 · 합계 [+]1포인트/);assert.match(await parts.innerText(),/순서에 따라 증감 방향/);
    assert.match(await d.innerText(),/다음 예측점 없음/);
    assert.match(await d.innerText(),/관측 2024-01-12 .확대일 당일.*자료 기준 2024-01-15 .확대일 이후/);
    assert.equal(await p.locator('#feSelected').inputValue(),'NDX|DD-2024-01-12');

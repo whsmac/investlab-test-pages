@@ -100,3 +100,22 @@ export function screenForecastEvents(view,ticker,level){
  const errors=view.errors.map(e=>({...e,related:e.related.filter(r=>visible.has(r.key))}));
  return {...view,events,errors,importanceCounts:counts,importanceLevel:level};
 }
+
+// Endpoint arithmetic in index points, separate from percentage-point errors.
+// Average the two orders of replacing the endpoints of |forecast - observed|.
+export function explainErrorIncrease(error){
+ const {previousObserved:a,observed:b,previousPredicted:p,predicted:q}=error;
+ if(![a,b,p,q].every(x=>Number.isFinite(x)&&x>0))return null;
+ const before=Math.abs(p-a),after=Math.abs(q-b),change=after-before;
+ if(!(change>0))return null;
+ const frozenForecast=Math.abs(p-b),frozenMarket=Math.abs(q-a);
+ const observedFirst=frozenForecast-before,observedLast=after-frozenMarket;
+ const predictedFirst=frozenMarket-before,predictedLast=after-frozenForecast;
+ const observedPart=(observedFirst+observedLast)/2;
+ const predictedPart=(predictedFirst+predictedLast)/2;
+ return {before,after,change,observedMove:b-a,predictedMove:q-p,
+  observedPart,predictedPart,frozenForecast,frozenMarket,
+  orderSensitive:Math.sign(observedFirst)!==Math.sign(observedLast)||
+   Math.sign(predictedFirst)!==Math.sign(predictedLast),
+  missingBetween:error.missingBetween,causal:false};
+}
